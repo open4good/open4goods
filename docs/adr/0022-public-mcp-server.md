@@ -53,15 +53,21 @@ Constraints known on 2026-11-28:
    affiliation statistics.
 6. Logs carry the tool name and the GTIN or category, never the text typed by the user; the
    MCP SDK loggers stay at `WARN`.
-7. Per IP throttling in `mcp-server` (`mcp.rate-limit.requests-per-minute`): front-api sees
-   every agent call through one token and one address.
+7. Throttling in `mcp-server`, per client address and in total
+   (`mcp.rate-limit.requests-per-minute`, `global-requests-per-minute`): front-api sees every
+   agent call through one token and one address.
 
 ## Consequences
 
-- Deployment is separate work: the `MCP_SHARED_TOKEN` row in
-  `scripts/deploy/render-service-secrets.sh` with its `RenderedSecretsConfigTreeTest`
-  property, the build and deploy workflows, the compose service in `open4goods-config`,
-  and the public host name behind Caddy and Cloudflare.
+- Deployment (2026-11-28): a JVM like the other Spring services, `mcp-server`, on port
+  8090 bound to `127.0.0.1`, started by open4goods-config's `publish-jars.sh` and supervised by
+  fleet's `nudger-jvm@mcp-server` unit; public names `mcp.nudger.fr` and `beta.mcp.nudger.fr`
+  behind fleet's Caddy. The token is `O4G_MACHINE_TOKEN`, rendered as `mcp.shared-token`
+  (a coupled secret with front-api and the frontend).
+- Throttling keys on the address Caddy saw (`X-Real-Ip`), or on `CF-Connecting-IP` when that
+  address is a Cloudflare edge; `X-Forwarded-For` is never trusted. Hosted connectors call
+  from their vendor's servers, so the per address limit is generous and a global limit
+  protects front-api.
 - Directory listing (Claude, ChatGPT) waits for the attribution measure on custom
   connectors, then for the directories' review.
 - Each new agent-facing behaviour that changes an order must be reflected on the ranking

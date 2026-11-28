@@ -47,7 +47,9 @@ Then choose "Streamable HTTP" and the URL `http://localhost:8090/mcp?client=clau
 | `mcp.shared-token` | `MCP_SHARED_TOKEN` | empty | Sent as `X-Shared-Token`; never committed |
 | `mcp.site-base-url` | `MCP_SITE_BASE_URL` | `https://nudger.fr` | Base of every link handed to agents |
 | `mcp.known-clients` | | `claude, chatgpt, ...` | Accepted `client` slugs, others become `autre` |
-| `mcp.rate-limit.requests-per-minute` | | `60` | MCP requests per minute and per client IP |
+| `mcp.rate-limit.requests-per-minute` | | `300` | MCP requests per minute and per client address |
+| `mcp.rate-limit.global-requests-per-minute` | | `1200` | MCP requests per minute for all clients, protects front-api |
+| `mcp.rate-limit.cloudflare-ranges` | | Cloudflare ranges | Edges whose `CF-Connecting-IP` is trusted |
 | `mcp.default-results` / `mcp.max-results` | | `5` / `10` | Products per search |
 
 ## Install URL per client
@@ -55,3 +57,24 @@ Then choose "Streamable HTTP" and the URL `http://localhost:8090/mcp?client=clau
 Give each client its own URL so its clicks can be told apart:
 `https://<host>/mcp?client=claude`, `...?client=chatgpt`, and so on. A missing or unknown
 value is recorded as `/mcp/autre`.
+
+## Deployment
+
+| | Beta | Prod |
+|---|---|---|
+| Public URL | `https://beta.mcp.nudger.fr/mcp` | `https://mcp.nudger.fr/mcp` |
+| JVM | `127.0.0.1:8090`, unit `nudger-jvm@mcp-server` | same |
+| Config | open4goods-config `configs/beta/mcp-server/application-active.yml` | `configs/prod/...` |
+| Token | `O4G_MACHINE_TOKEN` of the `beta` environment, tree `mcp.shared-token` | `prod` environment |
+
+- The JAR ships with the backend: `testAndPublishBeta.yml` on every merge, `releaseDeployProd.yml` at a release.
+  `publish-jars.sh` restarts it after front-api; it skips the service while `latest/mcp-server-latest.jar` is absent.
+- `O4G_MACHINE_TOKEN` is a coupled secret: rotate it with `serviceSecrets.yml service=all`.
+- Health: `curl -s http://127.0.0.1:8090/actuator/health` on the host. Logs:
+  `/opt/open4goods/logs/nohup-mcp-server.log`.
+- Smoke test from anywhere:
+
+```bash
+curl -s -X POST 'https://mcp.nudger.fr/mcp?client=autre' -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```

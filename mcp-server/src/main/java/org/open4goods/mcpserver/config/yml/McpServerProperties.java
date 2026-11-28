@@ -43,7 +43,7 @@ public class McpServerProperties {
     /** MCP client slugs accepted in the {@code client} query parameter of the install URL. */
     private List<String> knownClients = new ArrayList<>();
 
-    /** Per IP throttling of the MCP endpoint. */
+    /** Throttling of the MCP endpoint. */
     private RateLimit rateLimit = new RateLimit();
 
     public String getFrontApiUrl() {
@@ -127,12 +127,18 @@ public class McpServerProperties {
     }
 
     /**
-     * Per IP throttling settings.
+     * Throttling settings.
      */
     public static class RateLimit {
 
-        /** Accepted MCP requests per minute and per client IP; 0 or less disables the limit. */
-        private int requestsPerMinute = 60;
+        /** Accepted MCP requests per minute and per client address; 0 or less disables the limit. */
+        private int requestsPerMinute = 300;
+
+        /** Accepted MCP requests per minute for all clients together; 0 or less disables the limit. */
+        private int globalRequestsPerMinute = 1200;
+
+        /** Cloudflare edge ranges (CIDR) whose {@code CF-Connecting-IP} header is trusted. */
+        private List<String> cloudflareRanges = new ArrayList<>();
 
         public int getRequestsPerMinute() {
             return requestsPerMinute;
@@ -140,6 +146,22 @@ public class McpServerProperties {
 
         public void setRequestsPerMinute(int requestsPerMinute) {
             this.requestsPerMinute = requestsPerMinute;
+        }
+
+        public int getGlobalRequestsPerMinute() {
+            return globalRequestsPerMinute;
+        }
+
+        public void setGlobalRequestsPerMinute(int globalRequestsPerMinute) {
+            this.globalRequestsPerMinute = globalRequestsPerMinute;
+        }
+
+        public List<String> getCloudflareRanges() {
+            return cloudflareRanges;
+        }
+
+        public void setCloudflareRanges(List<String> cloudflareRanges) {
+            this.cloudflareRanges = cloudflareRanges;
         }
     }
 }
