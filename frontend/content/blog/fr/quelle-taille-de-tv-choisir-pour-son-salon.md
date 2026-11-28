@@ -1,12 +1,12 @@
 ---
-title: "Taille de TV : tableau pouces en cm et distance de recul"
-description: "55 pouces = 140 cm (122 x 69 cm). Tableau 32 à 85 pouces en cm, et la taille idéale selon la distance de recul."
+title: "Quelle taille de TV choisir selon la distance de recul ?"
+description: "Quelle taille de TV pour 2, 3 ou 4 m de recul ? Dimensions largeur x hauteur de 32 à 85 pouces, calculateur et TV les mieux notées. Mis à jour en nov. 2026."
 author: o4g
 language: fr
 tags:
   - "tv"
 date: 2025-08-01T02:50:05Z
-updatedAt: 2026-11-09T09:00:00Z
+updatedAt: 2026-11-28T09:00:00Z
 draft: false
 published: true
 image: /images/blog/quelle-taille-de-tv-choisir-pour-son-salon/Articles-4-.png
@@ -15,7 +15,7 @@ image: /images/blog/quelle-taille-de-tv-choisir-pour-son-salon/Articles-4-.png
 Choisir une télé, ce n'est pas qu'une affaire de pixels et de prix. C'est aussi une question de **taille**. Et quand on parle de taille d'écran, les doutes commencent : _est-ce qu'un 55 pouces, ce n'est pas trop grand ? Est-ce qu'un 43 pouces, ce n'est pas trop petit ? Et 75 pouces, c'est pas carrément une salle de ciné ?_ Pas de panique. Nudger vous explique tout, avec des **conseils simples**, des exemples concrets, et surtout **des repères clairs** pour ne plus se tromper. Objectif : trouver la **taille idéale** de TV pour **votre salon**, pas celui de vos voisins !
 
 
-## 55 pouces en cm : dimensions de la diagonale, largeur et hauteur
+## Quelles sont les dimensions (largeur x hauteur) d'une TV 55 pouces ?
 
 Une TV 55 pouces a une diagonale de 140 cm, pour un écran d'environ 122 cm de large et 69 cm de haut. Le tableau ci-dessous donne les dimensions de la dalle pour les tailles courantes (format 16:9).
 
@@ -37,11 +37,11 @@ Ces valeurs sont les dimensions de la dalle seule, hors cadre et pied : prévoye
 
 Les téléviseurs 55 pouces les mieux notés par l'Impact Score, avec une offre en ligne :
 
-::guide-product-grid{vertical="tv" subcategory="tv_55_inches" top="3"}
+::guide-product-grid{vertical="tv" subcategory="tv_55_inches" top="3" see-all-label="Voir toutes les TV 55 pouces"}
 ::
 
 
-## La taille d'écran de sa TV : de quoi parle-t-on exactement ?
+## Comment mesurer la taille d'un écran de TV ?
 
 Commençons par le commencement. Quand on parle d'une télé “55 pouces”, on ne parle **ni de sa largeur ni de sa hauteur**, mais de la **diagonale de l'écran**, mesurée en **pouces** (inches, en anglais).
 1 pouce = 2,54 cm. Donc un écran de 55 pouces a une diagonale d'environ **140 cm**. Mais attention : la diagonale ne vous donne **pas les dimensions réelles de la télé**, surtout si vous comptez l'encadrement. Il ne s'agit en clair que de l'écran.
@@ -49,7 +49,7 @@ Commençons par le commencement. Quand on parle d'une télé “55 pouces”, on
 👉 Bon à savoir : un écran de 55 pouces mesure environ **122 cm de large** et **69 cm de haut**.
 
 
-## Distance de recul : la vraie clé du choix
+## Quelle taille de TV pour 2, 3 ou 4 m de recul ?
 
 La question à vous poser n'est pas “Quelle taille me plaît ?”, mais plutôt :
 **“À quelle distance vais-je regarder ma TV ?”**
@@ -74,16 +74,28 @@ La **distance de recul** est en fait l'espace entre votre canapé et votre tél�
 
 Pour un recul court (1,30 m à 1,60 m), les téléviseurs 43 pouces les mieux notés :
 
-::guide-product-grid{vertical="tv" subcategory="tv_43_inches" top="3"}
+::guide-product-grid{vertical="tv" subcategory="tv_43_inches" top="3" see-all-label="Voir toutes les TV 43 pouces"}
 ::
 
 Pour un grand salon (2,00 m à 2,50 m de recul), les téléviseurs 65 pouces les mieux notés :
 
-::guide-product-grid{vertical="tv" subcategory="tv_65_inches" top="3"}
+::guide-product-grid{vertical="tv" subcategory="tv_65_inches" top="3" see-all-label="Voir toutes les TV 65 pouces"}
 ::
 
 
-## Autres critères à prendre en compte
+## Quelles TV choisir par taille ?
+
+Chaque taille a son recul conseillé (diagonale en cm x 1,2 à 1,5, arrondi) : retrouvez les téléviseurs les mieux notés de chaque taille.
+
+- [TV 32 pouces](/televiseurs/televiseur-32-pouces) : chambre, cuisine, recul de 1 à 1,2 m.
+- [TV 43 pouces](/televiseurs/televiseur-43-pouces) : petit salon, recul de 1,3 à 1,6 m.
+- [TV 50 pouces](/televiseurs/televiseur-50-pouces) : salon moyen, recul de 1,5 à 1,9 m.
+- [TV 55 pouces](/televiseurs/televiseur-55-pouces) : recul de 1,7 à 2,1 m.
+- [TV 65 pouces](/televiseurs/televiseur-65-pouces) : recul de 2 à 2,5 m.
+- [TV 75 pouces](/televiseurs/televiseur-75-pouces) : grand salon, recul de 2,3 à 2,9 m.
+
+
+## Quels autres critères compter pour choisir sa TV ?
 
 ### 🔎 La résolution d'écran
 
@@ -104,7 +116,7 @@ Plus l'écran est grand, plus il consomme. Un écran de 75 pouces en classe F pe
 👉 Chez Nudger, on vous recommande toujours de vérifier la **classe énergétique** avant d'acheter. Parce que la taille, c'est bien. Mais **le bon équilibre entre confort et impact énergétique**, c'est mieux. Et pour vous aider à bien vous y prendre, vous pouvez utiliser notre Impact Score qui tient notamment compte de la classe énergétique des téléviseurs ! Par exemple, découvrez la fiche du [LG 55QNED86A6A](/televiseurs/8806096309667-tv-lg-55qned86a6a-2025) ou celle du [Samsung QE65QN70HAU](/televiseurs/8806099122744-tv-samsung-qe65qn70hau).
 
 
-## Alors, comment bien choisir la taille de TV pour son salon ?
+## Comment choisir la taille de TV de son salon ?
 
 Posez-vous ces **3 questions** simples :
 
@@ -142,7 +154,7 @@ Si vous êtes assis à **2 mètres** de votre téléviseur, la taille idéale se
 
 Pas forcément ! Une TV 55 pouces a une diagonale de 140 cm et convient très bien à un **petit salon avec 2 mètres de recul**, à condition qu'elle soit en **4K**.
 
-Si vous avez moins de 1,5 mètre de recul, alors oui, cela peut devenir un peu imposant. Dans ce cas, préférez un **43 à 50 pouces** pour plus de confort.
+Si vous avez moins de 1,5 mètre de recul, alors oui, cela peut devenir un peu imposant. Dans ce cas, préférez un **43 à 50 pouces** pour plus de confort. Pour un grand salon, découvrez au contraire les [TV 75 pouces](/televiseurs/televiseur-75-pouces).
 
 
 ### 🔄 Pouces vs centimètres : comment convertir ?
