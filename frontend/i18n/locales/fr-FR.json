@@ -4170,5 +4170,31 @@
       "productTextWithDiagonal": "Ce téléviseur mesure {cm} cm de diagonale : la bonne taille dépend de la distance de visionnage et de la pièce.",
       "productLink": "Quelle taille de TV choisir pour son salon ?"
     }
+  },
+  "adminQuestions": {
+    "seo": {
+      "title": "Questions à valider",
+      "description": "Validation éditoriale des pages de questions des visiteurs."
+    },
+    "title": "Questions à valider",
+    "empty": "Aucune question en attente.",
+    "original": "Question du visiteur (privée)",
+    "lastNote": "Dernière note de régénération : {note}",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "regenerate": "Régénérer",
+    "rejectTitle": "Refuser la question",
+    "rejectHint": "Ce motif est envoyé au visiteur s'il a laissé un e-mail.",
+    "rejectLabel": "Motif du refus",
+    "regenerateTitle": "Régénérer la réponse",
+    "regenerateHint": "La note guide la nouvelle génération.",
+    "regenerateLabel": "Note pour la régénération",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "preview": {
+      "products": "Produits recommandés",
+      "sources": "Sources",
+      "notice": "Réponse rédigée avec l'aide d'une IA, vérifiée et validée par l'équipe Nudger."
+    }
   }
 }
