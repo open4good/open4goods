@@ -46,4 +46,3 @@ owned, and linked from this index when they become durable project knowledge.
 - [ADR 0002: Product model identity confidence](adr/0002-product-model-identity-confidence.md)
 - [ADR 0003: EPREL dry-run and logging redirection](adr/0003-eprel-dry-run-and-logging-redirection.md)
 - [ADR 0004: Aggregation service design](adr/0004-aggregation-service-design.md)
-- [ADR 0005: Product Data API B2B v1 (withdrawn)](adr/0005-product-data-api-b2b-v1.md)
