@@ -228,6 +228,30 @@ const hasNavigationSignal = (event: H3Event): boolean =>
   getCookie(event, NAVIGATION_SIGNAL_COOKIE_NAME) ===
   NAVIGATION_SIGNAL_COOKIE_VALUE
 
+/** `from` channel of the links handed to AI assistants by the mcp-server (ADR 0022). */
+const MCP_CHANNEL_PREFIX = '/mcp/'
+
+/**
+ * A link opened from an AI assistant usually reaches /contrib/ without the
+ * navigation cookie: for a GET with a valid `from=/mcp/<client>`, the page
+ * route answers the gateway page instead of the 403 (it writes the cookie
+ * client-side and reloads the same URL once).
+ */
+const isNavigationGatewayEligible = (
+  event: H3Event,
+  method: AffiliationRedirectHttpMethod
+): boolean =>
+  method === 'GET' &&
+  (resolveAffiliationContent(event)?.startsWith(MCP_CHANNEL_PREFIX) ?? false)
+
+/**
+ * True for the missing navigation signal refusal of an MCP link, which the
+ * page route turns into the gateway page. Other callers keep the 403.
+ */
+export const isNavigationGatewayError = (error: unknown): boolean =>
+  (error as { data?: { navigationGateway?: unknown } } | null)?.data
+    ?.navigationGateway === true
+
 /**
  * Aggregated warning: at most one line per interval with the refusal count
  * and one truncated sample, never the full token nor the client IP.
@@ -320,6 +344,15 @@ export const resolveAffiliationRedirect = async (
   }
 
   if (isNavigationSignalRequired(event) && !hasNavigationSignal(event)) {
+    if (isNavigationGatewayEligible(event, method)) {
+      // Not counted as a refusal: the gateway page comes back with the cookie.
+      throw createError({
+        statusCode: 403,
+        statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGE,
+        data: { navigationGateway: true },
+      })
+    }
+
     logMissingNavigationSignal(token, userAgent)
     throw createError({
       statusCode: 403,
