@@ -73,6 +73,21 @@ public final class ProductIndexability {
 	}
 
 	/**
+	 * Number of active offers of a product.
+	 *
+	 * @param product     product to check, may be {@code null}
+	 * @param nowMillis   current instant, epoch milliseconds
+	 * @param maxOfferAge maximum age of an active offer
+	 * @return the number of indexed offers that are active
+	 */
+	public static int activeOffersCount(Product product, long nowMillis, Duration maxOfferAge) {
+		AggregatedPrices prices = product == null ? null : product.getPrice();
+		Collection<AggregatedPrice> offers = prices == null ? null : prices.getOffers();
+		return offers == null ? 0
+				: (int) offers.stream().filter(offer -> isActiveOffer(offer, nowMillis, maxOfferAge)).count();
+	}
+
+	/**
 	 * The product's ImpactScore when the site shows it, that is when it belongs to the vertical's current methodology.
 	 *
 	 * @param product  product to read, may be {@code null}

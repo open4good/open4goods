@@ -96,6 +96,12 @@ when the vertical YAML sets `factualSummary.enabled`, or when `front.factual-sum
 (`FactualSummaryProperties`, empty by default) lists the vertical in one environment (beta check). Never fill a
 missing fact; rules in README "Factual product summary".
 
+`base.duplicateGroup` (GOU-2733) is mapped by `ProductDuplicateGroupService` from the group the batch stores on
+the product, only when the vertical YAML sets `masterCanonical.enabled` or `front.master-canonical.enabled-verticals`
+(`MasterCanonicalProperties`, empty by default, beta check) lists it; never for `smartphones`. `masterFullSlug`
+follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. See
+`docs/architecture/duplicate-product-pages.md`.
+
 Global search relevance is configured via `front.global-search.*` mapped by
 `GlobalSearchProperties` (accessory terms, ranking weights, long tail filter).
 It only applies to `SearchService.globalSearch`; never route `search()` through

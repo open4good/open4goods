@@ -30,6 +30,7 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SiteNaming;
@@ -148,6 +149,36 @@ class SitemapGenerationServiceTest {
 	}
 
 	@Test
+	void productSitemapLeavesOutDuplicatePagesOfEnabledVerticalsOnly() throws Exception {
+		VerticalConfig enabledTv = vertical("tv", "televiseurs");
+		enabledTv.getMasterCanonical().setEnabled(true);
+		VerticalConfig disabledOven = vertical("oven", "fours");
+		VerticalConfig smartphones = vertical("smartphones", "smartphones");
+		smartphones.getMasterCanonical().setEnabled(true);
+		when(verticalsConfigService.getConfigsWithoutDefault(true))
+				.thenReturn(List.of(enabledTv, disabledOven, smartphones));
+
+		Product tvMaster = grouped(product(1L, "tv", "1-tv-master"), 1L, 1L, 2L);
+		Product tvDuplicate = grouped(product(2L, "tv", "2-tv-duplicate"), 1L, 1L, 2L);
+		Product ovenMaster = grouped(product(3L, "oven", "3-oven-master"), 3L, 3L, 4L);
+		Product ovenDuplicate = grouped(product(4L, "oven", "4-oven-duplicate"), 3L, 3L, 4L);
+		Product phoneMaster = grouped(product(5L, "smartphones", "5-phone-master"), 5L, 5L, 6L);
+		Product phoneVariant = grouped(product(6L, "smartphones", "6-phone-variant"), 5L, 5L, 6L);
+		when(repository.exportVerticalForSitemap("tv", 1)).thenReturn(Stream.of(tvMaster, tvDuplicate));
+		when(repository.exportVerticalForSitemap("oven", 1)).thenReturn(Stream.of(ovenMaster, ovenDuplicate));
+		when(repository.exportVerticalForSitemap("smartphones", 1)).thenReturn(Stream.of(phoneMaster, phoneVariant));
+
+		assertThat(service.generate()).isTrue();
+
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc")).containsExactlyInAnyOrder(
+				"https://nudger.fr/televiseurs/1-tv-master",
+				"https://nudger.fr/fours/3-oven-master",
+				"https://nudger.fr/fours/4-oven-duplicate",
+				"https://nudger.fr/smartphones/5-phone-master",
+				"https://nudger.fr/smartphones/6-phone-variant");
+	}
+
+	@Test
 	void failedProductExportKeepsThePreviousFileAndIsCounted() throws Exception {
 		Path productPages = rootFolder.resolve("sitemap/fr/product-pages.xml");
 		Files.createDirectories(productPages.getParent());
@@ -201,6 +232,19 @@ class SitemapGenerationServiceTest {
 		Map<String, Score> scores = new HashMap<>();
 		scores.put(Product.ECOSCORE_NAME, new Score(Product.ECOSCORE_NAME, 14.0));
 		product.setScores(scores);
+		return product;
+	}
+
+	/** Stores on a product the group the batch computes (GOU-2733). */
+	private static Product grouped(Product product, long masterId, long... ids) {
+		ProductDuplicateGroup group = new ProductDuplicateGroup();
+		group.setKey(product.getVertical() + "|BRAND|MODEL");
+		group.setVertical(product.getVertical());
+		group.setMasterId(masterId);
+		for (long id : ids) {
+			group.getGtins().add(String.valueOf(id));
+		}
+		product.setDuplicateGroup(group);
 		return product;
 	}
 

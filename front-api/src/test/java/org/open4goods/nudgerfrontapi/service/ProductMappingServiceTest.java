@@ -21,6 +21,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.icecat.services.IcecatService;
@@ -58,6 +60,10 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductSourceDto;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
+import org.open4goods.nudgerfrontapi.dto.product.ProductBaseDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
@@ -78,6 +84,7 @@ class ProductMappingServiceTest {
     private ProductTimelineService productTimelineService;
     private OfferFreshnessService offerFreshnessService;
     private DatasourceAttributionService datasourceAttributionService;
+    private MasterCanonicalProperties masterCanonicalProperties;
 
     @BeforeEach
     void setUp() {
@@ -95,6 +102,7 @@ class ProductMappingServiceTest {
         when(cacheManager.getCache(CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)).thenReturn(referenceCache);
         offerFreshnessService = new OfferFreshnessService(new OfferFreshnessProperties());
         datasourceAttributionService = new DatasourceAttributionService(mock(RestClient.class));
+        masterCanonicalProperties = new MasterCanonicalProperties();
         service = newService(datasourceAttributionService);
     }
 
@@ -104,7 +112,8 @@ class ProductMappingServiceTest {
                 productTimelineService, new ProductSeoMetaService(offerFreshnessService), offerFreshnessService,
                 new AmazonSearchLinkService(new AmazonSearchLinkProperties(), affiliationService), attributionService,
                 new ProductFactualSummaryService(offerFreshnessService, repository,
-                        new FactualSummaryProperties()));
+                        new FactualSummaryProperties()),
+                new ProductDuplicateGroupService(masterCanonicalProperties));
     }
 
     @Test
@@ -1044,6 +1053,93 @@ class ProductMappingServiceTest {
         offer.setTimeStamp(System.currentTimeMillis());
         product.getPrice().getOffers().add(offer);
         assertThat(mapScoredProduct(product, verticalWithMethodology(2)).base().indexable()).isTrue();
+    }
+
+    // GOU-2733: duplicate pages point to their master page, only in a vertical that enables it
+
+    @Test
+    void duplicateGroupIsAbsentWhenTheVerticalFlagIsOff() throws Exception {
+        Product product = groupedProduct(777L, 778L);
+
+        ProductBaseDto base = mapScoredProduct(product, verticalWithMethodology(2)).base();
+
+        assertThat(base.duplicateGroup()).isNull();
+        // Absent from the JSON, not null: the page payload stays the one of main while the flag is off
+        assertThat(new ObjectMapper().writeValueAsString(base))
+                .doesNotContain("duplicateGroup");
+    }
+
+    @Test
+    void aNonMasterPageExposesTheCanonicalPathOfItsMaster() throws Exception {
+        Product product = groupedProduct(778L, 777L, 779L);
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getMasterCanonical().setEnabled(true);
+
+        ProductDuplicateGroupDto group = mapScoredProduct(product, vertical).base().duplicateGroup();
+
+        assertThat(group.master()).isFalse();
+        assertThat(group.masterGtin()).isEqualTo("778");
+        assertThat(group.masterFullSlug()).isEqualTo("/778-master-slug");
+        assertThat(group.alternativeGtins()).containsExactly("778", "779");
+        // D2 still answers for itself: the front skips noindex for a page canonicalised to its master
+        assertThat(mapScoredProduct(product, vertical).base().indexable()).isTrue();
+    }
+
+    @Test
+    void theMasterPageListsTheOtherGtinsOfItsGroup() throws Exception {
+        Product product = groupedProduct(777L, 777L, 778L);
+        product.getNames().getUrl().put("en", "777-own-slug");
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getMasterCanonical().setEnabled(true);
+
+        ProductDuplicateGroupDto group = mapScoredProduct(product, vertical).base().duplicateGroup();
+
+        assertThat(group.master()).isTrue();
+        assertThat(group.masterFullSlug()).isEqualTo("/777-own-slug");
+        assertThat(group.alternativeGtins()).containsExactly("778");
+    }
+
+    @Test
+    void theEnvironmentListEnablesAVerticalForTheBetaCheckButNeverSmartphones() throws Exception {
+        masterCanonicalProperties.setEnabledVerticals(Set.of("tv", "smartphones"));
+        Product product = groupedProduct(778L, 777L);
+
+        assertThat(mapScoredProduct(product, verticalWithMethodology(2)).base().duplicateGroup()).isNotNull();
+
+        VerticalConfig smartphones = verticalWithMethodology(2);
+        smartphones.setId("smartphones");
+        smartphones.getMasterCanonical().setEnabled(true);
+        assertThat(mapScoredProduct(product, smartphones).base().duplicateGroup()).isNull();
+    }
+
+    @Test
+    void aGroupWithoutMasterIsNotExposed() throws Exception {
+        Product product = groupedProduct(778L, 777L);
+        product.getDuplicateGroup().setMasterId(null);
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getMasterCanonical().setEnabled(true);
+
+        assertThat(mapScoredProduct(product, vertical).base().duplicateGroup()).isNull();
+    }
+
+    /** {@link #scoredProduct} (GTIN 777) in a group of the given GTINs, as the batch stores it. */
+    private static Product groupedProduct(long masterId, long... otherIds) {
+        Product product = scoredProduct(2);
+        ProductDuplicateGroup group = new ProductDuplicateGroup();
+        group.setKey("tv|BRAND|MODEL");
+        group.setVertical("tv");
+        group.setMasterId(masterId);
+        group.setMasterGtin(String.valueOf(masterId));
+        group.getMasterUrl().put("en", masterId + "-master-slug");
+        java.util.TreeSet<Long> ids = new java.util.TreeSet<>();
+        ids.add(777L);
+        ids.add(masterId);
+        for (long id : otherIds) {
+            ids.add(id);
+        }
+        ids.forEach(id -> group.getGtins().add(String.valueOf(id)));
+        product.setDuplicateGroup(group);
+        return product;
     }
 
     @Test

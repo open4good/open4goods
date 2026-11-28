@@ -27,6 +27,13 @@ averageKwhCost: 0.194
 factualSummary:
   enabled: false
 
+# Canonical to the master page for the duplicate pages (SEO lot I.7, GOU-2733): the pages of the same product under
+# several GTINs (same brand and base model) point their rel=canonical to one master page, which alone stays in the
+# product sitemap. The batch computes the groups in every vertical; off everywhere, a vertical turns it on with
+# masterCanonical.enabled: true. smartphones is never concerned (true variants). See model ProductDuplicateGroups.
+masterCanonical:
+  enabled: false
+
 # These datasources will be excluded from categories matching (for generation assistance)
 generationExcludedFromCategoriesMatching:
   - "fnac.com"

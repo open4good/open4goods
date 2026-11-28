@@ -80,6 +80,14 @@ l'api continue de démarrer. `Product` garde `createIndex = false` et `alwaysWri
 `true`, le constructeur du repository ferait de nouveau tomber `ui` et `api` sur une panne ES passagère. Doc :
 [products index mapping](../docs/operations/product-index-mapping.md).
 
+## Groupes de fiches en double (GOU-2733)
+
+`BatchService.assignDuplicateGroups`, après le scoring de chaque verticale : groupes de fiches du même produit sous
+plusieurs GTIN et fiche maîtresse (`ProductDuplicateGroups`, model), stockés dans `duplicateGroup`, quel que soit le
+drapeau `masterCanonical.enabled`. Une erreur garde les groupes du batch précédent et n'empêche pas l'indexation. Le log
+`Duplicate groups of vertical ...` donne les comptes par verticale. Règle :
+[duplicate product pages](../docs/architecture/duplicate-product-pages.md).
+
 ## Sauvegarde produits
 
 `BackupService.backupProducts()` écrit `products-backup-{N}.gz` dans `api.backup.data-backup-folder`, puis

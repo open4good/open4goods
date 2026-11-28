@@ -57,6 +57,20 @@ public final class ProductCanonicalUrl {
 	}
 
 	/**
+	 * Resolve the canonical path of a product page of a vertical from its localised slugs, when only the slugs of
+	 * the product are at hand (the master page of a duplicate group, {@link ProductDuplicateGroup#getMasterUrl()}).
+	 *
+	 * @param localisedSlugs slugs by language ({@code names.url} of the product), may be {@code null}
+	 * @param verticalConfig configuration of the product vertical
+	 * @param domainLanguage domain language of the site
+	 * @return path starting with a slash, or {@code null} when no slug is available
+	 */
+	public static String fullSlugOfSlugs(Map<String, String> localisedSlugs, VerticalConfig verticalConfig,
+			DomainLanguage domainLanguage) {
+		return path(localise(localisedSlugs, domainLanguage), verticalHomeUrl(verticalConfig, domainLanguage));
+	}
+
+	/**
 	 * Resolve the localised product slug ({@code names.url}).
 	 *
 	 * @param product        product to address

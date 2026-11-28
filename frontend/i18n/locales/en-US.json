@@ -2617,6 +2617,9 @@
       "disclosure": "As an Amazon Associate I earn from qualifying purchases.",
       "label": "Search on Amazon"
     },
+    "alternativeGtins": {
+      "label": "Also listed under the EANs: {gtins}."
+    },
     "partners_link": "our partners",
     "attributes": {
       "title": "Technical specifications",
