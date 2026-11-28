@@ -61,7 +61,7 @@ Constraints known on 2026-11-28:
 
 - Deployment (2026-11-28): a JVM like the other Spring services, `mcp-server`, on port
   8090 bound to `127.0.0.1`, started by open4goods-config's `publish-jars.sh` and supervised by
-  fleet's `nudger-jvm@mcp-server` unit; public names `mcp.nudger.fr` and `beta.mcp.nudger.fr`
+  fleet's `nudger-jvm@mcp-server` unit; public names `mcp.nudger.fr` and `mcp-beta.nudger.fr`
   behind fleet's Caddy. The token is `O4G_MACHINE_TOKEN`, rendered as `mcp.shared-token`
   (a coupled secret with front-api and the frontend).
 - Throttling keys on the address Caddy saw (`X-Real-Ip`), or on `CF-Connecting-IP` when that

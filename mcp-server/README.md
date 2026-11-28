@@ -62,7 +62,7 @@ value is recorded as `/mcp/autre`.
 
 | | Beta | Prod |
 |---|---|---|
-| Public URL | `https://beta.mcp.nudger.fr/mcp` | `https://mcp.nudger.fr/mcp` |
+| Public URL | `https://mcp-beta.nudger.fr/mcp` | `https://mcp.nudger.fr/mcp` |
 | JVM | `127.0.0.1:8090`, unit `nudger-jvm@mcp-server` | same |
 | Config | open4goods-config `configs/beta/mcp-server/application-active.yml` | `configs/prod/...` |
 | Token | `O4G_MACHINE_TOKEN` of the `beta` environment, tree `mcp.shared-token` | `prod` environment |
