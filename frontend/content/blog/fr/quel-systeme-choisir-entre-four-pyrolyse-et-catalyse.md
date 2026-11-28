@@ -10,7 +10,7 @@ tags:
   - "Pouvoir d'achat"
 date: 2026-02-18T06:46:35Z
 updatedAt: 2026-11-28T09:00:00Z
-draft: true
+draft: false
 published: true
 image: /images/blog/quel-systeme-choisir-entre-four-pyrolyse-et-catalyse/cover.png
 cover:
