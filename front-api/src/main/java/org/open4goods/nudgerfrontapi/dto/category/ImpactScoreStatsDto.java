@@ -15,7 +15,7 @@ public record ImpactScoreStatsDto(
         String verticalId,
         @Schema(description = "Methodology version the figures relate to", example = "1")
         int methodologyVersion,
-        @Schema(description = "Products holding an ImpactScore")
+        @Schema(description = "Products holding an ImpactScore of the current methodology, with a fresh offer and not excluded, counted now (cached one hour). The ratedCount of a product is the population of the last scoring run, so the two may differ")
         long ratedCount,
         @Schema(description = "Products not rated for lack of criteria weight")
         long notRatedLowCoverageCount,
