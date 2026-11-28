@@ -47,6 +47,8 @@ import org.open4goods.model.resource.ResourceType;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
+import org.open4goods.model.vertical.NudgeToolConfig;
+import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties;
@@ -1001,6 +1003,33 @@ class ProductMappingServiceTest {
         assertThat(impactScore.currentMethodologyVersion()).isEqualTo(2);
         assertThat(impactScore.betterThanPercent()).isEqualTo(75);
         assertThat(impactScore.level()).isEqualTo("good");
+    }
+
+    @Test
+    void compositeScoresAreNamedByTheVerticalNudgeToolScores() throws Exception {
+        Product product = scoredProduct(2);
+        product.getScores().put("DURABILITY", new Score("DURABILITY", 2.5));
+        product.getScores().put("UNLABELLED", new Score("UNLABELLED", 1.0));
+        VerticalConfig vertical = verticalWithMethodology(2);
+        NudgeToolScore durability = new NudgeToolScore();
+        durability.setScoreName("DURABILITY");
+        Localisable<String, String> title = new Localisable<>();
+        title.put("en", "Durability");
+        title.put("fr", "Durabilité");
+        durability.setTitle(title);
+        Localisable<String, String> description = new Localisable<>();
+        description.put("en", "Durability (index and warranty)");
+        durability.setDescription(description);
+        NudgeToolConfig nudgeToolConfig = new NudgeToolConfig();
+        nudgeToolConfig.setScores(List.of(durability));
+        vertical.setNudgeToolConfig(nudgeToolConfig);
+
+        Map<String, ProductScoreDto> scores = mapScoredProduct(product, vertical).scores().scores();
+
+        assertThat(scores.get("DURABILITY").id()).isEqualTo("DURABILITY");
+        assertThat(scores.get("DURABILITY").name()).as("was the raw id").isEqualTo("Durability");
+        assertThat(scores.get("DURABILITY").description()).isEqualTo("Durability (index and warranty)");
+        assertThat(scores.get("UNLABELLED").name()).as("no label anywhere: the id").isEqualTo("UNLABELLED");
     }
 
     @Test
