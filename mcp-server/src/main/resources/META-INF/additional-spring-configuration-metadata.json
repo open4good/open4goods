@@ -65,9 +65,22 @@
     {
       "name": "mcp.rate-limit.requests-per-minute",
       "type": "java.lang.Integer",
-      "description": "Accepted MCP requests per minute and per client IP; 0 or less disables the limit.",
+      "description": "Accepted MCP requests per minute and per client address; 0 or less disables the limit.",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
-      "defaultValue": 60
+      "defaultValue": 300
+    },
+    {
+      "name": "mcp.rate-limit.global-requests-per-minute",
+      "type": "java.lang.Integer",
+      "description": "Accepted MCP requests per minute for all clients together, to protect front-api; 0 or less disables the limit.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$RateLimit",
+      "defaultValue": 1200
+    },
+    {
+      "name": "mcp.rate-limit.cloudflare-ranges",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Cloudflare edge ranges (CIDR) whose CF-Connecting-IP header is trusted.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$RateLimit"
     }
   ]
 }

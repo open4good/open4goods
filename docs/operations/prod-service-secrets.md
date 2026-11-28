@@ -13,7 +13,7 @@ This document never lists secret values, key ids or fingerprints.
 ## Single definition
 
 `scripts/deploy/render-service-secrets.sh [--if-present] [--source] <check|apply> <env> <service>`
-(`env`: `beta` or `prod`; `service`: `api`, `ui`, `front-api`, `admin`,
+(`env`: `beta` or `prod`; `service`: `api`, `ui`, `front-api`, `mcp-server`, `admin`,
 `frontend` or `infra`) holds one table, service -> GitHub secret ->
 target, documented at the top of the script. Every workflow that renders
 secrets calls it:
@@ -21,7 +21,7 @@ secrets calls it:
 | Workflow                 | Environment | Services                                   | Steps                                                                 |
 | ------------------------ | ----------- | ------------------------------------------ | --------------------------------------------------------------------- |
 | `serviceSecrets.yml`     | input       | input (`all` or one)                       | check, host check, then with `mode=apply`: render and restart         |
-| `testAndPublishBeta.yml` | `beta`      | admin, api, front-api, ui                  | `--if-present apply`, before "Publish Applications"                   |
+| `testAndPublishBeta.yml` | `beta`      | admin, api, front-api, mcp-server, ui      | `--if-present apply`, before "Publish Applications"                   |
 | `frontend-ci.yml`        | `beta`      | frontend                                   | `--if-present apply`, before "Publish frontend"                       |
 | `releaseDeployProd.yml`  | `prod`      | all (check); Spring services, frontend     | `--if-present check` in every mode; `apply` in `mode=release` only    |
 | `infraSecrets.yml`       | input       | the target's consumers                     | `--source apply`, between the change at the source and the restart    |
@@ -61,7 +61,7 @@ Spring Boot, not on the JAR.
   `/etc/open4goods/secrets/google-indexation.json`, and
   `GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH` points `api` at it (GOU-933).
 
-Host services and files: `api`, `ui` and `front-api` keep their
+Host services and files: `api`, `ui`, `front-api` and `mcp-server` keep their
 name; `admin` runs as `sbadmin` (`/etc/open4goods/sbadmin.env`,
 `/etc/open4goods/secrets/sbadmin/`); the frontend reads
 `/etc/open4goods/frontend.env` (GOU-1694). Every rendered file lives under
@@ -115,7 +115,7 @@ be set as an environment variable in a file `jvm-launch.sh` sources
 (`config/<env>/infra/.env`, `/etc/open4goods/<service>.env`,
 `config/<env>/<service>/.env`).
 
-`RenderedSecretsConfigTreeTest`, in `api`, `ui`, `front-api` and `admin`,
+`RenderedSecretsConfigTreeTest`, in `api`, `ui`, `front-api`, `mcp-server` and `admin`,
 starts Spring Boot with that layout and reads every rendered
 property back through the class that consumes it: the tree value wins, the
 YAML value stays without the import or with a missing tree, and the test
@@ -159,7 +159,7 @@ before anything is written.
 | `O4G_CAPTCHA_SECRET`              | ui: tree `captcha-secret`; front-api: tree `captcha.secret-key`                                                                                                               | hCaptcha                                                       |
 | `O4G_MAIL_PASSWORD`               | front-api, admin: tree `spring.mail.password`                                                                                                                                 | Gmail application password                                     |
 | `FRONT_API_JWT_SECRET`            | front-api: tree `front.security.jwt-secret`; frontend: `FRONT_SECURITY_JWT_SECRET`                                                                                            | JWT signature (front-api signs, frontend verifies admin tokens) |
-| `O4G_MACHINE_TOKEN`               | front-api: tree `front.security.shared-token`; frontend: `NUXT_MACHINE_TOKEN`, `MACHINE_TOKEN`                                                                                | `X-Shared-Token` machine calls                                 |
+| `O4G_MACHINE_TOKEN`               | front-api: tree `front.security.shared-token`; mcp-server: tree `mcp.shared-token`; frontend: `NUXT_MACHINE_TOKEN`, `MACHINE_TOKEN`                                            | `X-Shared-Token` machine calls                                 |
 | `FRONT_API_GITHUB_TOKEN`          | front-api: tree `feedback.github.access-token`                                                                                                                                | GitHub feedback issues                                         |
 | `GOOGLE_SSO_CLIENT_ID` (required) | front-api: `FRONT_SECURITY_GOOGLE_SSO_CLIENT_ID`; frontend: `NUXT_GOOGLE_OAUTH_CLIENT_ID`; admin, api (optional, paired): tree `spring.security.oauth2.client.registration.google.client-id` | Google SSO ([Google SSO OAuth clients](google-sso-oauth-clients.md)); admin login (GOU-1091), api login (GOU-1393) |
 | `GOOGLE_SSO_CLIENT_SECRET` (required) | frontend: `NUXT_GOOGLE_OAUTH_CLIENT_SECRET`; admin, api (optional, paired): tree `spring.security.oauth2.client.registration.google.client-secret`                     | Google SSO; admin and api logins                               |
@@ -203,7 +203,7 @@ Spring services and the frontend one after the other, front-api first).
 | Secret                 | Consumers                                                                                       |
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
 | `O4G_SBA_PASSWORD`     | SBA clients (api, ui, front-api) and admin's registration check; api, ui and front-api actuators and admin's instance auth |
-| `O4G_MACHINE_TOKEN`    | front-api (checks `X-Shared-Token`) and the frontend (sends it); `publish-frontend.sh` refuses to publish when front-api rejects the frontend's token |
+| `O4G_MACHINE_TOKEN`    | front-api (checks `X-Shared-Token`), the frontend and mcp-server (send it); `publish-frontend.sh` refuses to publish when front-api rejects the frontend's token; a stale mcp-server token makes every tool answer "indisponible" |
 | `FRONT_API_JWT_SECRET` | front-api (signs) and the frontend (verifies admin access tokens)                               |
 | `O4G_INTERNAL_API_KEY` | front-api (sends) and api (`admin-key`, its only full-access key)                               |
 | `IMPACTSCORE_METHODOLOGY_OVERRIDES` | api (batch), front-api (display) and ui (sitemap) must see the same ImpactScore methodology version |
