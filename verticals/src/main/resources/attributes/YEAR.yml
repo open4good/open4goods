@@ -22,5 +22,8 @@ parser:
   lowerCase: false
   upperCase: true
   removeParenthesis: false
+  # A day or a two-digit number is no year (YEAR ranged from 8 to 27 on the dishwashers, MCP audit of 28/11/2026)
+  minValue: 1990.0
+  maxValue: 2100.0
 #      deleteTokens:
 #      - "ANS"

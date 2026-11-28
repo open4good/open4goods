@@ -101,6 +101,52 @@ class IcecatCompletionServiceTest {
         }
 
         @Test
+        void releaseYearIsReadWhateverTheOrderOfTheDate() {
+                assertThat(IcecatCompletionService.releaseYear("15-06-2020")).isEqualTo("2020");
+                assertThat(IcecatCompletionService.releaseYear("09-11-2019")).isEqualTo("2019");
+                assertThat(IcecatCompletionService.releaseYear("2020-06-15")).isEqualTo("2020");
+                assertThat(IcecatCompletionService.releaseYear("2020-06-15T00:00:00")).isEqualTo("2020");
+                assertThat(IcecatCompletionService.releaseYear("2021")).isEqualTo("2021");
+                assertThat(IcecatCompletionService.releaseYear("")).isNull();
+                assertThat(IcecatCompletionService.releaseYear("12345")).isNull();
+                assertThat(IcecatCompletionService.releaseYear(null)).isNull();
+        }
+
+        @Test
+        void convertIndexesTheYearOfADayFirstReleaseDate() throws Exception {
+                IceDataItem item = new IceDataItem();
+                item.generalInfo = new GeneralInfo();
+                item.generalInfo.icecatId = 124;
+                item.generalInfo.title = "Dishwasher";
+                item.generalInfo.releaseDate = "09-11-2019";
+
+                Method convert = IcecatCompletionService.class.getDeclaredMethod("convert", IceDataItem.class, Product.class,
+                        DomainLanguage.class);
+                convert.setAccessible(true);
+                org.open4goods.model.datafragment.DataFragment fragment = (org.open4goods.model.datafragment.DataFragment) convert
+                                .invoke(service, item, product, DomainLanguage.fr);
+
+                assertThat(fragment.getAttribute("YEAR").getRawValue()).as("the day used to be indexed").isEqualTo("2019");
+        }
+
+        @Test
+        void convertIndexesNoYearWithoutAReleaseYear() throws Exception {
+                IceDataItem item = new IceDataItem();
+                item.generalInfo = new GeneralInfo();
+                item.generalInfo.icecatId = 125;
+                item.generalInfo.title = "Dishwasher";
+                item.generalInfo.releaseDate = "unknown";
+
+                Method convert = IcecatCompletionService.class.getDeclaredMethod("convert", IceDataItem.class, Product.class,
+                        DomainLanguage.class);
+                convert.setAccessible(true);
+                org.open4goods.model.datafragment.DataFragment fragment = (org.open4goods.model.datafragment.DataFragment) convert
+                                .invoke(service, item, product, DomainLanguage.fr);
+
+                assertThat(fragment.getAttribute("YEAR")).isNull();
+        }
+
+        @Test
         void convertToleratesMissingOptionalIcecatSections() throws Exception {
                 IceDataItem item = new IceDataItem();
                 item.generalInfo = new GeneralInfo();
