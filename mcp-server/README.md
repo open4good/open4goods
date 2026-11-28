@@ -56,9 +56,10 @@ Inspect it with the MCP Inspector:
 npx @modelcontextprotocol/inspector
 ```
 
-Then choose "Streamable HTTP" and the URL `http://localhost:8090/mcp?client=claude`. The
-Inspector proxy calls without `Origin`. Its direct mode calls from the browser, whose origin is
-not in `mcp.allowed-origins`: start the server with `--mcp.allowed-origins=http://localhost:*`.
+Then choose "Streamable HTTP", the proxy connection and the URL
+`http://localhost:8090/mcp?client=claude`. The proxy calls without `Origin`. The direct mode calls
+from the browser: its origin is not in `mcp.allowed-origins` and the server has no CORS
+configuration.
 
 ## Errors and limits
 
