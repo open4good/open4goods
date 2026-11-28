@@ -4,6 +4,7 @@ const resolveAffiliationRedirectMock = vi.hoisted(() => vi.fn())
 const sendRedirectMock = vi.hoisted(() => vi.fn())
 const sendContribPlainErrorMock = vi.hoisted(() => vi.fn())
 const setHeaderMock = vi.hoisted(() => vi.fn())
+const sendContribNavigationGatewayMock = vi.hoisted(() => vi.fn())
 
 vi.mock('h3', () => ({
   defineEventHandler: (fn: unknown) => fn,
@@ -12,8 +13,15 @@ vi.mock('h3', () => ({
 }))
 
 vi.mock('../../utils/affiliation-redirect', () => ({
+  isNavigationGatewayError: (error: {
+    data?: { navigationGateway?: boolean }
+  }) => error?.data?.navigationGateway === true,
   resolveAffiliationRedirect: resolveAffiliationRedirectMock,
   sendContribPlainError: sendContribPlainErrorMock,
+}))
+
+vi.mock('../../utils/contrib-navigation-gateway', () => ({
+  sendContribNavigationGateway: sendContribNavigationGatewayMock,
 }))
 
 describe('contrib redirect route', () => {
@@ -100,5 +108,37 @@ describe('contrib redirect route', () => {
       expect.anything()
     )
     expect(sendContribPlainErrorMock).toHaveBeenCalledWith(event, failure)
+  })
+
+  it('serves the gateway page for an MCP link without navigation cookie', async () => {
+    resolveAffiliationRedirectMock.mockRejectedValue({
+      statusCode: 403,
+      statusMessage: 'Ouvrez ce lien depuis la fiche produit sur nudger.fr',
+      data: { navigationGateway: true },
+    })
+    sendContribNavigationGatewayMock.mockResolvedValue(undefined)
+    const handler = (await import('./[...token]')).default
+    const event = {} as Parameters<typeof handler>[0]
+
+    await handler(event)
+
+    expect(sendContribNavigationGatewayMock).toHaveBeenCalledWith(event)
+    expect(sendContribPlainErrorMock).not.toHaveBeenCalled()
+    expect(sendRedirectMock).not.toHaveBeenCalled()
+  })
+
+  it('keeps the plain 403 for a missing cookie outside the MCP channel', async () => {
+    const failure = {
+      statusCode: 403,
+      statusMessage: 'Ouvrez ce lien depuis la fiche produit sur nudger.fr',
+    }
+    resolveAffiliationRedirectMock.mockRejectedValue(failure)
+    const handler = (await import('./[...token]')).default
+    const event = {} as Parameters<typeof handler>[0]
+
+    await handler(event)
+
+    expect(sendContribPlainErrorMock).toHaveBeenCalledWith(event, failure)
+    expect(sendContribNavigationGatewayMock).not.toHaveBeenCalled()
   })
 })

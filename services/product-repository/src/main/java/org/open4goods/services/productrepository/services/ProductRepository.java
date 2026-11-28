@@ -67,7 +67,6 @@ import co.elastic.clients.elasticsearch._types.aggregations.LongTermsAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.LongTermsBucket;
 import co.elastic.clients.elasticsearch._types.mapping.FieldType;
 import co.elastic.clients.elasticsearch._types.ScriptSortType;
-import co.elastic.clients.json.JsonData;
 
 
 /**
@@ -264,6 +263,9 @@ public class ProductRepository {
 
 //	private @Autowired RedisOperations<String, Product> redisRepo;
 
+	/** Retries done by Elasticsearch on a version conflict of a scripted update (see {@link IndexationConfig}) */
+	private int updateRetryOnConflict = 3;
+
 	public ProductRepository() {
 
 
@@ -284,6 +286,7 @@ public class ProductRepository {
 	public ProductRepository(IndexationConfig indexationConfig, ElasticsearchOperations elasticsearchOperations) {
 
 		this.elasticsearchOperations = elasticsearchOperations;
+		this.updateRetryOnConflict = indexationConfig.getUpdateRetryOnConflict();
 
 		this.fullProductQueue = new LinkedBlockingQueue<>(indexationConfig.getProductsQueueMaxSize());
 		this.partialProductQueue = new LinkedBlockingQueue<>(indexationConfig.getPartialProductsQueueMaxSize());
@@ -357,35 +360,6 @@ public class ProductRepository {
 		}
     }
 
-	/**
-	 * Retrieves only the mappedCategories for items having the minimal attributes set
-	 * @return
-	 */
-	public Stream<Product> exportForCategoriesMapping(Set<String> mustExistsfields, Integer maxResults) {
-	    Criteria c = new Criteria("datasourceCategories").exists();
-	    c = c.and(getRecentPriceQuery());
-
-	    for (String f : mustExistsfields) {
-	    	c = c.and(new Criteria(f).exists());
-	    }
-
-	    NativeQueryBuilder initialQueryBuilder = new NativeQueryBuilder()
-	            .withQuery(new CriteriaQuery(c))
-	            .withSourceFilter(new FetchSourceFilter(true,new String[]{"categoriesByDatasources"}, null));
-
-	    if (null != maxResults) {
-            initialQueryBuilder = initialQueryBuilder.withMaxResults(maxResults);
-	    }
-
-	    NativeQuery initialQuery = initialQueryBuilder.build();
-
-	    initialQuery.setPageable(PageRequest.of(0, 1000));
-
-	    var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, CURRENT_INDEX);
-	    return iterator.stream().onClose(iterator::close)
-	            .map(SearchHit::getContent);
-	}
-
 
 
 	public Stream<Product> exportAll(String vertical) {
@@ -425,6 +399,34 @@ public class ProductRepository {
         public Stream<Product> exportAll( String[] includeFields, int pageSize) {
 
                 NativeQueryBuilder queryBuilder = new NativeQueryBuilder().withQuery(Query.findAll());
+                if (includeFields != null && includeFields.length > 0) {
+                        queryBuilder = queryBuilder.withSourceFilter(customSourceFilter(includeFields, null));
+                }
+
+                NativeQuery query = queryBuilder
+                		.withPageable(PageRequest.of(0, pageSize))
+                		.build();
+
+                var iterator = elasticsearchOperations.searchForStream(query, Product.class, CURRENT_INDEX);
+                return iterator.stream().onClose(iterator::close)
+                                .map(SearchHit::getContent);
+        }
+
+        /**
+         * Export the products of the given verticals ({@code terms} on {@code vertical}), restricted to the given source
+         * fields, with a configurable page size (open data impact pass, GOU-2556).
+         *
+         * @param verticals     vertical identifiers; none gives an empty stream, without any request
+         * @param includeFields source fields to fetch (all fields when null or empty)
+         * @param pageSize      the page size to use when streaming products
+         * @return stream of (partial) products whose {@code vertical} is one of {@code verticals}
+         */
+        public Stream<Product> exportAllInVerticals(Collection<String> verticals, String[] includeFields, int pageSize) {
+                if (verticals == null || verticals.isEmpty()) {
+                        return Stream.empty();
+                }
+                NativeQueryBuilder queryBuilder = new NativeQueryBuilder()
+                                .withQuery(new CriteriaQuery(new Criteria("vertical").in(verticals)));
                 if (includeFields != null && includeFields.length > 0) {
                         queryBuilder = queryBuilder.withSourceFilter(customSourceFilter(includeFields, null));
                 }
@@ -545,32 +547,6 @@ public class ProductRepository {
 
 
 
-
-	/**
-	 * Export all aggregateddatas for a vertical, ordered by ecoscore descending
-	 *
-	 * @param vertical
-	 * @param max
-	 * @param max
-	 * @param withExcluded
-	 * @param indexName
-	 * @return
-	 */
-	public Stream<Product> exportAllVerticalizedProductsWithGenAiSinceEpoch(Long epoch) {
-
-		Criteria c = new Criteria("vertical").exists()
-				.and(getSinceDateQuery(epoch))
-				.and(new Criteria("aiDescriptions").exists())
-				;
-		NativeQueryBuilder initialQueryBuilder = new NativeQueryBuilder().withQuery(new CriteriaQuery(c));
-
-                initialQueryBuilder =  initialQueryBuilder.withSort(Sort.by(org.springframework.data.domain.Sort.Order.desc("scores.ECOSCORE.relativ.value")));
-
-		NativeQuery initialQuery = initialQueryBuilder.build();
-
-		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, CURRENT_INDEX);
-		return iterator.stream().onClose(iterator::close).map(SearchHit::getContent);
-	}
 
 
 
@@ -773,6 +749,49 @@ public class ProductRepository {
 	    }
 	    return new org.open4goods.model.rating.ImpactScoreVerticalStats(ratedCount, lowCoverage, noCriteria, outdated, excluded, brandCount,
 	        coverage, criteriaCount, histogram, SCORE_BAND_WIDTH, min, p5, p50, p95, max, lastScoredAt);
+	}
+
+	/**
+	 * Median best price of the products of a vertical that have a recent offer and are not excluded (the cohort of
+	 * {@link #impactScoreVerticalStats}), used by the factual product summary (GOU-2802).
+	 *
+	 * <p>Cached one hour: the median only moves with the offers. The value is the {@code price.minPrice.price}
+	 * percentile 50 (t-digest, approximate on large verticals).
+	 *
+	 * @param vertical vertical id
+	 * @return the median best price, or {@code null} when the vertical has no priced product or the index cannot be
+	 *         read
+	 */
+	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
+	public Double verticalMedianBestPrice(String vertical) {
+	    if (vertical == null || vertical.isBlank()) {
+	        return null;
+	    }
+	    var priceField = "price.minPrice.price";
+	    var cohort = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+	        .must(m -> m.term(t -> t.field("vertical").value(vertical)))
+	        .must(m -> m.term(t -> t.field("excluded").value(false)))
+	        .must(m -> m.range(r -> r.date(d -> d.field("lastChange").gt(String.valueOf(expirationClause())))))
+	        .must(m -> m.range(r -> r.number(n -> n.field("offersCount").gt(0.0))))
+	        .must(m -> m.range(r -> r.number(n -> n.field(priceField).gt(0.0))))));
+	    NativeQueryBuilder queryBuilder = new NativeQueryBuilder()
+	        .withQuery(cohort)
+	        .withAggregation("percentiles", Aggregation.of(a -> a.percentiles(p -> p.field(priceField).percents(50.0))))
+	        .withPageable(PageRequest.of(0, 1))
+	        .withSourceFilter(noSourceFilter());
+	    try {
+	        SearchHits<Product> results = search(queryBuilder.build(), ProductRepository.MAIN_INDEX_NAME);
+	        if (results == null || results.getTotalHits() == 0
+	                || !(results.getAggregations() instanceof ElasticsearchAggregations aggregations)) {
+	            return null;
+	        }
+	        var values = aggregations.get("percentiles").aggregation().getAggregate().tdigestPercentiles().values().keyed();
+	        Double median = percentile(values, "50.0");
+	        return median != null && Double.isFinite(median) && median > 0 ? round2(median) : null;
+	    } catch (RuntimeException e) {
+	        logger.warn("Cannot compute the median best price of vertical {}", vertical, e);
+	        return null;
+	    }
 	}
 
 	private static Double round2(Double value) {
@@ -1416,7 +1435,7 @@ public class ProductRepository {
 	/**
 	 * Reads the products targeted by a realtime aggregation batch.
 	 *
-	 * <p>Unlike {@link #multiGetById(Collection)}, results are keyed by the
+	 * <p>Results are keyed by the
 	 * Elasticsearch document id ({@link Product#getId()}), not by
 	 * {@link Product#gtin()}: the referential GTIN string can differ from the id
 	 * (leading zeros of a GTIN-14 or of a padded UPC-12), and a key mismatch made
@@ -1451,63 +1470,6 @@ public class ProductRepository {
 			}
 		}
 		return new AggregationLookup(found, failedIds);
-	}
-
-	/**
-	 * Get multiple data from ids
-	 * @param ids
-	 * @return
-	 * @throws ResourceNotFoundException
-	 */
-	//TODO(P1,perf) : Heavy cache
-	public Map<String, Product> multiGetById( final Collection<Long> ids)
-			throws ResourceNotFoundException {
-
-		logger.info("Getting {} products from default index",ids.size());
-		Map<String, Product> ret = new HashMap<String, Product>();
-
-
-		// Getting from redis
-//		Iterable<Product> redisResults = redisRepository.findAllById(ids);
-//		redisResults.forEach(e -> {
-//			if (null != e) {
-//				ret.put(e.gtin(), e);
-//			}
-//		});
-//
-		// Getting the one we don't have in redis from elastic
-                Set<String> missingIds = computeMissingIds(ids, ret);
-		logger.info("returned hits : {}, missing : {}",ret.size(), missingIds.size());
-
-
-                if (missingIds.size() != 0) {
-
-
-			NativeQuery query = new NativeQueryBuilder().withIds(missingIds).build();
-
-			elasticsearchOperations.multiGet(query, Product.class,CURRENT_INDEX )
-			.stream().map(MultiGetItem::getItem)
-			.filter(Objects::nonNull)
-			.forEach(e -> ret.put(e.gtin(), e));
-
-
-			// Filtrer et collecter les produits à partir d'une liste en utilisant leur GTIN comme clé dans une map
-			Set<Product> redisItems = ret.values().stream()
-			    // Filtrer les éléments non nuls
-			    .filter(Objects::nonNull)
-			    // Filtrer les éléments dont le GTIN est présent dans la liste des IDs manquants
-			    .filter(e -> missingIds.contains(e.gtin()))
-			    // Collecter les produits dans une map avec le GTIN comme clé
-			    .collect(Collectors.toSet());
-
-			logger.info("Saving {} products in redis",redisItems.size());
-//			executor.submit(() -> {
-
-//			redisRepository.saveAll(redisItems);
-//			});
-		}
-
-		return ret;
 	}
 
 	/**
@@ -1955,6 +1917,7 @@ public class ProductRepository {
 						.withScript(CLEAR_SCORES_SCRIPT)
 						.withLang("painless")
 						.withParams(params)
+						.withRetryOnConflict(updateRetryOnConflict)
 						.withIndex(CURRENT_INDEX.getIndexName())
 						.build())
 				.toList();
@@ -1980,6 +1943,7 @@ public class ProductRepository {
 	                .withScript(PARTIAL_UPDATE_SCRIPT)
 	                .withLang("painless")
 	                .withParams(Map.of("changes", product.getChanges()))
+	                .withRetryOnConflict(updateRetryOnConflict)
 	                .withIndex(CURRENT_INDEX.getIndexName())
 	                .build())
 	        .collect(Collectors.toList());

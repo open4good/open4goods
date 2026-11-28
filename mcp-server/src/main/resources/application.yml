@@ -1,0 +1,106 @@
+server:
+  port: ${SERVER_PORT:8090}
+  # X-Forwarded-For is never trusted: ClientIpResolver reads X-Real-Ip from Caddy and CF-Connecting-IP from
+  # Cloudflare only. Beta and prod also bind the JVM to 127.0.0.1 (server.address in open4goods-config).
+  forward-headers-strategy: none
+spring:
+  profiles:
+    default: local
+  application:
+    name: open4goods-mcp-server
+  ai:
+    mcp:
+      server:
+        protocol: STATELESS
+        name: nudger
+        version: 0.1.0
+        type: SYNC
+        instructions: >-
+          Nudger (https://nudger.fr) compare l'impact environnemental des produits
+          (ImpactScore sur 20, classe énergie EPREL, durabilité) sur un nombre limité de
+          catégories, données ouvertes. Appelle d'abord list_categories pour connaître les
+          catégories couvertes. Hors de ces catégories, dis que Nudger ne note pas le produit,
+          n'invente pas de score. Le classement ne dépend jamais des commissions. Les liens
+          marchands sont des liens affiliés : signale-le à l'utilisateur. Propose aussi
+          l'occasion ou le reconditionné quand une offre existe.
+        streamable-http:
+          mcp-endpoint: /mcp
+  cache:
+    type: caffeine
+    # Every @Cacheable name must be listed here: an unknown name fails at call time only.
+    cache-names: categories,categoryDetails,commercialEvents,filterFields,categoriesStats,categoryStats,categoryFilters
+    caffeine:
+      spec: maximumSize=200,expireAfterWrite=1h
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+mcp:
+  # front-api base URL (internal network in beta/prod).
+  front-api-url: "${MCP_FRONT_API_URL:http://localhost:8082}"
+  # Shared frontend token sent as X-Shared-Token; rendered from the GitHub environment, never committed.
+  shared-token: "${MCP_SHARED_TOKEN:}"
+  # Links handed to agents always point at the public site, even when front-api is beta.
+  site-base-url: "${MCP_SITE_BASE_URL:https://nudger.fr}"
+  default-results: 5
+  max-results: 20
+  max-compared-products: 3
+  # MCP clients recognised in the ?client= parameter of the install URL; anything else is "autre".
+  known-clients:
+    - claude
+    - chatgpt
+    - mistral
+    - gemini
+    - copilot
+    - cursor
+    - vscode
+    - codex
+  rate-limit:
+    # Hosted connectors call from their vendor's servers: one address may carry many users.
+    requests-per-minute: 300
+    # All clients together: protects front-api.
+    global-requests-per-minute: 1200
+    # Published ranges (https://www.cloudflare.com/ips-v4 and ips-v6, read 2026-11-28).
+    cloudflare-ranges:
+      - "173.245.48.0/20"
+      - "103.21.244.0/22"
+      - "103.22.200.0/22"
+      - "103.31.4.0/22"
+      - "141.101.64.0/18"
+      - "108.162.192.0/18"
+      - "190.93.240.0/20"
+      - "188.114.96.0/20"
+      - "197.234.240.0/22"
+      - "198.41.128.0/17"
+      - "162.158.0.0/15"
+      - "104.16.0.0/13"
+      - "104.24.0.0/14"
+      - "172.64.0.0/13"
+      - "131.0.72.0/22"
+      - "2400:cb00::/32"
+      - "2606:4700::/32"
+      - "2803:f800::/32"
+      - "2405:b500::/32"
+      - "2405:8100::/32"
+      - "2a06:98c0::/29"
+      - "2c0f:f248::/32"
+  # Second listener, same /mcp endpoint, not throttled, for internal agents (Question pages, ADR 0023).
+  # Never exposed by Caddy: beta and prod set the address (agents' network gateway) and a firewall rule.
+  internal-listener:
+    enabled: false
+    address: "127.0.0.1"
+    port: 8095
+
+# The MCP SDK may log request payloads at debug level: tool arguments can hold text typed by the
+# user, which the server must never log (Anthropic directory policy 1.E).
+logging:
+  level:
+    io.modelcontextprotocol: WARN
+    org.springframework.ai.mcp: WARN

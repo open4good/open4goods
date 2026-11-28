@@ -70,6 +70,13 @@
         >
           {{ t('rankingPolicy.sections.defaultSort.methodLink') }}
         </NuxtLink>
+        <NuxtLink
+          v-if="section.key === 'aiAssistants'"
+          class="ranking-policy-page__link"
+          :to="aiAssistantPath"
+        >
+          {{ t('rankingPolicy.sections.aiAssistants.pageLink') }}
+        </NuxtLink>
       </section>
 
       <p class="ranking-policy-page__contact">
@@ -101,7 +108,7 @@ definePageMeta({
   name: 'ranking-and-listing',
 })
 
-const RANKING_POLICY_UPDATED_AT = '2026-11-09'
+const RANKING_POLICY_UPDATED_AT = '2026-11-28'
 
 const SUMMARY_ITEM_KEYS = [
   'defaultSort',
@@ -134,6 +141,16 @@ const SECTIONS = [
   { key: 'search', id: 'search', paragraphs: ['p1', 'p2'] },
   { key: 'offers', id: 'offers', paragraphs: ['p1', 'p2'] },
   { key: 'alternatives', id: 'alternatives', paragraphs: ['p1', 'p2'] },
+  {
+    key: 'aiAssistants',
+    id: 'ai-assistants',
+    paragraphs: ['p1', 'p2', 'p3'],
+  },
+  {
+    key: 'questionPages',
+    id: 'question-pages',
+    paragraphs: ['p1', 'p2', 'p3'],
+  },
 ] as const
 
 const { t, locale } = useI18n()
@@ -154,6 +171,9 @@ const impactScorePath = computed(() =>
 )
 const contactPath = computed(() =>
   resolveLocalizedRoutePath('contact', currentLocale.value)
+)
+const aiAssistantPath = computed(() =>
+  resolveLocalizedRoutePath('ai-assistant', currentLocale.value)
 )
 
 const canonicalUrl = computed(() =>

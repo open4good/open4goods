@@ -49,40 +49,15 @@ spring:
     virtual:
       enabled: true
 
-  # Spring Mail defaults — host/credentials are set per environment.
-  mail:
-    port: 587
-    properties:
-      mail.smtp.auth: true
-      mail.smtp.starttls.enable: true
-
-  # i18n message bundles.
-  messages:
-    basename: i18n/messages
-
   # Application name (shown in Spring Boot Admin).
   application:
     name: open4goods-ui
-
-  # Thymeleaf — caching is disabled by default (dev); enabled in prod.
-  thymeleaf:
-    cache: true
 
   # Enable Spring Data Elasticsearch repositories.
   data:
     elasticsearch:
       repositories:
         enabled: true
-
-###############################################
-# Amazon affiliate links
-# Bound to: UiConfig.amazonConfig (AmazonConfig)
-###############################################
-amazon-config:
-  # Affiliate tag appended to every Amazon URL.
-  affiliate-tag: nudger-21
-  # Template for Amazon product search URLs ({search_terms} and {affiliate_tag} are replaced).
-  amazon-search-link: "https://www.amazon.fr/s?k={search_terms}&tag={affiliate_tag}"
 
 ###############################################
 # Image resizing (ImageResizeInterceptor)
@@ -118,31 +93,13 @@ remote-file-caching:
   read-timeout: 30000
 
 ###############################################
-# Open data export service
-# Bound to: OpenDataConfig (prefix="open-data-config")
+# Legacy open data download URLs
+# Bound to: OpenDataRedirectProperties (prefix="open-data-config")
 ###############################################
 open-data-config:
-  # Max download speed per client connection in kilobytes per second.
-  download-speed-kb: 256
-  # Maximum parallel downloads allowed.
-  concurrent-downloads: 4
-  # Generation runs in the api only (GOU-2248): ui never generates the files.
-  generation-enabled: false
-  # When set, GET/HEAD on /opendata/{gtin,isbn}-open-data.zip answer 301 to {redirect-base-url}/{name}.
+  # ui never generates nor serves the files (GOU-2290). When set, GET/HEAD on /opendata/{gtin,isbn}-open-data.zip
+  # answer 301 to {redirect-base-url}/{name}; empty, they answer 404.
   redirect-base-url: ${OPEN_DATA_REDIRECT_BASE_URL:}
-
-###############################################
-# TODO scanner (reads taglist.xml from Maven site)
-# Bound to: UiConfig.tagListUrl (key "tag-list-url")
-###############################################
-tag-list-url: https://open4good.github.io/open4goods/maven/taglist/taglist.xml
-
-###############################################
-# Custom URL pages mapping (page name -> template file)
-# Bound to: UiConfig.pages (Map<String, String>)
-###############################################
-pages:
-  "comparateur-prix": "pages/comparateur-prix.html"
 
 ---
 # "default" profile: disable Spring Boot Admin client registration.

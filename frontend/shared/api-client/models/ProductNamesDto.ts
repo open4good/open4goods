@@ -13,6 +13,14 @@
  */
 
 import { mapValues } from '../runtime'
+import type { ProductFactualSummaryDto } from './ProductFactualSummaryDto'
+import {
+  ProductFactualSummaryDtoFromJSON,
+  ProductFactualSummaryDtoFromJSONTyped,
+  ProductFactualSummaryDtoToJSON,
+  ProductFactualSummaryDtoToJSONTyped,
+} from './ProductFactualSummaryDto'
+
 /**
  *
  * @export
@@ -67,6 +75,12 @@ export interface ProductNamesDto {
    * @memberof ProductNamesDto
    */
   ogDescription?: string
+  /**
+   * Factual summary rendered under the product hero; null when the vertical flag factualSummary.enabled is off or fewer than 4 facts are known (GOU-2802)
+   * @type {ProductFactualSummaryDto}
+   * @memberof ProductNamesDto
+   */
+  factualSummary?: ProductFactualSummaryDto
 }
 
 /**
@@ -100,6 +114,10 @@ export function ProductNamesDtoFromJSONTyped(
     ogTitle: json['ogTitle'] == null ? undefined : json['ogTitle'],
     ogDescription:
       json['ogDescription'] == null ? undefined : json['ogDescription'],
+    factualSummary:
+      json['factualSummary'] == null
+        ? undefined
+        : ProductFactualSummaryDtoFromJSON(json['factualSummary']),
   }
 }
 
@@ -124,5 +142,6 @@ export function ProductNamesDtoToJSONTyped(
     metaDescription: value['metaDescription'],
     ogTitle: value['ogTitle'],
     ogDescription: value['ogDescription'],
+    factualSummary: ProductFactualSummaryDtoToJSON(value['factualSummary']),
   }
 }

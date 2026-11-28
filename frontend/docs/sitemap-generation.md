@@ -102,9 +102,18 @@ prod only configures `fr`).
   rule never depends on the request locale.
 - **Selection.** Products of enabled verticals only (pages of a disabled
   vertical are `noindex`, products without vertical are not listed), not
-  `excluded`, with a recent offer **or** an impact score (a product without
-  offer but with an impact score stays listed; it leaves the sitemap only with
-  neither).
+  `excluded`, and indexable: an active offer (timestamp no older than 2 days)
+  **or** an impact score of the vertical's current methodology (decision D2,
+  GOU-2705). `ProductIndexability` (`model` module) is the single rule: the
+  sitemap applies it to each exported product, and the front-api exposes it as
+  `base.indexable`, which `ProductPage.vue` turns into `noindex, follow` when
+  `false`. `ProductRepository.exportVerticalForSitemap` is only a pre-filter.
+  Before D2, a duplicate page canonicalised to its master page is left out in
+  a vertical whose `masterCanonical.enabled` is `true`
+  (`ProductDuplicateGroups`, GOU-2733,
+  `docs/architecture/duplicate-product-pages.md`). The ui stats log
+  (`logs/stats-sitemap.log`) records the URL count per vertical and the
+  duplicate pages left out.
 - **`lastmod`** is the product `lastChange` (last real data change), omitted
   when unknown. Category pages carry no `lastmod`.
 - **Frequency.** Five minutes after the ui starts, then every 24 hours. An

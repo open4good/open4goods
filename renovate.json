@@ -9,7 +9,9 @@
   "prCreation": "immediate",
   "ignorePaths": ["ui/**"],
   "automerge": false,
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "separateMultipleMajor": true,
 
   "major": {
@@ -76,6 +78,12 @@
       "groupName": "backend Maven updates",
       "groupSlug": "backend-maven-updates",
       "labels": ["squad:backend", "dependencies:maven"]
+    },
+    {
+      "description": "google-auth-library-oauth2-http 1.58.0 dépend de com.google.api:api-common 2.74.0, non publié sur Maven Central (GOU-2394) ; retirer cette règle quand api-common 2.74.0 est disponible",
+      "matchManagers": ["maven"],
+      "matchPackageNames": ["com.google.auth:google-auth-library-oauth2-http"],
+      "allowedVersions": "!/^1\\.58\\.0$/"
     },
     {
       "description": "Group non-major Python worker updates",

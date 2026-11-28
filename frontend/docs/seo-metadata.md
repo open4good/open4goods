@@ -38,10 +38,33 @@ product `<title>` and meta description; the page renders them as-is.
 - **Description**, at most 160 characters: impact score out of 20, two key
   features and the price range of the current offers
   (`prix de 454,99 à 699,99 €`). A missing score, feature or offer is omitted,
-  never invented; facts are dropped from the end when too long.
+  never invented; facts are dropped from the end when too long. It closes on
+  `Comparez les offres sur Nudger.` only with a fresh offer; without offer, on
+  `Historique de prix et Impact Score sur Nudger.` when the product has a
+  current ImpactScore, and on nothing otherwise (GOU-2705).
+- **Robots**: `noindex, follow` for a product without vertical or whose
+  `base.indexable` is `false` (no active offer nor current ImpactScore, the
+  sitemap rule); `noindex, nofollow` for a hidden vertical
+  (`app/utils/seo/product-robots.ts`). A page that is not the master of its
+  duplicate group (`base.duplicateGroup.master` false) is never `noindex`.
+- **Canonical**: `fullSlug`, except for a duplicate page canonicalised to its
+  master page: `<link rel="canonical">` and `og:url` then point to
+  `base.duplicateGroup.masterFullSlug`, and the master page lists the other
+  GTINs under the hero (`ProductAlternativeGtins`). front-api only sends the
+  group in a vertical that enables `masterCanonical` (GOU-2733, see
+  `docs/architecture/duplicate-product-pages.md`).
 - **H1**: `names.pageTitle` (brand and model, without manufacturer reference),
   rendered once by `ProductHero` (`title-tag="h1"`), without the vertical plural
   prefix, on mobile and desktop.
+
+### Factual summary (GOU-2802)
+
+`names.factualSummary.text`, built by front-api from the product data (see
+front-api `README.md`, "Factual product summary"), is rendered by
+`ProductFactualSummary` as a `<p>` right under the hero, in the server HTML (no
+`ClientOnly`, no lazy loading). Nothing is rendered when front-api returns no
+summary: the vertical flag `factualSummary.enabled` is off, or fewer than 4
+facts are known.
 
 ### Alternatives
 

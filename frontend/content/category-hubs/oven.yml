@@ -1,0 +1,23 @@
+# Hub editorial block of the oven vertical (format: README.md in this folder).
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+verticalId: oven
+language: fr
+published: false
+title: "Fours : l'essentiel pour bien choisir"
+intro: |-
+  Pour choisir un four, regardez d'abord le **mode de nettoyage** : la pyrolyse chauffe la cavité à très haute température pour réduire les salissures en cendres, la catalyse laisse des parois autonettoyantes qui absorbent les graisses, et le nettoyage manuel reste le plus simple. Comptez aussi le volume utile, la chaleur tournante et les fonctions de cuisson. L'étiquette énergie classe les fours de A+++ à D et indique la consommation par cycle.
+
+  Nudger classe chaque four avec son Impact Score, une note sur 20 qui combine la consommation, la réparabilité et d'autres critères mesurés. Le classement ci-dessous présente les cinq modèles les mieux notés aujourd'hui. Pour comparer des appareils équivalents, passez par les sous-catégories pyrolyse et catalyse, et lisez notre [billet sur le choix entre pyrolyse et catalyse](/blog/quel-systeme-choisir-entre-four-pyrolyse-et-catalyse).
+faq:
+  - question: "Pyrolyse ou catalyse : quel four choisir ?"
+    answer: "La pyrolyse nettoie la cavité à très haute température et demande un four bien isolé, plus cher à l'achat. La catalyse entretient passivement les parois, sans cycle dédié. Notre billet compare les deux systèmes en détail."
+  - question: "Que signifie l'étiquette énergie d'un four ?"
+    answer: "L'étiquette classe les fours de A+++ à D et indique la consommation d'énergie par cycle en mode statique ou chaleur tournante, ainsi que le volume de la cavité. Comparez des fours de volume proche."
+  - question: "Comment est calculé l'Impact Score d'un four ?"
+    answer: "L'Impact Score est une note sur 20 qui combine des critères mesurés, comme la consommation d'énergie ou la réparabilité. La méthode est publiée sur la page méthodologie de la catégorie."
+  - question: "Quel volume de four choisir ?"
+    answer: "Le volume utile se choisit selon la taille du foyer et vos habitudes de cuisine : prenez plus grand si vous cuisinez souvent pour de nombreux convives. Notre billet sur le volume de four donne des repères par foyer. Vérifiez aussi les dimensions d'encastrement avant d'acheter."
+subCategories:
+  - four-pyrolyse
+  - four-catalyse
+guides: []

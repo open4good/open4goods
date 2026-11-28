@@ -85,6 +85,18 @@ describe('sendContribPlainError', () => {
     expect(headers.location).toBeUndefined()
   })
 
+  it('keeps the plain 403 for a gateway refusal outside the page route (/api/contrib/)', async () => {
+    const { res, headers } = await run({
+      statusCode: 403,
+      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGE,
+      data: { navigationGateway: true },
+    })
+
+    expect(res.statusCode).toBe(403)
+    expect(res.body).toBe(`${MISSING_NAVIGATION_SIGNAL_MESSAGE}.`)
+    expect(headers['content-type']).toContain('text/plain')
+  })
+
   it('keeps Forbidden for robot and empty user agent refusals', async () => {
     const { res } = await run({ statusCode: 403, statusMessage: 'Forbidden' })
 

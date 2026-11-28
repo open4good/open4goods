@@ -30,6 +30,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.support.ResourcePatternResolver;
+import org.open4goods.services.productrepository.question.QuestionRepository;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 
 @Configuration
@@ -56,6 +57,11 @@ public class AppConfig {
     @Bean
     ImpactScoreSnapshotRepository impactScoreSnapshotRepository(ElasticsearchOperations elasticsearchOperations) {
         return new ImpactScoreSnapshotRepository(elasticsearchOperations);
+    }
+
+    @Bean
+    QuestionRepository questionRepository(ElasticsearchOperations elasticsearchOperations) {
+        return new QuestionRepository(elasticsearchOperations);
     }
 
     @Bean

@@ -13,7 +13,7 @@ This document never lists secret values, key ids or fingerprints.
 ## Single definition
 
 `scripts/deploy/render-service-secrets.sh [--if-present] [--source] <check|apply> <env> <service>`
-(`env`: `beta` or `prod`; `service`: `api`, `ui`, `front-api`, `admin`,
+(`env`: `beta` or `prod`; `service`: `api`, `ui`, `front-api`, `mcp-server`, `admin`,
 `frontend` or `infra`) holds one table, service -> GitHub secret ->
 target, documented at the top of the script. Every workflow that renders
 secrets calls it:
@@ -21,7 +21,7 @@ secrets calls it:
 | Workflow                 | Environment | Services                                   | Steps                                                                 |
 | ------------------------ | ----------- | ------------------------------------------ | --------------------------------------------------------------------- |
 | `serviceSecrets.yml`     | input       | input (`all` or one)                       | check, host check, then with `mode=apply`: render and restart         |
-| `testAndPublishBeta.yml` | `beta`      | admin, api, front-api, ui                  | `--if-present apply`, before "Publish Applications"                   |
+| `testAndPublishBeta.yml` | `beta`      | admin, api, front-api, mcp-server, ui      | `--if-present apply`, before "Publish Applications"                   |
 | `frontend-ci.yml`        | `beta`      | frontend                                   | `--if-present apply`, before "Publish frontend"                       |
 | `releaseDeployProd.yml`  | `prod`      | all (check); Spring services, frontend     | `--if-present check` in every mode; `apply` in `mode=release` only    |
 | `infraSecrets.yml`       | input       | the target's consumers                     | `--source apply`, between the change at the source and the restart    |
@@ -61,7 +61,7 @@ Spring Boot, not on the JAR.
   `/etc/open4goods/secrets/google-indexation.json`, and
   `GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH` points `api` at it (GOU-933).
 
-Host services and files: `api`, `ui` and `front-api` keep their
+Host services and files: `api`, `ui`, `front-api` and `mcp-server` keep their
 name; `admin` runs as `sbadmin` (`/etc/open4goods/sbadmin.env`,
 `/etc/open4goods/secrets/sbadmin/`); the frontend reads
 `/etc/open4goods/frontend.env` (GOU-1694). Every rendered file lives under
@@ -115,7 +115,7 @@ be set as an environment variable in a file `jvm-launch.sh` sources
 (`config/<env>/infra/.env`, `/etc/open4goods/<service>.env`,
 `config/<env>/<service>/.env`).
 
-`RenderedSecretsConfigTreeTest`, in `api`, `ui`, `front-api` and `admin`,
+`RenderedSecretsConfigTreeTest`, in `api`, `ui`, `front-api`, `mcp-server` and `admin`,
 starts Spring Boot with that layout and reads every rendered
 property back through the class that consumes it: the tree value wins, the
 YAML value stays without the import or with a missing tree, and the test
@@ -139,10 +139,10 @@ before anything is written.
 | `API_METRIKS_AWIN_PUBLISHER_ID`   | api: `METRIKS_AFFILIATION_AWIN_PUBLISHER_ID` (digits)                                                                                                                         | Metriks affiliation report (GOU-957)                           |
 | `API_METRIKS_AWIN_API_TOKEN`      | api: `METRIKS_AFFILIATION_AWIN_API_TOKEN`                                                                                                                                     | Metriks affiliation report                                     |
 | `API_METRIKS_EFFILIATION_API_KEY` | api: `METRIKS_AFFILIATION_EFFILIATION_API_KEY`                                                                                                                                | Metriks affiliation report                                     |
+| `API_METRIKS_PSI_API_KEY`         | api: `METRIKS_PSI_API_KEY`                                                                                                                                    | Metriks PageSpeed Insights weekly snapshot (GOU-2703)          |
 | `API_EFFILIATION_API_KEY`         | api: `AFFILIATIONCONFIG_EFFILIATIONAPIKEY`                                                                                                                                    | Effiliation product feeds (GOU-1014)                           |
 | `API_VERTEX_API_JSON`             | api: tree `gen-ai-config.google-api-json` (service account JSON)                                                                                                              | Vertex Gemini (`vertexnudgerclient`), `AiProvidersConfiguration` |
 | `API_VERTEX_BATCH_JSON`           | api: tree `vertex.batch.credentials-json` (service account JSON)                                                                                                              | Vertex batch (`VertexBatchConfig`)                             |
-| `API_GOOGLE_SEARCH_API_KEY`       | api: tree `googlesearch.api-key`                                                                                                                                              | Custom Search (`GoogleSearchConfig`)                           |
 | `API_OPENAI_API_KEY`              | api: tree `spring.ai.openai.api-key`                                                                                                                                          | Spring AI OpenAI                                               |
 | `API_AWIN_ACCESS_TOKEN`           | api: tree `affiliation-config.awin-access-token`                                                                                                                              | Awin feeds                                                     |
 | `API_AWIN_DATAFEED_KEY`           | api: tree `affiliation-config.awin-datafeed-key` (key of the catalog URL `feed.providers.awin.catalog-url`)                                                                   | Awin catalog (`${affiliation-config.awin-datafeed-key:}`)       |
@@ -155,10 +155,10 @@ before anything is written.
 | `O4G_SBA_PASSWORD`                | api, ui, front-api: tree `spring.boot.admin.client.password`; api, ui, front-api: tree `o4g.actuator.monitor.password`; admin: tree `spring.boot.admin.instance-auth.default-password`, `o4g.sba.registration.password` | Spring Boot Admin registration and actuator access |
 | `O4G_INTERNAL_API_KEY`            | api: tree `admin-key`; front-api: tree `front.affiliation-partners.api-key`                                                                                                   | front-api -> api calls (affiliation partners)                  |
 | `API_METRIKS_KEY`                 | api: tree `metriks-key` (opens `/api/metriks/**` only, `ROLE_METRIKS`, GOU-1412)                                                                                              | Metriks workflow of open4goods-config, which sends it from its `prod/PROD_API_TOKEN` environment secret |
-| `O4G_CAPTCHA_SECRET`              | ui: tree `captcha-secret`; front-api: tree `captcha.secret-key`                                                                                                               | hCaptcha                                                       |
+| `O4G_CAPTCHA_SECRET`              | front-api: tree `captcha.secret-key`                                                                                                               | hCaptcha                                                       |
 | `O4G_MAIL_PASSWORD`               | front-api, admin: tree `spring.mail.password`                                                                                                                                 | Gmail application password                                     |
 | `FRONT_API_JWT_SECRET`            | front-api: tree `front.security.jwt-secret`; frontend: `FRONT_SECURITY_JWT_SECRET`                                                                                            | JWT signature (front-api signs, frontend verifies admin tokens) |
-| `O4G_MACHINE_TOKEN`               | front-api: tree `front.security.shared-token`; frontend: `NUXT_MACHINE_TOKEN`, `MACHINE_TOKEN`                                                                                | `X-Shared-Token` machine calls                                 |
+| `O4G_MACHINE_TOKEN`               | front-api: tree `front.security.shared-token`; mcp-server: tree `mcp.shared-token`; frontend: `NUXT_MACHINE_TOKEN`, `MACHINE_TOKEN`                                            | `X-Shared-Token` machine calls                                 |
 | `FRONT_API_GITHUB_TOKEN`          | front-api: tree `feedback.github.access-token`                                                                                                                                | GitHub feedback issues                                         |
 | `GOOGLE_SSO_CLIENT_ID` (required) | front-api: `FRONT_SECURITY_GOOGLE_SSO_CLIENT_ID`; frontend: `NUXT_GOOGLE_OAUTH_CLIENT_ID`; admin, api (optional, paired): tree `spring.security.oauth2.client.registration.google.client-id` | Google SSO ([Google SSO OAuth clients](google-sso-oauth-clients.md)); admin login (GOU-1091), api login (GOU-1393) |
 | `GOOGLE_SSO_CLIENT_SECRET` (required) | frontend: `NUXT_GOOGLE_OAUTH_CLIENT_SECRET`; admin, api (optional, paired): tree `spring.security.oauth2.client.registration.google.client-secret`                     | Google SSO; admin and api logins                               |
@@ -177,13 +177,9 @@ Not rendered, on purpose:
   key, `API_METRIKS_KEY` (`metriks-key`), which opens `/api/metriks/**` only
   and nothing else (GOU-1412). While `API_METRIKS_KEY` is not set, api accepts
   no Metriks key and the admin key keeps opening `/api/metriks/**`.
-- `API_URLFETCHER_PROXY_PASSWORD`: no deployed service depends on the
-  `urlfetching` module that reads `urlfetcher.proxy.*`.
-- `feed.api-key` (api) and `front.review-generation.api-key` (front-api): no
-  class reads them.
-- ui: `icecat-feature-config.password`, `feedback.github.access-token` and
-  `spring.mail.password` are present in its beta configuration, but ui ships
-  neither the Icecat, feedback nor mail module.
+- `API_URLFETCHER_PROXY_PASSWORD`: the `urlfetching` module that read
+  `urlfetcher.proxy.*` was deleted; the GitHub secret can go.
+- `feed.api-key` (api): no class reads it.
 - Infrastructure secrets: see
   [Infrastructure secrets](infra-secrets-rotation.md) (GOU-1092). Redis
   (`spring.data.redis.password`) and XWiki (`xwiki.password`) are not
@@ -202,7 +198,7 @@ Spring services and the frontend one after the other, front-api first).
 | Secret                 | Consumers                                                                                       |
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
 | `O4G_SBA_PASSWORD`     | SBA clients (api, ui, front-api) and admin's registration check; api, ui and front-api actuators and admin's instance auth |
-| `O4G_MACHINE_TOKEN`    | front-api (checks `X-Shared-Token`) and the frontend (sends it); `publish-frontend.sh` refuses to publish when front-api rejects the frontend's token |
+| `O4G_MACHINE_TOKEN`    | front-api (checks `X-Shared-Token`), the frontend and mcp-server (send it); `publish-frontend.sh` refuses to publish when front-api rejects the frontend's token; a stale mcp-server token makes every tool answer "indisponible" |
 | `FRONT_API_JWT_SECRET` | front-api (signs) and the frontend (verifies admin access tokens)                               |
 | `O4G_INTERNAL_API_KEY` | front-api (sends) and api (`admin-key`, its only full-access key)                               |
 | `IMPACTSCORE_METHODOLOGY_OVERRIDES` | api (batch), front-api (display) and ui (sitemap) must see the same ImpactScore methodology version |
@@ -235,9 +231,10 @@ render does not check it, and `data.nudger.fr` without a scheme gives a relative
 Rollback: an empty variable is not rendered (the previous render stays). First empty both variables in the `prod`
 environment, otherwise the next release renders them again. Then delete
 `/etc/open4goods/secrets/front-api/open-data-config.public-base-url` and
-`/etc/open4goods/secrets/ui/open-data-config.redirect-base-url` on the host and restart front-api and ui:
-`downloadUrl` and the ui answer go back to the local files. Browsers and Cloudflare may keep the permanent 301
-cached for a while.
+`/etc/open4goods/secrets/ui/open-data-config.redirect-base-url` on the host and restart front-api and ui. Since
+GOU-2290 ui serves no file any more: without these values `downloadUrl` is `null` and ui answers 404, so a rollback
+stops the downloads from nudger.fr (the mirrors data.gouv.fr, Zenodo and Kaggle remain). Browsers and Cloudflare may
+keep the permanent 301 cached for a while.
 
 ### Paired secrets
 

@@ -33,19 +33,25 @@ public class AffiliationService {
     private static final Logger LOGGER = LoggerFactory.getLogger(AffiliationService.class);
     /** Maximum length of the originating path sent in {@code X-Affiliation-Origin}. */
     public static final int MAX_ORIGIN_PATH_LENGTH = 200;
-    /** Prefixes accepted for the article or guide path sent in {@code X-Affiliation-Content}. */
-    private static final String[] CONTENT_PATH_PREFIXES = {"/blog/", "/guides/"};
+    /**
+     * Prefixes accepted in {@code X-Affiliation-Content}: article, guide, and MCP agent channel
+     * ({@code /mcp/<client>}, set by the mcp-server links).
+     */
+    private static final String[] CONTENT_PATH_PREFIXES = {"/blog/", "/guides/", "/mcp/", "/questions/"};
 
     private final SerialisationService serialisationService;
     private final ContributionVoteRepository contributionVoteRepository;
     private final AffiliationClickRepository affiliationClickRepository;
+    private final AffiliationClickRefService affiliationClickRefService;
 
     public AffiliationService(SerialisationService serialisationService,
             ContributionVoteRepository contributionVoteRepository,
-            AffiliationClickRepository affiliationClickRepository) {
+            AffiliationClickRepository affiliationClickRepository,
+            AffiliationClickRefService affiliationClickRefService) {
         this.serialisationService = serialisationService;
         this.contributionVoteRepository = contributionVoteRepository;
         this.affiliationClickRepository = affiliationClickRepository;
+        this.affiliationClickRefService = affiliationClickRefService;
     }
 
     /**
@@ -117,13 +123,16 @@ public class AffiliationService {
      * <li>the legacy {@link ContributionVote} ({@code contribution-votes} index), kept for compatibility, without IP
      * nor user agent.</li>
      * </ul>
+     * The returned URL carries the {@link AffiliationClick} id in the reference parameter of its network when that
+     * network is enabled ({@link AffiliationClickRefService}), even when the click could not be saved; the legacy
+     * vote keeps the URL of the token.
      *
      * @param token      the encrypted contribution vote token
      * @param originPath  raw value of the {@code X-Affiliation-Origin} header, validated by
      *                    {@link #sanitiseOriginPath(String)}; {@code null} when absent
      * @param contentPath raw value of the {@code X-Affiliation-Content} header, validated by
      *                    {@link #sanitiseContentPath(String)}; {@code null} when absent
-     * @return the destination URL extracted from the token
+     * @return the destination URL extracted from the token, with the click reference of its network when enabled
      */
     public String trackRedirect(String token, String originPath, String contentPath) {
         ContributionVote vote = decryptAffiliationLink(token);
@@ -155,7 +164,7 @@ public class AffiliationService {
             LOGGER.error("Failed to persist affiliation redirect vote for datasource '{}' towards host '{}'",
                     vote.getDatasourceName(), click.getTargetHost(), exception);
         }
-        return vote.getUrl();
+        return affiliationClickRefService.withClickRef(vote.getUrl(), click.getId());
     }
 
     /**
@@ -181,12 +190,13 @@ public class AffiliationService {
     }
 
     /**
-     * Validates the article or guide path sent by the frontend in the {@code X-Affiliation-Content} header (the
-     * {@code from} parameter of a {@code /contrib/} link).
+     * Validates the article or guide path, or the MCP agent channel, sent by the frontend in the
+     * {@code X-Affiliation-Content} header (the {@code from} parameter of a {@code /contrib/} link). Links handed
+     * to AI agents by the mcp-server carry {@code from=/mcp/<client>}, so agent clicks show up as their own origin.
      *
      * @param contentPath raw header value, possibly {@code null}
-     * @return the value when {@link #sanitiseOriginPath(String)} keeps it and it starts with {@code /blog/} or
-     *         {@code /guides/}, {@code null} otherwise
+     * @return the value when {@link #sanitiseOriginPath(String)} keeps it and it starts with {@code /blog/}, {@code /questions/},
+     *         {@code /guides/} or {@code /mcp/}, {@code null} otherwise
      */
     public static String sanitiseContentPath(String contentPath) {
         String path = sanitiseOriginPath(contentPath);

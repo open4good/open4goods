@@ -20,6 +20,13 @@ import {
   ProductExternalIdsDtoToJSON,
   ProductExternalIdsDtoToJSONTyped,
 } from './ProductExternalIdsDto'
+import type { ProductDuplicateGroupDto } from './ProductDuplicateGroupDto'
+import {
+  ProductDuplicateGroupDtoFromJSON,
+  ProductDuplicateGroupDtoFromJSONTyped,
+  ProductDuplicateGroupDtoToJSON,
+  ProductDuplicateGroupDtoToJSONTyped,
+} from './ProductDuplicateGroupDto'
 import type { ProductGtinInfoDto } from './ProductGtinInfoDto'
 import {
   ProductGtinInfoDtoFromJSON,
@@ -106,6 +113,18 @@ export interface ProductBaseDto {
    * @memberof ProductBaseDto
    */
   ecoscoreValue?: number | null
+  /**
+   * Whether the product page may be indexed by search engines: the product has a fresh offer or an ImpactScore of the vertical's current methodology, the rule of the product sitemap. Otherwise the page is served noindex, follow.
+   * @type {boolean}
+   * @memberof ProductBaseDto
+   */
+  indexable?: boolean
+  /**
+   * Pages of the same product under several GTINs and their master page, when the vertical enables the canonical to the master page. A page that is not the master points its rel=canonical to masterFullSlug and is not noindex, whatever indexable says. Absent otherwise, so that a vertical without masterCanonical serves the same page as before.
+   * @type {ProductDuplicateGroupDto}
+   * @memberof ProductBaseDto
+   */
+  duplicateGroup?: ProductDuplicateGroupDto | null
 }
 
 /**
@@ -154,6 +173,11 @@ export function ProductBaseDtoFromJSONTyped(
     bestName: json['bestName'] == null ? undefined : json['bestName'],
     ecoscoreValue:
       json['ecoscoreValue'] == null ? undefined : json['ecoscoreValue'],
+    indexable: json['indexable'] == null ? undefined : json['indexable'],
+    duplicateGroup:
+      json['duplicateGroup'] == null
+        ? undefined
+        : ProductDuplicateGroupDtoFromJSON(json['duplicateGroup']),
   }
 }
 
@@ -185,5 +209,7 @@ export function ProductBaseDtoToJSONTyped(
     coverImagePath: value['coverImagePath'],
     bestName: value['bestName'],
     ecoscoreValue: value['ecoscoreValue'],
+    indexable: value['indexable'],
+    duplicateGroup: ProductDuplicateGroupDtoToJSON(value['duplicateGroup']),
   }
 }

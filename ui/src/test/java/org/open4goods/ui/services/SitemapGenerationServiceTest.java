@@ -9,8 +9,14 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -20,8 +26,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SiteNaming;
 import org.open4goods.model.vertical.ImpactScoreConfig;
@@ -38,6 +48,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 class SitemapGenerationServiceTest {
 
 	private static final String BASE_URL = "https://nudger.fr/";
+	private static final Instant NOW = Instant.parse("2026-10-28T12:00:00Z");
 
 	@TempDir
 	Path rootFolder;
@@ -66,7 +77,8 @@ class SitemapGenerationServiceTest {
 
 		repository = mock(ProductRepository.class);
 		meterRegistry = new SimpleMeterRegistry();
-		service = new SitemapGenerationService(repository, uiConfig, verticalsConfigService, meterRegistry);
+		service = new SitemapGenerationService(repository, uiConfig, verticalsConfigService, meterRegistry,
+				Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
 	@Test
@@ -90,6 +102,8 @@ class SitemapGenerationServiceTest {
 				"https://nudger.fr/televiseurs/1-smart-tv-qe32ls03cbu-32-pouces",
 				"https://nudger.fr/televiseurs/2-oled-55");
 		assertThat(texts(xml, "lastmod")).hasSize(2).allMatch(value -> value.startsWith("2026-10-2"));
+		assertThat(texts(xml, "changefreq")).isEmpty();
+		assertThat(texts(xml, "priority")).isEmpty();
 
 		assertThat(meterRegistry.get("sitemap.generation").tag("result", "success").counter().count()).isEqualTo(1);
 		assertThat(meterRegistry.get("sitemap.generation.last.success").gauge().value()).isPositive();
@@ -97,9 +111,71 @@ class SitemapGenerationServiceTest {
 		assertThat(Files.exists(rootFolder.resolve("sitemap/fr/category-pages.xml"))).isTrue();
 		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/category-pages.xml")), "loc"))
 				.contains("https://nudger.fr/televiseurs/ecoscore");
+		// Category pages carry the latest product change of their vertical as lastmod.
+		Document categoryXml = parse(rootFolder.resolve("sitemap/fr/category-pages.xml"));
+		assertThat(texts(categoryXml, "lastmod")).isNotEmpty().allMatch(value -> value.startsWith("2026-10-2"));
+		assertThat(texts(categoryXml, "changefreq")).isEmpty();
 		assertThat(Files.exists(rootFolder.resolve("sitemap/fr/sitemap.xml"))).isTrue();
 		assertThat(Files.exists(rootFolder.resolve("sitemap/fr/guides.xml"))).isFalse();
 		assertThat(leftoverTemporaryFiles()).isEmpty();
+	}
+
+	@Test
+	void productSitemapListsOnlyIndexableProducts() throws Exception {
+		VerticalConfig v2Tv = vertical("tv", "televiseurs");
+		ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
+		impactScoreConfig.setMethodologyVersionOverride(2);
+		v2Tv.setImpactScoreConfig(impactScoreConfig);
+		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(v2Tv));
+
+		Product withFreshOffer = unscored(1L, "1-fresh-offer");
+		withFreshOffer.getPrice().getOffers().add(offer(NOW.minus(Duration.ofHours(5))));
+		Product withV2Score = product(2L, "tv", "2-v2-score");
+		withV2Score.setImpactScoreMeta(meta(2));
+		Product withV1ScoreOnly = product(3L, "tv", "3-v1-score");
+		withV1ScoreOnly.setImpactScoreMeta(meta(1));
+		Product withStaleOfferOnly = unscored(4L, "4-stale-offer");
+		withStaleOfferOnly.getPrice().getOffers().add(offer(NOW.minus(Duration.ofDays(3))));
+		Product withNothing = unscored(5L, "5-nothing");
+		when(repository.exportVerticalForSitemap("tv", 2))
+				.thenReturn(Stream.of(withFreshOffer, withV2Score, withV1ScoreOnly, withStaleOfferOnly, withNothing));
+
+		assertThat(service.generate()).isTrue();
+
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc")).containsExactly(
+				"https://nudger.fr/televiseurs/1-fresh-offer",
+				"https://nudger.fr/televiseurs/2-v2-score");
+		assertThat(meterRegistry.get("sitemap.product.urls").tag("language", "fr").gauge().value()).isEqualTo(2);
+	}
+
+	@Test
+	void productSitemapLeavesOutDuplicatePagesOfEnabledVerticalsOnly() throws Exception {
+		VerticalConfig enabledTv = vertical("tv", "televiseurs");
+		enabledTv.getMasterCanonical().setEnabled(true);
+		VerticalConfig disabledOven = vertical("oven", "fours");
+		VerticalConfig smartphones = vertical("smartphones", "smartphones");
+		smartphones.getMasterCanonical().setEnabled(true);
+		when(verticalsConfigService.getConfigsWithoutDefault(true))
+				.thenReturn(List.of(enabledTv, disabledOven, smartphones));
+
+		Product tvMaster = grouped(product(1L, "tv", "1-tv-master"), 1L, 1L, 2L);
+		Product tvDuplicate = grouped(product(2L, "tv", "2-tv-duplicate"), 1L, 1L, 2L);
+		Product ovenMaster = grouped(product(3L, "oven", "3-oven-master"), 3L, 3L, 4L);
+		Product ovenDuplicate = grouped(product(4L, "oven", "4-oven-duplicate"), 3L, 3L, 4L);
+		Product phoneMaster = grouped(product(5L, "smartphones", "5-phone-master"), 5L, 5L, 6L);
+		Product phoneVariant = grouped(product(6L, "smartphones", "6-phone-variant"), 5L, 5L, 6L);
+		when(repository.exportVerticalForSitemap("tv", 1)).thenReturn(Stream.of(tvMaster, tvDuplicate));
+		when(repository.exportVerticalForSitemap("oven", 1)).thenReturn(Stream.of(ovenMaster, ovenDuplicate));
+		when(repository.exportVerticalForSitemap("smartphones", 1)).thenReturn(Stream.of(phoneMaster, phoneVariant));
+
+		assertThat(service.generate()).isTrue();
+
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc")).containsExactlyInAnyOrder(
+				"https://nudger.fr/televiseurs/1-tv-master",
+				"https://nudger.fr/fours/3-oven-master",
+				"https://nudger.fr/fours/4-oven-duplicate",
+				"https://nudger.fr/smartphones/5-phone-master",
+				"https://nudger.fr/smartphones/6-phone-variant");
 	}
 
 	@Test
@@ -147,12 +223,49 @@ class SitemapGenerationServiceTest {
 		}
 	}
 
+	/** A product of the vertical with an impact score (legacy, no methodology version). */
 	private static Product product(long gtin, String vertical, String frSlug) {
 		Product product = new Product(gtin);
 		product.setVertical(vertical);
 		product.getNames().getUrl().put("fr", frSlug);
 		product.setLastChange(java.time.Instant.parse("2026-10-28T08:00:00Z").toEpochMilli());
+		Map<String, Score> scores = new HashMap<>();
+		scores.put(Product.ECOSCORE_NAME, new Score(Product.ECOSCORE_NAME, 14.0));
+		product.setScores(scores);
 		return product;
+	}
+
+	/** Stores on a product the group the batch computes (GOU-2733). */
+	private static Product grouped(Product product, long masterId, long... ids) {
+		ProductDuplicateGroup group = new ProductDuplicateGroup();
+		group.setKey(product.getVertical() + "|BRAND|MODEL");
+		group.setVertical(product.getVertical());
+		group.setMasterId(masterId);
+		for (long id : ids) {
+			group.getGtins().add(String.valueOf(id));
+		}
+		product.setDuplicateGroup(group);
+		return product;
+	}
+
+	private static Product unscored(long gtin, String frSlug) {
+		Product product = product(gtin, "tv", frSlug);
+		product.getScores().clear();
+		return product;
+	}
+
+	private static AggregatedPrice offer(Instant timeStamp) {
+		AggregatedPrice offer = new AggregatedPrice();
+		offer.setPrice(499.0);
+		offer.setDatasourceName("shop");
+		offer.setTimeStamp(timeStamp.toEpochMilli());
+		return offer;
+	}
+
+	private static ImpactScoreMeta meta(int methodologyVersion) {
+		ImpactScoreMeta meta = new ImpactScoreMeta();
+		meta.setMethodologyVersion(methodologyVersion);
+		return meta;
 	}
 
 	private static VerticalConfig vertical(String id, String frHomeUrl) {

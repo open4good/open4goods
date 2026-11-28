@@ -7,7 +7,7 @@ audience: PROJECT_SCOPED
 
 # ADR 0021: Reference datasets and projection onto products
 
-Supersedes ADR-0010.
+Supersedes ADR 0010, deleted on 2026-11-28 and kept in the git history.
 
 ## Context
 
@@ -23,7 +23,7 @@ The pipeline that runs on `main` is different. Feeds create `DataFragment`s that
 index, `eprel-products`, and matches products against it.
 
 The owner wants maximal aggregation of the open datasets that carry a GTIN or an ISBN, with
-transparent sourcing; legal review comes later. The plans are in
+transparent sourcing. The plans are in
 [`docs/datasources/integration/`](../datasources/integration/README.md).
 
 ## Decision
@@ -93,9 +93,9 @@ strengthened, not a separate filter in each provider. It gives one of two verdic
   need a sitemap rule and attribute labels, and the identifier filter must be in place.
 - The products index mapping is `"dynamic": "strict"`: `sourceAttributions` and any new block
   must be mapped before the first deployment.
-- ADR 0010's registry, typed assertions, resolver and `surfaceGrants` are not built. If a later
-  legal review restricts a source, the restriction goes into that source's whitelist and
-  attribution, not into a separate policy engine.
+- ADR 0010's registry, typed assertions, resolver and `surfaceGrants` are not built. A source that
+  must be restricted is restricted through its whitelist and attribution, not through a separate
+  policy engine.
 
 ### Consequences of the 2026-11-15 amendment
 

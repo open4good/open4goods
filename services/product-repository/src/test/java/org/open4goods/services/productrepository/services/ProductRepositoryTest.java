@@ -14,7 +14,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -128,19 +127,8 @@ class ProductRepositoryTest
         verify(elasticsearchOperations).search(queryCaptor.capture(), eq(Product.class), eq(ProductRepository.CURRENT_INDEX));
 
         NativeQuery submittedQuery = queryCaptor.getValue();
-        // Since the structure of the criteria query is complex, we can at least toString it and check for the vertical criteria
-        // Or inspect the Query object if possible, but CriteriaQuery structure inspection can be verbose.
-        // A simpler check is to ensure the query string representation contains the vertical ID.
-        // However, NativeQuery might not easily expose the criteria string in toString().
-        // Let's rely on basic non-exception execution and coverage or debug if needed.
-        // Since verifying the exact structure of NativeQuery wrapping a CriteriaQuery is complex and API dependent
-        // We will verify that the query is not null and rely on the fact that if the code constructs it, it should be correct.
-        // We can also check if valid.
         assertThat(submittedQuery).isNotNull();
         assertProductProjection(submittedQuery.getSourceFilter());
-        // If possible we could check if the verticalId is in the toString of the criteria if exposed
-        // But for now, ensuring the method was called and query object formed is enough for this unit level verification
-        // given the internal implementation is straightforward.
     }
 
     @Test
@@ -247,6 +235,7 @@ class ProductRepositoryTest
         assertThat(updates.getFirst().getDocument()).isNull();
         assertThat(updates.getFirst().getScript()).isEqualTo(ProductRepository.PARTIAL_UPDATE_SCRIPT);
         assertThat(updates.getFirst().getLang()).isEqualTo("painless");
+        assertThat(updates.getFirst().getRetryOnConflict()).isEqualTo(3);
         assertThat(updates.getFirst().getParams().get("changes"))
                 .isEqualTo(Map.of("lastChange", 1L, "offersCount", 2, "price", "updated"));
     }
@@ -331,6 +320,36 @@ class ProductRepositoryTest
         }
         criteria.getCriteriaChain().forEach(child -> collectCriteriaFields(child, fields, visited));
         criteria.getSubCriteria().forEach(child -> collectCriteriaFields(child, fields, visited));
+    }
+
+    @Test
+    void exportAllInVerticalsShouldFilterOnTheVerticalsWithTheGivenProjectionAndPage()
+    {
+        org.springframework.data.elasticsearch.core.SearchHitsIterator<Product> it =
+                org.mockito.Mockito.mock(org.springframework.data.elasticsearch.core.SearchHitsIterator.class);
+        when(elasticsearchOperations.searchForStream(any(NativeQuery.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+                .thenReturn(it);
+
+        repository.exportAllInVerticals(List.of("tv", "oven"), new String[] {"id", "attributes.indexed.WARRANTY.value"}, 500);
+
+        ArgumentCaptor<NativeQuery> captor = ArgumentCaptor.forClass(NativeQuery.class);
+        verify(elasticsearchOperations).searchForStream(captor.capture(), eq(Product.class), eq(ProductRepository.CURRENT_INDEX));
+        NativeQuery submitted = captor.getValue();
+        Criteria criteria = ((CriteriaQuery) submitted.getSpringDataQuery()).getCriteria();
+        assertThat(criteria.getField().getName()).isEqualTo("vertical");
+        assertThat(criteria.getQueryCriteriaEntries()).singleElement().satisfies(entry -> {
+            assertThat(entry.getKey()).isEqualTo(Criteria.OperationKey.IN);
+            assertThat((Collection<Object>) entry.getValue()).containsExactly("tv", "oven");
+        });
+        assertThat(submitted.getPageable().getPageSize()).isEqualTo(500);
+        assertThat(submitted.getSourceFilter().getIncludes()).containsExactly("id", "attributes.indexed.WARRANTY.value");
+    }
+
+    @Test
+    void exportAllInNoVerticalShouldNotQueryTheIndex()
+    {
+        assertThat(repository.exportAllInVerticals(List.of(), new String[] {"id"}, 500)).isEmpty();
+        org.mockito.Mockito.verifyNoInteractions(elasticsearchOperations);
     }
 
     @Test

@@ -80,6 +80,8 @@ describe('ranking and listing page (GOU-1995)', () => {
       'search',
       'offers',
       'alternatives',
+      'aiAssistants',
+      'questionPages',
     ]) {
       const section = wrapper.find(
         `[data-testid="ranking-policy-section-${key}"]`
@@ -93,16 +95,31 @@ describe('ranking and listing page (GOU-1995)', () => {
     expect(wrapper.text()).not.toContain('rankingPolicy.')
   })
 
-  it('shows the update date and links to the Impact Score method and contact', async () => {
+  it('shows the update date and links to the Impact Score method, the AI assistant page and contact', async () => {
     const wrapper = await mountPage()
 
     expect(
       wrapper.find('[data-testid="ranking-policy-updated"]').text()
-    ).toContain('9 novembre 2026')
+    ).toContain('28 novembre 2026')
 
     const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
     expect(hrefs).toContain('/impact-score')
+    expect(hrefs).toContain('/assistant-ia')
     expect(hrefs).toContain('/contact')
+  })
+
+  it('describes the MCP server ranking (ADR 0022)', async () => {
+    const wrapper = await mountPage()
+    const section = wrapper.find(
+      '[data-testid="ranking-policy-section-aiAssistants"]'
+    )
+
+    expect(section.attributes('id')).toBe('ai-assistants')
+    for (const paragraph of ['p1', 'p2', 'p3']) {
+      expect(section.text()).toContain(
+        frMessages[`rankingPolicy.sections.aiAssistants.${paragraph}`]
+      )
+    }
   })
 
   it('has the same keys in fr-FR and en-US', () => {

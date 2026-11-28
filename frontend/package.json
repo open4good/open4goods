@@ -7,10 +7,12 @@
     "fullmem": "NODE_OPTIONS='--max-old-space-size=8192' pnpm install && pnpm generate:api && pnpm build && pnpm generate && pnpm lint && pnpm test --run",
     "dev": "nuxt dev",
     "build": "NODE_OPTIONS='--max-old-space-size=6144' nuxt build",
+    "check:css": "node scripts/check-css-sheets.mjs",
     "preview": "nuxt preview",
     "generate": "NODE_OPTIONS='--max-old-space-size=6144' nuxt generate",
     "lint": "eslint . && pnpm lint:forbidden",
     "lint:forbidden": "node scripts/lint-forbidden.js",
+    "blog:cover": "node scripts/blog-cover/generate-blog-cover.mjs",
     "lint:fix": "eslint . --fix && prettier --write .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -32,7 +34,6 @@
     "mcp:vuetify": "npx @vuetify/mcp"
   },
   "dependencies": {
-    "@capacitor/core": "^8.4.1",
     "@hcaptcha/vue3-hcaptcha": "^1.3.0",
     "@mdi/js": "^7.4.47",
     "@nuxt/content": "^3.14.0",
@@ -63,13 +64,10 @@
     "vue-echarts": "^8.0.1",
     "vue-hotjar": "^1.4.0",
     "vue-pdf-embed": "^2.1.5",
-    "vue3-picture-swipe": "^3.0.6",
-    "vuetify-nuxt-module": "^0.19.5"
+    "vuetify-nuxt-module": "^0.19.5",
+    "web-vitals": "^6.2.3"
   },
   "devDependencies": {
-    "@capacitor/android": "8.6.2",
-    "@capacitor/cli": "8.6.2",
-    "@capacitor/ios": "8.6.2",
     "@nuxt/devtools": "3.4.4",
     "@nuxt/eslint": "1.17.0",
     "@nuxt/eslint-config": "1.17.0",
@@ -114,9 +112,10 @@
     "vitest": "3.2.7",
     "vue-router": "5.5.0",
     "vue-tsc": "3.3.14",
-    "vuetify": "4.3.3"
+    "vuetify": "4.3.3",
+    "yaml": "2.9.1"
   },
-  "packageManager": "pnpm@10.34.9",
+  "packageManager": "pnpm@10.34.6",
   "engines": {
     "node": ">=20.x"
   },

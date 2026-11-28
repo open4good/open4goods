@@ -20,7 +20,6 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-import org.open4goods.commons.services.textgen.BlaBlaSecGenerator;
 import org.open4goods.icecat.model.AttributesFeatureGroups;
 import org.open4goods.icecat.services.IcecatService;
 import org.open4goods.model.Localisable;
@@ -43,6 +42,7 @@ import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.product.ProductNameResolver;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
@@ -52,7 +52,6 @@ import org.open4goods.model.resource.PdfInfo;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
-import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.dto.PageDto;
@@ -145,8 +144,11 @@ public class ProductMappingService {
     private final Cache referenceCache;
     private final ProductTimelineService productTimelineService;
     private final ProductSeoMetaService productSeoMetaService;
+    private final ProductFactualSummaryService productFactualSummaryService;
+    private final ProductDuplicateGroupService productDuplicateGroupService;
     private final OfferFreshnessService offerFreshnessService;
     private final AmazonSearchLinkService amazonSearchLinkService;
+    private final DatasourceAttributionService datasourceAttributionService;
 
     public ProductMappingService(ProductRepository repository,
             ApiProperties apiProperties,
@@ -158,7 +160,10 @@ public class ProductMappingService {
             ProductTimelineService productTimelineService,
             ProductSeoMetaService productSeoMetaService,
             OfferFreshnessService offerFreshnessService,
-            AmazonSearchLinkService amazonSearchLinkService) {
+            AmazonSearchLinkService amazonSearchLinkService,
+            DatasourceAttributionService datasourceAttributionService,
+            ProductFactualSummaryService productFactualSummaryService,
+            ProductDuplicateGroupService productDuplicateGroupService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -168,8 +173,11 @@ public class ProductMappingService {
         this.referenceCache = cacheManager.getCache(CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
         this.productTimelineService = productTimelineService;
         this.productSeoMetaService = productSeoMetaService;
+        this.productFactualSummaryService = productFactualSummaryService;
+        this.productDuplicateGroupService = productDuplicateGroupService;
         this.offerFreshnessService = offerFreshnessService;
         this.amazonSearchLinkService = amazonSearchLinkService;
+        this.datasourceAttributionService = datasourceAttributionService;
         if (this.referenceCache == null) {
             logger.warn("Cache {} is not configured; product reference caching disabled.",
                     CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
@@ -489,7 +497,9 @@ public class ProductMappingService {
                 mapGtinInfo(product.getGtinInfos(), domainLanguage, locale),
                 resolveCoverImageUrl(product.getCoverImagePath()),
                 preferredName,
-                ecoscore == null ? null : ecoscore.getValue());
+                ecoscore == null ? null : ecoscore.getValue(),
+                offerFreshnessService.isIndexable(product, vConfig),
+                productDuplicateGroupService.map(product, vConfig, domainLanguage));
     }
 
     /**
@@ -531,7 +541,8 @@ public class ProductMappingService {
      * {@code metaTitle} and {@code metaDescription} are computed by
      * {@link ProductSeoMetaService}, the single source of truth for product SEO
      * metadata; the stored meta description is only a fallback. The page title
-     * (H1) drops the manufacturer reference appended to some models.
+     * (H1) drops the manufacturer reference appended to some models. {@code factualSummary} is built by
+     * {@link ProductFactualSummaryService} when the vertical flag is on (GOU-2802).
      * </p>
      *
      * @param product        product being mapped
@@ -557,7 +568,8 @@ public class ProductMappingService {
                 metaDescription != null ? metaDescription
                         : resolveLocalisedString(product.getNames().getMetaDescription(), domainLanguage, locale),
                 resolveLocalisedString(product.getNames().getProductMetaOpenGraphTitle(), domainLanguage, locale),
-                resolveLocalisedString(product.getNames().getProductMetaOpenGraphDescription(), domainLanguage, locale));
+                resolveLocalisedString(product.getNames().getProductMetaOpenGraphDescription(), domainLanguage, locale),
+                productFactualSummaryService.build(product, vConfig, domainLanguage));
     }
 
     /**
@@ -657,45 +669,6 @@ public class ProductMappingService {
             return candidate;
         }
         return ProductNameResolver.resolve(product, null);
-    }
-
-    /**
-     * Resolve designation variants for the product using the vertical configuration.
-     * The order is deterministically shuffled based on the product GTIN to ensure
-     * stable variants for the same product and different orderings across products.
-     *
-     * @param product product to resolve
-     * @param vConfig vertical configuration containing designation variants
-     * @param domainLanguage requested domain language
-     * @return ordered list of designation variants
-     */
-    private List<String> resolveDesignationVariants(Product product, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
-        if (product == null || vConfig == null) {
-            return Collections.emptyList();
-        }
-        String lang = domainLanguage != null ? domainLanguage.languageTag() : "default";
-        ProductI18nElements i18n = vConfig.i18n(lang);
-        if (i18n == null || i18n.getDesignation() == null) {
-            return Collections.emptyList();
-        }
-        List<String> rawDesignations = i18n.getDesignation().stream()
-                .filter(StringUtils::hasText)
-                .map(StringUtils::trimWhitespace)
-                .collect(Collectors.toCollection(ArrayList::new));
-        if (rawDesignations.isEmpty()) {
-            return Collections.emptyList();
-        }
-        String gtin = product.gtin();
-        if (!StringUtils.hasText(gtin)) {
-            gtin = String.valueOf(product.getId());
-        }
-        BlaBlaSecGenerator generator = new BlaBlaSecGenerator(gtin.hashCode());
-        for (int index = rawDesignations.size() - 1; index > 0; index--) {
-            int swapIndex = generator.getNextAlea(index + 1);
-            Collections.swap(rawDesignations, index, swapIndex);
-        }
-        return rawDesignations;
     }
 
     /**
@@ -893,7 +866,9 @@ public class ProductMappingService {
     }
 
     /**
-     * Map datasource statistics associated with the product.
+     * Map datasource statistics associated with the product, and describe its sources (portal URL, licence and
+     * attribution, GOU-2302). The sources are the keys of {@code datasourceCodes} without the technical completion
+     * keys, read here rather than from {@code Product.sources}, which is only written on full indexation.
      */
     private ProductDatasourcesDto mapDatasources(Product product) {
         Map<String, Long> datasourceCodes = new LinkedHashMap<>();
@@ -905,7 +880,8 @@ public class ProductMappingService {
             });
         }
 
-        return new ProductDatasourcesDto(datasourceCodes, product.getDescriptionsByDatasource(), resolveFavicons(product));
+        return new ProductDatasourcesDto(datasourceCodes, product.getDescriptionsByDatasource(), resolveFavicons(product),
+                datasourceAttributionService.describe(datasourceCodes.keySet()));
     }
 
     private Map<String, String> resolveFavicons(Product product) {
@@ -975,10 +951,7 @@ public class ProductMappingService {
      * @return the ECOSCORE score, or {@code null} when absent or of another methodology version
      */
     static Score currentEcoscore(Product product, VerticalConfig vConf) {
-        ImpactScoreConfig impactScoreConfig = vConf == null ? null : vConf.getImpactScoreConfig();
-        return ImpactScoreConfig.isCurrentMethodology(impactScoreConfig, product.impactScoreMethodologyVersion())
-                ? product.ecoscore()
-                : null;
+        return ProductIndexability.shownImpactScore(product, vConf);
     }
 
     /**

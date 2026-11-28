@@ -1,0 +1,20 @@
+{
+  "global": [
+    { "mapping": "price.minPrice.price", "title": null, "description": null, "valueType": "numeric" },
+    { "mapping": "offersCount", "title": null, "description": null, "valueType": "numeric" },
+    { "mapping": "attributes.indexed.USAGE_COST_YEAR.numericValue", "title": "Coût d'usage annuel", "valueType": "numeric" }
+  ],
+  "impact": [
+    { "mapping": "scores.ECOSCORE.value", "title": "Impact Score", "valueType": "numeric", "aggregationConfiguration": { "buckets": 20 } },
+    { "mapping": "gtinInfos.country", "title": null, "valueType": "text" },
+    { "mapping": "attributes.indexed.CLASSE_ENERGY.value", "title": "Classe énergétique", "valueType": "text" },
+    { "mapping": "scores.ENERGY_CONSUMPTION.value", "title": "Consommation d'énergie", "valueType": "numeric" },
+    { "mapping": "scores.ENERGY_CONSUMPTION.relativ.value", "title": "Consommation d'énergie", "valueType": "numeric" }
+  ],
+  "technical": [
+    { "mapping": "attributes.indexed.WIDTH.numericValue", "title": "Largeur", "valueType": "numeric", "aggregationConfiguration": { "buckets": 10 } },
+    { "mapping": "attributes.indexed.WASHING_CAPACITY.numericValue", "title": "Capacité de lavage", "valueType": "numeric" },
+    { "mapping": "attributes.indexed.INSTALLATION_TYPE.value", "title": "Type d'installation", "valueType": "text" },
+    { "mapping": "attributes.indexed.HAS_WIFI", "title": "Wi-Fi", "valueType": "text" }
+  ]
+}

@@ -18,8 +18,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.api.config.yml.ActuatorMonitorCredentials;
 import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.config.yml.QuestionsOrchestratorProperties;
 import org.open4goods.services.eprelservice.config.EprelServiceProperties;
-import org.open4goods.services.googlesearch.config.GoogleSearchConfig;
 import org.open4goods.services.opendata.config.OpenDataConfig;
 import org.open4goods.services.prompt.config.PromptServiceConfig;
 import org.open4goods.services.prompt.config.VertexBatchConfig;
@@ -68,8 +68,6 @@ class RenderedSecretsConfigTreeTest {
                     binder -> bind(binder, "gen-ai-config", PromptServiceConfig.class).getGoogleApiJson()),
             entry("vertex.batch.credentials-json",
                     binder -> bind(binder, "vertex.batch", VertexBatchConfig.class).getCredentialsJson()),
-            entry("googlesearch.api-key",
-                    binder -> bind(binder, "googlesearch", GoogleSearchConfig.class).getApiKey()),
             entry("spring.ai.openai.api-key",
                     binder -> bind(binder, "spring.ai.openai", OpenAiCommonProperties.class).getApiKey()),
             entry("affiliation-config.awin-access-token",
@@ -86,6 +84,8 @@ class RenderedSecretsConfigTreeTest {
             entry("admin-key", binder -> api(binder).getAdminKey()),
             // The dedicated Metriks key, /api/metriks/** only (GOU-1412).
             entry("metriks-key", binder -> api(binder).getMetriksKey()),
+            entry("questions.orchestrator.runner-token",
+                    binder -> bind(binder, "questions.orchestrator", QuestionsOrchestratorProperties.class).getRunnerToken()),
             // The site's Google SSO client (GOOGLE_SSO_*), read as the oauth2Login registration (GOU-1393).
             entry("spring.security.oauth2.client.registration.google.client-id",
                     binder -> googleRegistration(binder).getClientId()),
