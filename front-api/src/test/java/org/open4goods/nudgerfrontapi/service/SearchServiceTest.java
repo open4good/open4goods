@@ -607,6 +607,50 @@ class SearchServiceTest {
     }
 
     @Test
+    void gtinDocumentIdReadsEightToFourteenDigitsWithoutLeadingZeros() {
+        assertThat(SearchService.gtinDocumentId("6901101830371")).isEqualTo("6901101830371");
+        assertThat(SearchService.gtinDocumentId("0684910432559")).isEqualTo("684910432559");
+        assertThat(SearchService.gtinDocumentId(" 12345670 ")).isEqualTo("12345670");
+        assertThat(SearchService.gtinDocumentId("00012345600012")).isEqualTo("12345600012");
+        assertThat(SearchService.gtinDocumentId("1234567")).isNull();
+        assertThat(SearchService.gtinDocumentId("123456789012345")).isNull();
+        assertThat(SearchService.gtinDocumentId("iphone 15")).isNull();
+        assertThat(SearchService.gtinDocumentId("6901101830371 hisense")).isNull();
+        assertThat(SearchService.gtinDocumentId(null)).isNull();
+    }
+
+    @Test
+    void globalSearch_aGtinTypedAsTextMatchesTheProductOfThatGtin() throws Exception {
+        lenient().when(verticalsConfigService.getConfigById("washing-machine"))
+                .thenReturn(verticalConfig("washing-machine", "t", "u", true));
+        Product washer = GlobalSearchRelevanceTest.displayable(684910432559L, "Lave-linge Hisense", now());
+        washer.setVertical("washing-machine");
+        List<NativeQuery> queries = stubGlobalSearch(List.of(washer), List.of(), List.of());
+
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("0684910432559", DomainLanguage.fr, null,
+                org.springframework.data.domain.Sort.unsorted(), null);
+
+        assertThat(gtins(result.verticalGroups().get(0).results())).containsExactly(684910432559L);
+        List<NativeQuery> textQueries = queries.stream().filter(query -> !query.getQuery().isIds()).toList();
+        assertThat(textQueries).isNotEmpty().allSatisfy(query -> assertThat(query.getQuery().toString())
+                .contains("\"must\":[{\"bool\":{\"minimum_should_match\":\"1\",\"should\":[{\"multi_match\"")
+                .contains("{\"ids\":{\"values\":[\"684910432559\"]}}"));
+    }
+
+    @Test
+    void search_aGtinTypedAsTextInACategoryMatchesTheProductOfThatGtin() {
+        String query = searchQueryWithText("6901101830371");
+
+        assertThat(query).contains("\"must\":[{\"bool\":{\"minimum_should_match\":\"1\",\"should\":[{\"multi_match\"")
+                .contains("{\"ids\":{\"values\":[\"6901101830371\"]}}");
+    }
+
+    @Test
+    void search_aTextQueryIsNotTreatedAsAGtin() {
+        assertThat(searchQueryWithText("lave linge 1400")).doesNotContain("\"ids\"");
+    }
+
+    @Test
     void globalSearch_dropsVerticalProductsWithoutFreshOffer() throws Exception {
         lenient().when(verticalsConfigService.getConfigById("tv")).thenReturn(verticalConfig("tv", "t", "u", true));
         Product withOffer = GlobalSearchRelevanceTest.displayable(10, "Téléviseur LG OLED", now());
@@ -818,6 +862,22 @@ class SearchServiceTest {
     }
 
     private static final String WEIGHT_FIELD = "attributes.indexed.WEIGHT.numericValue";
+
+    /**
+     * Runs a search with the given text and returns the Elasticsearch query sent to the repository.
+     */
+    private String searchQueryWithText(String text) {
+        SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
+                java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
+        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+
+        searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, text, null, null);
+
+        ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
+                .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
+        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        return ((NativeQuery) queryCaptor.getValue()).getQuery().toString();
+    }
 
     /**
      * Runs a search with the given filters and returns the Elasticsearch query sent to the repository.
