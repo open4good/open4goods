@@ -54,8 +54,9 @@ public class CategoryCatalogService {
                             .map(subcategory -> new SubcategoryView(subcategory.id(), subcategoryName(subcategory),
                                     subcategoryUrl(category, subcategory)))
                             .toList();
+                    // No description: front-api only has the SEO text of the category page (1.8 KB in all).
                     return new CategoryView(category.id(), category.verticalHomeTitle(),
-                            category.verticalHomeDescription(), linkService.categoryUrl(category.verticalHomeUrl()),
+                            linkService.categoryUrl(category.verticalHomeUrl()),
                             subcategories.isEmpty() ? null : subcategories);
                 })
                 .toList();

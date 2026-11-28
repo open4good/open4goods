@@ -184,3 +184,14 @@ Constraints known on 2026-11-28:
     category's sizing attribute. It is shown so that an agent sees a countertop dishwasher at the top
     of a ranking that counts consumption per cycle; it never changes an order.
   - The energy label is the one the site shows. Keyword filter values follow their configured order.
+- 2026-11-28: tool contract for the directories. Normative:
+  - Every tool publishes the schema of its result (`outputSchema`) and returns it as
+    `structuredContent`, with the same JSON as text for the clients that do not read it. An absent
+    value is left out, and the schema makes optional every field that can be absent.
+  - The `inputSchema` publishes the bounds of every argument (lengths, enumerations, number ranges,
+    GTIN pattern, list sizes), which the SDK enforces. Accepted spellings: `impact`, `prix`, `price`
+    for `sortBy`; `neuf`, `occasion`, `new`, `used` for `condition`.
+  - GTINs are strings, padded to 13 digits as in the product URL.
+  - Answers stay small: no SEO text, the best offer is not repeated in the offer lists, and a search
+    gives once what all its products share.
+  - The capabilities `prompts` and `resources` stay announced: the next lot adds prompts.

@@ -3,13 +3,23 @@ package org.open4goods.mcpserver.dto;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * JSON results returned by the MCP tools: the public contract seen by agents.
  *
- * <p>Prices are in euros. Links always point at the public site: {@code productUrl} is the Nudger
- * product page, {@code link} of an offer is a tracked {@code /contrib/} affiliate link.</p>
+ * <p>Each tool publishes the JSON Schema of its result ({@code outputSchema}) and returns it as
+ * {@code structuredContent}, with the same JSON as text for clients that do not read it. The schema is generated
+ * from these records: a component is required unless it is {@link Nullable}, and every record omits its null
+ * components ({@code NON_NULL}). A component that can be null must therefore be {@link Nullable}, or the SDK
+ * rejects the result against its own schema and the agent gets an error ({@code McpServerApplicationTest} calls
+ * every tool with null-heavy answers).</p>
+ *
+ * <p>Prices are in euros, with their cents. GTINs are strings of digits, padded to 13 like the product page URL
+ * ({@code 0684910432559}). Links always point at the public site: {@code productUrl} is the Nudger product page,
+ * {@code link} of an offer is a tracked {@code /contrib/} affiliate link.</p>
  */
 public final class ToolResults {
 
@@ -17,17 +27,19 @@ public final class ToolResults {
     }
 
     /** Result of {@code list_categories}. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record CategoriesResult(List<CategoryView> categories, String note) {
     }
 
     /** One covered category, with its sub-categories when it has some. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record CategoryView(String id, String name, String description, String url,
-            List<SubcategoryView> subcategories) {
+    public record CategoryView(String id, @Nullable String name, @Nullable String url,
+            @Nullable List<SubcategoryView> subcategories) {
     }
 
     /** One sub-category (search-intent page) of a covered category: {@code id} is the {@code subcategoryId}. */
-    public record SubcategoryView(String id, String name, String url) {
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record SubcategoryView(String id, String name, @Nullable String url) {
     }
 
     /**
@@ -38,46 +50,78 @@ public final class ToolResults {
      * @param position           rank among the products of its category rated by the last scoring run (1 is best,
      *                           tied products share it), V2 methodology only
      * @param rankedAmong        products of the category rated by that last scoring run, the population of
-     *                           {@code position}; not the current count of {@code get_category_stats.ratedCount}
+     *                           {@code position}; not the current count of {@code get_category_stats.ratedCount}.
+     *                           Given once by the search result when every product shares it
      * @param betterThanPercent  whole percent of the other ranked products strictly worse, rounded down
      * @param level              position level ({@code excellent}, {@code good}, {@code fair}, {@code poor})
      * @param notRatedReason     why the product is not rated: {@code UNCLASSIFIED} (no category yet),
      *                           {@code CATEGORY_NOT_COVERED} (a category Nudger does not rate) or front-api's reason
      * @param noPositionReason   why a rated product has no position: {@code METHODOLOGY_V1} (its category still uses
      *                           methodology 1) or {@code NOT_IN_LAST_RANKING} (no offer at the last scoring run)
-     * @param methodologyVersion version of the methodology of the category
+     * @param methodologyVersion version of the methodology of the category; given once by the search result when
+     *                           every product shares it
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ImpactScoreView(boolean rated, Double scoreOn20, Integer position, Integer rankedAmong,
-            Integer betterThanPercent, String level, String notRatedReason, String noPositionReason,
-            Integer methodologyVersion) {
+    public record ImpactScoreView(boolean rated, @Nullable Double scoreOn20, @Nullable Integer position,
+            @Nullable Integer rankedAmong, @Nullable Integer betterThanPercent, @Nullable String level,
+            @Nullable String notRatedReason, @Nullable String noPositionReason, @Nullable Integer methodologyVersion) {
+
+        /**
+         * @return this view without the fields a search result gives once for all its products
+         */
+        public ImpactScoreView withoutShared(boolean rankedAmongShared, boolean methodologyShared) {
+            return new ImpactScoreView(rated, scoreOn20, position, rankedAmongShared ? null : rankedAmong,
+                    betterThanPercent, level, notRatedReason, noPositionReason,
+                    methodologyShared ? null : methodologyVersion);
+        }
     }
 
     /** One merchant offer with its tracked affiliate link; no {@code link} when the agent asked for none. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record OfferView(String merchant, String condition, Double price, String link) {
+    public record OfferView(@Nullable String merchant, String condition, @Nullable Double price, @Nullable String link) {
     }
 
     /**
      * Product line of a search or a comparison.
      *
-     * @param capacity size that frames the comparison, with its unit: place settings of a dishwasher, kg of a washing
-     *                 machine, litres of a refrigerator or an oven, inches of a TV
+     * @param categoryId      category of the product; given once by a search result when every product shares it
+     * @param categoryCovered whether Nudger rates its category; given once by a search result when every product
+     *                        shares it
+     * @param capacity        size that frames the comparison, with its unit: place settings of a dishwasher, kg of a
+     *                        washing machine, litres of a refrigerator or an oven, inches of a TV
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ProductSummary(Long gtin, String name, String brand, String model, String categoryId,
-            boolean categoryCovered, String capacity, ImpactScoreView impactScore, Integer offersCount,
-            boolean hasUsedOffers, OfferView bestOffer, String productUrl) {
+    public record ProductSummary(String gtin, @Nullable String name, @Nullable String brand, @Nullable String model,
+            @Nullable String categoryId, @Nullable Boolean categoryCovered, @Nullable String capacity,
+            ImpactScoreView impactScore, @Nullable Integer offersCount, boolean hasUsedOffers,
+            @Nullable OfferView bestOffer, @Nullable String productUrl) {
+
+        /**
+         * @return this line without the fields a search result gives once for all its products
+         */
+        public ProductSummary withoutShared(boolean categoryShared, boolean coveredShared, boolean rankedAmongShared,
+                boolean methodologyShared) {
+            return new ProductSummary(gtin, name, brand, model, categoryShared ? null : categoryId,
+                    coveredShared ? null : categoryCovered, capacity,
+                    impactScore.withoutShared(rankedAmongShared, methodologyShared), offersCount, hasUsedOffers,
+                    bestOffer, productUrl);
+        }
     }
 
-    /** Product outside the covered categories: no score, no link. */
-    public record NotCoveredProduct(Long gtin, String name) {
-    }
-
-    /** Result of {@code search_products}. */
+    /** Product of a site-wide search outside the rated categories: no score, no link. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record SearchResult(String categoryId, String subcategoryId, String rankedBy, List<ProductSummary> products,
-            List<NotCoveredProduct> notCovered, String note, String disclosure) {
+    public record NotCoveredProduct(String gtin, @Nullable String name) {
+    }
+
+    /**
+     * Result of {@code search_products}. {@code categoryCovered}, {@code methodologyVersion} and {@code rankedAmong}
+     * are given here, once, when every product shares them, and then left out of the products.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record SearchResult(@Nullable String categoryId, @Nullable String subcategoryId,
+            @Nullable Boolean categoryCovered, @Nullable Integer methodologyVersion, @Nullable Integer rankedAmong,
+            @Nullable String rankedBy, List<ProductSummary> products, @Nullable List<NotCoveredProduct> notCovered,
+            @Nullable String note, @Nullable String disclosure) {
     }
 
     /**
@@ -91,7 +135,8 @@ public final class ToolResults {
      * @param imputed       true when the score is imputed, not measured (methodology 1 only)
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record CriterionView(String id, String name, Double scoreOn20, Double weightPercent, Boolean imputed) {
+    public record CriterionView(String id, String name, @Nullable Double scoreOn20, @Nullable Double weightPercent,
+            @Nullable Boolean imputed) {
     }
 
     /**
@@ -102,50 +147,60 @@ public final class ToolResults {
      * @param historySince date of the first price recorded by Nudger for this condition
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record PriceTrendView(Double currentPrice, String trend, Double lastVariation, Double lowestPrice,
-            LocalDate lowestPriceDate, Double medianPrice, Double highestPrice, LocalDate historySince) {
+    public record PriceTrendView(@Nullable Double currentPrice, @Nullable String trend, @Nullable Double lastVariation,
+            @Nullable Double lowestPrice, @Nullable LocalDate lowestPriceDate, @Nullable Double medianPrice,
+            @Nullable Double highestPrice, @Nullable LocalDate historySince) {
     }
 
-    /** Result of {@code get_product}. */
+    /**
+     * Result of {@code get_product}. {@code newOffers} and {@code usedOffers} are the next cheapest offers after
+     * {@code product.bestOffer}, which they do not repeat.
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ProductSheet(ProductSummary product, String energyClass, List<CriterionView> criteria,
-            List<AttributeView> attributes, List<OfferView> newOffers, List<OfferView> usedOffers,
-            PriceTrendView newPrices, String note, String disclosure) {
+    public record ProductSheet(ProductSummary product, @Nullable String energyClass, List<CriterionView> criteria,
+            @Nullable List<AttributeView> attributes, List<OfferView> newOffers, List<OfferView> usedOffers,
+            @Nullable PriceTrendView newPrices, @Nullable String note, String disclosure) {
     }
 
     /** One technical attribute of a product (dimension, capacity...), {@code key} as in {@code list_category_filters}. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record AttributeView(String key, String name, String value, String unit) {
+    public record AttributeView(String key, @Nullable String name, String value, @Nullable String unit) {
     }
 
     /** Result of {@code compare_products}. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ComparisonResult(List<ComparedProduct> products, List<Long> notFound, Long bestImpactGtin,
-            String note, String disclosure) {
+    public record ComparisonResult(List<ComparedProduct> products, @Nullable List<String> notFound,
+            @Nullable String bestImpactGtin, String note, String disclosure) {
     }
 
     /** One product of a comparison, with the criteria of {@code get_product}. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ComparedProduct(ProductSummary product, String energyClass, List<CriterionView> criteria) {
+    public record ComparedProduct(ProductSummary product, @Nullable String energyClass,
+            @Nullable List<CriterionView> criteria) {
     }
 
-    /** Result of {@code find_used_alternatives}. */
+    /**
+     * Result of {@code find_used_alternatives}. {@code usedOffers} are the next cheapest used offers after
+     * {@code product.bestOffer}, which they do not repeat.
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record UsedAlternativesResult(ProductSummary product, Double bestNewPrice, List<OfferView> usedOffers,
-            Double savingPercent, PriceTrendView usedPrices, String note, String disclosure) {
+    public record UsedAlternativesResult(ProductSummary product, @Nullable Double bestNewPrice,
+            List<OfferView> usedOffers, @Nullable Double savingPercent, @Nullable PriceTrendView usedPrices, String note,
+            String disclosure) {
     }
 
     /** Result of {@code price_advice}. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record PriceAdviceResult(ProductSummary product, PriceTrendView newPrices, PriceTrendView usedPrices,
-            String signal, String signalRule, String note, String disclosure) {
+    public record PriceAdviceResult(ProductSummary product, @Nullable PriceTrendView newPrices,
+            @Nullable PriceTrendView usedPrices, String signal, String signalRule, String note, String disclosure) {
     }
 
     /** Result of {@code explain_impact_score}: {@code criteria} are the matrix of the category, heaviest first. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record MethodologyResult(String categoryId, String categoryName, Integer methodologyVersion,
-            String methodologyRevision, List<CriterionWeightView> criteria, List<PositionLevelView> positionLevels,
-            String principles, String categoryUrl, String methodologyUrl) {
+    public record MethodologyResult(@Nullable String categoryId, @Nullable String categoryName,
+            @Nullable Integer methodologyVersion, @Nullable String methodologyRevision,
+            @Nullable List<CriterionWeightView> criteria, @Nullable List<PositionLevelView> positionLevels,
+            String principles, @Nullable String categoryUrl, String methodologyUrl) {
     }
 
     /**
@@ -158,7 +213,8 @@ public final class ToolResults {
     }
 
     /** Threshold of a position level: products better than {@code minBetterThanPercent} % of the category. */
-    public record PositionLevelView(String level, Double minBetterThanPercent) {
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record PositionLevelView(@Nullable String level, @Nullable Double minBetterThanPercent) {
     }
 
     /**
@@ -167,14 +223,16 @@ public final class ToolResults {
      * @param asOf                  date the figures were computed
      * @param productsCount         products of the category known to Nudger, excluded ones aside (category only)
      * @param withActiveOffersCount products with at least one active offer
-     * @param ratedCount            products with an ImpactScore among them
+     * @param ratedCount            products rated now among them; not the {@code rankedAmong} of a product, counted at
+     *                              the last scoring run
      * @param newPrice              price of the best active new offer, one value per product
      * @param impactScore           distribution of the ImpactScore of the rated products
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record CategoryStatsResult(String categoryId, String subcategoryId, LocalDate asOf, Long productsCount,
-            Long withActiveOffersCount, Long ratedCount, NewPriceStats newPrice, ImpactScoreDistribution impactScore,
-            String categoryUrl, String subcategoryUrl, String note) {
+    public record CategoryStatsResult(String categoryId, @Nullable String subcategoryId, LocalDate asOf,
+            @Nullable Long productsCount, @Nullable Long withActiveOffersCount, @Nullable Long ratedCount,
+            @Nullable NewPriceStats newPrice, @Nullable ImpactScoreDistribution impactScore,
+            @Nullable String categoryUrl, @Nullable String subcategoryUrl, @Nullable String note) {
     }
 
     /**
@@ -185,16 +243,18 @@ public final class ToolResults {
      * @param newOfferProductsCount products with at least one active new offer, cheapest or not
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record NewPriceStats(Double min, Double p25, Double median, Double p75, Double max, boolean approximate,
-            Long productsCount, Long newOfferProductsCount) {
+    public record NewPriceStats(@Nullable Double min, @Nullable Double p25, @Nullable Double median,
+            @Nullable Double p75, @Nullable Double max, boolean approximate, @Nullable Long productsCount,
+            @Nullable Long newOfferProductsCount) {
     }
 
     /** ImpactScore median and histogram (10 bands of 2 points over 0-20) of the rated products. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ImpactScoreDistribution(Double median, List<ScoreBucket> buckets) {
+    public record ImpactScoreDistribution(@Nullable Double median, List<ScoreBucket> buckets) {
     }
 
     /** Rated products whose ImpactScore is in {@code [from, to[} (the last band includes 20). */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ScoreBucket(int from, int to, long count) {
     }
 
@@ -206,10 +266,11 @@ public final class ToolResults {
     /**
      * One filter accepted by {@code search_products.filters}: {@code numeric} takes min/max, {@code keyword} takes
      * values. {@code min}/{@code max} are the observed bounds and {@code values} the most frequent values among
-     * the products with an active offer.
+     * the products with an active offer, in the configured order of the attribute when it has one (energy classes
+     * from A+++ to G).
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record FilterView(String key, String name, String type, String unit, Double min, Double max,
-            List<String> values) {
+    public record FilterView(String key, String name, String type, @Nullable String unit, @Nullable Double min,
+            @Nullable Double max, @Nullable List<String> values) {
     }
 }

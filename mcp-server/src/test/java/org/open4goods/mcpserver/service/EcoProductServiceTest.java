@@ -32,6 +32,8 @@ import org.open4goods.mcpserver.dto.ToolInputs.SearchQuery;
 import org.open4goods.mcpserver.dto.ToolResults.CategoriesResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryFiltersResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryStatsResult;
+import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
+import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
 import org.open4goods.mcpserver.dto.ToolResults.ComparisonResult;
 import org.open4goods.mcpserver.dto.ToolResults.MethodologyResult;
 import org.open4goods.mcpserver.dto.ToolResults.NewPriceStats;
@@ -129,17 +131,24 @@ class EcoProductServiceTest {
         SearchResult result = service.search(query(null, "washing-machine", 600.0, null, null, null), "claude");
 
         assertThat(result.products()).singleElement().satisfies(product -> {
-            assertThat(product.gtin()).isEqualTo(RATED);
+            assertThat(product.gtin()).isEqualTo(String.valueOf(RATED));
             assertThat(product.impactScore().rated()).isTrue();
             assertThat(product.impactScore().scoreOn20()).isEqualTo(16.2);
             assertThat(product.impactScore().position()).isEqualTo(3);
-            assertThat(product.impactScore().rankedAmong()).isEqualTo(120);
+            // Shared by the products of the search: given once by the result.
+            assertThat(product.impactScore().rankedAmong()).isNull();
+            assertThat(product.impactScore().methodologyVersion()).isNull();
+            assertThat(product.categoryId()).isNull();
             assertThat(product.impactScore().betterThanPercent()).isEqualTo(97);
             assertThat(product.capacity()).isEqualTo("9 kg");
             assertThat(product.productUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr");
             assertThat(product.bestOffer().link()).isEqualTo("https://nudger.fr/contrib/H4sI%2Bused1%3D?from=/mcp/claude");
         });
         assertThat(result.rankedBy()).startsWith("ImpactScore décroissant");
+        assertThat(result.categoryId()).isEqualTo("washing-machine");
+        assertThat(result.categoryCovered()).isTrue();
+        assertThat(result.rankedAmong()).isEqualTo(120);
+        assertThat(result.methodologyVersion()).isEqualTo(2);
         assertThat(result.note()).contains("1 produit(s) sans ImpactScore");
         assertThat(result.disclosure()).isEqualTo(EcoProductService.DISCLOSURE);
         assertNoRawMerchantData(result);
@@ -246,11 +255,39 @@ class EcoProductServiceTest {
         SearchResult result = service.search(query("lave-linge bosch", null, null, null, null, null), "autre");
 
         assertThat(result.rankedBy()).isEqualTo("pertinence");
-        assertThat(result.products()).extracting("gtin").containsExactly(RATED);
-        assertThat(result.notCovered()).extracting("gtin").containsExactly(NOT_COVERED);
+        assertThat(result.products()).extracting("gtin").containsExactly(String.valueOf(RATED));
+        assertThat(result.notCovered()).extracting("gtin").containsExactly(String.valueOf(NOT_COVERED));
         assertThat(result.note()).contains("ne sont classés dans aucune catégorie notée (pas encore classés, ou "
                 + "accessoires)").doesNotContain("hors des catégories notées");
         server.verify();
+    }
+
+    @Test
+    void aSiteWideSearchGivesOnceOnlyWhatAllItsProductsShare() {
+        ImpactScoreView rated = new ImpactScoreView(true, 16.0, 3, 120, 97, "excellent", null, null, 2);
+        ProductSummary washingMachine = new ProductSummary("4242005321452", null, null, null, "washing-machine", true,
+                null, rated, 1, false, null, null);
+        ProductSummary tv = new ProductSummary("4242005321469", null, null, null, "tv", true, null,
+                new ImpactScoreView(true, 12.0, 40, 900, 50, "good", null, null, 2), 1, false, null, null);
+        ProductSummary unclassified = new ProductSummary("3016661234567", null, null, null, null, false, null,
+                new ImpactScoreView(false, null, null, null, null, null, "UNCLASSIFIED", null, null), 1, false, null,
+                null);
+
+        SearchResult mixed = EcoProductService.searchResult(null, null, "pertinence", List.of(washingMachine, tv),
+                null, null, null);
+        assertThat(mixed.categoryId()).isNull();
+        assertThat(mixed.categoryCovered()).isTrue();
+        assertThat(mixed.methodologyVersion()).isEqualTo(2);
+        assertThat(mixed.rankedAmong()).isNull();
+        assertThat(mixed.products()).extracting("categoryId").containsExactly("washing-machine", "tv");
+        assertThat(mixed.products()).extracting(product -> product.impactScore().rankedAmong()).containsExactly(120, 900);
+
+        // A product without category keeps the others from sharing theirs.
+        SearchResult withUnclassified = EcoProductService.searchResult(null, null, "pertinence",
+                List.of(washingMachine, unclassified), null, null, null);
+        assertThat(withUnclassified.categoryId()).isNull();
+        assertThat(withUnclassified.categoryCovered()).isNull();
+        assertThat(withUnclassified.products()).extracting("categoryCovered").containsExactly(true, false);
     }
 
     @Test
@@ -316,7 +353,9 @@ class EcoProductServiceTest {
         // Equal prices in merchant order; an offer with a raw merchant URL only is never shown, however cheap.
         assertThat(sheet.newOffers()).extracting("merchant", "price").containsExactly(tuple("darty.com", 549.0),
                 tuple("fnac.com", 549.0), tuple("boulanger.com", 579.0));
-        assertThat(sheet.usedOffers()).extracting("merchant").containsExactly("backmarket.fr");
+        // The best offer of the product is the used one: the used list does not repeat it.
+        assertThat(sheet.product().bestOffer().merchant()).isEqualTo("backmarket.fr");
+        assertThat(sheet.usedOffers()).isEmpty();
         PriceTrendView prices = sheet.newPrices();
         assertThat(prices.trend()).isEqualTo("baisse");
         assertThat(prices.lowestPrice()).isEqualTo(529.0);
@@ -419,7 +458,7 @@ class EcoProductServiceTest {
         ComparisonResult result = service.compare(List.of(String.valueOf(NOT_RATED), String.valueOf(RATED)), "claude");
 
         assertThat(result.products()).hasSize(2);
-        assertThat(result.bestImpactGtin()).isEqualTo(RATED);
+        assertThat(result.bestImpactGtin()).isEqualTo(String.valueOf(RATED));
         assertThat(result.products().getFirst().product().impactScore().notRatedReason()).isEqualTo("LOW_COVERAGE");
         // EPREL writes A++ as APP; without the indexed attribute the label is restored.
         assertThat(result.products().getFirst().energyClass()).isEqualTo("A++");
@@ -438,7 +477,9 @@ class EcoProductServiceTest {
         UsedAlternativesResult result = service.usedAlternatives(String.valueOf(RATED), "claude");
 
         assertThat(result.bestNewPrice()).isEqualTo(549.0);
-        assertThat(result.usedOffers()).extracting("price").containsExactly(389.0);
+        assertThat(result.product().bestOffer().price()).isEqualTo(389.0);
+        // The only used offer is the best one, which the list does not repeat.
+        assertThat(result.usedOffers()).isEmpty();
         assertThat(result.savingPercent()).isEqualTo(29.1);
         assertThat(result.usedPrices().trend()).isEqualTo("stable");
     }
@@ -521,7 +562,7 @@ class EcoProductServiceTest {
 
         assertThat(result.subcategoryId()).isEqualTo("washing_machine_front_9kg");
         assertThat(result.products()).singleElement().satisfies(product -> {
-            assertThat(product.gtin()).isEqualTo(RATED);
+            assertThat(product.gtin()).isEqualTo(String.valueOf(RATED));
             assertThat(product.productUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr");
             assertThat(product.bestOffer().price()).isEqualTo(389.0);
             assertThat(product.bestOffer().link()).isNull();

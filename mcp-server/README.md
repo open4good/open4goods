@@ -7,7 +7,7 @@ French content. Design and rules: [ADR 0022](../docs/adr/0022-public-mcp-server.
 
 | Tool | What it answers |
 |---|---|
-| `list_categories` | Categories that carry an ImpactScore, with their sub-categories. Call it first. |
+| `list_categories` | Categories that carry an ImpactScore (id, name, page), with their sub-categories. Call it first. |
 | `search_products` | Products of a category ranked by ImpactScore (or price), or a site-wide text search (French index). Each product gives its `capacity` (place settings, kg, litres, inches). Optional `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`, `includeLinks` |
 | `get_category_stats` | Counts, new price quartiles and ImpactScore histogram of a category or sub-category |
 | `list_category_filters` | Technical filters of a category (key, name, type, unit, observed bounds or values; energy classes from A+++ to G) |
@@ -44,6 +44,21 @@ Every merchant link is a `/contrib/` link of the public site with
 
 `newPrice` leaves out the products whose cheapest offer is used: the index keeps the cheapest offer of
 any condition only. A sub-category applies its `activatedFilters` exactly as its page does.
+
+### Tool results
+
+Every tool publishes the JSON Schema of its result (`outputSchema`) and returns it as
+`structuredContent`; the SDK copies the same JSON into the text content for clients that do not read
+it, so an answer travels twice. The schema is generated from `ToolResults`: a component is required
+unless it is `@Nullable`, and absent values are left out.
+
+- GTINs are strings of 13 digits or more, as in the product URL (`0684910432559`).
+- A search gives once what all its products share (`categoryId`, `categoryCovered`,
+  `methodologyVersion`, `rankedAmong`) and leaves it out of each product.
+- `get_product` and `find_used_alternatives` do not repeat `product.bestOffer` in their offer lists.
+- `list_categories` has no description: front-api only has the SEO text of the category pages.
+
+`BetaLikeFixturesTest` prints the size of the two heaviest answers on beta-like fixtures.
 
 ## Run locally
 
@@ -90,9 +105,16 @@ message, empty for these errors.
 
 Bounds checked before any front-api call: `query` 200 characters, `categoryId` and
 `subcategoryId` 64, filter key 64, filter value 100, 10 filters, 25 values per filter, 10 GTIN in
-a comparison list. The filter bounds are also in the `inputSchema`, so the SDK refuses them first
-with its own English message. The Spring AI 2.0.2 schema generator ignores annotations on tool
-method parameters, so the other bounds are checked by the server only.
+a comparison list.
+
+The `inputSchema` publishes these bounds too, so the SDK refuses a value outside them before the tool
+runs, with its own message in the JVM's language. The filter bounds come from the annotations of
+`ToolInputs.ProductFilter`; the Spring AI 2.1.0 schema generator ignores the annotations of tool
+method parameters, so `ToolInputConstraints` adds the bounds of the top-level arguments.
+`sortBy` is one of `impact`, `prix`, `price`; `condition` one of `neuf`, `occasion`, `new`, `used`;
+`limit` 1 to 20; `minImpactScore` 0 to 20; `maxPrice` above 0; a GTIN matches
+`^\s*\d{8,14}\s*$`; `gtins` holds 2 or 3 of them. The server still checks the same bounds, for the
+internal listener, with French messages.
 
 ## Configuration
 

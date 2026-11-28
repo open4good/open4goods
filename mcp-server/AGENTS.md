@@ -86,6 +86,19 @@ Agents repeat these figures as facts (ADR 0022, amendment "what agents repeat as
   list: it drags every raw attribute with its sourcing.
 - The energy label is the indexed `CLASSE_ENERGY`, never EPREL's raw code (`AP`).
 
+## Tool contract
+
+A change of a tool name, description, schema or annotation after the directory listing forces a new
+review (Claude, ChatGPT): list every such change in the pull request.
+
+- Every tool declares `generateOutputSchema = true`. Every record of `ToolResults` is `NON_NULL`, and
+  every component that can be null is `@Nullable` (JSpecify): a required component that is absent
+  makes the SDK reject the answer against its own schema, as an error. `ToolContractTest` calls every
+  tool with answers full of absent values; extend it with any new tool or result.
+- GTINs leave the server as strings (`ProductViewMapper.gtin`), never as numbers.
+- The bounds of top-level arguments live in `ToolInputConstraints`, next to the server checks of the
+  same bounds. It fails the startup when it names a tool or argument that does not exist.
+
 ## Build and test
 
 ```bash
