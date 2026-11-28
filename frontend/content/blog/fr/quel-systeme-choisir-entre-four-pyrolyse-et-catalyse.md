@@ -1,162 +1,94 @@
 ---
-title: "Catalyse ou pyrolyse : quelle différence et que choisir pour un four ?"
-description: "Pyrolyse (500 °C, nettoyage complet) ou catalyse (parois autonettoyantes, moins chère) : différences, consommation et choix selon l'usage."
-author: Thomas
+title: "Pyrolyse ou catalyse : 4 € d'électricité par an, 129 € d'écart de prix"
+description: 'Un four à pyrolyse coûte 1,80 à 4 € d''électricité par an pour son nettoyage, mais 129 € de plus à l''achat qu''un four à catalyse (médianes au 25/11/2026).'
+author: o4g
 language: fr
 tags:
   - "fours"
   - "oven"
+  - "Impact environnemental"
+  - "Pouvoir d'achat"
 date: 2026-02-18T06:46:35Z
-updatedAt: 2026-11-09T09:00:00Z
-draft: false
+updatedAt: 2026-11-28T09:00:00Z
+draft: true
 published: true
-image: /images/blog/quel-systeme-choisir-entre-four-pyrolyse-et-catalyse/Articles-54-.png
+image: /images/blog/quel-systeme-choisir-entre-four-pyrolyse-et-catalyse/cover.png
+cover:
+  kicker: 'Fours 2026'
+  title: 'Pyrolyse ou catalyse : ce que le nettoyage coûte'
+  figure: '4 €'
+  caption: "d'électricité par an au plus pour 4 cycles de pyrolyse"
+  source: 'Selectra 14/09/2026 ; Nudger 25/11/2026'
+  icon: oven
 ---
 
-Catalyse ou pyrolyse ? **La pyrolyse nettoie mieux (cycle à environ 500 °C) mais coûte plus cher et consomme plus ; la catalyse est moins chère et moins gourmande, mais nettoie moins complètement.** Au moment de choisir un four, la question revient souvent : **faut-il opter pour un modèle à pyrolyse ou à catalyse ?** Ces deux systèmes de nettoyage automatique promettent de simplifier l'entretien de votre appareil. Mais derrière ces termes techniques se cachent des différences importantes, notamment en matière de **consommation d'énergie, d'efficacité et d'impact environnemental**.
+Un cycle de pyrolyse consomme 3 à 5 kWh, soit 0,60 à 1,00 € au tarif de l'électricité de novembre 2026 : à 3 ou 4 cycles par an, le nettoyage coûte 1,80 à 4 € d'électricité par an. Ce n'est donc pas la facture qui sépare la pyrolyse de la catalyse, c'est le prix d'achat : au 25/11/2026, la médiane des fours à pyrolyse avec offre en ligne est de 632 €, contre 503 € pour la catalyse.
 
-Alors, **quel système choisir entre un four pyrolyse et un four catalyse ?** Voici un guide simple pour comprendre les différences et faire un choix éclairé.
+Voici les chiffres du catalogue Nudger, un exemple chiffré (imaginaire, signalé comme tel) et la façon de choisir selon votre cuisine.
 
+## ⚡ Combien coûte vraiment un cycle de pyrolyse ?
 
-## **🧭 Cet article en bref**
+La pyrolyse chauffe le four vide à environ 500 °C pour réduire les graisses en cendres. Selon le guide de Selectra publié le 14/09/2026, un cycle consomme **3 à 5 kWh**. Au tarif de base de 0,2001 €/kWh TTC (6 kVA, au 01/11/2026), cela fait **0,60 à 1,00 € par cycle**. Selectra juge que 3 à 4 cycles par an suffisent à un foyer qui cuisine normalement.
 
-Les fours à **pyrolyse** et à **catalyse** utilisent deux technologies différentes pour faciliter le nettoyage.
+Le calcul est simple : 3 cycles à 0,60 € font 1,80 € par an, 4 cycles à 1,00 € font 4,00 € par an. Même un cycle par mois ne dépasserait pas 12 € par an. À titre de repère, une cuisson ordinaire consomme beaucoup moins : environ 0,85 kWh dans les données du catalogue (voir plus bas), soit 0,17 € au même tarif.
 
-- La **pyrolyse** chauffe le four à très haute température (environ 500 °C) pour brûler les graisses et les résidus.
-- La **catalyse** utilise des parois spéciales qui absorbent et décomposent les graisses pendant la cuisson, à des températures plus basses.
+## 🔬 Ce que le catalogue Nudger montre, au 25/11/2026
 
-👉 Ainsi :
+Parmi les 383 fours du catalogue qui ont une offre active et un mode de nettoyage renseigné :
 
-- La **pyrolyse** est plus efficace pour le nettoyage, mais plus énergivore.
-- La **catalyse** consomme moins d'énergie, mais demande un entretien complémentaire.
+- **226 sont à pyrolyse** (59 %), **68 à catalyse** (18 %) et 74 à hydrolyse ;
+- **46 fours à pyrolyse sont en classe A++**, contre aucun four à catalyse : 52 des 68 fours à catalyse sont en classe A ;
+- la consommation par cycle de cuisson déclarée dans la base européenne EPREL est **plus basse en moyenne pour les fours à pyrolyse (0,85 kWh) que pour les fours à catalyse (1,01 kWh)**, avec des capacités proches (75 litres en moyenne contre 71 litres).
 
+Cette dernière ligne surprend : le four qui se nettoie à 500 °C cuit en moyenne avec moins d'énergie. L'explication probable est que les modèles à pyrolyse sont plus récents et mieux isolés, mais c'est une hypothèse, pas une mesure. Il s'agit d'un écart de moyennes entre deux groupes de modèles, pas d'une comparaison à modèle égal. Et la consommation d'un cycle de pyrolyse n'est pas renseignée dans le catalogue : le chiffre de 3 à 5 kWh vient de Selectra.
 
-
-## **🔍 Comment fonctionne un four à pyrolyse ?**
-
-La pyrolyse est un système de nettoyage par **chaleur extrême**. Lorsque vous activez ce mode, le four monte à une température d'environ **450 à 500 °C**. À ce niveau de chaleur, les graisses et les résidus alimentaires sont littéralement **incinérés**, réduits en cendres.
-
-Une fois le cycle terminé et le four refroidi, il suffit généralement de passer un chiffon pour retirer les cendres.
-
-### **Les avantages de la pyrolyse**
-
-La pyrolyse est très efficace, même contre les salissures incrustées. Elle permet un nettoyage quasi complet de la cavité du four, sans produit chimique ni effort particulier.
-
-C'est aussi un système très pratique pour les personnes qui utilisent souvent leur four ou qui cuisinent des plats salissants (gratins, viandes rôties, pâtisseries, etc.).
-
-### **Les inconvénients de la pyrolyse**
-
-Le principal défaut de la pyrolyse, c'est sa **consommation d'énergie**. Un cycle peut durer entre **1 h 30 et 3 heures**, avec une température extrêmement élevée.
-
-Résultat : la consommation électrique est importante, et l'impact environnemental aussi, surtout si le cycle est utilisé fréquemment.
-
-Les fours à pyrolyse les mieux notés par l'Impact Score, avec une offre en ligne :
+Les fours à pyrolyse les mieux notés par l'Impact Score (le score environnemental de Nudger, qui compile plusieurs critères pour chaque catégorie de produit), avec une offre en ligne :
 
 ::guide-product-grid{vertical="oven" subcategory="oven_pyrolysis" top="3"}
 ::
 
+## 💶 Le vrai écart : le prix d'achat
 
-## **🌡️ Comment fonctionne un four à catalyse ?**
+Sur les mêmes 383 fours, le prix de l'offre la plus basse de chaque produit donne une **médiane de 632 € pour la pyrolyse et de 503 € pour la catalyse**, soit 129 € d'écart (prix relevés le 25/11/2026, offres actives de 50 € et plus). Un quart des fours à catalyse coûtent 399 € ou moins, un quart des fours à pyrolyse 436 € ou moins : on trouve de la pyrolyse abordable, mais pas au niveau des premiers prix de la catalyse.
 
-La catalyse repose sur un principe différent. Les parois internes du four sont recouvertes d'un **revêtement poreux spécial** qui absorbe les graisses.
+Les 129 € d'écart représentent plus de trente ans d'électricité de nettoyage au maximum (4 € par an). La pyrolyse ne se justifie donc pas par l'économie : elle se justifie par le temps passé à nettoyer.
 
-Lorsque le four chauffe pendant une cuisson classique (généralement à partir de 200 °C), ce revêtement décompose les projections de graisse. Le nettoyage se fait donc **progressivement, au fil des utilisations**.
+## 🧮 Scénario imaginaire : 150 cuissons par an
 
-### **Les avantages de la catalyse**
+Prenons un foyer imaginaire qui fait 150 cuissons par an dans un four, et applique les moyennes du catalogue :
 
-La catalyse ne nécessite pas de cycle de nettoyage à très haute température.
-Elle consomme donc **beaucoup moins d'énergie** que la pyrolyse.
+- four à catalyse : 150 x 1,01 kWh, soit 151,5 kWh par an ;
+- four à pyrolyse : 150 x 0,85 kWh, soit 127,5 kWh, plus 4 cycles de nettoyage à 3 à 5 kWh (12 à 20 kWh), soit 139,5 à 147,5 kWh par an.
 
-C'est un système discret, automatique, qui agit pendant la cuisson, sans que vous ayez à lancer un programme spécifique.
+Dans ce scénario, les deux systèmes consomment à peu près autant, avec un léger avantage à la pyrolyse. La conclusion à retenir n'est pas “la pyrolyse économise”, mais “la pyrolyse ne coûte pas plus cher en électricité”. Votre cas réel dépend du modèle précis : comparez sa consommation par cycle sur sa fiche.
 
-### **Les inconvénients de la catalyse**
+## 🧭 Quel système pour quelle cuisine ?
 
-La catalyse est moins efficace que la pyrolyse pour les salissures importantes.
-Certaines zones du four (porte, sole, grilles) doivent être nettoyées manuellement.
+- **Vous cuisinez souvent des plats qui projettent** (gratins, rôtis, pâtisseries) : la pyrolyse remplace le récurage et les produits d'entretien. Choisissez un modèle classé A+ ou A++, et lancez le cycle quand le four est vraiment sale, pas par habitude.
+- **Vous cuisinez peu ou vous avez un budget serré** : un four à catalyse suffit. Les parois absorbent les graisses pendant la cuisson ; la porte et la sole restent à nettoyer à la main.
+- **Dans tous les cas** : la fabrication pèse plus lourd que l'usage dans l'impact d'un four. Le geste le plus utile reste de garder son appareil longtemps (voir [l'impact environnemental d'un four](/blog/l-impact-environnemental-d-un-four)), et de choisir la bonne taille ([quel volume de four choisir](/blog/quel-volume-de-four-choisir)).
 
-De plus, les parois catalytiques ont une durée de vie limitée. Elles doivent parfois être **remplacées après quelques années** d'utilisation.
-
-Pour comparer avec les autres systèmes de nettoyage, les fours les mieux notés tous systèmes confondus :
+Pour comparer tous les systèmes de nettoyage sur la même page, voici les fours les mieux notés par l'Impact Score, tous modes confondus, avec une offre en ligne (la page [fours](/fours) permet de filtrer par mode de nettoyage) :
 
 ::guide-product-grid{vertical="oven" top="3"}
 ::
 
+## ❓ FAQ
 
-## **⚡ Pyrolyse vs catalyse : la question de l'énergie**
+### Quelle est la différence entre pyrolyse et catalyse ?
 
-D'un point de vue environnemental, la différence principale entre les deux systèmes concerne la **consommation électrique**.
+La pyrolyse nettoie le four lors d'un cycle dédié à environ 500 °C, qui réduit les graisses en cendres. La catalyse utilise un revêtement poreux sur les parois qui décompose les graisses pendant les cuissons classiques.
 
-- Un cycle de **pyrolyse** peut consommer plusieurs kilowattheures en une seule fois, à cause des températures extrêmes.
-- La **catalyse**, elle, fonctionne à température normale de cuisson, sans cycle spécifique énergivore.
+### Un cycle de pyrolyse coûte-t-il cher ?
 
-Si vous lancez régulièrement des cycles de pyrolyse, cela peut augmenter sensiblement votre facture d'électricité et votre empreinte carbone.
+Selon Selectra (14/09/2026), 0,60 à 1,00 € par cycle au tarif de base de 0,2001 €/kWh, soit 1,80 à 4 € par an pour 3 à 4 cycles.
 
-👉 En revanche, si vous utilisez la pyrolyse occasionnellement, son impact reste limité par rapport à celui de la fabrication du four lui-même.
+### Un four à pyrolyse est-il plus cher qu'un four à catalyse ?
 
+Au 25/11/2026, la médiane des prix les plus bas est de 632 € pour la pyrolyse et de 503 € pour la catalyse dans le catalogue Nudger.
 
-## **🧠 Quel système est le plus adapté à votre usage ?**
+### Un four à pyrolyse consomme-t-il plus en cuisson ?
 
-Le choix dépend surtout de vos habitudes de cuisine.
+Pas en moyenne dans le catalogue : 0,85 kWh par cycle de cuisson contre 1,01 kWh pour la catalyse (EPREL, 25/11/2026). C'est un écart de moyennes, pas une comparaison à modèle égal.
 
-Si vous utilisez votre four très souvent, pour des plats salissants ou des cuissons longues, la pyrolyse peut vous offrir un **confort d'entretien supérieur**. Elle permet un nettoyage complet et rapide, sans frotter.
-
-En revanche, si vous cuisinez de manière plus occasionnelle ou si vous cherchez une solution **plus sobre en énergie**, la catalyse peut être un choix cohérent. Elle suffit largement pour un usage domestique classique.
-
-
-## **🌍 L'impact global : au-delà du système de nettoyage**
-
-Il ne faut pas oublier que l'impact environnemental d'un four ne dépend pas uniquement de son système de nettoyage.
-
-Comme évoqué dans d'autres analyses, un four électrique représente environ **273 kg de CO₂e sur l'ensemble de son cycle de vie**. La fabrication reste le principal poste d'émissions.
-
-👉 Cela signifie que le geste le plus écologique reste souvent :
-
-- de **garder son four le plus longtemps possible**,
-- de l'entretenir correctement,
-- et d'éviter les remplacements prématurés.
-
-Le choix entre pyrolyse et catalyse est donc important, mais il reste secondaire par rapport à la **durée de vie et à l'usage réel de l'appareil**.
-
-
-## **🔎 Faire un choix plus responsable**
-
-Pour aller plus loin, il peut être utile de regarder :
-
-- la classe énergétique du four,
-- sa réparabilité,
-- la disponibilité des pièces détachées,
-- et les engagements environnementaux de la marque.
-
-**Nudger** permet justement d'intégrer ces éléments dans un **Impact Score**, afin de comparer les marques et leurs pratiques de manière plus globale, au-delà des seules caractéristiques techniques.
-
-
-## **✅ Pour résumer**
-
-- La **pyrolyse** offre un nettoyage très efficace, mais consomme davantage d'énergie.
-- La **catalyse** est plus sobre, mais moins performante pour les salissures importantes.
-- Le meilleur choix dépend surtout de votre fréquence d'utilisation et de votre sensibilité aux enjeux énergétiques.
-- Dans tous les cas, **la durée de vie du four reste le facteur le plus important pour son impact environnemental**.
-
-
-
-## **❓ FAQ**
-
-### **Quelle est la différence principale entre pyrolyse et catalyse ?**
-
-La pyrolyse nettoie le four en brûlant les résidus à très haute température, tandis que la catalyse utilise des parois spéciales qui absorbent et décomposent les graisses pendant la cuisson.
-
-### **La pyrolyse consomme-t-elle beaucoup d'électricité ?**
-
-Oui. Un cycle de pyrolyse peut consommer plusieurs kilowattheures, car le four monte à environ 500 °C pendant plusieurs heures.
-
-### **La catalyse est-elle suffisante pour un usage quotidien ?**
-
-Oui, pour un usage domestique classique, la catalyse est généralement suffisante, à condition de nettoyer manuellement certaines zones.
-
-### **Quel système est le plus écologique ?**
-
-La catalyse consomme moins d'énergie à l'usage. Mais l'impact global dépend surtout de la durée de vie du four et de la fréquence d'utilisation.
-
-### **Faut-il changer de four pour passer à la pyrolyse ou à la catalyse ?**
-
-Pas nécessairement. Si votre four actuel fonctionne correctement, le garder est souvent plus écologique que de le remplacer.
+Rédigé avec l'aide d'une IA à partir des données Nudger, relu par l'équipe.

@@ -80,9 +80,32 @@
       "pageTitle": "{title} - Page {page}",
       "tagDescription": "Browse {tag} articles on Nudger's blog for sustainable, energy-efficient advice.",
       "tagTitle": "{tag} articles - Nudger Blog"
+    },
+    "tvSizeCalculator": {
+      "title": "Calculator: which TV size for your viewing distance?",
+      "distanceLabel": "Viewing distance (in meters)",
+      "distanceHint": "Between {min} and {max} m",
+      "resolutionLabel": "TV resolution",
+      "resolution": {
+        "4k": "4K (Ultra HD)",
+        "full-hd": "Full HD"
+      },
+      "range": "Recommended diagonal: {minInches} to {maxInches} inches ({minCm} to {maxCm} cm)",
+      "recommended": "Recommended size: {inches} inches",
+      "beyond": {
+        "above": "(your distance allows a screen larger than the usual sizes)",
+        "below": "(your distance is short for the usual sizes: pick the smallest one)"
+      },
+      "dimensions": "Width x height: {width} x {height} cm (16:9 screen)",
+      "link": "See TVs of this size"
     }
   },
   "home": {
+    "crawlLinks": {
+      "title": "Guides and products to explore",
+      "guides": "Buying guides",
+      "products": "Products to compare"
+    },
     "seo": {
       "title": "Nudger - Price and Impact Score comparator",
       "description": "Compare prices and Impact Scores for over 50 million products: a score out of 20, published methodology.",
@@ -166,7 +189,9 @@
         ],
         "partnerLinkLabel": "{formattedCount} partner | {formattedCount} partners",
         "partnerLinkFallback": "our partners",
-        "placeholders": ["Search a product (e.g. television, smartphone...)"]
+        "placeholders": [
+          "Search a product (e.g. television, smartphone...)"
+        ]
       },
       "highlights": [
         {
@@ -659,6 +684,12 @@
     }
   },
   "category": {
+    "pagination": {
+      "ariaLabel": "Product pagination",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {page}"
+    },
     "documentation": {
       "guidesTitle": "Helpful guides",
       "postsTitle": "Related articles",
@@ -687,13 +718,7 @@
       "sections": {
         "aiAudit": {
           "intro": "Audit the prompts and responses used to configure the {category} Impact Score.",
-          "jsonUnavailable": "AI response unavailable.",
-          "promptHelper": "Instructions sent to the model to produce the configuration.",
-          "promptTitle": "YAML generation prompt",
-          "responseHelper": "JSON output from the AI used as the basis of the configuration.",
-          "responseTitle": "Model response",
           "title": "Impact Score generation audit",
-          "yamlUnavailable": "Prompt unavailable.",
           "toggle": "AI audit: prompt and raw response",
           "v1History": "This AI audit was used to configure the V1 matrix of the {category} Impact Score. It was not rerun for method v{version}, whose criteria and weights are shown above. The V1 prompt and raw response remain available in the configuration published on GitHub."
         },
@@ -780,8 +805,8 @@
         "USE": "Product use"
       },
       "seo": {
-        "description": "Explore how Nudger computes the Impact Score for {category}: criteria, weights and AI generation audit.",
-        "title": "{category} - Impact Score breakdown"
+        "description": "How Nudger scores {category} out of 20: Impact Score criteria, weights and sources. Published, versioned method.",
+        "title": "{category} Impact Score: criteria, weights and method"
       },
       "title": "{category} - {label}",
       "method": {
@@ -813,7 +838,7 @@
           "title": "Compared products",
           "scope": "Compared products are those of the {category} category in the Nudger catalogue with at least one offer.",
           "rated": "{count} products rated.",
-          "ratedCompared": "{count} {items} rated and compared. | {count} {items} rated and compared.",
+          "ratedCompared": "{count} product rated and compared in the {items} category. | {count} products rated and compared in the {items} category.",
           "notRated": "{count} products not rated (insufficient data: {lowCoverage}; no criterion filled in: {noCriteria}).",
           "outdated": "{count} products waiting to be recalculated with the current method.",
           "excluded": "{count} products excluded from the comparison. Products are excluded when they have no brand, no model, no associated EPREL record (depending on the category) or lack an attribute required by the category.",
@@ -971,6 +996,14 @@
       "itemSubtitle": "Explore this subcategory",
       "fallbackTitle": "Related selection"
     },
+    "hub": {
+      "defaultTitle": "{category}: what matters when choosing",
+      "previewNotice": "Preview: this block is not published. It is only visible on beta or in development.",
+      "topTitle": "Top {count} Impact Score",
+      "rankingDate": "Ranking calculated on {date}",
+      "faqTitle": "Frequently asked questions",
+      "linksTitle": "Learn more"
+    },
     "readMore": {
       "showMore": "Read more",
       "showLess": "Show less"
@@ -1091,6 +1124,9 @@
     "boolean": {
       "false": "No",
       "true": "Yes"
+    },
+    "errors": {
+      "clientToast": "Something went wrong. Please try again or reload the page."
     }
   },
   "components": {
@@ -1110,7 +1146,7 @@
           "fair": "Below the median",
           "poor": "Among the lowest ranked"
         },
-        "betterThan": "Ranked better than {percent}% of the {count} {items} rated by Nudger",
+        "betterThan": "Ranked better than {percent}% of the products rated by Nudger in the {items} category",
         "productsFallback": "products",
         "onlyRated": "Only rated product in its category",
         "criteria": "{count} of {total} criterion filled in | {count} of {total} criteria filled in",
@@ -1127,8 +1163,8 @@
       },
       "why": {
         "title": "Why this score?",
-        "headline": "{score}/20: this product ranks above {percent}% of the {count} {items} rated by Nudger.",
-        "headlineBottom": "{score}/20: this product ranks ahead of {percent}% of the {count} {items} rated by Nudger.",
+        "headline": "{score}/20: this product ranks above {percent}% of the products rated by Nudger in the {items} category.",
+        "headlineBottom": "{score}/20: this product ranks ahead of {percent}% of the products rated by Nudger in the {items} category.",
         "onlyRated": "{score}/20: the only rated product in its category, so no position comparison is possible.",
         "criterion": "{label} ({value})",
         "criterionVsAverage": "{label} ({value}, versus {average} on average in the category)",
@@ -1633,6 +1669,19 @@
             "research": "Great for catalogue enrichment, research and cultural analytics"
           },
           "title": "ISBN library"
+        },
+        "impact": {
+          "title": "Impact by category",
+          "description": "One CSV file per product category with the raw criteria Nudger uses to assess impact, their coverage and their source.",
+          "features": {
+            "refresh": "Updated every week",
+            "coverage": "Fill rate published for every column",
+            "sources": "Source of every value: EPREL, merchant, Icecat"
+          },
+          "cta": {
+            "label": "See the impact datasets",
+            "ariaLabel": "See the list of impact datasets by category"
+          }
         }
       },
       "common": {
@@ -1642,17 +1691,17 @@
         },
         "columnDescription": "Description",
         "columnName": "Column",
+        "sampleCaption": "Extract of the first {count} rows of the file",
+        "sampleTitle": "Data preview",
         "download": {
           "direct": {
-            "concurrent": "Up to {value} simultaneous downloads",
-            "concurrentUnknown": "Concurrent downloads limited",
+            "checksum": "SHA-256: {value}",
             "cta": {
               "ariaLabel": "Start the direct download from Nudger",
               "label": "Download from nudger.fr"
             },
             "description": "Retrieve the ZIP file directly from Nudger's infrastructure.",
-            "speed": "Limited to {value} per client",
-            "speedUnknown": "Download speed limited per client",
+            "resume": "Resumable if the download is interrupted",
             "title": "Direct download from Nudger"
           },
           "fast": {
@@ -1663,8 +1712,7 @@
               "label": "Download from data.gouv.fr"
             },
             "description": "Download via the official open data portal hosted by the French government.",
-            "speed": "High bandwidth infrastructure",
-            "title": "Fast mirror (data.gouv.fr)"
+            "title": "Download from data.gouv.fr"
           }
         },
         "placeholder": "-",
@@ -1677,7 +1725,8 @@
         }
       },
       "creator": {
-        "name": "Goulven Furet"
+        "name": "Goulven Furet",
+        "organization": "Nudger"
       },
       "gtin": {
         "columns": {
@@ -1736,7 +1785,7 @@
           "fast": {
             "highlight": "Curated for broad retail and circular economy use cases"
           },
-          "subtitle": "Choose the mirror that matches your bandwidth and automation needs.",
+          "subtitle": "Choose the mirror that matches your automation needs.",
           "title": "Download options"
         },
         "faq": {
@@ -1856,7 +1905,7 @@
           "fast": {
             "highlight": "Mirror maintained for open culture and library reuse"
           },
-          "subtitle": "Pick the mirror that suits your workflow and traffic needs.",
+          "subtitle": "Pick the mirror that suits your workflow.",
           "title": "Download options"
         },
         "faq": {
@@ -2034,6 +2083,79 @@
     },
     "summary": {
       "title": "The datasets at a glance"
+    },
+    "freshness": {
+      "badge": "File generated {days} d ago",
+      "today": "File generated today",
+      "stale": "This file is more than {days} days old: the weekly generation run did not complete recently. The data is valid as of its generation date but may not reflect the current catalogue."
+    },
+    "reuse": {
+      "title": "Download, verify and read the file",
+      "subtitle": "The file is served from data.nudger.fr. A download can be resumed after an interruption, and its checksum is published in the manifest.",
+      "unavailable": "The download address is not available right now.",
+      "sha256": "SHA-256 of {file}:",
+      "blocks": {
+        "curl": "Download with resume (curl)",
+        "wget": "Download with resume (wget)",
+        "sha256": "Verify the SHA-256 checksum",
+        "pandas": "Read with pandas (Python)",
+        "duckdb": "Query with DuckDB",
+        "r": "Read with R"
+      }
+    },
+    "dictionary": {
+      "unit": "Unit",
+      "source": "Source",
+      "fillRate": "Fill rate"
+    },
+    "citation": {
+      "title": "How to cite this dataset",
+      "doiIntro": "Persistent identifier (Zenodo DOI):",
+      "text": "Nudger ({year}). {name}. ODbL 1.0 licence. DOI: {doi}. Available at {url}",
+      "noYear": "n.d.",
+      "attributionTitle": "Requested attribution",
+      "attribution": "The ODbL licence requires crediting the source: \"Contains data from Nudger (nudger.fr), ODbL 1.0 licence\". Any derived database must be redistributed under the same licence."
+    },
+    "impact": {
+      "verticalLabel": "Category: {vertical}",
+      "noScore": "The aggregated score (out of 20), normalised sub-scores, percentiles and ranks are not published: only the raw criteria are. The scoring method is under audit, and publishing a score that may change would mean releasing figures we cannot yet guarantee.",
+      "hub": {
+        "eyebrow": "Open data",
+        "title": "Impact datasets by category",
+        "subtitle": "One CSV file per product category, with the raw criteria Nudger uses to assess impact, their coverage and their source.",
+        "description": "Download the raw criteria of each product category for free under the ODbL licence: warranty, repairability, consumption, weight. Fill rate and source of every column.",
+        "seoTitle": "Impact open data by product category (CSV, ODbL) - Nudger",
+        "listTitle": "Datasets by category",
+        "empty": "The datasets are not available right now.",
+        "rows": "Rows",
+        "updated": "Generated",
+        "size": "Compressed size",
+        "open": "See the {vertical} dataset"
+      },
+      "category": {
+        "eyebrow": "Impact open data",
+        "title": "Impact criteria: {vertical}",
+        "subtitle": "CSV file of the raw criteria of the {vertical} category, with their coverage and source.",
+        "description": "Raw criteria of the {vertical} category as open data (CSV, ODbL): {rows} products, fill rate and source of each criterion.",
+        "seoTitle": "{vertical} open data: impact criteria (CSV, ODbL) - Nudger",
+        "dictionaryTitle": "Published criteria",
+        "dictionarySubtitle": "Each criterion is published with its raw value and the source that carries it. An empty cell means the value is missing.",
+        "categoryLink": "See the {vertical} category page",
+        "hubLink": "All impact datasets",
+        "notFound": "This dataset does not exist.",
+        "summaryTitle": "Figures of the published file"
+      },
+      "verticals": {
+        "air-conditioner": "Air conditioners",
+        "dishwasher": "Dishwashers",
+        "freezer": "Freezers",
+        "oven": "Ovens",
+        "refrigerator": "Refrigerators",
+        "smartphones": "Smartphones",
+        "tv": "TVs",
+        "washing-machine": "Washing machines",
+        "wine-cooler": "Wine coolers"
+      }
     }
   },
   "opensource": {
@@ -2379,6 +2501,14 @@
     }
   },
   "product": {
+    "relatedLinks": {
+      "title": "In the same category",
+      "navLabel": "Product category",
+      "allOfVertical": "All {vertical}",
+      "sameSubCategory": "More products: {subCategory}",
+      "sameVertical": "More {vertical}",
+      "guides": "Buying guides"
+    },
     "verdict": {
       "title": "Nudger Verdict",
       "summary": "Our evaluation across three dimensions.",
@@ -2666,6 +2796,7 @@
         "technical": "Technically"
       },
       "bestPriceTitle": "Best price",
+      "outOfStockPriceTitle": "Out-of-stock offer",
       "breadcrumbAriaLabel": "Product breadcrumb",
       "compare": {
         "add": "Add to compare",
@@ -3084,13 +3215,13 @@
       "serp": {
         "title": {
           "withImpact": {
-            "full": "{productName}: best price, specs and reviews {'|'} ImpactScore {score}/20",
+            "full": "{productName}: best price and specs {'|'} ImpactScore {score}/20",
             "fullVertical": "{verticalTitle} {productName}: best price {'|'} ImpactScore {score}/20",
             "compact": "{productName}: best price {'|'} ImpactScore {score}/20",
             "minimal": "{productName}: ImpactScore {score}/20"
           },
           "withoutImpact": {
-            "full": "{productName}: best price, specs and reviews",
+            "full": "{productName}: best price and specs",
             "fullVertical": "{verticalTitle} {productName}: best price",
             "compact": "{productName}: best price",
             "minimal": "{productName}"
@@ -3167,6 +3298,9 @@
     "logoAlt": "Return to home page via Nudger logo",
     "title": "Nudger",
     "footer": {
+      "verticals": {
+        "title": "All our categories"
+      },
       "accessibleTitle": "Footer information",
       "recordingEnabled": "Recording enabled",
       "blogLink": "Our blog",
@@ -3200,7 +3334,8 @@
       "highlightLinks": {
         "title": "Impact Score",
         "allProducts": "All products",
-        "ecoscore": "Impact Score"
+        "ecoscore": "Impact Score",
+        "aiAssistant": "Nudger in your AI assistant"
       },
       "timeSaver": {
         "badge": "Open source & ad-free",
@@ -3974,11 +4109,27 @@
         "title": "Alternatives and choice assistant",
         "p1": "The alternatives suggested on a product page are products of the same category, ranked by Impact Score from highest to lowest, whose price is lower or equal and whose Impact Score is higher or equal to those of the product you are viewing. If fewer than three products meet these conditions, the filters are relaxed in this order: characteristics, price, then Impact Score.",
         "p2": "The choice assistant suggests the three products with the best Impact Score among those that match your answers."
+      },
+      "aiAssistants": {
+        "title": "AI assistants (MCP server)",
+        "p1": "Nudger provides an MCP (Model Context Protocol) server that lets an AI assistant, for example Claude, ChatGPT or Le Chat, look up the products, Impact Scores and offers of the site. Within a category, this server ranks products by default by Impact Score, from highest to lowest, or by ascending price when the assistant asks for it.",
+        "p2": "In an Impact Score ranking, products without an Impact Score are left out, whereas the site lists them after rated products. Outside the categories rated by Nudger, the server says so instead of giving a score. When two or three products of the same category are compared, the server points out the one with the best Impact Score. A site-wide text search is ordered by relevance, as described in the Search section.",
+        "p3": "Merchant links returned by the server are the site's affiliate links, and every server answer that contains them carries an affiliate disclosure. The server does not use commission amounts: no commission, affiliate programme or merchant changes the order of products.",
+        "pageLink": "Add Nudger to your AI assistant"
       }
     },
     "contact": {
       "text": "A question about these rules?",
       "link": "Contact us"
+    }
+  },
+  "verticalSizeGuide": {
+    "tv": {
+      "categoryLink": "Which TV size to choose for your living room?",
+      "productTitle": "Which size to choose?",
+      "productText": "The right screen size depends on your viewing distance and the room.",
+      "productTextWithDiagonal": "This TV has a {cm} cm diagonal: the right size depends on your viewing distance and the room.",
+      "productLink": "Which TV size to choose for your living room?"
     }
   }
 }

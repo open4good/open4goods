@@ -215,7 +215,7 @@ expect_fail "render: missing environment (old interface)" render check api
 ########################################
 # render-service-secrets.sh: nothing set
 ########################################
-for service in api ui front-api admin frontend; do
+for service in api ui front-api mcp-server admin frontend; do
   for env_name in beta prod; do
     run render --if-present check "${env_name}" "${service}"
     if [[ ${status} -eq 0 ]] && [[ "${out}" == *"::warning::"*"is not set in the ${env_name} GitHub Environment: not rendered for ${service}"* ]] \
@@ -227,7 +227,7 @@ for service in api ui front-api admin frontend; do
     fi
   done
 done
-for service in api ui admin; do
+for service in api ui mcp-server admin; do
   run render check prod "${service}"
   [[ ${status} -eq 0 ]] && pass "render: check prod ${service} passes with every optional secret missing" \
     || ko "render check prod ${service} (status ${status}): ${out}"
@@ -317,12 +317,12 @@ if [[ ${status} -eq 0 ]] && [[ "${api_env}" == "${expected_env}" ]] \
 else
   ko "render Metriks only (status ${status}): ${out} / ${api_env}"
 fi
-for missing in API_GOOGLE_API_JSON API_METRIKS_EFFILIATION_API_KEY API_EFFILIATION_API_KEY API_VERTEX_API_JSON; do
+for missing in API_GOOGLE_API_JSON API_METRIKS_EFFILIATION_API_KEY API_METRIKS_PSI_API_KEY API_EFFILIATION_API_KEY API_VERTEX_API_JSON; do
   [[ "${out}" == *"::warning::${missing} is not set in the beta GitHub Environment"* ]] \
     && pass "render: missing ${missing} is a warning" || ko "render: no warning for missing ${missing}: ${out}"
 done
 if [[ "${out}" != *"::error::"* ]] \
-  && grep -q "Not set in beta, not rendered: API_GOOGLE_API_JSON API_METRIKS_EFFILIATION_API_KEY API_EFFILIATION_API_KEY API_VERTEX_API_JSON" "${GITHUB_STEP_SUMMARY}"; then
+  && grep -q "Not set in beta, not rendered: API_GOOGLE_API_JSON API_METRIKS_EFFILIATION_API_KEY API_METRIKS_PSI_API_KEY API_EFFILIATION_API_KEY API_VERTEX_API_JSON" "${GITHUB_STEP_SUMMARY}"; then
   pass "render: summary lists the secrets not rendered"
 else
   ko "render summary of missing secrets: $(cat "${GITHUB_STEP_SUMMARY}")"
@@ -546,7 +546,7 @@ import yaml
 render, workflows = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 table, source = {}, {}
 for service, secret, need in re.findall(
-        r"(?m)^(api|ui|front-api|admin|frontend|infra) ([A-Z0-9_]+) \S+ \S+ (\S+)$", render.read_text()):
+        r"(?m)^(api|ui|front-api|mcp-server|admin|frontend|infra) ([A-Z0-9_]+) \S+ \S+ (\S+)$", render.read_text()):
     # `source` rows are only rendered with --source (infraSecrets.yml), which renders nothing else.
     (source if need == "source" else table).setdefault(service, set()).add(secret)
     table.setdefault(service, set())

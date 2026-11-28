@@ -144,6 +144,14 @@ git config core.hooksPath .githooks
   `infraSecrets.yml` (`scripts/deploy/infra-secrets.sh`). See
   [docs/operations/infra-secrets-rotation.md](docs/operations/infra-secrets-rotation.md).
 
+## 6.3  Legal questions
+
+- Legal questions (licences, vendor terms, consumer law, legal pages) are
+  handled by the owner in a separate cycle. Agents do not write legal analyses
+  or legal-risk notes in this repository (docs, ADRs, comments).
+- A legal question never blocks engineering work: ship behind a disabled flag
+  or a dark launch. Enabling it in production is the owner's decision.
+
 ## 7  Pull-request checklist
 
 1. Clear commit & PR description (**why** and **what**).  
@@ -170,6 +178,7 @@ For detailed module-specific conventions, see:
 
 - **Frontend**: [frontend/AGENTS.md](frontend/AGENTS.md) - Nuxt 4 / Vue 3 / Vuetify
 - **Front API**: [front-api/AGENTS.md](front-api/AGENTS.md) - SpringDoc / OpenAPI
+- **MCP server**: [mcp-server/AGENTS.md](mcp-server/AGENTS.md) - Public MCP tools for AI assistants (ADR 0022)
 - **Services**: [services/AGENTS.md](services/AGENTS.md) - Microservices (19 services)
 - **Core Modules**: [admin](admin/AGENTS.md), [api](api/AGENTS.md), [commons](commons/AGENTS.md), [model](model/AGENTS.md), [verticals](verticals/AGENTS.md)
 - **UI (deprecated)**: [ui/AGENTS.md](ui/AGENTS.md) - Being replaced by frontend

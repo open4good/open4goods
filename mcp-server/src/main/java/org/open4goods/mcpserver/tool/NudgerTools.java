@@ -1,0 +1,160 @@
+package org.open4goods.mcpserver.tool;
+
+import java.util.List;
+
+import org.open4goods.mcpserver.dto.ToolResults.CategoriesResult;
+import org.open4goods.mcpserver.dto.ToolResults.ComparisonResult;
+import org.open4goods.mcpserver.dto.ToolResults.MethodologyResult;
+import org.open4goods.mcpserver.dto.ToolResults.PriceAdviceResult;
+import org.open4goods.mcpserver.dto.ToolResults.ProductSheet;
+import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
+import org.open4goods.mcpserver.dto.ToolResults.UsedAlternativesResult;
+import org.open4goods.mcpserver.service.ClientChannelResolver;
+import org.open4goods.mcpserver.service.EcoProductService;
+import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.stereotype.Component;
+
+import io.modelcontextprotocol.common.McpTransportContext;
+
+/**
+ * MCP tools of the Nudger server: the agent-facing equivalent of a controller.
+ *
+ * <p>Every tool is read-only and works on Nudger data only ({@code openWorldHint = false}). Tool
+ * names are stable identifiers in English; titles and descriptions are in French, the language of
+ * the content.</p>
+ */
+@Component
+public class NudgerTools {
+
+    private final EcoProductService service;
+
+    /**
+     * @param service tool logic
+     */
+    public NudgerTools(EcoProductService service) {
+        this.service = service;
+    }
+
+    /**
+     * @return the covered categories
+     */
+    @McpTool(name = "list_categories", title = "Catégories notées par Nudger",
+            description = "Liste les catégories de produits que Nudger note avec l'ImpactScore (id, nom, page). "
+                    + "À appeler en premier : hors de ces catégories, Nudger ne note pas les produits.",
+            annotations = @McpTool.McpAnnotations(title = "Catégories notées par Nudger", readOnlyHint = true,
+                    destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public CategoriesResult listCategories() {
+        return service.listCategories();
+    }
+
+    /**
+     * @param context    transport context holding the client channel
+     * @param query      free text
+     * @param categoryId category identifier
+     * @param maxPrice   maximum price
+     * @param condition  new or used
+     * @param sortBy     impact or price
+     * @param limit      number of products
+     * @return the products
+     */
+    @McpTool(name = "search_products", title = "Chercher des produits",
+            description = "Cherche des produits. Avec categoryId (voir list_categories), classe par ImpactScore "
+                    + "décroissant (meilleur ImpactScore d'abord) ou par prix, et écarte les produits non notés. Sans "
+                    + "categoryId, recherche texte sur tout le site, par pertinence. Renvoie l'ImpactScore sur 20, le "
+                    + "rang dans la catégorie, la meilleure offre (lien affilié) et la page Nudger du produit.",
+            annotations = @McpTool.McpAnnotations(title = "Chercher des produits", readOnlyHint = true,
+                    destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public SearchResult searchProducts(McpTransportContext context,
+            @McpToolParam(description = "Texte libre : marque, modèle, type de produit ou GTIN. Obligatoire sans categoryId.",
+                    required = false) String query,
+            @McpToolParam(description = "Identifiant de catégorie renvoyé par list_categories, par exemple washing-machine.",
+                    required = false) String categoryId,
+            @McpToolParam(description = "Prix maximum en euros.", required = false) Double maxPrice,
+            @McpToolParam(description = "État : neuf ou occasion (occasion inclut le reconditionné).",
+                    required = false) String condition,
+            @McpToolParam(description = "Tri dans une catégorie : impact (défaut) ou prix.", required = false) String sortBy,
+            @McpToolParam(description = "Nombre de produits, 5 par défaut, 10 au maximum.", required = false) Integer limit) {
+        return service.search(query, categoryId, maxPrice, condition, sortBy, limit, channel(context));
+    }
+
+    /**
+     * @param context transport context holding the client channel
+     * @param gtin    product GTIN
+     * @return the product sheet
+     */
+    @McpTool(name = "get_product", title = "Fiche produit",
+            description = "Fiche d'un produit par GTIN : ImpactScore sur 20 et rang, détail des critères, classe "
+                    + "énergie EPREL, meilleures offres neuves et d'occasion (liens affiliés), tendance du prix.",
+            annotations = @McpTool.McpAnnotations(title = "Fiche produit", readOnlyHint = true,
+                    destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public ProductSheet getProduct(McpTransportContext context,
+            @McpToolParam(description = "GTIN (code-barres EAN) du produit, 8 à 14 chiffres.") String gtin) {
+        return service.productSheet(gtin, channel(context));
+    }
+
+    /**
+     * @param context transport context holding the client channel
+     * @param gtins   GTINs to compare
+     * @return the comparison
+     */
+    @McpTool(name = "compare_products", title = "Comparer des produits",
+            description = "Compare 2 ou 3 produits côte à côte : ImpactScore, critères, classe énergie, meilleure "
+                    + "offre. Indique le plus écologique quand ils sont de la même catégorie.",
+            annotations = @McpTool.McpAnnotations(title = "Comparer des produits", readOnlyHint = true,
+                    destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public ComparisonResult compareProducts(McpTransportContext context,
+            @McpToolParam(description = "Liste de 2 ou 3 GTIN.") List<String> gtins) {
+        return service.compare(gtins, channel(context));
+    }
+
+    /**
+     * @param context transport context holding the client channel
+     * @param gtin    product GTIN
+     * @return the used offers
+     */
+    @McpTool(name = "find_used_alternatives", title = "Occasion et reconditionné",
+            description = "Offres d'occasion et reconditionnées suivies pour un produit, l'économie par rapport au "
+                    + "neuf et la tendance du prix d'occasion. À proposer avant le neuf quand elles existent.",
+            annotations = @McpTool.McpAnnotations(title = "Occasion et reconditionné", readOnlyHint = true,
+                    destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public UsedAlternativesResult findUsedAlternatives(McpTransportContext context,
+            @McpToolParam(description = "GTIN (code-barres EAN) du produit, 8 à 14 chiffres.") String gtin) {
+        return service.usedAlternatives(gtin, channel(context));
+    }
+
+    /**
+     * @param context transport context holding the client channel
+     * @param gtin    product GTIN
+     * @return the price advice
+     */
+    @McpTool(name = "price_advice", title = "Bon moment pour acheter ?",
+            description = "Situe le prix actuel d'un produit par rapport à son historique (plus bas, moyenne, "
+                    + "tendance), neuf et occasion, et liste les prochains temps commerciaux (soldes, Black Friday).",
+            annotations = @McpTool.McpAnnotations(title = "Bon moment pour acheter ?", readOnlyHint = true,
+                    destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public PriceAdviceResult priceAdvice(McpTransportContext context,
+            @McpToolParam(description = "GTIN (code-barres EAN) du produit, 8 à 14 chiffres.") String gtin) {
+        return service.priceAdvice(gtin, channel(context));
+    }
+
+    /**
+     * @param categoryId category identifier
+     * @return the methodology
+     */
+    @McpTool(name = "explain_impact_score", title = "Méthode de l'ImpactScore",
+            description = "Explique l'ImpactScore : principes, et pour une catégorie les critères avec leur poids "
+                    + "et les niveaux de position. À citer quand l'utilisateur demande pourquoi un produit est mieux noté.",
+            annotations = @McpTool.McpAnnotations(title = "Méthode de l'ImpactScore", readOnlyHint = true,
+                    destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public MethodologyResult explainImpactScore(
+            @McpToolParam(description = "Identifiant de catégorie (voir list_categories). Sans catégorie : principes généraux.",
+                    required = false) String categoryId) {
+        return service.methodology(categoryId);
+    }
+
+    private static String channel(McpTransportContext context) {
+        Object channel = context == null ? null : context.get(ClientChannelResolver.CONTEXT_KEY);
+        return channel instanceof String value ? value : ClientChannelResolver.UNKNOWN_CLIENT;
+    }
+}

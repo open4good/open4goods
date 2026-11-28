@@ -13,6 +13,7 @@ import type {
 import HomeSolutionSection from '~/components/home/sections/HomeSolutionSection.vue'
 import HomeBlogSection from '~/components/home/sections/HomeBlogSection.vue'
 import HomeFaqSection from '~/components/home/sections/HomeFaqSection.vue'
+import HomeCrawlLinksSection from '~/components/home/sections/HomeCrawlLinksSection.vue'
 import HomeCtaSection from '~/components/home/sections/HomeCtaSection.vue'
 import HomeHeroFallback from '~/components/home/sections/HomeHeroFallback.vue'
 import ParallaxWidget from '~/components/shared/ui/ParallaxWidget.vue'
@@ -53,7 +54,7 @@ definePageMeta({
   ssr: true,
 })
 
-const { t, locale, availableLocales } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const localePath = useLocalePath()
 const requestURL = useRequestURL()
@@ -103,16 +104,17 @@ const { data: categoriesStats } = await useAsyncData<CategoriesStatsDto | null>(
   }
 )
 
-const { data: affiliationPartners } = await useAsyncData<
-  AffiliationPartnerDto[]
->(
+// Only the count is rendered: the partner list stays out of `__NUXT_DATA__`.
+const { data: affiliationPartnersCount } = await useAsyncData<number>(
   'home-affiliation-partners',
   () =>
     $fetch<AffiliationPartnerDto[]>('/api/partners/affiliation', {
       headers: requestHeaders,
-    }).catch(() => []),
+    })
+      .then(partners => partners.length)
+      .catch(() => 0),
   {
-    default: () => [],
+    default: () => 0,
     server: true,
   }
 )
@@ -124,17 +126,22 @@ const heroPartnersCount = computed(() => {
     return statsCount
   }
 
-  return affiliationPartners.value?.length ?? 0
+  return affiliationPartnersCount.value ?? 0
 })
 
 const openDataMillions = computed(() => {
   const gtinCount = categoriesStats.value?.gtinOpenDataItemsCount
   const isbnCount = categoriesStats.value?.isbnOpenDataItemsCount
-  const resolvedGtinCount =
-    typeof gtinCount === 'number' && Number.isFinite(gtinCount) ? gtinCount : 0
-  const resolvedIsbnCount =
-    typeof isbnCount === 'number' && Number.isFinite(isbnCount) ? isbnCount : 0
-  const totalCount = resolvedGtinCount + resolvedIsbnCount
+  // Counts come from the published manifest: a missing one hides the figure.
+  if (
+    typeof gtinCount !== 'number' ||
+    !Number.isFinite(gtinCount) ||
+    typeof isbnCount !== 'number' ||
+    !Number.isFinite(isbnCount)
+  ) {
+    return null
+  }
+  const totalCount = gtinCount + isbnCount
 
   if (totalCount <= 0) {
     return null
@@ -400,23 +407,6 @@ const faqPanels = computed(() =>
   }))
 )
 
-const faqJsonLd = computed(() => {
-  const validItems = faqItems.value.filter(item => item.answer?.trim())
-
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: validItems.map(item => ({
-      '@type': 'Question',
-      name: item.question,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: item.answer,
-      },
-    })),
-  }
-})
-
 const canonicalUrl = computed(() =>
   new URL(
     resolveLocalizedRoutePath('index', locale.value),
@@ -424,65 +414,40 @@ const canonicalUrl = computed(() =>
   ).toString()
 )
 
-const alternateLinks = computed(() =>
-  availableLocales.map(availableLocale => ({
-    rel: 'alternate' as const,
-    hreflang: availableLocale,
-    href: new URL(
-      resolveLocalizedRoutePath('index', availableLocale),
-      requestURL.origin
-    ).toString(),
-  }))
-)
 
 const siteName = computed(() => String(t('siteIdentity.siteName')))
 const logoUrl = computed(() =>
   new URL('/nudger-icon-512x512.png', requestURL.origin).toString()
 )
 
-const localizedHomeUrls = computed(() =>
-  Array.from(
-    new Set([
-      canonicalUrl.value,
-      ...alternateLinks.value.map(link => link.href),
-    ])
-  )
-)
+const GITHUB_URL = 'https://github.com/open4good'
 
 const linkedinUrl = computed(() =>
   toTrimmedString(t('siteIdentity.links.linkedin'))
 )
 
+const siteOrigin = computed(() => requestURL.origin)
+const organizationId = computed(() => `${siteOrigin.value}/#organization`)
+const websiteId = computed(() => `${siteOrigin.value}/#website`)
+
 const organizationJsonLd = computed(() => ({
   '@context': 'https://schema.org',
   '@type': 'Organization',
+  '@id': organizationId.value,
   name: siteName.value,
-  url: canonicalUrl.value,
+  url: `${siteOrigin.value}/`,
   logo: logoUrl.value,
-  sameAs: Array.from(
-    new Set([linkedinUrl.value, ...localizedHomeUrls.value].filter(Boolean))
-  ),
+  sameAs: [linkedinUrl.value, GITHUB_URL].filter(Boolean),
 }))
-
-const searchPageUrl = computed(() =>
-  new URL(
-    resolveLocalizedRoutePath('search', locale.value),
-    requestURL.origin
-  ).toString()
-)
 
 const websiteJsonLd = computed(() => ({
   '@context': 'https://schema.org',
   '@type': 'WebSite',
+  '@id': websiteId.value,
   name: siteName.value,
-  url: canonicalUrl.value,
+  url: `${siteOrigin.value}/`,
   inLanguage: locale.value,
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: `${searchPageUrl.value}?q={search_term_string}`,
-    'query-input': 'required name=q',
-  },
-  sameAs: localizedHomeUrls.value,
+  publisher: { '@id': organizationId.value },
 }))
 
 const categoriesLandingUrl = computed(() => localePath({ name: 'categories' }))
@@ -695,28 +660,11 @@ const webPageJsonLd = computed(() => ({
   description: seoDescription.value,
   url: canonicalUrl.value,
   inLanguage: locale.value,
-  isPartOf: {
-    '@type': 'WebSite',
-    name: siteName.value,
-    url: canonicalUrl.value,
-  },
+  isPartOf: { '@id': websiteId.value },
   primaryImageOfPage: {
     '@type': 'ImageObject',
     url: ogImageUrl.value,
   },
-}))
-
-const breadcrumbJsonLd = computed(() => ({
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: [
-    {
-      '@type': 'ListItem',
-      position: 1,
-      name: String(t('navigation.home')),
-      item: canonicalUrl.value,
-    },
-  ],
 }))
 
 useSeoMeta({
@@ -735,14 +683,8 @@ useSeoMeta({
 useHead(() => ({
   link: [
     { rel: 'canonical', href: canonicalUrl.value },
-    ...alternateLinks.value,
   ],
   script: [
-    {
-      key: 'home-faq-jsonld',
-      type: 'application/ld+json',
-      innerHTML: JSON.stringify(faqJsonLd.value),
-    },
     {
       key: 'home-organization-jsonld',
       type: 'application/ld+json',
@@ -757,11 +699,6 @@ useHead(() => ({
       key: 'home-webpage-jsonld',
       type: 'application/ld+json',
       innerHTML: JSON.stringify(webPageJsonLd.value),
-    },
-    {
-      key: 'home-breadcrumb-jsonld',
-      type: 'application/ld+json',
-      innerHTML: JSON.stringify(breadcrumbJsonLd.value),
     },
   ],
 }))
@@ -903,6 +840,8 @@ useHead(() => ({
             </SectionReveal>
           </section>
         </ParallaxWidget>
+
+        <HomeCrawlLinksSection />
 
         <ParallaxWidget
           class="home-page__parallax home-page__parallax--centered"

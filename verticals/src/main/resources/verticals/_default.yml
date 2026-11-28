@@ -10,8 +10,9 @@ parsers:
     minKg: 0.001
     maxKg: 2000.0
   warranty:
-    minYears: 0.0
-    maxYears: 20.0
+    # Years. A bare number outside the range is read in months ("12" from EPREL gives 1 year); 0 is not a warranty.
+    minYears: 0.5
+    maxYears: 10.0
 
 # If true, product titles and meta are regenerated on each batch. The URL slug is frozen once
 # generated and only changes with the product vertical (GOU-1708).
@@ -19,6 +20,12 @@ forceNameGeneration: true
 
 # Average electricity cost per kilowatt-hour (EUR).
 averageKwhCost: 0.194
+
+# Factual product summary (SEO lot I.8, GOU-2802): a 80 to 150 word text built by rules from the product data,
+# rendered under the product hero. Off everywhere; a vertical turns it on with its own templates in
+# i18n.<lang>.factualSummary (see front-api README, "Factual product summary").
+factualSummary:
+  enabled: false
 
 # These datasources will be excluded from categories matching (for generation assistance)
 generationExcludedFromCategoriesMatching:

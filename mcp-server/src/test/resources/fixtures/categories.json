@@ -1,0 +1,5 @@
+[
+  { "id": "tv", "enabled": true, "order": 2, "verticalHomeTitle": "Téléviseurs", "verticalHomeDescription": "Comparer les téléviseurs", "verticalHomeUrl": "televiseurs" },
+  { "id": "washing-machine", "enabled": true, "order": 1, "verticalHomeTitle": "Lave-linge", "verticalHomeDescription": "Comparer les lave-linge", "verticalHomeUrl": "lave-linge" },
+  { "id": "wine-cooler", "enabled": false, "order": 3, "verticalHomeTitle": "Caves à vin", "verticalHomeUrl": "caves-a-vin" }
+]

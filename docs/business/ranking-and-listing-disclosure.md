@@ -15,6 +15,12 @@ page (GOU-1995):
   paragraph of the legal notice (`frontend/server/utils/static-full-pages.ts`);
 - listed in the sitemap through `LOCALIZED_ROUTE_PATHS`.
 
+The "Assistants IA (serveur MCP)" section describes the public MCP server
+([ADR 0022](../adr/0022-public-mcp-server.md)). The install page for that
+server is the `ai-assistant` route (`/assistant-ia`,
+`frontend/app/pages/ai-assistant/index.vue`), whose transparency block repeats
+the same rules.
+
 ## The text describes the code
 
 The page is a public statement: it must stay true to the code. Update its
@@ -32,6 +38,7 @@ to one of these behaviours:
 | Alternatives and choice assistant | `ProductAlternatives.vue`, `NudgeToolWizard.vue` |
 | Merchant sources (joined affiliate programmes) | `services/feedservice`, `feed.*` in `api/src/main/resources/application.yml` |
 | Amazon search link (no offer only) | `AmazonSearchLinkService` (front-api) |
+| AI assistants (MCP server): Impact Score or price order, unrated products left out of Impact Score rankings, best rated in a comparison, relevance for site-wide search | `EcoProductService.searchInCategory`, `compare` and `globalSearch` (`mcp-server`, ADR 0022) |
 
 Any change that would let a commission, an affiliate programme or a merchant
 change an order (a "sponsored" slot, a boost, a sort on `compensation`) changes

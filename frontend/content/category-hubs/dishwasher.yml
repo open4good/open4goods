@@ -1,0 +1,26 @@
+# Hub editorial block of the dishwasher vertical (format: README.md in this folder).
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+verticalId: dishwasher
+language: fr
+published: false
+title: "Lave-vaisselles : l'essentiel pour bien choisir"
+intro: |-
+  Un lave-vaisselle se choisit d'abord selon sa **largeur** et son mode d'installation : 45 cm pour les petites cuisines, 60 cm pour les foyers qui cuisinent beaucoup, en pose libre ou encastrable. Les programmes comptent autant que la capacité : le mode éco, plus long, consomme moins d'énergie et d'eau que les cycles rapides. Depuis 2021, l'étiquette énergie classe ces appareils de A à G et indique la consommation du programme éco.
+
+  Nudger classe chaque lave-vaisselle avec son Impact Score, une note sur 20 qui combine la consommation, la réparabilité et d'autres critères mesurés. Le classement ci-dessous présente les cinq modèles les mieux notés aujourd'hui. Les sous-catégories par largeur et par installation permettent de comparer des appareils équivalents, et notre guide résume les points à vérifier.
+faq:
+  - question: "Quelle largeur de lave-vaisselle choisir, 45 ou 60 cm ?"
+    answer: "Le 45 cm convient aux petites cuisines et aux foyers de une à trois personnes. Le 60 cm contient plus de couverts et reste le format le plus courant pour une famille. Mesurez l'emplacement avant d'acheter."
+  - question: "Pose libre ou encastrable : quelle différence ?"
+    answer: "Un lave-vaisselle de pose libre se place seul, avec un dessus et des côtés finis. Un modèle encastrable se glisse dans un meuble de cuisine et se cache derrière une façade. Le choix dépend de votre agencement."
+  - question: "Le programme éco est-il vraiment plus économe ?"
+    answer: "Oui, il consomme moins d'énergie et d'eau que les programmes courts, car il chauffe moins et dure plus longtemps. L'étiquette énergie des lave-vaisselles donne la consommation de ce programme de référence."
+  - question: "Comment est calculé l'Impact Score d'un lave-vaisselle ?"
+    answer: "L'Impact Score est une note sur 20 qui combine des critères mesurés, comme la consommation d'énergie et d'eau ou la réparabilité. La méthode est publiée sur la page méthodologie de la catégorie."
+subCategories:
+  - lave-vaisselle-45-cm
+  - lave-vaisselle-encastrable-60-cm
+  - lave-vaisselle-pose-libre
+guides:
+  - slug: meilleur-lave-vaisselle
+    label: "Meilleur lave-vaisselle"

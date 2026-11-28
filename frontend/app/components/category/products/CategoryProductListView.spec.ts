@@ -53,7 +53,7 @@ const VAvatarStub = defineComponent({
 })
 
 const VImgStub = defineComponent({
-  name: 'VImg',
+  name: 'ProductImage',
   props: {
     src: { type: String, default: undefined },
     alt: { type: String, default: '' },
@@ -98,7 +98,7 @@ const mountList = async (products: ProductDto[]) => {
         VListItem: VListItemStub,
         NuxtLink: NuxtLinkStub,
         VAvatar: VAvatarStub,
-        VImg: VImgStub,
+        ProductImage: VImgStub,
         VSkeletonLoader: true,
         ProductPriceRows: defineComponent({
           name: 'ProductPriceRows',
@@ -168,7 +168,7 @@ describe('CategoryProductListView', () => {
     )
     expect(
       wrapper.get('.category-product-list__attribute--sorted').text()
-    ).toContain('55 "')
+    ).toContain('55\u00a0"')
     expect(wrapper.find('[data-test="product-compare-toggle"]').exists()).toBe(
       true
     )

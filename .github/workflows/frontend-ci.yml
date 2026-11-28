@@ -59,6 +59,9 @@ jobs:
       - name: Verify production build
         run: pnpm build
         working-directory: frontend
+      - name: Check the client entry chunk budget (gzip)
+        run: node scripts/check-entry-chunk-size.mjs
+        working-directory: frontend
 
       - name: Check better-sqlite3 ABI matches Node 24 (frontend-ssr container)
         working-directory: frontend
@@ -72,6 +75,10 @@ jobs:
       - name: Check the standalone .output bundle serves the blog (no content/ next to it)
         working-directory: frontend
         run: scripts/check-standalone-output.sh 4105
+
+      - name: Check the built bundle renders `/` and a category page (no SSR ReferenceError)
+        working-directory: frontend
+        run: scripts/check-ssr-render.sh 4106
 
       - name: Package SSR output
         # tar keeps the permissions and symlinks of .output (native addons, pnpm links), which artifacts drop.
