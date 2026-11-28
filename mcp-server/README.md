@@ -14,7 +14,7 @@ French content. Design and rules: [ADR 0022](../docs/adr/0022-public-mcp-server.
 | `get_product` | ImpactScore and criteria, EPREL energy class, technical attributes, new and used offers, price trend |
 | `compare_products` | 2 or 3 products side by side, best rated when same category |
 | `find_used_alternatives` | Used and refurbished offers of a product, saving against new |
-| `price_advice` | Current price against history, upcoming commercial events |
+| `price_advice` | Current price against history (lowest, average, trend), new and used. No commercial calendar |
 | `explain_impact_score` | Methodology, criteria weights and position levels of a category |
 
 Every merchant link is a `/contrib/` link of the public site with
@@ -56,7 +56,35 @@ Inspect it with the MCP Inspector:
 npx @modelcontextprotocol/inspector
 ```
 
-Then choose "Streamable HTTP" and the URL `http://localhost:8090/mcp?client=claude`.
+Then choose "Streamable HTTP", the proxy connection and the URL
+`http://localhost:8090/mcp?client=claude`. The proxy calls without `Origin`. The direct mode calls
+from the browser: its origin is not in `mcp.allowed-origins` and the server has no CORS
+configuration.
+
+## Errors and limits
+
+What an agent gets when a call goes wrong (ADR 0022, amendment of 2026-11-28):
+
+| Case | Answer |
+|---|---|
+| Invalid input, or front-api HTTP 413, 414 (too large) | Tool error, French message saying what to change; not retryable |
+| front-api HTTP 400, 422: a request mcp-server built wrong (logged at ERROR) | Tool error "erreur interne" |
+| Unknown category id | Tool error (a note for `search_products`) listing the valid ids and the closest one |
+| Unknown product, front-api 404 | Tool error "introuvable" |
+| front-api down, slow, HTTP 429 or 5xx, or HTTP 401/403 (logged at ERROR) | Tool error "momentanément indisponible" |
+| Every front-api permit taken | Tool error "très sollicité, réessaie dans une minute" |
+| Over a rate limit | HTTP 429, JSON-RPC error body, `Retry-After` in seconds left |
+| Malformed message (bad JSON, batch, no `method`) | HTTP 400, JSON-RPC error object only |
+| Browser `Origin` outside `mcp.allowed-origins` | HTTP 403; WARN with the origin, one line per minute at most |
+
+A tool error text is the message followed by one line separator: the SDK appends the root cause
+message, empty for these errors.
+
+Bounds checked before any front-api call: `query` 200 characters, `categoryId` and
+`subcategoryId` 64, filter key 64, filter value 100, 10 filters, 25 values per filter, 10 GTIN in
+a comparison list. The filter bounds are also in the `inputSchema`, so the SDK refuses them first
+with its own English message. The Spring AI 2.0.2 schema generator ignores annotations on tool
+method parameters, so the other bounds are checked by the server only.
 
 ## Configuration
 
@@ -66,9 +94,13 @@ Then choose "Streamable HTTP" and the URL `http://localhost:8090/mcp?client=clau
 | `mcp.shared-token` | `MCP_SHARED_TOKEN` | empty | Sent as `X-Shared-Token`; never committed |
 | `mcp.site-base-url` | `MCP_SITE_BASE_URL` | `https://nudger.fr` | Base of every link handed to agents |
 | `mcp.known-clients` | | `claude, chatgpt, ...` | Accepted `client` slugs, others become `autre` |
-| `mcp.rate-limit.requests-per-minute` | | `300` | MCP requests per minute and per client address |
-| `mcp.rate-limit.global-requests-per-minute` | | `1200` | MCP requests per minute for all clients, protects front-api |
+| `mcp.allowed-origins` | | `https://nudger.fr`, `https://beta.nudger.fr`, `https://claude.ai`, `https://claude.com`, `https://chatgpt.com`, `https://chat.openai.com`, `https://chat.mistral.ai` | Browser origins accepted in `Origin`; a request without `Origin` always passes |
+| `mcp.rate-limit.requests-per-minute` | | `300` | Requests per minute and per client on the public port, any path but `/actuator`; IPv6 per /64 |
+| `mcp.rate-limit.global-requests-per-minute` | | `1200` | Requests per minute for all clients: hard cap that protects front-api |
 | `mcp.rate-limit.cloudflare-ranges` | | Cloudflare ranges | Edges whose `CF-Connecting-IP` is trusted |
+| `mcp.bulkhead.max-concurrent-calls` | | `32` | Concurrent front-api calls, both listeners together |
+| `mcp.bulkhead.acquire-timeout` | | `1s` | Longest wait for a front-api permit, then "très sollicité" |
+| `mcp.connect-timeout` / `mcp.read-timeout` | | `2s` / `10s` | front-api timeouts; the slowest legitimate call, a site-wide text search, takes up to 7.2 s |
 | `mcp.default-results` / `mcp.max-results` | | `5` / `20` | Products per search |
 | `mcp.internal-listener.enabled` | | `false` | Starts a second listener, same `/mcp` endpoint and tools, not throttled |
 | `mcp.internal-listener.address` | | `127.0.0.1` | IP literal the internal listener binds to |
@@ -76,7 +108,7 @@ Then choose "Streamable HTTP" and the URL `http://localhost:8090/mcp?client=clau
 
 The internal listener is for trusted internal agents only (the Question pages agent, ADR 0023).
 `RateLimitFilter` skips the requests whose local port is `mcp.internal-listener.port`; the public
-port keeps both limits.
+port keeps both limits on every path but `/actuator`. Both listeners share the front-api bulkhead.
 
 ## Install URL per client
 

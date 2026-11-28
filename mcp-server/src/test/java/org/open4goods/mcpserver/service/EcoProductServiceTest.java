@@ -41,6 +41,7 @@ import org.open4goods.mcpserver.dto.ToolResults.ProductSheet;
 import org.open4goods.mcpserver.dto.ToolResults.ScoreBucket;
 import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
 import org.open4goods.mcpserver.dto.ToolResults.UsedAlternativesResult;
+import org.open4goods.mcpserver.exception.InvalidInputException;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -76,15 +77,14 @@ class EcoProductServiceTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder().baseUrl(FRONT);
         server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
-        FrontApiClient client = new FrontApiClient(builder.build());
         McpServerProperties properties = new McpServerProperties();
         properties.setSiteBaseUrl("https://nudger.fr/");
+        FrontApiClient client = new FrontApiClient(builder.build(), properties);
         LinkService links = new LinkService(properties);
         Clock clock = Clock.fixed(Instant.parse("2026-11-28T10:00:00Z"), ZoneId.of("Europe/Paris"));
         CategoryCatalogService catalog = new CategoryCatalogService(client, links);
         filterService = new CategoryFilterService(client, catalog);
-        service = new EcoProductService(client, catalog, filterService, new ProductViewMapper(links), links, properties,
-                clock);
+        service = new EcoProductService(client, catalog, filterService, new ProductViewMapper(links), links, properties);
         statsService = new CategoryStatsService(client, catalog, clock);
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?")))
                 .andExpect(queryParam("onlyEnabled", "true"))
@@ -168,8 +168,61 @@ class EcoProductServiceTest {
         SearchResult result = service.search(query(null, "wine-cooler", null, null, null, null), "claude");
 
         assertThat(result.products()).isEmpty();
-        assertThat(result.note()).contains("non couverte").contains("washing-machine, tv");
+        assertThat(result.categoryId()).isNull();
+        assertThat(result.note()).isEqualTo("Catégorie non couverte par Nudger : wine-cooler n'a pas d'ImpactScore. "
+                + "Catégories couvertes : washing-machine, tv.");
         assertThat(result.disclosure()).isNull();
+    }
+
+    @Test
+    void anUnknownCategoryIdIsNamedWithTheValidIdsAndTheClosestOne() {
+        server.expect(never(), requestTo(Matchers.startsWith(FRONT + "/products")));
+
+        // The page slug of washing-machine, as an agent reading the site would guess it.
+        SearchResult bySlug = service.search(query(null, "lave-linge", null, null, null, null), "claude");
+        assertThat(bySlug.categoryId()).isNull();
+        assertThat(bySlug.note()).isEqualTo("Identifiant de catégorie inconnu : « lave-linge ». Utilise un identifiant "
+                + "de list_categories : washing-machine, tv. Le plus proche : washing-machine.");
+
+        assertThatThrownBy(() -> statsService.stats("washing-machin", null))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("Identifiant de catégorie inconnu : « washing-machin ». Utilise un identifiant de "
+                        + "list_categories : washing-machine, tv. Le plus proche : washing-machine.");
+        assertThatThrownBy(() -> service.methodology("refrigerator"))
+                .hasMessage("Identifiant de catégorie inconnu : « refrigerator ». Utilise un identifiant de "
+                        + "list_categories : washing-machine, tv.");
+        assertThatThrownBy(() -> service.methodology("wine-cooler")).hasMessageContaining("non couverte par Nudger");
+    }
+
+    @Test
+    void oversizedTextIsRejectedBeforeAnyFrontApiCall() {
+        // No expectation left: any front-api request, even the category list, would fail the test.
+        server.reset();
+        String tenKilobytes = "x".repeat(10_000);
+
+        assertThatThrownBy(() -> service.search(query(tenKilobytes, null, null, null, null, null), "claude"))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("query est trop long : 200 caractères au plus. Garde la marque, le modèle ou le type de "
+                        + "produit.");
+        assertThatThrownBy(() -> service.search(query(tenKilobytes, "washing-machine", null, null, null, null),
+                "claude")).hasMessageStartingWith("query est trop long");
+        assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
+                null, List.of(new ProductFilter("BRAND", null, null, List.of("Bosch", tenKilobytes))), null, null),
+                "claude"))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("Une valeur de filtre est trop longue : 100 caractères au plus. Utilise les valeurs "
+                        + "renvoyées par list_category_filters.");
+        assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
+                null, List.of(new ProductFilter(tenKilobytes, 1.0, null, null)), null, null), "claude"))
+                .hasMessageStartingWith("Une clé de filtre est trop longue");
+        assertThatThrownBy(() -> service.search(query(null, tenKilobytes, null, null, null, null), "claude"))
+                .hasMessage("categoryId est trop long : 64 caractères au plus. Utilise un identifiant renvoyé par "
+                        + "list_categories.");
+        assertThatThrownBy(() -> statsService.stats(tenKilobytes, null)).hasMessageStartingWith("categoryId est trop long");
+        assertThatThrownBy(() -> filterService.describe(tenKilobytes)).hasMessageStartingWith("categoryId est trop long");
+        assertThatThrownBy(() -> service.compare(java.util.Collections.nCopies(1_000, "4242005321452"), "claude"))
+                .hasMessage("Donne entre 2 et 3 GTIN.");
+        server.verify();
     }
 
     @Test
@@ -197,7 +250,7 @@ class EcoProductServiceTest {
     @Test
     void searchNeedsAQueryOrACategory() {
         assertThatThrownBy(() -> service.search(query(" ", null, null, null, null, null), "claude"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidInputException.class);
         assertThatThrownBy(() -> service.search(query("x", null, null, "abimé", null, null), "claude"))
                 .hasMessageContaining("neuf ou occasion");
         assertThatThrownBy(() -> service.search(new SearchQuery("x", null, null, null, null, null, null, 12.0, null,
@@ -291,15 +344,17 @@ class EcoProductServiceTest {
     }
 
     @Test
-    void priceAdviceComparesTheCurrentPriceAndListsUpcomingEvents() {
+    void priceAdviceComparesTheCurrentPriceWithoutCommercialEvents() {
         expectProduct(RATED, "product-rated.json");
-        server.expect(requestTo(Matchers.startsWith(FRONT + "/commercial-events")))
-                .andRespond(withSuccess(fixture("commercial-events.json"), MediaType.APPLICATION_JSON));
+        server.expect(never(), requestTo(Matchers.startsWith(FRONT + "/commercial-events")));
 
         PriceAdviceResult result = service.priceAdvice(String.valueOf(RATED), "claude");
 
         assertThat(result.signal()).isEqualTo("PRIX_BAS");
-        assertThat(result.upcomingEvents()).extracting("label").containsExactly("Black Friday", "Soldes d'hiver");
+        // The owner removed the commercial calendar from the MCP contract (2026-11-28).
+        assertThat(PriceAdviceResult.class.getRecordComponents()).extracting("name").doesNotContain("upcomingEvents");
+        assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("upcomingEvents").doesNotContain("Black Friday");
+        server.verify();
     }
 
     @Test
@@ -366,16 +421,20 @@ class EcoProductServiceTest {
     }
 
     @Test
-    void searchRejectsAFilterKeyThatTheCategoryDoesNotOfferWithoutEchoingIt() {
+    void searchRejectsAFilterKeyThatTheCategoryDoesNotOfferNamingItBounded() {
         expectFilterFields();
         server.expect(never(), requestTo(Matchers.startsWith(FRONT + "/products?")));
 
+        // The key never reaches front-api; the error names it so that the agent can fix it.
         assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
                 null, List.of(new ProductFilter("excludedCauses", null, null, List.of("X"))), null, null), "claude"))
-                .hasMessageContaining("Filtre inconnu")
-                .hasMessageContaining("Filtres possibles : USAGE_COST_YEAR, CLASSE_ENERGY, WIDTH, WASHING_CAPACITY, "
-                        + "INSTALLATION_TYPE, SPIN_SPEED, BRAND (voir")
-                .hasMessageNotContaining("excludedCauses");
+                .hasMessage("Filtre inconnu pour cette catégorie : « excludedCauses ». Filtres possibles : "
+                        + "USAGE_COST_YEAR, CLASSE_ENERGY, WIDTH, WASHING_CAPACITY, INSTALLATION_TYPE, SPIN_SPEED, BRAND "
+                        + "(voir list_category_filters).");
+        assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
+                null, List.of(new ProductFilter("A_KEY_OF_SIXTY_CHARACTERS_THAT_IS_REPEATED_TO_THE_AGENT_ONLY_CUT",
+                        null, null, List.of("X"))), null, null), "claude"))
+                .hasMessageStartingWith("Filtre inconnu pour cette catégorie : « A_KEY_OF_SIXTY_CHARACTERS_THAT_IS_REPEAT… ».");
         assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
                 null, List.of(new ProductFilter("WIDTH", null, null, List.of("60"))), null, null), "claude"))
                 .hasMessageContaining("WIDTH est numérique");

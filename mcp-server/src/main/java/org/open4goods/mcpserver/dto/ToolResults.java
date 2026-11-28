@@ -109,14 +109,10 @@ public final class ToolResults {
             Double savingPercent, PriceTrendView usedPrices, String note, String disclosure) {
     }
 
-    /** One commercial event (sales, Black Friday). */
-    public record EventView(String label, LocalDate startDate, LocalDate endDate) {
-    }
-
     /** Result of {@code price_advice}. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record PriceAdviceResult(ProductSummary product, PriceTrendView newPrices, PriceTrendView usedPrices,
-            String signal, String signalRule, List<EventView> upcomingEvents, String note, String disclosure) {
+            String signal, String signalRule, String note, String disclosure) {
     }
 
     /** Result of {@code explain_impact_score}. */

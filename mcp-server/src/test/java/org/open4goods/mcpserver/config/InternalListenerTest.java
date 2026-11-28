@@ -53,7 +53,7 @@ class InternalListenerTest {
         assertThat(post(publicPort).statusCode()).isEqualTo(200);
         HttpResponse<String> throttled = post(publicPort);
         assertThat(throttled.statusCode()).isEqualTo(429);
-        assertThat(throttled.headers().firstValue("Retry-After")).hasValue("60");
+        assertThat(Integer.parseInt(throttled.headers().firstValue("Retry-After").orElseThrow())).isBetween(1, 60);
 
         assertThat(post(INTERNAL_PORT).statusCode()).isEqualTo(200);
     }
