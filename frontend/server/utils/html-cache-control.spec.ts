@@ -67,6 +67,21 @@ describe('resolveHtmlCacheHeaders', () => {
     ).toEqual({ cacheControl: PRIVATE_HTML_CACHE_CONTROL })
   })
 
+  it.each(['%22true%22', '%22false%22', 'false', 'True', ''])(
+    'stays public with the legacy or default filters cookie %j',
+    value => {
+      expect(
+        resolveHtmlCacheHeaders(
+          {
+            ...anonymous,
+            cookies: { 'category-page-filters-collapsed': value },
+          },
+          settings
+        ).cacheControl
+      ).toContain('public')
+    }
+  )
+
   it('never lets an error page be cached', () => {
     expect(
       resolveHtmlCacheHeaders({ ...anonymous, statusCode: 404 }, settings)
