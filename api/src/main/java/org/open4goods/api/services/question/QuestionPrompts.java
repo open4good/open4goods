@@ -18,8 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Versioned prompts and JSON schemas of the question runs, read from {@code classpath:questions/<version>/}.
  *
  * <p>Visitor text is untrusted: it is always placed between {@value #OPEN} and {@value #CLOSE}, the prompt states
- * that it is data and not an instruction, and any delimiter found in the text is removed so that it cannot close
- * the block early.
+ * that it is data and not an instruction, and every {@code <} and {@code >} of the text is replaced by a typographic angle quote, so that no delimiter can be
+ * written or rebuilt by a removal, whatever the case or the spacing.
  */
 public class QuestionPrompts {
 
@@ -107,7 +107,7 @@ public class QuestionPrompts {
     }
 
     /**
-     * Neutralises visitor text: bounded length, no delimiter, no markdown heading start.
+     * Neutralises visitor text: bounded length, no angle bracket (so no delimiter), no template marker.
      *
      * @param text raw text
      * @return the text safe to put between the delimiters
@@ -120,8 +120,7 @@ public class QuestionPrompts {
         if (text == null) {
             return "";
         }
-        String cleaned = text.replace(OPEN, "").replace(CLOSE, "").replace("<donnee_visiteur", "")
-                .replace("{{", "{ {").strip();
+        String cleaned = text.replace('<', '\u2039').replace('>', '\u203a').replace("{{", "{ {").strip();
         return cleaned.length() > max ? cleaned.substring(0, max) : cleaned;
     }
 

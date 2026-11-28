@@ -1,6 +1,7 @@
 package org.open4goods.api.services.question;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
@@ -21,7 +22,7 @@ public class ElasticRunLedger implements RunLedger {
     }
 
     @Override
-    public void book(String runType, String requestId, String runId, BigDecimal estimatedCost, long atMs) {
+    public void book(String runType, String requestId, String runId, int attempt, BigDecimal estimatedCost, long atMs) {
         IndexOperations index = operations.indexOps(QuestionRunRecord.class);
         if (!index.exists()) {
             index.createWithMapping();
@@ -30,10 +31,23 @@ public class ElasticRunLedger implements RunLedger {
         record.setRunId(runId);
         record.setRunType(runType);
         record.setRequestId(requestId);
+        record.setRunAttempt(attempt);
         record.setCostUsd(estimatedCost.doubleValue());
         record.setBookedAt(atMs);
         operations.save(record);
         index.refresh();
+    }
+
+    @Override
+    public Optional<String> findRun(String requestId, int attempt) {
+        if (!operations.indexOps(QuestionRunRecord.class).exists()) {
+            return Optional.empty();
+        }
+        NativeQuery query = NativeQuery.builder().withQuery(q -> q.bool(b -> b
+                .filter(f -> f.term(t -> t.field("requestId").value(requestId)))
+                .filter(f -> f.term(t -> t.field("runAttempt").value(attempt))))).withMaxResults(1).build();
+        return operations.search(query, QuestionRunRecord.class).stream().findFirst()
+                .map(hit -> hit.getContent().getRunId());
     }
 
     @Override

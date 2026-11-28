@@ -1,6 +1,7 @@
 package org.open4goods.api.services.question;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 /**
  * Persistent count of the runs paid for, the basis of the daily caps and the monthly budget (ADR 0023, section 2).
@@ -14,10 +15,18 @@ public interface RunLedger {
      * @param runType       {@code grill} or {@code article}
      * @param requestId     id of the question request
      * @param runId         runner run id
+     * @param attempt       attempt number of the request this run belongs to
      * @param estimatedCost cost booked until the real one is known
      * @param atMs          epoch milliseconds
      */
-    void book(String runType, String requestId, String runId, BigDecimal estimatedCost, long atMs);
+    void book(String runType, String requestId, String runId, int attempt, BigDecimal estimatedCost, long atMs);
+
+    /**
+     * @param requestId id of the question request
+     * @param attempt   attempt number
+     * @return the run already booked for that request and attempt, so that it is resumed and never submitted twice
+     */
+    Optional<String> findRun(String requestId, int attempt);
 
     /**
      * Replaces the estimated cost of a run by the one the CLI reported.

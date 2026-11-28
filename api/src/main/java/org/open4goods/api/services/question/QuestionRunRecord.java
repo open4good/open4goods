@@ -24,6 +24,9 @@ public class QuestionRunRecord {
     @Field(type = FieldType.Keyword)
     private String requestId;
 
+    @Field(type = FieldType.Integer)
+    private Integer runAttempt;
+
     @Field(type = FieldType.Double)
     private Double costUsd;
 
@@ -42,6 +45,10 @@ public class QuestionRunRecord {
     public String getRequestId() { return requestId; }
     /** @param requestId request id */
     public void setRequestId(String requestId) { this.requestId = requestId; }
+    /** @return attempt number of the request */
+    public Integer getRunAttempt() { return runAttempt; }
+    /** @param runAttempt attempt number of the request */
+    public void setRunAttempt(Integer runAttempt) { this.runAttempt = runAttempt; }
     /** @return cost in USD */
     public Double getCostUsd() { return costUsd; }
     /** @param costUsd cost in USD */

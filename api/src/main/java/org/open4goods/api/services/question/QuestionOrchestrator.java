@@ -17,7 +17,6 @@ import org.open4goods.api.services.question.AgentRunnerClient.AgentRunnerExcepti
 import org.open4goods.api.services.question.AgentRunnerClient.McpServer;
 import org.open4goods.api.services.question.AgentRunnerClient.RunOutcome;
 import org.open4goods.api.services.question.AgentRunnerClient.RunSpec;
-import org.open4goods.api.services.question.CatalogLookup.Category;
 import org.open4goods.model.question.GrillQuestion;
 import org.open4goods.model.question.QuestionRequest;
 import org.open4goods.model.question.QuestionStatus;
@@ -136,7 +135,7 @@ public class QuestionOrchestrator {
         if (leasedByAnother(request)) {
             return;
         }
-        if (request.getRunId() == null) {
+        if (request.getRunId() == null && ledger.findRun(request.getId(), attemptOf(request)).isEmpty()) {
             String reason = capReason(grill);
             if (reason != null) {
                 if (!reason.equals(request.getQueuedReason())) {
@@ -207,15 +206,9 @@ public class QuestionOrchestrator {
 
     private void start(QuestionRequest request, boolean grill, List<String> errors) {
         String type = grill ? GRILL : ARTICLE;
-        int attempt = request.getRunAttempt() == null ? 1 : request.getRunAttempt();
-        List<Category> categories = catalog.categories();
-        RunSpec spec = new RunSpec(type, grill ? properties.getGrillModel() : properties.getArticleModel(),
-                grill ? prompts.grill(request, categories, errors) : prompts.article(request, errors),
-                grill ? prompts.grillSchema() : prompts.articleSchema(), mcpServers(),
-                grill ? properties.getGrillMaxBudgetUsd() : properties.getArticleMaxBudgetUsd(),
-                (int) (grill ? properties.getGrillTimeout() : properties.getArticleTimeout()).toSeconds());
-        String runId = runner.submit(spec);
-        ledger.book(type, request.getId(), runId, estimated(type), now());
+        int attempt = attemptOf(request);
+        // A run already booked for this attempt (a save lost after the submission) is resumed, never submitted again.
+        String runId = ledger.findRun(request.getId(), attempt).orElseGet(() -> submit(request, type, grill, errors));
         request.setRunId(runId);
         request.setRunAttempt(attempt);
         request.setQueuedReason(null);
@@ -226,6 +219,21 @@ public class QuestionOrchestrator {
         request.setUpdatedAt(now());
         store.save(request);
         LOGGER.info("Question {}: {} run {} started (attempt {})", request.getId(), type, runId, attempt);
+    }
+
+    private String submit(QuestionRequest request, String type, boolean grill, List<String> errors) {
+        RunSpec spec = new RunSpec(type, grill ? properties.getGrillModel() : properties.getArticleModel(),
+                grill ? prompts.grill(request, catalog.categories(), errors) : prompts.article(request, errors),
+                grill ? prompts.grillSchema() : prompts.articleSchema(), mcpServers(),
+                grill ? properties.getGrillMaxBudgetUsd() : properties.getArticleMaxBudgetUsd(),
+                (int) (grill ? properties.getGrillTimeout() : properties.getArticleTimeout()).toSeconds());
+        String runId = runner.submit(spec);
+        ledger.book(type, request.getId(), runId, attemptOf(request), estimated(type), now());
+        return runId;
+    }
+
+    private static int attemptOf(QuestionRequest request) {
+        return request.getRunAttempt() == null ? 1 : request.getRunAttempt();
     }
 
     private Map<String, McpServer> mcpServers() {
@@ -260,7 +268,7 @@ public class QuestionOrchestrator {
     }
 
     private void retryOrFail(QuestionRequest request, boolean grill, List<String> errors, String reason) {
-        int attempt = request.getRunAttempt() == null ? 1 : request.getRunAttempt();
+        int attempt = attemptOf(request);
         if (attempt < MAX_ATTEMPTS) {
             request.setRunId(null);
             request.setRunAttempt(attempt + 1);

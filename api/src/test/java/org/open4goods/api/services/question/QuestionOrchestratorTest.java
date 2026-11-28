@@ -113,6 +113,51 @@ class QuestionOrchestratorTest {
     }
 
     @Test
+    void lostSaveAfterSubmissionDoesNotSubmitASecondRun() {
+        request("a", QuestionStatus.GRILL_ANSWERED);
+        store.failSaveWithRun = true;
+        orchestrator("i1").tick(); // submit and book, then the save conflicts
+        assertThat(runner.submitted).hasSize(1);
+        assertThat(store.get("a").getRunId()).isNull();
+
+        orchestrator("i1").tick(); // the booked run is taken back, not submitted again
+        assertThat(runner.submitted).hasSize(1);
+        assertThat(ledger.entries).hasSize(1);
+        assertThat(store.get("a").getRunId()).isEqualTo("r1");
+    }
+
+    @Test
+    void lostSaveAfterSubmissionResumesEvenWhenTheCapIsReached() {
+        properties.setDailyArticleRuns(1);
+        request("a", QuestionStatus.GRILL_ANSWERED);
+        store.failSaveWithRun = true;
+        orchestrator("i1").tick();
+        orchestrator("i1").tick();
+        assertThat(runner.submitted).hasSize(1);
+        assertThat(store.get("a").getRunId()).isEqualTo("r1");
+        assertThat(store.get("a").getQueuedReason()).isNull();
+    }
+
+    @Test
+    void runnerErrorOnTheRetryLeavesTheRequestUntouchedAndTheNextTickRetries() {
+        runner.script.add(new RunOutcome(RunState.FAILED, null, null, "boom"));
+        request("a", QuestionStatus.GRILL_ANSWERED);
+        orchestrator("i1").tick(); // run 1 submitted
+        runner.failSubmit = true;
+        orchestrator("i1").tick(); // run 1 failed, the retry cannot be submitted
+        QuestionRequest after = store.get("a");
+        assertThat(after.getRunId()).isEqualTo("r1");
+        assertThat(after.getRunAttempt()).isEqualTo(1);
+        assertThat(after.getStatus()).isEqualTo(QuestionStatus.GENERATING);
+        assertThat(ledger.entries).hasSize(1);
+
+        runner.failSubmit = false;
+        orchestrator("i1").tick(); // the old run is read again and the retry goes through
+        assertThat(runner.submitted).hasSize(2);
+        assertThat(store.get("a").getRunAttempt()).isEqualTo(2);
+    }
+
+    @Test
     void liveLeaseOfAnotherInstanceIsRespectedAndRunStillPendingIsKept() {
         QuestionRequest r = request("a", QuestionStatus.GENERATING);
         r.setRunId("r1");
@@ -136,7 +181,7 @@ class QuestionOrchestratorTest {
     @Test
     void dailyCapKeepsTheRequestQueued() {
         properties.setDailyArticleRuns(1);
-        ledger.book("article", "other", "rx", new BigDecimal("1"), NOW.toEpochMilli() - 3_600_000);
+        ledger.book("article", "other", "rx", 1, new BigDecimal("1"), NOW.toEpochMilli() - 3_600_000);
         request("a", QuestionStatus.GRILL_ANSWERED);
         orchestrator("i1").tick();
         QuestionRequest queued = store.get("a");
@@ -156,7 +201,7 @@ class QuestionOrchestratorTest {
     @Test
     void monthlyBudgetKeepsTheRequestQueued() {
         properties.setMonthlyBudgetUsd(new BigDecimal("2"));
-        ledger.book("article", "other", "rx", new BigDecimal("1.20"), NOW.toEpochMilli() - 3_600_000);
+        ledger.book("article", "other", "rx", 1, new BigDecimal("1.20"), NOW.toEpochMilli() - 3_600_000);
         request("a", QuestionStatus.GRILL_ANSWERED);
         orchestrator("i1").tick();
         assertThat(runner.submitted).isEmpty();

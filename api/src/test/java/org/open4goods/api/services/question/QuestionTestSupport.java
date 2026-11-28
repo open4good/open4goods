@@ -75,10 +75,14 @@ final class QuestionTestSupport {
         final List<RunSpec> submitted = new ArrayList<>();
         final Map<String, RunOutcome> runs = new HashMap<>();
         final Deque<RunOutcome> script = new ArrayDeque<>();
+        boolean failSubmit;
         private final AtomicLong ids = new AtomicLong();
 
         @Override
         public String submit(RunSpec spec) {
+            if (failSubmit) {
+                throw new AgentRunnerException("runner down");
+            }
             String id = "r" + ids.incrementAndGet();
             submitted.add(spec);
             runs.put(id, script.isEmpty() ? new RunOutcome(RunState.PENDING, null, null, null) : script.poll());
@@ -99,6 +103,8 @@ final class QuestionTestSupport {
     static class InMemoryStore implements QuestionStore {
         final Map<String, QuestionRequest> docs = new HashMap<>();
         final Map<String, Long> versions = new HashMap<>();
+        /** When set, the save of a request holding a runId throws once. */
+        boolean failSaveWithRun;
 
         QuestionRequest put(QuestionRequest request) {
             versions.put(request.getId(), 0L);
@@ -120,6 +126,10 @@ final class QuestionTestSupport {
 
         @Override
         public QuestionRequest save(QuestionRequest request) {
+            if (failSaveWithRun && request.getRunId() != null) {
+                failSaveWithRun = false;
+                throw new OptimisticLockingFailureException("conflict");
+            }
             long stored = versions.getOrDefault(request.getId(), 0L);
             long seen = request.getSeqNoPrimaryTerm() == null ? stored : request.getSeqNoPrimaryTerm().sequenceNumber();
             if (seen != stored) {
@@ -147,14 +157,20 @@ final class QuestionTestSupport {
 
     /** In-memory ledger. */
     static class InMemoryLedger implements RunLedger {
-        record Entry(String type, String runId, BigDecimal cost, long at) {
+        record Entry(String type, String requestId, int attempt, String runId, BigDecimal cost, long at) {
         }
 
         final List<Entry> entries = new ArrayList<>();
 
         @Override
-        public void book(String runType, String requestId, String runId, BigDecimal estimatedCost, long atMs) {
-            entries.add(new Entry(runType, runId, estimatedCost, atMs));
+        public void book(String runType, String requestId, String runId, int attempt, BigDecimal estimatedCost, long atMs) {
+            entries.add(new Entry(runType, requestId, attempt, runId, estimatedCost, atMs));
+        }
+
+        @Override
+        public Optional<String> findRun(String requestId, int attempt) {
+            return entries.stream().filter(e -> e.requestId().equals(requestId) && e.attempt() == attempt)
+                    .map(Entry::runId).findFirst();
         }
 
         @Override
@@ -162,7 +178,7 @@ final class QuestionTestSupport {
             for (int i = 0; i < entries.size(); i++) {
                 Entry e = entries.get(i);
                 if (e.runId().equals(runId)) {
-                    entries.set(i, new Entry(e.type(), runId, cost, e.at()));
+                    entries.set(i, new Entry(e.type(), e.requestId(), e.attempt(), runId, cost, e.at()));
                 }
             }
         }
