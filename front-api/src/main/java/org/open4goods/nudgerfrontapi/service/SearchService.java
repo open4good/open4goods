@@ -15,6 +15,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -115,6 +116,8 @@ public class SearchService {
 	/** Maximum number of aggregations honoured in one search request. */
 	public static final int MAX_AGGREGATIONS = 20;
 	private static final int GLOBAL_SEARCH_LIMIT = 20;
+	/** A query of 8 to 14 digits is a GTIN (EAN-8 to GTIN-14). */
+	private static final Pattern GTIN_QUERY = Pattern.compile("\\d{8,14}");
 	private static final int SUGGEST_RESULT_LIMIT = 5;
 	private static final String[] SUGGEST_SOURCE_INCLUDES = { "attributes.referentielAttributes.MODEL",
 			"attributes.referentielAttributes.BRAND", "attributes.referentielAttributes.GTIN", "coverImagePath",
@@ -790,11 +793,23 @@ public class SearchService {
 			}
 
 			if (StringUtils.hasText(query)) {
-				b.must(m -> m.multiMatch(mm -> mm
+				Query text = Query.of(m -> m.multiMatch(mm -> mm
 						.query(query)
 						.fields("offerNames", "attributes.referentielAttributes.BRAND.keyword", "attributes.referentielAttributes.MODEL.keyword")
 						.operator(co.elastic.clients.elasticsearch._types.query_dsl.Operator.And)
 						.type(co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType.BestFields)));
+				String gtinId = gtinDocumentId(query);
+				if (gtinId == null) {
+					b.must(text);
+				} else {
+					// A GTIN typed as text matches the product of that GTIN (its document id), or offer names
+					// holding the digits. The clauses sit in a nested bool: a should next to the filters would
+					// be optional and match every product.
+					b.must(m -> m.bool(g -> g
+							.should(text)
+							.should(s -> s.ids(i -> i.values(gtinId)))
+							.minimumShouldMatch("1")));
+				}
 			}
 
 			if (filters != null) {
@@ -802,6 +817,26 @@ public class SearchService {
 			}
 			return b;
 		}));
+	}
+
+	/**
+	 * Elasticsearch document id of the product whose GTIN is typed as the whole query.
+	 *
+	 * <p>A product is indexed under its GTIN as a number ({@code String.valueOf(Long)}), so leading zeros are
+	 * dropped: {@code 0684910432559} and {@code 684910432559} name the same product.</p>
+	 *
+	 * @param query search text, trimmed or sanitized
+	 * @return the document id when the query is 8 to 14 digits, {@code null} otherwise
+	 */
+	static String gtinDocumentId(String query) {
+		if (query == null) {
+			return null;
+		}
+		String candidate = query.trim();
+		if (!GTIN_QUERY.matcher(candidate).matches()) {
+			return null;
+		}
+		return String.valueOf(Long.parseLong(candidate));
 	}
 
 	private Query buildLexicalQuery(String verticalId, String query, FilterRequestDto filters,

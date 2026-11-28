@@ -203,6 +203,22 @@ configured under `front.global-search` (GOU-2029). They never reach
   `totalPages` is capped at `long-tail-max-candidates / (pageSize x
   long-tail-over-read)` (20 pages of 20).
 
+### GTIN typed as text
+
+A query of 8 to 14 digits (`SearchService.gtinDocumentId`) is a GTIN, in the
+global search as in a category search: the text clause becomes a nested bool
+whose `should` holds the usual `multi_match` and an `ids` query on the product
+of that GTIN, with `minimum_should_match: 1`. A product is indexed under its
+GTIN as a number, so leading zeros are dropped (`0684910432559` finds
+`684910432559`). The filters do not change: the product still needs a fresh
+offer, and outside a vertical it must be displayable. Any other query is sent
+unchanged.
+
+Known limit: the `multi_match` lists `attributes.referentielAttributes.BRAND.keyword`
+and `attributes.referentielAttributes.MODEL.keyword`, which the mapping does
+not define (`BRAND` is a plain `keyword`, `MODEL` is not indexed), so the text
+search reads `offerNames` only.
+
 ## Offer freshness
 
 front-api never serves an offer older than `front.offers.max-age` (default: the
