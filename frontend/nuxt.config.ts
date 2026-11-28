@@ -690,6 +690,9 @@ export default defineNuxtConfig({
         snippetVersion: HOTJAR_SNIPPET_VERSION,
       },
       siteUrl: process.env.SITE_URL || 'https://nudger.fr',
+      // Public Nudger MCP server shown on /assistant-ia (ADR 0022). Overridden at runtime by
+      // NUXT_PUBLIC_MCP_SERVER_URL, e.g. https://beta.mcp.nudger.fr/mcp on beta.
+      mcpServerUrl: 'https://mcp.nudger.fr/mcp',
     },
   },
   hooks: {

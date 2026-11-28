@@ -24,6 +24,9 @@ describe('localized-routes utilities', () => {
     expect(resolveLocalizedRoutePath('ranking-and-listing', 'fr-FR')).toBe(
       '/classement-et-referencement'
     )
+    expect(resolveLocalizedRoutePath('ai-assistant', 'fr-FR')).toBe(
+      '/assistant-ia'
+    )
     expect(resolveLocalizedRoutePath('legal-notice', 'fr-FR')).toBe(
       '/mentions-legales'
     )
@@ -39,6 +42,10 @@ describe('localized-routes utilities', () => {
     })
     expect(matchLocalizedRouteByPath('/versions')).toEqual({
       routeName: 'releases',
+      locale: 'fr-FR',
+    })
+    expect(matchLocalizedRouteByPath('/assistant-ia')).toEqual({
+      routeName: 'ai-assistant',
       locale: 'fr-FR',
     })
     expect(matchLocalizedRouteByPath('/mentions-legales')).toEqual({

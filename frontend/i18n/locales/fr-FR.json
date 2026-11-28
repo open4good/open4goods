@@ -3233,7 +3233,8 @@
       "highlightLinks": {
         "title": "Impact score",
         "allProducts": "Tous nos produits évalués",
-        "ecoscore": "Impact Score"
+        "ecoscore": "Impact Score",
+        "aiAssistant": "Nudger dans votre assistant IA"
       },
       "timeSaver": {
         "badge": "Open source et sans pub",
@@ -4013,11 +4014,223 @@
         "title": "Alternatives et assistant de choix",
         "p1": "Les alternatives proposées sur une fiche sont des produits de la même catégorie, classés par Impact Score du plus élevé au plus bas, dont le prix est inférieur ou égal et l'Impact Score supérieur ou égal à ceux du produit consulté. Si moins de trois produits remplissent ces conditions, les filtres sont assouplis dans cet ordre : caractéristiques, prix, puis Impact Score.",
         "p2": "L'assistant de choix propose les trois produits qui ont le meilleur Impact Score parmi ceux qui correspondent à vos réponses."
+      },
+      "aiAssistants": {
+        "title": "Assistants IA (serveur MCP)",
+        "p1": "Nudger met à disposition un serveur MCP (Model Context Protocol) qui permet à un assistant IA, par exemple Claude, ChatGPT ou Le Chat, de consulter les produits, les Impact Score et les offres du site. Dans une catégorie, ce serveur classe les produits par défaut selon leur Impact Score, du plus élevé au plus bas, ou par prix croissant si l'assistant le demande.",
+        "p2": "Dans un classement par Impact Score, les produits qui n'ont pas d'Impact Score sont écartés, alors que le site les place après les produits notés. Hors des catégories notées par Nudger, le serveur l'indique au lieu de donner une note. Quand deux ou trois produits d'une même catégorie sont comparés, le serveur désigne celui qui a le meilleur Impact Score. Une recherche texte sur tout le site est classée par pertinence, comme décrit dans la section Recherche.",
+        "p3": "Les liens vers les marchands donnés par le serveur sont les liens d'affiliation du site, et chaque réponse du serveur qui en contient comporte une mention de l'affiliation. Le serveur n'utilise pas le montant des commissions : aucune commission, aucun programme d'affiliation ni aucun marchand ne modifie l'ordre des produits.",
+        "pageLink": "Ajouter Nudger à votre assistant IA"
       }
     },
     "contact": {
       "text": "Une question sur ces règles ?",
       "link": "Contactez-nous"
+    }
+  },
+  "aiAssistantPage": {
+    "seo": {
+      "title": "Nudger dans votre assistant IA (serveur MCP) {'|'} Nudger",
+      "description": "Ajoutez le serveur MCP gratuit de Nudger à Claude, ChatGPT ou Le Chat : votre assistant IA vous répond avec l'Impact Score, les prix et les offres d'occasion."
+    },
+    "hero": {
+      "eyebrow": "Assistant IA",
+      "title": "Nudger dans votre assistant IA",
+      "subtitle": "Demandez à votre assistant IA quel produit a le meilleur Impact Score : ses réponses s'appuient sur les notes, les prix et les offres d'occasion de Nudger.",
+      "primaryCta": {
+        "label": "Ajouter à mon assistant",
+        "ariaLabel": "Aller aux instructions d'installation"
+      }
+    },
+    "facts": {
+      "free": "Gratuit",
+      "noAccount": "Sans compte ni inscription",
+      "readOnly": "Consultation seule, aucun achat à votre place"
+    },
+    "example": {
+      "title": "Comment ça marche",
+      "intro": "Nudger propose un serveur MCP (Model Context Protocol), un connecteur standard que les assistants IA savent utiliser. Une fois Nudger ajouté, votre assistant le consulte quand vous lui demandez conseil pour un achat : il vous donne l'Impact Score sur 20, le rang du produit dans sa catégorie, les prix et les offres d'occasion.",
+      "badge": "Exemple illustratif",
+      "userLabel": "Vous",
+      "assistantLabel": "Votre assistant IA, avec Nudger",
+      "question": "Quel lave-linge choisir à moins de 600 € pour limiter mon impact sur l'environnement ?",
+      "answer": {
+        "intro": "D'après Nudger, voici les lave-linge les mieux notés à l'Impact Score à moins de 600 € :",
+        "picks": {
+          "first": "Lave-linge A, 8 kg : Impact Score 15,4/20, 3e sur 212 lave-linge notés, classe énergie A. Meilleure offre neuve : 549 €.",
+          "second": "Lave-linge B, 9 kg : Impact Score 14,1/20, 9e sur 212. Meilleure offre neuve : 489 €."
+        },
+        "used": "Option occasion : le lave-linge A est proposé reconditionné à 399 €, soit 27 % de moins que neuf.",
+        "disclosure": "Les liens vers les marchands sont des liens affiliés : Nudger peut toucher une commission si vous achetez, sans surcoût pour vous. Le classement n'en dépend pas."
+      },
+      "caption": "Exemple fictif : produits, notes et prix inventés pour l'illustration. La forme des réponses dépend de votre assistant."
+    },
+    "install": {
+      "title": "Ajouter Nudger à votre assistant",
+      "intro": "Choisissez votre assistant, copiez son adresse et suivez les étapes. L'ajout se fait une seule fois.",
+      "clientParam": "Chaque adresse se termine par ?client= suivi du nom de l'assistant. Ce paramètre sert seulement à compter les clics vers les marchands par assistant : il ne vous identifie pas.",
+      "urlLabel": "Adresse du serveur",
+      "snippetLabels": {
+        "command": "Commande à lancer dans un terminal",
+        "config": "Configuration à ajouter"
+      },
+      "docsLink": "Documentation officielle",
+      "groups": {
+        "chat": {
+          "title": "Applications de discussion",
+          "intro": "Pour Claude, ChatGPT et Le Chat, l'ajout se fait dans les réglages de l'application, sans rien installer."
+        },
+        "developer": {
+          "title": "Outils pour développeurs",
+          "intro": "Éditeurs de code et assistants en ligne de commande : ajoutez Nudger comme serveur MCP distant (HTTP)."
+        }
+      },
+      "other": {
+        "title": "Votre assistant n'est pas dans la liste ?",
+        "text": "S'il accepte les serveurs MCP distants, ajoutez un serveur MCP distant, transport HTTP streamable (Streamable HTTP), sans authentification, avec l'adresse ci-dessous."
+      },
+      "clients": {
+        "claude": {
+          "name": "Claude",
+          "surface": "claude.ai et application Claude pour ordinateur",
+          "plan": "Offres Free, Pro, Max, Ultra, Team et Enterprise. L'offre gratuite est limitée à un connecteur personnalisé. Sur Team et Enterprise, un propriétaire de l'organisation ajoute le connecteur dans les réglages de l'organisation, puis chaque membre clique sur Connecter.",
+          "steps": {
+            "s1": "Ouvrez Personnaliser > Connecteurs, cliquez sur + Ajouter, puis sur Ajouter un connecteur personnalisé.",
+            "s2": "Nommez-le Nudger, collez l'adresse ci-dessous et cliquez sur Continuer.",
+            "s3": "Sous Authentification, choisissez Pas de connexion, puis cliquez sur Ajouter.",
+            "s4": "Dans une conversation, cliquez sur + en bas à gauche, puis sur Connecteurs, et activez Nudger.",
+            "s5": "Le connecteur est aussi disponible dans l'application mobile Claude à la connexion suivante."
+          }
+        },
+        "chatgpt": {
+          "name": "ChatGPT",
+          "surface": "chatgpt.com, sur le web uniquement",
+          "plan": "Selon OpenAI, l'ajout d'un serveur MCP est ouvert aux offres Business, Enterprise et Edu, et à l'offre Pro pour les serveurs en consultation seule comme Nudger. Le mode développeur n'est pas nécessaire.",
+          "steps": {
+            "s1": "Sur chatgpt.com, ouvrez Plugins, cliquez sur + puis sur Add custom MCP server.",
+            "s2": "Saisissez le nom Nudger, collez l'adresse ci-dessous sous Connection et choisissez No authentication.",
+            "s3": "Cochez I understand and want to continue, cliquez sur Create as a plugin, puis installez le plugin.",
+            "s4": "Dans une conversation, tapez {'@'} et choisissez Nudger."
+          }
+        },
+        "mistral": {
+          "name": "Le Chat (Mistral AI)",
+          "surface": "chat.mistral.ai",
+          "plan": "L'ajout d'un connecteur est réservé à l'administrateur du compte. Sur les offres Free, Pro et Student, c'est le titulaire du compte.",
+          "steps": {
+            "s1": "Sur chat.mistral.ai, ouvrez la page Connecteurs depuis le menu latéral, cliquez sur + Ajouter un connecteur, puis ouvrez l'onglet Connecteur MCP personnalisé.",
+            "s2": "Saisissez le nom Nudger, sans espace, et collez l'adresse ci-dessous dans URL du serveur.",
+            "s3": "Cliquez sur Connecter : l'absence d'authentification est détectée automatiquement.",
+            "s4": "Dans une conversation, cliquez sur + ou tapez /, choisissez Outils et activez Nudger."
+          }
+        },
+        "claudeCode": {
+          "name": "Claude Code",
+          "surface": "Terminal",
+          "steps": {
+            "s1": "Lancez la commande ci-dessous dans un terminal : elle ajoute Nudger à tous vos projets.",
+            "s2": "Vérifiez avec claude mcp list, ou avec /mcp dans Claude Code."
+          }
+        },
+        "cursor": {
+          "name": "Cursor",
+          "surface": "Éditeur de code",
+          "deeplink": "Ajouter à Cursor",
+          "steps": {
+            "s1": "Cliquez sur Ajouter à Cursor, ou ajoutez la configuration ci-dessous dans ~/.cursor/mcp.json pour tous vos projets, ou dans .cursor/mcp.json pour un seul projet.",
+            "s2": "Activez ou désactivez Nudger depuis Customize, dans la barre latérale de Cursor."
+          }
+        },
+        "vscode": {
+          "name": "VS Code (GitHub Copilot)",
+          "surface": "Éditeur de code",
+          "deeplink": "Ouvrir dans VS Code",
+          "plan": "Avec un abonnement Copilot Business ou Enterprise, l'organisation doit activer la règle MCP servers in Copilot, désactivée par défaut.",
+          "steps": {
+            "s1": "Dans le chat, choisissez Copilot dans la liste Session Target.",
+            "s2": "Dans la palette de commandes, lancez Chat: Open Customizations, ouvrez MCP Servers puis cliquez sur Add Server (+).",
+            "s3": "Choisissez HTTP (HTTP or Server-Sent Events), collez l'adresse ci-dessous, saisissez l'identifiant nudger, puis choisissez Global > Copilot Global.",
+            "s4": "La commande MCP: Add Server lance le même ajout guidé. Le bouton Ouvrir dans VS Code affiche la configuration du serveur dans VS Code, qui demande confirmation avant de l'installer."
+          }
+        },
+        "codex": {
+          "name": "Codex CLI (OpenAI)",
+          "surface": "Terminal",
+          "steps": {
+            "s1": "Lancez la commande ci-dessous, ou ajoutez la configuration dans ~/.codex/config.toml. Ce fichier sert aussi à l'extension Codex et à l'application ChatGPT pour ordinateur.",
+            "s2": "Vérifiez avec codex mcp list, ou avec /mcp dans Codex."
+          }
+        },
+        "geminiCli": {
+          "name": "Gemini CLI",
+          "surface": "Terminal",
+          "plan": "Gemini CLI s'adresse aux licences Gemini Code Assist Standard et Enterprise. Depuis le 18 juin 2026, l'accès gratuit et les abonnements Google AI Pro et Ultra passent par Antigravity CLI : ajoutez-y Nudger comme serveur MCP distant avec l'adresse ci-dessous.",
+          "steps": {
+            "s1": "Lancez la commande ci-dessous, qui ajoute Nudger à tous vos projets, ou ajoutez la configuration dans ~/.gemini/settings.json."
+          }
+        }
+      }
+    },
+    "copy": {
+      "action": "Copier",
+      "copied": "Copié",
+      "ariaLabel": "Copier : {label}"
+    },
+    "tools": {
+      "title": "Ce que votre assistant peut faire avec Nudger",
+      "intro": "Votre assistant choisit lui-même l'outil adapté à votre question. Tous consultent les données de Nudger, sans rien modifier.",
+      "items": {
+        "listCategories": {
+          "title": "Connaître les catégories notées",
+          "text": "Savoir quelles catégories de produits Nudger note avec l'Impact Score. Pour les autres, le serveur indique à l'assistant que Nudger ne les note pas."
+        },
+        "searchProducts": {
+          "title": "Trouver les produits les mieux notés",
+          "text": "Classer les produits d'une catégorie par Impact Score, ou par prix si vous le demandez, avec un budget maximum et un état : neuf ou occasion."
+        },
+        "getProduct": {
+          "title": "Lire la fiche d'un produit",
+          "text": "Impact Score sur 20 et rang dans la catégorie, détail des critères, classe énergie, meilleures offres neuves et d'occasion, évolution du prix."
+        },
+        "compareProducts": {
+          "title": "Comparer deux ou trois produits",
+          "text": "Les mettre côte à côte (Impact Score, critères, classe énergie, meilleure offre) et désigner le mieux noté s'ils sont de la même catégorie."
+        },
+        "findUsedAlternatives": {
+          "title": "Trouver de l'occasion",
+          "text": "Les offres d'occasion et reconditionnées suivies pour un produit, et l'économie par rapport au neuf."
+        },
+        "priceAdvice": {
+          "title": "Savoir si c'est le bon moment",
+          "text": "Situer le prix actuel par rapport à son historique (plus bas, moyenne, tendance) et rappeler les prochains temps forts commerciaux, comme les soldes ou le Black Friday."
+        },
+        "explainImpactScore": {
+          "title": "Expliquer l'Impact Score",
+          "text": "Détailler la méthode de l'Impact Score et, pour une catégorie, ses critères et leur poids."
+        }
+      }
+    },
+    "transparency": {
+      "title": "Transparence",
+      "items": {
+        "affiliation": {
+          "title": "Liens affiliés, classement indépendant",
+          "p1": "Les liens vers les marchands sont des liens d'affiliation : si vous achetez après un clic, le marchand peut verser une commission à Nudger, sans surcoût pour vous. Le serveur demande à l'assistant de le signaler quand il donne un lien.",
+          "p2": "Aucune commission, aucun programme d'affiliation ni aucun marchand ne change l'ordre des produits : il suit l'Impact Score, ou le prix si vous le demandez. Une recherche libre sur tout le site est classée par pertinence.",
+          "link": "Classement et référencement"
+        },
+        "notRated": {
+          "title": "Produits sans Impact Score",
+          "p1": "Un produit sans Impact Score n'est jamais classé ni mis en avant sur ce critère : le serveur signale à l'assistant qu'il n'est pas noté.",
+          "p2": "Nudger ne note que certaines catégories de produits. En dehors, le serveur l'indique à l'assistant au lieu de donner une note.",
+          "link": "Comment est calculé l'Impact Score"
+        },
+        "privacy": {
+          "title": "Vie privée",
+          "p1": "Pas de compte, pas d'inscription. Les journaux du serveur MCP de Nudger indiquent l'outil appelé et la catégorie ou le code-barres du produit, jamais le texte de votre conversation. L'adresse IP qui appelle le serveur ne sert qu'à limiter le nombre de requêtes, en mémoire.",
+          "p2": "Votre conversation reste soumise aux conditions d'utilisation et de confidentialité de votre assistant (Claude, ChatGPT, Le Chat...)."
+        }
+      }
     }
   },
   "verticalSizeGuide": {

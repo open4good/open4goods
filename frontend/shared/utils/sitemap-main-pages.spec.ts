@@ -18,6 +18,8 @@ describe('getMainPagePathsForDomainLanguage', () => {
     expect(paths).toContain('/mentions-legales')
     expect(paths).toContain('/politique-confidentialite')
     expect(paths).toContain('/classement-et-referencement')
+    expect(paths).toContain('/assistant-ia')
+    expect(paths).not.toContain('/ai-assistant')
     expect(paths).not.toContain('/team')
     expect(paths).toContain('/impact-score')
     expect(paths).toContain('/impact-score/versions')
