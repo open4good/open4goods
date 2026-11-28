@@ -42,6 +42,42 @@ Requests are limited using an in-memory token bucket. Defaults can be changed in
 
 When limits are exceeded the API responds with HTTP `429 Too Many Requests`.
 
+Only the visitor questions endpoints enforce `front.rate-limit.anonymous` today (`RateLimitService`, fixed
+one-minute window per IP and per endpoint family, in memory, per instance). The other endpoints are not
+limited yet: `authenticated` is not applied anywhere.
+
+## Visitor questions (ADR 0023, GOU-2815)
+
+A visitor asks a buying question, answers a short grill, an agent run writes an article, an editor validates it.
+This module serves the public and editor endpoints; the `api` module orchestrates the runs (lot 4).
+
+- **Feature flag**: `front.questions.enabled`, `false` by default. Every endpoint answers 404 while it is off.
+  Enable it on beta through `open4goods-config`; prod stays off.
+- **Store**: Elasticsearch index `questions`, document `QuestionRequest` (module `model`), repository
+  `QuestionRepository` (module `product-repository`), shared by front-api and `api`. Writes use optimistic locking
+  (`seq_no`/`primary_term`): a concurrent change is a 409.
+- **Statuses** (`QuestionStatus`): `submitted`, `grill_ready`, `grill_answered`, `generating`, `awaiting_review`,
+  `published`, `rejected`, `expired`. front-api moves `submitted` to nothing, `grill_ready` to `grill_answered`
+  (visitor), `awaiting_review` to `published` / `rejected` / `grill_answered` (editor) and `published` to
+  `grill_answered` (editor regeneration). The rest belongs to `api`, which polls `grill_answered` for the article run
+  (a regeneration is a `grill_answered` request carrying `regenerationNote`, `runId` and lease cleared) and writes
+  `runId`, lease, `grill`, `reformulation`, `articleJson`, `articleTitle`, `slug`.
+- **Public endpoints** (`QuestionsController`, `ROLE_FRONTEND` or editor):
+  `POST /questions` (hCaptcha verified before anything else, 3 questions per IP per rolling day, IP stored as a
+  salted SHA-256 only), `GET /questions/suivi/{token}`, `POST /questions/suivi/{token}/grill`,
+  `GET /questions/similar?q=`, `GET /questions/pages?vertical=` (list, global without `vertical`),
+  `GET /questions/pages/{vertical}/{slug}`.
+- **Editor endpoints** (`QuestionsEditorController`, `ROLE_SITEEDITOR`): `GET /questions/editor`,
+  `GET /questions/editor/{id}`, `POST .../approve`, `POST .../reject {motif}`, `POST .../regenerate {note}`.
+  `regenerate` also works on a published page, which is withdrawn until the new article is approved.
+- **Email**: approval and refusal notify the visitor once through `ContactMailService`; the address is deleted from
+  the document when the status changes, before the send, whatever the send result.
+- **Privacy**: the typed question, the email and the tracking token are never logged (the access log masks
+  `/questions/suivi/{token}`; `QuestionsExceptionHandler` logs no message or payload). Public DTOs carry only the
+  reformulation and the article.
+- **Affiliation**: `/questions/` is an accepted `from=` prefix (`AffiliationService.CONTENT_PATH_PREFIXES`,
+  `affiliation-content-path.ts`).
+
 ## Search sort tie-break
 
 An explicitly sorted `/products/search` page ends on

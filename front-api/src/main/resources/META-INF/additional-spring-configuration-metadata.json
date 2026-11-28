@@ -493,6 +493,47 @@
       "description": "Public website URL of a mentor partner."
     },
     {
+      "name": "front.questions.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Feature flag of the visitor questions endpoints (ADR 0023). When false every endpoint answers 404.",
+      "defaultValue": false
+    },
+    {
+      "name": "front.questions.daily-limit-per-ip",
+      "type": "java.lang.Integer",
+      "description": "Questions accepted per IP over a rolling 24 hours.",
+      "defaultValue": 3
+    },
+    {
+      "name": "front.questions.ip-salt",
+      "type": "java.lang.String",
+      "description": "Secret salt mixed into the IP hash that backs the daily quota."
+    },
+    {
+      "name": "front.questions.min-question-length",
+      "type": "java.lang.Integer",
+      "description": "Minimum length of a submitted question.",
+      "defaultValue": 10
+    },
+    {
+      "name": "front.questions.max-question-length",
+      "type": "java.lang.Integer",
+      "description": "Maximum length of a submitted question.",
+      "defaultValue": 500
+    },
+    {
+      "name": "front.questions.similar-limit",
+      "type": "java.lang.Integer",
+      "description": "Maximum published questions suggested before a submission.",
+      "defaultValue": 5
+    },
+    {
+      "name": "front.questions.public-base-url",
+      "type": "java.lang.String",
+      "description": "Public site base URL used in notification emails.",
+      "defaultValue": "https://nudger.fr"
+    },
+    {
       "name": "front.rate-limit.anonymous",
       "type": "java.lang.Integer",
       "description": "Maximum requests per minute for anonymous users.",
