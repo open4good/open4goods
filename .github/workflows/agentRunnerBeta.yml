@@ -1,0 +1,94 @@
+name: 🤖 Agent runner (beta)
+run-name: 🤖 Agent runner beta (${{ inputs.mode }}) by @${{ github.actor }}
+
+# Builds the agent runner image (ADR 0023, agent-runner/), loads it on the beta host without a registry, renders its
+# secrets (scripts/deploy/render-service-secrets.sh, service agent-runner) and restarts it through open4goods-config's
+# publish-agent-runner.sh, which refuses to start it while open4good/fleet's F31 firewall is not applied (GOU-2816).
+# Beta only: production waits for the owner's decision (ADR 0023, point 6).
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test: build and check the secrets, nothing sent to the host. apply: load, render, restart."
+        required: true
+        default: test
+        type: choice
+        options: [test, apply]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # apply only runs the reviewed files of `main`.
+    if: inputs.mode == 'test' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: beta
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-beta-agent-runner
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: 🔐 Check the runner's secrets (no SSH)
+        env:
+          AGENT_RUNNER_TOKEN: ${{ secrets.AGENT_RUNNER_TOKEN }}
+          AGENT_RUNNER_ANTHROPIC_API_KEY: ${{ secrets.AGENT_RUNNER_ANTHROPIC_API_KEY }}
+          AGENT_RUNNER_CODEX_API_KEY: ${{ secrets.AGENT_RUNNER_CODEX_API_KEY }}
+        run: scripts/deploy/render-service-secrets.sh --if-present check beta agent-runner
+
+      - name: Build image
+        run: |
+          docker build -f agent-runner/Dockerfile \
+            -t open4goods/agent-runner:beta -t "open4goods/agent-runner:${GITHUB_SHA}" .
+          docker run --rm --entrypoint sh open4goods/agent-runner:beta -c \
+            'test "$(id -u)" != 0 && claude --version && codex --version'
+
+      - name: Load the image on the beta host
+        if: inputs.mode == 'apply'
+        # The key lives in the job's temp dir and no third-party action receives it (same scheme as
+        # render-service-secrets.sh). The previous image keeps its SHA tag for a rollback (docker tag, then publish).
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.REMOTE_BETA_HOST }}
+          DEPLOY_SSH_USER: ${{ secrets.REMOTE_BETA_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/deploy_key"
+          ssh_opts="-i $RUNNER_TEMP/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          # shellcheck disable=SC2086 # $ssh_opts holds options only, split on purpose.
+          docker save open4goods/agent-runner:beta "open4goods/agent-runner:${GITHUB_SHA}" | gzip \
+            | ssh $ssh_opts "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" 'gunzip | docker load'
+
+      - name: 🔐 Render the runner's secrets on beta
+        if: inputs.mode == 'apply'
+        # Replaces only the runner's keys in /etc/open4goods/agent-runner.env; refuses while the host's
+        # docker-compose.agent-runner.yml (open4goods-config) does not read it. A missing secret is a warning.
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.REMOTE_BETA_HOST }}
+          DEPLOY_SSH_USER: ${{ secrets.REMOTE_BETA_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          AGENT_RUNNER_TOKEN: ${{ secrets.AGENT_RUNNER_TOKEN }}
+          AGENT_RUNNER_ANTHROPIC_API_KEY: ${{ secrets.AGENT_RUNNER_ANTHROPIC_API_KEY }}
+          AGENT_RUNNER_CODEX_API_KEY: ${{ secrets.AGENT_RUNNER_CODEX_API_KEY }}
+        run: scripts/deploy/render-service-secrets.sh --if-present apply beta agent-runner
+
+      - name: Restart the runner
+        if: inputs.mode == 'apply'
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.REMOTE_BETA_HOST }}
+          DEPLOY_SSH_USER: ${{ secrets.REMOTE_BETA_USER }}
+        run: |
+          ssh -i "$RUNNER_TEMP/deploy_key" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
+            'sh /opt/open4goods/bin/publish-agent-runner.sh beta'
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/deploy_key"
