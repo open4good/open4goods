@@ -6,7 +6,10 @@ import {
   setResponseHeader,
 } from 'h3'
 
-import { FILTERS_COLLAPSED_COOKIE_NAME } from '~~/shared/constants/category-filters'
+import {
+  FILTERS_COLLAPSED_COOKIE_NAME,
+  isFiltersCollapsedCookie,
+} from '~~/shared/constants/category-filters'
 import { THEME_PREFERENCE_KEY } from '~~/shared/constants/theme'
 import { HTML_CACHE_DEGRADED_CONTEXT_KEY } from '~~/shared/utils/html-cache'
 import { HOTJAR_RECORDING_COOKIE_NAME } from '~~/shared/utils/hotjar-recording'
@@ -61,7 +64,7 @@ const CACHEABLE_METHODS = new Set(['GET', 'HEAD'])
  */
 const hasPersonalisedRenderCookie = (cookies: HtmlCacheRequest['cookies']) =>
   cookies[THEME_PREFERENCE_KEY] === 'dark' ||
-  cookies[FILTERS_COLLAPSED_COOKIE_NAME] === 'true' ||
+  isFiltersCollapsedCookie(cookies[FILTERS_COLLAPSED_COOKIE_NAME]) ||
   Boolean(cookies[HOTJAR_RECORDING_COOKIE_NAME])
 
 /**
