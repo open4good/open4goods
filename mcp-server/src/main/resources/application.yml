@@ -90,6 +90,12 @@ mcp:
       - "2405:8100::/32"
       - "2a06:98c0::/29"
       - "2c0f:f248::/32"
+  # Second listener, same /mcp endpoint, not throttled, for internal agents (Question pages, ADR 0023).
+  # Never exposed by Caddy: beta and prod set the address (agents' network gateway) and a firewall rule.
+  internal-listener:
+    enabled: false
+    address: "127.0.0.1"
+    port: 8095
 
 # The MCP SDK may log request payloads at debug level: tool arguments can hold text typed by the
 # user, which the server must never log (Anthropic directory policy 1.E).

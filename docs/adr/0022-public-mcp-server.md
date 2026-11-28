@@ -74,3 +74,10 @@ Constraints known on 2026-11-28:
 - Each new agent-facing behaviour that changes an order must be reflected on the ranking
   page ([ranking and listing disclosure](../business/ranking-and-listing-disclosure.md)).
 - Clients that drop the query string of the install URL record their clicks as `autre`.
+
+## Amendments
+
+- 2026-11-28: an optional internal listener (`mcp.internal-listener.*`, off by default) serves the
+  same `/mcp` endpoint on a second port without throttling, for internal agents such as the
+  Question pages agent (ADR 0023). It is never exposed by Caddy; a firewall rule opens it to the
+  agents' network only.
