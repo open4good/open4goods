@@ -20,13 +20,6 @@ import {
   GrillAnswerDtoToJSON,
   GrillAnswerDtoToJSONTyped,
 } from './GrillAnswerDto'
-import type { Null } from './Null'
-import {
-  NullFromJSON,
-  NullFromJSONTyped,
-  NullToJSON,
-  NullToJSONTyped,
-} from './Null'
 import type { GrillQuestionDto } from './GrillQuestionDto'
 import {
   GrillQuestionDtoFromJSON,
@@ -68,7 +61,7 @@ export interface QuestionEditorDetailDto {
   /**
    * Article JSON awaiting validation.
    */
-  article?: Null
+  article?: any | null
   /**
    * Slug of the future page.
    */
@@ -140,7 +133,11 @@ export function QuestionEditorDetailDtoFromJSONTyped(
           ? null
           : (json['grillAnswers'] as Array<any>).map(GrillAnswerDtoFromJSON),
     article:
-      json['article'] == null ? undefined : NullFromJSON(json['article']),
+      json['article'] === undefined
+        ? undefined
+        : json['article'] === null
+          ? null
+          : json['article'],
     slug:
       json['slug'] === undefined
         ? undefined
@@ -192,7 +189,7 @@ export function QuestionEditorDetailDtoToJSONTyped(
       value['grillAnswers'] == null
         ? undefined
         : (value['grillAnswers'] as Array<any>).map(GrillAnswerDtoToJSON),
-    article: NullToJSON(value['article']),
+    article: value['article'],
     slug: value['slug'],
     status: value['status'],
     regenerationNote: value['regenerationNote'],

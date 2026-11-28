@@ -79,7 +79,7 @@ public class QuestionRepository {
 	}
 
 	/**
-	 * Requests of a status, newest first.
+	 * Requests of a status, newest first: by validation instant for published pages, by last change otherwise.
 	 *
 	 * @param status     the status
 	 * @param verticalId vertical filter, or {@code null}
@@ -96,7 +96,7 @@ public class QuestionRepository {
 			criteria = criteria.and("verticalId").is(verticalId);
 		}
 		Query query = new CriteriaQuery(criteria);
-		query.setPageable(PageRequest.of(page, Math.min(size, MAX_PAGE_SIZE), Sort.by(Sort.Direction.DESC, "updatedAt")));
+		query.setPageable(PageRequest.of(page, Math.min(size, MAX_PAGE_SIZE), Sort.by(Sort.Direction.DESC, status == QuestionStatus.PUBLISHED ? "publishedAt" : "updatedAt")));
 		return operations.search(query, QuestionRequest.class).stream().map(SearchHit::getContent).toList();
 	}
 

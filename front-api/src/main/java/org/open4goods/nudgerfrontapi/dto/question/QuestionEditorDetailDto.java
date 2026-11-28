@@ -22,7 +22,7 @@ public record QuestionEditorDetailDto(
         List<GrillQuestionDto> grill,
         @Schema(description = "Grill answers.", nullable = true)
         List<GrillAnswerDto> grillAnswers,
-        @Schema(description = "Article JSON awaiting validation.", implementation = Object.class, nullable = true)
+        @Schema(description = "Article JSON awaiting validation, absent until generated.", implementation = Object.class)
         JsonNode article,
         @Schema(description = "Slug of the future page.", nullable = true)
         String slug,
