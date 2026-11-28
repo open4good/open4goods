@@ -4,10 +4,14 @@
   "verticalHomeTitle": "Lave-linge",
   "verticalHomeUrl": "lave-linge",
   "impactScoreConfig": {
-    "criteriasPonderation": { "ENERGY_CONSUMPTION": 0.4, "REPAIRABILITY_INDEX": 0.35, "WATER_CONSUMPTION": 0.25 },
+    "criteriasPonderation": {
+      "WATER_CONSUMPTION": 0.2045455, "WARRANTY": 0.1136364, "ENERGY_CONSUMPTION_100_CYCLES": 0.25,
+      "NOISE_LEVEL": 0.0340909, "POWER_CONSUMPTION_OFF": 0.0227273, "WEIGHT": 0.0340909,
+      "REPAIRABILITY_OR_DURABILITY_INDEX": 0.1363636, "CLASSE_ENERGY": 0.2045455
+    },
     "methodologyVersion": 2,
     "methodologyRevision": "2026-11-16",
-    "minRealWeightCoverage": 0.6,
+    "minRealWeightCoverage": 0.4,
     "positionLabels": [ { "level": "excellent", "minBetterThan": 0.9 }, { "level": "good", "minBetterThan": 0.5 } ],
     "yamlPrompt": "INTERNAL PROMPT MUST NOT LEAK",
     "aiJsonResponse": "INTERNAL RESPONSE MUST NOT LEAK"
@@ -18,9 +22,20 @@
       { "key": "WIDTH", "name": "Largeur", "unit": "cm", "suffix": " cm", "filteringType": "NUMERIC" },
       { "key": "INSTALLATION_TYPE", "name": "Type d'installation", "filteringType": "TEXT" },
       { "key": "SPIN_SPEED", "name": "Vitesse d'essorage", "suffix": " tr/min", "filteringType": "NUMERIC" },
-      { "key": "CLASSE_ENERGY", "name": "Classe énergétique", "filteringType": "TEXT" },
+      { "key": "CLASSE_ENERGY", "name": "Classe énergétique", "filteringType": "TEXT", "scoreTitle": "Classe énergétique",
+        "attributeValuesOrdering": "MAPPED", "attributeValuesReverseOrder": false,
+        "parser": { "upperCase": true, "tokenMatch": [ "A+++", "A++", "A+", "A", "B", "C", "D", "E", "F", "G" ] },
+        "mappings": { "AP": "A+", "APP": "A++", "APPP": "A+++" } },
       { "key": "DATA_QUALITY", "name": "Qualité de la donnée", "filteringType": "NUMERIC" },
-      { "key": "HAS_WIFI", "name": "Wi-Fi", "filteringType": "BOOLEAN" }
+      { "key": "HAS_WIFI", "name": "Wi-Fi", "filteringType": "BOOLEAN" },
+      { "key": "ENERGY_CONSUMPTION_100_CYCLES", "name": "Consommation d'énergie pour 100 cycles",
+        "scoreTitle": "Consommation d'énergie (100 cycles)", "unit": "kWh/100 cycles" },
+      { "key": "WATER_CONSUMPTION", "name": "Consommation d'eau par cycle", "scoreTitle": "Consommation d'eau", "unit": "L/cycle" },
+      { "key": "WARRANTY", "name": "Durée de garantie", "scoreTitle": "Garantie", "unit": "an(s)" },
+      { "key": "POWER_CONSUMPTION_OFF", "name": "Consommation électrique (arrêt/veille)",
+        "scoreTitle": "Consommation électrique (arrêt)", "unit": "W" },
+      { "key": "WEIGHT", "name": "Poids", "scoreTitle": "Poids de l'objet", "unit": "kg" },
+      { "key": "REPAIRABILITY_OR_DURABILITY_INDEX", "name": "Indice de réparabilité ou de durabilité" }
     ]
   }
 }

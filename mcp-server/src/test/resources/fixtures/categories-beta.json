@@ -1,0 +1,52 @@
+[
+  { "id": "tv", "enabled": true, "order": 1, "verticalHomeTitle": "Téléviseurs", "verticalHomeUrl": "televiseurs",
+    "verticalHomeDescription": "Bienvenue dans notre rubrique téléviseurs. Devenus des objets quasi nécessaires, nos téléviseurs ne sont malheureusement pas neutres pour l'environnement. Heureusement, Nudger est là pour vous informer et vous aider à comparer les téléviseurs : le mieux classé à l'Impact Score parmi ceux qui répondent à votre besoin.",
+    "subCategories": [
+      { "id": "tv_32_inches", "slug": "televiseur-32-pouces", "h1Title": "Téléviseurs 32 pouces (81 cm)" },
+      { "id": "tv_43_inches", "slug": "televiseur-43-pouces", "h1Title": "Téléviseurs 43 pouces (109 cm)" },
+      { "id": "tv_50_inches", "slug": "televiseur-50-pouces", "h1Title": "Téléviseurs 50 pouces (127 cm)" },
+      { "id": "tv_55_inches", "slug": "televiseur-55-pouces", "h1Title": "Téléviseurs 55 pouces (139 cm)" },
+      { "id": "tv_65_inches", "slug": "televiseur-65-pouces", "h1Title": "Téléviseurs 65 pouces (165 cm)" },
+      { "id": "tv_75_inches", "slug": "televiseur-75-pouces", "h1Title": "Téléviseurs 75 pouces (190 cm)" },
+      { "id": "tv_led", "slug": "televiseur-led", "h1Title": "Téléviseurs LED" },
+      { "id": "tv_oled", "slug": "televiseur-oled", "h1Title": "Téléviseurs OLED" },
+      { "id": "tv_qled", "slug": "televiseur-qled", "h1Title": "Téléviseurs QLED" }
+    ] },
+  { "id": "oven", "enabled": true, "order": 2, "verticalHomeTitle": "Fours", "verticalHomeUrl": "fours",
+    "verticalHomeDescription": "Comparez les fours encastrables ou posables selon leur volume, leur mode de nettoyage, leur consommation par cycle, leur Impact Score et leur prix pour limiter le coût d'usage et l'impact environnemental.",
+    "subCategories": [
+      { "id": "oven_catalysis", "slug": "four-catalyse", "h1Title": "Fours catalyse" },
+      { "id": "oven_pyrolysis", "slug": "four-pyrolyse", "h1Title": "Fours pyrolyse" }
+    ] },
+  { "id": "smartphones", "enabled": true, "order": 3, "verticalHomeTitle": "Smartphones", "verticalHomeUrl": "smartphones",
+    "verticalHomeDescription": "Découvrez notre sélection de smartphones. Fabrication, métaux critiques, durée de vie et réparabilité font du smartphone l'un des appareils électroniques au plus fort impact environnemental. Nudger affiche leur Impact Score pour comparer les modèles, sans renoncer à vos usages.",
+    "subCategories": [
+      { "id": "smartphones_128gb", "slug": "smartphone-128-go", "h1Title": "Smartphones 128 Go" },
+      { "id": "smartphones_256gb", "slug": "smartphone-256-go", "h1Title": "Smartphones 256 Go" },
+      { "id": "smartphones_512gb", "slug": "smartphone-512-go", "h1Title": "Smartphones 512 Go" }
+    ] },
+  { "id": "dishwasher", "enabled": true, "order": 4, "verticalHomeTitle": "Lave-vaisselles", "verticalHomeUrl": "lave-vaisselles",
+    "verticalHomeDescription": "Comparez les lave-vaisselles (pose libre, encastrables, 45/60 cm, nombre de couverts, niveau sonore...) selon l'Impact Score et le prix.",
+    "subCategories": [
+      { "id": "dishwasher_45", "slug": "lave-vaisselle-45-cm", "h1Title": "Lave-vaisselle 45 cm" },
+      { "id": "dishwasher_builtin_60", "slug": "lave-vaisselle-encastrable-60-cm", "h1Title": "Lave-vaisselle encastrable 60 cm" },
+      { "id": "dishwasher_freestanding", "slug": "lave-vaisselle-pose-libre", "h1Title": "Lave-vaisselle pose libre" }
+    ] },
+  { "id": "washing-machine", "enabled": true, "order": 5, "verticalHomeTitle": "Machines à laver", "verticalHomeUrl": "lave-linges",
+    "verticalHomeDescription": "Découvrez notre sélection de machines à laver. Entre consommation d'eau, d'énergie et durabilité, ces appareils ont un vrai impact sur l'environnement. Nudger vous accompagne pour trouver le modèle le mieux classé à l'Impact Score, tout en répondant à vos besoins du quotidien.",
+    "subCategories": [
+      { "id": "washing_machine_10_kg_and_more", "slug": "lave-linge-10-kg-et-plus", "h1Title": "Lave-linges de 10 kg et plus" },
+      { "id": "washing_machine_8_9_kg", "slug": "lave-linge-8-9-kg", "h1Title": "Lave-linges de 8 à 9 kg" },
+      { "id": "washing_machine_under_8_kg", "slug": "lave-linge-moins-de-8-kg", "h1Title": "Lave-linges de moins de 8 kg" }
+    ] },
+  { "id": "refrigerator", "enabled": true, "order": 6, "verticalHomeTitle": "Réfrigérateurs", "verticalHomeUrl": "frigos",
+    "verticalHomeDescription": "Comparez les réfrigérateurs selon leur impact environnemental, leur volume utile, leur classe énergétique et leur prix. Repérez les modèles les moins énergivores (kWh/an, étiquette énergie) pour conserver vos aliments.",
+    "subCategories": [
+      { "id": "refrigerator_100_150_l", "slug": "refrigerateur-100-150-litres", "h1Title": "Réfrigérateurs de 100 à 150 litres" },
+      { "id": "refrigerator_150_250_l", "slug": "refrigerateur-150-250-litres", "h1Title": "Réfrigérateurs de 150 à 250 litres" },
+      { "id": "refrigerator_250_350_l", "slug": "refrigerateur-250-350-litres", "h1Title": "Réfrigérateurs de 250 à 350 litres" },
+      { "id": "refrigerator_350_l_and_more", "slug": "refrigerateur-350-litres-et-plus", "h1Title": "Réfrigérateurs de 350 litres et plus" }
+    ] },
+  { "id": "air-conditioner", "enabled": true, "order": 7, "verticalHomeTitle": "Climatiseurs", "verticalHomeUrl": "climatiseurs",
+    "verticalHomeDescription": "Comparez les climatiseurs selon leur consommation électrique, leur efficacité et leur impact environnemental. Nudger vous aide à choisir un modèle adapté à votre logement sans négliger le coût d'usage ni la consommation (kWh/an, étiquette énergie)." }
+]

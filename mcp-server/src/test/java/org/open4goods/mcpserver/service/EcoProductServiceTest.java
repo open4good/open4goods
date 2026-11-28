@@ -61,6 +61,8 @@ class EcoProductServiceTest {
     private static final long RATED = 4242005321452L;
     private static final long NOT_RATED = 4242005999999L;
     private static final long NOT_COVERED = 3016661234567L;
+    private static final long UNCOVERED_CATEGORY = 4242005777777L;
+    private static final long HISENSE = 6901101830371L;
     /** Start of the body of the active offers count, which also counts the products per offer condition. */
     private static final String CONDITIONS_AGG = "{\"aggs\":{\"aggs\":[{\"name\":\"conditions\",\"field\":\"price.conditions\","
             + "\"type\":\"terms\",\"buckets\":5}]}";
@@ -114,10 +116,9 @@ class EcoProductServiceTest {
 
     @Test
     void searchInCategoryRanksByImpactScoreAndDropsUnratedProducts() {
-        server.expect(requestTo(Matchers.startsWith(FRONT + "/products?verticalId=washing-machine")))
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/cards?verticalId=washing-machine")))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(queryParam("pageSize", "10"))
-                .andExpect(queryParam("include", FrontApiClient.SEARCH_INCLUDE))
                 .andExpect(content().json("""
                         {"sort":{"sorts":[{"field":"scores.ECOSCORE.value","order":"desc"}]},
                          "filters":{"filters":[{"field":"price.minPrice.price","operator":"range","max":600.0},
@@ -132,6 +133,9 @@ class EcoProductServiceTest {
             assertThat(product.impactScore().rated()).isTrue();
             assertThat(product.impactScore().scoreOn20()).isEqualTo(16.2);
             assertThat(product.impactScore().position()).isEqualTo(3);
+            assertThat(product.impactScore().rankedAmong()).isEqualTo(120);
+            assertThat(product.impactScore().betterThanPercent()).isEqualTo(97);
+            assertThat(product.capacity()).isEqualTo("9 kg");
             assertThat(product.productUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr");
             assertThat(product.bestOffer().link()).isEqualTo("https://nudger.fr/contrib/H4sI%2Bused1%3D?from=/mcp/claude");
         });
@@ -144,7 +148,7 @@ class EcoProductServiceTest {
 
     @Test
     void searchForUsedProductsFiltersOnConditionAndShowsTheBestUsedOffer() {
-        server.expect(requestTo(Matchers.startsWith(FRONT + "/products?verticalId=washing-machine")))
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/cards?verticalId=washing-machine")))
                 .andExpect(content().json("""
                         {"sort":{"sorts":[{"field":"price.minPrice.price","order":"asc"}]},
                          "filters":{"filters":[{"field":"price.conditions","operator":"term","terms":["OCCASION"]},
@@ -244,6 +248,36 @@ class EcoProductServiceTest {
         assertThat(result.rankedBy()).isEqualTo("pertinence");
         assertThat(result.products()).extracting("gtin").containsExactly(RATED);
         assertThat(result.notCovered()).extracting("gtin").containsExactly(NOT_COVERED);
+        assertThat(result.note()).contains("ne sont classés dans aucune catégorie notée (pas encore classés, ou "
+                + "accessoires)").doesNotContain("hors des catégories notées");
+        server.verify();
+    }
+
+    @Test
+    void anEmptySiteWideSearchTellsTheAgentHowToSearchAgain() {
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
+                .andRespond(withSuccess("""
+                        {"verticalGroups":[],"missingVerticalResults":[],"accessoryResults":[]}
+                        """, MediaType.APPLICATION_JSON));
+
+        SearchResult result = service.search(query("dishwasher for two", null, null, null, null, null), "claude");
+
+        assertThat(result.products()).isEmpty();
+        assertThat(result.note()).isEqualTo(EcoProductService.NO_RESULT_NOTE);
+        assertThat(result.note()).contains("en français").contains("get_product").contains("categoryId");
+        assertThat(result.disclosure()).isNull();
+    }
+
+    @Test
+    void anEmptySearchInACategoryWithAQuerySuggestsFilters() {
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/cards?verticalId=washing-machine")))
+                .andRespond(withSuccess("{\"products\":{\"data\":[]}}", MediaType.APPLICATION_JSON));
+
+        SearchResult result = service.search(query("compact", "washing-machine", null, null, null, null), "claude");
+
+        assertThat(result.products()).isEmpty();
+        assertThat(result.note()).startsWith("Aucun produit ne correspond à ces critères dans cette catégorie.")
+                .contains("en français").contains("list_category_filters");
         server.verify();
     }
 
@@ -267,15 +301,59 @@ class EcoProductServiceTest {
         ProductSheet sheet = service.productSheet(" 4242005321452 ", "claude");
 
         assertThat(sheet.energyClass()).isEqualTo("A");
-        assertThat(sheet.criteria()).extracting("id").containsExactly("ENERGY_CONSUMPTION", "REPAIRABILITY_INDEX");
-        assertThat(sheet.newOffers()).extracting("price").containsExactly(549.0, 579.0, 599.0);
+        // The matrix of the category only: the composite ENERGY_CONSUMPTION is not a criterion, a virtual (imputed)
+        // score counts as missing, and the weights are spread over the criteria filled in.
+        assertThat(sheet.criteria()).extracting("id", "scoreOn20", "weightPercent").containsExactly(
+                tuple("ENERGY_CONSUMPTION_100_CYCLES", 17.2, 55.0),
+                tuple("CLASSE_ENERGY", 20.0, 45.0),
+                tuple("WATER_CONSUMPTION", null, null),
+                tuple("REPAIRABILITY_OR_DURABILITY_INDEX", null, null),
+                tuple("WARRANTY", null, null),
+                tuple("NOISE_LEVEL", null, null),
+                tuple("WEIGHT", null, null),
+                tuple("POWER_CONSUMPTION_OFF", null, null));
+        assertThat(sheet.criteria().getFirst().name()).isEqualTo("Consommation d'énergie (100 cycles)");
+        // Equal prices in merchant order; an offer with a raw merchant URL only is never shown, however cheap.
+        assertThat(sheet.newOffers()).extracting("merchant", "price").containsExactly(tuple("darty.com", 549.0),
+                tuple("fnac.com", 549.0), tuple("boulanger.com", 579.0));
         assertThat(sheet.usedOffers()).extracting("merchant").containsExactly("backmarket.fr");
         PriceTrendView prices = sheet.newPrices();
         assertThat(prices.trend()).isEqualTo("baisse");
         assertThat(prices.lowestPrice()).isEqualTo(529.0);
-        assertThat(prices.averagePrice()).isEqualTo(601.3);
+        // Median of 549, 549, 579, 599 and 1299: the 1299 EUR spike moves it by nothing (front-api's mean: 715).
+        assertThat(prices.medianPrice()).isEqualTo(579.0);
+        assertThat(prices.historySince()).isEqualTo(LocalDate.of(2025, 12, 1));
         assertThat(sheet.note()).isNull();
+        assertThat(jsonMapper.writeValueAsString(sheet)).doesNotContain("averagePrice")
+                .doesNotContain("\"ENERGY_CONSUMPTION\"");
         assertNoRawMerchantData(sheet);
+    }
+
+    @Test
+    void anImpactScoreIsTheWeightedMeanOfTheCriteriaOfItsSheet() {
+        expectProduct(HISENSE, "product-hisense.json");
+        expectCategoryDetails();
+
+        ProductSheet sheet = service.productSheet(String.valueOf(HISENSE), "claude");
+
+        // Beta, 28/11: 17.5/20 with 7 of the 8 criteria; the repairability index is missing.
+        assertThat(sheet.product().impactScore().scoreOn20()).isEqualTo(17.5);
+        assertThat(sheet.criteria()).extracting("id").doesNotContain("ENERGY_CONSUMPTION", "DURABILITY")
+                .contains("REPAIRABILITY_OR_DURABILITY_INDEX");
+        double weighted = sheet.criteria().stream()
+                .filter(criterion -> criterion.scoreOn20() != null)
+                .mapToDouble(criterion -> criterion.weightPercent() * criterion.scoreOn20() / 100)
+                .sum();
+        assertThat(weighted).isCloseTo(17.5, org.assertj.core.data.Offset.offset(0.05));
+        assertThat(sheet.criteria().stream().filter(criterion -> criterion.weightPercent() != null)
+                .mapToDouble(criterion -> criterion.weightPercent()).sum())
+                .isCloseTo(100.0, org.assertj.core.data.Offset.offset(0.2));
+        assertThat(sheet.product().capacity()).isEqualTo("8 kg");
+        // Prices keep their cents: the lowest price is the current one, not 340.0 above 339.99.
+        assertThat(sheet.newPrices().currentPrice()).isEqualTo(339.99);
+        assertThat(sheet.newPrices().lowestPrice()).isEqualTo(339.99);
+        assertThat(sheet.newPrices().medianPrice()).isEqualTo(399.99);
+        assertThat(sheet.newPrices().historySince()).isEqualTo(LocalDate.of(2025, 12, 5));
     }
 
     @Test
@@ -295,17 +373,31 @@ class EcoProductServiceTest {
     }
 
     @Test
-    void productSheetOutsideTheCoveredCategoriesHasNoScore() {
+    void aProductWithoutCategoryIsUnclassifiedNotOutsideTheCoveredCategories() {
         expectProduct(NOT_COVERED, "product-not-covered.json");
 
         ProductSheet sheet = service.productSheet(String.valueOf(NOT_COVERED), "claude");
 
         assertThat(sheet.product().impactScore().rated()).isFalse();
-        assertThat(sheet.product().impactScore().notRatedReason()).isEqualTo("CATEGORY_NOT_COVERED");
+        // front-api has not matched it to a category yet: its category may well be rated (iPhone 15, 28/11).
+        assertThat(sheet.product().impactScore().notRatedReason()).isEqualTo("UNCLASSIFIED");
+        assertThat(sheet.product().categoryCovered()).isFalse();
         assertThat(sheet.criteria()).isEmpty();
-        assertThat(sheet.note()).contains("pas d'ImpactScore");
+        assertThat(sheet.note()).isEqualTo(EcoProductService.UNCLASSIFIED_NOTE)
+                .contains("pas encore classé").doesNotContain("catégorie notée par Nudger :");
         // As front-api sends it today: no stored token, the tracked path in url.
         assertThat(sheet.product().bestOffer().link()).isEqualTo("https://nudger.fr/contrib/H4sI%2Bgp%3D?from=/mcp/claude");
+    }
+
+    @Test
+    void aProductOfAKnownCategoryThatNudgerDoesNotRateIsNotCovered() {
+        expectProduct(UNCOVERED_CATEGORY, "product-uncovered-category.json");
+
+        ProductSheet sheet = service.productSheet(String.valueOf(UNCOVERED_CATEGORY), "claude");
+
+        assertThat(sheet.product().impactScore().notRatedReason()).isEqualTo("CATEGORY_NOT_COVERED");
+        assertThat(sheet.product().categoryId()).isEqualTo("wine-cooler");
+        assertThat(sheet.note()).contains("catégorie que Nudger ne note pas");
     }
 
     @Test
@@ -320,13 +412,19 @@ class EcoProductServiceTest {
     void comparisonPicksTheBestRatedProduct() {
         expectProduct(RATED, "product-rated.json");
         expectProduct(NOT_RATED, "product-not-rated.json");
+        expectCategoryDetails();
 
         ComparisonResult result = service.compare(List.of(String.valueOf(NOT_RATED), String.valueOf(RATED)), "claude");
 
         assertThat(result.products()).hasSize(2);
         assertThat(result.bestImpactGtin()).isEqualTo(RATED);
         assertThat(result.products().getFirst().product().impactScore().notRatedReason()).isEqualTo("LOW_COVERAGE");
-        assertThat(result.products().get(1).criteriaOn20()).containsEntry("Consommation d'énergie", 17.2);
+        // EPREL writes A++ as APP; without the indexed attribute the label is restored.
+        assertThat(result.products().getFirst().energyClass()).isEqualTo("A++");
+        assertThat(result.products().getFirst().criteria()).isNull();
+        // The ids of get_product and explain_impact_score, not their labels.
+        assertThat(result.products().get(1).criteria()).extracting("id", "scoreOn20")
+                .startsWith(tuple("ENERGY_CONSUMPTION_100_CYCLES", 17.2), tuple("CLASSE_ENERGY", 20.0));
         assertThatThrownBy(() -> service.compare(List.of(String.valueOf(RATED)), "claude"))
                 .hasMessageContaining("entre 2 et 3");
     }
@@ -351,6 +449,9 @@ class EcoProductServiceTest {
         PriceAdviceResult result = service.priceAdvice(String.valueOf(RATED), "claude");
 
         assertThat(result.signal()).isEqualTo("PRIX_BAS");
+        assertThat(result.signalRule()).contains("médian").contains("historySince");
+        // front-api's best new offer alternates between equal prices: the server picks by merchant name.
+        assertThat(result.product().bestOffer().merchant()).isEqualTo("darty.com");
         // The owner removed the commercial calendar from the MCP contract (2026-11-28).
         assertThat(PriceAdviceResult.class.getRecordComponents()).extracting("name").doesNotContain("upcomingEvents");
         assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("upcomingEvents").doesNotContain("Black Friday");
@@ -359,11 +460,13 @@ class EcoProductServiceTest {
 
     @Test
     void priceSignalFollowsItsPublishedRule() {
-        PriceTrendView prices = new PriceTrendView(null, null, null, 100.0, null, 120.0, null);
+        PriceTrendView prices = new PriceTrendView(null, null, null, 100.0, null, 120.0, null, null);
 
         assertThat(EcoProductService.signal(104.0, prices)).isEqualTo("PRIX_BAS");
         assertThat(EcoProductService.signal(115.0, prices)).isEqualTo("PRIX_HABITUEL");
         assertThat(EcoProductService.signal(132.0, prices)).isEqualTo("PRIX_ELEVE");
+        assertThat(EcoProductService.signal(132.0, new PriceTrendView(null, null, null, null, null, null, null, null)))
+                .isEqualTo("DONNEES_INSUFFISANTES");
         assertThat(EcoProductService.signal(null, prices)).isEqualTo("DONNEES_INSUFFISANTES");
         assertThat(EcoProductService.signal(99.0, null)).isEqualTo("DONNEES_INSUFFISANTES");
     }
@@ -375,10 +478,16 @@ class EcoProductServiceTest {
 
         MethodologyResult result = service.methodology("washing-machine");
 
-        assertThat(result.criteriaWeightsPercent()).containsExactly(
-                org.assertj.core.api.Assertions.entry("ENERGY_CONSUMPTION", 40.0),
-                org.assertj.core.api.Assertions.entry("REPAIRABILITY_INDEX", 35.0),
-                org.assertj.core.api.Assertions.entry("WATER_CONSUMPTION", 25.0));
+        assertThat(result.criteria()).extracting("id", "name", "weightPercent").containsExactly(
+                tuple("ENERGY_CONSUMPTION_100_CYCLES", "Consommation d'énergie (100 cycles)", 25.0),
+                tuple("CLASSE_ENERGY", "Classe énergétique", 20.5),
+                tuple("WATER_CONSUMPTION", "Consommation d'eau", 20.5),
+                tuple("REPAIRABILITY_OR_DURABILITY_INDEX", "Indice de réparabilité ou de durabilité", 13.6),
+                tuple("WARRANTY", "Garantie", 11.4),
+                tuple("NOISE_LEVEL", "NOISE_LEVEL", 3.4),
+                tuple("WEIGHT", "Poids de l'objet", 3.4),
+                tuple("POWER_CONSUMPTION_OFF", "Consommation électrique (arrêt)", 2.3));
+        assertThat(result.principles()).contains("réparti sur les autres");
         assertThat(result.positionLevels()).extracting("minBetterThanPercent").containsExactly(90.0, 50.0);
         assertThat(result.methodologyUrl()).isEqualTo("https://nudger.fr/impact-score");
         assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("INTERNAL");
@@ -388,7 +497,7 @@ class EcoProductServiceTest {
     @Test
     void searchAppliesTheSubcategoryTheTechnicalFiltersAndTheMinimumImpactScore() {
         expectFilterFields();
-        server.expect(requestTo(Matchers.startsWith(FRONT + "/products?verticalId=washing-machine")))
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/cards?verticalId=washing-machine")))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().json("""
                         {"sort":{"sorts":[{"field":"scores.ECOSCORE.value","order":"desc"}]},
@@ -445,7 +554,7 @@ class EcoProductServiceTest {
 
     @Test
     void searchWithoutTheActiveOfferFilterSaysFrontApiStillListsProductsOnSale() {
-        server.expect(requestTo(Matchers.startsWith(FRONT + "/products?verticalId=washing-machine")))
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/cards?verticalId=washing-machine")))
                 .andExpect(queryParam("pageSize", "40"))
                 .andExpect(content().json("""
                         {"sort":{"sorts":[{"field":"scores.ECOSCORE.value","order":"desc"}]}}
@@ -478,8 +587,10 @@ class EcoProductServiceTest {
                         """, true))
                 .andRespond(withSuccess(searchPage(612, "", """
                         {"name":"USAGE_COST_YEAR","type":"range","buckets":[{"key":"ES-UNKNOWN","count":612,"missing":true}]},
-                        {"name":"CLASSE_ENERGY","type":"terms","buckets":[{"key":"A","count":300,"missing":false},
-                          {"key":"B","count":200,"missing":false},{"key":"ES-UNKNOWN","count":112,"missing":true}]},
+                        {"name":"CLASSE_ENERGY","type":"terms","buckets":[{"key":"C","count":300,"missing":false},
+                          {"key":"A","count":200,"missing":false},{"key":"INCONNUE","count":20,"missing":false},
+                          {"key":"A+++","count":15,"missing":false},{"key":"B","count":10,"missing":false},
+                          {"key":"ES-UNKNOWN","count":112,"missing":true}]},
                         {"name":"WIDTH","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":600,"missing":false},
                           {"key":"ES-UNKNOWN","count":12,"missing":true}],"min":44.8,"max":70.0},
                         {"name":"WASHING_CAPACITY","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":590,"missing":false}],
@@ -506,7 +617,9 @@ class EcoProductServiceTest {
             assertThat(width.max()).isEqualTo(70.0);
             assertThat(width.values()).isNull();
         });
-        assertThat(result.filters().getFirst().values()).containsExactly("A", "B");
+        // MAPPED: the order of the attribute's tokenMatch (A+++ to G), a value outside it last.
+        assertThat(result.filters().getFirst().values()).containsExactly("A+++", "A", "B", "C", "INCONNUE");
+        assertThat(result.filters().get(3).values()).containsExactly("HUBLOT", "TOP");
         assertThat(result.filters().getFirst().type()).isEqualTo("keyword");
         assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("attributes.indexed").doesNotContain("ES-UNKNOWN");
         server.verify();

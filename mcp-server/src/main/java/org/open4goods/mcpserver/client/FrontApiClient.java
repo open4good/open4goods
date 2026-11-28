@@ -56,9 +56,6 @@ public class FrontApiClient {
     /** Facets of a product sheet. */
     public static final String PRODUCT_INCLUDE = "base,identity,names,scores,eprel,offers,attributes";
 
-    /** Facets of a search result: no EPREL block, to keep the pages small. */
-    public static final String SEARCH_INCLUDE = "base,identity,names,scores,offers";
-
     /** Smallest facet, for searches read for their counts or aggregations only (no include maps every facet). */
     public static final String COUNT_INCLUDE = "base";
 
@@ -139,7 +136,9 @@ public class FrontApiClient {
     }
 
     /**
-     * Searches products inside one category.
+     * Searches products inside one category, as product cards ({@code POST /products/cards}): the search of
+     * {@code POST /products}, but each product carries what a listing shows only, among which the indexed attributes
+     * of the vertical's popular attributes and filters (capacity, diagonal...) without their sourcing.
      *
      * @param categoryId vertical identifier
      * @param query      optional free text
@@ -148,7 +147,7 @@ public class FrontApiClient {
      * @return the matching products, possibly empty
      */
     public List<Product> searchInCategory(String categoryId, String query, ProductSearchRequest request, int size) {
-        return searchProducts(categoryId, query, request, SEARCH_INCLUDE, 0, size).data();
+        return search("searchCards", "/products/cards", categoryId, query, request, null, 0, size).data();
     }
 
     /**
@@ -166,14 +165,23 @@ public class FrontApiClient {
      */
     public ProductSearchResponse searchProducts(String categoryId, String query, ProductSearchRequest request,
             String include, int pageNumber, int pageSize) {
-        ProductSearchResponse response = call("searchProducts", () -> restClient.post()
+        return search("searchProducts", "/products", categoryId, query, request, include, pageNumber, pageSize);
+    }
+
+    /**
+     * Runs {@code POST /products} or {@code POST /products/cards}, which share their parameters but the include.
+     */
+    private ProductSearchResponse search(String operation, String path, String categoryId, String query,
+            ProductSearchRequest request, String include, int pageNumber, int pageSize) {
+        ProductSearchResponse response = call(operation, () -> restClient.post()
                 .uri(uri -> {
                     Map<String, Object> variables = new HashMap<>();
                     variables.put("verticalId", categoryId);
-                    uri.path("/products")
-                            .queryParam("verticalId", "{verticalId}")
-                            .queryParam("include", include)
-                            .queryParam("domainLanguage", LANGUAGE)
+                    uri.path(path).queryParam("verticalId", "{verticalId}");
+                    if (include != null) {
+                        uri.queryParam("include", include);
+                    }
+                    uri.queryParam("domainLanguage", LANGUAGE)
                             .queryParam("pageNumber", pageNumber)
                             .queryParam("pageSize", pageSize);
                     if (query != null && !query.isBlank()) {

@@ -1,0 +1,58 @@
+{
+  "gtin": 6901101830371,
+  "slug": "6901101830371-machine-a-laver-hisense-wf3s8043bb3",
+  "fullSlug": "/lave-linges/6901101830371-machine-a-laver-hisense-wf3s8043bb3",
+  "base": { "vertical": "washing-machine", "bestName": "HISENSE WF3S8043BB3" },
+  "identity": { "brand": "HISENSE", "model": "WF3S8043BB3" },
+  "names": { "displayName": "HISENSE WF3S8043BB3" },
+  "scores": {
+    "scores": {
+      "ECOSCORE": { "id": "ECOSCORE", "name": "ImpactScore", "value": 17.498 },
+      "WATER_CONSUMPTION": { "id": "WATER_CONSUMPTION", "name": "Consommation d'eau", "virtual": false, "value": 36.0, "on20": 20, "relativ": { "value": 5.0 } },
+      "CLASSE_ENERGY": { "id": "CLASSE_ENERGY", "name": "Classe énergétique", "virtual": false, "value": 100.0, "on20": 20, "relativ": { "value": 5.0 } },
+      "ENERGY_CONSUMPTION_100_CYCLES": { "id": "ENERGY_CONSUMPTION_100_CYCLES", "name": "Consommation d'énergie (100 cycles)", "virtual": false, "value": 33.0, "on20": 19, "relativ": { "value": 4.75 } },
+      "WEIGHT": { "id": "WEIGHT", "name": "Poids de l'objet", "virtual": false, "value": 58.0, "on20": 17, "relativ": { "value": 4.25 } },
+      "ENERGY_CONSUMPTION": { "id": "ENERGY_CONSUMPTION", "name": "Consommation d'énergie", "virtual": false, "on20": 13, "relativ": { "value": 3.25 } },
+      "POWER_CONSUMPTION_OFF": { "id": "POWER_CONSUMPTION_OFF", "name": "Consommation électrique (arrêt)", "virtual": false, "value": 0.49, "on20": 10, "relativ": { "value": 2.5 } },
+      "WARRANTY": { "id": "WARRANTY", "name": "Garantie", "virtual": false, "value": 2.0, "on20": 10, "relativ": { "value": 2.5 } },
+      "DURABILITY": { "id": "DURABILITY", "name": "Durabilité", "virtual": false, "on20": 10, "relativ": { "value": 2.5 } },
+      "NOISE_LEVEL": { "id": "NOISE_LEVEL", "name": "Niveau sonore", "virtual": false, "value": 72.0, "on20": 7, "relativ": { "value": 1.75 } }
+    },
+    "impactScore": { "status": "RATED", "methodologyVersion": 2, "currentMethodologyVersion": 2, "position": 1,
+      "ratedCount": 1271, "betterThanPercent": 100, "level": "excellent" }
+  },
+  "eprel": { "energyClass": "A" },
+  "attributes": {
+    "indexedAttributes": {
+      "CLASSE_ENERGY": { "name": "Classe énergétique", "value": "A" },
+      "WASHING_CAPACITY": { "name": "Capacité de lavage", "value": "8", "numericValue": 8.0 }
+    }
+  },
+  "offers": {
+    "offersCount": 2,
+    "hasOccasions": false,
+    "bestPrice": { "datasourceName": "e.leclerc", "condition": "NEW", "price": 339.99, "affiliationToken": "fake-token-leclerc" },
+    "bestNewOffer": { "datasourceName": "e.leclerc", "condition": "NEW", "price": 339.99, "affiliationToken": "fake-token-leclerc" },
+    "offersByCondition": {
+      "NEW": [
+        { "datasourceName": "e.leclerc", "condition": "NEW", "price": 339.99, "affiliationToken": "fake-token-leclerc" },
+        { "datasourceName": "rueducommerce.fr", "condition": "NEW", "price": 1031.34, "affiliationToken": "fake-token-rdc" }
+      ]
+    },
+    "newHistory": {
+      "entries": [
+        { "timestamp": 1764892800000, "price": 399.99 },
+        { "timestamp": 1770681600000, "price": 1031.34 },
+        { "timestamp": 1770854400000, "price": 399.99 },
+        { "timestamp": 1780272000000, "price": 1278.99 },
+        { "timestamp": 1780444800000, "price": 389.99 },
+        { "timestamp": 1795132800000, "price": 339.99 }
+      ],
+      "lowest": { "timestamp": 1795132800000, "price": 339.99 },
+      "highest": { "timestamp": 1780272000000, "price": 1278.99 },
+      "average": 760.5
+    },
+    "newTrend": { "trend": "PRICE_DECREASE", "actualPrice": 339.99, "lastPrice": 399.99, "variation": -60.0,
+      "historicalLowestPrice": 339.99 }
+  }
+}

@@ -8,14 +8,14 @@ French content. Design and rules: [ADR 0022](../docs/adr/0022-public-mcp-server.
 | Tool | What it answers |
 |---|---|
 | `list_categories` | Categories that carry an ImpactScore, with their sub-categories. Call it first. |
-| `search_products` | Products of a category ranked by ImpactScore (or price), or a site-wide text search. Optional `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`, `includeLinks` |
+| `search_products` | Products of a category ranked by ImpactScore (or price), or a site-wide text search (French index). Each product gives its `capacity` (place settings, kg, litres, inches). Optional `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`, `includeLinks` |
 | `get_category_stats` | Counts, new price quartiles and ImpactScore histogram of a category or sub-category |
-| `list_category_filters` | Technical filters of a category (key, name, type, unit, observed bounds or values) |
-| `get_product` | ImpactScore and criteria, EPREL energy class, technical attributes, new and used offers, price trend |
-| `compare_products` | 2 or 3 products side by side, best rated when same category |
+| `list_category_filters` | Technical filters of a category (key, name, type, unit, observed bounds or values; energy classes from A+++ to G) |
+| `get_product` | ImpactScore and the criteria of its category's matrix with their score and applied weight, energy label, technical attributes, new and used offers, price history |
+| `compare_products` | 2 or 3 products side by side with the criteria of `get_product`, best rated when same category |
 | `find_used_alternatives` | Used and refurbished offers of a product, saving against new |
-| `price_advice` | Current price against history (lowest, average, trend), new and used. No commercial calendar |
-| `explain_impact_score` | Methodology, criteria weights and position levels of a category |
+| `price_advice` | Current price against history (lowest, median, trend, first record), new and used. No commercial calendar |
+| `explain_impact_score` | Methodology, criteria of the matrix with their name and weight (same ids as `get_product`), position levels of a category |
 
 Every merchant link is a `/contrib/` link of the public site with
 `from=/mcp/<client>`, so the click is tracked by front-api like any site click.
@@ -33,6 +33,14 @@ Every merchant link is a `/contrib/` link of the public site with
 | `newPrice.p25` / `median` / `p75` | best active new offer of the product at the nearest rank of a price-sorted `POST /products` | yes; interpolated from a histogram (`approximate: true`) beyond 20000 products |
 | `list_category_filters` | indexed attributes of `GET /products/fields/filters/{id}`, then the other typed attributes of `GET /category/{id}` `attributesConfig`, plus the brand; bounds and values from aggregations of `POST /products` (filters without any value left out) | yes |
 | `get_product.attributes` | `attributes.indexedAttributes`, named and ordered by `GET /category/{id}` `attributesConfig` | yes |
+| `criteria` (`get_product`, `compare_products`) | keys of `impactScoreConfig.criteriasPonderation` (`GET /category/{id}`) joined to the product's `scores.<key>`: `scoreOn20` is `relativ.value × 4`, `weightPercent` the matrix weight over the weights of the measured (not virtual) criteria the product fills in; composite scores (`ENERGY_CONSUMPTION`, `DURABILITY`) are left out | methodology 2: Σ `weightPercent × scoreOn20` / 100 is the ImpactScore, within rounding |
+| `explain_impact_score.criteria` | the same matrix, names from the attribute's `scoreTitle` (else `name`) | yes |
+| `impactScore.position`, `rankedAmong`, `betterThanPercent` | `scores.impactScore` of the product: the vertical's last scoring run, so `rankedAmong` may differ from `get_category_stats.ratedCount` (rated with an offer now); none in methodology 1 or for a product that run did not rank (`noPositionReason`) | yes |
+| `capacity` | one indexed attribute per category (`ProductViewMapper.CAPACITIES`: `PLACE_SETTINGS`, `WASHING_CAPACITY`, `TOTAL_VOLUME`, `OVEN_CAPACITY`, `DIAGONALE_POUCES`); a category search reads `POST /products/cards`, whose cards carry them without sourcing | yes |
+| `energyClass` | indexed `CLASSE_ENERGY`, the label the site shows; else EPREL `energyClass` with its plus signs restored (`AP` is `A+`) | yes |
+| `lowestPrice`, `medianPrice`, `historySince` | `trend.historicalLowestPrice` (else `history.lowest`); median of `history.entries` (3 at least); date of the first entry. Prices keep their cents | yes; each price change counts once, whatever its duration |
+| best offer, `newOffers`, `usedOffers` | `offers.offersByCondition`: offers with a `/contrib/` link, cheapest first, equal prices by merchant name then new before used (`ProductViewMapper.OFFER_ORDER`) | yes |
+| `list_category_filters` values | the 25 most frequent values, in the order of the attribute's `parser.tokenMatch` when its `attributeValuesOrdering` is `MAPPED` (front-api returns them by count) | yes |
 
 `newPrice` leaves out the products whose cheapest offer is used: the index keeps the cheapest offer of
 any condition only. A sub-category applies its `activatedFilters` exactly as its page does.

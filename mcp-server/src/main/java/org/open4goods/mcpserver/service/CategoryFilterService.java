@@ -2,6 +2,8 @@ package org.open4goods.mcpserver.service;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -63,6 +65,8 @@ public class CategoryFilterService {
     private static final String INDEXED_PREFIX = "attributes.indexed.";
     private static final String NUMERIC_SUFFIX = ".numericValue";
     private static final String KEYWORD_SUFFIX = ".value";
+    /** {@code attributeValuesOrdering} of an attribute whose values follow its configuration. */
+    private static final String MAPPED_ORDER = "MAPPED";
     private static final String BRAND_FIELD = "attributes.referentielAttributes.BRAND";
     /** front-api computes at most 20 aggregations per search. */
     private static final int AGGREGATIONS_PER_CALL = 20;
@@ -207,7 +211,8 @@ public class CategoryFilterService {
                 .filter(Objects::nonNull)
                 .forEach(definition -> definitions.putIfAbsent(definition.key(), definition));
         definitions.remove(DATA_QUALITY_KEY);
-        definitions.putIfAbsent(BRAND_KEY, new FilterDefinition(BRAND_KEY, "Marque", KEYWORD, null, BRAND_FIELD));
+        definitions.putIfAbsent(BRAND_KEY, new FilterDefinition(BRAND_KEY, "Marque", KEYWORD, null, BRAND_FIELD,
+                List.of()));
         return List.copyOf(definitions.values());
     }
 
@@ -263,7 +268,31 @@ public class CategoryFilterService {
                 : config != null && StringUtils.hasText(config.name()) ? config.name() : key;
         String unit = config == null ? null : StringUtils.hasText(config.unit()) ? config.unit()
                 : StringUtils.hasText(config.suffix()) ? config.suffix().trim() : null;
-        return new FilterDefinition(key, name, type, unit, mapping);
+        return new FilterDefinition(key, name, type, unit, mapping, KEYWORD.equals(type) ? valueOrder(config) : List.of());
+    }
+
+    /**
+     * The configured order of the values of a keyword attribute: {@code MAPPED} orders them as its parser's
+     * {@code tokenMatch} ({@code A+++} to {@code G} for the energy class), reversed by
+     * {@code attributeValuesReverseOrder}. front-api returns them by count and does not apply it.
+     *
+     * @param config attribute configuration, possibly {@code null}
+     * @return the values in order, empty when the attribute is ordered by count
+     */
+    private static List<String> valueOrder(AttributeConfig config) {
+        if (config == null || !MAPPED_ORDER.equals(config.attributeValuesOrdering()) || config.parser() == null
+                || config.parser().tokenMatch() == null) {
+            return List.of();
+        }
+        List<String> order = new ArrayList<>(config.parser().tokenMatch().stream()
+                .filter(StringUtils::hasText)
+                .map(String::trim)
+                .distinct()
+                .toList());
+        if (Boolean.TRUE.equals(config.attributeValuesReverseOrder())) {
+            Collections.reverse(order);
+        }
+        return List.copyOf(order);
     }
 
     private static Agg aggregation(FilterDefinition definition) {
@@ -288,10 +317,13 @@ public class CategoryFilterService {
             return new FilterView(definition.key(), definition.name(), definition.type(), definition.unit(),
                     finite(aggregation.min()), finite(aggregation.max()), null);
         }
+        List<String> order = definition.valueOrder();
+        // Configured order first (the sort is stable: values outside it keep their count order, after it).
         List<String> values = filled.stream()
                 .map(AggregationBucket::key)
                 .filter(StringUtils::hasText)
                 .limit(MAX_VALUES)
+                .sorted(Comparator.comparingInt(value -> order.contains(value) ? order.indexOf(value) : order.size()))
                 .toList();
         return new FilterView(definition.key(), definition.name(), definition.type(), definition.unit(), null, null,
                 values.isEmpty() ? null : values);
@@ -337,12 +369,13 @@ public class CategoryFilterService {
     /**
      * One filter of a category.
      *
-     * @param key     key given to agents
-     * @param name    localised name
-     * @param type    {@link #NUMERIC} or {@link #KEYWORD}
-     * @param unit    unit of a numeric value, possibly {@code null}
-     * @param mapping index path sent to front-api, never shown to agents
+     * @param key        key given to agents
+     * @param name       localised name
+     * @param type       {@link #NUMERIC} or {@link #KEYWORD}
+     * @param unit       unit of a numeric value, possibly {@code null}
+     * @param mapping    index path sent to front-api, never shown to agents
+     * @param valueOrder configured order of the values of a keyword filter, empty to keep front-api's count order
      */
-    record FilterDefinition(String key, String name, String type, String unit, String mapping) {
+    record FilterDefinition(String key, String name, String type, String unit, String mapping, List<String> valueOrder) {
     }
 }
