@@ -96,6 +96,12 @@ when the vertical YAML sets `factualSummary.enabled`, or when `front.factual-sum
 (`FactualSummaryProperties`, empty by default) lists the vertical in one environment (beta check). Never fill a
 missing fact; rules in README "Factual product summary".
 
+`base.duplicateGroup` (GOU-2733) is mapped by `ProductDuplicateGroupService` from the group the batch stores on
+the product, only when the vertical YAML sets `masterCanonical.enabled` or `front.master-canonical.enabled-verticals`
+(`MasterCanonicalProperties`, empty by default, beta check) lists it; never for `smartphones`. `masterFullSlug`
+follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. See
+`docs/architecture/duplicate-product-pages.md`.
+
 Global search relevance is configured via `front.global-search.*` mapped by
 `GlobalSearchProperties` (accessory terms, ranking weights, long tail filter).
 It only applies to `SearchService.globalSearch`; never route `search()` through
@@ -108,7 +114,7 @@ default profile, see root `README.md`, "Running Locally (Offline Mode)"). It mus
 network, no token and no pre-existing cache file; `LocalProfileOfflineStartupTest` enforces
 this. When adding an integration with an external system, give it a `*.enabled` flag defaulting
 to `true` (so `default`/`devsec` are unaffected) and set it to `false` here, or make its startup
-fail-soft (log + degraded health, see `GeoNamesIndexService`/`MaxMindIpGeolocationService`) -
+fail-soft (log + degraded health) -
 never require a network call or a token to reach `Started NudgerFrontApiApplication`.
 
 ---
@@ -206,7 +212,7 @@ public record OfferDto(
 
 ## 7. Validation checklist
 1. `mvn spring-boot:run`
-2. Open `/swagger-ui.html` (requires XWiki credentials via Basic auth)
+2. Open `/swagger-ui.html` (authenticated; `/v3/api-docs/front` is public)
 3. Verify:  
    - all endpoints are listed  
    - each DTO field has description & example  

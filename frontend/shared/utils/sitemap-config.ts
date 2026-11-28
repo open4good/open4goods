@@ -1,6 +1,7 @@
 export const SITEMAP_PATH_PREFIX = '/sitemap'
 export const APP_ROUTES_SITEMAP_KEY = 'main-pages'
 export const BLOG_POSTS_SITEMAP_KEY = 'blog-posts'
+export const QUESTIONS_SITEMAP_KEY = 'question-pages'
 
 /**
  * Internal tools and developer docs: kept out of the index (`noindex, follow`)

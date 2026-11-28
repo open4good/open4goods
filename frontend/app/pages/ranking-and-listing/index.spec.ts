@@ -81,6 +81,7 @@ describe('ranking and listing page (GOU-1995)', () => {
       'offers',
       'alternatives',
       'aiAssistants',
+      'questionPages',
     ]) {
       const section = wrapper.find(
         `[data-testid="ranking-policy-section-${key}"]`

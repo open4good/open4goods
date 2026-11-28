@@ -9,7 +9,7 @@
 #   apply         Run check, then write the service's files on the host. The
 #                 service is not restarted: the caller does it.
 #   <env>         beta or prod: the GitHub Environment the caller's job declares.
-#   <service>     api, ui, front-api, mcp-server, admin, frontend or infra.
+#   <service>     api, ui, front-api, mcp-server, admin, frontend, agent-runner or infra.
 #   --if-present  A missing required secret is a ::warning:: and is not rendered
 #                 (release and beta deploy); without it, it fails. A secret that
 #                 is set but malformed always fails, before anything is written.
@@ -53,7 +53,9 @@
 # open4goods-config deploy rewrites, and no such deploy writes /etc/open4goods/
 # (GOU-1694). apply refuses to render it while the host's compose file does not read
 # it (/opt/open4goods/latest/<env>/docker-compose.frontend.yml, copied by
-# publish-frontend.sh): deploy open4goods-config first. infra is
+# publish-frontend.sh): deploy open4goods-config first. agent-runner (ADR 0023, beta
+# only) reads /etc/open4goods/agent-runner.env, the env_file of open4goods-config's
+# docker-compose.agent-runner.yml, under the same check. infra is
 # the docker compose infrastructure (Kibana, Plausible), which reads
 # /etc/open4goods/infra.env as a second --env-file of publish-infra.sh: no
 # open4goods-config deploy writes /etc/open4goods/, and publish-jars.sh does not
@@ -69,7 +71,6 @@
 # | api       | API_EFFILIATION_API_KEY         | env     | AFFILIATIONCONFIG_EFFILIATIONAPIKEY (affiliation-config.effiliation-api-key)   | optional |
 # | api       | API_VERTEX_API_JSON             | tree-sa | gen-ai-config.google-api-json                                                  | optional |
 # | api       | API_VERTEX_BATCH_JSON           | tree-sa | vertex.batch.credentials-json                                                  | optional |
-# | api       | API_GOOGLE_SEARCH_API_KEY       | tree    | googlesearch.api-key                                                           | optional |
 # | api       | API_OPENAI_API_KEY              | tree    | spring.ai.openai.api-key                                                       | optional |
 # | api       | API_AWIN_ACCESS_TOKEN           | tree    | affiliation-config.awin-access-token                                           | optional |
 # | api       | API_AWIN_DATAFEED_KEY           | tree    | affiliation-config.awin-datafeed-key                                           | optional |
@@ -90,7 +91,6 @@
 # | api       | R2_SECRET_ACCESS_KEY            | tree    | open-data-config.publication.secret-access-key                                 | optional |
 # | ui        | O4G_SBA_PASSWORD                | tree    | spring.boot.admin.client.password                                              | optional |
 # | ui        | O4G_SBA_PASSWORD                | tree    | o4g.actuator.monitor.password                                                  | optional |
-# | ui        | O4G_CAPTCHA_SECRET              | tree    | captcha-secret                                                                 | optional |
 # | ui        | O4G_ELASTICSEARCH_PASSWORD      | tree    | spring.elasticsearch.password                                                  | source   |
 # | ui        | IMPACTSCORE_METHODOLOGY_OVERRIDES | tree  | impactscore.methodology-version-overrides (GitHub variable, not a secret)      | optional |
 # | ui        | OPEN_DATA_REDIRECT_BASE_URL     | tree    | open-data-config.redirect-base-url (GitHub variable, not a secret)             | optional |
@@ -118,6 +118,9 @@
 # | frontend  | O4G_MACHINE_TOKEN               | env     | NUXT_MACHINE_TOKEN (runtimeConfig.machineToken)                                | optional |
 # | frontend  | O4G_MACHINE_TOKEN               | env     | MACHINE_TOKEN (token check of publish-frontend.sh)                             | optional |
 # | frontend  | FRONT_API_JWT_SECRET            | env     | FRONT_SECURITY_JWT_SECRET (server/utils/auth.ts, read at request time)          | optional |
+# | agent-runner | AGENT_RUNNER_TOKEN           | env     | RUNNER_TOKEN (runner.token, Bearer token of every runner request)              | optional |
+# | agent-runner | AGENT_RUNNER_ANTHROPIC_API_KEY | env   | ANTHROPIC_API_KEY (runner.claude.api-key, Claude Code runs)                    | optional |
+# | agent-runner | AGENT_RUNNER_CODEX_API_KEY   | env     | CODEX_API_KEY (runner.codex.api-key, Codex runs)                               | optional |
 # | infra     | INFRA_KIBANA_SYSTEM_PASSWORD    | env     | INFRA_KIBANA_SYSTEM_PASSWORD (kibana.yml elasticsearch.password)               | source   |
 # | infra     | INFRA_KIBANA_ENCRYPTION_KEY     | env     | INFRA_KIBANA_ENCRYPTION_KEY (xpack.encryptedSavedObjects.encryptionKey)        | source   |
 # | infra     | INFRA_PLAUSIBLE_SECRET_KEY_BASE | env     | PLAUSIBLE_SECRET_KEY_BASE (overrides config/<env>/infra/.env; beta)            | source   |
@@ -134,6 +137,8 @@
 #   O4G_MACHINE_TOKEN     front-api (X-Shared-Token check) <-> frontend and mcp-server (send it); it must
 #                         match [A-Za-z0-9/._-] because the frontend reads an env line.
 #   FRONT_API_JWT_SECRET  front-api (signs) <-> frontend (verifies admin tokens); same rule.
+#   AGENT_RUNNER_TOKEN    agent-runner (checks the Bearer token) <-> api (sends it; its row comes with the
+#                         orchestrator, GOU-2817); same rule.
 #   O4G_INTERNAL_API_KEY  front-api (front.affiliation-partners.api-key, sent to api) <->
 #                         api (admin-key: api's only full-access key besides test-keys; metriks-key,
 #                         API_METRIKS_KEY, opens /api/metriks/** only).
@@ -174,7 +179,6 @@ api API_METRIKS_PSI_API_KEY env METRIKS_PSI_API_KEY optional
 api API_EFFILIATION_API_KEY env AFFILIATIONCONFIG_EFFILIATIONAPIKEY optional
 api API_VERTEX_API_JSON tree-sa gen-ai-config.google-api-json optional
 api API_VERTEX_BATCH_JSON tree-sa vertex.batch.credentials-json optional
-api API_GOOGLE_SEARCH_API_KEY tree googlesearch.api-key optional
 api API_OPENAI_API_KEY tree spring.ai.openai.api-key optional
 api API_AWIN_ACCESS_TOKEN tree affiliation-config.awin-access-token optional
 api API_AWIN_DATAFEED_KEY tree affiliation-config.awin-datafeed-key optional
@@ -195,7 +199,6 @@ api R2_ACCESS_KEY_ID tree open-data-config.publication.access-key-id optional
 api R2_SECRET_ACCESS_KEY tree open-data-config.publication.secret-access-key optional
 ui O4G_SBA_PASSWORD tree spring.boot.admin.client.password optional
 ui O4G_SBA_PASSWORD tree o4g.actuator.monitor.password optional
-ui O4G_CAPTCHA_SECRET tree captcha-secret optional
 ui O4G_ELASTICSEARCH_PASSWORD tree spring.elasticsearch.password source
 ui IMPACTSCORE_METHODOLOGY_OVERRIDES tree impactscore.methodology-version-overrides optional
 ui OPEN_DATA_REDIRECT_BASE_URL tree open-data-config.redirect-base-url optional
@@ -223,6 +226,9 @@ frontend GOOGLE_SSO_CLIENT_SECRET env NUXT_GOOGLE_OAUTH_CLIENT_SECRET required
 frontend O4G_MACHINE_TOKEN env NUXT_MACHINE_TOKEN optional
 frontend O4G_MACHINE_TOKEN env MACHINE_TOKEN optional
 frontend FRONT_API_JWT_SECRET env FRONT_SECURITY_JWT_SECRET optional
+agent-runner AGENT_RUNNER_TOKEN env RUNNER_TOKEN optional
+agent-runner AGENT_RUNNER_ANTHROPIC_API_KEY env ANTHROPIC_API_KEY optional
+agent-runner AGENT_RUNNER_CODEX_API_KEY env CODEX_API_KEY optional
 infra INFRA_KIBANA_SYSTEM_PASSWORD env INFRA_KIBANA_SYSTEM_PASSWORD source
 infra INFRA_KIBANA_ENCRYPTION_KEY env INFRA_KIBANA_ENCRYPTION_KEY source
 infra INFRA_PLAUSIBLE_SECRET_KEY_BASE env PLAUSIBLE_SECRET_KEY_BASE source
@@ -264,13 +270,13 @@ esac
 case "$service" in
   api | ui | front-api | mcp-server) host_service=$service ;;
   admin) host_service=sbadmin ;;
-  frontend | infra) host_service=$service ;;
-  *) fail "Unknown service: $service (api, ui, front-api, mcp-server, admin, frontend or infra)" ;;
+  frontend | agent-runner | infra) host_service=$service ;;
+  *) fail "Unknown service: $service (api, ui, front-api, mcp-server, admin, frontend, agent-runner or infra)" ;;
 esac
 
-if [ "$service" = frontend ]; then
+if [ "$service" = frontend ] || [ "$service" = agent-runner ]; then
   spring=false
-  env_file=/etc/open4goods/frontend.env
+  env_file=/etc/open4goods/$service.env
 elif [ "$service" = infra ]; then
   spring=false
   env_file=/etc/open4goods/infra.env
@@ -427,27 +433,27 @@ if [ "$spring" = true ]; then
   env_pairs="$env_pairs SPRING_CONFIG_IMPORT=@optional:configtree:$tree_dir/"
 fi
 
-# The frontend's env file is only read through the compose file deployed by open4goods-config (GOU-1694):
-# never render secrets that the next publish-frontend.sh would leave out of the container.
-frontend_compose_check() {
+# The frontend's and the agent runner's env files are only read through the compose file deployed by
+# open4goods-config (GOU-1694): never render secrets that the next publish would leave out of the container.
+compose_check() {
   : "${DEPLOY_SSH_HOST:?DEPLOY_SSH_HOST is required}"
   : "${DEPLOY_SSH_USER:?DEPLOY_SSH_USER is required}"
   : "${DEPLOY_SSH_KEY:?DEPLOY_SSH_KEY is required}"
-  compose_file=/opt/open4goods/latest/$env_name/docker-compose.frontend.yml
+  compose_file=/opt/open4goods/latest/$env_name/docker-compose.$service.yml
   check_dir=$(mktemp -d)
   (umask 077 && printf '%s\n' "$DEPLOY_SSH_KEY" > "$check_dir/id")
   # The pattern has no leading slash: the path is matched, not rewritten (scripts/tests/push-remote-file.test.sh).
   reads=$(ssh -i "$check_dir/id" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
     -o UserKnownHostsFile="$check_dir/known_hosts" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
-    "if grep -q 'etc/open4goods/frontend\\.env' '$compose_file'; then echo reads; fi" || true)
+    "if grep -q 'etc/open4goods/$service\\.env' '$compose_file'; then echo reads; fi" || true)
   rm -rf "$check_dir"
   [ "$reads" = reads ] ||
     fail "$compose_file does not read $env_file (or the host is unreachable): deploy open4goods-config to $env_name first (GOU-1694)"
 }
 
 if [ -n "$env_pairs" ]; then
-  if [ "$service" = frontend ]; then
-    frontend_compose_check
+  if [ "$service" = frontend ] || [ "$service" = agent-runner ]; then
+    compose_check
   fi
   keys=
   for pair in $env_pairs; do

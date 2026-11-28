@@ -26,7 +26,7 @@
           class="guide-product-grid__see-all-link"
           data-widget-target="see-all"
         >
-          {{ t('buyingGuide.widget.seeAll') }}
+          {{ props.seeAllLabel || t('buyingGuide.widget.seeAll') }}
         </NuxtLink>
       </div>
     </template>
@@ -68,6 +68,8 @@ const props = withDefaults(
     hideWhenEmpty?: boolean
     /** Without `subcategory`, link "Voir tout" to the vertical category page. */
     seeAllCategory?: boolean
+    /** Descriptive anchor text of the "see all" link (defaults to the generic label). */
+    seeAllLabel?: string
   }>(),
   {
     vertical: undefined,
@@ -78,6 +80,7 @@ const props = withDefaults(
     requireOffers: false,
     hideWhenEmpty: false,
     seeAllCategory: false,
+    seeAllLabel: undefined,
   }
 )
 

@@ -329,10 +329,11 @@ public class VerticalConfig {
 	private FactualSummaryConfig factualSummary = new FactualSummaryConfig();
 
 	/**
-	 * Configuration relativ to dataviz statistics page.
+	 * Switch of the canonical to the master page for the duplicate pages of the vertical (SEO lot I.7, GOU-2733), off
+	 * by default. See {@code ProductDuplicateGroups}.
 	 */
 	@JsonMerge
-	private DatavizConfig dataviz = new DatavizConfig();
+	private MasterCanonicalConfig masterCanonical = new MasterCanonicalConfig();
 
 	////////////////////
 	// The subsets for this vertical
@@ -903,12 +904,12 @@ public class VerticalConfig {
 		this.factualSummary = factualSummary;
 	}
 
-	public DatavizConfig getDataviz() {
-		return dataviz;
+	public MasterCanonicalConfig getMasterCanonical() {
+		return masterCanonical;
 	}
 
-	public void setDataviz(DatavizConfig dataviz) {
-		this.dataviz = dataviz;
+	public void setMasterCanonical(MasterCanonicalConfig masterCanonical) {
+		this.masterCanonical = masterCanonical;
 	}
 
 

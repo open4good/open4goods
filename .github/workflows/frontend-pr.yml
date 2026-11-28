@@ -39,6 +39,9 @@ jobs:
       - name: Check the client entry chunk budget (gzip)
         run: node scripts/check-entry-chunk-size.mjs
         working-directory: frontend
+      - name: Check the stylesheet budget (GOU-2849)
+        run: node scripts/check-css-sheets.mjs
+        working-directory: frontend
       - name: Check better-sqlite3 ABI matches Node 24 (frontend-ssr container)
         working-directory: frontend
         run: |

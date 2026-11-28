@@ -1,4 +1,5 @@
 import type { ProductDto } from '~~/shared/api-client'
+import { resolveProductTitle } from '~/utils/_product-title-resolver'
 
 export const RELATED_PRODUCTS_MAX = 12
 
@@ -26,3 +27,25 @@ export const pickRelatedProducts = (
     })
     .slice(0, max)
 }
+
+/** What a link list renders: all that is serialized in the Nuxt payload. */
+export interface RelatedProductLink {
+  fullSlug: string
+  title: string
+}
+
+/**
+ * Reduces products to their link (URL and resolved title) so the full DTOs stay out of
+ * the SSR payload (`__NUXT_DATA__`).
+ */
+export const toRelatedProductLinks = (
+  products: readonly ProductDto[],
+  locale: string
+): RelatedProductLink[] =>
+  products.map(item => ({
+    fullSlug: item.fullSlug ?? '',
+    title:
+      resolveProductTitle(item, locale, { uppercaseBrand: true }) ||
+      item.slug ||
+      '',
+  }))

@@ -15,6 +15,7 @@ import {
 import {
   APP_ROUTES_SITEMAP_KEY,
   BLOG_POSTS_SITEMAP_KEY,
+  QUESTIONS_SITEMAP_KEY,
   SITEMAP_PATH_PREFIX,
 } from './shared/utils/sitemap-config'
 import {
@@ -211,16 +212,8 @@ const VENDOR_CHUNK_MATCHERS = [
   },
   { pattern: /[\\/]node_modules[\\/]@vueuse[\\/]/, chunkName: 'vendor-vueuse' },
   {
-    pattern: /[\\/]node_modules[\\/]@vue-pdf-viewer[\\/]/,
-    chunkName: 'vendor-pdf-viewer',
-  },
-  {
     pattern: /[\\/]node_modules[\\/]vue-pdf-embed[\\/]/,
     chunkName: 'vendor-pdf-viewer',
-  },
-  {
-    pattern: /[\\/]node_modules[\\/]vue3-picture-swipe[\\/]/,
-    chunkName: 'vendor-gallery',
   },
 ]
 
@@ -301,9 +294,6 @@ export default defineNuxtConfig({
       compilerOptions: {
         esModuleInterop: true,
         typeRoots: ['types', '../types', './node_modules/@types'],
-        paths: {
-          'vue3-picture-swipe': ['../types/vue3-picture-swipe'],
-        },
       },
     },
   },
@@ -503,6 +493,10 @@ export default defineNuxtConfig({
         sitemapName: `${BLOG_POSTS_SITEMAP_KEY}.xml`,
         includeAppSources: false,
       },
+      [QUESTIONS_SITEMAP_KEY]: {
+        sitemapName: `${QUESTIONS_SITEMAP_KEY}.xml`,
+        includeAppSources: false,
+      },
     },
   },
 
@@ -529,6 +523,8 @@ export default defineNuxtConfig({
     ],
     build: {
       cssMinify: 'lightningcss',
+      // One stylesheet for the whole app: per-route CSS chunks gave 19-26 blocking <link> on product and listing pages (GOU-2849).
+      cssCodeSplit: false,
       chunkSizeWarningLimit: 3000,
       rollupOptions: {
         output: {
@@ -657,7 +653,6 @@ export default defineNuxtConfig({
 
     // Public keys (exposed to the client side)
     public: {
-      apiBase: process.env.PUBLIC_API_URL || 'http://localhost:8082',
       // Share (0..1) of page loads reporting Core Web Vitals to Plausible (GOU-2703)
       webVitalsSampleRate: process.env.WEB_VITALS_SAMPLE_RATE || '0.1',
       // Name of the cookie storing the JWT
@@ -700,14 +695,6 @@ export default defineNuxtConfig({
     'build:manifest': stripHeavyChunkPreloads,
     'pages:extend'(pages) {
       const normalizePath = (file?: string) => file?.split('\\').join('/')
-
-      const gtinRedirectPage = pages.find(page =>
-        normalizePath(page.file)?.endsWith('/app/pages/[gtin].vue')
-      )
-
-      if (gtinRedirectPage) {
-        gtinRedirectPage.path = '/:gtin(\\d{6,})'
-      }
 
       const wikiSourcePage = pages.find(page =>
         normalizePath(page.file)?.includes('/app/pages/cms-fullpage.vue')

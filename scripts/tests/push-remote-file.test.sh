@@ -546,7 +546,7 @@ import yaml
 render, workflows = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 table, source = {}, {}
 for service, secret, need in re.findall(
-        r"(?m)^(api|ui|front-api|mcp-server|admin|frontend|infra) ([A-Z0-9_]+) \S+ \S+ (\S+)$", render.read_text()):
+        r"(?m)^(api|ui|front-api|mcp-server|admin|frontend|agent-runner|infra) ([A-Z0-9_]+) \S+ \S+ (\S+)$", render.read_text()):
     # `source` rows are only rendered with --source (infraSecrets.yml), which renders nothing else.
     (source if need == "source" else table).setdefault(service, set()).add(secret)
     table.setdefault(service, set())
@@ -559,7 +559,9 @@ for workflow in sorted(workflows.glob("*.yml")):
                 continue
             steps += 1
             if "${SERVICES}" in script:
-                services = set(table)
+                # serviceSecrets.yml: the services of its `all` (agent-runner has its own workflow).
+                listed = re.search(r"inputs\.service == 'all' && '([a-z -]+)'", workflow.read_text())
+                services = set(listed.group(1).split()) if listed else set(table)
             else:
                 loop = re.search(r"for svc in ([a-z2 -]+); do", script)
                 services = set(loop.group(1).split()) if loop else {script.split()[-1]}

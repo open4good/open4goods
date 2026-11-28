@@ -26,6 +26,7 @@ import org.open4goods.commons.helper.GenericFileLogger;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ProductI18nElements;
@@ -236,7 +237,10 @@ public class SitemapGenerationService {
 	 * listed: an active offer or an impact score of the vertical's current
 	 * methodology ({@link ProductIndexability}, the rule the product page
 	 * follows for its {@code noindex}, GOU-2705). The repository export is a
-	 * pre-filter; the predicate decides. Pages of disabled verticals are
+	 * pre-filter; the predicate decides. Before it, the duplicate pages of a
+	 * vertical that enables {@code masterCanonical} are left out: their
+	 * canonical is their master page ({@link ProductDuplicateGroups}, GOU-2733).
+	 * Pages of disabled verticals are
 	 * {@code noindex}, uncategorised products are not listed. Each URL is the
 	 * base URL followed by {@link ProductCanonicalUrl#fullSlug}, the value the
 	 * front-api exposes as {@code fullSlug}. {@code lastmod} is the product
@@ -262,9 +266,16 @@ public class SitemapGenerationService {
 
 		for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(true)) {
 			int verticalUrls = 0;
+			int canonicalisedDuplicates = 0;
 			try (Stream<Product> products = aggregatedDataRepository
 					.exportVerticalForSitemap(vertical.getId(), currentMethodologyVersion(vertical))) {
 				for (Product product : (Iterable<Product>) products::iterator) {
+					// Single index rule: a duplicate page canonicalised to its master leaves the sitemap
+					// (GOU-2733), otherwise D2 decides (GOU-2705)
+					if (ProductDuplicateGroups.isCanonicalisedDuplicate(product, vertical, null)) {
+						canonicalisedDuplicates++;
+						continue;
+					}
 					if (!ProductIndexability.isIndexable(product, vertical, now, MAX_OFFER_AGE)) {
 						continue;
 					}
@@ -283,7 +294,8 @@ public class SitemapGenerationService {
 					sitemap = sitemap.addPage(getWebPage(path.substring(1), lastMod));
 				}
 			}
-			statsLogger.info("{} product URLs of vertical {} for language {}", verticalUrls, vertical.getId(), language);
+			statsLogger.info("{} product URLs of vertical {} for language {}, {} duplicate pages canonicalised to their master left out",
+					verticalUrls, vertical.getId(), language, canonicalisedDuplicates);
 		}
 
 		writeSitemap(sitemap, SITEMAP_NAME_PRODUCT_PAGES, language);
