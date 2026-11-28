@@ -50,9 +50,10 @@ Layering: `tool -> service -> client`. Every layer may throw an `exception` clas
 - Filters and `minImpactScore` narrow a list; they never change its order.
 - Every `@Cacheable` name is listed in `spring.cache.cache-names` and given as `value`
   (`McpServerApplicationTest` reads `value()` and checks the list).
-- A cache keyed on agent input normalizes its key (`CategoryCatalogService.normalizedId`), and one
-  whose miss costs several front-api calls sets `sync = true`. Never cache an empty or failed
-  front-api answer (`unless`, or let the failure propagate: `sync` forbids `unless`).
+- A cache keyed on agent input normalizes its key (`CategoryCatalogService.normalizedId`). Never
+  cache a failed front-api answer (let the failure propagate) nor an empty one (`unless`). No
+  `sync = true` on a cache whose loader calls front-api: the waiters of a failing loader run it
+  in turn, outside the bulkhead.
 - The MCP gives no commercial calendar (sales, Black Friday): owner decision of 2026-11-28.
 - A change to an order seen by agents updates
   [ranking and listing disclosure](../docs/business/ranking-and-listing-disclosure.md).

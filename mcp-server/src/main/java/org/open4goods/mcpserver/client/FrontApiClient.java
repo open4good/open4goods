@@ -44,9 +44,11 @@ import org.springframework.web.client.RestClientResponseException;
  * calls run at once, from the public and the internal listener alike, and a call that waits longer than
  * {@code acquire-timeout} for a permit fails at once as unavailable. A cache hit takes no permit.</p>
  *
- * <p>Failures become agent-facing errors: HTTP 400, 413, 414 and 422 an input error, 404 a not found error (an
- * empty result for the lookups), anything else unavailable. Logs name the operation, the status and the exception
- * classes only: the messages hold the request URI, which may carry the agent's text.</p>
+ * <p>Failures become agent-facing errors: HTTP 413 and 414 an input error (too large), 404 a not found error (an
+ * empty result for the lookups), anything else unavailable. A 400 or 422 is a contract bug of mcp-server, which
+ * builds every validated parameter from constants or checked ids: it is logged at ERROR and shown as an internal
+ * error. Logs name the operation, the status and the exception classes only: the messages hold the request URI,
+ * which may carry the agent's text.</p>
  */
 @Component
 public class FrontApiClient {
@@ -299,9 +301,14 @@ public class FrontApiClient {
 
     private static RuntimeException mapStatus(String operation, int status, RestClientResponseException exception) {
         switch (status) {
-            case 400, 413, 414, 422 -> {
-                LOGGER.warn("front-api call '{}' refused the input: HTTP {}", operation, status);
+            case 413, 414 -> {
+                LOGGER.warn("front-api call '{}' refused the input as too large: HTTP {}", operation, status);
                 return new InvalidInputException(InvalidInputException.REJECTED_BY_FRONT_API);
+            }
+            case 400, 422 -> {
+                // Every parameter front-api validates is built here from constants or checked ids: a contract bug.
+                LOGGER.error("front-api call '{}' rejected a request built by mcp-server: HTTP {}", operation, status);
+                return new UnavailableException(UnavailableException.INTERNAL);
             }
             case 404 -> {
                 return new NotFoundException(NotFoundException.UNKNOWN_TO_FRONT_API);

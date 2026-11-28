@@ -98,13 +98,17 @@ Constraints known on 2026-11-28:
     internal listeners together. A call that waits longer than `mcp.bulkhead.acquire-timeout` for a
     permit fails at once as unavailable.
   - Origin validation, as the MCP transport requires: a request whose `Origin` header is outside
-    `mcp.allowed-origins` gets HTTP 403, and the origin is logged at WARN. A request without
-    `Origin` passes: hosted connectors and internal agents call server to server.
+    `mcp.allowed-origins` gets HTTP 403. Configured and received origins are compared once
+    normalized (case, trailing slash, default port). A refused origin is logged at WARN, one line
+    per minute at most with the count of the others. A request without `Origin` passes: hosted
+    connectors and internal agents call server to server.
   - `price_advice` gives no commercial events (owner decision): the server no longer reads the
     commercial calendar of front-api.
-  - Error mapping. A front-api 400, 413, 414 or 422 is an input error that the agent must fix, not
-    an outage. A 404 is "not found". A 401 or 403 is a configuration error, logged at ERROR and
-    shown to the agent as unavailable. A 429, a 5xx, an I/O error or a timeout is unavailable.
+  - Error mapping. A front-api 413 or 414 is an input error that the agent must fix (too large),
+    not an outage. A 400 or 422 is a contract bug of mcp-server, which builds every parameter
+    front-api validates: it is logged at ERROR and shown as an internal error. A 404 is "not
+    found". A 401 or 403 is a configuration error, logged at ERROR and shown to the agent as
+    unavailable. A 429, a 5xx, an I/O error or a timeout is unavailable.
   - Tool errors are French, actionable and said once. An unknown category id is told apart from a
     category that is not rated, with the valid ids and the closest one. Agent text repeated in an
     error is bounded.
@@ -112,5 +116,10 @@ Constraints known on 2026-11-28:
     the GTIN list. A transport error body (HTTP 400) carries the JSON-RPC error object only, never a
     stack trace.
   - Logs never carry the message of a front-api failure, since the request URI holds the query.
-  - A cache keyed on agent input uses a normalized key. A failed or empty front-api answer is
-    never cached.
+    The SDK transport logger (`WebMvcStatelessServerTransport`) is off: it wrote malformed client
+    messages, user text included. This also hides its lines for the 5xx it answers; tool
+    failures are still logged by the tool layer.
+  - A cache keyed on agent input uses a normalized key. A front-api failure is never cached, nor
+    an empty category list, an unknown category or filter field set, or empty catalogue counts. A
+    computed result (category figures, filters) is cached one hour even when front-api answered
+    without data, for example a filter list without aggregations.

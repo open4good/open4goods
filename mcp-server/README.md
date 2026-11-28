@@ -67,14 +67,15 @@ What an agent gets when a call goes wrong (ADR 0022, amendment of 2026-11-28):
 
 | Case | Answer |
 |---|---|
-| Invalid input, or front-api HTTP 400, 413, 414, 422 | Tool error, French message saying what to change; not retryable |
+| Invalid input, or front-api HTTP 413, 414 (too large) | Tool error, French message saying what to change; not retryable |
+| front-api HTTP 400, 422: a request mcp-server built wrong (logged at ERROR) | Tool error "erreur interne" |
 | Unknown category id | Tool error (a note for `search_products`) listing the valid ids and the closest one |
 | Unknown product, front-api 404 | Tool error "introuvable" |
 | front-api down, slow, HTTP 429 or 5xx, or HTTP 401/403 (logged at ERROR) | Tool error "momentanément indisponible" |
 | Every front-api permit taken | Tool error "très sollicité, réessaie dans une minute" |
 | Over a rate limit | HTTP 429, JSON-RPC error body, `Retry-After` in seconds left |
 | Malformed message (bad JSON, batch, no `method`) | HTTP 400, JSON-RPC error object only |
-| Browser `Origin` outside `mcp.allowed-origins` | HTTP 403; the origin is logged at WARN |
+| Browser `Origin` outside `mcp.allowed-origins` | HTTP 403; WARN with the origin, one line per minute at most |
 
 A tool error text is the message followed by one line separator: the SDK appends the root cause
 message, empty for these errors.

@@ -85,13 +85,15 @@ public class CategoryFilterService {
      * Lists the filters of a covered category with their observed bounds or most frequent values, computed on
      * its products with an active offer. Filters that no such product fills in are left out.
      *
-     * <p>Cached one hour under the trimmed identifier, one computation at a time per key. A front-api failure is
-     * not cached: it reaches the agent as unavailable, and a search with these keys would fail the same way.</p>
+     * <p>Cached one hour under the trimmed identifier. A front-api failure is not cached: it reaches the agent as
+     * unavailable, and a search with these keys would fail the same way. No {@code sync}: waiters of a failing
+     * loader would each run it in turn, outside the bulkhead; the normalized key, the bulkhead and the TTL bound the
+     * load.</p>
      *
      * @param categoryId covered category identifier
      * @return the filters
      */
-    @Cacheable(value = "categoryFilters", sync = true,
+    @Cacheable(value = "categoryFilters",
             key = "T(org.open4goods.mcpserver.service.CategoryCatalogService).normalizedId(#categoryId)")
     public CategoryFiltersResult describe(String categoryId) {
         Category category = catalog.requireCovered(categoryId);

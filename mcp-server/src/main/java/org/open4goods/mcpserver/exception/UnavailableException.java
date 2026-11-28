@@ -12,7 +12,7 @@ public final class UnavailableException extends AgentFacingException {
     /** Every front-api permit of the bulkhead is taken. */
     public static final String BUSY = "Nudger est très sollicité, réessaie dans une minute.";
 
-    /** Unexpected failure of the server itself. */
+    /** Unexpected failure of the server itself, including a request front-api rejects as malformed (400, 422). */
     public static final String INTERNAL = "Nudger n'a pas pu traiter cette demande à cause d'une erreur interne. "
             + "Réessaie plus tard.";
 

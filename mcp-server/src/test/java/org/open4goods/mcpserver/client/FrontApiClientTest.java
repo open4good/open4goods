@@ -38,9 +38,8 @@ class FrontApiClientTest {
     private static final String FRONT = "http://front";
 
     @Test
-    void anInputRefusedByFrontApiIsAnInputErrorNotAnOutage() {
-        for (HttpStatus status : new HttpStatus[] { HttpStatus.BAD_REQUEST, HttpStatus.URI_TOO_LONG,
-                HttpStatus.CONTENT_TOO_LARGE, HttpStatus.UNPROCESSABLE_CONTENT }) {
+    void anInputRefusedByFrontApiAsTooLargeIsAnInputErrorNotAnOutage() {
+        for (HttpStatus status : new HttpStatus[] { HttpStatus.URI_TOO_LONG, HttpStatus.CONTENT_TOO_LARGE }) {
             Fixture fixture = new Fixture(new McpServerProperties());
             fixture.server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
                     .andRespond(withStatus(status));
@@ -55,6 +54,22 @@ class FrontApiClientTest {
     }
 
     @Test
+    void aMalformedRequestRejectedByFrontApiIsAnInternalErrorNotTheAgentsFault() {
+        // mcp-server builds every parameter front-api validates: a 400 or 422 is a contract bug on our side.
+        for (HttpStatus status : new HttpStatus[] { HttpStatus.BAD_REQUEST, HttpStatus.UNPROCESSABLE_CONTENT }) {
+            Fixture fixture = new Fixture(new McpServerProperties());
+            fixture.server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
+                    .andRespond(withStatus(status));
+
+            assertThatThrownBy(() -> fixture.client.globalSearch(new GlobalSearchRequest("x", null, null, 0, 5)))
+                    .as("HTTP %s", status.value())
+                    .isInstanceOf(UnavailableException.class)
+                    .hasMessage(UnavailableException.INTERNAL);
+            fixture.server.verify();
+        }
+    }
+
+    @Test
     void notFoundUnavailableAndConfigurationErrorsAreToldApart() {
         McpServerProperties properties = new McpServerProperties();
         Fixture fixture = new Fixture(properties);
@@ -63,7 +78,7 @@ class FrontApiClientTest {
         fixture.server.expect(requestTo(Matchers.startsWith(FRONT + "/products/12345678?")))
                 .andRespond(withStatus(HttpStatus.NOT_FOUND));
         fixture.server.expect(requestTo(Matchers.startsWith(FRONT + "/products/87654321?")))
-                .andRespond(withStatus(HttpStatus.BAD_REQUEST));
+                .andRespond(withStatus(HttpStatus.URI_TOO_LONG));
         fixture.server.expect(requestTo(Matchers.startsWith(FRONT + "/stats/categories")))
                 .andRespond(withStatus(HttpStatus.FORBIDDEN));
         fixture.server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
@@ -75,7 +90,7 @@ class FrontApiClientTest {
 
         assertThatThrownBy(() -> fixture.client.searchProducts("nowhere", null, new ProductSearchRequest(null, null),
                 FrontApiClient.COUNT_INCLUDE, 0, 1)).isInstanceOf(NotFoundException.class);
-        // The lookups keep "unknown" as an empty result; their other refusals are input errors.
+        // The lookups keep "unknown" as an empty result; a size refusal stays an input error.
         assertThat(fixture.client.product(12345678L)).isEmpty();
         assertThatThrownBy(() -> fixture.client.product(87654321L)).isInstanceOf(InvalidInputException.class);
         assertThatThrownBy(fixture.client::categoriesStats).isInstanceOf(UnavailableException.class)

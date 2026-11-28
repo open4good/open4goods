@@ -93,14 +93,15 @@ public class CategoryStatsService {
     }
 
     /**
-     * Cached one hour under the trimmed identifiers (a blank sub-category is none), one computation at a time per
-     * key: a cache miss costs 6 or 7 front-api calls. A failure is not cached.
+     * Cached one hour under the trimmed identifiers (a blank sub-category is none): a cache miss costs 6 or 7
+     * front-api calls. A failure is not cached. No {@code sync}: waiters of a failing loader would each run it in
+     * turn, outside the bulkhead; the normalized key, the bulkhead and the TTL bound the load.
      *
      * @param categoryId    covered category identifier
      * @param subcategoryId sub-category of the category, optional
      * @return the figures
      */
-    @Cacheable(value = "categoryStats", sync = true,
+    @Cacheable(value = "categoryStats",
             key = "{T(org.open4goods.mcpserver.service.CategoryCatalogService).normalizedId(#categoryId), "
                     + "T(org.open4goods.mcpserver.service.CategoryCatalogService).normalizedId(#subcategoryId)}")
     public CategoryStatsResult stats(String categoryId, String subcategoryId) {
