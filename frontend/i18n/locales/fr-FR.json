@@ -1710,7 +1710,7 @@
           "title": "Base de données de codes-barres"
         },
         "seo": {
-          "description": "Accédez à la base GTIN de Nudger, mise à jour chaque semaine, avec les options de téléchargement et le schéma détaillé pour vos projets data sur les codes-barres.",
+          "description": "Catalogue GTIN/EAN de plus de 118 millions de produits, CSV compressé mis à jour chaque semaine. Colonnes, SHA-256, exemples pandas, DuckDB. ODbL.",
           "title": "Données ouvertes GTIN - télécharger le catalogue de codes-barres"
         },
         "summary": {
@@ -1830,15 +1830,15 @@
           "title": "Base de données livres (ISBN)"
         },
         "seo": {
-          "description": "Téléchargez la base ISBN de Nudger, actualisée chaque semaine, avec les miroirs de téléchargement et le schéma détaillé pour vos analyses du secteur du livre.",
+          "description": "Export ISBN de plus de 10 millions de livres (titre, éditeur, catégories), CSV compressé hebdomadaire sous licence ODbL, avec exemples de lecture.",
           "title": "Données ouvertes ISBN - télécharger l'export de métadonnées livres"
         },
         "summary": {
           "title": "Chiffres clés du dataset ISBN"
         }
       },
-      "subtitle": "Les deux exports sont mis à jour chaque semaine et publiés sous licence {license}.",
-      "title": "Deux jeux de données"
+      "subtitle": "Les trois exports sont mis à jour chaque semaine et publiés sous licence {license}.",
+      "title": "Trois jeux de données"
     },
     "errors": {
       "datasetFailed": "Impossible de charger les détails du jeu de données. Merci de réessayer.",
@@ -1859,7 +1859,7 @@
           "question": "Pourquoi l'Open Data est-il important ?"
         },
         "sources": {
-          "answer": "<p>Les extractions fournies par Nudger sont issues de nos travaux de collecte des données produits. Nous intégrons une grande variété de sources de données, que l'on peut classer en plusieurs types :</p><p><ul><strong><li>Sites des marques et fabricants :</strong> nous extrayons directement de la donnée à partir des fiches produits mises à disposition par les marques et fabricants.</li><li><strong>Sites institutionnels et données ouvertes :</strong> nous intégrons des données issues de référentiels publics ou ouverts.</li><p><strong><li>Flux d'affiliation et plateformes marchandes :</strong> données obtenues dans le cadre de la relation contractuelle de promotion de Nudger avec les plateformes. Nudger est rétribué quand vous réalisez des achats sur les plateformes marchandes partenaires, mais n'entretient aucune dépendance vis à vis des marques présentées sur le site. L'Impact Score est complètement indépendant et cette relation commerciale n'a pas d'incidence sur les prix des produits que vous trouverez sur Nudger. </li></ul>Nous réunissons et harmonisons des données provenant de différentes sources pour présenter des informations fiables, factuelles et minimales sur les produits.<br/>Nous construisons cette base dans une logique de bien commun car nous sommes convaincus que ces données sont utiles pour tout le monde : consommateurs, chercheurs, fabricants, distributeurs, ...<br/>Pour autant, nous respectons la propriété intellectuelle : si vous êtes détenteur de données et que vous souhaitez poser une question ou demander le retrait de certaines informations, vous pouvez <a href=\"/contact\">nous contacter</a> à tout moment, nous sommes à votre écoute !",
+          "answer": "<p>Les extractions fournies par Nudger sont issues de nos travaux de collecte des données produits. Nous intégrons une grande variété de sources de données, que l'on peut classer en plusieurs types :</p><p><ul><strong><li>Sites des marques et fabricants :</strong> nous extrayons directement de la donnée à partir des fiches produits mises à disposition par les marques et fabricants.</li><li><strong>Sites institutionnels et données ouvertes :</strong> nous intégrons des données issues de référentiels publics ou ouverts.</li><p><strong><li>Flux d'affiliation et plateformes marchandes :</strong> données obtenues dans le cadre de la relation contractuelle de promotion de Nudger avec les plateformes. Nudger est rétribué quand vous réalisez des achats sur les plateformes marchandes partenaires, mais n'entretient aucune dépendance vis à vis des marques présentées sur le site. L'Impact Score est calculé indépendamment des relations commerciales de Nudger avec les marchands (<a href=\"/impact-score\">méthode</a>). Cette relation commerciale n'a pas d'incidence sur les prix des produits que vous trouverez sur Nudger. </li></ul>Nous réunissons et harmonisons des données provenant de différentes sources pour présenter des informations fiables, factuelles et minimales sur les produits.<br/>Nous construisons cette base dans une logique de bien commun car nous sommes convaincus que ces données sont utiles pour tout le monde : consommateurs, chercheurs, fabricants, distributeurs, ...<br/>Pour autant, nous respectons la propriété intellectuelle : si vous êtes détenteur de données et que vous souhaitez poser une question ou demander le retrait de certaines informations, vous pouvez <a href=\"/contact\">nous contacter</a> à tout moment, nous sommes à votre écoute !",
           "question": "Sources de données et contributions"
         }
       },
@@ -1874,7 +1874,7 @@
       },
       "educationCard": {
         "description": "L'open data, - ou données ouvertes- , désigne des informations rendues disponibles librement par des organismes pour que chacun puisse les consulter, les utiliser et les réutiliser. L'objectif est de favoriser la transparence et la connaissance, de mieux comprendre le monde qui nous entoure et de permettre à des citoyens, associations ou entreprises de créer de nouvelles idées et services utiles.",
-        "title": "Open Da... Quoi ?"
+        "title": "L'open data Nudger : de quoi s'agit-il ?"
       },
       "subtitle": "Nous sommes des geeks généreux et partageurs. Pas de secrets chez nous.\n Nos données produits ? Open bar. Nos bases ? Téléchargeables.",
       "title": "Open Data"
@@ -1895,11 +1895,11 @@
         "label": "Visiter la page Open Source"
       },
       "description": "Il n'y a pas que les données dans la vie. Dans la même philosophie de transparence, Nudger publie librement l'intégralité du code de sa plateforme.",
-      "title": "En en plus, Nudger est Open Source !"
+      "title": "Nudger est aussi open source"
     },
     "seo": {
-      "description": "Découvrez les jeux de données GTIN et ISBN à télécharger sur Nudger. La plus grande base de données de codes barres d'Europe !",
-      "title": "Open Data - Base de données de codes-barres"
+      "description": "Téléchargez gratuitement les jeux de données ouverts de Nudger : GTIN, ISBN et critères d'impact par catégorie. CSV, licence ODbL, mise à jour hebdomadaire.",
+      "title": "Open data Nudger : GTIN, ISBN et impact par catégorie (CSV, ODbL)"
     },
     "stats": {
       "accessibilityTitle": "Indicateurs clés de l'open data",
@@ -1911,7 +1911,7 @@
       "totalProducts": {
         "description": "Produits uniques mis à disposition.",
         "label": "Produits accessibles",
-        "millions": "+{value} millions"
+        "millions": "plus de {value} millions"
       },
       "totalSize": {
         "description": "On est pas des petits joueurs.",
@@ -1985,18 +1985,19 @@
       "title": "Comment citer ce jeu de données",
       "doiIntro": "Identifiant pérenne (DOI Zenodo) :",
       "text": "Nudger ({year}). {name}. Licence ODbL 1.0. DOI : {doi}. Disponible sur {url}",
+      "textNoDoi": "Nudger ({year}). {name}. Licence ODbL 1.0. Disponible sur {url}",
       "noYear": "s.d.",
       "attributionTitle": "Attribution demandée",
       "attribution": "La licence ODbL impose de mentionner la source : \"Contient des données de Nudger (nudger.fr), licence ODbL 1.0\". Toute base dérivée doit être redistribuée sous la même licence."
     },
     "impact": {
       "verticalLabel": "Catégorie : {vertical}",
-      "noScore": "Le score agrégé (/20), les sous-scores normalisés, les percentiles et les rangs ne sont pas publiés : seuls les critères bruts le sont. Leur méthode de calcul est en cours d'audit, et publier un score qui pourrait changer reviendrait à diffuser des chiffres que nous ne pouvons pas encore garantir.",
+      "noScore": "Le score agrégé, les sous-scores, les percentiles et les rangs ne sont pas publiés : la méthode de calcul est en cours d'audit. Les fichiers contiennent uniquement les critères bruts, avec leur couverture et leur source, pour que chacun puisse les vérifier.",
       "hub": {
         "eyebrow": "Open data",
         "title": "Jeux de données impact par catégorie",
         "subtitle": "Un fichier CSV par catégorie de produits, avec les critères bruts utilisés par Nudger pour évaluer l'impact, leur couverture et leur source.",
-        "description": "Téléchargez gratuitement, sous licence ODbL, les critères bruts de chaque catégorie de produits : garantie, réparabilité, consommation, poids. Taux de remplissage et source de chaque colonne.",
+        "description": "Critères bruts d'impact par catégorie (téléviseurs, lave-linge, smartphones...) en CSV ODbL, avec couverture et source. Le score agrégé n'est pas publié.",
         "seoTitle": "Open data impact par catégorie de produits (CSV, ODbL) - Nudger",
         "listTitle": "Les jeux de données par catégorie",
         "empty": "Les jeux de données ne sont pas disponibles pour le moment.",
