@@ -219,7 +219,8 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: AnswerQuestionGrillRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionTrackingDto>> {
-    const requestOptions = await this.answerQuestionGrillRequestOpts(requestParameters)
+    const requestOptions =
+      await this.answerQuestionGrillRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -235,7 +236,10 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: AnswerQuestionGrillRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionTrackingDto> {
-    const response = await this.answerQuestionGrillRaw(requestParameters, initOverrides)
+    const response = await this.answerQuestionGrillRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 
@@ -312,7 +316,8 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: ListQuestionPagesRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<PageDtoQuestionSummaryDto>> {
-    const requestOptions = await this.listQuestionPagesRequestOpts(requestParameters)
+    const requestOptions =
+      await this.listQuestionPagesRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -328,7 +333,10 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: ListQuestionPagesRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<PageDtoQuestionSummaryDto> {
-    const response = await this.listQuestionPagesRaw(requestParameters, initOverrides)
+    const response = await this.listQuestionPagesRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 
@@ -414,7 +422,8 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: GetQuestionPageRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionPageDto>> {
-    const requestOptions = await this.getQuestionPageRequestOpts(requestParameters)
+    const requestOptions =
+      await this.getQuestionPageRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -429,7 +438,10 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: GetQuestionPageRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionPageDto> {
-    const response = await this.getQuestionPageRaw(requestParameters, initOverrides)
+    const response = await this.getQuestionPageRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 
@@ -505,7 +517,8 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: SimilarQuestionsRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<Array<QuestionSummaryDto>>> {
-    const requestOptions = await this.similarQuestionsRequestOpts(requestParameters)
+    const requestOptions =
+      await this.similarQuestionsRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -521,7 +534,10 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: SimilarQuestionsRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<QuestionSummaryDto>> {
-    const response = await this.similarQuestionsRaw(requestParameters, initOverrides)
+    const response = await this.similarQuestionsRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 
@@ -598,7 +614,8 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: SubmitQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionSubmitResponseDto>> {
-    const requestOptions = await this.submitQuestionRequestOpts(requestParameters)
+    const requestOptions =
+      await this.submitQuestionRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -614,7 +631,10 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: SubmitQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionSubmitResponseDto> {
-    const response = await this.submitQuestionRaw(requestParameters, initOverrides)
+    const response = await this.submitQuestionRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 
@@ -690,7 +710,8 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: TrackQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionTrackingDto>> {
-    const requestOptions = await this.trackQuestionRequestOpts(requestParameters)
+    const requestOptions =
+      await this.trackQuestionRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -706,7 +727,10 @@ export class QuestionsApi extends runtime.BaseAPI {
     requestParameters: TrackQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionTrackingDto> {
-    const response = await this.trackQuestionRaw(requestParameters, initOverrides)
+    const response = await this.trackQuestionRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 }

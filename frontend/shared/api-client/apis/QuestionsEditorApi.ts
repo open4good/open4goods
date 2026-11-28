@@ -177,7 +177,8 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
     requestParameters: ApproveQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionEditorDetailDto>> {
-    const requestOptions = await this.approveQuestionRequestOpts(requestParameters)
+    const requestOptions =
+      await this.approveQuestionRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -193,7 +194,10 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
     requestParameters: ApproveQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionEditorDetailDto> {
-    const response = await this.approveQuestionRaw(requestParameters, initOverrides)
+    const response = await this.approveQuestionRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 
@@ -269,7 +273,8 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
     requestParameters: GetQuestionForReviewRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionEditorDetailDto>> {
-    const requestOptions = await this.getQuestionForReviewRequestOpts(requestParameters)
+    const requestOptions =
+      await this.getQuestionForReviewRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -285,7 +290,10 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
     requestParameters: GetQuestionForReviewRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionEditorDetailDto> {
-    const response = await this.getQuestionForReviewRaw(requestParameters, initOverrides)
+    const response = await this.getQuestionForReviewRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 
@@ -357,7 +365,8 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
     requestParameters: ListPendingQuestionsRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<PageDtoQuestionEditorSummaryDto>> {
-    const requestOptions = await this.listPendingQuestionsRequestOpts(requestParameters)
+    const requestOptions =
+      await this.listPendingQuestionsRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -372,7 +381,10 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
     requestParameters: ListPendingQuestionsRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<PageDtoQuestionEditorSummaryDto> {
-    const response = await this.listPendingQuestionsRaw(requestParameters, initOverrides)
+    const response = await this.listPendingQuestionsRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 
@@ -460,7 +472,8 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
     requestParameters: RegenerateQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionEditorDetailDto>> {
-    const requestOptions = await this.regenerateQuestionRequestOpts(requestParameters)
+    const requestOptions =
+      await this.regenerateQuestionRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -476,7 +489,10 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
     requestParameters: RegenerateQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionEditorDetailDto> {
-    const response = await this.regenerateQuestionRaw(requestParameters, initOverrides)
+    const response = await this.regenerateQuestionRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 
@@ -564,7 +580,8 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
     requestParameters: RejectQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionEditorDetailDto>> {
-    const requestOptions = await this.rejectQuestionRequestOpts(requestParameters)
+    const requestOptions =
+      await this.rejectQuestionRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -580,7 +597,10 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
     requestParameters: RejectQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionEditorDetailDto> {
-    const response = await this.rejectQuestionRaw(requestParameters, initOverrides)
+    const response = await this.rejectQuestionRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 }
