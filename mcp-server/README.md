@@ -132,6 +132,9 @@ A directory that publishes the server gets its own slug instead, so its clicks c
 | `docker`, `raycast` | Docker MCP Catalog, Raycast MCP Registry |
 | `cline` | Cline MCP Marketplace |
 
+Install manifests for directories (`server.json` of the official registry, Cursor, Gemini CLI, Cline) live in
+[open4good/nudger-mcp](https://github.com/open4good/nudger-mcp), under the MIT License.
+
 Directory slugs come after the assistants in `mcp.known-clients`: the list is also the client families
 matched in `clientInfo.name`, first match wins. Launch posts and articles link to
 https://nudger.fr/assistant-ia, whose install URLs carry the assistant slugs.
