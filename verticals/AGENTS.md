@@ -60,6 +60,15 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 - A category or subset threshold on such an attribute is written in the stored unit
   (`dishwasher_45.yml`: WIDTH from 43 to 47, in cm).
 
+## Factual product summary
+
+- `factualSummary.enabled` (vertical root, `false` in `_default.yml`) turns on the factual summary of the
+  product pages; the sentence templates are in `i18n.<lang>.factualSummary` (GOU-2802). Placeholders and
+  rules: front-api `README.md`, "Factual product summary".
+- A template never names the product, never repeats a block of the page word for word, and stays
+  grammatical for every value (avoid agreements with a variable: "le critère" + label in quotes, "au {position}
+  rang"). A vertical is turned on by a separate PR, after the QA check in beta.
+
 ## Build and test this module only
 
 From this directory:

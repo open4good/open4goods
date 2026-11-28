@@ -204,6 +204,54 @@ still read the indexed values.
 - `front.offers.max-age` - maximum offer age (Spring `Duration`, e.g. `3d`;
   env `FRONT_OFFERS_MAX_AGE`).
 
+## Factual product summary
+
+`ProductFactualSummaryService` builds `names.factualSummary` of the product page
+(`text`, `factsCount`, `templateVersion`; SEO lot I.8, GOU-2802): a 80 to 150
+word text built by rules from the product data, without AI. It is only built
+when the vertical sets `factualSummary.enabled: true` (`false` in
+`_default.yml` and every vertical) and has templates in
+`i18n.<lang>.factualSummary` (`fr` strictly; `en`, then `default`).
+`front.factual-summary.enabled-verticals` (env
+`FRONT_FACTUAL_SUMMARY_ENABLED_VERTICALS`, empty by default) turns it on for
+more verticals in one environment only, whatever the YAML flag: beta check of a
+vertical before the PR that sets its flag.
+
+One sentence per fact, in this order, each dropped when its fact or one of its
+placeholders is missing (never filled):
+
+| Template | Fact | Placeholders |
+|---|---|---|
+| `position` | ImpactScore rank (current methodology only) | `score`, `position`, `count`, `percent` |
+| `strengths` / `weakness` | up to 2 strong / 1 weak criteria of the active matrix with a numeric value and a unit, picked like the "why this score" block (relative score minus 2.5, then weight, then key) | `criteria` |
+| `criterion` / `criterionWithoutAverage` | one criterion of the lists above | `label`, `value`, `average` |
+| `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and `averageKwhCost` are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed) | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
+| `durability`, else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`) | `index` |
+| `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit | `years` |
+| `priceBelow` / `priceAbove` / `priceNear` | best fresh price against the median best price of the vertical (`ProductRepository.verticalMedianBestPrice`, cached one hour), near below 5 % | `price`, `date`, `median`, `gap`, `offers` (from 2 fresh offers) |
+| `advice` | usage advice of the vertical, not counted as a fact | - |
+
+- Criteria with a sentence of their own (warranty, spare parts, software
+  updates, indexes) are never cited as strong or weak points.
+- A criterion compared with the vertical average is cited only when its value
+  is better (strong) or worse (weak) than that average by at least 5 %, given
+  `impactBetterIs`: on a min-max scale the relative midpoint is not the average.
+- `||a | b||` picks one wording and `||a||` keeps or drops a segment (syntax of
+  the vertical URL prefix), by a stable hash of the GTIN and of the sentence:
+  the same product always gets the same text. `[[...]]` is an optional
+  segment, dropped alone when one of its placeholders has no value.
+- Write templates dense in product values: wording shared by all the pages of a
+  vertical, and vertical constants (hours of use, kWh price, median), add no
+  text of their own to a page (5-word shingles).
+- Fewer than 4 facts: no summary. Above 150 words, the advice then the last
+  facts are dropped, down to 4 facts; outside 80 to 150 words: no summary.
+- Formats follow the language: decimal comma, no-break space before units and
+  `%`, narrow no-break space for thousands, price date in Europe/Paris.
+- `templateVersion` is `fs-` and 8 hex digits of the SHA-256 of the language
+  templates: it changes with any template edit.
+- The frontend renders `text` as a `<p>` under the hero
+  (`ProductFactualSummary.vue`), in the server HTML.
+
 ## Merchant domains count
 
 `GET /stats/categories` returns `activeMerchantDomains` = `{ count, computedAt,
