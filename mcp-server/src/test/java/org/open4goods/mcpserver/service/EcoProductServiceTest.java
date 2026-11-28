@@ -336,7 +336,8 @@ class EcoProductServiceTest {
 
         ProductSheet sheet = service.productSheet(String.valueOf(HISENSE), "claude");
 
-        // Beta, 28/11: 17.5/20 with 7 of the 8 criteria; the repairability index is missing.
+        // Beta, 28/11: 17.5/20 with 7 of the 8 criteria; the repairability index is missing. The fixture's relative
+        // scores are not round, and its ImpactScore is the api's V2 formula on them: 17.5442...
         assertThat(sheet.product().impactScore().scoreOn20()).isEqualTo(17.5);
         assertThat(sheet.criteria()).extracting("id").doesNotContain("ENERGY_CONSUMPTION", "DURABILITY")
                 .contains("REPAIRABILITY_OR_DURABILITY_INDEX");
@@ -344,10 +345,11 @@ class EcoProductServiceTest {
                 .filter(criterion -> criterion.scoreOn20() != null)
                 .mapToDouble(criterion -> criterion.weightPercent() * criterion.scoreOn20() / 100)
                 .sum();
-        assertThat(weighted).isCloseTo(17.5, org.assertj.core.data.Offset.offset(0.05));
+        assertThat(weighted).isCloseTo(17.544226, org.assertj.core.data.Offset.offset(0.01));
         assertThat(sheet.criteria().stream().filter(criterion -> criterion.weightPercent() != null)
                 .mapToDouble(criterion -> criterion.weightPercent()).sum())
-                .isCloseTo(100.0, org.assertj.core.data.Offset.offset(0.2));
+                .isCloseTo(100.0, org.assertj.core.data.Offset.offset(0.05));
+        assertThat(sheet.criteria()).extracting("imputed").containsOnlyNulls();
         assertThat(sheet.product().capacity()).isEqualTo("8 kg");
         // Prices keep their cents: the lowest price is the current one, not 340.0 above 339.99.
         assertThat(sheet.newPrices().currentPrice()).isEqualTo(339.99);

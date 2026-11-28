@@ -27,9 +27,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The two heaviest answers on beta-like fixtures: {@code list_categories} (the 7 categories as beta lists them) and
- * {@code search_products} with 20 products and their links (beta's top 20 dishwashers of 2026-11-28, affiliation
- * tokens of beta's length, generated). Prints their size in bytes ({@code PAYLOAD} lines) for the pull requests.
+ * {@code search_products} on beta-like fixtures: the 7 categories as beta lists them and beta's top 20 dishwashers of
+ * 2026-11-28 with their offers (fake affiliation tokens of beta's length).
  */
 class BetaLikeFixturesTest {
 
@@ -52,22 +51,6 @@ class BetaLikeFixturesTest {
                 new ProductViewMapper(links), links, properties);
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?")))
                 .andRespond(withSuccess(fixture("categories-beta.json"), MediaType.APPLICATION_JSON));
-    }
-
-    @Test
-    void listCategoriesSize() {
-        int bytes = bytes(service.listCategories());
-
-        System.out.println("PAYLOAD list_categories " + bytes);
-        assertThat(bytes).isPositive();
-    }
-
-    @Test
-    void twentyProductsWithLinksSize() {
-        int bytes = bytes(searchTopDishwashers());
-
-        System.out.println("PAYLOAD search_products_20_links " + bytes);
-        assertThat(bytes).isPositive();
     }
 
     @Test
@@ -94,10 +77,6 @@ class BetaLikeFixturesTest {
                 .andRespond(withSuccess(fixture("search-dishwasher-20.json"), MediaType.APPLICATION_JSON));
         return service.search(new SearchQuery(null, "dishwasher", null, null, null, null, 20, null, null, null, null),
                 "claude");
-    }
-
-    private int bytes(Object result) {
-        return jsonMapper.writeValueAsString(result).getBytes(StandardCharsets.UTF_8).length;
     }
 
     private static String fixture(String name) {

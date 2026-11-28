@@ -73,8 +73,9 @@ Agents repeat these figures as facts (ADR 0022, amendment "what agents repeat as
   front-api has not matched it yet, and its category may well be rated. `CATEGORY_NOT_COVERED` is a
   known category that is not enabled.
 - Criteria are the keys of the category's matrix (`criteriasPonderation`) only, with
-  `relativ.value × 4` and the weight spread over the measured criteria the product fills in. Never
-  list a composite score (`ENERGY_CONSUMPTION`, `DURABILITY`) as a criterion. `get_product`,
+  `relativ.value × 4`, weighted as the api does: spread over the measured criteria in methodology 2,
+  the whole matrix with imputed scores in methodology 1. Never list a composite score
+  (`ENERGY_CONSUMPTION`, `DURABILITY`) as a criterion. `get_product`,
   `compare_products` and `explain_impact_score` share the criteria ids.
 - Prices keep their cents (`round2`). The high price mark is the median of the history entries, never
   front-api's `average`, which a short-lived expensive offer pulls up.

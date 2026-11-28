@@ -223,13 +223,23 @@ public class ProductViewMapper {
     }
 
     /**
-     * Criteria of the ImpactScore matrix of the product's category, joined to the product's scores: first the
-     * criteria the product fills in, heaviest first, with their score out of 20 and the weight applied to them, then
-     * the criteria it lacks, with neither.
+     * Criteria of the ImpactScore matrix of the product's category, joined to the product's scores, the scores of
+     * the filled criteria first, heaviest first. Each methodology weights them as the api does
+     * ({@code EcoScoreAggregationService}):
+     * <ul>
+     * <li>methodology 2 ({@code generateV2EcoScore}): only the measured criteria count, their weights spread over
+     * them, so the ImpactScore is {@code Σ weightPercent × scoreOn20 / 100}; an imputed (virtual) or missing
+     * criterion has neither score nor weight;</li>
+     * <li>methodology 1 ({@code generateEcoScore}): every criterion keeps its weight in the whole matrix and an
+     * imputed score counts, flagged {@code imputed}; a missing one has its weight but no score, the api giving it the
+     * fallback of its missing-value policy, which front-api does not expose.</li>
+     * </ul>
+     * <p>A criterion whose relative score front-api does not give is listed without score: the api relativises its
+     * absolute value then, with the cohort's normalisation, which front-api does not expose either.</p>
      *
      * @param product front-api product
-     * @param details configuration of the product category (matrix and attribute names)
-     * @return the criteria, empty without matrix or when the product fills in none
+     * @param details configuration of the product category (matrix, methodology and attribute names)
+     * @return the criteria, empty without matrix or when the product has no score of it
      */
     public List<CriterionView> criteria(Product product, Optional<CategoryDetails> details) {
         Map<String, Double> weights = matrix(details);
@@ -238,32 +248,49 @@ public class ProductViewMapper {
         }
         Map<String, Score> scores = product.scores() == null || product.scores().scores() == null ? Map.of()
                 : product.scores().scores();
-        Map<String, AttributeConfig> configs = attributeConfigs(details);
-        Map<String, Double> filled = new LinkedHashMap<>();
+        boolean v2 = methodologyVersion(product, details) >= 2;
+        Map<String, Double> scored = new LinkedHashMap<>();
         weights.forEach((key, weight) -> {
-            Double scoreOn20 = relativeOn20(scores.get(key));
+            Double scoreOn20 = relativeOn20(scores.get(key), !v2);
             if (scoreOn20 != null) {
-                filled.put(key, scoreOn20);
+                scored.put(key, scoreOn20);
             }
         });
-        if (filled.isEmpty()) {
+        if (scored.isEmpty()) {
             return List.of();
         }
-        double filledWeight = filled.keySet().stream().mapToDouble(weights::get).sum();
+        double weightBase = v2 ? scored.keySet().stream().mapToDouble(weights::get).sum()
+                : weights.values().stream().mapToDouble(Double::doubleValue).sum();
+        Map<String, AttributeConfig> configs = attributeConfigs(details);
         List<CriterionView> criteria = new ArrayList<>();
         List<CriterionView> missing = new ArrayList<>();
         weights.forEach((key, weight) -> {
-            String name = criterionName(key, configs, scores.get(key));
-            Double scoreOn20 = filled.get(key);
-            if (scoreOn20 == null) {
-                missing.add(new CriterionView(key, name, null, null));
+            Score score = scores.get(key);
+            String name = criterionName(key, configs, score);
+            Double scoreOn20 = scored.get(key);
+            if (scoreOn20 != null) {
+                criteria.add(new CriterionView(key, name, round2(scoreOn20), round2(weight / weightBase * 100),
+                        Boolean.TRUE.equals(score.virtual()) ? Boolean.TRUE : null));
             }
             else {
-                criteria.add(new CriterionView(key, name, round(scoreOn20), round(weight / filledWeight * 100)));
+                missing.add(new CriterionView(key, name, null, v2 ? null : round2(weight / weightBase * 100), null));
             }
         });
         criteria.addAll(missing);
         return criteria;
+    }
+
+    /**
+     * @return the methodology version of the category's matrix, else the product's, else 1 (the api's default)
+     */
+    private static int methodologyVersion(Product product, Optional<CategoryDetails> details) {
+        Integer category = details.map(CategoryDetails::impactScoreConfig).map(ImpactScoreConfig::methodologyVersion)
+                .orElse(null);
+        if (category != null) {
+            return category;
+        }
+        ImpactScoreStatus status = product.scores() == null ? null : product.scores().impactScore();
+        return status == null || status.currentMethodologyVersion() == null ? 1 : status.currentMethodologyVersion();
     }
 
     /**
@@ -497,11 +524,13 @@ public class ProductViewMapper {
     }
 
     /**
-     * @param score score of a criterion, possibly {@code null}
-     * @return its relative score out of 20, {@code null} when the criterion is missing, virtual or not relativised
+     * @param score   score of a criterion, possibly {@code null}
+     * @param imputed whether an imputed (virtual) score counts, as in methodology 1
+     * @return its relative score out of 20, {@code null} when the criterion is missing, not relativised, or virtual
+     *         and not counted
      */
-    private static Double relativeOn20(Score score) {
-        if (score == null || Boolean.TRUE.equals(score.virtual()) || score.relativ() == null
+    private static Double relativeOn20(Score score, boolean imputed) {
+        if (score == null || (!imputed && Boolean.TRUE.equals(score.virtual())) || score.relativ() == null
                 || score.relativ().value() == null || !Double.isFinite(score.relativ().value())) {
             return null;
         }

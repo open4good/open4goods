@@ -1,15 +1,21 @@
 package org.open4goods.mcpserver.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.offset;
+import static org.assertj.core.groups.Tuple.tuple;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Attributes;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Base;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.Cardinality;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoryDetails;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreConfig;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Eprel;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStatus;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.IndexedAttribute;
@@ -19,6 +25,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Score;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Scores;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
+import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
 import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
 
 /**
@@ -49,6 +56,32 @@ class ProductViewMapperTest {
         assertThat(ranked.position()).isEqualTo(17);
         assertThat(ranked.rankedAmong()).isEqualTo(949);
         assertThat(ranked.noPositionReason()).isNull();
+    }
+
+    @Test
+    void criteriaFollowTheWeightingOfTheirMethodology() {
+        Map<String, Score> scores = Map.of(
+                "ECOSCORE", new Score("ECOSCORE", null, null, 11.8, null, null),
+                "ENERGY", new Score("ENERGY", "Énergie", false, null, 16.0, new Cardinality(4.0)),
+                "WATER", new Score("WATER", "Eau", true, null, 10.0, new Cardinality(2.5)),
+                "NOISE", new Score("NOISE", "Bruit", false, null, 4.0, new Cardinality(1.0)));
+        Map<String, Double> matrix = Map.of("ENERGY", 0.4, "WATER", 0.3, "NOISE", 0.2, "WEIGHT", 0.1);
+
+        // Methodology 1 (generateEcoScore): whole-matrix weights, the imputed WATER counts, the missing WEIGHT keeps
+        // its weight. Without missing-value fallback the score is 4 x (0.4 x 4 + 0.3 x 2.5 + 0.2 x 1) = 10.2.
+        List<CriterionView> v1 = mapper.criteria(scored(scores), category(matrix, 1));
+        assertThat(v1).extracting("id", "scoreOn20", "weightPercent", "imputed").containsExactly(
+                tuple("ENERGY", 16.0, 40.0, null), tuple("WATER", 10.0, 30.0, true), tuple("NOISE", 4.0, 20.0, null),
+                tuple("WEIGHT", null, 10.0, null));
+        assertThat(weightedSum(v1)).isCloseTo(10.2, offset(0.001));
+
+        // Methodology 2 (generateV2EcoScore): the imputed WATER and the missing WEIGHT do not count, the weights are
+        // spread over ENERGY and NOISE: 4 x (0.4 x 4 + 0.2 x 1) / 0.6 = 12.0.
+        List<CriterionView> v2 = mapper.criteria(scored(scores), category(matrix, 2));
+        assertThat(v2).extracting("id", "scoreOn20", "weightPercent").containsExactly(
+                tuple("ENERGY", 16.0, 66.67), tuple("NOISE", 4.0, 33.33), tuple("WATER", null, null),
+                tuple("WEIGHT", null, null));
+        assertThat(weightedSum(v2)).isCloseTo(12.0, offset(0.01));
     }
 
     @Test
@@ -106,6 +139,23 @@ class ProductViewMapperTest {
         assertThat(mapper.capacity(sized("tv", "DIAGONALE_POUCES", "65", 65.0))).isEqualTo("65 pouces");
         assertThat(mapper.capacity(sized("smartphones", "STORAGE_CAPACITY", "128", 128.0))).isNull();
         assertThat(mapper.capacity(sized("refrigerator", "WIDTH", "60", 60.0))).isNull();
+    }
+
+    private static double weightedSum(List<CriterionView> criteria) {
+        return criteria.stream()
+                .filter(criterion -> criterion.scoreOn20() != null)
+                .mapToDouble(criterion -> criterion.weightPercent() * criterion.scoreOn20() / 100)
+                .sum();
+    }
+
+    private static Optional<CategoryDetails> category(Map<String, Double> matrix, int methodology) {
+        return Optional.of(new CategoryDetails("air-conditioner", true, null, null,
+                new ImpactScoreConfig(matrix, methodology, null, null, null), null));
+    }
+
+    private static Product scored(Map<String, Score> scores) {
+        return new Product(1L, null, new Base("air-conditioner", null), null, null, new Scores(scores, null), null,
+                null, null);
     }
 
     private static Product product(String vertical, ImpactScoreStatus status) {

@@ -171,7 +171,8 @@ public class NudgerTools {
      */
     @McpTool(name = "get_product", title = "Fiche produit",
             description = "Fiche d'un produit par GTIN : ImpactScore sur 20 et rang, critères de la méthode avec leur "
-                    + "note sur 20 et le poids appliqué (l'ImpactScore est la somme des notes pondérées), classe "
+                    + "note sur 20 et le poids appliqué (en méthodologie 2, l'ImpactScore est la somme des notes "
+                    + "pondérées), classe "
                     + "énergie, caractéristiques techniques (dimensions, capacités...), meilleures offres neuves et "
                     + "d'occasion (liens affiliés), historique du prix.",
             annotations = @McpTool.McpAnnotations(title = "Fiche produit", readOnlyHint = true,

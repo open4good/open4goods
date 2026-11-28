@@ -82,14 +82,16 @@ public final class ToolResults {
 
     /**
      * One criterion of the ImpactScore matrix of the product's category, id as in {@code explain_impact_score}.
-     * A criterion the product does not fill in has no score and no weight: the V2 methodology spreads its weight
-     * over the others, so the ImpactScore is the sum of {@code weightPercent × scoreOn20 / 100}.
+     * In methodology 2, a criterion the product does not fill in has no score and no weight: its weight is spread
+     * over the others, so the ImpactScore is the sum of {@code weightPercent × scoreOn20 / 100}. In methodology 1,
+     * every criterion keeps its weight in the whole matrix and an imputed score counts.
      *
      * @param scoreOn20     score of the product on this criterion against its category, out of 20
-     * @param weightPercent weight applied to this criterion for this product, in percent of the criteria filled in
+     * @param weightPercent weight applied to this criterion for this product, in percent
+     * @param imputed       true when the score is imputed, not measured (methodology 1 only)
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record CriterionView(String id, String name, Double scoreOn20, Double weightPercent) {
+    public record CriterionView(String id, String name, Double scoreOn20, Double weightPercent, Boolean imputed) {
     }
 
     /**

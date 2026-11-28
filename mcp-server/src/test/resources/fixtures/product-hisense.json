@@ -7,16 +7,16 @@
   "names": { "displayName": "HISENSE WF3S8043BB3" },
   "scores": {
     "scores": {
-      "ECOSCORE": { "id": "ECOSCORE", "name": "ImpactScore", "value": 17.498 },
-      "WATER_CONSUMPTION": { "id": "WATER_CONSUMPTION", "name": "Consommation d'eau", "virtual": false, "value": 36.0, "on20": 20, "relativ": { "value": 5.0 } },
+      "ECOSCORE": { "id": "ECOSCORE", "name": "ImpactScore", "value": 17.544226121151663 },
+      "WATER_CONSUMPTION": { "id": "WATER_CONSUMPTION", "name": "Consommation d'eau", "virtual": false, "value": 36.0, "on20": 20, "relativ": { "value": 4.9731 } },
       "CLASSE_ENERGY": { "id": "CLASSE_ENERGY", "name": "Classe énergétique", "virtual": false, "value": 100.0, "on20": 20, "relativ": { "value": 5.0 } },
-      "ENERGY_CONSUMPTION_100_CYCLES": { "id": "ENERGY_CONSUMPTION_100_CYCLES", "name": "Consommation d'énergie (100 cycles)", "virtual": false, "value": 33.0, "on20": 19, "relativ": { "value": 4.75 } },
-      "WEIGHT": { "id": "WEIGHT", "name": "Poids de l'objet", "virtual": false, "value": 58.0, "on20": 17, "relativ": { "value": 4.25 } },
+      "ENERGY_CONSUMPTION_100_CYCLES": { "id": "ENERGY_CONSUMPTION_100_CYCLES", "name": "Consommation d'énergie (100 cycles)", "virtual": false, "value": 33.0, "on20": 19, "relativ": { "value": 4.8127 } },
+      "WEIGHT": { "id": "WEIGHT", "name": "Poids de l'objet", "virtual": false, "value": 58.0, "on20": 17, "relativ": { "value": 4.1866 } },
       "ENERGY_CONSUMPTION": { "id": "ENERGY_CONSUMPTION", "name": "Consommation d'énergie", "virtual": false, "on20": 13, "relativ": { "value": 3.25 } },
-      "POWER_CONSUMPTION_OFF": { "id": "POWER_CONSUMPTION_OFF", "name": "Consommation électrique (arrêt)", "virtual": false, "value": 0.49, "on20": 10, "relativ": { "value": 2.5 } },
+      "POWER_CONSUMPTION_OFF": { "id": "POWER_CONSUMPTION_OFF", "name": "Consommation électrique (arrêt)", "virtual": false, "value": 0.49, "on20": 10, "relativ": { "value": 2.4412 } },
       "WARRANTY": { "id": "WARRANTY", "name": "Garantie", "virtual": false, "value": 2.0, "on20": 10, "relativ": { "value": 2.5 } },
       "DURABILITY": { "id": "DURABILITY", "name": "Durabilité", "virtual": false, "on20": 10, "relativ": { "value": 2.5 } },
-      "NOISE_LEVEL": { "id": "NOISE_LEVEL", "name": "Niveau sonore", "virtual": false, "value": 72.0, "on20": 7, "relativ": { "value": 1.75 } }
+      "NOISE_LEVEL": { "id": "NOISE_LEVEL", "name": "Niveau sonore", "virtual": false, "value": 72.0, "on20": 7, "relativ": { "value": 1.8343 } }
     },
     "impactScore": { "status": "RATED", "methodologyVersion": 2, "currentMethodologyVersion": 2, "position": 1,
       "ratedCount": 1271, "betterThanPercent": 100, "level": "excellent" }
