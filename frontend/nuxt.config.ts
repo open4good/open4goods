@@ -518,6 +518,8 @@ export default defineNuxtConfig({
     ],
     build: {
       cssMinify: 'lightningcss',
+      // One stylesheet for the whole app: per-route CSS chunks gave 19-26 blocking <link> on product and listing pages (GOU-2849).
+      cssCodeSplit: false,
       chunkSizeWarningLimit: 3000,
       rollupOptions: {
         output: {

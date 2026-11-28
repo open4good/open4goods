@@ -51,6 +51,12 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   contract. Ranking is by ImpactScore or price only, merchant links go through
   `/contrib/` with a `/mcp/<client>` origin, logs never hold user text, and
   calls are rate-limited.
+- [ADR 0023: Visitor product questions answered by an agent CLI](0023-visitor-product-questions.md).
+  A visitor's buying question goes through a short grill, then an agent CLI
+  (Claude Code or Codex, in an isolated runner container) writes an answer
+  page from `mcp-server` data only. `api` orchestrates and validates the JSON
+  output, an editor approves it, and the page is published at
+  `/{vertical}/questions/{slug}`. Behind a flag, beta only.
 
 ### Content and identity
 
