@@ -47,6 +47,27 @@ describe('useCategories composable', () => {
     stateStore.clear()
   })
 
+  it('keeps the heavy vertical configs out of the serialized list state', async () => {
+    fetchMock.mockResolvedValueOnce([
+      {
+        id: 'category-1',
+        verticalHomeUrl: '/dish-washers',
+        popularAttributes: [{ key: 'a' }],
+        nudgeToolConfig: { mdiIcon: 'mdi-x' },
+        subCategories: [{ id: 's' }],
+        guides: ['g'],
+      },
+    ])
+
+    const { useCategories } = await import('./useCategories')
+    const { categories, fetchCategories } = useCategories()
+    await fetchCategories({ forceRefresh: true })
+
+    expect(categories.value).toEqual([
+      { id: 'category-1', verticalHomeUrl: '/dish-washers' },
+    ])
+  })
+
   it('loads category details, stores the active id and retains subsets', async () => {
     const categoriesResponse = [
       {
