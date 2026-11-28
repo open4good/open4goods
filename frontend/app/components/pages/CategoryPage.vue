@@ -519,6 +519,8 @@
 import { createBackendUnavailableError } from '~/utils/ssr-backend-error'
 import {
   computed,
+  defineAsyncComponent,
+  hydrateOnVisible,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -554,19 +556,13 @@ import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import CategoryActiveFilters from '~/components/category/CategoryActiveFilters.vue'
 import CategoryFastFilters from '~/components/category/CategoryFastFilters.vue'
 import CategoryHero from '~/components/category/CategoryHero.vue'
-import CategoryHubEditorial from '~/components/category/CategoryHubEditorial.vue'
-import CategoryPagination from '~/components/category/CategoryPagination.vue'
-import CategoryEcoscoreCard from '~/components/category/CategoryEcoscoreCard.vue'
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'
 import CategorySizeGuideLink from '~/components/category/CategorySizeGuideLink.vue'
-import CategoryRelatedSubcategoriesCard from '~/components/category/CategoryRelatedSubcategoriesCard.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'
 import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
 import CategoryProductListView from '~/components/category/products/CategoryProductListView.vue'
 import { shouldShowNotRatedAfterRatedNotice } from '~/utils/_impact-score-v2'
 import CategoryProductTable from '~/components/category/products/CategoryProductTable.vue'
-import NudgeToolWizard from '~/components/nudge-tool/NudgeToolWizard.vue'
-import CtaCard from '~/components/shared/CtaCard.vue'
 import {
   CATEGORY_DEFAULT_VIEW_MODE,
   CATEGORY_PAGE_SIZES,
@@ -611,6 +607,34 @@ import {
   isFiltersCollapsedCookie,
 } from '~~/shared/constants/category-filters'
 import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
+
+// Below-the-fold blocks stay server-rendered but hydrate late; the wizard only
+// loads when the dialog opens (GOU-2851, same pattern as GOU-2724).
+const lazyHydrate = () => hydrateOnVisible({ rootMargin: '200px' })
+const CategoryHubEditorial = defineAsyncComponent({
+  loader: () => import('~/components/category/CategoryHubEditorial.vue'),
+  hydrate: lazyHydrate(),
+})
+const CategoryPagination = defineAsyncComponent({
+  loader: () => import('~/components/category/CategoryPagination.vue'),
+  hydrate: lazyHydrate(),
+})
+const CategoryEcoscoreCard = defineAsyncComponent({
+  loader: () => import('~/components/category/CategoryEcoscoreCard.vue'),
+  hydrate: lazyHydrate(),
+})
+const CategoryRelatedSubcategoriesCard = defineAsyncComponent({
+  loader: () =>
+    import('~/components/category/CategoryRelatedSubcategoriesCard.vue'),
+  hydrate: lazyHydrate(),
+})
+const CtaCard = defineAsyncComponent({
+  loader: () => import('~/components/shared/CtaCard.vue'),
+  hydrate: lazyHydrate(),
+})
+const NudgeToolWizard = defineAsyncComponent(
+  () => import('~/components/nudge-tool/NudgeToolWizard.vue')
+)
 
 const route = useRoute()
 const { $fetch: csrfFetch } = useNuxtApp()
