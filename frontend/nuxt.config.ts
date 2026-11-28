@@ -15,6 +15,7 @@ import {
 import {
   APP_ROUTES_SITEMAP_KEY,
   BLOG_POSTS_SITEMAP_KEY,
+  QUESTIONS_SITEMAP_KEY,
   SITEMAP_PATH_PREFIX,
 } from './shared/utils/sitemap-config'
 import {
@@ -501,6 +502,10 @@ export default defineNuxtConfig({
       },
       [BLOG_POSTS_SITEMAP_KEY]: {
         sitemapName: `${BLOG_POSTS_SITEMAP_KEY}.xml`,
+        includeAppSources: false,
+      },
+      [QUESTIONS_SITEMAP_KEY]: {
+        sitemapName: `${QUESTIONS_SITEMAP_KEY}.xml`,
         includeAppSources: false,
       },
     },

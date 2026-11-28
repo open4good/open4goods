@@ -494,6 +494,11 @@
             :guides="category.guides ?? []"
             :ranked-products="hubRankedProducts"
           />
+          <CategoryQuestionsBlock
+            v-if="!isSubCategoryPage && verticalId && initialPageNumber === 0"
+            :vertical-id="verticalId"
+            :category-name="categoryDisplayName"
+          />
         </section>
       </div>
     </v-container>
@@ -555,6 +560,7 @@ import CategoryActiveFilters from '~/components/category/CategoryActiveFilters.v
 import CategoryFastFilters from '~/components/category/CategoryFastFilters.vue'
 import CategoryHero from '~/components/category/CategoryHero.vue'
 import CategoryHubEditorial from '~/components/category/CategoryHubEditorial.vue'
+import CategoryQuestionsBlock from '~/components/category/CategoryQuestionsBlock.vue'
 import CategoryPagination from '~/components/category/CategoryPagination.vue'
 import CategoryEcoscoreCard from '~/components/category/CategoryEcoscoreCard.vue'
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'

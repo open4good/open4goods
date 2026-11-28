@@ -189,9 +189,7 @@
         ],
         "partnerLinkLabel": "{formattedCount} partner | {formattedCount} partners",
         "partnerLinkFallback": "our partners",
-        "placeholders": [
-          "Search a product (e.g. television, smartphone...)"
-        ]
+        "placeholders": ["Search a product (e.g. television, smartphone...)"]
       },
       "highlights": [
         {
@@ -4116,6 +4114,12 @@
         "p2": "In an Impact Score ranking, products without an Impact Score are left out, whereas the site lists them after rated products. Outside the categories rated by Nudger, the server says so instead of giving a score. When two or three products of the same category are compared, the server points out the one with the best Impact Score. A site-wide text search is ordered by relevance, as described in the Search section.",
         "p3": "Merchant links returned by the server are the site's affiliate links, and every server answer that contains them carries an affiliate disclosure. The server does not use commission amounts: no commission, affiliate programme or merchant changes the order of products.",
         "pageLink": "Add Nudger to your AI assistant"
+      },
+      "questionPages": {
+        "title": "Question pages",
+        "p1": "A Question page answers a buying question asked by a visitor. An AI assistant writes the answer from Nudger data (MCP server), then the Nudger team checks and validates it before publication. The products shown are the ones the assistant selects to answer the question: they are ranked by Impact Score, or by ascending price, as on the rest of the site, and each one must have an active offer and a rated Impact Score.",
+        "p2": "The products of a Question page are displayed with the same component as on category pages, with their offers. No commission, affiliate programme or merchant decides which products are selected or their order, and no merchant can pay to appear in a page. The cited sources are marked nofollow.",
+        "p3": "Each page states the date of its validation by the team. Prices are never written in the text: they come from the offers displayed under the products."
       }
     },
     "contact": {

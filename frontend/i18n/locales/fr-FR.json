@@ -4021,6 +4021,12 @@
         "p2": "Dans un classement par Impact Score, les produits qui n'ont pas d'Impact Score sont écartés, alors que le site les place après les produits notés. Hors des catégories notées par Nudger, le serveur l'indique au lieu de donner une note. Quand deux ou trois produits d'une même catégorie sont comparés, le serveur désigne celui qui a le meilleur Impact Score. Une recherche texte sur tout le site est classée par pertinence, comme décrit dans la section Recherche.",
         "p3": "Les liens vers les marchands donnés par le serveur sont les liens d'affiliation du site, et chaque réponse du serveur qui en contient comporte une mention de l'affiliation. Le serveur n'utilise pas le montant des commissions : aucune commission, aucun programme d'affiliation ni aucun marchand ne modifie l'ordre des produits.",
         "pageLink": "Ajouter Nudger à votre assistant IA"
+      },
+      "questionPages": {
+        "title": "Pages Question",
+        "p1": "Une page Question répond à une question d'achat posée par un visiteur. Un assistant IA rédige la réponse à partir des données de Nudger (serveur MCP), puis l'équipe Nudger la vérifie et la valide avant sa publication. Les produits proposés sont ceux que l'assistant retient pour répondre à la question : ils sont classés par Impact Score, ou par prix croissant, comme dans le reste du site, et chacun doit avoir une offre active et un Impact Score noté.",
+        "p2": "Les produits d'une page Question sont affichés avec le même composant que sur les pages catégorie, avec leurs offres. Aucune commission, aucun programme d'affiliation ni aucun marchand ne décide des produits retenus ni de leur ordre, et aucun marchand ne peut payer pour figurer dans une page. Les sources citées sont signalées en nofollow.",
+        "p3": "Chaque page indique la date de sa validation par l'équipe. Les prix ne sont jamais écrits dans le texte : ils viennent des offres affichées sous les produits."
       }
     },
     "contact": {
@@ -4240,6 +4246,43 @@
       "productText": "La bonne diagonale dépend de la distance de visionnage et de la pièce.",
       "productTextWithDiagonal": "Ce téléviseur mesure {cm} cm de diagonale : la bonne taille dépend de la distance de visionnage et de la pièce.",
       "productLink": "Quelle taille de TV choisir pour son salon ?"
+    }
+  },
+  "questions": {
+    "hub": {
+      "eyebrow": "Questions d'achat",
+      "title": "Questions d'achat et réponses de Nudger",
+      "subtitle": "Des réponses vérifiées par l'équipe, appuyées sur les données de Nudger.",
+      "description": "Les questions d'achat posées par les visiteurs de Nudger, avec une réponse rédigée avec l'aide d'une IA, vérifiée et validée par l'équipe.",
+      "verticalTitle": "Questions sur la catégorie : {vertical}",
+      "verticalDescription": "Les questions d'achat posées sur la catégorie {vertical}, avec une réponse vérifiée et validée par l'équipe Nudger.",
+      "empty": "Aucune question publiée pour le moment.",
+      "allLink": "Toutes les questions"
+    },
+    "categoryBlock": {
+      "title": "Questions d'achat : {category}",
+      "seeAll": "Voir toutes les questions"
+    },
+    "page": {
+      "eyebrow": "Question d'achat",
+      "fallbackTitle": "Question d'achat",
+      "backToHub": "Voir les autres questions"
+    },
+    "article": {
+      "answerTitle": "La réponse",
+      "situationTitle": "Votre situation",
+      "figuresTitle": "Les chiffres de Nudger",
+      "figureDate": "relevé le {date}",
+      "productsTitle": "Les produits à considérer",
+      "selectionNote": "Ces produits sont classés par Impact Score ou par prix, jamais selon une commission.",
+      "selectionLink": "Comment Nudger classe les produits",
+      "linksTitle": "Pour aller plus loin",
+      "sourcesTitle": "Sources"
+    },
+    "notice": {
+      "text": "Réponse rédigée avec l'aide d'une IA, vérifiée et validée par l'équipe Nudger.",
+      "validatedOn": "Validée le {date}.",
+      "methodLink": "Voir la méthode"
     }
   }
 }

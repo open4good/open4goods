@@ -146,6 +146,11 @@ const SECTIONS = [
     id: 'ai-assistants',
     paragraphs: ['p1', 'p2', 'p3'],
   },
+  {
+    key: 'questionPages',
+    id: 'question-pages',
+    paragraphs: ['p1', 'p2', 'p3'],
+  },
 ] as const
 
 const { t, locale } = useI18n()
