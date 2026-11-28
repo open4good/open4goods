@@ -86,3 +86,31 @@ Constraints known on 2026-11-28:
   `search_products` takes `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`
   and `includeLinks` (up to 20 products), `get_product` gives the technical attributes. Filters
   narrow a list and never change its order.
+- 2026-11-28: hardening after the audit of the public server.
+  - Throttling counts every request of the public port, whatever its path. Only the internal
+    listener port and `/actuator` (never proxied by Caddy, never calling front-api) are exempt. A
+    filter never compares the raw request URI, which the router decodes (`/%6Dcp` is `/mcp`).
+  - A client is its address, and an IPv6 client its /64. The global limit stays a hard cap that
+    protects front-api (owner decision): its counter lives outside the per client cache, and a
+    request rejected by one limit consumes neither budget. A throttled request gets HTTP 429, a
+    JSON-RPC error body and `Retry-After` set to the seconds left in the window.
+  - Bulkhead: at most `mcp.bulkhead.max-concurrent-calls` front-api calls run at once, public and
+    internal listeners together. A call that waits longer than `mcp.bulkhead.acquire-timeout` for a
+    permit fails at once as unavailable.
+  - Origin validation, as the MCP transport requires: a request whose `Origin` header is outside
+    `mcp.allowed-origins` gets HTTP 403, and the origin is logged at WARN. A request without
+    `Origin` passes: hosted connectors and internal agents call server to server.
+  - `price_advice` gives no commercial events (owner decision): the server no longer reads the
+    commercial calendar of front-api.
+  - Error mapping. A front-api 400, 413, 414 or 422 is an input error that the agent must fix, not
+    an outage. A 404 is "not found". A 401 or 403 is a configuration error, logged at ERROR and
+    shown to the agent as unavailable. A 429, a 5xx, an I/O error or a timeout is unavailable.
+  - Tool errors are French, actionable and said once. An unknown category id is told apart from a
+    category that is not rated, with the valid ids and the closest one. Agent text repeated in an
+    error is bounded.
+  - Free text is bounded before any front-api call: `query`, identifiers, filter keys and values,
+    the GTIN list. A transport error body (HTTP 400) carries the JSON-RPC error object only, never a
+    stack trace.
+  - Logs never carry the message of a front-api failure, since the request URI holds the query.
+  - A cache keyed on agent input uses a normalized key. A failed or empty front-api answer is
+    never cached.

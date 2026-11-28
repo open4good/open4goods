@@ -11,9 +11,10 @@
 | `service` | Tool logic (`EcoProductService`), views, links, client channel |
 | `client` | front-api HTTP client and its JSON subset (`FrontApiDtos`) |
 | `dto` | Tool results returned to agents (`ToolResults`): the public contract |
-| `config` | Transport, HTTP client, throttling, `config.yml` properties |
+| `exception` | Agent-facing tool errors (`AgentFacingException`): input, not found, unavailable |
+| `config` | Transport, Origin check, HTTP client, throttling, `config.yml` properties |
 
-Layering: `tool -> service -> client`.
+Layering: `tool -> service -> client`. Every layer may throw an `exception` class.
 
 ## Rules
 
@@ -26,7 +27,19 @@ Layering: `tool -> service -> client`.
 - Rank by ImpactScore or price only. A product that is not rated
   (`ImpactScoreView.rated == false`) is never ranked as an eco choice.
 - Never log tool arguments that hold user text (`query`). Log the tool name and the GTIN or
-  category.
+  category. Never log the message of a front-api call failure: it holds the request URI, which
+  carries the query. Log the operation, the status and the exception classes.
+- A tool fails with an `AgentFacingException` subclass only: a French message that tells the agent
+  what to do (fix the input, use another identifier, retry later). It carries an empty cause, so
+  the SDK, which appends the root cause message, says it once. Never throw
+  `IllegalArgumentException` or let a Java message reach the agent (`NudgerTools.guard`).
+- Check the size of every free text an agent sends before any front-api call (`InputLimits`).
+  Repeat agent text in a message through `InputLimits.echo` only. Pass agent text to front-api as a
+  URI variable or in the body, never inside a URI template.
+- Every front-api call goes through `FrontApiClient`: its bulkhead caps the concurrent calls of
+  both listeners, and it maps the HTTP statuses to agent-facing errors.
+- Throttle on the listener port and the servlet path, never on the raw request URI: the router
+  decodes it (`/%6Dcp` is `/mcp`).
 - Tool results that hold merchant links carry `EcoProductService.DISCLOSURE`.
 - Every tool declares `readOnlyHint = true` and a French title. A tool that writes (alerts)
   needs OAuth first: amend ADR 0022.
@@ -35,7 +48,12 @@ Layering: `tool -> service -> client`.
   code, a sub-category's `activatedFilters` or a `CategoryFilterService` key (indexed attributes and
   brand). Never pass an agent-given field through (`excludedCauses` would show moderated products).
 - Filters and `minImpactScore` narrow a list; they never change its order.
-- Every `@Cacheable` name is listed in `spring.cache.cache-names` (`McpServerApplicationTest` checks it).
+- Every `@Cacheable` name is listed in `spring.cache.cache-names` and given as `value`
+  (`McpServerApplicationTest` reads `value()` and checks the list).
+- A cache keyed on agent input normalizes its key (`CategoryCatalogService.normalizedId`), and one
+  whose miss costs several front-api calls sets `sync = true`. Never cache an empty or failed
+  front-api answer (`unless`, or let the failure propagate: `sync` forbids `unless`).
+- The MCP gives no commercial calendar (sales, Black Friday): owner decision of 2026-11-28.
 - A change to an order seen by agents updates
   [ranking and listing disclosure](../docs/business/ranking-and-listing-disclosure.md).
 
