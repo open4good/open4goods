@@ -49,6 +49,7 @@ import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
+import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
@@ -101,7 +102,9 @@ class ProductMappingServiceTest {
         return new ProductMappingService(repository, apiProperties,
                 verticalsConfigService, searchService, affiliationService, icecatService, cacheManager,
                 productTimelineService, new ProductSeoMetaService(offerFreshnessService), offerFreshnessService,
-                new AmazonSearchLinkService(new AmazonSearchLinkProperties(), affiliationService), attributionService);
+                new AmazonSearchLinkService(new AmazonSearchLinkProperties(), affiliationService), attributionService,
+                new ProductFactualSummaryService(offerFreshnessService, repository,
+                        new FactualSummaryProperties()));
     }
 
     @Test

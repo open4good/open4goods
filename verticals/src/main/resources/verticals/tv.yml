@@ -270,6 +270,26 @@ i18n:
 #        title: "OLED, QLED,LCD, ... Quelle technologie choisir ?"
 #        faIcon: "mdi-star"
 
+    # Factual product summary (GOU-2802): one sentence per fact, dropped when the fact is missing. "||a | b||"
+    # picks one wording by a stable hash of the GTIN; {placeholders} are listed in front-api README,
+    # "Factual product summary". Never repeat the product name. Used only when factualSummary.enabled is true.
+    factualSummary:
+      position: "||Avec {score}/20 à l'ImpactScore, ce téléviseur se classe {position} sur {count} et devance {percent} des modèles notés | Noté {score}/20, ce modèle arrive au {position} rang des {count} téléviseurs évalués, devant {percent} d'entre eux | Son ImpactScore de {score}/20 le place au {position} rang sur {count} téléviseurs, mieux que {percent} des modèles notés | ImpactScore de {score}/20 : ce téléviseur occupe le {position} rang sur {count} et fait mieux que {percent} des modèles comparés||."
+      strengths: "||Ses points forts : | Il se distingue sur | Atouts mesurés : | Côté points forts, on relève|| {criteria}."
+      weakness: "||En revanche, il reste en retrait sur | Son point faible : | À l'inverse, il fait moins bien que la moyenne sur | Point à surveiller :|| {criteria}."
+      criterion: "||le critère «\u00A0{label}\u00A0», à {value} contre {average} en moyenne | {value} pour le critère «\u00A0{label}\u00A0», face à une moyenne de {average} | le critère «\u00A0{label}\u00A0» avec {value}, la moyenne étant de {average}||"
+      criterionWithoutAverage: "||le critère «\u00A0{label}\u00A0», à {value} | {value} pour le critère «\u00A0{label}\u00A0»||"
+      energy: "||[[Avec {watts} en marche, ]]il consomme environ {kwh} par an[[ (classe {energyClass})]], soit {cost} d'électricité | Sa consommation annuelle est estimée à {kwh}[[ en classe {energyClass}]][[ pour {watts} en marche]], soit {cost} sur la facture | [[À {watts} en fonctionnement, ]]comptez {kwh} par an[[ (classe {energyClass})]], soit un coût estimé à {cost} | En usage moyen ({hours} par jour[[ à {watts}]]), ce modèle[[ de classe {energyClass}]] consomme {kwh} par an, soit {cost} | {kwh} par an : c'est sa consommation estimée[[ en classe {energyClass}]][[ avec {watts} en marche]], pour {cost} d'électricité||."
+      repairability: "||Son indice de réparabilité officiel est de {index}/10 | L'indice de réparabilité affiché pour ce modèle atteint {index}/10 | Côté réparation, l'indice officiel lui attribue {index}/10||."
+      durability: "||Son indice de durabilité officiel est de {index}/10 | L'indice de durabilité affiché pour ce modèle atteint {index}/10 | Côté durée de vie, l'indice officiel lui attribue {index}/10||."
+      spareParts: "||Les pièces détachées restent disponibles au moins {years} | Le fabricant s'engage à fournir les pièces détachées pendant {years} | Pièces détachées disponibles : {years} au minimum | La disponibilité des pièces détachées est garantie {years}||."
+      softwareUpdates: "||Les mises à jour logicielles sont assurées au moins {years} | Le fabricant garantit {years} de mises à jour logicielles | Mises à jour logicielles prévues : {years} au minimum | Son logiciel reste mis à jour pendant au moins {years}||."
+      warranty: "||La garantie annoncée est de {years} | Il est couvert par une garantie de {years} | Durée de garantie déclarée : {years} | Sa garantie atteint {years}||."
+      priceBelow: "||Le {date}, son meilleur prix relevé[[ parmi {offers} offres]] était de {price}, soit {gap} de moins que le prix médian des téléviseurs ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] s'affiche à {price}, {gap} sous le prix médian de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} en dessous du prix médian des téléviseurs ({median}) | À {price} le {date}, il se situe {gap} sous le prix médian des téléviseurs, de {median}||."
+      priceAbove: "||Le {date}, son meilleur prix relevé[[ parmi {offers} offres]] était de {price}, soit {gap} de plus que le prix médian des téléviseurs ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] s'affiche à {price}, {gap} au-dessus du prix médian de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} au-dessus du prix médian des téléviseurs ({median}) | À {price} le {date}, il se situe {gap} au-dessus du prix médian des téléviseurs, de {median}||."
+      priceNear: "||Le {date}, son meilleur prix relevé[[ parmi {offers} offres]] était de {price}, proche du prix médian des téléviseurs ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] s'affiche à {price}, au niveau du prix médian de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, proche du prix médian des téléviseurs ({median}) | À {price} le {date}, il se situe au niveau du prix médian des téléviseurs, de {median}||."
+      advice: "||Conseil d'usage : baissez la luminosité et activez le mode éco | Conseil d'usage : éteignez-le complètement plutôt que de le laisser en veille | Conseil d'usage : gardez-le longtemps et faites-le réparer en cas de panne | Conseil d'usage : réglez le rétroéclairage selon la lumière de la pièce||."
+
   en:
     # The layout a product url will have. Ex : 81234555-tv-led-samsung-QL659P 2023
     url:
@@ -307,6 +327,23 @@ i18n:
     verticalHomeDescription: "Welcome to our Television section. Televisions have become essential, but they have an environmental cost. Nudger is here to help you compare them: the best ranked on the Impact Score among those that fit your needs."
     # The image used as a logo
 
+    # Factual product summary (GOU-2802), see the fr block.
+    factualSummary:
+      position: "||With {score}/20 on the ImpactScore, this TV ranks {position} out of {count}, ahead of {percent} of rated models | Rated {score}/20, this model comes {position} of the {count} TVs assessed, ahead of {percent} of them | Its ImpactScore of {score}/20 puts it {position} out of {count} TVs, better than {percent} of rated models | ImpactScore {score}/20: this TV ranks {position} out of {count} and beats {percent} of the models compared||."
+      strengths: "||Its strong points: | It stands out on | Measured strengths: | On the plus side,|| {criteria}."
+      weakness: "||On the other hand, it lags behind on | Its weak point: | Conversely, it does worse than average on | Point to watch:|| {criteria}."
+      criterion: "||the “{label}” criterion, at {value} against an average of {average} | {value} for the “{label}” criterion, against an average of {average} | the “{label}” criterion with {value}, the average being {average}||"
+      criterionWithoutAverage: "||the “{label}” criterion, at {value} | {value} for the “{label}” criterion||"
+      energy: "||[[At {watts} when on, ]]it uses about {kwh} a year[[ (class {energyClass})]], or {cost} of electricity | Its yearly use is estimated at {kwh}[[ in class {energyClass}]][[ for {watts} when on]], or {cost} on the bill | [[Drawing {watts} when on, ]]it needs {kwh} a year[[ (class {energyClass})]], an estimated {cost} | In average use ({hours} a day[[ at {watts}]]), this[[ class {energyClass}]] model uses {kwh} a year, or {cost} | {kwh} a year is its estimated use[[ in class {energyClass}]][[ at {watts} when on]], for {cost} of electricity||."
+      repairability: "||Its official repairability index is {index}/10 | The repairability index shown for this model reaches {index}/10 | For repairs, the official index gives it {index}/10||."
+      durability: "||Its official durability index is {index}/10 | The durability index shown for this model reaches {index}/10 | For lifespan, the official index gives it {index}/10||."
+      spareParts: "||Spare parts remain available for at least {years} | The manufacturer commits to supply spare parts for {years} | Spare parts availability: {years} at least | Spare parts are guaranteed for {years}||."
+      softwareUpdates: "||Software updates are provided for at least {years} | The manufacturer commits to {years} of software updates | Planned software updates: {years} at least | Its software stays updated for at least {years}||."
+      warranty: "||The announced warranty is {years} | It comes with a warranty of {years} | Declared warranty period: {years} | Its warranty runs for {years}||."
+      priceBelow: "||On {date}, its best recorded price[[ among {offers} offers]] was {price}, {gap} below the median TV price ({median}) | As of {date}, the best offer[[ out of {offers}]] stands at {price}, {gap} under the median price of {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, {gap} below the median TV price ({median}) | At {price} on {date}, it sits {gap} below the median TV price of {median}||."
+      priceAbove: "||On {date}, its best recorded price[[ among {offers} offers]] was {price}, {gap} above the median TV price ({median}) | As of {date}, the best offer[[ out of {offers}]] stands at {price}, {gap} over the median price of {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, {gap} above the median TV price ({median}) | At {price} on {date}, it sits {gap} above the median TV price of {median}||."
+      priceNear: "||On {date}, its best recorded price[[ among {offers} offers]] was {price}, close to the median TV price ({median}) | As of {date}, the best offer[[ out of {offers}]] stands at {price}, in line with the median price of {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, close to the median TV price ({median}) | At {price} on {date}, it sits in line with the median TV price of {median}||."
+      advice: "||Usage tip: lower the brightness and turn on the eco mode | Usage tip: switch it fully off rather than leaving it on standby | Usage tip: keep it long and have it repaired when it breaks down | Usage tip: set the backlight to the light of the room||."
 nudgeToolConfig:
   subsetGroups:
     - id: "price"

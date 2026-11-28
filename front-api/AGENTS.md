@@ -87,6 +87,11 @@ throw: an empty base URL means no HTTP call and null values; an unreadable manif
 manifest read, and a `DEGRADED` health that never turns the aggregate DOWN (see
 `docs/architecture/opendata.md`).
 
+The factual product summary (`names.factualSummary`, GOU-2802) is built by `ProductFactualSummaryService`
+when the vertical YAML sets `factualSummary.enabled`, or when `front.factual-summary.enabled-verticals`
+(`FactualSummaryProperties`, empty by default) lists the vertical in one environment (beta check). Never fill a
+missing fact; rules in README "Factual product summary".
+
 Global search relevance is configured via `front.global-search.*` mapped by
 `GlobalSearchProperties` (accessory terms, ranking weights, long tail filter).
 It only applies to `SearchService.globalSearch`; never route `search()` through

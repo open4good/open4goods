@@ -807,6 +807,49 @@ public class ProductRepository {
 	        coverage, criteriaCount, histogram, SCORE_BAND_WIDTH, min, p5, p50, p95, max, lastScoredAt);
 	}
 
+	/**
+	 * Median best price of the products of a vertical that have a recent offer and are not excluded (the cohort of
+	 * {@link #impactScoreVerticalStats}), used by the factual product summary (GOU-2802).
+	 *
+	 * <p>Cached one hour: the median only moves with the offers. The value is the {@code price.minPrice.price}
+	 * percentile 50 (t-digest, approximate on large verticals).
+	 *
+	 * @param vertical vertical id
+	 * @return the median best price, or {@code null} when the vertical has no priced product or the index cannot be
+	 *         read
+	 */
+	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
+	public Double verticalMedianBestPrice(String vertical) {
+	    if (vertical == null || vertical.isBlank()) {
+	        return null;
+	    }
+	    var priceField = "price.minPrice.price";
+	    var cohort = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+	        .must(m -> m.term(t -> t.field("vertical").value(vertical)))
+	        .must(m -> m.term(t -> t.field("excluded").value(false)))
+	        .must(m -> m.range(r -> r.date(d -> d.field("lastChange").gt(String.valueOf(expirationClause())))))
+	        .must(m -> m.range(r -> r.number(n -> n.field("offersCount").gt(0.0))))
+	        .must(m -> m.range(r -> r.number(n -> n.field(priceField).gt(0.0))))));
+	    NativeQueryBuilder queryBuilder = new NativeQueryBuilder()
+	        .withQuery(cohort)
+	        .withAggregation("percentiles", Aggregation.of(a -> a.percentiles(p -> p.field(priceField).percents(50.0))))
+	        .withPageable(PageRequest.of(0, 1))
+	        .withSourceFilter(noSourceFilter());
+	    try {
+	        SearchHits<Product> results = search(queryBuilder.build(), ProductRepository.MAIN_INDEX_NAME);
+	        if (results == null || results.getTotalHits() == 0
+	                || !(results.getAggregations() instanceof ElasticsearchAggregations aggregations)) {
+	            return null;
+	        }
+	        var values = aggregations.get("percentiles").aggregation().getAggregate().tdigestPercentiles().values().keyed();
+	        Double median = percentile(values, "50.0");
+	        return median != null && Double.isFinite(median) && median > 0 ? round2(median) : null;
+	    } catch (RuntimeException e) {
+	        logger.warn("Cannot compute the median best price of vertical {}", vertical, e);
+	        return null;
+	    }
+	}
+
 	private static Double round2(Double value) {
 	    return value == null ? null : Math.round(value * 100.0) / 100.0;
 	}
