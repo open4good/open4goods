@@ -1994,7 +1994,7 @@
         "eyebrow": "Open data",
         "title": "Jeux de données impact par catégorie",
         "subtitle": "Un fichier CSV par catégorie de produits, avec les critères bruts utilisés par Nudger pour évaluer l'impact, leur couverture et leur source.",
-        "description": "Critères bruts d'impact par catégorie (téléviseurs, lave-linge, smartphones…) en CSV ODbL, avec couverture et source. Le score agrégé n'est pas publié.",
+        "description": "Critères bruts d'impact par catégorie (téléviseurs, lave-linge, smartphones...) en CSV ODbL, avec couverture et source. Le score agrégé n'est pas publié.",
         "seoTitle": "Open data impact par catégorie de produits (CSV, ODbL) - Nudger",
         "listTitle": "Les jeux de données par catégorie",
         "empty": "Les jeux de données ne sont pas disponibles pour le moment.",
