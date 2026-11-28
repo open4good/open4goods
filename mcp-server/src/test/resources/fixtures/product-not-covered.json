@@ -4,5 +4,5 @@
   "base": { "vertical": null, "bestName": "Grille-pain X" },
   "names": { "displayName": "Grille-pain X" },
   "scores": { "scores": { "ECOSCORE": { "value": 9.0 } } },
-  "offers": { "offersCount": 1, "bestPrice": { "datasourceName": "amazon.fr", "condition": "NEW", "price": 29.0, "affiliationToken": "H4sI%2Bgp%3D" } }
+  "offers": { "offersCount": 1, "bestPrice": { "datasourceName": "amazon.fr", "condition": "NEW", "price": 29.0, "affiliationToken": null, "url": "/contrib/H4sI%2Bgp%3D" } }
 }

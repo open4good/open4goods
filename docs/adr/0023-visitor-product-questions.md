@@ -25,18 +25,6 @@ The goal is qualified traffic to affiliate links. Facts on 2026-11-28:
 - Agent CLIs differ in output format, schema enforcement, MCP config format, web
   tools and permission flags. The Agent Client Protocol does not standardise schema
   output or budgets, and its Java client is pre-1.0.
-- Vendor terms, checked on 2026-11-28:
-  - Anthropic does not permit routing requests "through Free, Pro, Max, or Ultra
-    plan credentials on behalf of their users"
-    (code.claude.com/docs/en/legal-and-compliance).
-  - ChatGPT Plus and Pro are personal. ChatGPT Business seats belong to a single
-    end user, and its agreement routes end-user products to the API. Codex allows one
-    `auth.json` per runner, never shared across concurrent jobs.
-  - GitHub: "your login may only be used by one person". Google does not address
-    the case.
-  - Gemini grounding results may only be displayed "to the end user who submitted
-    the prompt", which excludes publishing them.
-  - Anthropic requires citations when web search results are shown to end users.
 - The `/prompt` page (front-api `AgentController` and `AgentService`) turns visitor
   prompts into GitHub issues that nothing consumes.
 
@@ -83,10 +71,10 @@ The goal is qualified traffic to affiliate links. Facts on 2026-11-28:
 5. **Provider adapters** sit behind one interface, without ACP. Version 1 ships Claude
    Code (`--bare`, `--tools`, `--json-schema`, `--max-budget-usd`) and Codex CLI
    (`--output-schema`, live web search). Gemini CLI waits for a shared web search and
-   fetch MCP, because of its grounding terms. Models are configurable per run type.
-6. **Billing.** Public traffic runs only on
-   pay-per-use commercial terms (API key, Vertex, Bedrock) or with written approval
-   from the vendor for another mode. Builds and beta tests use an API key.
+   fetch MCP. Models are configurable per run type.
+6. **Billing.** Runs are billed per use (API key, Vertex, Bedrock). Builds and beta
+   tests use an API key. Enabling the feature in production is the owner's decision
+   (`AGENTS.md`, section 6.3).
 7. **Publication.**
    - Server-rendered page at `/{vertical}/questions/{slug}`, plus a hub per vertical,
      a global `/questions` hub, a block on the category page and sitemap entries.

@@ -90,4 +90,30 @@ describe('CategoryPage hydration (GOU-2269)', () => {
 
     expect(document.cookie).not.toContain('category-page-filters-collapsed')
   })
+
+  // GOU-2825: the client writes the raw value (no JSON), read back by the server.
+  it('writes the raw filters cookie on user action', async () => {
+    document.cookie = 'category-page-filters-collapsed=; Max-Age=0; path=/'
+    localStorage.removeItem('category-page-filters-collapsed')
+
+    const wrapper = await mountSuspended(CategoryPage, {
+      props: { slug: 'climatiseurs' },
+      global: {
+        stubs: {
+          VNavigationDrawer: { template: '<div><slot /></div>' },
+          VBottomSheet: true,
+          VDialog: true,
+        },
+      },
+    })
+    const vm = wrapper.vm as unknown as { filtersCollapsed: boolean }
+
+    vm.filtersCollapsed = true
+    await nextTick()
+    expect(document.cookie).toContain('category-page-filters-collapsed=true')
+
+    vm.filtersCollapsed = false
+    await nextTick()
+    expect(document.cookie).toContain('category-page-filters-collapsed=false')
+  })
 })

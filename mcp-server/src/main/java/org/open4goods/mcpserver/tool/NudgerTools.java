@@ -2,13 +2,19 @@ package org.open4goods.mcpserver.tool;
 
 import java.util.List;
 
+import org.open4goods.mcpserver.dto.ToolInputs.ProductFilter;
+import org.open4goods.mcpserver.dto.ToolInputs.SearchQuery;
 import org.open4goods.mcpserver.dto.ToolResults.CategoriesResult;
+import org.open4goods.mcpserver.dto.ToolResults.CategoryFiltersResult;
+import org.open4goods.mcpserver.dto.ToolResults.CategoryStatsResult;
 import org.open4goods.mcpserver.dto.ToolResults.ComparisonResult;
 import org.open4goods.mcpserver.dto.ToolResults.MethodologyResult;
 import org.open4goods.mcpserver.dto.ToolResults.PriceAdviceResult;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSheet;
 import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
 import org.open4goods.mcpserver.dto.ToolResults.UsedAlternativesResult;
+import org.open4goods.mcpserver.service.CategoryFilterService;
+import org.open4goods.mcpserver.service.CategoryStatsService;
 import org.open4goods.mcpserver.service.ClientChannelResolver;
 import org.open4goods.mcpserver.service.EcoProductService;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -28,19 +34,27 @@ import io.modelcontextprotocol.common.McpTransportContext;
 public class NudgerTools {
 
     private final EcoProductService service;
+    private final CategoryStatsService statsService;
+    private final CategoryFilterService filterService;
 
     /**
-     * @param service tool logic
+     * @param service       tool logic
+     * @param statsService  category figures (cached)
+     * @param filterService category filters (cached)
      */
-    public NudgerTools(EcoProductService service) {
+    public NudgerTools(EcoProductService service, CategoryStatsService statsService,
+            CategoryFilterService filterService) {
         this.service = service;
+        this.statsService = statsService;
+        this.filterService = filterService;
     }
 
     /**
      * @return the covered categories
      */
     @McpTool(name = "list_categories", title = "Catégories notées par Nudger",
-            description = "Liste les catégories de produits que Nudger note avec l'ImpactScore (id, nom, page). "
+            description = "Liste les catégories de produits que Nudger note avec l'ImpactScore (id, nom, page) et "
+                    + "leurs sous-catégories (pages par usage ou format : id à passer en subcategoryId, nom, page). "
                     + "À appeler en premier : hors de ces catégories, Nudger ne note pas les produits.",
             annotations = @McpTool.McpAnnotations(title = "Catégories notées par Nudger", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
@@ -49,20 +63,27 @@ public class NudgerTools {
     }
 
     /**
-     * @param context    transport context holding the client channel
-     * @param query      free text
-     * @param categoryId category identifier
-     * @param maxPrice   maximum price
-     * @param condition  new or used
-     * @param sortBy     impact or price
-     * @param limit      number of products
+     * @param context          transport context holding the client channel
+     * @param query            free text
+     * @param categoryId       category identifier
+     * @param maxPrice         maximum price
+     * @param condition        new or used
+     * @param sortBy           impact or price
+     * @param limit            number of products
+     * @param subcategoryId    sub-category identifier
+     * @param filters          technical filters
+     * @param minImpactScore   minimum ImpactScore
+     * @param activeOffersOnly only products with an active offer
+     * @param includeLinks     whether offers carry their link
      * @return the products
      */
     @McpTool(name = "search_products", title = "Chercher des produits",
             description = "Cherche des produits. Avec categoryId (voir list_categories), classe par ImpactScore "
-                    + "décroissant (les plus écologiques d'abord) ou par prix, et écarte les produits non notés. Sans "
+                    + "décroissant (meilleur ImpactScore d'abord) ou par prix, et écarte les produits non notés. Sans "
                     + "categoryId, recherche texte sur tout le site, par pertinence. Renvoie l'ImpactScore sur 20, le "
-                    + "rang dans la catégorie, la meilleure offre (lien affilié) et la page Nudger du produit.",
+                    + "rang dans la catégorie, la meilleure offre (lien affilié) et la page Nudger du produit. "
+                    + "subcategoryId, filters et minImpactScore restreignent la liste d'une catégorie sans changer "
+                    + "son ordre.",
             annotations = @McpTool.McpAnnotations(title = "Chercher des produits", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public SearchResult searchProducts(McpTransportContext context,
@@ -74,8 +95,59 @@ public class NudgerTools {
             @McpToolParam(description = "État : neuf ou occasion (occasion inclut le reconditionné).",
                     required = false) String condition,
             @McpToolParam(description = "Tri dans une catégorie : impact (défaut) ou prix.", required = false) String sortBy,
-            @McpToolParam(description = "Nombre de produits, 5 par défaut, 10 au maximum.", required = false) Integer limit) {
-        return service.search(query, categoryId, maxPrice, condition, sortBy, limit, channel(context));
+            @McpToolParam(description = "Nombre de produits, 5 par défaut, 20 au maximum.", required = false) Integer limit,
+            @McpToolParam(description = "Sous-catégorie de categoryId (voir list_categories) : applique les filtres "
+                    + "de sa page.", required = false) String subcategoryId,
+            @McpToolParam(description = "Filtres techniques de la catégorie, clés de list_category_filters : min et/ou "
+                    + "max pour un filtre numeric, values pour un filtre keyword. Une autre clé est refusée.",
+                    required = false) List<ProductFilter> filters,
+            @McpToolParam(description = "ImpactScore minimum sur 20 (écarte les produits non notés).",
+                    required = false) Double minImpactScore,
+            @McpToolParam(description = "true par défaut : seuls les produits ayant au moins une offre active. "
+                    + "false n'ajoute pas de produits sans offre : Nudger ne liste que des produits en vente.",
+                    required = false) Boolean activeOffersOnly,
+            @McpToolParam(description = "true par défaut. false : aucun lien marchand, les offres gardent marchand et "
+                    + "prix ; identifie les produits par gtin et productUrl.", required = false) Boolean includeLinks) {
+        return service.search(new SearchQuery(query, categoryId, subcategoryId, maxPrice, condition, sortBy, limit,
+                minImpactScore, filters, activeOffersOnly, includeLinks), channel(context));
+    }
+
+    /**
+     * @param categoryId    category identifier
+     * @param subcategoryId sub-category identifier
+     * @return the figures of the category
+     */
+    @McpTool(name = "get_category_stats", title = "Chiffres d'une catégorie",
+            description = "Chiffres d'une catégorie ou d'une sous-catégorie, à la date asOf : produits référencés "
+                    + "(productsCount, catégorie seulement), produits avec une offre active, produits notés, prix neuf "
+                    + "(min, p25, médiane, p75, max) et répartition de l'ImpactScore des produits notés (médiane, 10 "
+                    + "tranches de 2 points sur 20). Méthode : comptes exacts de Nudger ; prix neuf = meilleure offre "
+                    + "neuve active, une valeur par produit, sur les produits dont l'offre la moins chère est neuve, "
+                    + "percentiles au rang le plus proche (approximate=true s'ils sont estimés). Avec subcategoryId, "
+                    + "mêmes chiffres sur les filtres de la sous-catégorie.",
+            annotations = @McpTool.McpAnnotations(title = "Chiffres d'une catégorie", readOnlyHint = true,
+                    destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public CategoryStatsResult getCategoryStats(
+            @McpToolParam(description = "Identifiant de catégorie renvoyé par list_categories, par exemple dishwasher.")
+            String categoryId,
+            @McpToolParam(description = "Sous-catégorie de la catégorie (voir list_categories).", required = false)
+            String subcategoryId) {
+        return statsService.stats(categoryId, subcategoryId);
+    }
+
+    /**
+     * @param categoryId category identifier
+     * @return the filters of the category
+     */
+    @McpTool(name = "list_category_filters", title = "Filtres d'une catégorie",
+            description = "Filtres techniques d'une catégorie utilisables dans search_products.filters (dimensions, "
+                    + "capacité, classe énergie, marque...) : clé, nom, type (numeric avec min et max observés, keyword "
+                    + "avec les valeurs les plus fréquentes) et unité.",
+            annotations = @McpTool.McpAnnotations(title = "Filtres d'une catégorie", readOnlyHint = true,
+                    destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public CategoryFiltersResult listCategoryFilters(
+            @McpToolParam(description = "Identifiant de catégorie renvoyé par list_categories.") String categoryId) {
+        return filterService.describe(categoryId);
     }
 
     /**
@@ -85,7 +157,8 @@ public class NudgerTools {
      */
     @McpTool(name = "get_product", title = "Fiche produit",
             description = "Fiche d'un produit par GTIN : ImpactScore sur 20 et rang, détail des critères, classe "
-                    + "énergie EPREL, meilleures offres neuves et d'occasion (liens affiliés), tendance du prix.",
+                    + "énergie EPREL, caractéristiques techniques (dimensions, capacités...), meilleures offres neuves et "
+                    + "d'occasion (liens affiliés), tendance du prix.",
             annotations = @McpTool.McpAnnotations(title = "Fiche produit", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public ProductSheet getProduct(McpTransportContext context,

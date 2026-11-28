@@ -37,7 +37,7 @@ public class AffiliationService {
      * Prefixes accepted in {@code X-Affiliation-Content}: article, guide, and MCP agent channel
      * ({@code /mcp/<client>}, set by the mcp-server links).
      */
-    private static final String[] CONTENT_PATH_PREFIXES = {"/blog/", "/guides/", "/mcp/"};
+    private static final String[] CONTENT_PATH_PREFIXES = {"/blog/", "/guides/", "/mcp/", "/questions/"};
 
     private final SerialisationService serialisationService;
     private final ContributionVoteRepository contributionVoteRepository;
@@ -195,7 +195,7 @@ public class AffiliationService {
      * to AI agents by the mcp-server carry {@code from=/mcp/<client>}, so agent clicks show up as their own origin.
      *
      * @param contentPath raw header value, possibly {@code null}
-     * @return the value when {@link #sanitiseOriginPath(String)} keeps it and it starts with {@code /blog/},
+     * @return the value when {@link #sanitiseOriginPath(String)} keeps it and it starts with {@code /blog/}, {@code /questions/},
      *         {@code /guides/} or {@code /mcp/}, {@code null} otherwise
      */
     public static String sanitiseContentPath(String contentPath) {

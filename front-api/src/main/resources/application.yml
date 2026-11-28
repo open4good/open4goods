@@ -257,6 +257,11 @@ front:
     anonymous: 100
     authenticated: 1000
 
+  # Visitor questions answered by an agent (ADR 0023, GOU-2815). Disabled until activated on beta in open4goods-config.
+  questions:
+    enabled: false
+    daily-limit-per-ip: 3
+
   # Distinct merchant domains with an active offer (GOU-2037), computed hourly from the api
   # GET /merchants/offer-activity (same base URL and key as affiliation-partners). Affiliation
   # networks (excluded-domains, see MerchantDomainsProperties) are never counted. datasource-domains

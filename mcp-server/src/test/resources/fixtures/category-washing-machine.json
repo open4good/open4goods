@@ -11,5 +11,16 @@
     "positionLabels": [ { "level": "excellent", "minBetterThan": 0.9 }, { "level": "good", "minBetterThan": 0.5 } ],
     "yamlPrompt": "INTERNAL PROMPT MUST NOT LEAK",
     "aiJsonResponse": "INTERNAL RESPONSE MUST NOT LEAK"
+  },
+  "attributesConfig": {
+    "configs": [
+      { "key": "WASHING_CAPACITY", "name": "Capacité de lavage", "unit": "kg", "filteringType": "NUMERIC" },
+      { "key": "WIDTH", "name": "Largeur", "unit": "cm", "suffix": " cm", "filteringType": "NUMERIC" },
+      { "key": "INSTALLATION_TYPE", "name": "Type d'installation", "filteringType": "TEXT" },
+      { "key": "SPIN_SPEED", "name": "Vitesse d'essorage", "suffix": " tr/min", "filteringType": "NUMERIC" },
+      { "key": "CLASSE_ENERGY", "name": "Classe énergétique", "filteringType": "TEXT" },
+      { "key": "DATA_QUALITY", "name": "Qualité de la donnée", "filteringType": "NUMERIC" },
+      { "key": "HAS_WIFI", "name": "Wi-Fi", "filteringType": "BOOLEAN" }
+    ]
   }
 }

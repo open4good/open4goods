@@ -19,9 +19,10 @@ Layering: `tool -> service -> client`.
 
 - Read front-api over HTTP only. Never add a dependency on an open4goods internal module,
   Elasticsearch or a database.
-- Never map the raw merchant `url` nor `compensation` of an offer. Links are
-  `LinkService.offerLink` only (`/contrib/<token>?from=/mcp/<client>`); the token is already
-  URL-encoded and is appended as is.
+- Never map `compensation`, and never hand out a raw merchant URL. Links are
+  `LinkService.offerLink` only (`/contrib/<token>?from=/mcp/<client>`): the stored
+  `affiliationToken`, else the offer `url` only when it is front-api's `/contrib/` path, as the
+  site does (`resolveOfferHref`). The token is already URL-encoded and is appended as is.
 - Rank by ImpactScore or price only. A product that is not rated
   (`ImpactScoreView.rated == false`) is never ranked as an eco choice.
 - Never log tool arguments that hold user text (`query`). Log the tool name and the GTIN or
@@ -30,6 +31,11 @@ Layering: `tool -> service -> client`.
 - Every tool declares `readOnlyHint = true` and a French title. A tool that writes (alerts)
   needs OAuth first: amend ADR 0022.
 - Never expose `impactScoreConfig.yamlPrompt` nor `aiJsonResponse`.
+- front-api does not validate filter fields. A filter sent to it comes from a fixed field of the
+  code, a sub-category's `activatedFilters` or a `CategoryFilterService` key (indexed attributes and
+  brand). Never pass an agent-given field through (`excludedCauses` would show moderated products).
+- Filters and `minImpactScore` narrow a list; they never change its order.
+- Every `@Cacheable` name is listed in `spring.cache.cache-names` (`McpServerApplicationTest` checks it).
 - A change to an order seen by agents updates
   [ranking and listing disclosure](../docs/business/ranking-and-listing-disclosure.md).
 

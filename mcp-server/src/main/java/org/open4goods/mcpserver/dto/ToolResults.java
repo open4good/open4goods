@@ -21,9 +21,14 @@ public final class ToolResults {
     public record CategoriesResult(List<CategoryView> categories, String note) {
     }
 
-    /** One covered category. */
+    /** One covered category, with its sub-categories when it has some. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record CategoryView(String id, String name, String description, String url) {
+    public record CategoryView(String id, String name, String description, String url,
+            List<SubcategoryView> subcategories) {
+    }
+
+    /** One sub-category (search-intent page) of a covered category: {@code id} is the {@code subcategoryId}. */
+    public record SubcategoryView(String id, String name, String url) {
     }
 
     /**
@@ -43,7 +48,8 @@ public final class ToolResults {
             Double betterThanPercent, String level, String notRatedReason, Integer methodologyVersion) {
     }
 
-    /** One merchant offer with its tracked affiliate link. */
+    /** One merchant offer with its tracked affiliate link; no {@code link} when the agent asked for none. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record OfferView(String merchant, String condition, Double price, String link) {
     }
 
@@ -60,7 +66,7 @@ public final class ToolResults {
 
     /** Result of {@code search_products}. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record SearchResult(String categoryId, String rankedBy, List<ProductSummary> products,
+    public record SearchResult(String categoryId, String subcategoryId, String rankedBy, List<ProductSummary> products,
             List<NotCoveredProduct> notCovered, String note, String disclosure) {
     }
 
@@ -77,8 +83,13 @@ public final class ToolResults {
     /** Result of {@code get_product}. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ProductSheet(ProductSummary product, String energyClass, List<CriterionView> criteria,
-            List<OfferView> newOffers, List<OfferView> usedOffers, PriceTrendView newPrices, String note,
-            String disclosure) {
+            List<AttributeView> attributes, List<OfferView> newOffers, List<OfferView> usedOffers,
+            PriceTrendView newPrices, String note, String disclosure) {
+    }
+
+    /** One technical attribute of a product (dimension, capacity...), {@code key} as in {@code list_category_filters}. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record AttributeView(String key, String name, String value, String unit) {
     }
 
     /** Result of {@code compare_products}. */
@@ -117,5 +128,57 @@ public final class ToolResults {
 
     /** Threshold of a position level: products better than {@code minBetterThanPercent} % of the category. */
     public record PositionLevelView(String level, Double minBetterThanPercent) {
+    }
+
+    /**
+     * Result of {@code get_category_stats}.
+     *
+     * @param asOf                  date the figures were computed
+     * @param productsCount         products of the category known to Nudger, excluded ones aside (category only)
+     * @param withActiveOffersCount products with at least one active offer
+     * @param ratedCount            products with an ImpactScore among them
+     * @param newPrice              price of the best active new offer, one value per product
+     * @param impactScore           distribution of the ImpactScore of the rated products
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record CategoryStatsResult(String categoryId, String subcategoryId, LocalDate asOf, Long productsCount,
+            Long withActiveOffersCount, Long ratedCount, NewPriceStats newPrice, ImpactScoreDistribution impactScore,
+            String categoryUrl, String subcategoryUrl, String note) {
+    }
+
+    /**
+     * New price figures in euros. {@code approximate} is false when every value is an actual price at its rank
+     * (nearest rank), true when the quartiles are interpolated from a histogram.
+     *
+     * @param productsCount         products the figures are computed on: those whose cheapest offer is new
+     * @param newOfferProductsCount products with at least one active new offer, cheapest or not
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record NewPriceStats(Double min, Double p25, Double median, Double p75, Double max, boolean approximate,
+            Long productsCount, Long newOfferProductsCount) {
+    }
+
+    /** ImpactScore median and histogram (10 bands of 2 points over 0-20) of the rated products. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ImpactScoreDistribution(Double median, List<ScoreBucket> buckets) {
+    }
+
+    /** Rated products whose ImpactScore is in {@code [from, to[} (the last band includes 20). */
+    public record ScoreBucket(int from, int to, long count) {
+    }
+
+    /** Result of {@code list_category_filters}. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record CategoryFiltersResult(String categoryId, List<FilterView> filters, String note) {
+    }
+
+    /**
+     * One filter accepted by {@code search_products.filters}: {@code numeric} takes min/max, {@code keyword} takes
+     * values. {@code min}/{@code max} are the observed bounds and {@code values} the most frequent values among
+     * the products with an active offer.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record FilterView(String key, String name, String type, String unit, Double min, Double max,
+            List<String> values) {
     }
 }

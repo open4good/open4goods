@@ -106,6 +106,12 @@ export interface ProductBaseDto {
    * @memberof ProductBaseDto
    */
   ecoscoreValue?: number | null
+  /**
+   * Whether the product page may be indexed by search engines: the product has a fresh offer or an ImpactScore of the vertical's current methodology, the rule of the product sitemap. Otherwise the page is served noindex, follow.
+   * @type {boolean}
+   * @memberof ProductBaseDto
+   */
+  indexable?: boolean
 }
 
 /**
@@ -154,6 +160,7 @@ export function ProductBaseDtoFromJSONTyped(
     bestName: json['bestName'] == null ? undefined : json['bestName'],
     ecoscoreValue:
       json['ecoscoreValue'] == null ? undefined : json['ecoscoreValue'],
+    indexable: json['indexable'] == null ? undefined : json['indexable'],
   }
 }
 
@@ -185,5 +192,6 @@ export function ProductBaseDtoToJSONTyped(
     coverImagePath: value['coverImagePath'],
     bestName: value['bestName'],
     ecoscoreValue: value['ecoscoreValue'],
+    indexable: value['indexable'],
   }
 }

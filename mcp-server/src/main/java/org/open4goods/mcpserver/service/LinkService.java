@@ -18,6 +18,9 @@ public class LinkService {
     /** Prefix of the {@code from} value of agent clicks. */
     public static final String MCP_CONTENT_PREFIX = "/mcp/";
 
+    /** Path of the tracked redirect of the site. */
+    public static final String CONTRIB_PATH = "/contrib/";
+
     private final String siteBaseUrl;
 
     /**
@@ -29,16 +32,29 @@ public class LinkService {
     }
 
     /**
-     * @param affiliationToken token of the offer, already URL-encoded by front-api: it is appended
-     *                         as is, re-encoding it would break the redirect
+     * Same rule as the site ({@code resolveOfferHref} of the frontend): the stored token when there is
+     * one, otherwise the {@code /contrib/} path front-api builds in {@code url}. A {@code url} that is
+     * not a {@code /contrib/} path is a raw merchant URL and gives no link: every click must go through
+     * the tracked redirect.
+     *
+     * @param affiliationToken stored token of the offer, possibly {@code null}; already URL-encoded,
+     *                         appended as is (re-encoding it would break the redirect)
+     * @param url              {@code url} of the offer from front-api, possibly {@code null}
      * @param channel          MCP client channel (see {@link ClientChannelResolver})
-     * @return the tracked link, {@code null} without token
+     * @return the tracked link, {@code null} when the offer has none
      */
-    public String offerLink(String affiliationToken, String channel) {
-        if (!StringUtils.hasText(affiliationToken)) {
+    public String offerLink(String affiliationToken, String url, String channel) {
+        String path;
+        if (StringUtils.hasText(affiliationToken)) {
+            path = CONTRIB_PATH + affiliationToken;
+        }
+        else if (url != null && url.startsWith(CONTRIB_PATH) && url.length() > CONTRIB_PATH.length()) {
+            path = url;
+        }
+        else {
             return null;
         }
-        return siteBaseUrl + "/contrib/" + affiliationToken + "?from=" + MCP_CONTENT_PREFIX + channel;
+        return siteBaseUrl + path + (path.indexOf('?') < 0 ? "?" : "&") + "from=" + MCP_CONTENT_PREFIX + channel;
     }
 
     /**

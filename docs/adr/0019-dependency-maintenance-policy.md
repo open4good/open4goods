@@ -3,7 +3,6 @@ title: "ADR 0019: Dependency maintenance and release policy"
 status: accepted
 normative: true
 audience: PROJECT_SCOPED
-decisions: []
 ---
 
 # ADR 0019: Dependency maintenance and release policy
@@ -48,10 +47,10 @@ dependency maintenance.
    it manually only after the evidence is satisfactory.
 3. Treat security PRs independently from the ordinary queue. Review and merge
    them manually as soon as their validation is acceptable.
-4. Dependency changes reach `main` only through that manual review. The current
-   private-repository settings do not provide enforceable branch protection or
-   GitHub auto-merge, so the release workflow's successful-main-CI condition
-   remains the deployment safeguard.
+4. Dependency changes reach `main` only through that manual review, and
+   Renovate automerge stays disabled. The weekly Paperclip routine
+   "Dependances Renovate" (Dev, Tuesday) reviews and merges the ordinary
+   groups through a QA sub-issue and lists major updates for the CTO.
 
 ### Validation expectations
 

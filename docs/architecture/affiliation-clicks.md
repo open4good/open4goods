@@ -130,6 +130,20 @@ Links handed to AI assistants by the `mcp-server` module carry
 (the visitor comes from the assistant, not from a nudger.fr page), so the
 channel is the origin shown in the statistics.
 
+Such a visitor usually has no `nudger_nav` cookie. For a `GET` whose `from`
+is a valid `/mcp/<client>` value, the page route answers a gateway page
+instead of the 403 (`server/utils/contrib-navigation-gateway.ts`): `200`,
+`no-store`, `noindex`, `no-referrer`, a constant French page that echoes
+nothing from the request. Its static script (`app/public/contrib-gateway.js`,
+no inline script) writes the cookie of the navigation-signal plugin and
+reloads the same URL once; the click is recorded on that reload, through the
+usual `302`. When cookies or `sessionStorage` are unavailable, or the reload
+comes back without the cookie, it shows a fallback with a link to the home
+page instead of looping. Robot and blocked-IP refusals still come first and
+stay `403`, gateway pages are not counted in the refusal log, `/api/contrib/`
+keeps the plain 403, and the kill switch
+`NUXT_AFFILIATION_REQUIRE_NAVIGATION_SIGNAL=false` bypasses both.
+
 The field was added to an existing index: `createIndex = true` only maps a new
 index, and the dynamic mapping would turn the first value into `text` plus
 `.keyword`. front-api therefore runs `AffiliationClickMappingService` at

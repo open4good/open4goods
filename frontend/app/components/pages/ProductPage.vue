@@ -89,6 +89,11 @@
                 :hide-pricing-panel="hideHeroPricingPanel"
               />
             </div>
+            <ProductFactualSummary
+              v-if="product?.names?.factualSummary?.text"
+              :summary="product.names.factualSummary"
+              class="mt-4"
+            />
             <ProductVigilanceTeaser
               v-if="product"
               :product="product"
@@ -289,9 +294,11 @@ import {
 import { createBackendUnavailableError } from '~/utils/ssr-backend-error'
 import { buildProductJsonLdGraph } from '~/utils/product-jsonld'
 import { buildProductMeta } from '~/utils/seo/product-meta'
+import { resolveProductRobots } from '~/utils/seo/product-robots'
 
 import ProductSummaryNavigation from '~/components/product/ProductSummaryNavigation.vue'
 import ProductHero from '~/components/product/ProductHero.vue'
+import ProductFactualSummary from '~/components/product/ProductFactualSummary.vue'
 import ProductSizeGuide from '~/components/product/ProductSizeGuide.vue'
 import ProductVigilanceTeaser from '~/components/product/ProductVigilanceTeaser.vue'
 import type { ProductHeroBreadcrumb } from '~/components/product/ProductHero.vue'
@@ -979,15 +986,15 @@ const canonicalPath = computed(() => {
 const canonicalUrl = computed(() =>
   new URL(canonicalPath.value, requestURL.origin).toString()
 )
-// Products without a vertical (catalogue leftovers) stay out of the index but
-// their links are followed; hidden verticals stay fully out.
-const productRobotsContent = computed(() => {
-  if (categoryDetail.value?.enabled === false) {
-    return 'noindex, nofollow'
-  }
-
-  return categoryDetail.value ? undefined : 'noindex, follow'
-})
+// Hidden verticals stay fully out of the index; uncategorised products and
+// products without active offer nor current ImpactScore stay out but their
+// links are followed (GOU-2705).
+const productRobotsContent = computed(() =>
+  resolveProductRobots({
+    category: categoryDetail.value,
+    indexable: product.value?.base?.indexable,
+  })
+)
 
 const resolvedProductImageSource = computed(() => {
   const galleryImages = product.value?.resources?.images ?? []

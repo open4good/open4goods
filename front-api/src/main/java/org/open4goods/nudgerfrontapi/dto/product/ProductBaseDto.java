@@ -32,6 +32,9 @@ public record ProductBaseDto(
         @Schema(description = "Best human readable name derived from brand/model or offer data", example = "Fairphone 4")
         String bestName,
         @Schema(description = "Value of the ECOSCORE when available", example = "15.5", nullable = true)
-        Double ecoscoreValue
+        Double ecoscoreValue,
+        @Schema(description = "Whether the product page may be indexed by search engines: the product has a fresh offer or an ImpactScore of the vertical's current methodology, the rule of the product sitemap. Otherwise the page is served noindex, follow.",
+                example = "true")
+        boolean indexable
 ) {
 }

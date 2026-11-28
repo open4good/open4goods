@@ -606,7 +606,10 @@ import {
 } from '~/utils/_category-initial-sort'
 import { hasAdminAccess } from '~~/shared/utils/_roles'
 import { isDesktopRequest } from '~~/shared/utils/ssr-device'
-import { FILTERS_COLLAPSED_COOKIE_NAME } from '~~/shared/constants/category-filters'
+import {
+  FILTERS_COLLAPSED_COOKIE_NAME,
+  isFiltersCollapsedCookie,
+} from '~~/shared/constants/category-filters'
 import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
 
 const route = useRoute()
@@ -1082,44 +1085,21 @@ const sortOptions = computed(() =>
 )
 
 const FILTERS_VISIBILITY_STORAGE_KEY = FILTERS_COLLAPSED_COOKIE_NAME
-const DEFAULT_FILTERS_COLLAPSED_STATE = false
 
 const filtersVisibilityCookie = useCookie<string | null>(
   FILTERS_VISIBILITY_STORAGE_KEY,
   {
     sameSite: 'lax',
     path: '/',
-    watch: false,
+    // Raw `true` / `false`, as read by the server (no JSON encoding).
+    encode: value => value,
+    decode: value => value,
   }
 )
 
-const resolveCollapsedPreference = (
-  value: string | boolean | null | undefined,
-  fallback: boolean
-): boolean => {
-  if (typeof value === 'boolean') {
-    return value
-  }
-
-  if (typeof value === 'string') {
-    if (value === 'true') {
-      return true
-    }
-
-    if (value === 'false') {
-      return false
-    }
-  }
-
-  return fallback
-}
-
 const filtersCollapsedState = useStorage<boolean>(
   FILTERS_VISIBILITY_STORAGE_KEY,
-  resolveCollapsedPreference(
-    filtersVisibilityCookie.value,
-    DEFAULT_FILTERS_COLLAPSED_STATE
-  ),
+  isFiltersCollapsedCookie(filtersVisibilityCookie.value),
   undefined,
   {
     serializer: StorageSerializers.boolean,

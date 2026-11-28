@@ -45,25 +45,44 @@ Constraints known on 2026-11-28:
    `NOT_RATED`) is never ranked as an eco choice; outside the enabled categories the tools
    say so instead of scoring.
 5. Merchant links are only `/contrib/<token>?from=/mcp/<client>` links on the public site,
-   with an affiliation disclosure in each result. The raw merchant URL and the
-   `compensation` field are not even mapped. `<client>` comes from the `client` query
+   with an affiliation disclosure in each result, built like the site's links (stored token,
+   else front-api's `/contrib/` path in `url`); a raw merchant URL is never handed out and the
+   `compensation` field is not even mapped. `<client>` comes from the `client` query
    parameter of the install URL, restricted to `mcp.known-clients` (otherwise `autre`):
    the stateless transport carries no client identity per call. front-api accepts the
    `/mcp/` prefix as the click `contentPath`, so agent clicks are their own origin in the
    affiliation statistics.
 6. Logs carry the tool name and the GTIN or category, never the text typed by the user; the
    MCP SDK loggers stay at `WARN`.
-7. Per IP throttling in `mcp-server` (`mcp.rate-limit.requests-per-minute`): front-api sees
-   every agent call through one token and one address.
+7. Throttling in `mcp-server`, per client address and in total
+   (`mcp.rate-limit.requests-per-minute`, `global-requests-per-minute`): front-api sees every
+   agent call through one token and one address.
 
 ## Consequences
 
-- Deployment is separate work: the `MCP_SHARED_TOKEN` row in
-  `scripts/deploy/render-service-secrets.sh` with its `RenderedSecretsConfigTreeTest`
-  property, the build and deploy workflows, the compose service in `open4goods-config`,
-  and the public host name behind Caddy and Cloudflare.
+- Deployment (2026-11-28): a JVM like the other Spring services, `mcp-server`, on port
+  8090 bound to `127.0.0.1`, started by open4goods-config's `publish-jars.sh` and supervised by
+  fleet's `nudger-jvm@mcp-server` unit; public names `mcp.nudger.fr` and `beta.mcp.nudger.fr`
+  behind fleet's Caddy. The token is `O4G_MACHINE_TOKEN`, rendered as `mcp.shared-token`
+  (a coupled secret with front-api and the frontend).
+- Throttling keys on the address Caddy saw (`X-Real-Ip`), or on `CF-Connecting-IP` when that
+  address is a Cloudflare edge; `X-Forwarded-For` is never trusted. Hosted connectors call
+  from their vendor's servers, so the per address limit is generous and a global limit
+  protects front-api.
 - Directory listing (Claude, ChatGPT) waits for the attribution measure on custom
   connectors, then for the directories' review.
 - Each new agent-facing behaviour that changes an order must be reflected on the ranking
   page ([ranking and listing disclosure](../business/ranking-and-listing-disclosure.md)).
 - Clients that drop the query string of the install URL record their clicks as `autre`.
+
+## Amendments
+
+- 2026-11-28: an optional internal listener (`mcp.internal-listener.*`, off by default) serves the
+  same `/mcp` endpoint on a second port without throttling, for internal agents such as the
+  Question pages agent (ADR 0023). It is never exposed by Caddy; a firewall rule opens it to the
+  agents' network only.
+- 2026-11-28: two more read-only tools for the Question pages agent (ADR 0023),
+  `get_category_stats` and `list_category_filters`; `list_categories` lists the sub-categories,
+  `search_products` takes `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`
+  and `includeLinks` (up to 20 products), `get_product` gives the technical attributes. Filters
+  narrow a list and never change its order.

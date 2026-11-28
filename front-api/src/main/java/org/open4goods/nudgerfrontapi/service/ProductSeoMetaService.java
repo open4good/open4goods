@@ -24,11 +24,11 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.PrefixedAttrText;
 import org.open4goods.model.vertical.ProductI18nElements;
-import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -51,7 +51,9 @@ import org.springframework.util.StringUtils;
  * then type are dropped.</li>
  * <li>Description (at most {@value #MAX_DESCRIPTION_LENGTH} characters): impact
  * score out of 20, two key features and the price range of the current offers.
- * Missing data is omitted, never invented.</li>
+ * Missing data is omitted, never invented. It closes on "compare offers" only
+ * when the product has a fresh offer, otherwise on its price history and
+ * ImpactScore.</li>
  * </ul>
  * <p>
  * The product type is the first alternative of the vertical URL prefix
@@ -162,15 +164,14 @@ public class ProductSeoMetaService {
         String type = resolveProductType(vConfig, domainLanguage);
         String head = StringUtils.hasText(type) ? label + ", " + type : label;
         String separator = fr ? " : " : ": ";
-        String closing = fr ? " Comparez les offres sur Nudger." : " Compare offers on Nudger.";
 
         // Only an ImpactScore of the vertical's current methodology is shown (v2-design.md, 4.2)
-        boolean currentMethodology = ImpactScoreConfig.isCurrentMethodology(
-                vConfig == null ? null : vConfig.getImpactScoreConfig(), product.impactScoreMethodologyVersion());
-        String score = Optional.ofNullable(currentMethodology ? product.ecoscore() : null)
+        Score shownScore = ProductIndexability.shownImpactScore(product, vConfig);
+        String score = Optional.ofNullable(shownScore)
                 .map(Score::getValue)
                 .map(value -> (fr ? "score impact " : "impact score ") + formatScore(value) + "/20")
                 .orElse(null);
+        String closing = closing(offerFreshnessService.offersCount(product) > 0, score != null, fr);
         List<String> features = resolveFeatures(product, vConfig, domainLanguage, false, MAX_DESCRIPTION_FEATURES);
         String prices = formatPriceRange(product, fr);
 
@@ -197,6 +198,26 @@ public class ProductSeoMetaService {
             }
         }
         return cutAtWordBoundary(head, MAX_DESCRIPTION_LENGTH);
+    }
+
+    /**
+     * Closing sentence of the meta description. Only a product with a fresh offer invites to compare offers; a
+     * product without offer promises its price history and ImpactScore when it has one (GOU-2705), and nothing
+     * otherwise, since such a page is {@code noindex}.
+     *
+     * @param hasOffer whether the product has a fresh offer
+     * @param hasScore whether the product has a shown ImpactScore
+     * @param fr       whether the description is in French
+     * @return the closing sentence with its leading space, or an empty string
+     */
+    static String closing(boolean hasOffer, boolean hasScore, boolean fr) {
+        if (hasOffer) {
+            return fr ? " Comparez les offres sur Nudger." : " Compare offers on Nudger.";
+        }
+        if (hasScore) {
+            return fr ? " Historique de prix et Impact Score sur Nudger." : " Price history and Impact Score on Nudger.";
+        }
+        return "";
     }
 
     /**

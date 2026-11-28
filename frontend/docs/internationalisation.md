@@ -37,7 +37,7 @@ The `en-US` locale, the English domains in `site.config.ts`, the `default/*.xml`
 ## Indexing rules (GOU-2696)
 
 - Internal tools and developer docs (`NOINDEX_PATH_PREFIXES` in `shared/utils/sitemap-config.ts`) and `/rechercher` with any query carry `noindex, follow` (plugin `app/plugins/noindex-routes.ts`) and are filtered out of `main-pages.xml`.
-- Product pages: invalid GTIN (all zeros, wrong check digit) answers 404; no vertical means `noindex, follow`.
+- Product pages: invalid GTIN (all zeros, wrong check digit) answers 404; no vertical, or neither active offer nor current ImpactScore (`base.indexable` false, GOU-2705), means `noindex, follow`.
 - A backend failure during SSR (product, category, vertical detail) answers 503 with `Retry-After`, never a 200 banner nor a noindex.
 - A client-side failure never replaces a server-rendered page by `error.vue`: a toast is shown (`app/plugins/client-error-toast.client.ts`).
 - `/api/*` answers `X-Robots-Tag: noindex`.

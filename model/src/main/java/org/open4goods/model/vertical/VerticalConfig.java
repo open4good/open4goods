@@ -322,6 +322,13 @@ public class VerticalConfig {
 	private ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
 
 	/**
+	 * Switch of the factual product summary (SEO lot I.8, GOU-2802), off by default. The templates are in
+	 * {@code i18n.<lang>.factualSummary}.
+	 */
+	@JsonMerge
+	private FactualSummaryConfig factualSummary = new FactualSummaryConfig();
+
+	/**
 	 * Configuration relativ to dataviz statistics page.
 	 */
 	@JsonMerge
@@ -886,6 +893,14 @@ public class VerticalConfig {
 
 	public void setImpactScoreConfig(ImpactScoreConfig impactScoreConfig) {
 		this.impactScoreConfig = impactScoreConfig;
+	}
+
+	public FactualSummaryConfig getFactualSummary() {
+		return factualSummary;
+	}
+
+	public void setFactualSummary(FactualSummaryConfig factualSummary) {
+		this.factualSummary = factualSummary;
 	}
 
 	public DatavizConfig getDataviz() {

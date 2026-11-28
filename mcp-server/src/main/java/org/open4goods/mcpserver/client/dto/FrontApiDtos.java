@@ -10,10 +10,12 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 /**
  * Subset of the front-api JSON contract read by the MCP server.
  *
- * <p>Only the fields the tools need are mapped; every other field is ignored. Two offer fields
- * are left out on purpose and must never be added: the raw merchant {@code url} (agents only get
- * {@code /contrib/} links, so clicks stay tracked) and {@code compensation} (the commission must
- * never reach the ranking nor the agent).</p>
+ * <p>Only the fields the tools need are mapped; every other field is ignored. An offer's
+ * {@code url} is front-api's tracked {@code /contrib/<token>} path whenever the offer has a
+ * datasource and a merchant URL ({@code ProductMappingService.mapAggregatedPrice}); otherwise it
+ * may be the raw merchant URL, which {@code LinkService} never hands out. {@code compensation} is
+ * left out on purpose and must never be added: the commission must never reach the ranking nor
+ * the agent.</p>
  */
 public final class FrontApiDtos {
 
@@ -23,7 +25,20 @@ public final class FrontApiDtos {
     /** Product as returned by {@code GET /products/{gtin}} and the search endpoints. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Product(Long gtin, String fullSlug, Base base, Identity identity, Names names, Scores scores,
-            Eprel eprel, Offers offers) {
+            Eprel eprel, Offers offers, Attributes attributes) {
+    }
+
+    /**
+     * Attributes facet, reduced to the indexed (typed) attributes of the vertical. The raw, classified and
+     * referential attributes and the sourcing details are not mapped.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Attributes(Map<String, IndexedAttribute> indexedAttributes) {
+    }
+
+    /** One indexed attribute: {@code name} is the localised name, or the key when the vertical has no config. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record IndexedAttribute(String name, String value, Double numericValue) {
     }
 
     /** Core product facet. */
@@ -70,9 +85,12 @@ public final class FrontApiDtos {
             PriceHistory occasionHistory, PriceTrend newTrend, PriceTrend occasionTrend) {
     }
 
-    /** One merchant offer. No raw URL, no compensation (see the class Javadoc). */
+    /**
+     * One merchant offer. {@code url} is only used when it is a {@code /contrib/} path; no
+     * compensation (see the class Javadoc).
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Price(String datasourceName, String condition, String affiliationToken, Double price,
+    public record Price(String datasourceName, String condition, String affiliationToken, String url, Double price,
             String currency) {
     }
 
@@ -94,12 +112,87 @@ public final class FrontApiDtos {
 
     /** {@code POST /products} response. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ProductSearchResponse(ProductPage products) {
+    public record ProductSearchResponse(ProductPage products, List<AggregationResult> aggregations) {
+
+        /**
+         * @return the number of matching products, 0 when front-api gives none
+         */
+        public long totalElements() {
+            return products == null || products.page() == null || products.page().totalElements() == null ? 0
+                    : products.page().totalElements();
+        }
+
+        /**
+         * @return the products of the page, possibly empty
+         */
+        public List<Product> data() {
+            return products == null || products.data() == null ? List.of() : products.data();
+        }
+
+        /**
+         * @param name aggregation name of the request
+         * @return the aggregation, {@code null} when absent
+         */
+        public AggregationResult aggregation(String name) {
+            return aggregations == null ? null : aggregations.stream()
+                    .filter(aggregation -> aggregation != null && name.equals(aggregation.name()))
+                    .findFirst()
+                    .orElse(null);
+        }
     }
 
     /** Page of products. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ProductPage(List<Product> data) {
+    public record ProductPage(PageMeta page, List<Product> data) {
+    }
+
+    /** Pagination metadata: {@code totalElements} is the number of matching products. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record PageMeta(Long totalElements) {
+    }
+
+    /**
+     * One aggregation of a search. A {@code range} aggregation is a histogram whose {@code min} and {@code max}
+     * are the exact observed bounds; a {@code terms} aggregation lists values by count.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record AggregationResult(String name, String field, String type, List<AggregationBucket> buckets,
+            Double min, Double max) {
+    }
+
+    /** One bucket: {@code key} is the value or the lower bound; {@code missing} counts products without value. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record AggregationBucket(String key, Double to, Long count, Boolean missing) {
+    }
+
+    /** {@code GET /products/fields/filters/{verticalId}} response: filterable fields of a vertical. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record FieldOptions(List<FieldMetadata> global, List<FieldMetadata> impact, List<FieldMetadata> technical) {
+    }
+
+    /** One filterable field: {@code mapping} is the index path, {@code valueType} {@code numeric} or {@code text}. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record FieldMetadata(String mapping, String title, String valueType) {
+    }
+
+    /**
+     * {@code GET /category/{id}/impact-score-stats} response, measured by front-api on the products with an
+     * active offer of the current methodology: {@code scoreHistogram} counts the rated products per band of
+     * {@code scoreBandWidth} points, from 0.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record ImpactScoreStats(Long ratedCount, List<Long> scoreHistogram, Integer scoreBandWidth,
+            Double scoreMedian) {
+    }
+
+    /** {@code GET /stats/categories} response, reduced to the per vertical counts. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record CategoriesStats(Map<String, VerticalStats> detailedStats) {
+    }
+
+    /** Counts of one vertical: {@code totalProducts} includes the excluded products and the ones without offer. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record VerticalStats(Long totalProducts, Long excludedProducts, Long validProducts, Long ratedProducts) {
     }
 
     /** {@code POST /products/search} (global search) response. */
@@ -121,7 +214,24 @@ public final class FrontApiDtos {
     /** Category as listed by {@code GET /category}. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Category(String id, Boolean enabled, Integer order, String verticalHomeTitle,
-            String verticalHomeDescription, String verticalHomeUrl) {
+            String verticalHomeDescription, String verticalHomeUrl, List<SubCategory> subCategories) {
+    }
+
+    /**
+     * Sub-category (search-intent landing page): its page is {@code <verticalHomeUrl>/<slug>} and its listing
+     * always applies {@code activatedFilters}.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record SubCategory(String id, String slug, String h1Title, List<SubsetCriteria> activatedFilters) {
+    }
+
+    /**
+     * One criterion of a sub-category: {@code operator} is {@code EQUALS}, {@code CONTAINS}, {@code LOWER_THAN},
+     * {@code LOWER_THAN_OR_EQUAL}, {@code GREATER_THAN} or {@code GREATER_THAN_OR_EQUAL}; percents make it a
+     * ranking percentile criterion.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record SubsetCriteria(String field, String operator, String value, Integer fromPercent, Integer toPercent) {
     }
 
     /**
@@ -130,7 +240,20 @@ public final class FrontApiDtos {
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record CategoryDetails(String id, Boolean enabled, String verticalHomeTitle, String verticalHomeUrl,
-            ImpactScoreConfig impactScoreConfig) {
+            ImpactScoreConfig impactScoreConfig, AttributesConfig attributesConfig) {
+    }
+
+    /** Attribute configurations of a vertical, in display order. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record AttributesConfig(List<AttributeConfig> configs) {
+    }
+
+    /**
+     * Configuration of one attribute: localised name, unit (or display suffix) and {@code filteringType}
+     * ({@code NUMERIC}, {@code TEXT} or {@code BOOLEAN}), which gives its indexed sub-field.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record AttributeConfig(String key, String name, String unit, String suffix, String filteringType) {
     }
 
     /** Public part of the ImpactScore configuration of a category. */
@@ -151,7 +274,28 @@ public final class FrontApiDtos {
 
     /** Body of {@code POST /products}. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ProductSearchRequest(SortRequest sort, FilterRequest filters) {
+    public record ProductSearchRequest(SortRequest sort, AggregationRequest aggs, FilterRequest filters) {
+
+        /**
+         * @param sort    sort clauses, possibly {@code null}
+         * @param filters filter clauses, possibly {@code null}
+         */
+        public ProductSearchRequest(SortRequest sort, FilterRequest filters) {
+            this(sort, null, filters);
+        }
+    }
+
+    /** Aggregations of a search (front-api honours at most 20 and skips those without name). */
+    public record AggregationRequest(List<Agg> aggs) {
+    }
+
+    /**
+     * One aggregation: {@code terms} with {@code buckets} values, or {@code range} (histogram of {@code step},
+     * between {@code min} and {@code max}, with the exact observed bounds). A range aggregation must always carry a
+     * {@code step}: without it front-api uses an interval of 1.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Agg(String name, String field, String type, Double min, Double max, Integer buckets, Double step) {
     }
 
     /** Body of {@code POST /products/search}. */
@@ -172,8 +316,23 @@ public final class FrontApiDtos {
     public record FilterRequest(List<Filter> filters) {
     }
 
-    /** One filter clause: {@code term} with terms, or {@code range} with min/max. */
+    /**
+     * One filter clause: {@code term} or {@code contains} with terms, {@code range} with min/max (inclusive unless
+     * {@code minExclusive} / {@code maxExclusive}), or {@code rankingPercentile} with percents in min/max.
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Filter(String field, String operator, List<String> terms, Double min, Double max) {
+    public record Filter(String field, String operator, List<String> terms, Double min, Double max,
+            Boolean minExclusive, Boolean maxExclusive) {
+
+        /**
+         * @param field    index path
+         * @param operator {@code term}, {@code contains}, {@code range} or {@code rankingPercentile}
+         * @param terms    accepted values, possibly {@code null}
+         * @param min      inclusive lower bound, possibly {@code null}
+         * @param max      inclusive upper bound, possibly {@code null}
+         */
+        public Filter(String field, String operator, List<String> terms, Double min, Double max) {
+            this(field, operator, terms, min, max, null, null);
+        }
     }
 }

@@ -24,6 +24,18 @@
     }
   },
   "eprel": { "energyClass": "A", "eprelRegistrationNumber": "1234567", "categorySpecificAttributes": { "noise": 72 } },
+  "attributes": {
+    "referentialAttributes": { "BRAND": "BOSCH", "MODEL": "WGG244A9FR" },
+    "indexedAttributes": {
+      "WIDTH": { "name": "Largeur", "value": "59.8", "numericValue": 59.8,
+        "sourcing": { "bestValue": "59.8", "sources": [ { "datasourceName": "icecat.biz", "value": "598 mm" } ] } },
+      "WASHING_CAPACITY": { "name": "Capacité de lavage", "value": "9", "numericValue": 9.0 },
+      "INSTALLATION_TYPE": { "name": "Type d'installation", "value": "HUBLOT" },
+      "NOISE_LEVEL": { "name": "NOISE_LEVEL", "value": "72" }
+    },
+    "allAttributes": { "COULEUR": { "name": "COULEUR", "value": "blanc", "sourcing": { "sources": [] } } },
+    "classifiedAttributes": [ { "name": "Dimensions", "attributes": [ { "name": "Largeur", "value": "59.8 cm" } ] } ]
+  },
   "offers": {
     "offersCount": 5,
     "hasOccasions": true,
