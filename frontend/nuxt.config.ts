@@ -24,6 +24,19 @@ import {
 } from './shared/utils/localized-routes'
 import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
 import { vuetifyPalettes } from './config/theme/palettes'
+import { stripHeavyChunkPreloads } from './config/manifest-preload'
+
+/** Hostname of the resource root, or none when the variable is unset or not a valid URL. */
+const resourceHostnames = (value?: string): string[] => {
+  if (!value) {
+    return []
+  }
+  try {
+    return [new URL(value).hostname]
+  } catch {
+    return []
+  }
+}
 
 const APP_PAGES_DIR = fileURLToPath(new URL('./app/pages', import.meta.url))
 const manifestFile = new URL('./app/public/site.webmanifest', import.meta.url)
@@ -268,6 +281,10 @@ export default defineNuxtConfig({
   experimental: {
     payloadExtraction: false,
     inlineRouteRules: true,
+    defaults: {
+      // Prefetch on interaction only: 24 product cards must not prefetch on visibility.
+      nuxtLink: { prefetchOn: { visibility: false, interaction: true } },
+    },
   },
 
   typescript: {
@@ -448,12 +465,6 @@ export default defineNuxtConfig({
         file: 'fr-FR.ts',
         ...(localeDomains['fr-FR'] ?? {}),
       },
-      {
-        code: 'en-US',
-        name: 'English',
-        file: 'en-US.ts',
-        ...(localeDomains['en-US'] ?? {}),
-      },
     ],
     strategy: 'no_prefix',
     detectBrowserLanguage: false,
@@ -542,6 +553,12 @@ export default defineNuxtConfig({
   },
   image: {
     dir: fileURLToPath(new URL('./app/public', import.meta.url)),
+    // Product images live on the static host (api.resource-root-path of front-api):
+    // IPX only resizes remote images from allowed hosts.
+    domains: [
+      'static.nudger.fr',
+      ...resourceHostnames(process.env.FRONT_RESOURCE_ROOT_PATH),
+    ],
     // The screen sizes predefined by `@nuxt/image`:
     screens: {
       xs: 320,
@@ -567,6 +584,12 @@ export default defineNuxtConfig({
     // NUXT_MACHINE_TOKEN is the canonical path on prod, but we keep MACHINE_TOKEN as fallback
     machineToken: process.env.NUXT_MACHINE_TOKEN || process.env.MACHINE_TOKEN || 'CHANGE_ME_SHARED_TOKEN',
     apiUrl: process.env.API_URL || 'http://localhost:8082',
+    // Edge cache of anonymous HTML pages (GOU-2700), in seconds. Overridable at
+    // runtime with NUXT_HTML_CACHE_S_MAXAGE / NUXT_HTML_CACHE_STALE_WHILE_REVALIDATE.
+    htmlCache: {
+      sMaxAge: 600,
+      staleWhileRevalidate: 3600,
+    },
     // Google OAuth client id for the confidential "Web" client (GOU-317): the code
     // exchange happens server-side with client_secret, PKCE is kept as defense in
     // depth. The client id itself is not a secret, but must match front-api's
@@ -585,6 +608,10 @@ export default defineNuxtConfig({
     // but stay out of the listings, sitemap and RSS. Read at runtime: NUXT_BLOG_SHOW_DRAFTS=true
     // in open4goods-config's configs/beta/frontend/.env only, never on prod.
     blogShowDrafts: false,
+    // Category hub editorial blocks with `published: false` (content/category-hubs/) are rendered
+    // for review. Read at runtime: NUXT_CATEGORY_HUBS_PREVIEW=true on beta or in dev only, never
+    // on prod (GOU-2716).
+    categoryHubsPreview: false,
     // Shared secret used by front-api to sign JWTs (front.security.jwt-secret /
     // FRONT_SECURITY_JWT_SECRET, same .env as front-api). Server-only: lets the
     // frontend verify the access token's signature before trusting its roles
@@ -615,14 +642,12 @@ export default defineNuxtConfig({
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/category-pages.xml`,
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/product-pages.xml`,
       ],
-      en: [
-        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/default/category-pages.xml`,
-        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/default/product-pages.xml`,
-      ],
     },
 
     // Public keys (exposed to the client side)
     public: {
+      // Share (0..1) of page loads reporting Core Web Vitals to Plausible (GOU-2703)
+      webVitalsSampleRate: process.env.WEB_VITALS_SAMPLE_RATE || '0.1',
       // Name of the cookie storing the JWT
       tokenCookieName: process.env.TOKEN_COOKIE_NAME || 'access_token',
       // Name of the cookie storing the refresh token
@@ -653,9 +678,14 @@ export default defineNuxtConfig({
         snippetVersion: HOTJAR_SNIPPET_VERSION,
       },
       siteUrl: process.env.SITE_URL || 'https://nudger.fr',
+      // Public Nudger MCP server shown on /assistant-ia (ADR 0022). Overridden at runtime by
+      // NUXT_PUBLIC_MCP_SERVER_URL, e.g. https://beta.mcp.nudger.fr/mcp on beta.
+      mcpServerUrl: 'https://mcp.nudger.fr/mcp',
     },
   },
   hooks: {
+    // ECharts and the PDF reader are loaded on demand: never preload them in the SSR head (GOU-2711).
+    'build:manifest': stripHeavyChunkPreloads,
     'pages:extend'(pages) {
       const normalizePath = (file?: string) => file?.split('\\').join('/')
 

@@ -1,0 +1,24 @@
+# Hub editorial block of the washing-machine vertical (format: README.md in this folder).
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+verticalId: washing-machine
+language: fr
+published: false
+title: "Lave-linges : l'essentiel pour bien choisir"
+intro: |-
+  Pour choisir un lave-linge, la **capacité** compte avant tout : elle doit correspondre à la taille du foyer, car une machine trop grande tourne souvent à moitié vide et gaspille eau et électricité. Viennent ensuite la vitesse d'essorage, qui réduit le temps de séchage, le niveau sonore et le type d'ouverture, hublot ou top. Depuis 2021, l'étiquette énergie classe les machines de A à G sur une échelle plus exigeante et indique la consommation d'énergie et d'eau.
+
+  Nudger classe chaque lave-linge avec son Impact Score, une note sur 20 qui combine la consommation, la réparabilité et d'autres critères mesurés. Le classement ci-dessous présente les cinq modèles les mieux notés aujourd'hui. Comparez ensuite des machines de même capacité grâce aux sous-catégories, et ouvrez les fiches pour vérifier les offres, neuves ou d'occasion.
+faq:
+  - question: "Quelle capacité de lave-linge choisir ?"
+    answer: "La capacité dépend du nombre de personnes du foyer. Une machine adaptée tourne pleine, ce qui limite l'eau et l'électricité par kilo de linge. Nos sous-catégories séparent les machines de moins de 8 kg, de 8 à 9 kg et de 10 kg et plus."
+  - question: "Que signifie l'étiquette énergie d'un lave-linge ?"
+    answer: "Depuis 2021, l'étiquette classe les lave-linges de A à G. Elle indique la consommation d'énergie pour 100 cycles, la consommation d'eau, la capacité, la durée du programme de référence et le bruit. Comparez ces valeurs entre modèles de même capacité."
+  - question: "Comment est calculé l'Impact Score d'un lave-linge ?"
+    answer: "L'Impact Score est une note sur 20 qui combine des critères mesurés, comme la consommation d'énergie et d'eau ou la réparabilité. La méthode est publiée sur la page méthodologie de la catégorie."
+  - question: "Hublot ou top : quel lave-linge choisir ?"
+    answer: "Le lave-linge à hublot est le plus répandu et se loge sous un plan de travail. Le modèle top se charge par le dessus et prend moins de largeur, utile dans un espace étroit. Vérifiez les dimensions avant d'acheter."
+subCategories:
+  - lave-linge-moins-de-8-kg
+  - lave-linge-8-9-kg
+  - lave-linge-10-kg-et-plus
+guides: []

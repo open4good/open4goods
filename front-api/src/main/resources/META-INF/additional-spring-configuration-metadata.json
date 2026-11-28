@@ -130,106 +130,6 @@
       "defaultValue": "/partners"
     },
     {
-      "name": "front.agent.agents[].allow-template-editing",
-      "type": "java.lang.Boolean",
-      "description": "Allow users to edit prompt templates for the agent."
-    },
-    {
-      "name": "front.agent.agents[].allowed-roles",
-      "type": "java.util.List<java.lang.String>",
-      "description": "Roles allowed to use the agent."
-    },
-    {
-      "name": "front.agent.agents[].attributes[].id",
-      "type": "java.lang.String",
-      "description": "Stable identifier of an agent attribute."
-    },
-    {
-      "name": "front.agent.agents[].attributes[].label",
-      "type": "java.util.Map<java.lang.String,java.lang.String>",
-      "description": "Localized labels for an agent attribute."
-    },
-    {
-      "name": "front.agent.agents[].attributes[].options",
-      "type": "java.util.List<java.lang.String>",
-      "description": "Allowed option values for list-like agent attributes."
-    },
-    {
-      "name": "front.agent.agents[].attributes[].type",
-      "type": "java.lang.String",
-      "description": "Agent attribute input type, such as TEXT, LIST, CHECKBOX, or COMBO."
-    },
-    {
-      "name": "front.agent.agents[].description",
-      "type": "java.util.Map<java.lang.String,java.lang.String>",
-      "description": "Localized public descriptions of the agent."
-    },
-    {
-      "name": "front.agent.agents[].icon",
-      "type": "java.lang.String",
-      "description": "Frontend icon name displayed for the agent."
-    },
-    {
-      "name": "front.agent.agents[].id",
-      "type": "java.lang.String",
-      "description": "Stable agent identifier."
-    },
-    {
-      "name": "front.agent.agents[].mail-template.body",
-      "type": "java.util.Map<java.lang.String,java.lang.String>",
-      "description": "Localized body text for the agent mail template."
-    },
-    {
-      "name": "front.agent.agents[].mail-template.subject",
-      "type": "java.util.Map<java.lang.String,java.lang.String>",
-      "description": "Localized subject text for the agent mail template."
-    },
-    {
-      "name": "front.agent.agents[].mail-template.to",
-      "type": "java.lang.String",
-      "description": "Recipient email address for the agent mail template."
-    },
-    {
-      "name": "front.agent.agents[].name",
-      "type": "java.util.Map<java.lang.String,java.lang.String>",
-      "description": "Localized display names of the agent."
-    },
-    {
-      "name": "front.agent.agents[].preview-label-key",
-      "type": "java.lang.String",
-      "description": "Translation key used for the agent preview label."
-    },
-    {
-      "name": "front.agent.agents[].prompt-template",
-      "type": "java.lang.String",
-      "description": "Deprecated single prompt template retained for backward-compatible configuration."
-    },
-    {
-      "name": "front.agent.agents[].prompt-templates[].content",
-      "type": "java.lang.String",
-      "description": "Prompt template content sent to the agent."
-    },
-    {
-      "name": "front.agent.agents[].prompt-templates[].id",
-      "type": "java.lang.String",
-      "description": "Stable prompt template identifier."
-    },
-    {
-      "name": "front.agent.agents[].prompt-templates[].title",
-      "type": "java.util.Map<java.lang.String,java.lang.String>",
-      "description": "Localized prompt template titles."
-    },
-    {
-      "name": "front.agent.agents[].public-prompt-history",
-      "type": "java.lang.Boolean",
-      "description": "Expose the agent prompt history publicly."
-    },
-    {
-      "name": "front.agent.agents[].tags",
-      "type": "java.util.List<java.lang.String>",
-      "description": "Tags used to categorize the agent."
-    },
-    {
       "name": "front.blog.base-urls",
       "type": "org.open4goods.model.Localisable<java.lang.String,java.lang.String>",
       "description": "Public blog base URLs indexed by language code."
@@ -405,10 +305,40 @@
       "description": "Affiliation network domains: a datasource resolved to one of them, or to one of their subdomains, is not counted as a merchant. Defaults to the known networks (Awin, TradeTracker, Effiliation, Kwanko, CJ, Webgains...)."
     },
     {
+      "name": "front.factual-summary.enabled-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Vertical ids whose product pages get the factual summary (names.factualSummary) in this environment whatever their YAML flag factualSummary.enabled, for the beta check (GOU-2802). Empty by default.",
+      "defaultValue": []
+    },
+    {
       "name": "front.offers.max-age",
       "type": "java.time.Duration",
       "description": "Maximum age of a served offer, from its indexation timestamp. Older offers are hidden from the offer list, best prices, offer count, SEO price range, search suggestions and /contrib/ links. Defaults to the api rule (ProductRepository.VALID_UNTIL_DURATION).",
       "defaultValue": "2d"
+    },
+    {
+      "name": "front.opendata.connect-timeout",
+      "type": "java.time.Duration",
+      "description": "Connection timeout of a read of the published open data manifest (open-data-config.public-base-url/manifest.json).",
+      "defaultValue": "2s"
+    },
+    {
+      "name": "front.opendata.manifest-cache-ttl",
+      "type": "java.time.Duration",
+      "description": "How long a read of the open data manifest, successful or not, is reused before the next read (the manifests are served with max-age=300).",
+      "defaultValue": "5m"
+    },
+    {
+      "name": "front.opendata.max-age",
+      "type": "java.time.Duration",
+      "description": "Age of a published open data file (now minus its manifest generatedAt) above which the openDataManifest health component turns DEGRADED.",
+      "defaultValue": "8d"
+    },
+    {
+      "name": "front.opendata.read-timeout",
+      "type": "java.time.Duration",
+      "description": "Read timeout of a read of the published open data manifest.",
+      "defaultValue": "3s"
     },
     {
       "name": "front.partners.ecosystem.partners[].bloc-id",
@@ -449,6 +379,65 @@
       "name": "front.partners.mentors.partners[].url",
       "type": "java.lang.String",
       "description": "Public website URL of a mentor partner."
+    },
+    {
+      "name": "front.questions.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Feature flag of the visitor questions endpoints (ADR 0023). When false every endpoint answers 404.",
+      "defaultValue": false
+    },
+    {
+      "name": "front.questions.daily-limit-per-ip",
+      "type": "java.lang.Integer",
+      "description": "Questions accepted per IP over a rolling 24 hours.",
+      "defaultValue": 3
+    },
+    {
+      "name": "front.questions.ip-salt",
+      "type": "java.lang.String",
+      "description": "Secret salt mixed into the IP hash that backs the daily quota."
+    },
+    {
+      "name": "front.questions.min-question-length",
+      "type": "java.lang.Integer",
+      "description": "Minimum length of a submitted question.",
+      "defaultValue": 10
+    },
+    {
+      "name": "front.questions.max-question-length",
+      "type": "java.lang.Integer",
+      "description": "Maximum length of a submitted question.",
+      "defaultValue": 500
+    },
+    {
+      "name": "front.questions.similar-limit",
+      "type": "java.lang.Integer",
+      "description": "Maximum published questions suggested before a submission.",
+      "defaultValue": 5
+    },
+    {
+      "name": "front.questions.public-base-url",
+      "type": "java.lang.String",
+      "description": "Public site base URL used in notification emails.",
+      "defaultValue": "https://nudger.fr"
+    },
+    {
+      "name": "front.rate-limit.anonymous",
+      "type": "java.lang.Integer",
+      "description": "Maximum requests per minute for anonymous users.",
+      "defaultValue": 100
+    },
+    {
+      "name": "front.rate-limit.authenticated",
+      "type": "java.lang.Integer",
+      "description": "Maximum requests per minute for authenticated users.",
+      "defaultValue": 1000
+    },
+    {
+      "name": "front.rate-limit.counter-ttl",
+      "type": "java.time.Duration",
+      "description": "Duration after which idle rate-limit counters are purged.",
+      "defaultValue": "75s"
     },
     {
       "name": "front.resource-root-path",
@@ -611,18 +600,6 @@
       "description": "Icecat account username."
     },
     {
-      "name": "open-data-config.concurrent-downloads",
-      "type": "java.lang.Integer",
-      "description": "Maximum number of concurrent OpenData downloads.",
-      "defaultValue": 4
-    },
-    {
-      "name": "open-data-config.download-speed-kb",
-      "type": "java.lang.Integer",
-      "description": "Maximum OpenData download speed per client in kilobytes.",
-      "defaultValue": 256
-    },
-    {
       "name": "open-data-config.generation-enabled",
       "type": "java.lang.Boolean",
       "description": "Enable scheduled OpenData export generation.",
@@ -631,7 +608,7 @@
     {
       "name": "open-data-config.public-base-url",
       "type": "java.lang.String",
-      "description": "Public base URL of the dataset downloads (for example https://data.nudger.fr). Empty keeps the api.resource-root-path based links.",
+      "description": "Public base URL of the published open data files (for example https://data.nudger.fr): download links and {base}/manifest.json read by /opendata/* (GOU-2290). Empty: no download link and no manifest read, manifest values served as null.",
       "defaultValue": ""
     },
     {

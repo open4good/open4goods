@@ -17,6 +17,11 @@
 <script setup lang="ts">
 import { isSafeRedirectTarget } from '~~/shared/utils/_safe-redirect'
 
+definePageMeta({
+  // Per-visitor page: kept out of shared caches (GOU-2700).
+  htmlCache: false,
+})
+
 const route = useRoute()
 const config = useRuntimeConfig()
 

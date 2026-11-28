@@ -63,7 +63,8 @@
     "vue-echarts": "^8.0.1",
     "vue-hotjar": "^1.4.0",
     "vue-pdf-embed": "^2.1.5",
-    "vuetify-nuxt-module": "^0.19.5"
+    "vuetify-nuxt-module": "^0.19.5",
+    "web-vitals": "^6.2.3"
   },
   "devDependencies": {
     "@nuxt/devtools": "3.4.2",

@@ -1,0 +1,219 @@
+package org.open4goods.mcpserver.config.yml;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * Settings of the Nudger MCP server, bound from the {@code mcp.*} namespace.
+ *
+ * <p>{@link #getSharedToken()} is the frontend shared token sent to front-api in the
+ * {@code X-Shared-Token} header. It is rendered from the GitHub environment in beta and prod and
+ * left empty in the {@code local} profile.</p>
+ */
+@ConfigurationProperties(prefix = "mcp")
+public class McpServerProperties {
+
+    /** Base URL of front-api, usually on the internal network. */
+    private String frontApiUrl = "http://localhost:8082";
+
+    /** Frontend shared token sent as {@code X-Shared-Token}; empty means no header. */
+    private String sharedToken = "";
+
+    /** Public site base URL used for every link handed to agents. */
+    private String siteBaseUrl = "https://nudger.fr";
+
+    /** Products returned when the agent does not ask for a count. */
+    private int defaultResults = 5;
+
+    /** Upper bound of products returned by one tool call. */
+    private int maxResults = 20;
+
+    /** Upper bound of products in one comparison. */
+    private int maxComparedProducts = 3;
+
+    /** Connect timeout towards front-api. */
+    private Duration connectTimeout = Duration.ofSeconds(2);
+
+    /** Read timeout towards front-api. */
+    private Duration readTimeout = Duration.ofSeconds(10);
+
+    /** MCP client slugs accepted in the {@code client} query parameter of the install URL. */
+    private List<String> knownClients = new ArrayList<>();
+
+    /** Throttling of the MCP endpoint. */
+    private RateLimit rateLimit = new RateLimit();
+
+    /** Second, unthrottled listener for trusted internal agents. */
+    private InternalListener internalListener = new InternalListener();
+
+    public String getFrontApiUrl() {
+        return frontApiUrl;
+    }
+
+    public void setFrontApiUrl(String frontApiUrl) {
+        this.frontApiUrl = frontApiUrl;
+    }
+
+    public String getSharedToken() {
+        return sharedToken;
+    }
+
+    public void setSharedToken(String sharedToken) {
+        this.sharedToken = sharedToken;
+    }
+
+    public String getSiteBaseUrl() {
+        return siteBaseUrl;
+    }
+
+    public void setSiteBaseUrl(String siteBaseUrl) {
+        this.siteBaseUrl = siteBaseUrl;
+    }
+
+    public int getDefaultResults() {
+        return defaultResults;
+    }
+
+    public void setDefaultResults(int defaultResults) {
+        this.defaultResults = defaultResults;
+    }
+
+    public int getMaxResults() {
+        return maxResults;
+    }
+
+    public void setMaxResults(int maxResults) {
+        this.maxResults = maxResults;
+    }
+
+    public int getMaxComparedProducts() {
+        return maxComparedProducts;
+    }
+
+    public void setMaxComparedProducts(int maxComparedProducts) {
+        this.maxComparedProducts = maxComparedProducts;
+    }
+
+    public Duration getConnectTimeout() {
+        return connectTimeout;
+    }
+
+    public void setConnectTimeout(Duration connectTimeout) {
+        this.connectTimeout = connectTimeout;
+    }
+
+    public Duration getReadTimeout() {
+        return readTimeout;
+    }
+
+    public void setReadTimeout(Duration readTimeout) {
+        this.readTimeout = readTimeout;
+    }
+
+    public List<String> getKnownClients() {
+        return knownClients;
+    }
+
+    public void setKnownClients(List<String> knownClients) {
+        this.knownClients = knownClients;
+    }
+
+    public RateLimit getRateLimit() {
+        return rateLimit;
+    }
+
+    public void setRateLimit(RateLimit rateLimit) {
+        this.rateLimit = rateLimit;
+    }
+
+    public InternalListener getInternalListener() {
+        return internalListener;
+    }
+
+    public void setInternalListener(InternalListener internalListener) {
+        this.internalListener = internalListener;
+    }
+
+    /**
+     * Throttling settings.
+     */
+    public static class RateLimit {
+
+        /** Accepted MCP requests per minute and per client address; 0 or less disables the limit. */
+        private int requestsPerMinute = 300;
+
+        /** Accepted MCP requests per minute for all clients together; 0 or less disables the limit. */
+        private int globalRequestsPerMinute = 1200;
+
+        /** Cloudflare edge ranges (CIDR) whose {@code CF-Connecting-IP} header is trusted. */
+        private List<String> cloudflareRanges = new ArrayList<>();
+
+        public int getRequestsPerMinute() {
+            return requestsPerMinute;
+        }
+
+        public void setRequestsPerMinute(int requestsPerMinute) {
+            this.requestsPerMinute = requestsPerMinute;
+        }
+
+        public int getGlobalRequestsPerMinute() {
+            return globalRequestsPerMinute;
+        }
+
+        public void setGlobalRequestsPerMinute(int globalRequestsPerMinute) {
+            this.globalRequestsPerMinute = globalRequestsPerMinute;
+        }
+
+        public List<String> getCloudflareRanges() {
+            return cloudflareRanges;
+        }
+
+        public void setCloudflareRanges(List<String> cloudflareRanges) {
+            this.cloudflareRanges = cloudflareRanges;
+        }
+    }
+
+    /**
+     * Second HTTP listener serving the same {@code /mcp} endpoint without throttling, for internal agents
+     * (the Question pages agent, ADR 0023). It must never be exposed by Caddy: only a firewall rule opens it to
+     * the agents' network.
+     */
+    public static class InternalListener {
+
+        /** Whether the internal listener is started. */
+        private boolean enabled = false;
+
+        /** Address the internal listener binds to. */
+        private String address = "127.0.0.1";
+
+        /** Port of the internal listener; must differ from {@code server.port}. */
+        private int port = 8095;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getAddress() {
+            return address;
+        }
+
+        public void setAddress(String address) {
+            this.address = address;
+        }
+
+        public int getPort() {
+            return port;
+        }
+
+        public void setPort(int port) {
+            this.port = port;
+        }
+    }
+}

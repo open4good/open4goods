@@ -80,9 +80,32 @@
       "pageTitle": "{title} - Page {page}",
       "tagDescription": "Parcourez les articles {tag} du blog Nudger.",
       "tagTitle": "Articles {tag} - Blog Nudger"
+    },
+    "tvSizeCalculator": {
+      "title": "Calculateur : quelle taille de TV pour votre recul ?",
+      "distanceLabel": "Distance de recul (en mètres)",
+      "distanceHint": "Entre {min} et {max} m",
+      "resolutionLabel": "Résolution de la TV",
+      "resolution": {
+        "4k": "4K (Ultra HD)",
+        "full-hd": "Full HD"
+      },
+      "range": "Diagonale conseillée : de {minInches} à {maxInches} pouces ({minCm} à {maxCm} cm)",
+      "recommended": "Taille conseillée : {inches} pouces",
+      "beyond": {
+        "above": "(votre recul permet un écran plus grand que les tailles courantes)",
+        "below": "(votre recul est court pour les tailles courantes : choisissez la plus petite)"
+      },
+      "dimensions": "Largeur x hauteur : {width} x {height} cm (écran 16:9)",
+      "link": "Voir les TV de cette taille"
     }
   },
   "home": {
+    "crawlLinks": {
+      "title": "Nos guides et produits à découvrir",
+      "guides": "Guides d'achat",
+      "products": "Produits à comparer"
+    },
     "seo": {
       "title": "Nudger {'|'} Comparateur de prix et d'Impact Score",
       "description": "Comparez les prix et l'Impact Score de plus de {count} millions de produits : une note sur 20, méthode publiée.",
@@ -539,6 +562,12 @@
     }
   },
   "category": {
+    "pagination": {
+      "ariaLabel": "Pagination des produits",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "page": "Page {page}"
+    },
     "documentation": {
       "guidesTitle": "Guides utiles",
       "postsTitle": "Articles associés",
@@ -567,14 +596,8 @@
       "sections": {
         "aiAudit": {
           "intro": "Audit des prompts et réponses qui ont servi à configurer l'Impact Score des {category}.",
-          "jsonUnavailable": "Réponse IA indisponible.",
-          "promptHelper": "Instructions envoyées au modèle pour produire la configuration.",
-          "promptTitle": "Prompt YAML générateur",
-          "responseHelper": "Résultat JSON de l'IA ayant servi de base à la configuration.",
-          "responseTitle": "Réponse du modèle",
           "title": "Audit de génération IA",
           "auditTitle": "Données structurées",
-          "yamlUnavailable": "Prompt indisponible.",
           "toggle": "Audit IA : prompt et réponse brute",
           "v1History": "Cet audit IA a servi à configurer la matrice V1 de l'Impact Score {category}. Il n'a pas été refait pour la méthode v{version}, dont les critères et les poids sont présentés plus haut. Le prompt et la réponse brute de la V1 restent consultables dans la configuration publiée sur GitHub."
         },
@@ -658,8 +681,8 @@
         "USE": "Usage du produit"
       },
       "seo": {
-        "description": "Découvre comment Nudger calcule l'Impact Score des {category} : critères, pondérations et audit de génération IA.",
-        "title": "{category} - Impact Score détaillé"
+        "description": "Comment Nudger note les {category} sur 20 : critères, pondérations et sources de l'Impact Score. Méthode publiée et versionnée.",
+        "title": "Impact Score {category} : critères, pondérations et méthode"
       },
       "title": "{category} - {label}",
       "method": {
@@ -691,7 +714,7 @@
           "title": "Produits comparés",
           "scope": "Sont comparés les produits de la catégorie {category} présents dans le catalogue Nudger avec au moins une offre.",
           "rated": "{count} produits notés.",
-          "ratedCompared": "{count} {items} noté et comparé. | {count} {items} notés et comparés.",
+          "ratedCompared": "{count} produit noté et comparé dans la catégorie {items}. | {count} produits notés et comparés dans la catégorie {items}.",
           "notRated": "{count} produits non notés (données insuffisantes : {lowCoverage} ; aucun critère renseigné : {noCriteria}).",
           "outdated": "{count} produits en attente de recalcul avec la méthode actuelle.",
           "excluded": "{count} produits exclus de la comparaison. Sont exclus les produits sans marque, sans modèle, sans fiche EPREL associée (selon la catégorie) ou auxquels il manque un attribut requis par la catégorie.",
@@ -850,6 +873,14 @@
       "itemSubtitle": "Explorer cette sous-catégorie",
       "fallbackTitle": "Sélection associée"
     },
+    "hub": {
+      "defaultTitle": "{category} : l'essentiel pour bien choisir",
+      "previewNotice": "Aperçu : ce bloc n'est pas publié. Il n'est visible qu'en bêta ou en développement.",
+      "topTitle": "Top {count} Impact Score",
+      "rankingDate": "Classement calculé le {date}",
+      "faqTitle": "Questions fréquentes",
+      "linksTitle": "Pour aller plus loin"
+    },
     "readMore": {
       "showMore": "Lire plus",
       "showLess": "Réduire"
@@ -969,6 +1000,9 @@
     "boolean": {
       "false": "Non",
       "true": "Oui"
+    },
+    "errors": {
+      "clientToast": "Une erreur est survenue. Merci de réessayer ou de recharger la page."
     }
   },
   "components": {
@@ -988,7 +1022,7 @@
           "fair": "En dessous de la médiane",
           "poor": "Parmi les moins bien classés"
         },
-        "betterThan": "Mieux classé que {percent} % des {count} {items} notés par Nudger",
+        "betterThan": "Mieux classé que {percent} % des produits notés par Nudger dans la catégorie {items}",
         "productsFallback": "produits",
         "onlyRated": "Seul produit noté de sa catégorie",
         "criteria": "{count} critère sur {total} renseigné | {count} critères sur {total} renseignés",
@@ -1005,8 +1039,8 @@
       },
       "why": {
         "title": "Pourquoi cette note ?",
-        "headline": "{score}/20 : ce produit est mieux classé que {percent} % des {count} {items} notés par Nudger.",
-        "headlineBottom": "{score}/20 : ce produit est classé devant {percent} % des {count} {items} notés par Nudger.",
+        "headline": "{score}/20 : ce produit est mieux classé que {percent} % des produits notés par Nudger dans la catégorie {items}.",
+        "headlineBottom": "{score}/20 : ce produit est classé devant {percent} % des produits notés par Nudger dans la catégorie {items}.",
         "onlyRated": "{score}/20 : seul produit noté de sa catégorie, aucune comparaison de position n'est possible.",
         "criterion": "{label} ({value})",
         "criterionVsAverage": "{label} ({value}, contre {average} en moyenne dans la catégorie)",
@@ -1508,6 +1542,19 @@
             "research": "Parfait pour l'enrichissement de catalogue, la recherche et les analyses culturelles"
           },
           "title": "Base ISBN"
+        },
+        "impact": {
+          "title": "Impact par catégorie",
+          "description": "Un fichier CSV par catégorie de produits avec les critères bruts utilisés par Nudger pour évaluer l'impact, leur couverture et leur source.",
+          "features": {
+            "refresh": "Mis à jour chaque semaine",
+            "coverage": "Taux de remplissage publié pour chaque colonne",
+            "sources": "Source de chaque valeur : EPREL, marchand, Icecat"
+          },
+          "cta": {
+            "label": "Voir les jeux impact",
+            "ariaLabel": "Voir la liste des jeux de données impact par catégorie"
+          }
         }
       },
       "common": {
@@ -1517,17 +1564,17 @@
         },
         "columnDescription": "Description",
         "columnName": "Colonne",
+        "sampleCaption": "Extrait des {count} premières lignes du fichier",
+        "sampleTitle": "Aperçu des données",
         "download": {
           "direct": {
-            "concurrent": "Jusqu'à {value} téléchargements simultanés",
-            "concurrentUnknown": "Limite de téléchargements simultanés",
+            "checksum": "SHA-256 : {value}",
             "cta": {
               "ariaLabel": "Lancer le téléchargement direct depuis Nudger",
               "label": "Télécharger depuis nudger.fr"
             },
             "description": "Récupérez le fichier ZIP directement sur l'infrastructure de Nudger.",
-            "speed": "Débit limité à {value} par client",
-            "speedUnknown": "Débit limité par client",
+            "resume": "Reprise possible si le téléchargement est interrompu",
             "title": "Téléchargement direct depuis Nudger"
           },
           "fast": {
@@ -1538,7 +1585,6 @@
               "label": "Télécharger sur data.gouv.fr"
             },
             "description": "Téléchargement via le portail open data officiel de l'État français.",
-            "speed": "Infrastructure haut débit",
             "title": "Téléchargement depuis data.gouv.fr"
           }
         },
@@ -1552,7 +1598,8 @@
         }
       },
       "creator": {
-        "name": "Goulven Furet"
+        "name": "Goulven Furet",
+        "organization": "Nudger"
       },
       "gtin": {
         "columns": {
@@ -1611,7 +1658,7 @@
           "fast": {
             "highlight": "Pensé pour la distribution, l'économie circulaire et les usages grand public"
           },
-          "subtitle": "Choisissez le site adapté à votre bande passante.",
+          "subtitle": "Choisissez le site de téléchargement qui vous convient.",
           "title": "Options de téléchargement"
         },
         "faq": {
@@ -1731,7 +1778,7 @@
           "fast": {
             "highlight": "Pensé pour les usages culturels, bibliothèques et acteurs du livre"
           },
-          "subtitle": "Sélectionnez le site adapté à votre bande passante.",
+          "subtitle": "Sélectionnez le site de téléchargement qui vous convient.",
           "title": "Options de téléchargement"
         },
         "faq": {
@@ -1909,6 +1956,79 @@
     },
     "summary": {
       "title": "Les jeux de données en bref"
+    },
+    "freshness": {
+      "badge": "Fichier généré il y a {days} j",
+      "today": "Fichier généré aujourd'hui",
+      "stale": "Ce fichier a plus de {days} jours : le passage hebdomadaire de génération n'a pas abouti récemment. Les données restent valides à leur date de génération, mais elles peuvent ne pas refléter le catalogue actuel."
+    },
+    "reuse": {
+      "title": "Télécharger, vérifier et lire le fichier",
+      "subtitle": "Le fichier est servi par data.nudger.fr. Le téléchargement peut être repris après une interruption, et son empreinte de contrôle est publiée dans le manifest.",
+      "unavailable": "L'adresse de téléchargement n'est pas disponible pour le moment.",
+      "sha256": "SHA-256 de {file} :",
+      "blocks": {
+        "curl": "Télécharger avec reprise (curl)",
+        "wget": "Télécharger avec reprise (wget)",
+        "sha256": "Vérifier l'empreinte SHA-256",
+        "pandas": "Lire avec pandas (Python)",
+        "duckdb": "Interroger avec DuckDB",
+        "r": "Lire avec R"
+      }
+    },
+    "dictionary": {
+      "unit": "Unité",
+      "source": "Origine",
+      "fillRate": "Taux de remplissage"
+    },
+    "citation": {
+      "title": "Comment citer ce jeu de données",
+      "doiIntro": "Identifiant pérenne (DOI Zenodo) :",
+      "text": "Nudger ({year}). {name}. Licence ODbL 1.0. DOI : {doi}. Disponible sur {url}",
+      "noYear": "s.d.",
+      "attributionTitle": "Attribution demandée",
+      "attribution": "La licence ODbL impose de mentionner la source : \"Contient des données de Nudger (nudger.fr), licence ODbL 1.0\". Toute base dérivée doit être redistribuée sous la même licence."
+    },
+    "impact": {
+      "verticalLabel": "Catégorie : {vertical}",
+      "noScore": "Le score agrégé (/20), les sous-scores normalisés, les percentiles et les rangs ne sont pas publiés : seuls les critères bruts le sont. Leur méthode de calcul est en cours d'audit, et publier un score qui pourrait changer reviendrait à diffuser des chiffres que nous ne pouvons pas encore garantir.",
+      "hub": {
+        "eyebrow": "Open data",
+        "title": "Jeux de données impact par catégorie",
+        "subtitle": "Un fichier CSV par catégorie de produits, avec les critères bruts utilisés par Nudger pour évaluer l'impact, leur couverture et leur source.",
+        "description": "Téléchargez gratuitement, sous licence ODbL, les critères bruts de chaque catégorie de produits : garantie, réparabilité, consommation, poids. Taux de remplissage et source de chaque colonne.",
+        "seoTitle": "Open data impact par catégorie de produits (CSV, ODbL) - Nudger",
+        "listTitle": "Les jeux de données par catégorie",
+        "empty": "Les jeux de données ne sont pas disponibles pour le moment.",
+        "rows": "Lignes",
+        "updated": "Génération",
+        "size": "Taille compressée",
+        "open": "Voir le jeu {vertical}"
+      },
+      "category": {
+        "eyebrow": "Open data impact",
+        "title": "Critères d'impact : {vertical}",
+        "subtitle": "Fichier CSV des critères bruts de la catégorie {vertical}, avec leur couverture et leur source.",
+        "description": "Critères bruts de la catégorie {vertical} en open data (CSV, ODbL) : {rows} produits, taux de remplissage et source de chaque critère.",
+        "seoTitle": "Open data {vertical} : critères d'impact (CSV, ODbL) - Nudger",
+        "dictionaryTitle": "Critères publiés",
+        "dictionarySubtitle": "Chaque critère est publié avec la valeur brute et la source qui la porte. Une cellule vide signifie que la valeur est absente.",
+        "categoryLink": "Voir la page de la catégorie {vertical}",
+        "hubLink": "Tous les jeux de données impact",
+        "notFound": "Ce jeu de données n'existe pas.",
+        "summaryTitle": "Chiffres du fichier publié"
+      },
+      "verticals": {
+        "air-conditioner": "Climatiseurs",
+        "dishwasher": "Lave-vaisselle",
+        "freezer": "Congélateurs",
+        "oven": "Fours",
+        "refrigerator": "Réfrigérateurs",
+        "smartphones": "Smartphones",
+        "tv": "Téléviseurs",
+        "washing-machine": "Lave-linge",
+        "wine-cooler": "Caves à vin"
+      }
     }
   },
   "opensource": {
@@ -2013,14 +2133,6 @@
           "votes": "Votez pour les évolutions qui comptent pour vous"
         },
         "title": "Partagez vos idées et retours"
-      },
-      "prompt": {
-        "title": "Suggérer une fonctionnalité",
-        "description": "Utilisez notre agent IA pour proposer directement une nouvelle fonctionnalité.",
-        "cta": {
-          "label": "Proposer une idée",
-          "ariaLabel": "Ouvrir l'agent de proposition de fonctionnalité"
-        }
       },
       "links": {
         "guide": {
@@ -2254,6 +2366,14 @@
     }
   },
   "product": {
+    "relatedLinks": {
+      "title": "Dans la même catégorie",
+      "navLabel": "Catégorie du produit",
+      "allOfVertical": "Tous les {vertical}",
+      "sameSubCategory": "Autres produits : {subCategory}",
+      "sameVertical": "Autres {vertical}",
+      "guides": "Guides d'achat"
+    },
     "verdict": {
       "title": "Verdict Nudger",
       "summary": "Notre évaluation en trois dimensions.",
@@ -2560,6 +2680,7 @@
         "technical": "Techniquement"
       },
       "bestPriceTitle": "Meilleur prix",
+      "outOfStockPriceTitle": "Offre en rupture de stock",
       "breadcrumbAriaLabel": "Fil d'Ariane du produit",
       "compare": {
         "add": "Comparaison",
@@ -2977,13 +3098,13 @@
       "serp": {
         "title": {
           "withImpact": {
-            "full": "{productName} : meilleur prix, caractéristiques et avis {'|'} ImpactScore {score}/20",
+            "full": "{productName} : meilleur prix et caractéristiques {'|'} ImpactScore {score}/20",
             "fullVertical": "{verticalTitle} {productName} : meilleur prix {'|'} ImpactScore {score}/20",
             "compact": "{productName} : meilleur prix {'|'} ImpactScore {score}/20",
             "minimal": "{productName} : ImpactScore {score}/20"
           },
           "withoutImpact": {
-            "full": "{productName} : meilleur prix, caractéristiques et avis",
+            "full": "{productName} : meilleur prix et caractéristiques",
             "fullVertical": "{verticalTitle} {productName} : meilleur prix",
             "compact": "{productName} : meilleur prix",
             "minimal": "{productName}"
@@ -3068,6 +3189,9 @@
     "logoAlt": "Retour à l'accueil via le logo Nudger",
     "title": "Nudger",
     "footer": {
+      "verticals": {
+        "title": "Toutes nos catégories"
+      },
       "accessibleTitle": "Informations du pied de page",
       "recordingEnabled": "Enregistrement activé",
       "blogLink": "Notre blog",
@@ -3101,7 +3225,8 @@
       "highlightLinks": {
         "title": "Impact score",
         "allProducts": "Tous nos produits évalués",
-        "ecoscore": "Impact Score"
+        "ecoscore": "Impact Score",
+        "aiAssistant": "Nudger dans votre assistant IA"
       },
       "timeSaver": {
         "badge": "Open source et sans pub",
@@ -3594,69 +3719,6 @@
   "navigation": {
     "home": "Accueil"
   },
-  "agents": {
-    "page": {
-      "title": "Espace Agents IA",
-      "subtitle": "Utilisez nos agents spécialisés pour soumettre des idées, signaler des bugs ou poser des questions.",
-      "availableAgents": "Agents Disponibles",
-      "active": "Actifs"
-    },
-    "selector": {
-      "select": "Sélectionner",
-      "restricted": "Accès restreint",
-      "roles": "Requiert : {roles}",
-      "mailTitle": "Inclut un fallback email",
-      "notAuthorized": "Vous devez disposer d'un de ces rôles pour lancer cet agent : {roles}",
-      "noRoles": "un rôle autorisé"
-    },
-    "promptInput": {
-      "description": "Décrivez votre demande ci-dessous. Nos agents IA vont la traiter et créer un ticket GitHub.",
-      "templateLabel": "Modèle de prompt",
-      "templateRequired": "Veuillez choisir un modèle de prompt",
-      "templateContent": "Détail du modèle",
-      "label": "Votre demande",
-      "placeholder": "ex: Je voudrais une fonctionnalité pour filtrer les produits par...",
-      "required": "La demande ne peut pas être vide",
-      "private": "Rendre ma demande privée",
-      "privateDescription": "Le ticket sera public, mais votre texte original sera masqué.",
-      "email": "Vous êtes timides ?",
-      "emailDescription": "Nous envoyons votre demande au Contact Service avec un email prérempli.",
-      "openEmail": "Envoyer via Contact Service",
-      "details": "Détails supplémentaires",
-      "noAttributes": "Aucune information complémentaire fournie.",
-      "anonymousName": "Utilisateur Nudger",
-      "openContactForm": "Ouvrir le formulaire de contact",
-      "contactSubject": "Question depuis l'agent IA",
-      "submit": "Envoyer la demande",
-      "back": "Retour",
-      "restrictedAccess": "Cet agent est réservé aux rôles suivants : {roles}. Contactez un administrateur pour obtenir un accès.",
-      "locked": "Vous ne pouvez pas utiliser cet agent avec votre rôle actuel.",
-      "usageLimits": "{remaining} / {total} actions restantes",
-      "usageRemaining": "{remaining} actions restantes"
-    },
-    "submission": {
-      "success": "Demande envoyée !",
-      "message": "Votre demande a été traitée avec succès par l'agent. Le ticket #{id} a été créé sur GitHub.",
-      "viewOnGithub": "Voir sur GitHub",
-      "newRequest": "Nouvelle demande",
-      "error": "Impossible d'envoyer votre demande pour le moment. Réessayez ou utilisez le fallback email."
-    },
-    "activity": {
-      "title": "Activité de la communauté",
-      "hidden": "Contenu de demande privée masqué",
-      "private": "Privé",
-      "empty": "Aucune activité récente. Soyez le premier à contribuer !",
-      "viewDiscussion": "Voir la discussion"
-    },
-    "discussion": {
-      "title": "Discussion",
-      "empty": "Aucun commentaire pour le moment."
-    },
-    "meta": {
-      "title": "Espace Agents IA - Nudger",
-      "description": "Interagissez avec les agents IA Nudger pour soumettre vos retours et questions."
-    }
-  },
   "impactScoreCriteriaPanel": {
     "filters": {
       "label": "Afficher par verticale",
@@ -3881,11 +3943,232 @@
         "title": "Alternatives et assistant de choix",
         "p1": "Les alternatives proposées sur une fiche sont des produits de la même catégorie, classés par Impact Score du plus élevé au plus bas, dont le prix est inférieur ou égal et l'Impact Score supérieur ou égal à ceux du produit consulté. Si moins de trois produits remplissent ces conditions, les filtres sont assouplis dans cet ordre : caractéristiques, prix, puis Impact Score.",
         "p2": "L'assistant de choix propose les trois produits qui ont le meilleur Impact Score parmi ceux qui correspondent à vos réponses."
+      },
+      "aiAssistants": {
+        "title": "Assistants IA (serveur MCP)",
+        "p1": "Nudger met à disposition un serveur MCP (Model Context Protocol) qui permet à un assistant IA, par exemple Claude, ChatGPT ou Le Chat, de consulter les produits, les Impact Score et les offres du site. Dans une catégorie, ce serveur classe les produits par défaut selon leur Impact Score, du plus élevé au plus bas, ou par prix croissant si l'assistant le demande.",
+        "p2": "Dans un classement par Impact Score, les produits qui n'ont pas d'Impact Score sont écartés, alors que le site les place après les produits notés. Hors des catégories notées par Nudger, le serveur l'indique au lieu de donner une note. Quand deux ou trois produits d'une même catégorie sont comparés, le serveur désigne celui qui a le meilleur Impact Score. Une recherche texte sur tout le site est classée par pertinence, comme décrit dans la section Recherche.",
+        "p3": "Les liens vers les marchands donnés par le serveur sont les liens d'affiliation du site, et chaque réponse du serveur qui en contient comporte une mention de l'affiliation. Le serveur n'utilise pas le montant des commissions : aucune commission, aucun programme d'affiliation ni aucun marchand ne modifie l'ordre des produits.",
+        "pageLink": "Ajouter Nudger à votre assistant IA"
       }
     },
     "contact": {
       "text": "Une question sur ces règles ?",
       "link": "Contactez-nous"
+    }
+  },
+  "aiAssistantPage": {
+    "seo": {
+      "title": "Nudger dans votre assistant IA (serveur MCP) {'|'} Nudger",
+      "description": "Ajoutez le serveur MCP gratuit de Nudger à Claude, ChatGPT ou Le Chat : votre assistant IA vous répond avec l'Impact Score, les prix et les offres d'occasion."
+    },
+    "hero": {
+      "eyebrow": "Assistant IA",
+      "title": "Nudger dans votre assistant IA",
+      "subtitle": "Demandez à votre assistant IA quel produit a le meilleur Impact Score : ses réponses s'appuient sur les notes, les prix et les offres d'occasion de Nudger.",
+      "primaryCta": {
+        "label": "Ajouter à mon assistant",
+        "ariaLabel": "Aller aux instructions d'installation"
+      }
+    },
+    "facts": {
+      "free": "Gratuit",
+      "noAccount": "Sans compte ni inscription",
+      "readOnly": "Consultation seule, aucun achat à votre place"
+    },
+    "example": {
+      "title": "Comment ça marche",
+      "intro": "Nudger propose un serveur MCP (Model Context Protocol), un connecteur standard que les assistants IA savent utiliser. Une fois Nudger ajouté, votre assistant le consulte quand vous lui demandez conseil pour un achat : il vous donne l'Impact Score sur 20, le rang du produit dans sa catégorie, les prix et les offres d'occasion.",
+      "badge": "Exemple illustratif",
+      "userLabel": "Vous",
+      "assistantLabel": "Votre assistant IA, avec Nudger",
+      "question": "Quel lave-linge choisir à moins de 600 € pour limiter mon impact sur l'environnement ?",
+      "answer": {
+        "intro": "D'après Nudger, voici les lave-linge les mieux notés à l'Impact Score à moins de 600 € :",
+        "picks": {
+          "first": "Lave-linge A, 8 kg : Impact Score 15,4/20, 3e sur 212 lave-linge notés, classe énergie A. Meilleure offre neuve : 549 €.",
+          "second": "Lave-linge B, 9 kg : Impact Score 14,1/20, 9e sur 212. Meilleure offre neuve : 489 €."
+        },
+        "used": "Option occasion : le lave-linge A est proposé reconditionné à 399 €, soit 27 % de moins que neuf.",
+        "disclosure": "Les liens vers les marchands sont des liens affiliés : Nudger peut toucher une commission si vous achetez, sans surcoût pour vous. Le classement n'en dépend pas."
+      },
+      "caption": "Exemple fictif : produits, notes et prix inventés pour l'illustration. La forme des réponses dépend de votre assistant."
+    },
+    "install": {
+      "title": "Ajouter Nudger à votre assistant",
+      "intro": "Choisissez votre assistant, copiez son adresse et suivez les étapes. L'ajout se fait une seule fois.",
+      "clientParam": "Chaque adresse se termine par ?client= suivi du nom de l'assistant. Ce paramètre sert seulement à compter les clics vers les marchands par assistant : il ne vous identifie pas.",
+      "urlLabel": "Adresse du serveur",
+      "snippetLabels": {
+        "command": "Commande à lancer dans un terminal",
+        "config": "Configuration à ajouter"
+      },
+      "docsLink": "Documentation officielle",
+      "groups": {
+        "chat": {
+          "title": "Applications de discussion",
+          "intro": "Pour Claude, ChatGPT et Le Chat, l'ajout se fait dans les réglages de l'application, sans rien installer."
+        },
+        "developer": {
+          "title": "Outils pour développeurs",
+          "intro": "Éditeurs de code et assistants en ligne de commande : ajoutez Nudger comme serveur MCP distant (HTTP)."
+        }
+      },
+      "other": {
+        "title": "Votre assistant n'est pas dans la liste ?",
+        "text": "S'il accepte les serveurs MCP distants, ajoutez un serveur MCP distant, transport HTTP streamable (Streamable HTTP), sans authentification, avec l'adresse ci-dessous."
+      },
+      "clients": {
+        "claude": {
+          "name": "Claude",
+          "surface": "claude.ai et application Claude pour ordinateur",
+          "plan": "Offres Free, Pro, Max, Ultra, Team et Enterprise. L'offre gratuite est limitée à un connecteur personnalisé. Sur Team et Enterprise, un propriétaire de l'organisation ajoute le connecteur dans les réglages de l'organisation, puis chaque membre clique sur Connecter.",
+          "steps": {
+            "s1": "Ouvrez Personnaliser > Connecteurs, cliquez sur + Ajouter, puis sur Ajouter un connecteur personnalisé.",
+            "s2": "Nommez-le Nudger, collez l'adresse ci-dessous et cliquez sur Continuer.",
+            "s3": "Sous Authentification, choisissez Pas de connexion, puis cliquez sur Ajouter.",
+            "s4": "Dans une conversation, cliquez sur + en bas à gauche, puis sur Connecteurs, et activez Nudger.",
+            "s5": "Le connecteur est aussi disponible dans l'application mobile Claude à la connexion suivante."
+          }
+        },
+        "chatgpt": {
+          "name": "ChatGPT",
+          "surface": "chatgpt.com, sur le web uniquement",
+          "plan": "Selon OpenAI, l'ajout d'un serveur MCP est ouvert aux offres Business, Enterprise et Edu, et à l'offre Pro pour les serveurs en consultation seule comme Nudger. Le mode développeur n'est pas nécessaire.",
+          "steps": {
+            "s1": "Sur chatgpt.com, ouvrez Plugins, cliquez sur + puis sur Add custom MCP server.",
+            "s2": "Saisissez le nom Nudger, collez l'adresse ci-dessous sous Connection et choisissez No authentication.",
+            "s3": "Cochez I understand and want to continue, cliquez sur Create as a plugin, puis installez le plugin.",
+            "s4": "Dans une conversation, tapez {'@'} et choisissez Nudger."
+          }
+        },
+        "mistral": {
+          "name": "Le Chat (Mistral AI)",
+          "surface": "chat.mistral.ai",
+          "plan": "L'ajout d'un connecteur est réservé à l'administrateur du compte. Sur les offres Free, Pro et Student, c'est le titulaire du compte.",
+          "steps": {
+            "s1": "Sur chat.mistral.ai, ouvrez la page Connecteurs depuis le menu latéral, cliquez sur + Ajouter un connecteur, puis ouvrez l'onglet Connecteur MCP personnalisé.",
+            "s2": "Saisissez le nom Nudger, sans espace, et collez l'adresse ci-dessous dans URL du serveur.",
+            "s3": "Cliquez sur Connecter : l'absence d'authentification est détectée automatiquement.",
+            "s4": "Dans une conversation, cliquez sur + ou tapez /, choisissez Outils et activez Nudger."
+          }
+        },
+        "claudeCode": {
+          "name": "Claude Code",
+          "surface": "Terminal",
+          "steps": {
+            "s1": "Lancez la commande ci-dessous dans un terminal : elle ajoute Nudger à tous vos projets.",
+            "s2": "Vérifiez avec claude mcp list, ou avec /mcp dans Claude Code."
+          }
+        },
+        "cursor": {
+          "name": "Cursor",
+          "surface": "Éditeur de code",
+          "deeplink": "Ajouter à Cursor",
+          "steps": {
+            "s1": "Cliquez sur Ajouter à Cursor, ou ajoutez la configuration ci-dessous dans ~/.cursor/mcp.json pour tous vos projets, ou dans .cursor/mcp.json pour un seul projet.",
+            "s2": "Activez ou désactivez Nudger depuis Customize, dans la barre latérale de Cursor."
+          }
+        },
+        "vscode": {
+          "name": "VS Code (GitHub Copilot)",
+          "surface": "Éditeur de code",
+          "deeplink": "Ouvrir dans VS Code",
+          "plan": "Avec un abonnement Copilot Business ou Enterprise, l'organisation doit activer la règle MCP servers in Copilot, désactivée par défaut.",
+          "steps": {
+            "s1": "Dans le chat, choisissez Copilot dans la liste Session Target.",
+            "s2": "Dans la palette de commandes, lancez Chat: Open Customizations, ouvrez MCP Servers puis cliquez sur Add Server (+).",
+            "s3": "Choisissez HTTP (HTTP or Server-Sent Events), collez l'adresse ci-dessous, saisissez l'identifiant nudger, puis choisissez Global > Copilot Global.",
+            "s4": "La commande MCP: Add Server lance le même ajout guidé. Le bouton Ouvrir dans VS Code affiche la configuration du serveur dans VS Code, qui demande confirmation avant de l'installer."
+          }
+        },
+        "codex": {
+          "name": "Codex CLI (OpenAI)",
+          "surface": "Terminal",
+          "steps": {
+            "s1": "Lancez la commande ci-dessous, ou ajoutez la configuration dans ~/.codex/config.toml. Ce fichier sert aussi à l'extension Codex et à l'application ChatGPT pour ordinateur.",
+            "s2": "Vérifiez avec codex mcp list, ou avec /mcp dans Codex."
+          }
+        },
+        "geminiCli": {
+          "name": "Gemini CLI",
+          "surface": "Terminal",
+          "plan": "Gemini CLI s'adresse aux licences Gemini Code Assist Standard et Enterprise. Depuis le 18 juin 2026, l'accès gratuit et les abonnements Google AI Pro et Ultra passent par Antigravity CLI : ajoutez-y Nudger comme serveur MCP distant avec l'adresse ci-dessous.",
+          "steps": {
+            "s1": "Lancez la commande ci-dessous, qui ajoute Nudger à tous vos projets, ou ajoutez la configuration dans ~/.gemini/settings.json."
+          }
+        }
+      }
+    },
+    "copy": {
+      "action": "Copier",
+      "copied": "Copié",
+      "ariaLabel": "Copier : {label}"
+    },
+    "tools": {
+      "title": "Ce que votre assistant peut faire avec Nudger",
+      "intro": "Votre assistant choisit lui-même l'outil adapté à votre question. Tous consultent les données de Nudger, sans rien modifier.",
+      "items": {
+        "listCategories": {
+          "title": "Connaître les catégories notées",
+          "text": "Savoir quelles catégories de produits Nudger note avec l'Impact Score. Pour les autres, le serveur indique à l'assistant que Nudger ne les note pas."
+        },
+        "searchProducts": {
+          "title": "Trouver les produits les mieux notés",
+          "text": "Classer les produits d'une catégorie par Impact Score, ou par prix si vous le demandez, avec un budget maximum et un état : neuf ou occasion."
+        },
+        "getProduct": {
+          "title": "Lire la fiche d'un produit",
+          "text": "Impact Score sur 20 et rang dans la catégorie, détail des critères, classe énergie, meilleures offres neuves et d'occasion, évolution du prix."
+        },
+        "compareProducts": {
+          "title": "Comparer deux ou trois produits",
+          "text": "Les mettre côte à côte (Impact Score, critères, classe énergie, meilleure offre) et désigner le mieux noté s'ils sont de la même catégorie."
+        },
+        "findUsedAlternatives": {
+          "title": "Trouver de l'occasion",
+          "text": "Les offres d'occasion et reconditionnées suivies pour un produit, et l'économie par rapport au neuf."
+        },
+        "priceAdvice": {
+          "title": "Savoir si c'est le bon moment",
+          "text": "Situer le prix actuel par rapport à son historique (plus bas, moyenne, tendance) et rappeler les prochains temps forts commerciaux, comme les soldes ou le Black Friday."
+        },
+        "explainImpactScore": {
+          "title": "Expliquer l'Impact Score",
+          "text": "Détailler la méthode de l'Impact Score et, pour une catégorie, ses critères et leur poids."
+        }
+      }
+    },
+    "transparency": {
+      "title": "Transparence",
+      "items": {
+        "affiliation": {
+          "title": "Liens affiliés, classement indépendant",
+          "p1": "Les liens vers les marchands sont des liens d'affiliation : si vous achetez après un clic, le marchand peut verser une commission à Nudger, sans surcoût pour vous. Le serveur demande à l'assistant de le signaler quand il donne un lien.",
+          "p2": "Aucune commission, aucun programme d'affiliation ni aucun marchand ne change l'ordre des produits : il suit l'Impact Score, ou le prix si vous le demandez. Une recherche libre sur tout le site est classée par pertinence.",
+          "link": "Classement et référencement"
+        },
+        "notRated": {
+          "title": "Produits sans Impact Score",
+          "p1": "Un produit sans Impact Score n'est jamais classé ni mis en avant sur ce critère : le serveur signale à l'assistant qu'il n'est pas noté.",
+          "p2": "Nudger ne note que certaines catégories de produits. En dehors, le serveur l'indique à l'assistant au lieu de donner une note.",
+          "link": "Comment est calculé l'Impact Score"
+        },
+        "privacy": {
+          "title": "Vie privée",
+          "p1": "Pas de compte, pas d'inscription. Les journaux du serveur MCP de Nudger indiquent l'outil appelé et la catégorie ou le code-barres du produit, jamais le texte de votre conversation. L'adresse IP qui appelle le serveur ne sert qu'à limiter le nombre de requêtes, en mémoire.",
+          "p2": "Votre conversation reste soumise aux conditions d'utilisation et de confidentialité de votre assistant (Claude, ChatGPT, Le Chat...)."
+        }
+      }
+    }
+  },
+  "verticalSizeGuide": {
+    "tv": {
+      "categoryLink": "Quelle taille de TV choisir pour son salon ?",
+      "productTitle": "Quelle taille choisir ?",
+      "productText": "La bonne diagonale dépend de la distance de visionnage et de la pièce.",
+      "productTextWithDiagonal": "Ce téléviseur mesure {cm} cm de diagonale : la bonne taille dépend de la distance de visionnage et de la pièce.",
+      "productLink": "Quelle taille de TV choisir pour son salon ?"
     }
   }
 }

@@ -1,0 +1,27 @@
+# Hub editorial block of the refrigerator vertical (format: README.md in this folder).
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+verticalId: refrigerator
+language: fr
+published: false
+title: "Réfrigérateurs : l'essentiel pour bien choisir"
+intro: |-
+  Le bon réfrigérateur dépend d'abord du **volume utile**, à adapter au nombre de personnes du foyer : trop petit, il oblige à faire les courses en permanence, trop grand, il consomme pour rien. Viennent ensuite le type (une porte, combiné, américain), la présence d'un congélateur et le froid ventilé ou statique. Depuis 2021, l'étiquette énergie classe les appareils de A à G, avec la consommation annuelle en kWh.
+
+  Nudger classe chaque réfrigérateur avec son Impact Score, une note sur 20 qui combine la consommation, la réparabilité et d'autres critères mesurés. Le classement ci-dessous présente les cinq modèles les mieux notés aujourd'hui. Les sous-catégories par volume aident à comparer des appareils équivalents, et notre guide du volume selon le nombre de personnes détaille le choix.
+faq:
+  - question: "Quel volume de réfrigérateur choisir ?"
+    answer: "Le volume se choisit selon le nombre de personnes du foyer et la fréquence des courses. Nos sous-catégories vont de 100 à 150 litres jusqu'à 350 litres et plus : notre guide indique le volume adapté à chaque foyer."
+  - question: "Que signifie l'étiquette énergie d'un réfrigérateur ?"
+    answer: "Depuis 2021, l'étiquette classe les réfrigérateurs de A à G et indique la consommation annuelle en kWh, le volume, la classe de bruit et la durée de conservation. Comparez la consommation entre appareils de volume proche."
+  - question: "Comment est calculé l'Impact Score d'un réfrigérateur ?"
+    answer: "L'Impact Score est une note sur 20 qui combine des critères mesurés, comme la consommation électrique ou la réparabilité. La méthode est publiée sur la page méthodologie de la catégorie."
+  - question: "Froid ventilé ou statique : quelle différence ?"
+    answer: "Le froid ventilé répartit l'air froid et évite en général le givre, mais il fait circuler de l'air dans l'appareil. Le froid statique est plus simple. Les deux existent à des niveaux de consommation variés : lisez l'étiquette énergie."
+subCategories:
+  - refrigerateur-100-150-litres
+  - refrigerateur-150-250-litres
+  - refrigerateur-250-350-litres
+  - refrigerateur-350-litres-et-plus
+guides:
+  - slug: quel-volume-de-frigo-selon-le-nombre-de-personnes
+    label: "Quel volume de frigo selon le nombre de personnes"

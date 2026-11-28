@@ -248,6 +248,15 @@ front:
     french-taxonomy-url: "https://www.google.com/basepages/producttype/taxonomy-with-ids.fr-FR.txt"
     english-taxonomy-url: "https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt"
 
+  rate-limit:
+    anonymous: 100
+    authenticated: 1000
+
+  # Visitor questions answered by an agent (ADR 0023, GOU-2815). Disabled until activated on beta in open4goods-config.
+  questions:
+    enabled: false
+    daily-limit-per-ip: 3
+
   # Distinct merchant domains with an active offer (GOU-2037), computed hourly from the api
   # GET /merchants/offer-activity (same base URL and key as affiliation-partners). Affiliation
   # networks (excluded-domains, see MerchantDomainsProperties) are never counted. datasource-domains
@@ -351,7 +360,8 @@ management:
 
 open-data-config:
   generation-enabled: false
-  # Public base URL of the dataset downloads (lot 0c: https://data.nudger.fr). Empty keeps api.resource-root-path.
+  # Public base URL of the published files (lot 0c: https://data.nudger.fr): download links and
+  # {base}/manifest.json read by /opendata/* (GOU-2290, front.opendata.*). Empty: no link, no manifest read.
   public-base-url: ${OPEN_DATA_PUBLIC_BASE_URL:}
 
 google-indexation:
@@ -463,70 +473,6 @@ price-config:
       - label: "Noël"
         start-date: "2025-12-25"
         end-date: "2025-12-25"
-
-front.agent:
-  agents:
-    - id: feature-request
-      name:
-        fr: "Demande de fonctionnalité"
-        en: "Feature Request"
-      description:
-        fr: "Suggérez une nouvelle fonctionnalité ou une amélioration."
-        en: "Suggest a new feature or improvement."
-      icon: "mdi-lightbulb-on-outline"
-      tags: ["feature", "idea"]
-      public-prompt-history: true
-      allow-template-editing: false
-      prompt-templates:
-        - id: "default"
-          title:
-            fr: "Ticket classique"
-            en: "Standard ticket"
-          content: "User Request: {{prompt}}\n\nAnalyze this request and create a GitHub Issue."
-      mail-template:
-         to: "support@example.com"
-         subject:
-           fr: "Demande de fonctionnalité"
-           en: "Feature Request"
-         body:
-           fr: "Bonjour,\n\n"
-           en: "Hello,\n\n"
-      attributes:
-        - id: "priority"
-          type: "COMBO"
-          label:
-            fr: "Priorité"
-            en: "Priority"
-          options: ["Low", "Medium", "High"]
-        - id: "category"
-          type: "LIST"
-          label:
-            fr: "Catégorie"
-            en: "Category"
-          options: ["Interface graphique", "Backend", "Données", "Autre"]
-        - id: "newsletter"
-          type: "CHECKBOX"
-          label:
-            fr: "J'accepte que mon interaction avec l'IA soit rendue publique"
-            en: "I agree for my interaction with the AI to be made public"
-
-    - id: question
-      name:
-        fr: "Question"
-        en: "Question"
-      description:
-        fr: "Posez une question générale."
-        en: "Ask a general question."
-      icon: "mdi-help-circle-outline"
-      tags: ["question"]
-      public-prompt-history: false
-      allow-template-editing: false
-      prompt-templates:
-        - id: "default"
-          title:
-            fr: "Réponse concise"
-            en: "Concise answer"
-          content: "Question: {{prompt}}\n\nAnswer the user."
 
 ---
 spring:

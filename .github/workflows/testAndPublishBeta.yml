@@ -100,6 +100,7 @@ jobs:
           cp api/target/api-0.0.1-SNAPSHOT.jar deploy-jars/api-latest.jar
           cp ui/target/ui-0.0.1-SNAPSHOT.jar deploy-jars/ui-latest.jar
           cp front-api/target/front-api-0.0.1-SNAPSHOT.jar deploy-jars/front-api-latest.jar
+          cp mcp-server/target/mcp-server-0.0.1-SNAPSHOT.jar deploy-jars/mcp-server-latest.jar
 
       - name: Package beta bundle
         # One tarball carries the deploy JARs to the deploy job.
@@ -168,6 +169,7 @@ jobs:
           API_METRIKS_AWIN_PUBLISHER_ID: ${{ secrets.API_METRIKS_AWIN_PUBLISHER_ID }}
           API_METRIKS_AWIN_API_TOKEN: ${{ secrets.API_METRIKS_AWIN_API_TOKEN }}
           API_METRIKS_EFFILIATION_API_KEY: ${{ secrets.API_METRIKS_EFFILIATION_API_KEY }}
+          API_METRIKS_PSI_API_KEY: ${{ secrets.API_METRIKS_PSI_API_KEY }}
           API_EFFILIATION_API_KEY: ${{ secrets.API_EFFILIATION_API_KEY }}
           API_VERTEX_API_JSON: ${{ secrets.API_VERTEX_API_JSON }}
           API_VERTEX_BATCH_JSON: ${{ secrets.API_VERTEX_BATCH_JSON }}
@@ -196,7 +198,7 @@ jobs:
           OPEN_DATA_REDIRECT_BASE_URL: ${{ vars.OPEN_DATA_REDIRECT_BASE_URL }}
         run: |
           set -eu
-          for svc in admin api front-api ui; do
+          for svc in admin api front-api mcp-server ui; do
             scripts/deploy/render-service-secrets.sh --if-present apply beta "${svc}"
           done
 
