@@ -60,7 +60,7 @@ public class NudgerTools {
      */
     @McpTool(name = "search_products", title = "Chercher des produits",
             description = "Cherche des produits. Avec categoryId (voir list_categories), classe par ImpactScore "
-                    + "décroissant (les plus écologiques d'abord) ou par prix, et écarte les produits non notés. Sans "
+                    + "décroissant (meilleur ImpactScore d'abord) ou par prix, et écarte les produits non notés. Sans "
                     + "categoryId, recherche texte sur tout le site, par pertinence. Renvoie l'ImpactScore sur 20, le "
                     + "rang dans la catégorie, la meilleure offre (lien affilié) et la page Nudger du produit.",
             annotations = @McpTool.McpAnnotations(title = "Chercher des produits", readOnlyHint = true,

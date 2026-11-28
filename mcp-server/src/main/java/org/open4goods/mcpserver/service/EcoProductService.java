@@ -245,7 +245,7 @@ public class EcoProductService {
         String note = used.isEmpty()
                 ? "Aucune offre d'occasion ou reconditionnée n'est suivie pour ce produit en ce moment. Pour chercher "
                         + "de l'occasion dans sa catégorie, appelle search_products avec condition=occasion."
-                : "Acheter d'occasion ou reconditionné évite l'essentiel de l'impact de fabrication d'un produit neuf. "
+                : "Acheter d'occasion ou reconditionné évite l'impact de fabrication d'un produit neuf. "
                         + "Vérifie la garantie proposée par le vendeur.";
         return new UsedAlternativesResult(mapper.summary(product, covered, ProductViewMapper.OCCASION, channel), bestNew,
                 used, saving, offers == null ? null : mapper.prices(offers.occasionTrend(), offers.occasionHistory()),
