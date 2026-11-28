@@ -5,8 +5,7 @@ import { isNoindexPath, resolveNoindexRobots } from './sitemap-config'
 describe('resolveNoindexRobots', () => {
   it.each([
     '/metriks',
-    '/prompt',
-    '/docs-browser',
+      '/docs-browser',
     '/comparer',
     '/docs/api/overview',
   ])('marks %s noindex, follow', path => {

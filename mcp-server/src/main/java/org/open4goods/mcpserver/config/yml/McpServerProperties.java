@@ -29,7 +29,7 @@ public class McpServerProperties {
     private int defaultResults = 5;
 
     /** Upper bound of products returned by one tool call. */
-    private int maxResults = 10;
+    private int maxResults = 20;
 
     /** Upper bound of products in one comparison. */
     private int maxComparedProducts = 3;
@@ -45,6 +45,9 @@ public class McpServerProperties {
 
     /** Throttling of the MCP endpoint. */
     private RateLimit rateLimit = new RateLimit();
+
+    /** Second, unthrottled listener for trusted internal agents. */
+    private InternalListener internalListener = new InternalListener();
 
     public String getFrontApiUrl() {
         return frontApiUrl;
@@ -126,6 +129,14 @@ public class McpServerProperties {
         this.rateLimit = rateLimit;
     }
 
+    public InternalListener getInternalListener() {
+        return internalListener;
+    }
+
+    public void setInternalListener(InternalListener internalListener) {
+        this.internalListener = internalListener;
+    }
+
     /**
      * Throttling settings.
      */
@@ -162,6 +173,47 @@ public class McpServerProperties {
 
         public void setCloudflareRanges(List<String> cloudflareRanges) {
             this.cloudflareRanges = cloudflareRanges;
+        }
+    }
+
+    /**
+     * Second HTTP listener serving the same {@code /mcp} endpoint without throttling, for internal agents
+     * (the Question pages agent, ADR 0023). It must never be exposed by Caddy: only a firewall rule opens it to
+     * the agents' network.
+     */
+    public static class InternalListener {
+
+        /** Whether the internal listener is started. */
+        private boolean enabled = false;
+
+        /** Address the internal listener binds to. */
+        private String address = "127.0.0.1";
+
+        /** Port of the internal listener; must differ from {@code server.port}. */
+        private int port = 8095;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getAddress() {
+            return address;
+        }
+
+        public void setAddress(String address) {
+            this.address = address;
+        }
+
+        public int getPort() {
+            return port;
+        }
+
+        public void setPort(int port) {
+            this.port = port;
         }
     }
 }

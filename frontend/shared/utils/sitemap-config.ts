@@ -9,7 +9,6 @@ export const QUESTIONS_SITEMAP_KEY = 'question-pages'
  */
 export const NOINDEX_PATH_PREFIXES = [
   '/metriks',
-  '/prompt',
   '/docs-browser',
   '/comparer',
   '/docs',

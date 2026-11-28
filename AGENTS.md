@@ -178,6 +178,7 @@ For detailed module-specific conventions, see:
 
 - **Frontend**: [frontend/AGENTS.md](frontend/AGENTS.md) - Nuxt 4 / Vue 3 / Vuetify
 - **Front API**: [front-api/AGENTS.md](front-api/AGENTS.md) - SpringDoc / OpenAPI
+- **Agent runner**: [agent-runner/AGENTS.md](agent-runner/AGENTS.md) - Agent CLI runner, no Nudger secret (ADR 0023)
 - **MCP server**: [mcp-server/AGENTS.md](mcp-server/AGENTS.md) - Public MCP tools for AI assistants (ADR 0022)
 - **Services**: [services/AGENTS.md](services/AGENTS.md) - Microservices (19 services)
 - **Core Modules**: [admin](admin/AGENTS.md), [api](api/AGENTS.md), [commons](commons/AGENTS.md), [model](model/AGENTS.md), [verticals](verticals/AGENTS.md)

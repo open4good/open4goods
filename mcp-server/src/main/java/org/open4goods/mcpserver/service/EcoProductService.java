@@ -28,7 +28,10 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SortOption;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SortRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.VerticalGroup;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.SubCategory;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
+import org.open4goods.mcpserver.dto.ToolInputs.SearchQuery;
+import org.open4goods.mcpserver.dto.ToolResults.AttributeView;
 import org.open4goods.mcpserver.dto.ToolResults.CategoriesResult;
 import org.open4goods.mcpserver.dto.ToolResults.ComparedProduct;
 import org.open4goods.mcpserver.dto.ToolResults.ComparisonResult;
@@ -78,6 +81,7 @@ public class EcoProductService {
     private static final String IMPACT_SORT_FIELD = "scores.ECOSCORE.value";
     private static final String PRICE_FIELD = "price.minPrice.price";
     private static final String CONDITION_FIELD = "price.conditions";
+    private static final String OFFERS_COUNT_FIELD = "offersCount";
     private static final int SHEET_OFFERS = 3;
     private static final int USED_OFFERS = 5;
     private static final int UPCOMING_EVENTS = 3;
@@ -89,6 +93,7 @@ public class EcoProductService {
 
     private final FrontApiClient frontApiClient;
     private final CategoryCatalogService catalog;
+    private final CategoryFilterService filterService;
     private final ProductViewMapper mapper;
     private final LinkService linkService;
     private final McpServerProperties properties;
@@ -97,15 +102,18 @@ public class EcoProductService {
     /**
      * @param frontApiClient front-api client
      * @param catalog        covered categories
+     * @param filterService  technical filters of the categories
      * @param mapper         product view mapper
      * @param linkService    public link builder
      * @param properties     server settings (result limits)
      * @param clock          clock used for the upcoming commercial events
      */
-    public EcoProductService(FrontApiClient frontApiClient, CategoryCatalogService catalog, ProductViewMapper mapper,
-            LinkService linkService, McpServerProperties properties, Clock clock) {
+    public EcoProductService(FrontApiClient frontApiClient, CategoryCatalogService catalog,
+            CategoryFilterService filterService, ProductViewMapper mapper, LinkService linkService,
+            McpServerProperties properties, Clock clock) {
         this.frontApiClient = frontApiClient;
         this.catalog = catalog;
+        this.filterService = filterService;
         this.mapper = mapper;
         this.linkService = linkService;
         this.properties = properties;
@@ -124,29 +132,41 @@ public class EcoProductService {
     /**
      * Searches products, in one category (ranked by ImpactScore or price) or on the whole site.
      *
-     * @param query      free text, mandatory without category
-     * @param categoryId covered category identifier, optional
-     * @param maxPrice   maximum price in euros, optional
-     * @param condition  {@code neuf} or {@code occasion}, optional
-     * @param sortBy     {@code impact} (default) or {@code prix}, only inside a category
-     * @param limit      number of products, optional
-     * @param channel    MCP client channel
+     * <p>Inside a category, the sub-category filters, the technical filters and the minimum ImpactScore narrow
+     * the list; they never change its order. front-api only lists products with an active offer: the
+     * {@code activeOffersOnly} filter states it, and turning it off cannot list products without offer.</p>
+     *
+     * @param search  criteria; {@code query} is mandatory without category
+     * @param channel MCP client channel
      * @return the products
      */
-    public SearchResult search(String query, String categoryId, Double maxPrice, String condition, String sortBy,
-            Integer limit, String channel) {
-        String normalizedCondition = normalizeCondition(condition);
-        String normalizedSort = normalizeSort(sortBy);
-        int size = clampLimit(limit);
-        FilterRequest filters = filters(maxPrice, normalizedCondition);
-        if (StringUtils.hasText(categoryId)) {
-            return searchInCategory(categoryId.trim(), query, filters, normalizedCondition, normalizedSort, size, channel);
+    public SearchResult search(SearchQuery search, String channel) {
+        String normalizedCondition = normalizeCondition(search.condition());
+        String normalizedSort = normalizeSort(search.sortBy());
+        int size = clampLimit(search.limit());
+        boolean activeOffersOnly = !Boolean.FALSE.equals(search.activeOffersOnly());
+        boolean includeLinks = !Boolean.FALSE.equals(search.includeLinks());
+        Double minImpactScore = search.minImpactScore();
+        if (minImpactScore != null && (!Double.isFinite(minImpactScore) || minImpactScore < 0 || minImpactScore > 20)) {
+            throw new IllegalArgumentException("minImpactScore doit être compris entre 0 et 20.");
+        }
+        List<Filter> filters = filters(search.maxPrice(), normalizedCondition, activeOffersOnly);
+        String query = search.query();
+        if (StringUtils.hasText(search.categoryId())) {
+            return searchInCategory(search, filters, normalizedCondition, normalizedSort, size, includeLinks,
+                    activeOffersOnly, channel);
+        }
+        if (StringUtils.hasText(search.subcategoryId()) || (search.filters() != null && !search.filters().isEmpty())
+                || minImpactScore != null) {
+            throw new IllegalArgumentException(
+                    "subcategoryId, filters et minImpactScore demandent une catégorie (categoryId, voir list_categories).");
         }
         if (!StringUtils.hasText(query)) {
             throw new IllegalArgumentException("Donne une requête (query) ou une catégorie (categoryId, voir list_categories).");
         }
         LOGGER.info("MCP tool search_products site-wide");
-        return globalSearch(query.trim(), filters, normalizedCondition, size, channel);
+        return globalSearch(query.trim(), filterRequest(filters), normalizedCondition, size, includeLinks,
+                activeOffersOnly, channel);
     }
 
     /**
@@ -161,6 +181,8 @@ public class EcoProductService {
         boolean covered = catalog.isCovered(vertical(product));
         ProductSummary summary = mapper.summary(product, covered, null, channel);
         Offers offers = product.offers();
+        Optional<CategoryDetails> details = covered ? frontApiClient.category(vertical(product)) : Optional.empty();
+        List<AttributeView> attributes = mapper.attributes(product, details);
         String note = null;
         if (!covered) {
             note = "Ce produit n'est pas dans une catégorie notée par Nudger : pas d'ImpactScore, ne le présente pas comme un choix écologique.";
@@ -171,6 +193,7 @@ public class EcoProductService {
         return new ProductSheet(summary,
                 product.eprel() == null ? null : product.eprel().energyClass(),
                 covered ? mapper.criteria(product) : List.of(),
+                attributes.isEmpty() ? null : attributes,
                 mapper.offers(product, ProductViewMapper.NEW, SHEET_OFFERS, channel),
                 mapper.offers(product, ProductViewMapper.OCCASION, SHEET_OFFERS, channel),
                 offers == null ? null : mapper.prices(offers.newTrend(), offers.newHistory()),
@@ -281,8 +304,7 @@ public class EcoProductService {
         if (!StringUtils.hasText(categoryId)) {
             return new MethodologyResult(null, null, null, null, null, null, PRINCIPLES, null, linkService.methodologyUrl());
         }
-        Category category = catalog.find(categoryId.trim()).orElseThrow(() -> new IllegalArgumentException(
-                "Catégorie non couverte. Catégories couvertes : " + String.join(", ", catalog.coveredIds())));
+        Category category = catalog.requireCovered(categoryId);
         LOGGER.info("MCP tool explain_impact_score category {}", category.id());
         Optional<CategoryDetails> details = frontApiClient.category(category.id());
         ImpactScoreConfig config = details.map(CategoryDetails::impactScoreConfig).orElse(null);
@@ -300,24 +322,38 @@ public class EcoProductService {
                 linkService.methodologyUrl());
     }
 
-    private SearchResult searchInCategory(String categoryId, String query, FilterRequest filters, String condition,
-            String sort, int size, String channel) {
+    private SearchResult searchInCategory(SearchQuery search, List<Filter> baseFilters, String condition, String sort,
+            int size, boolean includeLinks, boolean activeOffersOnly, String channel) {
+        String categoryId = search.categoryId().trim();
         if (!catalog.isCovered(categoryId)) {
             // The raw value comes from the agent: only a validated category id is logged.
             LOGGER.info("MCP tool search_products in an uncovered category");
-            return new SearchResult(categoryId, null, List.of(), null,
+            return new SearchResult(categoryId, null, null, List.of(), null,
                     "Catégorie non couverte par Nudger. Catégories couvertes : " + String.join(", ", catalog.coveredIds()),
                     null);
         }
-        LOGGER.info("MCP tool search_products in category {}", categoryId);
+        Category category = catalog.requireCovered(categoryId);
+        SubCategory subcategory = StringUtils.hasText(search.subcategoryId())
+                ? catalog.requireSubcategory(category, search.subcategoryId())
+                : null;
+        List<Filter> filters = new ArrayList<>(baseFilters);
+        if (subcategory != null) {
+            filters.addAll(CategoryCatalogService.activatedFilters(subcategory));
+        }
+        filters.addAll(filterService.toFilters(categoryId, search.filters()));
+        if (search.minImpactScore() != null) {
+            filters.add(new Filter(IMPACT_SORT_FIELD, "range", null, search.minImpactScore(), null));
+        }
+        LOGGER.info("MCP tool search_products in category {} subcategory {}", categoryId,
+                subcategory == null ? "-" : subcategory.id());
         SortOption sortOption = SORT_PRICE.equals(sort) ? new SortOption(PRICE_FIELD, "asc")
                 : new SortOption(IMPACT_SORT_FIELD, "desc");
         // Twice the page when ranking by impact: unrated products are removed afterwards.
         int pageSize = SORT_IMPACT.equals(sort) ? Math.min(size * 2, properties.getMaxResults() * 2) : size;
-        List<Product> products = frontApiClient.searchInCategory(categoryId, query,
-                new ProductSearchRequest(new SortRequest(List.of(sortOption)), filters), pageSize);
+        List<Product> products = frontApiClient.searchInCategory(categoryId, search.query(),
+                new ProductSearchRequest(new SortRequest(List.of(sortOption)), filterRequest(filters)), pageSize);
         List<ProductSummary> summaries = products.stream()
-                .map(product -> mapper.summary(product, true, condition, channel))
+                .map(product -> mapper.summary(product, true, condition, channel, includeLinks))
                 .toList();
         String note = null;
         if (SORT_IMPACT.equals(sort)) {
@@ -330,12 +366,14 @@ public class EcoProductService {
         if (summaries.isEmpty()) {
             note = "Aucun produit ne correspond à ces critères dans cette catégorie.";
         }
-        return new SearchResult(categoryId,
+        return new SearchResult(categoryId, subcategory == null ? null : subcategory.id(),
                 SORT_PRICE.equals(sort) ? "prix croissant" : "ImpactScore décroissant (" + linkService.methodologyUrl() + ")",
-                summaries.stream().limit(size).toList(), null, note, summaries.isEmpty() ? null : DISCLOSURE);
+                summaries.stream().limit(size).toList(), null, withOffersNote(note, activeOffersOnly),
+                summaries.isEmpty() || !includeLinks ? null : DISCLOSURE);
     }
 
-    private SearchResult globalSearch(String query, FilterRequest filters, String condition, int size, String channel) {
+    private SearchResult globalSearch(String query, FilterRequest filters, String condition, int size,
+            boolean includeLinks, boolean activeOffersOnly, String channel) {
         GlobalSearchResponse response = frontApiClient.globalSearch(new GlobalSearchRequest(query, filters, null, 0, size));
         List<ProductSummary> products = response == null || response.verticalGroups() == null ? List.of()
                 : response.verticalGroups().stream()
@@ -343,7 +381,7 @@ public class EcoProductService {
                         .filter(group -> group.results() != null)
                         .flatMap(group -> group.results().stream().map(result -> covered(group, result)))
                         .filter(Objects::nonNull)
-                        .map(entry -> mapper.summary(entry.product(), entry.covered(), condition, channel))
+                        .map(entry -> mapper.summary(entry.product(), entry.covered(), condition, channel, includeLinks))
                         .limit(size)
                         .toList();
         List<NotCoveredProduct> notCovered = response == null ? List.of()
@@ -357,8 +395,16 @@ public class EcoProductService {
         if (!notCovered.isEmpty()) {
             note += " Les produits de notCovered sont hors des catégories notées : pas d'ImpactScore.";
         }
-        return new SearchResult(null, "pertinence", products, notCovered.isEmpty() ? null : notCovered, note,
-                products.isEmpty() ? null : DISCLOSURE);
+        return new SearchResult(null, null, "pertinence", products, notCovered.isEmpty() ? null : notCovered,
+                withOffersNote(note, activeOffersOnly), products.isEmpty() || !includeLinks ? null : DISCLOSURE);
+    }
+
+    private static String withOffersNote(String note, boolean activeOffersOnly) {
+        if (activeOffersOnly) {
+            return note;
+        }
+        String offers = "La recherche Nudger ne liste que des produits ayant une offre active, même avec activeOffersOnly=false.";
+        return note == null ? offers : note + " " + offers;
     }
 
     private CoveredProduct covered(VerticalGroup group, GlobalSearchResult result) {
@@ -410,7 +456,7 @@ public class EcoProductService {
         return percent;
     }
 
-    private FilterRequest filters(Double maxPrice, String condition) {
+    private static List<Filter> filters(Double maxPrice, String condition, boolean activeOffersOnly) {
         List<Filter> filters = new ArrayList<>();
         if (maxPrice != null) {
             if (maxPrice <= 0) {
@@ -421,6 +467,14 @@ public class EcoProductService {
         if (condition != null) {
             filters.add(new Filter(CONDITION_FIELD, "term", List.of(condition), null, null));
         }
+        if (activeOffersOnly) {
+            // front-api already lists products with an active offer only; the filter states it explicitly.
+            filters.add(new Filter(OFFERS_COUNT_FIELD, "range", null, 1.0, null));
+        }
+        return filters;
+    }
+
+    private static FilterRequest filterRequest(List<Filter> filters) {
         return filters.isEmpty() ? null : new FilterRequest(filters);
     }
 

@@ -1,0 +1,26 @@
+server:
+  port: ${SERVER_PORT:8095}
+  forward-headers-strategy: none
+spring:
+  application:
+    name: open4goods-agent-runner
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+# The runner reads no Nudger configuration: only the values below, from its own environment.
+runner:
+  token: ${RUNNER_TOKEN:}
+  concurrency: ${RUNNER_CONCURRENCY:2}
+  queue-capacity: 100
+  result-ttl: PT24H
+  default-timeout: PT5M
+  max-timeout: PT15M
+  work-root: ${RUNNER_WORK_ROOT:/tmp/agent-runner}
+  claude:
+    binary: ${CLAUDE_BIN:claude}
+    api-key: ${ANTHROPIC_API_KEY:}
+  codex:
+    binary: ${CODEX_BIN:codex}
+    api-key: ${CODEX_API_KEY:}

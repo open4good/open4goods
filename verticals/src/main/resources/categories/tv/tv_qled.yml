@@ -1,0 +1,72 @@
+# Search-intent subcategory for the tv vertical.
+# Maintained: 2026-11-28 by Growth (GOU-2769).
+# Intent: choosing a TV by panel technology (QLED).
+# Evidence:
+#   - GSC (sc-domain:nudger.fr, 28 days to 2026-11-26, FRA): no impression on
+#     "OLED ou QLED", "difference OLED QLED LED" or "OLED ou LED" (new query,
+#     non mesuré); only OLED model references (e.g. "lg oled55g66ls" 11 impr / pos 11.4).
+#   - Google Autocomplete: non mesuré (no direct access); web search (2026-11-28)
+#     shows the question answered by MediaMarkt, Boulanger, LCD Compare, comparatif-tv.fr.
+# Feasibility:
+#   - Matching products with at least one offer: 483 (Elasticsearch
+#     products-moustik, vertical tv, offersCount >= 1,
+#     DISPLAY_TECHNOLOGY.value = "QLED", checked 2026-11-28).
+#   - Different from the size subcategories tv_*_inches: other pages and slugs.
+# Rationale:
+#   - Exact keyword filter on the panel technology, so the practical sheet
+#     can link each answer to a matching listing.
+id: "tv_qled"
+slug:
+  en: "qled-tv"
+  fr: "televiseur-qled"
+h1Title:
+  en: "QLED TVs"
+  fr: "Téléviseurs QLED"
+description:
+  en: |-
+    Compare QLED TVs by size, energy use, repairability and Impact Score before choosing the right model.
+  fr: |-
+    Comparez les téléviseurs QLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+metaTitle:
+  en: "QLED TVs: compare models | Nudger"
+  fr: "Téléviseurs QLED : comparer | Nudger"
+metaDescription:
+  en: "Compare QLED TVs by size, energy use, repairability and Impact Score before choosing the right model."
+  fr: >-
+    Comparez les téléviseurs QLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+metaOpenGraphTitle:
+  en: "Compare QLED TVs"
+  fr: "Comparer les téléviseurs QLED"
+metaOpenGraphDescription:
+  en: "A focused selection of QLED TVs with practical comparison data."
+  fr: "Une sélection ciblée de téléviseurs QLED avec les données utiles pour comparer."
+heroBlock:
+  mdiIcon: "mdi-television"
+  title:
+    en: "Brightness for the living room"
+    fr: "La luminosité pour le salon"
+  body:
+    en: |-
+      An LED panel improved with quantum dots: bright, suited to well-lit rooms.
+    fr: |-
+      Une dalle LED améliorée par des points quantiques : lumineuse, adaptée aux pièces claires.
+readMore:
+  title:
+    en: "QLED: what does it change, and is it right for you?"
+    fr: "QLED : qu'est-ce que ça change, et est-ce fait pour vous ?"
+  shortText:
+    en: |-
+      A QLED TV suits bright living rooms. This page lists only QLED models so you compare like for like.
+    fr: |-
+      Un téléviseur QLED convient aux salons lumineux. Cette page ne liste que des modèles QLED, pour comparer à technologie égale.
+  longText:
+    en: |-
+      A QLED is still an LED TV whose quantum-dot layer improves colour and brightness. Blacks are less deep than OLED, at a lower median price.
+      Not sure which panel? Read [OLED, QLED or LED: which TV panel to choose](/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir).
+    fr: |-
+      Un QLED reste un téléviseur LED dont une couche de points quantiques améliore les couleurs et la luminosité. Ses noirs sont moins profonds qu'en OLED, pour un prix médian plus doux.
+      Un doute sur la dalle ? Lisez [OLED, QLED ou LED : quelle dalle de TV choisir](/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir).
+activatedFilters:
+  - field: "attributes.indexed.DISPLAY_TECHNOLOGY.value"
+    operator: "EQUALS"
+    value: "QLED"

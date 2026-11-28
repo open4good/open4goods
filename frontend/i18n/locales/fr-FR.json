@@ -2134,14 +2134,6 @@
         },
         "title": "Partagez vos idées et retours"
       },
-      "prompt": {
-        "title": "Suggérer une fonctionnalité",
-        "description": "Utilisez notre agent IA pour proposer directement une nouvelle fonctionnalité.",
-        "cta": {
-          "label": "Proposer une idée",
-          "ariaLabel": "Ouvrir l'agent de proposition de fonctionnalité"
-        }
-      },
       "links": {
         "guide": {
           "ariaLabel": "Ouvrir le guide de contribution Nudger sur GitHub dans un nouvel onglet",
@@ -3727,69 +3719,6 @@
   "navigation": {
     "home": "Accueil"
   },
-  "agents": {
-    "page": {
-      "title": "Espace Agents IA",
-      "subtitle": "Utilisez nos agents spécialisés pour soumettre des idées, signaler des bugs ou poser des questions.",
-      "availableAgents": "Agents Disponibles",
-      "active": "Actifs"
-    },
-    "selector": {
-      "select": "Sélectionner",
-      "restricted": "Accès restreint",
-      "roles": "Requiert : {roles}",
-      "mailTitle": "Inclut un fallback email",
-      "notAuthorized": "Vous devez disposer d'un de ces rôles pour lancer cet agent : {roles}",
-      "noRoles": "un rôle autorisé"
-    },
-    "promptInput": {
-      "description": "Décrivez votre demande ci-dessous. Nos agents IA vont la traiter et créer un ticket GitHub.",
-      "templateLabel": "Modèle de prompt",
-      "templateRequired": "Veuillez choisir un modèle de prompt",
-      "templateContent": "Détail du modèle",
-      "label": "Votre demande",
-      "placeholder": "ex: Je voudrais une fonctionnalité pour filtrer les produits par...",
-      "required": "La demande ne peut pas être vide",
-      "private": "Rendre ma demande privée",
-      "privateDescription": "Le ticket sera public, mais votre texte original sera masqué.",
-      "email": "Vous êtes timides ?",
-      "emailDescription": "Nous envoyons votre demande au Contact Service avec un email prérempli.",
-      "openEmail": "Envoyer via Contact Service",
-      "details": "Détails supplémentaires",
-      "noAttributes": "Aucune information complémentaire fournie.",
-      "anonymousName": "Utilisateur Nudger",
-      "openContactForm": "Ouvrir le formulaire de contact",
-      "contactSubject": "Question depuis l'agent IA",
-      "submit": "Envoyer la demande",
-      "back": "Retour",
-      "restrictedAccess": "Cet agent est réservé aux rôles suivants : {roles}. Contactez un administrateur pour obtenir un accès.",
-      "locked": "Vous ne pouvez pas utiliser cet agent avec votre rôle actuel.",
-      "usageLimits": "{remaining} / {total} actions restantes",
-      "usageRemaining": "{remaining} actions restantes"
-    },
-    "submission": {
-      "success": "Demande envoyée !",
-      "message": "Votre demande a été traitée avec succès par l'agent. Le ticket #{id} a été créé sur GitHub.",
-      "viewOnGithub": "Voir sur GitHub",
-      "newRequest": "Nouvelle demande",
-      "error": "Impossible d'envoyer votre demande pour le moment. Réessayez ou utilisez le fallback email."
-    },
-    "activity": {
-      "title": "Activité de la communauté",
-      "hidden": "Contenu de demande privée masqué",
-      "private": "Privé",
-      "empty": "Aucune activité récente. Soyez le premier à contribuer !",
-      "viewDiscussion": "Voir la discussion"
-    },
-    "discussion": {
-      "title": "Discussion",
-      "empty": "Aucun commentaire pour le moment."
-    },
-    "meta": {
-      "title": "Espace Agents IA - Nudger",
-      "description": "Interagissez avec les agents IA Nudger pour soumettre vos retours et questions."
-    }
-  },
   "impactScoreCriteriaPanel": {
     "filters": {
       "label": "Afficher par verticale",
@@ -4283,6 +4212,32 @@
       "text": "Réponse rédigée avec l'aide d'une IA, vérifiée et validée par l'équipe Nudger.",
       "validatedOn": "Validée le {date}.",
       "methodLink": "Voir la méthode"
+    }
+  },
+  "adminQuestions": {
+    "seo": {
+      "title": "Questions à valider",
+      "description": "Validation éditoriale des pages de questions des visiteurs."
+    },
+    "title": "Questions à valider",
+    "empty": "Aucune question en attente.",
+    "original": "Question du visiteur (privée)",
+    "lastNote": "Dernière note de régénération : {note}",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "regenerate": "Régénérer",
+    "rejectTitle": "Refuser la question",
+    "rejectHint": "Ce motif est envoyé au visiteur s'il a laissé un e-mail.",
+    "rejectLabel": "Motif du refus",
+    "regenerateTitle": "Régénérer la réponse",
+    "regenerateHint": "La note guide la nouvelle génération.",
+    "regenerateLabel": "Note pour la régénération",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "preview": {
+      "products": "Produits recommandés",
+      "sources": "Sources",
+      "notice": "Réponse rédigée avec l'aide d'une IA, vérifiée et validée par l'équipe Nudger."
     }
   }
 }
