@@ -7,6 +7,8 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.HashMap;
@@ -24,6 +26,7 @@ import org.open4goods.commons.helper.GenericFileLogger;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -87,6 +90,9 @@ public class SitemapGenerationService {
 	/** Number of URLs written in the last product sitemap, tagged by language. */
 	static final String METRIC_PRODUCT_URLS = "sitemap.product.urls";
 
+	/** Maximum age of an active offer, the api re-aggregation rule that front-api follows by default. */
+	static final Duration MAX_OFFER_AGE = Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION);
+
 	private final ProductRepository aggregatedDataRepository;
 	private final UiConfig uiConfig;
 	private final AtomicBoolean exportRunning = new AtomicBoolean(false);
@@ -97,9 +103,19 @@ public class SitemapGenerationService {
 	private final Counter failureCounter;
 	private final AtomicLong lastSuccessEpochSeconds = new AtomicLong();
 	private final Map<String, AtomicLong> productUrlCounts = new ConcurrentHashMap<>();
+	private final Clock clock;
 
 	public SitemapGenerationService(ProductRepository aggregatedDataRepository, UiConfig uiConfig,
 			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry) {
+		this(aggregatedDataRepository, uiConfig, verticalConfigService, meterRegistry, Clock.systemUTC());
+	}
+
+	/**
+	 * Build the service with an explicit clock, which dates the offers (tests).
+	 */
+	SitemapGenerationService(ProductRepository aggregatedDataRepository, UiConfig uiConfig,
+			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry, Clock clock) {
+		this.clock = clock;
 		this.aggregatedDataRepository = aggregatedDataRepository;
 		this.verticalsConfigService = verticalConfigService;
 		this.statsLogger = GenericFileLogger.initLogger("stats-sitemap", Level.INFO, uiConfig.logsFolder());
@@ -216,9 +232,12 @@ public class SitemapGenerationService {
 	/**
 	 * Writes the product sitemap of one language.
 	 *
-	 * <p>Only products of enabled verticals, not excluded and with a recent
-	 * offer or an impact score are listed (pages of disabled verticals are
-	 * {@code noindex}, uncategorised products are not listed). Each URL is the
+	 * <p>Only indexable products of enabled verticals, not excluded, are
+	 * listed: an active offer or an impact score of the vertical's current
+	 * methodology ({@link ProductIndexability}, the rule the product page
+	 * follows for its {@code noindex}, GOU-2705). The repository export is a
+	 * pre-filter; the predicate decides. Pages of disabled verticals are
+	 * {@code noindex}, uncategorised products are not listed. Each URL is the
 	 * base URL followed by {@link ProductCanonicalUrl#fullSlug}, the value the
 	 * front-api exposes as {@code fullSlug}. {@code lastmod} is the product
 	 * {@code lastChange}, omitted when unknown.</p>
@@ -239,15 +258,21 @@ public class SitemapGenerationService {
 
 		SitemapGenerator sitemap = SitemapGenerator.of(baseUrl);
 		Set<String> paths = new LinkedHashSet<>();
+		long now = clock.millis();
 
 		for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(true)) {
+			int verticalUrls = 0;
 			try (Stream<Product> products = aggregatedDataRepository
 					.exportVerticalForSitemap(vertical.getId(), currentMethodologyVersion(vertical))) {
 				for (Product product : (Iterable<Product>) products::iterator) {
+					if (!ProductIndexability.isIndexable(product, vertical, now, MAX_OFFER_AGE)) {
+						continue;
+					}
 					String path = productPath(product, vertical, domainLanguage);
 					if (path == null || !paths.add(path)) {
 						continue;
 					}
+					verticalUrls++;
 					LOGGER.debug("Adding product page to sitemap : {}", path);
 					Date lastMod = product.getLastChange() > 0
 							? Date.from(Instant.ofEpochMilli(product.getLastChange()))
@@ -258,6 +283,7 @@ public class SitemapGenerationService {
 					sitemap = sitemap.addPage(getWebPage(path.substring(1), lastMod));
 				}
 			}
+			statsLogger.info("{} product URLs of vertical {} for language {}", verticalUrls, vertical.getId(), language);
 		}
 
 		writeSitemap(sitemap, SITEMAP_NAME_PRODUCT_PAGES, language);

@@ -281,7 +281,7 @@ class ProductMappingServiceTest {
         assertThat(dto.names()).isNotNull();
         assertThat(dto.names().metaTitle()).isEqualTo("Fairphone 6 : smartphone – avis, prix et impact");
         assertThat(dto.names().metaDescription())
-                .isEqualTo("Fairphone 6, smartphone : score impact 14.3/20. Comparez les offres sur Nudger.");
+                .isEqualTo("Fairphone 6, smartphone : score impact 14.3/20. Historique de prix et Impact Score sur Nudger.");
     }
 
     private Product brandModelProduct(long gtin, String vertical, String... offers) {
@@ -1021,6 +1021,26 @@ class ProductMappingServiceTest {
     @Test
     void v1VerticalHidesAV2ScoreAfterARollback() throws Exception {
         assertNotRated(mapScoredProduct(scoredProduct(2), verticalWithMethodology(1)), "OUTDATED_METHOD");
+    }
+
+    // GOU-2705: a page is indexable with a fresh offer or a score of the current methodology, the sitemap rule
+
+    @Test
+    void productWithACurrentScoreAndNoOfferIsIndexable() throws Exception {
+        assertThat(mapScoredProduct(scoredProduct(2), verticalWithMethodology(2)).base().indexable()).isTrue();
+    }
+
+    @Test
+    void productWithAnOutdatedScoreIsIndexableOnlyWithAFreshOffer() throws Exception {
+        Product product = scoredProduct(1);
+        assertThat(mapScoredProduct(product, verticalWithMethodology(2)).base().indexable()).isFalse();
+
+        AggregatedPrice offer = new AggregatedPrice();
+        offer.setPrice(499.0);
+        offer.setDatasourceName("shop");
+        offer.setTimeStamp(System.currentTimeMillis());
+        product.getPrice().getOffers().add(offer);
+        assertThat(mapScoredProduct(product, verticalWithMethodology(2)).base().indexable()).isTrue();
     }
 
     @Test
