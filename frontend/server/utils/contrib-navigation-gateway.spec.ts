@@ -52,7 +52,8 @@ describe('sendContribNavigationGateway', () => {
       `<script src="${CONTRIB_GATEWAY_SCRIPT_PATH}"></script>`
     )
     expect(CONTRIB_GATEWAY_SCRIPT_PATH.startsWith('/')).toBe(true)
-    expect(res.body.match(/<script\b[^>]*>/g)).toEqual([
+    // Case-insensitive: <SCRIPT> would run as well (CodeQL js/bad-tag-filter).
+    expect(res.body.match(/<script\b[^>]*>/gi)).toEqual([
       `<script src="${CONTRIB_GATEWAY_SCRIPT_PATH}">`,
     ])
     expect(res.body).not.toMatch(/\son[a-z]+=/i)
