@@ -118,6 +118,10 @@ public class SearchService {
 	private static final int GLOBAL_SEARCH_LIMIT = 20;
 	/** A query of 8 to 14 digits is a GTIN (EAN-8 to GTIN-14). */
 	private static final Pattern GTIN_QUERY = Pattern.compile("\\d{8,14}");
+	/** Typo tolerance of the global search fallback: 0 edit up to 2 letters, 1 up to 5, 2 beyond. */
+	private static final String FUZZINESS = "AUTO";
+	/** Leading characters that must match exactly in the fallback, which also bounds the term expansion. */
+	private static final int FUZZY_PREFIX_LENGTH = 1;
 	private static final int SUGGEST_RESULT_LIMIT = 5;
 	private static final String[] SUGGEST_SOURCE_INCLUDES = { "attributes.referentielAttributes.MODEL",
 			"attributes.referentielAttributes.BRAND", "attributes.referentielAttributes.GTIN", "coverImagePath",
@@ -776,6 +780,18 @@ public class SearchService {
 
 	private Query buildBaseBoolQuery(String verticalId, String query, FilterRequestDto filters,
 			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical) {
+		return buildBaseBoolQuery(verticalId, query, filters, applyDefaultExclusion, mustHaveVertical,
+				mustNotHaveVertical, false);
+	}
+
+	/**
+	 * Builds the product query: freshness and offer filters, vertical scope, text clause and request filters.
+	 *
+	 * @param fuzzy whether the text clause tolerates typos ({@code fuzziness: AUTO}, first letter exact); only the
+	 *              global search fallback sets it (see {@link #globalSearch})
+	 */
+	private Query buildBaseBoolQuery(String verticalId, String query, FilterRequestDto filters,
+			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical, boolean fuzzy) {
 		Long expiration = repository.expirationClause();
 
 		return Query.of(q -> q.bool(b -> {
@@ -793,11 +809,16 @@ public class SearchService {
 			}
 
 			if (StringUtils.hasText(query)) {
-				Query text = Query.of(m -> m.multiMatch(mm -> mm
-						.query(query)
-						.fields("offerNames", "attributes.referentielAttributes.BRAND.keyword", "attributes.referentielAttributes.MODEL.keyword")
-						.operator(co.elastic.clients.elasticsearch._types.query_dsl.Operator.And)
-						.type(co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType.BestFields)));
+				Query text = Query.of(m -> m.multiMatch(mm -> {
+					mm.query(query)
+							.fields("offerNames", "attributes.referentielAttributes.BRAND.keyword", "attributes.referentielAttributes.MODEL.keyword")
+							.operator(co.elastic.clients.elasticsearch._types.query_dsl.Operator.And)
+							.type(co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType.BestFields);
+					if (fuzzy) {
+						mm.fuzziness(FUZZINESS).prefixLength(FUZZY_PREFIX_LENGTH);
+					}
+					return mm;
+				}));
 				String gtinId = gtinDocumentId(query);
 				if (gtinId == null) {
 					b.must(text);
@@ -846,6 +867,13 @@ public class SearchService {
 				mustNotHaveVertical);
 	}
 
+	private Query buildLexicalQuery(String verticalId, String query, FilterRequestDto filters,
+			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical, boolean fuzzy) {
+
+		return buildBaseBoolQuery(verticalId, query, filters, applyDefaultExclusion, mustHaveVertical,
+				mustNotHaveVertical, fuzzy);
+	}
+
 	/**
 	 * Builds a lexical query targeting products without a vertical assignment.
 	 *
@@ -855,11 +883,11 @@ public class SearchService {
 	 * @return a query limited to missing-vertical products
 	 */
 	private Query buildMissingVerticalSearchQuery(String sanitizedQuery, FilterRequestDto filters,
-			boolean applyDefaultExclusion) {
+			boolean applyDefaultExclusion, boolean fuzzy) {
 		if (!StringUtils.hasText(sanitizedQuery)) {
 			return buildBaseBoolQuery(null, sanitizedQuery, filters, applyDefaultExclusion, false, true);
 		}
-		return buildLexicalQuery(null, sanitizedQuery, filters, applyDefaultExclusion, false, true);
+		return buildLexicalQuery(null, sanitizedQuery, filters, applyDefaultExclusion, false, true, fuzzy);
 	}
 
 	private String normalizeVerticalId(String verticalId) {
@@ -906,11 +934,22 @@ public class SearchService {
 		Query accessoryQuery = globalSearchRelevance.accessoryQuery(sanitizedQuery);
 		Query longTailAccessoryQuery = globalSearchRelevance.longTailAccessoryQuery(sanitizedQuery);
 		MissingVerticalPagedResult missingVerticalResult = executeMissingVerticalLexicalSearchPaged(sanitizedQuery, domainLanguage,
-				normalizedFilters, sort, effectivePageable, longTailAccessoryQuery);
+				normalizedFilters, sort, effectivePageable, longTailAccessoryQuery, false);
 
 		List<GlobalSearchHit> lexicalVerticalHits = executeVerticalLexicalSearch(sanitizedQuery, domainLanguage,
-				normalizedFilters, sort, accessoryQuery);
+				normalizedFilters, sort, accessoryQuery, false);
 		List<GlobalSearchVerticalGroup> verticalGroups = groupHitsByVertical(lexicalVerticalHits, sort);
+
+		// Nothing found: one more pass tolerating typos ("lave linge hisence"), never for codes holding digits
+		if (lexicalVerticalHits.isEmpty() && missingVerticalResult.totalElements() == 0
+				&& missingVerticalResult.accessoryHits().isEmpty() && isTypoTolerant(sanitizedQuery)) {
+			LOGGER.info("Global search found nothing for '{}', retrying with typo tolerance", sanitizedQuery);
+			missingVerticalResult = executeMissingVerticalLexicalSearchPaged(sanitizedQuery, domainLanguage,
+					normalizedFilters, sort, effectivePageable, longTailAccessoryQuery, true);
+			lexicalVerticalHits = executeVerticalLexicalSearch(sanitizedQuery, domainLanguage, normalizedFilters, sort,
+					accessoryQuery, true);
+			verticalGroups = groupHitsByVertical(lexicalVerticalHits, sort);
+		}
 
 		return new GlobalSearchResult(verticalGroups,
 				missingVerticalResult.hits(),
@@ -1657,9 +1696,9 @@ public class SearchService {
 	 */
 	private MissingVerticalPagedResult executeMissingVerticalLexicalSearchPaged(String sanitizedQuery,
 			DomainLanguage domainLanguage, FilterRequestDto filters, Sort sort, Pageable pageable,
-			Query accessoryQuery) {
+			Query accessoryQuery, boolean fuzzy) {
 
-		Query base = buildMissingVerticalSearchQuery(sanitizedQuery, filters, false);
+		Query base = buildMissingVerticalSearchQuery(sanitizedQuery, filters, false, fuzzy);
 		Query longTailQuery = accessoryQuery == null ? base
 				: Query.of(q -> q.bool(b -> b.must(base).mustNot(accessoryQuery)));
 		int pageSize = Math.max(1, pageable.getPageSize());
@@ -1816,14 +1855,14 @@ public class SearchService {
 	 * @return list of mapped hits with a vertical assignment
 	 */
 	private List<GlobalSearchHit> executeVerticalLexicalSearch(String sanitizedQuery,
-			DomainLanguage domainLanguage, FilterRequestDto filters, Sort sort, Query accessoryQuery) {
+			DomainLanguage domainLanguage, FilterRequestDto filters, Sort sort, Query accessoryQuery, boolean fuzzy) {
 
 
 		Pageable pageable = PageRequest.of(0, GLOBAL_SEARCH_LIMIT);
 
 		// Build a query similar to buildProductSearchQuery but ensuring vertical exists, then rank it
 		Query query = globalSearchRelevance.demoteAccessories(globalSearchRelevance.rank(
-				buildLexicalQuery(null, sanitizedQuery, filters, true, true, false), sanitizedQuery), accessoryQuery);
+				buildLexicalQuery(null, sanitizedQuery, filters, true, true, false, fuzzy), sanitizedQuery), accessoryQuery);
 
 		NativeQueryBuilder builder = new NativeQueryBuilder()
 				.withQuery(query)
@@ -2173,6 +2212,18 @@ public class SearchService {
 			}
 		}
 		return List.copyOf(merged);
+	}
+
+	/**
+	 * Whether the global search may retry a query with typo tolerance: words only, without digit, since a model
+	 * reference or a GTIN with one character changed names another product.
+	 *
+	 * @param sanitizedQuery sanitized query
+	 * @return true when the query holds a letter and no digit
+	 */
+	static boolean isTypoTolerant(String sanitizedQuery) {
+		return StringUtils.hasText(sanitizedQuery) && sanitizedQuery.chars().anyMatch(Character::isLetter)
+				&& sanitizedQuery.chars().noneMatch(Character::isDigit);
 	}
 
 	private String sanitize(String value) {

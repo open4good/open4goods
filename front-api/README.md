@@ -202,6 +202,13 @@ configured under `front.global-search` (GOU-2029). They never reach
   shorter or empty. At most `long-tail-max-candidates` candidates are read:
   `totalPages` is capped at `long-tail-max-candidates / (pageSize x
   long-tail-over-read)` (20 pages of 20).
+- **Typo tolerance** (global search only): when the category groups, the long
+  tail (`totalElements`) and the accessories are all empty, the search runs
+  once more with `fuzziness: AUTO` and `prefix_length: 1` on the same
+  `multi_match` ("lave linge hisence" finds the Hisense washing machines). Only
+  for a query holding a letter and no digit (`SearchService.isTypoTolerant`):
+  a model reference or a GTIN with one character changed names another
+  product. The first pass and `SearchService.search` never tolerate typos.
 
 ### GTIN typed as text
 
