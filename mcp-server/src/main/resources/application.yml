@@ -70,7 +70,8 @@ mcp:
   default-results: 5
   max-results: 20
   max-compared-products: 3
-  # MCP clients recognised in the ?client= parameter of the install URL; anything else is "autre".
+  # Channels recognised in the ?client= parameter of the install URL; anything else is "autre".
+  # Assistants first: the list is also the client families matched in clientInfo.name, in this order.
   known-clients:
     - claude
     - chatgpt
@@ -80,6 +81,15 @@ mcp:
     - cursor
     - vscode
     - codex
+    # Directories that publish the install URL (ADR 0022, amendment on directory channels).
+    - registry
+    - mcpso
+    - mcpservers
+    - lobehub
+    - awesome
+    - docker
+    - raycast
+    - cline
   # Browser origins accepted in the Origin header (MCP spec: servers MUST validate it). Requests without Origin,
   # server to server as hosted connectors and internal agents call, always pass; any other origin gets HTTP 403
   # and is logged at WARN.

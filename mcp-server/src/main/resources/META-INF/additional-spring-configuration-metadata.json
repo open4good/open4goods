@@ -59,7 +59,7 @@
     {
       "name": "mcp.known-clients",
       "type": "java.util.List<java.lang.String>",
-      "description": "MCP client slugs accepted in the client query parameter of the install URL; any other value is recorded as autre.",
+      "description": "Channel slugs accepted in the client query parameter of the install URL, assistants first then directories; any other value is recorded as autre. Also the client families matched, in this order, in clientInfo.name.",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties"
     },
     {

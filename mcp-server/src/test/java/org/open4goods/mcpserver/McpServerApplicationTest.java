@@ -103,6 +103,15 @@ class McpServerApplicationTest {
     }
 
     @Test
+    void listsTheAssistantsBeforeTheDirectories() {
+        // The list is also the client families matched in clientInfo.name, first match wins.
+        assertThat(properties.getKnownClients()).startsWith("claude", "chatgpt", "mistral", "gemini", "copilot",
+                "cursor", "vscode", "codex");
+        assertThat(properties.getKnownClients()).endsWith("registry", "mcpso", "mcpservers", "lobehub", "awesome",
+                "docker", "raycast", "cline");
+    }
+
+    @Test
     void bindsTheCloudflareRangesAndTrustsTheirHeaderBehindCaddy() {
         // A misplaced YAML block once bound the ranges elsewhere: the limit then keyed on the Cloudflare edge.
         assertThat(properties.getRateLimit().getCloudflareRanges()).contains("173.245.48.0/20", "2606:4700::/32");

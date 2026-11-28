@@ -18,8 +18,8 @@ Code: `ObservedServerTransport`, `McpUsageRecorder`, `ToolOutcome`, `PlausibleEv
 | Property | Values |
 |---|---|
 | `tool` | Name of a registered tool, else `unknown` |
-| `client` | Install channel, the `?client=` value of the URL: `mcp.known-clients` or `autre` |
-| `clientName` | Client family read from the `User-Agent` header: `claude`, `chatgpt`, `mistral`, `gemini`, `copilot`, `cursor`, `vscode`, `codex`, `inspector` (MCP Inspector, tests) or `other` |
+| `client` | Install channel, the `?client=` value of the URL: an assistant or directory slug of `mcp.known-clients`, or `autre` |
+| `clientName` | Client family read from the `User-Agent` header: `claude`, `chatgpt`, `mistral`, `gemini`, `copilot`, `cursor`, `vscode`, `codex`, a directory slug whose app calls the server itself (`cline`, `raycast`, `docker`...), `inspector` (MCP Inspector, tests) or `other` |
 | `outcome` | `ok`; `input_error` (invalid input, unknown product, category or tool); `unavailable` (front-api unreachable, unavailable or refusing the token, or its bulkhead full); `internal_error` (failure of the server) |
 | `category` | Covered category of the result (`washing-machine`...), `uncovered` for a category Nudger does not cover, absent otherwise |
 | `results` | Count bucket: `0`, `1`, `2-5`, `6-10`, `11-20`, `>20` (products, categories, filters or used offers; `1` for a single answer) |
