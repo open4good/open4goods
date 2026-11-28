@@ -4087,6 +4087,16 @@
     "regenerateTitle": "Regenerate the answer",
     "regenerateHint": "The note guides the new generation.",
     "regenerateLabel": "Note for the regeneration",
+    "filterAwaiting": "To review",
+    "filterFailed": "Failed",
+    "failedBadge": "Failed after {n} attempt(s)",
+    "failureTitle": "Generation failed",
+    "attempts": "Attempts: {n}",
+    "retry": "Retry",
+    "queued": {
+      "daily_cap": "Queued: daily cap reached.",
+      "budget": "Queued: monthly budget reached."
+    },
     "cancel": "Cancel",
     "confirm": "Confirm",
     "preview": {

@@ -86,6 +86,18 @@ export interface QuestionEditorDetailDto {
    * Last change instant, epoch milliseconds.
    */
   updatedAt?: number
+  /**
+   * Why the run failed, present when the status is failed.
+   */
+  failureReason?: string | null
+  /**
+   * Number of run attempts made.
+   */
+  runAttempt?: number | null
+  /**
+   * Why the request waits in the queue: daily_cap or budget.
+   */
+  queuedReason?: string | null
 }
 
 /**
@@ -159,6 +171,24 @@ export function QuestionEditorDetailDtoFromJSONTyped(
           : json['rejectionReason'],
     createdAt: json['createdAt'] == null ? undefined : json['createdAt'],
     updatedAt: json['updatedAt'] == null ? undefined : json['updatedAt'],
+    failureReason:
+      json['failureReason'] === undefined
+        ? undefined
+        : json['failureReason'] === null
+          ? null
+          : json['failureReason'],
+    runAttempt:
+      json['runAttempt'] === undefined
+        ? undefined
+        : json['runAttempt'] === null
+          ? null
+          : json['runAttempt'],
+    queuedReason:
+      json['queuedReason'] === undefined
+        ? undefined
+        : json['queuedReason'] === null
+          ? null
+          : json['queuedReason'],
   }
 }
 
@@ -196,5 +226,8 @@ export function QuestionEditorDetailDtoToJSONTyped(
     rejectionReason: value['rejectionReason'],
     createdAt: value['createdAt'],
     updatedAt: value['updatedAt'],
+    failureReason: value['failureReason'],
+    runAttempt: value['runAttempt'],
+    queuedReason: value['queuedReason'],
   }
 }

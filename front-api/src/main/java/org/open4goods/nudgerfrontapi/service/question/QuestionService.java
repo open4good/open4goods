@@ -223,8 +223,27 @@ public class QuestionService {
      * @return requests awaiting review, most recently changed first
      */
     public List<QuestionRequest> listAwaitingReview(int page, int size) {
+        return listByStatus(QuestionStatus.AWAITING_REVIEW, page, size);
+    }
+
+    /**
+     * @param status status to filter on
+     * @param page   zero-based page
+     * @param size   page size
+     * @return requests in that status, most recently changed first
+     */
+    public List<QuestionRequest> listByStatus(QuestionStatus status, int page, int size) {
         ensureEnabled();
-        return repository.findByStatus(QuestionStatus.AWAITING_REVIEW, null, page, size);
+        return repository.findByStatus(status, null, page, size);
+    }
+
+    /**
+     * @param status status to filter on
+     * @return number of requests in that status
+     */
+    public long countByStatus(QuestionStatus status) {
+        ensureEnabled();
+        return repository.countByStatus(status, null);
     }
 
     /**
@@ -313,6 +332,31 @@ public class QuestionService {
         clearLease(request);
         LOGGER.info("Question {} sent back for regeneration", id);
         return transition(request, QuestionStatus.GRILL_ANSWERED, now);
+    }
+
+    /**
+     * Puts a failed request back in the queue: the attempts counter and the failure reason are cleared. A request
+     * that failed before its grill was answered restarts at {@code submitted}, otherwise at {@code grill_answered}.
+     *
+     * @param id  request id
+     * @param now current time, epoch milliseconds
+     * @return the queued request
+     * @throws QuestionApiException 404, 409 when the request has not failed
+     */
+    public QuestionRequest retry(String id, long now) {
+        QuestionRequest request = detail(id);
+        if (request.getStatus() != QuestionStatus.FAILED) {
+            throw new QuestionApiException(HttpStatus.CONFLICT, "Only a failed request can be retried");
+        }
+        QuestionStatus target = request.getGrillAnswers() == null ? QuestionStatus.SUBMITTED
+                : QuestionStatus.GRILL_ANSWERED;
+        request.setRunId(null);
+        request.setRunAttempt(0);
+        request.setFailureReason(null);
+        request.setQueuedReason(null);
+        clearLease(request);
+        LOGGER.info("Question {} put back in the queue", id);
+        return transition(request, target, now);
     }
 
     // ------------------------------------------------------------------ helpers

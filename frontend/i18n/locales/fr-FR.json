@@ -4236,6 +4236,16 @@
     "regenerateTitle": "Régénérer la réponse",
     "regenerateHint": "La note guide la nouvelle génération.",
     "regenerateLabel": "Note pour la régénération",
+    "filterAwaiting": "À valider",
+    "filterFailed": "En échec",
+    "failedBadge": "En échec après {n} tentative(s)",
+    "failureTitle": "La génération a échoué",
+    "attempts": "Tentatives : {n}",
+    "retry": "Relancer",
+    "queued": {
+      "daily_cap": "En file : plafond quotidien atteint.",
+      "budget": "En file : budget mensuel atteint."
+    },
     "cancel": "Annuler",
     "confirm": "Confirmer",
     "preview": {

@@ -273,4 +273,31 @@ class QuestionServiceTest {
         when(repository.findById("id1")).thenReturn(Optional.of(request(QuestionStatus.REJECTED)));
         assertThatThrownBy(() -> service.regenerate("id1", "n", NOW)).isInstanceOf(QuestionApiException.class);
     }
+
+    @Test
+    void retry_resetsAttemptsAndReason_andPicksTheRestartStatus() {
+        QuestionRequest afterGrill = request(QuestionStatus.FAILED);
+        afterGrill.setRunId("run-9");
+        afterGrill.setRunAttempt(3);
+        afterGrill.setFailureReason("Sortie invalide");
+        afterGrill.setGrillAnswers(List.of());
+        when(repository.findById("id1")).thenReturn(Optional.of(afterGrill));
+
+        QuestionRequest out = service.retry("id1", NOW);
+
+        assertThat(out.getStatus()).isEqualTo(QuestionStatus.GRILL_ANSWERED);
+        assertThat(out.getRunAttempt()).isZero();
+        assertThat(out.getFailureReason()).isNull();
+        assertThat(out.getRunId()).isNull();
+
+        QuestionRequest beforeGrill = request(QuestionStatus.FAILED);
+        when(repository.findById("id2")).thenReturn(Optional.of(beforeGrill));
+        assertThat(service.retry("id2", NOW).getStatus()).isEqualTo(QuestionStatus.SUBMITTED);
+    }
+
+    @Test
+    void retry_refusesARequestThatHasNotFailed() {
+        when(repository.findById("id1")).thenReturn(Optional.of(request(QuestionStatus.AWAITING_REVIEW)));
+        assertThatThrownBy(() -> service.retry("id1", NOW)).isInstanceOf(QuestionApiException.class);
+    }
 }

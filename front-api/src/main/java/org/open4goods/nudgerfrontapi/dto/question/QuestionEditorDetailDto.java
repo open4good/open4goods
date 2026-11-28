@@ -35,5 +35,11 @@ public record QuestionEditorDetailDto(
         @Schema(description = "Creation instant, epoch milliseconds.")
         long createdAt,
         @Schema(description = "Last change instant, epoch milliseconds.")
-        long updatedAt) {
+        long updatedAt,
+        @Schema(description = "Why the run failed, present when the status is failed.", nullable = true)
+        String failureReason,
+        @Schema(description = "Number of run attempts made.", nullable = true)
+        Integer runAttempt,
+        @Schema(description = "Why the request waits in the queue: daily_cap or budget.", nullable = true)
+        String queuedReason) {
 }

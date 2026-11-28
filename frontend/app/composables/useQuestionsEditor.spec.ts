@@ -12,7 +12,9 @@ describe('useQuestionsEditor', () => {
     csrfFetch.mockReset()
     // Every action reloads the (now empty) pending list afterwards.
     csrfFetch.mockImplementation(async (url: string) =>
-      url === '/api/questions/editor' ? { data: [] } : {}
+      url.startsWith('/api/questions/editor') && !url.includes('/q')
+        ? { data: [] }
+        : {}
     )
   })
 
@@ -42,6 +44,20 @@ describe('useQuestionsEditor', () => {
       '/api/questions/editor/q1/regenerate',
       { method: 'POST', body: { note: 'plus de détails' } }
     )
+  })
+
+  it('lists the failed requests and puts one back in the queue', async () => {
+    const editor = useQuestionsEditor()
+    editor.statusFilter.value = 'failed'
+    await editor.loadPending()
+    expect(csrfFetch).toHaveBeenCalledWith(
+      '/api/questions/editor?status=failed'
+    )
+    expect(await editor.retry('q1')).toBe(true)
+    expect(csrfFetch).toHaveBeenCalledWith('/api/questions/editor/q1/retry', {
+      method: 'POST',
+      body: undefined,
+    })
   })
 
   it('keeps the selection and reports the error when an action fails', async () => {

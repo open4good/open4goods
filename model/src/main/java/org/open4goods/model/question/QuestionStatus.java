@@ -90,7 +90,7 @@ public enum QuestionStatus {
 			case GENERATING -> EnumSet.of(GENERATING, AWAITING_REVIEW, GRILL_ANSWERED, REJECTED, FAILED);
 			case AWAITING_REVIEW -> EnumSet.of(PUBLISHED, REJECTED, GRILL_ANSWERED);
 			case PUBLISHED -> EnumSet.of(GRILL_ANSWERED);
-			case FAILED -> EnumSet.of(GRILL_ANSWERED, REJECTED);
+			case FAILED -> EnumSet.of(SUBMITTED, GRILL_ANSWERED, REJECTED);
 			case REJECTED, EXPIRED -> EnumSet.noneOf(QuestionStatus.class);
 		};
 	}
