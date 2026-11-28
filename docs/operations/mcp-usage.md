@@ -68,24 +68,29 @@ Usage events go to the existing site of nudger.fr (`https://plausible.nudger.fr`
 
 ### Keeping the site's figures clean
 
-- **One visitor a day.** Plausible identifies a visitor by a hash of the day's salt, the site, the
-  IP address and the User-Agent (<https://plausible.io/docs/data-policy>). Every MCP event carries
-  the same `User-Agent: Nudger-MCP-Server/<version>` and the same `X-Forwarded-For: 127.0.0.1`, so all
-  MCP calls of a day are one visitor, whoever calls. It is not one visit: a visit ends after 30
-  idle minutes, so the visit count of that visitor grows with the gaps between calls.
+- **One visitor a day.** Plausible counts unique visitors with a daily hash of the IP address and
+  the User-Agent; the hostname of the event URL takes part too
+  (<https://plausible.io/docs/metrics-definitions>, <https://plausible.io/docs/events-api>, "How
+  server-side events are attributed"). Every MCP event carries the same
+  `User-Agent: Nudger-MCP-Server/<version>`, the same `X-Forwarded-For: 127.0.0.1` and the same
+  hostname, so all MCP calls of a day are one visitor, whoever calls. It is not one visit: a visit
+  ends when no event comes for 30 minutes, so the visit count of that visitor grows with the gaps
+  between calls.
 - **No bounce.** Events are sent with `interactive: false`: they do not count in the bounce rate.
 - **A prefix of their own.** Event URLs are `https://nudger.fr/mcp-server/<tool>` and
   `https://nudger.fr/mcp-server/initialize`. No page of the site uses `/mcp-server/`. To see the site
   without MCP, filter `Page` `does not contain` `/mcp-server/` (save it as a segment where the
   instance offers segments). Never put `/mcp-server/*` in Shields: a shield drops the events at
   ingestion, it does not filter them.
-- **Unverified until checked once.** Plausible reads `CF-Connecting-IP` before `X-Forwarded-For`
-  and drops events whose address is a data center (`x-plausible-dropped: 1`, still HTTP 202,
-  <https://plausible.io/docs/bot-traffic-filtering>). If a proxy in front of plausible.nudger.fr
+- **Unverified until checked once.** Plausible's docs say that it reads `CF-Connecting-IP` before
+  `X-Forwarded-For`, and that its bot filtering drops events coming from a data center address,
+  answering HTTP 202 with `x-plausible-dropped: 1` (<https://plausible.io/docs/events-api>,
+  <https://plausible.io/docs/bot-traffic-filtering>). These pages describe Plausible's cloud
+  service; plausible.nudger.fr is self-hosted, so this instance decides. If a proxy in front of it
   replaces the constant address by the server's own, all MCP events are still one visitor a day,
-  but Plausible may drop them: `mcp.analytics.events{result=rejected}` then grows and
-  `mcp-server` logs `Plausible dropped the event` at WARN, at most once a minute. Check once, from
-  the host that runs `mcp-server`, with a debug request (not recorded by Plausible):
+  but they may be dropped: `mcp.analytics.events{result=rejected}` then grows and `mcp-server` logs
+  `Plausible dropped the event` at WARN, at most once a minute. Check once, from the host that runs
+  `mcp-server`, with a debug request (not recorded by Plausible):
 
 ```bash
 curl -s -i -X POST https://plausible.nudger.fr/api/event \

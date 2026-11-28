@@ -35,8 +35,9 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>The site's visitor figures stay clean (see {@code docs/operations/mcp-usage.md}):</p>
  * <ul>
  * <li>every event carries the same User-Agent ({@code Nudger-MCP-Server/<version>}) and the same
- * {@code X-Forwarded-For} ({@value #FORWARDED_FOR}): Plausible hashes the visitor from the day's salt, the site, the
- * address and the User-Agent, so all MCP events are one visitor a day, whoever calls;</li>
+ * {@code X-Forwarded-For} ({@value #FORWARDED_FOR}): Plausible counts a visitor with a daily hash of the address and
+ * the User-Agent (and the hostname of the URL, always the same here), so all MCP events are one visitor a day,
+ * whoever calls;</li>
  * <li>events are non interactive ({@code interactive: false}): they do not count in the bounce rate;</li>
  * <li>their URL is {@code <mcp.site-base-url>/mcp-server/<name>}, a prefix no page of the site uses, to filter them
  * out of the site's statistics.</li>
