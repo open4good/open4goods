@@ -1,0 +1,23 @@
+# Hub editorial block of the air-conditioner vertical (format: README.md in this folder).
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+verticalId: air-conditioner
+language: fr
+published: false
+title: "Climatiseurs : l'essentiel pour bien choisir"
+intro: |-
+  Un climatiseur se choisit d'abord selon la **surface à rafraîchir** et le type d'appareil : le mobile se déplace et s'installe sans travaux, le split fixe est plus efficace mais demande une pose. La puissance de refroidissement, le niveau sonore et le mode réversible (chauffage) sont les autres critères. Le rendement, indiqué par l'étiquette énergie, change fortement la facture d'électricité d'un été à l'autre : à puissance égale, un appareil efficace coûte moins cher à utiliser pendant toute sa durée de vie.
+
+  Nudger classe chaque climatiseur avec son Impact Score, une note sur 20 qui combine la consommation, le fluide frigorigène, la réparabilité et d'autres critères mesurés. Le classement ci-dessous présente les cinq modèles les mieux notés aujourd'hui. Pour cibler un usage précis, consultez notre sélection de climatiseurs pour le bureau.
+faq:
+  - question: "Quelle puissance de climatiseur pour une pièce ?"
+    answer: "La puissance dépend de la surface, de l'isolation, de l'exposition au soleil et de la hauteur sous plafond. Une pièce mal isolée ou très ensoleillée demande plus de puissance qu'une pièce de même surface à l'ombre."
+  - question: "Climatiseur mobile ou split : lequel choisir ?"
+    answer: "Le mobile se branche sans installation et se range l'hiver, mais il est en général moins efficace. Le split mural demande la pose d'une unité extérieure et refroidit mieux pour une consommation plus faible."
+  - question: "Comment est calculé l'Impact Score d'un climatiseur ?"
+    answer: "L'Impact Score est une note sur 20 qui combine des critères mesurés, comme la consommation électrique ou la réparabilité. La méthode est publiée sur la page méthodologie de la catégorie."
+  - question: "Un climatiseur consomme-t-il beaucoup d'électricité ?"
+    answer: "La consommation dépend de la puissance, du rendement et de la durée d'usage. Elle se calcule en multipliant la puissance électrique absorbée par les heures de fonctionnement, puis par le prix du kWh. Comparez le rendement indiqué sur l'étiquette énergie."
+subCategories: []
+guides:
+  - slug: meilleur-climatiseur-bureau
+    label: "Meilleur climatiseur pour le bureau"
