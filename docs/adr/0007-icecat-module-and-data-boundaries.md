@@ -3,7 +3,6 @@ title: "ADR 0007: Icecat module and data boundaries"
 status: accepted
 normative: true
 audience: PROJECT_SCOPED
-decisions: [8, 9]
 ---
 
 # ADR 0007: Icecat module and data boundaries

@@ -19,13 +19,15 @@ public class LoggingInterceptor implements HandlerInterceptor {
 
     private static final Logger LOG = LoggerFactory.getLogger(LoggingInterceptor.class);
 
+    private static final String TRACKING_PREFIX = "/questions/suivi/";
+
 
     public LoggingInterceptor() {
     }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        String uri = request.getRequestURI();
+        String uri = loggableUri(request);
         String ip = request.getRemoteAddr();
         String user = resolveUser();
         LOG.info("Entering endpoint={} ip={} user={}", uri, ip, user);
@@ -34,7 +36,7 @@ public class LoggingInterceptor implements HandlerInterceptor {
 
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
-        String uri = request.getRequestURI();
+        String uri = loggableUri(request);
         String ip = request.getRemoteAddr();
         String user = resolveUser();
         int status = response.getStatus();
@@ -45,6 +47,18 @@ public class LoggingInterceptor implements HandlerInterceptor {
         } else {
             LOG.info("Exiting endpoint={} status={} ip={} user={}", uri, status, ip, user);
         }
+    }
+
+    /**
+     * Request path to log: the visitor tracking token of {@code /questions/suivi/{token}} is a secret and is masked.
+     */
+    static String loggableUri(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        if (uri != null && uri.startsWith(TRACKING_PREFIX)) {
+            int end = uri.indexOf('/', TRACKING_PREFIX.length());
+            return TRACKING_PREFIX + "***" + (end < 0 ? "" : uri.substring(end));
+        }
+        return uri;
     }
 
     private String resolveUser() {

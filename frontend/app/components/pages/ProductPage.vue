@@ -89,6 +89,11 @@
                 :hide-pricing-panel="hideHeroPricingPanel"
               />
             </div>
+            <ProductFactualSummary
+              v-if="product?.names?.factualSummary?.text"
+              :summary="product.names.factualSummary"
+              class="mt-4"
+            />
             <ProductVigilanceTeaser
               v-if="product"
               :product="product"
@@ -140,6 +145,13 @@
             <ProductLifeTimeline :timeline="product.timeline" />
           </section>
 
+          <ProductSizeGuide
+            v-if="categoryDetail"
+            class="product-page__section"
+            :vertical-id="categoryDetail.id"
+            :indexed-attributes="product.attributes?.indexedAttributes"
+          />
+
           <section
             v-if="showAlternativesSection"
             :id="sectionIds.alternatives"
@@ -151,6 +163,16 @@
               :popular-attributes="categoryDetail?.popularAttributes ?? []"
               :subtitle-params="alternativesSubtitleParams"
               @alternatives-updated="handleAlternativesUpdated"
+            />
+          </section>
+
+          <section class="product-page__section">
+            <ProductRelatedLinks
+              :products="relatedLinks.products"
+              :sub-category="relatedLinks.subCategory"
+              :vertical-home-url="verticalHomeUrl"
+              :vertical-title="normalizedVerticalTitle"
+              :guides="categoryDetail?.guides ?? []"
             />
           </section>
 
@@ -229,6 +251,7 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
+  hydrateOnVisible,
   ref,
   watch,
 } from 'vue'
@@ -251,7 +274,6 @@ import type {
   AggregationResponseDto,
   AttributeConfigDto,
   CommercialEvent,
-  FilterRequestDto,
   ProductIndexedAttributeDto,
   ProductDto,
   ProductReferenceDto,
@@ -265,15 +287,20 @@ import { isDataQualityBelowCategoryAverage } from '~/utils/_product-verdict'
 import { resolveImpactScoreV2 } from '~/utils/_impact-score-v2'
 import type { ScoreView } from '~/components/product/impact/impact-types'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
-import { isBackendNotFoundError } from '~~/shared/utils/_product-route'
-import { buildProductHreflangLinks } from '~~/shared/utils/domain-language'
+import {
+  isBackendNotFoundError,
+  isValidGtin,
+} from '~~/shared/utils/_product-route'
+import { createBackendUnavailableError } from '~/utils/ssr-backend-error'
 import { buildProductJsonLdGraph } from '~/utils/product-jsonld'
 import { buildProductMeta } from '~/utils/seo/product-meta'
+import { resolveProductRobots } from '~/utils/seo/product-robots'
 
 import ProductSummaryNavigation from '~/components/product/ProductSummaryNavigation.vue'
 import ProductHero from '~/components/product/ProductHero.vue'
+import ProductFactualSummary from '~/components/product/ProductFactualSummary.vue'
+import ProductSizeGuide from '~/components/product/ProductSizeGuide.vue'
 import ProductVigilanceTeaser from '~/components/product/ProductVigilanceTeaser.vue'
-import ProductPriceSection from '~/components/product/ProductPriceSection.vue'
 import type { ProductHeroBreadcrumb } from '~/components/product/ProductHero.vue'
 import { useCategories } from '~/composables/categories/useCategories'
 import {
@@ -282,34 +309,43 @@ import {
 } from '~/composables/useProductSources'
 import { useAuth } from '~/composables/useAuth'
 import { useI18n } from 'vue-i18n'
-import { buildCategoryHash } from '~/utils/_category-filter-state'
 import { resolveScoreNumericValue } from '~/utils/score-values'
 import { formatBrandModelTitle, humanizeSlug } from '~/utils/_product-title'
 import { resolveProductTitle } from '~/utils/_product-title-resolver'
+import ProductRelatedLinks from '~/components/product/ProductRelatedLinks.vue'
+import { useProductRelatedLinks } from '~/composables/product/useProductRelatedLinks'
 import {
   buildImpactAggregateAnchorId,
   buildImpactScoreGroups,
 } from '~/components/product/impact/impact-score-groups'
 import { transformRadarValue } from '~/utils/radar-utils'
 
+const ProductPriceSection = defineAsyncComponent({
+  loader: () => import('~/components/product/ProductPriceSection.vue'),
+  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+})
 const ProductStickyPriceBanner = defineAsyncComponent(
   () => import('~/components/product/ProductStickyPriceBanner.vue')
 )
 const ProductAttributesSection = defineAsyncComponent(
   () => import('~/components/product/ProductAttributesSection.vue')
 )
-const ProductImpactSection = defineAsyncComponent(
-  () => import('~/components/product/ProductImpactSection.vue')
-)
-const ProductAlternatives = defineAsyncComponent(
-  () => import('~/components/product/impact/ProductAlternatives.vue')
-)
-const ProductDocumentationSection = defineAsyncComponent(
-  () => import('~/components/product/ProductDocumentationSection.vue')
-)
-const ProductSourcesSection = defineAsyncComponent(
-  () => import('~/components/product/ProductSourcesSection.vue')
-)
+const ProductImpactSection = defineAsyncComponent({
+  loader: () => import('~/components/product/ProductImpactSection.vue'),
+  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+})
+const ProductAlternatives = defineAsyncComponent({
+  loader: () => import('~/components/product/impact/ProductAlternatives.vue'),
+  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+})
+const ProductDocumentationSection = defineAsyncComponent({
+  loader: () => import('~/components/product/ProductDocumentationSection.vue'),
+  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+})
+const ProductSourcesSection = defineAsyncComponent({
+  loader: () => import('~/components/product/ProductSourcesSection.vue'),
+  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+})
 const ProductAdminSection = defineAsyncComponent(
   () => import('~/components/product/ProductAdminSection.vue')
 )
@@ -387,6 +423,16 @@ if (!productRoute) {
 
 const { categorySlug, gtin } = productRoute
 
+// Placeholder or mistyped GTINs (all zeros, wrong check digit) are not products:
+// answer a real 404 without asking the backend.
+if (!isValidGtin(gtin)) {
+  throw createError({
+    statusCode: 404,
+    statusMessage: 'Product not found',
+    fatal: true,
+  })
+}
+
 const productLoadError = ref<Error | null>(null)
 
 const {
@@ -440,6 +486,17 @@ if (error.value?.statusCode === 404) {
     statusMessage: 'Product not found',
     fatal: true,
   })
+}
+
+// A backend failure (5xx, timeout) during SSR answers 503 + Retry-After instead of
+// a 200 page with an error banner, which crawlers index as a soft 404. On the
+// client the banner stays: a successful SSR page is never replaced by error.vue.
+const ssrRequestEvent = useRequestEvent()
+if (ssrRequestEvent && (productLoadError.value || error.value)) {
+  throw createBackendUnavailableError(
+    productLoadError.value ?? error.value,
+    ssrRequestEvent
+  )
 }
 
 const product = computed(() => productData.value)
@@ -568,6 +625,13 @@ if (categorySlug) {
         'Failed to resolve category detail for product page.',
         categoryError
       )
+
+      // Without the vertical detail the page would be rendered (and indexed) as an
+      // uncategorized product: fail the SSR instead.
+      const categoryRequestEvent = useRequestEvent()
+      if (categoryRequestEvent) {
+        throw createBackendUnavailableError(categoryError, categoryRequestEvent)
+      }
     }
   }
 }
@@ -620,6 +684,9 @@ const { data: aggregationsData } = await useAsyncData<
 
 const aggregations = computed(() => aggregationsData.value ?? {})
 
+// Crawlable internal links (sub-category, sibling products, guides), resolved during SSR.
+const relatedLinks = await useProductRelatedLinks(product, categoryDetail)
+
 const productTitle = computed(() => {
   const rawSlug = product.value?.slug ?? ''
   const normalizedSlug = rawSlug.trim()
@@ -642,6 +709,23 @@ const productTitle = computed(() => {
   })
 
   return resolvedTitle || slugFallback || gtinFallback
+})
+
+// Structured-data name: the brand casing is kept as in the data (no forced
+// capitals), unlike the display title.
+const productJsonLdName = computed(() => {
+  if (!product.value) {
+    return productTitle.value
+  }
+
+  return (
+    resolveProductTitle(product.value, locale.value, {
+      preferH1Title: true,
+      gtinFallback: product.value.gtin
+        ? t('product.meta.gtinFallback', { gtin: product.value.gtin })
+        : '',
+    }) || productTitle.value
+  )
 })
 
 const heroPopularAttributes = computed(
@@ -684,30 +768,6 @@ const normalizedVerticalTitle = computed(() => {
 
     return title.toLowerCase()
   }
-})
-
-const BRAND_FILTER_FIELD = 'attributes.referentielAttributes.BRAND' as const
-
-const normalizedCategoryPath = computed(() => {
-  const raw =
-    (categoryDetail.value as { fullSlug?: string | null } | null)?.fullSlug ??
-    categoryDetail.value?.verticalHomeUrl ??
-    null ??
-    null
-
-  if (!raw) {
-    return null
-  }
-
-  const trimmed = raw.toString().trim()
-  if (!trimmed.length) {
-    return null
-  }
-
-  const withLeadingSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
-  const sanitized = withLeadingSlash.split('?')[0]?.split('#')[0]
-
-  return sanitized?.length ? sanitized : withLeadingSlash
 })
 
 const handleAlternativesUpdated = (payload: {
@@ -855,109 +915,31 @@ const productMetaTitle = computed(() => {
     : productTitle.value
 })
 
-const brandBreadcrumb = computed<ProductHeroBreadcrumb | null>(() => {
-  const brand = productBrand.value
-  if (!brand.length) {
-    return null
-  }
-
-  const basePath = normalizedCategoryPath.value
-  if (!basePath) {
-    return { title: brand }
-  }
-
-  const filters: FilterRequestDto = {
-    filters: [
-      {
-        field: BRAND_FILTER_FIELD,
-        operator: 'term',
-        terms: [brand],
-      },
-    ],
-  }
-
-  const hash = buildCategoryHash({ filters })
-  const link = `${basePath}${hash}`
-
-  return {
-    title: brand,
-    link,
-  }
-})
-
+// Home → vertical → sub-category (→ product, appended by the hero). The taxonomy
+// `/categories/**` is deliberately left out: those pages are thin and not indexed.
 const productBreadcrumbs = computed<ProductHeroBreadcrumb[]>(() => {
-  const breadcrumbs = categoryDetail.value?.breadCrumb ?? []
-  const categoryFullSlug =
-    (categoryDetail.value as { fullSlug?: string | null } | null)?.fullSlug ??
-    null
-
-  const resolvedCategories = breadcrumbs.reduce<ProductHeroBreadcrumb[]>(
-    (acc, crumb, index, array) => {
-      const rawTitle = crumb?.title ?? crumb?.link ?? ''
-      const title = rawTitle.toString().trim()
-      if (!title.length) {
-        return acc
-      }
-
-      const crumbFullSlug =
-        (crumb as { fullSlug?: string | null }).fullSlug ?? null
-      const rawLink =
-        crumbFullSlug ??
-        (index === array.length - 1
-          ? (categoryFullSlug ?? crumb?.link)
-          : crumb?.link) ??
-        null
-
-      const trimmed = rawLink?.toString().trim() ?? ''
-      const normalized = trimmed
-        ? trimmed.startsWith('http')
-          ? trimmed
-          : trimmed.startsWith('/')
-            ? trimmed
-            : `/${trimmed}`
-        : undefined
-
-      acc.push({
-        title,
-        link: normalized ?? undefined,
-      })
-
-      return acc
-    },
-    []
-  )
-
-  const brandCrumb = brandBreadcrumb.value
-  if (brandCrumb) {
-    const duplicateIndex = resolvedCategories.findIndex(
-      entry =>
-        entry.title.trim().toLowerCase() ===
-        brandCrumb.title.trim().toLowerCase()
-    )
-
-    if (duplicateIndex >= 0) {
-      resolvedCategories.splice(duplicateIndex, 1, brandCrumb)
-    } else {
-      resolvedCategories.push(brandCrumb)
-    }
+  if (!categoryDetail.value) {
+    return []
   }
 
-  // Fallback: If no category breadcrumbs (uncategorized), ensure we have Home
-  if (
-    resolvedCategories.length &&
-    (!resolvedCategories[0].link || resolvedCategories[0].link !== '/')
-  ) {
-    // Check if the first item effectively is Home (e.g. title is Home but link is something else? Unlikely)
-    // Simply check if we started with category crumbs. If categoryDetail is null, resolvedCategories came from empty array.
-    if (!categoryDetail.value) {
-      resolvedCategories.unshift({
-        title: t('navigation.home'), // Ensure key exists or use fallback
-        link: '/',
-      })
-    }
+  const crumbs: ProductHeroBreadcrumb[] = [
+    { title: t('navigation.home'), link: '/' },
+  ]
+
+  const homeUrl = verticalHomeUrl.value
+  if (homeUrl) {
+    crumbs.push({
+      title: verticalTitle.value || homeUrl,
+      link: homeUrl.startsWith('/') ? homeUrl : `/${homeUrl}`,
+    })
   }
 
-  return resolvedCategories
+  const subCategory = relatedLinks.value.subCategory
+  if (subCategory) {
+    crumbs.push({ title: subCategory.title, link: subCategory.href })
+  }
+
+  return crumbs
 })
 
 const productMetaDescription = computed(() => {
@@ -1004,11 +986,14 @@ const canonicalPath = computed(() => {
 const canonicalUrl = computed(() =>
   new URL(canonicalPath.value, requestURL.origin).toString()
 )
-const alternateProductLinks = computed(() =>
-  buildProductHreflangLinks(canonicalPath.value, requestURL.protocol)
-)
+// Hidden verticals stay fully out of the index; uncategorised products and
+// products without active offer nor current ImpactScore stay out but their
+// links are followed (GOU-2705).
 const productRobotsContent = computed(() =>
-  categoryDetail.value?.enabled === false ? 'noindex, nofollow' : undefined
+  resolveProductRobots({
+    category: categoryDetail.value,
+    indexable: product.value?.base?.indexable,
+  })
 )
 
 const resolvedProductImageSource = computed(() => {
@@ -2251,7 +2236,7 @@ const productJsonLdGraph = computed(() => {
 
   return buildProductJsonLdGraph({
     product: product.value,
-    productTitle: productTitle.value,
+    productTitle: productJsonLdName.value,
     canonicalUrl: canonicalUrl.value,
     locale: locale.value,
     breadcrumbs: jsonLdBreadcrumbs.value,
@@ -2539,7 +2524,6 @@ useHead(() => ({
 useHead(() => ({
   link: [
     { rel: 'canonical', href: canonicalUrl.value },
-    ...alternateProductLinks.value,
   ],
 }))
 

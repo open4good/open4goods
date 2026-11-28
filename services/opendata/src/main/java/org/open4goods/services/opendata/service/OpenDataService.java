@@ -1,13 +1,11 @@
 package org.open4goods.services.opendata.service;
 
-import java.io.BufferedInputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.CharacterIterator;
 import java.text.StringCharacterIterator;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -39,7 +37,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -50,7 +47,6 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ProductAttributes;
 import org.open4goods.model.constants.CacheConstants;
-import org.open4goods.model.exceptions.TechnicalException;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.BarcodeType;
 import org.open4goods.model.product.Product;
@@ -59,7 +55,6 @@ import org.open4goods.services.opendata.DatasetDefinition;
 import org.open4goods.services.opendata.DatasetWriter;
 import org.open4goods.services.opendata.DatasetWriterManager;
 import org.open4goods.services.opendata.OpenDataGenerationException;
-import org.open4goods.services.opendata.ThrottlingInputStream;
 import org.open4goods.services.opendata.config.OpenDataConfig;
 import org.open4goods.services.opendata.model.ColumnManifest;
 import org.open4goods.services.opendata.model.DatasetManifest;
@@ -79,7 +74,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 
-import com.google.common.util.concurrent.RateLimiter;
+import com.opencsv.CSVWriter;
 
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -88,10 +83,11 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /**
  * Service responsible for generating and managing the CSV OpenData files.
- * Handles the creation of GTIN and ISBN datasets, their compression into ZIP files, their manifests, and the management
- * of download limits and rates. Generation runs in the api only (GOU-2248, {@code generation-enabled}); the schedule
- * lives in the api, this bean has none. After a successful pass, {@link OpenDataPublisher} publishes the files on R2
- * when {@code open-data-config.publication.enabled} is set (GOU-2289).
+ * Handles the creation of GTIN and ISBN datasets, their compression into ZIP files and their manifests. The files are
+ * never served by this service: they are downloaded from {@code data.nudger.fr} (R2, GOU-2290). Generation runs in the
+ * api only (GOU-2248, {@code generation-enabled}); the schedule lives in the api, this bean has none. After a
+ * successful pass, {@link OpenDataPublisher} publishes the files on R2 when {@code open-data-config.publication.enabled}
+ * is set (GOU-2289).
  */
 @Service
 public class OpenDataService implements HealthIndicator {
@@ -105,6 +101,12 @@ public class OpenDataService implements HealthIndicator {
      * Columns of the GTIN dataset. Since GOU-2616 the dataset has neither {@code url} (it is
      * {@code https://nudger.fr/{gtin}}) nor {@code categories} (19 % of the zip), and {@code last_updated} is a UTC date,
      * so that the whole publication stays under the free 10 GB-month of R2.
+     * <p>
+     * Version 2 of the dataset (GOU-2745) adds {@code vertical} as the last column: the Nudger vertical identifier
+     * (same value as the {@code vertical} column of the impact datasets), empty outside a vertical. Evolution rule: a
+     * column is only appended at the end of the file, with {@link #GTIN_DATASET_VERSION} + 1 and an entry in the
+     * version log of the {@code /opendata} page. Renaming, removing or moving a column needs a decision of the owner
+     * (a double publication does not fit the R2 budget).
      */
     public static final String[] GTIN_HEADER = {
             "gtin",
@@ -117,8 +119,15 @@ public class OpenDataService implements HealthIndicator {
             "offers_count",
             "min_price",
             "currency",
-            "sources"
+            "sources",
+            "vertical"
     };
+
+    /** {@code datasetVersion} of the GTIN dataset (GOU-2745); the other datasets are at {@link #DEFAULT_DATASET_VERSION}. */
+    public static final int GTIN_DATASET_VERSION = 2;
+
+    /** {@code datasetVersion} of the datasets that never changed their columns. */
+    public static final int DEFAULT_DATASET_VERSION = 1;
 
     public static final String[] ISBN_HEADER = {
             "isbn",
@@ -171,7 +180,6 @@ public class OpenDataService implements HealthIndicator {
     private final OpenDataPublisher publisher;
 
     private final AtomicBoolean exportRunning = new AtomicBoolean(false);
-    private final AtomicInteger concurrentDownloadsCounter = new AtomicInteger(0);
     private volatile OpenDataGenerationStatus status = OpenDataGenerationStatus.idle();
     private final Map<String, AtomicLong> exportedRows = new ConcurrentHashMap<>();
     private volatile Runnable passStartHook = () -> { };
@@ -333,39 +341,6 @@ public class OpenDataService implements HealthIndicator {
     }
 
     /**
-     * Provides a limited bandwidth stream for downloading the opendata file.
-     * Enforces a limit on the number of concurrent downloads.
-     */
-    public InputStream limitedRateStream(String file) throws TechnicalException, FileNotFoundException {
-
-        // The limiter enforces a maximum bandwidth per download so that a single
-        // client cannot saturate the outbound network interface.
-        RateLimiter rateLimiter = RateLimiter.create(openDataConfig.getDownloadSpeedKb() * FileUtils.ONE_KB);
-
-        if (concurrentDownloadsCounter.get() >= openDataConfig.getConcurrentDownloads()) {
-            throw new TechnicalException("Too many requests ");
-        } else {
-            concurrentDownloadsCounter.incrementAndGet();
-        }
-
-        try {
-            LOGGER.info("Starting opendata dataset download");
-            return new ThrottlingInputStream(new BufferedInputStream(new FileInputStream(file)),
-                    rateLimiter) {
-                @Override
-                public void close() throws IOException {
-                    super.close();
-                    concurrentDownloadsCounter.decrementAndGet();
-                    LOGGER.info("Ending opendata dataset download");
-                }
-            };
-        } catch (IOException e) {
-            concurrentDownloadsCounter.decrementAndGet();
-            throw e;
-        }
-    }
-
-    /**
      * Starts a generation pass on a dedicated thread (a pass lasts hours: it must not hold a scheduler thread).
      *
      * @return false when generation is disabled by configuration or a pass already runs
@@ -500,7 +475,8 @@ public class OpenDataService implements HealthIndicator {
                     .orElse(null);
             datasets.add(definition != null
                     ? new OpenDataPublisher.Dataset(manifest, definition.finalZipFile().toPath(),
-                            definition.manifestFile().toPath())
+                            definition.manifestFile().toPath(),
+                            definition.sampleFilename() == null ? null : definition.finalSampleFile().toPath())
                     : new OpenDataPublisher.Dataset(manifest, openDataConfig.impactZipFile("all").toPath(),
                             openDataConfig.impactManifestFile("all").toPath()));
         }
@@ -544,6 +520,7 @@ public class OpenDataService implements HealthIndicator {
         List<DatasetManifest> manifests = new ArrayList<>();
         for (DatasetWriter writer : writers) {
             manifests.add(buildManifest(writer, indexCounts.getOrDefault(writer.definition().id(), 0L)));
+            writeSample(writer);
         }
         refusedDatasets = List.of();
         List<String> refused = new ArrayList<>();
@@ -627,7 +604,7 @@ public class OpenDataService implements HealthIndicator {
                 () -> 0L, List.of(), product -> new String[0]));
         manifests.add(new DatasetManifest(OpenDataManifest.SCHEMA_VERSION, id, publicFilename, publicUrl(publicFilename),
                 DatasetManifest.FORMAT, OpenDataManifest.LICENSE, Files.size(tmpZip.toPath()),
-                HexFormat.of().formatHex(digest.digest()), rows, indexCount, now(), List.of()));
+                HexFormat.of().formatHex(digest.digest()), rows, indexCount, now(), List.of(), DEFAULT_DATASET_VERSION, null));
         LOGGER.info("{} rows exported in {} ({} datasets).", rows, publicFilename, impacts.size());
     }
 
@@ -873,7 +850,30 @@ public class OpenDataService implements HealthIndicator {
                 rows,
                 indexCount,
                 now(),
-                columns);
+                columns,
+                datasetVersion(definition.id()), definition.sampleFilename());
+    }
+
+    /**
+     * Writes the sample of a dataset (header and the first {@link DatasetDefinition#SAMPLE_ROWS} rows) in the temporary
+     * folder, with the columns of the dataset only: it never holds more than the zip does.
+     */
+    private void writeSample(DatasetWriter writer) throws IOException {
+        String name = writer.definition().sampleFilename();
+        if (name == null) {
+            return;
+        }
+        try (CSVWriter csv = new CSVWriter(Files.newBufferedWriter(openDataConfig.tmpDirectory().resolve(name),
+                StandardCharsets.UTF_8))) {
+            csv.writeNext(writer.definition().header(), false);
+            for (String[] row : writer.sampleRows()) {
+                csv.writeNext(row, false);
+            }
+        }
+    }
+
+    private static int datasetVersion(String id) {
+        return "gtin".equals(id) ? GTIN_DATASET_VERSION : DEFAULT_DATASET_VERSION;
     }
 
     private String publicUrl(String publicFilename) {
@@ -921,6 +921,10 @@ public class OpenDataService implements HealthIndicator {
 
         for (DatasetDefinition dataset : datasets) {
             OpenDataManifestStore.moveAtomically(dataset.zipFile().toPath(), dataset.finalZipFile().toPath());
+            if (dataset.sampleFilename() != null) {
+                OpenDataManifestStore.moveAtomically(tmpDirectory.resolve(dataset.sampleFilename()),
+                        dataset.finalSampleFile().toPath());
+            }
         }
         for (DatasetDefinition dataset : datasets) {
             OpenDataManifestStore.moveAtomically(tmpDirectory.resolve(dataset.manifestFile().getName()),
@@ -1029,6 +1033,7 @@ public class OpenDataService implements HealthIndicator {
         }
 
         line[10] = exportSources(data);
+        line[11] = StringUtils.defaultString(data.getVertical());
 
         return line;
     }
@@ -1080,13 +1085,6 @@ public class OpenDataService implements HealthIndicator {
         line[11] = exportSources(data);
 
         return line;
-    }
-
-    /**
-     * Decrements the download counter, for instance when an IOException occurs (e.g., user stops the download).
-     */
-    public void decrementDownloadCounter() {
-        concurrentDownloadsCounter.decrementAndGet();
     }
 
     /**

@@ -3,6 +3,10 @@
 open4goods ships Model Context Protocol configuration for assistants that can
 read repository-local MCP definitions.
 
+This page covers the development tooling only. The public Nudger MCP server, which
+answers end users' assistants, is the `mcp-server` module (see
+[its README](../../mcp-server/README.md) and ADR 0022).
+
 Multiple config shapes are committed because clients do not all read the same
 file:
 

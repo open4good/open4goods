@@ -12,13 +12,15 @@ flowchart LR
   API -- zips + manifests, manifest.json en dernier --> DISK[/opt/open4goods/opendata]
   API -- après le passage, S3 multipart, si publication.enabled --> R2[(R2 nudger-opendata, data.nudger.fr)]
   DISK -. lot 0, envoi manuel opendataR2Upload.yml .-> R2
-  UI[ui : /opendata/*.zip] -- 301 si redirect-base-url --> R2
-  FAPI[front-api /api/opendata/*] --> FE[pages /opendata]
+  UI[ui : /opendata/*.zip] -- 301 si redirect-base-url, sinon 404 --> R2
+  R2 -- manifest.json, cache 5 min --> FAPI[front-api /api/opendata/*]
+  FAPI --> FE[pages /opendata]
 ```
 
 - **Génération dans `api` uniquement** (GOU-2248) : `OpenDataGenerationScheduler` (cron
-  `open-data-config.generation-cron`, par défaut dimanche 01:30 Europe/Paris) et `POST /opendata/generate`. `ui` et
-  `front-api` ont `generation-enabled: false` et `OpenDataService` n'a plus de `@Scheduled` : seul `api` génère.
+  `open-data-config.generation-cron`, par défaut dimanche 01:30 Europe/Paris) et `POST /opendata/generate`.
+  `front-api` a `generation-enabled: false`, `ui` n'a plus la dépendance `opendata` (GOU-2290) et `OpenDataService`
+  n'a plus de `@Scheduled` : seul `api` génère.
   Avant, la génération tournait dans `ui` 8 h après chaque démarrage et échouait depuis juin sur la limite de 100 Mo
   du buffer de réponse Elasticsearch (GOU-2249).
 - **Lecture** en deux passes (GOU-2556), pause `page-pause` (50 ms) après chaque page :
@@ -91,6 +93,49 @@ GitHub `prod`, rendus pour `api` par `scripts/deploy/render-service-secrets.sh` 
 (`open-data-config.publication.*`). Ils ne sont ni dans le code ni dans `open4goods-config`. L'environnement `beta` ne
 les a pas.
 
+## Lecture du manifest par front-api (GOU-2290)
+
+`/api/opendata/*` lit `{open-data-config.public-base-url}/manifest.json` (`OpenDataManifestService`), jamais les
+comptes live de l'index : l'index et le fichier divergent (ISBN au 15/11 : 10,1 M dans l'index, 8,7 M dans le fichier).
+Seul `manifest.json` est lu (écrit en dernier, ses entrées sont cohérentes entre elles) ; chaque jeu y est cherché par
+son `id`. Les champs inconnus sont ignorés (ajout compatible du contrat).
+
+| Champ de l'API | Source dans le manifest |
+|---|---|
+| `recordCount`, `recordCountValue` | `rows` de l'entrée du jeu |
+| `lastUpdated` | `generatedAt` de l'entrée, formaté dans la langue demandée, fuseau Europe/Paris |
+| `fileSize` | `bytes` |
+| `sha256` | `sha256` |
+| `downloadUrl` | `{public-base-url}/{gtin,isbn}-open-data.zip` (configuration, pas le manifest) |
+| overview `totalProductCount`, `datasetCount`, `totalDatasetSize` | sommes des entrées `gtin` et `isbn` seulement : les jeux impact décrivent les mêmes produits |
+
+- **Base vide** (bêta, local) : aucun appel HTTP. Les champs issus du manifest valent `null`, `downloadUrl` aussi (`ui`
+  ne sert plus les fichiers) ; `headers` reste rempli. Les endpoints répondent 200.
+- **Manifest absent (404), illisible ou réseau en échec** : jamais de 500. Les champs valent `null`, ou les valeurs du
+  dernier manifest lu avec succès par le processus. Un WARN est écrit quand la cause change, pas à chaque lecture ;
+  un INFO au retour.
+- **Cache** : une lecture, réussie ou non, sert `front.opendata.manifest-cache-ttl` (5 min, comme le `max-age=300` des
+  manifests sur R2). Un seul appelant relit ; les autres reçoivent la lecture précédente pendant ce temps. Délais :
+  `connect-timeout` 2 s, `read-timeout` 3 s.
+- **Santé** `openDataManifest` : `UNKNOWN` si la base est vide ; `DEGRADED` si le manifest est illisible, si `gtin` ou
+  `isbn` manque, ou si un jeu quelconque du manifest (`impact-*` compris) n'a pas de date valide ou a plus de
+  `front.opendata.max-age` (8 jours) ; `UP` sinon. Un jeu impact refusé par le contrôle de lignes garde son ancien
+  `generatedAt` (isolation GOU-2308) : il passe la santé en `DEGRADED` au bout de 8 jours même si `gtin` et `isbn`
+  sont frais. Le détail `problems` dit quel jeu est en cause.
+  `DEGRADED` est un statut personnalisé hors de l'ordre d'agrégation : comme `ALERT` et `WARN` de `impactScoreGuard`
+  (api), il ne passe jamais la santé globale de front-api en DOWN, ce qui bloquerait ses redémarrages pour un
+  fichier en retard. Écart voulu avec le "DOWN" de GOU-2239 point 6.
+- **Métrique** `opendata.dataset.age{dataset}` (Prometheus `opendata_dataset_age_seconds`) : maintenant moins le
+  `generatedAt` de chaque jeu du manifest (`gtin`, `isbn`, `impact-*`), calculé à la lecture, donc croissant entre
+  deux lectures ; NaN si inconnu. Ops branche l'alerte au-delà de 691 200 s (8 jours), sur
+  `/actuator/metrics/opendata.dataset.age?tag=dataset:gtin` ou sur le `status` JSON de la santé (le code HTTP reste
+  200 en `DEGRADED`).
+
+`ui` ne génère ni ne sert aucun fichier (plus de dépendance `opendata`) : `GET`/`HEAD` sur
+`/opendata/{gtin,isbn}-open-data.zip` répondent 301 vers `{open-data-config.redirect-base-url}/{nom}`, ou 404 si la
+base est vide (`OpenDataRedirectProperties`). Le flux bridé (`ThrottlingInputStream`, `limitedRateStream`,
+`download-speed-kb`, `concurrent-downloads`) et `downloadLimits` de l'overview sont retirés.
+
 ## Fichiers publiés
 
 | Fichier local | Objet public | Contenu |
@@ -133,7 +178,9 @@ ISO 8601 UTC, à la seconde.
   "rows": 115786654,
   "indexCount": 115790000,
   "generatedAt": "2026-11-22T02:55:00Z",
-  "columns": [ { "name": "gtin", "fillRate": 1.0 } ]
+  "columns": [ { "name": "gtin", "fillRate": 1.0 } ],
+  "datasetVersion": 2,
+  "sample": "gtin-open-data-sample.csv"
 }
 ```
 
@@ -141,6 +188,9 @@ ISO 8601 UTC, à la seconde.
 - `rows` : lignes de données du CSV, en-tête exclu.
 - `indexCount` : produits du type de code-barres dans l'index au début du passage.
 - `fillRate` : part des lignes dont la cellule n'est pas vide, de 0 à 1, arrondie à 4 décimales.
+- `datasetVersion` (optionnel, GOU-2745) : version des colonnes du jeu, `2` pour gtin, `1` pour les autres. Distinct de
+  `schemaVersion`, qui reste la version du contrat du manifest (`OpenDataManifest.SCHEMA_VERSION` = 1).
+- `sample` : nom public du CSV d'échantillon (en-tête et 20 premières lignes, colonnes du jeu seulement), publié à côté du zip avec les manifests ; absent pour `impact-all`.
 - `url` : absent si `open-data-config.public-base-url` est vide.
 
 ## Format des CSV et journal du schéma
@@ -152,16 +202,25 @@ GOU-2616 en avance une partie pour tenir le budget R2.
 Colonnes publiées (GOU-2616) :
 
 - GTIN : `gtin`, `brand`, `model`, `name`, `last_updated`, `gs1_country`, `gtinType`, `offers_count`, `min_price`,
-  `currency`, `sources` ;
+  `currency`, `sources`, `vertical` (GOU-2745, dernière colonne : identifiant de la verticale Nudger, même valeur que la
+  colonne `vertical` des jeux impact, vide hors verticale) ;
 - ISBN : `isbn`, `title`, `last_updated`, `offers_count`, `min_price`, `currency`, `editeur`, `format`, `nb_page`,
   `souscategorie`, `souscategorie2`, `sources`.
 
 `last_updated` est une date UTC `AAAA-MM-JJ`, vide si inconnue. `sources` : identifiants des sources séparés par `|`
-(GOU-2301). La fiche produit se déduit du code : `https://nudger.fr/{gtin}`. CSV RFC 4180 en UTF-8, une cellule n'est
+(GOU-2301). `last_updated` est une date ISO 8601 (`AAAA-MM-JJ`, UTC). La fiche produit se déduit du code : `https://nudger.fr/{gtin}`. CSV RFC 4180 en UTF-8, une cellule n'est
 entre guillemets que si elle contient une virgule, un guillemet ou un saut de ligne ; zip en compression Deflate
 maximale.
 
-Journal des modifications du schéma (à compléter par la version 2) :
+**Règle d'évolution** : une colonne s'ajoute seulement en fin de fichier, avec `datasetVersion` + 1 et une entrée au
+journal ci-dessous. Renommer, retirer ou déplacer une colonne exige une décision de Goulven : la double diffusion
+(`-v2`) ne tient pas dans le budget R2. Les noms de fichiers ne changent pas.
+
+Journal des modifications du schéma :
+
+- **GTIN v2 (GOU-2745, décision GOU-2742)** : ajout de `vertical` en dernière colonne (`datasetVersion` 2). Aucune
+  autre colonne ne change. Lue dans le champ `vertical` déjà présent dans le `_source` des produits exportés. Surcoût
+  attendu du zip < 1 % (colonne presque toujours vide, une cellule vide coûte une virgule).
 
 - **GOU-2616** (budget R2, décision de Goulven du 23/11 sur GOU-2544 : rester sous 10 Go-mois, plafond 9 GiB
   inchangé) : `gtin.zip` atteignait 9,19 Go et la publication 9,68 Go. Retrait de `url` (GTIN et ISBN, déductible
@@ -197,3 +256,24 @@ exclu ; une verticale sans autre critère n'a pas de jeu.
 - **Date de la source** : non disponible dans l'index par critère, voir `last_updated` (colonne du jeu).
 - **Publication R2** : l'envoi depuis `api` (GOU-2289) publie tous les jeux du passage, `impact-all` compris ; le workflow `opendataR2Upload.yml` (jeu `impact`) envoie `impact-*.zip` et
   `impact-*-manifest.json`.
+
+## Pages `/opendata` (GOU-2251, lot 3)
+
+Les pages servent les réutilisateurs et le SEO. Tous les chiffres viennent du manifest (jamais de l'index) via
+front-api :
+
+- `GET /opendata/gtin`, `/opendata/isbn` : `OpenDataDatasetDto` (lignes, `generatedAt` ISO, `sizeBytes`, `sha256`,
+  `license`, `columns` = nom, taux de remplissage, unité, description, source) ;
+- `GET /opendata/impact` (liste des jeux impact du manifest, sans `impact-all`) et
+  `GET /opendata/impact/{vertical}` (404 si le manifest n'a pas ce jeu).
+
+Pages Nuxt : `/opendata`, `/opendata/gtin`, `/opendata/isbn`, `/opendata/impact` (hub) et
+`/opendata/impact/{vertical}`. Chacune porte un JSON-LD `Dataset` construit par `app/utils/opendata.ts`
+(`dateModified`, `contentSize`, `distribution`, `identifier` = DOI Zenodo, `sameAs`, `variableMeasured`, `creator` et
+`publisher` = Organization, ODbL ; `spatialCoverage` France pour l'impact). Une valeur absente du manifest est omise du
+JSON-LD, jamais remplacée. Un bandeau s'affiche quand le fichier a plus de 8 jours. Les pages impact `[vertical]` sont
+ajoutées au sitemap par `server/plugins/sitemap-opendata-impact.ts`. Le score agrégé n'est pas publié (voir le
+dictionnaire impact).
+
+Reste à faire : extrait de 20 lignes rendu en SSR (demande un fichier d'échantillon publié avec le manifest, donc un
+changement du générateur), journal des versions du schéma et format v2 (proposition au CTO), lien Hugging Face (lot 4).

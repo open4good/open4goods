@@ -26,8 +26,14 @@ vi.mock('~/composables/categories/useCategories', () => ({
     selectCategoryBySlug: vi.fn(),
   }),
 }))
+// A hub without editorial file (GOU-2716) renders no block.
+const asyncData = (key: string) => {
+  if (key.startsWith('category-products')) return ssrProducts
+  if (key.startsWith('category-hub')) return null
+  return category
+}
 mockNuxtImport('useAsyncData', () => async (key: string) => ({
-  data: ref(key.startsWith('category-products') ? ssrProducts : category),
+  data: ref(asyncData(key)),
   error: ref(null),
 }))
 mockNuxtImport('useLazyAsyncData', () => (key: string) => ({
@@ -37,7 +43,7 @@ mockNuxtImport('useLazyAsyncData', () => (key: string) => ({
 }))
 
 const searchCalls = () =>
-  csrfFetchMock.mock.calls.filter(([url]) => url === '/api/products/search')
+  csrfFetchMock.mock.calls.filter(([url]) => url === '/api/products/cards')
 
 describe('CategoryPage hydration (GOU-2269)', () => {
   beforeEach(() => {
@@ -63,5 +69,51 @@ describe('CategoryPage hydration (GOU-2269)', () => {
 
     expect(searchCalls().length).toBe(1)
     expect(wrapper.find('.v-skeleton-loader').exists()).toBe(false)
+  })
+
+  // GOU-2805: the setup must not write the cookie (a Set-Cookie at SSR makes the page uncacheable).
+  it('writes no filters cookie at setup when none was sent', async () => {
+    document.cookie = 'category-page-filters-collapsed=; Max-Age=0; path=/'
+    localStorage.removeItem('category-page-filters-collapsed')
+
+    await mountSuspended(CategoryPage, {
+      props: { slug: 'climatiseurs' },
+      global: {
+        stubs: {
+          VNavigationDrawer: { template: '<div><slot /></div>' },
+          VBottomSheet: true,
+          VDialog: true,
+        },
+      },
+    })
+    await nextTick()
+
+    expect(document.cookie).not.toContain('category-page-filters-collapsed')
+  })
+
+  // GOU-2825: the client writes the raw value (no JSON), read back by the server.
+  it('writes the raw filters cookie on user action', async () => {
+    document.cookie = 'category-page-filters-collapsed=; Max-Age=0; path=/'
+    localStorage.removeItem('category-page-filters-collapsed')
+
+    const wrapper = await mountSuspended(CategoryPage, {
+      props: { slug: 'climatiseurs' },
+      global: {
+        stubs: {
+          VNavigationDrawer: { template: '<div><slot /></div>' },
+          VBottomSheet: true,
+          VDialog: true,
+        },
+      },
+    })
+    const vm = wrapper.vm as unknown as { filtersCollapsed: boolean }
+
+    vm.filtersCollapsed = true
+    await nextTick()
+    expect(document.cookie).toContain('category-page-filters-collapsed=true')
+
+    vm.filtersCollapsed = false
+    await nextTick()
+    expect(document.cookie).toContain('category-page-filters-collapsed=false')
   })
 })

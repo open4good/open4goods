@@ -42,6 +42,42 @@ Requests are limited using an in-memory token bucket. Defaults can be changed in
 
 When limits are exceeded the API responds with HTTP `429 Too Many Requests`.
 
+Only the visitor questions endpoints enforce `front.rate-limit.anonymous` today (`RateLimitService`, fixed
+one-minute window per IP and per endpoint family, in memory, per instance). The other endpoints are not
+limited yet: `authenticated` is not applied anywhere.
+
+## Visitor questions (ADR 0023, GOU-2815)
+
+A visitor asks a buying question, answers a short grill, an agent run writes an article, an editor validates it.
+This module serves the public and editor endpoints; the `api` module orchestrates the runs (lot 4).
+
+- **Feature flag**: `front.questions.enabled`, `false` by default. Every endpoint answers 404 while it is off.
+  Enable it on beta through `open4goods-config`; prod stays off.
+- **Store**: Elasticsearch index `questions`, document `QuestionRequest` (module `model`), repository
+  `QuestionRepository` (module `product-repository`), shared by front-api and `api`. Writes use optimistic locking
+  (`seq_no`/`primary_term`): a concurrent change is a 409.
+- **Statuses** (`QuestionStatus`): `submitted`, `grill_ready`, `grill_answered`, `generating`, `awaiting_review`,
+  `published`, `rejected`, `expired`. front-api moves `submitted` to nothing, `grill_ready` to `grill_answered`
+  (visitor), `awaiting_review` to `published` / `rejected` / `grill_answered` (editor) and `published` to
+  `grill_answered` (editor regeneration). The rest belongs to `api`, which polls `grill_answered` for the article run
+  (a regeneration is a `grill_answered` request carrying `regenerationNote`, `runId` and lease cleared) and writes
+  `runId`, lease, `grill`, `reformulation`, `articleJson`, `articleTitle`, `slug`.
+- **Public endpoints** (`QuestionsController`, `ROLE_FRONTEND` or editor):
+  `POST /questions` (hCaptcha verified before anything else, 3 questions per IP per rolling day, IP stored as a
+  salted SHA-256 only), `GET /questions/suivi/{token}`, `POST /questions/suivi/{token}/grill`,
+  `GET /questions/similar?q=`, `GET /questions/pages?vertical=` (list, global without `vertical`),
+  `GET /questions/pages/{vertical}/{slug}`.
+- **Editor endpoints** (`QuestionsEditorController`, `ROLE_SITEEDITOR`): `GET /questions/editor`,
+  `GET /questions/editor/{id}`, `POST .../approve`, `POST .../reject {motif}`, `POST .../regenerate {note}`.
+  `regenerate` also works on a published page, which is withdrawn until the new article is approved.
+- **Email**: approval and refusal notify the visitor once through `ContactMailService`; the address is deleted from
+  the document when the status changes, before the send, whatever the send result.
+- **Privacy**: the typed question, the email and the tracking token are never logged (the access log masks
+  `/questions/suivi/{token}`; `QuestionsExceptionHandler` logs no message or payload). Public DTOs carry only the
+  reformulation and the article.
+- **Affiliation**: `/questions/` is an accepted `from=` prefix (`AffiliationService.CONTENT_PATH_PREFIXES`,
+  `affiliation-content-path.ts`).
+
 ## Search sort tie-break
 
 An explicitly sorted `/products/search` page ends on
@@ -57,6 +93,41 @@ The category page server-renders its listing with the default sort
 (ImpactScore descending) and reuses it after hydration only while that sort is
 still applied. A failed search shows an error with a retry action instead of
 the previous listing.
+
+## Listing cards
+
+`POST /products/cards` (GOU-2710) runs the same search as `POST /products`
+(pagination, sort, filters, aggregations, result window, unknown vertical 404)
+but returns `ProductCardSearchResponseDto`: each product is a
+`ProductCardDto`, about 4 KB instead of about 50 KB for the full `ProductDto`
+of a listing. Category grids, guides, the nudge tool and product alternatives
+use it; the product page keeps `GET /products/{gtin}` and `POST /products`
+stays unchanged for its other consumers (search page, open data, related
+links, BrandShareChart).
+
+`ProductCardMappingService` projects the full DTO, so card values follow the
+same rules (fresh offers, localised names, ImpactScore exposure). A card keeps
+the field names and nesting of `ProductDto` and only carries:
+
+- `gtin`, `slug`, `fullSlug`; `base.{gtin, vertical, bestName,
+  coverImagePath}`; `identity.{brand, model, bestName}`; `names.{displayName,
+  cardName}`;
+- `attributes.referentialAttributes` and the `indexedAttributes` (name, value,
+  numeric value, no sourcing) of the vertical `popularAttributes`,
+  `technicalFilters` and `ecoFilters`, plus the attribute of the active sort;
+- `resources.{coverImagePath, externalCover}` and the first image (`url`,
+  `originalUrl`);
+- `scores.scores.ECOSCORE.{id, value}` and `scores.impactScore` (status and
+  methodology version);
+- `offers.{offersCount, bestPrice, bestNewOffer, bestOccasionOffer,
+  offersByCondition, newTrend, occasionTrend}`, each offer reduced to merchant,
+  favicon, `/contrib/` URL, condition, price and stock.
+
+Absent values are omitted from the JSON, never replaced by zero. A frontend
+listing that needs another field adds it to the card DTO (and to the golden
+file `src/test/resources/fixtures/product-card-tv-listing.json`, regenerated
+with `-Dgolden.update=true` in `ProductCardMappingServiceTest`), not back to
+the full DTO.
 
 ## Global search relevance
 
@@ -168,6 +239,54 @@ still read the indexed values.
 
 - `front.offers.max-age` - maximum offer age (Spring `Duration`, e.g. `3d`;
   env `FRONT_OFFERS_MAX_AGE`).
+
+## Factual product summary
+
+`ProductFactualSummaryService` builds `names.factualSummary` of the product page
+(`text`, `factsCount`, `templateVersion`; SEO lot I.8, GOU-2802): a 80 to 150
+word text built by rules from the product data, without AI. It is only built
+when the vertical sets `factualSummary.enabled: true` (`false` in
+`_default.yml` and every vertical) and has templates in
+`i18n.<lang>.factualSummary` (`fr` strictly; `en`, then `default`).
+`front.factual-summary.enabled-verticals` (env
+`FRONT_FACTUAL_SUMMARY_ENABLED_VERTICALS`, empty by default) turns it on for
+more verticals in one environment only, whatever the YAML flag: beta check of a
+vertical before the PR that sets its flag.
+
+One sentence per fact, in this order, each dropped when its fact or one of its
+placeholders is missing (never filled):
+
+| Template | Fact | Placeholders |
+|---|---|---|
+| `position` | ImpactScore rank (current methodology only) | `score`, `position`, `count`, `percent` |
+| `strengths` / `weakness` | up to 2 strong / 1 weak criteria of the active matrix with a numeric value and a unit, picked like the "why this score" block (relative score minus 2.5, then weight, then key) | `criteria` |
+| `criterion` / `criterionWithoutAverage` | one criterion of the lists above | `label`, `value`, `average` |
+| `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and `averageKwhCost` are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed) | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
+| `durability`, else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`) | `index` |
+| `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit | `years` |
+| `priceBelow` / `priceAbove` / `priceNear` | best fresh price against the median best price of the vertical (`ProductRepository.verticalMedianBestPrice`, cached one hour), near below 5 % | `price`, `date`, `median`, `gap`, `offers` (from 2 fresh offers) |
+| `advice` | usage advice of the vertical, not counted as a fact | - |
+
+- Criteria with a sentence of their own (warranty, spare parts, software
+  updates, indexes) are never cited as strong or weak points.
+- A criterion compared with the vertical average is cited only when its value
+  is better (strong) or worse (weak) than that average by at least 5 %, given
+  `impactBetterIs`: on a min-max scale the relative midpoint is not the average.
+- `||a | b||` picks one wording and `||a||` keeps or drops a segment (syntax of
+  the vertical URL prefix), by a stable hash of the GTIN and of the sentence:
+  the same product always gets the same text. `[[...]]` is an optional
+  segment, dropped alone when one of its placeholders has no value.
+- Write templates dense in product values: wording shared by all the pages of a
+  vertical, and vertical constants (hours of use, kWh price, median), add no
+  text of their own to a page (5-word shingles).
+- Fewer than 4 facts: no summary. Above 150 words, the advice then the last
+  facts are dropped, down to 4 facts; outside 80 to 150 words: no summary.
+- Formats follow the language: decimal comma, no-break space before units and
+  `%`, narrow no-break space for thousands, price date in Europe/Paris.
+- `templateVersion` is `fs-` and 8 hex digits of the SHA-256 of the language
+  templates: it changes with any template edit.
+- The frontend renders `text` as a `<p>` under the hero
+  (`ProductFactualSummary.vue`), in the server HTML.
 
 ## Merchant domains count
 

@@ -1,0 +1,11 @@
+{
+  "enabledVerticalConfigs": 2,
+  "affiliationPartnersCount": 80,
+  "impactScoreProductsCount": 900,
+  "productsCountByCategory": { "washing-machine": 640, "tv": 2100 },
+  "totalProductsCount": 250000,
+  "detailedStats": {
+    "washing-machine": { "totalProducts": 1900, "excludedProducts": 60, "validProducts": 640, "ratedProducts": 545 },
+    "tv": { "totalProducts": 7871, "excludedProducts": 300, "validProducts": 2100, "ratedProducts": 1500 }
+  }
+}

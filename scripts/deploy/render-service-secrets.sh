@@ -9,7 +9,7 @@
 #   apply         Run check, then write the service's files on the host. The
 #                 service is not restarted: the caller does it.
 #   <env>         beta or prod: the GitHub Environment the caller's job declares.
-#   <service>     api, ui, front-api, admin, frontend or infra.
+#   <service>     api, ui, front-api, mcp-server, admin, frontend or infra.
 #   --if-present  A missing required secret is a ::warning:: and is not rendered
 #                 (release and beta deploy); without it, it fails. A secret that
 #                 is set but malformed always fails, before anything is written.
@@ -46,7 +46,7 @@
 #   path-sa  A Google service account JSON key written to the file named in the
 #            target (KEY=<file>), plus the line KEY=<file> in the service's env file.
 #
-# Host service and env file: api, ui and front-api are themselves;
+# Host service and env file: api, ui, front-api and mcp-server are themselves;
 # admin runs as `sbadmin` (/etc/open4goods/sbadmin.env); frontend reads
 # /etc/open4goods/frontend.env, the second env_file of open4goods-config's
 # docker-compose.frontend.yml: it beats config/<env>/frontend/.env, which every
@@ -65,6 +65,7 @@
 # | api       | API_METRIKS_AWIN_PUBLISHER_ID   | digits  | METRIKS_AFFILIATION_AWIN_PUBLISHER_ID                                          | optional |
 # | api       | API_METRIKS_AWIN_API_TOKEN      | env     | METRIKS_AFFILIATION_AWIN_API_TOKEN                                             | optional |
 # | api       | API_METRIKS_EFFILIATION_API_KEY | env     | METRIKS_AFFILIATION_EFFILIATION_API_KEY                                        | optional |
+# | api       | API_METRIKS_PSI_API_KEY         | env     | METRIKS_PSI_API_KEY                                                            | optional |
 # | api       | API_EFFILIATION_API_KEY         | env     | AFFILIATIONCONFIG_EFFILIATIONAPIKEY (affiliation-config.effiliation-api-key)   | optional |
 # | api       | API_VERTEX_API_JSON             | tree-sa | gen-ai-config.google-api-json                                                  | optional |
 # | api       | API_VERTEX_BATCH_JSON           | tree-sa | vertex.batch.credentials-json                                                  | optional |
@@ -106,6 +107,7 @@
 # | front-api | O4G_ELASTICSEARCH_PASSWORD      | tree    | spring.elasticsearch.password                                                  | source   |
 # | front-api | IMPACTSCORE_METHODOLOGY_OVERRIDES | tree  | impactscore.methodology-version-overrides (GitHub variable, not a secret)      | optional |
 # | front-api | OPEN_DATA_PUBLIC_BASE_URL       | tree    | open-data-config.public-base-url (GitHub variable, not a secret)               | optional |
+# | mcp-server | O4G_MACHINE_TOKEN              | tree    | mcp.shared-token (X-Shared-Token sent to front-api, ADR 0022)                  | optional |
 # | admin     | O4G_SBA_PASSWORD                | tree    | spring.boot.admin.instance-auth.default-password                               | optional |
 # | admin     | O4G_SBA_PASSWORD                | tree    | o4g.sba.registration.password                                                  | optional |
 # | admin     | O4G_MAIL_PASSWORD               | tree    | spring.mail.password                                                           | optional |
@@ -129,7 +131,7 @@
 # talking to each other until the next restart:
 #   O4G_SBA_PASSWORD      api, ui, front-api (SBA clients) <-> admin (registration
 #                         and instance-auth); api, ui and front-api actuators <-> admin.
-#   O4G_MACHINE_TOKEN     front-api (X-Shared-Token check) <-> frontend (sends it); it must
+#   O4G_MACHINE_TOKEN     front-api (X-Shared-Token check) <-> frontend and mcp-server (send it); it must
 #                         match [A-Za-z0-9/._-] because the frontend reads an env line.
 #   FRONT_API_JWT_SECRET  front-api (signs) <-> frontend (verifies admin tokens); same rule.
 #   O4G_INTERNAL_API_KEY  front-api (front.affiliation-partners.api-key, sent to api) <->
@@ -168,6 +170,7 @@ api API_GOOGLE_API_JSON path-sa GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH=/etc/open
 api API_METRIKS_AWIN_PUBLISHER_ID digits METRIKS_AFFILIATION_AWIN_PUBLISHER_ID optional
 api API_METRIKS_AWIN_API_TOKEN env METRIKS_AFFILIATION_AWIN_API_TOKEN optional
 api API_METRIKS_EFFILIATION_API_KEY env METRIKS_AFFILIATION_EFFILIATION_API_KEY optional
+api API_METRIKS_PSI_API_KEY env METRIKS_PSI_API_KEY optional
 api API_EFFILIATION_API_KEY env AFFILIATIONCONFIG_EFFILIATIONAPIKEY optional
 api API_VERTEX_API_JSON tree-sa gen-ai-config.google-api-json optional
 api API_VERTEX_BATCH_JSON tree-sa vertex.batch.credentials-json optional
@@ -209,6 +212,7 @@ front-api FRONT_API_GITHUB_TOKEN tree feedback.github.access-token optional
 front-api O4G_ELASTICSEARCH_PASSWORD tree spring.elasticsearch.password source
 front-api IMPACTSCORE_METHODOLOGY_OVERRIDES tree impactscore.methodology-version-overrides optional
 front-api OPEN_DATA_PUBLIC_BASE_URL tree open-data-config.public-base-url optional
+mcp-server O4G_MACHINE_TOKEN tree mcp.shared-token optional
 admin O4G_SBA_PASSWORD tree spring.boot.admin.instance-auth.default-password optional
 admin O4G_SBA_PASSWORD tree o4g.sba.registration.password optional
 admin O4G_MAIL_PASSWORD tree spring.mail.password optional
@@ -258,10 +262,10 @@ case "$env_name" in
   *) fail "Unknown environment: $env_name (beta or prod)" ;;
 esac
 case "$service" in
-  api | ui | front-api) host_service=$service ;;
+  api | ui | front-api | mcp-server) host_service=$service ;;
   admin) host_service=sbadmin ;;
   frontend | infra) host_service=$service ;;
-  *) fail "Unknown service: $service (api, ui, front-api, admin, frontend or infra)" ;;
+  *) fail "Unknown service: $service (api, ui, front-api, mcp-server, admin, frontend or infra)" ;;
 esac
 
 if [ "$service" = frontend ]; then

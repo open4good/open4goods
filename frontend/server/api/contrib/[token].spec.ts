@@ -592,6 +592,146 @@ describe('resolveAffiliationRedirect', () => {
     })
   })
 
+  describe('MCP channel gateway (ADR 0022)', () => {
+    const mcpEvent = ({
+      headers = {},
+      query = { from: '/mcp/claude' },
+      method = 'GET',
+      ip,
+    }: {
+      headers?: Record<string, string>
+      query?: Record<string, string>
+      method?: string
+      ip?: string
+    } = {}) =>
+      ({
+        ip,
+        query,
+        node: {
+          req: {
+            method,
+            headers: {
+              host: 'nudger.fr',
+              'user-agent': BROWSER_UA,
+              ...headers,
+            },
+          },
+        },
+        context: { params: { token: 'token-abc-very-long-secret' } },
+      }) as unknown as Parameters<ContribRouteHandler>[0]
+
+    const isGatewayError = async (
+      event: Parameters<ContribRouteHandler>[0]
+    ) => {
+      const { isNavigationGatewayError } =
+        await import('../../utils/affiliation-redirect')
+      const error = await handler(event).then(
+        () => undefined,
+        (failure: unknown) => failure
+      )
+      return { error, gateway: isNavigationGatewayError(error) }
+    }
+
+    beforeEach(() => {
+      resolveRedirectMock.mockResolvedValue({
+        statusCode: 302,
+        location: 'https://network.example/click',
+      })
+    })
+
+    it('marks the missing cookie of an MCP link for the gateway page, without calling the service nor logging a refusal', async () => {
+      const { error, gateway } = await isGatewayError(mcpEvent())
+
+      expect(error).toMatchObject({
+        statusCode: 403,
+        statusMessage: 'Ouvrez ce lien depuis la fiche produit sur nudger.fr',
+      })
+      expect(gateway).toBe(true)
+      expect(useAffiliationServiceMock).not.toHaveBeenCalled()
+      expect(resolveRedirectMock).not.toHaveBeenCalled()
+      expect(console.warn).not.toHaveBeenCalled()
+    })
+
+    it('redirects an MCP link carrying the cookie and records the channel', async () => {
+      await expect(
+        handler(mcpEvent({ headers: { cookie: NAVIGATION_COOKIE } }))
+      ).resolves.toEqual({
+        statusCode: 302,
+        location: 'https://network.example/click',
+      })
+      expect(resolveRedirectMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          token: 'token-abc-very-long-secret',
+          method: 'GET',
+          content: '/mcp/claude',
+        })
+      )
+    })
+
+    it.each([
+      ['no from', {}],
+      ['an article from', { from: '/blog/mon-article' }],
+      ['an empty MCP client', { from: '/mcp/' }],
+      ['an MCP from with a query', { from: '/mcp/claude?x=1' }],
+      ['an absolute MCP url', { from: 'https://nudger.fr/mcp/claude' }],
+    ])('keeps the plain 403 with %s', async (_label, query) => {
+      const { error, gateway } = await isGatewayError(mcpEvent({ query }))
+
+      expect(error).toMatchObject({
+        statusCode: 403,
+        statusMessage: 'Ouvrez ce lien depuis la fiche produit sur nudger.fr',
+      })
+      expect(gateway).toBe(false)
+      expect(resolveRedirectMock).not.toHaveBeenCalled()
+    })
+
+    it('keeps the plain 403 for a POST, which a reload would turn into a GET', async () => {
+      const { gateway } = await isGatewayError(mcpEvent({ method: 'POST' }))
+
+      expect(gateway).toBe(false)
+    })
+
+    it.each([
+      [
+        'robot user agent',
+        { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' },
+      ],
+      ['empty user agent', { 'user-agent': '' }],
+    ])('still refuses a %s with Forbidden', async (_label, headers) => {
+      const { error, gateway } = await isGatewayError(mcpEvent({ headers }))
+
+      expect(error).toMatchObject({
+        statusCode: 403,
+        statusMessage: 'Forbidden',
+      })
+      expect(gateway).toBe(false)
+      expect(resolveRedirectMock).not.toHaveBeenCalled()
+    })
+
+    it('still refuses a blocked IP with Forbidden', async () => {
+      runtimeConfig.affiliationBlockedIps = '203.0.113.7'
+
+      const { error, gateway } = await isGatewayError(
+        mcpEvent({ headers: { 'cf-connecting-ip': '203.0.113.7' } })
+      )
+
+      expect(error).toMatchObject({
+        statusCode: 403,
+        statusMessage: 'Forbidden',
+      })
+      expect(gateway).toBe(false)
+      expect(resolveRedirectMock).not.toHaveBeenCalled()
+    })
+
+    it('redirects without cookie when the kill switch is off', async () => {
+      runtimeConfig.affiliationRequireNavigationSignal = 'false'
+
+      await expect(handler(mcpEvent())).resolves.toMatchObject({
+        statusCode: 302,
+      })
+    })
+  })
+
   it('sends a short text/plain error without HTML', async () => {
     const { sendContribPlainError } =
       await import('../../utils/affiliation-redirect')

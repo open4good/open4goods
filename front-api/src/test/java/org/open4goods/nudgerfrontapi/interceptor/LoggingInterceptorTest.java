@@ -33,5 +33,14 @@ class LoggingInterceptorTest {
 
         assertThat(response.getStatus()).isEqualTo(500);
     }
-}
 
+    @Test
+    void trackingTokenIsMasked() {
+        assertThat(LoggingInterceptor.loggableUri(new MockHttpServletRequest("GET", "/questions/suivi/SECRETTOKEN")))
+                .isEqualTo("/questions/suivi/***");
+        assertThat(LoggingInterceptor.loggableUri(new MockHttpServletRequest("POST", "/questions/suivi/SECRETTOKEN/grill")))
+                .isEqualTo("/questions/suivi/***/grill");
+        assertThat(LoggingInterceptor.loggableUri(new MockHttpServletRequest("GET", "/products/123")))
+                .isEqualTo("/products/123");
+    }
+}

@@ -77,12 +77,6 @@
 
         <dependency>
             <groupId>org.open4goods</groupId>
-            <artifactId>opendata</artifactId>
-            <version>${global.version}</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.open4goods</groupId>
             <artifactId>brand</artifactId>
             <version>${global.version}</version>
         </dependency>
@@ -108,6 +102,12 @@
             <groupId>cz.jiripinkas</groupId>
             <artifactId>jsitemapgenerator</artifactId>
             <version>4.5</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
         </dependency>
 
     </dependencies>
