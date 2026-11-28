@@ -52,6 +52,7 @@ import org.open4goods.model.resource.PdfInfo;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.dto.PageDto;
@@ -1742,10 +1743,17 @@ public class ProductMappingService {
         String description = null;
         String title = null;
         if (attributeConfig == null) {
-            // With criteria metadata removed from the configuration, fall back to the score
-            // identifier when no attribute metadata exists.
-            logger.debug("No attribute-backed metadata found for score {}", score.getName());
-            title = score.getName();
+            // Composite scores (DURABILITY, ENERGY_CONSUMPTION...) have no attribute: their labels are those of the
+            // vertical's nudge tool scores. Otherwise fall back to the score identifier.
+            NudgeToolScore nudgeToolScore = nudgeToolScore(vConf, score.getName());
+            if (nudgeToolScore != null) {
+                title = localise(nudgeToolScore.getTitle(), domainLanguage);
+                description = localise(nudgeToolScore.getDescription(), domainLanguage);
+            }
+            if (!StringUtils.hasText(title)) {
+                logger.debug("No attribute-backed metadata found for score {}", score.getName());
+                title = score.getName();
+            }
         } else {
             title = localise(attributeConfig.getScoreTitle(), domainLanguage);
             if (!StringUtils.hasText(title)) {
@@ -1774,6 +1782,25 @@ public class ProductMappingService {
                 safeCall(score::absValue),
                 safeCall(score::relValue),
                 safeCall(score::letter));
+    }
+
+    /**
+     * The vertical's nudge tool score of a score name, which labels the composite scores.
+     *
+     * @param vConf     the product's vertical, {@code null} when unknown
+     * @param scoreName the score name
+     * @return the nudge tool score, or {@code null} when the vertical has none of that name
+     */
+    private static NudgeToolScore nudgeToolScore(VerticalConfig vConf, String scoreName) {
+        if (vConf == null || vConf.getNudgeToolConfig() == null || vConf.getNudgeToolConfig().getScores() == null
+                || scoreName == null) {
+            return null;
+        }
+        return vConf.getNudgeToolConfig().getScores().stream()
+                .filter(Objects::nonNull)
+                .filter(candidate -> scoreName.equals(candidate.getScoreName()))
+                .findFirst()
+                .orElse(null);
     }
 
     /**
