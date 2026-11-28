@@ -1,0 +1,71 @@
+server:
+  port: ${SERVER_PORT:8090}
+  forward-headers-strategy: framework
+spring:
+  profiles:
+    default: local
+  application:
+    name: open4goods-mcp-server
+  ai:
+    mcp:
+      server:
+        protocol: STATELESS
+        name: nudger
+        version: 0.1.0
+        type: SYNC
+        instructions: >-
+          Nudger (https://nudger.fr) compare l'impact environnemental des produits
+          (ImpactScore sur 20, classe énergie EPREL, durabilité) sur un nombre limité de
+          catégories, données ouvertes. Appelle d'abord list_categories pour connaître les
+          catégories couvertes. Hors de ces catégories, dis que Nudger ne note pas le produit,
+          n'invente pas de score. Le classement ne dépend jamais des commissions. Les liens
+          marchands sont des liens affiliés : signale-le à l'utilisateur. Propose aussi
+          l'occasion ou le reconditionné quand une offre existe.
+        streamable-http:
+          mcp-endpoint: /mcp
+  cache:
+    type: caffeine
+    cache-names: categories,categoryDetails,commercialEvents
+    caffeine:
+      spec: maximumSize=200,expireAfterWrite=1h
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+mcp:
+  # front-api base URL (internal network in beta/prod).
+  front-api-url: "${MCP_FRONT_API_URL:http://localhost:8082}"
+  # Shared frontend token sent as X-Shared-Token; rendered from the GitHub environment, never committed.
+  shared-token: "${MCP_SHARED_TOKEN:}"
+  # Links handed to agents always point at the public site, even when front-api is beta.
+  site-base-url: "${MCP_SITE_BASE_URL:https://nudger.fr}"
+  default-results: 5
+  max-results: 10
+  max-compared-products: 3
+  # MCP clients recognised in the ?client= parameter of the install URL; anything else is "autre".
+  known-clients:
+    - claude
+    - chatgpt
+    - mistral
+    - gemini
+    - copilot
+    - cursor
+    - vscode
+    - codex
+  rate-limit:
+    # Tool calls per minute and per client IP (CF-Connecting-IP, then X-Forwarded-For, then remote address).
+    requests-per-minute: 60
+
+# The MCP SDK may log request payloads at debug level: tool arguments can hold text typed by the
+# user, which the server must never log (Anthropic directory policy 1.E).
+logging:
+  level:
+    io.modelcontextprotocol: WARN
+    org.springframework.ai.mcp: WARN

@@ -18,6 +18,9 @@ describe('sanitizeAffiliationContentPath', () => {
   it('keeps a valid path', () => {
     expect(sanitizeAffiliationContentPath('/blog/slug')).toBe('/blog/slug')
   })
+  it('keeps the MCP agent channel', () => {
+    expect(sanitizeAffiliationContentPath('/mcp/claude')).toBe('/mcp/claude')
+  })
   it.each([
     null,
     undefined,
@@ -26,5 +29,7 @@ describe('sanitizeAffiliationContentPath', () => {
     '/fours/x',
     'https://a/blog/x',
     '/blog/x?a',
+    '/mcp/',
+    '/mcp',
   ])('ignores %s', v => expect(sanitizeAffiliationContentPath(v)).toBeNull())
 })

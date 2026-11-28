@@ -1,0 +1,15 @@
+{
+  "id": "washing-machine",
+  "enabled": true,
+  "verticalHomeTitle": "Lave-linge",
+  "verticalHomeUrl": "lave-linge",
+  "impactScoreConfig": {
+    "criteriasPonderation": { "ENERGY_CONSUMPTION": 0.4, "REPAIRABILITY_INDEX": 0.35, "WATER_CONSUMPTION": 0.25 },
+    "methodologyVersion": 2,
+    "methodologyRevision": "2026-11-16",
+    "minRealWeightCoverage": 0.6,
+    "positionLabels": [ { "level": "excellent", "minBetterThan": 0.9 }, { "level": "good", "minBetterThan": 0.5 } ],
+    "yamlPrompt": "INTERNAL PROMPT MUST NOT LEAK",
+    "aiJsonResponse": "INTERNAL RESPONSE MUST NOT LEAK"
+  }
+}

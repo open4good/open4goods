@@ -1,0 +1,16 @@
+{
+  "gtin": 4242005999999,
+  "fullSlug": "/lave-linge/lave-linge-inconnu",
+  "base": { "vertical": "washing-machine" },
+  "identity": { "brand": "NOBRAND", "model": "X1" },
+  "names": { "displayName": "Lave-linge NoBrand X1" },
+  "scores": {
+    "scores": { "ECOSCORE": { "value": 11.0 } },
+    "impactScore": { "status": "NOT_RATED", "notRatedReason": "LOW_COVERAGE", "currentMethodologyVersion": 2 }
+  },
+  "offers": {
+    "offersCount": 1,
+    "bestPrice": { "datasourceName": "darty.com", "condition": "NEW", "price": 299.0, "affiliationToken": "H4sI%2Bnr%3D" },
+    "bestNewOffer": { "datasourceName": "darty.com", "condition": "NEW", "price": 299.0, "affiliationToken": "H4sI%2Bnr%3D" }
+  }
+}

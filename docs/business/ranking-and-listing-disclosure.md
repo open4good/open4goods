@@ -32,6 +32,7 @@ to one of these behaviours:
 | Alternatives and choice assistant | `ProductAlternatives.vue`, `NudgeToolWizard.vue` |
 | Merchant sources (joined affiliate programmes) | `services/feedservice`, `feed.*` in `api/src/main/resources/application.yml` |
 | Amazon search link (no offer only) | `AmazonSearchLinkService` (front-api) |
+| Order of products handed to AI assistants (ImpactScore descending or price, unrated left out) | `EcoProductService.searchInCategory` (mcp-server, ADR 0022) |
 
 Any change that would let a commission, an affiliate programme or a merchant
 change an order (a "sponsored" slot, a boost, a sort on `compensation`) changes

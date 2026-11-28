@@ -33,8 +33,11 @@ public class AffiliationService {
     private static final Logger LOGGER = LoggerFactory.getLogger(AffiliationService.class);
     /** Maximum length of the originating path sent in {@code X-Affiliation-Origin}. */
     public static final int MAX_ORIGIN_PATH_LENGTH = 200;
-    /** Prefixes accepted for the article or guide path sent in {@code X-Affiliation-Content}. */
-    private static final String[] CONTENT_PATH_PREFIXES = {"/blog/", "/guides/"};
+    /**
+     * Prefixes accepted in {@code X-Affiliation-Content}: article, guide, and MCP agent channel
+     * ({@code /mcp/<client>}, set by the mcp-server links).
+     */
+    private static final String[] CONTENT_PATH_PREFIXES = {"/blog/", "/guides/", "/mcp/"};
 
     private final SerialisationService serialisationService;
     private final ContributionVoteRepository contributionVoteRepository;
@@ -187,12 +190,13 @@ public class AffiliationService {
     }
 
     /**
-     * Validates the article or guide path sent by the frontend in the {@code X-Affiliation-Content} header (the
-     * {@code from} parameter of a {@code /contrib/} link).
+     * Validates the article or guide path, or the MCP agent channel, sent by the frontend in the
+     * {@code X-Affiliation-Content} header (the {@code from} parameter of a {@code /contrib/} link). Links handed
+     * to AI agents by the mcp-server carry {@code from=/mcp/<client>}, so agent clicks show up as their own origin.
      *
      * @param contentPath raw header value, possibly {@code null}
-     * @return the value when {@link #sanitiseOriginPath(String)} keeps it and it starts with {@code /blog/} or
-     *         {@code /guides/}, {@code null} otherwise
+     * @return the value when {@link #sanitiseOriginPath(String)} keeps it and it starts with {@code /blog/},
+     *         {@code /guides/} or {@code /mcp/}, {@code null} otherwise
      */
     public static String sanitiseContentPath(String contentPath) {
         String path = sanitiseOriginPath(contentPath);

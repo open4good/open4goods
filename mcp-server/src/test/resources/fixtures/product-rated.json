@@ -1,0 +1,57 @@
+{
+  "gtin": 4242005321452,
+  "slug": "lave-linge-bosch-wgg244a9fr",
+  "fullSlug": "/lave-linge/lave-linge-bosch-wgg244a9fr",
+  "base": { "vertical": "washing-machine", "bestName": "BOSCH WGG244A9FR" },
+  "identity": { "brand": "BOSCH", "model": "WGG244A9FR", "bestName": "Bosch WGG244A9FR" },
+  "names": { "displayName": "Lave-linge Bosch Série 6 WGG244A9FR" },
+  "scores": {
+    "scores": {
+      "ECOSCORE": { "id": "ECOSCORE", "name": "ImpactScore", "value": 16.24 },
+      "ENERGY_CONSUMPTION": { "id": "ENERGY_CONSUMPTION", "name": "Consommation d'énergie", "on20": 17.21 },
+      "REPAIRABILITY_INDEX": { "id": "REPAIRABILITY_INDEX", "name": "Indice de réparabilité", "on20": 12.5 },
+      "DATA_QUALITY": { "id": "DATA_QUALITY", "name": "Qualité des données", "on20": 19.0 },
+      "WATER_CONSUMPTION": { "id": "WATER_CONSUMPTION", "name": "Consommation d'eau" }
+    },
+    "impactScore": {
+      "status": "RATED",
+      "currentMethodologyVersion": 2,
+      "methodologyVersion": 2,
+      "position": 3,
+      "ratedCount": 120,
+      "betterThanPercent": 97.5,
+      "level": "excellent"
+    }
+  },
+  "eprel": { "energyClass": "A", "eprelRegistrationNumber": "1234567", "categorySpecificAttributes": { "noise": 72 } },
+  "offers": {
+    "offersCount": 5,
+    "hasOccasions": true,
+    "bestPrice": { "datasourceName": "backmarket.fr", "condition": "OCCASION", "price": 389.0, "currency": "EUR",
+      "affiliationToken": "H4sI%2Bused1%3D", "url": "https://merchant.example/raw-used", "compensation": 7.5 },
+    "bestNewOffer": { "datasourceName": "darty.com", "condition": "NEW", "price": 549.0, "currency": "EUR",
+      "affiliationToken": "H4sI%2Bnew1%3D", "url": "https://merchant.example/raw-new", "compensation": 12.0 },
+    "bestOccasionOffer": { "datasourceName": "backmarket.fr", "condition": "OCCASION", "price": 389.0, "currency": "EUR",
+      "affiliationToken": "H4sI%2Bused1%3D", "url": "https://merchant.example/raw-used", "compensation": 7.5 },
+    "offersByCondition": {
+      "NEW": [
+        { "datasourceName": "boulanger.com", "condition": "NEW", "price": 579.0, "affiliationToken": "H4sI%2Bnew2%3D", "url": "https://merchant.example/2", "compensation": 30.0 },
+        { "datasourceName": "darty.com", "condition": "NEW", "price": 549.0, "affiliationToken": "H4sI%2Bnew1%3D", "url": "https://merchant.example/1", "compensation": 12.0 },
+        { "datasourceName": "fnac.com", "condition": "NEW", "price": 599.0, "affiliationToken": "H4sI%2Bnew3%3D" },
+        { "datasourceName": "but.fr", "condition": "NEW", "price": 649.0, "affiliationToken": "H4sI%2Bnew4%3D" }
+      ],
+      "OCCASION": [
+        { "datasourceName": "backmarket.fr", "condition": "OCCASION", "price": 389.0, "affiliationToken": "H4sI%2Bused1%3D", "url": "https://merchant.example/u1", "compensation": 7.5 }
+      ]
+    },
+    "newHistory": {
+      "entries": [ { "timestamp": 1761955200000, "price": 599.0 }, { "timestamp": 1764374400000, "price": 549.0 } ],
+      "lowest": { "timestamp": 1764374400000, "price": 529.0 },
+      "highest": { "timestamp": 1761955200000, "price": 699.0 },
+      "average": 601.27
+    },
+    "newTrend": { "trend": "PRICE_DECREASE", "period": 86400000, "actualPrice": 549.0, "lastPrice": 599.0,
+      "variation": -50.0, "historicalLowestPrice": 529.0 },
+    "occasionTrend": { "trend": "PRICE_STABLE", "actualPrice": 389.0, "lastPrice": 389.0, "variation": 0.0 }
+  }
+}

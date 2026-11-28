@@ -1,0 +1,73 @@
+{
+  "properties": [
+    {
+      "name": "mcp.front-api-url",
+      "type": "java.lang.String",
+      "description": "Base URL of front-api, usually on the internal network.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
+      "defaultValue": "http://localhost:8082"
+    },
+    {
+      "name": "mcp.shared-token",
+      "type": "java.lang.String",
+      "description": "Frontend shared token sent to front-api as X-Shared-Token. Rendered from the GitHub environment, never committed.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
+      "defaultValue": ""
+    },
+    {
+      "name": "mcp.site-base-url",
+      "type": "java.lang.String",
+      "description": "Public site base URL of every link handed to agents (product pages, /contrib/ offer links).",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
+      "defaultValue": "https://nudger.fr"
+    },
+    {
+      "name": "mcp.default-results",
+      "type": "java.lang.Integer",
+      "description": "Products returned by a search when the agent does not ask for a count.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
+      "defaultValue": 5
+    },
+    {
+      "name": "mcp.max-results",
+      "type": "java.lang.Integer",
+      "description": "Upper bound of products returned by one tool call.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
+      "defaultValue": 10
+    },
+    {
+      "name": "mcp.max-compared-products",
+      "type": "java.lang.Integer",
+      "description": "Upper bound of products in one comparison.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
+      "defaultValue": 3
+    },
+    {
+      "name": "mcp.connect-timeout",
+      "type": "java.time.Duration",
+      "description": "Connect timeout towards front-api.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
+      "defaultValue": "2s"
+    },
+    {
+      "name": "mcp.read-timeout",
+      "type": "java.time.Duration",
+      "description": "Read timeout towards front-api.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
+      "defaultValue": "10s"
+    },
+    {
+      "name": "mcp.known-clients",
+      "type": "java.util.List<java.lang.String>",
+      "description": "MCP client slugs accepted in the client query parameter of the install URL; any other value is recorded as autre.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties"
+    },
+    {
+      "name": "mcp.rate-limit.requests-per-minute",
+      "type": "java.lang.Integer",
+      "description": "Accepted MCP requests per minute and per client IP; 0 or less disables the limit.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
+      "defaultValue": 60
+    }
+  ]
+}
