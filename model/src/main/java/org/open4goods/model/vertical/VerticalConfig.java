@@ -335,12 +335,6 @@ public class VerticalConfig {
 	@JsonMerge
 	private MasterCanonicalConfig masterCanonical = new MasterCanonicalConfig();
 
-	/**
-	 * Configuration relativ to dataviz statistics page.
-	 */
-	@JsonMerge
-	private DatavizConfig dataviz = new DatavizConfig();
-
 	////////////////////
 	// The subsets for this vertical
 	////////////////////
@@ -916,14 +910,6 @@ public class VerticalConfig {
 
 	public void setMasterCanonical(MasterCanonicalConfig masterCanonical) {
 		this.masterCanonical = masterCanonical;
-	}
-
-	public DatavizConfig getDataviz() {
-		return dataviz;
-	}
-
-	public void setDataviz(DatavizConfig dataviz) {
-		this.dataviz = dataviz;
 	}
 
 

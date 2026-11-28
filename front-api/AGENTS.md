@@ -114,7 +114,7 @@ default profile, see root `README.md`, "Running Locally (Offline Mode)"). It mus
 network, no token and no pre-existing cache file; `LocalProfileOfflineStartupTest` enforces
 this. When adding an integration with an external system, give it a `*.enabled` flag defaulting
 to `true` (so `default`/`devsec` are unaffected) and set it to `false` here, or make its startup
-fail-soft (log + degraded health, see `GeoNamesIndexService`/`MaxMindIpGeolocationService`) -
+fail-soft (log + degraded health) -
 never require a network call or a token to reach `Started NudgerFrontApiApplication`.
 
 ---
@@ -212,7 +212,7 @@ public record OfferDto(
 
 ## 7. Validation checklist
 1. `mvn spring-boot:run`
-2. Open `/swagger-ui.html` (requires XWiki credentials via Basic auth)
+2. Open `/swagger-ui.html` (authenticated; `/v3/api-docs/front` is public)
 3. Verify:  
    - all endpoints are listed  
    - each DTO field has description & example  
