@@ -11,6 +11,7 @@ import java.util.Objects;
 import org.open4goods.model.affiliation.AffiliationPartner;
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.stats.ActiveMerchantDomainsDto;
 import org.open4goods.nudgerfrontapi.dto.stats.CategoriesStatsDto;
 import org.open4goods.nudgerfrontapi.dto.stats.VerticalStatsDto;
@@ -49,6 +50,7 @@ public class StatsService {
     private final AffiliationPartnerService affiliationPartnerService;
     private final OpenDataManifestService openDataManifestService;
     private final ProductRepository productRepository;
+    private final ProductMappingService productMappingService;
     private final MerchantDomainsService merchantDomainsService;
 
     public StatsService(SerialisationService serialisationService,
@@ -56,12 +58,14 @@ public class StatsService {
                         AffiliationPartnerService affiliationPartnerService,
                         OpenDataManifestService openDataManifestService,
                         ProductRepository productRepository,
+                        ProductMappingService productMappingService,
                         MerchantDomainsService merchantDomainsService) {
         this.serialisationService = serialisationService;
         this.resourceResolver = resourceResolver;
         this.affiliationPartnerService = affiliationPartnerService;
         this.openDataManifestService = openDataManifestService;
         this.productRepository = productRepository;
+        this.productMappingService = productMappingService;
         this.merchantDomainsService = merchantDomainsService;
     }
 
@@ -238,4 +242,18 @@ public class StatsService {
         return serialisationService.fromYaml(yaml, VerticalConfig.class);
     }
 
+    /**
+     * Get a list of random products.
+     *
+     * @param num            number of products to return
+     * @param minOffersCount minimum number of offers
+     * @param verticalId     optional vertical filter
+     * @param domainLanguage language for localization
+     * @return list of random products
+     */
+    public List<ProductDto> random(int num, int minOffersCount, String verticalId, DomainLanguage domainLanguage) {
+        return productRepository.getRandomProducts(num, minOffersCount, verticalId).stream()
+                .map(product -> productMappingService.mapProduct(product, null, null, domainLanguage, false))
+                .toList();
+    }
 }

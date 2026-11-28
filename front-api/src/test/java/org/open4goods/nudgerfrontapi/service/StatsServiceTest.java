@@ -3,6 +3,7 @@ package org.open4goods.nudgerfrontapi.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import java.time.Instant;
 import java.util.List;
@@ -61,7 +62,7 @@ class StatsServiceTest {
         given(merchantDomainsService.current()).willReturn(new ActiveMerchantDomains(domains, computedAt, false,
                 computedAt.minusSeconds(864_000), List.of(), Map.of()));
 
-        StatsService service = new StatsService(serialisationService, resolver, partnerService, openDataManifestService, productRepository, merchantDomainsService);
+        StatsService service = new StatsService(serialisationService, resolver, partnerService, openDataManifestService, productRepository, mock(ProductMappingService.class), merchantDomainsService);
 
         CategoriesStatsDto dto = service.categories(DomainLanguage.fr);
 
@@ -99,12 +100,22 @@ class StatsServiceTest {
                 Instant.now(), null));
         MerchantDomainsService merchantDomainsService = mock(MerchantDomainsService.class);
         StatsService service = new StatsService(new SerialisationService(), resolver, mock(AffiliationPartnerService.class),
-                manifestService, mock(ProductRepository.class), merchantDomainsService);
+                manifestService, mock(ProductRepository.class), mock(ProductMappingService.class), merchantDomainsService);
 
         CategoriesStatsDto dto = service.categories(DomainLanguage.fr);
 
         assertThat(dto.gtinOpenDataItemsCount()).isEqualTo(4_000_000L);
         assertThat(dto.isbnOpenDataItemsCount()).isEqualTo(8_700_000L);
+    }
+
+    @Test
+    void randomPassesVerticalId() {
+        ProductRepository productRepository = mock(ProductRepository.class);
+        StatsService service = new StatsService(mock(SerialisationService.class), mock(ResourcePatternResolver.class), mock(AffiliationPartnerService.class), mock(OpenDataManifestService.class), productRepository, mock(ProductMappingService.class), mock(MerchantDomainsService.class));
+
+        service.random(5, 2, "my-vertical", DomainLanguage.fr);
+
+        verify(productRepository).getRandomProducts(5, 2, "my-vertical");
     }
 
     private static DatasetManifest dataset(String id, long rows) {

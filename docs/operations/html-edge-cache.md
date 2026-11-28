@@ -67,7 +67,7 @@ couverte par la clé de cache ou par un contournement du cache :
 | Année du pied de page, dates relatives | `new Date()` au SSR | Acceptée : dépend du temps, pas du visiteur |
 
 Les appels SSR vers front-api n'envoient que le jeton machine et la langue de l'hôte : ils répondent de la
-même façon pour tous les visiteurs (sauf `manufacturing-distance`, appelé côté client).
+même façon pour tous les visiteurs.
 
 ## Règle Cloudflare attendue (lot H)
 
