@@ -45,8 +45,9 @@ Constraints known on 2026-11-28:
    `NOT_RATED`) is never ranked as an eco choice; outside the enabled categories the tools
    say so instead of scoring.
 5. Merchant links are only `/contrib/<token>?from=/mcp/<client>` links on the public site,
-   with an affiliation disclosure in each result. The raw merchant URL and the
-   `compensation` field are not even mapped. `<client>` comes from the `client` query
+   with an affiliation disclosure in each result, built like the site's links (stored token,
+   else front-api's `/contrib/` path in `url`); a raw merchant URL is never handed out and the
+   `compensation` field is not even mapped. `<client>` comes from the `client` query
    parameter of the install URL, restricted to `mcp.known-clients` (otherwise `autre`):
    the stateless transport carries no client identity per call. front-api accepts the
    `/mcp/` prefix as the click `contentPath`, so agent clicks are their own origin in the

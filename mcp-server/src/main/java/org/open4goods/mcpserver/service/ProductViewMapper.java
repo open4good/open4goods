@@ -204,7 +204,7 @@ public class ProductViewMapper {
         if (price == null) {
             return null;
         }
-        String link = linkService.offerLink(price.affiliationToken(), channel);
+        String link = linkService.offerLink(price.affiliationToken(), price.url(), channel);
         if (link == null) {
             return null;
         }

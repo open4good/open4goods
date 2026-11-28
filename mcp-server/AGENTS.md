@@ -19,9 +19,10 @@ Layering: `tool -> service -> client`.
 
 - Read front-api over HTTP only. Never add a dependency on an open4goods internal module,
   Elasticsearch or a database.
-- Never map the raw merchant `url` nor `compensation` of an offer. Links are
-  `LinkService.offerLink` only (`/contrib/<token>?from=/mcp/<client>`); the token is already
-  URL-encoded and is appended as is.
+- Never map `compensation`, and never hand out a raw merchant URL. Links are
+  `LinkService.offerLink` only (`/contrib/<token>?from=/mcp/<client>`): the stored
+  `affiliationToken`, else the offer `url` only when it is front-api's `/contrib/` path, as the
+  site does (`resolveOfferHref`). The token is already URL-encoded and is appended as is.
 - Rank by ImpactScore or price only. A product that is not rated
   (`ImpactScoreView.rated == false`) is never ranked as an eco choice.
 - Never log tool arguments that hold user text (`query`). Log the tool name and the GTIN or
