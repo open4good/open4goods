@@ -19,5 +19,9 @@ public record QuestionEditorSummaryDto(
         @Schema(description = "Workflow status.")
         String status,
         @Schema(description = "Last change instant, epoch milliseconds.")
-        long updatedAt) {
+        long updatedAt,
+        @Schema(description = "Why the run failed, present when the status is failed.", nullable = true)
+        String failureReason,
+        @Schema(description = "Number of run attempts made.", nullable = true)
+        Integer runAttempt) {
 }

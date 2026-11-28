@@ -51,6 +51,10 @@ export interface QuestionTrackingDto {
    * Reason of the refusal, present when the status is rejected.
    */
   rejectionReason?: string | null
+  /**
+   * True when the request waits in the queue because of a high demand. The cause stays private.
+   */
+  queued?: boolean
 }
 
 /**
@@ -65,6 +69,7 @@ export const QuestionTrackingDtoStatusEnum = {
   Published: 'published',
   Rejected: 'rejected',
   Expired: 'expired',
+  Failed: 'failed',
 } as const
 export type QuestionTrackingDtoStatusEnum =
   (typeof QuestionTrackingDtoStatusEnum)[keyof typeof QuestionTrackingDtoStatusEnum]
@@ -121,6 +126,7 @@ export function QuestionTrackingDtoFromJSONTyped(
         : json['rejectionReason'] === null
           ? null
           : json['rejectionReason'],
+    queued: json['queued'] == null ? undefined : json['queued'],
   }
 }
 
@@ -146,5 +152,6 @@ export function QuestionTrackingDtoToJSONTyped(
     verticalId: value['verticalId'],
     slug: value['slug'],
     rejectionReason: value['rejectionReason'],
+    queued: value['queued'],
   }
 }

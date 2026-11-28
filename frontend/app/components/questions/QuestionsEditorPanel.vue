@@ -16,7 +16,18 @@ const {
   approve,
   reject,
   regenerate,
+  retry,
+  statusFilter,
 } = useQuestionsEditor()
+
+const onFilter = async () => {
+  selected.value = null
+  await loadPending()
+}
+
+const onRetry = async () => {
+  if (selected.value?.id) await retry(selected.value.id)
+}
 
 type PendingAction = 'reject' | 'regenerate'
 const pendingAction = ref<PendingAction | null>(null)
@@ -67,6 +78,23 @@ onMounted(loadPending)
       {{ error }}
     </v-alert>
 
+    <v-btn-toggle
+      v-model="statusFilter"
+      mandatory
+      density="compact"
+      variant="outlined"
+      class="mb-4"
+      data-test="status-filter"
+      @update:model-value="onFilter"
+    >
+      <v-btn value="awaiting_review" data-test="filter-awaiting">{{
+        t('adminQuestions.filterAwaiting')
+      }}</v-btn>
+      <v-btn value="failed" data-test="filter-failed">{{
+        t('adminQuestions.filterFailed')
+      }}</v-btn>
+    </v-btn-toggle>
+
     <v-progress-linear v-if="loading" indeterminate class="mb-4" />
 
     <v-row>
@@ -93,6 +121,13 @@ onMounted(loadPending)
             <div class="text-caption text-medium-emphasis">
               {{ item.verticalId }} · {{ formatDate(item.createdAt) }}
             </div>
+            <div
+              v-if="item.status === 'failed'"
+              class="text-caption text-error"
+              :data-test="`failed-${item.id}`"
+            >
+              {{ t('adminQuestions.failedBadge', { n: item.runAttempt ?? 0 }) }}
+            </div>
           </v-list-item>
         </v-list>
       </v-col>
@@ -107,12 +142,61 @@ onMounted(loadPending)
             }}
           </p>
 
+          <v-alert
+            v-if="selected.status === 'failed'"
+            type="error"
+            variant="tonal"
+            class="mb-4"
+            data-test="failure"
+          >
+            <p class="font-weight-medium">
+              {{ t('adminQuestions.failureTitle') }}
+            </p>
+            <p class="text-body-2">{{ selected.failureReason }}</p>
+            <p class="text-caption">
+              {{
+                t('adminQuestions.attempts', { n: selected.runAttempt ?? 0 })
+              }}
+            </p>
+          </v-alert>
+          <v-alert
+            v-else-if="selected.queuedReason"
+            type="info"
+            variant="tonal"
+            class="mb-4"
+            data-test="queued"
+          >
+            {{
+              t(`adminQuestions.queued.${selected.queuedReason}`, {
+                reason: selected.queuedReason,
+              })
+            }}
+          </v-alert>
+
           <QuestionArticlePreview
+            v-if="selected.status !== 'failed'"
             :reformulation="selected.reformulation"
             :article="selected.article"
           />
 
-          <div class="d-flex flex-wrap ga-2 mt-4">
+          <div v-if="selected.status === 'failed'" class="d-flex ga-2 mt-4">
+            <v-btn
+              color="primary"
+              :loading="busy"
+              data-test="retry"
+              @click="onRetry"
+              >{{ t('adminQuestions.retry') }}</v-btn
+            >
+            <v-btn
+              color="error"
+              variant="outlined"
+              :disabled="busy"
+              data-test="reject"
+              @click="startAction('reject')"
+              >{{ t('adminQuestions.reject') }}</v-btn
+            >
+          </div>
+          <div v-else class="d-flex flex-wrap ga-2 mt-4">
             <v-btn
               color="success"
               :loading="busy"
