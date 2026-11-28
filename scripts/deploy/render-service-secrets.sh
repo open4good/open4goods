@@ -109,6 +109,7 @@
 # | front-api | IMPACTSCORE_METHODOLOGY_OVERRIDES | tree  | impactscore.methodology-version-overrides (GitHub variable, not a secret)      | optional |
 # | front-api | OPEN_DATA_PUBLIC_BASE_URL       | tree    | open-data-config.public-base-url (GitHub variable, not a secret)               | optional |
 # | mcp-server | O4G_MACHINE_TOKEN              | tree    | mcp.shared-token (X-Shared-Token sent to front-api, ADR 0022)                  | optional |
+# | mcp-server | O4G_SBA_PASSWORD               | tree    | spring.boot.admin.client.password (SBA registration; actuator has no auth)     | optional |
 # | admin     | O4G_SBA_PASSWORD                | tree    | spring.boot.admin.instance-auth.default-password                               | optional |
 # | admin     | O4G_SBA_PASSWORD                | tree    | o4g.sba.registration.password                                                  | optional |
 # | admin     | O4G_MAIL_PASSWORD               | tree    | spring.mail.password                                                           | optional |
@@ -133,8 +134,9 @@
 # Coupled secrets: every consumer must receive the same value in the same deployment
 # (serviceSecrets.yml service=all, or a full release), otherwise the services stop
 # talking to each other until the next restart:
-#   O4G_SBA_PASSWORD      api, ui, front-api (SBA clients) <-> admin (registration
-#                         and instance-auth); api, ui and front-api actuators <-> admin.
+#   O4G_SBA_PASSWORD      api, ui, front-api, mcp-server (SBA clients) <-> admin (registration
+#                         and instance-auth); api, ui and front-api actuators <-> admin (the
+#                         mcp-server actuator has no auth: it listens on the loopback only).
 #   O4G_MACHINE_TOKEN     front-api (X-Shared-Token check) <-> frontend and mcp-server (send it); it must
 #                         match [A-Za-z0-9/._-] because the frontend reads an env line.
 #   FRONT_API_JWT_SECRET  front-api (signs) <-> frontend (verifies admin tokens); same rule.
@@ -218,6 +220,7 @@ front-api O4G_ELASTICSEARCH_PASSWORD tree spring.elasticsearch.password source
 front-api IMPACTSCORE_METHODOLOGY_OVERRIDES tree impactscore.methodology-version-overrides optional
 front-api OPEN_DATA_PUBLIC_BASE_URL tree open-data-config.public-base-url optional
 mcp-server O4G_MACHINE_TOKEN tree mcp.shared-token optional
+mcp-server O4G_SBA_PASSWORD tree spring.boot.admin.client.password optional
 admin O4G_SBA_PASSWORD tree spring.boot.admin.instance-auth.default-password optional
 admin O4G_SBA_PASSWORD tree o4g.sba.registration.password optional
 admin O4G_MAIL_PASSWORD tree spring.mail.password optional

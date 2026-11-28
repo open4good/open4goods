@@ -105,6 +105,12 @@ method parameters, so the other bounds are checked by the server only.
 | `mcp.internal-listener.enabled` | | `false` | Starts a second listener, same `/mcp` endpoint and tools, not throttled |
 | `mcp.internal-listener.address` | | `127.0.0.1` | IP literal the internal listener binds to |
 | `mcp.internal-listener.port` | | `8095` | Fixed port of the internal listener, different from `server.port` |
+| `mcp.analytics.plausible.enabled` | | `false` | Sends the `MCP init` and `MCP call` usage events to Plausible; only a JVM with the `prod` profile sends, so beta never does |
+| `mcp.analytics.plausible.host` | | `https://plausible.nudger.fr` | Plausible base URL, events go to `<host>/api/event` |
+| `mcp.analytics.plausible.domain` | | `mcp.nudger.fr` | Dedicated Plausible site of the MCP server, never `nudger.fr`; host of the event URLs |
+| `mcp.analytics.plausible.queue-capacity` | | `1000` | Events waiting to be sent; beyond, an event is dropped, never waited for |
+| `mcp.analytics.plausible.timeout` | | `2s` | Timeout of one call to Plausible |
+| `spring.boot.admin.client.enabled` | | `false` | Registration with Spring Boot Admin; open4goods-config sets it with `url` and `username` |
 
 The internal listener is for trusted internal agents only (the Question pages agent, ADR 0023).
 `RateLimitFilter` skips the requests whose local port is `mcp.internal-listener.port`; the public
@@ -124,6 +130,8 @@ value is recorded as `/mcp/autre`.
 | JVM | `127.0.0.1:8090`, unit `nudger-jvm@mcp-server` | same |
 | Config | open4goods-config `configs/beta/mcp-server/application-active.yml` | `configs/prod/...` |
 | Token | `O4G_MACHINE_TOKEN` of the `beta` environment, tree `mcp.shared-token` | `prod` environment |
+| Spring Boot Admin | `O4G_SBA_PASSWORD`, tree `spring.boot.admin.client.password`; `https://beta.sb-admin.nudger.fr` | `https://sb-admin.nudger.fr` |
+| Plausible events | never (no `prod` profile) | `mcp.nudger.fr` site, once enabled in open4goods-config |
 
 - The JAR ships with the backend: `testAndPublishBeta.yml` on every merge, `releaseDeployProd.yml` at a release.
   `publish-jars.sh` restarts it after front-api; it skips the service while `latest/mcp-server-latest.jar` is absent.
@@ -131,6 +139,9 @@ value is recorded as `/mcp/autre`.
 - Internal listener: off by default, see below. Caddy never proxies it.
 - Health: `curl -s http://127.0.0.1:8090/actuator/health` on the host. Logs:
   `/opt/open4goods/logs/nohup-mcp-server.log`.
+- Usage: Micrometer metrics (`/actuator/metrics`, loopback only) and Spring Boot Admin for operations,
+  Plausible events for the product, Kibana for the clicks. What is measured, what is never collected
+  and how to read it: [MCP server usage](../docs/operations/mcp-usage.md).
 - Smoke test from anywhere:
 
 ```bash

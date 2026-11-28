@@ -20,7 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Replaces the auto-configured stateless WebMVC transport to put the MCP client channel in the
- * transport context of every call (see {@link ClientChannelResolver}) and to validate the {@code Origin} header
+ * transport context of every call (see {@link ClientChannelResolver}), with whether it came through the internal
+ * listener ({@link #INTERNAL_CONTEXT_KEY}), and to validate the {@code Origin} header
  * ({@link OriginValidator}, {@code mcp.allowed-origins}).
  */
 @Configuration
@@ -29,23 +30,30 @@ public class McpTransportConfig {
     /** Query parameter of the install URL naming the MCP client. */
     public static final String CLIENT_PARAMETER = "client";
 
+    /** Key of the transport context: whether the request came through the internal listener (a {@link Boolean}). */
+    public static final String INTERNAL_CONTEXT_KEY = "nudger.internal";
+
     /**
      * @param jsonMapper     Boot JSON mapper
      * @param httpProperties {@code spring.ai.mcp.server.streamable-http.*} settings (endpoint path)
      * @param resolver       client channel resolver
-     * @param properties     server settings ({@code mcp.allowed-origins})
+     * @param properties     server settings ({@code mcp.allowed-origins}, {@code mcp.internal-listener.*})
      * @return the stateless transport, same endpoint as the auto-configured one
      */
     @Bean
     public WebMvcStatelessServerTransport webMvcStatelessServerTransport(JsonMapper jsonMapper,
             McpServerStreamableHttpProperties httpProperties, ClientChannelResolver resolver,
             McpServerProperties properties) {
+        McpServerProperties.InternalListener internalListener = properties.getInternalListener();
+        int internalPort = internalListener.isEnabled() ? internalListener.getPort() : -1;
         return WebMvcStatelessServerTransport.builder()
                 .jsonMapper(new JacksonMcpJsonMapper(jsonMapper))
                 .messageEndpoint(httpProperties.getMcpEndpoint())
                 .securityValidator(new OriginValidator(properties.getAllowedOrigins()))
-                .contextExtractor(request -> McpTransportContext.create(Map.of(ClientChannelResolver.CONTEXT_KEY,
-                        resolver.resolve(request.param(CLIENT_PARAMETER).orElse(null)))))
+                // The local port is the connector's, never a header: an internal call cannot be faked from outside.
+                .contextExtractor(request -> McpTransportContext.create(Map.of(
+                        ClientChannelResolver.CONTEXT_KEY, resolver.resolve(request.param(CLIENT_PARAMETER).orElse(null)),
+                        INTERNAL_CONTEXT_KEY, internalPort > 0 && request.servletRequest().getLocalPort() == internalPort)))
                 .build();
     }
 
