@@ -17,7 +17,6 @@ const sharedRoutes = [
   '/opendata/gtin',
   '/opendata/isbn',
   '/opensource',
-  '/prompt',
 ]
 
 const routeGroups = [
