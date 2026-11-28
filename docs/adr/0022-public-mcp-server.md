@@ -163,3 +163,24 @@ Constraints known on 2026-11-28:
     `clientInfo.name`, first match wins, so a real client keeps its family.
   - A catalogue that copies the official registry carries the registry's URL: they all share
     `registry`.
+- 2026-11-28: what agents repeat as facts. Normative:
+  - A product without category is not rated with `notRatedReason: UNCLASSIFIED`: front-api has not
+    matched it to a category yet, which says nothing about whether its category is rated.
+    `CATEGORY_NOT_COVERED` stays for a known category that is not enabled.
+  - The criteria of a product are its category's ImpactScore matrix only, each with its score out of
+    20 (`relativ.value × 4`) and its weight, as the api weights them: in methodology 2 the weight is
+    spread over the measured criteria the product fills in, so that an agent can explain the score; in
+    methodology 1 every criterion keeps its weight in the whole matrix and an imputed score counts,
+    flagged `imputed`. Composite display scores are not criteria. The three tools that show criteria
+    share their ids.
+  - A rated product without position says why (`noPositionReason`: methodology 1, or no offer at the
+    last scoring run). Its rank population is `rankedAmong`, the last scoring run, told apart from
+    `get_category_stats.ratedCount`, the rated products with an offer now.
+  - Prices keep their cents. The high price mark is the median of the price history, which starts at
+    `historySince`; front-api's average of the history is not shown.
+  - The best offer is the cheapest offer with a tracked link, equal prices by merchant name, then new
+    before used: never front-api's order, which changed between calls.
+  - Search results give the product's `capacity` (place settings, kg, litres, inches), read from its
+    category's sizing attribute. It is shown so that an agent sees a countertop dishwasher at the top
+    of a ranking that counts consumption per cycle; it never changes an order.
+  - The energy label is the one the site shows. Keyword filter values follow their configured order.

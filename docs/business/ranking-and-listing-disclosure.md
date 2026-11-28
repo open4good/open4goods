@@ -46,7 +46,7 @@ to one of these behaviours:
 | Merchant sources (joined affiliate programmes) | `services/feedservice`, `feed.*` in `api/src/main/resources/application.yml` |
 | Amazon search link (no offer only) | `AmazonSearchLinkService` (front-api) |
 | Question pages: products chosen by the agent from the MCP, ranked by Impact Score or price, each with an active offer and a rated Impact Score; shown with the category product card, no commission input | `frontend/app/components/questions/QuestionArticleView.vue`, `ProductCardEmbed.vue`, article validator in `api` (ADR 0023 §4) |
-| AI assistants (MCP server): Impact Score or price order, unrated products left out of Impact Score rankings, best rated in a comparison, relevance for site-wide search | `EcoProductService.searchInCategory`, `compare` and `globalSearch` (`mcp-server`, ADR 0022) |
+| AI assistants (MCP server): Impact Score or price order, unrated products left out of Impact Score rankings, best rated in a comparison, relevance for site-wide search; highlighted offer: the cheapest offer with a tracked link, equal prices by merchant name | `EcoProductService.searchInCategory`, `compare` and `globalSearch`, `ProductViewMapper.OFFER_ORDER` (`mcp-server`, ADR 0022) |
 
 Any change that would let a commission, an affiliate programme or a merchant
 change an order (a "sponsored" slot, a boost, a sort on `compensation`) changes

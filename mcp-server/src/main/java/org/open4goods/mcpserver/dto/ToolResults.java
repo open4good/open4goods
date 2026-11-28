@@ -2,7 +2,6 @@ package org.open4goods.mcpserver.dto;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
@@ -36,16 +35,22 @@ public final class ToolResults {
      * product must then not be presented as an eco recommendation.
      *
      * @param scoreOn20          ImpactScore out of 20, {@code null} when not rated
-     * @param position           rank in its category (1 is best), V2 methodology only
-     * @param ratedCount         rated products of the category, V2 methodology only
-     * @param betterThanPercent  share of the category that scores lower, V2 methodology only
+     * @param position           rank among the products of its category rated by the last scoring run (1 is best,
+     *                           tied products share it), V2 methodology only
+     * @param rankedAmong        products of the category rated by that last scoring run, the population of
+     *                           {@code position}; not the current count of {@code get_category_stats.ratedCount}
+     * @param betterThanPercent  whole percent of the other ranked products strictly worse, rounded down
      * @param level              position level ({@code excellent}, {@code good}, {@code fair}, {@code poor})
-     * @param notRatedReason     why the product is not rated
+     * @param notRatedReason     why the product is not rated: {@code UNCLASSIFIED} (no category yet),
+     *                           {@code CATEGORY_NOT_COVERED} (a category Nudger does not rate) or front-api's reason
+     * @param noPositionReason   why a rated product has no position: {@code METHODOLOGY_V1} (its category still uses
+     *                           methodology 1) or {@code NOT_IN_LAST_RANKING} (no offer at the last scoring run)
      * @param methodologyVersion version of the methodology of the category
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ImpactScoreView(boolean rated, Double scoreOn20, Integer position, Integer ratedCount,
-            Double betterThanPercent, String level, String notRatedReason, Integer methodologyVersion) {
+    public record ImpactScoreView(boolean rated, Double scoreOn20, Integer position, Integer rankedAmong,
+            Integer betterThanPercent, String level, String notRatedReason, String noPositionReason,
+            Integer methodologyVersion) {
     }
 
     /** One merchant offer with its tracked affiliate link; no {@code link} when the agent asked for none. */
@@ -53,11 +58,16 @@ public final class ToolResults {
     public record OfferView(String merchant, String condition, Double price, String link) {
     }
 
-    /** Product line of a search or a comparison. */
+    /**
+     * Product line of a search or a comparison.
+     *
+     * @param capacity size that frames the comparison, with its unit: place settings of a dishwasher, kg of a washing
+     *                 machine, litres of a refrigerator or an oven, inches of a TV
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ProductSummary(Long gtin, String name, String brand, String model, String categoryId,
-            boolean categoryCovered, ImpactScoreView impactScore, Integer offersCount, boolean hasUsedOffers,
-            OfferView bestOffer, String productUrl) {
+            boolean categoryCovered, String capacity, ImpactScoreView impactScore, Integer offersCount,
+            boolean hasUsedOffers, OfferView bestOffer, String productUrl) {
     }
 
     /** Product outside the covered categories: no score, no link. */
@@ -70,14 +80,30 @@ public final class ToolResults {
             List<NotCoveredProduct> notCovered, String note, String disclosure) {
     }
 
-    /** One ImpactScore criterion of a product. */
-    public record CriterionView(String id, String name, Double scoreOn20) {
+    /**
+     * One criterion of the ImpactScore matrix of the product's category, id as in {@code explain_impact_score}.
+     * In methodology 2, a criterion the product does not fill in has no score and no weight: its weight is spread
+     * over the others, so the ImpactScore is the sum of {@code weightPercent × scoreOn20 / 100}. In methodology 1,
+     * every criterion keeps its weight in the whole matrix and an imputed score counts.
+     *
+     * @param scoreOn20     score of the product on this criterion against its category, out of 20
+     * @param weightPercent weight applied to this criterion for this product, in percent
+     * @param imputed       true when the score is imputed, not measured (methodology 1 only)
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record CriterionView(String id, String name, Double scoreOn20, Double weightPercent, Boolean imputed) {
     }
 
-    /** Price facts of one condition (new or used). */
+    /**
+     * Price facts of one condition (new or used), in euros with their cents.
+     *
+     * @param medianPrice  median of the best prices recorded since {@code historySince}, each change counting once;
+     *                     absent below 3 records
+     * @param historySince date of the first price recorded by Nudger for this condition
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record PriceTrendView(Double currentPrice, String trend, Double lastVariation, Double lowestPrice,
-            LocalDate lowestPriceDate, Double averagePrice, Double highestPrice) {
+            LocalDate lowestPriceDate, Double medianPrice, Double highestPrice, LocalDate historySince) {
     }
 
     /** Result of {@code get_product}. */
@@ -98,9 +124,9 @@ public final class ToolResults {
             String note, String disclosure) {
     }
 
-    /** One product of a comparison. */
+    /** One product of a comparison, with the criteria of {@code get_product}. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ComparedProduct(ProductSummary product, String energyClass, Map<String, Double> criteriaOn20) {
+    public record ComparedProduct(ProductSummary product, String energyClass, List<CriterionView> criteria) {
     }
 
     /** Result of {@code find_used_alternatives}. */
@@ -115,11 +141,20 @@ public final class ToolResults {
             String signal, String signalRule, String note, String disclosure) {
     }
 
-    /** Result of {@code explain_impact_score}. */
+    /** Result of {@code explain_impact_score}: {@code criteria} are the matrix of the category, heaviest first. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record MethodologyResult(String categoryId, String categoryName, Integer methodologyVersion,
-            String methodologyRevision, Map<String, Double> criteriaWeightsPercent, List<PositionLevelView> positionLevels,
+            String methodologyRevision, List<CriterionWeightView> criteria, List<PositionLevelView> positionLevels,
             String principles, String categoryUrl, String methodologyUrl) {
+    }
+
+    /**
+     * One criterion of the ImpactScore matrix of a category, id as in the {@code criteria} of a product.
+     *
+     * @param weightPercent weight of the criterion in the matrix, in percent
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record CriterionWeightView(String id, String name, Double weightPercent) {
     }
 
     /** Threshold of a position level: products better than {@code minBetterThanPercent} % of the category. */

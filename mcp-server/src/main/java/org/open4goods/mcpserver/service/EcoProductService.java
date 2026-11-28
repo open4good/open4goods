@@ -2,11 +2,9 @@ package org.open4goods.mcpserver.service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -34,6 +32,7 @@ import org.open4goods.mcpserver.dto.ToolResults.CategoriesResult;
 import org.open4goods.mcpserver.dto.ToolResults.ComparedProduct;
 import org.open4goods.mcpserver.dto.ToolResults.ComparisonResult;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
+import org.open4goods.mcpserver.dto.ToolResults.CriterionWeightView;
 import org.open4goods.mcpserver.dto.ToolResults.MethodologyResult;
 import org.open4goods.mcpserver.dto.ToolResults.NotCoveredProduct;
 import org.open4goods.mcpserver.dto.ToolResults.OfferView;
@@ -72,9 +71,17 @@ public class EcoProductService {
 
     static final String SORT_IMPACT = "impact";
     static final String SORT_PRICE = "prix";
-    static final String SIGNAL_RULE = "PRIX_BAS : prix actuel à moins de 5 % du plus bas historique. PRIX_ELEVE : "
-            + "au moins 10 % au-dessus du prix moyen observé. PRIX_HABITUEL : entre les deux. "
-            + "DONNEES_INSUFFISANTES : pas assez d'historique.";
+    static final String SIGNAL_RULE = "Historique suivi par Nudger depuis historySince. PRIX_BAS : prix actuel à moins "
+            + "de 5 % du plus bas historique. PRIX_ELEVE : au moins 10 % au-dessus du prix médian de l'historique "
+            + "(medianPrice, chaque changement de prix compte une fois, au moins 3 relevés). PRIX_HABITUEL : entre les "
+            + "deux. DONNEES_INSUFFISANTES : pas assez d'historique.";
+    static final String UNCLASSIFIED_NOTE = "Nudger n'a pas encore classé ce produit dans une catégorie : il n'a pas "
+            + "d'ImpactScore pour l'instant, ce qui ne veut pas dire que Nudger ne note pas ce type de produit. Ne le "
+            + "présente pas comme un choix écologique. Pour un modèle noté équivalent, cherche dans la catégorie "
+            + "(search_products avec categoryId, voir list_categories).";
+    static final String NO_RESULT_NOTE = "Aucun produit trouvé. L'index de Nudger est en français : reformule la "
+            + "requête en français (type de produit, marque, modèle). Pour un code-barres, appelle get_product avec le "
+            + "GTIN. Pour parcourir une catégorie notée, passe categoryId (voir list_categories), sans query.";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EcoProductService.class);
     private static final String IMPACT_SORT_FIELD = "scores.ECOSCORE.value";
@@ -87,7 +94,11 @@ public class EcoProductService {
             + "rapport aux autres produits de sa catégorie. Il combine plusieurs critères pondérés (consommation "
             + "d'énergie, réparabilité, durabilité, etc., selon la catégorie), à partir de données ouvertes (EPREL, "
             + "fabricants, indices officiels). La méthodologie est publique et ne dépend d'aucun partenariat "
-            + "commercial. Un produit sans assez de données réelles n'est pas noté.";
+            + "commercial. Un produit sans assez de données réelles n'est pas noté. En méthodologie 2, l'ImpactScore "
+            + "est la moyenne des notes sur 20 des critères que le produit renseigne, pondérée par leurs poids : le "
+            + "poids d'un critère absent est réparti sur les autres (voir criteria de get_product). Les consommations "
+            + "sont comptées par cycle ou par an, sans rapport à la capacité : compare des produits de taille voisine "
+            + "(capacity).";
 
     private final FrontApiClient frontApiClient;
     private final CategoryCatalogService catalog;
@@ -183,22 +194,32 @@ public class EcoProductService {
         Offers offers = product.offers();
         Optional<CategoryDetails> details = covered ? frontApiClient.category(vertical(product)) : Optional.empty();
         List<AttributeView> attributes = mapper.attributes(product, details);
-        String note = null;
-        if (!covered) {
-            note = "Ce produit n'est pas dans une catégorie notée par Nudger : pas d'ImpactScore, ne le présente pas comme un choix écologique.";
-        }
-        else if (!summary.impactScore().rated()) {
-            note = "Nudger n'a pas assez de données fiables pour noter ce produit : ne le présente pas comme un choix écologique.";
-        }
         return new ProductSheet(summary,
-                product.eprel() == null ? null : product.eprel().energyClass(),
-                covered ? mapper.criteria(product) : List.of(),
+                ProductViewMapper.energyClass(product),
+                covered ? mapper.criteria(product, details) : List.of(),
                 attributes.isEmpty() ? null : attributes,
                 mapper.offers(product, ProductViewMapper.NEW, SHEET_OFFERS, channel),
                 mapper.offers(product, ProductViewMapper.OCCASION, SHEET_OFFERS, channel),
                 offers == null ? null : mapper.prices(offers.newTrend(), offers.newHistory()),
-                note,
+                notRatedNote(summary),
                 DISCLOSURE);
+    }
+
+    /**
+     * @param summary product line
+     * @return what the agent must say about a product that is not rated, {@code null} when it is rated
+     */
+    private static String notRatedNote(ProductSummary summary) {
+        if (summary.impactScore().rated()) {
+            return null;
+        }
+        return switch (Objects.requireNonNullElse(summary.impactScore().notRatedReason(), "")) {
+            case ProductViewMapper.UNCLASSIFIED -> UNCLASSIFIED_NOTE;
+            case ProductViewMapper.CATEGORY_NOT_COVERED -> "Ce produit est dans une catégorie que Nudger ne note pas : "
+                    + "pas d'ImpactScore, ne le présente pas comme un choix écologique.";
+            default -> "Nudger n'a pas assez de données fiables pour noter ce produit : ne le présente pas comme un "
+                    + "choix écologique.";
+        };
     }
 
     /**
@@ -225,14 +246,10 @@ public class EcoProductService {
             }
             Product found = product.get();
             boolean covered = catalog.isCovered(vertical(found));
-            Map<String, Double> criteria = new LinkedHashMap<>();
-            if (covered) {
-                for (CriterionView criterion : mapper.criteria(found)) {
-                    criteria.put(criterion.name() == null ? criterion.id() : criterion.name(), criterion.scoreOn20());
-                }
-            }
+            List<CriterionView> criteria = covered ? mapper.criteria(found, frontApiClient.category(vertical(found)))
+                    : List.of();
             compared.add(new ComparedProduct(mapper.summary(found, covered, null, channel),
-                    found.eprel() == null ? null : found.eprel().energyClass(), criteria));
+                    ProductViewMapper.energyClass(found), criteria.isEmpty() ? null : criteria));
         }
         Long best = compared.stream()
                 .map(ComparedProduct::product)
@@ -308,10 +325,11 @@ public class EcoProductService {
         LOGGER.info("MCP tool explain_impact_score category {}", category.id());
         Optional<CategoryDetails> details = frontApiClient.category(category.id());
         ImpactScoreConfig config = details.map(CategoryDetails::impactScoreConfig).orElse(null);
+        List<CriterionWeightView> criteria = mapper.criteriaWeights(details);
         return new MethodologyResult(category.id(), category.verticalHomeTitle(),
                 config == null ? null : config.methodologyVersion(),
                 config == null ? null : config.methodologyRevision(),
-                config == null ? null : weightsPercent(config.criteriasPonderation()),
+                criteria.isEmpty() ? null : criteria,
                 config == null || config.positionLabels() == null ? null : config.positionLabels().stream()
                         .filter(Objects::nonNull)
                         .map(label -> new PositionLevelView(label.level(),
@@ -363,6 +381,10 @@ public class EcoProductService {
         }
         if (summaries.isEmpty()) {
             note = "Aucun produit ne correspond à ces critères dans cette catégorie.";
+            if (StringUtils.hasText(search.query())) {
+                note += " query cherche dans les noms des offres, en français : essaie sans query, ou avec la marque "
+                        + "ou le modèle seulement, et restreins plutôt avec filters (voir list_category_filters).";
+            }
         }
         return new SearchResult(categoryId, subcategory == null ? null : subcategory.id(),
                 SORT_PRICE.equals(sort) ? "prix croissant" : "ImpactScore décroissant (" + linkService.methodologyUrl() + ")",
@@ -389,9 +411,18 @@ public class EcoProductService {
                         .map(product -> new NotCoveredProduct(product.gtin(), mapper.name(product)))
                         .limit(size)
                         .toList();
-        String note = "Résultats par pertinence. Pour classer par ImpactScore, relance avec categoryId (voir list_categories).";
+        String note;
+        if (products.isEmpty() && notCovered.isEmpty()) {
+            note = NO_RESULT_NOTE;
+        }
+        else {
+            note = "Résultats par pertinence. Pour classer par ImpactScore, relance avec categoryId (voir list_categories).";
+        }
         if (!notCovered.isEmpty()) {
-            note += " Les produits de notCovered sont hors des catégories notées : pas d'ImpactScore.";
+            // front-api sets apart the hits without category (not classified yet, or accessories): their category may
+            // well be rated.
+            note += " Les produits de notCovered ne sont classés dans aucune catégorie notée (pas encore classés, ou "
+                    + "accessoires) : pas d'ImpactScore, ne les présente pas comme des choix écologiques.";
         }
         return new SearchResult(null, null, "pertinence", products, notCovered.isEmpty() ? null : notCovered,
                 withOffersNote(note, activeOffersOnly), products.isEmpty() || !includeLinks ? null : DISCLOSURE);
@@ -413,33 +444,22 @@ public class EcoProductService {
         return new CoveredProduct(result.product(), catalog.isCovered(vertical));
     }
 
+    /**
+     * Price signal of {@link #SIGNAL_RULE}. The high mark is the median of the history, not front-api's average: that
+     * average is the plain mean of the price changes, which a short-lived expensive offer pulls far above the usual
+     * price (760 EUR for a 340 EUR product).
+     */
     static String signal(Double current, PriceTrendView prices) {
-        if (current == null || prices == null || (prices.lowestPrice() == null && prices.averagePrice() == null)) {
+        if (current == null || prices == null || (prices.lowestPrice() == null && prices.medianPrice() == null)) {
             return "DONNEES_INSUFFISANTES";
         }
         if (prices.lowestPrice() != null && current <= prices.lowestPrice() * 1.05) {
             return "PRIX_BAS";
         }
-        if (prices.averagePrice() != null && current >= prices.averagePrice() * 1.10) {
+        if (prices.medianPrice() != null && current >= prices.medianPrice() * 1.10) {
             return "PRIX_ELEVE";
         }
         return "PRIX_HABITUEL";
-    }
-
-    private static Map<String, Double> weightsPercent(Map<String, Double> weights) {
-        if (weights == null || weights.isEmpty()) {
-            return null;
-        }
-        double total = weights.values().stream().filter(Objects::nonNull).mapToDouble(Double::doubleValue).sum();
-        if (total <= 0) {
-            return null;
-        }
-        Map<String, Double> percent = new LinkedHashMap<>();
-        weights.entrySet().stream()
-                .filter(entry -> entry.getValue() != null)
-                .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
-                .forEach(entry -> percent.put(entry.getKey(), ProductViewMapper.round(entry.getValue() / total * 100)));
-        return percent;
     }
 
     private static List<Filter> filters(Double maxPrice, String condition, boolean activeOffersOnly) {

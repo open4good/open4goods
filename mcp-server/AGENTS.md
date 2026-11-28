@@ -65,6 +65,27 @@ Layering: `tool -> service -> client`. Every layer may throw an `exception` clas
 - A change to an order seen by agents updates
   [ranking and listing disclosure](../docs/business/ranking-and-listing-disclosure.md).
 
+## Data shown to agents
+
+Agents repeat these figures as facts (ADR 0022, amendment "what agents repeat as facts").
+
+- A product without category (`vertical == null`) is `UNCLASSIFIED`, never `CATEGORY_NOT_COVERED`:
+  front-api has not matched it yet, and its category may well be rated. `CATEGORY_NOT_COVERED` is a
+  known category that is not enabled.
+- Criteria are the keys of the category's matrix (`criteriasPonderation`) only, with
+  `relativ.value × 4`, weighted as the api does: spread over the measured criteria in methodology 2,
+  the whole matrix with imputed scores in methodology 1. Never list a composite score
+  (`ENERGY_CONSUMPTION`, `DURABILITY`) as a criterion. `get_product`,
+  `compare_products` and `explain_impact_score` share the criteria ids.
+- Prices keep their cents (`round2`). The high price mark is the median of the history entries, never
+  front-api's `average`, which a short-lived expensive offer pulls up.
+- The best offer and the offer lists follow `ProductViewMapper.OFFER_ORDER`: front-api returns equal
+  prices in no stable order.
+- `capacity` reads `ProductViewMapper.CAPACITIES`. It is shown, never ranked on.
+- A category search reads `POST /products/cards`. Never add `attributes` to the include of a product
+  list: it drags every raw attribute with its sourcing.
+- The energy label is the indexed `CLASSE_ENERGY`, never EPREL's raw code (`AP`).
+
 ## Build and test
 
 ```bash

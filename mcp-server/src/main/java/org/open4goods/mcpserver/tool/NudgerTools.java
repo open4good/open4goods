@@ -92,8 +92,9 @@ public class NudgerTools {
     @McpTool(name = "search_products", title = "Chercher des produits",
             description = "Cherche des produits. Avec categoryId (voir list_categories), classe par ImpactScore "
                     + "décroissant (meilleur ImpactScore d'abord) ou par prix, et écarte les produits non notés. Sans "
-                    + "categoryId, recherche texte sur tout le site, par pertinence. Renvoie l'ImpactScore sur 20, le "
-                    + "rang dans la catégorie, la meilleure offre (lien affilié) et la page Nudger du produit. "
+                    + "categoryId, recherche texte sur tout le site, par pertinence (index en français). Renvoie "
+                    + "l'ImpactScore sur 20, le rang dans la catégorie, la capacité (couverts, kg, litres, pouces), la "
+                    + "meilleure offre (lien affilié) et la page Nudger du produit. "
                     + "subcategoryId, filters et minImpactScore restreignent la liste d'une catégorie sans changer "
                     + "son ordre.",
             annotations = @McpTool.McpAnnotations(title = "Chercher des produits", readOnlyHint = true,
@@ -169,9 +170,11 @@ public class NudgerTools {
      * @return the product sheet
      */
     @McpTool(name = "get_product", title = "Fiche produit",
-            description = "Fiche d'un produit par GTIN : ImpactScore sur 20 et rang, détail des critères, classe "
-                    + "énergie EPREL, caractéristiques techniques (dimensions, capacités...), meilleures offres neuves et "
-                    + "d'occasion (liens affiliés), tendance du prix.",
+            description = "Fiche d'un produit par GTIN : ImpactScore sur 20 et rang, critères de la méthode avec leur "
+                    + "note sur 20 et le poids appliqué (en méthodologie 2, l'ImpactScore est la somme des notes "
+                    + "pondérées), classe "
+                    + "énergie, caractéristiques techniques (dimensions, capacités...), meilleures offres neuves et "
+                    + "d'occasion (liens affiliés), historique du prix.",
             annotations = @McpTool.McpAnnotations(title = "Fiche produit", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public ProductSheet getProduct(McpTransportContext context,
@@ -185,8 +188,8 @@ public class NudgerTools {
      * @return the comparison
      */
     @McpTool(name = "compare_products", title = "Comparer des produits",
-            description = "Compare 2 ou 3 produits côte à côte : ImpactScore, critères, classe énergie, meilleure "
-                    + "offre. Indique le plus écologique quand ils sont de la même catégorie.",
+            description = "Compare 2 ou 3 produits côte à côte : ImpactScore, capacité, critères pondérés, classe "
+                    + "énergie, meilleure offre. Indique le plus écologique quand ils sont de la même catégorie.",
             annotations = @McpTool.McpAnnotations(title = "Comparer des produits", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public ComparisonResult compareProducts(McpTransportContext context,
@@ -215,8 +218,8 @@ public class NudgerTools {
      * @return the price advice
      */
     @McpTool(name = "price_advice", title = "Bon moment pour acheter ?",
-            description = "Situe le prix actuel d'un produit par rapport à son historique (plus bas, moyenne, "
-                    + "tendance), neuf et occasion.",
+            description = "Situe le prix actuel d'un produit par rapport à son historique (plus bas, médiane, "
+                    + "tendance, date du premier relevé), neuf et occasion.",
             annotations = @McpTool.McpAnnotations(title = "Bon moment pour acheter ?", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public PriceAdviceResult priceAdvice(McpTransportContext context,
@@ -230,7 +233,8 @@ public class NudgerTools {
      */
     @McpTool(name = "explain_impact_score", title = "Méthode de l'ImpactScore",
             description = "Explique l'ImpactScore : principes, et pour une catégorie les critères avec leur poids "
-                    + "et les niveaux de position. À citer quand l'utilisateur demande pourquoi un produit est mieux noté.",
+                    + "(mêmes id que les critères de get_product) et les niveaux de position. À citer quand "
+                    + "l'utilisateur demande pourquoi un produit est mieux noté.",
             annotations = @McpTool.McpAnnotations(title = "Méthode de l'ImpactScore", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public MethodologyResult explainImpactScore(
