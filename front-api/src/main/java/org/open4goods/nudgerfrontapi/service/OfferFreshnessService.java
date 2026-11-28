@@ -12,6 +12,8 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductIndexability;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -61,10 +63,19 @@ public class OfferFreshnessService {
      * @return {@code true} when the offer has a timestamp no older than {@code maxAge}
      */
     public boolean isFresh(AggregatedPrice offer) {
-        if (offer == null || offer.getTimeStamp() == null) {
-            return false;
-        }
-        return clock.millis() - offer.getTimeStamp() <= maxAge.toMillis();
+        return ProductIndexability.isActiveOffer(offer, clock.millis(), maxAge);
+    }
+
+    /**
+     * Tell whether a product page may be indexed: it has a fresh offer or an ImpactScore of the vertical's current
+     * methodology. Same rule as the product sitemap ({@link ProductIndexability}, GOU-2705).
+     *
+     * @param product product to check, may be {@code null}
+     * @param vConfig the product's vertical, {@code null} when unknown
+     * @return {@code true} when the page may be indexed
+     */
+    public boolean isIndexable(Product product, VerticalConfig vConfig) {
+        return ProductIndexability.isIndexable(product, vConfig, clock.millis(), maxAge);
     }
 
     /**

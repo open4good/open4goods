@@ -23,7 +23,8 @@
     },
     "coverImagePath": "https://static.nudger.fr/images/televiseur-full-hd-40-99-cm-philips-40pfs6009-12_15808763329093099305.webp",
     "bestName": "PHILIPS 40PFS6009/12",
-    "ecoscoreValue": 15.500981605278572
+    "ecoscoreValue": 15.500981605278572,
+    "indexable": true
   },
   "identity": {
     "brand": "PHILIPS",

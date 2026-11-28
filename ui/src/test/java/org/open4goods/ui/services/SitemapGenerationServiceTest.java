@@ -9,8 +9,14 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -20,8 +26,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SiteNaming;
 import org.open4goods.model.vertical.ImpactScoreConfig;
@@ -38,6 +47,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 class SitemapGenerationServiceTest {
 
 	private static final String BASE_URL = "https://nudger.fr/";
+	private static final Instant NOW = Instant.parse("2026-10-28T12:00:00Z");
 
 	@TempDir
 	Path rootFolder;
@@ -66,7 +76,8 @@ class SitemapGenerationServiceTest {
 
 		repository = mock(ProductRepository.class);
 		meterRegistry = new SimpleMeterRegistry();
-		service = new SitemapGenerationService(repository, uiConfig, verticalsConfigService, meterRegistry);
+		service = new SitemapGenerationService(repository, uiConfig, verticalsConfigService, meterRegistry,
+				Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
 	@Test
@@ -106,6 +117,34 @@ class SitemapGenerationServiceTest {
 		assertThat(Files.exists(rootFolder.resolve("sitemap/fr/sitemap.xml"))).isTrue();
 		assertThat(Files.exists(rootFolder.resolve("sitemap/fr/guides.xml"))).isFalse();
 		assertThat(leftoverTemporaryFiles()).isEmpty();
+	}
+
+	@Test
+	void productSitemapListsOnlyIndexableProducts() throws Exception {
+		VerticalConfig v2Tv = vertical("tv", "televiseurs");
+		ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
+		impactScoreConfig.setMethodologyVersionOverride(2);
+		v2Tv.setImpactScoreConfig(impactScoreConfig);
+		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(v2Tv));
+
+		Product withFreshOffer = unscored(1L, "1-fresh-offer");
+		withFreshOffer.getPrice().getOffers().add(offer(NOW.minus(Duration.ofHours(5))));
+		Product withV2Score = product(2L, "tv", "2-v2-score");
+		withV2Score.setImpactScoreMeta(meta(2));
+		Product withV1ScoreOnly = product(3L, "tv", "3-v1-score");
+		withV1ScoreOnly.setImpactScoreMeta(meta(1));
+		Product withStaleOfferOnly = unscored(4L, "4-stale-offer");
+		withStaleOfferOnly.getPrice().getOffers().add(offer(NOW.minus(Duration.ofDays(3))));
+		Product withNothing = unscored(5L, "5-nothing");
+		when(repository.exportVerticalForSitemap("tv", 2))
+				.thenReturn(Stream.of(withFreshOffer, withV2Score, withV1ScoreOnly, withStaleOfferOnly, withNothing));
+
+		assertThat(service.generate()).isTrue();
+
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc")).containsExactly(
+				"https://nudger.fr/televiseurs/1-fresh-offer",
+				"https://nudger.fr/televiseurs/2-v2-score");
+		assertThat(meterRegistry.get("sitemap.product.urls").tag("language", "fr").gauge().value()).isEqualTo(2);
 	}
 
 	@Test
@@ -153,12 +192,36 @@ class SitemapGenerationServiceTest {
 		}
 	}
 
+	/** A product of the vertical with an impact score (legacy, no methodology version). */
 	private static Product product(long gtin, String vertical, String frSlug) {
 		Product product = new Product(gtin);
 		product.setVertical(vertical);
 		product.getNames().getUrl().put("fr", frSlug);
 		product.setLastChange(java.time.Instant.parse("2026-10-28T08:00:00Z").toEpochMilli());
+		Map<String, Score> scores = new HashMap<>();
+		scores.put(Product.ECOSCORE_NAME, new Score(Product.ECOSCORE_NAME, 14.0));
+		product.setScores(scores);
 		return product;
+	}
+
+	private static Product unscored(long gtin, String frSlug) {
+		Product product = product(gtin, "tv", frSlug);
+		product.getScores().clear();
+		return product;
+	}
+
+	private static AggregatedPrice offer(Instant timeStamp) {
+		AggregatedPrice offer = new AggregatedPrice();
+		offer.setPrice(499.0);
+		offer.setDatasourceName("shop");
+		offer.setTimeStamp(timeStamp.toEpochMilli());
+		return offer;
+	}
+
+	private static ImpactScoreMeta meta(int methodologyVersion) {
+		ImpactScoreMeta meta = new ImpactScoreMeta();
+		meta.setMethodologyVersion(methodologyVersion);
+		return meta;
 	}
 
 	private static VerticalConfig vertical(String id, String frHomeUrl) {

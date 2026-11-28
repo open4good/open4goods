@@ -43,6 +43,7 @@ import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.product.ProductNameResolver;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
@@ -492,7 +493,8 @@ public class ProductMappingService {
                 mapGtinInfo(product.getGtinInfos(), domainLanguage, locale),
                 resolveCoverImageUrl(product.getCoverImagePath()),
                 preferredName,
-                ecoscore == null ? null : ecoscore.getValue());
+                ecoscore == null ? null : ecoscore.getValue(),
+                offerFreshnessService.isIndexable(product, vConfig));
     }
 
     /**
@@ -981,10 +983,7 @@ public class ProductMappingService {
      * @return the ECOSCORE score, or {@code null} when absent or of another methodology version
      */
     static Score currentEcoscore(Product product, VerticalConfig vConf) {
-        ImpactScoreConfig impactScoreConfig = vConf == null ? null : vConf.getImpactScoreConfig();
-        return ImpactScoreConfig.isCurrentMethodology(impactScoreConfig, product.impactScoreMethodologyVersion())
-                ? product.ecoscore()
-                : null;
+        return ProductIndexability.shownImpactScore(product, vConf);
     }
 
     /**
