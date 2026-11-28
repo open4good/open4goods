@@ -21,6 +21,7 @@ owned, and linked from this index when they become durable project knowledge.
 
 - [Documentation guidelines](conventions/documentation-guidelines.md)
 - [MCP server setup](operations/mcp-servers.md)
+- [Public MCP server usage: Plausible, Spring Boot Admin, Kibana](operations/mcp-usage.md)
 - [Google SSO OAuth clients](operations/google-sso-oauth-clients.md)
 - [Service secrets, beta and prod (render + restart)](operations/prod-service-secrets.md)
 - [Infrastructure secrets, beta and prod (wave 3 runbook)](operations/infra-secrets-rotation.md)

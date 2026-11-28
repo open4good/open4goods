@@ -123,3 +123,28 @@ Constraints known on 2026-11-28:
     an empty category list, an unknown category or filter field set, or empty catalogue counts. A
     computed result (category figures, filters) is cached one hour even when front-api answered
     without data, for example a filter list without aggregations.
+- 2026-11-28: usage is measured (reading guide:
+  [MCP server usage](../operations/mcp-usage.md)). Normative:
+  - One place observes the protocol: a decorator of the stateless transport sees each `initialize`
+    and each `tools/call` with its outcome and latency. Tool methods carry no measuring code.
+  - Operations: Micrometer metrics (`mcp.tool.calls`, `mcp.frontapi.calls`,
+    `mcp.tool.frontapi.calls`, `mcp.initialize`, `mcp.analytics.events`) and Spring Boot Admin,
+    like the other JVMs. The actuator exposes `health`, `info` and `metrics` only, on the loopback
+    port; the internal listener refuses it, and `loggers` is never exposed.
+  - Product: one Plausible event per `initialize` (`MCP init`) and per `tools/call` (`MCP call`), sent
+    to the existing nudger.fr site through the Events API, asynchronously, through a bounded queue
+    that drops on overflow: a call never waits for Plausible. Off by default; only sent when the
+    Plausible domain is the host of `mcp.site-base-url`, so beta never sends to the nudger.fr site.
+  - What is recorded: the tool (a registered name, else `unknown`), the install channel, a client
+    family (`mcp.known-clients`, `inspector` or `other`) read from `clientInfo.name` or the
+    `User-Agent`, a sanitised `clientInfo.version`, the outcome (`ok`, `tool_error`,
+    `frontapi_error`), the covered category of the result (`uncovered` otherwise), buckets of the
+    result count and the latency, whether merchant links were handed out, and the front-api call count.
+  - Never collected, in events, metrics or logs: the arguments of a tool (the user's text, GTINs,
+    filters, the raw `categoryId`), the client's IP address, its raw `User-Agent` or `clientInfo`, the
+    content of a result. Metric tags take values from closed lists only.
+  - The site's visitor figures stay clean: every event carries the same `User-Agent` and
+    `X-Forwarded-For` (all MCP events are one Plausible visitor a day), `interactive: false`, and a
+    URL under `/mcp-server/`, which the site's pages never use.
+  - Clicks stay in the `affiliation-clicks` index (`contentPath` `/mcp/<client>`), read in Kibana;
+    `mcp-server` still writes to no index.
