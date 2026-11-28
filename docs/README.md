@@ -38,6 +38,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Agent runner API (ADR 0023)](architecture/agent-runner-api.md)
 - [ETIM integration and cross-referential design](architecture/etim_integration_design.md)
 - [Outbound affiliation clicks](architecture/affiliation-clicks.md)
+- [Duplicate product pages: canonical to a master page (GOU-2733)](architecture/duplicate-product-pages.md)
 - [Public Nudger MCP server for AI assistants (ADR 0022)](../mcp-server/README.md)
 - [Ranking and listing disclosure, art. D111-6 C. conso (GOU-1995)](business/ranking-and-listing-disclosure.md)
 - [External GTIN/ISBN datasources: integration plans](datasources/integration/README.md)
