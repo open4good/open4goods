@@ -133,6 +133,7 @@ jobs:
           API_KWANKO_TOKEN: ${{ secrets.API_KWANKO_TOKEN }}
           API_TRADETRACKER_API_KEY: ${{ secrets.API_TRADETRACKER_API_KEY }}
           API_EPREL_API_KEY: ${{ secrets.API_EPREL_API_KEY }}
+          AGENT_RUNNER_TOKEN: ${{ secrets.AGENT_RUNNER_TOKEN }}
           R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -527,6 +528,7 @@ jobs:
           API_KWANKO_TOKEN: ${{ secrets.API_KWANKO_TOKEN }}
           API_TRADETRACKER_API_KEY: ${{ secrets.API_TRADETRACKER_API_KEY }}
           API_EPREL_API_KEY: ${{ secrets.API_EPREL_API_KEY }}
+          AGENT_RUNNER_TOKEN: ${{ secrets.AGENT_RUNNER_TOKEN }}
           R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
