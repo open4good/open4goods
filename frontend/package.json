@@ -7,6 +7,7 @@
     "fullmem": "NODE_OPTIONS='--max-old-space-size=8192' pnpm install && pnpm generate:api && pnpm build && pnpm generate && pnpm lint && pnpm test --run",
     "dev": "nuxt dev",
     "build": "NODE_OPTIONS='--max-old-space-size=6144' nuxt build",
+    "check:css": "node scripts/check-css-sheets.mjs",
     "preview": "nuxt preview",
     "generate": "NODE_OPTIONS='--max-old-space-size=6144' nuxt generate",
     "lint": "eslint . && pnpm lint:forbidden",
