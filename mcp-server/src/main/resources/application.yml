@@ -79,11 +79,6 @@ mcp:
     requests-per-minute: 300
     # All clients together: a hard cap that protects front-api.
     global-requests-per-minute: 1200
-  # Concurrent front-api calls, public and internal listeners together; a call waits acquire-timeout at most for a
-  # permit, then fails as unavailable ("Nudger est très sollicité").
-  bulkhead:
-    max-concurrent-calls: 32
-    acquire-timeout: 1s
     # Published ranges (https://www.cloudflare.com/ips-v4 and ips-v6, read 2026-11-28).
     cloudflare-ranges:
       - "173.245.48.0/20"
@@ -108,6 +103,11 @@ mcp:
       - "2405:8100::/32"
       - "2a06:98c0::/29"
       - "2c0f:f248::/32"
+  # Concurrent front-api calls, public and internal listeners together; a call waits acquire-timeout at most for a
+  # permit, then fails as unavailable ("Nudger est très sollicité").
+  bulkhead:
+    max-concurrent-calls: 32
+    acquire-timeout: 1s
   # Second listener, same /mcp endpoint, not throttled but behind the same bulkhead, for internal agents (Question
   # pages, ADR 0023).
   # Never exposed by Caddy: beta and prod set the address (agents' network gateway) and a firewall rule.
@@ -123,6 +123,7 @@ logging:
     io.modelcontextprotocol: WARN
     org.springframework.ai.mcp: WARN
     # Logs at ERROR every malformed message a client sends, with the message itself ("Cannot deserialize
-    # JSONRPCMessage: {...}"), which may hold the user's text. The client gets its 400; tool failures are logged
-    # by NudgerTools.
+    # JSONRPCMessage: {...}"), which may hold the user's text. OFF also hides its lines for the 5xx it answers
+    # (handler failures). The client still gets its 400 or 500; tool failures are still logged by
+    # NudgerTools.guard.
     org.springframework.ai.mcp.server.webmvc.transport.WebMvcStatelessServerTransport: "OFF"

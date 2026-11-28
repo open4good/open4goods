@@ -14,6 +14,8 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.client.FrontApiClient;
+import org.open4goods.mcpserver.config.ClientIpResolver;
+import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.service.CategoryFilterService;
 import org.open4goods.mcpserver.service.CategoryStatsService;
 import org.open4goods.mcpserver.service.InputLimits;
@@ -22,6 +24,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -40,6 +43,12 @@ class McpServerApplicationTest {
 
     @Autowired
     private CacheManager cacheManager;
+
+    @Autowired
+    private McpServerProperties properties;
+
+    @Autowired
+    private ClientIpResolver clientIpResolver;
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
@@ -91,6 +100,20 @@ class McpServerApplicationTest {
         HttpResponse<String> throttled = post(TOOLS_LIST);
         assertThat(throttled.statusCode()).isEqualTo(429);
         assertThat(Integer.parseInt(throttled.headers().firstValue("Retry-After").orElseThrow())).isBetween(1, 60);
+    }
+
+    @Test
+    void bindsTheCloudflareRangesAndTrustsTheirHeaderBehindCaddy() {
+        // A misplaced YAML block once bound the ranges elsewhere: the limit then keyed on the Cloudflare edge.
+        assertThat(properties.getRateLimit().getCloudflareRanges()).contains("173.245.48.0/20", "2606:4700::/32");
+        assertThat(properties.getBulkhead().getMaxConcurrentCalls()).isEqualTo(32);
+        assertThat(properties.getAllowedOrigins()).contains("https://claude.ai");
+
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/mcp");
+        request.setRemoteAddr("127.0.0.1");
+        request.addHeader("X-Real-Ip", "173.245.48.1");
+        request.addHeader("CF-Connecting-IP", "203.0.113.9");
+        assertThat(clientIpResolver.clientIp(request)).isEqualTo("203.0.113.9");
     }
 
     @Test
