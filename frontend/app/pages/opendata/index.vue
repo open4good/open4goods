@@ -201,7 +201,7 @@ const formatProductCount = (count?: string | number | null) => {
   }
 
   if (numericValue >= 1_000_000) {
-    const millions = Math.round(numericValue / 1_000_000)
+    const millions = Math.floor(numericValue / 1_000_000)
     return String(
       t('opendata.stats.totalProducts.millions', { value: millions })
     )
@@ -223,7 +223,7 @@ const stats = computed(() => {
     {
       icon: 'mdi-file-table-box-multiple-outline',
       label: String(t('opendata.stats.datasets.label')),
-      value: overview?.datasetCount ?? t('opendata.stats.placeholder'),
+      value: datasetCards.value.length,
       description: String(t('opendata.stats.datasets.description')),
     },
     {

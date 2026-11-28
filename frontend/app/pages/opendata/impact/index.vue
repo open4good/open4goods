@@ -94,8 +94,6 @@
       </v-container>
     </section>
 
-    <OpendataMirrors page="impact" />
-
     <OpendataLicenseSection
       :title="t('opendata.license.title')"
       :description="t('opendata.license.description')"
@@ -108,6 +106,7 @@
       :dataset-name="t('opendata.impact.hub.title')"
       :year="generationYear"
       :page-url="canonicalUrl"
+      :with-doi="false"
     />
   </div>
 </template>
@@ -119,7 +118,6 @@ import type { OpenDataDatasetDto } from '~~/shared/api-client'
 
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import OpendataFreshness from '~/components/domains/opendata/OpendataFreshness.vue'
-import OpendataMirrors from '~/components/domains/opendata/OpendataMirrors.vue'
 import OpendataLicenseSection from '~/components/domains/opendata/OpendataLicenseSection.vue'
 import OpendataCitation from '~/components/domains/opendata/OpendataCitation.vue'
 import { buildDatasetJsonLd, verticalOfDatasetId } from '~/utils/opendata'

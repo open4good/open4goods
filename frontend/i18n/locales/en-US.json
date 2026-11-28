@@ -189,9 +189,7 @@
         ],
         "partnerLinkLabel": "{formattedCount} partner | {formattedCount} partners",
         "partnerLinkFallback": "our partners",
-        "placeholders": [
-          "Search a product (e.g. television, smartphone...)"
-        ]
+        "placeholders": ["Search a product (e.g. television, smartphone...)"]
       },
       "highlights": [
         {
@@ -1961,8 +1959,8 @@
           "title": "ISBN dataset overview"
         }
       },
-      "subtitle": "Pick the export that matches your project. Both are updated weekly and delivered under the Open Database Licence (<a href=\"#{licenseId}\" data-scroll-target=\"#{licenseId}\">ODbL</a>).",
-      "title": "Two complementary datasets"
+      "subtitle": "Pick the export that matches your project. All three are updated weekly and delivered under the Open Database Licence (<a href=\"#{licenseId}\" data-scroll-target=\"#{licenseId}\">ODbL</a>).",
+      "title": "Three datasets"
     },
     "errors": {
       "datasetFailed": "We could not load the dataset details. Please try again.",
@@ -1998,7 +1996,7 @@
       },
       "educationCard": {
         "description": "Open data refers to information that organisations make freely available so anyone can consult, use or reuse it. The goal is to promote transparency and knowledge, better understand the world around us, and enable citizens, nonprofits or companies to create new ideas and useful services.",
-        "title": "Open data... what?"
+        "title": "Nudger open data: what is it about?"
       },
       "subtitle": "Download GTIN and ISBN datasets maintained by Nudger to build your own analyses, services and research.",
       "title": "Transparent product data for responsible commerce"
@@ -2022,8 +2020,8 @@
       "title": "Nudger is open source too"
     },
     "seo": {
-      "description": "Explore GTIN and ISBN datasets curated by Nudger, including weekly exports and download guidance.",
-      "title": "Nudger open data portal"
+      "description": "Download Nudger's open datasets for free: GTIN, ISBN and impact criteria by category. CSV, ODbL licence, updated weekly.",
+      "title": "Nudger open data: GTIN, ISBN and impact by category (CSV, ODbL)"
     },
     "stats": {
       "accessibilityTitle": "Key open data metrics",
@@ -2035,7 +2033,7 @@
       "totalProducts": {
         "description": "Unique products referenced across all exports.",
         "label": "Products covered",
-        "millions": "+{value} million"
+        "millions": "over {value} million"
       },
       "totalSize": {
         "description": "Total compressed footprint of weekly exports.",
@@ -2109,13 +2107,14 @@
       "title": "How to cite this dataset",
       "doiIntro": "Persistent identifier (Zenodo DOI):",
       "text": "Nudger ({year}). {name}. ODbL 1.0 licence. DOI: {doi}. Available at {url}",
+      "textNoDoi": "Nudger ({year}). {name}. ODbL 1.0 licence. Available at {url}",
       "noYear": "n.d.",
       "attributionTitle": "Requested attribution",
       "attribution": "The ODbL licence requires crediting the source: \"Contains data from Nudger (nudger.fr), ODbL 1.0 licence\". Any derived database must be redistributed under the same licence."
     },
     "impact": {
       "verticalLabel": "Category: {vertical}",
-      "noScore": "The aggregated score (out of 20), normalised sub-scores, percentiles and ranks are not published: only the raw criteria are. The scoring method is under audit, and publishing a score that may change would mean releasing figures we cannot yet guarantee.",
+      "noScore": "The aggregated score, sub-scores, percentiles and ranks are not published: the calculation method is under audit. The files contain only the raw criteria, with their coverage and source, so that anyone can check them.",
       "hub": {
         "eyebrow": "Open data",
         "title": "Impact datasets by category",
