@@ -93,6 +93,8 @@ public class McpUsageRecorder {
             "list_category_filters", "filters",
             "find_used_alternatives", "usedOffers");
 
+    private static final String USED_ALTERNATIVES = "find_used_alternatives";
+
     private final MeterRegistry registry;
     private final PlausibleEventSender sender;
     private final McpClientNames clientNames;
@@ -268,7 +270,12 @@ public class McpUsageRecorder {
             return 1;
         }
         JsonNode items = result == null ? null : result.get(list);
-        return items != null && items.isArray() ? items.size() : 0;
+        int count = items != null && items.isArray() ? items.size() : 0;
+        if (USED_ALTERNATIVES.equals(tool) && result != null && result.path("product").path("bestOffer").isObject()) {
+            // The best used offer is the product's bestOffer: usedOffers only lists the next ones.
+            count++;
+        }
+        return count;
     }
 
     /** Whether the result holds a merchant link: {@code link} is the field of an offer ({@code OfferView}). */

@@ -1,6 +1,7 @@
 package org.open4goods.mcpserver.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,7 +60,8 @@ class McpUsageRecorderTest {
             }
         };
         recorder = new McpUsageRecorder(registry, sender, new McpClientNames(properties), jsonMapper,
-                () -> Set.of("search_products", "get_product", "list_categories", "explain_impact_score"),
+                () -> Set.of("search_products", "get_product", "list_categories", "explain_impact_score",
+                        "find_used_alternatives"),
                 () -> Set.of("washing-machine", "tv"));
     }
 
@@ -88,6 +90,33 @@ class McpUsageRecorderTest {
                 "results", "2-5",
                 "links", "true"));
         assertThat(timerCount("search_products", "claude", "ok")).isEqualTo(1);
+    }
+
+    @Test
+    void structuredResultsGiveTheirCountAndLinks() {
+        // As the SDK sends them since the tools publish an outputSchema: the text copy aside, structuredContent read.
+        recorder.recordToolCall(call("search_products", "claude", null, ToolOutcome.OK, 90, structuredResult("""
+                {"categoryId":"washing-machine","products":[
+                  {"gtin":"4242005321452","bestOffer":{"merchant":"m","condition":"neuf","price":300.0,
+                   "link":"https://nudger.fr/contrib/t?from=/mcp/claude"}},
+                  {"gtin":"4242005999999","bestOffer":{"merchant":"m","condition":"neuf","price":310.0}}]}
+                """)));
+        recorder.recordToolCall(call("get_product", "claude", null, ToolOutcome.OK, 90, structuredResult("""
+                {"product":{"gtin":"0684910432559","categoryId":"tv","bestOffer":{"merchant":"m","condition":"neuf",
+                 "price":199.0,"link":"https://nudger.fr/contrib/t?from=/mcp/claude"}},"newOffers":[],"usedOffers":[]}
+                """)));
+        // The only used offer is the product's bestOffer, which usedOffers no longer repeats: one result.
+        recorder.recordToolCall(call("find_used_alternatives", "claude", null, ToolOutcome.OK, 90, structuredResult("""
+                {"product":{"gtin":"4242005321452","categoryId":"washing-machine","bestOffer":{"merchant":"m",
+                 "condition":"occasion","price":389.0,"link":"https://nudger.fr/contrib/u?from=/mcp/claude"}},
+                 "usedOffers":[]}
+                """)));
+
+        assertThat(events).extracting(event -> event.props().get("tool"), event -> event.props().get("results"),
+                event -> event.props().get("links"), event -> event.props().get("category")).containsExactly(
+                        tuple("search_products", "2-5", "true", "washing-machine"),
+                        tuple("get_product", "1", "true", "tv"),
+                        tuple("find_used_alternatives", "1", "true", "washing-machine"));
     }
 
     @Test
@@ -216,6 +245,11 @@ class McpUsageRecorderTest {
         return registry.get(McpUsageRecorder.TOOL_CALLS_METRIC)
                 .tag("tool", tool).tag("channel", channel).tag("outcome", outcome)
                 .timer().count();
+    }
+
+    private static CallToolResult structuredResult(String json) {
+        Object structured = JsonMapper.builder().build().readValue(json, Map.class);
+        return new CallToolResult(List.of(new TextContent("{}")), false, structured, null);
     }
 
     private static CallToolResult textResult(String text, boolean error) {

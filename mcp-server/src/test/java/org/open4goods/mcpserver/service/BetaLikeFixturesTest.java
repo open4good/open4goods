@@ -59,12 +59,12 @@ class BetaLikeFixturesTest {
 
         // front-api's order, untouched: the capacity is shown, never used to rank.
         JsonNode page = jsonMapper.readTree(fixture("search-dishwasher-20.json"));
-        List<Long> frontApiOrder = page.path("products").path("data").valueStream()
-                .map(product -> product.path("gtin").asLong())
+        List<String> frontApiOrder = page.path("products").path("data").valueStream()
+                .map(product -> ProductViewMapper.gtin(product.path("gtin").asLong()))
                 .toList();
         assertThat(result.products()).extracting(ProductSummary::gtin).containsExactlyElementsOf(frontApiOrder);
         // 17th by ImpactScore, a countertop model for 3 place settings.
-        assertThat(result.products()).filteredOn(product -> product.gtin() == 684910432559L).singleElement()
+        assertThat(result.products()).filteredOn(product -> product.gtin().equals("0684910432559")).singleElement()
                 .satisfies(product -> {
                     assertThat(product.capacity()).isEqualTo("3 couverts");
                     assertThat(product.impactScore().position()).isEqualTo(17);

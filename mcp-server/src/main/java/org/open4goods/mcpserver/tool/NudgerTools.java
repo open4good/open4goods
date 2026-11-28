@@ -64,7 +64,7 @@ public class NudgerTools {
     /**
      * @return the covered categories
      */
-    @McpTool(name = "list_categories", title = "Catégories notées par Nudger",
+    @McpTool(generateOutputSchema = true, name = "list_categories", title = "Catégories notées par Nudger",
             description = "Liste les catégories de produits que Nudger note avec l'ImpactScore (id, nom, page) et "
                     + "leurs sous-catégories (pages par usage ou format : id à passer en subcategoryId, nom, page). "
                     + "À appeler en premier : hors de ces catégories, Nudger ne note pas les produits.",
@@ -89,7 +89,7 @@ public class NudgerTools {
      * @param includeLinks     whether offers carry their link
      * @return the products
      */
-    @McpTool(name = "search_products", title = "Chercher des produits",
+    @McpTool(generateOutputSchema = true, name = "search_products", title = "Chercher des produits",
             description = "Cherche des produits. Avec categoryId (voir list_categories), classe par ImpactScore "
                     + "décroissant (meilleur ImpactScore d'abord) ou par prix, et écarte les produits non notés. Sans "
                     + "categoryId, recherche texte sur tout le site, par pertinence (index en français). Renvoie "
@@ -131,7 +131,7 @@ public class NudgerTools {
      * @param subcategoryId sub-category identifier
      * @return the figures of the category
      */
-    @McpTool(name = "get_category_stats", title = "Chiffres d'une catégorie",
+    @McpTool(generateOutputSchema = true, name = "get_category_stats", title = "Chiffres d'une catégorie",
             description = "Chiffres d'une catégorie ou d'une sous-catégorie, à la date asOf : produits référencés "
                     + "(productsCount, catégorie seulement), produits avec une offre active, produits notés, prix neuf "
                     + "(min, p25, médiane, p75, max) et répartition de l'ImpactScore des produits notés (médiane, 10 "
@@ -153,7 +153,7 @@ public class NudgerTools {
      * @param categoryId category identifier
      * @return the filters of the category
      */
-    @McpTool(name = "list_category_filters", title = "Filtres d'une catégorie",
+    @McpTool(generateOutputSchema = true, name = "list_category_filters", title = "Filtres d'une catégorie",
             description = "Filtres techniques d'une catégorie utilisables dans search_products.filters (dimensions, "
                     + "capacité, classe énergie, marque...) : clé, nom, type (numeric avec min et max observés, keyword "
                     + "avec les valeurs les plus fréquentes) et unité.",
@@ -169,7 +169,7 @@ public class NudgerTools {
      * @param gtin    product GTIN
      * @return the product sheet
      */
-    @McpTool(name = "get_product", title = "Fiche produit",
+    @McpTool(generateOutputSchema = true, name = "get_product", title = "Fiche produit",
             description = "Fiche d'un produit par GTIN : ImpactScore sur 20 et rang, critères de la méthode avec leur "
                     + "note sur 20 et le poids appliqué (en méthodologie 2, l'ImpactScore est la somme des notes "
                     + "pondérées), classe "
@@ -187,7 +187,7 @@ public class NudgerTools {
      * @param gtins   GTINs to compare
      * @return the comparison
      */
-    @McpTool(name = "compare_products", title = "Comparer des produits",
+    @McpTool(generateOutputSchema = true, name = "compare_products", title = "Comparer des produits",
             description = "Compare 2 ou 3 produits côte à côte : ImpactScore, capacité, critères pondérés, classe "
                     + "énergie, meilleure offre. Indique le plus écologique quand ils sont de la même catégorie.",
             annotations = @McpTool.McpAnnotations(title = "Comparer des produits", readOnlyHint = true,
@@ -202,7 +202,7 @@ public class NudgerTools {
      * @param gtin    product GTIN
      * @return the used offers
      */
-    @McpTool(name = "find_used_alternatives", title = "Occasion et reconditionné",
+    @McpTool(generateOutputSchema = true, name = "find_used_alternatives", title = "Occasion et reconditionné",
             description = "Offres d'occasion et reconditionnées suivies pour un produit, l'économie par rapport au "
                     + "neuf et la tendance du prix d'occasion. À proposer avant le neuf quand elles existent.",
             annotations = @McpTool.McpAnnotations(title = "Occasion et reconditionné", readOnlyHint = true,
@@ -217,7 +217,7 @@ public class NudgerTools {
      * @param gtin    product GTIN
      * @return the price advice
      */
-    @McpTool(name = "price_advice", title = "Bon moment pour acheter ?",
+    @McpTool(generateOutputSchema = true, name = "price_advice", title = "Bon moment pour acheter ?",
             description = "Situe le prix actuel d'un produit par rapport à son historique (plus bas, médiane, "
                     + "tendance, date du premier relevé), neuf et occasion.",
             annotations = @McpTool.McpAnnotations(title = "Bon moment pour acheter ?", readOnlyHint = true,
@@ -231,7 +231,7 @@ public class NudgerTools {
      * @param categoryId category identifier
      * @return the methodology
      */
-    @McpTool(name = "explain_impact_score", title = "Méthode de l'ImpactScore",
+    @McpTool(generateOutputSchema = true, name = "explain_impact_score", title = "Méthode de l'ImpactScore",
             description = "Explique l'ImpactScore : principes, et pour une catégorie les critères avec leur poids "
                     + "(mêmes id que les critères de get_product) et les niveaux de position. À citer quand "
                     + "l'utilisateur demande pourquoi un produit est mieux noté.",
@@ -246,12 +246,15 @@ public class NudgerTools {
     /**
      * Runs a tool and keeps its failures agent-facing: an {@link AgentFacingException} (French, said once) and an
      * MCP protocol error pass as they are; any other failure is logged at ERROR, by class and stack only, and
-     * reaches the agent as a generic internal error, so no Java message or class name leaks to it. The failure class
-     * is recorded for the usage metrics ({@link ToolOutcome}).
+     * reaches the agent as a generic internal error, so no Java message or class name leaks to it. The failure class,
+     * or the return of the tool, is recorded for the usage metrics ({@link ToolOutcome}).
      */
     private static <T> T guard(String tool, Supplier<T> call) {
         try {
-            return call.get();
+            T result = call.get();
+            // A failed call after this point is the SDK rejecting the result against the outputSchema.
+            ToolOutcome.recordReturn();
+            return result;
         }
         catch (AgentFacingException | McpError exception) {
             ToolOutcome.recordFailure(exception);

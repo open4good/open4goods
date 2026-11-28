@@ -71,6 +71,23 @@ public class EcoProductService {
 
     static final String SORT_IMPACT = "impact";
     static final String SORT_PRICE = "prix";
+
+    /**
+     * Values of {@code sortBy} published in the {@code inputSchema}, which the SDK enforces before the tool runs: the
+     * French ones and the English {@code price} agents send.
+     */
+    public static final List<String> SORT_VALUES = List.of(SORT_IMPACT, SORT_PRICE, "price");
+
+    /**
+     * Values of {@code condition} published in the {@code inputSchema}: the French ones, the refurbished the
+     * description mentions, and their English spellings.
+     */
+    public static final List<String> CONDITION_VALUES = List.of("neuf", "occasion", "reconditionné", "new", "used",
+            "refurbished");
+
+    /** A GTIN as {@link #parseGtin(String)} accepts it: 8 to 14 digits, surrounding spaces allowed. */
+    public static final String GTIN_PATTERN = "^\\s*\\d{8,14}\\s*$";
+
     static final String SIGNAL_RULE = "Historique suivi par Nudger depuis historySince. PRIX_BAS : prix actuel à moins "
             + "de 5 % du plus bas historique. PRIX_ELEVE : au moins 10 % au-dessus du prix médian de l'historique "
             + "(medianPrice, chaque changement de prix compte une fois, au moins 3 relevés). PRIX_HABITUEL : entre les "
@@ -164,8 +181,8 @@ public class EcoProductService {
         List<Filter> filters = filters(search.maxPrice(), normalizedCondition, activeOffersOnly);
         String query = search.query();
         if (StringUtils.hasText(search.categoryId())) {
-            return searchInCategory(search, filters, normalizedCondition, normalizedSort, size, includeLinks,
-                    activeOffersOnly, channel);
+            return withLimitNote(searchInCategory(search, filters, normalizedCondition, normalizedSort, size,
+                    includeLinks, activeOffersOnly, channel), search.limit(), size);
         }
         if (StringUtils.hasText(search.subcategoryId()) || (search.filters() != null && !search.filters().isEmpty())
                 || minImpactScore != null) {
@@ -176,8 +193,22 @@ public class EcoProductService {
             throw new InvalidInputException("Donne une requête (query) ou une catégorie (categoryId, voir list_categories).");
         }
         LOGGER.info("MCP tool search_products site-wide");
-        return globalSearch(query.trim(), filterRequest(filters), normalizedCondition, size, includeLinks,
-                activeOffersOnly, channel);
+        return withLimitNote(globalSearch(query.trim(), filterRequest(filters), normalizedCondition, size, includeLinks,
+                activeOffersOnly, channel), search.limit(), size);
+    }
+
+    /**
+     * Says the number of products applied when the agent asked for another: {@code limit} has no maximum in the
+     * {@code inputSchema}, the server brings it within 1 and {@code mcp.max-results}.
+     */
+    private static SearchResult withLimitNote(SearchResult result, Integer requested, int applied) {
+        if (requested == null || requested == applied) {
+            return result;
+        }
+        String limit = "limit ramené à " + applied + " produit(s) (" + (requested > applied ? "maximum" : "minimum")
+                + ").";
+        return new SearchResult(result.categoryId(), result.subcategoryId(), result.rankedBy(), result.products(),
+                result.notCovered(), result.note() == null ? limit : result.note() + " " + limit, result.disclosure());
     }
 
     /**
@@ -198,11 +229,23 @@ public class EcoProductService {
                 ProductViewMapper.energyClass(product),
                 covered ? mapper.criteria(product, details) : List.of(),
                 attributes.isEmpty() ? null : attributes,
-                mapper.offers(product, ProductViewMapper.NEW, SHEET_OFFERS, channel),
-                mapper.offers(product, ProductViewMapper.OCCASION, SHEET_OFFERS, channel),
+                others(product, ProductViewMapper.NEW, SHEET_OFFERS, channel, summary.bestOffer()),
+                others(product, ProductViewMapper.OCCASION, SHEET_OFFERS, channel, summary.bestOffer()),
                 offers == null ? null : mapper.prices(offers.newTrend(), offers.newHistory()),
                 notRatedNote(summary),
                 DISCLOSURE);
+    }
+
+    /**
+     * @param best best offer of the product, already given by its line
+     * @return the cheapest offers of a condition after the best one, which the agent already has: at most
+     *         {@code limit}
+     */
+    private List<OfferView> others(Product product, String condition, int limit, String channel, OfferView best) {
+        return mapper.offers(product, condition, limit + 1, channel).stream()
+                .filter(offer -> !offer.equals(best))
+                .limit(limit)
+                .toList();
     }
 
     /**
@@ -237,11 +280,11 @@ public class EcoProductService {
         }
         LOGGER.info("MCP tool compare_products gtins {}", codes);
         List<ComparedProduct> compared = new ArrayList<>();
-        List<Long> notFound = new ArrayList<>();
+        List<String> notFound = new ArrayList<>();
         for (Long code : codes) {
             Optional<Product> product = frontApiClient.product(code);
             if (product.isEmpty()) {
-                notFound.add(code);
+                notFound.add(ProductViewMapper.gtin(code));
                 continue;
             }
             Product found = product.get();
@@ -251,7 +294,7 @@ public class EcoProductService {
             compared.add(new ComparedProduct(mapper.summary(found, covered, null, channel),
                     ProductViewMapper.energyClass(found), criteria.isEmpty() ? null : criteria));
         }
-        Long best = compared.stream()
+        String best = compared.stream()
                 .map(ComparedProduct::product)
                 .filter(summary -> summary.impactScore().rated())
                 .max(Comparator.comparing(summary -> summary.impactScore().scoreOn20()))
@@ -275,20 +318,22 @@ public class EcoProductService {
         LOGGER.info("MCP tool find_used_alternatives gtin {}", code);
         Product product = requireProduct(code);
         boolean covered = catalog.isCovered(vertical(product));
-        List<OfferView> used = mapper.offers(product, ProductViewMapper.OCCASION, USED_OFFERS, channel);
+        ProductSummary summary = mapper.summary(product, covered, ProductViewMapper.OCCASION, channel);
+        OfferView bestUsed = summary.bestOffer();
+        List<OfferView> used = others(product, ProductViewMapper.OCCASION, USED_OFFERS, channel, bestUsed);
         Offers offers = product.offers();
-        Double bestNew = offers == null || offers.bestNewOffer() == null ? null : offers.bestNewOffer().price();
+        Double bestNew = offers == null || offers.bestNewOffer() == null ? null
+                : ProductViewMapper.round2(offers.bestNewOffer().price());
         Double saving = null;
-        if (bestNew != null && bestNew > 0 && !used.isEmpty() && used.getFirst().price() != null) {
-            saving = ProductViewMapper.round((bestNew - used.getFirst().price()) / bestNew * 100);
+        if (bestNew != null && bestNew > 0 && bestUsed != null && bestUsed.price() != null) {
+            saving = ProductViewMapper.round((bestNew - bestUsed.price()) / bestNew * 100);
         }
-        String note = used.isEmpty()
+        String note = bestUsed == null
                 ? "Aucune offre d'occasion ou reconditionnée n'est suivie pour ce produit en ce moment. Pour chercher "
                         + "de l'occasion dans sa catégorie, appelle search_products avec condition=occasion."
                 : "Acheter d'occasion ou reconditionné évite l'impact de fabrication d'un produit neuf. "
                         + "Vérifie la garantie proposée par le vendeur.";
-        return new UsedAlternativesResult(mapper.summary(product, covered, ProductViewMapper.OCCASION, channel), bestNew,
-                used, saving, offers == null ? null : mapper.prices(offers.occasionTrend(), offers.occasionHistory()),
+        return new UsedAlternativesResult(summary, bestNew, used, saving, offers == null ? null : mapper.prices(offers.occasionTrend(), offers.occasionHistory()),
                 note, DISCLOSURE);
     }
 
@@ -408,7 +453,7 @@ public class EcoProductService {
                 : Stream.concat(stream(response.missingVerticalResults()), stream(response.accessoryResults()))
                         .map(GlobalSearchResult::product)
                         .filter(Objects::nonNull)
-                        .map(product -> new NotCoveredProduct(product.gtin(), mapper.name(product)))
+                        .map(product -> new NotCoveredProduct(ProductViewMapper.gtin(product.gtin()), mapper.name(product)))
                         .limit(size)
                         .toList();
         String note;
@@ -506,7 +551,7 @@ public class EcoProductService {
         }
         return switch (condition.trim().toLowerCase(Locale.ROOT)) {
             case "neuf", "new" -> ProductViewMapper.NEW;
-            case "occasion", "reconditionné", "reconditionne", "used", "refurbished" -> ProductViewMapper.OCCASION;
+            case "occasion", "reconditionné", "used", "refurbished" -> ProductViewMapper.OCCASION;
             default -> throw new InvalidInputException("condition doit valoir neuf ou occasion.");
         };
     }
@@ -516,7 +561,7 @@ public class EcoProductService {
             return SORT_IMPACT;
         }
         return switch (sortBy.trim().toLowerCase(Locale.ROOT)) {
-            case "impact", "impactscore", "ecologie", "écologie" -> SORT_IMPACT;
+            case "impact" -> SORT_IMPACT;
             case "prix", "price" -> SORT_PRICE;
             default -> throw new InvalidInputException("sortBy doit valoir impact ou prix.");
         };

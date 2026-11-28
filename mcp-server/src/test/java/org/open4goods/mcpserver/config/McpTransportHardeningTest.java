@@ -52,8 +52,10 @@ class McpTransportHardeningTest {
 
     @Test
     void aToolErrorIsSaidOnce() throws Exception {
+        // Valid for the inputSchema, refused by the server: two GTINs, but the same one.
         HttpResponse<String> response = post("""
-                {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_product","arguments":{"gtin":"12AB"}}}
+                {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"compare_products",
+                 "arguments":{"gtins":["4242005321452"," 4242005321452"]}}}
                 """, null);
 
         assertThat(response.statusCode()).isEqualTo(200);
@@ -61,7 +63,7 @@ class McpTransportHardeningTest {
         assertThat(result.path("isError").asBoolean()).isTrue();
         // The SDK writes the message, a line separator and the root cause message, which is empty for our errors.
         assertThat(result.path("content").path(0).path("text").asString())
-                .isEqualTo("GTIN invalide : 8 à 14 chiffres attendus." + System.lineSeparator());
+                .isEqualTo("Donne entre 2 et 3 GTIN différents." + System.lineSeparator());
     }
 
     @Test

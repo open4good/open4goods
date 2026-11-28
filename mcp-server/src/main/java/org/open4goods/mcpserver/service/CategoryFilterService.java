@@ -58,7 +58,8 @@ public class CategoryFilterService {
     static final String BRAND_KEY = "BRAND";
     /** Internal measure of the data, not a product feature. */
     static final String DATA_QUALITY_KEY = "DATA_QUALITY";
-    static final int MAX_FILTERS = 10;
+    /** Most filters of one search. */
+    public static final int MAX_FILTERS = 10;
     static final int MAX_VALUES = 25;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CategoryFilterService.class);

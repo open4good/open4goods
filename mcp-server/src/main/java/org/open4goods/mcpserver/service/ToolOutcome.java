@@ -31,11 +31,17 @@ public enum ToolOutcome {
     /** front-api is unreachable, unavailable or refusing the token, or its bulkhead is full ({@code BUSY}). */
     UNAVAILABLE("unavailable"),
 
-    /** The server failed: an unexpected exception, or a request front-api rejected as malformed. */
+    /**
+     * The server failed: an unexpected exception, a request front-api rejected as malformed, or a result the SDK
+     * rejected against the tool's {@code outputSchema}.
+     */
     INTERNAL_ERROR("internal_error");
 
     /** Request attribute holding the failure recorded by the tool layer. */
     static final String ATTRIBUTE = ToolOutcome.class.getName();
+
+    /** Request attribute set when the tool returned a result. */
+    static final String RETURNED_ATTRIBUTE = ToolOutcome.class.getName() + ".returned";
 
     private final String tag;
 
@@ -75,6 +81,26 @@ public enum ToolOutcome {
         if (attributes != null) {
             attributes.setAttribute(ATTRIBUTE, of(failure), RequestAttributes.SCOPE_REQUEST);
         }
+    }
+
+    /**
+     * Records that the running tool returned a result, which the SDK then validates against the tool's
+     * {@code outputSchema}. Does nothing outside a request.
+     */
+    public static void recordReturn() {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (attributes != null) {
+            attributes.setAttribute(RETURNED_ATTRIBUTE, Boolean.TRUE, RequestAttributes.SCOPE_REQUEST);
+        }
+    }
+
+    /**
+     * @param attributes attributes of the request that carried the call, possibly {@code null}
+     * @return whether the tool returned a result
+     */
+    public static boolean returned(RequestAttributes attributes) {
+        return attributes != null
+                && Boolean.TRUE.equals(attributes.getAttribute(RETURNED_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST));
     }
 
     /**

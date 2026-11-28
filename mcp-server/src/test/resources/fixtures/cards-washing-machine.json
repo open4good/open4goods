@@ -1,0 +1,80 @@
+{
+  "products": {
+    "page": { "number": 0, "size": 40, "totalElements": 3, "totalPages": 1 },
+    "data": [
+      {
+        "gtin": 4242005321452,
+        "slug": "lave-linge-bosch-wgg244a9fr",
+        "fullSlug": "/lave-linge/lave-linge-bosch-wgg244a9fr",
+        "base": { "gtin": 4242005321452, "vertical": "washing-machine", "bestName": "BOSCH WGG244A9FR",
+          "coverImagePath": "https://nudger.fr/images/4242005321452-cover.webp" },
+        "identity": { "brand": "BOSCH", "model": "WGG244A9FR" },
+        "names": { "cardName": "Bosch WGG244A9FR", "displayName": "Lave-linge Bosch Série 6 WGG244A9FR" },
+        "attributes": {
+          "referentialAttributes": { "BRAND": "BOSCH", "MODEL": "WGG244A9FR", "GTIN": "4242005321452" },
+          "indexedAttributes": {
+            "WASHING_CAPACITY": { "name": "Capacité de lavage", "value": "9", "numericValue": 9.0 },
+            "SPIN_SPEED": { "name": "Vitesse d'essorage", "value": "1400", "numericValue": 1400.0 },
+            "CLASSE_ENERGY": { "name": "Classe énergétique", "value": "A" }
+          }
+        },
+        "resources": { "coverImagePath": "https://nudger.fr/images/4242005321452-cover.webp" },
+        "scores": {
+          "scores": { "ECOSCORE": { "id": "ECOSCORE", "value": 16.24 } },
+          "impactScore": { "status": "RATED", "methodologyVersion": 2, "currentMethodologyVersion": 2, "position": 3,
+            "ratedCount": 120, "betterThanPercent": 97, "level": "excellent" }
+        },
+        "offers": {
+          "offersCount": 3,
+          "bestPrice": { "datasourceName": "backmarket.fr", "favicon": "https://nudger.fr/favicon/backmarket.fr.png",
+            "url": "/contrib/H4sI%2Bused1%3D", "condition": "OCCASION", "affiliationToken": "H4sI%2Bused1%3D", "price": 389.0,
+            "currency": "EUR", "shortPrice": "389" },
+          "bestNewOffer": { "datasourceName": "fnac.com", "url": "/contrib/H4sI%2Bnew5%3D", "condition": "NEW",
+            "affiliationToken": "H4sI%2Bnew5%3D", "price": 549.0, "currency": "EUR", "shortPrice": "549" },
+          "bestOccasionOffer": { "datasourceName": "backmarket.fr", "url": "/contrib/H4sI%2Bused1%3D", "condition": "OCCASION",
+            "affiliationToken": "H4sI%2Bused1%3D", "price": 389.0, "currency": "EUR", "shortPrice": "389" },
+          "offersByCondition": {
+            "NEW": [
+              { "datasourceName": "fnac.com", "url": "/contrib/H4sI%2Bnew5%3D", "condition": "NEW", "affiliationToken": "H4sI%2Bnew5%3D",
+                "price": 549.0, "currency": "EUR", "shortPrice": "549" },
+              { "datasourceName": "darty.com", "url": "/contrib/H4sI%2Bnew1%3D", "condition": "NEW", "affiliationToken": "H4sI%2Bnew1%3D",
+                "price": 549.0, "currency": "EUR", "shortPrice": "549", "quantityInStock": 3 }
+            ],
+            "OCCASION": [
+              { "datasourceName": "backmarket.fr", "url": "/contrib/H4sI%2Bused1%3D", "condition": "OCCASION",
+                "affiliationToken": "H4sI%2Bused1%3D", "price": 389.0, "currency": "EUR", "shortPrice": "389" }
+            ]
+          },
+          "newTrend": { "trend": "PRICE_DECREASE", "actualPrice": 549.0, "lastPrice": 599.0, "variation": -50.0 }
+        }
+      },
+      {
+        "gtin": 4242005999999,
+        "fullSlug": "/lave-linge/lave-linge-inconnu",
+        "base": { "gtin": 4242005999999, "vertical": "washing-machine" },
+        "identity": { "brand": "NOBRAND", "model": "X1" },
+        "names": { "displayName": "Lave-linge NoBrand X1" },
+        "scores": {
+          "scores": { "ECOSCORE": { "id": "ECOSCORE", "value": 11.0 } },
+          "impactScore": { "status": "NOT_RATED", "notRatedReason": "LOW_COVERAGE", "currentMethodologyVersion": 2 }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": { "datasourceName": "darty.com", "condition": "NEW", "affiliationToken": "H4sI%2Bnr%3D", "price": 299.0 },
+          "bestNewOffer": { "datasourceName": "darty.com", "condition": "NEW", "affiliationToken": "H4sI%2Bnr%3D", "price": 299.0 }
+        }
+      },
+      {
+        "gtin": 4242005000004,
+        "fullSlug": "/lave-linge/lave-linge-v2-sans-rang",
+        "base": { "gtin": 4242005000004, "vertical": "washing-machine" },
+        "names": { "displayName": "Lave-linge sans rang" },
+        "scores": {
+          "scores": { "ECOSCORE": { "id": "ECOSCORE", "value": 12.5 } },
+          "impactScore": { "status": "RATED", "methodologyVersion": 2, "currentMethodologyVersion": 2 }
+        }
+      }
+    ]
+  },
+  "aggregations": []
+}

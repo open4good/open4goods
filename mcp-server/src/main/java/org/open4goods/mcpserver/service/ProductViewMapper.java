@@ -77,6 +77,9 @@ public class ProductViewMapper {
     /** Indexed attribute holding the energy label as the site shows it ({@code A+}, not EPREL's {@code AP}). */
     static final String ENERGY_CLASS_KEY = "CLASSE_ENERGY";
 
+    /** Length of an EAN-13, the form of the GTIN in the product URLs. */
+    static final int GTIN_LENGTH = 13;
+
     /** Fewest price records for a median: the site's price verdict uses the same floor. */
     static final int MIN_HISTORY_POINTS = 3;
 
@@ -137,7 +140,7 @@ public class ProductViewMapper {
             boolean includeLinks) {
         Offers offers = product.offers();
         return new ProductSummary(
-                product.gtin(),
+                gtin(product.gtin()),
                 name(product),
                 product.identity() == null ? null : product.identity().brand(),
                 product.identity() == null ? null : product.identity().model(),
@@ -397,6 +400,22 @@ public class ProductViewMapper {
                 round2(median(entries.stream().map(PriceHistoryEntry::price).toList())),
                 history == null || history.highest() == null ? null : round2(history.highest().price()),
                 since);
+    }
+
+    /**
+     * The GTIN as the site writes it in the product URL: a string of digits, padded to 13 with leading zeros as the
+     * api sanitises barcodes ({@code BarcodeValidationService.sanitize}); a JSON number would drop the zero of
+     * {@code 0684910432559}. A GTIN-14 keeps its 14 digits.
+     *
+     * @param code product id of front-api, possibly {@code null}
+     * @return the GTIN, {@code null} without code
+     */
+    public static String gtin(Long code) {
+        if (code == null) {
+            return null;
+        }
+        String digits = Long.toString(code);
+        return digits.length() >= GTIN_LENGTH ? digits : "0".repeat(GTIN_LENGTH - digits.length()) + digits;
     }
 
     /**

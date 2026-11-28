@@ -47,6 +47,19 @@ class ToolOutcomeTest {
     }
 
     @Test
+    void theReturnOfTheToolIsCarriedByTheRequest() {
+        ServletRequestAttributes attributes = new ServletRequestAttributes(new MockHttpServletRequest());
+        RequestContextHolder.setRequestAttributes(attributes);
+        assertThat(ToolOutcome.returned(attributes)).isFalse();
+
+        ToolOutcome.recordReturn();
+
+        assertThat(ToolOutcome.returned(attributes)).isTrue();
+        assertThat(ToolOutcome.recordedFailure(attributes)).isNull();
+        assertThat(ToolOutcome.returned(null)).isFalse();
+    }
+
+    @Test
     void outsideARequestNothingIsRecorded() {
         ToolOutcome.recordFailure(new InvalidInputException("x"));
 
