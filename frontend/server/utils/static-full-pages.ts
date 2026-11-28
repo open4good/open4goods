@@ -125,6 +125,20 @@ Goulven FURET (contact identique)</p>
 </ul>
 <h3>3.3 Absence de cookies</h3>
 <p>Nudger n’utilise <strong>aucun</strong> cookie pour vous suivre ou tracer vos comportements. Nous utilisons l’outil de mesure d’audience <strong>Plausible</strong>, qui est sans cookie et conforme au RGPD.</p>
+<h3>3.4 Assistant IA (serveur MCP)</h3>
+<p>Nudger propose un serveur MCP, à l’adresse <strong>mcp.nudger.fr</strong>, que votre assistant IA (Claude, ChatGPT, Le Chat…) peut interroger : voir <a href="https://nudger.fr/assistant-ia">Nudger dans votre assistant IA</a>. Il s’utilise sans compte et sans cookie.</p>
+<ul>
+<li><strong>Ce que Nudger reçoit</strong> : uniquement les paramètres que votre assistant transmet à l’outil qu’il appelle (catégorie, filtres, code produit, texte de recherche), jamais votre conversation. Ces paramètres servent seulement à produire la réponse.</li>
+<li><strong>Journaux du serveur MCP</strong> : le nom de l’outil appelé et la catégorie ou le code produit (GTIN) concernés. Le texte que vous tapez et votre adresse IP n’y figurent jamais.</li>
+<li>
+<strong>Adresse IP</strong> : l’adresse de l’appelant figure dans le journal d’accès du serveur web, comme pour le Site. Elle sert aussi à limiter le nombre de requêtes par appelant : elle est alors gardée en mémoire seulement, deux minutes après la dernière requête. Quand votre assistant est un service en ligne, cette adresse est celle de ses serveurs, pas la vôtre.
+<ul><li><strong>Base légale</strong> : intérêt légitime (sécuriser le service et en limiter les abus).</li></ul>
+</li>
+<li><strong>Mesure d’usage</strong> : des statistiques agrégées (outil appelé, famille d’assistant, résultat obtenu) sont envoyées à notre outil Plausible, sans adresse IP, sans identifiant de navigateur et sans le texte saisi.</li>
+<li><strong>Liens vers les marchands</strong> : un lien marchand ouvert depuis votre assistant passe par le Site ; il est traité comme une visite du Site (paragraphe 3.1).</li>
+<li><strong>Acheminement</strong> : les requêtes vers mcp.nudger.fr transitent par Cloudflare, qui protège et achemine le trafic.</li>
+<li><strong>Votre assistant IA</strong> : son éditeur (Anthropic, OpenAI, Mistral AI…) traite votre conversation selon sa propre politique de confidentialité.</li>
+</ul>
 <h2>4. Durée de conservation</h2>
 <ul>
 <li><strong>Adresses IP</strong> et logs de navigation : conservés pour une durée maximale de <strong>1 an</strong>, puis supprimés.</li>
@@ -160,7 +174,7 @@ Pensez à joindre un justificatif d’identité en cas de demande sensible.</p>
 Nudger – Goulven FURET</p>
 <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de l’autorité de contrôle compétente (CNIL en France : <a href="https://www.cnil.fr/fr/plaintes">https://www.cnil.fr/fr/plaintes</a>).</p>
 <hr>
-<p><em>« Dernière mise à jour : 6 Janvier 2025 »</em></p>`,
+<p><em>« Dernière mise à jour : 29 novembre 2026 »</em></p>`,
     },
   },
 }
