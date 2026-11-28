@@ -530,3 +530,27 @@ classification du batch. `getStandardAggregator()` renvoie cette instance à l'i
   autres. Deux défauts simultanés sur le même nom font deux lectures, et la première valeur stockée gagne.
 
 Conception : [ADR 0004](../docs/adr/0004-aggregation-service-design.md).
+
+## Questions des visiteurs (ADR 0023, GOU-2817)
+
+`services/question` orchestre les runs d'agent. Désactivé par défaut : `questions.orchestrator.enabled=true`
+(beta seulement, la prod attend la décision de l'owner, `AGENTS.md` racine 6.3). Réglages dans
+`QuestionsOrchestratorProperties` (`questions.orchestrator.*`).
+
+- `QuestionOrchestrator.tick()` (planifié par `QuestionOrchestratorScheduler`, `poll-interval`) ne bloque jamais sur
+  un run. Il réserve la demande par un **bail** (`leaseOwner`, `leaseExpiresAt`, version `seq_no`/`primary_term`),
+  puis soit **reprend** le `runId` déjà stocké (après un redémarrage, aucun nouveau run, rien n'est payé deux fois),
+  soit démarre un run si les plafonds le permettent.
+- Plafonds : `daily-grill-runs` (30), `daily-article-runs` (10), `monthly-budget-usd`. `RunLedger` (index
+  `question-runs`) compte les runs réservés ; le coût est estimé puis corrigé quand la CLI le rapporte. Plafond
+  atteint : la demande reste en file, `queuedReason` vaut `daily_cap` ou `budget` (à exposer au suivi visiteur).
+- Runs : grill (Haiku 5.5) et article (Sonnet 5.5), modèles réglables ; MCP `nudger` seul. Schémas et prompts
+  versionnés dans `src/main/resources/questions/<version>/` (`promptVersion`). Le texte du visiteur est entre
+  `<donnee_visiteur_non_fiable>`, présenté comme donnée ; l'article ne reçoit que la reformulation.
+- Grill hors périmètre : `rejected` avec `rejectionReason`, refus journalisé sans texte du visiteur.
+- `ArticleValidator` : schéma, chiffres datés avec outil MCP, GTIN existant + offre active + ImpactScore noté,
+  classement `impact_score` ou `price`, aucune URL ni montant en euros dans le texte, aucune source marchande,
+  liens vers catégories et sous-catégories existantes. Sortie invalide ou run en échec : **une seule** nouvelle
+  tentative (erreurs dans le prompt), puis statut `failed` (`failureReason`), régénérable par l'éditeur.
+- Un grill sans réponse depuis `grill-expiry` (7 jours) passe en `expired`. La régénération relit `regenerationNote`.
+- Tests : `QuestionTestSupport` (runner, stockage, registre et catalogue factices), sans Elasticsearch.

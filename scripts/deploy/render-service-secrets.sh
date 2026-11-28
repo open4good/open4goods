@@ -82,6 +82,7 @@
 # | api       | O4G_SBA_PASSWORD                | tree    | o4g.actuator.monitor.password                                                  | optional |
 # | api       | O4G_INTERNAL_API_KEY            | tree    | admin-key                                                                      | optional |
 # | api       | API_METRIKS_KEY                 | tree    | metriks-key (opens /api/metriks/** only, Metriks workflow)                     | optional |
+# | api       | AGENT_RUNNER_TOKEN              | tree    | questions.orchestrator.runner-token (agent-runner bearer, GOU-2817)            | optional |
 # | api       | GOOGLE_SSO_CLIENT_ID            | tree    | spring.security.oauth2.client.registration.google.client-id                    | optional |
 # | api       | GOOGLE_SSO_CLIENT_SECRET        | tree    | spring.security.oauth2.client.registration.google.client-secret                | optional |
 # | api       | O4G_ELASTICSEARCH_PASSWORD      | tree    | spring.elasticsearch.password                                                  | source   |
@@ -190,6 +191,7 @@ api O4G_SBA_PASSWORD tree spring.boot.admin.client.password optional
 api O4G_SBA_PASSWORD tree o4g.actuator.monitor.password optional
 api O4G_INTERNAL_API_KEY tree admin-key optional
 api API_METRIKS_KEY tree metriks-key optional
+api AGENT_RUNNER_TOKEN tree questions.orchestrator.runner-token optional
 api GOOGLE_SSO_CLIENT_ID tree spring.security.oauth2.client.registration.google.client-id optional
 api GOOGLE_SSO_CLIENT_SECRET tree spring.security.oauth2.client.registration.google.client-secret optional
 api O4G_ELASTICSEARCH_PASSWORD tree spring.elasticsearch.password source

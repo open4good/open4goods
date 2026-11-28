@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["inScope", "verticalId", "reason", "reformulation", "questions"],
+  "properties": {
+    "inScope": {"type": "boolean", "description": "true when the question is a buying question about one of the listed categories"},
+    "verticalId": {"type": ["string", "null"], "description": "id of the matching category, null when out of scope"},
+    "reason": {"type": ["string", "null"], "description": "reason of the refusal when out of scope, null otherwise"},
+    "reformulation": {"type": "string", "maxLength": 300, "description": "the question reformulated in French, without identifying detail"},
+    "questions": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text", "options", "multiple"],
+        "properties": {
+          "id": {"type": "string", "description": "q1, q2, ..."},
+          "text": {"type": "string", "maxLength": 200},
+          "options": {"type": "array", "minItems": 2, "maxItems": 8, "items": {"type": "string", "maxLength": 80}},
+          "multiple": {"type": "boolean"}
+        }
+      }
+    }
+  }
+}
