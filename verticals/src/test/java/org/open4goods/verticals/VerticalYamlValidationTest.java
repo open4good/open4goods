@@ -249,6 +249,19 @@ class VerticalYamlValidationTest {
     }
 
     @Test
+    void loadingTypeIsAWashingMachineAttributeOnly() {
+        // A copy of the washing-machine list gave dishwashers a TOP/FRONTAL filter (MCP audit, 28/11/2026)
+        assertThat(attributeKeys("dishwasher")).doesNotContain("LOADING_TYPE");
+        assertThat(attributeKeys("washing-machine")).contains("LOADING_TYPE");
+    }
+
+    private static List<String> attributeKeys(String verticalId) {
+        return verticalsConfigService.getConfigById(verticalId).getAttributesConfig().getConfigs().stream()
+                .map(AttributeConfig::getKey)
+                .toList();
+    }
+
+    @Test
     void onlyWaveOneAndTwoVerticalsAreSwitchedToTheV2Methodology() {
         // GOU-1889 wave 1: refrigerators and dishwashers; wave 2 (GOU-2605): washing machines, ovens, smartphones;
         // wine-cooler (GOU-2632) and freezer (GOU-2631) are V2 from their creation; the other verticals stay in V1 (wave 3)
