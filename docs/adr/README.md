@@ -37,3 +37,4 @@ developer workflow.
 - [ADR 0019: Dependency maintenance and release policy](0019-dependency-maintenance-policy.md)
 - [ADR 0020: Legacy backup import contract](0020-legacy-backup-import-contract.md)
 - [ADR 0021: Reference datasets and projection onto products](0021-reference-datasets-and-projection.md) (amended 2026-11-15)
+- [ADR 0022: Public Nudger MCP server](0022-public-mcp-server.md)

@@ -79,9 +79,10 @@ public class AffiliationController {
                                     + "no query nor fragment, at most 200 characters). Any other value is ignored.",
                             schema = @Schema(type = "string", maxLength = 200, example = "/fours/four-encastrable")),
                     @Parameter(name = AffiliationController.CONTENT_HEADER, in = ParameterIn.HEADER, required = false,
-                            description = "Path of the article or guide the offer was reached from (same rules as "
-                                    + AffiliationController.ORIGIN_HEADER + ", and starts with '/blog/' or "
-                                    + "'/guides/'). Any other value is ignored; it never blocks the redirect.",
+                            description = "Path of the article or guide the offer was reached from, or MCP agent "
+                                    + "channel '/mcp/<client>' (same rules as " + AffiliationController.ORIGIN_HEADER
+                                    + ", and starts with '/blog/', '/guides/' or '/mcp/'). Any other value is "
+                                    + "ignored; it never blocks the redirect.",
                             schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four"))
             },
             responses = {
@@ -136,9 +137,10 @@ public class AffiliationController {
                                     + "no query nor fragment, at most 200 characters). Any other value is ignored.",
                             schema = @Schema(type = "string", maxLength = 200, example = "/fours/four-encastrable")),
                     @Parameter(name = AffiliationController.CONTENT_HEADER, in = ParameterIn.HEADER, required = false,
-                            description = "Path of the article or guide the offer was reached from (same rules as "
-                                    + AffiliationController.ORIGIN_HEADER + ", and starts with '/blog/' or "
-                                    + "'/guides/'). Any other value is ignored; it never blocks the redirect.",
+                            description = "Path of the article or guide the offer was reached from, or MCP agent "
+                                    + "channel '/mcp/<client>' (same rules as " + AffiliationController.ORIGIN_HEADER
+                                    + ", and starts with '/blog/', '/guides/' or '/mcp/'). Any other value is "
+                                    + "ignored; it never blocks the redirect.",
                             schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four"))
             },
             responses = {

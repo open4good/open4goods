@@ -81,7 +81,7 @@ and api (reader, `AffiliationClickStatsService`).
 | `merchant`   | keyword   | Datasource name of the offer                               |
 | `gtin`       | keyword   | Product GTIN, `null` for tokens without it                 |
 | `originPath` | keyword   | Originating path, `null` when absent or invalid            |
-| `contentPath`| keyword   | Article or guide path (`/blog/...`, `/guides/...`), `null` when absent or invalid (GOU-1828) |
+| `contentPath`| keyword   | Article or guide path (`/blog/...`, `/guides/...`) or MCP agent channel (`/mcp/<client>`, ADR 0022), `null` when absent or invalid (GOU-1828) |
 | `targetHost` | keyword   | Host of the target URL (never the full URL)                |
 
 No IP, no user agent, no full URL. `network` is deduced from the target host by
@@ -120,9 +120,15 @@ Nuxt route forwards it to front-api as `X-Affiliation-Content: <path>`
 (`X-Affiliation-Origin` is unchanged).
 
 front-api (`AffiliationService.sanitiseContentPath`) keeps the value only when
-it follows the `X-Affiliation-Origin` rules above **and** starts with `/blog/`
-or `/guides/`; anything else is ignored (`null`) and never blocks the
+it follows the `X-Affiliation-Origin` rules above **and** starts with `/blog/`,
+`/guides/` or `/mcp/`; anything else is ignored (`null`) and never blocks the
 redirect, which stays a `302`.
+
+Links handed to AI assistants by the `mcp-server` module carry
+`from=/mcp/<client>` (`claude`, `chatgpt`, ..., or `autre`, see
+[ADR 0022](../adr/0022-public-mcp-server.md)). The click has no `originPath`
+(the visitor comes from the assistant, not from a nudger.fr page), so the
+channel is the origin shown in the statistics.
 
 The field was added to an existing index: `createIndex = true` only maps a new
 index, and the dynamic mapping would turn the first value into `text` plus
