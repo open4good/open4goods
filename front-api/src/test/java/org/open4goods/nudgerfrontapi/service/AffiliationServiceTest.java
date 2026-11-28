@@ -258,6 +258,13 @@ class AffiliationServiceTest {
     }
 
     @Test
+    void sanitiseContentPathShouldAcceptQuestionPages() {
+        assertThat(AffiliationService.sanitiseContentPath("/questions/quel-lave-linge"))
+                .isEqualTo("/questions/quel-lave-linge");
+        assertThat(AffiliationService.sanitiseContentPath("/question/x")).isNull();
+    }
+
+    @Test
     void sanitiseContentPathShouldCapTheLength() {
         String max = "/blog/" + "a".repeat(AffiliationService.MAX_ORIGIN_PATH_LENGTH - "/blog/".length());
 

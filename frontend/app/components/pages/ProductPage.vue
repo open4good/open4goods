@@ -89,6 +89,11 @@
                 :hide-pricing-panel="hideHeroPricingPanel"
               />
             </div>
+            <ProductFactualSummary
+              v-if="product?.names?.factualSummary?.text"
+              :summary="product.names.factualSummary"
+              class="mt-4"
+            />
             <ProductVigilanceTeaser
               v-if="product"
               :product="product"
@@ -293,6 +298,7 @@ import { resolveProductRobots } from '~/utils/seo/product-robots'
 
 import ProductSummaryNavigation from '~/components/product/ProductSummaryNavigation.vue'
 import ProductHero from '~/components/product/ProductHero.vue'
+import ProductFactualSummary from '~/components/product/ProductFactualSummary.vue'
 import ProductSizeGuide from '~/components/product/ProductSizeGuide.vue'
 import ProductVigilanceTeaser from '~/components/product/ProductVigilanceTeaser.vue'
 import type { ProductHeroBreadcrumb } from '~/components/product/ProductHero.vue'

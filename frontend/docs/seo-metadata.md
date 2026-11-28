@@ -50,6 +50,15 @@ product `<title>` and meta description; the page renders them as-is.
   rendered once by `ProductHero` (`title-tag="h1"`), without the vertical plural
   prefix, on mobile and desktop.
 
+### Factual summary (GOU-2802)
+
+`names.factualSummary.text`, built by front-api from the product data (see
+front-api `README.md`, "Factual product summary"), is rendered by
+`ProductFactualSummary` as a `<p>` right under the hero, in the server HTML (no
+`ClientOnly`, no lazy loading). Nothing is rendered when front-api returns no
+summary: the vertical flag `factualSummary.enabled` is off, or fewer than 4
+facts are known.
+
 ### Alternatives
 
 `ProductAlternatives` fetches its default selection through `useAsyncData`

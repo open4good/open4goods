@@ -67,6 +67,10 @@ Rate limiting is configured via `front.rate-limit.*` mapped by
 - `front.rate-limit.anonymous` - requests per minute for unauthenticated users.
 - `front.rate-limit.authenticated` - requests per minute for authenticated users.
 
+Visitor questions (ADR 0023) are configured via `front.questions.*` mapped by `QuestionsProperties`
+(`enabled` is `false` by default: every `/questions/**` endpoint answers 404; daily per-IP quota, length bounds).
+Never log the visitor text, email or tracking token; see README "Visitor questions".
+
 Offer freshness is configured via `front.offers.max-age` mapped by
 `OfferFreshnessProperties` (default: the api rule `ProductRepository.VALID_UNTIL_DURATION`).
 Any code exposing offers, prices or `/contrib/` links must read them through
@@ -86,6 +90,11 @@ Open data metadata (`/opendata/*`) is read from the published `manifest.json`
 throw: an empty base URL means no HTTP call and null values; an unreadable manifest gives null values or the last
 manifest read, and a `DEGRADED` health that never turns the aggregate DOWN (see
 `docs/architecture/opendata.md`).
+
+The factual product summary (`names.factualSummary`, GOU-2802) is built by `ProductFactualSummaryService`
+when the vertical YAML sets `factualSummary.enabled`, or when `front.factual-summary.enabled-verticals`
+(`FactualSummaryProperties`, empty by default) lists the vertical in one environment (beta check). Never fill a
+missing fact; rules in README "Factual product summary".
 
 Global search relevance is configured via `front.global-search.*` mapped by
 `GlobalSearchProperties` (accessory terms, ranking weights, long tail filter).

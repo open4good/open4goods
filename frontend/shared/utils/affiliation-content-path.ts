@@ -12,8 +12,8 @@ const hasControlCharacter = (value: string): boolean =>
   })
 
 /** Content (article or guide) the visitor read before the product page, or the
- * AI agent channel (`/mcp/<client>`) of the links handed out by the mcp-server. */
-const CONTENT_PREFIXES = ['/blog/', '/guides/', '/mcp/']
+ * visitor question page (`/questions/<slug>`, ADR 0023), or the AI agent channel (`/mcp/<client>`) of the links handed out by the mcp-server. */
+const CONTENT_PREFIXES = ['/blog/', '/guides/', '/mcp/', '/questions/']
 
 /** True when the path is a blog article page (`/blog/<slug>`), not another route reusing `params.slug`. */
 export const isBlogArticlePath = (path: string): boolean =>

@@ -423,6 +423,12 @@
       "description": "Affiliation network domains: a datasource resolved to one of them, or to one of their subdomains, is not counted as a merchant. Defaults to the known networks (Awin, TradeTracker, Effiliation, Kwanko, CJ, Webgains...)."
     },
     {
+      "name": "front.factual-summary.enabled-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Vertical ids whose product pages get the factual summary (names.factualSummary) in this environment whatever their YAML flag factualSummary.enabled, for the beta check (GOU-2802). Empty by default.",
+      "defaultValue": []
+    },
+    {
       "name": "front.offers.max-age",
       "type": "java.time.Duration",
       "description": "Maximum age of a served offer, from its indexation timestamp. Older offers are hidden from the offer list, best prices, offer count, SEO price range, search suggestions and /contrib/ links. Defaults to the api rule (ProductRepository.VALID_UNTIL_DURATION).",
@@ -491,6 +497,47 @@
       "name": "front.partners.mentors.partners[].url",
       "type": "java.lang.String",
       "description": "Public website URL of a mentor partner."
+    },
+    {
+      "name": "front.questions.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Feature flag of the visitor questions endpoints (ADR 0023). When false every endpoint answers 404.",
+      "defaultValue": false
+    },
+    {
+      "name": "front.questions.daily-limit-per-ip",
+      "type": "java.lang.Integer",
+      "description": "Questions accepted per IP over a rolling 24 hours.",
+      "defaultValue": 3
+    },
+    {
+      "name": "front.questions.ip-salt",
+      "type": "java.lang.String",
+      "description": "Secret salt mixed into the IP hash that backs the daily quota."
+    },
+    {
+      "name": "front.questions.min-question-length",
+      "type": "java.lang.Integer",
+      "description": "Minimum length of a submitted question.",
+      "defaultValue": 10
+    },
+    {
+      "name": "front.questions.max-question-length",
+      "type": "java.lang.Integer",
+      "description": "Maximum length of a submitted question.",
+      "defaultValue": 500
+    },
+    {
+      "name": "front.questions.similar-limit",
+      "type": "java.lang.Integer",
+      "description": "Maximum published questions suggested before a submission.",
+      "defaultValue": 5
+    },
+    {
+      "name": "front.questions.public-base-url",
+      "type": "java.lang.String",
+      "description": "Public site base URL used in notification emails.",
+      "defaultValue": "https://nudger.fr"
     },
     {
       "name": "front.rate-limit.anonymous",

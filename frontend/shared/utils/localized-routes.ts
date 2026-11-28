@@ -4,6 +4,7 @@ import { DEFAULT_NUXT_LOCALE } from './domain-language'
 const SUPPORTED_LOCALES: readonly NuxtLocale[] = ['fr-FR'] as const
 
 export type LocalizedRouteName =
+  | 'ai-assistant'
   | 'compare'
   | 'partners'
   | 'ranking-and-listing'
@@ -77,6 +78,9 @@ export const LOCALIZED_ROUTE_PATHS: LocalizedRoutePaths = {
   },
   'ranking-and-listing': {
     'fr-FR': '/classement-et-referencement',
+  },
+  'ai-assistant': {
+    'fr-FR': '/assistant-ia',
   },
   releases: {
     'fr-FR': '/versions',

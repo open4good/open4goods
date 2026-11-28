@@ -3,14 +3,17 @@
  * Budget guard for the client entry chunk (GOU-2698). Run after `pnpm build`:
  * reads the entry file from the server-side client manifest and fails when its
  * gzip size (KiB) exceeds the budget. Before GOU-2698 the entry embedded the whole
- * @mdi/js package (1 MB gzip).
+ * @mdi/js package (1 MB gzip). The budget leaves about 2 KB of headroom over the measured
+ * entry: every page adds its route record to the entry, so a budget set at the measured
+ * size blocks any new page (the /assistant-ia page added 0.5 KB, ADR 0022), while a
+ * regression of the GOU-2698 kind is hundreds of KB.
  *
  * Usage: node scripts/check-entry-chunk-size.mjs [budgetKb]
  */
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
-const BUDGET_KB = Number(process.argv[2] ?? 250)
+const BUDGET_KB = Number(process.argv[2] ?? 252)
 const manifest = readFileSync(
   new URL(
     '../.output/server/chunks/build/client.precomputed.mjs',

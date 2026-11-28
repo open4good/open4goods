@@ -70,6 +70,11 @@ const highlightLinks = computed<FooterLink[]>(() => [
     to: categoriesPath.value,
     icon: mdiPackageVariantClosed,
   },
+  {
+    label: t('siteIdentity.footer.highlightLinks.aiAssistant'),
+    to: resolveLocalizedRoutePath('ai-assistant', currentLocale.value),
+    icon: mdiMessageTextOutline,
+  },
 ])
 
 const resourceLinks = computed<FooterLink[]>(() => [

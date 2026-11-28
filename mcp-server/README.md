@@ -70,6 +70,13 @@ Then choose "Streamable HTTP" and the URL `http://localhost:8090/mcp?client=clau
 | `mcp.rate-limit.global-requests-per-minute` | | `1200` | MCP requests per minute for all clients, protects front-api |
 | `mcp.rate-limit.cloudflare-ranges` | | Cloudflare ranges | Edges whose `CF-Connecting-IP` is trusted |
 | `mcp.default-results` / `mcp.max-results` | | `5` / `20` | Products per search |
+| `mcp.internal-listener.enabled` | | `false` | Starts a second listener, same `/mcp` endpoint and tools, not throttled |
+| `mcp.internal-listener.address` | | `127.0.0.1` | IP literal the internal listener binds to |
+| `mcp.internal-listener.port` | | `8095` | Fixed port of the internal listener, different from `server.port` |
+
+The internal listener is for trusted internal agents only (the Question pages agent, ADR 0023).
+`RateLimitFilter` skips the requests whose local port is `mcp.internal-listener.port`; the public
+port keeps both limits.
 
 ## Install URL per client
 
@@ -89,6 +96,7 @@ value is recorded as `/mcp/autre`.
 - The JAR ships with the backend: `testAndPublishBeta.yml` on every merge, `releaseDeployProd.yml` at a release.
   `publish-jars.sh` restarts it after front-api; it skips the service while `latest/mcp-server-latest.jar` is absent.
 - `O4G_MACHINE_TOKEN` is a coupled secret: rotate it with `serviceSecrets.yml service=all`.
+- Internal listener: off by default, see below. Caddy never proxies it.
 - Health: `curl -s http://127.0.0.1:8090/actuator/health` on the host. Logs:
   `/opt/open4goods/logs/nohup-mcp-server.log`.
 - Smoke test from anywhere:
@@ -96,4 +104,20 @@ value is recorded as `/mcp/autre`.
 ```bash
 curl -s -X POST 'https://mcp.nudger.fr/mcp?client=autre' -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+### Internal listener
+
+Not enabled in beta nor prod yet. To open it to the Question pages agent, enable it in
+open4goods-config, bound to the agent runner's Docker network gateway, and allow its port from
+that network only in the host firewall (fleet). Never add it to Caddy. The agent then calls
+`http://<gateway>:8095/mcp?client=<slug>`.
+
+```yaml
+# configs/<env>/mcp-server/application-active.yml (sketch, values to be decided)
+# mcp:
+#   internal-listener:
+#     enabled: true
+#     address: "<Docker network gateway of the agent runner>"
+#     port: 8095
 ```

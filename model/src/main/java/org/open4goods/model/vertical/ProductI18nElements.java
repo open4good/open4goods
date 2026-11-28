@@ -63,6 +63,12 @@ public class ProductI18nElements {
 	@JsonMerge
 	private AiPromptsConfig aiConfigs = new AiPromptsConfig();
 
+	/**
+	 * Sentence templates of the factual product summary (GOU-2802), used when
+	 * {@code factualSummary.enabled} is {@code true} for the vertical
+	 */
+	private FactualSummaryTemplates factualSummary;
+
 
 	/**
 	 * Return the truncated home description
@@ -197,6 +203,14 @@ public class ProductI18nElements {
 
 	public void setAiConfigs(AiPromptsConfig aiConfigs) {
 		this.aiConfigs = aiConfigs;
+	}
+
+	public FactualSummaryTemplates getFactualSummary() {
+		return factualSummary;
+	}
+
+	public void setFactualSummary(FactualSummaryTemplates factualSummary) {
+		this.factualSummary = factualSummary;
 	}
 
 }

@@ -27,6 +27,9 @@ import jakarta.servlet.http.HttpServletResponse;
  * many users: the per address limit is generous and only stops a single abuser. The global limit
  * protects front-api, which sees every agent call through one token and one address. The client
  * address comes from {@link ClientIpResolver}; it is an in-memory key only, never logged.</p>
+ *
+ * <p>Requests received by the internal listener ({@link InternalListenerConfig}) are not throttled nor
+ * counted: the filter tells them apart by the local port of the connection, which a client cannot forge.</p>
  */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -37,6 +40,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final int requestsPerMinute;
     private final int globalRequestsPerMinute;
     private final String mcpEndpoint;
+    private final int internalPort;
     private final ClientIpResolver clientIpResolver;
     private final Cache<String, AtomicInteger> counters = Caffeine.newBuilder()
             .expireAfterWrite(Duration.ofMinutes(1))
@@ -53,12 +57,22 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.requestsPerMinute = properties.getRateLimit().getRequestsPerMinute();
         this.globalRequestsPerMinute = properties.getRateLimit().getGlobalRequestsPerMinute();
         this.mcpEndpoint = httpProperties.getMcpEndpoint();
+        McpServerProperties.InternalListener internalListener = properties.getInternalListener();
+        this.internalPort = internalListener.isEnabled() ? internalListener.getPort() : -1;
         this.clientIpResolver = clientIpResolver;
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !mcpEndpoint.equals(request.getRequestURI());
+        return !mcpEndpoint.equals(request.getRequestURI()) || isInternal(request);
+    }
+
+    /**
+     * @param request current request
+     * @return whether it came through the internal listener; the local port is the connector's, never a header
+     */
+    private boolean isInternal(HttpServletRequest request) {
+        return internalPort > 0 && request.getLocalPort() == internalPort;
     }
 
     @Override

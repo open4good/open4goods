@@ -81,6 +81,27 @@
       "type": "java.util.List<java.lang.String>",
       "description": "Cloudflare edge ranges (CIDR) whose CF-Connecting-IP header is trusted.",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$RateLimit"
+    },
+    {
+      "name": "mcp.internal-listener.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Whether to start a second listener serving the same /mcp endpoint without throttling, for internal agents. Never exposed by Caddy.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$InternalListener",
+      "defaultValue": false
+    },
+    {
+      "name": "mcp.internal-listener.address",
+      "type": "java.lang.String",
+      "description": "IP address literal the internal listener binds to.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$InternalListener",
+      "defaultValue": "127.0.0.1"
+    },
+    {
+      "name": "mcp.internal-listener.port",
+      "type": "java.lang.Integer",
+      "description": "Fixed port of the internal listener, different from server.port. Requests received on it are not throttled.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$InternalListener",
+      "defaultValue": 8095
     }
   ]
 }

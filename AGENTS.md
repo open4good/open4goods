@@ -144,6 +144,14 @@ git config core.hooksPath .githooks
   `infraSecrets.yml` (`scripts/deploy/infra-secrets.sh`). See
   [docs/operations/infra-secrets-rotation.md](docs/operations/infra-secrets-rotation.md).
 
+## 6.3  Legal questions
+
+- Legal questions (licences, vendor terms, consumer law, legal pages) are
+  handled by the owner in a separate cycle. Agents do not write legal analyses
+  or legal-risk notes in this repository (docs, ADRs, comments).
+- A legal question never blocks engineering work: ship behind a disabled flag
+  or a dark launch. Enabling it in production is the owner's decision.
+
 ## 7  Pull-request checklist
 
 1. Clear commit & PR description (**why** and **what**).  
