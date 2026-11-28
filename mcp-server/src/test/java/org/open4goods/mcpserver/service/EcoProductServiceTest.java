@@ -192,6 +192,8 @@ class EcoProductServiceTest {
         assertThat(sheet.product().impactScore().notRatedReason()).isEqualTo("CATEGORY_NOT_COVERED");
         assertThat(sheet.criteria()).isEmpty();
         assertThat(sheet.note()).contains("pas d'ImpactScore");
+        // As front-api sends it today: no stored token, the tracked path in url.
+        assertThat(sheet.product().bestOffer().link()).isEqualTo("https://nudger.fr/contrib/H4sI%2Bgp%3D?from=/mcp/claude");
     }
 
     @Test

@@ -18,9 +18,25 @@ class LinkServiceTest {
     @Test
     void offerLinkKeepsTheEncodedTokenVerbatim() {
         // front-api URL-encodes the token once; re-encoding "%" would make the /contrib/ redirect fail.
-        assertThat(links.offerLink("H4sIAAAA%2B%2Fabc%3D%3D", "claude"))
+        assertThat(links.offerLink("H4sIAAAA%2B%2Fabc%3D%3D", null, "claude"))
                 .isEqualTo("https://nudger.fr/contrib/H4sIAAAA%2B%2Fabc%3D%3D?from=/mcp/claude");
-        assertThat(links.offerLink(" ", "claude")).isNull();
+    }
+
+    @Test
+    void offerLinkFallsBackOnTheContribPathOfFrontApi() {
+        // What front-api actually sends today: no stored token, url = /contrib/<token> (mapAggregatedPrice).
+        assertThat(links.offerLink(null, "/contrib/H4sI%2Bnew%3D", "chatgpt"))
+                .isEqualTo("https://nudger.fr/contrib/H4sI%2Bnew%3D?from=/mcp/chatgpt");
+        assertThat(links.offerLink(" ", "/contrib/abc?x=1", "claude"))
+                .isEqualTo("https://nudger.fr/contrib/abc?x=1&from=/mcp/claude");
+    }
+
+    @Test
+    void aRawMerchantUrlNeverBecomesALink() {
+        assertThat(links.offerLink(null, "https://merchant.example/product/1", "claude")).isNull();
+        assertThat(links.offerLink(null, "//merchant.example/contrib/x", "claude")).isNull();
+        assertThat(links.offerLink(null, "/contrib/", "claude")).isNull();
+        assertThat(links.offerLink(null, null, "claude")).isNull();
     }
 
     @Test

@@ -10,10 +10,12 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 /**
  * Subset of the front-api JSON contract read by the MCP server.
  *
- * <p>Only the fields the tools need are mapped; every other field is ignored. Two offer fields
- * are left out on purpose and must never be added: the raw merchant {@code url} (agents only get
- * {@code /contrib/} links, so clicks stay tracked) and {@code compensation} (the commission must
- * never reach the ranking nor the agent).</p>
+ * <p>Only the fields the tools need are mapped; every other field is ignored. An offer's
+ * {@code url} is front-api's tracked {@code /contrib/<token>} path whenever the offer has a
+ * datasource and a merchant URL ({@code ProductMappingService.mapAggregatedPrice}); otherwise it
+ * may be the raw merchant URL, which {@code LinkService} never hands out. {@code compensation} is
+ * left out on purpose and must never be added: the commission must never reach the ranking nor
+ * the agent.</p>
  */
 public final class FrontApiDtos {
 
@@ -70,9 +72,12 @@ public final class FrontApiDtos {
             PriceHistory occasionHistory, PriceTrend newTrend, PriceTrend occasionTrend) {
     }
 
-    /** One merchant offer. No raw URL, no compensation (see the class Javadoc). */
+    /**
+     * One merchant offer. {@code url} is only used when it is a {@code /contrib/} path; no
+     * compensation (see the class Javadoc).
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Price(String datasourceName, String condition, String affiliationToken, Double price,
+    public record Price(String datasourceName, String condition, String affiliationToken, String url, Double price,
             String currency) {
     }
 
