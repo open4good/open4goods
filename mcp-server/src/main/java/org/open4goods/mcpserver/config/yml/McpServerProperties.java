@@ -159,6 +159,17 @@ public class McpServerProperties {
         this.internalListener = internalListener;
     }
 
+    /** Usage analytics sent outside the server (Plausible), ADR 0022 amendment of 2026-11-28. */
+    private Analytics analytics = new Analytics();
+
+    public Analytics getAnalytics() {
+        return analytics;
+    }
+
+    public void setAnalytics(Analytics analytics) {
+        this.analytics = analytics;
+    }
+
     /**
      * Throttling settings.
      */
@@ -265,6 +276,87 @@ public class McpServerProperties {
 
         public void setPort(int port) {
             this.port = port;
+        }
+    }
+
+    /**
+     * Usage analytics: product events sent to Plausible. Operational metrics go to Micrometer and do not need
+     * any setting here.
+     */
+    public static class Analytics {
+
+        /** Server-side events of the Plausible Events API. */
+        private Plausible plausible = new Plausible();
+
+        public Plausible getPlausible() {
+            return plausible;
+        }
+
+        public void setPlausible(Plausible plausible) {
+            this.plausible = plausible;
+        }
+    }
+
+    /**
+     * Plausible Events API settings ({@code POST <host>/api/event}). Events are only sent when {@link #isEnabled()}
+     * is true, {@link #getHost()} and {@link #getDomain()} are set and the domain is the host of
+     * {@code mcp.site-base-url}: beta, whose links point at beta.nudger.fr, can never send to the nudger.fr site.
+     */
+    public static class Plausible {
+
+        /** Whether usage events are sent. */
+        private boolean enabled = false;
+
+        /** Base URL of the Plausible instance, for example {@code https://plausible.nudger.fr}. */
+        private String host = "";
+
+        /** Site domain in Plausible; must be the host of {@code mcp.site-base-url}. */
+        private String domain = "";
+
+        /** Events waiting to be sent; an event that does not fit is dropped, never waited for. */
+        private int queueCapacity = 1000;
+
+        /** Timeout of one call to Plausible, connection included. */
+        private Duration timeout = Duration.ofSeconds(2);
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getHost() {
+            return host;
+        }
+
+        public void setHost(String host) {
+            this.host = host;
+        }
+
+        public String getDomain() {
+            return domain;
+        }
+
+        public void setDomain(String domain) {
+            this.domain = domain;
+        }
+
+        public int getQueueCapacity() {
+            return queueCapacity;
+        }
+
+        public void setQueueCapacity(int queueCapacity) {
+            this.queueCapacity = queueCapacity;
+        }
+
+        public Duration getTimeout() {
+            return timeout;
+        }
+
+        public void setTimeout(Duration timeout) {
+            this.timeout = timeout;
         }
     }
 }

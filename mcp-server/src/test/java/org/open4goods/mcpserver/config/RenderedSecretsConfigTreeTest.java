@@ -28,6 +28,8 @@ import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
 
+import de.codecentric.boot.admin.client.config.ClientProperties;
+
 /**
  * Shows that the config tree {@code scripts/deploy/render-service-secrets.sh} renders for mcp-server,
  * {@code /etc/open4goods/secrets/mcp-server/<property>} imported through the {@code SPRING_CONFIG_IMPORT} line of
@@ -43,7 +45,10 @@ class RenderedSecretsConfigTreeTest {
     /** Each rendered property and how mcp-server reads it. */
     private static final Map<String, Function<Binder, String>> CONSUMERS = Map.ofEntries(
             // Same value as front.security.shared-token of front-api (O4G_MACHINE_TOKEN, coupled secret).
-            entry("mcp.shared-token", binder -> bind(binder, "mcp", McpServerProperties.class).getSharedToken()));
+            entry("mcp.shared-token", binder -> bind(binder, "mcp", McpServerProperties.class).getSharedToken()),
+            // Spring Boot Admin registration (O4G_SBA_PASSWORD, coupled with admin's o4g.sba.registration.password).
+            entry("spring.boot.admin.client.password",
+                    binder -> bind(binder, "spring.boot.admin.client", ClientProperties.class).getPassword()));
 
     @TempDir
     Path tempDir;

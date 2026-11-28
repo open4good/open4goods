@@ -25,22 +25,40 @@ spring:
           l'occasion ou le reconditionné quand une offre existe.
         streamable-http:
           mcp-endpoint: /mcp
+  boot:
+    admin:
+      client:
+        # Off unless open4goods-config enables it with the url and username; the password comes from the config
+        # tree (O4G_SBA_PASSWORD). The JVM binds 127.0.0.1: register that address, sbadmin runs on the same host.
+        enabled: false
+        instance:
+          service-host-type: IP
   cache:
     type: caffeine
     # Every @Cacheable name must be listed here: an unknown name fails at call time only.
     cache-names: categories,categoryDetails,filterFields,categoriesStats,categoryStats,categoryFilters
     caffeine:
-      spec: maximumSize=200,expireAfterWrite=1h
+      # recordStats: hit and miss counts (cache.gets) in the metrics.
+      spec: maximumSize=200,expireAfterWrite=1h,recordStats
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # The actuator listens on the loopback only (server.address in beta and prod), Caddy proxies /mcp only and
+        # the internal listener refuses it. Never loggers: the MCP SDK logs request payloads at debug level.
+        include: health,info,metrics
   endpoint:
     health:
       probes:
         enabled: true
+  metrics:
+    tags:
+      service: mcp-server
+    distribution:
+      percentiles:
+        mcp.tool.calls: 0.5,0.95
+        mcp.frontapi.calls: 0.5,0.95
 
 mcp:
   # front-api base URL (internal network in beta/prod).
@@ -115,6 +133,15 @@ mcp:
     enabled: false
     address: "127.0.0.1"
     port: 8095
+  # Usage events sent to Plausible (docs/operations/mcp-usage.md). Off by default; prod enables it in
+  # open4goods-config. The domain must be the host of site-base-url, so beta never sends to nudger.fr.
+  analytics:
+    plausible:
+      enabled: false
+      host: ""
+      domain: ""
+      queue-capacity: 1000
+      timeout: 2s
 
 # The MCP SDK may log request payloads at debug level: tool arguments can hold text typed by the
 # user, which the server must never log (Anthropic directory policy 1.E).

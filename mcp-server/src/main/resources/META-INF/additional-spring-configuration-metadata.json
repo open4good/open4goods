@@ -122,6 +122,41 @@
       "description": "Fixed port of the internal listener, different from server.port. Requests received on it are not throttled.",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$InternalListener",
       "defaultValue": 8095
+    },
+    {
+      "name": "mcp.analytics.plausible.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Whether MCP usage events (MCP init, MCP call) are sent to the Plausible Events API. Sent only when host and domain are set and domain is the host of mcp.site-base-url.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
+      "defaultValue": false
+    },
+    {
+      "name": "mcp.analytics.plausible.host",
+      "type": "java.lang.String",
+      "description": "Base URL of the Plausible instance, events go to <host>/api/event (prod: https://plausible.nudger.fr).",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
+      "defaultValue": ""
+    },
+    {
+      "name": "mcp.analytics.plausible.domain",
+      "type": "java.lang.String",
+      "description": "Site domain in Plausible; must be the host of mcp.site-base-url (prod: nudger.fr), so beta never sends to the prod site.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
+      "defaultValue": ""
+    },
+    {
+      "name": "mcp.analytics.plausible.queue-capacity",
+      "type": "java.lang.Integer",
+      "description": "Events waiting to be sent; an event that does not fit is dropped (mcp.analytics.events, result=overflow), never waited for.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
+      "defaultValue": 1000
+    },
+    {
+      "name": "mcp.analytics.plausible.timeout",
+      "type": "java.time.Duration",
+      "description": "Timeout of one call to Plausible, connection included.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
+      "defaultValue": "2s"
     }
   ]
 }
