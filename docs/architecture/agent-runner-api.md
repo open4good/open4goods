@@ -81,10 +81,24 @@ Codex.
 - No shell or file tool: Claude `--tools` lists web tools only, Codex runs with `features.shell_tool=false` and a read-only sandbox.
 - Wall-clock timeout, then the process and its descendants are killed.
 - Non-root user in the image (uid 10001). CLI versions are pinned by `ARG` in `agent-runner/Dockerfile`.
-- Egress, to restrict at the compose level: HTTPS to the providers plus the internal MCP port.
+- Egress: public HTTPS (and DNS) plus `mcp-server`'s internal listener, nothing else (see Deployment).
 
 ## Configuration
 
 `RUNNER_TOKEN`, `RUNNER_CONCURRENCY` (default 2), `ANTHROPIC_API_KEY`, `CODEX_API_KEY`,
-`RUNNER_WORK_ROOT`, `SERVER_PORT` (default 8095). The compose service and the provider-key rows of
-`scripts/deploy/render-service-secrets.sh` live in `open4goods-config` and a later lot.
+`RUNNER_WORK_ROOT`, `SERVER_PORT` (default 8095).
+
+## Deployment (beta, GOU-2816)
+
+- Compose service: open4goods-config `docker-compose/beta/docker-compose.agent-runner.yml`, started by
+  `publish-agent-runner.sh beta`. Read-only root filesystem, tmpfs work root and home, no capability.
+- API: `http://127.0.0.1:8096` on the host, for `api` only.
+- Network: `agent_runner_network`, `172.31.239.0/24`, gateway `172.31.239.1`, bridge `br-agentrunner`.
+  open4good/fleet F31 lets it reach `172.31.239.1:8095` (the internal listener of `mcp-server`, the
+  `mcpServers` URL `api` sends: `http://172.31.239.1:8095/mcp`) and public HTTPS; Elasticsearch, other
+  host ports and other containers are dropped. The publish script refuses to start without those rules.
+- Secrets (GitHub Environment `beta`, `render-service-secrets.sh`, service `agent-runner`):
+  `AGENT_RUNNER_TOKEN` → `RUNNER_TOKEN`, `AGENT_RUNNER_ANTHROPIC_API_KEY` → `ANTHROPIC_API_KEY`,
+  `AGENT_RUNNER_CODEX_API_KEY` → `CODEX_API_KEY`. `AGENT_RUNNER_TOKEN` is coupled with `api`, which sends it.
+- Image: built and loaded on the host by `agentRunnerBeta.yml` (`mode=apply` from `main`), no registry;
+  each load also keeps the `open4goods/agent-runner:<sha>` tag for a rollback.

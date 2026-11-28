@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
@@ -27,6 +28,7 @@ import org.open4goods.services.remotefilecaching.service.RemoteFileCachingServic
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAggregationService;
 import org.open4goods.model.product.EcoScoreRanking;
+import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -825,6 +827,8 @@ public class BatchService {
 		}
 		long scored = System.nanoTime();
 
+		assignDuplicateGroups(allProducts, vertical);
+
 
 		////////////////////
 		//  Persisting
@@ -847,6 +851,43 @@ public class BatchService {
 				(end - start) / 1_000_000_000L, allProducts.size(), products.size(), (loaded - start) / 1_000_000_000L,
 				(completed - loaded) / 1_000_000_000L, (aggregated - completed) / 1_000_000_000L,
 				(scored - aggregated) / 1_000_000_000L, (end - scored) / 1_000_000_000L);
+	}
+
+	/**
+	 * Groups the pages of the same product under several GTINs and elects their master page (GOU-2733,
+	 * {@link ProductDuplicateGroups}), once the scores are rebuilt. The pages are those still in the vertical and not
+	 * excluded, with or without offers; an excluded page loses its group, a page moved to another vertical keeps it
+	 * until the batch of its new vertical. The groups are computed in every vertical, whatever its
+	 * {@code masterCanonical} flag, so that the master is already stable when the flag is turned on. A failure keeps
+	 * the groups of the previous batch and never stops the indexation.
+	 *
+	 * @param products every product of the vertical, after scoring
+	 * @param vertical the vertical being batched
+	 */
+	static void assignDuplicateGroups(Collection<Product> products, VerticalConfig vertical) {
+		try {
+			List<Product> cohort = new ArrayList<>();
+			for (Product product : products) {
+				if (!belongsTo(product, vertical)) {
+					continue;
+				}
+				if (product.isExcluded()) {
+					product.setDuplicateGroup(null);
+				} else {
+					cohort.add(product);
+				}
+			}
+			ProductDuplicateGroups.Report report = ProductDuplicateGroups.assign(cohort, vertical,
+					System.currentTimeMillis(), Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION));
+			logger.info("Duplicate groups of vertical {} (canonical to the master {}) : {} groups, {} pages, {} pages "
+					+ "canonicalised, {} groups without indexable page, {} master changes, {} pending challengers",
+					vertical.getId(), ProductDuplicateGroups.isEnabled(vertical, null) ? "enabled" : "disabled",
+					report.groups(), report.groupedPages(), report.canonicalisedPages(), report.groupsWithoutMaster(),
+					report.masterChanges(), report.pendingChallengers());
+		} catch (RuntimeException e) {
+			logger.error("Duplicate groups could not be computed for vertical {} : previous groups kept",
+					vertical.getId(), e);
+		}
 	}
 
 	/**

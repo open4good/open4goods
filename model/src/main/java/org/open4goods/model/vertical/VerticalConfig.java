@@ -328,6 +328,13 @@ public class VerticalConfig {
 	@JsonMerge
 	private FactualSummaryConfig factualSummary = new FactualSummaryConfig();
 
+	/**
+	 * Switch of the canonical to the master page for the duplicate pages of the vertical (SEO lot I.7, GOU-2733), off
+	 * by default. See {@code ProductDuplicateGroups}.
+	 */
+	@JsonMerge
+	private MasterCanonicalConfig masterCanonical = new MasterCanonicalConfig();
+
 	////////////////////
 	// The subsets for this vertical
 	////////////////////
@@ -895,6 +902,14 @@ public class VerticalConfig {
 
 	public void setFactualSummary(FactualSummaryConfig factualSummary) {
 		this.factualSummary = factualSummary;
+	}
+
+	public MasterCanonicalConfig getMasterCanonical() {
+		return masterCanonical;
+	}
+
+	public void setMasterCanonical(MasterCanonicalConfig masterCanonical) {
+		this.masterCanonical = masterCanonical;
 	}
 
 

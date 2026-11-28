@@ -145,6 +145,7 @@ public class ProductMappingService {
     private final ProductTimelineService productTimelineService;
     private final ProductSeoMetaService productSeoMetaService;
     private final ProductFactualSummaryService productFactualSummaryService;
+    private final ProductDuplicateGroupService productDuplicateGroupService;
     private final OfferFreshnessService offerFreshnessService;
     private final AmazonSearchLinkService amazonSearchLinkService;
     private final DatasourceAttributionService datasourceAttributionService;
@@ -161,7 +162,8 @@ public class ProductMappingService {
             OfferFreshnessService offerFreshnessService,
             AmazonSearchLinkService amazonSearchLinkService,
             DatasourceAttributionService datasourceAttributionService,
-            ProductFactualSummaryService productFactualSummaryService) {
+            ProductFactualSummaryService productFactualSummaryService,
+            ProductDuplicateGroupService productDuplicateGroupService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -172,6 +174,7 @@ public class ProductMappingService {
         this.productTimelineService = productTimelineService;
         this.productSeoMetaService = productSeoMetaService;
         this.productFactualSummaryService = productFactualSummaryService;
+        this.productDuplicateGroupService = productDuplicateGroupService;
         this.offerFreshnessService = offerFreshnessService;
         this.amazonSearchLinkService = amazonSearchLinkService;
         this.datasourceAttributionService = datasourceAttributionService;
@@ -495,7 +498,8 @@ public class ProductMappingService {
                 resolveCoverImageUrl(product.getCoverImagePath()),
                 preferredName,
                 ecoscore == null ? null : ecoscore.getValue(),
-                offerFreshnessService.isIndexable(product, vConfig));
+                offerFreshnessService.isIndexable(product, vConfig),
+                productDuplicateGroupService.map(product, vConfig, domainLanguage));
     }
 
     /**

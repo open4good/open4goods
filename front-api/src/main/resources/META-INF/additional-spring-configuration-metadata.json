@@ -311,6 +311,12 @@
       "defaultValue": []
     },
     {
+      "name": "front.master-canonical.enabled-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Vertical ids whose duplicate product pages point their rel=canonical to their master page (base.duplicateGroup) in this environment whatever their YAML flag masterCanonical.enabled, for the beta check (GOU-2733). The sitemap follows the YAML flag only; smartphones is never concerned. Empty by default.",
+      "defaultValue": []
+    },
+    {
       "name": "front.offers.max-age",
       "type": "java.time.Duration",
       "description": "Maximum age of a served offer, from its indexation timestamp. Older offers are hidden from the offer list, best prices, offer count, SEO price range, search suggestions and /contrib/ links. Defaults to the api rule (ProductRepository.VALID_UNTIL_DURATION).",

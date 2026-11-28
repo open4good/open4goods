@@ -227,6 +227,32 @@
             "index": false,
             "doc_values": false
         },
+        "duplicateGroup": {
+            "properties": {
+                "key": {
+                    "type": "keyword"
+                },
+                "vertical": {
+                    "type": "keyword"
+                },
+                "masterId": {
+                    "type": "long"
+                },
+                "masterGtin": {
+                    "type": "keyword"
+                },
+                "masterUrl": {
+                    "type": "object",
+                    "enabled": false
+                },
+                "challengerId": {
+                    "type": "long"
+                },
+                "gtins": {
+                    "type": "keyword"
+                }
+            }
+        },
         "impactScoreMeta": {
             "properties": {
                 "methodologyVersion": {

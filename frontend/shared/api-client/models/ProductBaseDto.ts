@@ -20,6 +20,13 @@ import {
   ProductExternalIdsDtoToJSON,
   ProductExternalIdsDtoToJSONTyped,
 } from './ProductExternalIdsDto'
+import type { ProductDuplicateGroupDto } from './ProductDuplicateGroupDto'
+import {
+  ProductDuplicateGroupDtoFromJSON,
+  ProductDuplicateGroupDtoFromJSONTyped,
+  ProductDuplicateGroupDtoToJSON,
+  ProductDuplicateGroupDtoToJSONTyped,
+} from './ProductDuplicateGroupDto'
 import type { ProductGtinInfoDto } from './ProductGtinInfoDto'
 import {
   ProductGtinInfoDtoFromJSON,
@@ -112,6 +119,12 @@ export interface ProductBaseDto {
    * @memberof ProductBaseDto
    */
   indexable?: boolean
+  /**
+   * Pages of the same product under several GTINs and their master page, when the vertical enables the canonical to the master page. A page that is not the master points its rel=canonical to masterFullSlug and is not noindex, whatever indexable says. Absent otherwise, so that a vertical without masterCanonical serves the same page as before.
+   * @type {ProductDuplicateGroupDto}
+   * @memberof ProductBaseDto
+   */
+  duplicateGroup?: ProductDuplicateGroupDto | null
 }
 
 /**
@@ -161,6 +174,10 @@ export function ProductBaseDtoFromJSONTyped(
     ecoscoreValue:
       json['ecoscoreValue'] == null ? undefined : json['ecoscoreValue'],
     indexable: json['indexable'] == null ? undefined : json['indexable'],
+    duplicateGroup:
+      json['duplicateGroup'] == null
+        ? undefined
+        : ProductDuplicateGroupDtoFromJSON(json['duplicateGroup']),
   }
 }
 
@@ -193,5 +210,6 @@ export function ProductBaseDtoToJSONTyped(
     bestName: value['bestName'],
     ecoscoreValue: value['ecoscoreValue'],
     indexable: value['indexable'],
+    duplicateGroup: ProductDuplicateGroupDtoToJSON(value['duplicateGroup']),
   }
 }
