@@ -67,6 +67,10 @@ Rate limiting is configured via `front.rate-limit.*` mapped by
 - `front.rate-limit.anonymous` - requests per minute for unauthenticated users.
 - `front.rate-limit.authenticated` - requests per minute for authenticated users.
 
+Visitor questions (ADR 0023) are configured via `front.questions.*` mapped by `QuestionsProperties`
+(`enabled` is `false` by default: every `/questions/**` endpoint answers 404; daily per-IP quota, length bounds).
+Never log the visitor text, email or tracking token; see README "Visitor questions".
+
 Offer freshness is configured via `front.offers.max-age` mapped by
 `OfferFreshnessProperties` (default: the api rule `ProductRepository.VALID_UNTIL_DURATION`).
 Any code exposing offers, prices or `/contrib/` links must read them through

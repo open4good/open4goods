@@ -17,6 +17,8 @@ apis/OpenDataApi.ts
 apis/PartnerApi.ts
 apis/ProductApi.ts
 apis/ProfileApi.ts
+apis/QuestionsApi.ts
+apis/QuestionsEditorApi.ts
 apis/QuotaApi.ts
 apis/ResourceAssetControllerApi.ts
 apis/ShareApi.ts
@@ -99,6 +101,9 @@ models/GlobalSearchResultDto.ts
 models/GlobalSearchVerticalGroupDto.ts
 models/GoogleCategoryDto.ts
 models/GoogleIndexationMetricsDto.ts
+models/GrillAnswerDto.ts
+models/GrillAnswersRequestDto.ts
+models/GrillQuestionDto.ts
 models/IcecatFeatureReferential.ts
 models/ImpactScoreConfigDto.ts
 models/ImpactScorePositionLabelDto.ts
@@ -123,6 +128,8 @@ models/OpenDataOverviewDto.ts
 models/Organisation.ts
 models/PageDto.ts
 models/PageDtoProductDto.ts
+models/PageDtoQuestionEditorSummaryDto.ts
+models/PageDtoQuestionSummaryDto.ts
 models/PageMetaDto.ts
 models/PlacementCountry.ts
 models/ProblemDetail.ts
@@ -166,6 +173,15 @@ models/ProductVideoDto.ts
 models/ProfileDashboardDto.ts
 models/ProfileMetricsDto.ts
 models/PromptTemplateDto.ts
+models/QuestionEditorDetailDto.ts
+models/QuestionEditorSummaryDto.ts
+models/QuestionPageDto.ts
+models/QuestionRegenerateRequestDto.ts
+models/QuestionRejectRequestDto.ts
+models/QuestionSubmitRequestDto.ts
+models/QuestionSubmitResponseDto.ts
+models/QuestionSummaryDto.ts
+models/QuestionTrackingDto.ts
 models/RecommandationChoice.ts
 models/RecommandationCriteria.ts
 models/RecommandationsConfig.ts
