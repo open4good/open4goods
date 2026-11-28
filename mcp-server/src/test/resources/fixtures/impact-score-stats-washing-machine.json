@@ -1,0 +1,20 @@
+{
+  "verticalId": "washing-machine",
+  "methodologyVersion": 2,
+  "ratedCount": 540,
+  "notRatedLowCoverageCount": 50,
+  "notRatedNoCriteriaCount": 12,
+  "outdatedCount": 4,
+  "excludedCount": 60,
+  "brandCount": 31,
+  "coverageByCriterion": { "ENERGY_CONSUMPTION": 540, "REPAIRABILITY_INDEX": 410 },
+  "realCriteriaCountDistribution": { "2": 130, "3": 410 },
+  "scoreHistogram": [ 3, 10, 25, 60, 110, 150, 100, 55, 22, 5 ],
+  "scoreBandWidth": 2,
+  "scoreMin": 1.2,
+  "scoreP5": 4.1,
+  "scoreMedian": 12.43,
+  "scoreP95": 17.6,
+  "scoreMax": 19.8,
+  "lastScoredAt": 1764316800000
+}

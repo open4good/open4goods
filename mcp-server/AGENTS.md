@@ -31,6 +31,11 @@ Layering: `tool -> service -> client`.
 - Every tool declares `readOnlyHint = true` and a French title. A tool that writes (alerts)
   needs OAuth first: amend ADR 0022.
 - Never expose `impactScoreConfig.yamlPrompt` nor `aiJsonResponse`.
+- front-api does not validate filter fields. A filter sent to it comes from a fixed field of the
+  code, a sub-category's `activatedFilters` or a `CategoryFilterService` key (indexed attributes and
+  brand). Never pass an agent-given field through (`excludedCauses` would show moderated products).
+- Filters and `minImpactScore` narrow a list; they never change its order.
+- Every `@Cacheable` name is listed in `spring.cache.cache-names` (`McpServerApplicationTest` checks it).
 - A change to an order seen by agents updates
   [ranking and listing disclosure](../docs/business/ranking-and-listing-disclosure.md).
 

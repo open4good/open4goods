@@ -4,11 +4,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoriesStats;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Category;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoryDetails;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.CommercialEvent;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.FieldOptions;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.GlobalSearchRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.GlobalSearchResponse;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStats;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchResponse;
@@ -33,10 +36,19 @@ import org.springframework.web.client.RestClientException;
 public class FrontApiClient {
 
     /** Facets of a product sheet. */
-    public static final String PRODUCT_INCLUDE = "base,identity,names,scores,eprel,offers";
+    public static final String PRODUCT_INCLUDE = "base,identity,names,scores,eprel,offers,attributes";
 
     /** Facets of a search result: no EPREL block, to keep the pages small. */
     public static final String SEARCH_INCLUDE = "base,identity,names,scores,offers";
+
+    /** Smallest facet, for searches read for their counts or aggregations only (no include maps every facet). */
+    public static final String COUNT_INCLUDE = "base";
+
+    /** Facets of a search read for the offer prices of its products. */
+    public static final String OFFERS_INCLUDE = "base,offers";
+
+    /** Facets of a search read for the ImpactScore of its products. */
+    public static final String SCORES_INCLUDE = "base,scores";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FrontApiClient.class);
     private static final String LANGUAGE = "fr";
@@ -107,14 +119,32 @@ public class FrontApiClient {
      * @return the matching products, possibly empty
      */
     public List<Product> searchInCategory(String categoryId, String query, ProductSearchRequest request, int size) {
-        ProductSearchResponse response = call("searchInCategory", () -> restClient.post()
+        return searchProducts(categoryId, query, request, SEARCH_INCLUDE, 0, size).data();
+    }
+
+    /**
+     * Searches products inside one category and returns the whole page: products, total and aggregations.
+     *
+     * <p>front-api only lists products with a recent offer that are not excluded, whatever the filters.</p>
+     *
+     * @param categoryId vertical identifier
+     * @param query      optional free text
+     * @param request    sort, aggregations and filters
+     * @param include    product facets to map
+     * @param pageNumber zero-based page; {@code (pageNumber + 1) * pageSize} must stay within 10000
+     * @param pageSize   page size, at least 1
+     * @return the page, never {@code null}
+     */
+    public ProductSearchResponse searchProducts(String categoryId, String query, ProductSearchRequest request,
+            String include, int pageNumber, int pageSize) {
+        ProductSearchResponse response = call("searchProducts", () -> restClient.post()
                 .uri(uri -> {
                     uri.path("/products")
                             .queryParam("verticalId", categoryId)
-                            .queryParam("include", SEARCH_INCLUDE)
+                            .queryParam("include", include)
                             .queryParam("domainLanguage", LANGUAGE)
-                            .queryParam("pageNumber", 0)
-                            .queryParam("pageSize", size);
+                            .queryParam("pageNumber", pageNumber)
+                            .queryParam("pageSize", pageSize);
                     if (query != null && !query.isBlank()) {
                         uri.queryParam("query", query);
                     }
@@ -123,10 +153,50 @@ public class FrontApiClient {
                 .body(request)
                 .retrieve()
                 .body(ProductSearchResponse.class));
-        if (response == null || response.products() == null || response.products().data() == null) {
-            return List.of();
-        }
-        return response.products().data();
+        return response == null ? new ProductSearchResponse(null, null) : response;
+    }
+
+    /**
+     * Reads the filterable fields of a category, as the site's filter panel does.
+     *
+     * @param categoryId vertical identifier
+     * @return the fields, empty when front-api does not know the vertical
+     */
+    @Cacheable("filterFields")
+    public Optional<FieldOptions> filterFields(String categoryId) {
+        return callOptional("filterFields", () -> restClient.get()
+                .uri(uri -> uri.path("/products/fields/filters/{id}").queryParam("domainLanguage", LANGUAGE)
+                        .build(categoryId))
+                .retrieve()
+                .body(FieldOptions.class));
+    }
+
+    /**
+     * Reads the measured ImpactScore figures of a category (its method page).
+     *
+     * @param categoryId vertical identifier
+     * @return the figures, empty when the vertical is unknown or has no ImpactScore
+     */
+    public Optional<ImpactScoreStats> impactScoreStats(String categoryId) {
+        return callOptional("impactScoreStats", () -> restClient.get()
+                .uri(uri -> uri.path("/category/{id}/impact-score-stats").queryParam("domainLanguage", LANGUAGE)
+                        .build(categoryId))
+                .retrieve()
+                .body(ImpactScoreStats.class));
+    }
+
+    /**
+     * Reads the catalogue counts of every enabled category.
+     *
+     * @return the counts, never {@code null}
+     */
+    @Cacheable("categoriesStats")
+    public CategoriesStats categoriesStats() {
+        CategoriesStats stats = call("categoriesStats", () -> restClient.get()
+                .uri(uri -> uri.path("/stats/categories").queryParam("domainLanguage", LANGUAGE).build())
+                .retrieve()
+                .body(CategoriesStats.class));
+        return stats == null ? new CategoriesStats(null) : stats;
     }
 
     /**

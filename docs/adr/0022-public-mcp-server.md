@@ -81,3 +81,8 @@ Constraints known on 2026-11-28:
   same `/mcp` endpoint on a second port without throttling, for internal agents such as the
   Question pages agent (ADR 0023). It is never exposed by Caddy; a firewall rule opens it to the
   agents' network only.
+- 2026-11-28: two more read-only tools for the Question pages agent (ADR 0023),
+  `get_category_stats` and `list_category_filters`; `list_categories` lists the sub-categories,
+  `search_products` takes `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`
+  and `includeLinks` (up to 20 products), `get_product` gives the technical attributes. Filters
+  narrow a list and never change its order.

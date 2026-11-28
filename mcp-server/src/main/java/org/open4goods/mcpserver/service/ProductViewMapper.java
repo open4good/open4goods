@@ -5,11 +5,16 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.AttributeConfig;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoryDetails;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.IndexedAttribute;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Offers;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Price;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.PriceHistory;
@@ -17,12 +22,14 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.PriceTrend;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Score;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStatus;
+import org.open4goods.mcpserver.dto.ToolResults.AttributeView;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
 import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
 import org.open4goods.mcpserver.dto.ToolResults.OfferView;
 import org.open4goods.mcpserver.dto.ToolResults.PriceTrendView;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * Maps front-api products to the views returned to agents.
@@ -61,6 +68,19 @@ public class ProductViewMapper {
      * @return the product line
      */
     public ProductSummary summary(Product product, boolean categoryCovered, String condition, String channel) {
+        return summary(product, categoryCovered, condition, channel, true);
+    }
+
+    /**
+     * @param product         front-api product
+     * @param categoryCovered whether the product category is an enabled Nudger category
+     * @param condition       {@link #NEW}, {@link #OCCASION} or {@code null} (best offer of any condition)
+     * @param channel         MCP client channel for the offer link
+     * @param includeLinks    false to leave the {@code /contrib/} link out of the best offer (price only)
+     * @return the product line
+     */
+    public ProductSummary summary(Product product, boolean categoryCovered, String condition, String channel,
+            boolean includeLinks) {
         Offers offers = product.offers();
         Price best = offers == null ? null : switch (condition == null ? "" : condition) {
             case NEW -> offers.bestNewOffer();
@@ -77,8 +97,52 @@ public class ProductViewMapper {
                 impactScore(product, categoryCovered),
                 offers == null ? null : offers.offersCount(),
                 offers != null && Boolean.TRUE.equals(offers.hasOccasions()),
-                offer(best, channel),
+                offer(best, channel, includeLinks),
                 linkService.productUrl(product.fullSlug()));
+    }
+
+    /**
+     * Technical attributes of a product: its indexed (typed) attributes, named and ordered as configured for
+     * its category, with their unit. Without category configuration, only the attributes front-api could name.
+     *
+     * @param product front-api product
+     * @param details configuration of the product category, when known
+     * @return the attributes, possibly empty
+     */
+    public List<AttributeView> attributes(Product product, Optional<CategoryDetails> details) {
+        Map<String, IndexedAttribute> indexed = product.attributes() == null
+                || product.attributes().indexedAttributes() == null ? Map.of()
+                        : product.attributes().indexedAttributes();
+        if (indexed.isEmpty()) {
+            return List.of();
+        }
+        Map<String, AttributeConfig> configs = new LinkedHashMap<>();
+        details.map(CategoryDetails::attributesConfig)
+                .filter(config -> config.configs() != null)
+                .ifPresent(config -> config.configs().stream()
+                        .filter(Objects::nonNull)
+                        .filter(attribute -> attribute.key() != null)
+                        .forEach(attribute -> configs.putIfAbsent(attribute.key(), attribute)));
+        List<AttributeView> attributes = new ArrayList<>();
+        if (!configs.isEmpty()) {
+            for (AttributeConfig config : configs.values()) {
+                IndexedAttribute attribute = indexed.get(config.key());
+                if (attribute == null || !StringUtils.hasText(attribute.value()) || NOT_CRITERIA.contains(config.key())) {
+                    continue;
+                }
+                String name = StringUtils.hasText(config.name()) ? config.name() : attribute.name();
+                attributes.add(new AttributeView(config.key(), name, attribute.value().trim(), unit(config)));
+            }
+            return attributes;
+        }
+        indexed.entrySet().stream()
+                .filter(entry -> entry.getValue() != null && StringUtils.hasText(entry.getValue().value()))
+                .filter(entry -> !NOT_CRITERIA.contains(entry.getKey()))
+                .filter(entry -> StringUtils.hasText(entry.getValue().name()) && !entry.getKey().equals(entry.getValue().name()))
+                .sorted(Map.Entry.comparingByKey())
+                .forEach(entry -> attributes.add(new AttributeView(entry.getKey(), entry.getValue().name(),
+                        entry.getValue().value().trim(), null)));
+        return attributes;
     }
 
     /**
@@ -201,6 +265,13 @@ public class ProductViewMapper {
     }
 
     private OfferView offer(Price price, String channel) {
+        return offer(price, channel, true);
+    }
+
+    /**
+     * An offer is only shown when it has a tracked link, so that the best offer is the same with or without links.
+     */
+    private OfferView offer(Price price, String channel, boolean includeLink) {
         if (price == null) {
             return null;
         }
@@ -208,7 +279,15 @@ public class ProductViewMapper {
         if (link == null) {
             return null;
         }
-        return new OfferView(price.datasourceName(), conditionLabel(price.condition()), price.price(), link);
+        return new OfferView(price.datasourceName(), conditionLabel(price.condition()), price.price(),
+                includeLink ? link : null);
+    }
+
+    private static String unit(AttributeConfig config) {
+        if (StringUtils.hasText(config.unit())) {
+            return config.unit().trim();
+        }
+        return StringUtils.hasText(config.suffix()) ? config.suffix().trim() : null;
     }
 
     private static String conditionLabel(String condition) {
@@ -229,5 +308,9 @@ public class ProductViewMapper {
 
     static Double round(Double value) {
         return value == null ? null : Math.round(value * 10) / 10.0;
+    }
+
+    static Double round2(Double value) {
+        return value == null ? null : Math.round(value * 100) / 100.0;
     }
 }

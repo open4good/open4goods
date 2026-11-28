@@ -2,6 +2,7 @@ package org.open4goods.mcpserver.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.springframework.test.web.client.ExpectedCount.manyTimes;
 import static org.springframework.test.web.client.ExpectedCount.never;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
@@ -16,6 +17,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -23,13 +25,20 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.client.FrontApiClient;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.AggregationBucket;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
+import org.open4goods.mcpserver.dto.ToolInputs.ProductFilter;
+import org.open4goods.mcpserver.dto.ToolInputs.SearchQuery;
 import org.open4goods.mcpserver.dto.ToolResults.CategoriesResult;
+import org.open4goods.mcpserver.dto.ToolResults.CategoryFiltersResult;
+import org.open4goods.mcpserver.dto.ToolResults.CategoryStatsResult;
 import org.open4goods.mcpserver.dto.ToolResults.ComparisonResult;
 import org.open4goods.mcpserver.dto.ToolResults.MethodologyResult;
+import org.open4goods.mcpserver.dto.ToolResults.NewPriceStats;
 import org.open4goods.mcpserver.dto.ToolResults.PriceAdviceResult;
 import org.open4goods.mcpserver.dto.ToolResults.PriceTrendView;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSheet;
+import org.open4goods.mcpserver.dto.ToolResults.ScoreBucket;
 import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
 import org.open4goods.mcpserver.dto.ToolResults.UsedAlternativesResult;
 import org.springframework.core.io.ClassPathResource;
@@ -51,10 +60,17 @@ class EcoProductServiceTest {
     private static final long RATED = 4242005321452L;
     private static final long NOT_RATED = 4242005999999L;
     private static final long NOT_COVERED = 3016661234567L;
+    /** Start of the body of the active offers count, which also counts the products per offer condition. */
+    private static final String CONDITIONS_AGG = "{\"aggs\":{\"aggs\":[{\"name\":\"conditions\",\"field\":\"price.conditions\","
+            + "\"type\":\"terms\",\"buckets\":5}]}";
+    private static final String CONDITIONS_BUCKETS = "{\"name\":\"conditions\",\"type\":\"terms\",\"buckets\":["
+            + "{\"key\":\"NEW\",\"count\":580,\"missing\":false},{\"key\":\"OCCASION\",\"count\":90,\"missing\":false}]}";
 
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
     private MockRestServiceServer server;
     private EcoProductService service;
+    private CategoryStatsService statsService;
+    private CategoryFilterService filterService;
 
     @BeforeEach
     void setUp() {
@@ -65,8 +81,11 @@ class EcoProductServiceTest {
         properties.setSiteBaseUrl("https://nudger.fr/");
         LinkService links = new LinkService(properties);
         Clock clock = Clock.fixed(Instant.parse("2026-11-28T10:00:00Z"), ZoneId.of("Europe/Paris"));
-        service = new EcoProductService(client, new CategoryCatalogService(client, links), new ProductViewMapper(links),
-                links, properties, clock);
+        CategoryCatalogService catalog = new CategoryCatalogService(client, links);
+        filterService = new CategoryFilterService(client, catalog);
+        service = new EcoProductService(client, catalog, filterService, new ProductViewMapper(links), links, properties,
+                clock);
+        statsService = new CategoryStatsService(client, catalog, clock);
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?")))
                 .andExpect(queryParam("onlyEnabled", "true"))
                 .andRespond(withSuccess(fixture("categories.json"), MediaType.APPLICATION_JSON));
@@ -81,6 +100,19 @@ class EcoProductServiceTest {
     }
 
     @Test
+    void listCategoriesGivesTheSubcategoriesWithTheirSitePage() {
+        CategoriesResult result = service.listCategories();
+
+        assertThat(result.categories().getFirst().subcategories()).singleElement().satisfies(subcategory -> {
+            assertThat(subcategory.id()).isEqualTo("washing_machine_front_9kg");
+            assertThat(subcategory.name()).isEqualTo("Lave-linge hublot 9 kg et plus");
+            assertThat(subcategory.url()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-hublot-9-kg");
+        });
+        assertThat(result.categories().get(1).subcategories()).isNull();
+        assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("activatedFilters");
+    }
+
+    @Test
     void searchInCategoryRanksByImpactScoreAndDropsUnratedProducts() {
         server.expect(requestTo(Matchers.startsWith(FRONT + "/products?verticalId=washing-machine")))
                 .andExpect(method(HttpMethod.POST))
@@ -88,11 +120,12 @@ class EcoProductServiceTest {
                 .andExpect(queryParam("include", FrontApiClient.SEARCH_INCLUDE))
                 .andExpect(content().json("""
                         {"sort":{"sorts":[{"field":"scores.ECOSCORE.value","order":"desc"}]},
-                         "filters":{"filters":[{"field":"price.minPrice.price","operator":"range","max":600.0}]}}
+                         "filters":{"filters":[{"field":"price.minPrice.price","operator":"range","max":600.0},
+                                               {"field":"offersCount","operator":"range","min":1.0}]}}
                         """, true))
                 .andRespond(withSuccess(page("product-rated.json", "product-not-rated.json"), MediaType.APPLICATION_JSON));
 
-        SearchResult result = service.search(null, "washing-machine", 600.0, null, null, null, "claude");
+        SearchResult result = service.search(query(null, "washing-machine", 600.0, null, null, null), "claude");
 
         assertThat(result.products()).singleElement().satisfies(product -> {
             assertThat(product.gtin()).isEqualTo(RATED);
@@ -114,11 +147,13 @@ class EcoProductServiceTest {
         server.expect(requestTo(Matchers.startsWith(FRONT + "/products?verticalId=washing-machine")))
                 .andExpect(content().json("""
                         {"sort":{"sorts":[{"field":"price.minPrice.price","order":"asc"}]},
-                         "filters":{"filters":[{"field":"price.conditions","operator":"term","terms":["OCCASION"]}]}}
+                         "filters":{"filters":[{"field":"price.conditions","operator":"term","terms":["OCCASION"]},
+                                               {"field":"offersCount","operator":"range","min":1.0}]}}
                         """, true))
                 .andRespond(withSuccess(page("product-rated.json"), MediaType.APPLICATION_JSON));
 
-        SearchResult result = service.search("bosch", "washing-machine", null, "reconditionné", "prix", 3, "chatgpt");
+        SearchResult result = service.search(query("bosch", "washing-machine", null, "reconditionné", "prix", 3),
+                "chatgpt");
 
         assertThat(result.rankedBy()).isEqualTo("prix croissant");
         assertThat(result.products().getFirst().bestOffer().condition()).isEqualTo("occasion");
@@ -130,7 +165,7 @@ class EcoProductServiceTest {
     void searchInAnUncoveredCategoryNeverQueriesProducts() {
         server.expect(never(), requestTo(Matchers.startsWith(FRONT + "/products")));
 
-        SearchResult result = service.search(null, "wine-cooler", null, null, null, null, "claude");
+        SearchResult result = service.search(query(null, "wine-cooler", null, null, null, null), "claude");
 
         assertThat(result.products()).isEmpty();
         assertThat(result.note()).contains("non couverte").contains("washing-machine, tv");
@@ -140,7 +175,10 @@ class EcoProductServiceTest {
     @Test
     void globalSearchSeparatesProductsOutsideTheCoveredCategories() {
         server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
-                .andExpect(content().json("{\"query\":\"lave-linge bosch\",\"pageNumber\":0,\"pageSize\":5}", true))
+                .andExpect(content().json("""
+                        {"query":"lave-linge bosch","pageNumber":0,"pageSize":5,
+                         "filters":{"filters":[{"field":"offersCount","operator":"range","min":1.0}]}}
+                        """, true))
                 .andRespond(withSuccess("""
                         {"verticalGroups":[{"verticalId":"washing-machine","results":[{"product":%s,"score":3.2}]}],
                          "missingVerticalResults":[{"product":%s}],
@@ -148,7 +186,7 @@ class EcoProductServiceTest {
                         """.formatted(fixture("product-rated.json"), fixture("product-not-covered.json")),
                         MediaType.APPLICATION_JSON));
 
-        SearchResult result = service.search("lave-linge bosch", null, null, null, null, null, "autre");
+        SearchResult result = service.search(query("lave-linge bosch", null, null, null, null, null), "autre");
 
         assertThat(result.rankedBy()).isEqualTo("pertinence");
         assertThat(result.products()).extracting("gtin").containsExactly(RATED);
@@ -158,15 +196,20 @@ class EcoProductServiceTest {
 
     @Test
     void searchNeedsAQueryOrACategory() {
-        assertThatThrownBy(() -> service.search(" ", null, null, null, null, null, "claude"))
+        assertThatThrownBy(() -> service.search(query(" ", null, null, null, null, null), "claude"))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.search("x", null, null, "abimé", null, null, "claude"))
+        assertThatThrownBy(() -> service.search(query("x", null, null, "abimé", null, null), "claude"))
                 .hasMessageContaining("neuf ou occasion");
+        assertThatThrownBy(() -> service.search(new SearchQuery("x", null, null, null, null, null, null, 12.0, null,
+                null, null), "claude")).hasMessageContaining("demandent une catégorie");
+        assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
+                21.0, null, null, null), "claude")).hasMessageContaining("entre 0 et 20");
     }
 
     @Test
     void productSheetListsCriteriaOffersAndPrices() {
         expectProduct(RATED, "product-rated.json");
+        expectCategoryDetails();
 
         ProductSheet sheet = service.productSheet(" 4242005321452 ", "claude");
 
@@ -180,6 +223,22 @@ class EcoProductServiceTest {
         assertThat(prices.averagePrice()).isEqualTo(601.3);
         assertThat(sheet.note()).isNull();
         assertNoRawMerchantData(sheet);
+    }
+
+    @Test
+    void productSheetGivesTheConfiguredTechnicalAttributesWithTheirUnit() {
+        expectProduct(RATED, "product-rated.json");
+        expectCategoryDetails();
+
+        ProductSheet sheet = service.productSheet(String.valueOf(RATED), "claude");
+
+        // Category order; NOISE_LEVEL has no configuration, SPIN_SPEED no value.
+        assertThat(sheet.attributes()).extracting("key", "name", "value", "unit").containsExactly(
+                tuple("WASHING_CAPACITY", "Capacité de lavage", "9", "kg"),
+                tuple("WIDTH", "Largeur", "59.8", "cm"),
+                tuple("INSTALLATION_TYPE", "Type d'installation", "HUBLOT", null));
+        assertThat(jsonMapper.writeValueAsString(sheet)).doesNotContain("sourcing").doesNotContain("icecat.biz")
+                .doesNotContain("COULEUR");
     }
 
     @Test
@@ -271,10 +330,318 @@ class EcoProductServiceTest {
         assertThatThrownBy(() -> service.methodology("wine-cooler")).hasMessageContaining("non couverte");
     }
 
+    @Test
+    void searchAppliesTheSubcategoryTheTechnicalFiltersAndTheMinimumImpactScore() {
+        expectFilterFields();
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products?verticalId=washing-machine")))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().json("""
+                        {"sort":{"sorts":[{"field":"scores.ECOSCORE.value","order":"desc"}]},
+                         "filters":{"filters":[
+                           {"field":"offersCount","operator":"range","min":1.0},
+                           {"field":"attributes.indexed.INSTALLATION_TYPE.value","operator":"term","terms":["HUBLOT"]},
+                           {"field":"attributes.indexed.WASHING_CAPACITY.numericValue","operator":"range","min":9.0},
+                           {"field":"attributes.indexed.WIDTH.numericValue","operator":"range","max":61.0,"maxExclusive":true},
+                           {"field":"attributes.indexed.WIDTH.numericValue","operator":"range","max":60.0},
+                           {"field":"attributes.referentielAttributes.BRAND","operator":"term","terms":["BOSCH","SIEMENS"]},
+                           {"field":"scores.ECOSCORE.value","operator":"range","min":10.0}]}}
+                        """, true))
+                .andRespond(withSuccess(page("product-rated.json"), MediaType.APPLICATION_JSON));
+
+        SearchResult result = service.search(new SearchQuery(null, "washing-machine", " washing_machine_front_9kg ", null,
+                null, null, null, 10.0, List.of(new ProductFilter("width", null, 60.0, null),
+                        new ProductFilter("BRAND", null, null, List.of("Bosch", "Siemens"))),
+                null, false), "claude");
+
+        assertThat(result.subcategoryId()).isEqualTo("washing_machine_front_9kg");
+        assertThat(result.products()).singleElement().satisfies(product -> {
+            assertThat(product.gtin()).isEqualTo(RATED);
+            assertThat(product.productUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr");
+            assertThat(product.bestOffer().price()).isEqualTo(389.0);
+            assertThat(product.bestOffer().link()).isNull();
+        });
+        assertThat(result.disclosure()).isNull();
+        assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("/contrib/").doesNotContain("\"link\"");
+        server.verify();
+    }
+
+    @Test
+    void searchRejectsAFilterKeyThatTheCategoryDoesNotOfferWithoutEchoingIt() {
+        expectFilterFields();
+        server.expect(never(), requestTo(Matchers.startsWith(FRONT + "/products?")));
+
+        assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
+                null, List.of(new ProductFilter("excludedCauses", null, null, List.of("X"))), null, null), "claude"))
+                .hasMessageContaining("Filtre inconnu")
+                .hasMessageContaining("Filtres possibles : USAGE_COST_YEAR, CLASSE_ENERGY, WIDTH, WASHING_CAPACITY, "
+                        + "INSTALLATION_TYPE, SPIN_SPEED, BRAND (voir")
+                .hasMessageNotContaining("excludedCauses");
+        assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
+                null, List.of(new ProductFilter("WIDTH", null, null, List.of("60"))), null, null), "claude"))
+                .hasMessageContaining("WIDTH est numérique");
+        assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", "inconnue", null, null, null,
+                null, null, null, null, null), "claude"))
+                .hasMessageContaining("Sous-catégories : washing_machine_front_9kg");
+    }
+
+    @Test
+    void searchWithoutTheActiveOfferFilterSaysFrontApiStillListsProductsOnSale() {
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products?verticalId=washing-machine")))
+                .andExpect(queryParam("pageSize", "40"))
+                .andExpect(content().json("""
+                        {"sort":{"sorts":[{"field":"scores.ECOSCORE.value","order":"desc"}]}}
+                        """, true))
+                .andRespond(withSuccess(page("product-rated.json"), MediaType.APPLICATION_JSON));
+
+        SearchResult result = service.search(new SearchQuery(null, "washing-machine", null, null, null, null, 50, null,
+                null, false, null), "claude");
+
+        assertThat(result.note()).contains("offre active");
+        assertThat(result.products().getFirst().bestOffer().link()).startsWith("https://nudger.fr/contrib/");
+        assertThat(result.disclosure()).isEqualTo(EcoProductService.DISCLOSURE);
+    }
+
+    @Test
+    void categoryFiltersKeepTheIndexedAttributesWithTheirObservedBoundsAndValues() {
+        expectFilterFields();
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products?verticalId=washing-machine")))
+                .andExpect(queryParam("include", FrontApiClient.COUNT_INCLUDE))
+                .andExpect(queryParam("pageSize", "1"))
+                .andExpect(content().json("""
+                        {"aggs":{"aggs":[
+                          {"name":"USAGE_COST_YEAR","field":"attributes.indexed.USAGE_COST_YEAR.numericValue","type":"range","step":1.0E9},
+                          {"name":"CLASSE_ENERGY","field":"attributes.indexed.CLASSE_ENERGY.value","type":"terms","buckets":25},
+                          {"name":"WIDTH","field":"attributes.indexed.WIDTH.numericValue","type":"range","step":1.0E9},
+                          {"name":"WASHING_CAPACITY","field":"attributes.indexed.WASHING_CAPACITY.numericValue","type":"range","step":1.0E9},
+                          {"name":"INSTALLATION_TYPE","field":"attributes.indexed.INSTALLATION_TYPE.value","type":"terms","buckets":25},
+                          {"name":"SPIN_SPEED","field":"attributes.indexed.SPIN_SPEED.numericValue","type":"range","step":1.0E9},
+                          {"name":"BRAND","field":"attributes.referentielAttributes.BRAND","type":"terms","buckets":25}]}}
+                        """, true))
+                .andRespond(withSuccess(searchPage(612, "", """
+                        {"name":"USAGE_COST_YEAR","type":"range","buckets":[{"key":"ES-UNKNOWN","count":612,"missing":true}]},
+                        {"name":"CLASSE_ENERGY","type":"terms","buckets":[{"key":"A","count":300,"missing":false},
+                          {"key":"B","count":200,"missing":false},{"key":"ES-UNKNOWN","count":112,"missing":true}]},
+                        {"name":"WIDTH","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":600,"missing":false},
+                          {"key":"ES-UNKNOWN","count":12,"missing":true}],"min":44.8,"max":70.0},
+                        {"name":"WASHING_CAPACITY","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":590,"missing":false}],
+                          "min":5.0,"max":12.0},
+                        {"name":"INSTALLATION_TYPE","type":"terms","buckets":[{"key":"HUBLOT","count":500,"missing":false},
+                          {"key":"TOP","count":112,"missing":false}]},
+                        {"name":"SPIN_SPEED","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":402,"missing":false}],
+                          "min":1000.0,"max":1600.0},
+                        {"name":"BRAND","type":"terms","buckets":[{"key":"BOSCH","count":120,"missing":false},
+                          {"key":"SAMSUNG","count":90,"missing":false}]}
+                        """), MediaType.APPLICATION_JSON));
+
+        CategoryFiltersResult result = filterService.describe("washing-machine");
+
+        // Panel fields first, then the other typed attributes of the category (no DATA_QUALITY, no boolean).
+        assertThat(result.filters()).extracting("key").containsExactly("CLASSE_ENERGY", "WIDTH", "WASHING_CAPACITY",
+                "INSTALLATION_TYPE", "SPIN_SPEED", "BRAND");
+        assertThat(result.filters().get(4).unit()).isEqualTo("tr/min");
+        assertThat(result.filters().get(1)).satisfies(width -> {
+            assertThat(width.name()).isEqualTo("Largeur");
+            assertThat(width.type()).isEqualTo("numeric");
+            assertThat(width.unit()).isEqualTo("cm");
+            assertThat(width.min()).isEqualTo(44.8);
+            assertThat(width.max()).isEqualTo(70.0);
+            assertThat(width.values()).isNull();
+        });
+        assertThat(result.filters().getFirst().values()).containsExactly("A", "B");
+        assertThat(result.filters().getFirst().type()).isEqualTo("keyword");
+        assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("attributes.indexed").doesNotContain("ES-UNKNOWN");
+        server.verify();
+    }
+
+    @Test
+    void categoryStatsCombineFrontApiCountsTheImpactScoreFiguresAndNewPricesAtTheirRank() {
+        server.expect(requestTo(FRONT + "/stats/categories?domainLanguage=fr"))
+                .andRespond(withSuccess(fixture("stats-categories.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(FRONT + "/category/washing-machine/impact-score-stats?domainLanguage=fr"))
+                .andRespond(withSuccess(fixture("impact-score-stats-washing-machine.json"), MediaType.APPLICATION_JSON));
+        expectSearch(FrontApiClient.COUNT_INCLUDE, 0, CONDITIONS_AGG + "}", searchPage(612, "", CONDITIONS_BUCKETS));
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 0, """
+                {"sort":{"sorts":[{"field":"price.minPrice.price","order":"asc"}]},
+                 "aggs":{"aggs":[{"name":"newPrice","field":"price.minPrice.price","type":"range","step":1.0E9}]},
+                 "filters":{"filters":[{"field":"price.minPrice.productState","operator":"term","terms":["NEW"]}]}}
+                """, searchPage(9, newOffer(229.0), """
+                {"name":"newPrice","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":9}],"min":229.0,"max":1899.0}
+                """));
+        String byPrice = """
+                {"sort":{"sorts":[{"field":"price.minPrice.price","order":"asc"}]},
+                 "filters":{"filters":[{"field":"price.minPrice.productState","operator":"term","terms":["NEW"]}]}}
+                """;
+        // Nearest rank over 9 products: ranks 2, 4 and 6.
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 2, byPrice, searchPage(9, newOffer(389.0), ""));
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 4, byPrice, searchPage(9, newOffer(479.0), ""));
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 6, byPrice, searchPage(9, newOffer(649.0), ""));
+
+        CategoryStatsResult stats = statsService.stats("washing-machine", null);
+
+        assertThat(stats.asOf()).isEqualTo(LocalDate.of(2026, 11, 28));
+        assertThat(stats.productsCount()).isEqualTo(1840);
+        assertThat(stats.withActiveOffersCount()).isEqualTo(612);
+        assertThat(stats.ratedCount()).isEqualTo(540);
+        assertThat(stats.newPrice()).isEqualTo(new NewPriceStats(229.0, 389.0, 479.0, 649.0, 1899.0, false, 9L, 580L));
+        assertThat(stats.impactScore().median()).isEqualTo(12.4);
+        assertThat(stats.impactScore().buckets()).hasSize(10);
+        assertThat(stats.impactScore().buckets().getFirst()).isEqualTo(
+                new ScoreBucket(0, 2, 3));
+        assertThat(stats.impactScore().buckets().getLast()).isEqualTo(
+                new ScoreBucket(18, 20, 5));
+        assertThat(stats.categoryUrl()).isEqualTo("https://nudger.fr/lave-linge");
+        assertThat(stats.subcategoryId()).isNull();
+        String json = jsonMapper.writeValueAsString(stats);
+        assertThat(json).contains("\"asOf\":\"2026-11-28\"").doesNotContain("cologique");
+        server.verify();
+    }
+
+    @Test
+    void subcategoryStatsApplyItsFiltersAndMeasureTheRatedProductsThemselves() {
+        expectCategoryDetails();
+        String subcategory = """
+                {"field":"attributes.indexed.INSTALLATION_TYPE.value","operator":"term","terms":["HUBLOT"]},
+                {"field":"attributes.indexed.WASHING_CAPACITY.numericValue","operator":"range","min":9.0},
+                {"field":"attributes.indexed.WIDTH.numericValue","operator":"range","max":61.0,"maxExclusive":true}
+                """;
+        String rated = subcategory + """
+                ,{"field":"impactScoreMeta.status","operator":"term","terms":["RATED"]},
+                {"field":"impactScoreMeta.methodologyVersion","operator":"term","terms":["2"]}
+                """;
+        String newOnly = subcategory + """
+                ,{"field":"price.minPrice.productState","operator":"term","terms":["NEW"]}
+                """;
+        expectSearch(FrontApiClient.COUNT_INCLUDE, 0, CONDITIONS_AGG + ",\"filters\":{\"filters\":[" + subcategory + "]}}",
+                searchPage(120, "", CONDITIONS_BUCKETS));
+        expectSearch(FrontApiClient.COUNT_INCLUDE, 0, """
+                {"aggs":{"aggs":[{"name":"impactScore","field":"scores.ECOSCORE.value","type":"range","min":0.0,"max":20.0,"step":2.0}]},
+                 "filters":{"filters":[""" + rated + "]}}", searchPage(5, "", """
+                {"name":"impactScore","type":"range","buckets":[{"key":"10.0","to":12.0,"count":2},
+                  {"key":"14.0","to":16.0,"count":2},{"key":"20.0","to":22.0,"count":1},
+                  {"key":"ES-UNKNOWN","count":3,"missing":true}],"min":10.4,"max":20.0}
+                """));
+        expectSearch(FrontApiClient.SCORES_INCLUDE, 2, """
+                {"sort":{"sorts":[{"field":"scores.ECOSCORE.value","order":"asc"}]},"filters":{"filters":[""" + rated + "]}}",
+                searchPage(5, "{\"gtin\":1,\"scores\":{\"scores\":{\"ECOSCORE\":{\"value\":14.36}}}}", ""));
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 0, """
+                {"sort":{"sorts":[{"field":"price.minPrice.price","order":"asc"}]},
+                 "aggs":{"aggs":[{"name":"newPrice","field":"price.minPrice.price","type":"range","step":1.0E9}]},
+                 "filters":{"filters":[""" + newOnly + "]}}", searchPage(3, newOffer(499.0), """
+                {"name":"newPrice","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":3}],"min":499.0,"max":899.0}
+                """));
+        String byPrice = "{\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]},"
+                + "\"filters\":{\"filters\":[" + newOnly + "]}}";
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 0, byPrice, searchPage(3, newOffer(499.0), ""));
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 1, byPrice, searchPage(3, newOffer(599.0), ""));
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 2, byPrice, searchPage(3, newOffer(899.0), ""));
+
+        CategoryStatsResult stats = statsService.stats("washing-machine", "washing_machine_front_9kg");
+
+        assertThat(stats.subcategoryId()).isEqualTo("washing_machine_front_9kg");
+        assertThat(stats.subcategoryUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-hublot-9-kg");
+        assertThat(stats.productsCount()).isNull();
+        assertThat(stats.withActiveOffersCount()).isEqualTo(120);
+        assertThat(stats.ratedCount()).isEqualTo(5);
+        assertThat(stats.impactScore().median()).isEqualTo(14.4);
+        assertThat(stats.impactScore().buckets()).extracting("count")
+                .containsExactly(0L, 0L, 0L, 0L, 0L, 2L, 0L, 2L, 0L, 1L);
+        assertThat(stats.newPrice().median()).isEqualTo(599.0);
+        assertThat(stats.newPrice().p25()).isEqualTo(499.0);
+        assertThat(stats.newPrice().p75()).isEqualTo(899.0);
+        server.verify();
+    }
+
+    @Test
+    void ranksBeyondTheFrontApiWindowAreReadFromTheEnd() {
+        server.expect(requestTo(FRONT + "/stats/categories?domainLanguage=fr"))
+                .andRespond(withSuccess(fixture("stats-categories.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(FRONT + "/category/washing-machine/impact-score-stats?domainLanguage=fr"))
+                .andRespond(withSuccess(fixture("impact-score-stats-washing-machine.json"), MediaType.APPLICATION_JSON));
+        expectSearch(FrontApiClient.COUNT_INCLUDE, 0, CONDITIONS_AGG + "}", searchPage(16000, "", CONDITIONS_BUCKETS));
+        String filters = "\"filters\":{\"filters\":[{\"field\":\"price.minPrice.productState\",\"operator\":\"term\",\"terms\":[\"NEW\"]}]}";
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 0, "{\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]},"
+                + "\"aggs\":{\"aggs\":[{\"name\":\"newPrice\",\"field\":\"price.minPrice.price\",\"type\":\"range\",\"step\":1.0E9}]},"
+                + filters + "}", searchPage(15000, newOffer(99.0), """
+                {"name":"newPrice","type":"range","buckets":[],"min":99.0,"max":3999.0}
+                """));
+        String ascending = "{\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]}," + filters + "}";
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 3749, ascending, searchPage(15000, newOffer(299.0), ""));
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 7499, ascending, searchPage(15000, newOffer(449.0), ""));
+        // Rank 11249 of 15000 is rank 3750 from the end.
+        expectSearch(FrontApiClient.OFFERS_INCLUDE, 3750,
+                "{\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"desc\"}]}," + filters + "}",
+                searchPage(15000, newOffer(699.0), ""));
+
+        CategoryStatsResult stats = statsService.stats("washing-machine", null);
+
+        assertThat(stats.newPrice().p75()).isEqualTo(699.0);
+        assertThat(stats.newPrice().approximate()).isFalse();
+        server.verify();
+    }
+
+    @Test
+    void nearestRankAndHistogramInterpolationFollowTheirDefinition() {
+        assertThat(CategoryStatsService.nearestRank(0.5, 1)).isZero();
+        assertThat(CategoryStatsService.nearestRank(0.5, 4)).isEqualTo(1);
+        assertThat(CategoryStatsService.nearestRank(0.25, 9)).isEqualTo(2);
+        assertThat(CategoryStatsService.nearestRank(0.75, 9)).isEqualTo(6);
+        List<AggregationBucket> buckets = List.of(
+                new AggregationBucket("100.0", 200.0, 50L, false),
+                new AggregationBucket("200.0", 300.0, 50L, false));
+        assertThat(CategoryStatsService.interpolate(buckets, 0.5)).isEqualTo(200.0);
+        assertThat(CategoryStatsService.interpolate(buckets, 0.75)).isEqualTo(250.0);
+        assertThat(CategoryStatsService.interpolate(List.of(), 0.5)).isNull();
+    }
+
+    @Test
+    void categoryStatsOfAnUncoveredCategoryOrAnUnknownSubcategoryAreToolErrors() {
+        server.expect(never(), requestTo(Matchers.startsWith(FRONT + "/products")));
+
+        assertThatThrownBy(() -> statsService.stats("wine-cooler", null)).hasMessageContaining("non couverte");
+        assertThatThrownBy(() -> statsService.stats("tv", "tv_55")).hasMessageContaining("pas de sous-catégorie");
+    }
+
     private void expectProduct(long gtin, String fixture) {
         server.expect(requestTo(Matchers.startsWith(FRONT + "/products/" + gtin + "?")))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess(fixture(fixture), MediaType.APPLICATION_JSON));
+    }
+
+    private void expectCategoryDetails() {
+        server.expect(manyTimes(), requestTo(FRONT + "/category/washing-machine?domainLanguage=fr"))
+                .andRespond(withSuccess(fixture("category-washing-machine.json"), MediaType.APPLICATION_JSON));
+    }
+
+    private void expectFilterFields() {
+        expectCategoryDetails();
+        server.expect(manyTimes(), requestTo(FRONT + "/products/fields/filters/washing-machine?domainLanguage=fr"))
+                .andRespond(withSuccess(fixture("fields-washing-machine.json"), MediaType.APPLICATION_JSON));
+    }
+
+    private void expectSearch(String include, int pageNumber, String body, String response) {
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products?verticalId=washing-machine")))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(queryParam("include", include))
+                .andExpect(queryParam("pageNumber", String.valueOf(pageNumber)))
+                .andExpect(queryParam("pageSize", "1"))
+                .andExpect(content().json(body, true))
+                .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
+    }
+
+    private static SearchQuery query(String query, String categoryId, Double maxPrice, String condition, String sortBy,
+            Integer limit) {
+        return new SearchQuery(query, categoryId, null, maxPrice, condition, sortBy, limit, null, null, null, null);
+    }
+
+    private static String newOffer(double price) {
+        return "{\"gtin\":1,\"offers\":{\"offersCount\":2,\"bestNewOffer\":{\"condition\":\"NEW\",\"price\":" + price
+                + ",\"url\":\"/contrib/x\"},\"bestPrice\":{\"condition\":\"NEW\",\"price\":" + price + "}}}";
+    }
+
+    /** {@code POST /products} response with its total, optional products and aggregations (JSON fragments). */
+    private static String searchPage(long total, String products, String aggregations) {
+        return "{\"products\":{\"page\":{\"number\":0,\"size\":1,\"totalElements\":" + total
+                + ",\"totalPages\":" + total + "},\"data\":[" + products + "]},\"aggregations\":[" + aggregations + "]}";
     }
 
     private void assertNoRawMerchantData(Object result) {

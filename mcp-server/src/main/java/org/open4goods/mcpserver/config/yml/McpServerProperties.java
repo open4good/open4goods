@@ -29,7 +29,7 @@ public class McpServerProperties {
     private int defaultResults = 5;
 
     /** Upper bound of products returned by one tool call. */
-    private int maxResults = 10;
+    private int maxResults = 20;
 
     /** Upper bound of products in one comparison. */
     private int maxComparedProducts = 3;
