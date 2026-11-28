@@ -79,7 +79,10 @@
       :dataset-name="t('opendata.impact.category.title', { vertical: label })"
       :year="generationYear"
       :page-url="canonicalUrl"
+<<<<<<< HEAD
       :with-doi="false"
+=======
+>>>>>>> origin/main
     />
   </div>
 </template>

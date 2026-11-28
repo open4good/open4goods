@@ -516,8 +516,11 @@
 </template>
 
 <script setup lang="ts">
+import { createBackendUnavailableError } from '~/utils/ssr-backend-error'
 import {
   computed,
+  defineAsyncComponent,
+  hydrateOnVisible,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -553,19 +556,13 @@ import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import CategoryActiveFilters from '~/components/category/CategoryActiveFilters.vue'
 import CategoryFastFilters from '~/components/category/CategoryFastFilters.vue'
 import CategoryHero from '~/components/category/CategoryHero.vue'
-import CategoryHubEditorial from '~/components/category/CategoryHubEditorial.vue'
-import CategoryPagination from '~/components/category/CategoryPagination.vue'
-import CategoryEcoscoreCard from '~/components/category/CategoryEcoscoreCard.vue'
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'
 import CategorySizeGuideLink from '~/components/category/CategorySizeGuideLink.vue'
-import CategoryRelatedSubcategoriesCard from '~/components/category/CategoryRelatedSubcategoriesCard.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'
 import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
 import CategoryProductListView from '~/components/category/products/CategoryProductListView.vue'
 import { shouldShowNotRatedAfterRatedNotice } from '~/utils/_impact-score-v2'
 import CategoryProductTable from '~/components/category/products/CategoryProductTable.vue'
-import NudgeToolWizard from '~/components/nudge-tool/NudgeToolWizard.vue'
-import CtaCard from '~/components/shared/CtaCard.vue'
 import {
   CATEGORY_DEFAULT_VIEW_MODE,
   CATEGORY_PAGE_SIZES,
@@ -605,7 +602,39 @@ import {
 } from '~/utils/_category-initial-sort'
 import { hasAdminAccess } from '~~/shared/utils/_roles'
 import { isDesktopRequest } from '~~/shared/utils/ssr-device'
+import {
+  FILTERS_COLLAPSED_COOKIE_NAME,
+  isFiltersCollapsedCookie,
+} from '~~/shared/constants/category-filters'
 import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
+
+// Below-the-fold blocks stay server-rendered but hydrate late; the wizard only
+// loads when the dialog opens (GOU-2851, same pattern as GOU-2724).
+const lazyHydrate = () => hydrateOnVisible({ rootMargin: '200px' })
+const CategoryHubEditorial = defineAsyncComponent({
+  loader: () => import('~/components/category/CategoryHubEditorial.vue'),
+  hydrate: lazyHydrate(),
+})
+const CategoryPagination = defineAsyncComponent({
+  loader: () => import('~/components/category/CategoryPagination.vue'),
+  hydrate: lazyHydrate(),
+})
+const CategoryEcoscoreCard = defineAsyncComponent({
+  loader: () => import('~/components/category/CategoryEcoscoreCard.vue'),
+  hydrate: lazyHydrate(),
+})
+const CategoryRelatedSubcategoriesCard = defineAsyncComponent({
+  loader: () =>
+    import('~/components/category/CategoryRelatedSubcategoriesCard.vue'),
+  hydrate: lazyHydrate(),
+})
+const CtaCard = defineAsyncComponent({
+  loader: () => import('~/components/shared/CtaCard.vue'),
+  hydrate: lazyHydrate(),
+})
+const NudgeToolWizard = defineAsyncComponent(
+  () => import('~/components/nudge-tool/NudgeToolWizard.vue')
+)
 
 const route = useRoute()
 const { $fetch: csrfFetch } = useNuxtApp()
@@ -690,11 +719,10 @@ const { data: categoryData, error: categoryError } = await useAsyncData(
     try {
       return await selectCategoryBySlug(slug)
     } catch (err) {
-      if (
-        err instanceof Error &&
-        (err.name === 'CategoryNotFoundError' ||
-          err.name === 'CategoryResolutionError')
-      ) {
+      // CategoryResolutionError means the category list itself could not be
+      // fetched (backend failure): that is not a missing page, it falls through
+      // to the 503 below.
+      if (err instanceof Error && err.name === 'CategoryNotFoundError') {
         throw createError({
           statusCode: 404,
           message: err.message,
@@ -716,11 +744,20 @@ if (categoryError.value && import.meta.server) {
     statusMessage?: string
   }
 
+  if (resolvedError.statusCode !== 404) {
+    // Backend failure while rendering: 503 + Retry-After, never a 200 page
+    // (nor a noindex) built from a missing category detail.
+    throw createBackendUnavailableError(
+      categoryError.value,
+      useRequestEvent()
+    )
+  }
+
   throw createError({
-    statusCode: resolvedError.statusCode ?? 500,
+    statusCode: 404,
     message: resolvedError.statusMessage ?? 'Failed to load category',
     cause: categoryError.value,
-    fatal: resolvedError.statusCode !== 404,
+    fatal: false,
   })
 }
 
@@ -1071,45 +1108,22 @@ const sortOptions = computed(() =>
   normalizeFieldOptionsResponse(sortOptionsData.value)
 )
 
-const FILTERS_VISIBILITY_STORAGE_KEY = 'category-page-filters-collapsed'
-const DEFAULT_FILTERS_COLLAPSED_STATE = false
+const FILTERS_VISIBILITY_STORAGE_KEY = FILTERS_COLLAPSED_COOKIE_NAME
 
 const filtersVisibilityCookie = useCookie<string | null>(
   FILTERS_VISIBILITY_STORAGE_KEY,
   {
     sameSite: 'lax',
     path: '/',
-    watch: false,
+    // Raw `true` / `false`, as read by the server (no JSON encoding).
+    encode: value => value,
+    decode: value => value,
   }
 )
 
-const resolveCollapsedPreference = (
-  value: string | boolean | null | undefined,
-  fallback: boolean
-): boolean => {
-  if (typeof value === 'boolean') {
-    return value
-  }
-
-  if (typeof value === 'string') {
-    if (value === 'true') {
-      return true
-    }
-
-    if (value === 'false') {
-      return false
-    }
-  }
-
-  return fallback
-}
-
 const filtersCollapsedState = useStorage<boolean>(
   FILTERS_VISIBILITY_STORAGE_KEY,
-  resolveCollapsedPreference(
-    filtersVisibilityCookie.value,
-    DEFAULT_FILTERS_COLLAPSED_STATE
-  ),
+  isFiltersCollapsedCookie(filtersVisibilityCookie.value),
   undefined,
   {
     serializer: StorageSerializers.boolean,
@@ -1124,7 +1138,12 @@ const syncFiltersCollapsedCookie = (value: boolean) => {
   }
 }
 
-syncFiltersCollapsedCookie(filtersCollapsedState.value)
+// SSR only reads the cookie: writing it would emit a Set-Cookie and make the
+// page uncacheable (GOU-2805). The client writes it on user action, or to
+// restore a non-default stored preference.
+if (import.meta.client && filtersCollapsedState.value) {
+  syncFiltersCollapsedCookie(true)
+}
 
 watch(filtersCollapsedState, value => {
   syncFiltersCollapsedCookie(value)

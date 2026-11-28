@@ -9,17 +9,26 @@ const props = defineProps<{
   /** Year of the generation date, when known. */
   year?: number | null
   pageUrl: string
+<<<<<<< HEAD
   /** The Zenodo DOI only covers the GTIN and ISBN datasets. */
   withDoi?: boolean
 }>()
 
 const withDoi = computed(() => props.withDoi !== false)
 
+=======
+}>()
+
+>>>>>>> origin/main
 const { t } = useI18n()
 
 const doiUrl = `https://doi.org/${OPENDATA_DOI}`
 const citation = computed(() =>
+<<<<<<< HEAD
   t(withDoi.value ? 'opendata.citation.text' : 'opendata.citation.textNoDoi', {
+=======
+  t('opendata.citation.text', {
+>>>>>>> origin/main
     name: props.datasetName,
     year: props.year ?? t('opendata.citation.noYear'),
     doi: doiUrl,
@@ -35,7 +44,11 @@ const citation = computed(() =>
   >
     <v-container max-width="lg">
       <h2 id="opendata-citation-heading">{{ t('opendata.citation.title') }}</h2>
+<<<<<<< HEAD
       <p v-if="withDoi">
+=======
+      <p>
+>>>>>>> origin/main
         {{ t('opendata.citation.doiIntro') }}
         <a :href="doiUrl" target="_blank" rel="noopener">{{ OPENDATA_DOI }}</a>
       </p>

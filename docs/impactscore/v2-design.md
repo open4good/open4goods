@@ -488,6 +488,11 @@ currentVersion)` replaces `exists scores.ECOSCORE.value` with:
 - version 2 or more: `exists value` AND `impactScoreMeta.methodologyVersion`
   equals the version.
 
+The ui then applies `ProductIndexability` (`model` module) to each exported
+product: an active offer or a current-version score. The front-api exposes the
+same answer as `base.indexable`, and the product page is `noindex, follow`
+when it is false (decision D2, GOU-2705).
+
 Sitemap effect to measure **before the switch** (simulation, section 6):
 products not excluded, without a recent offer, with an ECOSCORE, per vertical.
 They leave the sitemap at the switch and come back as soon as they have an

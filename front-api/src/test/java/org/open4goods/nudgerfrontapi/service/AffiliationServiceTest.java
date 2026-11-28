@@ -226,7 +226,8 @@ class AffiliationServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/blog/x", "/guides/x", "/blog/choisir-un-four", "/guides/lave-linge/bien-choisir"})
+    @ValueSource(strings = {"/blog/x", "/guides/x", "/blog/choisir-un-four", "/guides/lave-linge/bien-choisir",
+            "/mcp/claude", "/mcp/autre"})
     void trackRedirectShouldStoreAValidContentPath(String contentPath) {
         String token = affiliationService.encryptAffiliationLink("darty.com", AWIN_URL, "0123456789012");
 
@@ -242,7 +243,8 @@ class AffiliationServiceTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"/fours/x", "https://nudger.fr/blog/x", "//nudger.fr/blog/x", "/blog/x?y", "/blog/x#y",
-            "/blog/x y", "/guides/\u0000x", "blog/x", "/blog", "/guides", "/blogs/x", "/fr-FR/blog/x"})
+            "/blog/x y", "/guides/\u0000x", "blog/x", "/blog", "/guides", "/blogs/x", "/fr-FR/blog/x", "/mcp",
+            "/mcp/claude?x"})
     void trackRedirectShouldIgnoreAnInvalidContentPathAndStillRedirect(String contentPath) {
         String token = affiliationService.encryptAffiliationLink("darty.com", AWIN_URL);
 
@@ -253,6 +255,13 @@ class AffiliationServiceTest {
         verify(affiliationClickRepository).save(clickCaptor.capture());
         assertThat(clickCaptor.getValue().getContentPath()).isNull();
         assertThat(clickCaptor.getValue().getOriginPath()).isEqualTo("/fours/four-encastrable");
+    }
+
+    @Test
+    void sanitiseContentPathShouldAcceptQuestionPages() {
+        assertThat(AffiliationService.sanitiseContentPath("/questions/quel-lave-linge"))
+                .isEqualTo("/questions/quel-lave-linge");
+        assertThat(AffiliationService.sanitiseContentPath("/question/x")).isNull();
     }
 
     @Test

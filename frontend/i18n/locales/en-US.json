@@ -1122,6 +1122,9 @@
     "boolean": {
       "false": "No",
       "true": "Yes"
+    },
+    "errors": {
+      "clientToast": "Something went wrong. Please try again or reload the page."
     }
   },
   "components": {
@@ -2257,14 +2260,6 @@
         },
         "title": "Share feedback and ideas"
       },
-      "prompt": {
-        "title": "Suggest a feature",
-        "description": "Use our AI agent to propose a new feature directly.",
-        "cta": {
-          "label": "Propose an idea",
-          "ariaLabel": "Open the feature proposal agent"
-        }
-      },
       "links": {
         "guide": {
           "ariaLabel": "Open the Nudger contribution guide on GitHub in a new tab",
@@ -3330,7 +3325,8 @@
       "highlightLinks": {
         "title": "Impact Score",
         "allProducts": "All products",
-        "ecoscore": "Impact Score"
+        "ecoscore": "Impact Score",
+        "aiAssistant": "Nudger in your AI assistant"
       },
       "timeSaver": {
         "badge": "Open source & ad-free",
@@ -3817,69 +3813,6 @@
   "navigation": {
     "home": "Home"
   },
-  "agents": {
-    "page": {
-      "title": "AI Agent Workspace",
-      "subtitle": "Use our specialized agents to submit ideas, report bugs, or ask questions.",
-      "availableAgents": "Available Agents",
-      "active": "Active"
-    },
-    "selector": {
-      "select": "Select",
-      "restricted": "Restricted",
-      "roles": "Requires: {roles}",
-      "mailTitle": "Includes Email fallback",
-      "notAuthorized": "You need one of these roles to run this agent: {roles}",
-      "noRoles": "an eligible role"
-    },
-    "promptInput": {
-      "description": "Describe your feature request or question below. Our AI agents will process it and create a GitHub issue for tracking.",
-      "templateLabel": "Prompt template",
-      "templateRequired": "Please select a prompt template",
-      "templateContent": "Template details",
-      "label": "Your Request",
-      "placeholder": "e.g., I want a feature to filter products by ...",
-      "required": "Request cannot be empty",
-      "private": "Make my prompt private",
-      "privateDescription": "The issue will be public, but your prompt text will be hidden.",
-      "email": "Prefer something quieter?",
-      "emailDescription": "We will send your request through the Contact Service with a prefilled email.",
-      "openEmail": "Send via Contact Service",
-      "details": "Additional Details",
-      "noAttributes": "No additional information provided.",
-      "anonymousName": "Nudger User",
-      "openContactForm": "Open the contact form",
-      "contactSubject": "Question from the AI agent",
-      "submit": "Submit Request",
-      "back": "Back",
-      "restrictedAccess": "This agent is limited to {roles}. If you need access, contact an administrator.",
-      "locked": "This agent is restricted with your current role.",
-      "usageLimits": "{remaining} / {total} actions remaining",
-      "usageRemaining": "{remaining} actions remaining"
-    },
-    "submission": {
-      "success": "Request Submitted!",
-      "message": "Your request has been successfully processed by the agent. Issue #{id} has been created on GitHub.",
-      "viewOnGithub": "View on GitHub",
-      "newRequest": "New Request",
-      "error": "Unable to submit your request right now. Please try again or use the email fallback."
-    },
-    "activity": {
-      "title": "Community Activity",
-      "hidden": "Private Request content hidden",
-      "private": "Private",
-      "empty": "No recent activity found. Be the first to submit!",
-      "viewDiscussion": "View discussion"
-    },
-    "discussion": {
-      "title": "Discussion",
-      "empty": "No comments yet."
-    },
-    "meta": {
-      "title": "AI Agent Workspace - Nudger",
-      "description": "Interact with Nudger AI agents to submit feedback and questions."
-    }
-  },
   "impactScoreCriteriaPanel": {
     "filters": {
       "label": "Filter by vertical",
@@ -4104,6 +4037,13 @@
         "title": "Alternatives and choice assistant",
         "p1": "The alternatives suggested on a product page are products of the same category, ranked by Impact Score from highest to lowest, whose price is lower or equal and whose Impact Score is higher or equal to those of the product you are viewing. If fewer than three products meet these conditions, the filters are relaxed in this order: characteristics, price, then Impact Score.",
         "p2": "The choice assistant suggests the three products with the best Impact Score among those that match your answers."
+      },
+      "aiAssistants": {
+        "title": "AI assistants (MCP server)",
+        "p1": "Nudger provides an MCP (Model Context Protocol) server that lets an AI assistant, for example Claude, ChatGPT or Le Chat, look up the products, Impact Scores and offers of the site. Within a category, this server ranks products by default by Impact Score, from highest to lowest, or by ascending price when the assistant asks for it.",
+        "p2": "In an Impact Score ranking, products without an Impact Score are left out, whereas the site lists them after rated products. Outside the categories rated by Nudger, the server says so instead of giving a score. When two or three products of the same category are compared, the server points out the one with the best Impact Score. A site-wide text search is ordered by relevance, as described in the Search section.",
+        "p3": "Merchant links returned by the server are the site's affiliate links, and every server answer that contains them carries an affiliate disclosure. The server does not use commission amounts: no commission, affiliate programme or merchant changes the order of products.",
+        "pageLink": "Add Nudger to your AI assistant"
       }
     },
     "contact": {
@@ -4118,6 +4058,32 @@
       "productText": "The right screen size depends on your viewing distance and the room.",
       "productTextWithDiagonal": "This TV has a {cm} cm diagonal: the right size depends on your viewing distance and the room.",
       "productLink": "Which TV size to choose for your living room?"
+    }
+  },
+  "adminQuestions": {
+    "seo": {
+      "title": "Questions to review",
+      "description": "Editorial review of visitor question pages."
+    },
+    "title": "Questions to review",
+    "empty": "No question awaiting review.",
+    "original": "Visitor question (private)",
+    "lastNote": "Last regeneration note: {note}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "regenerate": "Regenerate",
+    "rejectTitle": "Reject the question",
+    "rejectHint": "This reason is sent to the visitor if they left an email.",
+    "rejectLabel": "Reason for the refusal",
+    "regenerateTitle": "Regenerate the answer",
+    "regenerateHint": "The note guides the new generation.",
+    "regenerateLabel": "Note for the regeneration",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "preview": {
+      "products": "Recommended products",
+      "sources": "Sources",
+      "notice": "Answer written with the help of an AI, checked and validated by the Nudger team."
     }
   }
 }

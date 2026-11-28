@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { createApp, eventHandler, toWebHandler } from 'h3'
+import { createApp, eventHandler, setResponseHeader, toWebHandler } from 'h3'
 import { describe, expect, it } from 'vitest'
 
 import {
+  applyErrorCacheHeaders,
   applyHtmlCacheHeaders,
   PRIVATE_HTML_CACHE_CONTROL,
   resolveHtmlCacheHeaders,
@@ -52,6 +53,10 @@ describe('resolveHtmlCacheHeaders', () => {
     ['an access token', { cookies: { access_token: 'jwt' } }],
     ['a refresh token only', { cookies: { refresh_token: 'r' } }],
     ['the dark theme', { cookies: { 'open4goods-preferred-theme': 'dark' } }],
+    [
+      'collapsed category filters',
+      { cookies: { 'category-page-filters-collapsed': 'true' } },
+    ],
     ['a Hotjar recording', { cookies: { hotjar_record: '1' } }],
     ['a Set-Cookie in the response', { setsCookie: true }],
     ['a page opt-out', { pageOptOut: true }],
@@ -61,6 +66,21 @@ describe('resolveHtmlCacheHeaders', () => {
       resolveHtmlCacheHeaders({ ...anonymous, ...override }, settings)
     ).toEqual({ cacheControl: PRIVATE_HTML_CACHE_CONTROL })
   })
+
+  it.each(['%22true%22', '%22false%22', 'false', 'True', ''])(
+    'stays public with the legacy or default filters cookie %j',
+    value => {
+      expect(
+        resolveHtmlCacheHeaders(
+          {
+            ...anonymous,
+            cookies: { 'category-page-filters-collapsed': value },
+          },
+          settings
+        ).cacheControl
+      ).toContain('public')
+    }
+  )
 
   it('never lets an error page be cached', () => {
     expect(
@@ -134,5 +154,63 @@ describe('applyHtmlCacheHeaders', () => {
     )
 
     expect(response.headers.get('cache-control')).toBeNull()
+  })
+})
+
+describe('applyErrorCacheHeaders', () => {
+  // Same shape as the Nuxt error handler: it copies the headers of the internal
+  // render (public, 200-style) over the response, then sends the HTML.
+  const call = async (
+    statusCode: number,
+    contentType: string,
+    cacheControl = 'public, max-age=0, s-maxage=600',
+    path = '/x'
+  ) => {
+    const app = createApp({
+      onBeforeResponse: event => applyErrorCacheHeaders(event),
+    })
+    app.use(
+      eventHandler(event => {
+        setResponseHeader(event, 'content-type', contentType)
+        setResponseHeader(event, 'cache-control', cacheControl)
+        setResponseHeader(event, 'cloudflare-cdn-cache-control', 'max-age=600')
+        event.node.res.statusCode = statusCode
+        return '<html></html>'
+      })
+    )
+    return toWebHandler(app)(new Request(`http://localhost${path}`))
+  }
+
+  it.each([404, 500])('serves an HTML %i as no-store', async status => {
+    const response = await call(status, 'text/html;charset=utf-8')
+
+    expect(response.status).toBe(status)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(response.headers.get('cloudflare-cdn-cache-control')).toBeNull()
+  })
+
+  it('keeps a stricter private, no-store', async () => {
+    const response = await call(404, 'text/html', 'private, no-store')
+
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+  })
+
+  it('serves the JSON 404 of a page route as no-store too', async () => {
+    const response = await call(404, 'application/json')
+
+    expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('leaves /api errors and successful pages untouched', async () => {
+    const json = await call(
+      404,
+      'application/json',
+      'public, max-age=60',
+      '/api/products'
+    )
+    const ok = await call(200, 'text/html')
+
+    expect(json.headers.get('cache-control')).toMatch(/^public/)
+    expect(ok.headers.get('cache-control')).toMatch(/^public/)
   })
 })

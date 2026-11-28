@@ -21,6 +21,12 @@ forceNameGeneration: true
 # Average electricity cost per kilowatt-hour (EUR).
 averageKwhCost: 0.194
 
+# Factual product summary (SEO lot I.8, GOU-2802): a 80 to 150 word text built by rules from the product data,
+# rendered under the product hero. Off everywhere; a vertical turns it on with its own templates in
+# i18n.<lang>.factualSummary (see front-api README, "Factual product summary").
+factualSummary:
+  enabled: false
+
 # These datasources will be excluded from categories matching (for generation assistance)
 generationExcludedFromCategoriesMatching:
   - "fnac.com"

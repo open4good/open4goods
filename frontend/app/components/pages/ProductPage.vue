@@ -89,6 +89,11 @@
                 :hide-pricing-panel="hideHeroPricingPanel"
               />
             </div>
+            <ProductFactualSummary
+              v-if="product?.names?.factualSummary?.text"
+              :summary="product.names.factualSummary"
+              class="mt-4"
+            />
             <ProductVigilanceTeaser
               v-if="product"
               :product="product"
@@ -282,13 +287,18 @@ import { isDataQualityBelowCategoryAverage } from '~/utils/_product-verdict'
 import { resolveImpactScoreV2 } from '~/utils/_impact-score-v2'
 import type { ScoreView } from '~/components/product/impact/impact-types'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
-import { isBackendNotFoundError } from '~~/shared/utils/_product-route'
-import { buildProductHreflangLinks } from '~~/shared/utils/domain-language'
+import {
+  isBackendNotFoundError,
+  isValidGtin,
+} from '~~/shared/utils/_product-route'
+import { createBackendUnavailableError } from '~/utils/ssr-backend-error'
 import { buildProductJsonLdGraph } from '~/utils/product-jsonld'
 import { buildProductMeta } from '~/utils/seo/product-meta'
+import { resolveProductRobots } from '~/utils/seo/product-robots'
 
 import ProductSummaryNavigation from '~/components/product/ProductSummaryNavigation.vue'
 import ProductHero from '~/components/product/ProductHero.vue'
+import ProductFactualSummary from '~/components/product/ProductFactualSummary.vue'
 import ProductSizeGuide from '~/components/product/ProductSizeGuide.vue'
 import ProductVigilanceTeaser from '~/components/product/ProductVigilanceTeaser.vue'
 import type { ProductHeroBreadcrumb } from '~/components/product/ProductHero.vue'
@@ -413,6 +423,16 @@ if (!productRoute) {
 
 const { categorySlug, gtin } = productRoute
 
+// Placeholder or mistyped GTINs (all zeros, wrong check digit) are not products:
+// answer a real 404 without asking the backend.
+if (!isValidGtin(gtin)) {
+  throw createError({
+    statusCode: 404,
+    statusMessage: 'Product not found',
+    fatal: true,
+  })
+}
+
 const productLoadError = ref<Error | null>(null)
 
 const {
@@ -466,6 +486,17 @@ if (error.value?.statusCode === 404) {
     statusMessage: 'Product not found',
     fatal: true,
   })
+}
+
+// A backend failure (5xx, timeout) during SSR answers 503 + Retry-After instead of
+// a 200 page with an error banner, which crawlers index as a soft 404. On the
+// client the banner stays: a successful SSR page is never replaced by error.vue.
+const ssrRequestEvent = useRequestEvent()
+if (ssrRequestEvent && (productLoadError.value || error.value)) {
+  throw createBackendUnavailableError(
+    productLoadError.value ?? error.value,
+    ssrRequestEvent
+  )
 }
 
 const product = computed(() => productData.value)
@@ -594,6 +625,13 @@ if (categorySlug) {
         'Failed to resolve category detail for product page.',
         categoryError
       )
+
+      // Without the vertical detail the page would be rendered (and indexed) as an
+      // uncategorized product: fail the SSR instead.
+      const categoryRequestEvent = useRequestEvent()
+      if (categoryRequestEvent) {
+        throw createBackendUnavailableError(categoryError, categoryRequestEvent)
+      }
     }
   }
 }
@@ -948,11 +986,14 @@ const canonicalPath = computed(() => {
 const canonicalUrl = computed(() =>
   new URL(canonicalPath.value, requestURL.origin).toString()
 )
-const alternateProductLinks = computed(() =>
-  buildProductHreflangLinks(canonicalPath.value, requestURL.protocol)
-)
+// Hidden verticals stay fully out of the index; uncategorised products and
+// products without active offer nor current ImpactScore stay out but their
+// links are followed (GOU-2705).
 const productRobotsContent = computed(() =>
-  categoryDetail.value?.enabled === false ? 'noindex, nofollow' : undefined
+  resolveProductRobots({
+    category: categoryDetail.value,
+    indexable: product.value?.base?.indexable,
+  })
 )
 
 const resolvedProductImageSource = computed(() => {
@@ -2483,7 +2524,6 @@ useHead(() => ({
 useHead(() => ({
   link: [
     { rel: 'canonical', href: canonicalUrl.value },
-    ...alternateProductLinks.value,
   ],
 }))
 

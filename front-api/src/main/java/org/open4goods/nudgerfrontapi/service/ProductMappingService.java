@@ -43,6 +43,7 @@ import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.product.ProductNameResolver;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
@@ -145,6 +146,7 @@ public class ProductMappingService {
     private final Cache referenceCache;
     private final ProductTimelineService productTimelineService;
     private final ProductSeoMetaService productSeoMetaService;
+    private final ProductFactualSummaryService productFactualSummaryService;
     private final OfferFreshnessService offerFreshnessService;
     private final AmazonSearchLinkService amazonSearchLinkService;
     private final DatasourceAttributionService datasourceAttributionService;
@@ -160,7 +162,8 @@ public class ProductMappingService {
             ProductSeoMetaService productSeoMetaService,
             OfferFreshnessService offerFreshnessService,
             AmazonSearchLinkService amazonSearchLinkService,
-            DatasourceAttributionService datasourceAttributionService) {
+            DatasourceAttributionService datasourceAttributionService,
+            ProductFactualSummaryService productFactualSummaryService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -170,6 +173,7 @@ public class ProductMappingService {
         this.referenceCache = cacheManager.getCache(CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
         this.productTimelineService = productTimelineService;
         this.productSeoMetaService = productSeoMetaService;
+        this.productFactualSummaryService = productFactualSummaryService;
         this.offerFreshnessService = offerFreshnessService;
         this.amazonSearchLinkService = amazonSearchLinkService;
         this.datasourceAttributionService = datasourceAttributionService;
@@ -492,7 +496,8 @@ public class ProductMappingService {
                 mapGtinInfo(product.getGtinInfos(), domainLanguage, locale),
                 resolveCoverImageUrl(product.getCoverImagePath()),
                 preferredName,
-                ecoscore == null ? null : ecoscore.getValue());
+                ecoscore == null ? null : ecoscore.getValue(),
+                offerFreshnessService.isIndexable(product, vConfig));
     }
 
     /**
@@ -534,7 +539,8 @@ public class ProductMappingService {
      * {@code metaTitle} and {@code metaDescription} are computed by
      * {@link ProductSeoMetaService}, the single source of truth for product SEO
      * metadata; the stored meta description is only a fallback. The page title
-     * (H1) drops the manufacturer reference appended to some models.
+     * (H1) drops the manufacturer reference appended to some models. {@code factualSummary} is built by
+     * {@link ProductFactualSummaryService} when the vertical flag is on (GOU-2802).
      * </p>
      *
      * @param product        product being mapped
@@ -560,7 +566,8 @@ public class ProductMappingService {
                 metaDescription != null ? metaDescription
                         : resolveLocalisedString(product.getNames().getMetaDescription(), domainLanguage, locale),
                 resolveLocalisedString(product.getNames().getProductMetaOpenGraphTitle(), domainLanguage, locale),
-                resolveLocalisedString(product.getNames().getProductMetaOpenGraphDescription(), domainLanguage, locale));
+                resolveLocalisedString(product.getNames().getProductMetaOpenGraphDescription(), domainLanguage, locale),
+                productFactualSummaryService.build(product, vConfig, domainLanguage));
     }
 
     /**
@@ -981,10 +988,7 @@ public class ProductMappingService {
      * @return the ECOSCORE score, or {@code null} when absent or of another methodology version
      */
     static Score currentEcoscore(Product product, VerticalConfig vConf) {
-        ImpactScoreConfig impactScoreConfig = vConf == null ? null : vConf.getImpactScoreConfig();
-        return ImpactScoreConfig.isCurrentMethodology(impactScoreConfig, product.impactScoreMethodologyVersion())
-                ? product.ecoscore()
-                : null;
+        return ProductIndexability.shownImpactScore(product, vConf);
     }
 
     /**

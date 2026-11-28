@@ -86,6 +86,8 @@
         <module>api</module>
         <module>ui</module>
         <module>front-api</module>
+        <module>mcp-server</module>
+        <module>agent-runner</module>
         <module>services/urlfetching</module>
         <module>services/googlesearch</module>
         <module>services/google-indexation</module>

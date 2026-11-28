@@ -26,6 +26,18 @@ import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
 import { vuetifyPalettes } from './config/theme/palettes'
 import { stripHeavyChunkPreloads } from './config/manifest-preload'
 
+/** Hostname of the resource root, or none when the variable is unset or not a valid URL. */
+const resourceHostnames = (value?: string): string[] => {
+  if (!value) {
+    return []
+  }
+  try {
+    return [new URL(value).hostname]
+  } catch {
+    return []
+  }
+}
+
 const APP_PAGES_DIR = fileURLToPath(new URL('./app/pages', import.meta.url))
 const manifestFile = new URL('./app/public/site.webmanifest', import.meta.url)
 const nudgerManifest = JSON.parse(
@@ -464,12 +476,6 @@ export default defineNuxtConfig({
         file: 'fr-FR.ts',
         ...(localeDomains['fr-FR'] ?? {}),
       },
-      {
-        code: 'en-US',
-        name: 'English',
-        file: 'en-US.ts',
-        ...(localeDomains['en-US'] ?? {}),
-      },
     ],
     strategy: 'no_prefix',
     detectBrowserLanguage: false,
@@ -523,6 +529,8 @@ export default defineNuxtConfig({
     ],
     build: {
       cssMinify: 'lightningcss',
+      // One stylesheet for the whole app: per-route CSS chunks gave 19-26 blocking <link> on product and listing pages (GOU-2849).
+      cssCodeSplit: false,
       chunkSizeWarningLimit: 3000,
       rollupOptions: {
         output: {
@@ -558,6 +566,12 @@ export default defineNuxtConfig({
   },
   image: {
     dir: fileURLToPath(new URL('./app/public', import.meta.url)),
+    // Product images live on the static host (api.resource-root-path of front-api):
+    // IPX only resizes remote images from allowed hosts.
+    domains: [
+      'static.nudger.fr',
+      ...resourceHostnames(process.env.FRONT_RESOURCE_ROOT_PATH),
+    ],
     // The screen sizes predefined by `@nuxt/image`:
     screens: {
       xs: 320,
@@ -641,10 +655,6 @@ export default defineNuxtConfig({
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/category-pages.xml`,
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/product-pages.xml`,
       ],
-      en: [
-        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/default/category-pages.xml`,
-        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/default/product-pages.xml`,
-      ],
     },
 
     // Public keys (exposed to the client side)
@@ -682,6 +692,9 @@ export default defineNuxtConfig({
         snippetVersion: HOTJAR_SNIPPET_VERSION,
       },
       siteUrl: process.env.SITE_URL || 'https://nudger.fr',
+      // Public Nudger MCP server shown on /assistant-ia (ADR 0022). Overridden at runtime by
+      // NUXT_PUBLIC_MCP_SERVER_URL, e.g. https://beta.mcp.nudger.fr/mcp on beta.
+      mcpServerUrl: 'https://mcp.nudger.fr/mcp',
     },
   },
   hooks: {

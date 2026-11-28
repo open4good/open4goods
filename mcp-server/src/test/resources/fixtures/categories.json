@@ -1,0 +1,15 @@
+[
+  { "id": "tv", "enabled": true, "order": 2, "verticalHomeTitle": "Téléviseurs", "verticalHomeDescription": "Comparer les téléviseurs", "verticalHomeUrl": "televiseurs" },
+  { "id": "washing-machine", "enabled": true, "order": 1, "verticalHomeTitle": "Lave-linge", "verticalHomeDescription": "Comparer les lave-linge", "verticalHomeUrl": "lave-linge",
+    "subCategories": [
+      { "id": "washing_machine_front_9kg", "slug": "lave-linge-hublot-9-kg", "h1Title": "Lave-linge hublot 9 kg et plus",
+        "description": "Grande capacité", "metaTitle": "Lave-linge hublot 9 kg",
+        "activatedFilters": [
+          { "field": "attributes.indexed.INSTALLATION_TYPE.value", "operator": "EQUALS", "value": "HUBLOT" },
+          { "field": "attributes.indexed.WASHING_CAPACITY.numericValue", "operator": "GREATER_THAN_OR_EQUAL", "value": "9" },
+          { "field": "attributes.indexed.WIDTH.numericValue", "operator": "LOWER_THAN", "value": "61" }
+        ] },
+      { "id": "washing_machine_draft", "h1Title": "Sans page" }
+    ] },
+  { "id": "wine-cooler", "enabled": false, "order": 3, "verticalHomeTitle": "Caves à vin", "verticalHomeUrl": "caves-a-vin" }
+]

@@ -1,39 +1,91 @@
 # Architecture Decision Records
 
-Store ADR files as `NNNN-short-title.md`, for example
-`0001-documentation-layout.md`.
+Store ADR files as `NNNN-short-title.md`. Each ADR states its status (accepted,
+superseded), the context, the decision and, when they are not obvious, its
+consequences. Agents enrich or link an ADR when a change alters architecture,
+cross-module contracts, infrastructure, data layout, security posture or
+developer workflow. A decision that no longer matches `main` is revised or
+deleted: Git history keeps the earlier text. Legal questions are out of scope
+(see `AGENTS.md`, section 6.3).
 
-Each ADR should include:
+## Decisions in force
 
-- Status: proposed, accepted, superseded, rejected, or withdrawn.
-- Context: the constraint or problem that made the decision necessary.
-- Decision: the selected option.
-- Consequences: expected tradeoffs, follow-up work, and operational impact.
+### Product data and aggregation
 
-Agents should enrich or link an ADR when a change alters architecture,
-cross-module contracts, infrastructure, data layout, security posture, or
-developer workflow.
+- [ADR 0001: EPREL matching with score resolution](0001-eprel-matching-logic-scoring.md).
+  When several EPREL candidates match a product, each gets a model-evidence
+  score (3 exact, 2 or 1 partial, 0 none) and only a unique best candidate is
+  accepted, so precision is kept while variants resolve.
+- [ADR 0002: Product model identity confidence](0002-product-model-identity-confidence.md).
+  `ProductModelCandidateHelper` is the single place that normalizes, scores
+  and elects model candidates. Election is deterministic by evidence source
+  (EPREL first, title-inferred last), weak evidence never promotes a named
+  model, and sibling variants are rejected unless one safe winner exists.
+- [ADR 0003: EPREL dry-run and logging redirection](0003-eprel-dry-run-and-logging-redirection.md).
+  Completion services log through the parent's file logger, and EPREL
+  matching can be traced on any GTIN through dry-run endpoints that write
+  nothing.
+- [ADR 0004: Aggregation service design](0004-aggregation-service-design.md).
+  Aggregators are built by `AggregationFacadeService`, not as Spring beans.
+  The standard chain is built once and shared, so its services hold no
+  mutable state. The scoring chain is still built per run until its
+  run-scoped state moves to a context object.
+- [ADR 0007: Icecat module and data boundaries](0007-icecat-module-and-data-boundaries.md).
+  `services/icecat` owns XML generation and parsing, versioned reference
+  indexes and the live client, and never depends on `api`. Index rebuilds are
+  explicit asynchronous commands behind read aliases.
+- [ADR 0021: Reference datasets and projection onto products](0021-reference-datasets-and-projection.md)
+  (amended 2026-11-15). Open GTIN/ISBN datasets are streamed and projected
+  onto `Product` as synthetic `DataFragment`s, creating unknown products by
+  default, with a per-source write whitelist and one `SourceAttribution` per
+  source. A `ref-<id>` index exists only when a source must be searched at
+  scale. `BarcodeValidationService` is the single identifier gate.
 
-## Records
+### Search and public surfaces
 
-- [ADR 0001: Enhanced EPREL matching logic with score resolution](0001-eprel-matching-logic-scoring.md)
-- [ADR 0002: Product model identity confidence](0002-product-model-identity-confidence.md)
-- [ADR 0003: EPREL dry-run endpoints and logging redirection](0003-eprel-dry-run-and-logging-redirection.md)
-- [ADR 0004: Aggregation service design](0004-aggregation-service-design.md)
-- [ADR 0005: Product Data API B2B v1](0005-product-data-api-b2b-v1.md) (withdrawn)
-- [ADR 0006: GitHub Environments and systemd runtime](0006-github-environments-and-systemd-runtime.md)
-- [ADR 0007: Icecat module and data boundaries](0007-icecat-module-and-data-boundaries.md)
-- [ADR 0008: Portable project MCP tooling](0008-portable-project-mcp-tooling.md)
-- [ADR 0009: XWiki content and identity retirement](0009-xwiki-content-and-identity-retirement.md)
-- [ADR 0010: Source-neutral product reference](0010-source-neutral-product-reference.md) (superseded by ADR 0021)
-- [ADR 0011: Price observation time series](0011-price-observation-time-series.md)
-- [ADR 0012: Consumer product search](0012-consumer-product-search.md)
-- [ADR 0013: Beta-first development and production promotion](0013-beta-first-development-and-production-promotion.md) (superseded by ADR 0014)
-- [ADR 0014: Local-first development and staged promotion](0014-local-first-development-and-staged-promotion.md)
-- [ADR 0015: Paperclip issue governance](0015-paperclip-issue-governance.md)
-- [ADR 0016: Secret-scan baseline as a reviewed exception ledger](0016-secret-scan-accepted-baseline.md)
-- [ADR 0017: EPREL-sourced facets are zero-rated](0017-eprel-sourced-facets-are-zero-rated.md) (withdrawn)
-- [ADR 0018: Local promotion readiness gate](0018-promotion-readiness-gate.md)
-- [ADR 0019: Dependency maintenance and release policy](0019-dependency-maintenance-policy.md)
-- [ADR 0020: Legacy backup import contract](0020-legacy-backup-import-contract.md)
-- [ADR 0021: Reference datasets and projection onto products](0021-reference-datasets-and-projection.md) (amended 2026-11-15)
+- [ADR 0012: Consumer product search](0012-consumer-product-search.md).
+  Public search is lexical, with no text embedding. Reintroducing semantic
+  retrieval needs judged relevance and capacity benchmarks.
+- [ADR 0022: Public Nudger MCP server](0022-public-mcp-server.md). A separate
+  `mcp-server` module exposes seven read-only tools over the front-api
+  contract. Ranking is by ImpactScore or price only, merchant links go through
+  `/contrib/` with a `/mcp/<client>` origin, logs never hold user text, and
+  calls are rate-limited.
+- [ADR 0023: Visitor product questions answered by an agent CLI](0023-visitor-product-questions.md).
+  A visitor's buying question goes through a short grill, then an agent CLI
+  (Claude Code or Codex, in an isolated runner container) writes an answer
+  page from `mcp-server` data only. `api` orchestrates and validates the JSON
+  output, an editor approves it, and the page is published at
+  `/{vertical}/questions/{slug}`. Behind a flag, beta only.
+
+### Content and identity
+
+- [ADR 0009: XWiki content and identity retirement](0009-xwiki-content-and-identity-retirement.md).
+  Blog and editorial content are Nuxt Content collections reviewed through
+  Git. Authentication is Google SSO through the Nuxt BFF, with a
+  deny-by-default email-to-role map per environment.
+
+### Delivery and operations
+
+- [ADR 0006: GitHub Environments and systemd runtime](0006-github-environments-and-systemd-runtime.md).
+  Service secrets live in the `beta` and `prod` GitHub Environments and are
+  rendered on the hosts by `render-service-secrets.sh`. Non-secret config and
+  host scripts stay in `open4goods-config`. Services run under fleet's
+  `nudger-jvm@<service>` units.
+- [ADR 0015: Paperclip issue governance](0015-paperclip-issue-governance.md).
+  Paperclip owns active work, Git owns ADRs and contracts. Merges need an
+  independent review and green CI; a merge deploys beta; production goes
+  through the release train after the owner approves the release.
+- [ADR 0019: Dependency maintenance and release policy](0019-dependency-maintenance-policy.md).
+  Renovate opens grouped, scheduled PRs with automerge disabled. Majors wait
+  for a Dependency Dashboard approval, security fixes are handled at once, and
+  every merge is a manual review.
+
+## Deleted records
+
+Deleted on 2026-11-28 because their subject is no longer on `main`; their text
+stays in the Git history: 0005 (B2B Product Data API), 0008 (generated MCP
+tooling), 0010 (source-neutral product reference, superseded by 0021), 0011
+(price observation time series), 0013 and 0014 (WorkOrder phases and
+promotion), 0016 (secret-scan baseline), 0017 (B2B EPREL facets), 0018
+(promotion readiness gate) and 0020 (legacy backup import).

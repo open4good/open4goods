@@ -1,4 +1,7 @@
-import { applyHtmlCacheHeaders } from '../utils/html-cache-control'
+import {
+  applyErrorCacheHeaders,
+  applyHtmlCacheHeaders,
+} from '../utils/html-cache-control'
 
 /**
  * Cache-Control of server-rendered pages (GOU-2700): public for anonymous
@@ -18,5 +21,19 @@ export default defineNitroPlugin(nitroApp => {
 
   nitroApp.hooks.hook('render:response', (response, { event }) => {
     applyHtmlCacheHeaders(event, response, settings)
+  })
+
+  // The Nuxt error handler sends its HTML itself: neither `render:response`
+  // nor `beforeResponse` sees the final headers. Last chance: the moment the
+  // headers are flushed (GOU-2806).
+  nitroApp.hooks.hook('request', event => {
+    const res = event.node.res
+    const writeHead = res.writeHead.bind(res) as typeof res.writeHead
+    res.writeHead = ((...args: Parameters<typeof res.writeHead>) => {
+      if (!res.headersSent) {
+        applyErrorCacheHeaders(event)
+      }
+      return writeHead(...args)
+    }) as typeof res.writeHead
   })
 })

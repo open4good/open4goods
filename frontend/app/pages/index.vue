@@ -54,7 +54,7 @@ definePageMeta({
   ssr: true,
 })
 
-const { t, locale, availableLocales } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const localePath = useLocalePath()
 const requestURL = useRequestURL()
@@ -104,16 +104,17 @@ const { data: categoriesStats } = await useAsyncData<CategoriesStatsDto | null>(
   }
 )
 
-const { data: affiliationPartners } = await useAsyncData<
-  AffiliationPartnerDto[]
->(
+// Only the count is rendered: the partner list stays out of `__NUXT_DATA__`.
+const { data: affiliationPartnersCount } = await useAsyncData<number>(
   'home-affiliation-partners',
   () =>
     $fetch<AffiliationPartnerDto[]>('/api/partners/affiliation', {
       headers: requestHeaders,
-    }).catch(() => []),
+    })
+      .then(partners => partners.length)
+      .catch(() => 0),
   {
-    default: () => [],
+    default: () => 0,
     server: true,
   }
 )
@@ -125,7 +126,7 @@ const heroPartnersCount = computed(() => {
     return statsCount
   }
 
-  return affiliationPartners.value?.length ?? 0
+  return affiliationPartnersCount.value ?? 0
 })
 
 const openDataMillions = computed(() => {
@@ -413,16 +414,6 @@ const canonicalUrl = computed(() =>
   ).toString()
 )
 
-const alternateLinks = computed(() =>
-  availableLocales.map(availableLocale => ({
-    rel: 'alternate' as const,
-    hreflang: availableLocale,
-    href: new URL(
-      resolveLocalizedRoutePath('index', availableLocale),
-      requestURL.origin
-    ).toString(),
-  }))
-)
 
 const siteName = computed(() => String(t('siteIdentity.siteName')))
 const logoUrl = computed(() =>
@@ -692,7 +683,6 @@ useSeoMeta({
 useHead(() => ({
   link: [
     { rel: 'canonical', href: canonicalUrl.value },
-    ...alternateLinks.value,
   ],
   script: [
     {

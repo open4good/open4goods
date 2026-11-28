@@ -3,7 +3,6 @@ title: "ADR 0009: XWiki content and identity retirement"
 status: accepted
 normative: true
 audience: PROJECT_SCOPED
-decisions: [1, 8, 9]
 ---
 
 # ADR 0009: XWiki content and identity retirement
@@ -27,8 +26,10 @@ tokens never enter browser application code. Existing sessions use application r
 XWiki group names.
 
 XWiki infrastructure is removed only after both content migrations, SSO production evidence and
-a tested offline recovery archive. Under ADR-0013, code and beta dependencies can retire after
-beta validation; production infrastructure waits for its separate retirement order.
+a tested offline recovery archive.
+
+Status on 2026-11-28: blog and editorial blocs are served from Nuxt Content, and the XWiki starter
+module is gone from `main`.
 
 ## Consequences
 

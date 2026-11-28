@@ -1,6 +1,15 @@
 import type { H3Event } from 'h3'
-import { getResponseHeader, parseCookies, setResponseHeader } from 'h3'
+import {
+  getResponseHeader,
+  parseCookies,
+  removeResponseHeader,
+  setResponseHeader,
+} from 'h3'
 
+import {
+  FILTERS_COLLAPSED_COOKIE_NAME,
+  isFiltersCollapsedCookie,
+} from '~~/shared/constants/category-filters'
 import { THEME_PREFERENCE_KEY } from '~~/shared/constants/theme'
 import { HTML_CACHE_DEGRADED_CONTEXT_KEY } from '~~/shared/utils/html-cache'
 import { HOTJAR_RECORDING_COOKIE_NAME } from '~~/shared/utils/hotjar-recording'
@@ -49,11 +58,13 @@ const CACHEABLE_METHODS = new Set(['GET', 'HEAD'])
 
 /**
  * Cookies that change the server-rendered HTML for a visitor without an
- * account: the dark theme (light is the default render) and the Hotjar
+ * account: the dark theme (light is the default render), the collapsed
+ * filters of the category page (expanded is the default render) and the Hotjar
  * recording chip.
  */
 const hasPersonalisedRenderCookie = (cookies: HtmlCacheRequest['cookies']) =>
   cookies[THEME_PREFERENCE_KEY] === 'dark' ||
+  isFiltersCollapsedCookie(cookies[FILTERS_COLLAPSED_COOKIE_NAME]) ||
   Boolean(cookies[HOTJAR_RECORDING_COOKIE_NAME])
 
 /**
@@ -150,4 +161,30 @@ export const applyHtmlCacheHeaders = (
   if (headers.vary) {
     setResponseHeader(event, 'Vary', headers.vary)
   }
+}
+
+/**
+ * Error responses of pages never reach a shared cache (GOU-2806). Nuxt sends
+ * them from its Nitro error handler, which fetches `/__nuxt_error` internally,
+ * copies that response's headers over the ones set by `render:response` and
+ * sends the result itself: the policy is applied again on the final response,
+ * as the headers are flushed. A client that does not accept HTML (curl) gets
+ * the JSON error with the same status, so it is covered too. `/api` routes
+ * keep their own headers.
+ */
+export const applyErrorCacheHeaders = (event: H3Event) => {
+  if (
+    event.node.res.statusCode < 400 ||
+    new URL(event.path, 'http://localhost').pathname.startsWith('/api/')
+  ) {
+    return
+  }
+
+  const cacheControl = getResponseHeader(event, 'cache-control')
+  if (!(
+    typeof cacheControl === 'string' && cacheControl.includes('no-store')
+  )) {
+    setResponseHeader(event, 'Cache-Control', UNCACHEABLE_HTML_CACHE_CONTROL)
+  }
+  removeResponseHeader(event, 'Cloudflare-CDN-Cache-Control')
 }
