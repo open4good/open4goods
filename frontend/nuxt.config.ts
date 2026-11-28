@@ -24,6 +24,7 @@ import {
 } from './shared/utils/localized-routes'
 import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
 import { vuetifyPalettes } from './config/theme/palettes'
+import { stripHeavyChunkPreloads } from './config/manifest-preload'
 
 /** Hostname of the resource root, or none when the variable is unset or not a valid URL. */
 const resourceHostnames = (value?: string): string[] => {
@@ -288,6 +289,10 @@ export default defineNuxtConfig({
   experimental: {
     payloadExtraction: false,
     inlineRouteRules: true,
+    defaults: {
+      // Prefetch on interaction only: 24 product cards must not prefetch on visibility.
+      nuxtLink: { prefetchOn: { visibility: false, interaction: true } },
+    },
   },
 
   typescript: {
@@ -596,6 +601,12 @@ export default defineNuxtConfig({
     // NUXT_MACHINE_TOKEN is the canonical path on prod, but we keep MACHINE_TOKEN as fallback
     machineToken: process.env.NUXT_MACHINE_TOKEN || process.env.MACHINE_TOKEN || 'CHANGE_ME_SHARED_TOKEN',
     apiUrl: process.env.API_URL || 'http://localhost:8082',
+    // Edge cache of anonymous HTML pages (GOU-2700), in seconds. Overridable at
+    // runtime with NUXT_HTML_CACHE_S_MAXAGE / NUXT_HTML_CACHE_STALE_WHILE_REVALIDATE.
+    htmlCache: {
+      sMaxAge: 600,
+      staleWhileRevalidate: 3600,
+    },
     // Google OAuth client id for the confidential "Web" client (GOU-317): the code
     // exchange happens server-side with client_secret, PKCE is kept as defense in
     // depth. The client id itself is not a secret, but must match front-api's
@@ -614,6 +625,10 @@ export default defineNuxtConfig({
     // but stay out of the listings, sitemap and RSS. Read at runtime: NUXT_BLOG_SHOW_DRAFTS=true
     // in open4goods-config's configs/beta/frontend/.env only, never on prod.
     blogShowDrafts: false,
+    // Category hub editorial blocks with `published: false` (content/category-hubs/) are rendered
+    // for review. Read at runtime: NUXT_CATEGORY_HUBS_PREVIEW=true on beta or in dev only, never
+    // on prod (GOU-2716).
+    categoryHubsPreview: false,
     // Shared secret used by front-api to sign JWTs (front.security.jwt-secret /
     // FRONT_SECURITY_JWT_SECRET, same .env as front-api). Server-only: lets the
     // frontend verify the access token's signature before trusting its roles
@@ -688,6 +703,8 @@ export default defineNuxtConfig({
     },
   },
   hooks: {
+    // ECharts and the PDF reader are loaded on demand: never preload them in the SSR head (GOU-2711).
+    'build:manifest': stripHeavyChunkPreloads,
     'pages:extend'(pages) {
       const normalizePath = (file?: string) => file?.split('\\').join('/')
 

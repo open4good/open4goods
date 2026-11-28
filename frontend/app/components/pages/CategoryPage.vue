@@ -477,6 +477,23 @@
               }}
             </v-btn>
           </section>
+
+          <!--
+            Hub editorial block (GOU-2716), rendered only when the vertical has a
+            published file in content/category-hubs/. Its Top 5 is the SSR listing,
+            which uses the default ImpactScore sort without filters on a hub. Page 1
+            only: on `?page=N` the listing is not the top of the ranking, and the
+            intro and FAQ would be duplicated on every paginated URL.
+          -->
+          <CategoryHubEditorial
+            v-if="!isSubCategoryPage && verticalId && initialPageNumber === 0"
+            :vertical-id="verticalId"
+            :vertical-home-url="category.verticalHomeUrl"
+            :category-name="categoryDisplayName"
+            :sub-categories="relatedSubCategories"
+            :guides="category.guides ?? []"
+            :ranked-products="hubRankedProducts"
+          />
         </section>
       </div>
     </v-container>
@@ -525,8 +542,8 @@ import type {
   FieldMetadataDto,
   Filter,
   FilterRequestDto,
+  ProductCardSearchResponseDto,
   ProductFieldOptionsResponse,
-  ProductSearchResponseDto,
   SortRequestDto,
   VerticalConfigFullDto,
   VerticalSubsetDto,
@@ -536,6 +553,7 @@ import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import CategoryActiveFilters from '~/components/category/CategoryActiveFilters.vue'
 import CategoryFastFilters from '~/components/category/CategoryFastFilters.vue'
 import CategoryHero from '~/components/category/CategoryHero.vue'
+import CategoryHubEditorial from '~/components/category/CategoryHubEditorial.vue'
 import CategoryPagination from '~/components/category/CategoryPagination.vue'
 import CategoryEcoscoreCard from '~/components/category/CategoryEcoscoreCard.vue'
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'
@@ -586,6 +604,7 @@ import {
   matchesCategoryInitialSort,
 } from '~/utils/_category-initial-sort'
 import { hasAdminAccess } from '~~/shared/utils/_roles'
+import { isDesktopRequest } from '~~/shared/utils/ssr-device'
 import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
 
 const route = useRoute()
@@ -595,16 +614,6 @@ const { locale, t } = useI18n()
 const requestURL = useRequestURL()
 const { isLoggedIn, roles } = useAuth()
 const { trackFilterChange, trackSortUsage } = useAnalytics()
-const listComponents = [
-  'base',
-  'identity',
-  'names',
-  'attributes',
-  'resources',
-  'scores',
-  'offers',
-]
-const LISTING_COMPONENTS = listComponents.join(',')
 
 type FilterChangeOverrides = Partial<Parameters<typeof trackFilterChange>[0]>
 
@@ -628,37 +637,18 @@ const adminFilterFields = computed<FieldMetadataDto[]>(() => {
 
 const showAdminFilters = computed(() => adminFilterFields.value.length > 0)
 
-const MOBILE_USER_AGENT_PATTERN =
-  /(Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Kindle|Silk|Opera Mini)/i
-
-const resolveUserAgentFromHeader = (
-  headerValue: string | string[] | undefined
-): string | null => {
-  if (!headerValue) {
-    return null
-  }
-
-  if (Array.isArray(headerValue)) {
-    return headerValue[0] ?? null
-  }
-
-  return headerValue
-}
-
 const display = useDisplay()
 
 const initialIsDesktop = useState<boolean>(
   'category-page-initial-is-desktop',
   () => {
     if (import.meta.server) {
-      const userAgentHeader = useRequestHeaders(['user-agent'])['user-agent']
-      const userAgent = resolveUserAgentFromHeader(userAgentHeader)
+      const headers = useRequestHeaders(['user-agent', 'cf-device-type'])
 
-      if (!userAgent) {
-        return true
-      }
-
-      return !MOBILE_USER_AGENT_PATTERN.test(userAgent)
+      return isDesktopRequest({
+        cfDeviceType: headers['cf-device-type'],
+        userAgent: headers['user-agent'],
+      })
     }
 
     return display.lgAndUp.value
@@ -992,17 +982,21 @@ const { data: initialProductsData, error: initialProductsError } =
         return null
       }
 
-      return await csrfFetch<ProductSearchResponseDto>('/api/products/search', {
-        method: 'POST',
-        query: { include: LISTING_COMPONENTS },
-        body: {
-          verticalId: verticalId.value,
-          pageNumber: initialPageNumber,
-          pageSize: CATEGORY_PAGE_SIZES[CATEGORY_DEFAULT_VIEW_MODE],
-          sort: CATEGORY_INITIAL_SORT,
-          filters: subCategoryBaseFilters.value,
-        },
-      })
+      // Listing cards (GOU-2710): about 4 KB per product instead of the
+      // ~50 KB full DTO, which weighed most of the page payload.
+      return await csrfFetch<ProductCardSearchResponseDto>(
+        '/api/products/cards',
+        {
+          method: 'POST',
+          body: {
+            verticalId: verticalId.value,
+            pageNumber: initialPageNumber,
+            pageSize: CATEGORY_PAGE_SIZES[CATEGORY_DEFAULT_VIEW_MODE],
+            sort: CATEGORY_INITIAL_SORT,
+            filters: subCategoryBaseFilters.value,
+          },
+        }
+      )
     },
     { server: true, immediate: true }
   )
@@ -1020,7 +1014,7 @@ if (initialProductsError.value) {
   productError.value = t('category.products.fetchError')
 }
 
-const productsData = ref<ProductSearchResponseDto | null>(
+const productsData = ref<ProductCardSearchResponseDto | null>(
   initialProductsData.value ?? null
 )
 watch(initialProductsData, value => {
@@ -1857,6 +1851,11 @@ const sortRequest = computed<SortRequestDto | undefined>(() => {
 })
 
 const currentProducts = computed(() => productsData.value?.products?.data ?? [])
+// The SSR page of a hub, never the refetched one: the hub Top 5 keeps the
+// default ImpactScore ranking whatever the filters or sort chosen afterwards.
+const hubRankedProducts = computed(
+  () => initialProductsData.value?.products?.data ?? []
+)
 
 const showNotRatedAfterRatedNotice = computed(() =>
   shouldShowNotRatedAfterRatedNotice(sortField.value, currentProducts.value)
@@ -2232,11 +2231,10 @@ const fetchProducts = async ({ silent = false }: { silent?: boolean } = {}) => {
   }
 
   try {
-    const response = await csrfFetch<ProductSearchResponseDto>(
-      '/api/products/search',
+    const response = await csrfFetch<ProductCardSearchResponseDto>(
+      '/api/products/cards',
       {
         method: 'POST',
-        query: { include: LISTING_COMPONENTS },
         body: {
           verticalId: verticalId.value,
           pageNumber: pageNumber.value,
