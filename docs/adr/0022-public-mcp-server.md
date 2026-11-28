@@ -126,25 +126,31 @@ Constraints known on 2026-11-28:
 - 2026-11-28: usage is measured (reading guide:
   [MCP server usage](../operations/mcp-usage.md)). Normative:
   - One place observes the protocol: a decorator of the stateless transport sees each `initialize`
-    and each `tools/call` with its outcome and latency. Tool methods carry no measuring code.
-  - Operations: Micrometer metrics (`mcp.tool.calls`, `mcp.frontapi.calls`,
-    `mcp.tool.frontapi.calls`, `mcp.initialize`, `mcp.analytics.events`) and Spring Boot Admin,
-    like the other JVMs. The actuator exposes `health`, `info` and `metrics` only, on the loopback
-    port; the internal listener refuses it, and `loggers` is never exposed.
+    and each `tools/call` with its outcome and latency. Tool methods carry no measuring code; the tool
+    layer only records the class of a failure (`NudgerTools.guard`), from which the outcome follows:
+    `ok`, `input_error`, `unavailable` (front-api down or its bulkhead full), `internal_error`.
+  - Operations: Micrometer metrics (`mcp.tool.calls`, `mcp.frontapi.calls`, `mcp.initialize`,
+    `mcp.analytics.events`) and Spring Boot Admin, like the other JVMs. The actuator exposes `health`,
+    `info` and `metrics` only, on the loopback port; the internal listener refuses it, and `loggers`
+    is never exposed.
   - Product: one Plausible event per `initialize` (`MCP init`) and per `tools/call` (`MCP call`), sent
-    to the existing nudger.fr site through the Events API, asynchronously, through a bounded queue
-    that drops on overflow: a call never waits for Plausible. Off by default; only sent when the
-    Plausible domain is the host of `mcp.site-base-url`, so beta never sends to the nudger.fr site.
+    through the Events API to a dedicated site, `mcp.nudger.fr`, never to the `nudger.fr` site:
+    Plausible counts these non-interactive events as bounced visits, which would distort the site's
+    figures. Sent asynchronously, through a bounded queue of small events that drops on overflow: a
+    call never waits for Plausible. Off by default, and sent only by a JVM started with the `prod`
+    profile, which the launcher sets from the host's environment: beta never sends.
+  - The figures of the dedicated site are its goals and their properties. Every event carries the
+    same `User-Agent` and `X-Forwarded-For`, so no client address or User-Agent reaches Plausible;
+    its visits and visitors mean nothing.
   - What is recorded: the tool (a registered name, else `unknown`), the install channel, a client
     family (`mcp.known-clients`, `inspector` or `other`) read from `clientInfo.name` or the
-    `User-Agent`, a sanitised `clientInfo.version`, the outcome (`ok`, `tool_error`,
-    `frontapi_error`), the covered category of the result (`uncovered` otherwise), buckets of the
-    result count and the latency, whether merchant links were handed out, and the front-api call count.
+    `User-Agent`, `clientInfo.version` when it is plain numbers, the outcome, the covered category of
+    the result (`uncovered` otherwise), a bucket of the result count, whether merchant links were
+    handed out; the latency in metrics only.
+  - Calls received by the internal listener are not product usage: no event, metrics under
+    `channel=internal`.
   - Never collected, in events, metrics or logs: the arguments of a tool (the user's text, GTINs,
     filters, the raw `categoryId`), the client's IP address, its raw `User-Agent` or `clientInfo`, the
-    content of a result. Metric tags take values from closed lists only.
-  - The site's visitor figures stay clean: every event carries the same `User-Agent` and
-    `X-Forwarded-For` (all MCP events are one Plausible visitor a day), `interactive: false`, and a
-    URL under `/mcp-server/`, which the site's pages never use.
+    content of a result. Metric tags and event properties take values from closed lists only.
   - Clicks stay in the `affiliation-clicks` index (`contentPath` `/mcp/<client>`), read in Kibana;
     `mcp-server` still writes to no index.

@@ -41,9 +41,12 @@ Layering: `tool -> service -> client`. Every layer may throw an `exception` clas
 - Throttle on the listener port and the servlet path, never on the raw request URI: the router
   decodes it (`/%6Dcp` is `/mcp`).
 - Usage is measured in one place, `ObservedServerTransport` (ADR 0022, amendment of 2026-11-28): never
-  add measuring code to a tool method. Usage events and metric tags never carry a tool argument, an
-  address, a raw `User-Agent` or `clientInfo`: only closed values (tool name, channel, client family,
-  outcome, covered category, buckets). See [MCP server usage](../docs/operations/mcp-usage.md).
+  add measuring code to a tool method. Its outcome follows the failure class recorded by
+  `NudgerTools.guard` (`ToolOutcome`), never the error text. Usage events and metric tags never carry
+  a tool argument, an address, a raw `User-Agent` or `clientInfo`: only closed values (tool name,
+  channel, client family, numeric version, outcome, covered category, buckets). Events go to the
+  dedicated `mcp.nudger.fr` Plausible site, never `nudger.fr`, and only with the `prod` profile. See
+  [MCP server usage](../docs/operations/mcp-usage.md).
 - Tool results that hold merchant links carry `EcoProductService.DISCLOSURE`.
 - Every tool declares `readOnlyHint = true` and a French title. A tool that writes (alerts)
   needs OAuth first: amend ADR 0022.
