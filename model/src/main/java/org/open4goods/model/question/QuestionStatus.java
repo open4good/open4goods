@@ -17,6 +17,7 @@ import java.util.Set;
  *                                                                                 published (approve)
  * </pre>
  * {@code submitted} may also fall back on itself (grill run retry) and every non final status may {@code expire}.
+ * A run that fails twice moves the request to {@code failed}, from which the editor may regenerate.
  */
 public enum QuestionStatus {
 
@@ -35,7 +36,9 @@ public enum QuestionStatus {
 	/** Refused (out of scope, or by the editor). Final. */
 	REJECTED("rejected"),
 	/** Grill unanswered for 7 days. Final. */
-	EXPIRED("expired");
+	EXPIRED("expired"),
+	/** The run failed twice or was refused by the validator; visible to the editor, who may regenerate. */
+	FAILED("failed");
 
 	private final String value;
 
@@ -81,12 +84,13 @@ public enum QuestionStatus {
 
 	private Set<QuestionStatus> allowedTargets() {
 		return switch (this) {
-			case SUBMITTED -> EnumSet.of(SUBMITTED, GRILL_READY, REJECTED, EXPIRED);
+			case SUBMITTED -> EnumSet.of(SUBMITTED, GRILL_READY, REJECTED, EXPIRED, FAILED);
 			case GRILL_READY -> EnumSet.of(GRILL_ANSWERED, EXPIRED);
 			case GRILL_ANSWERED -> EnumSet.of(GENERATING, EXPIRED);
-			case GENERATING -> EnumSet.of(GENERATING, AWAITING_REVIEW, GRILL_ANSWERED, REJECTED);
+			case GENERATING -> EnumSet.of(GENERATING, AWAITING_REVIEW, GRILL_ANSWERED, REJECTED, FAILED);
 			case AWAITING_REVIEW -> EnumSet.of(PUBLISHED, REJECTED, GRILL_ANSWERED);
 			case PUBLISHED -> EnumSet.of(GRILL_ANSWERED);
+			case FAILED -> EnumSet.of(GRILL_ANSWERED, REJECTED);
 			case REJECTED, EXPIRED -> EnumSet.noneOf(QuestionStatus.class);
 		};
 	}

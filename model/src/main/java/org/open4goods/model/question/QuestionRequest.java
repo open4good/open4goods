@@ -74,6 +74,18 @@ public class QuestionRequest {
 	@Field(type = FieldType.Keyword)
 	private String runId;
 
+	/** Attempt number of the current run (1, then 2 after a validation failure). */
+	@Field(type = FieldType.Integer)
+	private Integer runAttempt;
+
+	/** Why the request failed or was refused by the grill run; no visitor text. */
+	@Field(type = FieldType.Text, index = false)
+	private String failureReason;
+
+	/** Why the request waits in the queue ({@code daily_cap}, {@code budget}); {@code null} when it does not. */
+	@Field(type = FieldType.Keyword)
+	private String queuedReason;
+
 	/** api instance owning the lease. */
 	@Field(type = FieldType.Keyword)
 	private String leaseOwner;
@@ -242,6 +254,36 @@ public class QuestionRequest {
 	/** @param runId id of the agent runner run in progress, to resume polling after a restart. */
 	public void setRunId(String runId) {
 		this.runId = runId;
+	}
+
+	/** @return attempt number of the current run. */
+	public Integer getRunAttempt() {
+		return runAttempt;
+	}
+
+	/** @param runAttempt attempt number of the current run. */
+	public void setRunAttempt(Integer runAttempt) {
+		this.runAttempt = runAttempt;
+	}
+
+	/** @return why the request failed or was refused by the grill run. */
+	public String getFailureReason() {
+		return failureReason;
+	}
+
+	/** @param failureReason why the request failed or was refused by the grill run. */
+	public void setFailureReason(String failureReason) {
+		this.failureReason = failureReason;
+	}
+
+	/** @return why the request waits in the queue, {@code null} when it does not. */
+	public String getQueuedReason() {
+		return queuedReason;
+	}
+
+	/** @param queuedReason why the request waits in the queue, {@code null} when it does not. */
+	public void setQueuedReason(String queuedReason) {
+		this.queuedReason = queuedReason;
 	}
 
 	/** @return api instance owning the lease. */
