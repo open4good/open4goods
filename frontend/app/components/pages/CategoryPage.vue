@@ -606,6 +606,7 @@ import {
 } from '~/utils/_category-initial-sort'
 import { hasAdminAccess } from '~~/shared/utils/_roles'
 import { isDesktopRequest } from '~~/shared/utils/ssr-device'
+import { FILTERS_COLLAPSED_COOKIE_NAME } from '~~/shared/constants/category-filters'
 import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
 
 const route = useRoute()
@@ -1080,7 +1081,7 @@ const sortOptions = computed(() =>
   normalizeFieldOptionsResponse(sortOptionsData.value)
 )
 
-const FILTERS_VISIBILITY_STORAGE_KEY = 'category-page-filters-collapsed'
+const FILTERS_VISIBILITY_STORAGE_KEY = FILTERS_COLLAPSED_COOKIE_NAME
 const DEFAULT_FILTERS_COLLAPSED_STATE = false
 
 const filtersVisibilityCookie = useCookie<string | null>(
@@ -1133,7 +1134,12 @@ const syncFiltersCollapsedCookie = (value: boolean) => {
   }
 }
 
-syncFiltersCollapsedCookie(filtersCollapsedState.value)
+// SSR only reads the cookie: writing it would emit a Set-Cookie and make the
+// page uncacheable (GOU-2805). The client writes it on user action, or to
+// restore a non-default stored preference.
+if (import.meta.client && filtersCollapsedState.value) {
+  syncFiltersCollapsedCookie(true)
+}
 
 watch(filtersCollapsedState, value => {
   syncFiltersCollapsedCookie(value)
