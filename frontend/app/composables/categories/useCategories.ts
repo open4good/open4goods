@@ -31,6 +31,23 @@ const readCache = <T>(
 }
 
 /**
+ * The list state is serialized in `__NUXT_DATA__` of every page: keep the
+ * heavy per-vertical configs (attributes, nudge tool, sub-categories, guides)
+ * out of it. They are loaded on demand by `fetchCategoryById`.
+ */
+const toListEntry = (vertical: VerticalConfigDto): VerticalConfigDto => {
+  const {
+    popularAttributes: _popularAttributes,
+    nudgeToolConfig: _nudgeToolConfig,
+    aggregatedScores: _aggregatedScores,
+    subCategories: _subCategories,
+    guides: _guides,
+    ...entry
+  } = vertical
+  return entry
+}
+
+/**
  * Composable for categories-related functionality
  */
 export const useCategories = () => {
@@ -103,7 +120,7 @@ export const useCategories = () => {
         ...(headers ? { headers } : {}),
       })
 
-      categories.value = response ?? []
+      categories.value = (response ?? []).map(toListEntry)
       categoriesListCache.set(cacheKey, {
         data: categories.value,
         timestamp: Date.now(),

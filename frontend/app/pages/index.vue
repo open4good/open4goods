@@ -103,16 +103,17 @@ const { data: categoriesStats } = await useAsyncData<CategoriesStatsDto | null>(
   }
 )
 
-const { data: affiliationPartners } = await useAsyncData<
-  AffiliationPartnerDto[]
->(
+// Only the count is rendered: the partner list stays out of `__NUXT_DATA__`.
+const { data: affiliationPartnersCount } = await useAsyncData<number>(
   'home-affiliation-partners',
   () =>
     $fetch<AffiliationPartnerDto[]>('/api/partners/affiliation', {
       headers: requestHeaders,
-    }).catch(() => []),
+    })
+      .then(partners => partners.length)
+      .catch(() => 0),
   {
-    default: () => [],
+    default: () => 0,
     server: true,
   }
 )
@@ -124,7 +125,7 @@ const heroPartnersCount = computed(() => {
     return statsCount
   }
 
-  return affiliationPartners.value?.length ?? 0
+  return affiliationPartnersCount.value ?? 0
 })
 
 const openDataMillions = computed(() => {
