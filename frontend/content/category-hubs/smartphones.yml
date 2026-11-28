@@ -1,0 +1,23 @@
+# Hub editorial block of the smartphones vertical (format: README.md in this folder).
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+verticalId: smartphones
+language: fr
+published: false
+title: "Smartphones : l'essentiel pour bien choisir"
+intro: |-
+  Pour choisir un smartphone durable, regardez moins la fiche technique que la **durée d'usage** : durée des mises à jour logicielles, robustesse, réparabilité et capacité de la batterie décident du nombre d'années pendant lesquelles vous le garderez. Fabriquer un téléphone pèse lourd dans son impact : le garder longtemps est le geste le plus efficace. Depuis juin 2025, l'étiquette énergie européenne des smartphones indique l'autonomie, la résistance aux chutes et la réparabilité.
+
+  Nudger classe chaque smartphone avec son Impact Score, une note sur 20 qui combine la réparabilité, la durée des mises à jour et d'autres critères mesurés. Le classement ci-dessous présente les cinq modèles les mieux notés aujourd'hui. Ouvrez les fiches pour comparer les offres, neuves ou reconditionnées, et choisissez le modèle que vous pourrez garder le plus longtemps possible.
+faq:
+  - question: "Quel smartphone choisir pour qu'il dure longtemps ?"
+    answer: "Privilégiez un modèle dont le constructeur garantit de nombreuses années de mises à jour, avec une batterie remplaçable ou facile à changer et de bonnes notes de réparabilité. Ces critères comptent dans l'Impact Score."
+  - question: "Que signifie l'étiquette énergie d'un smartphone ?"
+    answer: "Depuis juin 2025, l'étiquette européenne indique l'efficacité énergétique, l'autonomie par charge, la durabilité de la batterie, la résistance aux chutes et la réparabilité. Elle permet de comparer des modèles sur les mêmes bases."
+  - question: "Comment est calculé l'Impact Score d'un smartphone ?"
+    answer: "L'Impact Score est une note sur 20 qui combine des critères mesurés, comme la réparabilité, la durée des mises à jour ou la consommation. La méthode est publiée sur la page méthodologie de la catégorie."
+  - question: "Faut-il acheter un smartphone reconditionné ?"
+    answer: "Un smartphone reconditionné évite la fabrication d'un appareil neuf, qui représente l'essentiel de son impact. Vérifiez la garantie, l'état de la batterie et la durée restante des mises à jour avant d'acheter."
+subCategories: []
+guides:
+  - slug: quel-stockage-choisir-pour-un-smartphone-128-256-ou-512-go
+    label: "Quel stockage choisir : 128, 256 ou 512 Go"
