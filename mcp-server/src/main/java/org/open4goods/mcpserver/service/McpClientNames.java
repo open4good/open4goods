@@ -2,11 +2,10 @@ package org.open4goods.mcpserver.service;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
+import java.util.regex.Pattern;
 
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.springframework.stereotype.Service;
@@ -17,8 +16,7 @@ import org.springframework.stereotype.Service;
  *
  * <p>Both values are chosen by the caller, so neither is ever sent nor logged as is: a family is one of
  * {@code mcp.known-clients} ({@code claude}, {@code chatgpt}...), {@value #INSPECTOR} for the MCP Inspector used in
- * tests, or {@value #OTHER}. The version keeps letters, digits and {@code .+-} only, at most
- * {@value #MAX_VERSION_LENGTH} characters.</p>
+ * tests, or {@value #OTHER}. A version is kept only when it is plain dot-separated numbers ({@code 1.2.3}).</p>
  */
 @Service
 public class McpClientNames {
@@ -32,7 +30,8 @@ public class McpClientNames {
     /** Version of an absent or unreadable client version. */
     public static final String UNKNOWN_VERSION = "unknown";
 
-    static final int MAX_VERSION_LENGTH = 32;
+    /** A version kept as is: one to four numbers of at most 6 digits, dot separated. */
+    private static final Pattern VERSION = Pattern.compile("\\d{1,6}(\\.\\d{1,6}){0,3}");
 
     /** Names that do not contain their family slug, looked up last (compacted: lower case, letters and digits). */
     private static final Map<String, String> ALIASES = aliases();
@@ -72,32 +71,12 @@ public class McpClientNames {
     }
 
     /**
-     * @return every value {@link #family(String)} can return
-     */
-    public Set<String> families() {
-        Set<String> all = new LinkedHashSet<>(families);
-        all.addAll(ALIASES.values());
-        all.add(OTHER);
-        return Set.copyOf(all);
-    }
-
-    /**
      * @param rawVersion {@code clientInfo.version}, possibly {@code null}
-     * @return the version reduced to letters, digits and {@code .+-}, or {@value #UNKNOWN_VERSION}
+     * @return the version when it is one to four dot-separated numbers ({@code 1.2.3}), else
+     *         {@value #UNKNOWN_VERSION}: a free text never goes further
      */
     public static String version(String rawVersion) {
-        if (rawVersion == null) {
-            return UNKNOWN_VERSION;
-        }
-        StringBuilder version = new StringBuilder();
-        for (int i = 0; i < rawVersion.length() && version.length() < MAX_VERSION_LENGTH; i++) {
-            char c = rawVersion.charAt(i);
-            if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == '+'
-                    || c == '-') {
-                version.append(c);
-            }
-        }
-        return version.isEmpty() ? UNKNOWN_VERSION : version.toString();
+        return rawVersion != null && VERSION.matcher(rawVersion).matches() ? rawVersion : UNKNOWN_VERSION;
     }
 
     private static String compact(String value) {

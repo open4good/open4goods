@@ -16,8 +16,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 
 /**
- * Times every front-api HTTP call ({@value #METRIC}, tags {@code operation} and {@code outcome}) and counts it in the
- * {@link FrontApiCallTracker} of the running tool call.
+ * Times every front-api HTTP call ({@value #METRIC}, tags {@code operation} and {@code outcome}).
  *
  * <p>{@code operation} comes from a fixed table of the front-api paths the client calls, never from the raw path,
  * which holds GTINs and category ids: the tag set stays bounded. The time runs until front-api's status line and
@@ -41,8 +40,7 @@ public class FrontApiMetricsInterceptor implements ClientHttpRequestInterceptor 
             new Operation(HttpMethod.POST, ".*/products/search", "globalSearch"),
             new Operation(HttpMethod.POST, ".*/products", "searchProducts"),
             new Operation(HttpMethod.GET, ".*/products/[^/]+", "product"),
-            new Operation(HttpMethod.GET, ".*/stats/categories", "categoriesStats"),
-            new Operation(HttpMethod.GET, ".*/commercial-events", "commercialEvents"));
+            new Operation(HttpMethod.GET, ".*/stats/categories", "categoriesStats"));
 
     private final MeterRegistry registry;
 
@@ -71,7 +69,6 @@ public class FrontApiMetricsInterceptor implements ClientHttpRequestInterceptor 
                     .tag("outcome", outcome)
                     .register(registry)
                     .record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
-            FrontApiCallTracker.record(Outcome.isFailure(outcome));
         }
     }
 
@@ -98,10 +95,7 @@ public class FrontApiMetricsInterceptor implements ClientHttpRequestInterceptor 
         }
     }
 
-    /**
-     * Outcome tag of a front-api call. A failure is front-api not doing its job (unreachable, unavailable, refusing
-     * the token); a 404 or a 400 is an answer about the agent's input.
-     */
+    /** Outcome tag of a front-api call. */
     static final class Outcome {
 
         static final String OK = "ok";
@@ -128,10 +122,6 @@ public class FrontApiMetricsInterceptor implements ClientHttpRequestInterceptor 
                 return UNAVAILABLE;
             }
             return BAD_REQUEST;
-        }
-
-        static boolean isFailure(String outcome) {
-            return AUTH_ERROR.equals(outcome) || UNAVAILABLE.equals(outcome) || IO_ERROR.equals(outcome);
         }
     }
 }

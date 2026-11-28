@@ -126,23 +126,23 @@
     {
       "name": "mcp.analytics.plausible.enabled",
       "type": "java.lang.Boolean",
-      "description": "Whether MCP usage events (MCP init, MCP call) are sent to the Plausible Events API. Sent only when host and domain are set and domain is the host of mcp.site-base-url.",
+      "description": "Whether MCP usage events (MCP init, MCP call) are sent to the dedicated Plausible site of the MCP server. Sent only by a JVM started with the prod profile: beta never sends.",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
       "defaultValue": false
     },
     {
       "name": "mcp.analytics.plausible.host",
       "type": "java.lang.String",
-      "description": "Base URL of the Plausible instance, events go to <host>/api/event (prod: https://plausible.nudger.fr).",
+      "description": "Base URL of the Plausible instance, events go to <host>/api/event.",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
-      "defaultValue": ""
+      "defaultValue": "https://plausible.nudger.fr"
     },
     {
       "name": "mcp.analytics.plausible.domain",
       "type": "java.lang.String",
-      "description": "Site domain in Plausible; must be the host of mcp.site-base-url (prod: nudger.fr), so beta never sends to the prod site.",
+      "description": "Site of the MCP server in Plausible, not the nudger.fr site; also the host of the event URLs (https://<domain>/<tool>).",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
-      "defaultValue": ""
+      "defaultValue": "mcp.nudger.fr"
     },
     {
       "name": "mcp.analytics.plausible.queue-capacity",

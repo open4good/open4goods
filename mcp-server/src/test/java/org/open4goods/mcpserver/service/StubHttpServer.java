@@ -14,35 +14,37 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 /**
- * Stub of the Plausible Events API ({@code POST /api/event}): records every request, answers 202 like Plausible, and
- * can hold requests to simulate a slow Plausible or flag them as dropped.
+ * Loopback HTTP stub: records every request and answers 202 with an empty body, like the Plausible Events API. It can
+ * hold requests, to play a slow Plausible or a slow front-api, and flag events as dropped by Plausible.
  */
-public final class StubPlausible implements AutoCloseable {
+public final class StubHttpServer implements AutoCloseable {
 
     private final HttpServer server;
     private final List<Received> received = new CopyOnWriteArrayList<>();
+    private final AtomicInteger arrivals = new AtomicInteger();
     private volatile CountDownLatch gate = new CountDownLatch(0);
     private volatile boolean dropping;
 
-    private StubPlausible(HttpServer server) {
+    private StubHttpServer(HttpServer server) {
         this.server = server;
-        server.createContext("/api/event", this::handle);
+        server.createContext("/", this::handle);
         server.start();
     }
 
     /**
      * @return a started stub on a free loopback port
      */
-    public static StubPlausible start() {
+    public static StubHttpServer start() {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
             server.setExecutor(Executors.newCachedThreadPool());
-            return new StubPlausible(server);
+            return new StubHttpServer(server);
         }
         catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -50,14 +52,21 @@ public final class StubPlausible implements AutoCloseable {
     }
 
     /**
-     * @return base URL to put in {@code mcp.analytics.plausible.host}
+     * @return base URL of the stub, for {@code mcp.analytics.plausible.host} or {@code mcp.front-api-url}
      */
     public String host() {
         return "http://127.0.0.1:" + server.getAddress().getPort();
     }
 
     /**
-     * @return the requests received so far
+     * @return requests that arrived, held ones included
+     */
+    public int arrivals() {
+        return arrivals.get();
+    }
+
+    /**
+     * @return the requests answered so far
      */
     public List<Received> received() {
         return List.copyOf(received);
@@ -94,6 +103,7 @@ public final class StubPlausible implements AutoCloseable {
         try (InputStream in = exchange.getRequestBody()) {
             body = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
+        arrivals.incrementAndGet();
         try {
             gate.await(10, TimeUnit.SECONDS);
         }
@@ -109,7 +119,7 @@ public final class StubPlausible implements AutoCloseable {
     }
 
     /**
-     * One request received by the stub.
+     * One request answered by the stub.
      *
      * @param method  HTTP method
      * @param path    request path

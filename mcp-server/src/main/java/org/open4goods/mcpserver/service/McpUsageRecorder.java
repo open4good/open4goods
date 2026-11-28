@@ -20,7 +20,6 @@ import org.springframework.cache.interceptor.SimpleKey;
 import org.springframework.stereotype.Service;
 
 import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.modelcontextprotocol.server.McpStatelessSyncServer;
@@ -37,15 +36,22 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>What is recorded, and only that:</p>
  * <ul>
- * <li>{@code initialize}: the client family ({@link McpClientNames}), its sanitised version and the install channel;</li>
+ * <li>{@code initialize}: the client family ({@link McpClientNames}), its version when it is plain numbers, and the
+ * install channel;</li>
  * <li>{@code tools/call}: the tool (a registered tool name, else {@value #UNKNOWN_TOOL}), the channel, the client
- * family read from the User-Agent, the outcome, the latency, the number of front-api calls and, from the result
- * the agent received, the number of results, whether merchant links were handed out and the covered category.</li>
+ * family read from the User-Agent, the {@link ToolOutcome}, the latency (metrics only) and, from the result the agent
+ * received, the number of results, whether merchant links were handed out and the covered category.</li>
  * </ul>
  *
+ * <p>Calls through the internal listener (internal agents, ADR 0023) are not product usage: their metrics carry
+ * {@code channel=internal} and they send no event.</p>
+ *
  * <p>Never recorded: the arguments of a tool (the user's text, GTINs, filters), the raw {@code categoryId} given by
- * the agent, the client's address, its raw User-Agent or {@code clientInfo}, the content of a result. Metric tags only
- * take values from closed lists.</p>
+ * the agent, the client's address, its raw User-Agent or {@code clientInfo}, the content of a result. Metric tags and
+ * event properties only take values from closed lists.</p>
+ *
+ * <p>The event is built on the request thread, so the queue of {@link PlausibleEventSender} holds a few short
+ * strings per event, never a tool result.</p>
  */
 @Service
 public class McpUsageRecorder {
@@ -53,10 +59,7 @@ public class McpUsageRecorder {
     /** Timer of the tool calls, tags {@code tool}, {@code channel} and {@code outcome}. */
     public static final String TOOL_CALLS_METRIC = "mcp.tool.calls";
 
-    /** Distribution of the front-api calls made by one tool call, tag {@code tool}. */
-    public static final String TOOL_FRONTAPI_CALLS_METRIC = "mcp.tool.frontapi.calls";
-
-    /** Counter of the {@code initialize} requests, tag {@code client_name}. */
+    /** Counter of the {@code initialize} requests, tags {@code client_name} and {@code channel}. */
     public static final String INITIALIZE_METRIC = "mcp.initialize";
 
     /** Plausible event (goal) of a tool call. */
@@ -68,10 +71,13 @@ public class McpUsageRecorder {
     /** Tool name of a call to a tool the server does not have. */
     public static final String UNKNOWN_TOOL = "unknown";
 
+    /** Channel tag of the calls received by the internal listener. */
+    public static final String INTERNAL_CHANNEL = "internal";
+
     /** Category of a result whose category is not covered by Nudger. */
     static final String UNCOVERED_CATEGORY = "uncovered";
 
-    /** Cache of {@code FrontApiClient.categories()}, read without ever loading it. */
+    /** Cache of {@code FrontApiClient.categories()}, read without loading it nor counting a cache get. */
     static final String CATEGORIES_CACHE = "categories";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(McpUsageRecorder.class);
@@ -132,28 +138,33 @@ public class McpUsageRecorder {
      * Records an {@code initialize} request.
      *
      * @param channel          install channel ({@code ?client=}), already a closed value
+     * @param internal         whether it came through the internal listener
      * @param rawClientName    {@code clientInfo.name}, possibly {@code null}
      * @param rawClientVersion {@code clientInfo.version}, possibly {@code null}
      */
-    public void recordInitialize(String channel, String rawClientName, String rawClientVersion) {
+    public void recordInitialize(String channel, boolean internal, String rawClientName, String rawClientVersion) {
         String clientName = clientNames.family(rawClientName);
         String clientVersion = McpClientNames.version(rawClientVersion);
+        String channelTag = internal ? INTERNAL_CHANNEL : channel;
         Counter.builder(INITIALIZE_METRIC)
                 .description("MCP initialize requests by client family")
                 .tag("client_name", clientName)
+                .tag("channel", channelTag)
                 .register(registry)
                 .increment();
-        LOGGER.info("MCP initialize by client {} {} on channel {}", clientName, clientVersion, channel);
+        LOGGER.info("MCP initialize by client {} {} on channel {}", clientName, clientVersion, channelTag);
+        if (internal || !sender.isEnabled()) {
+            return;
+        }
         Map<String, String> props = new LinkedHashMap<>();
         props.put("client", channel);
         props.put("clientName", clientName);
         props.put("clientVersion", clientVersion);
-        sender.submit(() -> new UsageEvent(INIT_EVENT, "initialize", props));
+        sender.submit(new UsageEvent(INIT_EVENT, "initialize", props));
     }
 
     /**
-     * Records a finished {@code tools/call}. Metrics are recorded at once; the event is built later, on the sender
-     * thread.
+     * Records a finished {@code tools/call}.
      *
      * @param call the observed call
      */
@@ -162,33 +173,26 @@ public class McpUsageRecorder {
         Timer.builder(TOOL_CALLS_METRIC)
                 .description("MCP tool calls, from the JSON-RPC request to its response")
                 .tag("tool", tool)
-                .tag("channel", call.channel())
+                .tag("channel", call.internal() ? INTERNAL_CHANNEL : call.channel())
                 .tag("outcome", call.outcome().tag())
                 .register(registry)
                 .record(call.latencyNanos(), TimeUnit.NANOSECONDS);
-        DistributionSummary.builder(TOOL_FRONTAPI_CALLS_METRIC)
-                .description("front-api HTTP calls made by one MCP tool call")
-                .tag("tool", tool)
-                .register(registry)
-                .record(call.frontApiCalls());
-        if (sender.isEnabled()) {
-            String clientName = clientNames.family(call.userAgent());
-            sender.submit(() -> callEvent(tool, clientName, call));
+        if (!call.internal() && sender.isEnabled()) {
+            sender.submit(callEvent(tool, call));
         }
     }
 
     /**
-     * @param tool       registered tool name
-     * @param clientName client family
-     * @param call       observed call
+     * @param tool registered tool name
+     * @param call observed call
      * @return the {@value #CALL_EVENT} event
      */
-    UsageEvent callEvent(String tool, String clientName, ToolCall call) {
-        JsonNode result = call.outcome() == Outcome.OK ? readResult(call.result()) : null;
+    UsageEvent callEvent(String tool, ToolCall call) {
+        JsonNode result = call.outcome() == ToolOutcome.OK ? readResult(call.result()) : null;
         Map<String, String> props = new LinkedHashMap<>();
         props.put("tool", tool);
         props.put("client", call.channel());
-        props.put("clientName", clientName);
+        props.put("clientName", clientNames.family(call.userAgent()));
         props.put("outcome", call.outcome().tag());
         String category = category(result);
         if (category != null) {
@@ -196,8 +200,6 @@ public class McpUsageRecorder {
         }
         props.put("results", countBucket(results(tool, result, call.outcome())));
         props.put("links", Boolean.toString(hasLink(result, 0)));
-        props.put("latency", latencyBucket(call.latencyNanos()));
-        props.put("frontApiCalls", call.frontApiCalls() >= 10 ? "10+" : Integer.toString(call.frontApiCalls()));
         return new UsageEvent(CALL_EVENT, tool, props);
     }
 
@@ -257,8 +259,8 @@ public class McpUsageRecorder {
         return covered.contains(categoryId.stringValue()) ? categoryId.stringValue() : UNCOVERED_CATEGORY;
     }
 
-    private static int results(String tool, JsonNode result, Outcome outcome) {
-        if (outcome != Outcome.OK) {
+    private static int results(String tool, JsonNode result, ToolOutcome outcome) {
+        if (outcome != ToolOutcome.OK) {
             return 0;
         }
         String list = RESULT_LISTS.get(tool);
@@ -307,32 +309,20 @@ public class McpUsageRecorder {
         return count <= 20 ? "11-20" : ">20";
     }
 
-    /**
-     * @param nanos latency
-     * @return {@code <200ms}, {@code 200ms-1s}, {@code 1-5s} or {@code >5s}
-     */
-    static String latencyBucket(long nanos) {
-        long millis = TimeUnit.NANOSECONDS.toMillis(nanos);
-        if (millis < 200) {
-            return "<200ms";
-        }
-        if (millis < 1000) {
-            return "200ms-1s";
-        }
-        return millis <= 5000 ? "1-5s" : ">5s";
-    }
-
     private static Set<String> registeredTools(ObjectProvider<McpStatelessSyncServer> server) {
         McpStatelessSyncServer mcpServer = server.getIfAvailable();
         return mcpServer == null ? Set.of()
                 : mcpServer.listTools().stream().map(Tool::name).collect(Collectors.toUnmodifiableSet());
     }
 
-    /** Peeks at the {@code categories} cache of {@code FrontApiClient}: never a front-api call from here. */
+    /**
+     * Peeks at the {@code categories} cache of {@code FrontApiClient} through its native map: never a front-api call
+     * from here, and no {@code cache.gets} hit or miss, so the hit ratio stays the tools' own.
+     */
     static Set<String> cachedCoveredCategories(CacheManager cacheManager) {
         Cache cache = cacheManager.getCache(CATEGORIES_CACHE);
-        Cache.ValueWrapper value = cache == null ? null : cache.get(SimpleKey.EMPTY);
-        if (value == null || !(value.get() instanceof List<?> categories)) {
+        Object value = cache == null ? null : peek(cache.getNativeCache());
+        if (!(value instanceof List<?> categories)) {
             return Set.of();
         }
         return categories.stream()
@@ -343,44 +333,27 @@ public class McpUsageRecorder {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    /** Outcome of a tool call, the {@code outcome} tag and property. */
-    public enum Outcome {
-
-        /** The tool answered. */
-        OK("ok"),
-
-        /** The tool answered an error ({@code isError}) or the call failed, front-api being fine. */
-        TOOL_ERROR("tool_error"),
-
-        /** The call failed and front-api failed during it (unreachable, unavailable or refusing the token). */
-        FRONTAPI_ERROR("frontapi_error");
-
-        private final String tag;
-
-        Outcome(String tag) {
-            this.tag = tag;
+    /** {@code Map.get} on Caffeine's map view records no statistics, unlike {@code Cache.getIfPresent}. */
+    private static Object peek(Object nativeCache) {
+        if (nativeCache instanceof com.github.benmanes.caffeine.cache.Cache<?, ?> caffeine) {
+            return caffeine.asMap().get(SimpleKey.EMPTY);
         }
-
-        /**
-         * @return the tag value
-         */
-        public String tag() {
-            return tag;
-        }
+        return nativeCache instanceof Map<?, ?> map ? map.get(SimpleKey.EMPTY) : null;
     }
 
     /**
      * One finished {@code tools/call}, as the transport saw it.
      *
-     * @param toolName      tool name requested by the agent, possibly unknown or {@code null}
-     * @param channel       install channel, already a closed value
-     * @param userAgent     raw User-Agent of the HTTP request, reduced to a family before any use
-     * @param outcome       outcome
-     * @param latencyNanos  time from the request to the response
-     * @param frontApiCalls front-api HTTP calls made meanwhile
-     * @param result        JSON-RPC result ({@link CallToolResult}), possibly {@code null}
+     * @param toolName     tool name requested by the agent, possibly unknown or {@code null}
+     * @param channel      install channel, already a closed value
+     * @param internal     whether it came through the internal listener
+     * @param userAgent    raw User-Agent of the HTTP request, reduced to a family before any use
+     * @param outcome      outcome
+     * @param latencyNanos time from the request to the response
+     * @param result       JSON-RPC result ({@link CallToolResult}), possibly {@code null}; read on the request thread,
+     *                     never kept
      */
-    public record ToolCall(String toolName, String channel, String userAgent, Outcome outcome, long latencyNanos,
-            int frontApiCalls, Object result) {
+    public record ToolCall(String toolName, String channel, boolean internal, String userAgent, ToolOutcome outcome,
+            long latencyNanos, Object result) {
     }
 }

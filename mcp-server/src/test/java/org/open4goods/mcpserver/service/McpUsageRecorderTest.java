@@ -7,17 +7,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Category;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
-import org.open4goods.mcpserver.service.McpUsageRecorder.Outcome;
 import org.open4goods.mcpserver.service.McpUsageRecorder.ToolCall;
 import org.open4goods.mcpserver.service.PlausibleEventSender.UsageEvent;
-import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
+import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.cache.interceptor.SimpleKey;
+import org.springframework.mock.env.MockEnvironment;
+
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
@@ -26,13 +27,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * What a tool call and an {@code initialize} become: metrics with closed tag values, and Plausible events that carry
- * no argument, no user text and no raw client identity.
+ * no argument, no user text and no raw client identity; nothing at all for the internal listener.
  */
 class McpUsageRecorderTest {
 
     private static final String USER_TEXT = "lave-linge silencieux pour mon studio";
     private static final Set<String> PROPS = Set.of("tool", "client", "clientName", "outcome", "category", "results",
-            "links", "latency", "frontApiCalls");
+            "links");
 
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final List<UsageEvent> events = new ArrayList<>();
@@ -43,16 +44,17 @@ class McpUsageRecorderTest {
         McpServerProperties properties = new McpServerProperties();
         properties.setKnownClients(List.of("claude", "chatgpt", "cursor", "vscode"));
         JsonMapper jsonMapper = JsonMapper.builder().build();
-        // Builds each event at once, as the sender thread would, and keeps it.
-        PlausibleEventSender sender = new PlausibleEventSender(properties, registry, jsonMapper, "test") {
+        // Keeps each submitted event, as the queue would.
+        PlausibleEventSender sender = new PlausibleEventSender(properties, new MockEnvironment(), registry, jsonMapper,
+                "test") {
             @Override
             public boolean isEnabled() {
                 return true;
             }
 
             @Override
-            public boolean submit(Supplier<UsageEvent> event) {
-                events.add(event.get());
+            public boolean submit(UsageEvent event) {
+                events.add(event);
                 return true;
             }
         };
@@ -71,8 +73,8 @@ class McpUsageRecorderTest {
                  "note":"Aucun produit pour « %s »"}
                 """.formatted(USER_TEXT);
 
-        recorder.recordToolCall(new ToolCall("search_products", "claude", "Claude-User/1.0 (+https://claude.ai)",
-                Outcome.OK, TimeUnit.MILLISECONDS.toNanos(150), 1, textResult(result, false)));
+        recorder.recordToolCall(call("search_products", "claude", "Claude-User/1.0 (+https://claude.ai)",
+                ToolOutcome.OK, 150, textResult(result, false)));
 
         UsageEvent event = events.getFirst();
         assertThat(event.name()).isEqualTo("MCP call");
@@ -84,27 +86,21 @@ class McpUsageRecorderTest {
                 "outcome", "ok",
                 "category", "washing-machine",
                 "results", "2-5",
-                "links", "true",
-                "latency", "<200ms",
-                "frontApiCalls", "1"));
+                "links", "true"));
         assertThat(timerCount("search_products", "claude", "ok")).isEqualTo(1);
-        assertThat(registry.get(McpUsageRecorder.TOOL_FRONTAPI_CALLS_METRIC).tag("tool", "search_products")
-                .summary().totalAmount()).isEqualTo(1);
     }
 
     @Test
-    void frontApiFailureIsRecordedWithoutResultDetails() {
-        recorder.recordToolCall(new ToolCall("search_products", "autre", null, Outcome.FRONTAPI_ERROR,
-                TimeUnit.SECONDS.toNanos(3), 2,
-                textResult("Nudger est momentanément indisponible, réessaie dans quelques minutes.", true)));
+    void unavailableFrontApiIsRecordedWithoutResultDetails() {
+        recorder.recordToolCall(call("search_products", "autre", null, ToolOutcome.UNAVAILABLE, 3000,
+                textResult("Nudger est très sollicité, réessaie dans une minute.", true)));
 
-        assertThat(events.getFirst().props()).containsEntry("outcome", "frontapi_error")
+        assertThat(events.getFirst().props()).containsEntry("outcome", "unavailable")
                 .containsEntry("results", "0")
                 .containsEntry("links", "false")
-                .containsEntry("latency", "1-5s")
                 .containsEntry("clientName", "other")
                 .doesNotContainKey("category");
-        assertThat(timerCount("search_products", "autre", "frontapi_error")).isEqualTo(1);
+        assertThat(timerCount("search_products", "autre", "unavailable")).isEqualTo(1);
     }
 
     @Test
@@ -114,24 +110,23 @@ class McpUsageRecorderTest {
                 {"categoryId":"%s","products":[],"note":"Catégorie non couverte par Nudger."}
                 """.formatted(USER_TEXT);
 
-        recorder.recordToolCall(new ToolCall("search_products", "chatgpt", "openai-mcp/1.0.0", Outcome.OK,
-                TimeUnit.MILLISECONDS.toNanos(1500), 1, textResult(result, false)));
+        recorder.recordToolCall(call("search_products", "chatgpt", "openai-mcp/1.0.0", ToolOutcome.OK, 1500,
+                textResult(result, false)));
 
         Map<String, String> props = events.getFirst().props();
         assertThat(props).containsEntry("category", "uncovered").containsEntry("results", "0")
-                .containsEntry("clientName", "chatgpt").containsEntry("latency", "1-5s");
+                .containsEntry("clientName", "chatgpt");
         assertThat(props.keySet()).isSubsetOf(PROPS);
         assertThat(props.values()).noneMatch(value -> value.contains("silencieux") || value.contains("lave-linge"));
     }
 
     @Test
     void unknownToolNameIsReplaced() {
-        recorder.recordToolCall(new ToolCall(USER_TEXT, "claude", "Claude-User", Outcome.TOOL_ERROR,
-                TimeUnit.MILLISECONDS.toNanos(5), 0, null));
+        recorder.recordToolCall(call(USER_TEXT, "claude", "Claude-User", ToolOutcome.INPUT_ERROR, 5, null));
 
         assertThat(events.getFirst().path()).isEqualTo(McpUsageRecorder.UNKNOWN_TOOL);
-        assertThat(events.getFirst().props()).containsEntry("tool", "unknown").containsEntry("outcome", "tool_error");
-        assertThat(timerCount("unknown", "claude", "tool_error")).isEqualTo(1);
+        assertThat(events.getFirst().props()).containsEntry("tool", "unknown").containsEntry("outcome", "input_error");
+        assertThat(timerCount("unknown", "claude", "input_error")).isEqualTo(1);
     }
 
     @Test
@@ -141,35 +136,47 @@ class McpUsageRecorderTest {
                   "bestOffer":{"merchant":"m","price":499.0,"link":"https://nudger.fr/contrib/t?from=/mcp/cursor"}}}
                 """;
 
-        recorder.recordToolCall(new ToolCall("get_product", "cursor", "cursor-vscode/1.0", Outcome.OK,
-                TimeUnit.MILLISECONDS.toNanos(6000), 12, textResult(sheet, false)));
+        recorder.recordToolCall(call("get_product", "cursor", "cursor-vscode/1.0", ToolOutcome.OK, 6000,
+                textResult(sheet, false)));
 
         assertThat(events.getFirst().props()).containsEntry("results", "1")
                 .containsEntry("category", "tv")
                 .containsEntry("links", "true")
-                .containsEntry("clientName", "cursor")
-                .containsEntry("latency", ">5s")
-                .containsEntry("frontApiCalls", "10+");
+                .containsEntry("clientName", "cursor");
     }
 
     @Test
-    void initializeKeepsOnlyTheClientFamilyAndASanitisedVersion() {
-        recorder.recordInitialize("claude", "claude-ai <Jean Dupont>", "0.9.1 \"beta\"; rm -rf");
+    void internalCallsAreMetricsOnlyOnTheInternalChannel() {
+        recorder.recordToolCall(new ToolCall("get_product", "autre", true, "claude-code/2.0", ToolOutcome.OK,
+                TimeUnit.MILLISECONDS.toNanos(20), textResult("{\"product\":{}}", false)));
+        recorder.recordInitialize("autre", true, "claude-code", "2.0.1");
 
-        assertThat(registry.get(McpUsageRecorder.INITIALIZE_METRIC).tag("client_name", "claude").counter().count())
-                .isEqualTo(1);
+        assertThat(events).isEmpty();
+        assertThat(timerCount("get_product", "internal", "ok")).isEqualTo(1);
+        assertThat(registry.get(McpUsageRecorder.INITIALIZE_METRIC).tag("client_name", "claude")
+                .tag("channel", "internal").counter().count()).isEqualTo(1);
+    }
+
+    @Test
+    void initializeKeepsOnlyTheClientFamilyAndANumericVersion() {
+        recorder.recordInitialize("claude", false, "claude-ai <Jean Dupont>", "0.9.1");
+        recorder.recordInitialize("claude", false, "claude-ai", "0.9.1 \"beta\"; Jean");
+
+        assertThat(registry.get(McpUsageRecorder.INITIALIZE_METRIC).tag("client_name", "claude")
+                .tag("channel", "claude").counter().count()).isEqualTo(2);
         UsageEvent event = events.getFirst();
         assertThat(event.name()).isEqualTo("MCP init");
         assertThat(event.path()).isEqualTo("initialize");
         assertThat(event.props()).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "client", "claude",
                 "clientName", "claude",
-                "clientVersion", "0.9.1betarm-rf"));
+                "clientVersion", "0.9.1"));
+        assertThat(events.get(1).props()).containsEntry("clientVersion", "unknown");
     }
 
     @Test
     void unrecognisedClientIsOther() {
-        recorder.recordInitialize("autre", "Jean's private assistant", null);
+        recorder.recordInitialize("autre", false, "Jean's private assistant", null);
 
         assertThat(registry.get(McpUsageRecorder.INITIALIZE_METRIC).tag("client_name", "other").counter().count())
                 .isEqualTo(1);
@@ -178,8 +185,9 @@ class McpUsageRecorderTest {
     }
 
     @Test
-    void coveredCategoriesAreReadFromTheCacheWithoutLoadingIt() {
-        ConcurrentMapCacheManager cacheManager = new ConcurrentMapCacheManager(McpUsageRecorder.CATEGORIES_CACHE);
+    void coveredCategoriesAreReadFromTheCacheWithoutLoadingNorCountingIt() {
+        CaffeineCacheManager cacheManager = new CaffeineCacheManager(McpUsageRecorder.CATEGORIES_CACHE);
+        cacheManager.setCaffeine(Caffeine.newBuilder().recordStats());
         assertThat(McpUsageRecorder.cachedCoveredCategories(cacheManager)).isEmpty();
 
         // FrontApiClient.categories() takes no argument: Spring caches it under SimpleKey.EMPTY.
@@ -188,15 +196,20 @@ class McpUsageRecorderTest {
                 new Category("dark-launch", false, 2, null, null, null, null)));
 
         assertThat(McpUsageRecorder.cachedCoveredCategories(cacheManager)).containsExactly("washing-machine");
+        com.github.benmanes.caffeine.cache.Cache<?, ?> nativeCache = (com.github.benmanes.caffeine.cache.Cache<?, ?>)
+                cacheManager.getCache(McpUsageRecorder.CATEGORIES_CACHE).getNativeCache();
+        assertThat(nativeCache.stats().requestCount()).isZero();
     }
 
     @Test
-    void bucketsCoverTheirBounds() {
+    void countBucketsCoverTheirBounds() {
         assertThat(List.of(0, 1, 2, 5, 6, 10, 11, 20, 21).stream().map(McpUsageRecorder::countBucket))
                 .containsExactly("0", "1", "2-5", "2-5", "6-10", "6-10", "11-20", "11-20", ">20");
-        assertThat(List.of(0L, 199L, 200L, 999L, 1000L, 5000L, 5001L).stream()
-                .map(millis -> McpUsageRecorder.latencyBucket(TimeUnit.MILLISECONDS.toNanos(millis))))
-                .containsExactly("<200ms", "<200ms", "200ms-1s", "200ms-1s", "1-5s", "1-5s", ">5s");
+    }
+
+    private static ToolCall call(String tool, String channel, String userAgent, ToolOutcome outcome, long millis,
+            CallToolResult result) {
+        return new ToolCall(tool, channel, false, userAgent, outcome, TimeUnit.MILLISECONDS.toNanos(millis), result);
     }
 
     private long timerCount(String tool, String channel, String outcome) {

@@ -133,13 +133,13 @@ mcp:
     enabled: false
     address: "127.0.0.1"
     port: 8095
-  # Usage events sent to Plausible (docs/operations/mcp-usage.md). Off by default; prod enables it in
-  # open4goods-config. The domain must be the host of site-base-url, so beta never sends to nudger.fr.
+  # Usage events sent to the dedicated Plausible site of the MCP server (docs/operations/mcp-usage.md). Off by
+  # default; prod enables it in open4goods-config. Only a JVM started with the prod profile sends: beta never does.
   analytics:
     plausible:
       enabled: false
-      host: ""
-      domain: ""
+      host: https://plausible.nudger.fr
+      domain: mcp.nudger.fr
       queue-capacity: 1000
       timeout: 2s
 

@@ -18,8 +18,7 @@ import org.springframework.web.client.RestClient;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /**
- * Times front-api calls under a bounded operation name and counts them, with their failures, in the running tool
- * call.
+ * Times front-api calls under a bounded operation name, with their outcome.
  */
 class FrontApiMetricsInterceptorTest {
 
@@ -49,51 +48,26 @@ class FrontApiMetricsInterceptorTest {
         assertThat(FrontApiMetricsInterceptor.operation(HttpMethod.GET, "/products/fields/filters/tv"))
                 .isEqualTo("filterFields");
         assertThat(FrontApiMetricsInterceptor.operation(HttpMethod.GET, "/stats/categories")).isEqualTo("categoriesStats");
-        assertThat(FrontApiMetricsInterceptor.operation(HttpMethod.GET, "/commercial-events"))
-                .isEqualTo("commercialEvents");
+        assertThat(FrontApiMetricsInterceptor.operation(HttpMethod.GET, "/commercial-events")).isEqualTo("other");
         assertThat(FrontApiMetricsInterceptor.operation(HttpMethod.GET, "/products/1/../../admin")).isEqualTo("other");
         assertThat(FrontApiMetricsInterceptor.operation(HttpMethod.DELETE, "/products/1")).isEqualTo("other");
     }
 
     @Test
-    void answersAreCountedAndOnlyUnavailabilityIsAFailure() {
+    void eachAnswerIsTimedWithItsOutcome() {
         server.expect(requestTo(FRONT + "/products/1")).andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(FRONT + "/products/2")).andRespond(withResourceNotFound());
-        try (FrontApiCallTracker tracker = FrontApiCallTracker.open()) {
-            client.get().uri("/products/{gtin}", 1).retrieve().toBodilessEntity();
-            assertThatThrownBy(() -> client.get().uri("/products/{gtin}", 2).retrieve().toBodilessEntity())
-                    .isInstanceOf(RuntimeException.class);
+        server.expect(requestTo(FRONT + "/stats/categories")).andRespond(withServiceUnavailable());
 
-            assertThat(tracker.calls()).isEqualTo(2);
-            assertThat(tracker.failed()).isFalse();
-        }
+        client.get().uri("/products/{gtin}", 1).retrieve().toBodilessEntity();
+        assertThatThrownBy(() -> client.get().uri("/products/{gtin}", 2).retrieve().toBodilessEntity())
+                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> client.get().uri("/stats/categories").retrieve().toBodilessEntity())
+                .isInstanceOf(HttpServerErrorException.class);
+
         assertThat(timerCount("product", "ok")).isEqualTo(1);
         assertThat(timerCount("product", "not_found")).isEqualTo(1);
-    }
-
-    @Test
-    void unavailableFrontApiMarksTheToolCall() {
-        server.expect(requestTo(FRONT + "/stats/categories")).andRespond(withServiceUnavailable());
-        try (FrontApiCallTracker tracker = FrontApiCallTracker.open()) {
-            assertThatThrownBy(() -> client.get().uri("/stats/categories").retrieve().toBodilessEntity())
-                    .isInstanceOf(HttpServerErrorException.class);
-
-            assertThat(tracker.calls()).isEqualTo(1);
-            assertThat(tracker.failed()).isTrue();
-        }
         assertThat(timerCount("categoriesStats", "unavailable")).isEqualTo(1);
-    }
-
-    @Test
-    void callsOutsideAToolCallAreTimedButNotTracked() {
-        server.expect(requestTo(FRONT + "/category")).andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
-        FrontApiCallTracker closed = FrontApiCallTracker.open();
-        closed.close();
-
-        client.get().uri("/category").retrieve().toBodilessEntity();
-
-        assertThat(closed.calls()).isZero();
-        assertThat(timerCount("categories", "ok")).isEqualTo(1);
     }
 
     private long timerCount(String operation, String outcome) {

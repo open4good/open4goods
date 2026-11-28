@@ -298,20 +298,20 @@ public class McpServerProperties {
     }
 
     /**
-     * Plausible Events API settings ({@code POST <host>/api/event}). Events are only sent when {@link #isEnabled()}
-     * is true, {@link #getHost()} and {@link #getDomain()} are set and the domain is the host of
-     * {@code mcp.site-base-url}: beta, whose links point at beta.nudger.fr, can never send to the nudger.fr site.
+     * Plausible Events API settings ({@code POST <host>/api/event}), towards the dedicated site of the MCP server.
+     * Events are only sent when {@link #isEnabled()} is true and the JVM runs with the {@code prod} profile, which
+     * the launcher sets from the host's environment, never a YAML file: beta cannot send, whatever its config says.
      */
     public static class Plausible {
 
         /** Whether usage events are sent. */
         private boolean enabled = false;
 
-        /** Base URL of the Plausible instance, for example {@code https://plausible.nudger.fr}. */
-        private String host = "";
+        /** Base URL of the Plausible instance. */
+        private String host = "https://plausible.nudger.fr";
 
-        /** Site domain in Plausible; must be the host of {@code mcp.site-base-url}. */
-        private String domain = "";
+        /** Site of the MCP server in Plausible, not the nudger.fr site; also the host of the event URLs. */
+        private String domain = "mcp.nudger.fr";
 
         /** Events waiting to be sent; an event that does not fit is dropped, never waited for. */
         private int queueCapacity = 1000;

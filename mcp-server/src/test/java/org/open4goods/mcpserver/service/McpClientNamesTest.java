@@ -8,7 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
 
 /**
- * Client names and User-Agents reduce to a closed list of families; nothing of the raw value survives.
+ * Client names and User-Agents reduce to a closed list of families, versions to plain numbers; nothing else of
+ * the raw value survives.
  */
 class McpClientNamesTest {
 
@@ -35,19 +36,15 @@ class McpClientNamesTest {
     }
 
     @Test
-    void familiesAreAClosedList() {
-        List<String> samples = List.of("claude-ai", "openai-mcp", "x", "Visual Studio Code", "Le Chat", "gemini-cli",
-                "GitHub Copilot", "mcp-inspector", "python-httpx/0.27");
-        assertThat(samples.stream().map(names::family)).allMatch(names.families()::contains);
-    }
-
-    @Test
-    void versionKeepsSafeCharactersOnly() {
-        assertThat(McpClientNames.version("1.2.3-beta+4")).isEqualTo("1.2.3-beta+4");
-        assertThat(McpClientNames.version("<script>1.0</script>")).isEqualTo("script1.0script");
-        assertThat(McpClientNames.version("9".repeat(100))).hasSize(32);
+    void versionIsKeptOnlyWhenItIsPlainNumbers() {
+        assertThat(McpClientNames.version("1")).isEqualTo("1");
+        assertThat(McpClientNames.version("0.9.1")).isEqualTo("0.9.1");
+        assertThat(McpClientNames.version("1.2.3.4")).isEqualTo("1.2.3.4");
+        assertThat(McpClientNames.version("1.2.3.4.5")).isEqualTo("unknown");
+        assertThat(McpClientNames.version("1.2.3-beta+4")).isEqualTo("unknown");
+        assertThat(McpClientNames.version("Jean Dupont 1.0")).isEqualTo("unknown");
+        assertThat(McpClientNames.version("1".repeat(40))).isEqualTo("unknown");
         assertThat(McpClientNames.version(null)).isEqualTo("unknown");
-        assertThat(McpClientNames.version("é ü")).isEqualTo("unknown");
     }
 
     private static McpClientNames names() {

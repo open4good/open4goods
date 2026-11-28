@@ -20,6 +20,7 @@ import org.open4goods.mcpserver.service.ClientChannelResolver;
 import org.open4goods.mcpserver.exception.AgentFacingException;
 import org.open4goods.mcpserver.exception.UnavailableException;
 import org.open4goods.mcpserver.service.EcoProductService;
+import org.open4goods.mcpserver.service.ToolOutcome;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -241,17 +242,20 @@ public class NudgerTools {
     /**
      * Runs a tool and keeps its failures agent-facing: an {@link AgentFacingException} (French, said once) and an
      * MCP protocol error pass as they are; any other failure is logged at ERROR, by class and stack only, and
-     * reaches the agent as a generic internal error, so no Java message or class name leaks to it.
+     * reaches the agent as a generic internal error, so no Java message or class name leaks to it. The failure class
+     * is recorded for the usage metrics ({@link ToolOutcome}).
      */
     private static <T> T guard(String tool, Supplier<T> call) {
         try {
             return call.get();
         }
         catch (AgentFacingException | McpError exception) {
+            ToolOutcome.recordFailure(exception);
             throw exception;
         }
         catch (RuntimeException exception) {
             LOGGER.error("MCP tool {} failed", tool, redacted(exception));
+            ToolOutcome.recordFailure(exception);
             throw new UnavailableException(UnavailableException.INTERNAL);
         }
     }

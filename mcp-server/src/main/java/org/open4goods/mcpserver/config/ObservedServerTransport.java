@@ -3,11 +3,10 @@ package org.open4goods.mcpserver.config;
 import java.util.List;
 import java.util.Map;
 
-import org.open4goods.mcpserver.client.FrontApiCallTracker;
 import org.open4goods.mcpserver.service.ClientChannelResolver;
 import org.open4goods.mcpserver.service.McpUsageRecorder;
-import org.open4goods.mcpserver.service.McpUsageRecorder.Outcome;
 import org.open4goods.mcpserver.service.McpUsageRecorder.ToolCall;
+import org.open4goods.mcpserver.service.ToolOutcome;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -32,12 +31,11 @@ import reactor.core.publisher.Mono;
  *
  * <p>The server hands its request handler to the transport ({@link #setMcpHandler}); the decorator wraps it. The
  * request reaches the handler already parsed by the transport, so nothing reads the body twice, and the result is
- * seen before it is serialised. The User-Agent is read from the servlet request bound to the thread: the transport
- * calls the handler on the request thread and blocks until it answers.</p>
+ * seen before it is serialised. The transport calls the handler on the request thread and blocks until it answers:
+ * the User-Agent and the failure recorded by the tool ({@link ToolOutcome}) are read from the request bound to that
+ * thread. The channel and the internal listener flag come from the transport context ({@link McpTransportConfig}).</p>
  *
- * <p>Around a {@code tools/call}, a {@link FrontApiCallTracker} counts the front-api calls of the tool and tells a
- * front-api failure apart from an input error. Observing never changes the answer: a failure of the recorder is
- * logged and ignored.</p>
+ * <p>Observing never changes the answer: a failure of the recorder is logged and ignored.</p>
  */
 public class ObservedServerTransport implements McpStatelessServerTransport {
 
@@ -105,33 +103,27 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
 
         private Mono<JSONRPCResponse> observeToolCall(McpTransportContext context, JSONRPCRequest request) {
             String tool = string(request.params(), "name");
-            String channel = channel(context);
-            String userAgent = userAgent();
+            RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
             long start = System.nanoTime();
-            // Opened around the handler call itself and closed when its answer ends: the tool runs either while the
-            // handler builds its Mono or when the transport blocks on it, on this thread in both cases.
-            FrontApiCallTracker tracker = FrontApiCallTracker.open();
             Mono<JSONRPCResponse> response;
             try {
                 response = handler.handleRequest(context, request);
             }
             catch (RuntimeException e) {
-                tracker.close();
-                record(tool, channel, userAgent, start, tracker, null);
+                record(context, tool, attributes, start, null);
                 throw e;
             }
             return response
-                    .doOnSuccess(answer -> record(tool, channel, userAgent, start, tracker, answer))
-                    .doOnError(error -> record(tool, channel, userAgent, start, tracker, null))
-                    .doFinally(signal -> tracker.close());
+                    .doOnSuccess(answer -> record(context, tool, attributes, start, answer))
+                    .doOnError(error -> record(context, tool, attributes, start, null));
         }
 
-        private void record(String tool, String channel, String userAgent, long start, FrontApiCallTracker tracker,
+        private void record(McpTransportContext context, String tool, RequestAttributes attributes, long start,
                 JSONRPCResponse response) {
             try {
-                Object result = response == null ? null : response.result();
-                recorder.recordToolCall(new ToolCall(tool, channel, userAgent, outcome(response, tracker),
-                        System.nanoTime() - start, tracker.calls(), result));
+                recorder.recordToolCall(new ToolCall(tool, channel(context), internal(context), userAgent(attributes),
+                        outcome(response, ToolOutcome.recordedFailure(attributes)), System.nanoTime() - start,
+                        response == null ? null : response.result()));
             }
             catch (RuntimeException e) {
                 LOGGER.warn("MCP tool call not recorded: {}", e.getClass().getSimpleName());
@@ -141,7 +133,8 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
         private void recordInitialize(McpTransportContext context, Object params) {
             try {
                 Object clientInfo = params instanceof Map<?, ?> map ? map.get("clientInfo") : null;
-                recorder.recordInitialize(channel(context), string(clientInfo, "name"), string(clientInfo, "version"));
+                recorder.recordInitialize(channel(context), internal(context), string(clientInfo, "name"),
+                        string(clientInfo, "version"));
             }
             catch (RuntimeException e) {
                 LOGGER.warn("MCP initialize not recorded: {}", e.getClass().getSimpleName());
@@ -150,17 +143,20 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
     }
 
     /**
-     * @param response JSON-RPC response, {@code null} when the call ended without one
-     * @param tracker  front-api calls of the call
-     * @return {@code ok} when the tool answered; otherwise {@code frontapi_error} when front-api failed meanwhile,
-     *         {@code tool_error} when it did not (invalid input, unknown tool, unknown product...)
+     * @param response        JSON-RPC response, {@code null} when the call ended without one
+     * @param recordedFailure failure recorded by the tool layer, {@code null} when none
+     * @return {@code ok} when the tool answered; else the recorded failure; else {@code input_error} for a refusal
+     *         by the SDK before the tool ran (unknown tool, arguments against the schema), {@code internal_error} when
+     *         the call ended without a response
      */
-    static Outcome outcome(JSONRPCResponse response, FrontApiCallTracker tracker) {
-        boolean failed = response == null || response.error() != null || isError(response.result());
-        if (!failed) {
-            return Outcome.OK;
+    static ToolOutcome outcome(JSONRPCResponse response, ToolOutcome recordedFailure) {
+        if (response != null && response.error() == null && !isError(response.result())) {
+            return ToolOutcome.OK;
         }
-        return tracker.failed() ? Outcome.FRONTAPI_ERROR : Outcome.TOOL_ERROR;
+        if (recordedFailure != null) {
+            return recordedFailure;
+        }
+        return response == null ? ToolOutcome.INTERNAL_ERROR : ToolOutcome.INPUT_ERROR;
     }
 
     private static boolean isError(Object result) {
@@ -175,13 +171,16 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
         return channel instanceof String value ? value : ClientChannelResolver.UNKNOWN_CLIENT;
     }
 
+    private static boolean internal(McpTransportContext context) {
+        return context != null && Boolean.TRUE.equals(context.get(McpTransportConfig.INTERNAL_CONTEXT_KEY));
+    }
+
     private static String string(Object map, String key) {
         Object value = map instanceof Map<?, ?> values ? values.get(key) : null;
         return value instanceof String text ? text : null;
     }
 
-    private static String userAgent() {
-        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+    private static String userAgent(RequestAttributes attributes) {
         return attributes instanceof ServletRequestAttributes servlet
                 ? servlet.getRequest().getHeader(HttpHeaders.USER_AGENT)
                 : null;
