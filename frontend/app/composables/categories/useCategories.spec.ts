@@ -204,11 +204,12 @@ describe('useCategories composable', () => {
     headersState.current = { 'x-forwarded-host': 'nudger.fr' }
     await useCategories().fetchCategories()
 
-    // Two unknown hosts and the French host share a single entry.
+    // Unknown hosts and the French host share a single entry.
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
+    // The English locale is retired (D4): nudger.com resolves to French too.
     headersState.current = { host: 'nudger.com' }
     await useCategories().fetchCategories()
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
