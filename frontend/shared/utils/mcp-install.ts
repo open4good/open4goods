@@ -3,9 +3,9 @@
  *
  * Each AI client gets its own URL carrying `?client=<slug>`: the stateless
  * transport has no client identity, so the slug is what attributes merchant
- * clicks to the assistant. The server only accepts the slugs below
- * (`mcp.known-clients` in `mcp-server/src/main/resources/application.yml`) and
- * records any other value as `autre`.
+ * clicks to the assistant. The server accepts the slugs below, plus directory
+ * slugs (`mcp.known-clients` in `mcp-server/src/main/resources/application.yml`),
+ * and records any other value as `autre`.
  */
 export const MCP_CLIENT_SLUGS = [
   'claude',

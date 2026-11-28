@@ -93,7 +93,7 @@ method parameters, so the other bounds are checked by the server only.
 | `mcp.front-api-url` | `MCP_FRONT_API_URL` | `http://localhost:8082` | front-api base URL |
 | `mcp.shared-token` | `MCP_SHARED_TOKEN` | empty | Sent as `X-Shared-Token`; never committed |
 | `mcp.site-base-url` | `MCP_SITE_BASE_URL` | `https://nudger.fr` | Base of every link handed to agents |
-| `mcp.known-clients` | | `claude, chatgpt, ...` | Accepted `client` slugs, others become `autre` |
+| `mcp.known-clients` | | `claude, chatgpt, ...`, then directories | Accepted `client` slugs, others become `autre` |
 | `mcp.allowed-origins` | | `https://nudger.fr`, `https://beta.nudger.fr`, `https://claude.ai`, `https://claude.com`, `https://chatgpt.com`, `https://chat.openai.com`, `https://chat.mistral.ai` | Browser origins accepted in `Origin`; a request without `Origin` always passes |
 | `mcp.rate-limit.requests-per-minute` | | `300` | Requests per minute and per client on the public port, any path but `/actuator`; IPv6 per /64 |
 | `mcp.rate-limit.global-requests-per-minute` | | `1200` | Requests per minute for all clients: hard cap that protects front-api |
@@ -121,6 +121,20 @@ port keeps both limits on every path but `/actuator`. Both listeners share the f
 Give each client its own URL so its clicks can be told apart:
 `https://<host>/mcp?client=claude`, `...?client=chatgpt`, and so on. A missing or unknown
 value is recorded as `/mcp/autre`.
+
+A directory that publishes the server gets its own slug instead, so its clicks can be counted:
+
+| Slug | Where the URL is published |
+|---|---|
+| `registry` | Official MCP Registry `server.json`, hence every catalogue that reads it (GitHub MCP Registry, VS Code, Glama, PulseMCP...) |
+| `mcpso`, `mcpservers`, `lobehub` | Submission forms of mcp.so, mcpservers.org, LobeHub |
+| `awesome` | GitHub awesome-lists |
+| `docker`, `raycast` | Docker MCP Catalog, Raycast MCP Registry |
+| `cline` | Cline MCP Marketplace |
+
+Directory slugs come after the assistants in `mcp.known-clients`: the list is also the client families
+matched in `clientInfo.name`, first match wins. Launch posts and articles link to
+https://nudger.fr/assistant-ia, whose install URLs carry the assistant slugs.
 
 ## Deployment
 

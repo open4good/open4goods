@@ -28,6 +28,19 @@ class McpClientNamesTest {
     }
 
     @Test
+    void assistantsListedBeforeDirectoriesKeepTheirFamily() {
+        McpClientNames withDirectories = names(List.of("claude", "chatgpt", "mistral", "gemini", "copilot", "cursor",
+                "vscode", "codex", "registry", "mcpso", "mcpservers", "lobehub", "awesome", "docker", "raycast",
+                "cline"));
+
+        assertThat(withDirectories.family("cursor-vscode")).isEqualTo("cursor");
+        assertThat(withDirectories.family("claude-ai")).isEqualTo("claude");
+        assertThat(withDirectories.family("Cline")).isEqualTo("cline");
+        assertThat(withDirectories.family("Raycast")).isEqualTo("raycast");
+        assertThat(withDirectories.family("Mozilla/5.0 (X11; Linux x86_64)")).isEqualTo("other");
+    }
+
+    @Test
     void anythingElseIsOther() {
         assertThat(names.family(null)).isEqualTo("other");
         assertThat(names.family("  ")).isEqualTo("other");
@@ -48,9 +61,12 @@ class McpClientNamesTest {
     }
 
     private static McpClientNames names() {
+        return names(List.of("claude", "chatgpt", "mistral", "gemini", "copilot", "cursor", "vscode", "codex"));
+    }
+
+    private static McpClientNames names(List<String> knownClients) {
         McpServerProperties properties = new McpServerProperties();
-        properties.setKnownClients(List.of("claude", "chatgpt", "mistral", "gemini", "copilot", "cursor", "vscode",
-                "codex"));
+        properties.setKnownClients(knownClients);
         return new McpClientNames(properties);
     }
 }

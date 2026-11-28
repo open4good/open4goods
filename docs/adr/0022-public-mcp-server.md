@@ -69,8 +69,8 @@ Constraints known on 2026-11-28:
   address is a Cloudflare edge; `X-Forwarded-For` is never trusted. Hosted connectors call
   from their vendor's servers, so the per address limit is generous and a global limit
   protects front-api.
-- Directory listing (Claude, ChatGPT) waits for the attribution measure on custom
-  connectors, then for the directories' review.
+- Directory listing goes ahead without a prior attribution measure (amendment on directory
+  channels); each directory's review still applies.
 - Each new agent-facing behaviour that changes an order must be reflected on the ranking
   page ([ranking and listing disclosure](../business/ranking-and-listing-disclosure.md)).
 - Clients that drop the query string of the install URL record their clicks as `autre`.
@@ -154,3 +154,12 @@ Constraints known on 2026-11-28:
     content of a result. Metric tags and event properties take values from closed lists only.
   - Clicks stay in the `affiliation-clicks` index (`contentPath` `/mcp/<client>`), read in Kibana;
     `mcp-server` still writes to no index.
+- 2026-11-28: directory channels. Owner decision: the server is listed in directories without
+  waiting for an attribution measure on custom connectors. Normative:
+  - `mcp.known-clients` also holds one slug per directory that publishes the install URL
+    (`registry`, `mcpso`, `mcpservers`, `lobehub`, `awesome`, `docker`, `raycast`, `cline`), so the
+    clicks of each directory are their own channel. It stays a closed list.
+  - Assistant slugs come first: the same list gives the client families matched in
+    `clientInfo.name`, first match wins, so a real client keeps its family.
+  - A catalogue that copies the official registry carries the registry's URL: they all share
+    `registry`.
