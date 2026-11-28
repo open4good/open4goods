@@ -70,4 +70,24 @@ describe('CategoryPage hydration (GOU-2269)', () => {
     expect(searchCalls().length).toBe(1)
     expect(wrapper.find('.v-skeleton-loader').exists()).toBe(false)
   })
+
+  // GOU-2805: the setup must not write the cookie (a Set-Cookie at SSR makes the page uncacheable).
+  it('writes no filters cookie at setup when none was sent', async () => {
+    document.cookie = 'category-page-filters-collapsed=; Max-Age=0; path=/'
+    localStorage.removeItem('category-page-filters-collapsed')
+
+    await mountSuspended(CategoryPage, {
+      props: { slug: 'climatiseurs' },
+      global: {
+        stubs: {
+          VNavigationDrawer: { template: '<div><slot /></div>' },
+          VBottomSheet: true,
+          VDialog: true,
+        },
+      },
+    })
+    await nextTick()
+
+    expect(document.cookie).not.toContain('category-page-filters-collapsed')
+  })
 })

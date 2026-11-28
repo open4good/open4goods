@@ -52,6 +52,10 @@ describe('resolveHtmlCacheHeaders', () => {
     ['an access token', { cookies: { access_token: 'jwt' } }],
     ['a refresh token only', { cookies: { refresh_token: 'r' } }],
     ['the dark theme', { cookies: { 'open4goods-preferred-theme': 'dark' } }],
+    [
+      'collapsed category filters',
+      { cookies: { 'category-page-filters-collapsed': 'true' } },
+    ],
     ['a Hotjar recording', { cookies: { hotjar_record: '1' } }],
     ['a Set-Cookie in the response', { setsCookie: true }],
     ['a page opt-out', { pageOptOut: true }],

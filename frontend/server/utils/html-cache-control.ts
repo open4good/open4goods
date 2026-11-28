@@ -1,6 +1,7 @@
 import type { H3Event } from 'h3'
 import { getResponseHeader, parseCookies, setResponseHeader } from 'h3'
 
+import { FILTERS_COLLAPSED_COOKIE_NAME } from '~~/shared/constants/category-filters'
 import { THEME_PREFERENCE_KEY } from '~~/shared/constants/theme'
 import { HTML_CACHE_DEGRADED_CONTEXT_KEY } from '~~/shared/utils/html-cache'
 import { HOTJAR_RECORDING_COOKIE_NAME } from '~~/shared/utils/hotjar-recording'
@@ -49,11 +50,13 @@ const CACHEABLE_METHODS = new Set(['GET', 'HEAD'])
 
 /**
  * Cookies that change the server-rendered HTML for a visitor without an
- * account: the dark theme (light is the default render) and the Hotjar
+ * account: the dark theme (light is the default render), the collapsed
+ * filters of the category page (expanded is the default render) and the Hotjar
  * recording chip.
  */
 const hasPersonalisedRenderCookie = (cookies: HtmlCacheRequest['cookies']) =>
   cookies[THEME_PREFERENCE_KEY] === 'dark' ||
+  cookies[FILTERS_COLLAPSED_COOKIE_NAME] === 'true' ||
   Boolean(cookies[HOTJAR_RECORDING_COOKIE_NAME])
 
 /**

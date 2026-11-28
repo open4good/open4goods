@@ -14,7 +14,7 @@ Le hook Nitro `render:response` (`frontend/server/plugins/html-cache-control.ts`
 | --- | --- |
 | GET ou HEAD anonyme, statut 200, aucun appel interne en échec | `public, max-age=0, s-maxage=600, stale-while-revalidate=3600` |
 | Cookie `access_token` ou `refresh_token` présent (connecté) | `private, no-store` |
-| Cookie `open4goods-preferred-theme=dark` ou `hotjar_record` présent | `private, no-store` |
+| Cookie `open4goods-preferred-theme=dark`, `category-page-filters-collapsed=true` ou `hotjar_record` présent | `private, no-store` |
 | La réponse pose un cookie (`Set-Cookie`) | `private, no-store` |
 | Page déclarée par visiteur : `definePageMeta({ htmlCache: false })` (connexion, retour de partage, Metriks) | `private, no-store` |
 | Statut différent de 200, ou appel interne en 5xx ou en erreur réseau pendant le rendu (page peut-être dégradée) | `no-store` |
@@ -56,6 +56,7 @@ couverte par la clé de cache ou par un contournement du cache :
 | Mise en page mobile ou bureau de la page catégorie | `CategoryPage.vue`, `shared/utils/ssr-device.ts` : `CF-Device-Type` d'abord, puis le User-Agent | Clé de cache par type d'appareil |
 | État connecté : menu du compte, section admin et audit de la fiche, filtres admin, catégories désactivées visibles, assistant du blog, verticales désactivées du NudgeTool | cookie `access_token` lu par `app/plugins/auth-init.server.ts` | Contournement (cookie) et `private, no-store` |
 | Thème sombre | cookie `open4goods-preferred-theme` lu au SSR (`app/plugins/vuetify-theme.ts`). Sans cookie ou en `light`, le rendu est le même (clair) | Contournement si `=dark` |
+| Filtres repliés de la page catégorie | cookie `category-page-filters-collapsed` lu au SSR, écrit par le client seulement (action de l'utilisateur). Sans cookie ou en `false`, rendu par défaut (dépliés) | Contournement si `=true` |
 | Pastille "enregistrement" du pied de page | cookie `hotjar_record` | Contournement |
 | Requête de recherche | paramètre `q` de `/search` | Clé de cache (chaîne de requête) |
 | Distance de fabrication (GeoIP) | `useManufacturingDistance`, appel dans `onMounted` | Côté client |
@@ -85,6 +86,7 @@ and not starts_with(http.request.uri.path, "/metriks")
 and not http.cookie contains "access_token="
 and not http.cookie contains "refresh_token="
 and not http.cookie contains "open4goods-preferred-theme=dark"
+and not http.cookie contains "category-page-filters-collapsed=true"
 and not http.cookie contains "hotjar_record="
 ```
 
