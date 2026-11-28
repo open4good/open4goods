@@ -8,7 +8,6 @@ export const BLOG_POSTS_SITEMAP_KEY = 'blog-posts'
  */
 export const NOINDEX_PATH_PREFIXES = [
   '/metriks',
-  '/prompt',
   '/docs-browser',
   '/comparer',
   '/docs',

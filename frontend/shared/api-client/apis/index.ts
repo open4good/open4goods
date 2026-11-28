@@ -2,7 +2,6 @@
 /* eslint-disable */
 export * from './AdministrationApi'
 export * from './AffiliationApi'
-export * from './AgentsApi'
 export * from './AssistantConfigsApi'
 export * from './AuthenticationApi'
 export * from './BlogApi'

@@ -448,28 +448,7 @@ const affiliationPartnersMock = [
   { id: 'partner-3', name: 'Partner 3' },
 ]
 
-const fetchSpy = vi.fn((url: string) => {
-  if (typeof url === 'string' && url.includes('/api/agents/templates')) {
-    return Promise.resolve([
-      {
-        id: 'question',
-        name: 'Question',
-        description: 'Test agent',
-        icon: 'mdi-robot',
-        promptTemplates: [],
-        tags: [],
-        allowedRoles: [],
-        attributes: [],
-        publicPromptHistory: true,
-        allowTemplateEditing: true,
-      },
-    ])
-  }
-
-  if (typeof url === 'string' && url.includes('/api/agents/activity')) {
-    return Promise.resolve([])
-  }
-
+const fetchSpy = vi.fn(() => {
   return Promise.resolve(affiliationPartnersMock)
 })
 
@@ -546,26 +525,6 @@ const SearchSuggestFieldStub = defineComponent({
         onInput,
         onKeydown,
       })
-  },
-})
-
-const AgentPromptInputStub = defineComponent({
-  name: 'AgentPromptInputStub',
-  emits: ['submit'],
-  setup(_props, { emit }) {
-    const onClick = () =>
-      emit('submit', {
-        prompt: 'stub question',
-        isPrivate: false,
-        attributeValues: {},
-      })
-
-    return () =>
-      h(
-        'button',
-        { class: 'agent-prompt-input-stub', type: 'button', onClick },
-        'Ask agent'
-      )
   },
 })
 
@@ -664,7 +623,6 @@ const mountHomePage = async () => {
         VTextField: VTextFieldStub,
         VTextarea: simpleStub('div'),
         SearchSuggestField: SearchSuggestFieldStub,
-        AgentPromptInput: AgentPromptInputStub,
         VImg: VImgStub,
         VDivider: simpleStub('hr'),
         VExpansionPanels: simpleStub('div'),

@@ -1,6 +1,5 @@
 apis/AdministrationApi.ts
 apis/AffiliationApi.ts
-apis/AgentsApi.ts
 apis/AssistantConfigsApi.ts
 apis/AuthenticationApi.ts
 apis/BlogApi.ts
@@ -27,12 +26,6 @@ apis/index.ts
 index.ts
 models/AdditionalDetails.ts
 models/AffiliationPartnerDto.ts
-models/AgentActivityDto.ts
-models/AgentAttributeDto.ts
-models/AgentIssueDto.ts
-models/AgentRequestDto.ts
-models/AgentRequestResponseDto.ts
-models/AgentTemplateDto.ts
 models/Agg.ts
 models/AggregationBucketDto.ts
 models/AggregationMetadata.ts
@@ -105,7 +98,6 @@ models/ImpactScorePositionLabelDto.ts
 models/IpGeolocationResponse.ts
 models/IpQuotaCategory.ts
 models/IpQuotaStatusDto.ts
-models/IssueCommentDto.ts
 models/LegacyPromptConfig.ts
 models/LoginRequest.ts
 models/LogoutResponse.ts
