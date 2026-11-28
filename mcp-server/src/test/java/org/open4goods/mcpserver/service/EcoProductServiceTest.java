@@ -41,7 +41,9 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Tool logic against recorded front-api payloads.
+ * Tool logic against front-api payloads. The fixtures are hand-written from the front-api contract
+ * (generated client models, {@code ProductMappingService}): they are not captured responses, so a
+ * live check against beta stays necessary when the contract changes.
  */
 class EcoProductServiceTest {
 

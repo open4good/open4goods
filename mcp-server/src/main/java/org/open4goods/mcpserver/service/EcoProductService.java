@@ -140,7 +140,6 @@ public class EcoProductService {
         int size = clampLimit(limit);
         FilterRequest filters = filters(maxPrice, normalizedCondition);
         if (StringUtils.hasText(categoryId)) {
-            LOGGER.info("MCP tool search_products in category {}", categoryId);
             return searchInCategory(categoryId.trim(), query, filters, normalizedCondition, normalizedSort, size, channel);
         }
         if (!StringUtils.hasText(query)) {
@@ -282,9 +281,9 @@ public class EcoProductService {
         if (!StringUtils.hasText(categoryId)) {
             return new MethodologyResult(null, null, null, null, null, null, PRINCIPLES, null, linkService.methodologyUrl());
         }
-        LOGGER.info("MCP tool explain_impact_score category {}", categoryId);
         Category category = catalog.find(categoryId.trim()).orElseThrow(() -> new IllegalArgumentException(
                 "Catégorie non couverte. Catégories couvertes : " + String.join(", ", catalog.coveredIds())));
+        LOGGER.info("MCP tool explain_impact_score category {}", category.id());
         Optional<CategoryDetails> details = frontApiClient.category(category.id());
         ImpactScoreConfig config = details.map(CategoryDetails::impactScoreConfig).orElse(null);
         return new MethodologyResult(category.id(), category.verticalHomeTitle(),
@@ -304,10 +303,13 @@ public class EcoProductService {
     private SearchResult searchInCategory(String categoryId, String query, FilterRequest filters, String condition,
             String sort, int size, String channel) {
         if (!catalog.isCovered(categoryId)) {
+            // The raw value comes from the agent: only a validated category id is logged.
+            LOGGER.info("MCP tool search_products in an uncovered category");
             return new SearchResult(categoryId, null, List.of(), null,
                     "Catégorie non couverte par Nudger. Catégories couvertes : " + String.join(", ", catalog.coveredIds()),
                     null);
         }
+        LOGGER.info("MCP tool search_products in category {}", categoryId);
         SortOption sortOption = SORT_PRICE.equals(sort) ? new SortOption(PRICE_FIELD, "asc")
                 : new SortOption(IMPACT_SORT_FIELD, "desc");
         // Twice the page when ranking by impact: unrated products are removed afterwards.

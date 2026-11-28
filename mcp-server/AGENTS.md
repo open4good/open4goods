@@ -39,6 +39,8 @@ Layering: `tool -> service -> client`.
 mvn -o -pl mcp-server verify
 ```
 
-Tests use `MockRestServiceServer` with recorded front-api payloads in
-`src/test/resources/fixtures/`. When front-api changes a field the tools read, update the
-fixture in the same pull request.
+Tests use `MockRestServiceServer` with front-api payloads in
+`src/test/resources/fixtures/`. They are hand-written from the front-api contract (generated
+client models, `ProductMappingService`), not captured responses. When front-api changes a
+field the tools read, update the fixture in the same pull request and check the tool against
+beta.
