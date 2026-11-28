@@ -49,7 +49,7 @@ import {
   QuestionTrackingDtoToJSON,
 } from '../models/QuestionTrackingDto'
 
-export interface AnswerGrillRequest {
+export interface AnswerQuestionGrillRequest {
   /**
    * Tracking token
    */
@@ -57,18 +57,18 @@ export interface AnswerGrillRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
    */
-  domainLanguage: AnswerGrillDomainLanguageEnum
+  domainLanguage: AnswerQuestionGrillDomainLanguageEnum
   /**
    *
    */
   grillAnswersRequestDto: GrillAnswersRequestDto
 }
 
-export interface ListRequest {
+export interface ListQuestionPagesRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
    */
-  domainLanguage: ListDomainLanguageEnum
+  domainLanguage: ListQuestionPagesDomainLanguageEnum
   /**
    * Vertical filter
    */
@@ -83,7 +83,7 @@ export interface ListRequest {
   size?: number
 }
 
-export interface PageRequest {
+export interface GetQuestionPageRequest {
   /**
    * Vertical
    */
@@ -95,10 +95,10 @@ export interface PageRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
    */
-  domainLanguage: PageDomainLanguageEnum
+  domainLanguage: GetQuestionPageDomainLanguageEnum
 }
 
-export interface SimilarRequest {
+export interface SimilarQuestionsRequest {
   /**
    * Free text
    */
@@ -106,21 +106,21 @@ export interface SimilarRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
    */
-  domainLanguage: SimilarDomainLanguageEnum
+  domainLanguage: SimilarQuestionsDomainLanguageEnum
 }
 
-export interface SubmitRequest {
+export interface SubmitQuestionRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
    */
-  domainLanguage: SubmitDomainLanguageEnum
+  domainLanguage: SubmitQuestionDomainLanguageEnum
   /**
    *
    */
   questionSubmitRequestDto: QuestionSubmitRequestDto
 }
 
-export interface TrackRequest {
+export interface TrackQuestionRequest {
   /**
    * Tracking token
    */
@@ -128,7 +128,7 @@ export interface TrackRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
    */
-  domainLanguage: TrackDomainLanguageEnum
+  domainLanguage: TrackQuestionDomainLanguageEnum
 }
 
 /**
@@ -136,29 +136,29 @@ export interface TrackRequest {
  */
 export class QuestionsApi extends runtime.BaseAPI {
   /**
-   * Creates request options for answerGrill without sending the request
+   * Creates request options for answerQuestionGrill without sending the request
    */
-  async answerGrillRequestOpts(
-    requestParameters: AnswerGrillRequest
+  async answerQuestionGrillRequestOpts(
+    requestParameters: AnswerQuestionGrillRequest
   ): Promise<runtime.RequestOpts> {
     if (requestParameters['token'] == null) {
       throw new runtime.RequiredError(
         'token',
-        'Required parameter "token" was null or undefined when calling answerGrill().'
+        'Required parameter "token" was null or undefined when calling answerQuestionGrill().'
       )
     }
 
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling answerGrill().'
+        'Required parameter "domainLanguage" was null or undefined when calling answerQuestionGrill().'
       )
     }
 
     if (requestParameters['grillAnswersRequestDto'] == null) {
       throw new runtime.RequiredError(
         'grillAnswersRequestDto',
-        'Required parameter "grillAnswersRequestDto" was null or undefined when calling answerGrill().'
+        'Required parameter "grillAnswersRequestDto" was null or undefined when calling answerQuestionGrill().'
       )
     }
 
@@ -215,11 +215,11 @@ export class QuestionsApi extends runtime.BaseAPI {
    * Every grill question must be answered with proposed options. Only while the status is grill_ready.
    * Answer the grill
    */
-  async answerGrillRaw(
-    requestParameters: AnswerGrillRequest,
+  async answerQuestionGrillRaw(
+    requestParameters: AnswerQuestionGrillRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionTrackingDto>> {
-    const requestOptions = await this.answerGrillRequestOpts(requestParameters)
+    const requestOptions = await this.answerQuestionGrillRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -231,24 +231,24 @@ export class QuestionsApi extends runtime.BaseAPI {
    * Every grill question must be answered with proposed options. Only while the status is grill_ready.
    * Answer the grill
    */
-  async answerGrill(
-    requestParameters: AnswerGrillRequest,
+  async answerQuestionGrill(
+    requestParameters: AnswerQuestionGrillRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionTrackingDto> {
-    const response = await this.answerGrillRaw(requestParameters, initOverrides)
+    const response = await this.answerQuestionGrillRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for list without sending the request
+   * Creates request options for listQuestionPages without sending the request
    */
-  async listRequestOpts(
-    requestParameters: ListRequest
+  async listQuestionPagesRequestOpts(
+    requestParameters: ListQuestionPagesRequest
   ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling list().'
+        'Required parameter "domainLanguage" was null or undefined when calling listQuestionPages().'
       )
     }
 
@@ -308,11 +308,11 @@ export class QuestionsApi extends runtime.BaseAPI {
    * Published pages, newest first. Without vertical: the global list.
    * List published questions
    */
-  async listRaw(
-    requestParameters: ListRequest,
+  async listQuestionPagesRaw(
+    requestParameters: ListQuestionPagesRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<PageDtoQuestionSummaryDto>> {
-    const requestOptions = await this.listRequestOpts(requestParameters)
+    const requestOptions = await this.listQuestionPagesRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -324,38 +324,38 @@ export class QuestionsApi extends runtime.BaseAPI {
    * Published pages, newest first. Without vertical: the global list.
    * List published questions
    */
-  async list(
-    requestParameters: ListRequest,
+  async listQuestionPages(
+    requestParameters: ListQuestionPagesRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<PageDtoQuestionSummaryDto> {
-    const response = await this.listRaw(requestParameters, initOverrides)
+    const response = await this.listQuestionPagesRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for page without sending the request
+   * Creates request options for getQuestionPage without sending the request
    */
-  async pageRequestOpts(
-    requestParameters: PageRequest
+  async getQuestionPageRequestOpts(
+    requestParameters: GetQuestionPageRequest
   ): Promise<runtime.RequestOpts> {
     if (requestParameters['vertical'] == null) {
       throw new runtime.RequiredError(
         'vertical',
-        'Required parameter "vertical" was null or undefined when calling page().'
+        'Required parameter "vertical" was null or undefined when calling getQuestionPage().'
       )
     }
 
     if (requestParameters['slug'] == null) {
       throw new runtime.RequiredError(
         'slug',
-        'Required parameter "slug" was null or undefined when calling page().'
+        'Required parameter "slug" was null or undefined when calling getQuestionPage().'
       )
     }
 
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling page().'
+        'Required parameter "domainLanguage" was null or undefined when calling getQuestionPage().'
       )
     }
 
@@ -410,11 +410,11 @@ export class QuestionsApi extends runtime.BaseAPI {
   /**
    * Read a published question page
    */
-  async pageRaw(
-    requestParameters: PageRequest,
+  async getQuestionPageRaw(
+    requestParameters: GetQuestionPageRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionPageDto>> {
-    const requestOptions = await this.pageRequestOpts(requestParameters)
+    const requestOptions = await this.getQuestionPageRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -425,31 +425,31 @@ export class QuestionsApi extends runtime.BaseAPI {
   /**
    * Read a published question page
    */
-  async page(
-    requestParameters: PageRequest,
+  async getQuestionPage(
+    requestParameters: GetQuestionPageRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionPageDto> {
-    const response = await this.pageRaw(requestParameters, initOverrides)
+    const response = await this.getQuestionPageRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for similar without sending the request
+   * Creates request options for similarQuestions without sending the request
    */
-  async similarRequestOpts(
-    requestParameters: SimilarRequest
+  async similarQuestionsRequestOpts(
+    requestParameters: SimilarQuestionsRequest
   ): Promise<runtime.RequestOpts> {
     if (requestParameters['q'] == null) {
       throw new runtime.RequiredError(
         'q',
-        'Required parameter "q" was null or undefined when calling similar().'
+        'Required parameter "q" was null or undefined when calling similarQuestions().'
       )
     }
 
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling similar().'
+        'Required parameter "domainLanguage" was null or undefined when calling similarQuestions().'
       )
     }
 
@@ -501,11 +501,11 @@ export class QuestionsApi extends runtime.BaseAPI {
    * Published questions close to a text, to suggest before a submission.
    * Similar published questions
    */
-  async similarRaw(
-    requestParameters: SimilarRequest,
+  async similarQuestionsRaw(
+    requestParameters: SimilarQuestionsRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<Array<QuestionSummaryDto>>> {
-    const requestOptions = await this.similarRequestOpts(requestParameters)
+    const requestOptions = await this.similarQuestionsRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -517,31 +517,31 @@ export class QuestionsApi extends runtime.BaseAPI {
    * Published questions close to a text, to suggest before a submission.
    * Similar published questions
    */
-  async similar(
-    requestParameters: SimilarRequest,
+  async similarQuestions(
+    requestParameters: SimilarQuestionsRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<QuestionSummaryDto>> {
-    const response = await this.similarRaw(requestParameters, initOverrides)
+    const response = await this.similarQuestionsRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for submit without sending the request
+   * Creates request options for submitQuestion without sending the request
    */
-  async submitRequestOpts(
-    requestParameters: SubmitRequest
+  async submitQuestionRequestOpts(
+    requestParameters: SubmitQuestionRequest
   ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling submit().'
+        'Required parameter "domainLanguage" was null or undefined when calling submitQuestion().'
       )
     }
 
     if (requestParameters['questionSubmitRequestDto'] == null) {
       throw new runtime.RequiredError(
         'questionSubmitRequestDto',
-        'Required parameter "questionSubmitRequestDto" was null or undefined when calling submit().'
+        'Required parameter "questionSubmitRequestDto" was null or undefined when calling submitQuestion().'
       )
     }
 
@@ -594,11 +594,11 @@ export class QuestionsApi extends runtime.BaseAPI {
    * Verifies the hCaptcha token first, then registers the question. At most 3 questions per IP and per day.
    * Submit a question
    */
-  async submitRaw(
-    requestParameters: SubmitRequest,
+  async submitQuestionRaw(
+    requestParameters: SubmitQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionSubmitResponseDto>> {
-    const requestOptions = await this.submitRequestOpts(requestParameters)
+    const requestOptions = await this.submitQuestionRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -610,31 +610,31 @@ export class QuestionsApi extends runtime.BaseAPI {
    * Verifies the hCaptcha token first, then registers the question. At most 3 questions per IP and per day.
    * Submit a question
    */
-  async submit(
-    requestParameters: SubmitRequest,
+  async submitQuestion(
+    requestParameters: SubmitQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionSubmitResponseDto> {
-    const response = await this.submitRaw(requestParameters, initOverrides)
+    const response = await this.submitQuestionRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for track without sending the request
+   * Creates request options for trackQuestion without sending the request
    */
-  async trackRequestOpts(
-    requestParameters: TrackRequest
+  async trackQuestionRequestOpts(
+    requestParameters: TrackQuestionRequest
   ): Promise<runtime.RequestOpts> {
     if (requestParameters['token'] == null) {
       throw new runtime.RequiredError(
         'token',
-        'Required parameter "token" was null or undefined when calling track().'
+        'Required parameter "token" was null or undefined when calling trackQuestion().'
       )
     }
 
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling track().'
+        'Required parameter "domainLanguage" was null or undefined when calling trackQuestion().'
       )
     }
 
@@ -686,11 +686,11 @@ export class QuestionsApi extends runtime.BaseAPI {
    * Status of a request, and the grill to answer when it is ready. The token is the only credential.
    * Follow a question
    */
-  async trackRaw(
-    requestParameters: TrackRequest,
+  async trackQuestionRaw(
+    requestParameters: TrackQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionTrackingDto>> {
-    const requestOptions = await this.trackRequestOpts(requestParameters)
+    const requestOptions = await this.trackQuestionRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -702,11 +702,11 @@ export class QuestionsApi extends runtime.BaseAPI {
    * Status of a request, and the grill to answer when it is ready. The token is the only credential.
    * Follow a question
    */
-  async track(
-    requestParameters: TrackRequest,
+  async trackQuestion(
+    requestParameters: TrackQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionTrackingDto> {
-    const response = await this.trackRaw(requestParameters, initOverrides)
+    const response = await this.trackQuestionRaw(requestParameters, initOverrides)
     return await response.value()
   }
 }
@@ -714,54 +714,54 @@ export class QuestionsApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const AnswerGrillDomainLanguageEnum = {
+export const AnswerQuestionGrillDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
-export type AnswerGrillDomainLanguageEnum =
-  (typeof AnswerGrillDomainLanguageEnum)[keyof typeof AnswerGrillDomainLanguageEnum]
+export type AnswerQuestionGrillDomainLanguageEnum =
+  (typeof AnswerQuestionGrillDomainLanguageEnum)[keyof typeof AnswerQuestionGrillDomainLanguageEnum]
 /**
  * @export
  */
-export const ListDomainLanguageEnum = {
+export const ListQuestionPagesDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
-export type ListDomainLanguageEnum =
-  (typeof ListDomainLanguageEnum)[keyof typeof ListDomainLanguageEnum]
+export type ListQuestionPagesDomainLanguageEnum =
+  (typeof ListQuestionPagesDomainLanguageEnum)[keyof typeof ListQuestionPagesDomainLanguageEnum]
 /**
  * @export
  */
-export const PageDomainLanguageEnum = {
+export const GetQuestionPageDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
-export type PageDomainLanguageEnum =
-  (typeof PageDomainLanguageEnum)[keyof typeof PageDomainLanguageEnum]
+export type GetQuestionPageDomainLanguageEnum =
+  (typeof GetQuestionPageDomainLanguageEnum)[keyof typeof GetQuestionPageDomainLanguageEnum]
 /**
  * @export
  */
-export const SimilarDomainLanguageEnum = {
+export const SimilarQuestionsDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
-export type SimilarDomainLanguageEnum =
-  (typeof SimilarDomainLanguageEnum)[keyof typeof SimilarDomainLanguageEnum]
+export type SimilarQuestionsDomainLanguageEnum =
+  (typeof SimilarQuestionsDomainLanguageEnum)[keyof typeof SimilarQuestionsDomainLanguageEnum]
 /**
  * @export
  */
-export const SubmitDomainLanguageEnum = {
+export const SubmitQuestionDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
-export type SubmitDomainLanguageEnum =
-  (typeof SubmitDomainLanguageEnum)[keyof typeof SubmitDomainLanguageEnum]
+export type SubmitQuestionDomainLanguageEnum =
+  (typeof SubmitQuestionDomainLanguageEnum)[keyof typeof SubmitQuestionDomainLanguageEnum]
 /**
  * @export
  */
-export const TrackDomainLanguageEnum = {
+export const TrackQuestionDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
-export type TrackDomainLanguageEnum =
-  (typeof TrackDomainLanguageEnum)[keyof typeof TrackDomainLanguageEnum]
+export type TrackQuestionDomainLanguageEnum =
+  (typeof TrackQuestionDomainLanguageEnum)[keyof typeof TrackQuestionDomainLanguageEnum]

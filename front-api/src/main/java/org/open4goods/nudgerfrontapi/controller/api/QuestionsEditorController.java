@@ -57,7 +57,7 @@ public class QuestionsEditorController {
     }
 
     @GetMapping
-    @Operation(summary = "Questions awaiting review",
+    @Operation(operationId = "listPendingQuestions", summary = "Questions awaiting review",
             parameters = {
                     @Parameter(name = "page", in = ParameterIn.QUERY, description = "Zero-based page",
                             schema = @Schema(type = "integer", minimum = "0", defaultValue = "0")),
@@ -84,7 +84,7 @@ public class QuestionsEditorController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Question detail", description = "Includes the private question text and the article JSON.",
+    @Operation(operationId = "getQuestionForReview", summary = "Question detail", description = "Includes the private question text and the article JSON.",
             parameters = {
                     @Parameter(name = "id", in = ParameterIn.PATH, required = true, description = "Request id",
                             schema = @Schema(type = "string")),
@@ -103,7 +103,7 @@ public class QuestionsEditorController {
     }
 
     @PostMapping("/{id}/approve")
-    @Operation(summary = "Approve and publish",
+    @Operation(operationId = "approveQuestion", summary = "Approve and publish",
             description = "Publishes the page, notifies the visitor once by email when an address was given, then deletes it.",
             parameters = {
                     @Parameter(name = "id", in = ParameterIn.PATH, required = true, description = "Request id",
@@ -123,7 +123,7 @@ public class QuestionsEditorController {
     }
 
     @PostMapping("/{id}/reject")
-    @Operation(summary = "Reject with a reason",
+    @Operation(operationId = "rejectQuestion", summary = "Reject with a reason",
             description = "Refuses the request, notifies the visitor once by email when an address was given, then deletes it.",
             parameters = {
                     @Parameter(name = "id", in = ParameterIn.PATH, required = true, description = "Request id",
@@ -146,7 +146,7 @@ public class QuestionsEditorController {
     }
 
     @PostMapping("/{id}/regenerate")
-    @Operation(summary = "Regenerate with a note",
+    @Operation(operationId = "regenerateQuestion", summary = "Regenerate with a note",
             description = "Sends the request back to the article run. Works on a page awaiting review and on a published page, "
                     + "which is withdrawn until the new article is approved.",
             parameters = {

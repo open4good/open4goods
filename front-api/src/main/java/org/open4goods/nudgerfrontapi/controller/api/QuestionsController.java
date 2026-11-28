@@ -72,7 +72,7 @@ public class QuestionsController {
     }
 
     @PostMapping
-    @Operation(summary = "Submit a question",
+    @Operation(operationId = "submitQuestion", summary = "Submit a question",
             description = "Verifies the hCaptcha token first, then registers the question. At most 3 questions per IP and per day.",
             parameters = @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
                     description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class)),
@@ -93,7 +93,7 @@ public class QuestionsController {
     }
 
     @GetMapping("/suivi/{token}")
-    @Operation(summary = "Follow a question",
+    @Operation(operationId = "trackQuestion", summary = "Follow a question",
             description = "Status of a request, and the grill to answer when it is ready. The token is the only credential.",
             parameters = {
                     @Parameter(name = "token", in = ParameterIn.PATH, required = true, description = "Tracking token",
@@ -116,7 +116,7 @@ public class QuestionsController {
     }
 
     @PostMapping("/suivi/{token}/grill")
-    @Operation(summary = "Answer the grill",
+    @Operation(operationId = "answerQuestionGrill", summary = "Answer the grill",
             description = "Every grill question must be answered with proposed options. Only while the status is grill_ready.",
             parameters = {
                     @Parameter(name = "token", in = ParameterIn.PATH, required = true, description = "Tracking token",
@@ -142,7 +142,7 @@ public class QuestionsController {
     }
 
     @GetMapping("/similar")
-    @Operation(summary = "Similar published questions",
+    @Operation(operationId = "similarQuestions", summary = "Similar published questions",
             description = "Published questions close to a text, to suggest before a submission.",
             parameters = {
                     @Parameter(name = "q", in = ParameterIn.QUERY, required = true, description = "Free text",
@@ -165,7 +165,7 @@ public class QuestionsController {
     }
 
     @GetMapping("/pages")
-    @Operation(summary = "List published questions",
+    @Operation(operationId = "listQuestionPages", summary = "List published questions",
             description = "Published pages, newest first. Without vertical: the global list.",
             parameters = {
                     @Parameter(name = "vertical", in = ParameterIn.QUERY, description = "Vertical filter",
@@ -194,7 +194,7 @@ public class QuestionsController {
     }
 
     @GetMapping("/pages/{vertical}/{slug}")
-    @Operation(summary = "Read a published question page",
+    @Operation(operationId = "getQuestionPage", summary = "Read a published question page",
             parameters = {
                     @Parameter(name = "vertical", in = ParameterIn.PATH, required = true, description = "Vertical",
                             schema = @Schema(type = "string")),

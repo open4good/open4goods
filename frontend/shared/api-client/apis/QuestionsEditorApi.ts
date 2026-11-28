@@ -34,7 +34,7 @@ import {
   QuestionRejectRequestDtoToJSON,
 } from '../models/QuestionRejectRequestDto'
 
-export interface ApproveRequest {
+export interface ApproveQuestionRequest {
   /**
    * Request id
    */
@@ -42,10 +42,10 @@ export interface ApproveRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
    */
-  domainLanguage: ApproveDomainLanguageEnum
+  domainLanguage: ApproveQuestionDomainLanguageEnum
 }
 
-export interface DetailRequest {
+export interface GetQuestionForReviewRequest {
   /**
    * Request id
    */
@@ -53,14 +53,14 @@ export interface DetailRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
    */
-  domainLanguage: DetailDomainLanguageEnum
+  domainLanguage: GetQuestionForReviewDomainLanguageEnum
 }
 
-export interface PendingRequest {
+export interface ListPendingQuestionsRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
    */
-  domainLanguage: PendingDomainLanguageEnum
+  domainLanguage: ListPendingQuestionsDomainLanguageEnum
   /**
    * Zero-based page
    */
@@ -71,7 +71,7 @@ export interface PendingRequest {
   size?: number
 }
 
-export interface RegenerateRequest {
+export interface RegenerateQuestionRequest {
   /**
    * Request id
    */
@@ -79,14 +79,14 @@ export interface RegenerateRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
    */
-  domainLanguage: RegenerateDomainLanguageEnum
+  domainLanguage: RegenerateQuestionDomainLanguageEnum
   /**
    *
    */
   questionRegenerateRequestDto: QuestionRegenerateRequestDto
 }
 
-export interface RejectRequest {
+export interface RejectQuestionRequest {
   /**
    * Request id
    */
@@ -94,7 +94,7 @@ export interface RejectRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
    */
-  domainLanguage: RejectDomainLanguageEnum
+  domainLanguage: RejectQuestionDomainLanguageEnum
   /**
    *
    */
@@ -106,22 +106,22 @@ export interface RejectRequest {
  */
 export class QuestionsEditorApi extends runtime.BaseAPI {
   /**
-   * Creates request options for approve without sending the request
+   * Creates request options for approveQuestion without sending the request
    */
-  async approveRequestOpts(
-    requestParameters: ApproveRequest
+  async approveQuestionRequestOpts(
+    requestParameters: ApproveQuestionRequest
   ): Promise<runtime.RequestOpts> {
     if (requestParameters['id'] == null) {
       throw new runtime.RequiredError(
         'id',
-        'Required parameter "id" was null or undefined when calling approve().'
+        'Required parameter "id" was null or undefined when calling approveQuestion().'
       )
     }
 
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling approve().'
+        'Required parameter "domainLanguage" was null or undefined when calling approveQuestion().'
       )
     }
 
@@ -173,11 +173,11 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
    * Publishes the page, notifies the visitor once by email when an address was given, then deletes it.
    * Approve and publish
    */
-  async approveRaw(
-    requestParameters: ApproveRequest,
+  async approveQuestionRaw(
+    requestParameters: ApproveQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionEditorDetailDto>> {
-    const requestOptions = await this.approveRequestOpts(requestParameters)
+    const requestOptions = await this.approveQuestionRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -189,31 +189,31 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
    * Publishes the page, notifies the visitor once by email when an address was given, then deletes it.
    * Approve and publish
    */
-  async approve(
-    requestParameters: ApproveRequest,
+  async approveQuestion(
+    requestParameters: ApproveQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionEditorDetailDto> {
-    const response = await this.approveRaw(requestParameters, initOverrides)
+    const response = await this.approveQuestionRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for detail without sending the request
+   * Creates request options for getQuestionForReview without sending the request
    */
-  async detailRequestOpts(
-    requestParameters: DetailRequest
+  async getQuestionForReviewRequestOpts(
+    requestParameters: GetQuestionForReviewRequest
   ): Promise<runtime.RequestOpts> {
     if (requestParameters['id'] == null) {
       throw new runtime.RequiredError(
         'id',
-        'Required parameter "id" was null or undefined when calling detail().'
+        'Required parameter "id" was null or undefined when calling getQuestionForReview().'
       )
     }
 
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling detail().'
+        'Required parameter "domainLanguage" was null or undefined when calling getQuestionForReview().'
       )
     }
 
@@ -265,11 +265,11 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
    * Includes the private question text and the article JSON.
    * Question detail
    */
-  async detailRaw(
-    requestParameters: DetailRequest,
+  async getQuestionForReviewRaw(
+    requestParameters: GetQuestionForReviewRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionEditorDetailDto>> {
-    const requestOptions = await this.detailRequestOpts(requestParameters)
+    const requestOptions = await this.getQuestionForReviewRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -281,24 +281,24 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
    * Includes the private question text and the article JSON.
    * Question detail
    */
-  async detail(
-    requestParameters: DetailRequest,
+  async getQuestionForReview(
+    requestParameters: GetQuestionForReviewRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionEditorDetailDto> {
-    const response = await this.detailRaw(requestParameters, initOverrides)
+    const response = await this.getQuestionForReviewRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for pending without sending the request
+   * Creates request options for listPendingQuestions without sending the request
    */
-  async pendingRequestOpts(
-    requestParameters: PendingRequest
+  async listPendingQuestionsRequestOpts(
+    requestParameters: ListPendingQuestionsRequest
   ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling pending().'
+        'Required parameter "domainLanguage" was null or undefined when calling listPendingQuestions().'
       )
     }
 
@@ -353,11 +353,11 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
   /**
    * Questions awaiting review
    */
-  async pendingRaw(
-    requestParameters: PendingRequest,
+  async listPendingQuestionsRaw(
+    requestParameters: ListPendingQuestionsRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<PageDtoQuestionEditorSummaryDto>> {
-    const requestOptions = await this.pendingRequestOpts(requestParameters)
+    const requestOptions = await this.listPendingQuestionsRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -368,38 +368,38 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
   /**
    * Questions awaiting review
    */
-  async pending(
-    requestParameters: PendingRequest,
+  async listPendingQuestions(
+    requestParameters: ListPendingQuestionsRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<PageDtoQuestionEditorSummaryDto> {
-    const response = await this.pendingRaw(requestParameters, initOverrides)
+    const response = await this.listPendingQuestionsRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for regenerate without sending the request
+   * Creates request options for regenerateQuestion without sending the request
    */
-  async regenerateRequestOpts(
-    requestParameters: RegenerateRequest
+  async regenerateQuestionRequestOpts(
+    requestParameters: RegenerateQuestionRequest
   ): Promise<runtime.RequestOpts> {
     if (requestParameters['id'] == null) {
       throw new runtime.RequiredError(
         'id',
-        'Required parameter "id" was null or undefined when calling regenerate().'
+        'Required parameter "id" was null or undefined when calling regenerateQuestion().'
       )
     }
 
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling regenerate().'
+        'Required parameter "domainLanguage" was null or undefined when calling regenerateQuestion().'
       )
     }
 
     if (requestParameters['questionRegenerateRequestDto'] == null) {
       throw new runtime.RequiredError(
         'questionRegenerateRequestDto',
-        'Required parameter "questionRegenerateRequestDto" was null or undefined when calling regenerate().'
+        'Required parameter "questionRegenerateRequestDto" was null or undefined when calling regenerateQuestion().'
       )
     }
 
@@ -456,11 +456,11 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
    * Sends the request back to the article run. Works on a page awaiting review and on a published page, which is withdrawn until the new article is approved.
    * Regenerate with a note
    */
-  async regenerateRaw(
-    requestParameters: RegenerateRequest,
+  async regenerateQuestionRaw(
+    requestParameters: RegenerateQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionEditorDetailDto>> {
-    const requestOptions = await this.regenerateRequestOpts(requestParameters)
+    const requestOptions = await this.regenerateQuestionRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -472,38 +472,38 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
    * Sends the request back to the article run. Works on a page awaiting review and on a published page, which is withdrawn until the new article is approved.
    * Regenerate with a note
    */
-  async regenerate(
-    requestParameters: RegenerateRequest,
+  async regenerateQuestion(
+    requestParameters: RegenerateQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionEditorDetailDto> {
-    const response = await this.regenerateRaw(requestParameters, initOverrides)
+    const response = await this.regenerateQuestionRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for reject without sending the request
+   * Creates request options for rejectQuestion without sending the request
    */
-  async rejectRequestOpts(
-    requestParameters: RejectRequest
+  async rejectQuestionRequestOpts(
+    requestParameters: RejectQuestionRequest
   ): Promise<runtime.RequestOpts> {
     if (requestParameters['id'] == null) {
       throw new runtime.RequiredError(
         'id',
-        'Required parameter "id" was null or undefined when calling reject().'
+        'Required parameter "id" was null or undefined when calling rejectQuestion().'
       )
     }
 
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling reject().'
+        'Required parameter "domainLanguage" was null or undefined when calling rejectQuestion().'
       )
     }
 
     if (requestParameters['questionRejectRequestDto'] == null) {
       throw new runtime.RequiredError(
         'questionRejectRequestDto',
-        'Required parameter "questionRejectRequestDto" was null or undefined when calling reject().'
+        'Required parameter "questionRejectRequestDto" was null or undefined when calling rejectQuestion().'
       )
     }
 
@@ -560,11 +560,11 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
    * Refuses the request, notifies the visitor once by email when an address was given, then deletes it.
    * Reject with a reason
    */
-  async rejectRaw(
-    requestParameters: RejectRequest,
+  async rejectQuestionRaw(
+    requestParameters: RejectQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<runtime.ApiResponse<QuestionEditorDetailDto>> {
-    const requestOptions = await this.rejectRequestOpts(requestParameters)
+    const requestOptions = await this.rejectQuestionRequestOpts(requestParameters)
     const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
@@ -576,11 +576,11 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
    * Refuses the request, notifies the visitor once by email when an address was given, then deletes it.
    * Reject with a reason
    */
-  async reject(
-    requestParameters: RejectRequest,
+  async rejectQuestion(
+    requestParameters: RejectQuestionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionEditorDetailDto> {
-    const response = await this.rejectRaw(requestParameters, initOverrides)
+    const response = await this.rejectQuestionRaw(requestParameters, initOverrides)
     return await response.value()
   }
 }
@@ -588,45 +588,45 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const ApproveDomainLanguageEnum = {
+export const ApproveQuestionDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
-export type ApproveDomainLanguageEnum =
-  (typeof ApproveDomainLanguageEnum)[keyof typeof ApproveDomainLanguageEnum]
+export type ApproveQuestionDomainLanguageEnum =
+  (typeof ApproveQuestionDomainLanguageEnum)[keyof typeof ApproveQuestionDomainLanguageEnum]
 /**
  * @export
  */
-export const DetailDomainLanguageEnum = {
+export const GetQuestionForReviewDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
-export type DetailDomainLanguageEnum =
-  (typeof DetailDomainLanguageEnum)[keyof typeof DetailDomainLanguageEnum]
+export type GetQuestionForReviewDomainLanguageEnum =
+  (typeof GetQuestionForReviewDomainLanguageEnum)[keyof typeof GetQuestionForReviewDomainLanguageEnum]
 /**
  * @export
  */
-export const PendingDomainLanguageEnum = {
+export const ListPendingQuestionsDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
-export type PendingDomainLanguageEnum =
-  (typeof PendingDomainLanguageEnum)[keyof typeof PendingDomainLanguageEnum]
+export type ListPendingQuestionsDomainLanguageEnum =
+  (typeof ListPendingQuestionsDomainLanguageEnum)[keyof typeof ListPendingQuestionsDomainLanguageEnum]
 /**
  * @export
  */
-export const RegenerateDomainLanguageEnum = {
+export const RegenerateQuestionDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
-export type RegenerateDomainLanguageEnum =
-  (typeof RegenerateDomainLanguageEnum)[keyof typeof RegenerateDomainLanguageEnum]
+export type RegenerateQuestionDomainLanguageEnum =
+  (typeof RegenerateQuestionDomainLanguageEnum)[keyof typeof RegenerateQuestionDomainLanguageEnum]
 /**
  * @export
  */
-export const RejectDomainLanguageEnum = {
+export const RejectQuestionDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
-export type RejectDomainLanguageEnum =
-  (typeof RejectDomainLanguageEnum)[keyof typeof RejectDomainLanguageEnum]
+export type RejectQuestionDomainLanguageEnum =
+  (typeof RejectQuestionDomainLanguageEnum)[keyof typeof RejectQuestionDomainLanguageEnum]
