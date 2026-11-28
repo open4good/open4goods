@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.open4goods.mcpserver.client.FrontApiClient;
@@ -74,13 +73,17 @@ public class EcoProductService {
     static final String SORT_PRICE = "prix";
 
     /**
-     * Values of {@code sortBy} published in the {@code inputSchema}, which the SDK enforces: the French ones and the
-     * English {@code price} agents send. {@link #normalizeSort(String)} accepts more spellings.
+     * Values of {@code sortBy} published in the {@code inputSchema}, which the SDK enforces before the tool runs: the
+     * French ones and the English {@code price} agents send.
      */
     public static final List<String> SORT_VALUES = List.of(SORT_IMPACT, SORT_PRICE, "price");
 
-    /** Values of {@code condition} published in the {@code inputSchema}; {@link #normalizeCondition(String)} accepts more. */
-    public static final List<String> CONDITION_VALUES = List.of("neuf", "occasion", "new", "used");
+    /**
+     * Values of {@code condition} published in the {@code inputSchema}: the French ones, the refurbished the
+     * description mentions, and their English spellings.
+     */
+    public static final List<String> CONDITION_VALUES = List.of("neuf", "occasion", "reconditionné", "new", "used",
+            "refurbished");
 
     /** A GTIN as {@link #parseGtin(String)} accepts it: 8 to 14 digits, surrounding spaces allowed. */
     public static final String GTIN_PATTERN = "^\\s*\\d{8,14}\\s*$";
@@ -178,8 +181,8 @@ public class EcoProductService {
         List<Filter> filters = filters(search.maxPrice(), normalizedCondition, activeOffersOnly);
         String query = search.query();
         if (StringUtils.hasText(search.categoryId())) {
-            return searchInCategory(search, filters, normalizedCondition, normalizedSort, size, includeLinks,
-                    activeOffersOnly, channel);
+            return withLimitNote(searchInCategory(search, filters, normalizedCondition, normalizedSort, size,
+                    includeLinks, activeOffersOnly, channel), search.limit(), size);
         }
         if (StringUtils.hasText(search.subcategoryId()) || (search.filters() != null && !search.filters().isEmpty())
                 || minImpactScore != null) {
@@ -190,8 +193,22 @@ public class EcoProductService {
             throw new InvalidInputException("Donne une requête (query) ou une catégorie (categoryId, voir list_categories).");
         }
         LOGGER.info("MCP tool search_products site-wide");
-        return globalSearch(query.trim(), filterRequest(filters), normalizedCondition, size, includeLinks,
-                activeOffersOnly, channel);
+        return withLimitNote(globalSearch(query.trim(), filterRequest(filters), normalizedCondition, size, includeLinks,
+                activeOffersOnly, channel), search.limit(), size);
+    }
+
+    /**
+     * Says the number of products applied when the agent asked for another: {@code limit} has no maximum in the
+     * {@code inputSchema}, the server brings it within 1 and {@code mcp.max-results}.
+     */
+    private static SearchResult withLimitNote(SearchResult result, Integer requested, int applied) {
+        if (requested == null || requested == applied) {
+            return result;
+        }
+        String limit = "limit ramené à " + applied + " produit(s) (" + (requested > applied ? "maximum" : "minimum")
+                + ").";
+        return new SearchResult(result.categoryId(), result.subcategoryId(), result.rankedBy(), result.products(),
+                result.notCovered(), result.note() == null ? limit : result.note() + " " + limit, result.disclosure());
     }
 
     /**
@@ -212,20 +229,23 @@ public class EcoProductService {
                 ProductViewMapper.energyClass(product),
                 covered ? mapper.criteria(product, details) : List.of(),
                 attributes.isEmpty() ? null : attributes,
-                others(mapper.offers(product, ProductViewMapper.NEW, SHEET_OFFERS, channel), summary.bestOffer()),
-                others(mapper.offers(product, ProductViewMapper.OCCASION, SHEET_OFFERS, channel), summary.bestOffer()),
+                others(product, ProductViewMapper.NEW, SHEET_OFFERS, channel, summary.bestOffer()),
+                others(product, ProductViewMapper.OCCASION, SHEET_OFFERS, channel, summary.bestOffer()),
                 offers == null ? null : mapper.prices(offers.newTrend(), offers.newHistory()),
                 notRatedNote(summary),
                 DISCLOSURE);
     }
 
     /**
-     * @param offers offers of one condition, best first
-     * @param best   best offer of the product, already given by its line
-     * @return the offers without the best one, which the agent already has
+     * @param best best offer of the product, already given by its line
+     * @return the cheapest offers of a condition after the best one, which the agent already has: at most
+     *         {@code limit}
      */
-    private static List<OfferView> others(List<OfferView> offers, OfferView best) {
-        return best == null ? offers : offers.stream().filter(offer -> !offer.equals(best)).toList();
+    private List<OfferView> others(Product product, String condition, int limit, String channel, OfferView best) {
+        return mapper.offers(product, condition, limit + 1, channel).stream()
+                .filter(offer -> !offer.equals(best))
+                .limit(limit)
+                .toList();
     }
 
     /**
@@ -300,7 +320,7 @@ public class EcoProductService {
         boolean covered = catalog.isCovered(vertical(product));
         ProductSummary summary = mapper.summary(product, covered, ProductViewMapper.OCCASION, channel);
         OfferView bestUsed = summary.bestOffer();
-        List<OfferView> used = others(mapper.offers(product, ProductViewMapper.OCCASION, USED_OFFERS, channel), bestUsed);
+        List<OfferView> used = others(product, ProductViewMapper.OCCASION, USED_OFFERS, channel, bestUsed);
         Offers offers = product.offers();
         Double bestNew = offers == null || offers.bestNewOffer() == null ? null
                 : ProductViewMapper.round2(offers.bestNewOffer().price());
@@ -371,8 +391,7 @@ public class EcoProductService {
         if (!catalog.isCovered(categoryId)) {
             // The raw value comes from the agent: only a validated category id is logged or returned as a field.
             LOGGER.info("MCP tool search_products in an uncovered category");
-            return new SearchResult(null, null, null, null, null, null, List.of(), null,
-                    catalog.notCoveredMessage(categoryId), null);
+            return new SearchResult(null, null, null, List.of(), null, catalog.notCoveredMessage(categoryId), null);
         }
         Category category = catalog.requireCovered(categoryId);
         SubCategory subcategory = StringUtils.hasText(search.subcategoryId())
@@ -412,7 +431,7 @@ public class EcoProductService {
                         + "ou le modèle seulement, et restreins plutôt avec filters (voir list_category_filters).";
             }
         }
-        return searchResult(categoryId, subcategory == null ? null : subcategory.id(),
+        return new SearchResult(categoryId, subcategory == null ? null : subcategory.id(),
                 SORT_PRICE.equals(sort) ? "prix croissant" : "ImpactScore décroissant (" + linkService.methodologyUrl() + ")",
                 summaries.stream().limit(size).toList(), null, withOffersNote(note, activeOffersOnly),
                 summaries.isEmpty() || !includeLinks ? null : DISCLOSURE);
@@ -450,41 +469,8 @@ public class EcoProductService {
             note += " Les produits de notCovered ne sont classés dans aucune catégorie notée (pas encore classés, ou "
                     + "accessoires) : pas d'ImpactScore, ne les présente pas comme des choix écologiques.";
         }
-        return searchResult(null, null, "pertinence", products, notCovered.isEmpty() ? null : notCovered,
+        return new SearchResult(null, null, "pertinence", products, notCovered.isEmpty() ? null : notCovered,
                 withOffersNote(note, activeOffersOnly), products.isEmpty() || !includeLinks ? null : DISCLOSURE);
-    }
-
-    /**
-     * Builds a search result that gives once what all its products share, and leaves it out of each product: their
-     * category and whether it is covered (every product, or the searched category), their methodology version and
-     * the population of their rank ({@code rankedAmong}, one per scoring run; a product without rank has none).
-     *
-     * @param categoryId searched category, {@code null} for a site-wide search
-     */
-    static SearchResult searchResult(String categoryId, String subcategoryId, String rankedBy,
-            List<ProductSummary> products, List<NotCoveredProduct> notCovered, String note, String disclosure) {
-        String category = categoryId != null ? categoryId : shared(products, ProductSummary::categoryId, true);
-        Boolean covered = categoryId != null ? Boolean.TRUE : shared(products, ProductSummary::categoryCovered, true);
-        Integer methodology = shared(products, product -> product.impactScore().methodologyVersion(), false);
-        Integer rankedAmong = shared(products, product -> product.impactScore().rankedAmong(), false);
-        List<ProductSummary> lines = products.stream()
-                .map(product -> product.withoutShared(category != null, covered != null, rankedAmong != null,
-                        methodology != null))
-                .toList();
-        return new SearchResult(category, subcategoryId, covered, methodology, rankedAmong, rankedBy, lines,
-                notCovered, note, disclosure);
-    }
-
-    /**
-     * @param everyProduct whether every product must have the value, or only those that have one
-     * @return the value the products share, {@code null} when two differ or none has one
-     */
-    private static <T> T shared(List<ProductSummary> products, Function<ProductSummary, T> field, boolean everyProduct) {
-        if (everyProduct && products.stream().map(field).anyMatch(Objects::isNull)) {
-            return null;
-        }
-        List<T> values = products.stream().map(field).filter(Objects::nonNull).distinct().limit(2).toList();
-        return values.size() == 1 ? values.getFirst() : null;
     }
 
     private static String withOffersNote(String note, boolean activeOffersOnly) {
@@ -565,7 +551,7 @@ public class EcoProductService {
         }
         return switch (condition.trim().toLowerCase(Locale.ROOT)) {
             case "neuf", "new" -> ProductViewMapper.NEW;
-            case "occasion", "reconditionné", "reconditionne", "used", "refurbished" -> ProductViewMapper.OCCASION;
+            case "occasion", "reconditionné", "used", "refurbished" -> ProductViewMapper.OCCASION;
             default -> throw new InvalidInputException("condition doit valoir neuf ou occasion.");
         };
     }
@@ -575,7 +561,7 @@ public class EcoProductService {
             return SORT_IMPACT;
         }
         return switch (sortBy.trim().toLowerCase(Locale.ROOT)) {
-            case "impact", "impactscore", "ecologie", "écologie" -> SORT_IMPACT;
+            case "impact" -> SORT_IMPACT;
             case "prix", "price" -> SORT_PRICE;
             default -> throw new InvalidInputException("sortBy doit valoir impact ou prix.");
         };

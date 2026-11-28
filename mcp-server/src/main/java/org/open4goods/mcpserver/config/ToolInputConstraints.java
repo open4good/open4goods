@@ -28,9 +28,9 @@ import io.modelcontextprotocol.spec.McpSchema.Tool;
  * per argument. A tool or argument it names that does not exist fails the startup, so a rename cannot silently
  * drop a bound.</p>
  *
- * <p>The services keep their own checks ({@code InputLimits}, the normalisation of {@code sortBy} and
- * {@code condition}): the internal listener and tests call them directly, and their messages are French while the
- * SDK's are English.</p>
+ * <p>Both listeners go through the SDK. The services keep their own checks ({@code InputLimits}, the normalisation
+ * of {@code sortBy} and {@code condition}) for any other caller, with French messages; the SDK's follow the JVM's
+ * language.</p>
  */
 @Component
 public class ToolInputConstraints implements BeanPostProcessor {
@@ -38,8 +38,8 @@ public class ToolInputConstraints implements BeanPostProcessor {
     private final ObjectProvider<McpServerProperties> properties;
 
     /**
-     * @param properties server settings ({@code mcp.max-results}, {@code mcp.max-compared-products}), resolved on
-     *                   first use so that this early bean does not initialise them
+     * @param properties server settings ({@code mcp.max-compared-products}), resolved on first use so that this early
+     *                   bean does not initialise them
      */
     public ToolInputConstraints(ObjectProvider<McpServerProperties> properties) {
         this.properties = properties;
@@ -87,7 +87,8 @@ public class ToolInputConstraints implements BeanPostProcessor {
                 "maxPrice", Map.of("exclusiveMinimum", 0),
                 "condition", Map.of("enum", EcoProductService.CONDITION_VALUES),
                 "sortBy", Map.of("enum", EcoProductService.SORT_VALUES),
-                "limit", Map.of("minimum", 1, "maximum", settings.getMaxResults()),
+                // No maximum: the server brings a larger limit down to mcp.max-results and says so in the note.
+                "limit", Map.of("minimum", 1),
                 "filters", Map.of("maxItems", CategoryFilterService.MAX_FILTERS),
                 "minImpactScore", Map.of("minimum", 0, "maximum", 20)));
         constraints.put("get_category_stats", Map.of("categoryId", categoryId, "subcategoryId", categoryId));

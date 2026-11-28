@@ -97,7 +97,10 @@ review (Claude, ChatGPT): list every such change in the pull request.
   tool with answers full of absent values; extend it with any new tool or result.
 - GTINs leave the server as strings (`ProductViewMapper.gtin`), never as numbers.
 - The bounds of top-level arguments live in `ToolInputConstraints`, next to the server checks of the
-  same bounds. It fails the startup when it names a tool or argument that does not exist.
+  same bounds. It fails the startup when it names a tool or argument that does not exist. An enum
+  lists every spelling the service accepts: the SDK refuses any other before the tool runs.
+- `NudgerTools.guard` records that the tool returned (`ToolOutcome.recordReturn`): a call that fails
+  after it is the SDK rejecting the result against the `outputSchema`, measured as `internal_error`.
 
 ## Build and test
 

@@ -84,6 +84,7 @@ class McpUsageObservabilityTest {
         JsonNode ok = post(port, call(2, "explain_impact_score", "{}"));
         JsonNode frontApiDown = post(port, call(3, "search_products",
                 "{\"query\":\"" + USER_TEXT + "\",\"categoryId\":\"washing-machine\"}"));
+        // Refused by the SDK against the gtin pattern of the inputSchema, before the tool runs.
         JsonNode badInput = post(port, call(4, "get_product", "{\"gtin\":\"" + BAD_GTIN + "\"}"));
         JsonNode unknownTool = post(port, call(5, BAD_TOOL, "{}"));
         // The Question pages agent, through the internal listener: metrics only.
@@ -132,8 +133,13 @@ class McpUsageObservabilityTest {
         assertThat(searchEvent.path("props").path("client").asString()).isEqualTo("claude");
         assertThat(searchEvent.path("props").path("clientName").asString()).isEqualTo("claude");
         assertThat(searchEvent.path("props").has("category")).isFalse();
-        assertThat(events.get("https://mcp.nudger.fr/explain_impact_score").path("props").path("outcome")
-                .asString()).isEqualTo("ok");
+        JsonNode explainEvent = events.get("https://mcp.nudger.fr/explain_impact_score");
+        assertThat(explainEvent.path("props").path("outcome").asString()).isEqualTo("ok");
+        // Read from the structuredContent of the answer, as the tools publish an outputSchema.
+        assertThat(explainEvent.path("props").path("results").asString()).isEqualTo("1");
+        assertThat(explainEvent.path("props").path("links").asString()).isEqualTo("false");
+        assertThat(events.get("https://mcp.nudger.fr/get_product").path("props").path("outcome").asString())
+                .isEqualTo("input_error");
     }
 
     @Test

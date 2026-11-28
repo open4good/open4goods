@@ -32,8 +32,6 @@ import org.open4goods.mcpserver.dto.ToolInputs.SearchQuery;
 import org.open4goods.mcpserver.dto.ToolResults.CategoriesResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryFiltersResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryStatsResult;
-import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
-import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
 import org.open4goods.mcpserver.dto.ToolResults.ComparisonResult;
 import org.open4goods.mcpserver.dto.ToolResults.MethodologyResult;
 import org.open4goods.mcpserver.dto.ToolResults.NewPriceStats;
@@ -135,10 +133,8 @@ class EcoProductServiceTest {
             assertThat(product.impactScore().rated()).isTrue();
             assertThat(product.impactScore().scoreOn20()).isEqualTo(16.2);
             assertThat(product.impactScore().position()).isEqualTo(3);
-            // Shared by the products of the search: given once by the result.
-            assertThat(product.impactScore().rankedAmong()).isNull();
-            assertThat(product.impactScore().methodologyVersion()).isNull();
-            assertThat(product.categoryId()).isNull();
+            assertThat(product.impactScore().rankedAmong()).isEqualTo(120);
+            assertThat(product.categoryId()).isEqualTo("washing-machine");
             assertThat(product.impactScore().betterThanPercent()).isEqualTo(97);
             assertThat(product.capacity()).isEqualTo("9 kg");
             assertThat(product.productUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr");
@@ -146,9 +142,6 @@ class EcoProductServiceTest {
         });
         assertThat(result.rankedBy()).startsWith("ImpactScore décroissant");
         assertThat(result.categoryId()).isEqualTo("washing-machine");
-        assertThat(result.categoryCovered()).isTrue();
-        assertThat(result.rankedAmong()).isEqualTo(120);
-        assertThat(result.methodologyVersion()).isEqualTo(2);
         assertThat(result.note()).contains("1 produit(s) sans ImpactScore");
         assertThat(result.disclosure()).isEqualTo(EcoProductService.DISCLOSURE);
         assertNoRawMerchantData(result);
@@ -263,34 +256,6 @@ class EcoProductServiceTest {
     }
 
     @Test
-    void aSiteWideSearchGivesOnceOnlyWhatAllItsProductsShare() {
-        ImpactScoreView rated = new ImpactScoreView(true, 16.0, 3, 120, 97, "excellent", null, null, 2);
-        ProductSummary washingMachine = new ProductSummary("4242005321452", null, null, null, "washing-machine", true,
-                null, rated, 1, false, null, null);
-        ProductSummary tv = new ProductSummary("4242005321469", null, null, null, "tv", true, null,
-                new ImpactScoreView(true, 12.0, 40, 900, 50, "good", null, null, 2), 1, false, null, null);
-        ProductSummary unclassified = new ProductSummary("3016661234567", null, null, null, null, false, null,
-                new ImpactScoreView(false, null, null, null, null, null, "UNCLASSIFIED", null, null), 1, false, null,
-                null);
-
-        SearchResult mixed = EcoProductService.searchResult(null, null, "pertinence", List.of(washingMachine, tv),
-                null, null, null);
-        assertThat(mixed.categoryId()).isNull();
-        assertThat(mixed.categoryCovered()).isTrue();
-        assertThat(mixed.methodologyVersion()).isEqualTo(2);
-        assertThat(mixed.rankedAmong()).isNull();
-        assertThat(mixed.products()).extracting("categoryId").containsExactly("washing-machine", "tv");
-        assertThat(mixed.products()).extracting(product -> product.impactScore().rankedAmong()).containsExactly(120, 900);
-
-        // A product without category keeps the others from sharing theirs.
-        SearchResult withUnclassified = EcoProductService.searchResult(null, null, "pertinence",
-                List.of(washingMachine, unclassified), null, null, null);
-        assertThat(withUnclassified.categoryId()).isNull();
-        assertThat(withUnclassified.categoryCovered()).isNull();
-        assertThat(withUnclassified.products()).extracting("categoryCovered").containsExactly(true, false);
-    }
-
-    @Test
     void anEmptySiteWideSearchTellsTheAgentHowToSearchAgain() {
         server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
                 .andRespond(withSuccess("""
@@ -324,10 +289,40 @@ class EcoProductServiceTest {
                 .isInstanceOf(InvalidInputException.class);
         assertThatThrownBy(() -> service.search(query("x", null, null, "abimé", null, null), "claude"))
                 .hasMessageContaining("neuf ou occasion");
+        // The spellings the inputSchema publishes, and no other: the SDK refuses any other before the tool runs.
+        assertThat(EcoProductService.CONDITION_VALUES).allSatisfy(value -> assertThat(
+                EcoProductService.normalizeCondition(value)).isIn(ProductViewMapper.NEW, ProductViewMapper.OCCASION));
+        assertThat(EcoProductService.normalizeCondition("refurbished")).isEqualTo(ProductViewMapper.OCCASION);
+        assertThat(EcoProductService.SORT_VALUES).allSatisfy(value -> assertThat(
+                EcoProductService.normalizeSort(value)).isIn("impact", "prix"));
+        assertThatThrownBy(() -> EcoProductService.normalizeSort("écologie")).hasMessageContaining("impact ou prix");
         assertThatThrownBy(() -> service.search(new SearchQuery("x", null, null, null, null, null, null, 12.0, null,
                 null, null), "claude")).hasMessageContaining("demandent une catégorie");
         assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
                 21.0, null, null, null), "claude")).hasMessageContaining("entre 0 et 20");
+    }
+
+    @Test
+    void theOfferListsOfASheetComeAfterItsBestOfferWithoutRepeatingIt() {
+        long gtin = 4242005000003L;
+        StringBuilder offers = new StringBuilder();
+        for (int index = 0; index < 5; index++) {
+            offers.append(index == 0 ? "" : ",").append("{\"datasourceName\":\"m").append(index)
+                    .append(".fr\",\"condition\":\"NEW\",\"price\":").append(300 + index * 10)
+                    .append(",\"affiliationToken\":\"t").append(index).append("\"}");
+        }
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/" + gtin + "?")))
+                .andRespond(withSuccess("{\"gtin\":" + gtin + ",\"base\":{\"vertical\":\"washing-machine\"},"
+                        + "\"offers\":{\"offersCount\":5,\"offersByCondition\":{\"NEW\":[" + offers + "]}}}",
+                        MediaType.APPLICATION_JSON));
+        expectCategoryDetails();
+
+        ProductSheet sheet = service.productSheet(String.valueOf(gtin), "claude");
+
+        assertThat(sheet.product().bestOffer().merchant()).isEqualTo("m0.fr");
+        // The best offer, then the next three.
+        assertThat(sheet.newOffers()).extracting("merchant").containsExactly("m1.fr", "m2.fr", "m3.fr");
+        assertThat(sheet.usedOffers()).isEmpty();
     }
 
     @Test
@@ -607,7 +602,8 @@ class EcoProductServiceTest {
         SearchResult result = service.search(new SearchQuery(null, "washing-machine", null, null, null, null, 50, null,
                 null, false, null), "claude");
 
-        assertThat(result.note()).contains("offre active");
+        assertThat(result.note()).contains("offre active")
+                .endsWith("limit ramené à 20 produit(s) (maximum).");
         assertThat(result.products().getFirst().bestOffer().link()).startsWith("https://nudger.fr/contrib/");
         assertThat(result.disclosure()).isEqualTo(EcoProductService.DISCLOSURE);
     }

@@ -56,6 +56,8 @@ class ToolContractTest {
             "list_category_filters", "get_product", "compare_products", "find_used_alternatives", "price_advice",
             "explain_impact_score");
 
+    private static final String EMPTY_SEARCH = "{\"verticalGroups\":[],\"missingVerticalResults\":[],"
+            + "\"accessoryResults\":[]}";
     private static final HttpServer FRONT_API = frontApiStub();
     private static final AtomicInteger IDS = new AtomicInteger();
 
@@ -88,7 +90,8 @@ class ToolContractTest {
                 "usedOffers", "disclosure");
         JsonNode product = property(sheet, sheet, "product");
         assertThat(names(property(sheet, product, "impactScore").path("required"))).containsExactly("rated");
-        assertThat(names(product.path("required"))).containsExactlyInAnyOrder("gtin", "impactScore", "hasUsedOffers");
+        assertThat(names(product.path("required"))).containsExactlyInAnyOrder("gtin", "categoryCovered", "impactScore",
+                "hasUsedOffers");
         assertThat(property(sheet, product, "gtin").path("type").asString()).isEqualTo("string");
         JsonNode prices = property(sheet, sheet, "newPrices");
         assertThat(property(sheet, prices, "historySince").path("format").asString()).isEqualTo("date");
@@ -107,8 +110,10 @@ class ToolContractTest {
 
         JsonNode search = tools.get("search_products").path("inputSchema").path("properties");
         assertThat(names(search.path("sortBy").path("enum"))).containsExactly("impact", "prix", "price");
-        assertThat(names(search.path("condition").path("enum"))).containsExactly("neuf", "occasion", "new", "used");
-        assertThat(search.path("limit").path("maximum").asInt()).isEqualTo(20);
+        assertThat(names(search.path("condition").path("enum"))).containsExactly("neuf", "occasion", "reconditionné",
+                "new", "used", "refurbished");
+        // No maximum: the server brings a larger limit down to 20 and says so.
+        assertThat(search.path("limit").has("maximum")).isFalse();
         assertThat(search.path("limit").path("minimum").asInt()).isEqualTo(1);
         assertThat(search.path("query").path("maxLength").asInt()).isEqualTo(200);
         assertThat(search.path("filters").path("maxItems").asInt()).isEqualTo(10);
@@ -130,7 +135,9 @@ class ToolContractTest {
 
     @Test
     void theSdkEnforcesTheBoundsAndKeepsTheEnglishSpellingsAgentsSend() throws Exception {
-        assertThat(call("search_products", Map.of("categoryId", "washing-machine", "limit", 50))
+        assertThat(assertStructured(call("search_products", Map.of("categoryId", "washing-machine", "limit", 50)))
+                .path("note").asString()).endsWith("limit ramené à 20 produit(s) (maximum).");
+        assertThat(call("search_products", Map.of("categoryId", "washing-machine", "limit", 0))
                 .path("isError").asBoolean()).isTrue();
         assertThat(call("search_products", Map.of("categoryId", "washing-machine", "sortBy", "cheapest"))
                 .path("isError").asBoolean()).isTrue();
@@ -140,6 +147,7 @@ class ToolContractTest {
 
         assertStructured(call("search_products", Map.of("categoryId", "washing-machine", "sortBy", "price",
                 "condition", "used")));
+        assertStructured(call("search_products", Map.of("categoryId", "washing-machine", "condition", "reconditionné")));
         assertStructured(call("get_product", Map.of("gtin", " " + RATED + " ")));
     }
 
@@ -170,7 +178,8 @@ class ToolContractTest {
                 "activeOffersOnly", false)));
         answers.add(call("search_products", Map.of("categoryId", "wine-cooler")));
         answers.add(call("search_products", Map.of("categoryId", "lave-linge")));
-        answers.add(call("search_products", Map.of("query", "lave linge pour deux")));
+        answers.add(call("search_products", Map.of("query", "vide lave linge pour deux")));
+        answers.add(call("search_products", Map.of("query", "lave-linge bosch", "limit", 20)));
         for (String gtin : List.of(RATED, NOT_RATED, UNCLASSIFIED, UNCOVERED_CATEGORY, HISENSE, NO_OFFER)) {
             answers.add(call("get_product", Map.of("gtin", gtin)));
             answers.add(call("find_used_alternatives", Map.of("gtin", gtin)));
@@ -200,19 +209,23 @@ class ToolContractTest {
     }
 
     @Test
-    void aSearchGivesOnceWhatItsProductsShare() throws Exception {
-        JsonNode structured = assertStructured(call("search_products", Map.of("categoryId", "washing-machine",
-                "sortBy", "prix")));
+    void aSiteWideSearchAcrossCategoriesMatchesItsSchema() throws Exception {
+        JsonNode structured = assertStructured(call("search_products", Map.of("query", "lave-linge bosch")));
 
-        assertThat(structured.path("categoryId").asString()).isEqualTo("washing-machine");
-        assertThat(structured.path("categoryCovered").asBoolean()).isTrue();
-        assertThat(structured.path("methodologyVersion").asInt()).isEqualTo(2);
         assertThat(structured.path("products")).hasSize(2);
-        structured.path("products").forEach(product -> {
-            assertThat(product.has("categoryId")).isFalse();
-            assertThat(product.has("categoryCovered")).isFalse();
-            assertThat(product.path("impactScore").has("methodologyVersion")).isFalse();
-        });
+        assertThat(structured.path("products").path(0).path("categoryId").asString()).isEqualTo("washing-machine");
+        assertThat(structured.path("products").path(1).path("categoryId").asString()).isEqualTo("tv");
+        assertThat(structured.path("products").path(1).path("capacity").asString()).isEqualTo("55 pouces");
+        assertThat(structured.path("notCovered").path(0).path("gtin").asString()).isEqualTo(UNCLASSIFIED);
+        // Product cards carry what a search shows: capacity, score, rank, best offer.
+        JsonNode cards = assertStructured(call("search_products", Map.of("categoryId", "washing-machine")))
+                .path("products");
+        assertThat(cards).hasSize(2);
+        assertThat(cards.path(0).path("capacity").asString()).isEqualTo("9 kg");
+        assertThat(cards.path(0).path("hasUsedOffers").asBoolean()).isTrue();
+        assertThat(cards.path(0).path("bestOffer").path("merchant").asString()).isEqualTo("backmarket.fr");
+        assertThat(cards.path(1).path("impactScore").path("noPositionReason").asString())
+                .isEqualTo("NOT_IN_LAST_RANKING");
     }
 
     /**
@@ -289,7 +302,7 @@ class ToolContractTest {
     }
 
     private static void answer(HttpExchange exchange) throws IOException {
-        exchange.getRequestBody().readAllBytes();
+        String request = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         String path = exchange.getRequestURI().getPath();
         String body = switch (path) {
             case "/category" -> fixture("categories.json");
@@ -297,10 +310,9 @@ class ToolContractTest {
             case "/category/washing-machine/impact-score-stats" -> fixture("impact-score-stats-washing-machine.json");
             case "/stats/categories" -> fixture("stats-categories.json");
             case "/products/fields/filters/washing-machine" -> fixture("fields-washing-machine.json");
-            case "/products/cards" -> "{\"products\":{\"page\":{\"totalElements\":2},\"data\":["
-                    + fixture("product-rated.json") + "," + fixture("product-not-rated.json") + "]}}";
+            case "/products/cards" -> fixture("cards-washing-machine.json");
             case "/products" -> "{\"products\":{\"page\":{\"totalElements\":0},\"data\":[]},\"aggregations\":[]}";
-            case "/products/search" -> "{\"verticalGroups\":[],\"missingVerticalResults\":[],\"accessoryResults\":[]}";
+            case "/products/search" -> request.contains("\"query\":\"vide") ? EMPTY_SEARCH : siteWideSearch();
             default -> product(path);
         };
         byte[] bytes = body == null ? new byte[0] : body.getBytes(StandardCharsets.UTF_8);
@@ -310,6 +322,21 @@ class ToolContractTest {
             exchange.getResponseBody().write(bytes);
         }
         exchange.close();
+    }
+
+    /**
+     * A site-wide search across two rated categories, with a product without category apart.
+     */
+    private static String siteWideSearch() {
+        String tv = "{\"gtin\":4242005321469,\"fullSlug\":\"/televiseurs/tv-x\",\"base\":{\"vertical\":\"tv\"},"
+                + "\"names\":{\"displayName\":\"TV X 55\"},\"attributes\":{\"indexedAttributes\":{\"DIAGONALE_POUCES\":"
+                + "{\"name\":\"Diagonale\",\"value\":\"55\",\"numericValue\":55.0}}},\"scores\":{\"scores\":{\"ECOSCORE\":"
+                + "{\"value\":12.0}},\"impactScore\":{\"status\":\"RATED\",\"currentMethodologyVersion\":2,"
+                + "\"position\":40,\"ratedCount\":900,\"betterThanPercent\":95,\"level\":\"excellent\"}}}";
+        return "{\"verticalGroups\":[{\"verticalId\":\"washing-machine\",\"results\":[{\"product\":"
+                + fixture("product-rated.json") + ",\"score\":3.2}]},{\"verticalId\":\"tv\",\"results\":[{\"product\":"
+                + tv + ",\"score\":2.1}]}],\"missingVerticalResults\":[{\"product\":" + fixture("product-not-covered.json")
+                + ",\"score\":1.0}],\"accessoryResults\":[]}";
     }
 
     private static String product(String path) {

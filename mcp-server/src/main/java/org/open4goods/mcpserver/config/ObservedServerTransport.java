@@ -122,7 +122,8 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
                 JSONRPCResponse response) {
             try {
                 recorder.recordToolCall(new ToolCall(tool, channel(context), internal(context), userAgent(attributes),
-                        outcome(response, ToolOutcome.recordedFailure(attributes)), System.nanoTime() - start,
+                        outcome(response, ToolOutcome.recordedFailure(attributes), ToolOutcome.returned(attributes)),
+                        System.nanoTime() - start,
                         response == null ? null : response.result()));
             }
             catch (RuntimeException e) {
@@ -145,18 +146,20 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
     /**
      * @param response        JSON-RPC response, {@code null} when the call ended without one
      * @param recordedFailure failure recorded by the tool layer, {@code null} when none
-     * @return {@code ok} when the tool answered; else the recorded failure; else {@code input_error} for a refusal
-     *         by the SDK before the tool ran (unknown tool, arguments against the schema), {@code internal_error} when
-     *         the call ended without a response
+     * @param returned        whether the tool returned a result
+     * @return {@code ok} when the tool answered; else the recorded failure; else {@code internal_error} when the tool
+     *         returned yet the call failed (the SDK rejected its result against the {@code outputSchema}) or the call
+     *         ended without a response; else {@code input_error}, a refusal by the SDK before the tool ran (unknown
+     *         tool, arguments against the schema)
      */
-    static ToolOutcome outcome(JSONRPCResponse response, ToolOutcome recordedFailure) {
+    static ToolOutcome outcome(JSONRPCResponse response, ToolOutcome recordedFailure, boolean returned) {
         if (response != null && response.error() == null && !isError(response.result())) {
             return ToolOutcome.OK;
         }
         if (recordedFailure != null) {
             return recordedFailure;
         }
-        return response == null ? ToolOutcome.INTERNAL_ERROR : ToolOutcome.INPUT_ERROR;
+        return response == null || returned ? ToolOutcome.INTERNAL_ERROR : ToolOutcome.INPUT_ERROR;
     }
 
     private static boolean isError(Object result) {

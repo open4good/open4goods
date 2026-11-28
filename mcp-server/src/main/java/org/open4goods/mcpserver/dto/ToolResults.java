@@ -14,8 +14,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * {@code structuredContent}, with the same JSON as text for clients that do not read it. The schema is generated
  * from these records: a component is required unless it is {@link Nullable}, and every record omits its null
  * components ({@code NON_NULL}). A component that can be null must therefore be {@link Nullable}, or the SDK
- * rejects the result against its own schema and the agent gets an error ({@code McpServerApplicationTest} calls
- * every tool with null-heavy answers).</p>
+ * rejects the result against its own schema and the agent gets an error ({@code ToolContractTest} calls every tool
+ * with null-heavy answers).</p>
  *
  * <p>Prices are in euros, with their cents. GTINs are strings of digits, padded to 13 like the product page URL
  * ({@code 0684910432559}). Links always point at the public site: {@code productUrl} is the Nudger product page,
@@ -50,30 +50,19 @@ public final class ToolResults {
      * @param position           rank among the products of its category rated by the last scoring run (1 is best,
      *                           tied products share it), V2 methodology only
      * @param rankedAmong        products of the category rated by that last scoring run, the population of
-     *                           {@code position}; not the current count of {@code get_category_stats.ratedCount}.
-     *                           Given once by the search result when every product shares it
+     *                           {@code position}; not the current count of {@code get_category_stats.ratedCount}
      * @param betterThanPercent  whole percent of the other ranked products strictly worse, rounded down
      * @param level              position level ({@code excellent}, {@code good}, {@code fair}, {@code poor})
      * @param notRatedReason     why the product is not rated: {@code UNCLASSIFIED} (no category yet),
      *                           {@code CATEGORY_NOT_COVERED} (a category Nudger does not rate) or front-api's reason
      * @param noPositionReason   why a rated product has no position: {@code METHODOLOGY_V1} (its category still uses
      *                           methodology 1) or {@code NOT_IN_LAST_RANKING} (no offer at the last scoring run)
-     * @param methodologyVersion version of the methodology of the category; given once by the search result when
-     *                           every product shares it
+     * @param methodologyVersion version of the methodology of the category
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ImpactScoreView(boolean rated, @Nullable Double scoreOn20, @Nullable Integer position,
             @Nullable Integer rankedAmong, @Nullable Integer betterThanPercent, @Nullable String level,
             @Nullable String notRatedReason, @Nullable String noPositionReason, @Nullable Integer methodologyVersion) {
-
-        /**
-         * @return this view without the fields a search result gives once for all its products
-         */
-        public ImpactScoreView withoutShared(boolean rankedAmongShared, boolean methodologyShared) {
-            return new ImpactScoreView(rated, scoreOn20, position, rankedAmongShared ? null : rankedAmong,
-                    betterThanPercent, level, notRatedReason, noPositionReason,
-                    methodologyShared ? null : methodologyVersion);
-        }
     }
 
     /** One merchant offer with its tracked affiliate link; no {@code link} when the agent asked for none. */
@@ -84,28 +73,14 @@ public final class ToolResults {
     /**
      * Product line of a search or a comparison.
      *
-     * @param categoryId      category of the product; given once by a search result when every product shares it
-     * @param categoryCovered whether Nudger rates its category; given once by a search result when every product
-     *                        shares it
-     * @param capacity        size that frames the comparison, with its unit: place settings of a dishwasher, kg of a
-     *                        washing machine, litres of a refrigerator or an oven, inches of a TV
+     * @param capacity size that frames the comparison, with its unit: place settings of a dishwasher, kg of a
+     *                 washing machine, litres of a refrigerator or an oven, inches of a TV
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ProductSummary(String gtin, @Nullable String name, @Nullable String brand, @Nullable String model,
-            @Nullable String categoryId, @Nullable Boolean categoryCovered, @Nullable String capacity,
+            @Nullable String categoryId, boolean categoryCovered, @Nullable String capacity,
             ImpactScoreView impactScore, @Nullable Integer offersCount, boolean hasUsedOffers,
             @Nullable OfferView bestOffer, @Nullable String productUrl) {
-
-        /**
-         * @return this line without the fields a search result gives once for all its products
-         */
-        public ProductSummary withoutShared(boolean categoryShared, boolean coveredShared, boolean rankedAmongShared,
-                boolean methodologyShared) {
-            return new ProductSummary(gtin, name, brand, model, categoryShared ? null : categoryId,
-                    coveredShared ? null : categoryCovered, capacity,
-                    impactScore.withoutShared(rankedAmongShared, methodologyShared), offersCount, hasUsedOffers,
-                    bestOffer, productUrl);
-        }
     }
 
     /** Product of a site-wide search outside the rated categories: no score, no link. */
@@ -113,15 +88,11 @@ public final class ToolResults {
     public record NotCoveredProduct(String gtin, @Nullable String name) {
     }
 
-    /**
-     * Result of {@code search_products}. {@code categoryCovered}, {@code methodologyVersion} and {@code rankedAmong}
-     * are given here, once, when every product shares them, and then left out of the products.
-     */
+    /** Result of {@code search_products}: {@code categoryId} is the searched category, none for a site-wide search. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record SearchResult(@Nullable String categoryId, @Nullable String subcategoryId,
-            @Nullable Boolean categoryCovered, @Nullable Integer methodologyVersion, @Nullable Integer rankedAmong,
-            @Nullable String rankedBy, List<ProductSummary> products, @Nullable List<NotCoveredProduct> notCovered,
-            @Nullable String note, @Nullable String disclosure) {
+    public record SearchResult(@Nullable String categoryId, @Nullable String subcategoryId, @Nullable String rankedBy,
+            List<ProductSummary> products, @Nullable List<NotCoveredProduct> notCovered, @Nullable String note,
+            @Nullable String disclosure) {
     }
 
     /**

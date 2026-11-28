@@ -53,12 +53,9 @@ it, so an answer travels twice. The schema is generated from `ToolResults`: a co
 unless it is `@Nullable`, and absent values are left out.
 
 - GTINs are strings of 13 digits or more, as in the product URL (`0684910432559`).
-- A search gives once what all its products share (`categoryId`, `categoryCovered`,
-  `methodologyVersion`, `rankedAmong`) and leaves it out of each product.
-- `get_product` and `find_used_alternatives` do not repeat `product.bestOffer` in their offer lists.
+- `get_product` and `find_used_alternatives` do not repeat `product.bestOffer` in their offer lists,
+  which give the next 3 (5 used) offers after it.
 - `list_categories` has no description: front-api only has the SEO text of the category pages.
-
-`BetaLikeFixturesTest` prints the size of the two heaviest answers on beta-like fixtures.
 
 ## Run locally
 
@@ -111,10 +108,11 @@ The `inputSchema` publishes these bounds too, so the SDK refuses a value outside
 runs, with its own message in the JVM's language. The filter bounds come from the annotations of
 `ToolInputs.ProductFilter`; the Spring AI 2.1.0 schema generator ignores the annotations of tool
 method parameters, so `ToolInputConstraints` adds the bounds of the top-level arguments.
-`sortBy` is one of `impact`, `prix`, `price`; `condition` one of `neuf`, `occasion`, `new`, `used`;
-`limit` 1 to 20; `minImpactScore` 0 to 20; `maxPrice` above 0; a GTIN matches
-`^\s*\d{8,14}\s*$`; `gtins` holds 2 or 3 of them. The server still checks the same bounds, for the
-internal listener, with French messages.
+`sortBy` is one of `impact`, `prix`, `price`; `condition` one of `neuf`, `occasion`, `reconditionné`,
+`new`, `used`, `refurbished`; `limit` at least 1, and a limit above 20 is brought down to 20 with a
+note; `minImpactScore` 0 to 20; `maxPrice` above 0; a GTIN matches `^\s*\d{8,14}\s*$`; `gtins` holds
+2 or 3 of them. Both listeners go through the SDK. The services keep the same checks, with French
+messages, for any other caller.
 
 ## Configuration
 
