@@ -74,3 +74,11 @@ Constraints known on 2026-11-28:
 - Each new agent-facing behaviour that changes an order must be reflected on the ranking
   page ([ranking and listing disclosure](../business/ranking-and-listing-disclosure.md)).
 - Clients that drop the query string of the install URL record their clicks as `autre`.
+
+## Amendments
+
+- 2026-11-28: two more read-only tools for the Question pages agent (ADR 0023),
+  `get_category_stats` and `list_category_filters`; `list_categories` lists the sub-categories,
+  `search_products` takes `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`
+  and `includeLinks` (up to 20 products), `get_product` gives the technical attributes. Filters
+  narrow a list and never change its order.

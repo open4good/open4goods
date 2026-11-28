@@ -33,7 +33,7 @@
       "type": "java.lang.Integer",
       "description": "Upper bound of products returned by one tool call.",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
-      "defaultValue": 10
+      "defaultValue": 20
     },
     {
       "name": "mcp.max-compared-products",
