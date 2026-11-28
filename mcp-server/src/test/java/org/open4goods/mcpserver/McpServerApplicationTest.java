@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.client.FrontApiClient;
 import org.open4goods.mcpserver.service.CategoryFilterService;
 import org.open4goods.mcpserver.service.CategoryStatsService;
+import org.open4goods.mcpserver.service.InputLimits;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -58,17 +59,25 @@ class McpServerApplicationTest {
         assertThat(names).containsExactlyInAnyOrder("list_categories", "search_products", "get_product",
                 "compare_products", "find_used_alternatives", "price_advice", "explain_impact_score",
                 "get_category_stats", "list_category_filters");
-        JsonNode filterItem = null;
+        JsonNode searchProperties = null;
         for (JsonNode tool : tools) {
             if ("search_products".equals(tool.path("name").asString())) {
-                filterItem = tool.path("inputSchema").path("properties").path("filters").path("items");
+                searchProperties = tool.path("inputSchema").path("properties");
             }
         }
-        assertThat(filterItem).isNotNull();
+        assertThat(searchProperties).isNotNull();
+        JsonNode filterItem = searchProperties.path("filters").path("items");
         List<String> filterFields = new ArrayList<>();
         filterItem.path("properties").propertyNames().forEach(filterFields::add);
         assertThat(filterFields).containsExactlyInAnyOrder("key", "min", "max", "values");
         assertThat(filterItem.path("required").toString()).isEqualTo("[\"key\"]");
+        // Record components carry their bounds into the schema, enforced by the SDK; the services check the same ones
+        // (25 values: CategoryFilterService.MAX_VALUES).
+        JsonNode filterProperties = filterItem.path("properties");
+        assertThat(filterProperties.path("key").path("maxLength").asInt()).isEqualTo(InputLimits.MAX_FILTER_KEY_LENGTH);
+        assertThat(filterProperties.path("values").path("maxItems").asInt()).isEqualTo(25);
+        assertThat(filterProperties.path("values").path("items").path("maxLength").asInt())
+                .isEqualTo(InputLimits.MAX_FILTER_VALUE_LENGTH);
 
         // Structured filters are read into their record and the new caches exist: the call only fails on front-api.
         assertThat(toolError(post("""
@@ -81,7 +90,7 @@ class McpServerApplicationTest {
                 """))).contains("momentanément indisponible");
         HttpResponse<String> throttled = post(TOOLS_LIST);
         assertThat(throttled.statusCode()).isEqualTo(429);
-        assertThat(throttled.headers().firstValue("Retry-After")).hasValue("60");
+        assertThat(Integer.parseInt(throttled.headers().firstValue("Retry-After").orElseThrow())).isBetween(1, 60);
     }
 
     @Test

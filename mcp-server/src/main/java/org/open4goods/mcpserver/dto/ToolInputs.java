@@ -4,8 +4,16 @@ import java.util.List;
 
 import org.springframework.ai.mcp.annotation.McpToolParam;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Structured arguments of the MCP tools, besides plain strings and numbers.
+ *
+ * <p>The Spring AI schema generator (2.0.2) reads the swagger {@link Schema} and {@link ArraySchema} annotations
+ * (shipped with {@code spring-ai-mcp-annotations}) on record components, so their bounds reach the
+ * {@code inputSchema} and the SDK enforces them. It ignores them on the parameters of a tool method: the bounds of
+ * those are checked by the services only ({@code InputLimits}).</p>
  */
 public final class ToolInputs {
 
@@ -14,7 +22,8 @@ public final class ToolInputs {
 
     /**
      * One technical filter of {@code search_products}: a key from {@code list_category_filters}, with min and/or
-     * max for a numeric filter, values for a keyword filter.
+     * max for a numeric filter, values for a keyword filter. The schema bounds equal {@code InputLimits} and
+     * {@code CategoryFilterService.MAX_VALUES} ({@code McpServerApplicationTest} checks them).
      *
      * @param key    filter key, as returned by {@code list_category_filters}
      * @param min    inclusive lower bound of a numeric filter
@@ -22,12 +31,14 @@ public final class ToolInputs {
      * @param values accepted values of a keyword filter (any of them)
      */
     public record ProductFilter(
+            @Schema(maxLength = 64)
             @McpToolParam(description = "Clé du filtre, renvoyée par list_category_filters (par exemple WIDTH).")
             String key,
             @McpToolParam(description = "Borne basse incluse, pour un filtre numeric.", required = false)
             Double min,
             @McpToolParam(description = "Borne haute incluse, pour un filtre numeric.", required = false)
             Double max,
+            @ArraySchema(maxItems = 25, schema = @Schema(maxLength = 100))
             @McpToolParam(description = "Valeurs acceptées (l'une ou l'autre), pour un filtre keyword.", required = false)
             List<String> values) {
     }

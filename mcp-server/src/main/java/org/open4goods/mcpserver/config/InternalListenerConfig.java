@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
  * {@code mcp.internal-listener.address}:{@code mcp.internal-listener.port}. {@link RateLimitFilter} does not
  * throttle the requests it receives: it is meant for internal agents (the Question pages agent, ADR 0023) that
  * reach it through a firewall rule, never through Caddy. The public listener ({@code server.port}) keeps its
- * limits.</p>
+ * limits. Both share the front-api bulkhead of {@code FrontApiClient}.</p>
  */
 @Configuration
 @ConditionalOnProperty(prefix = "mcp.internal-listener", name = "enabled", havingValue = "true")

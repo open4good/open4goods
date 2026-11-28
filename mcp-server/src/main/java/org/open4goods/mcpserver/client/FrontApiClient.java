@@ -1,13 +1,17 @@
 package org.open4goods.mcpserver.client;
 
+import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoriesStats;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Category;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoryDetails;
-import org.open4goods.mcpserver.client.dto.FrontApiDtos.CommercialEvent;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.FieldOptions;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.GlobalSearchRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.GlobalSearchResponse;
@@ -15,15 +19,19 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStats;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchResponse;
+import org.open4goods.mcpserver.config.yml.McpServerProperties;
+import org.open4goods.mcpserver.exception.InvalidInputException;
+import org.open4goods.mcpserver.exception.NotFoundException;
+import org.open4goods.mcpserver.exception.UnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * HTTP client of the front-api endpoints used by the MCP tools.
@@ -31,6 +39,14 @@ import org.springframework.web.client.RestClientException;
  * <p>Every call asks for French content ({@code domainLanguage=fr}) and the smallest set of product
  * facets that the tools need. front-api stays the only owner of the data: it applies the offer
  * freshness rules and builds the affiliation tokens.</p>
+ *
+ * <p>Every call goes through a bulkhead ({@code mcp.bulkhead.*}): at most {@code max-concurrent-calls} front-api
+ * calls run at once, from the public and the internal listener alike, and a call that waits longer than
+ * {@code acquire-timeout} for a permit fails at once as unavailable. A cache hit takes no permit.</p>
+ *
+ * <p>Failures become agent-facing errors: HTTP 400, 413, 414 and 422 an input error, 404 a not found error (an
+ * empty result for the lookups), anything else unavailable. Logs name the operation, the status and the exception
+ * classes only: the messages hold the request URI, which may carry the agent's text.</p>
  */
 @Component
 public class FrontApiClient {
@@ -54,22 +70,32 @@ public class FrontApiClient {
     private static final String LANGUAGE = "fr";
 
     private final RestClient restClient;
+    private final Semaphore permits;
+    private final long acquireTimeoutNanos;
 
     /**
      * @param frontApiRestClient client preconfigured with the front-api base URL and the shared token
+     * @param properties         server settings ({@code mcp.bulkhead.*})
      */
-    public FrontApiClient(RestClient frontApiRestClient) {
+    public FrontApiClient(RestClient frontApiRestClient, McpServerProperties properties) {
         this.restClient = frontApiRestClient;
+        McpServerProperties.Bulkhead bulkhead = properties.getBulkhead();
+        if (bulkhead.getMaxConcurrentCalls() <= 0) {
+            throw new IllegalStateException("mcp.bulkhead.max-concurrent-calls must be at least 1");
+        }
+        this.permits = new Semaphore(bulkhead.getMaxConcurrentCalls(), true);
+        Duration timeout = bulkhead.getAcquireTimeout();
+        this.acquireTimeoutNanos = timeout == null || timeout.isNegative() ? 0 : timeout.toNanos();
     }
 
     /**
-     * Lists the enabled categories (verticals).
+     * Lists the enabled categories (verticals). An empty answer is not cached.
      *
      * @return enabled categories, possibly empty
      */
-    @Cacheable("categories")
+    @Cacheable(value = "categories", unless = "#result.isEmpty()")
     public List<Category> categories() {
-        return call("categories", () -> restClient.get()
+        List<Category> categories = call("categories", () -> restClient.get()
                 .uri(uri -> uri.path("/category")
                         .queryParam("domainLanguage", LANGUAGE)
                         .queryParam("onlyEnabled", true)
@@ -77,15 +103,16 @@ public class FrontApiClient {
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<Category>>() {
                 }));
+        return categories == null ? List.of() : categories;
     }
 
     /**
-     * Reads the configuration of one category.
+     * Reads the configuration of one category. An unknown category is not cached.
      *
      * @param categoryId vertical identifier
      * @return the category, empty when front-api does not know it
      */
-    @Cacheable("categoryDetails")
+    @Cacheable(value = "categoryDetails", unless = "#result == null")
     public Optional<CategoryDetails> category(String categoryId) {
         return callOptional("category", () -> restClient.get()
                 .uri(uri -> uri.path("/category/{id}").queryParam("domainLanguage", LANGUAGE).build(categoryId))
@@ -139,16 +166,20 @@ public class FrontApiClient {
             String include, int pageNumber, int pageSize) {
         ProductSearchResponse response = call("searchProducts", () -> restClient.post()
                 .uri(uri -> {
+                    Map<String, Object> variables = new HashMap<>();
+                    variables.put("verticalId", categoryId);
                     uri.path("/products")
-                            .queryParam("verticalId", categoryId)
+                            .queryParam("verticalId", "{verticalId}")
                             .queryParam("include", include)
                             .queryParam("domainLanguage", LANGUAGE)
                             .queryParam("pageNumber", pageNumber)
                             .queryParam("pageSize", pageSize);
                     if (query != null && !query.isBlank()) {
-                        uri.queryParam("query", query);
+                        // A URI variable, encoded as a value: braces in the agent's text are not a template.
+                        uri.queryParam("query", "{query}");
+                        variables.put("query", query);
                     }
-                    return uri.build();
+                    return uri.build(variables);
                 })
                 .body(request)
                 .retrieve()
@@ -157,12 +188,13 @@ public class FrontApiClient {
     }
 
     /**
-     * Reads the filterable fields of a category, as the site's filter panel does.
+     * Reads the filterable fields of a category, as the site's filter panel does. An unknown vertical is not
+     * cached.
      *
      * @param categoryId vertical identifier
      * @return the fields, empty when front-api does not know the vertical
      */
-    @Cacheable("filterFields")
+    @Cacheable(value = "filterFields", unless = "#result == null")
     public Optional<FieldOptions> filterFields(String categoryId) {
         return callOptional("filterFields", () -> restClient.get()
                 .uri(uri -> uri.path("/products/fields/filters/{id}").queryParam("domainLanguage", LANGUAGE)
@@ -186,11 +218,11 @@ public class FrontApiClient {
     }
 
     /**
-     * Reads the catalogue counts of every enabled category.
+     * Reads the catalogue counts of every enabled category. An empty answer is not cached.
      *
      * @return the counts, never {@code null}
      */
-    @Cacheable("categoriesStats")
+    @Cacheable(value = "categoriesStats", unless = "#result.detailedStats() == null")
     public CategoriesStats categoriesStats() {
         CategoriesStats stats = call("categoriesStats", () -> restClient.get()
                 .uri(uri -> uri.path("/stats/categories").queryParam("domainLanguage", LANGUAGE).build())
@@ -214,44 +246,93 @@ public class FrontApiClient {
     }
 
     /**
-     * Lists the commercial events (sales, Black Friday...).
-     *
-     * @return the events, possibly empty
+     * Runs a lookup whose 404 means "unknown": it becomes an empty result.
      */
-    @Cacheable("commercialEvents")
-    public List<CommercialEvent> commercialEvents() {
-        List<CommercialEvent> events = call("commercialEvents", () -> restClient.get()
-                .uri(uri -> uri.path("/commercial-events").queryParam("domainLanguage", LANGUAGE).build())
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<CommercialEvent>>() {
-                }));
-        return events == null ? List.of() : events;
+    private <T> Optional<T> callOptional(String operation, Supplier<T> request) {
+        try {
+            return Optional.ofNullable(call(operation, request));
+        }
+        catch (NotFoundException exception) {
+            return Optional.empty();
+        }
     }
 
+    /**
+     * Runs one front-api call inside the bulkhead and maps its failure to an agent-facing error.
+     */
     private <T> T call(String operation, Supplier<T> request) {
+        acquire(operation);
         try {
             return request.get();
         }
+        catch (RestClientResponseException exception) {
+            throw mapStatus(operation, exception.getStatusCode().value(), exception);
+        }
+        catch (ResourceAccessException exception) {
+            LOGGER.warn("front-api call '{}' failed: {}", operation, classes(exception));
+            throw new UnavailableException(UnavailableException.UNAVAILABLE);
+        }
         catch (RestClientException exception) {
-            LOGGER.warn("front-api call '{}' failed", operation, exception);
-            throw new FrontApiUnavailableException();
+            // An unreadable body: the JSON contract of front-api changed.
+            LOGGER.error("front-api call '{}' failed: {}", operation, classes(exception));
+            throw new UnavailableException(UnavailableException.UNAVAILABLE);
+        }
+        finally {
+            permits.release();
         }
     }
 
-    private <T> Optional<T> callOptional(String operation, Supplier<T> request) {
+    private void acquire(String operation) {
+        boolean acquired;
         try {
-            return Optional.ofNullable(request.get());
+            acquired = permits.tryAcquire(acquireTimeoutNanos, TimeUnit.NANOSECONDS);
         }
-        catch (HttpClientErrorException exception) {
-            if (exception.getStatusCode() == HttpStatus.NOT_FOUND || exception.getStatusCode() == HttpStatus.BAD_REQUEST) {
-                return Optional.empty();
+        catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            acquired = false;
+        }
+        if (!acquired) {
+            LOGGER.warn("front-api call '{}' refused: every bulkhead permit is taken", operation);
+            throw new UnavailableException(UnavailableException.BUSY);
+        }
+    }
+
+    private static RuntimeException mapStatus(String operation, int status, RestClientResponseException exception) {
+        switch (status) {
+            case 400, 413, 414, 422 -> {
+                LOGGER.warn("front-api call '{}' refused the input: HTTP {}", operation, status);
+                return new InvalidInputException(InvalidInputException.REJECTED_BY_FRONT_API);
             }
-            LOGGER.warn("front-api call '{}' failed", operation, exception);
-            throw new FrontApiUnavailableException();
+            case 404 -> {
+                return new NotFoundException(NotFoundException.UNKNOWN_TO_FRONT_API);
+            }
+            case 401, 403 -> {
+                LOGGER.error("front-api call '{}' was denied: HTTP {}, check mcp.shared-token", operation, status);
+                return new UnavailableException(UnavailableException.UNAVAILABLE);
+            }
+            default -> {
+                if (status == 429 || status >= 500) {
+                    LOGGER.warn("front-api call '{}' failed: HTTP {}", operation, status);
+                }
+                else {
+                    LOGGER.error("front-api call '{}' failed: unexpected HTTP {} ({})", operation, status,
+                            classes(exception));
+                }
+                return new UnavailableException(UnavailableException.UNAVAILABLE);
+            }
         }
-        catch (RestClientException exception) {
-            LOGGER.warn("front-api call '{}' failed", operation, exception);
-            throw new FrontApiUnavailableException();
+    }
+
+    /**
+     * @param exception a failure
+     * @return the class names of the exception and of its causes, without their messages
+     */
+    static String classes(Throwable exception) {
+        StringBuilder names = new StringBuilder(exception.getClass().getSimpleName());
+        Throwable cause = exception.getCause();
+        for (int depth = 0; cause != null && depth < 5; depth++, cause = cause.getCause()) {
+            names.append(" < ").append(cause.getClass().getSimpleName());
         }
+        return names.toString();
     }
 }

@@ -43,8 +43,14 @@ public class McpServerProperties {
     /** MCP client slugs accepted in the {@code client} query parameter of the install URL. */
     private List<String> knownClients = new ArrayList<>();
 
-    /** Throttling of the MCP endpoint. */
+    /** Browser origins accepted in the {@code Origin} header; a request without the header always passes. */
+    private List<String> allowedOrigins = new ArrayList<>();
+
+    /** Throttling of the public listener. */
     private RateLimit rateLimit = new RateLimit();
+
+    /** Cap of the concurrent front-api calls. */
+    private Bulkhead bulkhead = new Bulkhead();
 
     /** Second, unthrottled listener for trusted internal agents. */
     private InternalListener internalListener = new InternalListener();
@@ -121,12 +127,28 @@ public class McpServerProperties {
         this.knownClients = knownClients;
     }
 
+    public List<String> getAllowedOrigins() {
+        return allowedOrigins;
+    }
+
+    public void setAllowedOrigins(List<String> allowedOrigins) {
+        this.allowedOrigins = allowedOrigins;
+    }
+
     public RateLimit getRateLimit() {
         return rateLimit;
     }
 
     public void setRateLimit(RateLimit rateLimit) {
         this.rateLimit = rateLimit;
+    }
+
+    public Bulkhead getBulkhead() {
+        return bulkhead;
+    }
+
+    public void setBulkhead(Bulkhead bulkhead) {
+        this.bulkhead = bulkhead;
     }
 
     public InternalListener getInternalListener() {
@@ -177,9 +199,38 @@ public class McpServerProperties {
     }
 
     /**
+     * Bulkhead in front of front-api: every front-api call, from the public or the internal listener, takes one
+     * permit, and a call that cannot get one within {@link #getAcquireTimeout()} fails at once as unavailable.
+     */
+    public static class Bulkhead {
+
+        /** Concurrent front-api calls allowed. */
+        private int maxConcurrentCalls = 32;
+
+        /** Longest wait for a permit before the call fails. */
+        private Duration acquireTimeout = Duration.ofSeconds(1);
+
+        public int getMaxConcurrentCalls() {
+            return maxConcurrentCalls;
+        }
+
+        public void setMaxConcurrentCalls(int maxConcurrentCalls) {
+            this.maxConcurrentCalls = maxConcurrentCalls;
+        }
+
+        public Duration getAcquireTimeout() {
+            return acquireTimeout;
+        }
+
+        public void setAcquireTimeout(Duration acquireTimeout) {
+            this.acquireTimeout = acquireTimeout;
+        }
+    }
+
+    /**
      * Second HTTP listener serving the same {@code /mcp} endpoint without throttling, for internal agents
-     * (the Question pages agent, ADR 0023). It must never be exposed by Caddy: only a firewall rule opens it to
-     * the agents' network.
+     * (the Question pages agent, ADR 0023). Its front-api calls go through the same {@link Bulkhead}. It must never
+     * be exposed by Caddy: only a firewall rule opens it to the agents' network.
      */
     public static class InternalListener {
 

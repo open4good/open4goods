@@ -1,6 +1,5 @@
 package org.open4goods.mcpserver.client.dto;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -265,11 +264,6 @@ public final class FrontApiDtos {
     /** Position label threshold of the ImpactScore V2. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record PositionLabel(String level, Double minBetterThan) {
-    }
-
-    /** Commercial event (sales, Black Friday). */
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record CommercialEvent(String label, LocalDate startDate, LocalDate endDate) {
     }
 
     /** Body of {@code POST /products}. */
