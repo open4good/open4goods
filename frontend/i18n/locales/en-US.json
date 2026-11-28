@@ -4131,5 +4131,31 @@
       "productTextWithDiagonal": "This TV has a {cm} cm diagonal: the right size depends on your viewing distance and the room.",
       "productLink": "Which TV size to choose for your living room?"
     }
+  },
+  "adminQuestions": {
+    "seo": {
+      "title": "Questions to review",
+      "description": "Editorial review of visitor question pages."
+    },
+    "title": "Questions to review",
+    "empty": "No question awaiting review.",
+    "original": "Visitor question (private)",
+    "lastNote": "Last regeneration note: {note}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "regenerate": "Regenerate",
+    "rejectTitle": "Reject the question",
+    "rejectHint": "This reason is sent to the visitor if they left an email.",
+    "rejectLabel": "Reason for the refusal",
+    "regenerateTitle": "Regenerate the answer",
+    "regenerateHint": "The note guides the new generation.",
+    "regenerateLabel": "Note for the regeneration",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "preview": {
+      "products": "Recommended products",
+      "sources": "Sources",
+      "notice": "Answer written with the help of an AI, checked and validated by the Nudger team."
+    }
   }
 }
