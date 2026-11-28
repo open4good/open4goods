@@ -1,0 +1,26 @@
+name: Agent runner image
+
+on:
+  pull_request:
+    branches:
+      - "main"
+    paths:
+      - "agent-runner/**"
+      - "pom.xml"
+      - ".github/workflows/agent-runner-image.yml"
+
+jobs:
+  image:
+    name: Build agent-runner image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Build image (not pushed)
+        run: docker build -f agent-runner/Dockerfile -t open4goods/agent-runner:ci .
+
+      - name: Check pinned CLIs and user
+        run: |
+          docker run --rm --entrypoint sh open4goods/agent-runner:ci -c \
+            'test "$(id -u)" != 0 && claude --version && codex --version'

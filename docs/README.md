@@ -35,6 +35,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Icecat reference data](architecture/icecat-reference-data.md)
 - [Open data: generation, manifests, distribution (GOU-2237)](architecture/opendata.md)
 - [Amazon PA-API completion](architecture/amazon-paapi-completion.md)
+- [Agent runner API (ADR 0023)](architecture/agent-runner-api.md)
 - [ETIM integration and cross-referential design](architecture/etim_integration_design.md)
 - [Outbound affiliation clicks](architecture/affiliation-clicks.md)
 - [Public Nudger MCP server for AI assistants (ADR 0022)](../mcp-server/README.md)
