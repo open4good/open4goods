@@ -943,7 +943,8 @@ public class SearchService {
 		// Nothing found: one more pass tolerating typos ("lave linge hisence"), never for codes holding digits
 		if (lexicalVerticalHits.isEmpty() && missingVerticalResult.totalElements() == 0
 				&& missingVerticalResult.accessoryHits().isEmpty() && isTypoTolerant(sanitizedQuery)) {
-			LOGGER.info("Global search found nothing for '{}', retrying with typo tolerance", sanitizedQuery);
+			// No query text in the log: it may come from an AI assistant's user (ADR 0022, directory policy)
+			LOGGER.info("Global search found nothing, retrying with typo tolerance");
 			missingVerticalResult = executeMissingVerticalLexicalSearchPaged(sanitizedQuery, domainLanguage,
 					normalizedFilters, sort, effectivePageable, longTailAccessoryQuery, true);
 			lexicalVerticalHits = executeVerticalLexicalSearch(sanitizedQuery, domainLanguage, normalizedFilters, sort,
