@@ -92,6 +92,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductVideoDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
+import org.open4goods.nudgerfrontapi.utils.ImpactScorePosition;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -990,10 +991,10 @@ public class ProductMappingService {
             position = ranking.getGlobalPosition();
             ratedCount = ranking.getGlobalCount();
             if (ranking.getGlobalCount() > 1 && ecoscore.getRanking() != null) {
-                double betterThan = Math.max(0.0,
-                        Math.min(1.0, ecoscore.getRanking() / (double) (ranking.getGlobalCount() - 1)));
-                betterThanPercent = (int) Math.round(betterThan * 100);
-                level = impactScoreConfig.positionLevel(betterThan, ratedCount);
+                // Percent rounded down, so that it agrees with the label computed on the exact share
+                betterThanPercent = ImpactScorePosition.betterThanPercent(ecoscore.getRanking(), ratedCount);
+                level = impactScoreConfig.positionLevel(
+                        ImpactScorePosition.betterThan(ecoscore.getRanking(), ratedCount), ratedCount);
             }
         }
 

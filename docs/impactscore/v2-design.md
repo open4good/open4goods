@@ -477,7 +477,10 @@ score in the product meta description (`ProductSeoMetaService`), through
 `Product.impactScoreMethodologyVersion()`. In version 1 the scores output is
 unchanged; only `impactScore` is added. `betterThanPercent` uses the lot 0
 formula (`scores.ECOSCORE.ranking / (globalCount - 1)`), `position` and
-`ratedCount` come from `EcoScoreRanking`.
+`ratedCount` come from `EcoScoreRanking`. The whole percent is rounded down
+on integers (`ImpactScorePosition`, display only): the label compares the
+exact share, so a share of 0.897 shows 89 % with `good`, never 90 % with
+`good`. The factual summary uses the same percent.
 
 The same rule applies to queries, so the sitemap keeps no "Not rated" product
 on the strength of its score. `exportVerticalForSitemap(vertical,

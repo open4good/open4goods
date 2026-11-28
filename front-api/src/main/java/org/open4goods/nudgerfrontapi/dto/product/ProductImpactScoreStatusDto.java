@@ -31,11 +31,13 @@ public record ProductImpactScoreStatusDto(
         Integer realCriteriaCount,
         @Schema(description = "Criteria of the matrix", example = "13", nullable = true)
         Integer totalCriteriaCount,
-        @Schema(description = "Position among rated products, 1 = best; null when not rated", example = "4", nullable = true)
+        @Schema(description = "Position among the products rated by the vertical's last scoring run, 1 = best. Tied products share a position: 1 plus the number of rated products strictly better. Null when not rated, and for a rated product that the last run did not rank (no offer at that run: it keeps its score, not its rank)",
+                example = "4", nullable = true)
         Long position,
-        @Schema(description = "Number of rated products of the vertical; null when not rated", example = "250", nullable = true)
+        @Schema(description = "Number of products rated by the vertical's last scoring run, the population of position; null when position is null. Counted at that run, so it may differ from ratedCount of /category/{id}/impact-score-stats, which counts the rated products with a fresh offer now",
+                example = "250", nullable = true)
         Long ratedCount,
-        @Schema(description = "Share of rated products ranked below this product, percent 0-100; null when not rated or alone",
+        @Schema(description = "Whole percent of the other rated products strictly worse than this product (ties are not counted), rounded down so that it agrees with level; null when position is null or the product is alone",
                 example = "97", minimum = "0", maximum = "100", nullable = true)
         Integer betterThanPercent,
         @Schema(description = "Position label key (for example excellent) from the vertical's position labels; null in methodology version 1, when not rated, or when the vertical has fewer rated products than its minRatedForPositionLabel (100 by default)",

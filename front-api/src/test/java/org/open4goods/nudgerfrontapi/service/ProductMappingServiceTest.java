@@ -1033,6 +1033,35 @@ class ProductMappingServiceTest {
     }
 
     @Test
+    void v2PercentIsRoundedDownSoThatItAgreesWithTheLabel() throws Exception {
+        // Position 131 of 1266 without tie: 1135 products strictly worse, a share of 0.8972 ("excellent" from 0.90)
+        ProductImpactScoreStatusDto justBelow = mapScoredProduct(rankedProduct(1135, 131, 1266),
+                verticalWithMethodology(2)).scores().impactScore();
+
+        assertThat(justBelow.betterThanPercent()).as("0.8972 used to show 90").isEqualTo(89);
+        assertThat(justBelow.level()).isEqualTo("good");
+    }
+
+    @Test
+    void v2PercentReachesTheLabelThresholdWithTheLabel() throws Exception {
+        ProductImpactScoreStatusDto atThreshold = mapScoredProduct(rankedProduct(1139, 127, 1266),
+                verticalWithMethodology(2)).scores().impactScore();
+
+        assertThat(atThreshold.betterThanPercent()).isEqualTo(90);
+        assertThat(atThreshold.level()).isEqualTo("excellent");
+    }
+
+    @Test
+    void v2PercentIsExactOnWholeShares() throws Exception {
+        // 29 / 100 is 0.29, and Math.floor(0.29 * 100) would give 28
+        ProductImpactScoreStatusDto impactScore = mapScoredProduct(rankedProduct(29, 72, 101),
+                verticalWithMethodology(2)).scores().impactScore();
+
+        assertThat(impactScore.betterThanPercent()).isEqualTo(29);
+        assertThat(impactScore.level()).isEqualTo("fair");
+    }
+
+    @Test
     void v2VerticalShowsNoPositionLabelBelowTheMinimumRatedCohort() throws Exception {
         VerticalConfig vertical = verticalWithMethodology(2);
         vertical.getImpactScoreConfig().getV2().setMinRatedForPositionLabel(6);
@@ -1247,6 +1276,15 @@ class ProductMappingServiceTest {
             meta.setTotalCriteriaCount(5);
             product.setImpactScoreMeta(meta);
         }
+        return product;
+    }
+
+    /** A V2 product with {@code strictlyWorse} rated products below it, at {@code position} of {@code count}. */
+    private static Product rankedProduct(int strictlyWorse, long position, long count) {
+        Product product = scoredProduct(2);
+        product.ecoscore().setRanking(strictlyWorse);
+        product.getRanking().setGlobalPosition(position);
+        product.getRanking().setGlobalCount(count);
         return product;
     }
 
