@@ -4,6 +4,7 @@ const ROBOTS_TXT = [
   'User-agent: *',
   'Allow: /',
   'Disallow: /contrib/',
+  'Disallow: /questions/suivi/',
   'Sitemap: https://nudger.fr/sitemap_index.xml',
   '',
 ].join('\n')

@@ -478,6 +478,10 @@
             </v-btn>
           </section>
 
+          <div v-if="verticalId" class="d-flex justify-center my-6">
+            <QuestionAskButton :vertical-id="verticalId" source="category" />
+          </div>
+
           <!--
             Hub editorial block (GOU-2716), rendered only when the vertical has a
             published file in content/category-hubs/. Its Top 5 is the SSR listing,

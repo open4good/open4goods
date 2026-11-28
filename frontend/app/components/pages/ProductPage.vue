@@ -166,6 +166,17 @@
             />
           </section>
 
+          <section
+            v-if="categoryDetail?.id"
+            class="product-page__section d-flex justify-center"
+          >
+            <QuestionAskButton
+              :vertical-id="categoryDetail.id"
+              :product-name="productTitle"
+              source="product"
+            />
+          </section>
+
           <section class="product-page__section">
             <ProductRelatedLinks
               :products="relatedLinks.products"

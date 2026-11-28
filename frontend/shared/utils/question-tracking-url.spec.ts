@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  buildPublishedQuestionPath,
+  buildQuestionTrackingPath,
+  redactPlausibleBody,
+  redactQuestionToken,
+} from './question-tracking-url'
+
+describe('question tracking url', () => {
+  it('redacts the token of a tracking URL, query and hash kept', () => {
+    expect(
+      redactQuestionToken('https://nudger.fr/questions/suivi/abc123XYZ?a=1#x')
+    ).toBe('https://nudger.fr/questions/suivi/:token?a=1#x')
+  })
+
+  it('leaves other URLs untouched', () => {
+    expect(redactQuestionToken('https://nudger.fr/questions')).toBe(
+      'https://nudger.fr/questions'
+    )
+  })
+
+  it('redacts url and referrer of a Plausible body, never the other fields', () => {
+    const body = JSON.stringify({
+      n: 'pageview',
+      u: 'https://nudger.fr/questions/suivi/secret',
+      r: 'https://nudger.fr/questions/suivi/secret2',
+      d: 'nudger.fr',
+    })
+    const redacted = redactPlausibleBody(body)
+    expect(redacted).not.toContain('secret')
+    expect(JSON.parse(redacted)).toMatchObject({
+      n: 'pageview',
+      d: 'nudger.fr',
+    })
+  })
+
+  it('keeps a body that is not JSON', () => {
+    expect(redactPlausibleBody('nope')).toBe('nope')
+  })
+
+  it('builds the tracking and published paths', () => {
+    expect(buildQuestionTrackingPath('a/b')).toBe('/questions/suivi/a%2Fb')
+    expect(buildPublishedQuestionPath('/lave-linge', 'quel-modele')).toBe(
+      '/lave-linge/questions/quel-modele'
+    )
+    expect(buildPublishedQuestionPath(undefined, 'x')).toBe('/questions')
+  })
+})

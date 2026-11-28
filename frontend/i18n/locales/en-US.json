@@ -4060,5 +4060,93 @@
       "productTextWithDiagonal": "This TV has a {cm} cm diagonal: the right size depends on your viewing distance and the room.",
       "productLink": "Which TV size to choose for your living room?"
     }
+  },
+  "questions": {
+    "ask": "Ask my question",
+    "hub": {
+      "h1": "Ask your buying question",
+      "subtitle": "A question before you buy? Nudger answers with a sourced article, reviewed and validated by the team.",
+      "metaTitle": "Ask a buying question",
+      "metaDescription": "Ask a buying question: Nudger answers with a documented article reviewed by the team, with products ranked by ImpactScore."
+    },
+    "form": {
+      "title": "Your question",
+      "notice": {
+        "title": "Condition of the service:",
+        "body": "your question will be reworded, anonymised and published on Nudger. Without publication, we cannot answer it."
+      },
+      "disabled": "The questions service is not open yet.",
+      "vertical": {
+        "label": "Product category",
+        "hint": "Pick the category your question is about."
+      },
+      "question": {
+        "label": "Your question",
+        "placeholder": "E.g. Which washing machine for a family of four?"
+      },
+      "email": {
+        "label": "Email (optional)",
+        "hint": "Only to tell you about publication or a refusal, then deleted."
+      },
+      "suggestions": {
+        "title": "Close questions already have an answer:"
+      },
+      "submit": "Send my question",
+      "prefillProduct": "About {product}: ",
+      "errors": {
+        "vertical": "Pick a category.",
+        "questionLength": "Your question needs at least {min} characters.",
+        "email": "Invalid email address.",
+        "missingSiteKey": "The anti-bot check is not configured.",
+        "rateLimited": "You reached today's question limit. Come back tomorrow.",
+        "rejected": "Your question could not be sent. Check the category, the text and the anti-bot check.",
+        "generic": "Sending failed. Try again in a moment."
+      }
+    },
+    "tracking": {
+      "h1": "Your question's progress",
+      "metaTitle": "Your question's progress",
+      "reformulation": "Your question, reworded:",
+      "loading": "Loading your question...",
+      "loadingSubtitle": "One moment.",
+      "grillWait": {
+        "title": "We are preparing a few questions",
+        "subtitle": "It takes 20 to 60 seconds. You can keep this page open.",
+        "m1": "We analyse your question...",
+        "m2": "We reword it without personal detail...",
+        "m3": "We pick the details useful for your purchase..."
+      },
+      "grill": {
+        "title": "A few details",
+        "subtitle": "Your answers tailor the article to your need.",
+        "submit": "Confirm my answers",
+        "error": "Your answers could not be saved. Try again."
+      },
+      "articleWait": {
+        "title": "We are writing your answer",
+        "subtitle": "It can take a few minutes. This page updates by itself.",
+        "m1": "We read the Nudger data...",
+        "m2": "We compare products by ImpactScore...",
+        "m3": "We write and check the article..."
+      },
+      "review": {
+        "title": "Your answer is being reviewed.",
+        "body": "The Nudger team validates it before publication. Come back to this page, or leave your email next time to be notified."
+      },
+      "published": {
+        "title": "Your answer is published!",
+        "cta": "Read the answer"
+      },
+      "rejected": {
+        "title": "Your question was not accepted."
+      },
+      "expired": "This request expired because the details were not answered. You can ask a new question.",
+      "unknown": {
+        "title": "Tracking link not found.",
+        "body": "It may have expired or been mistyped.",
+        "cta": "Ask a question"
+      },
+      "unavailable": "Tracking is temporarily unavailable. Reload the page in a moment."
+    }
   }
 }
