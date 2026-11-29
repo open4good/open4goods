@@ -40,6 +40,7 @@ import org.open4goods.commons.services.Gs1PrefixService;
 import org.open4goods.commons.services.textgen.BlablaService;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
 import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -81,6 +82,10 @@ import tools.jackson.databind.json.JsonMapper;
  * Optional {@code -Dimpactscore.simulation.params=<file.yml>}: per vertical id, fields replacing those of the
  * {@code v2} block (for example {@code dishwasher: {minRealWeightCoverage: 0.5}}), to compare candidate values.
  * Optional {@code -Dimpactscore.simulation.verticals=tv,oven} restricts the run.
+ * Optional {@code -Dimpactscore.simulation.reparse=WARRANTY}: the indexed value of these attributes is elected again
+ * from its stored sources by the parser of the attribute, with the vertical configuration of the working tree (a
+ * parser change, GOU-3097), in every copy. The stored V1 can then no longer be reproduced: waive the fidelity check
+ * of the verticals concerned.
  *
  * <p>Outputs in {@code -Dimpactscore.simulation.output} (default {@code target/impactscore-simulation}), read by
  * {@code scripts/impactscore/simulation_report.py}: {@code <vertical>-products.csv} (every product with offers, plus
@@ -185,7 +190,7 @@ class ImpactScoreSimulationTest {
 				if (line.isBlank()) {
 					continue;
 				}
-				Product product = EXPORT_READER.readValue(line, Product.class);
+				Product product = read(line, v2Conf);
 				boolean offers = product.getOffersCount() != null && product.getOffersCount() > 0;
 				Score ecoscore = product.getScores().get(ECOSCORE);
 				if (!offers && ecoscore == null) {
@@ -195,14 +200,14 @@ class ImpactScoreSimulationTest {
 				stored.put(product.getId(), Stored.of(product, keys, exclusion, ExclusionRules.evaluate(product, v1Conf)));
 				collectBrandScores(product, brandScores);
 				if (product.getImpactScoreMeta() != null && product.getImpactScoreMeta().getScoredAt() > 0) {
-					assessed.add(EXPORT_READER.readValue(line, Product.class));
+					assessed.add(read(line, v2Conf));
 				}
 				if (!offers) {
 					continue;
 				}
 
 				// Each version scores its own copy: the V2 copy is read again from the export
-				Product v2Product = EXPORT_READER.readValue(line, Product.class);
+				Product v2Product = read(line, v2Conf);
 				v2Product.setExcluded(exclusion.excluded());
 				v2Product.setExcludedCauses(new LinkedHashSet<>(exclusion.excludedCauses()));
 				if (!v2Product.isExcluded()) {
@@ -436,6 +441,35 @@ class ImpactScoreSimulationTest {
 	 * Applies {@code -Dimpactscore.simulation.params}: per vertical id, the given fields replace those of the
 	 * {@code v2} block.
 	 */
+	/**
+	 * Reads one product of the export, then elects again the attributes of {@code -Dimpactscore.simulation.reparse}
+	 * as the aggregation does: the parser of the attribute over its sources, a NUMERIC source whose cleaned value was
+	 * rejected left out. An attribute the parser no longer reads is removed.
+	 */
+	private static Product read(String line, VerticalConfig conf) throws Exception {
+		Product product = EXPORT_READER.readValue(line, Product.class);
+		for (String key : System.getProperty("impactscore.simulation.reparse", "").split(",")) {
+			IndexedAttribute indexed = key.isBlank() ? null : product.getAttributes().getIndexed().get(key.trim());
+			AttributeConfig attributeConfig = indexed == null ? null
+					: conf.getAttributesConfig().getAttributeConfigByKey(key.trim());
+			if (attributeConfig == null || attributeConfig.getParser() == null) {
+				continue;
+			}
+			ProductAttribute sources = new ProductAttribute();
+			sources.setName(attributeConfig.getKey());
+			sources.setSource(indexed.getSource().stream().filter(source -> !"".equals(source.getCleanedValue()))
+					.collect(Collectors.toCollection(LinkedHashSet::new)));
+			String value = attributeConfig.getParserInstance().parse(sources, attributeConfig, conf);
+			if (value == null) {
+				product.getAttributes().getIndexed().remove(attributeConfig.getKey());
+			} else {
+				indexed.setValue(value);
+				indexed.setNumericValue(indexed.numericOrNull(value));
+			}
+		}
+		return product;
+	}
+
 	private void applyParams(Map<String, VerticalConfig> v2) throws Exception {
 		String params = System.getProperty("impactscore.simulation.params");
 		if (params == null || params.isBlank()) {

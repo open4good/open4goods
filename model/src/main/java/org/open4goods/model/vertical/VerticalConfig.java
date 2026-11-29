@@ -1446,6 +1446,12 @@ public class VerticalConfig {
 		private Double minYears;
 		private Double maxYears;
 
+		/**
+		 * When {@code true}, a warranty read from EPREL is the only source: the merchant values are ignored. Without
+		 * a readable EPREL value, the longest warranty of the sources is kept, as when {@code false} (GOU-3097).
+		 */
+		private Boolean eprelOnlyWhenPresent;
+
 		public Double getMinYears() {
 			return minYears;
 		}
@@ -1460,6 +1466,14 @@ public class VerticalConfig {
 
 		public void setMaxYears(Double maxYears) {
 			this.maxYears = maxYears;
+		}
+
+		public Boolean getEprelOnlyWhenPresent() {
+			return eprelOnlyWhenPresent;
+		}
+
+		public void setEprelOnlyWhenPresent(Boolean eprelOnlyWhenPresent) {
+			this.eprelOnlyWhenPresent = eprelOnlyWhenPresent;
 		}
 	}
 }
