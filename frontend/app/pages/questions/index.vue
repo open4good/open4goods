@@ -55,11 +55,11 @@ const source = computed<QuestionEntryPoint>(() => prefill.value.source)
 </script>
 
 <style scoped lang="sass">
-// Scoped padding: the purged Vuetify utilities (GOU-2934) do not generate pt-md-*.
+// Scoped padding: the purged Vuetify utilities (GOU-2934) do not generate pt-md-*. 840px is md in Vuetify 4.
 .questions-ask
   padding-top: 24px
 
-@media (min-width: 960px)
+@media (min-width: 840px)
   .questions-ask
     padding-top: 40px
 </style>
