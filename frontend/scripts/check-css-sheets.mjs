@@ -1,23 +1,109 @@
-// Fails when the build links more than one blocking stylesheet or when it outgrows its budget (GOU-2849, GOU-2915).
-// With `build.cssCodeSplit: false` Nuxt links a single sheet on every page (product, listing, home, blog, content);
-// the budget is the measured gzip size plus 2 KB. The next reduction is tracked in GOU-2934.
+// Fails when a page family links too many blocking stylesheets or outgrows its gzip budget (GOU-2849, GOU-2915, GOU-2934).
+// Styles are grouped into CSS-only chunks by `config/style-chunks.ts`. The sheets of a family are those the SSR links for
+// the entry, the default layout and the family's route components (client manifest, after `pnpm build`).
+// Budgets are the measured gzip size plus 2 KB; product and category pages must stay at or below 70 KB.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
-const MAX_SHEETS = 1
-const MAX_GZIP_BYTES = 99 * 1024
-const dir = join(process.cwd(), '.output/public/_nuxt')
-const sheets = readdirSync(dir).filter(file => file.endsWith('.css'))
-const gzip = sheets.reduce(
-  (sum, file) => sum + gzipSync(readFileSync(join(dir, file))).length,
-  0
+const KB = 1024
+const MAX_SHEETS = 3
+const STYLE_SHEET =
+  /^styles-(core|catalog|product|category|content|code-highlight)\.[\w-]+\.css$/
+const FAMILIES = [
+  {
+    name: 'product',
+    budget: 65 * KB,
+    chunks: [{ src: 'pages/[...slug].vue' }, { name: 'ProductPage' }],
+  },
+  {
+    name: 'category',
+    budget: 54 * KB,
+    chunks: [
+      { src: 'pages/[...slug].vue' },
+      { src: 'components/pages/CategoryPage.vue' },
+    ],
+  },
+  // pages/index.vue has no `src` in the manifest: its chunk is the one that loads the home hero.
+  {
+    name: 'home',
+    budget: 74 * KB,
+    chunks: [{ dynamicImport: 'components/home/sections/HomeHeroSection.vue' }],
+  },
+  {
+    name: 'blog',
+    budget: 74 * KB,
+    chunks: [{ src: 'pages/blog/index.vue' }, { src: 'pages/blog/[slug].vue' }],
+  },
+  {
+    name: 'content',
+    budget: 74 * KB,
+    chunks: [
+      { src: 'pages/[...slug].vue' },
+      { src: 'components/cms/CmsFullPageRenderer.vue' },
+    ],
+  },
+]
+
+const root = process.cwd()
+const publicDir = join(root, '.output/public/_nuxt')
+const { dependencies, entrypoints } = (
+  await import(
+    pathToFileURL(
+      join(root, '.output/server/chunks/build/client.precomputed.mjs')
+    )
+  )
+).default
+
+const errors = []
+const unknownSheets = readdirSync(publicDir).filter(
+  file => file.endsWith('.css') && !STYLE_SHEET.test(file)
 )
-const message = `${sheets.length} blocking sheet(s), ${(gzip / 1024).toFixed(1)} KB gzip`
-if (sheets.length !== MAX_SHEETS || gzip > MAX_GZIP_BYTES) {
+if (unknownSheets.length) {
+  errors.push(
+    `sheets outside config/style-chunks.ts: ${unknownSheets.join(', ')}`
+  )
+}
+
+const ownMeta = key => dependencies[key]?.preload?.[key] ?? {}
+const findChunks = selector =>
+  Object.keys(dependencies).filter(key => {
+    const meta = ownMeta(key)
+    return selector.src
+      ? key === selector.src || meta.src === selector.src
+      : selector.name
+        ? meta.name === selector.name
+        : (meta.dynamicImports ?? []).includes(selector.dynamicImport)
+  })
+const gzipSize = file => gzipSync(readFileSync(join(publicDir, file))).length
+
+for (const family of FAMILIES) {
+  const keys = [...entrypoints, 'layouts/default.vue']
+  for (const selector of family.chunks) {
+    const found = findChunks(selector)
+    if (!found.length) {
+      errors.push(`${family.name}: no chunk for ${JSON.stringify(selector)}`)
+    }
+    keys.push(...found)
+  }
+  const sheets = [
+    ...new Set(
+      keys.flatMap(key => Object.keys(dependencies[key]?.styles ?? {}))
+    ),
+  ]
+  const gzip = sheets.reduce((sum, file) => sum + gzipSize(file), 0)
+  const line = `${family.name}: ${sheets.length} sheet(s), ${(gzip / KB).toFixed(1)} KB gzip (budget ${family.budget / KB} KB) - ${sheets.join(', ')}`
+  console.log(line)
+  if (sheets.length > MAX_SHEETS || gzip > family.budget) {
+    errors.push(line)
+  }
+}
+
+if (errors.length) {
   console.error(
-    `CSS budget exceeded (${MAX_SHEETS} sheet, ${MAX_GZIP_BYTES / 1024} KB gzip) - ${message}`
+    `CSS budget exceeded (${MAX_SHEETS} sheets per page at most):\n- ${errors.join('\n- ')}`
   )
   process.exit(1)
 }
-console.log(`CSS budget OK - ${message}`)
+console.log('CSS budget OK')

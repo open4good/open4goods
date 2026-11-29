@@ -1,47 +1,162 @@
-// Vuetify utility classes: responsive variants (d-md-flex, pa-lg-4...) weigh
-// ~100 KB raw and only a few families are used in the app (GOU-2915).
-// Keep `responsive` on those families only; add one back here when a template needs it.
+// Vuetify utility classes generated into the global stylesheet (GOU-2915, GOU-2934).
+// Only the families and values the app renders are kept: a utility set to `false`
+// is not generated, `responsive: false` drops its breakpoint variants (d-md-flex,
+// pa-lg-4...), `$spacers` lists the spacing steps in use and the Material colour
+// pack is replaced by the few colours in `base/_vuetify-colors.scss`.
+// `tests/vuetify-utilities.spec.ts` fails when a template uses a class dropped here:
+// add the family, value or breakpoint back in this file.
 @use 'vuetify/settings' with (
+  $color-pack: false,
+  $spacers: (
+    0: 0,
+    1: 4px,
+    2: 8px,
+    3: 12px,
+    4: 16px,
+    5: 20px,
+    6: 24px,
+    8: 32px,
+    10: 40px,
+    12: 48px,
+    14: 56px,
+    16: 64px,
+  ),
+  $negative-spacers: (
+    'n2': -8px,
+  ),
+  $misc: (
+    hidden: false,
+    'pointer-events': false,
+  ),
   $utilities: (
-    "float": (responsive: false),
-    "flex": (responsive: false),
-    "flex-grow": (responsive: false),
-    "flex-shrink": (responsive: false),
-    "flex-wrap": (responsive: false),
-    "justify-items": (responsive: false),
-    "align-items": (responsive: false),
-    "align-content": (responsive: false),
-    "align-self": (responsive: false),
-    "order": (responsive: false),
-    "gap": (responsive: false),
-    "gap-row": (responsive: false),
-    "gap-column": (responsive: false),
-    "margin": (responsive: false),
-    "margin-x": (responsive: false),
-    "margin-y": (responsive: false),
-    "margin-top": (responsive: false),
-    "margin-right": (responsive: false),
-    "margin-left": (responsive: false),
-    "margin-start": (responsive: false),
-    "margin-end": (responsive: false),
-    "negative-margin": (responsive: false),
-    "negative-margin-x": (responsive: false),
-    "negative-margin-y": (responsive: false),
-    "negative-margin-top": (responsive: false),
-    "negative-margin-right": (responsive: false),
-    "negative-margin-bottom": (responsive: false),
-    "negative-margin-left": (responsive: false),
-    "negative-margin-start": (responsive: false),
-    "negative-margin-end": (responsive: false),
-    "padding-x": (responsive: false),
-    "padding-top": (responsive: false),
-    "padding-right": (responsive: false),
-    "padding-bottom": (responsive: false),
-    "padding-left": (responsive: false),
-    "padding-start": (responsive: false),
-    "padding-end": (responsive: false),
-    "text-align": (responsive: false),
-    "width": (responsive: false),
-    "height": (responsive: false),
+    'overflow-x': false,
+    'overflow-y': false,
+    'display': (
+      print: false,
+      values: none block inline-block flex inline-flex,
+    ),
+    'float': false,
+    'float:rtl': false,
+    'float:ltr': false,
+    'flex': false,
+    'flex-direction': (
+      values: row column,
+    ),
+    'flex-grow': (
+      responsive: false,
+    ),
+    'flex-shrink': false,
+    'flex-wrap': (
+      responsive: false,
+      values: wrap,
+    ),
+    'justify-items': false,
+    'align-items': (
+      responsive: false,
+    ),
+    'align-content': false,
+    'align-self': (
+      responsive: false,
+    ),
+    'order': false,
+    'gap': (
+      responsive: false,
+    ),
+    'gap-row': false,
+    'gap-column': false,
+    'margin': (
+      responsive: false,
+    ),
+    'margin-x': (
+      responsive: false,
+    ),
+    'margin-y': (
+      responsive: false,
+    ),
+    'margin-top': (
+      responsive: false,
+    ),
+    'margin-right': (
+      responsive: false,
+    ),
+    'margin-left': (
+      responsive: false,
+    ),
+    'margin-start': (
+      responsive: false,
+    ),
+    'margin-end': (
+      responsive: false,
+    ),
+    'negative-margin': (
+      responsive: false,
+    ),
+    'negative-margin-x': false,
+    'negative-margin-y': false,
+    'negative-margin-top': false,
+    'negative-margin-right': false,
+    'negative-margin-bottom': false,
+    'negative-margin-left': (
+      responsive: false,
+    ),
+    'negative-margin-start': false,
+    'negative-margin-end': false,
+    'padding-x': (
+      responsive: false,
+    ),
+    'padding-top': (
+      responsive: false,
+    ),
+    'padding-right': (
+      responsive: false,
+    ),
+    'padding-bottom': (
+      responsive: false,
+    ),
+    'padding-left': (
+      responsive: false,
+    ),
+    'padding-start': (
+      responsive: false,
+    ),
+    'padding-end': false,
+    'rounded-end': false,
+    'rounded-bottom': false,
+    'rounded-start': false,
+    'rounded-top-start': false,
+    'rounded-top-end': false,
+    'rounded-bottom-end': false,
+    'rounded-bottom-start': false,
+    'border-current': false,
+    'border-top': false,
+    'border-end': false,
+    'border-bottom': false,
+    'border-start': false,
+    'text-align': (
+      responsive: false,
+      values: left right center,
+    ),
+    'text-decoration': (
+      values: none,
+    ),
+    'overflow-wrap': false,
+    'opacity': false,
+    'typography': false,
+    'font-italic': false,
+    'text-mono': false,
+    'position': false,
+    'top': false,
+    'right': false,
+    'bottom': false,
+    'left': false,
+    'cursor': (
+      values: pointer,
+    ),
+    'width': (
+      responsive: false,
+    ),
+    'height': (
+      responsive: false,
+    ),
   )
 );

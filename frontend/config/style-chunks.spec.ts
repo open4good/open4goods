@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest'
+import {
+  createStyleChunkResolver,
+  type ManualChunkMetaLike,
+} from './style-chunks'
+
+const APP = '/repo/frontend/app'
+const VUETIFY = '/repo/frontend/node_modules/vuetify/lib/components'
+const style = (component: string) =>
+  `${component}?vue&type=style&index=0&scoped=1&lang.scss`
+
+// id -> [static imports, dynamic imports]
+const GRAPH: Record<string, [string[], string[]]> = {
+  '/repo/frontend/node_modules/nuxt/dist/app/entry.js': [
+    [`${APP}/assets/sass/main.sass`, `${VUETIFY}/VBtn/VBtn.js`],
+    [
+      `${APP}/layouts/default.vue`,
+      `${APP}/pages/[...slug].vue`,
+      `${APP}/pages/index.vue`,
+      `${APP}/pages/blog/index.vue`,
+    ],
+  ],
+  [`${APP}/assets/sass/main.sass`]: [[], []],
+  [`${VUETIFY}/VBtn/VBtn.js`]: [
+    ['vuetify-styles/lib/components/VBtn/VBtn.sass'],
+    [],
+  ],
+  'vuetify-styles/lib/components/VBtn/VBtn.sass': [[], []],
+  [`${APP}/layouts/default.vue`]: [
+    [`${APP}/components/shared/TheHeader.vue`],
+    [],
+  ],
+  [`${APP}/components/shared/TheHeader.vue`]: [
+    [style(`${APP}/components/shared/TheHeader.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/shared/TheHeader.vue`)]: [[], []],
+  [`${APP}/pages/[...slug].vue`]: [
+    [],
+    [
+      `${APP}/components/pages/ProductPage.vue`,
+      `${APP}/components/pages/CategoryPage.vue`,
+    ],
+  ],
+  [`${APP}/components/pages/ProductPage.vue`]: [
+    [
+      `${APP}/components/product/ProductHero.vue`,
+      `${APP}/components/product/ProductCard.vue`,
+      `${APP}/components/shared/ImpactScore.vue`,
+    ],
+    [],
+  ],
+  [`${APP}/components/pages/CategoryPage.vue`]: [
+    [
+      `${APP}/components/product/ProductCard.vue`,
+      `${APP}/components/category/CategoryFilters.vue`,
+    ],
+    [],
+  ],
+  [`${APP}/components/product/ProductHero.vue`]: [
+    [style(`${APP}/components/product/ProductHero.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/product/ProductHero.vue`)]: [[], []],
+  [`${APP}/components/product/ProductCard.vue`]: [
+    [style(`${APP}/components/product/ProductCard.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/product/ProductCard.vue`)]: [[], []],
+  [`${APP}/components/category/CategoryFilters.vue`]: [
+    [style(`${APP}/components/category/CategoryFilters.vue`)],
+    [`${VUETIFY}/VSlider/VSlider.js`],
+  ],
+  [style(`${APP}/components/category/CategoryFilters.vue`)]: [[], []],
+  [`${VUETIFY}/VSlider/VSlider.js`]: [
+    ['vuetify-styles/lib/components/VSlider/VSlider.sass'],
+    [],
+  ],
+  'vuetify-styles/lib/components/VSlider/VSlider.sass': [[], []],
+  [`${APP}/components/shared/ImpactScore.vue`]: [
+    [style(`${APP}/components/shared/ImpactScore.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/shared/ImpactScore.vue`)]: [[], []],
+  [`${APP}/pages/index.vue`]: [
+    [`${APP}/components/shared/ImpactScore.vue`],
+    [],
+  ],
+  [`${APP}/pages/blog/index.vue`]: [
+    [style(`${APP}/pages/blog/index.vue`)],
+    [`${APP}/utils/highlight-loader.ts`],
+  ],
+  [style(`${APP}/pages/blog/index.vue`)]: [[], []],
+  [`${APP}/utils/highlight-loader.ts`]: [
+    [],
+    ['/repo/frontend/node_modules/highlight.js/styles/github-dark.css'],
+  ],
+  '/repo/frontend/node_modules/highlight.js/styles/github-dark.css': [[], []],
+}
+
+const createMeta = (): ManualChunkMetaLike => {
+  const importers = new Map<string, string[]>()
+  const dynamicImporters = new Map<string, string[]>()
+  for (const [id, [imports, dynamicImports]] of Object.entries(GRAPH)) {
+    imports.forEach(dep =>
+      importers.set(dep, [...(importers.get(dep) ?? []), id])
+    )
+    dynamicImports.forEach(dep =>
+      dynamicImporters.set(dep, [...(dynamicImporters.get(dep) ?? []), id])
+    )
+  }
+  return {
+    getModuleIds: () => Object.keys(GRAPH),
+    getModuleInfo: id =>
+      GRAPH[id]
+        ? {
+            isEntry: id.endsWith('/nuxt/dist/app/entry.js'),
+            importedIds: GRAPH[id][0],
+            importers: importers.get(id) ?? [],
+            dynamicImporters: dynamicImporters.get(id) ?? [],
+          }
+        : null,
+  }
+}
+
+describe('createStyleChunkResolver', () => {
+  const meta = createMeta()
+  const resolveChunk = createStyleChunkResolver()
+  const chunkOf = (id: string) => resolveChunk(id, meta)
+
+  it('puts the styles of the entry and the layouts in the core sheet', () => {
+    expect(chunkOf(`${APP}/assets/sass/main.sass`)).toBe('styles-core')
+    expect(chunkOf('vuetify-styles/lib/components/VBtn/VBtn.sass')).toBe(
+      'styles-core'
+    )
+    expect(chunkOf(style(`${APP}/components/shared/TheHeader.vue`))).toBe(
+      'styles-core'
+    )
+  })
+
+  it('groups the other styles by the pages that render them', () => {
+    expect(chunkOf(style(`${APP}/components/product/ProductHero.vue`))).toBe(
+      'styles-product'
+    )
+    expect(
+      chunkOf(style(`${APP}/components/category/CategoryFilters.vue`))
+    ).toBe('styles-category')
+    expect(chunkOf('vuetify-styles/lib/components/VSlider/VSlider.sass')).toBe(
+      'styles-category'
+    )
+    expect(chunkOf(style(`${APP}/components/product/ProductCard.vue`))).toBe(
+      'styles-catalog'
+    )
+    expect(chunkOf(style(`${APP}/pages/blog/index.vue`))).toBe('styles-content')
+    expect(chunkOf(style(`${APP}/components/shared/ImpactScore.vue`))).toBe(
+      'styles-core'
+    )
+  })
+
+  it('keeps the code highlighting theme apart and leaves scripts and inline CSS alone', () => {
+    expect(
+      chunkOf('/repo/frontend/node_modules/highlight.js/styles/github-dark.css')
+    ).toBe('styles-code-highlight')
+    expect(chunkOf(`${APP}/components/product/ProductHero.vue`)).toBeUndefined()
+    expect(
+      chunkOf(
+        '/repo/frontend/node_modules/vue-pdf-embed/dist/styles/index.css?inline'
+      )
+    ).toBeUndefined()
+  })
+})

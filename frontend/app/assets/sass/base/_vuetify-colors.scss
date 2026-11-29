@@ -1,0 +1,56 @@
+// Material colour classes the app renders, kept in their Vuetify layers (GOU-2934).
+// `$color-pack: false` (vuetify-settings.scss) drops the ~500 `.bg-*`/`.text-*`
+// classes of the full pack; add a colour here when a `color`, `bg-color` or
+// class uses one (`tests/vuetify-utilities.spec.ts` lists the missing ones).
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:string';
+@use 'vuetify/settings' as vuetify;
+
+$background-colors:
+  'blue', 'green', 'grey', 'grey-lighten-1', 'grey-lighten-5', 'red',
+  'transparent', 'white';
+$text-colors:
+  'blue', 'green', 'grey', 'grey-darken-1', 'grey-darken-3', 'grey-lighten-1',
+  'red', 'transparent', 'white';
+
+// Returns the colour value and its text-on colour for `red`, `grey-lighten-1`, `white`...
+@function material-color($name) {
+  @if map.has-key(vuetify.$shades, $name) {
+    @return (
+      map.get(vuetify.$shades, $name),
+      map.get(vuetify.$text-on-shades, $name)
+    );
+  }
+  $color: $name;
+  $type: 'base';
+  @each $variant in '-lighten-', '-darken-', '-accent-' {
+    $split: string.index($name, $variant);
+    @if $split {
+      $color: string.slice($name, 1, $split - 1);
+      $type: string.slice($name, $split + 1);
+    }
+  }
+  @return (
+    map.get(vuetify.$colors, $color, $type),
+    map.get(vuetify.$text-on-colors, $color, $type)
+  );
+}
+
+@layer vuetify-utilities.theme-background {
+  @each $name in $background-colors {
+    $pair: material-color($name);
+    .bg-#{$name} {
+      color: list.nth($pair, 2);
+      background-color: list.nth($pair, 1);
+    }
+  }
+}
+
+@layer vuetify-utilities.theme-foreground {
+  @each $name in $text-colors {
+    .text-#{$name} {
+      color: list.nth(material-color($name), 1);
+    }
+  }
+}

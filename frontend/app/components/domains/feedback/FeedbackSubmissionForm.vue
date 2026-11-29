@@ -187,7 +187,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useTheme } from 'vuetify'
-import { VForm } from 'vuetify/components'
+import type { VForm } from 'vuetify/components'
 
 export interface FeedbackFormSubmitPayload {
   type: string

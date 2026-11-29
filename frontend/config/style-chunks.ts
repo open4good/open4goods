@@ -1,0 +1,144 @@
+interface ModuleInfoLike {
+  isEntry: boolean
+  importedIds: readonly string[]
+  importers: readonly string[]
+  dynamicImporters: readonly string[]
+}
+
+export interface ManualChunkMetaLike {
+  getModuleIds: () => Iterable<string>
+  getModuleInfo: (id: string) => ModuleInfoLike | null
+}
+
+export const STYLE_CHUNKS = {
+  core: 'styles-core',
+  catalog: 'styles-catalog',
+  product: 'styles-product',
+  category: 'styles-category',
+  content: 'styles-content',
+  codeHighlight: 'styles-code-highlight',
+} as const
+
+type Area = 'core' | 'product' | 'category' | 'content'
+
+const STYLE_MODULE = /\.(css|sass|scss)(\?|$)|[?&]type=style/
+// `?inline` imports return the CSS as a string (PDF reader): not a stylesheet.
+const INLINE_STYLE = /[?&]inline\b/
+const CODE_HIGHLIGHT_STYLE = /[\\/]node_modules[\\/]highlight\.js[\\/]/
+const LIBRARY_MODULE = /[\\/]node_modules[\\/]|^vuetify-styles\//
+// Modules rendered on every page besides the entry: Nuxt loads layouts on demand.
+const SHELL_MODULE = /[\\/]app[\\/](layouts[\\/][^\\/]+|app|error)\.vue$/
+const PAGE_MODULE = /[\\/]app[\\/]pages[\\/].+\.vue$/
+const AREA_ROOTS: ReadonlyArray<{ pattern: RegExp; area: Area }> = [
+  {
+    pattern: /[\\/]app[\\/]components[\\/]pages[\\/]ProductPage\.vue$/,
+    area: 'product',
+  },
+  {
+    pattern: /[\\/]app[\\/]components[\\/]pages[\\/]CategoryPage\.vue$/,
+    area: 'category',
+  },
+]
+
+/** Modules the entry and the layouts import statically: their styles are on every page. */
+const collectShellModules = (meta: ManualChunkMetaLike): Set<string> => {
+  const queue = [...meta.getModuleIds()].filter(
+    id =>
+      (meta.getModuleInfo(id)?.isEntry ?? false) ||
+      (SHELL_MODULE.test(id) && !LIBRARY_MODULE.test(id))
+  )
+  const seen = new Set(queue)
+  while (queue.length) {
+    const id = queue.shift()!
+    for (const imported of meta.getModuleInfo(id)?.importedIds ?? []) {
+      if (!seen.has(imported)) {
+        seen.add(imported)
+        queue.push(imported)
+      }
+    }
+  }
+  return seen
+}
+
+/**
+ * Areas that render a style: walks its importers (static and dynamic) up to
+ * the shell, the product or category page component, or another page.
+ */
+const collectAreas = (
+  id: string,
+  meta: ManualChunkMetaLike,
+  shellModules: Set<string>
+): Set<Area> => {
+  const areas = new Set<Area>()
+  const queue = [id]
+  const seen = new Set(queue)
+  while (queue.length) {
+    const info = meta.getModuleInfo(queue.shift()!)
+    for (const importer of [
+      ...(info?.importers ?? []),
+      ...(info?.dynamicImporters ?? []),
+    ]) {
+      if (seen.has(importer)) {
+        continue
+      }
+      seen.add(importer)
+      const root = AREA_ROOTS.find(({ pattern }) => pattern.test(importer))
+      if (shellModules.has(importer)) {
+        areas.add('core')
+      } else if (root) {
+        areas.add(root.area)
+      } else if (PAGE_MODULE.test(importer) && !LIBRARY_MODULE.test(importer)) {
+        areas.add('content')
+      } else {
+        queue.push(importer)
+      }
+    }
+  }
+  return areas
+}
+
+const chunkForAreas = (areas: Set<Area>): string => {
+  if (areas.has('core')) {
+    return STYLE_CHUNKS.core
+  }
+  if (areas.size <= 1) {
+    return STYLE_CHUNKS[[...areas][0] ?? 'content']
+  }
+  return areas.has('content') ? STYLE_CHUNKS.core : STYLE_CHUNKS.catalog
+}
+
+/**
+ * Groups every style module into CSS-only chunks by the pages that render it
+ * (GOU-2934):
+ * - `styles-core`: styles of the entry, the layouts and the error page, and
+ *   styles shared by content pages and the product or category page;
+ * - `styles-catalog`: styles shared by the product and category pages only;
+ * - `styles-product`, `styles-category`: styles of one of them only;
+ * - `styles-content`: styles of the other pages only.
+ * A product page links core, catalog and product; a category page core,
+ * catalog and category; any other page core and content. Vite drops a chunk
+ * holding only styles and links its sheet from the chunks that import it, so
+ * JavaScript chunks are unchanged. The highlight.js theme stays a separate
+ * sheet, loaded with the code viewer.
+ */
+export const createStyleChunkResolver = () => {
+  let graph: ManualChunkMetaLike['getModuleInfo'] | undefined
+  let shellModules = new Set<string>()
+
+  return (id: string, meta: ManualChunkMetaLike): string | undefined => {
+    if (!STYLE_MODULE.test(id) || INLINE_STYLE.test(id)) {
+      return undefined
+    }
+    if (CODE_HIGHLIGHT_STYLE.test(id)) {
+      return STYLE_CHUNKS.codeHighlight
+    }
+    if (graph !== meta.getModuleInfo) {
+      graph = meta.getModuleInfo
+      shellModules = collectShellModules(meta)
+    }
+    if (shellModules.has(id)) {
+      return STYLE_CHUNKS.core
+    }
+    return chunkForAreas(collectAreas(id, meta, shellModules))
+  }
+}
