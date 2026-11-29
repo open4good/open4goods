@@ -21,13 +21,15 @@ scoring:
 scoreTitle:
   fr: "Indice d'efficacité énergétique"
 scoreDescription:
-  fr: "Indice d'efficacité énergétique déclaré pour l'appareil"
+  fr: "Indice d'efficacité énergétique de l'étiquette UE : la consommation de l'appareil rapportée à celle d'un appareil de référence de même capacité, en %. Plus il est bas, mieux c'est."
 scoreUtility:
-  fr: "Complète la classe énergétique avec une mesure numérique de l'efficacité."
-  en: "Complements the energy class with a numeric efficiency signal."
+  fr: "Compare l'efficacité énergétique à capacité égale : un petit appareil ne passe pas devant un grand du seul fait de sa taille."
+  en: "Compares energy efficiency at equal capacity: a small appliance does not rank above a large one because of its size alone."
 synonyms:
   all:
     - "ENERGYEFFICIENCYINDEX"
+    # EPREL washer-dryers: EEI of the washing cycle, same scale as ENERGYEFFICIENCYINDEX of washing machines (GOU-3095)
+    - "ENERGYEFFICIENCYINDEXWASH"
     - "ENERGY EFFICIENCY INDEX"
     - "INDICE D'EFFICACITE ENERGETIQUE"
     - "INDICE D'EFFICACITÉ ÉNERGÉTIQUE"
