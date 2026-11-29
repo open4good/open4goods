@@ -47,6 +47,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -597,6 +598,14 @@ class ImpactScoreRealVerticalsTest {
             Product product = new Product(entry.getKey());
             for (String criterion : entry.getValue()) {
                 AttributeConfig attribute = vertical.getAttributesConfig().getAttributeConfigByKey(criterion);
+                // A criterion with a value table is read from its source only (GOU-3096): one of the table keys
+                ImpactScoreCriterionValueTable table = vertical.getImpactScoreConfig().criterionValueTable(criterion);
+                if (table != null) {
+                    List<String> keys = new ArrayList<>(table.getValues().keySet());
+                    product.getAttributes().getIndexed().put(table.getSource(),
+                            new IndexedAttribute(table.getSource(), keys.get(valueIndex % keys.size())));
+                    continue;
+                }
                 // A derived criterion is read from its sources only: the first one (GOU-2041), or all of them for a
                 // screen area density (GOU-1884)
                 List<String> keys = !attribute.isDerivedScore() ? List.of(criterion)

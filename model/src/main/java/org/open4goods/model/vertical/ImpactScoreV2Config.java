@@ -51,6 +51,12 @@ public class ImpactScoreV2Config {
 	/** Per-criterion overrides of the attribute's {@code scoring} block, keyed by criterion. */
 	private Map<String, ScoreScoringConfig> criteriaScoring = new HashMap<>();
 
+	/**
+	 * Criteria whose raw value is read from a table, by the value of another attribute, instead of their own
+	 * declared value, keyed by criterion (GOU-3096). Empty by default.
+	 */
+	private Map<String, ImpactScoreCriterionValueTable> criteriaValueTables = new HashMap<>();
+
 	public Map<String, Double> getCriteriasPonderation() {
 		return criteriasPonderation;
 	}
@@ -105,5 +111,13 @@ public class ImpactScoreV2Config {
 
 	public void setCriteriaScoring(Map<String, ScoreScoringConfig> criteriaScoring) {
 		this.criteriaScoring = criteriaScoring;
+	}
+
+	public Map<String, ImpactScoreCriterionValueTable> getCriteriaValueTables() {
+		return criteriaValueTables;
+	}
+
+	public void setCriteriaValueTables(Map<String, ImpactScoreCriterionValueTable> criteriaValueTables) {
+		this.criteriaValueTables = criteriaValueTables;
 	}
 }

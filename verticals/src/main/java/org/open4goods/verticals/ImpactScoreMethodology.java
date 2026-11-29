@@ -10,6 +10,7 @@ import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -160,6 +161,8 @@ public final class ImpactScoreMethodology {
 			}
 		}
 
+		errors.addAll(valueTableErrors(v2, vertical));
+
 		Double threshold = v2.getMinRealWeightCoverage();
 		if (threshold == null || threshold <= 0.0 || threshold > 1.0) {
 			errors.add("v2.minRealWeightCoverage must be in ]0, 1], got " + threshold);
@@ -199,6 +202,57 @@ public final class ImpactScoreMethodology {
 			ImpactScorePositionLabel last = labels.get(labels.size() - 1);
 			if (last == null || last.getMinBetterThan() == null || last.getMinBetterThan() != 0.0) {
 				errors.add("v2.positionLabels: the last threshold must be 0");
+			}
+		}
+		return errors;
+	}
+
+	/**
+	 * Errors of the value tables of the V2 criteria (GOU-3096): each table belongs to a criterion weighted by the V2
+	 * matrix, an {@code asScore} attribute not derived; it reads another attribute of the vertical and holds at least
+	 * one value, every key non-blank and every value finite.
+	 */
+	private static List<String> valueTableErrors(ImpactScoreV2Config v2, VerticalConfig vertical) {
+		List<String> errors = new ArrayList<>();
+		Map<String, ImpactScoreCriterionValueTable> tables = v2.getCriteriaValueTables();
+		if (tables == null) {
+			return errors;
+		}
+		Map<String, Double> weights = v2.getCriteriasPonderation() == null ? Map.of() : v2.getCriteriasPonderation();
+		for (Map.Entry<String, ImpactScoreCriterionValueTable> entry : tables.entrySet()) {
+			String criterion = entry.getKey();
+			ImpactScoreCriterionValueTable table = entry.getValue();
+			if (!weights.containsKey(criterion)) {
+				errors.add("v2.criteriaValueTables " + criterion + " is not weighted by v2.criteriasPonderation");
+			}
+			AttributeConfig attribute = vertical == null || vertical.getAttributesConfig() == null ? null
+					: vertical.getAttributesConfig().getAttributeConfigByKey(criterion);
+			if (attribute != null && attribute.isDerivedScore()) {
+				errors.add("v2.criteriaValueTables " + criterion + " is a derived attribute");
+			}
+			if (table == null || StringUtils.isBlank(table.getSource())) {
+				errors.add("v2.criteriaValueTables " + criterion + " has no source");
+				continue;
+			}
+			if (table.getSource().equals(criterion)) {
+				errors.add("v2.criteriaValueTables " + criterion + " reads itself");
+			} else if (vertical == null || vertical.getAttributesConfig() == null
+					|| vertical.getAttributesConfig().getAttributeConfigByKey(table.getSource()) == null) {
+				errors.add("v2.criteriaValueTables " + criterion + " reads " + table.getSource()
+						+ ", which is not an attribute");
+			}
+			Map<String, Double> values = table.getValues();
+			if (values == null || values.isEmpty()) {
+				errors.add("v2.criteriaValueTables " + criterion + " has no value");
+				continue;
+			}
+			for (Map.Entry<String, Double> value : values.entrySet()) {
+				if (StringUtils.isBlank(value.getKey())) {
+					errors.add("v2.criteriaValueTables " + criterion + " has a blank key");
+				}
+				if (value.getValue() == null || value.getValue().isNaN() || value.getValue().isInfinite()) {
+					errors.add("v2.criteriaValueTables " + criterion + ": " + value.getKey() + " has no finite value");
+				}
 			}
 		}
 		return errors;

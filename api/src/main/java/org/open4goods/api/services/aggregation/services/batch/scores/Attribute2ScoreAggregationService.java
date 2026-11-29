@@ -13,6 +13,7 @@ import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.slf4j.Logger;
@@ -32,12 +33,17 @@ import org.slf4j.Logger;
  * divides its first source by the screen area of its second source, a
  * diagonal in inches (GOU-1884): both must be real and positive, otherwise
  * the score stays absent.
+ *
+ * <p>In ImpactScore V2, a criterion with a value table ({@code v2.criteriaValueTables}) is never scored from its
+ * own value: its raw value is the table value of the source attribute, for example the reference GWP of the
+ * refrigerant (GOU-3096). A source value missing from the table leaves the score absent.
  */
 public class Attribute2ScoreAggregationService extends AbstractScoreAggregationService {
 
         /** Metadata of a score: for an attribute score, the datasources of the retained value (GOU-2301); for a
          * derived score, the key of the source attribute its value was read from, or the keys of the sources it
-         * combines. Comma separated. */
+         * combines; for a criterion read from a value table, the key of the table's source attribute. Comma
+         * separated. */
         public static final String SCORE_SOURCE_METADATA = "source";
 
         private final Map<Long, Map<String, Double>> absoluteValuesOverrides = new HashMap<>();
@@ -72,6 +78,11 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 					// Scored from its sources only, see scoreDerivedAttributes()
 					continue;
 				}
+				if (vConf.getImpactScoreConfig() != null
+						&& vConf.getImpactScoreConfig().criterionValueTable(attrConfig.getKey()) != null) {
+					// Scored from its value table only, see scoreTableCriteria()
+					continue;
+				}
 
 				if (attrConfig.isAsScore()) {
 					try {
@@ -102,6 +113,66 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 			}
 		}
 		scoreDerivedAttributes(data, vConf, attributesByKey);
+		scoreTableCriteria(data, vConf, attributesByKey);
+	}
+
+	/**
+	 * Scores the criteria of the active matrix that have a value table ({@code v2.criteriaValueTables}, V2 only):
+	 * the raw value is the table value of the source attribute, normalised with the criterion's own scoring. The
+	 * value declared for the criterion is ignored; a source value missing from the table gives no score, never a
+	 * default one (GOU-3096).
+	 *
+	 * @param data            the product
+	 * @param vConf           the vertical configuration
+	 * @param attributesByKey the product attributes, by configured key
+	 */
+	private void scoreTableCriteria(Product data, VerticalConfig vConf, Map<String, IndexedAttribute> attributesByKey) {
+		if (vConf.getAttributesConfig() == null || vConf.getImpactScoreConfig() == null) {
+			return;
+		}
+		for (Map.Entry<String, Double> weight : vConf.getImpactScoreConfig().activeCriteriasPonderation().entrySet()) {
+			ImpactScoreCriterionValueTable table = vConf.getImpactScoreConfig().criterionValueTable(weight.getKey());
+			if (table == null || weight.getValue() == null || weight.getValue() <= 0.0) {
+				continue;
+			}
+			AttributeConfig criterion = vConf.getAttributesConfig().getAttributeConfigByKey(weight.getKey());
+			if (criterion == null || !criterion.isAsScore()) {
+				continue;
+			}
+			DerivedValue value = tableValue(table, attributesByKey, vConf.getAttributesConfig());
+			if (value == null) {
+				dedicatedLogger.debug("No table value for criterion {} of {}", weight.getKey(), data.getId());
+				continue;
+			}
+			storeDerivedScore(data, vConf, criterion, value.raw(), value.source());
+		}
+	}
+
+	/**
+	 * The raw value of a criterion read from its value table: the table value of the indexed value of the source
+	 * attribute ({@link ImpactScoreCriterionValueTable#valueFor(String, Map)}). Pure: shared by the scoring and the
+	 * exclusion ({@link ImpactScoreCoverage}).
+	 *
+	 * @param table            the value table of the criterion
+	 * @param attributesByKey  the product attributes, by configured key
+	 * @param attributesConfig the attributes configuration of the vertical
+	 * @return the value, with the source attribute key, {@code null} when the source is missing or not in the table
+	 */
+	static DerivedValue tableValue(ImpactScoreCriterionValueTable table, Map<String, IndexedAttribute> attributesByKey,
+			AttributesConfig attributesConfig) {
+		if (table.getSource() == null) {
+			return null;
+		}
+		IndexedAttribute source = attributesByKey.get(table.getSource());
+		if (source == null) {
+			return null;
+		}
+		AttributeConfig sourceConfig = attributesConfig.getAttributeConfigByKey(table.getSource());
+		Double value = table.valueFor(source.getValue(), sourceConfig == null ? null : sourceConfig.getMappings());
+		if (value == null || value.isNaN() || value.isInfinite()) {
+			return null;
+		}
+		return new DerivedValue(value, table.getSource());
 	}
 
 	/**
