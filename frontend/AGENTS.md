@@ -239,7 +239,11 @@ pnpm content:review <url...> [--out <dir>] [--no-screenshots]   # default --out 
 
 Output: `<slug>-desktop.png`, `<slug>-mobile.png`, `<slug>-mobile-table-N.png`, `<slug>-mobile-widget-<name>-N.png`,
 `report.json`, `report.md` (`content-review-output/` is git-ignored). Logic of the checks:
-`scripts/content-review/checks.ts` (unit-tested).
+`scripts/content-review/checks.ts`, navigation: `scripts/content-review/navigation.ts` (both unit-tested).
+
+- Navigation: `goto` until `load` (60 s), then `networkidle` for 15 s at most, then 1.5 s for hydration. If
+  `networkidle` is not reached (analytics, long polling), the checks still run and the report adds an informative
+  `note:` line per context (desktop, mobile); it does not fail the URL.
 
 - Node 22.18 or later: `node cli.ts` relies on default type stripping (`engines` still accepts `>=20`).
 - Beta (HTTP basic auth): export `BETA_BASIC_AUTH=user:password` (same secret as `scripts/sample_sitemap_urls.py`). It
