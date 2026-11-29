@@ -63,6 +63,22 @@
         color: rgb(var(--v-theme-text-neutral-secondary))
         font-size: 1.02em
 
+        > :first-child
+            margin-top: 0
+
+        > :last-child
+            margin-bottom: 0
+
+    figure
+        margin: 2rem 0
+
+    figcaption
+        margin-top: 0.5rem
+        font-size: 0.875rem
+        line-height: 1.5
+        text-align: center
+        color: rgb(var(--v-theme-text-neutral-secondary))
+
     code
         background: rgba(var(--v-theme-surface-primary-100), 0.6)
         padding: 0.1rem 0.3rem
@@ -82,7 +98,7 @@
         th, td
             padding: 0.75rem 1rem
             text-align: left
-            border-bottom: 1px solid rgba(var(--v-theme-text-neutral-soft), 0.15)
+            border: 1px solid rgba(var(--v-theme-text-neutral-soft), 0.25)
 
         th
             font-weight: 600
