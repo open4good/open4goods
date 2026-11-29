@@ -949,11 +949,12 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	}
 
 	/**
-	 * Finds the {@code parser.tokenMatch} token of a value (GOU-2998). A token only matches a whole word: it starts at
-	 * the start of the value or after a character that is neither a letter nor a digit, and ends at the end of the
-	 * value or before such a character. Accented letters count as letters, so GRIS is not found in GRISÂTRE, OR is
-	 * not found in MULTICOLORE, CORAL or IVORY, and RED is not found in MULTICOLORED. {@code \b} is not used: it
-	 * cannot end a token on a {@code +}, as in A+++.
+	 * Finds the {@code parser.tokenMatch} token of a value (GOU-2998). A token only matches a whole word: when it
+	 * starts with a letter or a digit, it starts the value or follows a character that is neither a letter nor a digit;
+	 * when it ends with a letter or a digit, it ends the value or precedes such a character. Accented letters count as
+	 * letters, so GRIS is not found in GRISÂTRE, OR is not found in MULTICOLORE, CORAL or IVORY, and RED is not found
+	 * in MULTICOLORED. A token that ends with {@code +} needs no bound after it: "A+++10%" and "A+++E" give A+++.
+	 * {@code \b} is not used: it cannot end a token on a {@code +}.
 	 * <p>
 	 * The order of the list is the priority: the first token found wins ("NOIR / ARGENT" gives NOIR, "N-ST" gives N).
 	 * An occurrence that lies inside the occurrence of a longer token found in the same value is ignored, so A++ and
@@ -983,18 +984,22 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	}
 
 	/**
-	 * Occurrences of a token with no letter or digit right before or right after them. Every occurrence is checked:
-	 * in "ORANGE OR", the first OR is part of a word, the second one is not.
+	 * Occurrences of a token that are not glued to a word: no letter or digit right before a token that starts with a
+	 * letter or a digit, and none right after a token that ends with one. Every occurrence is checked: in "ORANGE OR",
+	 * the first OR is part of a word, the second one is not.
 	 */
 	private static List<Span> wholeWordOccurrences(String value, String token) {
 		if (token == null || token.isEmpty()) {
 			return List.of();
 		}
+		boolean boundBefore = Character.isLetterOrDigit(token.codePointAt(0));
+		boolean boundAfter = Character.isLetterOrDigit(token.codePointBefore(token.length()));
 		List<Span> occurrences = new ArrayList<>();
 		for (int start = value.indexOf(token); start >= 0; start = value.indexOf(token, start + 1)) {
 			int end = start + token.length();
-			boolean wordBefore = start > 0 && Character.isLetterOrDigit(value.codePointBefore(start));
-			boolean wordAfter = end < value.length() && Character.isLetterOrDigit(value.codePointAt(end));
+			boolean wordBefore = boundBefore && start > 0 && Character.isLetterOrDigit(value.codePointBefore(start));
+			boolean wordAfter = boundAfter && end < value.length()
+					&& Character.isLetterOrDigit(value.codePointAt(end));
 			if (!wordBefore && !wordAfter) {
 				occurrences.add(new Span(start, end));
 			}

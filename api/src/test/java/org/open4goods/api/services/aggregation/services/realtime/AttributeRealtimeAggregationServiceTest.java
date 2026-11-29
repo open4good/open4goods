@@ -773,13 +773,14 @@ class AttributeRealtimeAggregationServiceTest {
 
 	/**
 	 * GOU-2998: a token only matches a whole word, bounded by the start or end of the value or by a character that is
-	 * neither a letter nor a digit. The first token of the list wins, unless its occurrence lies inside the occurrence
-	 * of a longer token found in the same value (A in A+++).
+	 * neither a letter nor a digit, on each side where the token starts or ends with a letter or a digit (A+++ needs
+	 * no bound after it). The first token of the list wins, unless its occurrence lies inside the occurrence of a
+	 * longer token found in the same value (A in A+++).
 	 */
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', nullValues = "null", value = { "A+++|A+++", "A++|A++", "A+|A+", "A|A", "A+++ -10%|A+++",
 			"A+++-20%|A+++", "A++/A+++|A+++", "CLASSE A++|A++", "ENERGY CLASS B|B", "ÉNERGÉTIQUE F|F", "NON CLASSÉ|null",
-			"INCONNUE|null", "BA|null", "A1|null" })
+			"INCONNUE|null", "BA|null", "A1|null", "A+++10%|A+++", "A+++E|A+++", "A++2|A++", "A+2|A+", "XA+|null" })
 	void tokenIsFoundAsAWholeWordInListOrder(String value, String expected) {
 		List<String> energyClasses = List.of("A+++", "A++", "A+", "A", "B", "C", "D", "E", "F", "G");
 
@@ -900,7 +901,8 @@ class AttributeRealtimeAggregationServiceTest {
 				new String[] { "A+++ -10%", "A+++" }, new String[] { "APPP", "A+++" }, new String[] { "A ++", "A++" },
 				new String[] { "A-40%", "A" }, new String[] { "Classe énergétique : E", "E" },
 				new String[] { "Classe énergétique F", "F" }, new String[] { "Energy class B", "B" },
-				new String[] { "Non classé", null }, new String[] { "Inconnue", null });
+				new String[] { "A+++10%", "A+++" }, new String[] { "A+++E", "A+++" }, new String[] { "A++2", "A++" },
+				new String[] { "A+2", "A+" }, new String[] { "Non classé", null }, new String[] { "Inconnue", null });
 		return Stream.of("air-conditioner", "dishwasher", "freezer", "oven", "refrigerator", "smartphones", "tv",
 				"washing-machine", "wine-cooler")
 				.flatMap(vertical -> cases.stream().map(c -> Arguments.of(vertical, c[0], c[1])));
