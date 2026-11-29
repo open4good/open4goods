@@ -34812,8 +34812,10 @@ excludingTokensFromCategoriesMatching:
 
 matchingCategories:
   all: []
+  # Dead feed key (Effinity programme never joined), key kept: without it 1 indexed product loses its vertical (GOU-2916 replay, 2026-11-29).
   Darty Pro - Cashback:
     - "TV, VIDEO, HOME CINEMA | TELEVISEUR"
+  # Dead feed key (feed replaced by "Référentiel produits Electro Depot", which holds the same categories), key kept: without it 4 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Electrodepot - Guides et Comparateurs:
     - "ELECTRO DEPOT | TELEVISION | TV DE 147 A 178 CM"
     - "ELECTRO DEPOT | TELEVISION | TV DE 108 A 146 CM"
@@ -34833,12 +34835,14 @@ matchingCategories:
     - "TV - VIDEO - SON | TV - VIDEO - SON > TELEVISEUR > TELEVISEUR LED | TELEVISEUR | TELEVISEUR LED"
   icecat.biz.yml:
     - "TV"
+  # Dead feed key (Awin programme suspended, GOU-2918 may bring it back), key kept: without it 102 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   alternate FR:
     - "9 | TELEVISIONS | TV & MONITEUR > TV"
   grosbill.com:
     - "TV > STRONG"
   UNDERDOG FR:
     - "9 | TELEVISIONS | TELEVISEUR"
+  # Dead feed key (Effinity programme never joined), key kept: without it 3 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Inmac - Cashbackeurs:
     - "IT | MONITEURS | TV GRAND PUBLIC"
     - "IT | MONITEURS | TV HOTEL"
@@ -34863,10 +34867,6 @@ matchingCategories:
     - "9 | TELEVISIONS | TV & VIDEO & HOME CINEMA TELEVISEUR | APPAREILS ELECTRONIQUES > VIDEO > TELEVISEURS | APPAREILS ELECTRONIQUES > VIDEO > TELEVISEURS"
     - "9 | TELEVISIONS | TV & VIDEO & HOME CINEMA TELEVISEUR | APPAREILS ELECTRONIQUES > VIDEO > TELEVISEURS"
     - "TV & VIDEO & HOME CINEMA TELEVISEUR | APPAREILS ELECTRONIQUES > VIDEO > TELEVISEURS"
-  Boulanger - Référentiel produits:
-    - "TV - IMAGE - SON | TELEVISEUR"
-    - "TV - IMAGE - SON | TELEVISEUR | TV LED | TV LED"
-    - "TV - IMAGE - SON | TELEVISEUR | TV QLED | TV QLED"
   ManoMano FR:
     - "ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV LED"
     - "ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV QLED"

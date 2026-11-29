@@ -684,12 +684,15 @@ attributesConfig:
 # Product classification from categories (samples, will be overridden post-generation)
 ####################################################################################
 matchingCategories:
+  # Dead feed key (Effinity programme never joined), key kept: without it 2 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Darty Pro - Cashback:
     - "GROS ELECTROMENAGER | LAVE-VAISSELLE"
+  # Dead feed key (Effinity programme closed on 2026-06-12), key kept: without it 19 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Boulanger - R&eacute;f&eacute;rentiel produits:
     - "GROS ELECTROMENAGER | LAVE-VAISSELLE | LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE ENCASTRABLE"
   Darty FR:
     - "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE | GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE"
+  # Dead feed key (merchant on no network we read), key kept: without it 9 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Ubaldi:
     - "ELECTROMENAGER > LAVAGE > LAVE VAISSELLE ENCASTRABLE"
     - "ELECTROMENAGER > LAVAGE > LAVE VAISSELLE"
@@ -731,6 +734,7 @@ matchingCategories:
     - "LAVE-VAISSELLE ENCASTRABLE | MAGASIN CASTORAMA > CUISINE > GROS ELECTROMENAGER > LAVE-VAISSELLE > LAVE-VAISSELLE ENCASTRABLE | CUISINE | GROS ELECTROMENAGER"
   R&eacute;f&eacute;rentiel produits - Darty Pro:
     - "GROS ELECTROMENAGER | LAVE-VAISSELLE"
+  # Dead feed key (Awin programme suspended, GOU-2918 may bring it back), key kept: without it 112 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   alternate FR:
     - "372 | DISHWASHERS | ELECTROMENAGER > LAVAGE, SECHAGE & RINCAGE > LAVE-VAISSELLE"
   icecat.biz.yml:

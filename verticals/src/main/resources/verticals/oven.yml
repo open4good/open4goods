@@ -747,6 +747,7 @@ matchingCategories:
   R&eacute;f&eacute;rentiel produits - Darty Pro:
     - "GROS ELECTROMENAGER | FOUR"
     - "PETIT ELECTROMENAGER CUISINE | MINI-FOUR / RECHAUD / FOUR POSABLE"
+  # Dead feed key (Effinity programme never joined), key kept: without it 3 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Darty Pro - Cashback:
     - "GROS ELECTROMENAGER | FOUR"
     - "PETIT ELECTROMENAGER CUISINE | MINI-FOUR / RECHAUD / FOUR POSABLE"
@@ -767,6 +768,7 @@ matchingCategories:
     - "ELECTROMENAGER | ELECTROMENAGER > GROS APPAREIL DE CUISSON > FOUR | GROS APPAREIL DE CUISSON | FOUR"
     - "ELECTROMENAGER | ELECTROMENAGER > PETIT APPAREIL DE CUISSON > MINI-FOUR - ROTISSOIRE | PETIT APPAREIL DE CUISSON | MINI-FOUR - ROTISSOIRE"
     - "ELECTROMENAGER | ELECTROMENAGER > PETIT APPAREIL DE CUISSON > FOUR A PIZZA | PETIT APPAREIL DE CUISSON | FOUR A PIZZA"
+  # Dead feed key (Effinity programme closed on 2026-06-12), key kept: without it 32 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Boulanger - R&eacute;f&eacute;rentiel produits:
     - "GROS ELECTROMENAGER | FOUR ENCASTRABLE"
     - "CUISINE ET CUISSON | MINI-FOUR"
@@ -792,14 +794,21 @@ matchingCategories:
   Castorama FR:
     - "FOUR ENCASTRABLE | MAGASIN CASTORAMA > CUISINE > GROS ELECTROMENAGER > FOUR > FOUR ENCASTRABLE | CUISINE | GROS ELECTROMENAGER"
     - "MINI FOUR | MAGASIN CASTORAMA > CUISINE > GROS ELECTROMENAGER > FOUR ET MICRO-ONDES > MINI FOUR | CUISINE | GROS ELECTROMENAGER"
+  # Dead feed key (feed replaced by "Référentiel produits Electro Depot", which holds the same categories), key kept: without it 5 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Electrodepot - Guides et Comparateurs:
     - "ELECTRO DEPOT | FOUR, MICRO-ONDES | FOUR ENCASTRABLE"
   Référentiel produits Electro Depot:
     - "ELECTRO DEPOT | FOUR, MICRO-ONDES | FOUR ENCASTRABLE"
+    - "ELECTRO DEPOT | FOUR, MICRO-ONDES | MINI FOUR POSABLE"
+    - "ELECTRO DEPOT | CUISINIERE | CUISINIERE GRANDE LARGEUR"
+    - "ELECTRO DEPOT | CUISINIERE | CUISINIERE INDUCTION"
+    - "ELECTRO DEPOT | CUISINIERE | CUISINIERE MIXTE"
+    - "ELECTRO DEPOT | CUISINIERE | CUISINIERE VITROCERAMIQUE"
   # The bare "ELECTROMENAGER" category of Rakuten is the whole appliance catalogue (GOU-2376): not matched.
   rakuten.com-csv.yml:
     - "ELECTROMENAGER | FOUR"
     - "ELECTROMENAGER | CUISINIERE"
+  # Dead feed key (merchant on no network we read), key kept: without it 17 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Ubaldi:
     - "ELECTROMENAGER > CUISSON > FOUR ENCASTRABLE"
   UNDERDOG FR:
