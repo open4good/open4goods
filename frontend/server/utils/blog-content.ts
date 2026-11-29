@@ -79,9 +79,78 @@ function productWidgetPlugin(md: MarkdownIt): void {
   }
 }
 
-const markdown = new MarkdownIt({ html: false, linkify: true }).use(
-  productWidgetPlugin
-)
+/** Lowercase, accent-free, hyphenated slug of a heading text ("Qu'est-ce que l'IA ?" -> "qu-est-ce-que-l-ia"). */
+export function slugifyHeading(text: string): string {
+  return (
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'section'
+  )
+}
+
+/**
+ * Adds a stable `id` to every H2/H3 (slug of its text, unique within the article: `-2`, `-3`… on
+ * duplicates) and turns a paragraph holding only a titled image (`![alt](src "Légende")`) into
+ * `<figure><img><figcaption>Légende</figcaption></figure>`. An image without title is unchanged.
+ */
+function headingAnchorAndFigurePlugin(md: MarkdownIt): void {
+  md.core.ruler.push('blog_anchors_and_figures', state => {
+    const used = new Set<string>()
+    const tokens = state.tokens
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i]!
+      if (token.type === 'heading_open' && (token.tag === 'h2' || token.tag === 'h3')) {
+        const text = (tokens[i + 1]?.children ?? [])
+          .filter(child => child.type === 'text' || child.type === 'code_inline')
+          .map(child => child.content)
+          .join('')
+        if (!text.trim()) {
+          continue
+        }
+        const base = slugifyHeading(text)
+        let id = base
+        for (let n = 2; used.has(id); n++) {
+          id = `${base}-${n}`
+        }
+        used.add(id)
+        token.attrSet('id', id)
+      } else if (token.type === 'paragraph_open') {
+        const inline = tokens[i + 1]
+        const close = tokens[i + 2]
+        const children = inline?.children ?? []
+        const image = children[0]
+        if (
+          close?.type === 'paragraph_close' &&
+          children.length === 1 &&
+          image?.type === 'image' &&
+          image.attrGet('title')
+        ) {
+          image.meta = { caption: image.attrGet('title') }
+          image.attrs = (image.attrs ?? []).filter(([name]) => name !== 'title')
+          token.tag = 'figure'
+          close.tag = 'figure'
+        }
+      }
+    }
+  })
+  const defaultImage =
+    md.renderer.rules.image ??
+    ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
+  md.renderer.rules.image = (tokens, idx, options, env, self) => {
+    const html = defaultImage(tokens, idx, options, env, self)
+    const caption = tokens[idx]?.meta?.caption as string | undefined
+    return caption
+      ? `${html}<figcaption>${md.utils.escapeHtml(caption)}</figcaption>`
+      : html
+  }
+}
+
+const markdown = new MarkdownIt({ html: false, linkify: true })
+  .use(productWidgetPlugin)
+  .use(headingAnchorAndFigurePlugin)
 
 export interface BlogContentDoc {
   path: string
