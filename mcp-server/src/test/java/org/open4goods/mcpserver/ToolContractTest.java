@@ -179,7 +179,7 @@ class ToolContractTest {
         assertThat(alternatives.path(0).path("product").path("bestOffer").path("condition").asString())
                 .isEqualTo("neuf");
         assertThat(alternatives.path(0).path("product").path("bestOffer").has("link")).isFalse();
-        // Rated without position nor offer: listed without best offer, since no ceiling applies.
+        // Rated without position, an active offer but none shown: listed without best offer, since no ceiling applies.
         assertThat(alternatives.path(1).path("impactScoreGain").asDouble()).isEqualTo(0.5);
         assertThat(alternatives.path(1).path("product").has("bestOffer")).isFalse();
         assertThat(result.has("disclosure")).isFalse();
@@ -395,7 +395,9 @@ class ToolContractTest {
                 + "\"names\":{\"displayName\":\"TV X 55\"},\"attributes\":{\"indexedAttributes\":{\"DIAGONALE_POUCES\":"
                 + "{\"name\":\"Diagonale\",\"value\":\"55\",\"numericValue\":55.0}}},\"scores\":{\"scores\":{\"ECOSCORE\":"
                 + "{\"value\":12.0}},\"impactScore\":{\"status\":\"RATED\",\"currentMethodologyVersion\":2,"
-                + "\"position\":40,\"ratedCount\":900,\"betterThanPercent\":95,\"level\":\"excellent\"}}}";
+                + "\"position\":40,\"ratedCount\":900,\"betterThanPercent\":95,\"level\":\"excellent\"}},"
+                + "\"offers\":{\"offersCount\":1,\"bestPrice\":{\"datasourceName\":\"darty.com\",\"condition\":\"NEW\","
+                + "\"price\":499.0,\"affiliationToken\":\"H4sI%2Btv%3D\"}}}";
         return "{\"verticalGroups\":[{\"verticalId\":\"washing-machine\",\"results\":[{\"product\":"
                 + fixture("product-rated.json") + ",\"score\":3.2}]},{\"verticalId\":\"tv\",\"results\":[{\"product\":"
                 + tv + ",\"score\":2.1}]}],\"missingVerticalResults\":[{\"product\":" + fixture("product-not-covered.json")

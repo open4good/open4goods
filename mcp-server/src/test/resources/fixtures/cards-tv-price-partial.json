@@ -1,0 +1,304 @@
+{
+  "products": {
+    "page": {
+      "number": 0,
+      "size": 4,
+      "totalElements": 4
+    },
+    "data": [
+      {
+        "gtin": 3760075780022,
+        "fullSlug": "/televiseurs/3760075780022-tv-e",
+        "base": {
+          "gtin": 3760075780022,
+          "vertical": "tv",
+          "bestName": "TV E 43"
+        },
+        "identity": {
+          "brand": "ACME",
+          "model": "E43"
+        },
+        "names": {
+          "displayName": "TV E 43"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 9.1
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 300,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": {
+            "datasourceName": "darty.com",
+            "condition": "NEW",
+            "price": 220.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-darty-com-3760075780022",
+            "url": "/contrib/fake-token-darty-com-3760075780022"
+          },
+          "bestNewOffer": {
+            "datasourceName": "darty.com",
+            "condition": "NEW",
+            "price": 220.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-darty-com-3760075780022",
+            "url": "/contrib/fake-token-darty-com-3760075780022"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "darty.com",
+                "condition": "NEW",
+                "price": 220.0,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-darty-com-3760075780022",
+                "url": "/contrib/fake-token-darty-com-3760075780022"
+              }
+            ]
+          }
+        },
+        "attributes": {
+          "indexedAttributes": {
+            "DIAGONALE_POUCES": {
+              "name": "Diagonale",
+              "value": "43",
+              "numericValue": 43.0
+            }
+          }
+        }
+      },
+      {
+        "gtin": 3760075780039,
+        "fullSlug": "/televiseurs/3760075780039-tv-f",
+        "base": {
+          "gtin": 3760075780039,
+          "vertical": "tv",
+          "bestName": "TV F 43"
+        },
+        "identity": {
+          "brand": "ACME",
+          "model": "F43"
+        },
+        "names": {
+          "displayName": "TV F 43"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 9.4
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 280,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": {
+            "datasourceName": "fnac.com",
+            "condition": "NEW",
+            "price": 210.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-fnac-com-3760075780039",
+            "url": "/contrib/fake-token-fnac-com-3760075780039"
+          },
+          "bestNewOffer": {
+            "datasourceName": "fnac.com",
+            "condition": "NEW",
+            "price": 210.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-fnac-com-3760075780039",
+            "url": "/contrib/fake-token-fnac-com-3760075780039"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "fnac.com",
+                "condition": "NEW",
+                "price": 210.0,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-fnac-com-3760075780039",
+                "url": "/contrib/fake-token-fnac-com-3760075780039"
+              }
+            ]
+          }
+        },
+        "attributes": {
+          "indexedAttributes": {
+            "DIAGONALE_POUCES": {
+              "name": "Diagonale",
+              "value": "43",
+              "numericValue": 43.0
+            }
+          }
+        }
+      },
+      {
+        "gtin": 3760075780046,
+        "fullSlug": "/televiseurs/3760075780046-tv-g",
+        "base": {
+          "gtin": 3760075780046,
+          "vertical": "tv",
+          "bestName": "TV G 43"
+        },
+        "identity": {
+          "brand": "ACME",
+          "model": "G43"
+        },
+        "names": {
+          "displayName": "TV G 43"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 8.2
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 390,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": {
+            "datasourceName": "boulanger.com",
+            "condition": "NEW",
+            "price": 240.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-boulanger-com-3760075780046",
+            "url": "/contrib/fake-token-boulanger-com-3760075780046"
+          },
+          "bestNewOffer": {
+            "datasourceName": "boulanger.com",
+            "condition": "NEW",
+            "price": 240.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-boulanger-com-3760075780046",
+            "url": "/contrib/fake-token-boulanger-com-3760075780046"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "boulanger.com",
+                "condition": "NEW",
+                "price": 240.0,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-boulanger-com-3760075780046",
+                "url": "/contrib/fake-token-boulanger-com-3760075780046"
+              }
+            ]
+          }
+        },
+        "attributes": {
+          "indexedAttributes": {
+            "DIAGONALE_POUCES": {
+              "name": "Diagonale",
+              "value": "43",
+              "numericValue": 43.0
+            }
+          }
+        }
+      },
+      {
+        "gtin": 3760075780053,
+        "fullSlug": "/televiseurs/3760075780053-tv-h",
+        "base": {
+          "gtin": 3760075780053,
+          "vertical": "tv",
+          "bestName": "TV H 43"
+        },
+        "identity": {
+          "brand": "ACME",
+          "model": "H43"
+        },
+        "names": {
+          "displayName": "TV H 43"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 8.7
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 360,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": {
+            "datasourceName": "cdiscount.com",
+            "condition": "NEW",
+            "price": 230.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-cdiscount-com-3760075780053",
+            "url": "/contrib/fake-token-cdiscount-com-3760075780053"
+          },
+          "bestNewOffer": {
+            "datasourceName": "cdiscount.com",
+            "condition": "NEW",
+            "price": 230.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-cdiscount-com-3760075780053",
+            "url": "/contrib/fake-token-cdiscount-com-3760075780053"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "cdiscount.com",
+                "condition": "NEW",
+                "price": 230.0,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-cdiscount-com-3760075780053",
+                "url": "/contrib/fake-token-cdiscount-com-3760075780053"
+              }
+            ]
+          }
+        },
+        "attributes": {
+          "indexedAttributes": {
+            "DIAGONALE_POUCES": {
+              "name": "Diagonale",
+              "value": "43",
+              "numericValue": 43.0
+            }
+          }
+        }
+      }
+    ]
+  },
+  "aggregations": []
+}

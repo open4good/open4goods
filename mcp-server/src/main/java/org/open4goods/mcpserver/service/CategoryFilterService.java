@@ -10,6 +10,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.open4goods.mcpserver.client.FrontApiClient;
@@ -45,6 +47,9 @@ import org.springframework.util.StringUtils;
  * ({@code attributes.indexed.WIDTH.numericValue}). front-api does not validate filter fields, so this table is
  * the only guard: price, condition, ImpactScore and offers have their own parameters, and no other field (such as
  * the moderation causes) can reach front-api.</p>
+ *
+ * <p>{@code search_products} accepts the keys {@code list_category_filters} lists and no other: a typed attribute
+ * that no product with an active offer fills in is in neither.</p>
  */
 @Service
 public class CategoryFilterService {
@@ -160,22 +165,31 @@ public class CategoryFilterService {
     }
 
     /**
-     * Converts the filters given by the agent to front-api filters.
+     * Converts the filters given by the agent to front-api filters. The accepted keys are the ones
+     * {@code list_category_filters} lists ({@code listed}, the cached result of {@link #describe(String)}, read by the
+     * caller through the bean so that the cache applies): a typed attribute that no product with an active offer fills
+     * in is refused, as it is not listed.
      *
-     * @param categoryId covered category identifier
-     * @param requested  filters of {@code search_products}, possibly {@code null}
+     * @param listed    filters of the category as {@code list_category_filters} gives them
+     * @param requested filters of {@code search_products}, possibly {@code null}
      * @return the front-api filters, possibly empty
      * @throws InvalidInputException for a filter too large, an unknown key (named, bounded) or a filter without
      *                               bounds or values
      */
-    public List<Filter> toFilters(String categoryId, List<ProductFilter> requested) {
+    public List<Filter> toFilters(CategoryFiltersResult listed, List<ProductFilter> requested) {
         if (requested == null || requested.isEmpty()) {
             return List.of();
         }
         checkBounds(requested);
-        List<FilterDefinition> definitions = definitions(categoryId);
+        Set<String> listedKeys = listed.filters() == null ? Set.of() : listed.filters().stream()
+                .map(FilterView::key)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
         Map<String, FilterDefinition> byKey = new LinkedHashMap<>();
-        definitions.forEach(definition -> byKey.put(definition.key().toUpperCase(Locale.ROOT), definition));
+        // The mapping of a key comes from the table only, never from the agent.
+        definitions(listed.categoryId()).stream()
+                .filter(definition -> listedKeys.contains(definition.key()))
+                .forEach(definition -> byKey.put(definition.key().toUpperCase(Locale.ROOT), definition));
         List<Filter> filters = new ArrayList<>();
         for (ProductFilter filter : requested) {
             String key = filter == null || filter.key() == null ? null : filter.key().trim().toUpperCase(Locale.ROOT);
@@ -184,7 +198,7 @@ public class CategoryFilterService {
                 // Only a key of the table reaches front-api; the agent's key is repeated bounded, to be fixed.
                 throw new InvalidInputException("Filtre inconnu pour cette catégorie : "
                         + InputLimits.echo(filter == null ? null : filter.key()) + ". Filtres possibles : "
-                        + String.join(", ", definitions.stream().map(FilterDefinition::key).toList())
+                        + String.join(", ", byKey.values().stream().map(FilterDefinition::key).toList())
                         + " (voir list_category_filters).");
             }
             filters.add(toFilter(definition, filter));

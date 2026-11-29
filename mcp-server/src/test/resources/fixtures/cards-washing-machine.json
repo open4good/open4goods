@@ -72,7 +72,8 @@
         "scores": {
           "scores": { "ECOSCORE": { "id": "ECOSCORE", "value": 12.5 } },
           "impactScore": { "status": "RATED", "methodologyVersion": 2, "currentMethodologyVersion": 2 }
-        }
+        },
+        "offers": { "offersCount": 1 }
       }
     ]
   },

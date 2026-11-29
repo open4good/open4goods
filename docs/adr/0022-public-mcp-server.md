@@ -234,3 +234,16 @@ Constraints known on 2026-11-28:
     api's fallback for a missing criterion is not exposed, so the matrix weights did not reproduce the score (an air
     conditioner shown at 12.5 gave 11.67 or 12.71). This replaces the methodology 1 weights of the amendment "what
     agents repeat as facts".
+- 2026-11-29: search criteria on the offer shown. Normative:
+  - front-api filters and sorts on the index, which keeps offers older than two days while it shows the offers of the
+    last two days only: on beta, `search_products` listed products whose shown offers broke `maxPrice`, `condition` or
+    the active offer, and a price order that was not ascending.
+  - `search_products` checks `maxPrice`, `condition` and the active offer on the offer it shows (the best offer of the
+    condition, else of any condition, `OFFER_ORDER`), whatever `activeOffersOnly`; front-api's filters are a first cut.
+    The indexed price is the minimum over every offer at aggregation time and the offer shown one of them, so the cut
+    never drops a product that passes.
+  - The price order of decision 4 is the price of the offer shown, ascending, equal prices by GTIN. It is given only up
+    to a price that no product left unread can undercut, measured by one count of the products indexed below it.
+  - Up to three pages and that count. When they leave the limit unmet, the answer says the list is partial, never that
+    nothing else exists. The ImpactScore order stays front-api's: the checks only remove products.
+  - `search_products.filters` accepts the keys `list_category_filters` lists and no other.

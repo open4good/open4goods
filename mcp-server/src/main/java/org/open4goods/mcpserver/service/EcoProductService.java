@@ -1,15 +1,23 @@
 package org.open4goods.mcpserver.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.open4goods.mcpserver.client.FrontApiClient;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.Agg;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.AggregationBucket;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.AggregationRequest;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.AggregationResult;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Category;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoryDetails;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Filter;
@@ -21,6 +29,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreConfig;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Offers;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchRequest;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchResponse;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SortOption;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SortRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.VerticalGroup;
@@ -60,6 +69,9 @@ import org.springframework.util.StringUtils;
  * <li>outside the covered categories, the answer says so instead of scoring;</li>
  * <li>logs carry the tool and the GTIN or category, never the text typed by the user.</li>
  * </ul>
+ *
+ * <p>A search checks {@code maxPrice}, {@code condition} and the active offer on the offer the agent sees, never on
+ * the index alone (see {@link OfferCriteria}).</p>
  */
 @Service
 public class EcoProductService {
@@ -107,10 +119,33 @@ public class EcoProductService {
     private static final Logger LOGGER = LoggerFactory.getLogger(EcoProductService.class);
     /** Index path of the ImpactScore out of 20, sorted and filtered on. */
     static final String IMPACT_SORT_FIELD = "scores.ECOSCORE.value";
-    /** Index path of the cheapest offer of any condition, the only price front-api filters on. */
+    /**
+     * Index path of the cheapest offer of any condition, the only price front-api filters and sorts on. It is the
+     * minimum over every offer of the product when it was last aggregated, older than two days ones included, while
+     * front-api shows the offers of the last two days only ({@code OfferFreshnessService}): a shown offer is never
+     * cheaper than this price.
+     */
     static final String PRICE_FIELD = "price.minPrice.price";
     private static final String CONDITION_FIELD = "price.conditions";
     private static final String OFFERS_COUNT_FIELD = "offersCount";
+
+    /** Most pages of products read for one category search, as {@code find_better_alternatives}. */
+    static final int MAX_PAGES = 3;
+
+    /**
+     * Buckets of the histogram that bounds the indexed price of the products not read (see
+     * {@link #certifiedPriceBound}).
+     */
+    static final int PRICE_BOUND_BUCKETS = 100;
+    private static final String PRICE_BOUND_AGG = "indexedPrice";
+
+    /**
+     * Order of a price ranking: the price of the offer shown ({@link ProductSummary#bestOffer()}), then the GTIN, so
+     * that equal prices keep the same order from one call to the next.
+     */
+    static final Comparator<ProductSummary> PRICE_ORDER = Comparator
+            .comparing(EcoProductService::shownPrice, Comparator.nullsLast(Comparator.<Double>naturalOrder()))
+            .thenComparing(ProductSummary::gtin, Comparator.nullsLast(Comparator.<String>naturalOrder()));
     private static final int SHEET_OFFERS = 3;
     private static final int USED_OFFERS = 5;
     private static final String PRINCIPLES = "L'ImpactScore note sur 20 l'impact environnemental d'un produit par "
@@ -162,8 +197,9 @@ public class EcoProductService {
      * Searches products, in one category (ranked by ImpactScore or price) or on the whole site.
      *
      * <p>Inside a category, the sub-category filters, the technical filters and the minimum ImpactScore narrow
-     * the list; they never change its order. front-api only lists products with an active offer: the
-     * {@code activeOffersOnly} filter states it, and turning it off cannot list products without offer.</p>
+     * the list; they never change its order. {@code maxPrice}, {@code condition} and the active offer are sent to
+     * front-api as a first cut on the index, then checked on the offer shown ({@link OfferCriteria}), whatever
+     * {@code activeOffersOnly}: turning it off cannot list products without offer.</p>
      *
      * @param search  criteria; {@code query} is mandatory without category
      * @param channel MCP client channel
@@ -187,8 +223,10 @@ public class EcoProductService {
         List<Filter> filters = filters(search.maxPrice(), normalizedCondition, activeOffersOnly);
         String query = search.query();
         if (StringUtils.hasText(search.categoryId())) {
-            return withLimitNote(searchInCategory(search, filters, normalizedCondition, normalizedSort, size,
-                    includeLinks, activeOffersOnly, channel), search.limit(), size);
+            OfferCriteria criteria = new OfferCriteria(search.maxPrice(), normalizedCondition,
+                    SORT_PRICE.equals(normalizedSort));
+            return withLimitNote(searchInCategory(search, filters, criteria, normalizedSort, size, includeLinks,
+                    activeOffersOnly, channel), search.limit(), size);
         }
         if (StringUtils.hasText(search.subcategoryId()) || (search.filters() != null && !search.filters().isEmpty())
                 || minImpactScore != null) {
@@ -199,8 +237,9 @@ public class EcoProductService {
             throw new InvalidInputException("Donne une requête (query) ou une catégorie (categoryId, voir list_categories).");
         }
         LOGGER.info("MCP tool search_products site-wide");
-        return withLimitNote(globalSearch(query.trim(), filterRequest(filters), normalizedCondition, size, includeLinks,
-                activeOffersOnly, channel), search.limit(), size);
+        return withLimitNote(globalSearch(query.trim(), filterRequest(filters),
+                new OfferCriteria(search.maxPrice(), normalizedCondition, false), size, includeLinks, activeOffersOnly,
+                channel), search.limit(), size);
     }
 
     /**
@@ -392,8 +431,23 @@ public class EcoProductService {
                 linkService.methodologyUrl());
     }
 
-    private SearchResult searchInCategory(SearchQuery search, List<Filter> baseFilters, String condition, String sort,
-            int size, boolean includeLinks, boolean activeOffersOnly, String channel) {
+    /**
+     * Category search. front-api filters and sorts on the index: {@code maxPrice} on the cheapest offer of any
+     * condition, the condition on the conditions of every offer, the active offer on the indexed offer count, the price
+     * order on the cheapest offer, older than two days ones included. Every product read is checked again on the offer
+     * shown ({@link OfferCriteria}), so a page may yield fewer products than it holds: up to {@value #MAX_PAGES} pages
+     * are read until the limit is met or a page comes back short.
+     *
+     * <ul>
+     * <li>ImpactScore order: front-api's, unrated products and products whose shown offer misses the criteria
+     * removed; nothing is reordered.</li>
+     * <li>Price order: the products kept are sorted on the price of their shown offer, and given only up to a price
+     * that no product left unread can undercut ({@link #certifiedPriceBound}).</li>
+     * </ul>
+     * <p>When the pages run out full before the limit is met, the note says the list is partial.</p>
+     */
+    private SearchResult searchInCategory(SearchQuery search, List<Filter> baseFilters, OfferCriteria criteria,
+            String sort, int size, boolean includeLinks, boolean activeOffersOnly, String channel) {
         String categoryId = search.categoryId().trim();
         if (!catalog.isCovered(categoryId)) {
             // The raw value comes from the agent: only a validated category id is logged or returned as a field.
@@ -408,67 +462,229 @@ public class EcoProductService {
         if (subcategory != null) {
             filters.addAll(CategoryCatalogService.activatedFilters(subcategory));
         }
-        filters.addAll(filterService.toFilters(categoryId, search.filters()));
+        if (search.filters() != null && !search.filters().isEmpty()) {
+            // The keys list_category_filters gives (cached one hour), and no other.
+            filters.addAll(filterService.toFilters(filterService.describe(categoryId), search.filters()));
+        }
         if (search.minImpactScore() != null) {
             filters.add(new Filter(IMPACT_SORT_FIELD, "range", null, search.minImpactScore(), null));
         }
         LOGGER.info("MCP tool search_products in category {} subcategory {}", categoryId,
                 subcategory == null ? "-" : subcategory.id());
-        SortOption sortOption = SORT_PRICE.equals(sort) ? new SortOption(PRICE_FIELD, "asc")
-                : new SortOption(IMPACT_SORT_FIELD, "desc");
-        // Twice the page when ranking by impact: unrated products are removed afterwards.
-        int pageSize = SORT_IMPACT.equals(sort) ? Math.min(size * 2, properties.getMaxResults() * 2) : size;
-        List<Product> products = frontApiClient.searchInCategory(categoryId, search.query(),
-                new ProductSearchRequest(new SortRequest(List.of(sortOption)), filterRequest(filters)), pageSize);
-        List<ProductSummary> summaries = products.stream()
-                .map(product -> mapper.summary(product, true, condition, channel, includeLinks))
-                .toList();
-        String note = null;
-        if (SORT_IMPACT.equals(sort)) {
-            List<ProductSummary> rated = summaries.stream().filter(summary -> summary.impactScore().rated()).toList();
-            if (rated.size() < summaries.size()) {
-                note = (summaries.size() - rated.size()) + " produit(s) sans ImpactScore écarté(s) du classement.";
+        boolean byPrice = SORT_PRICE.equals(sort);
+        SortOption sortOption = byPrice ? new SortOption(PRICE_FIELD, "asc") : new SortOption(IMPACT_SORT_FIELD, "desc");
+        ProductSearchRequest request = new ProductSearchRequest(new SortRequest(List.of(sortOption)),
+                filterRequest(filters));
+        // Twice the page: unrated products and offers that miss the criteria are removed afterwards.
+        int pageSize = Math.min(size * 2, properties.getMaxResults() * 2);
+        Window window = readPages(categoryId, search.query(), request, pageSize, size, !byPrice, criteria,
+                includeLinks, channel);
+
+        List<ProductSummary> products;
+        Double priceBound = null;
+        if (byPrice) {
+            List<ProductSummary> sorted = window.kept().stream().sorted(PRICE_ORDER).toList();
+            if (!window.exhausted() && !sorted.isEmpty()) {
+                double ceiling = shownPrice(sorted.get(Math.min(size, sorted.size()) - 1));
+                double bound = certifiedPriceBound(categoryId, search.query(), filters, ceiling, window.read());
+                priceBound = bound;
+                sorted = sorted.stream().filter(summary -> shownPrice(summary) <= bound).toList();
             }
-            summaries = rated;
+            products = sorted.stream().limit(size).toList();
         }
-        if (summaries.isEmpty()) {
-            note = "Aucun produit ne correspond à ces critères dans cette catégorie.";
+        else {
+            products = window.kept().stream().limit(size).toList();
+        }
+        boolean partial = !window.exhausted() && products.size() < size;
+
+        List<String> notes = new ArrayList<>();
+        if (window.unrated() > 0) {
+            notes.add(window.unrated() + " produit(s) sans ImpactScore écarté(s) du classement.");
+        }
+        if (window.offerMismatches() > 0) {
+            notes.add(window.offerMismatches() + " produit(s) écarté(s) : " + criteria.rejectionReason() + ".");
+        }
+        if (partial) {
+            notes.add(partialNote(products.isEmpty(), window.read(), priceBound));
+        }
+        else if (products.isEmpty()) {
+            String empty = "Aucun produit ne correspond à ces critères dans cette catégorie.";
             if (StringUtils.hasText(search.query())) {
-                note += " query cherche dans les noms des offres, en français : essaie sans query, ou avec la marque "
+                empty += " query cherche dans les noms des offres, en français : essaie sans query, ou avec la marque "
                         + "ou le modèle seulement, et restreins plutôt avec filters (voir list_category_filters).";
             }
+            notes.add(empty);
         }
+        String note = notes.isEmpty() ? null : String.join(" ", notes);
         return new SearchResult(categoryId, subcategory == null ? null : subcategory.id(),
-                SORT_PRICE.equals(sort) ? "prix croissant" : "ImpactScore décroissant (" + linkService.methodologyUrl() + ")",
-                summaries.stream().limit(size).toList(), null, withOffersNote(note, activeOffersOnly),
-                summaries.isEmpty() || !includeLinks ? null : DISCLOSURE);
+                byPrice ? "prix croissant" : "ImpactScore décroissant (" + linkService.methodologyUrl() + ")",
+                products, null, withOffersNote(note, activeOffersOnly),
+                products.isEmpty() || !includeLinks ? null : DISCLOSURE);
     }
 
-    private SearchResult globalSearch(String query, FilterRequest filters, String condition, int size,
+    /**
+     * Reads up to {@value #MAX_PAGES} pages of front-api's order, keeping the products whose shown offer meets the
+     * criteria (and rated ones only when {@code ratedOnly}), until {@code size} are kept or a page comes back short.
+     */
+    private Window readPages(String categoryId, String query, ProductSearchRequest request, int pageSize, int size,
+            boolean ratedOnly, OfferCriteria criteria, boolean includeLinks, String channel) {
+        List<ProductSummary> kept = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        int read = 0;
+        int unrated = 0;
+        int mismatches = 0;
+        boolean exhausted = false;
+        for (int page = 0; page < MAX_PAGES && kept.size() < size; page++) {
+            List<Product> products = frontApiClient.searchInCategory(categoryId, query, request, page, pageSize);
+            read += products.size();
+            for (Product product : products) {
+                ProductSummary summary = mapper.summary(product, true, criteria.condition(), channel, includeLinks);
+                if (summary.gtin() == null || !seen.add(summary.gtin())) {
+                    continue;
+                }
+                if (ratedOnly && !summary.impactScore().rated()) {
+                    unrated++;
+                }
+                else if (!criteria.accepts(summary)) {
+                    mismatches++;
+                }
+                else {
+                    kept.add(summary);
+                }
+            }
+            if (products.size() < pageSize) {
+                exhausted = true;
+                break;
+            }
+        }
+        return new Window(kept, read, unrated, mismatches, exhausted);
+    }
+
+    /**
+     * The highest price up to which a price ranking of the products read is final: no product left unread shows an
+     * offer below it.
+     *
+     * <p>front-api sorts on the indexed price ({@link #PRICE_FIELD}) ascending, then the GTIN, and the {@code read}
+     * products are the first ones of that order. The indexed price is the cheapest of every offer, the shown offer one
+     * of them: a product shows no offer below its indexed price. So when at most {@code read} products have an indexed
+     * price below a value, all of them were read, and every product left unread shows offers at that value or above.
+     * One {@code POST /products} with the same query and filters, restricted to an indexed price below
+     * {@code ceiling}, counts them, with a histogram of that price: when the count exceeds {@code read}, the bound is
+     * the highest bucket start below which at most {@code read} products lie, down to the cent.</p>
+     *
+     * @param ceiling price of the last product the agent asked for, among the products kept
+     * @param read    products read, from the first of front-api's order
+     * @return the bound, {@code ceiling} at most
+     */
+    private double certifiedPriceBound(String categoryId, String query, List<Filter> filters, double ceiling,
+            int read) {
+        List<Filter> cheaper = new ArrayList<>(filters);
+        cheaper.add(new Filter(PRICE_FIELD, "range", null, null, ceiling, null, Boolean.TRUE));
+        Agg histogram = new Agg(PRICE_BOUND_AGG, PRICE_FIELD, "range", null, null, null,
+                ceiling / PRICE_BOUND_BUCKETS);
+        ProductSearchResponse response = frontApiClient.searchProducts(categoryId, query,
+                new ProductSearchRequest(null, new AggregationRequest(List.of(histogram)), filterRequest(cheaper)),
+                FrontApiClient.COUNT_INCLUDE, 0, 1);
+        AggregationResult prices = response.aggregation(PRICE_BOUND_AGG);
+        // The histogram counts too, should the total be missing.
+        long below = Math.max(response.totalElements(), prices == null || prices.buckets() == null ? 0
+                : prices.buckets().stream()
+                        .filter(Objects::nonNull)
+                        .filter(bucket -> bucket.count() != null)
+                        .mapToLong(AggregationBucket::count)
+                        .sum());
+        if (below <= read) {
+            return ceiling;
+        }
+        return Math.min(ceiling, histogramBound(prices, read));
+    }
+
+    /**
+     * @param histogram histogram of the indexed price, buckets keyed by their start
+     * @param read      products read
+     * @return the highest bucket start below which at most {@code read} products lie, floored to the cent; 0 without
+     *         histogram
+     */
+    static double histogramBound(AggregationResult histogram, int read) {
+        if (histogram == null || histogram.buckets() == null) {
+            return 0;
+        }
+        List<AggregationBucket> buckets = histogram.buckets().stream()
+                .filter(Objects::nonNull)
+                .filter(bucket -> !Boolean.TRUE.equals(bucket.missing()))
+                .filter(bucket -> CategoryCatalogService.number(bucket.key()) != null && bucket.count() != null)
+                .sorted(Comparator.comparingDouble(bucket -> CategoryCatalogService.number(bucket.key())))
+                .toList();
+        double bound = 0;
+        long below = 0;
+        for (AggregationBucket bucket : buckets) {
+            if (below > read) {
+                break;
+            }
+            bound = CategoryCatalogService.number(bucket.key());
+            below += bucket.count();
+        }
+        // Down to the cent, from the decimal written: 215.6 * 100 is 21559.999... in binary.
+        return Math.max(0, BigDecimal.valueOf(bound).setScale(2, RoundingMode.FLOOR).doubleValue());
+    }
+
+    /**
+     * @param empty      whether no product is given
+     * @param read       products read
+     * @param priceBound price up to which a price ranking is final, {@code null} for the ImpactScore order
+     * @return what the partial list means: never that nothing else exists
+     */
+    private static String partialNote(boolean empty, int read, Double priceBound) {
+        if (priceBound != null) {
+            String bound = "aucun produit non lu n'a d'offre sous " + priceNumber(priceBound) + " €";
+            return empty
+                    ? "Liste partielle : aucun produit conforme parmi les " + read + " premiers lus n'a un rang sûr "
+                            + "par prix (" + bound + "), d'autres produits conformes peuvent suivre."
+                    : "Liste partielle : " + read + " produits lus ; " + bound + ", d'autres produits conformes "
+                            + "peuvent suivre au-delà.";
+        }
+        return empty
+                ? "Liste partielle : aucun produit conforme parmi les " + read + " premiers lus, d'autres produits "
+                        + "conformes peuvent suivre."
+                : "Liste partielle : " + read + " produits lus, d'autres produits conformes peuvent suivre.";
+    }
+
+    private SearchResult globalSearch(String query, FilterRequest filters, OfferCriteria criteria, int size,
             boolean includeLinks, boolean activeOffersOnly, String channel) {
         GlobalSearchResponse response = frontApiClient.globalSearch(new GlobalSearchRequest(query, filters, null, 0, size));
-        List<ProductSummary> products = response == null || response.verticalGroups() == null ? List.of()
+        // front-api pages the long tail only: the category groups come whole, so they are all checked here.
+        List<ProductSummary> found = response == null || response.verticalGroups() == null ? List.of()
                 : response.verticalGroups().stream()
                         .filter(Objects::nonNull)
                         .filter(group -> group.results() != null)
                         .flatMap(group -> group.results().stream().map(result -> covered(group, result)))
                         .filter(Objects::nonNull)
-                        .map(entry -> mapper.summary(entry.product(), entry.covered(), condition, channel, includeLinks))
-                        .limit(size)
+                        .map(entry -> mapper.summary(entry.product(), entry.covered(), criteria.condition(), channel,
+                                includeLinks))
                         .toList();
-        List<NotCoveredProduct> notCovered = response == null ? List.of()
+        List<ProductSummary> products = found.stream().filter(criteria::accepts).limit(size).toList();
+        long mismatches = found.stream().filter(summary -> !criteria.accepts(summary)).count();
+        List<Product> uncovered = response == null ? List.of()
                 : Stream.concat(stream(response.missingVerticalResults()), stream(response.accessoryResults()))
                         .map(GlobalSearchResult::product)
                         .filter(Objects::nonNull)
-                        .map(product -> new NotCoveredProduct(ProductViewMapper.gtin(product.gtin()), mapper.name(product)))
-                        .limit(size)
                         .toList();
+        List<NotCoveredProduct> notCovered = uncovered.stream()
+                .filter(product -> criteria.accepts(mapper.summary(product, false, criteria.condition(), channel,
+                        false)))
+                .map(product -> new NotCoveredProduct(ProductViewMapper.gtin(product.gtin()), mapper.name(product)))
+                .limit(size)
+                .toList();
         String note;
         if (products.isEmpty() && notCovered.isEmpty()) {
-            note = NO_RESULT_NOTE;
+            note = mismatches > 0 ? "Aucun produit trouvé n'a une offre affichée qui respecte ces critères."
+                    : NO_RESULT_NOTE;
         }
         else {
             note = "Résultats par pertinence. Pour classer par ImpactScore, relance avec categoryId (voir list_categories).";
+        }
+        if (mismatches > 0) {
+            note += " " + mismatches + " produit(s) écarté(s) : " + criteria.rejectionReason() + ".";
         }
         if (!notCovered.isEmpty()) {
             // front-api sets apart the hits without category (not classified yet, or accessories): their category may
@@ -619,6 +835,90 @@ public class EcoProductService {
         return list == null ? Stream.empty() : list.stream();
     }
 
+    /**
+     * @return the price of the offer shown, {@code null} without one
+     */
+    static Double shownPrice(ProductSummary summary) {
+        return summary.bestOffer() == null ? null : summary.bestOffer().price();
+    }
+
+    /**
+     * @return the price without a trailing {@code .0}
+     */
+    private static String priceNumber(double value) {
+        return value == Math.rint(value) ? Long.toString((long) value) : Double.toString(value);
+    }
+
     private record CoveredProduct(Product product, boolean covered) {
+    }
+
+    /**
+     * Products read from front-api for one category search.
+     *
+     * @param kept            products kept, in front-api's order
+     * @param read            products read, from the first of front-api's order
+     * @param unrated         products left out of an ImpactScore ranking for want of a score
+     * @param offerMismatches products left out because their shown offer misses the criteria
+     * @param exhausted       whether a page came back short: every matching product was read
+     */
+    private record Window(List<ProductSummary> kept, int read, int unrated, int offerMismatches, boolean exhausted) {
+    }
+
+    /**
+     * What the agent asked of the offer it sees. The offer shown ({@link ProductSummary#bestOffer()}) is the cheapest
+     * offer of {@code condition}, of any condition without one, among the offers front-api shows (seen in the last two
+     * days) that have a tracked link ({@link ProductViewMapper#OFFER_ORDER}).
+     *
+     * <p>front-api filters on the index first: the cheapest offer of any condition under {@code maxPrice}, an offer of
+     * {@code condition}, an indexed offer, older than two days ones included. That cut never drops a product that
+     * meets the criteria: the shown offer is one of the indexed offers, so its price is at least the indexed cheapest
+     * price. The criteria are checked again on the shown offer, so that a product whose offer under {@code maxPrice}
+     * is of another condition, or no longer shown, is left out.</p>
+     *
+     * @param maxPrice  highest price of the shown offer, {@code null} for none
+     * @param condition {@link ProductViewMapper#NEW}, {@link ProductViewMapper#OCCASION} or {@code null}
+     * @param priced    whether the shown offer must have a price (a price ranking)
+     */
+    record OfferCriteria(Double maxPrice, String condition, boolean priced) {
+
+        /**
+         * @param summary product line, its best offer of {@code condition}
+         * @return whether the product shows an active offer that meets the criteria
+         */
+        boolean accepts(ProductSummary summary) {
+            // Whatever activeOffersOnly: front-api lists products on sale only (tool description).
+            if (summary.offersCount() == null || summary.offersCount() <= 0) {
+                return false;
+            }
+            OfferView offer = summary.bestOffer();
+            if (condition != null && offer == null) {
+                return false;
+            }
+            Double price = offer == null ? null : offer.price();
+            if ((priced || maxPrice != null) && price == null) {
+                return false;
+            }
+            return maxPrice == null || price <= maxPrice;
+        }
+
+        /**
+         * @return why a product is left out, in the agent's terms
+         */
+        String rejectionReason() {
+            List<String> reasons = new ArrayList<>();
+            reasons.add("plus d'offre active");
+            if (condition != null) {
+                reasons.add("pas d'offre " + (ProductViewMapper.OCCASION.equals(condition) ? "d'occasion" : "neuve")
+                        + " affichée");
+            }
+            else if (priced) {
+                reasons.add("pas d'offre affichée");
+            }
+            if (maxPrice != null) {
+                reasons.add("offre affichée au-dessus de maxPrice");
+            }
+            return String.join(", ", reasons.subList(0, reasons.size() - 1))
+                    + (reasons.size() > 1 ? " ou " : "") + reasons.getLast();
+        }
     }
 }

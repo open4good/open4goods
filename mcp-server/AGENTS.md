@@ -52,9 +52,15 @@ Layering: `tool -> service -> client`. Every layer may throw an `exception` clas
   needs OAuth first: amend ADR 0022.
 - Never expose `impactScoreConfig.yamlPrompt` nor `aiJsonResponse`.
 - front-api does not validate filter fields. A filter sent to it comes from a fixed field of the
-  code, a sub-category's `activatedFilters` or a `CategoryFilterService` key (indexed attributes and
-  brand). Never pass an agent-given field through (`excludedCauses` would show moderated products).
+  code, a sub-category's `activatedFilters` or a key that `list_category_filters` lists
+  (`CategoryFilterService`: indexed attributes some product fills in, and brand). Never pass an agent-given field
+  through (`excludedCauses` would show moderated products).
 - Filters and `minImpactScore` narrow a list; they never change its order.
+- front-api filters and sorts on the index, which keeps offers older than two days. `search_products` checks
+  `maxPrice`, `condition` and the active offer on the offer it shows (`EcoProductService.OfferCriteria`), whatever
+  `activeOffersOnly`. A price order sorts the shown prices and gives them only up to a price that no unread product
+  undercuts (`certifiedPriceBound`). Three pages at most, plus one count for a price order; when they run out full, the
+  note says the list is partial, never that nothing else exists.
 - `find_better_alternatives` gives no alternative to a product without ImpactScore (any `notRatedReason`). Its
   capacity band, price ceiling and strictly higher score narrow front-api's ImpactScore order and never reorder it,
   and `appliedFilters` echoes them. A band is a row of `ProductViewMapper.CAPACITIES`, documented in the README. When

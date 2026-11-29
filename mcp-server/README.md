@@ -8,7 +8,7 @@ French content. Design and rules: [ADR 0022](../docs/adr/0022-public-mcp-server.
 | Tool | What it answers |
 |---|---|
 | `list_categories` | Categories that carry an ImpactScore (id, name, page), with their sub-categories. Call it first. |
-| `search_products` | Products of a category ranked by ImpactScore (or price), or a site-wide text search (French index). Each product gives its `capacity` (place settings, kg, litres, inches). Optional `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`, `includeLinks` |
+| `search_products` | Products of a category ranked by ImpactScore (or price), or a site-wide text search (French index). Each product gives its `capacity` (place settings, kg, litres, inches). Optional `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`, `includeLinks`. `maxPrice`, `condition` and the active offer are checked on the offer shown (see "Search filters and price order") |
 | `get_category_stats` | Counts, new price quartiles and ImpactScore histogram of a category or sub-category |
 | `list_category_filters` | Technical filters of a category (key, name, type, unit, observed bounds or values; energy classes from A+++ to G) |
 | `get_product` | ImpactScore and the criteria of its category's matrix with their score and applied weight, energy label, technical attributes, new and used offers, price history |
@@ -22,6 +22,40 @@ Every merchant link is a `/contrib/` link of the public site with
 `from=/mcp/<client>`, so the click is tracked by front-api like any site click.
 `search_products` and `find_better_alternatives` with `includeLinks=false` return no link at all (offers keep
 merchant and price).
+
+### Search filters and price order
+
+front-api filters and sorts a category search on the index: `maxPrice` on `price.minPrice.price`, the cheapest offer
+of any condition when the product was last aggregated; `condition` on `price.conditions`; the active offer on the
+indexed `offersCount`; the price order on `price.minPrice.price`, then the GTIN. The index keeps offers older than two
+days, which front-api no longer shows (`front.offers.max-age`, `OfferFreshnessService`). So `search_products` checks
+every product read again on the offer it shows: its best offer of `condition`, of any condition without one
+(`OFFER_ORDER`, offers with a tracked link).
+
+| Rule | Check |
+|---|---|
+| `maxPrice` | The offer shown costs at most `maxPrice` |
+| `condition` | The product shows an offer of that condition |
+| Active offer | The product shows `offersCount` above 0, whatever `activeOffersOnly`: `false` adds no product without offer |
+| ImpactScore order | front-api's order; unrated products and the products the checks leave out are removed, nothing is reordered |
+| Price order | Price of the offer shown, ascending, then the GTIN; given up to a price that no product left unread undercuts (below) |
+| Pages | Up to three pages of twice the limit (40 at most), read until the limit is met or a page comes back short; one more call, a count, for a price order whose last page was full |
+| Partial list | When the pages run out full, or the price bound stops the order, before the limit: the note says the list is partial and, for a price order, gives the bound; never that nothing else exists |
+| Site-wide search | The same checks on the category products and on `notCovered`, relevance order kept. front-api pages the long tail only: the category groups come whole |
+| Left out | The note counts the products the checks left out, with the criteria |
+
+The first cut on the index never drops a product that passes the checks. The indexed price is the minimum over every
+offer of the product at aggregation time (`PriceAggregationService.computeMinPrice`; the purge and the partial updates
+recompute it from the offers they store). front-api shows a subset of those offers, the ones seen in the last two days
+(`OfferFreshnessService.freshPrices`), and the offer shown is one of them. So the price shown is at least the indexed
+price, and an offer of one condition costs at least the cheapest offer of any condition.
+
+Price order: the products read are the first of front-api's order. When the last page read came back short, every
+matching product was read. Otherwise one `POST /products`, with the same query and filters restricted to an indexed
+price below the price of the `limit`-th product kept, counts the products under it, with a histogram of that price in
+100 buckets. If they were all read, the order holds up to that price; else up to the highest bucket start below which
+the products read are all, down to the cent. A product left unread shows no offer below its indexed price, hence none
+below that bound. front-api caches a search one hour, so the pages and the count may read the index at two moments.
 
 ### Better rated alternatives
 
@@ -48,12 +82,12 @@ spread litre by litre (251, 253, 255, 262, 269 L...); TV diagonals come in steps
 | Tool, field | front-api source | Exact? |
 |---|---|---|
 | `get_category_stats.productsCount` | `GET /stats/categories`, `totalProducts - excludedProducts` (category only) | yes |
-| `withActiveOffersCount`, `newPrice.newOfferProductsCount` | total and `price.conditions` aggregation of `POST /products` (front-api lists products with a recent offer, not excluded) | yes |
+| `withActiveOffersCount`, `newPrice.newOfferProductsCount` | total and `price.conditions` aggregation of `POST /products` (front-api lists the products with an indexed offer, not excluded) | no: an indexed offer may be older than two days (see below) |
 | `ratedCount`, `impactScore` (category) | `GET /category/{id}/impact-score-stats` (ratedCount, 10 bands of 2, median) | yes, front-api's median |
 | `ratedCount`, `impactScore` (sub-category) | `POST /products` with `impactScoreMeta.status=RATED` (and the current methodology), histogram aggregation; median read at its rank | yes |
-| `newPrice.min` / `max` | bounds of a range aggregation on `price.minPrice.price`, products whose cheapest offer is new | yes |
-| `newPrice.p25` / `median` / `p75` | best active new offer of the product at the nearest rank of a price-sorted `POST /products` | yes; interpolated from a histogram (`approximate: true`) beyond 20000 products |
-| `list_category_filters` | indexed attributes of `GET /products/fields/filters/{id}`, then the other typed attributes of `GET /category/{id}` `attributesConfig`, plus the brand; bounds and values from aggregations of `POST /products` (filters without any value left out) | yes |
+| `newPrice.min` / `max` | bounds of a range aggregation on `price.minPrice.price`, products whose cheapest offer is new | no: a bound may be an offer older than two days that front-api no longer shows (see below) |
+| `newPrice.p25` / `median` / `p75` | best active new offer of the product at the nearest rank of a price-sorted `POST /products` | the price is the offer shown; the rank follows the indexed price (see below); interpolated from a histogram (`approximate: true`) beyond 20000 products |
+| `list_category_filters` | indexed attributes of `GET /products/fields/filters/{id}`, then the other typed attributes of `GET /category/{id}` `attributesConfig`, plus the brand; bounds and values from aggregations of `POST /products` (filters without any value left out). `search_products.filters` accepts these keys and no other | yes |
 | `get_product.attributes` | `attributes.indexedAttributes`, named and ordered by `GET /category/{id}` `attributesConfig` | yes |
 | `criteria` (`get_product`, `compare_products`) | keys of `impactScoreConfig.criteriasPonderation` (`GET /category/{id}`) joined to the product's `scores.<key>`: `scoreOn20` is `relativ.value × 4`, `weightPercent` the matrix weight over the weights of the measured (not virtual) criteria the product fills in, in methodology 2 only; in methodology 1 an imputed (virtual) score counts and is flagged `imputed`, and no weight is given (`EcoScoreAggregationService`); a criterion without `relativ` is listed without score; composite scores (`ENERGY_CONSUMPTION`, `DURABILITY`) are left out | methodology 2: Σ `weightPercent × scoreOn20` / 100 is the ImpactScore within 0.01. Methodology 1 has no weight: the api gives a missing criterion its missing-value fallback, not exposed, and the matrix weights gave 11.67 or 12.71 for an air conditioner shown at 12.5 |
 | `explain_impact_score.criteria` | the same matrix, names from the attribute's `scoreTitle` (else `name`); `weightPercent` in methodology 2 only | yes |
@@ -69,6 +103,13 @@ spread litre by litre (251, 253, 255, 262, 269 L...); TV diagonals come in steps
 
 `newPrice` leaves out the products whose cheapest offer is used: the index keeps the cheapest offer of
 any condition only. A sub-category applies its `activatedFilters` exactly as its page does.
+
+`get_category_stats` reads the index, which keeps offers older than two days until the product is aggregated again,
+while front-api shows the offers of the last two days only. `newPrice.min` or `max` may be such an offer, below or above
+every offer shown; `withActiveOffersCount` and `newPrice.newOfferProductsCount` count the products with such an offer
+only; the quartiles take the offer shown of the product at their rank in the indexed order. These figures stay as they
+are until the index holds the offers front-api shows: computing them on the offers shown would read every product of the
+category.
 
 ### Tool results
 
