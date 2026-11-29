@@ -1,6 +1,9 @@
 <template>
   <div>
     <v-container class="questions-ask" max-width="900">
+      <h1 class="text-h4 mb-2" data-test="questions-h1">
+        {{ t('questions.hub.h1') }}
+      </h1>
       <section id="poser-ma-question" aria-labelledby="question-form-title">
         <QuestionAskForm
           :verticals="categories"
@@ -10,7 +13,7 @@
         />
       </section>
     </v-container>
-    <QuestionHub />
+    <QuestionHub heading-level="h2" :seo="false" />
   </div>
 </template>
 
@@ -25,6 +28,7 @@ definePageMeta({ name: 'questions-hub' })
 const { t } = useI18n()
 const route = useRoute()
 const runtimeConfig = useRuntimeConfig()
+const requestURL = useRequestURL()
 
 if (!runtimeConfig.public.questionsEnabled) {
   throw createError({
@@ -39,6 +43,19 @@ await useAsyncData('questions-verticals', async () => {
   await fetchCategories()
   return true
 })
+
+const canonicalUrl = computed(() =>
+  new URL('/questions', requestURL.origin).toString()
+)
+useSeoMeta({
+  title: () => t('questions.hub.metaTitle'),
+  description: () => t('questions.hub.metaDescription'),
+  ogTitle: () => t('questions.hub.metaTitle'),
+  ogDescription: () => t('questions.hub.metaDescription'),
+  ogUrl: () => canonicalUrl.value,
+  ogType: () => 'website',
+})
+useHead(() => ({ link: [{ rel: 'canonical', href: canonicalUrl.value }] }))
 
 const prefill = computed(() => resolveQuestionPrefill(route.query))
 const initialVerticalId = computed(() =>

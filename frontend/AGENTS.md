@@ -196,6 +196,6 @@ Every downstream call should be wrapped in a thin service that:
 
 ## Visitor questions funnel (ADR 0023, GOU-2818)
 
-- Pages `/questions` (hub and form) and `/questions/suivi/{token}` (tracking), "Poser ma question" button on category and product pages. All of it sits behind `runtimeConfig.public.questionsEnabled` (`NUXT_PUBLIC_QUESTIONS_ENABLED=true`, beta only; same switch as `front.questions.enabled` on front-api). Routes `server/api/questions/**` proxy the generated `QuestionsApi` and forward the client IP.
+- Pages `/questions` (hub and form) and `/questions/suivi/{token}` (tracking), "Poser ma question" button on category and product pages. All of it sits behind `runtimeConfig.public.questionsEnabled` (`NUXT_PUBLIC_QUESTIONS_ENABLED=true`, beta only; same switch as `front.questions.enabled` on front-api: both must be enabled together, otherwise the front shows pages the API refuses). When `questionsEnabled` is false, the questions sitemap lists no URL. Routes `server/api/questions/**` proxy the generated `QuestionsApi` and forward the client IP.
 - The tracking token is a credential: the tracking page is `noindex`, `no-store`, `Referrer-Policy: no-referrer`, disallowed in `robots.txt`, and `plugins/plausible-question-token.client.ts` rewrites it to `:token` in Plausible events. Never put it in another URL, log or event property.
 - Plausible events: `question-submit`, `question-grill-shown`, `question-grill-answered`, `question-published-view` (`useQuestionsAnalytics`).

@@ -2,11 +2,15 @@
   <ul class="question-list" data-test="question-list">
     <li v-for="item in items" :key="`${item.verticalId}/${item.slug}`">
       <NuxtLink
-        :to="buildQuestionPagePath(item.verticalId ?? '', item.slug ?? '')"
+        v-if="item.verticalId && item.slug"
+        :to="buildQuestionPagePath(item.verticalId, item.slug)"
         class="question-list__link"
       >
         {{ item.title || item.reformulation }}
       </NuxtLink>
+      <span v-else class="question-list__link">
+        {{ item.title || item.reformulation }}
+      </span>
       <p
         v-if="item.title && item.reformulation"
         class="question-list__reformulation"
