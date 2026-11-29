@@ -635,7 +635,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 }
 
 	/**
-	 * Applies the generic parser options configured on an attribute value.
+	 * Applies the generic parser options configured on an attribute value. The {@code mappings} replace the whole
+	 * value; when {@code parser.tokenMatch} then finds a token inside it, the token goes through the
+	 * {@code mappings} too, so "MIDNIGHT BLACK" gives the token BLACK, mapped to NOIR.
 	 *
 	 * @param rawValue raw value from a datasource
 	 * @param attrConf attribute configuration containing parser options
@@ -742,6 +744,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 		///////////////////
 		// Exact match option
+		// The token found is mapped as well: without it, COLOR indexed BLACK next to NOIR (MCP audit, 29/11/2026).
 		///////////////////
 
 		if (attrConf.getParser().getTokenMatch() != null) {
@@ -750,7 +753,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			final String val = string;
 			for (final String match : attrConf.getParser().getTokenMatch()) {
 				if (val.contains(match)) {
-					string = match;
+					string = attrConf.getMappings().getOrDefault(match, match);
 					found = true;
 					break;
 				}

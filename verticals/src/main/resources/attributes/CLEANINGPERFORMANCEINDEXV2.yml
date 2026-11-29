@@ -32,3 +32,8 @@ parser:
   normalize: true
   trim: true
   removeParenthesis: false
+  # A ratio to a reference dishwasher (EU 2019/2022, ecodesign floors 1.12 for cleaning, 1.06 or 0.86 for drying);
+  # the highest index seen in beta is 1.605. 92 and 95 (QLK-T18), 2 and 3 (Kitchen Move BAT-WQP4-6204) are entry
+  # errors, not a percent scale: read as 0.95, the cleaning index would fall below its floor (MCP audit, 29/11/2026).
+  minValue: 0.8
+  maxValue: 1.9

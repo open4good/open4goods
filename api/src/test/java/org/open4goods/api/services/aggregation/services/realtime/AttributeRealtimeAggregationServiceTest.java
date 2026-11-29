@@ -743,6 +743,97 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(service.parseValue(raw, year, verticalConfig)).isEqualTo(raw);
 	}
 
+	/**
+	 * A colour found inside a longer value goes through the mappings too: the COLOR filter listed BLACK next to NOIR
+	 * and GREY next to GRIS in every vertical (MCP audit, 29/11/2026).
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "tv|Midnight Black|NOIR", "tv|Glacier White|BLANC", "tv|Space Grey|GRIS",
+			"tv|Titanium Silver|ARGENT", "smartphones|Cosmic Red|ROUGE", "washing-machine|Dark Green|VERT",
+			"refrigerator|Inox Silver|ARGENT", "tv|Noir/Black|NOIR", "tv|Black|NOIR", "oven|Noir mat|NOIR" })
+	void colourFoundInALongerValueIsMapped(String vertical, String raw, String expected) throws Exception {
+		AttributeConfig color = realAttribute(vertical, "COLOR");
+
+		assertThat(service.parseValue(raw, color, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
+	 * The panel technology found inside a longer value is mapped as well: an "OLED EVO" is an OLED.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "OLED evo 4K|OLED", "QNED MiniLED 4K|QNED", "OLED evo|OLED", "QLED|QLED" })
+	void panelTechnologyFoundInALongerValueIsMapped(String raw, String expected) throws Exception {
+		AttributeConfig technology = realAttribute("tv", "DISPLAY_TECHNOLOGY");
+
+		assertThat(service.parseValue(raw, technology, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
+	 * EPREL sends true or false, Icecat Y or N: the filter listed TRUE, N and Y, and "false" was dropped as an empty
+	 * placeholder, so VOICE_AVAILABLE only listed TRUE (MCP audit, 29/11/2026).
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "AUTO_BRIGHTNESS_CONTROL_AVAILABLE|true|OUI",
+			"AUTO_BRIGHTNESS_CONTROL_AVAILABLE|false|NON", "AUTO_BRIGHTNESS_CONTROL_AVAILABLE|Y|OUI",
+			"AUTO_BRIGHTNESS_CONTROL_AVAILABLE|N|NON", "VOICE_AVAILABLE|TRUE|OUI", "VOICE_AVAILABLE|FALSE|NON",
+			"VOICE_AVAILABLE|yes|OUI", "VOICE_AVAILABLE|no|NON", "VOICE_AVAILABLE|Oui|OUI" })
+	void tvBooleanIsOuiOrNon(String key, String raw, String expected) throws Exception {
+		AttributeConfig attribute = realAttribute("tv", key);
+
+		assertThat(service.parseValue(raw, attribute, verticalConfig)).isEqualTo(expected);
+	}
+
+	@Test
+	void onProductIndexesTheEprelFalseOfVoiceAvailable() throws Exception {
+		verticalConfig.getAttributesConfig().setConfigs(List.of(realAttribute("tv", "VOICE_AVAILABLE")));
+		Product product = new Product(123L);
+		addSourcedAttribute(product, "VOICEAVAILABLE", "false", EprelCompletionService.EPREL_DS_NAME);
+
+		service.onProduct(product, verticalConfig);
+
+		assertThat(product.getAttributes().getIndexed().get("VOICE_AVAILABLE").getValue()).isEqualTo("NON");
+	}
+
+	/**
+	 * The cleaning and drying indices of a dishwasher are ratios to a reference dishwasher (EU 2019/2022): 92 and 95
+	 * (QLK-T18), or 2 and 3 (Kitchen Move BAT-WQP4-6204), are entry errors, not another scale (MCP audit, 29/11/2026).
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "DRYINGPERFORMANCEINDEXV2|92", "DRYINGPERFORMANCEINDEXV2|2",
+			"DRYINGPERFORMANCEINDEXV2|0", "DRYINGPERFORMANCEINDEXV2|0.79", "CLEANINGPERFORMANCEINDEXV2|95",
+			"CLEANINGPERFORMANCEINDEXV2|3", "CLEANINGPERFORMANCEINDEXV2|1.95", "CLEANINGPERFORMANCEINDEXV2|0.5" })
+	void implausibleDishwasherPerformanceIndexIsRejected(String key, String raw) throws Exception {
+		AttributeConfig index = realAttribute("dishwasher", key);
+
+		assertThatThrownBy(() -> service.parseValue(raw, index, verticalConfig))
+				.isInstanceOf(ValidationException.class);
+	}
+
+	/**
+	 * EPREL powerDelayStart is the power drawn in delay start mode, in W (3.99 W for the Hisense HV642A65, EPREL
+	 * 2644214): it was shown as a "Départ différé" in hours.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "3.99|3.99", "3,99|3.99", "0.5 W|0.5", "500 mW|0.5" })
+	void delayStartPowerIsReadInWatts(String raw, String expected) throws Exception {
+		AttributeConfig delayStart = realAttribute("dishwasher", "POWERDELAYSTART");
+
+		assertThat(delayStart.getSuffix().get("default")).isEqualTo("W");
+		assertThat(delayStart.getUnit()).isNull();
+		assertThat(delayStart.getName().get("fr")).isEqualTo("Consommation en départ différé");
+		assertThat(service.parseValue(raw, delayStart, verticalConfig)).isEqualTo(expected);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "DRYINGPERFORMANCEINDEXV2|0.86|0.86", "DRYINGPERFORMANCEINDEXV2|1.605|1.605",
+			"DRYINGPERFORMANCEINDEXV2|1,07|1.07", "DRYINGPERFORMANCEINDEXV2|0.8|0.8",
+			"CLEANINGPERFORMANCEINDEXV2|1.125|1.125", "CLEANINGPERFORMANCEINDEXV2|1.9|1.9" })
+	void plausibleDishwasherPerformanceIndexIsKept(String key, String raw, String expected) throws Exception {
+		AttributeConfig index = realAttribute("dishwasher", key);
+
+		assertThat(service.parseValue(raw, index, verticalConfig)).isEqualTo(expected);
+	}
+
 	@Test
 	void onProductIndexesTheSpinSpeedWithItsThousands() throws Exception {
 		verticalConfig.getAttributesConfig().setConfigs(List.of(realAttribute("washing-machine", "SPIN_SPEED")));

@@ -48,7 +48,9 @@ public class AttributeParserConfig {
 	private List<String> deleteTokens = new ArrayList<>();
 
 	/**
-	 * If one of the string is found in the text, then associate the one found
+	 * If one of the strings is found in the text (the first one in list order), the value becomes that string, mapped
+	 * by the {@code mappings} of the attribute when it is one of their keys ("MIDNIGHT BLACK" gives BLACK, then NOIR).
+	 * A value that holds none of them is rejected.
 	 */
 	private List<String> tokenMatch;
 
