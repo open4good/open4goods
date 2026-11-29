@@ -25,3 +25,4 @@ public class BanCheckerConfig {
 	
 
 }
+this is not java;
