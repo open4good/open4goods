@@ -1,0 +1,70 @@
+name: 🪞 Open data → miroirs
+
+run-name: 🪞 Open data → miroirs (${{ inputs.mirror || 'planifié' }}, ${{ inputs.mode || 'apply' }})
+
+# Aligns the open data mirrors with the public manifest of data.nudger.fr (GOU-2241, open data lot 4).
+# A mirror writes nothing until its repository variable is set to "enabled".
+# Procedure: docs/operations/opendata-mirrors.md
+
+on:
+  schedule:
+    # Every day at 06:17 UTC. The weekly pass of the api publishes on Sunday or Monday; an unchanged manifest writes
+    # nothing, so the other days only cost a few public reads.
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      mirror:
+        description: "Miroir à aligner"
+        required: true
+        default: datagouv
+        type: choice
+        options: [datagouv]
+      mode:
+        description: "test = affiche le plan, rien n'est écrit ; apply = écrit (le miroir doit être activé)"
+        required: true
+        default: test
+        type: choice
+        options: [test, apply]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opendata-mirrors
+  cancel-in-progress: false
+
+jobs:
+  datagouv:
+    if: >-
+      (github.event_name == 'schedule' && vars.OPENDATA_MIRROR_DATAGOUV == 'enabled') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mirror == 'datagouv')
+    runs-on: ubuntu-latest
+    environment: opendata-mirrors
+    timeout-minutes: 15
+    env:
+      MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
+      ENABLED: ${{ vars.OPENDATA_MIRROR_DATAGOUV }}
+    steps:
+      - name: 📥 Checkout the mirror script (this workflow's commit)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: scripts/opendata
+          persist-credentials: false
+
+      - name: 🪞 data.gouv.fr
+        shell: bash
+        env:
+          # The key only reaches the step that may write.
+          DATAGOUV_API_KEY: ${{ (github.event_name == 'schedule' || inputs.mode == 'apply') && secrets.DATAGOUV_API_KEY || '' }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "${MODE}" = "apply" ]; then
+            if [ "${ENABLED}" != "enabled" ]; then
+              echo "::error::miroir data.gouv.fr désactivé : la variable OPENDATA_MIRROR_DATAGOUV ne vaut pas enabled"
+              exit 1
+            fi
+            args+=(--apply)
+          fi
+          python3 scripts/opendata/mirrors.py "${args[@]}" datagouv
