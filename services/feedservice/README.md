@@ -113,3 +113,43 @@ Kwanko feeds (`product page URL` column, no tracking column) carry a tracked
 link on most rows but a direct merchant link on some: in November 2026,
 "Carrefour - marketplace" offers pointed to `www.carrefour.fr` without
 commission (GOU-2320).
+
+### XML product feeds
+
+A datasource reads its files as XML when `csvDatasource.feedFormat` is `XML`
+(default `CSV`). `XmlFeedReader` streams the file with StAX and turns each
+product element into a row, so the CSV column mapping, the tracked url rules and
+the `Done:` counters apply unchanged:
+
+- product elements: `csvDatasource.xml.itemElements` (default `product`,
+  `produit`, `item`, `entry`, `offer`, case-insensitive), wherever they are in
+  the document;
+- a child element gives a column named after its local name, without prefix
+  (`<g:gtin>` gives `gtin`); a nested element joins the names with `_`
+  (`shipping_price`); an attribute adds `_` and its name (`price_currency`); a
+  repeated element gives `name`, `name_2`, `name_3`...;
+- the column names of the first product are logged at WARN (`XML columns:`),
+  as the CSV header is.
+
+Security: DTDs, entity references (other than the five predefined XML entities
+and character references) and external resources are refused before anything
+is resolved: no local file is read, no network call is made, the feed is
+reported broken (`invalid_csv_files`). The JDK parser is used whatever the
+classpath holds. Limits (`csvDatasource.xml.*`): `maxFileSize` (2 GiB),
+`maxDepth` (32), `maxValueLength` (1,000,000 characters, longer values are
+truncated), `maxColumns` (500, extra columns are dropped). A malformed document
+stops the reading: the products already read stay indexed.
+
+### Kwanko XML-only feeds
+
+Kwanko product feeds only available in XML (`xml_only`: no CSV ad with the same
+campaign and feed name, nor a single CSV ad in the campaign) are indexed as XML
+datasources only when `feed.kwanko.xml.enabled` is `true` (default `false`).
+They then get the Kwanko CSV defaults, the element names of XML feeds (`nom`,
+`prix`, `image_link`, `marque`...) and the same tracked url pattern and campaign
+deeplink template as the CSV feeds. In November 2026, 16 of the 36 Kwanko
+product feeds were XML-only, among them Boulanger (GOU-2883, GOU-2901).
+
+The `Kwanko product-feed classification` line is logged at WARN when
+`xml_only > 0` or `ambiguous > 0`, so that it shows in production; with the
+flag off, a second WARN line lists the XML-only feeds left aside.

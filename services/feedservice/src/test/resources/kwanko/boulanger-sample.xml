@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Anonymised sample shaped like the Kwanko XML-only product feeds (Netaffiliation feed.php, GOU-2901): values are fictitious. -->
+<catalogue lang="fr">
+  <product id="1000001">
+    <name>Téléviseur LED 127 cm 4K tracké</name>
+    <url><![CDATA[https://action.metaffiliation.com/trk.php?mclic=P0000000B00F00DS1UF0000a0b000000001V4]]></url>
+    <price currency="EUR">399.99</price>
+    <ean>5901292521486</ean>
+    <brand>Marque A</brand>
+    <category>TV &amp; Home cinéma &gt; Téléviseur</category>
+    <image>https://img.example/1.jpg</image>
+    <availability>in stock</availability>
+    <description><![CDATA[<p>Ligne avec lien tracké Kwanko</p>]]></description>
+  </product>
+  <product id="1000002">
+    <name>Lave-linge hublot 9 kg direct</name>
+    <url>https://www.boulanger.example/ref/1000002</url>
+    <price currency="EUR">549.00</price>
+    <ean>3701763602391</ean>
+    <brand>Marque B</brand>
+    <category>Lave-linge</category>
+    <image>https://img.example/2.jpg</image>
+    <availability>in stock</availability>
+  </product>
+  <product id="1000003">
+    <name>Réfrigérateur combiné premier tracké</name>
+    <url>https://qby.merchant.example/?P0000F000B00F00S1UC00000f000001V4</url>
+    <price currency="EUR">699.00</price>
+    <ean>8806099028282</ean>
+    <brand>Marque C</brand>
+    <category>Réfrigérateur</category>
+    <image>https://img.example/3.jpg</image>
+    <availability>in stock</availability>
+  </product>
+</catalogue>

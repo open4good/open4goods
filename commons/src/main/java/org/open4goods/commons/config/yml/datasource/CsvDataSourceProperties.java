@@ -68,6 +68,16 @@ public class CsvDataSourceProperties {
 	 * If true, means the data is in GZ format
 	 */
 	private Boolean gzip = false;
+
+	/**
+	 * Format of the files at {@link #datasourceUrls}: CSV (default) or XML
+	 */
+	private FeedFormat feedFormat = FeedFormat.CSV;
+
+	/**
+	 * Reading options of XML files, used when {@link #feedFormat} is XML
+	 */
+	private XmlFeedProperties xml = new XmlFeedProperties();
 	
 	/**
 	 * Column name containing the url of the product (can be null if affiliatedUrl
@@ -591,6 +601,22 @@ public class CsvDataSourceProperties {
 
 	public void setGzip(Boolean gzip) {
 		this.gzip = gzip;
+	}
+
+	public FeedFormat getFeedFormat() {
+		return feedFormat;
+	}
+
+	public void setFeedFormat(FeedFormat feedFormat) {
+		this.feedFormat = feedFormat;
+	}
+
+	public XmlFeedProperties getXml() {
+		return xml;
+	}
+
+	public void setXml(XmlFeedProperties xml) {
+		this.xml = xml;
 	}
 
 
