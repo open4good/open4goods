@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.FeedFormat;
 import org.open4goods.commons.helper.InStockParser;
 import org.open4goods.commons.helper.ProductConditionParser;
 import org.open4goods.commons.helper.ResourceHelper;
@@ -58,6 +59,8 @@ import tools.jackson.dataformat.csv.CsvSchema;
  * Worker thread that continuously dequeues {@link DataSourceProperties} entries from
  * {@link FeedIndexingService#getQueue()}, downloads the remote CSV file, detects its
  * dialect, and indexes each row as a {@link org.open4goods.model.datafragment.DataFragment}.
+ * An XML feed ({@link FeedFormat#XML}) is read by {@link XmlFeedReader}, whose products become
+ * rows with the same column mapping.
  *
  * <p>One worker processes one feed at a time. Multiple workers run in parallel, one per
  * configured thread in {@link org.open4goods.services.feedservice.config.FeedIndexingProperties#getConcurrentFetcherTask()}.
@@ -401,8 +404,10 @@ public class FeedIndexingWorker implements Runnable {
 			int errorItems = 0;
 			int excludedItems = 0;
 
-			MappingIterator<Map<String, String>> mi = null;
+			FeedRows rows = null;
 			File destFile = null;
+			boolean xmlFeed = config.getFeedFormat() == FeedFormat.XML;
+			boolean xmlColumnsLogged = false;
 			try {
 				try {
 					destFile = remoteFileCachingService.downloadToTmpFile(url, safeName);
@@ -421,27 +426,32 @@ public class FeedIndexingWorker implements Runnable {
 					destFile = remoteFileCachingService.unzipFileAndDeleteSource(destFile);
 				}
 
-				CsvSchema schema = configureCsvSchema(config, destFile, dedicatedLogger);
-				Charset charset = Charset.forName(config.getCsvEncoding() != null ? config.getCsvEncoding() : "UTF-8");
-				ObjectReader oReader = CSV_MAPPER.readerFor(Map.class).with(schema);
-
-				mi = oReader.readValues(new InputStreamReader(new FileInputStream(destFile), charset));
+				rows = xmlFeed ? openXmlRows(config, destFile, dedicatedLogger) : openCsvRows(config, destFile, dedicatedLogger);
 
 				while (true) {
 					Map<String, String> line = null;
 					try {
 
 						// NOTE : can raise exception if further line is invalid
-						boolean hasNext = mi.hasNext();
+						boolean hasNext = rows.hasNext();
 						if (!hasNext) {
 							break;
 						}
 
-						line = mi.next();
+						line = rows.next();
 						// Count only after a successful read so stats match actual rows attempted
 						stats.incrementLines();
 						if (line == null) {
 							throw new ValidationException("Null line encountered");
+						}
+						if (xmlFeed) {
+							if (!xmlColumnsLogged) {
+								logXmlColumns(line, dedicatedLogger);
+								xmlColumnsLogged = true;
+							}
+							// XML products do not all carry the same elements: a column missing from one product
+							// must still be resolved on the next ones
+							resolvedKeysCache.clear();
 						}
 
 						// Normalise cell values; guard against null values (sparse rows from INSERT_NULLS_FOR_MISSING_COLUMNS)
@@ -460,6 +470,9 @@ public class FeedIndexingWorker implements Runnable {
 						stats.incrementIndexed();
 						okItems++;
 						
+					} catch (XmlFeedReader.XmlFeedException e) {
+						// The XML stream cannot be read further: the feed is broken from this point
+						throw e;
 					} catch (ValidationException e) {
 						stats.incrementValidationFail();
 						validationFailedItems++;
@@ -471,7 +484,7 @@ public class FeedIndexingWorker implements Runnable {
 					}
 				}
 
-				dedicatedLogger.info("Removing fetched CSV file at {}", destFile);
+				dedicatedLogger.info("Removing fetched feed file at {}", destFile);
 
 			} catch (Exception e) {
 				// Triggering healthcheck down in the CsvService
@@ -484,7 +497,7 @@ public class FeedIndexingWorker implements Runnable {
 				// Saving the feed state specifically
 				stats.terminate();
 				csvService.finished(stats, dsProperties);
-				closeIterator(mi, dedicatedLogger);
+				closeRows(rows, dedicatedLogger);
 				deleteTemporaryFile(url, destFile, dedicatedLogger);
 			}
 
@@ -573,10 +586,96 @@ public class FeedIndexingWorker implements Runnable {
 	    return normalized;
 	}
 
-	private void closeIterator(MappingIterator<Map<String, String>> mi, Logger logger) {
-		if (mi != null) {
-			mi.close();
+	private void closeRows(FeedRows rows, Logger logger) {
+		if (rows != null) {
+			try {
+				rows.close();
+			} catch (Exception e) {
+				logger.warn("Error while closing the feed file", e);
+			}
 		}
+	}
+
+	/**
+	 * Rows of a feed file, read one at a time.
+	 */
+	private interface FeedRows extends AutoCloseable {
+
+		boolean hasNext();
+
+		Map<String, String> next();
+	}
+
+	/**
+	 * Opens a CSV file with its detected (or configured) dialect.
+	 */
+	private FeedRows openCsvRows(CsvDataSourceProperties config, File destFile, Logger dedicatedLogger) throws IOException {
+		CsvSchema schema = configureCsvSchema(config, destFile, dedicatedLogger);
+		Charset charset = Charset.forName(config.getCsvEncoding() != null ? config.getCsvEncoding() : "UTF-8");
+		ObjectReader oReader = CSV_MAPPER.readerFor(Map.class).with(schema);
+		MappingIterator<Map<String, String>> mi = oReader.readValues(new InputStreamReader(new FileInputStream(destFile), charset));
+		return new FeedRows() {
+			@Override
+			public boolean hasNext() {
+				return mi.hasNext();
+			}
+
+			@Override
+			public Map<String, String> next() {
+				return mi.next();
+			}
+
+			@Override
+			public void close() {
+				mi.close();
+			}
+		};
+	}
+
+	/**
+	 * Opens an XML file with {@link XmlFeedReader}. The encoding comes from the XML declaration.
+	 *
+	 * @throws XmlFeedReader.XmlFeedException if the file is larger than the configured limit or is not XML
+	 */
+	private FeedRows openXmlRows(CsvDataSourceProperties config, File destFile, Logger dedicatedLogger) throws IOException {
+		long maxFileSize = config.getXml().getMaxFileSize();
+		if (destFile.length() > maxFileSize) {
+			throw new XmlFeedReader.XmlFeedException("XML feed of " + destFile.length() + " bytes, larger than " + maxFileSize + " bytes");
+		}
+		dedicatedLogger.warn("XML feed: {} bytes, product elements {}", destFile.length(), config.getXml().getItemElements());
+		FileInputStream input = new FileInputStream(destFile);
+		XmlFeedReader reader;
+		try {
+			reader = new XmlFeedReader(input, config.getXml());
+		} catch (RuntimeException e) {
+			input.close();
+			throw e;
+		}
+		return new FeedRows() {
+			@Override
+			public boolean hasNext() {
+				return reader.hasNext();
+			}
+
+			@Override
+			public Map<String, String> next() {
+				return reader.next();
+			}
+
+			@Override
+			public void close() throws IOException {
+				reader.close();
+			}
+		};
+	}
+
+	/**
+	 * Logs (WARN, so it survives production log levels) the column names of the first XML product, never its values,
+	 * as {@link #logCsvHeader(File, Charset, Logger)} does for a CSV feed.
+	 */
+	private void logXmlColumns(Map<String, String> firstItem, Logger dedicatedLogger) {
+		String columns = String.join(",", firstItem.keySet());
+		dedicatedLogger.warn("XML columns: {}", columns.length() > 2000 ? columns.substring(0, 2000) : columns);
 	}
 
 	private void deleteTemporaryFile(String url, File destFile, Logger logger) {

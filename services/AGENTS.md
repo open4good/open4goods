@@ -131,7 +131,7 @@ Each service has unique responsibilities and may have specific conventions beyon
 ### feedservice
 
 **Purpose**: Loads affiliation feed definitions (Awin, Effinity, CJ, Kwanko,
-TradeTracker, Webgains) and indexes their CSV product feeds.
+TradeTracker, Webgains) and indexes their CSV and XML product feeds.
 
 **Security**: catalog and feed URLs carry API keys (Awin, Effinity). Never log
 them, nor put them in an exception message or a health detail: use
@@ -141,7 +141,8 @@ or a provider/feed name; see the
 
 **Key Responsibilities**:
 - Load feed catalogs and datasource definitions per affiliation provider
-- Index CSV product feeds into data fragments
+- Index CSV and XML product feeds into data fragments (XML: StAX, DTD and
+  entities refused, see the [module README](feedservice/README.md#xml-product-feeds))
 - Expose programs, promotions, transactions and tracking links per provider
 
 ---
