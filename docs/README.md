@@ -32,6 +32,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Recreated products and lost verticals, count and repair (GOU-1700)](operations/product-recreation-recovery.md)
 - [Beta deployment workflows (auto deploy on merge, BETA_DEPLOY_FREEZE)](operations/ci-workflows-status.md)
 - [Open data generation in the api: schedule, manual run, monitoring (GOU-2248)](operations/opendata-generation.md)
+- [Open data mirrors: data.gouv.fr sync from the public manifest (GOU-2241)](operations/opendata-mirrors.md)
 - [ADR index](adr/README.md)
 - [Icecat reference data](architecture/icecat-reference-data.md)
 - [Open data: generation, manifests, distribution (GOU-2237)](architecture/opendata.md)

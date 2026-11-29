@@ -81,6 +81,12 @@
       "defaultValue": false
     },
     {
+      "name": "feed.kwanko.xml.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Index the Kwanko product feeds only available in XML (xml_only) as XML datasources. When false, they are only counted in the classification log.",
+      "defaultValue": false
+    },
+    {
       "name": "feed.kwanko.cache-ttl-days",
       "type": "java.lang.Integer",
       "description": "Kwanko catalog cache TTL in days.",

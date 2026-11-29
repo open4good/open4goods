@@ -54,7 +54,7 @@ class ToolContractTest {
     private static final String UNKNOWN = "4242005000002";
     private static final List<String> TOOLS = List.of("list_categories", "search_products", "get_category_stats",
             "list_category_filters", "get_product", "compare_products", "find_used_alternatives", "price_advice",
-            "explain_impact_score");
+            "explain_impact_score", "find_better_alternatives");
 
     private static final String EMPTY_SEARCH = "{\"verticalGroups\":[],\"missingVerticalResults\":[],"
             + "\"accessoryResults\":[]}";
@@ -98,6 +98,12 @@ class ToolContractTest {
         assertThat(prices.has("required")).isFalse();
         assertThat(names(property(sheet, property(sheet, sheet, "newOffers"), "items").path("required")))
                 .containsExactly("condition");
+        // Methodology 1 criteria carry no weight (TVs still run it in prod): weightPercent is optional everywhere.
+        JsonNode methodology = tools.get("explain_impact_score").path("outputSchema");
+        assertThat(names(property(methodology, property(methodology, methodology, "criteria"), "items")
+                .path("required"))).containsExactlyInAnyOrder("id", "name");
+        assertThat(names(property(sheet, property(sheet, sheet, "criteria"), "items").path("required")))
+                .containsExactlyInAnyOrder("id", "name");
         // The SEO description of the category pages is gone.
         JsonNode categories = tools.get("list_categories").path("outputSchema");
         assertThat(property(categories, property(categories, categories, "categories"), "items").path("properties")
@@ -131,6 +137,52 @@ class ToolContractTest {
                 .path("maxLength").asInt()).isEqualTo(64);
         assertThat(tools.get("get_product").path("title").asString()).isEqualTo("Fiche produit");
         assertThat(tools.get("get_product").path("annotations").path("readOnlyHint").asBoolean()).isTrue();
+
+        JsonNode alternatives = tools.get("find_better_alternatives");
+        JsonNode arguments = alternatives.path("inputSchema").path("properties");
+        assertThat(arguments.path("gtin").path("pattern").asString()).isEqualTo(EcoProductService.GTIN_PATTERN);
+        assertThat(arguments.path("limit").path("minimum").asInt()).isEqualTo(1);
+        assertThat(arguments.path("limit").has("maximum")).isFalse();
+        assertThat(arguments.path("maxPrice").has("exclusiveMinimum")).isTrue();
+        assertThat(arguments.path("maxPrice").path("exclusiveMinimum").asInt()).isZero();
+        assertThat(names(alternatives.path("inputSchema").path("required"))).containsExactly("gtin");
+        assertThat(alternatives.path("title").asString()).isEqualTo("Alternatives mieux notées");
+        JsonNode annotations = alternatives.path("annotations");
+        assertThat(annotations.path("readOnlyHint").asBoolean()).isTrue();
+        assertThat(annotations.path("destructiveHint").asBoolean()).isFalse();
+        assertThat(annotations.path("idempotentHint").asBoolean()).isTrue();
+        assertThat(annotations.path("openWorldHint").asBoolean()).isFalse();
+        // Only what is always set is required: a reference without rating has no filters, no order, no disclosure.
+        JsonNode output = alternatives.path("outputSchema");
+        assertThat(names(output.path("required"))).containsExactlyInAnyOrder("reference", "alternatives", "note");
+        JsonNode applied = property(output, output, "appliedFilters");
+        assertThat(names(applied.path("required"))).containsExactlyInAnyOrder("impactScoreAbove", "priceRule");
+        JsonNode alternative = property(output, property(output, output, "alternatives"), "items");
+        assertThat(names(alternative.path("required"))).containsExactlyInAnyOrder("product", "impactScoreGain");
+    }
+
+    @Test
+    void betterAlternativesComeInImpactScoreOrderWithTheirGainAndTheFiltersApplied() throws Exception {
+        // Rated 12.0, without size, offer nor matching sub-category: the whole category, no price ceiling.
+        JsonNode result = assertStructured(call("find_better_alternatives", Map.of("gtin", NO_OFFER,
+                "includeLinks", false)));
+
+        assertThat(result.path("categoryId").asString()).isEqualTo("washing-machine");
+        assertThat(result.path("appliedFilters").path("impactScoreAbove").asDouble()).isEqualTo(12.0);
+        assertThat(result.path("appliedFilters").has("maxPrice")).isFalse();
+        assertThat(result.path("appliedFilters").has("capacity")).isFalse();
+        JsonNode alternatives = result.path("alternatives");
+        assertThat(alternatives).hasSize(2);
+        assertThat(alternatives.path(0).path("product").path("gtin").asString()).isEqualTo(RATED);
+        assertThat(alternatives.path(0).path("impactScoreGain").asDouble()).isEqualTo(4.2);
+        assertThat(alternatives.path(0).path("product").path("capacity").asString()).isEqualTo("9 kg");
+        assertThat(alternatives.path(0).path("product").path("bestOffer").path("condition").asString())
+                .isEqualTo("neuf");
+        assertThat(alternatives.path(0).path("product").path("bestOffer").has("link")).isFalse();
+        // Rated without position nor offer: listed without best offer, since no ceiling applies.
+        assertThat(alternatives.path(1).path("impactScoreGain").asDouble()).isEqualTo(0.5);
+        assertThat(alternatives.path(1).path("product").has("bestOffer")).isFalse();
+        assertThat(result.has("disclosure")).isFalse();
     }
 
     @Test
@@ -144,6 +196,12 @@ class ToolContractTest {
         assertThat(call("get_product", Map.of("gtin", "12AB")).path("isError").asBoolean()).isTrue();
         assertThat(call("compare_products", Map.of("gtins", List.of(RATED, NOT_RATED, HISENSE, UNKNOWN)))
                 .path("isError").asBoolean()).isTrue();
+        assertThat(call("find_better_alternatives", Map.of("gtin", "12AB")).path("isError").asBoolean()).isTrue();
+        assertThat(call("find_better_alternatives", Map.of("gtin", RATED, "maxPrice", 0)).path("isError").asBoolean())
+                .isTrue();
+        assertThat(call("find_better_alternatives", Map.of("gtin", RATED, "limit", 0)).path("isError").asBoolean())
+                .isTrue();
+        assertThat(call("find_better_alternatives", Map.of("gtin", UNKNOWN)).path("isError").asBoolean()).isTrue();
 
         assertStructured(call("search_products", Map.of("categoryId", "washing-machine", "sortBy", "price",
                 "condition", "used")));
@@ -193,6 +251,11 @@ class ToolContractTest {
         answers.add(call("get_category_stats", Map.of("categoryId", "washing-machine",
                 "subcategoryId", "washing_machine_front_9kg")));
         answers.add(call("list_category_filters", Map.of("categoryId", "washing-machine")));
+        for (String gtin : List.of(RATED, NOT_RATED, UNCLASSIFIED, UNCOVERED_CATEGORY, HISENSE, NO_OFFER)) {
+            answers.add(call("find_better_alternatives", Map.of("gtin", gtin)));
+        }
+        answers.add(call("find_better_alternatives", Map.of("gtin", RATED, "maxPrice", 900, "limit", 50,
+                "includeLinks", false)));
 
         answers.forEach(this::assertStructured);
     }

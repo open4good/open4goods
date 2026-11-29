@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.FeedFormat;
 import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.affiliation.AffiliationProgram;
@@ -24,6 +25,12 @@ import org.open4goods.services.feedservice.config.FeedConfiguration;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -211,7 +218,116 @@ class KwankoFeedServiceTest
         assertThat(selection.csvAds()).isEmpty();
         assertThat(selection.xmlReplacedByCsv()).isZero();
         assertThat(selection.xmlOnly()).isEqualTo(1);
+        assertThat(selection.xmlOnlyAds()).extracting(KwankoFeedService.KwankoProductFeedAd::feedKey).containsExactly("XML only feed");
         assertThat(selection.ambiguous()).isZero();
+    }
+
+    @Test
+    void xmlOnlyFeedsAreOnlyCountedAndLoggedAtWarnWhenXmlIsDisabled() throws Exception
+    {
+        KwankoFeedService service = buildService();
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            Set<DataSourceProperties> datasources = service.buildDatasources(
+                    service.selectCsvProductFeedAds(objectMapper.readTree(BOULANGER_AND_CSV_ADS)), Map.of("80793", CLICK_TEMPLATE, "123", CLICK_TEMPLATE));
+
+            assertThat(datasources).extracting(DataSourceProperties::getDatasourceConfigName).containsExactly("Merchant");
+            assertThat(datasources.iterator().next().getCsvDatasource().getFeedFormat()).isEqualTo(FeedFormat.CSV);
+            assertThat(appender.list)
+                    .filteredOn(event -> event.getLevel() == Level.WARN)
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .contains("Kwanko product-feed classification: csv_emitted=1, xml_emitted=0, xml_replaced_by_csv=0, xml_only=1, ambiguous=0, xml_enabled=false",
+                            "Kwanko XML-only product feeds not indexed (feed.kwanko.xml.enabled=false): [Boulanger]");
+        }
+        finally
+        {
+            ((Logger) LoggerFactory.getLogger(KwankoFeedService.class)).detachAppender(appender);
+        }
+    }
+
+    @Test
+    void xmlOnlyFeedsBecomeTrackedXmlDatasourcesWhenXmlIsEnabled() throws Exception
+    {
+        KwankoFeedService service = buildService();
+        service.feedConfig.getKwanko().getXml().setEnabled(true);
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            Set<DataSourceProperties> datasources = service.buildDatasources(
+                    service.selectCsvProductFeedAds(objectMapper.readTree(BOULANGER_AND_CSV_ADS)), Map.of("80793", CLICK_TEMPLATE));
+
+            DataSourceProperties boulanger = datasources.stream()
+                    .filter(ds -> "Boulanger".equals(ds.getDatasourceConfigName()))
+                    .findFirst()
+                    .orElseThrow();
+            CsvDataSourceProperties xml = boulanger.getCsvDatasource();
+            assertThat(boulanger.getName()).isEqualTo("boulanger.com");
+            assertThat(xml.getFeedFormat()).isEqualTo(FeedFormat.XML);
+            assertThat(xml.getDatasourceUrls()).containsExactly("https://flux.netaffiliation.example/feed.php?maff=XML");
+            assertThat(xml.getTrackedUrlPattern()).isEqualTo(KwankoFeedService.KWANKO_TRACKED_URL_PATTERN);
+            assertThat(xml.getTrackingLinkTemplate()).isEqualTo(CLICK_TEMPLATE);
+            assertThat(xml.getUrl()).isEqualTo("url_produit");
+            assertThat(xml.getName()).isEqualTo("nom");
+            assertThat(xml.getPrice()).contains("price", "prix");
+            assertThat(xml.getImage()).contains("image_url", "image_link");
+            assertThat(xml.getReferentiel().get(ReferentielKey.GTIN)).contains("ean", "gtin");
+            assertThat(datasources).hasSize(2);
+            assertThat(appender.list)
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .contains("Kwanko product-feed classification: csv_emitted=1, xml_emitted=1, xml_replaced_by_csv=0, xml_only=1, ambiguous=0, xml_enabled=true")
+                    .noneMatch(message -> message.startsWith("Kwanko XML-only product feeds not indexed"));
+        }
+        finally
+        {
+            ((Logger) LoggerFactory.getLogger(KwankoFeedService.class)).detachAppender(appender);
+        }
+    }
+
+    @Test
+    void applyKwankoXmlDefaultsShouldKeepYamlColumns()
+    {
+        DataSourceProperties datasource = new DataSourceProperties();
+        CsvDataSourceProperties csv = new CsvDataSourceProperties();
+        csv.setUrl("lien_suivi");
+        csv.setPrice(new java.util.LinkedHashSet<>(Set.of("montant")));
+        datasource.setCsvDatasource(csv);
+
+        KwankoFeedService.applyKwankoXmlDefaults(datasource);
+
+        assertThat(csv.getFeedFormat()).isEqualTo(FeedFormat.XML);
+        assertThat(csv.getUrl()).isEqualTo("lien_suivi");
+        assertThat(csv.getPrice()).containsExactly("montant");
+    }
+
+    private static final String CLICK_TEMPLATE = "https://action.metaffiliation.com/trk.php?mclic=P0000000B00F00DS1U&redir={XXX}";
+
+    private static final String BOULANGER_AND_CSV_ADS = """
+            [
+              {
+                "id":"PF.12745",
+                "name":"Boulanger",
+                "format":"xml",
+                "campaign":{"id":"80793","name":"Boulanger","url":"https://www.boulanger.com/"},
+                "tracked_material_per_websites":[{"product_feed":"https://flux.netaffiliation.example/feed.php?maff=XML"}]
+              },
+              {
+                "id":"PF.1",
+                "name":"Merchant Products",
+                "format":"csv",
+                "campaign":{"id":"123","name":"Merchant"},
+                "tracked_material_per_websites":[{"product_feed":"https://flux.netaffiliation.example/feed.php?maff=CSV"}]
+              }
+            ]
+            """;
+
+    private ListAppender<ILoggingEvent> captureLogs()
+    {
+        Logger logger = (Logger) LoggerFactory.getLogger(KwankoFeedService.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        return appender;
     }
 
     @Test

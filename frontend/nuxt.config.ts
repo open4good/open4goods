@@ -445,7 +445,7 @@ export default defineNuxtConfig({
   vuetify: {
     moduleOptions: {
       // Enable Vuetify CSS tree-shaking (only include CSS for used components)
-      styles: 'sass',
+      styles: { configFile: 'assets/sass/vuetify-settings.scss' },
     },
     vuetifyOptions: {
       icons: {

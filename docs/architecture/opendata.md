@@ -21,6 +21,11 @@ flowchart LR
   `open-data-config.generation-cron`, par défaut dimanche 01:30 Europe/Paris) et `POST /opendata/generate`.
   `front-api` a `generation-enabled: false`, `ui` n'a plus la dépendance `opendata` (GOU-2290) et `OpenDataService`
   n'a plus de `@Scheduled` : seul `api` génère.
+- **Rattrapage au démarrage** (GOU-2929) : un redémarrage de l'api pendant le passage hebdomadaire (release du
+  29/11, GOU-2898) le perd. À `ApplicationReadyEvent`, après `open-data-config.startup-catch-up-delay` (10 min),
+  si `generation-enabled` est vrai et que le `manifest.json` local a plus de `open-data-config.max-age` (7 jours) ou
+  n'existe pas, `launchGeneration()` est lancé (INFO ; aucun second passage si un tourne). Manifest illisible : WARN,
+  pas de rattrapage, le cron reste la règle. `open-data-config.startup-catch-up-enabled: false` désactive le tout.
   Avant, la génération tournait dans `ui` 8 h après chaque démarrage et échouait depuis juin sur la limite de 100 Mo
   du buffer de réponse Elasticsearch (GOU-2249).
 - **Lecture** en deux passes (GOU-2556), pause `page-pause` (50 ms) après chaque page :
@@ -277,3 +282,13 @@ dictionnaire impact).
 
 Reste à faire : extrait de 20 lignes rendu en SSR (demande un fichier d'échantillon publié avec le manifest, donc un
 changement du générateur), journal des versions du schéma et format v2 (proposition au CTO), lien Hugging Face (lot 4).
+
+## Miroirs (lot 4, GOU-2241)
+
+Un workflow GitHub Actions aligne les miroirs publics sur le manifest de `data.nudger.fr`, hors de `api`. Chaque
+miroir est désactivé par défaut. Procédure : [opendata-mirrors.md](../operations/opendata-mirrors.md).
+
+- data.gouv.fr : une ressource distante par jeu du manifest, mise à jour chaque semaine.
+- Zenodo : une nouvelle version mensuelle du record des zips GTIN et ISBN (DOI de concept
+  `10.5281/zenodo.14035435`), sous ODbL.
+- Hugging Face : tous les jeux sauf `impact-all`, en Parquet, avec une fiche et sans historique git.

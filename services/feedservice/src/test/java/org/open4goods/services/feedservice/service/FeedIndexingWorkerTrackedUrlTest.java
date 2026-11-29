@@ -143,6 +143,62 @@ class FeedIndexingWorkerTrackedUrlTest {
         assertThat(doneMessage()).contains("imported: 2", "not_validable: 0");
     }
 
+    /**
+     * An XML-only Kwanko feed (Boulanger, GOU-2901) goes through the same mapping and tracking as a CSV feed.
+     */
+    @Test
+    void xmlFeedIsIndexedWithGtinPriceAndTrackedUrls() throws Exception {
+        DataSourceProperties ds = kwankoXmlDatasource("/kwanko/boulanger-sample.xml");
+        KwankoFeedService.applyKwankoXmlDefaults(ds);
+
+        newWorker().fetch(ds);
+
+        List<DataFragment> fragments = indexedFragments();
+        assertThat(fragments).extracting(DataFragment::getUrl).containsExactly(
+                TRACKED_URL,
+                CLICK_TEMPLATE.replace("{XXX}", URLEncoder.encode("https://www.boulanger.example/ref/1000002", StandardCharsets.UTF_8)),
+                FIRST_PARTY_TRACKED_URL);
+        assertThat(fragments).extracting(fragment -> fragment.gtin()).containsExactly("5901292521486", "3701763602391", "8806099028282");
+        assertThat(fragments).extracting(fragment -> fragment.getPrice().getPrice()).containsExactly(399.99, 549.0, 699.0);
+        assertThat(fragments.getFirst().getNames()).contains("Téléviseur LED 127 cm 4K tracké");
+        assertThat(doneMessage()).contains("imported: 3", "errors: 0", "not_validable: 0", "tracking_rewritten: 1", "untracked_rejected: 0");
+        assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage).anyMatch(message -> message.startsWith("XML columns: id,name,url,price"));
+    }
+
+    /**
+     * An XML feed declaring an external entity is refused: nothing is indexed and the feed is reported broken.
+     */
+    @Test
+    void xmlFeedWithExternalEntityIsRefused() throws Exception {
+        Path secret = java.nio.file.Files.writeString(tempDir.resolve("secret.txt"), "TOP-SECRET-CONTENT");
+        Path feed = java.nio.file.Files.writeString(tempDir.resolve("xxe.xml"), """
+                <?xml version="1.0"?>
+                <!DOCTYPE catalogue [<!ENTITY xxe SYSTEM "%s">]>
+                <catalogue><product><name>&xxe;</name><url>%s</url><price>1</price><ean>5901292521486</ean></product></catalogue>
+                """.formatted(secret.toUri(), TRACKED_URL));
+        DataSourceProperties ds = kwankoXmlDatasource(null);
+        ds.getCsvDatasource().getDatasourceUrls().add(feed.toString());
+
+        newWorker().fetch(ds);
+
+        verify(indexer, org.mockito.Mockito.never()).index(any(), anyString());
+        verify(csvService).brokenCsv(anyString());
+        assertThat(doneMessage()).contains("imported: 0");
+        assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage).noneMatch(message -> message.contains("TOP-SECRET-CONTENT"));
+    }
+
+    private DataSourceProperties kwankoXmlDatasource(String resource) throws Exception {
+        DataSourceProperties ds = kwankoDatasource(CLICK_TEMPLATE);
+        ds.setName("boulanger");
+        ds.setDatasourceConfigName("Boulanger");
+        ds.getCsvDatasource().getDatasourceUrls().clear();
+        ds.getCsvDatasource().setFeedFormat(org.open4goods.commons.config.yml.datasource.FeedFormat.XML);
+        if (resource != null) {
+            ds.getCsvDatasource().getDatasourceUrls().add(Path.of(getClass().getResource(resource).toURI()).toString());
+        }
+        return ds;
+    }
+
     private List<DataFragment> indexedFragments() throws Exception {
         ArgumentCaptor<DataFragment> fragments = ArgumentCaptor.forClass(DataFragment.class);
         verify(indexer, atLeastOnce()).index(fragments.capture(), anyString());

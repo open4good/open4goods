@@ -147,7 +147,22 @@ public class FrontApiClient {
      * @return the matching products, possibly empty
      */
     public List<Product> searchInCategory(String categoryId, String query, ProductSearchRequest request, int size) {
-        return search("searchCards", "/products/cards", categoryId, query, request, null, 0, size).data();
+        return searchInCategory(categoryId, query, request, 0, size);
+    }
+
+    /**
+     * One page of {@link #searchInCategory(String, String, ProductSearchRequest, int)}.
+     *
+     * @param categoryId vertical identifier
+     * @param query      optional free text
+     * @param request    sort and filters
+     * @param pageNumber zero-based page; {@code (pageNumber + 1) * size} must stay within 10000
+     * @param size       page size
+     * @return the matching products of the page, possibly empty
+     */
+    public List<Product> searchInCategory(String categoryId, String query, ProductSearchRequest request,
+            int pageNumber, int size) {
+        return search("searchCards", "/products/cards", categoryId, query, request, null, pageNumber, size).data();
     }
 
     /**
