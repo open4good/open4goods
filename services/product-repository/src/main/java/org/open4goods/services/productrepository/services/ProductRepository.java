@@ -11,11 +11,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
@@ -114,6 +117,12 @@ public class ProductRepository {
         /**
          * Shared {@link PageRequest} for exports of complete products.
          */
+        /**
+         * Keep-alive of the point in time of an adaptive export, between two pages: the open data pass pauses up to
+         * 30 s and writes the page into its datasets before the next request (GOU-2956).
+         */
+        static final Duration EXPORT_PIT_KEEP_ALIVE = Duration.ofMinutes(5);
+
         private static final PageRequest EXPORT_STREAM_PAGE = PageRequest.of(0, FULL_PRODUCT_PAGE_SIZE);
 
         /**
@@ -219,6 +228,21 @@ public class ProductRepository {
                 validateSourceFilterPaths(includes);
                 validateSourceFilterPaths(excludes);
                 return new FetchSourceFilter(true, cloneOrNull(includes), cloneOrNull(excludes));
+        }
+
+        /**
+         * Source filter that reads the {@code includes} fields only. Unlike {@link #customSourceFilter(String[], String[])},
+         * it leaves {@code fetchSource} unset: Spring Data Elasticsearch sends {@code "_source": true} as soon as it is set
+         * and drops the includes, so the whole product is read (GOU-2956).
+         *
+         * @param includes source fields to fetch, at least one
+         */
+        static FetchSourceFilter projectionSourceFilter(String[] includes) {
+                if (includes == null || includes.length == 0) {
+                        throw new IllegalArgumentException("A projection needs at least one field");
+                }
+                validateSourceFilterPaths(includes);
+                return new FetchSourceFilter(null, includes.clone(), null);
         }
 
         private static String[] cloneOrNull(String[] values) {
@@ -439,6 +463,79 @@ public class ProductRepository {
                 return iterator.stream().onClose(iterator::close)
                                 .map(SearchHit::getContent);
         }
+        /**
+         * Export all aggregated data, restricted to the given source fields, through a point in time read by
+         * {@code search_after} with a page that adapts to the 100 MB response buffer of the client (GOU-2956): a page
+         * above the buffer is read again from the same cursor with half the products, and a product alone above it is
+         * skipped. Both are logged at WARN and counted in {@code report}. Close the stream to release the point in time.
+         *
+         * @param includeFields source fields to fetch (all fields when null or empty)
+         * @param pageSize      the nominal page size
+         * @param report        filled while the stream is consumed
+         * @return stream of (partial) products, in the order of the shards
+         */
+        public Stream<Product> exportAllAdaptive(String[] includeFields, int pageSize, ExportReadReport report) {
+                return adaptiveExport(Query.findAll(), includeFields, pageSize, report);
+        }
+
+        /**
+         * {@link #exportAllAdaptive(String[], int, ExportReadReport)} restricted to the products of the given verticals
+         * ({@code terms} on {@code vertical}).
+         *
+         * @param verticals vertical identifiers; none gives an empty stream, without any request
+         */
+        public Stream<Product> exportAllInVerticalsAdaptive(Collection<String> verticals, String[] includeFields,
+                        int pageSize, ExportReadReport report) {
+                if (verticals == null || verticals.isEmpty()) {
+                        return Stream.empty();
+                }
+                return adaptiveExport(new CriteriaQuery(new Criteria("vertical").in(verticals)), includeFields, pageSize,
+                                report);
+        }
+
+        private Stream<Product> adaptiveExport(Query filter, String[] includeFields, int pageSize,
+                        ExportReadReport report) {
+                FetchSourceFilter fields = includeFields != null && includeFields.length > 0
+                                ? projectionSourceFilter(includeFields)
+                                : null;
+                FetchSourceFilter idOnly = projectionSourceFilter(new String[] { "id" });
+                // Elasticsearch may return a new point in time id with each page: the next page uses the last one
+                String[] pit = { elasticsearchOperations.openPointInTime(CURRENT_INDEX, EXPORT_PIT_KEEP_ALIVE) };
+                AdaptiveExportReader reader = new AdaptiveExportReader((after, size, idsOnly) -> {
+                        NativeQueryBuilder builder = new NativeQueryBuilder()
+                                        .withQuery(filter)
+                                        .withPointInTime(new Query.PointInTime(pit[0], EXPORT_PIT_KEEP_ALIVE))
+                                        .withSort(s -> s.field(f -> f.field("_shard_doc").order(SortOrder.Asc)))
+                                        .withTrackTotalHits(false)
+                                        .withPageable(PageRequest.of(0, size));
+                        FetchSourceFilter source = idsOnly ? idOnly : fields;
+                        if (source != null) {
+                                builder.withSourceFilter(source);
+                        }
+                        if (after != null && !after.isEmpty()) {
+                                builder.withSearchAfter(after);
+                        }
+                        SearchHits<Product> hits = elasticsearchOperations.search(builder.build(), Product.class,
+                                        CURRENT_INDEX);
+                        if (hits.getPointInTimeId() != null) {
+                                pit[0] = hits.getPointInTimeId();
+                        }
+                        return hits.getSearchHits();
+                }, pageSize, report);
+                return StreamSupport
+                                .stream(Spliterators.spliteratorUnknownSize(reader, Spliterator.ORDERED | Spliterator.NONNULL),
+                                                false)
+                                .onClose(() -> closePointInTime(pit[0]));
+        }
+
+        private void closePointInTime(String pitId) {
+                try {
+                        elasticsearchOperations.closePointInTime(pitId);
+                } catch (RuntimeException e) {
+                        logger.warn("Cannot close the export point in time, it expires after {}", EXPORT_PIT_KEEP_ALIVE, e);
+                }
+        }
+
 	/**
 	 * @deprecated ambiguous pagination and the {@code indexName} argument is ignored. Prefer
 	 * repository methods that accept a {@link Pageable}.

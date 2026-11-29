@@ -29,11 +29,13 @@ flowchart LR
   Avant, la génération tournait dans `ui` 8 h après chaque démarrage et échouait depuis juin sur la limite de 100 Mo
   du buffer de réponse Elasticsearch (GOU-2249).
 - **Lecture** en deux passes (GOU-2556), pause `page-pause` (50 ms) après chaque page :
-  1. passe principale (GTIN, ISBN) : `ProductRepository.exportAll(fields, pageSize)` (scroll de tout le catalogue),
+  1. passe principale (GTIN, ISBN) : `ProductRepository.exportAllAdaptive(fields, pageSize, report)` (tout le
+     catalogue, lecture adaptative ci-dessous),
      `_source` limité à `OpenDataService.EXPORT_SOURCE_FIELDS` (environ 0,7 Ko par produit, 1,6 Ko au plus sur un
      échantillon de prod de 200 produits, contre environ 21 Ko complet), pages de `export-page-size` (2000, environ
      1,5 Mo par réponse). Aucun critère impact n'y est lu ;
-  2. passe impact, après elle : `ProductRepository.exportAllInVerticals(verticals, fields, pageSize)` (`terms` sur
+  2. passe impact, après elle : `ProductRepository.exportAllInVerticalsAdaptive(verticals, fields, pageSize, report)`
+     (`terms` sur
      `vertical`, seulement les verticales des jeux impact), `_source` limité aux colonnes communes
      (`ImpactDataset.COMMON_SOURCE_FIELDS`) et à `value` et `source.{dataSourcename,value,cleanedValue}` de chaque
      critère (GOU-2327), pages de `impact-export-page-size` (500).
@@ -41,6 +43,15 @@ flowchart LR
   Avant GOU-2556, un seul scroll lisait les critères de toutes les verticales sur tout le catalogue, par pages de 500 :
   plus de 17 h 30 le 22/11. Les seules clés d'attribut lues sont les 5 clés ISBN et les critères des jeux impact
   (`attributes.indexed.{CRITERE}`, GOU-2250) ; pas de clé Decitre (GOU-2262). Ne relève jamais le buffer du client.
+- **Lecture adaptative** (GOU-2956) : point in time (keep-alive 5 min), tri `_shard_doc`, pages par `search_after`.
+  Une réponse au-dessus du buffer de 100 Mo (`entity content is too long ... buffer limit`) relit la même page, depuis
+  le même curseur, avec deux fois moins de produits (WARN) ; chaque page lue ensuite double la taille jusqu'à la
+  taille nominale. Un produit seul au-dessus du buffer est ignoré : son curseur est lu avec le seul champ `id`, puis la
+  lecture continue (WARN, compteur `opendata.export.products.skipped{pass}`, liste des 100 premiers ids en fin de
+  passe). Ni doublon ni perte hors produits ignorés. La projection passe par `ProductRepository.projectionSourceFilter` :
+  `customSourceFilter` pose `fetchSource=true`, que Spring Data Elasticsearch 6.2 traduit en `"_source": true` en
+  ignorant les `includes`. Jusqu'au 29/11, la passe principale lisait donc le produit complet (environ 21 Ko, beaucoup
+  plus pour un produit aux milliers d'`offerNames`) et une page de 2000 a dépassé 100 Mo à 49 % (GOU-2898).
 - **Progression** : une ligne INFO par passe au plus toutes les `progress-log-interval` (5 min), puis une ligne finale
   (`..., done`) : produits lus, total attendu (compte de l'index au début du passage), %, débit en produits/min, durée
   écoulée et estimation du reste.

@@ -56,6 +56,7 @@ import org.open4goods.services.opendata.model.DatasetManifest;
 import org.open4goods.services.opendata.model.OpenDataGenerationStatus.State;
 import org.open4goods.services.opendata.model.OpenDataManifest;
 import org.open4goods.services.opendata.model.OpenDataPublicationStatus;
+import org.open4goods.services.productrepository.services.ExportReadReport;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.model.Localisable;
@@ -228,6 +229,27 @@ class OpenDataServiceTest {
     }
 
     @Test
+    void generationShouldPublishAndCountTheProductsSkippedByTheRead() throws Exception {
+        // GOU-2956: a product alone above the response buffer is left out by the read, the pass still publishes
+        Product gtin = buildProduct("1234567890123", BarcodeType.GTIN_13);
+        Product isbn = buildProduct("9781234567890", BarcodeType.ISBN_13);
+        when(productRepository.exportAllAdaptive(any(String[].class), anyInt(), any(ExportReadReport.class)))
+                .thenAnswer(invocation -> {
+                    ExportReadReport report = invocation.getArgument(2);
+                    report.pageReduced();
+                    report.productSkipped("3000000000000");
+                    return Stream.of(gtin, isbn);
+                });
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        assertThat(service.status().state()).isEqualTo(State.SUCCEEDED);
+        assertThat(service.status().rows()).containsEntry("gtin", 1L).containsEntry("isbn", 1L);
+        assertThat(meterRegistry.get("opendata.export.products.skipped").tag("pass", "main").counter().count())
+                .isEqualTo(1);
+    }
+
+    @Test
     void exportShouldReadAMinimalProjectionWithBoundedPages() throws Exception {
         openDataConfig.setExportPageSize(1500);
         exportReturns();
@@ -236,7 +258,7 @@ class OpenDataServiceTest {
         service.generateOpendata();
 
         ArgumentCaptor<String[]> fields = ArgumentCaptor.forClass(String[].class);
-        verify(productRepository).exportAll(fields.capture(), Mockito.eq(1500));
+        verify(productRepository).exportAllAdaptive(fields.capture(), Mockito.eq(1500), any(ExportReadReport.class));
         assertThat(fields.getValue())
                 .contains("id", "offerNames", "attributes.referentielAttributes", "price.minPrice.price",
                         "attributes.indexed.EDITEUR", "attributes.all.NB DE PAGES")
@@ -257,7 +279,7 @@ class OpenDataServiceTest {
         assertThat(service.generateOpendata()).isTrue();
 
         ArgumentCaptor<String[]> fields = ArgumentCaptor.forClass(String[].class);
-        verify(productRepository).exportAll(fields.capture(), Mockito.eq(2000));
+        verify(productRepository).exportAllAdaptive(fields.capture(), Mockito.eq(2000), any(ExportReadReport.class));
         assertThat(fields.getValue()).containsExactly(OpenDataService.EXPORT_SOURCE_FIELDS)
                 .noneMatch(field -> field.startsWith("attributes.indexed.") && field.contains(".source"))
                 .noneMatch(field -> field.contains("WARRANTY") || field.contains("CLASSE_ENERGY"));
@@ -282,7 +304,7 @@ class OpenDataServiceTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Collection<String>> verticals = ArgumentCaptor.forClass(Collection.class);
         ArgumentCaptor<String[]> fields = ArgumentCaptor.forClass(String[].class);
-        verify(productRepository).exportAllInVerticals(verticals.capture(), fields.capture(), Mockito.eq(500));
+        verify(productRepository).exportAllInVerticalsAdaptive(verticals.capture(), fields.capture(), Mockito.eq(500), any(ExportReadReport.class));
         assertThat(verticals.getValue()).containsExactly("oven", "tv");
         assertThat(fields.getValue())
                 .contains("id", "vertical", "names.url", "offerNames", "attributes.referentielAttributes",
@@ -301,7 +323,7 @@ class OpenDataServiceTest {
 
         assertThat(service.generateOpendata()).isTrue();
 
-        verify(productRepository, never()).exportAllInVerticals(anyCollection(), any(String[].class), anyInt());
+        verify(productRepository, never()).exportAllInVerticalsAdaptive(anyCollection(), any(String[].class), anyInt(), any(ExportReadReport.class));
     }
 
     @Test
@@ -315,7 +337,7 @@ class OpenDataServiceTest {
                 Stream.<Product>generate(() -> {
                     throw new IllegalStateException("entity content is too long [104859155]");
                 })).onClose(() -> closed.set(true));
-        when(productRepository.exportAll(any(String[].class), anyInt())).thenReturn(failing);
+        when(productRepository.exportAllAdaptive(any(String[].class), anyInt(), any(ExportReadReport.class))).thenReturn(failing);
 
         assertThat(service.generateOpendata()).isFalse();
 
@@ -342,7 +364,7 @@ class OpenDataServiceTest {
 
         assertThat(fullDisk.generateOpendata()).isFalse();
 
-        verify(productRepository, never()).exportAll(any(String[].class), anyInt());
+        verify(productRepository, never()).exportAllAdaptive(any(String[].class), anyInt(), any(ExportReadReport.class));
         assertThat(snapshot()).isEqualTo(published);
         assertThat(openDataConfig.tmpDirectory()).doesNotExist();
         assertThat(fullDisk.health().getStatus()).isEqualTo(Status.DOWN);
@@ -387,7 +409,7 @@ class OpenDataServiceTest {
         assertThat(disabled.generateOpendata()).isFalse();
         assertThat(disabled.launchGeneration()).isFalse();
 
-        verify(productRepository, never()).exportAll(any(String[].class), anyInt());
+        verify(productRepository, never()).exportAllAdaptive(any(String[].class), anyInt(), any(ExportReadReport.class));
         assertThat(disabled.status().state()).isEqualTo(State.IDLE);
     }
 
@@ -421,7 +443,7 @@ class OpenDataServiceTest {
         assertThat(events).containsExactly("start", "end");
 
         events.clear();
-        when(productRepository.exportAll(any(String[].class), anyInt())).thenThrow(new IllegalStateException("ES down"));
+        when(productRepository.exportAllAdaptive(any(String[].class), anyInt(), any(ExportReadReport.class))).thenThrow(new IllegalStateException("ES down"));
         assertThat(service.generateOpendata()).isFalse();
         assertThat(events).containsExactly("start", "end");
     }
@@ -432,7 +454,7 @@ class OpenDataServiceTest {
         lenient().when(publisher.isEnabled()).thenReturn(true);
         lenient().when(publisher.status()).thenReturn(OpenDataPublicationStatus.idle());
         OpenDataService publishing = new OpenDataService(productRepository, openDataConfig, meterRegistry, publisher, verticalsConfigService);
-        when(productRepository.exportAll(any(String[].class), anyInt())).thenThrow(new IllegalStateException("ES down"));
+        when(productRepository.exportAllAdaptive(any(String[].class), anyInt(), any(ExportReadReport.class))).thenThrow(new IllegalStateException("ES down"));
 
         assertThat(publishing.generateOpendata()).isFalse();
 
@@ -603,7 +625,7 @@ class OpenDataServiceTest {
         produced.add(Files.readString(openDataConfig.impactManifestFile("all").toPath()));
         assertThat(produced).allSatisfy(content -> assertThat(content.toLowerCase(Locale.ROOT)).doesNotContain("decitre"));
         ArgumentCaptor<String[]> fields = ArgumentCaptor.forClass(String[].class);
-        verify(productRepository).exportAllInVerticals(anyCollection(), fields.capture(), anyInt());
+        verify(productRepository).exportAllInVerticalsAdaptive(anyCollection(), fields.capture(), anyInt(), any(ExportReadReport.class));
         assertThat(fields.getValue()).contains("attributes.indexed.WARRANTY.value", "attributes.indexed.WARRANTY.source.dataSourcename")
                 .doesNotContain("attributes.indexed.WARRANTY")
                 .noneMatch(field -> field.toLowerCase(Locale.ROOT).contains("decitre"))
@@ -773,7 +795,7 @@ class OpenDataServiceTest {
         exportReturns(buildProduct("9781234567890", BarcodeType.ISBN_13), buildProduct("1234567890123", BarcodeType.GTIN_13));
         assertThat(publishing.generateOpendata()).isTrue();
 
-        when(productRepository.exportAll(any(String[].class), anyInt())).thenThrow(new IllegalStateException("ES down"));
+        when(productRepository.exportAllAdaptive(any(String[].class), anyInt(), any(ExportReadReport.class))).thenThrow(new IllegalStateException("ES down"));
         assertThat(publishing.generateOpendata()).isFalse();
 
         assertThat(publishing.health().getStatus()).isEqualTo(Status.DOWN);
@@ -908,8 +930,8 @@ class OpenDataServiceTest {
      * Main pass: every product. Impact pass: the products of the requested verticals, as the {@code terms} query does.
      */
     private void exportReturns(Product... products) {
-        when(productRepository.exportAll(any(String[].class), anyInt())).thenReturn(Stream.of(products));
-        lenient().when(productRepository.exportAllInVerticals(anyCollection(), any(String[].class), anyInt()))
+        when(productRepository.exportAllAdaptive(any(String[].class), anyInt(), any(ExportReadReport.class))).thenReturn(Stream.of(products));
+        lenient().when(productRepository.exportAllInVerticalsAdaptive(anyCollection(), any(String[].class), anyInt(), any(ExportReadReport.class)))
                 .thenAnswer(invocation -> {
                     Collection<String> verticals = invocation.getArgument(0);
                     return Stream.of(products).filter(product -> verticals.contains(product.getVertical()));

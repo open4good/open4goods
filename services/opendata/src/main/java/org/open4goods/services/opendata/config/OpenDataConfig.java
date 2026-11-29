@@ -119,7 +119,7 @@ public class OpenDataConfig {
 
     /**
      * Pause after each page, to leave Elasticsearch to the site search. Zero disables it. Must stay well below the
-     * scroll keep-alive.
+     * keep-alive of the export point in time (5 min).
      */
     private Duration pagePause = Duration.ofMillis(50);
 

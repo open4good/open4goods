@@ -38,7 +38,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Supplier;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.apache.commons.io.FileUtils;
@@ -62,6 +62,7 @@ import org.open4goods.services.opendata.model.OpenDataGenerationStatus;
 import org.open4goods.services.opendata.model.OpenDataGenerationStatus.State;
 import org.open4goods.services.opendata.model.OpenDataManifest;
 import org.open4goods.services.opendata.model.OpenDataPublicationStatus;
+import org.open4goods.services.productrepository.services.ExportReadReport;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
@@ -165,7 +166,7 @@ public class OpenDataService implements HealthIndicator {
             Set.of(BarcodeType.GTIN_8, BarcodeType.GTIN_12, BarcodeType.GTIN_13, BarcodeType.GTIN_14);
     private static final Set<BarcodeType> ISBN_BARCODE_TYPES = Set.of(BarcodeType.ISBN_13);
 
-    /** Longest pause allowed between two pages: well below the one-minute scroll keep-alive of Spring Data. */
+    /** Longest pause allowed between two pages: well below the 5 min keep-alive of the export point in time. */
     private static final Duration MAX_PAGE_PAUSE = Duration.ofSeconds(30);
 
     private static final String DATASET_TAG = "dataset";
@@ -773,7 +774,7 @@ public class OpenDataService implements HealthIndicator {
         Map<String, DatasetWriter> written = new HashMap<>();
         int mainPageSize = Math.max(1, openDataConfig.getExportPageSize());
         scroll("main", main, catalog, mainPageSize, pause,
-                () -> aggregatedDataRepository.exportAll(EXPORT_SOURCE_FIELDS, mainPageSize))
+                report -> aggregatedDataRepository.exportAllAdaptive(EXPORT_SOURCE_FIELDS, mainPageSize, report))
                 .forEach(writer -> written.put(writer.definition().id(), writer));
 
         if (!impact.isEmpty()) {
@@ -786,24 +787,28 @@ public class OpenDataService implements HealthIndicator {
             long expected = impact.stream().mapToLong(d -> indexCounts.getOrDefault(d.id(), 0L)).sum();
             int impactPageSize = Math.max(1, openDataConfig.getImpactExportPageSize());
             scroll("impact", impact, expected, impactPageSize, pause,
-                    () -> aggregatedDataRepository.exportAllInVerticals(verticals, fields, impactPageSize))
+                    report -> aggregatedDataRepository.exportAllInVerticalsAdaptive(verticals, fields, impactPageSize,
+                            report))
                     .forEach(writer -> written.put(writer.definition().id(), writer));
         }
         return datasetDefinitions.stream().map(definition -> written.get(definition.id())).toList();
     }
 
     /**
-     * One Elasticsearch read of a pass, into the writers of {@code definitions}.
+     * One Elasticsearch read of a pass, into the writers of {@code definitions}. The read halves its page when a
+     * response is above the buffer of the client and skips a product alone above it (GOU-2956): the skipped products
+     * are logged at WARN at the end of the pass and counted in {@code opendata.export.products.skipped}.
      *
      * @return the closed writers, in the order of {@code definitions}
      */
     private List<DatasetWriter> scroll(String pass, List<DatasetDefinition> definitions, long expected, int pageSize,
-            Duration pause, Supplier<Stream<Product>> read) throws IOException, InterruptedException {
+            Duration pause, Function<ExportReadReport, Stream<Product>> read) throws IOException, InterruptedException {
         try (DatasetWriterManager manager = new DatasetWriterManager(definitions)) {
             List<DatasetWriter> writers = manager.writers();
             ExportProgress progress = new ExportProgress(pass, expected, openDataConfig.getProgressLogInterval());
             long count = 0;
-            try (Stream<Product> stream = read.get()) {
+            ExportReadReport report = new ExportReadReport();
+            try (Stream<Product> stream = read.apply(report)) {
                 Iterator<Product> products = stream.iterator();
                 while (products.hasNext()) {
                     Product product = products.next();
@@ -822,6 +827,13 @@ public class OpenDataService implements HealthIndicator {
                 }
             }
             progress.finish(count);
+            if (report.pageReductions() > 0 || report.skippedProducts() > 0) {
+                LOGGER.warn("Open data {} pass: {} pages read again with fewer products, {} products skipped (alone "
+                        + "above the Elasticsearch response buffer): {}", pass, report.pageReductions(),
+                        report.skippedProducts(), report.skippedIds());
+            }
+            meterRegistry.counter("opendata.export.products.skipped", "pass", pass)
+                    .increment(report.skippedProducts());
             manager.close();
             manager.writers().forEach(writer ->
                     LOGGER.info("{} rows exported in {}.", writer.count(), writer.definition().filename()));
