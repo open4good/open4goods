@@ -37,7 +37,7 @@ export const renderMarkdown = (reports: UrlReport[]): string => {
     )
     lines.push('| check | result | detail |', '| --- | --- | --- |')
     for (const c of r.checks) {
-      const detail = c.detail.replace(/\|/g, '\\|').replace(/\n/g, ' ')
+      const detail = c.detail.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ')
       lines.push(`| ${c.name} | ${c.pass ? 'pass' : 'FAIL'} | ${detail} |`)
     }
     if (r.screenshots.length) {
