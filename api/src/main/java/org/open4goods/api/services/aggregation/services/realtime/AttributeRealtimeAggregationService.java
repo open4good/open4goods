@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
@@ -237,10 +238,10 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 		Map<String, IndexedAttribute> indexed = new HashMap<>();
 
-		for (ProductAttribute attr : data.getAttributes().getAll().values()) {
+		for (RawCandidate candidate : withCombinedFlags(data.getAttributes().getAll().values(), attributesConfig)) {
 
-			// Checking if a potential AggregatedAttribute
-			AttributeConfig attrConfig = attributesConfig.resolveFromProductAttribute(attr);
+			ProductAttribute attr = candidate.attr();
+			AttributeConfig attrConfig = candidate.config();
 
 			// We have a "raw" attribute that matches an aggregationconfig
 			if (attrConfig != null) {
@@ -309,6 +310,103 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 		updateExcludeStatus(data, vConf);
 
+	}
+
+	/**
+	 * Resolves the configuration of each raw attribute, then replaces the yes/no flags listed in the
+	 * {@code parser.flagValues} of their configuration by one attribute per configuration (GOU-3031). Without it, each
+	 * flag of EPREL ({@code CLIMATECLASSN}, {@code CLIMATECLASSST}...) is parsed alone, "true" is rejected and the
+	 * indexed attribute keeps a single source per datasource, so one flag hides the others.
+	 *
+	 * @param rawAttributes    raw attributes of the product
+	 * @param attributesConfig attribute configurations of the vertical
+	 * @return each attribute to aggregate with its configuration, {@code null} when none matches
+	 */
+	private static List<RawCandidate> withCombinedFlags(Collection<ProductAttribute> rawAttributes,
+			AttributesConfig attributesConfig) {
+		List<RawCandidate> candidates = new ArrayList<>();
+		Map<AttributeConfig, List<ProductAttribute>> flagsByConfig = new LinkedHashMap<>();
+		for (ProductAttribute attr : rawAttributes) {
+			AttributeConfig attrConfig = attributesConfig.resolveFromProductAttribute(attr);
+			if (flagValue(attrConfig, attr.getName()) != null) {
+				flagsByConfig.computeIfAbsent(attrConfig, ignored -> new ArrayList<>()).add(attr);
+			} else {
+				candidates.add(new RawCandidate(attr, attrConfig));
+			}
+		}
+		flagsByConfig.forEach((attrConfig, flags) -> {
+			ProductAttribute combined = combinedFlags(flags, attrConfig);
+			if (combined != null) {
+				candidates.add(new RawCandidate(combined, attrConfig));
+			}
+		});
+		return candidates;
+	}
+
+	/**
+	 * Builds one attribute, named after the key, from the yes/no flags of a configuration: for each datasource, the
+	 * values of its flags set to "true" joined with "-" in the order of {@code parser.flagValues} ("N-ST"), which the
+	 * parser of the attribute then reads like a value of another datasource. Each flag source gets its own value as
+	 * cleaned value ("" for a false flag), which replaces the one left by an earlier aggregation.
+	 *
+	 * @param flags    raw flag attributes resolved to the configuration
+	 * @param attrConf configuration whose {@code parser.flagValues} list the flags
+	 * @return the combined attribute, or {@code null} when no datasource set a flag to "true"
+	 */
+	private static ProductAttribute combinedFlags(List<ProductAttribute> flags, AttributeConfig attrConf) {
+		Map<String, Map<String, SourcedAttribute>> trueFlagsByDatasource = new TreeMap<>();
+		for (ProductAttribute flag : flags) {
+			String flagValue = flagValue(attrConf, flag.getName());
+			for (SourcedAttribute source : flag.getSource()) {
+				boolean set = source.getValue() != null && "true".equalsIgnoreCase(source.getValue().trim());
+				source.setCleanedValue(set ? flagValue : "");
+				if (set && source.getDataSourcename() != null) {
+					trueFlagsByDatasource.computeIfAbsent(source.getDataSourcename(), ignored -> new HashMap<>())
+							.put(flagValue, source);
+				}
+			}
+		}
+		if (trueFlagsByDatasource.isEmpty()) {
+			return null;
+		}
+
+		Set<SourcedAttribute> sources = new LinkedHashSet<>();
+		trueFlagsByDatasource.forEach((datasource, trueFlags) -> {
+			SourcedAttribute source = new SourcedAttribute();
+			source.setDataSourcename(datasource);
+			source.setName(attrConf.getKey());
+			source.setValue(attrConf.getParser().getFlagValues().values().stream().distinct()
+					.filter(trueFlags::containsKey).collect(Collectors.joining("-")));
+			source.setLanguage(trueFlags.values().iterator().next().getLanguage());
+			sources.add(source);
+		});
+
+		ProductAttribute combined = new ProductAttribute();
+		combined.setName(attrConf.getKey());
+		combined.setSource(sources);
+		combined.setValue(combined.bestValue(attrConf.getPreferredSources()));
+		return combined;
+	}
+
+	/** A raw attribute, or flags combined into one, with the configuration it resolves to ({@code null} for none). */
+	private record RawCandidate(ProductAttribute attr, AttributeConfig config) {
+	}
+
+	/**
+	 * @return the {@code parser.flagValues} value of the raw attribute {@code rawName}, or {@code null} when it is not
+	 *         a flag of the configuration
+	 */
+	private static String flagValue(AttributeConfig attrConf, String rawName) {
+		if (attrConf == null || attrConf.getParser() == null || rawName == null
+				|| attrConf.getParser().getFlagValues().isEmpty()) {
+			return null;
+		}
+		String name = IdHelper.normalizeAttributeName(rawName);
+		return attrConf.getParser().getFlagValues().entrySet().stream()
+				.filter(entry -> name.equals(IdHelper.normalizeAttributeName(entry.getKey())))
+				.map(Map.Entry::getValue)
+				.findFirst()
+				.orElse(null);
 	}
 
 	/**

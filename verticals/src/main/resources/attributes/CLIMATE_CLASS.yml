@@ -1,7 +1,7 @@
 # ============================================================================
 # CLIMATE_CLASS — Climate class (Classe climatique)
 # Maintained: 2026-05-27 by attributes-maintenance prompt (batch 000)
-# Used in verticals: refrigerator
+# Used in verticals: refrigerator, freezer, wine-cooler
 # Type: TEXT
 # Coverage snapshot: prod legacy endpoint returned no matching canonical-key stats
 # Taxonomy coverage: icecat ✅  eprel ✅  etim ❌  wikidata ❌
@@ -43,6 +43,13 @@ parser:
   lowerCase: false
   upperCase: true
   removeParenthesis: false
+  # EPREL sends one flag per class, "true" for each class covered: the true flags of a datasource are joined in this
+  # order ("N-ST") and read by tokenMatch like the range of another datasource (GOU-3031).
+  flagValues:
+    CLIMATECLASSSN: "SN"
+    CLIMATECLASSN: "N"
+    CLIMATECLASSST: "ST"
+    CLIMATECLASST: "T"
   tokenMatch:
     - "SN"
     - "N"
