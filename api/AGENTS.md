@@ -439,6 +439,17 @@ pas (comme une valeur illisible). `parser.unitFactors` convertit une valeur écr
 avec `cm: 0.3937`). `DIAGONALE_POUCES` les utilise (1 à 120 pouces) : un identifiant poussé sous la clé `DIAGONALE`
 (Rakuten `PRD_PM255575188`) ou des cm sans unité ne sont plus indexés (GOU-2377).
 
+Un attribut `NUMERIC` qu'aucune source ne donne (aucune valeur lue, ou toutes hors bornes) peut être lu dans les
+titres d'offres (`offerNames`) si son YAML a un bloc `titleExtraction` (GOU-3033) : `patterns` (expressions
+insensibles à la casse, groupe nommé `value`, groupe `unit` facultatif), `ignoredWordsBefore`, `ignoredWordsAfter`,
+`selection` (`LARGEST` par défaut, ou `FIRST`) et `minVotes`. Chaque titre distinct (sans tenir compte de la casse)
+vote pour une valeur, lue par le parser de l'attribut (`unitFactors`, bornes) : "1 To" donne 1024 comme dans une
+source. Un mot ignoré juste avant ou juste après un motif l'écarte ("RAM 6 Go", "8 Go RAM", "SD 1 To") ; dans
+"6 Go RAM 128 Go", RAM qualifie 6 et 128 vote. La valeur retenue doit avoir la majorité stricte des titres qui ont
+voté, sinon l'attribut reste absent. Sa source unique s'appelle `offerNames` (`dataSourcename`), avec le texte lu
+dans le premier titre qui l'a donnée. `STORAGE_CAPACITY` (smartphones) l'utilise, avec des bornes de 2 à 4096 Go et
+les To convertis en Go.
+
 ### Slug produit figé
 
 `NamesAggregationService` (GOU-1708) ne génère le slug (`names.url`, base du `fullSlug` de front-api) que s'il

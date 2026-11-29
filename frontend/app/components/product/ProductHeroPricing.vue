@@ -1,17 +1,7 @@
 <template>
-  <div
-    class="product-hero__pricing-card"
-    itemprop="offers"
-    itemscope
-    itemtype="https://schema.org/AggregateOffer"
-    v-bind="$attrs"
-  >
-    <meta
-      itemprop="offerCount"
-      :content="String(product.offers?.offersCount ?? 0)"
-    />
-    <meta itemprop="priceCurrency" :content="defaultCurrencyCode" />
-
+  <!-- No microdata here: the Product JSON-LD (utils/product-jsonld.ts) is the
+       only structured data of the offers. -->
+  <div class="product-hero__pricing-card" v-bind="$attrs">
     <div v-if="visiblePanels.length === 0" class="product-hero__pricing-empty">
       <v-icon :icon="mdiBasketOffOutline" size="32" />
       <p class="product-hero__pricing-empty-title">

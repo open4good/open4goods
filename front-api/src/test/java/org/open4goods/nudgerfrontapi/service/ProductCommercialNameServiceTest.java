@@ -21,7 +21,8 @@ import org.open4goods.services.serialisation.service.SerialisationService;
 
 /**
  * Unit tests for {@link ProductCommercialNameService} and the label built by
- * {@link ProductSeoMetaService#commercialLabel} (GOU-3016), on real smartphones of the production index.
+ * {@link ProductSeoMetaService#commercialLabel} (GOU-3016, network GOU-3024), on real smartphones of the production
+ * index.
  */
 class ProductCommercialNameServiceTest {
 
@@ -172,6 +173,42 @@ class ProductCommercialNameServiceTest {
             "Pixel 7 Pro 128Go Blanc Neige 5G",
             "Google Pixel 7 Pro 128 Go - Blanc - Débloqué");
 
+    /** Galaxy A17 5G, GTIN 8806097640226: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> GALAXY_A17_5G = List.of(
+            "Samsung Galaxy A17 5G",
+            "Smartphone Samsung Galaxy A17 5G 4/128Go 6.7 90Hz Sm-A176 1 Pc 5g",
+            "Galaxy A17 5G Noir 128 Go BE",
+            "Samsung Galaxy A17 5g 4 Go/128 Go Noir (black) Double Sim",
+            "Samsung Galaxy A17 5G Noir 128 Go 4 Go",
+            "Samsung Galaxy A17 5G 128 Go Noir",
+            "Samsung Galaxy A17 5G 17 cm (6.7\") Double SIM hybride Android 15 USB Type-C 4 Go 128 Go 5000 mAh Noir",
+            "Samsung Galaxy A17 5G 17 cm (6.7\") Double SIM hybride Android 15 USB Type-C 128 Go 5000 mAh Noir",
+            "A17 5G",
+            "Samsung Galaxy A17 5g 17 Cm (6.7\") Double Sim Hybride Android 15 Usb Type-c 4 Go 128 Go 5000 Mah Noir",
+            "Samsung Galaxy A17 5G - 128 Go - Noir",
+            "Samsung Galaxy A17 5G 4/128 Go Bleu Double SIM Android 15");
+
+    /** Redmi 17 5G, GTIN 6939093008690: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> REDMI_17_5G = List.of(
+            "Smartphone Xiaomi Redmi 17 6.9\" 5G Double nano SIM 128 Go Noir",
+            "Smartphone XIAOMI REDMI175GNOIR",
+            "Smartphone Xiaomi Redmi 17 5G 128Go Noir",
+            "Xiaomi Redmi 17 5G Noir (4 Go / 128 Go)",
+            "REDMI 17 5G - Smartphone - 4+128 Go - Batterie 7500 mAh - Charge 45 W - Noir",
+            "Smartphone Redmi 17 5G 128 Go Noir XIAOMI",
+            "XIAOMI - REDMI175GNOIR",
+            "Smartphone - REDMI - REDMI 17 5G - 4 Go RAM/128 Go - Batterie 7500 mAh - Charge 45 W",
+            "Redmi 17 6.9\" 5G Double nano SIM 128 Go Noir",
+            "Smartphone Redmi 17 5G 128 Go - Noir XIAOMI",
+            "Smartphone - XIAOMI - REDMI 17 5G - 4Go RAM 128Go ROM - Noir");
+
+    /** Honor 400 Smart, GTIN 6936520880706: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> HONOR_400_SMART = List.of(
+            "HONOR 400 smart 4G 8 Go RAM 256 Go ROM 6,77 pouces 6500 mAh Caméra IA 108 MP or",
+            "Smartphone HONOR 400 smart 4G 8Go RAM 256Go Or Caméra AI 108MP 6500mAh Ecran6.77",
+            "Smartphone 400 smart 4G 8Go RAM 256Go Or Caméra AI 108MP 6500mAh Ecran6.77",
+            "Smartphone HONOR 400 Smart 4G 8Go RAM 256Go Doré Écran 6.77” 6500 mAh Caméra AI 108 Mpx - EU version");
+
     private CommercialNameProperties properties;
     private ProductCommercialNameService service;
     private ProductSeoMetaService seoMetaService;
@@ -193,21 +230,67 @@ class ProductCommercialNameServiceTest {
     @Test
     void samsungReferencesTakeTheCommercialNameAndCapacity() {
         assertThat(label(product("SAMSUNG", "SM-A175F/DSB", 128.0, GALAXY_A17, List.of("SM-A175FZKBEUB", "TECHCARRE4", "GALAXYA17NOIR", "CA8304983", "EET_8806097651192", "YG01010005418"))))
-                .isEqualTo("Samsung Galaxy A17 128 Go");
+                .isEqualTo("Samsung Galaxy A17 4G 128 Go");
         assertThat(label(product("SAMSUNG", "SM-S948B/DS", 512.0, S26_ULTRA, List.of("YG01010003905", "SM-S948B", "SM-S948BZWGEUB", "CA8392729", "TECHCARRE4", "GALAXYS26ULTRABLANC512"))))
-                .isEqualTo("Samsung Galaxy S26 Ultra 512 Go");
+                .isEqualTo("Samsung Galaxy S26 Ultra 5G 512 Go");
         assertThat(label(product("SAMSUNG", "SM-F966B/DS", null, Z_FOLD7, List.of("SM-F966BZKBEUB", "F966B", "SM-F956BZAEEUB", "TECHCARRE4", "GALAXYZFOLD7NOIR"))))
-                .isEqualTo("Samsung Galaxy Z Fold7");
+                .isEqualTo("Samsung Galaxy Z Fold7 5G");
     }
 
     @Test
     void xiaomiReferencesTakeTheCommercialName() {
         assertThat(label(product("XIAOMI", "RN17PRO5G6256N", 256.0, REDMI_NOTE_17_PRO, List.of("REDMINOTE17PRONOIR", "80902 / MZB0OVIEU", "CA8478150", "2607DRA18G"))))
-                .isEqualTo("Xiaomi Redmi Note 17 Pro 256 Go");
+                .isEqualTo("Xiaomi Redmi Note 17 Pro 5G 256 Go");
         assertThat(label(product("XIAOMI", "REDMINOTE17NOIR", 128.0, REDMI_NOTE_17, List.of("RN175G6128N", "82814 / MZB0PT6EU", "CA8478152", "MS2 DIGITAL"))))
-                .isEqualTo("Xiaomi Redmi Note 17 128 Go");
+                .isEqualTo("Xiaomi Redmi Note 17 5G 128 Go");
         assertThat(label(product("XIAOMI", "REDMI174128N", 128.0, REDMI_17, List.of("MZB0PJGEU", "REDMI174GNOIR", "CA8464874", "TECHCARRE4"))))
-                .isEqualTo("Xiaomi Redmi 17 128 Go");
+                .isEqualTo("Xiaomi Redmi 17 4G 128 Go");
+    }
+
+    @Test
+    void networkSeparatesTheFourGAndFiveGVariants() {
+        String a17FourG = label(product("SAMSUNG", "SM-A175F/DSB", 128.0, GALAXY_A17, List.of("SM-A175FZKBEUB", "TECHCARRE4", "GALAXYA17NOIR", "CA8304983", "EET_8806097651192", "YG01010005418")));
+        String a17FiveG = label(product("SAMSUNG", "SM-A176BZKAEUE", 128.0, GALAXY_A17_5G, List.of("TECHCARRE4", "MS2 DIGITAL", "GO/128", "EET_8806097640226", "SUPERLASH_8806097640226", "SM-A176")));
+        String redmiFourG = label(product("XIAOMI", "REDMI174128N", 128.0, REDMI_17, List.of("MZB0PJGEU", "REDMI174GNOIR", "CA8464874", "TECHCARRE4")));
+        String redmiFiveG = label(product("XIAOMI", "REDMI175G4128N", 128.0, REDMI_17_5G, List.of("REDMI175GNOIR", "MZB0PCDEU", "CA8464896", "RAM/128", "TECHCARRE4", "MZB0PC8EU")));
+
+        // The 5G offer of another model (Galaxy S25 FE) among the Galaxy A17 4G offers is outweighed
+        assertThat(a17FourG).isEqualTo("Samsung Galaxy A17 4G 128 Go");
+        assertThat(a17FiveG).isEqualTo("Samsung Galaxy A17 5G 128 Go");
+        assertThat(redmiFourG).isEqualTo("Xiaomi Redmi 17 4G 128 Go");
+        assertThat(redmiFiveG).isEqualTo("Xiaomi Redmi 17 5G 128 Go");
+    }
+
+    @Test
+    void networkNeedsTheOffersToAgree() {
+        // No offer names a network
+        assertThat(service.commercialName(product("CROSSCALL", "SPX1.BO.NN000", null, SPIDER_X1, List.of()),
+                smartphones)).isEqualTo("Spider-X1");
+        // As many 4G as 5G offers
+        assertThat(service.commercialName(product("SAMSUNG", "SM-A17XX", 128.0,
+                List.of("Samsung Galaxy A17 4G 128 Go Noir", "Galaxy A17 4G Noir", "Samsung Galaxy A17 5G 128 Go Noir",
+                        "Smartphone Galaxy A17 5G Noir"), List.of()), smartphones)).isEqualTo("Galaxy A17");
+        // Two 5G offers against one 4G offer are not three quarters
+        assertThat(ProductCommercialNameService.consensusNetwork(List.of("Galaxy A17 5G", "Galaxy A17 5G Noir",
+                "Galaxy A17 4G"))).isNull();
+        assertThat(ProductCommercialNameService.consensusNetwork(List.of("Galaxy A17 5G", "Galaxy A17 5G Noir",
+                "Galaxy A17 5g bleu", "Galaxy A17 4G"))).isEqualTo("5G");
+        // A single offer is not a consensus
+        assertThat(ProductCommercialNameService.consensusNetwork(List.of("Galaxy A17 5G", "Galaxy A17 Noir")))
+                .isNull();
+        // A memory (4G RAM), an offer naming both networks and a glued reference (REDMI174GNOIR) are not a network
+        assertThat(ProductCommercialNameService.consensusNetwork(List.of("Redmi 17 Black 4G RAM 128G ROM",
+                "Redmi 17 5G compatible 4G", "XIAOMI REDMI174GNOIR", "Redmi 17 5G Noir", "Redmi 17 5G Bleu")))
+                .isEqualTo("5G");
+    }
+
+    @Test
+    void lowerCaseWordsTakeACapital() {
+        assertThat(label(product("HONOR", "11521", 256.0, HONOR_400_SMART, List.of("ECRAN6.77"))))
+                .isEqualTo("Honor 400 Smart 4G 256 Go");
+        assertThat(service.commercialName(product("MOTOROLA", "PB9W0005PL", null,
+                List.of("Motorola moto g06 power Noir", "moto g06 power 64 Go", "Smartphone Motorola moto g06 power"),
+                List.of()), smartphones)).isEqualTo("Moto G06 Power");
     }
 
     @Test
@@ -273,7 +356,7 @@ class ProductCommercialNameServiceTest {
                 .isNull();
         assertThat(seoMetaService.resolveProductLabel(galaxy, "SAMSUNG SM-A175F/DSB", smartphones, DomainLanguage.fr))
                 .isEqualTo("Samsung SM-A175F/DSB");
-        assertThat(enabledTitle).startsWith("Samsung Galaxy A17 128 Go");
+        assertThat(enabledTitle).startsWith("Samsung Galaxy A17 4G 128 Go");
         assertThat(seoMetaService.buildMetaTitle(galaxy, "SAMSUNG SM-A175F/DSB", smartphones, DomainLanguage.fr))
                 .startsWith("Samsung SM-A175F/DSB");
         // The regulatory Apple number of GOU-3003 does not depend on the switch
@@ -295,7 +378,7 @@ class ProductCommercialNameServiceTest {
     @Test
     void englishCapacityUnit() {
         assertThat(seoMetaService.commercialLabel(product("SAMSUNG", "SM-S948B/DS", 1024.0, S26_ULTRA, List.of()), null,
-                smartphones, DomainLanguage.en)).isEqualTo("Samsung Galaxy S26 Ultra 1 TB");
+                smartphones, DomainLanguage.en)).isEqualTo("Samsung Galaxy S26 Ultra 5G 1 TB");
     }
 
     @Test

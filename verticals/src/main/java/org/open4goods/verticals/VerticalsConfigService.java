@@ -901,6 +901,7 @@ public class VerticalsConfigService {
 				&& (attributeConfig.getReferentials() == null || attributeConfig.getReferentials().isEmpty())
 				&& attributeConfig.getNumericMapping().isEmpty()
 				&& attributeConfig.getMappings().isEmpty()
+				&& attributeConfig.getTitleExtraction() == null
 				&& (attributeConfig.getFaIcon() == null || "fa-wrench".equals(attributeConfig.getFaIcon()))
 				&& AttributeComparisonRule.GREATER.equals(attributeConfig.getUserBetterIs())
 				&& AttributeComparisonRule.GREATER.equals(attributeConfig.getImpactBetterIs())

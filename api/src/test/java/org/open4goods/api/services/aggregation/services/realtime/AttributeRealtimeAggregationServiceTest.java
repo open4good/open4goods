@@ -9,12 +9,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.open4goods.api.services.completion.EprelCompletionService;
@@ -769,6 +772,172 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
+	 * GOU-2998: a token only matches a whole word, bounded by the start or end of the value or by a character that is
+	 * neither a letter nor a digit, on each side where the token starts or ends with a letter or a digit (A+++ needs
+	 * no bound after it). The first token of the list wins, unless its occurrence lies inside the occurrence of a
+	 * longer token found in the same value (A in A+++).
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', nullValues = "null", value = { "A+++|A+++", "A++|A++", "A+|A+", "A|A", "A+++ -10%|A+++",
+			"A+++-20%|A+++", "A++/A+++|A+++", "CLASSE A++|A++", "ENERGY CLASS B|B", "ÉNERGÉTIQUE F|F", "NON CLASSÉ|null",
+			"INCONNUE|null", "BA|null", "A1|null", "A+++10%|A+++", "A+++E|A+++", "A++2|A++", "A+2|A+", "XA+|null" })
+	void tokenIsFoundAsAWholeWordInListOrder(String value, String expected) {
+		List<String> energyClasses = List.of("A+++", "A++", "A+", "A", "B", "C", "D", "E", "F", "G");
+
+		assertThat(AttributeRealtimeAggregationService.findToken(value, energyClasses)).isEqualTo(expected);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', nullValues = "null", value = { "ORANGE OR|OR", "OR|OR", "NOIR/OR|OR", "GRIS-BLEU|GRIS",
+			"MULTICOLORE|null", "CORAL|null", "IVORY|null", "SAND STORM|null", "GRISÂTRE|null", "DORÉ|null" })
+	void tokenNextToALetterOrADigitIsNotAWord(String value, String expected) {
+		assertThat(AttributeRealtimeAggregationService.findToken(value, List.of("OR", "GRIS", "NOIR")))
+				.isEqualTo(expected);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "SEMI-INTÉGRÉ|SEMI-INTÉGRÉ", "INTÉGRÉ|INTÉGRÉ", "SEMI-INTÉGRÉ / INTÉGRÉ|INTÉGRÉ",
+			"INTÉGRÉ, POSE LIBRE|INTÉGRÉ", "POSE LIBRE, SEMI-INTÉGRÉ|POSE LIBRE" })
+	void tokenInsideALongerTokenIsIgnored(String value, String expected) {
+		List<String> installations = List.of("INTÉGRÉ", "POSE LIBRE", "SEMI-INTÉGRÉ");
+
+		assertThat(AttributeRealtimeAggregationService.findToken(value, installations)).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-2998: OR was found inside MULTICOLORE, CORAL, IVORY or "Sand storm", and RED inside MULTICOLORED, on the real
+	 * COLOR configuration of every vertical.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "smartphones|Multicolore|MULTICOLORE", "tv|Multicolor|MULTICOLORE",
+			"refrigerator|Multi-color|MULTICOLORE", "smartphones|Midnight Black|NOIR", "oven|Midnight Black|NOIR",
+			"smartphones|Storm grey|GRIS", "smartphones|Orange|ORANGE", "smartphones|Gold|OR", "smartphones|Doré|OR",
+			"smartphones|Rose gold|ROSE", "washing-machine|Blanc|BLANC", "dishwasher|Inox/Noir|NOIR",
+			"dishwasher|Multicouleur|MULTICOLORE", "smartphones|Pantone bordeaux|ROUGE",
+			"washing-machine|Blanc avec porte noire|BLANC" })
+	void colourTokenIsAWholeWord(String vertical, String raw, String expected) throws Exception {
+		AttributeConfig color = realAttribute(vertical, "COLOR");
+
+		assertThat(service.parseValue(raw, color, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-2998: the substring match also caught the feminine and adjective forms (NOIR in NOIRE, ARGENT in ARGENTÉ),
+	 * which are now tokens of their own. Values seen on the product pages.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "refrigerator|Argenté|ARGENT", "smartphones|Ombre argentée|ARGENT",
+			"oven|Noire|NOIR", "air-conditioner|BLANCHE|BLANC", "tv|Grise|GRIS", "smartphones|Verte|VERT",
+			"smartphones|Bleue|BLEU", "smartphones|Violette|VIOLET", "smartphones|Dorée|OR" })
+	void colourAdjectiveIsMapped(String vertical, String raw, String expected) throws Exception {
+		AttributeConfig color = realAttribute(vertical, "COLOR");
+
+		assertThat(service.parseValue(raw, color, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-2998: between two colours of a value, the first of the list wins, as before (NOIR comes first).
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "tv|Noir / Argent|NOIR", "tv|Black,Silver|NOIR",
+			"washing-machine|Noir, Blanc|NOIR", "washing-machine|Châssis : Blanc Bandeau : Blanc Hublot : Noir|NOIR",
+			"smartphones|Noir argenté|NOIR" })
+	void firstListedColourWins(String vertical, String raw, String expected) throws Exception {
+		AttributeConfig color = realAttribute(vertical, "COLOR");
+
+		assertThat(service.parseValue(raw, color, verticalConfig)).isEqualTo(expected);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "smartphones|Coral", "smartphones|Ivory", "tv|Multicolored",
+			"smartphones|Sand storm", "tv|Horizon", "dishwasher|Coloris unique", "air-conditioner|Mirror" })
+	void colourInsideAWordIsNotMatched(String vertical, String raw) {
+		AttributeConfig color = realAttribute(vertical, "COLOR");
+
+		assertThatThrownBy(() -> service.parseValue(raw, color, verticalConfig))
+				.isInstanceOf(ValidationException.class);
+	}
+
+	/**
+	 * GOU-2998: EPREL sends one flag per climate class (CLIMATECLASSN, CLIMATECLASSST...) set to "true", which the
+	 * substring match read as T. A range keeps its first class in the list, its lowest one, as before.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', nullValues = "null", value = { "true|null", "TRUE|null", "T|T", "SN-T|SN", "N-ST|N",
+			"N (Normal) - ST (Subtropical)|N", "SN (Subnormal) - T (Tropical)|SN", "SN-N-ST-T|SN", "ST-T|ST" })
+	void climateClassIsReadAsAWholeWord(String raw, String expected) throws Exception {
+		AttributeConfig climateClass = realAttribute("refrigerator", "CLIMATE_CLASS");
+
+		if (expected == null) {
+			assertThatThrownBy(() -> service.parseValue(raw, climateClass, verticalConfig))
+					.isInstanceOf(ValidationException.class);
+		} else {
+			assertThat(service.parseValue(raw, climateClass, verticalConfig)).isEqualTo(expected);
+		}
+	}
+
+	/**
+	 * GOU-2998: the energy class goes through the same matching in every vertical (air conditioners override the
+	 * attribute). A class written in a sentence was read as the first letter found inside a word: "Energy class B" as
+	 * A (in CLASS), "Classe énergétique F" as E (in ÉNERGÉTIQUE), "Non classé" as A.
+	 */
+	@ParameterizedTest
+	@MethodSource("energyClassCases")
+	void energyClassIsReadAsAWholeWord(String vertical, String raw, String expected) throws Exception {
+		AttributeConfig energyClass = realAttribute(vertical, "CLASSE_ENERGY");
+
+		if (expected == null) {
+			assertThatThrownBy(() -> service.parseValue(raw, energyClass, verticalConfig))
+					.isInstanceOf(ValidationException.class);
+		} else {
+			assertThat(service.parseValue(raw, energyClass, verticalConfig)).isEqualTo(expected);
+		}
+	}
+
+	static Stream<Arguments> energyClassCases() {
+		List<String[]> cases = List.of(new String[] { "A+++", "A+++" }, new String[] { "A++", "A++" },
+				new String[] { "A+", "A+" }, new String[] { "A", "A" }, new String[] { "a", "A" },
+				new String[] { "G", "G" }, new String[] { "Classe A++", "A++" }, new String[] { "Classe A", "A" },
+				new String[] { "A+++ -10%", "A+++" }, new String[] { "APPP", "A+++" }, new String[] { "A ++", "A++" },
+				new String[] { "A-40%", "A" }, new String[] { "Classe énergétique : E", "E" },
+				new String[] { "Classe énergétique F", "F" }, new String[] { "Energy class B", "B" },
+				new String[] { "A+++10%", "A+++" }, new String[] { "A+++E", "A+++" }, new String[] { "A++2", "A++" },
+				new String[] { "A+2", "A+" }, new String[] { "Non classé", null }, new String[] { "Inconnue", null });
+		return Stream.of("air-conditioner", "dishwasher", "freezer", "oven", "refrigerator", "smartphones", "tv",
+				"washing-machine", "wine-cooler")
+				.flatMap(vertical -> cases.stream().map(c -> Arguments.of(vertical, c[0], c[1])));
+	}
+
+	/**
+	 * GOU-2998: the smartphone repairability and drop classes have no CLASSE delete token: "Classe B" was read as A.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "EU_REPAIRABILITY_CLASS|A|A", "EU_REPAIRABILITY_CLASS|E|E",
+			"EU_REPAIRABILITY_CLASS|Classe B|B", "FREE_FALL_RELIABILITY_CLASS|C|C",
+			"FREE_FALL_RELIABILITY_CLASS|Classe E|E" })
+	void smartphoneClassIsReadAsAWholeWord(String key, String raw, String expected) throws Exception {
+		AttributeConfig attribute = realAttribute("smartphones", key);
+
+		assertThat(service.parseValue(raw, attribute, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-2998: a token found inside a longer token is ignored: SEMI-INTÉGRÉ was indexed INTÉGRÉ, the token listed
+	 * first. Between two separate tokens, the first of the list keeps the sub-category pages as they were.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "dishwasher|INSTALLATION_TYPE|Semi-intégré|SEMI-INTÉGRÉ",
+			"dishwasher|INSTALLATION_TYPE|Intégré|INTÉGRÉ", "tv|DISPLAY_TECHNOLOGY|QD-OLED|QD-OLED",
+			"tv|DISPLAY_TECHNOLOGY|Neo QLED|NEO QLED", "tv|DISPLAY_TECHNOLOGY|LED|LED",
+			"tv|DISPLAY_TECHNOLOGY|QLED Mini LED|QLED", "dishwasher|INSTALLATION_TYPE|Pose libre ou encastrable|POSE LIBRE",
+			"oven|OVEN_CLEANING_MODE|Pyrolyse + hydrolyse|PYROLYSE" })
+	void tokenInsideALongerOneIsIgnored(String vertical, String key, String raw, String expected) throws Exception {
+		AttributeConfig attribute = realAttribute(vertical, key);
+
+		assertThat(service.parseValue(raw, attribute, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
 	 * EPREL sends true or false, Icecat Y or N: the filter listed TRUE, N and Y, and "false" was dropped as an empty
 	 * placeholder, so VOICE_AVAILABLE only listed TRUE (MCP audit, 29/11/2026).
 	 */
@@ -832,6 +1001,32 @@ class AttributeRealtimeAggregationServiceTest {
 		AttributeConfig index = realAttribute("dishwasher", key);
 
 		assertThat(service.parseValue(raw, index, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
+	 * EPREL sends the refrigerant as free text: the air-conditioner filter listed R32 next to R-32, R290 next to R-290
+	 * and R410A next to R-410A (MCP audit, 29/11/2026). One canonical name, without hyphen or space (GOU-2999).
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "R-32|R32", "r-32|R32", "R 32|R32", "' R32 '|R32", "R32|R32", "R-290|R290",
+			"r290|R290", "R  290|R290", "R-410A|R410A", "r-410a|R410A", "R 410A|R410A", "R-410 A|R410A",
+			"R410A|R410A" })
+	void refrigerantNameIsCanonical(String raw, String expected) throws Exception {
+		AttributeConfig refrigerant = realAttribute("air-conditioner", "REFRIGERANT_NAME");
+
+		assertThat(service.parseValue(raw, refrigerant, verticalConfig)).isEqualTo(expected);
+	}
+
+	@Test
+	void onProductIndexesTheEprelRefrigerantWithoutHyphen() throws Exception {
+		verticalConfig.getAttributesConfig()
+				.setConfigs(List.of(realAttribute("air-conditioner", "REFRIGERANT_NAME")));
+		Product product = new Product(123L);
+		addSourcedAttribute(product, "REFRIGERANTNAME", "R-32", EprelCompletionService.EPREL_DS_NAME);
+
+		service.onProduct(product, verticalConfig);
+
+		assertThat(product.getAttributes().getIndexed().get("REFRIGERANT_NAME").getValue()).isEqualTo("R32");
 	}
 
 	@Test

@@ -1,11 +1,11 @@
 <template>
   <v-btn
-    :to="target"
     color="primary"
     variant="tonal"
     prepend-icon="mdi-help-circle-outline"
     class="question-ask-button"
     data-test="question-ask-button"
+    @click="navigateTo(target)"
   >
     {{ t('questions.ask') }}
   </v-btn>
@@ -18,7 +18,8 @@ import type { RouteLocationRaw } from 'vue-router'
  * "Poser ma question" entry of category and product pages (GOU-2818). The form
  * lives on `/questions`; the vertical and, on a product page, the product name
  * travel as query parameters, so the page stays cacheable HTML. The caller
- * renders it, and its container, only when `questionsEnabled` is on.
+ * renders it, and its container, only when `questionsEnabled` is on. It is a
+ * button that navigates on click, not a link: the form is not crawlable from every product page.
  */
 const props = defineProps<{
   verticalId: string

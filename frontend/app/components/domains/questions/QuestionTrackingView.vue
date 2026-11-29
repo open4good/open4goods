@@ -1,5 +1,14 @@
 <template>
   <div class="question-tracking" data-test="question-tracking">
+    <p
+      class="d-sr-only"
+      role="status"
+      aria-live="polite"
+      data-test="tracking-announcement"
+    >
+      {{ announcement }}
+    </p>
+
     <v-alert
       v-if="failure === 'unknown'"
       type="warning"
@@ -22,6 +31,29 @@
       data-test="tracking-unavailable"
     >
       {{ t('questions.tracking.unavailable') }}
+      <template #append>
+        <v-btn
+          variant="text"
+          data-test="tracking-retry"
+          @click="$emit('retry')"
+          >{{ t('questions.tracking.retry') }}</v-btn
+        >
+      </template>
+    </v-alert>
+
+    <v-alert
+      v-else-if="failure === 'failed'"
+      type="error"
+      variant="tonal"
+      data-test="tracking-failed"
+    >
+      <strong>{{ t('questions.tracking.failed.title') }}</strong>
+      {{ t('questions.tracking.failed.body') }}
+      <template #append>
+        <v-btn to="/questions" variant="text">{{
+          t('questions.tracking.failed.cta')
+        }}</v-btn>
+      </template>
     </v-alert>
 
     <template v-else>
@@ -64,6 +96,7 @@
 
         <QuestionGrillForm
           v-else-if="tracking.status === 'grill_ready'"
+          ref="grillForm"
           :questions="tracking.grill ?? []"
           :submitting="answering"
           @submit="$emit('answer', $event)"
@@ -143,14 +176,35 @@
 import type { GrillAnswerDto, QuestionTrackingDto } from '~~/shared/api-client'
 import type { TrackingFailure } from '~/composables/questions/useQuestionTracking'
 
-defineProps<{
+const props = defineProps<{
   tracking: QuestionTrackingDto | null
   failure: TrackingFailure | null
   answering: boolean
   publishedPath: string
 }>()
 
-defineEmits<{ (event: 'answer', answers: GrillAnswerDto[]): void }>()
+defineEmits<{
+  (event: 'answer', answers: GrillAnswerDto[]): void
+  (event: 'retry'): void
+}>()
 
 const { t } = useI18n()
+
+// Announced only when the status changes, never on each poll.
+const announcement = computed(() => {
+  const status = props.tracking?.status
+  return status ? t(`questions.tracking.announce.${status}`) : ''
+})
+
+const grillForm = ref<{ focusTitle: () => void } | null>(null)
+watch(
+  () => props.tracking?.status,
+  async status => {
+    if (status === 'grill_ready') {
+      await nextTick()
+      grillForm.value?.focusTitle()
+    }
+  },
+  { immediate: true, flush: 'post' }
+)
 </script>

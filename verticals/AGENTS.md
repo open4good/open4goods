@@ -59,12 +59,26 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   vertical bound, `parser.minValue` / `parser.maxValue` of the attribute apply.
 - A category or subset threshold on such an attribute is written in the stored unit
   (`dishwasher_45.yml`: WIDTH from 43 to 47, in cm).
+- `titleExtraction` in `attributes/{KEY}.yml` reads a numeric attribute from the offer titles when no
+  datasource gives a value that can be indexed (GOU-3033). Each distinct title votes with one value
+  read by the parser of the attribute; the value needs a strict majority of the titles that voted.
+  The indexed source is named `offerNames`. Rules and options: `api/AGENTS.md`. `STORAGE_CAPACITY`
+  uses it, stored in Go (`1 To` gives 1024, plausible range 2 to 4096).
 
 ## Text values: mappings and tokenMatch
 
 - `mappings` of `attributes/{KEY}.yml` replace a whole value (after upper-casing and trimming). When
   `parser.tokenMatch` then finds a token inside the value, the token goes through `mappings` too: "MIDNIGHT BLACK"
   gives BLACK, then NOIR. Keep one canonical value per meaning, or the filter lists BLACK next to NOIR.
+- A `tokenMatch` token only matches a whole word: before and after it, the start or end of the value or a character
+  that is neither a letter nor a digit (accented letters are letters). OR is not found in MULTICOLORE, CORAL or
+  HORIZON, A not in CLASS, GRIS not in GRISÂTRE. A token that ends with a sign needs no bound after it (A+++):
+  "A+++10%" and "A+++E" give A+++. A derived form (NOIRE, ARGENTÉE) or a word written without its
+  space (PINKGOLD) needs its own token, mapped to the canonical value: COLOR lists the feminine forms. When several
+  tokens are found, the first in the list wins ("NOIR / ARGENT" gives NOIR, "N-ST" gives N); an occurrence that lies
+  inside the occurrence of a longer token found in the value is ignored (A in A+++, INTÉGRÉ in SEMI-INTÉGRÉ, OLED
+  in QD-OLED; GOU-2998). The list order also orders the values of a `MAPPED` attribute (mcp-server): add a token at
+  the end unless that order must change.
 - A yes/no attribute maps `TRUE`, `FALSE`, `Y`, `N`, `YES`, `NO` to `OUI` / `NON` (`BATTERY_USER_REPLACEABLE`,
   `VOICE_AVAILABLE`). Without the `FALSE` mapping, "false" is dropped as an empty placeholder and the filter
   only lists the positive value.
