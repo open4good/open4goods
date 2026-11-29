@@ -55,7 +55,8 @@ jobs:
       - name: 🪞 data.gouv.fr
         shell: bash
         env:
-          DATAGOUV_API_KEY: ${{ secrets.DATAGOUV_API_KEY }}
+          # The key only reaches the step that may write.
+          DATAGOUV_API_KEY: ${{ (github.event_name == 'schedule' || inputs.mode == 'apply') && secrets.DATAGOUV_API_KEY || '' }}
         run: |
           set -euo pipefail
           args=()

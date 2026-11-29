@@ -31,6 +31,9 @@ DATAGOUV_API = "https://www.data.gouv.fr/api/1"
 # data.gouv.fr dataset "base-de-codes-barres-noms-et-categories-produits" (organization open4good).
 DATAGOUV_DATASET = "61a770901d3bb2a227b5a6d3"
 DATAGOUV_FREQUENCY = "weekly"
+# udata fills an absent TagField with [] and an absent DateRangeField with None on a dataset PUT: these fields go
+# back as read, or the update would erase them.
+DATAGOUV_PRESERVED_FIELDS = ("tags", "temporal_coverage")
 # Columns removed from the ISBN export by commit 3596c0632 (26/03/2026); no mirror may serve them again.
 FORBIDDEN_COLUMN_PREFIX = "classification_decitre"
 TIMEOUT_SECONDS = 60
@@ -91,6 +94,10 @@ def urllib_transport(method: str, url: str, headers: dict[str, str], data: bytes
         raise MirrorError(f"{method} {url} answered {error.code}: {excerpt}") from None
     except urllib.error.URLError as error:
         raise MirrorError(f"{method} {url} failed: {error.reason}") from None
+    except (TimeoutError, OSError) as error:
+        raise MirrorError(f"{method} {url} failed: {error}") from None
+    except ValueError:
+        raise MirrorError(f"{method} {url} did not answer JSON") from None
 
 
 class Http:
@@ -154,6 +161,8 @@ def resource_title(dataset_id: str) -> str:
         return "Nudger.fr : Base de données de codes barres ISBN"
     if dataset_id == "impact-all":
         return "Nudger.fr : critères d'impact écologique, toutes catégories"
+    if not dataset_id.startswith("impact-"):
+        return f"Nudger.fr : {dataset_id}"
     vertical = dataset_id.removeprefix("impact-")
     return f"Nudger.fr : critères d'impact écologique, {VERTICAL_LABELS.get(vertical, vertical)}"
 
@@ -201,6 +210,7 @@ class Plan:
 
     actions: list[tuple[str, str, str, Any]] = field(default_factory=list)  # (method, url, summary, payload)
     notes: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)  # printed as GitHub annotations, since nobody reads the notes
 
 
 def plan_datagouv(http: Http, manifest: dict[str, Any], api: str = DATAGOUV_API,
@@ -232,15 +242,20 @@ def plan_datagouv(http: Http, manifest: dict[str, Any], api: str = DATAGOUV_API,
     for resource in dataset.get("resources") or []:
         if resource["id"] in managed:
             continue
-        reason = "duplicates a managed resource" if file_name(resource.get("url")) in manifest_files \
-            else "is not in the manifest"
-        plan.notes.append(f"resource {resource.get('title')!r} ({resource.get('url')}) {reason}, left as is")
+        if file_name(resource.get("url")) in manifest_files:
+            plan.warnings.append(f"resource {resource.get('title')!r} ({resource.get('url')}) duplicates a managed "
+                                 "resource and keeps its URL: remove it by hand on data.gouv.fr")
+        else:
+            plan.notes.append(f"resource {resource.get('title')!r} ({resource.get('url')}) is not in the manifest, "
+                              "left as is")
 
     metadata = {"description": DATAGOUV_DESCRIPTION, "frequency": DATAGOUV_FREQUENCY}
     changes = [key for key, value in metadata.items() if dataset.get(key) != value]
     if changes:
+        payload = {key: metadata[key] for key in changes}
+        payload.update({key: dataset[key] for key in DATAGOUV_PRESERVED_FIELDS if dataset.get(key) is not None})
         plan.actions.append(("PUT", f"{api}/datasets/{dataset_ref}/", f"update dataset ({', '.join(changes)})",
-                             {key: metadata[key] for key in changes}))
+                             payload))
     else:
         plan.notes.append("dataset description and frequency up to date")
     return plan
@@ -256,6 +271,8 @@ def apply_plan(http: Http, plan: Plan) -> None:
 def print_plan(name: str, plan: Plan) -> None:
     for note in plan.notes:
         print(f"{name}: {note}")
+    for warning in plan.warnings:
+        print(f"::warning::{name}: {warning}")
     for _, _, summary, _ in plan.actions:
         print(f"{name}: to do: {summary}")
     if not plan.actions:

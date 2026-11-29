@@ -43,6 +43,8 @@ DATASET_2025 = {
     "id": mirrors.DATAGOUV_DATASET,
     "frequency": "weekly",
     "description": "Ce jeu de données fourni par nudger.fr contient un grand nombre de codes barres.",
+    "tags": ["code-barre", "ean", "gtin", "isbn"],
+    "temporal_coverage": {"start": "2025-11-26", "end": "2025-11-26"},
     "resources": [
         {"id": "isbn-rid", "title": "Nudger.fr : Base de données de codes barres ISBN",
          "url": "https://static.nudger.fr/opendata/isbn-open-data.zip", "filetype": "remote", "type": "main",
@@ -113,7 +115,16 @@ class PlanTest(unittest.TestCase):
         self.assertEqual("remote", created[3]["filetype"])
         metadata = plan.actions[-1]
         self.assertEqual(("PUT", DATASET_URL), metadata[:2])
-        self.assertEqual({"description": mirrors.DATAGOUV_DESCRIPTION}, metadata[3])
+        self.assertEqual({"description": mirrors.DATAGOUV_DESCRIPTION,
+                          "tags": ["code-barre", "ean", "gtin", "isbn"],
+                          "temporal_coverage": {"start": "2025-11-26", "end": "2025-11-26"}}, metadata[3])
+
+    def test_dataset_update_without_tags_or_coverage_sends_neither(self) -> None:
+        dataset = copy.deepcopy(DATASET_2025)
+        del dataset["tags"]
+        dataset["temporal_coverage"] = None
+        plan = mirrors.plan_datagouv(mirrors.Http(FakeTransport(dataset)), MANIFEST)
+        self.assertEqual({"description": mirrors.DATAGOUV_DESCRIPTION}, plan.actions[-1][3])
 
     def test_up_to_date_dataset_needs_no_write(self) -> None:
         transport = FakeTransport(up_to_date_dataset())
@@ -133,6 +144,20 @@ class PlanTest(unittest.TestCase):
         plan = mirrors.plan_datagouv(mirrors.Http(FakeTransport(dataset)), MANIFEST)
         self.assertEqual([], plan.actions)
         self.assertTrue(any("doc.pdf" in note and "not in the manifest" in note for note in plan.notes))
+
+    def test_duplicate_of_a_managed_file_is_a_github_warning(self) -> None:
+        dataset = up_to_date_dataset()
+        dataset["resources"].append({"id": "old", "title": "Ancienne copie",
+                                     "url": "https://static.nudger.fr/opendata/gtin-open-data.zip"})
+        transport = FakeTransport(dataset)
+        code, out, _ = run(["datagouv"], transport)
+        self.assertEqual(0, code)
+        self.assertIn("::warning::data.gouv.fr: resource 'Ancienne copie'", out)
+        self.assertIn("nothing to write", out)
+
+    def test_title_of_a_dataset_that_is_not_impact(self) -> None:
+        self.assertEqual("Nudger.fr : ean-ranges", mirrors.resource_title("ean-ranges"))
+        self.assertEqual("Nudger.fr : critères d'impact écologique, fours", mirrors.resource_title("impact-oven"))
 
     def test_description_links_every_opendata_page(self) -> None:
         for path in ("/opendata)", "/opendata/gtin)", "/opendata/isbn)", "/opendata/impact)"):
@@ -195,6 +220,19 @@ class MainTest(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertEqual([], transport.writes())
         self.assertIn("nothing to write", out)
+
+    def test_read_timeout_becomes_a_mirror_error(self) -> None:
+        with unittest.mock.patch.object(mirrors.urllib.request, "urlopen", side_effect=TimeoutError("timed out")):
+            with self.assertRaisesRegex(mirrors.MirrorError, "timed out"):
+                mirrors.urllib_transport("GET", "https://example.org/x", {}, None)
+
+    def test_non_json_answer_becomes_a_mirror_error(self) -> None:
+        response = unittest.mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b"<html>maintenance</html>"
+        response.__enter__.return_value.status = 200
+        with unittest.mock.patch.object(mirrors.urllib.request, "urlopen", return_value=response):
+            with self.assertRaisesRegex(mirrors.MirrorError, "did not answer JSON"):
+                mirrors.urllib_transport("GET", "https://example.org/x", {}, None)
 
     def test_http_error_stops_the_run_with_status_one(self) -> None:
         def failing(method, url, headers, data):

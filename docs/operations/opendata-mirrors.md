@@ -22,7 +22,10 @@ Jeu `base-de-codes-barres-noms-et-categories-produits` (id `61a770901d3bb2a227b5
 - Chaque jeu du manifest devient une ressource distante (`filetype: remote`). Elle pointe vers son URL
   `data.nudger.fr`, avec sa taille (`filesize`) et son sha256 (`checksum`). Les ressources GTIN et ISBN de 2025 sont
   reprises (même nom de fichier), et les jeux impact du lot 2 sont créés.
-- Une ressource qui n'est pas au manifest est laissée telle quelle, et le plan la signale.
+- Une ressource qui n'est pas au manifest est laissée telle quelle, et le plan la signale. Une ressource en double d'un
+  fichier du manifest garde son ancienne URL : le job la signale par un avertissement GitHub, à supprimer à la main.
+- La mise à jour du jeu renvoie ses mots-clés et sa couverture temporelle tels que lus : udata efface ces deux champs
+  quand un PUT les omet.
 - La description du jeu est remplacée par un texte qui donne les liens vers `/opendata`, `/opendata/gtin`,
   `/opendata/isbn` et `/opendata/impact`. La fréquence reste `weekly`.
 - data.europa.eu moissonne ce jeu : ses distributions et ses descriptions suivent au moissonnage suivant.
@@ -35,8 +38,12 @@ Jeu `base-de-codes-barres-noms-et-categories-produits` (id `61a770901d3bb2a227b5
 3. Lancer le workflow avec `mirror: datagouv` et `mode: test`. Relire le plan dans le journal.
 4. Poser la variable de dépôt `OPENDATA_MIRROR_DATAGOUV` = `enabled`.
 5. Lancer le workflow avec `mode: apply`, puis relancer `mode: test` : le plan doit afficher `nothing to write`.
-6. Contrôler sur data.gouv.fr la date des ressources, l'absence d'alerte de fréquence et de fichier inaccessible, et
-   l'en-tête du fichier ISBN, sans colonne `classification_decitre_*`.
+6. Attendre le passage du robot de data.gouv.fr (hydra), qui relit chaque URL. La date affichée d'une ressource
+   distante vient de son analyse (`extras.analysis:last-modified-at`, lue dans le `Last-Modified` de R2), et l'alerte
+   de fichier inaccessible vient de `extras.check:*`. Les deux ne changent qu'après ce passage. Contrôler ensuite la
+   date des ressources, l'absence d'alerte de fréquence et de fichier inaccessible, les mots-clés et la couverture
+   temporelle du jeu (renvoyés tels quels par le script), et l'en-tête du fichier ISBN, sans colonne
+   `classification_decitre_*`.
 
 Pour couper le miroir, retirer la variable : le planning l'ignore dès le jour suivant.
 
