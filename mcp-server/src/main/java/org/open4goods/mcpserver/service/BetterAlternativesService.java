@@ -238,7 +238,7 @@ public class BetterAlternativesService {
             boolean partial, int read) {
         ImpactScoreView score = reference.impactScore();
         boolean first = Integer.valueOf(1).equals(score.position());
-        boolean top = first || TOP_LEVEL.equals(score.level());
+        boolean top = first || TOP_LEVEL.equals(score.positionLevel());
         String rank = score.position() == null || score.rankedAmong() == null ? ""
                 : ", position " + score.position() + " sur " + score.rankedAmong();
         String widen = "Un maxPrice plus élevé, ou search_products sur la catégorie, élargit la recherche.";

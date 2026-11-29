@@ -16,7 +16,7 @@ French content. Design and rules: [ADR 0022](../docs/adr/0022-public-mcp-server.
 | `find_used_alternatives` | Used and refurbished offers of a product, saving against new |
 | `find_better_alternatives` | For a rated product (GTIN): products of its category with a strictly higher ImpactScore, comparable in use (capacity band, best new offer up to 120 % of the product's or `maxPrice`), in ImpactScore order, with their gain in points, capacity and best new offer. `appliedFilters` echoes the comparison. No alternative for a product without ImpactScore. Optional `maxPrice`, `limit`, `includeLinks` |
 | `price_advice` | Current price against history (lowest, median, trend, first record), new and used. No commercial calendar |
-| `explain_impact_score` | Methodology, criteria of the matrix with their name and weight (same ids as `get_product`), position levels of a category |
+| `explain_impact_score` | Methodology, criteria of the matrix with their name and weight (same ids as `get_product`), position levels of a category (`positionLevels`, the thresholds of `impactScore.positionLevel`) |
 
 Every merchant link is a `/contrib/` link of the public site with
 `from=/mcp/<client>`, so the click is tracked by front-api like any site click.
@@ -94,7 +94,7 @@ spread litre by litre (251, 253, 255, 262, 269 L...); TV diagonals come in steps
 | `find_better_alternatives.alternatives` | up to three pages of `POST /products/cards` of the product's category, sorted by `scores.ECOSCORE.value` descending and filtered as in "Better rated alternatives"; kept in that order when rated, strictly better once rounded and under the price ceiling | yes |
 | `impactScoreGain` | difference of the two ImpactScores out of 20 as shown, one decimal | yes |
 | `appliedFilters` | the filters sent to front-api: `impactScoreAbove` (the product's score), `capacity` (attribute, unit, product's value, bounds), `maxPrice`, `referenceNewPrice` (the product's best new offer) and `priceRule` in words | yes |
-| `impactScore.position`, `rankedAmong`, `betterThanPercent` | `scores.impactScore` of the product: the vertical's last scoring run, so `rankedAmong` may differ from `get_category_stats.ratedCount` (rated with an offer now); none in methodology 1 or for a product that run did not rank (`noPositionReason`) | yes |
+| `impactScore.position`, `rankedAmong`, `betterThanPercent`, `positionLevel` | `scores.impactScore` of the product (`positionLevel` is its `level`: `betterThanPercent` against the category's `positionLevels`, a position, never a grade of the score out of 20): the vertical's last scoring run, so `rankedAmong` may differ from `get_category_stats.ratedCount` (rated with an offer now); none in methodology 1 or for a product that run did not rank (`noPositionReason`) | yes |
 | `capacity` | one indexed attribute per category (`ProductViewMapper.CAPACITIES`: `PLACE_SETTINGS`, `WASHING_CAPACITY`, `TOTAL_VOLUME`, `OVEN_CAPACITY`, `DIAGONALE_POUCES`); a category search reads `POST /products/cards`, whose cards carry them without sourcing | yes |
 | `energyClass` | indexed `CLASSE_ENERGY`, the label the site shows; else EPREL `energyClass` with its plus signs restored (`AP` is `A+`) | yes |
 | `lowestPrice`, `medianPrice`, `historySince` | `trend.historicalLowestPrice` (else `history.lowest`); median of `history.entries` (3 at least); date of the first entry. Prices keep their cents | yes; each price change counts once, whatever its duration |

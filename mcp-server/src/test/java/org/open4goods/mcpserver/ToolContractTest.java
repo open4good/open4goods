@@ -89,7 +89,13 @@ class ToolContractTest {
         assertThat(names(sheet.path("required"))).containsExactlyInAnyOrder("product", "criteria", "newOffers",
                 "usedOffers", "disclosure");
         JsonNode product = property(sheet, sheet, "product");
-        assertThat(names(property(sheet, product, "impactScore").path("required"))).containsExactly("rated");
+        JsonNode impactScore = property(sheet, product, "impactScore");
+        assertThat(names(impactScore.path("required"))).containsExactly("rated");
+        // The level of the position in the category, not a grade of the score: its name and description say so.
+        assertThat(impactScore.path("properties").has("level")).isFalse();
+        assertThat(impactScore.path("properties").path("positionLevel").path("description").asString())
+                .contains("position du produit dans sa catégorie", "explain_impact_score.positionLevels",
+                        "pas une appréciation de l'ImpactScore sur 20");
         assertThat(names(product.path("required"))).containsExactlyInAnyOrder("gtin", "categoryCovered", "impactScore",
                 "hasUsedOffers");
         assertThat(property(sheet, product, "gtin").path("type").asString()).isEqualTo("string");
@@ -279,6 +285,9 @@ class ToolContractTest {
         assertThat(structured.path("products").path(0).path("categoryId").asString()).isEqualTo("washing-machine");
         assertThat(structured.path("products").path(1).path("categoryId").asString()).isEqualTo("tv");
         assertThat(structured.path("products").path(1).path("capacity").asString()).isEqualTo("55 pouces");
+        JsonNode tvScore = structured.path("products").path(1).path("impactScore");
+        assertThat(tvScore.path("positionLevel").asString()).isEqualTo("excellent");
+        assertThat(tvScore.has("level")).isFalse();
         assertThat(structured.path("notCovered").path(0).path("gtin").asString()).isEqualTo(UNCLASSIFIED);
         // Product cards carry what a search shows: capacity, score, rank, best offer.
         JsonNode cards = assertStructured(call("search_products", Map.of("categoryId", "washing-machine")))

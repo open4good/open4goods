@@ -199,6 +199,12 @@ Constraints known on 2026-11-28:
   - Answers stay small: no SEO text, and the best offer is not repeated in the offer lists, which give
     the next offers after it.
   - The capabilities `prompts` and `resources` stay announced: the next lot adds prompts.
+- 2026-11-29: `impactScore.level` becomes `positionLevel` (owner decision). Its value (`excellent`, `good`, `fair`,
+  `poor`) is the product's position in its category, `betterThanPercent` against the thresholds of
+  `explain_impact_score.positionLevels`, not a grade of the score out of 20: on beta a TV at 10.9/20 was `excellent`
+  and an OLED TV of energy class F at 9.6/20 `good`, and assistants repeated "excellent" as an absolute grade. The
+  field is renamed without alias, and its schema description says what it is. `positionLevels[].level` keeps its
+  name: inside `positionLevels` it is unambiguous.
 - 2026-11-29: better rated alternatives, prompts and neutral texts. Normative:
   - A read-only tool, `find_better_alternatives` (title "Alternatives mieux notées"), lists for a product (GTIN) the
     products of its category whose ImpactScore is strictly higher, comparable in use, with their gain in points,
@@ -217,7 +223,7 @@ Constraints known on 2026-11-28:
     (`appliedFilters`) so that the agent can explain the comparison.
   - A product without ImpactScore (`UNCLASSIFIED`, `CATEGORY_NOT_COVERED`, not rated) gets no alternative: without a
     reference score, no product is called better. A product already at the top of its category, or at the
-    `excellent` level, is said to be among the best when nothing comparable beats it.
+    `excellent` `positionLevel`, is said to be among the best when nothing comparable beats it.
   - Cost: four front-api calls at most, through the bulkhead: the product, then up to three pages of the category's
     product cards, read until the limit is met or a page comes back short. When three full pages leave the limit
     unmet, the answer says the list is partial rather than that nothing better exists. Links are

@@ -6,6 +6,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 
 /**
  * JSON results returned by the MCP tools: the public contract seen by agents.
@@ -15,13 +16,23 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * from these records: a component is required unless it is {@link Nullable}, and every record omits its null
  * components ({@code NON_NULL}). A component that can be null must therefore be {@link Nullable}, or the SDK
  * rejects the result against its own schema and the agent gets an error ({@code ToolContractTest} calls every tool
- * with null-heavy answers).</p>
+ * with null-heavy answers). A component's schema description is a {@link JsonPropertyDescription}: Spring AI makes a
+ * component annotated with swagger's {@code @Schema} required unless its {@code requiredMode} is
+ * {@code NOT_REQUIRED}.</p>
  *
  * <p>Prices are in euros, with their cents. GTINs are strings of digits, padded to 13 like the product page URL
  * ({@code 0684910432559}). Links always point at the public site: {@code productUrl} is the Nudger product page,
  * {@code link} of an offer is a tracked {@code /contrib/} affiliate link.</p>
  */
 public final class ToolResults {
+
+    /**
+     * Schema description of {@code impactScore.positionLevel}: assistants read {@code excellent} as a grade of the
+     * score, while a TV at 10.9/20 is {@code excellent} in its category.
+     */
+    static final String POSITION_LEVEL_DESCRIPTION = "Niveau de la position du produit dans sa catégorie (excellent, "
+            + "good, fair, poor), déduit de betterThanPercent selon les seuils de explain_impact_score.positionLevels. "
+            + "Ce n'est pas une appréciation de l'ImpactScore sur 20.";
 
     private ToolResults() {
     }
@@ -52,7 +63,9 @@ public final class ToolResults {
      * @param rankedAmong        products of the category rated by that last scoring run, the population of
      *                           {@code position}; not the current count of {@code get_category_stats.ratedCount}
      * @param betterThanPercent  whole percent of the other ranked products strictly worse, rounded down
-     * @param level              position level ({@code excellent}, {@code good}, {@code fair}, {@code poor})
+     * @param positionLevel      level of the product's position in its category ({@code excellent}, {@code good},
+     *                           {@code fair}, {@code poor}): {@code betterThanPercent} against the thresholds of
+     *                           {@code explain_impact_score.positionLevels}, never a grade of the score out of 20
      * @param notRatedReason     why the product is not rated: {@code UNCLASSIFIED} (no category yet),
      *                           {@code CATEGORY_NOT_COVERED} (a category Nudger does not rate) or front-api's reason
      * @param noPositionReason   why a rated product has no position: {@code METHODOLOGY_V1} (its category still uses
@@ -61,7 +74,8 @@ public final class ToolResults {
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ImpactScoreView(boolean rated, @Nullable Double scoreOn20, @Nullable Integer position,
-            @Nullable Integer rankedAmong, @Nullable Integer betterThanPercent, @Nullable String level,
+            @Nullable Integer rankedAmong, @Nullable Integer betterThanPercent,
+            @JsonPropertyDescription(POSITION_LEVEL_DESCRIPTION) @Nullable String positionLevel,
             @Nullable String notRatedReason, @Nullable String noPositionReason, @Nullable Integer methodologyVersion) {
     }
 
