@@ -112,6 +112,26 @@ Every code that is produced MUST me validated using :
 - `pnpm test` -> Can run partial tests if no shared components are updated
 - `pnpm generate`
 
+### Browser check of the guides (CI)
+
+`frontend-pr.yml` opens buying guides in Chromium on the production build, after `pnpm build`
+(GOU-3078). It fails on a guide turned into a 404 at hydration, on an uncaught page error or a
+`Hydration` console message, on an in-app navigation to a guide that does not load it through
+`/api/docs/content`, and on a body hidden without JavaScript (effective opacity of the first
+paragraph, ancestors included).
+
+- Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`).
+- front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
+  `tests/ci/fixtures/`; any other route answers 404 and is logged as `unstubbed`. The Nuxt server
+  (port 4108) gets it through `NUXT_API_URL`: `API_URL` is only read at build time. Its log and the
+  Playwright traces are in the `guide-render-traces` artifact when the step fails.
+- `tests/ci/front-api-fixtures.test.ts` (Vitest) passes each fixture through the generated OpenAPI
+  client and fails on a field the types do not know. In `tests/ci`, `*.spec.ts` are Playwright
+  tests and `*.test.ts` Vitest tests.
+- Add a guide: append its path and H1 to `GUIDES` in `tests/ci/guide-render.spec.ts`. For a new
+  vertical, add its `/category/<id>` route to `ROUTES` in `tests/ci/record-front-api-fixtures.mjs`,
+  then run `node tests/ci/record-front-api-fixtures.mjs` and commit the fixtures.
+
 ## Content readability report
 
 - `pnpm content:readability` (`scripts/content-readability.mjs`) measures `content/blog/**` and the guides in `verticals/src/main/resources/guides/**` from their syntax tree (markdown-it plus MDC widgets): words, paragraph length, words between `h2`/`h3`, visuals (tables, images, widgets), table columns.

@@ -25,3 +25,6 @@ README.md
 AGENT.md
 .env
 *.log
+
+# Recorded by tests/ci/record-front-api-fixtures.mjs, kept in its output format
+tests/ci/fixtures/
