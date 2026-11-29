@@ -98,6 +98,12 @@ class ToolContractTest {
         assertThat(prices.has("required")).isFalse();
         assertThat(names(property(sheet, property(sheet, sheet, "newOffers"), "items").path("required")))
                 .containsExactly("condition");
+        // Methodology 1 criteria carry no weight (TVs still run it in prod): weightPercent is optional everywhere.
+        JsonNode methodology = tools.get("explain_impact_score").path("outputSchema");
+        assertThat(names(property(methodology, property(methodology, methodology, "criteria"), "items")
+                .path("required"))).containsExactlyInAnyOrder("id", "name");
+        assertThat(names(property(sheet, property(sheet, sheet, "criteria"), "items").path("required")))
+                .containsExactlyInAnyOrder("id", "name");
         // The SEO description of the category pages is gone.
         JsonNode categories = tools.get("list_categories").path("outputSchema");
         assertThat(property(categories, property(categories, categories, "categories"), "items").path("properties")
@@ -137,6 +143,7 @@ class ToolContractTest {
         assertThat(arguments.path("gtin").path("pattern").asString()).isEqualTo(EcoProductService.GTIN_PATTERN);
         assertThat(arguments.path("limit").path("minimum").asInt()).isEqualTo(1);
         assertThat(arguments.path("limit").has("maximum")).isFalse();
+        assertThat(arguments.path("maxPrice").has("exclusiveMinimum")).isTrue();
         assertThat(arguments.path("maxPrice").path("exclusiveMinimum").asInt()).isZero();
         assertThat(names(alternatives.path("inputSchema").path("required"))).containsExactly("gtin");
         assertThat(alternatives.path("title").asString()).isEqualTo("Alternatives mieux notées");

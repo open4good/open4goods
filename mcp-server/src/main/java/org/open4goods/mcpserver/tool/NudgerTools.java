@@ -193,8 +193,9 @@ public class NudgerTools {
      * @return the comparison
      */
     @McpTool(generateOutputSchema = true, name = "compare_products", title = "Comparer des produits",
-            description = "Compare 2 ou 3 produits côte à côte : ImpactScore, capacité, critères pondérés, classe "
-                    + "énergie, meilleure offre. Indique le plus écologique quand ils sont de la même catégorie.",
+            description = "Compare 2 ou 3 produits côte à côte : ImpactScore, capacité, critères (avec leur poids en "
+                    + "méthodologie 2 seulement), classe énergie, meilleure offre. Indique le plus écologique quand ils "
+                    + "sont de la même catégorie.",
             annotations = @McpTool.McpAnnotations(title = "Comparer des produits", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public ComparisonResult compareProducts(McpTransportContext context,
