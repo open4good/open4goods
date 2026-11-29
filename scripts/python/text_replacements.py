@@ -45,9 +45,11 @@ EXCLUDED_FILES = {
     Path("verticals/src/test/resources/category-vote/real-categories-2026-11-16.json"),
 }
 
-# Generated content committed by CI (release notes built from PR titles).
+# Generated content committed by CI (release notes built from PR titles), and front-api answers
+# recorded byte for byte for the CI browser check (GOU-3078).
 EXCLUDED_PATHS = {
     Path("frontend/app/public/reports"),
+    Path("frontend/tests/ci/fixtures"),
 }
 
 TEXT_SUFFIXES = {".json", ".md"}
