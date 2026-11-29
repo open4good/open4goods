@@ -257,11 +257,16 @@ public class FeedIndexingWorker implements Runnable {
 	        "délai de livraison",
 	        "Délai de livraison");
 
+	/**
+	 * Fallback columns per referentiel key, read when the datasource mapping gives no value. The BRAND list must
+	 * hold no retailer column: Awin's {@code merchant_name} is the advertiser ("ManoMano FR"), so a row with an
+	 * empty brand would take the shop name as brand (GOU-2991).
+	 */
 	private static final Map<ReferentielKey, List<String>> DEFAULT_REFERENTIEL_COLUMNS = Map.of(
 	        ReferentielKey.GTIN, List.of("EAN or ISBN", "EAN", "ISBN", "gtin", "GTIN", "ean", "ean13", "EAN13",
 	                "barcode", "product_GTIN", "upc", "codebarre", "Code barre"),
 	        ReferentielKey.BRAND, List.of("brand", "Brand", "brand name", "Brand name", "brand_name", "manufacturer",
-	                "Manufacturer", "manufacturer name", "merchant_name", "Marque", "marque"),
+	                "Manufacturer", "manufacturer name", "Marque", "marque"),
 	        ReferentielKey.MODEL, List.of("manufacturer reference", "Manufacturer reference", "internal reference",
 	                "Internal reference", "model", "Model", "reference", "product_reference", "mpn", "MPN",
 	                "model_number", "product_model", "Référence fabricant", "reference fabriquant",
