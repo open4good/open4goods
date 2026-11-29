@@ -22,7 +22,7 @@ Code: `ObservedServerTransport`, `McpUsageRecorder`, `ToolOutcome`, `PlausibleEv
 | `clientName` | Client family read from the `User-Agent` header: `claude`, `chatgpt`, `mistral`, `gemini`, `copilot`, `cursor`, `vscode`, `codex`, a directory slug whose app calls the server itself (`cline`, `raycast`, `docker`...), `inspector` (MCP Inspector, tests) or `other` |
 | `outcome` | `ok`; `input_error` (invalid input, unknown product, category or tool); `unavailable` (front-api unreachable, unavailable or refusing the token, or its bulkhead full); `internal_error` (failure of the server) |
 | `category` | Covered category of the result (`washing-machine`...), `uncovered` for a category Nudger does not cover, absent otherwise |
-| `results` | Count bucket: `0`, `1`, `2-5`, `6-10`, `11-20`, `>20` (products, categories, filters or used offers; `1` for a single answer) |
+| `results` | Count bucket: `0`, `1`, `2-5`, `6-10`, `11-20`, `>20` (products, categories, filters, used offers or better rated alternatives; `1` for a single answer) |
 | `links` | `true` when the result holds at least one `/contrib/` merchant link |
 
 The outcome follows the class of the tool's failure (`NudgerTools.guard`), never its text. The

@@ -91,7 +91,8 @@ public class McpUsageRecorder {
             "compare_products", "products",
             "list_categories", "categories",
             "list_category_filters", "filters",
-            "find_used_alternatives", "usedOffers");
+            "find_used_alternatives", "usedOffers",
+            "find_better_alternatives", "alternatives");
 
     private static final String USED_ALTERNATIVES = "find_used_alternatives";
 

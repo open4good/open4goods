@@ -14,12 +14,32 @@ French content. Design and rules: [ADR 0022](../docs/adr/0022-public-mcp-server.
 | `get_product` | ImpactScore and the criteria of its category's matrix with their score and applied weight, energy label, technical attributes, new and used offers, price history |
 | `compare_products` | 2 or 3 products side by side with the criteria of `get_product`, best rated when same category |
 | `find_used_alternatives` | Used and refurbished offers of a product, saving against new |
+| `find_better_alternatives` | For a rated product (GTIN): products of its category with a strictly higher ImpactScore, comparable in use (capacity band, best new offer up to 120 % of the product's or `maxPrice`), in ImpactScore order, with their gain in points, capacity and best new offer. `appliedFilters` echoes the comparison. No alternative for a product without ImpactScore. Optional `maxPrice`, `limit`, `includeLinks` |
 | `price_advice` | Current price against history (lowest, median, trend, first record), new and used. No commercial calendar |
 | `explain_impact_score` | Methodology, criteria of the matrix with their name and weight (same ids as `get_product`), position levels of a category |
 
 Every merchant link is a `/contrib/` link of the public site with
 `from=/mcp/<client>`, so the click is tracked by front-api like any site click.
-`search_products` with `includeLinks=false` returns no link at all (offers keep merchant and price).
+`search_products` and `find_better_alternatives` with `includeLinks=false` return no link at all (offers keep
+merchant and price).
+
+### Better rated alternatives
+
+`find_better_alternatives` makes two front-api calls at most: the product, then one `POST /products/cards` of its
+category (the search of `POST /products` with the card facets, whose indexed attributes carry the capacity). The
+covered categories and their sub-categories come from the cached category list.
+
+| Comparison | Rule |
+|---|---|
+| Category | The product's own; none for a product without ImpactScore (`UNCLASSIFIED`, `CATEGORY_NOT_COVERED`, not rated), which gets no alternative and a note |
+| ImpactScore | Strictly above the product's: front-api filters `scores.ECOSCORE.value` with `minExclusive`, then the scores out of 20 as shown must differ by 0.1 at least |
+| Capacity | Band around the product's value (`ProductViewMapper.CAPACITIES`): dishwasher ±1 place setting, washing machine ±1 kg, refrigerator and oven ±15 % of the litres, TV ±10 % of the diagonal. A product that does not fill in the capacity is left out |
+| No capacity | The sub-category whose page filters the product matches on its indexed attributes (most criteria wins), else the whole category; the note says the capacity was not compared |
+| Price | Best new offer (`OFFER_ORDER`, tracked link) at most 120 % of the product's best new offer, or at most `maxPrice`. front-api filters `price.minPrice.price`, the cheapest offer of any condition, as a first cut. A product without new offer gets no ceiling, and the note says so |
+| Order | front-api's ImpactScore order, highest first; the filters never reorder |
+
+Bands read on beta on 2026-11-29: place settings and kilograms are whole numbers; refrigerator and oven volumes are
+spread litre by litre (251, 253, 255, 262, 269 L...); TV diagonals come in steps (50, 55, 58, 65 inches).
 
 ### Where the figures come from
 
@@ -33,8 +53,11 @@ Every merchant link is a `/contrib/` link of the public site with
 | `newPrice.p25` / `median` / `p75` | best active new offer of the product at the nearest rank of a price-sorted `POST /products` | yes; interpolated from a histogram (`approximate: true`) beyond 20000 products |
 | `list_category_filters` | indexed attributes of `GET /products/fields/filters/{id}`, then the other typed attributes of `GET /category/{id}` `attributesConfig`, plus the brand; bounds and values from aggregations of `POST /products` (filters without any value left out) | yes |
 | `get_product.attributes` | `attributes.indexedAttributes`, named and ordered by `GET /category/{id}` `attributesConfig` | yes |
-| `criteria` (`get_product`, `compare_products`) | keys of `impactScoreConfig.criteriasPonderation` (`GET /category/{id}`) joined to the product's `scores.<key>`: `scoreOn20` is `relativ.value × 4`, `weightPercent` the matrix weight over the weights of the measured (not virtual) criteria the product fills in in methodology 2, over the whole matrix in methodology 1, where an imputed (virtual) score counts and is flagged `imputed` (`EcoScoreAggregationService`); a criterion without `relativ` is listed without score; composite scores (`ENERGY_CONSUMPTION`, `DURABILITY`) are left out | methodology 2: Σ `weightPercent × scoreOn20` / 100 is the ImpactScore within 0.01; methodology 1 the same when no criterion is missing (the api gives a missing one its missing-value fallback, not exposed) |
-| `explain_impact_score.criteria` | the same matrix, names from the attribute's `scoreTitle` (else `name`) | yes |
+| `criteria` (`get_product`, `compare_products`) | keys of `impactScoreConfig.criteriasPonderation` (`GET /category/{id}`) joined to the product's `scores.<key>`: `scoreOn20` is `relativ.value × 4`, `weightPercent` the matrix weight over the weights of the measured (not virtual) criteria the product fills in, in methodology 2 only; in methodology 1 an imputed (virtual) score counts and is flagged `imputed`, and no weight is given (`EcoScoreAggregationService`); a criterion without `relativ` is listed without score; composite scores (`ENERGY_CONSUMPTION`, `DURABILITY`) are left out | methodology 2: Σ `weightPercent × scoreOn20` / 100 is the ImpactScore within 0.01. Methodology 1 has no weight: the api gives a missing criterion its missing-value fallback, not exposed, and the matrix weights gave 11.67 or 12.71 for an air conditioner shown at 12.5 |
+| `explain_impact_score.criteria` | the same matrix, names from the attribute's `scoreTitle` (else `name`); `weightPercent` in methodology 2 only | yes |
+| `find_better_alternatives.alternatives` | one `POST /products/cards` of the product's category, sorted by `scores.ECOSCORE.value` descending and filtered as in "Better rated alternatives"; kept in that order when rated, strictly better once rounded and under the price ceiling | yes |
+| `impactScoreGain` | difference of the two ImpactScores out of 20 as shown, one decimal | yes |
+| `appliedFilters` | the filters sent to front-api: `impactScoreAbove` (the product's score), `capacity` (attribute, unit, product's value, bounds), `subcategoryId`, `maxPrice`, `referenceNewPrice` (the product's best new offer) and `priceRule` in words | yes |
 | `impactScore.position`, `rankedAmong`, `betterThanPercent` | `scores.impactScore` of the product: the vertical's last scoring run, so `rankedAmong` may differ from `get_category_stats.ratedCount` (rated with an offer now); none in methodology 1 or for a product that run did not rank (`noPositionReason`) | yes |
 | `capacity` | one indexed attribute per category (`ProductViewMapper.CAPACITIES`: `PLACE_SETTINGS`, `WASHING_CAPACITY`, `TOTAL_VOLUME`, `OVEN_CAPACITY`, `DIAGONALE_POUCES`); a category search reads `POST /products/cards`, whose cards carry them without sourcing | yes |
 | `energyClass` | indexed `CLASSE_ENERGY`, the label the site shows; else EPREL `energyClass` with its plus signs restored (`AP` is `A+`) | yes |
@@ -56,6 +79,20 @@ unless it is `@Nullable`, and absent values are left out.
 - `get_product` and `find_used_alternatives` do not repeat `product.bestOffer` in their offer lists,
   which give the next 3 (5 used) offers after it.
 - `list_categories` has no description: front-api only has the SEO text of the category pages.
+
+## Prompts
+
+| Prompt | Arguments | Request |
+|---|---|---|
+| `choisir-un-appareil-sobre` | `categorie` (required), `budget`, `contraintes` | Appliances of a covered category ranked by ImpactScore, within a budget and constraints |
+| `comparer-avant-achat` | `produit1`, `produit2` (required), `produit3` | Comparison of 2 or 3 products, GTIN or name |
+| `neuf-ou-reconditionne` | `gtin` (required) | New price against used and refurbished offers of a product |
+
+Each prompt returns one French user message that names the tools in order: `list_categories` first, no ImpactScore
+outside the covered categories, used and refurbished offers, affiliate links said. The texts state facts and promote
+no product. They are SDK prompt specifications (`NudgerPrompts`, registered by `McpPromptConfig`): an argument that
+is missing, longer than 200 characters or, for `gtin`, not 8 to 14 digits is a JSON-RPC `INVALID_PARAMS` error with a
+French message only. Arguments are never logged. The `resources` capability stays announced without resources.
 
 ## Run locally
 
@@ -111,7 +148,8 @@ method parameters, so `ToolInputConstraints` adds the bounds of the top-level ar
 `sortBy` is one of `impact`, `prix`, `price`; `condition` one of `neuf`, `occasion`, `reconditionné`,
 `new`, `used`, `refurbished`; `limit` at least 1, and a limit above 20 is brought down to 20 with a
 note; `minImpactScore` 0 to 20; `maxPrice` above 0; a GTIN matches `^\s*\d{8,14}\s*$`; `gtins` holds
-2 or 3 of them. Both listeners go through the SDK. The services keep the same checks, with French
+2 or 3 of them; for `find_better_alternatives`, `maxPrice` above 0 and `limit` at least 1 (brought down to 20 with a
+note). Both listeners go through the SDK. The services keep the same checks, with French
 messages, for any other caller.
 
 ## Configuration

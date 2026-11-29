@@ -101,8 +101,10 @@ public class EcoProductService {
             + "GTIN. Pour parcourir une catégorie notée, passe categoryId (voir list_categories), sans query.";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EcoProductService.class);
-    private static final String IMPACT_SORT_FIELD = "scores.ECOSCORE.value";
-    private static final String PRICE_FIELD = "price.minPrice.price";
+    /** Index path of the ImpactScore out of 20, sorted and filtered on. */
+    static final String IMPACT_SORT_FIELD = "scores.ECOSCORE.value";
+    /** Index path of the cheapest offer of any condition, the only price front-api filters on. */
+    static final String PRICE_FIELD = "price.minPrice.price";
     private static final String CONDITION_FIELD = "price.conditions";
     private static final String OFFERS_COUNT_FIELD = "offersCount";
     private static final int SHEET_OFFERS = 3;
@@ -202,11 +204,10 @@ public class EcoProductService {
      * {@code inputSchema}, the server brings it within 1 and {@code mcp.max-results}.
      */
     private static SearchResult withLimitNote(SearchResult result, Integer requested, int applied) {
-        if (requested == null || requested == applied) {
+        String limit = limitNote(requested, applied);
+        if (limit == null) {
             return result;
         }
-        String limit = "limit ramené à " + applied + " produit(s) (" + (requested > applied ? "maximum" : "minimum")
-                + ").";
         return new SearchResult(result.categoryId(), result.subcategoryId(), result.rankedBy(), result.products(),
                 result.notCovered(), result.note() == null ? limit : result.note() + " " + limit, result.disclosure());
     }
@@ -252,7 +253,7 @@ public class EcoProductService {
      * @param summary product line
      * @return what the agent must say about a product that is not rated, {@code null} when it is rated
      */
-    private static String notRatedNote(ProductSummary summary) {
+    static String notRatedNote(ProductSummary summary) {
         if (summary.impactScore().rated()) {
             return null;
         }
@@ -507,7 +508,7 @@ public class EcoProductService {
         return "PRIX_HABITUEL";
     }
 
-    private static List<Filter> filters(Double maxPrice, String condition, boolean activeOffersOnly) {
+    static List<Filter> filters(Double maxPrice, String condition, boolean activeOffersOnly) {
         List<Filter> filters = new ArrayList<>();
         if (maxPrice != null) {
             if (!Double.isFinite(maxPrice) || maxPrice <= 0) {
@@ -525,23 +526,56 @@ public class EcoProductService {
         return filters;
     }
 
-    private static FilterRequest filterRequest(List<Filter> filters) {
+    static FilterRequest filterRequest(List<Filter> filters) {
         return filters.isEmpty() ? null : new FilterRequest(filters);
     }
 
     private int clampLimit(Integer limit) {
+        return clampLimit(limit, properties);
+    }
+
+    /**
+     * @param limit      number of products asked by the agent, possibly {@code null}
+     * @param properties server settings ({@code mcp.default-results}, {@code mcp.max-results})
+     * @return the number of products applied, within 1 and {@code mcp.max-results}
+     */
+    static int clampLimit(Integer limit, McpServerProperties properties) {
         if (limit == null) {
             return properties.getDefaultResults();
         }
         return Math.max(1, Math.min(limit, properties.getMaxResults()));
     }
 
+    /**
+     * Says the number of products applied when the agent asked for another.
+     *
+     * @param requested limit asked by the agent, possibly {@code null}
+     * @param applied   limit applied
+     * @return the sentence, {@code null} when the limit was applied as asked
+     */
+    static String limitNote(Integer requested, int applied) {
+        if (requested == null || requested == applied) {
+            return null;
+        }
+        return "limit ramené à " + applied + " produit(s) (" + (requested > applied ? "maximum" : "minimum") + ").";
+    }
+
     private Product requireProduct(long gtin) {
+        return requireProduct(frontApiClient, gtin);
+    }
+
+    /**
+     * @param frontApiClient front-api client
+     * @param gtin           product GTIN
+     * @return the product
+     * @throws NotFoundException when front-api does not know it
+     */
+    static Product requireProduct(FrontApiClient frontApiClient, long gtin) {
         return frontApiClient.product(gtin).orElseThrow(() -> new NotFoundException(
                 "Produit introuvable chez Nudger pour le GTIN " + gtin + "."));
     }
 
-    private static String vertical(Product product) {
+    static String vertical(Product product) {
         return product.base() == null ? null : product.base().vertical();
     }
 

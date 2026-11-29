@@ -31,7 +31,7 @@ public class ArticleValidator {
     /** MCP tools that may produce a Nudger figure. */
     static final Set<String> NUDGER_TOOLS = Set.of("list_categories", "search_products", "get_category_stats",
             "list_category_filters", "get_product", "compare_products", "find_used_alternatives", "price_advice",
-            "explain_impact_score");
+            "explain_impact_score", "find_better_alternatives");
 
     private static final Set<String> ROOT_KEYS = Set.of("title", "slug", "situation", "leadAnswer", "sections", "figures",
             "rankingCriterion", "recommendedProducts", "categoryLinks", "sources");

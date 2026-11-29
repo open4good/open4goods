@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 import org.open4goods.mcpserver.dto.ToolInputs.ProductFilter;
 import org.open4goods.mcpserver.dto.ToolInputs.SearchQuery;
+import org.open4goods.mcpserver.dto.ToolResults.BetterAlternativesResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoriesResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryFiltersResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryStatsResult;
@@ -14,6 +15,7 @@ import org.open4goods.mcpserver.dto.ToolResults.PriceAdviceResult;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSheet;
 import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
 import org.open4goods.mcpserver.dto.ToolResults.UsedAlternativesResult;
+import org.open4goods.mcpserver.service.BetterAlternativesService;
 import org.open4goods.mcpserver.service.CategoryFilterService;
 import org.open4goods.mcpserver.service.CategoryStatsService;
 import org.open4goods.mcpserver.service.ClientChannelResolver;
@@ -48,17 +50,20 @@ public class NudgerTools {
     private final EcoProductService service;
     private final CategoryStatsService statsService;
     private final CategoryFilterService filterService;
+    private final BetterAlternativesService alternativesService;
 
     /**
-     * @param service       tool logic
-     * @param statsService  category figures (cached)
-     * @param filterService category filters (cached)
+     * @param service             tool logic
+     * @param statsService        category figures (cached)
+     * @param filterService       category filters (cached)
+     * @param alternativesService better rated alternatives of a product
      */
     public NudgerTools(EcoProductService service, CategoryStatsService statsService,
-            CategoryFilterService filterService) {
+            CategoryFilterService filterService, BetterAlternativesService alternativesService) {
         this.service = service;
         this.statsService = statsService;
         this.filterService = filterService;
+        this.alternativesService = alternativesService;
     }
 
     /**
@@ -171,8 +176,8 @@ public class NudgerTools {
      */
     @McpTool(generateOutputSchema = true, name = "get_product", title = "Fiche produit",
             description = "Fiche d'un produit par GTIN : ImpactScore sur 20 et rang, critères de la méthode avec leur "
-                    + "note sur 20 et le poids appliqué (en méthodologie 2, l'ImpactScore est la somme des notes "
-                    + "pondérées), classe "
+                    + "note sur 20 et, en méthodologie 2 seulement, le poids appliqué (l'ImpactScore est alors la somme "
+                    + "des notes pondérées), classe "
                     + "énergie, caractéristiques techniques (dimensions, capacités...), meilleures offres neuves et "
                     + "d'occasion (liens affiliés), historique du prix.",
             annotations = @McpTool.McpAnnotations(title = "Fiche produit", readOnlyHint = true,
@@ -213,6 +218,34 @@ public class NudgerTools {
     }
 
     /**
+     * @param context      transport context holding the client channel
+     * @param gtin         reference product GTIN
+     * @param maxPrice     price ceiling of the best new offer
+     * @param limit        number of alternatives
+     * @param includeLinks whether offers carry their link
+     * @return the better rated alternatives
+     */
+    @McpTool(generateOutputSchema = true, name = "find_better_alternatives", title = "Alternatives mieux notées",
+            description = "Pour un produit (GTIN) d'une catégorie notée, liste les produits de la même catégorie dont "
+                    + "l'ImpactScore est strictement plus élevé et l'usage comparable : capacité voisine (couverts, kg, "
+                    + "litres, pouces) et meilleure offre neuve au plus 120 % de celle du produit, ou au plus maxPrice. "
+                    + "Classés par ImpactScore décroissant, avec le gain en points, la capacité et la meilleure offre "
+                    + "neuve. appliedFilters donne la comparaison appliquée. Un produit non noté n'a pas d'alternative.",
+            annotations = @McpTool.McpAnnotations(title = "Alternatives mieux notées", readOnlyHint = true,
+                    destructiveHint = false, idempotentHint = true, openWorldHint = false))
+    public BetterAlternativesResult findBetterAlternatives(McpTransportContext context,
+            @McpToolParam(description = "GTIN (code-barres EAN) du produit de référence, 8 à 14 chiffres.") String gtin,
+            @McpToolParam(description = "Prix maximum en euros de la meilleure offre neuve, à la place du plafond par "
+                    + "défaut (120 % du meilleur prix neuf du produit).", required = false) Double maxPrice,
+            @McpToolParam(description = "Nombre d'alternatives, 5 par défaut, 20 au maximum.", required = false)
+            Integer limit,
+            @McpToolParam(description = "true par défaut. false : aucun lien marchand, les offres gardent marchand et "
+                    + "prix.", required = false) Boolean includeLinks) {
+        return guard("find_better_alternatives", () -> alternativesService.find(gtin, maxPrice, limit, includeLinks,
+                channel(context)));
+    }
+
+    /**
      * @param context transport context holding the client channel
      * @param gtin    product GTIN
      * @return the price advice
@@ -232,9 +265,9 @@ public class NudgerTools {
      * @return the methodology
      */
     @McpTool(generateOutputSchema = true, name = "explain_impact_score", title = "Méthode de l'ImpactScore",
-            description = "Explique l'ImpactScore : principes, et pour une catégorie les critères avec leur poids "
-                    + "(mêmes id que les critères de get_product) et les niveaux de position. À citer quand "
-                    + "l'utilisateur demande pourquoi un produit est mieux noté.",
+            description = "Explique l'ImpactScore : principes, et pour une catégorie les critères (mêmes id que les "
+                    + "critères de get_product) avec leur poids en méthodologie 2 seulement, et les niveaux de position. "
+                    + "À citer quand l'utilisateur demande pourquoi un produit est mieux noté.",
             annotations = @McpTool.McpAnnotations(title = "Méthode de l'ImpactScore", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public MethodologyResult explainImpactScore(

@@ -67,13 +67,17 @@ class ProductViewMapperTest {
                 "NOISE", new Score("NOISE", "Bruit", false, null, 4.0, new Cardinality(1.0)));
         Map<String, Double> matrix = Map.of("ENERGY", 0.4, "WATER", 0.3, "NOISE", 0.2, "WEIGHT", 0.1);
 
-        // Methodology 1 (generateEcoScore): whole-matrix weights, the imputed WATER counts, the missing WEIGHT keeps
-        // its weight. Without missing-value fallback the score is 4 x (0.4 x 4 + 0.3 x 2.5 + 0.2 x 1) = 10.2.
+        // Methodology 1 (generateEcoScore): the imputed WATER counts, but no weight is given. The api gives the missing
+        // WEIGHT the fallback of its missing-value policy, which front-api does not expose: on beta the matrix weights
+        // gave 11.67 or 12.71 for an air conditioner shown at 12.5, so an agent would explain a sum that does not add up.
         List<CriterionView> v1 = mapper.criteria(scored(scores), category(matrix, 1));
         assertThat(v1).extracting("id", "scoreOn20", "weightPercent", "imputed").containsExactly(
-                tuple("ENERGY", 16.0, 40.0, null), tuple("WATER", 10.0, 30.0, true), tuple("NOISE", 4.0, 20.0, null),
-                tuple("WEIGHT", null, 10.0, null));
-        assertThat(weightedSum(v1)).isCloseTo(10.2, offset(0.001));
+                tuple("ENERGY", 16.0, null, null), tuple("WATER", 10.0, null, true), tuple("NOISE", 4.0, null, null),
+                tuple("WEIGHT", null, null, null));
+        assertThat(mapper.criteriaWeights(category(matrix, 1))).extracting("id", "weightPercent").containsExactly(
+                tuple("ENERGY", null), tuple("WATER", null), tuple("NOISE", null), tuple("WEIGHT", null));
+        assertThat(mapper.criteriaWeights(category(matrix, 2))).extracting("id", "weightPercent").containsExactly(
+                tuple("ENERGY", 40.0), tuple("WATER", 30.0), tuple("NOISE", 20.0), tuple("WEIGHT", 10.0));
 
         // Methodology 2 (generateV2EcoScore): the imputed WATER and the missing WEIGHT do not count, the weights are
         // spread over ENERGY and NOISE: 4 x (0.4 x 4 + 0.2 x 1) / 0.6 = 12.0.
@@ -139,6 +143,34 @@ class ProductViewMapperTest {
         assertThat(mapper.capacity(sized("tv", "DIAGONALE_POUCES", "65", 65.0))).isEqualTo("65 pouces");
         assertThat(mapper.capacity(sized("smartphones", "STORAGE_CAPACITY", "128", 128.0))).isNull();
         assertThat(mapper.capacity(sized("refrigerator", "WIDTH", "60", 60.0))).isNull();
+    }
+
+    @Test
+    void everySizedCategoryHasAComparisonBand() {
+        // Whole place settings and kilograms one apart; litres and inches relative to the reference.
+        assertThat(ProductViewMapper.CAPACITIES).allSatisfy((category, capacity) -> assertThat(capacity.tolerance())
+                .as("band of %s", category).isPositive());
+        ProductViewMapper.Capacity dishwasher = ProductViewMapper.capacityOf("dishwasher");
+        assertThat(dishwasher.field()).isEqualTo("attributes.indexed.PLACE_SETTINGS.numericValue");
+        assertThat(List.of(dishwasher.min(13), dishwasher.max(13))).containsExactly(12.0, 14.0);
+        ProductViewMapper.Capacity washing = ProductViewMapper.capacityOf("washing-machine");
+        assertThat(List.of(washing.min(8), washing.max(8))).containsExactly(7.0, 9.0);
+        ProductViewMapper.Capacity refrigerator = ProductViewMapper.capacityOf("refrigerator");
+        assertThat(List.of(refrigerator.min(262), refrigerator.max(262))).containsExactly(222.7, 301.3);
+        ProductViewMapper.Capacity tv = ProductViewMapper.capacityOf("tv");
+        assertThat(List.of(tv.min(55), tv.max(55))).containsExactly(49.5, 60.5);
+        assertThat(ProductViewMapper.capacityOf("smartphones")).isNull();
+        assertThat(ProductViewMapper.capacityOf(null)).isNull();
+    }
+
+    @Test
+    void theNumericSizeComesFromTheIndexedValueElseItsText() {
+        assertThat(ProductViewMapper.capacityValue(sized("dishwasher", "PLACE_SETTINGS", "13", 13.0))).isEqualTo(13.0);
+        assertThat(ProductViewMapper.capacityValue(sized("washing-machine", "WASHING_CAPACITY", "8.5", null)))
+                .isEqualTo(8.5);
+        assertThat(ProductViewMapper.capacityValue(sized("washing-machine", "WASHING_CAPACITY", "8 kg", null))).isNull();
+        assertThat(ProductViewMapper.capacityValue(sized("dishwasher", "PLACE_SETTINGS", "0", 0.0))).isNull();
+        assertThat(ProductViewMapper.capacityValue(sized("smartphones", "STORAGE_CAPACITY", "128", 128.0))).isNull();
     }
 
     private static double weightedSum(List<CriterionView> criteria) {

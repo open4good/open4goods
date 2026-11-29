@@ -7,7 +7,7 @@
 
 | Package | Role |
 |---|---|
-| `tool` | `@McpTool` methods, the agent-facing equivalent of controllers (`NudgerTools`) |
+| `tool` | `@McpTool` methods (`NudgerTools`) and the prompts (`NudgerPrompts`), the agent-facing equivalent of controllers |
 | `service` | Tool logic (`EcoProductService`), views, links, client channel |
 | `client` | front-api HTTP client and its JSON subset (`FrontApiDtos`) |
 | `dto` | Tool results returned to agents (`ToolResults`): the public contract |
@@ -55,6 +55,16 @@ Layering: `tool -> service -> client`. Every layer may throw an `exception` clas
   code, a sub-category's `activatedFilters` or a `CategoryFilterService` key (indexed attributes and
   brand). Never pass an agent-given field through (`excludedCauses` would show moderated products).
 - Filters and `minImpactScore` narrow a list; they never change its order.
+- `find_better_alternatives` gives no alternative to a product without ImpactScore (any `notRatedReason`). Its
+  capacity band, sub-category, price ceiling and strictly higher score narrow front-api's ImpactScore order and never
+  reorder it, and `appliedFilters` echoes them. A band is a row of `ProductViewMapper.CAPACITIES`, documented in the
+  README.
+- Server instructions, tool descriptions and prompt descriptions state facts: what Nudger covers, what a tool returns,
+  which tool gives what. No instruction to the assistant beyond that tool guidance, and no promotion: directories
+  refuse text that steers the assistant or promotes products. A prompt's message is the user's own request.
+- Prompts are SDK prompt specifications (`NudgerPrompts`, `McpPromptConfig`), never `@McpPrompt`: its callback
+  wraps any exception in an error naming the method and its class. A wrong argument throws an `McpError` with
+  `INVALID_PARAMS` and a French message. Prompt arguments are bounded and never logged.
 - Every `@Cacheable` name is listed in `spring.cache.cache-names` and given as `value`
   (`McpServerApplicationTest` reads `value()` and checks the list).
 - A cache keyed on agent input normalizes its key (`CategoryCatalogService.normalizedId`). Never
@@ -73,15 +83,17 @@ Agents repeat these figures as facts (ADR 0022, amendment "what agents repeat as
   front-api has not matched it yet, and its category may well be rated. `CATEGORY_NOT_COVERED` is a
   known category that is not enabled.
 - Criteria are the keys of the category's matrix (`criteriasPonderation`) only, with
-  `relativ.value × 4`, weighted as the api does: spread over the measured criteria in methodology 2,
-  the whole matrix with imputed scores in methodology 1. Never list a composite score
+  `relativ.value × 4`, weighted as the api does in methodology 2: spread over the measured criteria.
+  Methodology 1 gives no weight (`get_product` nor `explain_impact_score`): its missing-value fallback is not
+  exposed, so the matrix weights do not reproduce the score. Never list a composite score
   (`ENERGY_CONSUMPTION`, `DURABILITY`) as a criterion. `get_product`,
   `compare_products` and `explain_impact_score` share the criteria ids.
 - Prices keep their cents (`round2`). The high price mark is the median of the history entries, never
   front-api's `average`, which a short-lived expensive offer pulls up.
 - The best offer and the offer lists follow `ProductViewMapper.OFFER_ORDER`: front-api returns equal
   prices in no stable order.
-- `capacity` reads `ProductViewMapper.CAPACITIES`. It is shown, never ranked on.
+- `capacity` reads `ProductViewMapper.CAPACITIES`. It is shown, and `find_better_alternatives` filters on its band;
+  it is never ranked on.
 - A category search reads `POST /products/cards`. Never add `attributes` to the include of a product
   list: it drags every raw attribute with its sourcing.
 - The energy label is the indexed `CLASSE_ENERGY`, never EPREL's raw code (`AP`).
