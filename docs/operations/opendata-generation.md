@@ -111,7 +111,8 @@ jeux : `manifest.json` sur R2 n'annonce jamais un zip que R2 ne sert pas. Sinon 
 |---|---|---|
 | Disque | `Not enough free disk space ... required` | libérer de l'espace (1,5 fois les zips publiés), relancer |
 | Lignes perdues | `Dataset gtin refused: ... the published manifest has ...` ou `... the index counted ...` | vérifier l'index (réindexation, purge), relancer ; ne baisser `min-rows-ratio` qu'en connaissance de cause |
-| Elasticsearch | exception ES (`ContentTooLongException`, timeout, 429) | vérifier l'ES ; une réponse trop grosse se corrige par `export-page-size`, jamais par le buffer du client |
+| Elasticsearch | exception ES (timeout, 429, PIT expiré) | vérifier l'ES, relancer ; une réponse trop grosse n'échoue plus le passage (GOU-2956) : la page est divisée par deux, WARN `Export page of ... above the Elasticsearch response buffer`. Des réductions à chaque page se corrigent par `export-page-size`, jamais par le buffer du client |
+| Produit ignoré | WARN `Product ... skipped from the export`, puis `Open data ... pass: ... products skipped` | le passage publie sans ce produit (`opendata_export_products_skipped_total`) ; ouvrir une issue sur la donnée du produit (champ de plusieurs Mo) |
 
 Un échec laisse en place les zips et les manifests publiés ; `opendata/tmp/` est supprimé. Un dossier `tmp/` laissé
 par un arrêt brutal de `api` est supprimé au passage suivant.
