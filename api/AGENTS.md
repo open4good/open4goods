@@ -165,7 +165,10 @@ Propriétés `api.price-expiry-sweep.*` (`PriceExpirySweepProperties`) :
 | `page-size` | `500` | fiches lues et mises à jour par page |
 | `max-products-per-pass` | `20000` | plafond de fiches par passe |
 
-L'activation en bêta, puis en prod, passe par une PR de configuration distincte, après contrôle.
+Activé en bêta seulement (GOU-3114) par `application-beta.yml`, chargé avec le profil `beta` que `jvm-launch.sh`
+(open4goods-config) pose en bêta (`spring.profiles.active=nudger,beta`). La prod garde `false` ; son activation passe
+par une PR distincte, après contrôle en bêta. `PriceExpirySweepProfilesTest` démarre Spring avec ces profils et
+vérifie `true` en bêta, `false` en prod.
 
 **Limite connue** : une offre périmée qui n'est pas la meilleure n'est pas sélectionnée. Elle reste dans `price.offers`
 et dans `offersCount` jusqu'à la prochaine agrégation : il n'y a pas de `price.oldestOfferAt` (option C1 de GOU-2987,
