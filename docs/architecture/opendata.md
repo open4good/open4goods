@@ -282,3 +282,8 @@ changement du générateur), journal des versions du schéma et format v2 (propo
 
 Un workflow GitHub Actions aligne les miroirs publics sur le manifest de `data.nudger.fr`, hors de `api`. Chaque
 miroir est désactivé par défaut. Procédure : [opendata-mirrors.md](../operations/opendata-mirrors.md).
+
+- data.gouv.fr : une ressource distante par jeu du manifest, mise à jour chaque semaine.
+- Zenodo : une nouvelle version mensuelle du record des zips GTIN et ISBN (DOI de concept
+  `10.5281/zenodo.14035435`), sous ODbL.
+- Hugging Face : tous les jeux sauf `impact-all`, en Parquet, avec une fiche et sans historique git.
