@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,44 @@ class NamesAggregationServiceTest {
 	}
 
 
+
+	/**
+	 * GOU-3006: names built from a merchant name taken as brand are regenerated once the brand is excluded, while a
+	 * name built from a real brand stays frozen.
+	 */
+	@Test
+	void onProduct_shouldRegenerateNamesStartingWithAnExcludedBrand() throws AggregationSkipException {
+		VerticalConfig config = buildVerticalConfig();
+		config.setBrandsExclusion(Set.of("MANOMANO FR"));
+
+		Product stale = new Product(9L);
+		stale.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "BOSCH");
+		stale.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "GSR 12V");
+		stale.getNames().getDisplayName().put("fr", "MANOMANO FR GSR 12V");
+		stale.getNames().getPageTitle().put("fr", "ManoMano FR GSR 12V");
+		Product kept = new Product(10L);
+		kept.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "BOSCH");
+		kept.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "GSR 12V");
+		kept.getNames().getDisplayName().put("fr", "Bosch perceuse GSR 12V");
+
+		service.onProduct(stale, config);
+		service.onProduct(kept, config);
+
+		assertThat(stale.getNames().getDisplayName().get("fr")).isEqualTo("BOSCH GSR 12V");
+		assertThat(stale.getNames().getPageTitle().get("fr")).isEqualTo("BOSCH GSR 12V");
+		assertThat(kept.getNames().getDisplayName().get("fr")).isEqualTo("Bosch perceuse GSR 12V");
+	}
+
+	@Test
+	void startsWithExcludedBrand_matchesWholeWordsOnly() {
+		Set<String> excluded = Set.of("FNAC FR");
+
+		assertThat(NamesAggregationService.startsWithExcludedBrand("Fnac  FR 123", excluded)).isTrue();
+		assertThat(NamesAggregationService.startsWithExcludedBrand("FNAC FR", excluded)).isTrue();
+		assertThat(NamesAggregationService.startsWithExcludedBrand("FNAC FRIGO 123", excluded)).isFalse();
+		assertThat(NamesAggregationService.startsWithExcludedBrand("Coque FNAC FR", excluded)).isFalse();
+		assertThat(NamesAggregationService.startsWithExcludedBrand("FNAC FR", null)).isFalse();
+	}
 
 	private DataFragment fragmentWithName(String name) {
 		DataFragment df = new DataFragment();
