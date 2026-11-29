@@ -9,7 +9,8 @@
     "public",
     "**/*.min.js",
     "**/*.lock",
-    "pnpm-lock.yaml"
+    "pnpm-lock.yaml",
+    "tests/ci/fixtures"
   ],
   "rules": [
     {
