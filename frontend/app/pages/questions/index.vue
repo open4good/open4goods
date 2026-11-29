@@ -1,6 +1,6 @@
 <template>
   <div>
-    <v-container class="pt-6 pt-md-10" max-width="900">
+    <v-container class="questions-ask" max-width="900">
       <section id="poser-ma-question" aria-labelledby="question-form-title">
         <QuestionAskForm
           :verticals="categories"
@@ -53,3 +53,13 @@ const initialQuestion = computed(() =>
 )
 const source = computed<QuestionEntryPoint>(() => prefill.value.source)
 </script>
+
+<style scoped lang="sass">
+// Scoped padding: the purged Vuetify utilities (GOU-2934) do not generate pt-md-*.
+.questions-ask
+  padding-top: 24px
+
+@media (min-width: 960px)
+  .questions-ask
+    padding-top: 40px
+</style>
