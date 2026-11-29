@@ -259,6 +259,11 @@ See [docs/architecture/opendata.md](../docs/architecture/opendata.md).
 - Primary repository for product domain
 - May use Elasticsearch, MongoDB, or relational DB
 - Implement proper indexing strategies
+- Build every `_source` projection with `ProductRepository.customSourceFilter` (or a named `ProductProjection`),
+  never with `new FetchSourceFilter(true, includes, excludes)`: Spring Data Elasticsearch then sends
+  `"_source": true` and drops the fields (GOU-2960). `SourceFilterFactoryGuardTest` fails otherwise.
+- A product read through a projection is partial: write it back with a partial update
+  (`bulkUpdateDocument`), never with `index`, `store` or the full indexation queue.
 
 ---
 

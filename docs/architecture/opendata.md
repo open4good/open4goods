@@ -48,9 +48,9 @@ flowchart LR
   le même curseur, avec deux fois moins de produits (WARN) ; chaque page lue ensuite double la taille jusqu'à la
   taille nominale. Un produit seul au-dessus du buffer est ignoré : son curseur est lu avec le seul champ `id`, puis la
   lecture continue (WARN, compteur `opendata.export.products.skipped{pass}`, liste des 100 premiers ids en fin de
-  passe). Ni doublon ni perte hors produits ignorés. La projection passe par `ProductRepository.projectionSourceFilter` :
-  `customSourceFilter` pose `fetchSource=true`, que Spring Data Elasticsearch 6.2 traduit en `"_source": true` en
-  ignorant les `includes`. Jusqu'au 29/11, la passe principale lisait donc le produit complet (environ 21 Ko, beaucoup
+  passe). Ni doublon ni perte hors produits ignorés. La projection passe par `ProductRepository.customSourceFilter`, qui
+  laisse `fetchSource` non renseigné : Spring Data Elasticsearch 6.2 traduit un `fetchSource` renseigné en
+  `"_source": true` en ignorant les `includes` (GOU-2960 a corrigé la fabrique pour tous ses appelants). Jusqu'au 29/11, la passe principale lisait donc le produit complet (environ 21 Ko, beaucoup
   plus pour un produit aux milliers d'`offerNames`) et une page de 2000 a dépassé 100 Mo à 49 % (GOU-2898).
 - **Progression** : une ligne INFO par passe au plus toutes les `progress-log-interval` (5 min), puis une ligne finale
   (`..., done`) : produits lus, total attendu (compte de l'index au début du passage), %, débit en produits/min, durée

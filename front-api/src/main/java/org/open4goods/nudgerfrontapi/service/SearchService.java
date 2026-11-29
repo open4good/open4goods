@@ -69,7 +69,6 @@ import org.springframework.data.elasticsearch.client.elc.ElasticsearchAggregatio
 import org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
-import org.springframework.data.elasticsearch.core.query.FetchSourceFilter;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -123,9 +122,13 @@ public class SearchService {
 	/** Leading characters that must match exactly in the fallback, which also bounds the term expansion. */
 	private static final int FUZZY_PREFIX_LENGTH = 1;
 	private static final int SUGGEST_RESULT_LIMIT = 5;
-	private static final String[] SUGGEST_SOURCE_INCLUDES = { "attributes.referentielAttributes.MODEL",
+	/**
+	 * Source fields read by {@code mapSuggestHit}: the best price is the cheapest fresh offer, so the offers are read,
+	 * not the precomputed minimal price (GOU-2960).
+	 */
+	static final String[] SUGGEST_SOURCE_INCLUDES = { "attributes.referentielAttributes.MODEL",
 			"attributes.referentielAttributes.BRAND", "attributes.referentielAttributes.GTIN", "coverImagePath",
-			"vertical", "scores.ECOSCORE", "price.minPrice.price", "price.minPrice.currency" };
+			"vertical", "scores.ECOSCORE", "price.offers", "names.displayName" };
 	private static final String DEFAULT_LANGUAGE_KEY = "default";
 	private static final String OFFER_NAMES_DENSITY_SCRIPT = """
 			if (params.tokens == null || params.tokens.isEmpty()) { return _score; }
@@ -1078,7 +1081,7 @@ public class SearchService {
 		Query query = buildSuggestProductQuery(sanitizedQuery, tokens);
 		NativeQueryBuilder builder = new NativeQueryBuilder().withQuery(query)
 				.withPageable(PageRequest.of(0, SUGGEST_RESULT_LIMIT))
-				.withSourceFilter(new FetchSourceFilter(true, SUGGEST_SOURCE_INCLUDES, null));
+				.withSourceFilter(ProductRepository.customSourceFilter(SUGGEST_SOURCE_INCLUDES, null));
 		try {
 			return repository.search(builder.build(), ProductRepository.MAIN_INDEX_NAME);
 		} catch (Exception e) {

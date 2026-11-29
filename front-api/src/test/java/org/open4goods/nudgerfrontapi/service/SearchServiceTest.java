@@ -261,6 +261,11 @@ class SearchServiceTest {
         verify(repository, times(1)).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
         NativeQuery nativeQuery = (NativeQuery) queryCaptor.getValue();
         assertThat(nativeQuery.getKnnSearches()).isEmpty();
+        // The projection applies (GOU-2960) and covers what the mapping reads: fresh offers and display name
+        FetchSourceFilter sourceFilter = (FetchSourceFilter) nativeQuery.getSourceFilter();
+        assertThat(sourceFilter.fetchSource()).isNull();
+        assertThat(sourceFilter.getIncludes()).containsExactly(SearchService.SUGGEST_SOURCE_INCLUDES)
+                .contains("price.offers", "names.displayName", "scores.ECOSCORE", "coverImagePath");
     }
     @Test
     void search_shouldUseFilterQuery_whenQueryIsEmpty() {
@@ -318,7 +323,8 @@ class SearchServiceTest {
     private void assertSearchUsesProductProjection(NativeQuery nativeQuery) {
         assertThat(nativeQuery.getSourceFilter()).isInstanceOf(FetchSourceFilter.class);
         FetchSourceFilter sourceFilter = (FetchSourceFilter) nativeQuery.getSourceFilter();
-        assertThat(sourceFilter.fetchSource()).isTrue();
+        // fetchSource set would make Spring Data send "_source": true and drop the excludes (GOU-2960)
+        assertThat(sourceFilter.fetchSource()).isNull();
         assertThat(sourceFilter.getIncludes()).isNull();
         assertThat(sourceFilter.getExcludes()).contains("embedding", "resources.imageInfo.embedding");
     }
