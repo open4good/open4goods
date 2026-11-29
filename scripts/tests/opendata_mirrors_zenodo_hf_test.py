@@ -150,6 +150,10 @@ class FakeZenodo:
             return mirrors.Response(200, self.files)
         if method == "GET" and url == "https://zenodo.org/api/deposit/depositions/888":
             return mirrors.Response(200, legacy_draft())
+        if method == "GET" and url == f"{API}/records/888/draft":
+            return mirrors.Response(200, {"id": "888", "metadata": {
+                "title": "Products and books datasets",
+                "creators": [{"person_or_org": {"type": "personal", "name": "F, Goulven"}}]}})
         if method == "DELETE":
             return mirrors.Response(204, None)
         if method == "PUT" and "/files/bucket-" in url:
@@ -261,8 +265,11 @@ class ZenodoApplyTest(unittest.TestCase):
             ("PUT", "https://zenodo.org/api/files/bucket-888/gtin-open-data.zip"),
             ("PUT", "https://zenodo.org/api/files/bucket-888/isbn-open-data.zip"),
             ("PUT", f"{API}/deposit/depositions/888"),
+            ("PUT", f"{API}/records/888/draft"),
             ("POST", f"{API}/deposit/depositions/888/actions/publish"),
         ], steps)
+        draft_put = transport.writes()[4][3]
+        self.assertEqual({"id": "datamanager"}, draft_put["metadata"]["creators"][0]["role"])
         self.assertEqual(GTIN_ZIP, transport.writes()[1][3])
         self.assertEqual("odbl-1.0", transport.writes()[3][3]["metadata"]["license"])
         self.assertTrue(all(call[2]["Authorization"] == f"Bearer {TOKEN}" for call in transport.writes()))
@@ -283,6 +290,7 @@ class ZenodoApplyTest(unittest.TestCase):
             ("DELETE", f"{API}/deposit/depositions/888/files/f9"),
             ("PUT", "https://zenodo.org/api/files/bucket-888/isbn-open-data.zip"),
             ("PUT", f"{API}/deposit/depositions/888"),
+            ("PUT", f"{API}/records/888/draft"),
             ("POST", f"{API}/deposit/depositions/888/actions/publish"),
         ], steps)
         self.assertIn("already holds gtin-open-data.zip", out)
@@ -365,9 +373,10 @@ def hf_marker(manifest: dict = MANIFEST) -> dict:
 class FakeHub:
     """Public routes of the Hugging Face Hub: repository info and the marker file."""
 
-    def __init__(self, exists: bool = True, marker: dict | None = None) -> None:
+    def __init__(self, exists: bool = True, marker: dict | None = None, commits: int = 1) -> None:
         self.exists = exists
         self.marker = marker
+        self.commits = commits
         self.calls: list[tuple[str, str]] = []
 
     def __call__(self, method, url, headers, data):
@@ -378,9 +387,24 @@ class FakeHub:
             if not self.exists:
                 raise mirrors.MirrorError(f"GET {url} answered 401: Repository not found", 401)
             return mirrors.Response(200, {"id": REPO})
+        if url == f"{HUB}/api/datasets/{REPO}/commits/main":
+            return mirrors.Response(200, [{"id": str(number)} for number in range(self.commits)])
         if url == f"{HUB}/datasets/{REPO}/resolve/main/{mirrors.HF_MARKER}" and self.marker is not None:
             return mirrors.Response(200, self.marker)
         raise mirrors.MirrorError(f"GET {url} answered 404", 404)
+
+
+class FakeAdd:
+    def __init__(self, path_in_repo, path_or_fileobj) -> None:
+        self.path_in_repo, self.path_or_fileobj = path_in_repo, path_or_fileobj
+
+
+class FakeDelete:
+    def __init__(self, path_in_repo, is_folder=False) -> None:
+        self.path_in_repo, self.is_folder = path_in_repo, is_folder
+
+
+FAKE_HUB_MODULE = types.SimpleNamespace(CommitOperationAdd=FakeAdd, CommitOperationDelete=FakeDelete)
 
 
 class RecordingApi:
@@ -393,14 +417,16 @@ class RecordingApi:
     def create_repo(self, **kwargs):
         self.calls.append(("create_repo", kwargs))
 
-    def upload_folder(self, **kwargs):
+    def create_commit(self, **kwargs):
         if self.fail_with:
             raise RuntimeError(self.fail_with)
-        folder = Path(kwargs["folder_path"])
-        self.readme = (folder / "README.md").read_text()
-        self.marker = json.loads((folder / mirrors.HF_MARKER).read_text())
-        kwargs["files"] = sorted(str(path.relative_to(folder)) for path in folder.rglob("*") if path.is_file())
-        self.calls.append(("upload_folder", kwargs))
+        operations = kwargs["operations"]
+        by_path = {operation.path_in_repo: operation for operation in operations
+                   if isinstance(operation, FakeAdd)}
+        self.readme = Path(by_path["README.md"].path_or_fileobj).read_text()
+        self.marker = json.loads(Path(by_path[mirrors.HF_MARKER].path_or_fileobj).read_text())
+        kwargs["files"] = sorted(by_path)
+        self.calls.append(("create_commit", kwargs))
 
     def super_squash_history(self, **kwargs):
         self.calls.append(("super_squash_history", kwargs))
@@ -422,6 +448,17 @@ class HuggingFacePlanTest(unittest.TestCase):
 
     def test_repository_holding_the_manifest_needs_no_write(self) -> None:
         plan = mirrors.plan_huggingface(mirrors.Http(FakeHub(marker=hf_marker())), MANIFEST, REPO)
+        self.assertEqual([], plan.actions)
+
+    def test_matching_marker_with_several_commits_only_squashes(self) -> None:
+        plan = mirrors.plan_huggingface(mirrors.Http(FakeHub(marker=hf_marker(), commits=3)), MANIFEST, REPO)
+        self.assertTrue(plan.squash_only)
+        self.assertEqual(1, len(plan.actions))
+        self.assertIn("squash", plan.actions[0][2])
+
+    def test_matching_marker_with_one_commit_does_not_squash(self) -> None:
+        plan = mirrors.plan_huggingface(mirrors.Http(FakeHub(marker=hf_marker(), commits=1)), MANIFEST, REPO)
+        self.assertFalse(plan.squash_only)
         self.assertEqual([], plan.actions)
 
     def test_new_sha256_refreshes_the_repository(self) -> None:
@@ -468,19 +505,29 @@ class HuggingFaceApplyTest(unittest.TestCase):
     def apply(self, fetch: FakeFetch, api: RecordingApi, convert=fake_convert) -> None:
         plan = mirrors.plan_huggingface(mirrors.Http(FakeHub(exists=False)), MANIFEST, REPO)
         with tempfile.TemporaryDirectory() as workdir, redirect_stdout(io.StringIO()):
-            mirrors.apply_huggingface(plan, REPO, fetch, Path(workdir), api, convert)
+            mirrors.apply_huggingface(plan, REPO, fetch, Path(workdir), api, convert, FAKE_HUB_MODULE)
 
     def test_one_commit_then_a_squash(self) -> None:
         api = RecordingApi()
         self.apply(FakeFetch(), api)
-        self.assertEqual(["create_repo", "upload_folder", "super_squash_history"], [call[0] for call in api.calls])
+        self.assertEqual(["create_repo", "create_commit", "super_squash_history"], [call[0] for call in api.calls])
         self.assertEqual({"repo_id": REPO, "repo_type": "dataset", "private": False, "exist_ok": True},
                          api.calls[0][1])
         upload = api.calls[1][1]
-        self.assertEqual(["data/*"], upload["delete_patterns"])
+        deletes = [op for op in upload["operations"] if isinstance(op, FakeDelete)]
+        self.assertEqual([("data/", True)], [(op.path_in_repo, op.is_folder) for op in deletes])
+        self.assertIsInstance(upload["operations"][0], FakeDelete)
         self.assertEqual(["README.md", "data/gtin/part-0.parquet", "data/impact-tv/part-0.parquet",
                           "data/isbn/part-0.parquet", mirrors.HF_MARKER], upload["files"])
         self.assertEqual(mirrors.marker_state(hf_marker()), mirrors.marker_state(api.marker))
+
+    def test_squash_only_plan_converts_and_commits_nothing(self) -> None:
+        plan = mirrors.plan_huggingface(mirrors.Http(FakeHub(marker=hf_marker(), commits=2)), MANIFEST, REPO)
+        api, fetch = RecordingApi(), FakeFetch()
+        with tempfile.TemporaryDirectory() as workdir, redirect_stdout(io.StringIO()):
+            mirrors.apply_huggingface(plan, REPO, fetch, Path(workdir), api, fake_convert, FAKE_HUB_MODULE)
+        self.assertEqual(["super_squash_history"], [call[0] for call in api.calls])
+        self.assertEqual([], fetch.urls)
 
     def test_decitre_column_stops_before_the_first_upload(self) -> None:
         decitre = csv_zip(["isbn", "title", "classification_decitre_2"], [["9782070360024", "Livre", "x"]])
@@ -491,7 +538,7 @@ class HuggingFaceApplyTest(unittest.TestCase):
         fetch = FakeFetch({**FILES, "https://data.nudger.fr/isbn-open-data.zip": decitre})
         with tempfile.TemporaryDirectory() as workdir, redirect_stdout(io.StringIO()), \
                 self.assertRaisesRegex(mirrors.MirrorError, "classification_decitre_2"):
-            mirrors.apply_huggingface(plan, REPO, fetch, Path(workdir), api, fake_convert)
+            mirrors.apply_huggingface(plan, REPO, fetch, Path(workdir), api, fake_convert, FAKE_HUB_MODULE)
         self.assertEqual([], api.calls)
 
     def test_row_count_mismatch_stops_before_the_upload(self) -> None:
@@ -502,14 +549,15 @@ class HuggingFaceApplyTest(unittest.TestCase):
 
     def test_token_in_a_hub_error_is_masked(self) -> None:
         api = RecordingApi(fail_with=f"401 Unauthorized for token {TOKEN}")
-        hub_module = types.SimpleNamespace(HfApi=lambda endpoint, token: api)
+        hub_module = types.SimpleNamespace(HfApi=lambda endpoint, token: api, CommitOperationAdd=FakeAdd,
+                                           CommitOperationDelete=FakeDelete)
         with unittest.mock.patch.object(mirrors, "import_hf_modules", return_value=(None, hub_module)), \
                 unittest.mock.patch.object(mirrors, "convert_to_parquet",
                                            lambda duckdb, local, target, temp: fake_convert(local, target, temp)):
             code, out, err, _ = run(["--apply", "huggingface"], FakeHub(exists=False),
                                     env={"HF_DATASET_REPO": REPO, "HF_TOKEN": TOKEN})
         self.assertEqual(1, code)
-        self.assertIn("upload_folder", err)
+        self.assertIn("create_commit", err)
         self.assertNotIn(TOKEN, out + err)
 
 

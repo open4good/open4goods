@@ -64,21 +64,22 @@ class ProductFactualSummaryServiceTest {
     }
 
     @Test
-    void flagIsOffInEveryShippedVertical() {
+    void flagIsOnOnlyInTvAmongShippedVerticals() {
         VerticalsConfigService fresh = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
 
         assertThat(fresh.getConfigsWithoutDefault()).isNotEmpty()
                 .allSatisfy(config -> assertThat(config.getFactualSummary().isEnabled())
-                        .as(config.getId()).isFalse());
+                        .as(config.getId()).isEqualTo("tv".equals(config.getId())));
         Product product = fullTv(8806097120667L);
-        assertThat(service.build(product, fresh.getConfigById("tv"), DomainLanguage.fr)).isNull();
+        assertThat(service.build(product, fresh.getConfigById("tv"), DomainLanguage.fr)).isNotNull();
     }
 
     @Test
     void environmentListTurnsOnAVerticalWhoseFlagIsOff() {
         VerticalConfig shipped = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver()).getConfigById("tv");
+        shipped.getFactualSummary().setEnabled(false);
         FactualSummaryProperties beta = new FactualSummaryProperties();
         beta.setEnabledVerticals(Set.of("tv"));
         ProductFactualSummaryService betaService = new ProductFactualSummaryService(

@@ -206,8 +206,15 @@ const bestValue = computed(() => {
 })
 
 const displayValue = computed(() => {
-  const candidate = bestValue.value ?? props.value ?? ''
-  return typeof candidate === 'string' ? candidate : String(candidate ?? '')
+  // La valeur fournie par l'appelant (déjà formatée, avec unité) prime sur la
+  // meilleure valeur brute de sourcing.
+  const provided = props.value
+  const providedText =
+    typeof provided === 'string' ? provided.trim() : String(provided ?? '')
+  if (providedText.length) {
+    return typeof provided === 'string' ? provided : providedText
+  }
+  return bestValue.value ?? ''
 })
 
 const sanitizedDisplayHtml = computed(() => {

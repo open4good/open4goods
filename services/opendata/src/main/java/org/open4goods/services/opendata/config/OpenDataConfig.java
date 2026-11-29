@@ -87,6 +87,22 @@ public class OpenDataConfig {
     private String generationZone = "Europe/Paris";
 
     /**
+     * Whether the api catches up at startup a weekly pass lost to a restart (GOU-2929): when the published manifest is
+     * older than {@link #maxAge} and no pass runs, a pass is launched.
+     */
+    private boolean startupCatchUpEnabled = true;
+
+    /**
+     * Delay after startup before the catch-up check, so the api settles first.
+     */
+    private Duration startupCatchUpDelay = Duration.ofMinutes(10);
+
+    /**
+     * Age of the published manifest beyond which the startup catch-up launches a pass.
+     */
+    private Duration maxAge = Duration.ofDays(7);
+
+    /**
      * Products per Elasticsearch page. A projected product weighs about 0.7 KB (1.6 KB max on a production sample of
      * 200, 15/11/2026), so 2000 per page is about 1.5 MB, far below the 100 MB response buffer of the client
      * (GOU-1134, GOU-1203, GOU-2249). Never raise the buffer instead.
@@ -277,6 +293,30 @@ public class OpenDataConfig {
 
     public void setGenerationZone(String generationZone) {
         this.generationZone = generationZone;
+    }
+
+    public boolean isStartupCatchUpEnabled() {
+        return startupCatchUpEnabled;
+    }
+
+    public void setStartupCatchUpEnabled(boolean startupCatchUpEnabled) {
+        this.startupCatchUpEnabled = startupCatchUpEnabled;
+    }
+
+    public Duration getStartupCatchUpDelay() {
+        return startupCatchUpDelay;
+    }
+
+    public void setStartupCatchUpDelay(Duration startupCatchUpDelay) {
+        this.startupCatchUpDelay = startupCatchUpDelay;
+    }
+
+    public Duration getMaxAge() {
+        return maxAge;
+    }
+
+    public void setMaxAge(Duration maxAge) {
+        this.maxAge = maxAge;
     }
 
     public int getExportPageSize() {

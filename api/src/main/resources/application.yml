@@ -191,6 +191,11 @@ open-data-config:
   # the schedule; POST /opendata/generate stays available.
   generation-cron: ${OPEN_DATA_GENERATION_CRON:0 30 1 * * SUN}
   generation-zone: Europe/Paris
+  # Startup catch-up of a pass lost to a restart (GOU-2929): after the delay, a pass starts if the published manifest
+  # is older than max-age (or absent) and none runs.
+  startup-catch-up-enabled: true
+  startup-catch-up-delay: 10m
+  max-age: 7d
   # GTIN and ISBN pass over the whole catalogue, without any impact field (GOU-2556): ~0.7 KB per projected product,
   # 2000 per page is ~1.5 MB per Elasticsearch response (100 MB buffer, GOU-2249).
   export-page-size: 2000
