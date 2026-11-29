@@ -18,7 +18,7 @@ on:
         required: true
         default: datagouv
         type: choice
-        options: [datagouv]
+        options: [datagouv, zenodo, huggingface, all]
       mode:
         description: "test = affiche le plan, rien n'est écrit ; apply = écrit (le miroir doit être activé)"
         required: true
@@ -37,7 +37,7 @@ jobs:
   datagouv:
     if: >-
       (github.event_name == 'schedule' && vars.OPENDATA_MIRROR_DATAGOUV == 'enabled') ||
-      (github.event_name == 'workflow_dispatch' && inputs.mirror == 'datagouv')
+      (github.event_name == 'workflow_dispatch' && (inputs.mirror == 'datagouv' || inputs.mirror == 'all'))
     runs-on: ubuntu-latest
     environment: opendata-mirrors
     timeout-minutes: 15
@@ -68,3 +68,123 @@ jobs:
             args+=(--apply)
           fi
           python3 scripts/opendata/mirrors.py "${args[@]}" datagouv
+
+  zenodo:
+    if: >-
+      (github.event_name == 'schedule' && vars.OPENDATA_MIRROR_ZENODO == 'enabled') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.mirror == 'zenodo' || inputs.mirror == 'all'))
+    runs-on: ubuntu-latest
+    environment: opendata-mirrors
+    # A new version moves 6.7 GB twice (R2 then Zenodo): about 20 minutes, more when Zenodo is slow. The script
+    # publishes at most one version a month; the other days only read the public record.
+    timeout-minutes: 120
+    env:
+      MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
+      ENABLED: ${{ vars.OPENDATA_MIRROR_ZENODO }}
+    steps:
+      - name: 📥 Checkout the mirror script (this workflow's commit)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: scripts/opendata
+          persist-credentials: false
+
+      - name: 🪞 Zenodo
+        shell: bash
+        env:
+          # The token only reaches the step that may write.
+          ZENODO_TOKEN: ${{ (github.event_name == 'schedule' || inputs.mode == 'apply') && secrets.ZENODO_TOKEN || '' }}
+          # Empty unless set, for a test on sandbox.zenodo.org (with a sandbox token and record).
+          ZENODO_API: ${{ vars.ZENODO_API }}
+          ZENODO_RECORD: ${{ vars.ZENODO_RECORD }}
+        run: |
+          set -euo pipefail
+          args=()
+          # The two zips take about 6.7 GB: /mnt when it has room, as for the Hugging Face conversion.
+          OPENDATA_WORKDIR="${RUNNER_TEMP}/opendata"
+          if [ "${MODE}" = "apply" ]; then
+            if [ "${ENABLED}" != "enabled" ]; then
+              echo "::error::miroir Zenodo désactivé : la variable OPENDATA_MIRROR_ZENODO ne vaut pas enabled"
+              exit 1
+            fi
+            args+=(--apply)
+            if [ "$(df --output=avail -B1 /mnt | tail -1)" -gt 10000000000 ]; then
+              sudo mkdir -p /mnt/opendata
+              sudo chown "$(id -u):$(id -g)" /mnt/opendata
+              OPENDATA_WORKDIR=/mnt/opendata
+            fi
+          fi
+          export OPENDATA_WORKDIR
+          python3 scripts/opendata/mirrors.py "${args[@]}" zenodo
+
+  huggingface:
+    if: >-
+      (github.event_name == 'schedule' && vars.OPENDATA_MIRROR_HUGGINGFACE == 'enabled') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.mirror == 'huggingface' || inputs.mirror == 'all'))
+    runs-on: ubuntu-latest
+    environment: opendata-mirrors
+    # A refresh downloads 6.7 GB, streams about 17 GB of CSV into DuckDB and uploads about 5.8 GB of Parquet:
+    # 30 to 60 minutes. An unchanged manifest stops after the plan.
+    timeout-minutes: 180
+    env:
+      MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
+      ENABLED: ${{ vars.OPENDATA_MIRROR_HUGGINGFACE }}
+      HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO }}
+    steps:
+      - name: 📥 Checkout the mirror script (this workflow's commit)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: scripts/opendata
+          persist-credentials: false
+
+      - name: 🔎 Plan (public reads only)
+        id: plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${MODE}" = "apply" ] && [ "${ENABLED}" != "enabled" ]; then
+            echo "::error::miroir Hugging Face désactivé : la variable OPENDATA_MIRROR_HUGGINGFACE ne vaut pas enabled"
+            exit 1
+          fi
+          python3 scripts/opendata/mirrors.py --needed-output "${GITHUB_OUTPUT}" huggingface
+
+      - name: 💽 Disk for the conversion
+        if: env.MODE == 'apply' && steps.plan.outputs.needed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          avail() { df --output=avail -B1 "$1" | tail -1; }
+          # The GTIN zip and its Parquet files take about 12 GB at once; 20 GB leaves room for DuckDB spill files.
+          workdir=/mnt/opendata
+          if [ "$(avail /mnt)" -lt 20000000000 ]; then
+            # Preinstalled toolchains this job does not use: about 20 GB back on /.
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+            if [ "$(avail /mnt)" -lt "$(avail /)" ]; then
+              workdir="${RUNNER_TEMP}/opendata"
+            fi
+          fi
+          sudo mkdir -p "${workdir}"
+          sudo chown "$(id -u):$(id -g)" "${workdir}"
+          echo "OPENDATA_WORKDIR=${workdir}" >> "${GITHUB_ENV}"
+          df -h / /mnt
+
+      - name: 📦 duckdb and huggingface_hub
+        if: env.MODE == 'apply' && steps.plan.outputs.needed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "${RUNNER_TEMP}/hf-venv"
+          "${RUNNER_TEMP}/hf-venv/bin/pip" install --quiet -r scripts/opendata/requirements-huggingface.txt
+
+      - name: 🪞 Hugging Face
+        if: env.MODE == 'apply' && steps.plan.outputs.needed == 'true'
+        shell: bash
+        env:
+          # The token only reaches the step that writes.
+          HF_TOKEN: ${{ (github.event_name == 'schedule' || inputs.mode == 'apply') && secrets.HF_TOKEN || '' }}
+          HF_HUB_DISABLE_TELEMETRY: "1"
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: |
+          set -euo pipefail
+          "${RUNNER_TEMP}/hf-venv/bin/python" scripts/opendata/mirrors.py --apply huggingface
