@@ -22,6 +22,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 
 /**
@@ -31,7 +32,8 @@ import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 class ProductSeoMetaServiceTest {
 
     private final ProductSeoMetaService service = new ProductSeoMetaService(
-            new OfferFreshnessService(new OfferFreshnessProperties()));
+            new OfferFreshnessService(new OfferFreshnessProperties()),
+            new ProductCommercialNameService(new CommercialNameProperties()));
 
     @Test
     void regulatoryCommercialLabelOnlyForRegulatoryModelWithCommercialName() {

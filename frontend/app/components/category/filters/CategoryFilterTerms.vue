@@ -293,6 +293,11 @@ const formatOptionLabel = (key?: string) => {
 
   const mapping = props.field.mapping
 
+  // Boolean attributes are indexed as a terms facet whose only value is TRUE.
+  if (key === 'TRUE') {
+    return t('category.filters.booleanTrue')
+  }
+
   // Country codes (ISO alpha-2) are rendered as "🇫🇷 France" using built-in Intl APIs.
   if (mapping === COUNTRY_MAPPING) {
     return formatCountryLabel(key, locale.value)

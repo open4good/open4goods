@@ -1001,6 +1001,32 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(service.parseValue(raw, index, verticalConfig)).isEqualTo(expected);
 	}
 
+	/**
+	 * EPREL sends the refrigerant as free text: the air-conditioner filter listed R32 next to R-32, R290 next to R-290
+	 * and R410A next to R-410A (MCP audit, 29/11/2026). One canonical name, without hyphen or space (GOU-2999).
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "R-32|R32", "r-32|R32", "R 32|R32", "' R32 '|R32", "R32|R32", "R-290|R290",
+			"r290|R290", "R  290|R290", "R-410A|R410A", "r-410a|R410A", "R 410A|R410A", "R-410 A|R410A",
+			"R410A|R410A" })
+	void refrigerantNameIsCanonical(String raw, String expected) throws Exception {
+		AttributeConfig refrigerant = realAttribute("air-conditioner", "REFRIGERANT_NAME");
+
+		assertThat(service.parseValue(raw, refrigerant, verticalConfig)).isEqualTo(expected);
+	}
+
+	@Test
+	void onProductIndexesTheEprelRefrigerantWithoutHyphen() throws Exception {
+		verticalConfig.getAttributesConfig()
+				.setConfigs(List.of(realAttribute("air-conditioner", "REFRIGERANT_NAME")));
+		Product product = new Product(123L);
+		addSourcedAttribute(product, "REFRIGERANTNAME", "R-32", EprelCompletionService.EPREL_DS_NAME);
+
+		service.onProduct(product, verticalConfig);
+
+		assertThat(product.getAttributes().getIndexed().get("REFRIGERANT_NAME").getValue()).isEqualTo("R32");
+	}
+
 	@Test
 	void onProductIndexesTheSpinSpeedWithItsThousands() throws Exception {
 		verticalConfig.getAttributesConfig().setConfigs(List.of(realAttribute("washing-machine", "SPIN_SPEED")));

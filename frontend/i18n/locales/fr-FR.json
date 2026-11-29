@@ -816,6 +816,7 @@
       "showMoreImpact": "Plus de filtres",
       "showMoreTechnical": "Plus de filtres",
       "technicalTitle": "La technique",
+      "booleanTrue": "Oui",
       "options": {
         "price.conditions": {
           "NEW": "Neuf",

@@ -59,6 +59,11 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   vertical bound, `parser.minValue` / `parser.maxValue` of the attribute apply.
 - A category or subset threshold on such an attribute is written in the stored unit
   (`dishwasher_45.yml`: WIDTH from 43 to 47, in cm).
+- `titleExtraction` in `attributes/{KEY}.yml` reads a numeric attribute from the offer titles when no
+  datasource gives a value that can be indexed (GOU-3033). Each distinct title votes with one value
+  read by the parser of the attribute; the value needs a strict majority of the titles that voted.
+  The indexed source is named `offerNames`. Rules and options: `api/AGENTS.md`. `STORAGE_CAPACITY`
+  uses it, stored in Go (`1 To` gives 1024, plausible range 2 to 4096).
 
 ## Text values: mappings and tokenMatch
 

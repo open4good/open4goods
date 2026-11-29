@@ -1,6 +1,8 @@
 package org.open4goods.api.services.aggregation.services.realtime;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,6 +12,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -40,6 +44,8 @@ import org.open4goods.model.util.ProductModelCandidateHelper.ModelCandidateSourc
 import org.open4goods.model.util.ProductModelCandidateHelper.TitleModelExtraction;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributeParser;
+import org.open4goods.model.vertical.AttributeTitleExtractionConfig;
+import org.open4goods.model.vertical.AttributeTitleExtractionConfig.TitleValueSelection;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalConfig.NumericBoundsConfig;
@@ -58,6 +64,8 @@ import org.slf4j.Logger;
  *   <li>Classifies raw attributes as features or indexed numeric attributes.</li>
  *   <li>Parses numeric attribute values (with unit conversion) and stores them
  *       in the product's {@code indexed} map for downstream scoring.</li>
+ *   <li>Reads a numeric attribute that no datasource gave from the offer titles,
+ *       when its configuration has a {@code titleExtraction} block.</li>
  *   <li>Merges descriptions from all datasources into the product.</li>
  * </ul>
  *
@@ -121,6 +129,13 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			Pattern.compile("\\(.*?\\)");
 	private static final Pattern QUOTE_MARK_PATTERN =
 			Pattern.compile("[\u201c\u201d\"\u00b4\u2019]|\u2019\u2019|\u00b4\u00b4");
+
+	/** Datasource name of an indexed value read from the offer titles. */
+	public static final String OFFER_NAMES_DATASOURCE = "offerNames";
+	/** A word of a title, for the ignored words of a title extraction. */
+	private static final Pattern TITLE_WORD_PATTERN = Pattern.compile("[\\p{L}\\d]+");
+	/** Compiled {@code titleExtraction.patterns}, by expression. */
+	private static final Map<String, Pattern> TITLE_PATTERNS = new ConcurrentHashMap<>();
 
 	private final BrandService brandService;
 	private final IcecatFeatureResolver featureResolver;
@@ -266,6 +281,21 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 							data.getId(), e.getMessage());
 				} catch (Exception e) {
 					dedicatedLogger.error("Unexpected attribute parsing fail for matched attribute {}", attrConfig.getKey(), e);
+				}
+			}
+		}
+
+		// An attribute that no datasource gave can be read from the offer titles (GOU-3033)
+		if (attributesConfig.getConfigs() != null) {
+			for (AttributeConfig attrConfig : attributesConfig.getConfigs()) {
+				if (attrConfig.getTitleExtraction() == null || indexed.containsKey(attrConfig.getKey())) {
+					continue;
+				}
+				IndexedAttribute fromTitles = extractFromOfferNames(data.getOfferNames(), attrConfig, vConf);
+				if (fromTitles != null) {
+					dedicatedLogger.info("{} of {} read from offer titles: {}", attrConfig.getKey(), data.getId(),
+							fromTitles.getValue());
+					indexed.put(attrConfig.getKey(), fromTitles);
 				}
 			}
 		}
@@ -446,6 +476,139 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 				}
 			}
 		}
+	}
+
+	/**
+	 * Reads a {@code NUMERIC} attribute from the offer titles, as its {@code titleExtraction} block says.
+	 *
+	 * <p>Each distinct title (compared without case) gives at most one vote: among the matches of the patterns that
+	 * the parser of the attribute accepts (unit factors, tokens, bounds), and that no ignored word surrounds, the
+	 * largest or the first one. The value elected holds a strict majority of the titles that voted and at least
+	 * {@code minVotes} of them; contradictory titles give nothing. The indexed attribute has a single source,
+	 * {@value #OFFER_NAMES_DATASOURCE}, whose raw value is the text matched in the first title that voted for it.
+	 *
+	 * @param offerNames offer titles of the product
+	 * @param attrConf   configuration of the attribute, with a {@code titleExtraction} block
+	 * @param vConf      vertical configuration owning the attribute
+	 * @return the indexed attribute, or {@code null} when the titles elect no value
+	 */
+	IndexedAttribute extractFromOfferNames(Collection<String> offerNames, AttributeConfig attrConf,
+			VerticalConfig vConf) {
+		AttributeTitleExtractionConfig conf = attrConf.getTitleExtraction();
+		if (conf == null || offerNames == null || conf.getPatterns().isEmpty()
+				|| !AttributeType.NUMERIC.equals(attrConf.getFilteringType())) {
+			return null;
+		}
+		Set<String> ignoredBefore = foldWords(conf.getIgnoredWordsBefore());
+		Set<String> ignoredAfter = foldWords(conf.getIgnoredWordsAfter());
+
+		Set<String> seenTitles = new HashSet<>();
+		Map<String, Integer> votes = new HashMap<>();
+		Map<String, String> matchedTexts = new HashMap<>();
+		int voters = 0;
+		for (String title : offerNames) {
+			if (StringUtils.isBlank(title)
+					|| !seenTitles.add(StringUtils.normalizeSpace(title).toLowerCase(Locale.ROOT))) {
+				continue;
+			}
+			String[] vote = titleVote(title, conf, ignoredBefore, ignoredAfter, attrConf, vConf);
+			if (vote != null) {
+				voters++;
+				votes.merge(vote[0], 1, Integer::sum);
+				matchedTexts.putIfAbsent(vote[0], vote[1]);
+			}
+		}
+
+		Map.Entry<String, Integer> best = votes.entrySet().stream().max(Map.Entry.comparingByValue()).orElse(null);
+		if (best == null || best.getValue() * 2 <= voters || best.getValue() < conf.getMinVotes()) {
+			if (best != null) {
+				dedicatedLogger.debug("No majority in offer titles for {}: {} of {} titles", attrConf.getKey(), votes,
+						voters);
+			}
+			return null;
+		}
+
+		IndexedAttribute indexedAttr = new IndexedAttribute(attrConf.getKey(), best.getKey());
+		SourcedAttribute source = new SourcedAttribute();
+		source.setDataSourcename(OFFER_NAMES_DATASOURCE);
+		source.setName(attrConf.getKey());
+		source.setValue(matchedTexts.get(best.getKey()));
+		source.setCleanedValue(best.getKey());
+		indexedAttr.getSource().add(source);
+		return indexedAttr;
+	}
+
+	/**
+	 * @return the vote of one title, as {@code {cleaned value, matched text}}, or {@code null} when no match is
+	 *         accepted
+	 */
+	private String[] titleVote(String title, AttributeTitleExtractionConfig conf, Set<String> ignoredBefore,
+			Set<String> ignoredAfter, AttributeConfig attrConf, VerticalConfig vConf) {
+		String[] vote = null;
+		BigDecimal voteNumber = null;
+		for (String expression : conf.getPatterns()) {
+			List<MatchResult> matches = TITLE_PATTERNS.computeIfAbsent(expression,
+					e -> Pattern.compile(e, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)).matcher(title).results()
+					.toList();
+			for (MatchResult match : matches) {
+				if (isQualifiedByIgnoredWord(title, match, matches, ignoredBefore, ignoredAfter)) {
+					continue;
+				}
+				String unit = match.namedGroups().containsKey("unit") ? match.group("unit") : null;
+				String raw = unit == null ? match.group("value") : match.group("value") + " " + unit;
+				BigDecimal number;
+				try {
+					number = new BigDecimal(parseValue(raw, attrConf, vConf)).stripTrailingZeros();
+				} catch (ValidationException | NumberFormatException e) {
+					continue;
+				}
+				if (vote == null || TitleValueSelection.LARGEST.equals(conf.getSelection())
+						&& number.compareTo(voteNumber) > 0) {
+					vote = new String[] { number.toPlainString(), match.group().trim() };
+					voteNumber = number;
+				}
+				if (TitleValueSelection.FIRST.equals(conf.getSelection())) {
+					return vote;
+				}
+			}
+		}
+		return vote;
+	}
+
+	/**
+	 * Tells whether a match is qualified by an ignored word: the word just after it is in {@code ignoredAfter}, or
+	 * the word just before it is in {@code ignoredBefore} and does not already qualify an earlier match, which it
+	 * would follow with only separators between them ("6 Go RAM 128 Go").
+	 */
+	private static boolean isQualifiedByIgnoredWord(String title, MatchResult match, List<MatchResult> matches,
+			Set<String> ignoredBefore, Set<String> ignoredAfter) {
+		Matcher after = TITLE_WORD_PATTERN.matcher(title).region(match.end(), title.length());
+		if (after.find() && ignoredAfter.contains(foldWord(after.group()))) {
+			return true;
+		}
+		Matcher words = TITLE_WORD_PATTERN.matcher(title).region(0, match.start());
+		MatchResult before = null;
+		while (words.find()) {
+			before = words.toMatchResult();
+		}
+		if (before == null || !ignoredBefore.contains(foldWord(before.group()))) {
+			return false;
+		}
+		if (!ignoredAfter.contains(foldWord(before.group()))) {
+			return true;
+		}
+		int wordStart = before.start();
+		return matches.stream().noneMatch(earlier -> earlier.end() <= wordStart
+				&& !TITLE_WORD_PATTERN.matcher(title.substring(earlier.end(), wordStart)).find());
+	}
+
+	/** Upper case, without accents. */
+	private static String foldWord(String word) {
+		return StringUtils.stripAccents(word).toUpperCase(Locale.ROOT);
+	}
+
+	private static Set<String> foldWords(List<String> words) {
+		return words.stream().map(AttributeRealtimeAggregationService::foldWord).collect(Collectors.toSet());
 	}
 
 	/**

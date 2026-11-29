@@ -244,14 +244,14 @@ public class CategoryFilterService {
     }
 
     /**
-     * Same rule as front-api ({@code SearchService.toIndexedAttribute}): the typed sub-field of a numeric or text
-     * attribute; a boolean attribute has none.
+     * Same rule as front-api ({@code SearchService.toIndexedAttribute}): the typed sub-field of a numeric attribute,
+     * the keyword {@code value} of a text or boolean attribute (a boolean holds {@code TRUE} there, GOU-3030).
      */
     private static String indexedMapping(AttributeConfig config) {
         if ("NUMERIC".equals(config.filteringType())) {
             return INDEXED_PREFIX + config.key() + NUMERIC_SUFFIX;
         }
-        if ("TEXT".equals(config.filteringType())) {
+        if ("TEXT".equals(config.filteringType()) || "BOOLEAN".equals(config.filteringType())) {
             return INDEXED_PREFIX + config.key() + KEYWORD_SUFFIX;
         }
         return null;
@@ -272,7 +272,7 @@ public class CategoryFilterService {
             key = mapping.substring(INDEXED_PREFIX.length(), mapping.length() - KEYWORD_SUFFIX.length());
         }
         else {
-            // Boolean attributes have no typed sub-field to filter on.
+            // A bare object path (no typed sub-field) cannot be filtered or aggregated.
             return null;
         }
         if (!StringUtils.hasText(key) || key.indexOf('.') >= 0) {
