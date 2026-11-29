@@ -109,8 +109,13 @@ le manifest et le `.sha256` ne sont jamais touchés. Pas de reprise d'une sauveg
 
 `PriceAggregationService` : un fragment `InStock.OUTOFSTOCK` n'ajoute pas d'offre (#3468) ; une offre expire
 `ProductRepository.VALID_UNTIL_DURATION` (2 jours) après l'indexation de son fragment. Par couple (datasource, état),
-on garde le prix le plus bas, et à prix égal l'offre la plus récente : une offre renvoyée au même prix rafraîchit sa
-date (GOU-1699). Avant de retirer les offres expirées, on enregistre par état la date de la dernière offre vue
+on garde une offre, prise dans le dernier passage de flux du couple : les offres vues à moins de
+`PriceAggregationService.FEED_RUN_WINDOW` (12 h) de la plus récente. Parmi elles, le prix le plus bas (plusieurs
+lignes d'un même flux, vendeurs), et à prix égal l'offre la plus récente : une offre renvoyée au même prix rafraîchit
+sa date (GOU-1699). Une offre d'un passage antérieur est écartée même moins chère : une hausse de prix s'affiche au
+passage suivant, au lieu d'être masquée par l'ancien prix bas jusqu'à son expiration. La fenêtre suppose des flux
+indexés une fois par jour (`feed.indexation.cron`) ; elle doit rester sous l'intervalle entre deux passages d'une
+datasource. Avant de retirer les offres expirées, on enregistre par état la date de la dernière offre vue
 (`price.lastOfferSeen`, qui ne recule jamais). front-api s'en sert pour dater le dernier prix d'une fiche sans offre.
 Un état (neuf, occasion) qui n'a plus d'offre perd sa tendance (clé retirée de `price.trends`, comme pour une fiche
 qui n'en a jamais eu), et son historique est quand même nettoyé : un prix par jour, sans prix à 0 ni entrée de plus
