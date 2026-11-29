@@ -350,9 +350,9 @@ events are in `error` (missing credential).
   mapping, window bounds, counts, top merchants, top origins, missing index)
   and `AffiliationClickMappingServiceIT` (`contentPath` added as `keyword` to
   an index created without it, idempotence, conflict) in
-  `services/contribution`. The ITs are not run by CI (no failsafe execution);
-  run them with
-  `mvn -pl services/contribution test -Dtest='AffiliationClick*IT'`.
+  `services/contribution`. failsafe runs these ITs (profile `it`, PR job
+  "Integration tests"); run them with
+  `mvn -Pit verify -pl services/contribution -Dit.test='AffiliationClick*IT' -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false`.
 - `AffiliationServiceTest`, `AffiliationControllerTest`,
   `AffiliationClicksMappingRunnerTest` and `AmazonSearchLinkServiceTest` in
   front-api.
