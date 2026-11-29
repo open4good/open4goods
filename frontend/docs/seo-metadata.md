@@ -59,7 +59,8 @@ product `<title>` and meta description; the page renders them as-is.
   way to `Brand CommercialName Capacity` in the H1, card name and title: an
   Apple regulatory number (`A3094`, always), or a technical reference
   (`SM-A175F/DSB`) in the verticals of `front.commercial-name.enabled-verticals`
-  (GOU-3016, none by default; see front-api `README.md`).
+  (GOU-3016, none by default; `4G`/`5G` kept when the offers agree, GOU-3024;
+  see front-api `README.md`).
 
 ### Factual summary (GOU-2802)
 

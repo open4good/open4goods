@@ -362,15 +362,23 @@ doubt (the current name is kept):
    of them wins, unless an incompatible prefix is as frequent (A16 and A17),
    most of its offers go on with other words (`Redmi Note 13/14/15` under
    `Redmi Note`), or it is one word without digit (`Galaxy`). The spelling is the
-   most frequent one not written in capitals (`Galaxy A17`, `Spider-X1`).
-4. **Form**: `displayBrand` + name + `STORAGE_CAPACITY` (`Go`/`To`, `GB`/`TB`
+   most frequent one not written in capitals (`Galaxy A17`, `Spider-X1`); a word
+   only written in lower case takes a capital (`400 smart` gives `400 Smart`,
+   `moto g06` gives `Moto G06`).
+4. **Network** (GOU-3024): `4G` or `5G` is added to the consensus name when at
+   least 2 distinct offers and three quarters of the offers naming a single
+   network agree on it (`Galaxy A17 4G`, `Galaxy A17 5G`, `Redmi 17 4G`,
+   `Redmi 17 5G`). An offer naming both networks, a memory (`4G RAM`) and a
+   glued reference (`REDMI174GNOIR`) do not count; without agreement, no
+   network. Names from the alias tables never take a network.
+5. **Form**: `displayBrand` + name + `STORAGE_CAPACITY` (`Go`/`To`, `GB`/`TB`
    in English; none under 16 Go, a memory read in megabytes on feature phones);
-   no colour.
+   no colour (`Samsung Galaxy A17 4G 128 Go`).
 
 A regulatory Apple number (`A3094`, GOU-3003) is always replaced, whatever the
-switch: it is the first rule of `commercialLabel`. Known limit: the network is
-removed, so the 4G and 5G variants of a model get the same label (`Galaxy A17`
-SM-A175F and SM-A176B, `Redmi 17` 4G and 5G).
+switch: it is the first rule of `commercialLabel`. Colour and country variants
+of a model keep the same label (`Redmi Note 17 5G` black, purple and blue), as
+with GOU-3003.
 
 ## Merchant domains count
 

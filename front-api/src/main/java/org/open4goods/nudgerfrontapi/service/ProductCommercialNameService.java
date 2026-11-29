@@ -44,7 +44,11 @@ import org.springframework.util.StringUtils;
  * <li>Otherwise each offer name gives its head: the words after the leading brand and generic words, up to the
  * first brand, colour, capacity, network, dimension, generic word or punctuation. The longest head prefix shared
  * by at least two distinct offers and half of them is the commercial name, unless another candidate as frequent
- * contradicts it, most of its offers go on with different words, or it is a single word without digit.</li>
+ * contradicts it, most of its offers go on with different words, or it is a single word without digit. Words
+ * only written in lower case take a capital ({@code 400 smart} gives {@code 400 Smart}).</li>
+ * <li>The network ({@code 4G}, {@code 5G}) is added to that name when at least two offers and three quarters of the
+ * offers naming a single network agree on it, so that the 4G and 5G variants of a model get distinct labels
+ * ({@code Galaxy A17 4G}, {@code Galaxy A17 5G}, GOU-3024). Otherwise no network is shown.</li>
  * </ol>
  */
 @Service
@@ -58,6 +62,14 @@ public class ProductCommercialNameService {
 
     /** Head words kept at most from one offer name. */
     private static final int MAX_HEAD_TOKENS = 6;
+
+    /** Share of the offers naming a network that must agree on it: three quarters. */
+    private static final int NETWORK_AGREEMENT_NUMERATOR = 3;
+    private static final int NETWORK_AGREEMENT_DENOMINATOR = 4;
+
+    /** Mobile network written as a word of an offer name ({@code 4G}, {@code 5g}), not a memory ({@code 4G RAM}). */
+    private static final Pattern NETWORK = Pattern.compile(
+            "(?<![\\p{L}\\d])([45])g(?![\\p{L}\\d])(?!\\s*(?:ram|rom)(?![\\p{L}\\d]))", Pattern.CASE_INSENSITIVE);
 
     /** Specifications removed from offer names before reading their head; each becomes a break. */
     private static final List<Pattern> SPECIFICATIONS = List.of(
@@ -269,7 +281,40 @@ public class ProductCommercialNameService {
         }
         String name = best.bestSurface();
         boolean hasDigit = name.chars().anyMatch(Character::isDigit);
-        return hasDigit || name.contains(" ") || name.contains("-") ? name : null;
+        if (!hasDigit && !name.contains(" ") && !name.contains("-")) {
+            return null;
+        }
+        String network = consensusNetwork(offers);
+        return network == null ? name : name + " " + network;
+    }
+
+    /**
+     * Find the network that the offers agree on (GOU-3024).
+     *
+     * @param offers distinct offer names
+     * @return {@code 4G} or {@code 5G} when at least two offers and three quarters of the offers naming a single
+     *         network name it, or {@code null}
+     */
+    static String consensusNetwork(List<String> offers) {
+        Map<String, Integer> counts = new HashMap<>();
+        for (String offer : offers) {
+            Set<String> networks = new LinkedHashSet<>();
+            Matcher matcher = NETWORK.matcher(offer);
+            while (matcher.find()) {
+                networks.add(matcher.group(1) + "G");
+            }
+            // An offer naming both networks (5G, compatible 4G) tells nothing
+            if (networks.size() == 1) {
+                counts.merge(networks.iterator().next(), 1, Integer::sum);
+            }
+        }
+        int naming = counts.values().stream().mapToInt(Integer::intValue).sum();
+        return counts.entrySet().stream()
+                .filter(network -> network.getValue() >= MIN_SUPPORTING_OFFERS
+                        && network.getValue() * NETWORK_AGREEMENT_DENOMINATOR >= naming * NETWORK_AGREEMENT_NUMERATOR)
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse(null);
     }
 
     /**
@@ -380,7 +425,8 @@ public class ProductCommercialNameService {
         /**
          * The most frequent spelling, preferring one not written in capitals ({@code Galaxy A17} rather than
          * {@code GALAXY A17}); a name only seen in capitals is title-cased ({@code SPIDER-X1} gives
-         * {@code Spider-X1}).
+         * {@code Spider-X1}). A word only written in lower case takes a capital ({@code 400 smart} gives
+         * {@code 400 Smart}, {@code moto g06} gives {@code Moto G06}).
          */
         private String bestSurface() {
             String best = surfaces.entrySet().stream()
@@ -395,7 +441,18 @@ public class ProductCommercialNameService {
                     .map(Map.Entry::getKey)
                     .findFirst()
                     .orElseThrow();
-            return isShouted(best) ? titleCase(best) : best;
+            return capitalizeLowerCaseWords(isShouted(best) ? titleCase(best) : best);
+        }
+
+        private static String capitalizeLowerCaseWords(String surface) {
+            return Arrays.stream(surface.split(" "))
+                    .map(word -> Arrays.stream(word.split("-", -1))
+                            .map(part -> !part.isEmpty() && Character.isLowerCase(part.charAt(0))
+                                    && part.equals(part.toLowerCase(Locale.ROOT))
+                                    ? part.substring(0, 1).toUpperCase(Locale.ROOT) + part.substring(1)
+                                    : part)
+                            .collect(Collectors.joining("-")))
+                    .collect(Collectors.joining(" "));
         }
 
         private static boolean isShouted(String surface) {
