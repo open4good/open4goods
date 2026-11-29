@@ -246,11 +246,19 @@ const VuePdfEmbed = defineAsyncComponent<VuePdfEmbedComponent>(async () => {
     return module.default
   }
 
-  const [module] = await Promise.all([
+  // `?inline` keeps the viewer CSS out of the single global stylesheet (GOU-2915)
+  const [module, annotationCss, textCss] = await Promise.all([
     import('vue-pdf-embed'),
-    import('vue-pdf-embed/dist/styles/annotationLayer.css'),
-    import('vue-pdf-embed/dist/styles/textLayer.css'),
+    import('vue-pdf-embed/dist/styles/annotationLayer.css?inline'),
+    import('vue-pdf-embed/dist/styles/textLayer.css?inline'),
   ])
+
+  if (!document.getElementById('pdf-viewer-styles')) {
+    const style = document.createElement('style')
+    style.id = 'pdf-viewer-styles'
+    style.textContent = `${annotationCss.default}\n${textCss.default}`
+    document.head.appendChild(style)
+  }
 
   return module.default
 })
