@@ -25,6 +25,8 @@ logging:
     org.open4goods.api.services.BatchService.timings: INFO
     # GOU-2556: progress lines and row counts of the weekly open data pass.
     org.open4goods.services.opendata: INFO
+    # GOU-3099: one line per pass of the expired price sweep (when enabled).
+    org.open4goods.api.services.PriceExpirySweepService: INFO
   file:
     max-history: 5
     max-size: 200MB
@@ -43,6 +45,14 @@ api:
     products-backup-interval-hours: 168
     products-backup-check-initial-delay: PT15M
     products-backup-check-interval: PT1H
+  # GOU-3099: recomputes the prices of products whose best offer has expired, between two aggregations. Off by
+  # default; beta, then prod, enable it by a separate change once checked.
+  price-expiry-sweep:
+    enabled: false
+    interval: PT30M
+    initial-delay: PT10M
+    page-size: 500
+    max-products-per-pass: 20000
 
 management:
   health:

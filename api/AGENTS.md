@@ -134,6 +134,48 @@ la nouvelle clé n'est pas refusée par le `dynamic: strict` de la racine.
 Diagnostic en lecture seule des fiches qui ont perdu leurs offres : `scripts/diagnostics/stale_offers_report.py`
 (`product <gtin>`, `lost --days N`).
 
+### Recalcul des prix périmés entre deux agrégations (GOU-3099)
+
+`PriceExpirySweepService`, désactivé par défaut. Une offre n'expire qu'à l'agrégation de la fiche : entre deux
+agrégations, l'index peut garder un `price.minPrice`, un `offersCount` et des `price.conditions` périmés, jusqu'à
+environ 4 jours. Le site et le MCP filtrent et trient alors sur un prix qui n'est plus proposé.
+
+- **Sélection** : `lastChange` dans les 2 derniers jours (`VALID_UNTIL_DURATION`), `offersCount` > 0 et
+  `price.minPrice.timeStamp` de plus de 2 jours. Bornes fixées au début de la passe. Le tri commence par la meilleure
+  offre la plus ancienne (`search_after`). La passe lit seulement `lastChange`, `price` et `offersCount`, par pages de
+  `page-size`, et s'arrête à `max-products-per-pass` fiches. Les suivantes attendent la passe d'après.
+- **Calcul** : celui de l'agrégation, `PriceAggregationService.refreshPrices` (tout `onProduct`), sans copie. Il retire
+  les offres périmées, garde une offre par (datasource, état), puis calcule la meilleure offre, `offersCount`,
+  l'historique, les tendances et les états. Si toutes les offres ont expiré : `offersCount = 0` et plus de `minPrice`.
+- **Écriture** : un bulk de scripts painless par page, `retry_on_conflict` 3, sans refresh. Seuls `price` et
+  `offersCount` sont remplacés ; `lastChange` ne bouge pas. Si le `lastChange` du document diffère de celui lu par la
+  passe (ingestion ou batch passés entre-temps), le script ne fait rien (`noop`). Une fiche supprimée depuis la lecture
+  compte aussi en `noop`. Une mise à jour en échec est reprise à la passe suivante. Un bulk refusé (Elasticsearch
+  indisponible, 429) compte sa page en échec et termine la passe.
+- **Journal** : une ligne par passe, `Expired price sweep: N selected, N updated, N noop, N failed in N ms`, en `INFO`
+  (gardé en `INFO` par le `application.yml` du jar), ou en `WARN` avec le premier échec. Aucune ligne par fiche.
+
+Propriétés `api.price-expiry-sweep.*` (`PriceExpirySweepProperties`) :
+
+| Propriété | Défaut | Rôle |
+|---|---|---|
+| `enabled` | `false` | sans `true`, aucun bean n'est créé et rien n'est écrit |
+| `interval` | `PT30M` | délai entre la fin d'une passe et le début de la suivante |
+| `initial-delay` | `PT10M` | délai avant la première passe après le démarrage |
+| `page-size` | `500` | fiches lues et mises à jour par page |
+| `max-products-per-pass` | `20000` | plafond de fiches par passe |
+
+L'activation en bêta, puis en prod, passe par une PR de configuration distincte, après contrôle.
+
+**Limite connue** : une offre périmée qui n'est pas la meilleure n'est pas sélectionnée. Elle reste dans `price.offers`
+et dans `offersCount` jusqu'à la prochaine agrégation : il n'y a pas de `price.oldestOfferAt` (option C1 de GOU-2987,
+non retenue). `get_category_stats` n'est pas modifié.
+
+`PriceExpirySweepServiceIT` (Testcontainers, hors CI) se lance avec `mvn -pl api test
+-Dtest=PriceExpirySweepServiceIT -Dsurefire.failIfNoSpecifiedTests=false`. Il couvre la meilleure offre périmée
+remplacée par une offre fraîche plus chère, la fiche dont toutes les offres ont expiré, le `noop` d'une fiche agrégée
+entre la lecture et l'écriture, et les fiches saines ou mortes non sélectionnées.
+
 ## Nettoyage des ressources orphelines
 
 `POST /batch/clean-resources?mode=DRY_RUN|MOVE|DELETE` répond `202` immédiatement et exécute le balayage en tâche de

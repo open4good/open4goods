@@ -109,6 +109,23 @@ public class PriceAggregationService extends AbstractAggregationService {
 
 	@Override
 	public void onProduct(Product data, VerticalConfig vConf) throws AggregationSkipException {
+		refreshPrices(data, System.currentTimeMillis());
+	}
+
+	/**
+	 * Recomputes the prices of a product from its offers, as of {@code now}: drops the offers older than
+	 * {@code ProductRepository.VALID_UNTIL_DURATION}, keeps one offer per (datasource, condition) pair
+	 * ({@link #currentOffer}), then sets the best offer ({@code price.minPrice}, null when no offer is left),
+	 * {@code offersCount}, the price history, the trends and {@code price.conditions}. It reads and writes
+	 * {@code price} and {@code offersCount} only.
+	 *
+	 * <p>This is the whole of {@link #onProduct}, also replayed between two aggregations by the expired price sweep
+	 * ({@code PriceExpirySweepService}, GOU-3099) on products whose best offer has expired.
+	 *
+	 * @param data the product, updated in place
+	 * @param now  current time, epoch millis
+	 */
+	public void refreshPrices(Product data, long now) {
 
 		///////////////////
 		// Filtering :
@@ -123,7 +140,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 		for (final AggregatedPrice df : data.getPrice().getOffers()) {
 
 			// Filtering : removing outdated prices
-			if (System.currentTimeMillis() - ProductRepository.VALID_UNTIL_DURATION > df.getTimeStamp()) {
+			if (now - ProductRepository.VALID_UNTIL_DURATION > df.getTimeStamp()) {
 				dedicatedLogger.info("price too old for datafragment {}, removing it", df);
 
 			} else {
