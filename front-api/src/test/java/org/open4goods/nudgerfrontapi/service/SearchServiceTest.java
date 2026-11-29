@@ -390,6 +390,37 @@ class SearchServiceTest {
     }
 
     @Test
+    void booleanAttribute_shouldBePublishedAndAggregatedOnItsKeywordValue() {
+        // GIVEN a BOOLEAN attribute, indexed as an object whose keyword "value" holds "TRUE" (GOU-3030)
+        VerticalConfig config = new VerticalConfig();
+        config.setId("refrigerator");
+        config.setTechnicalFilters(List.of("LOW_NOISE"));
+
+        AttributesConfig attributesConfig = new AttributesConfig();
+        AttributeConfig lowNoise = new AttributeConfig();
+        lowNoise.setKey("LOW_NOISE");
+        lowNoise.setFilteringType(AttributeType.BOOLEAN);
+        attributesConfig.setConfigs(List.of(lowNoise));
+        config.setAttributesConfig(attributesConfig);
+        when(verticalsConfigService.getConfigById("refrigerator")).thenReturn(config);
+
+        // WHEN
+        org.open4goods.nudgerfrontapi.dto.product.ProductFieldOptionsResponse response = searchService
+                .resolveVerticalFields(config, DomainLanguage.fr, Collections.emptyList());
+        SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities("refrigerator",
+                DomainLanguage.fr, Collections.emptyList());
+
+        // THEN the published path is the keyword value, never the bare object
+        assertThat(response.technical())
+                .anyMatch(field -> "attributes.indexed.LOW_NOISE.value".equals(field.mapping())
+                        && "text".equals(field.valueType()))
+                .noneMatch(field -> "attributes.indexed.LOW_NOISE".equals(field.mapping()));
+        assertThat(capabilities.allowedFilters()).contains("attributes.indexed.LOW_NOISE.value")
+                .doesNotContain("attributes.indexed.LOW_NOISE");
+        assertThat(capabilities.allowedAggregations()).contains("attributes.indexed.LOW_NOISE.value");
+    }
+
+    @Test
     void resolveVerticalFields_shouldMapEcoFiltersToImpact_andNotToTechnical() {
         // GIVEN
         VerticalConfig config = new VerticalConfig();

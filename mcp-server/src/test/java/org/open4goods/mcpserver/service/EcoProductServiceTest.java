@@ -85,6 +85,8 @@ class EcoProductServiceTest {
               "min":5.0,"max":12.0},
             {"name":"INSTALLATION_TYPE","type":"terms","buckets":[{"key":"HUBLOT","count":500,"missing":false},
               {"key":"TOP","count":112,"missing":false}]},
+            {"name":"HAS_WIFI","type":"terms","buckets":[{"key":"TRUE","count":140,"missing":false},
+              {"key":"ES-UNKNOWN","count":472,"missing":true}]},
             {"name":"SPIN_SPEED","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":402,"missing":false}],
               "min":1000.0,"max":1600.0},
             {"name":"BRAND","type":"terms","buckets":[{"key":"BOSCH","count":120,"missing":false},
@@ -599,7 +601,7 @@ class EcoProductServiceTest {
         assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
                 null, List.of(new ProductFilter("excludedCauses", null, null, List.of("X"))), null, null), "claude"))
                 .hasMessage("Filtre inconnu pour cette catégorie : « excludedCauses ». Filtres possibles : "
-                        + "CLASSE_ENERGY, WIDTH, WASHING_CAPACITY, INSTALLATION_TYPE, SPIN_SPEED, BRAND "
+                        + "CLASSE_ENERGY, WIDTH, WASHING_CAPACITY, INSTALLATION_TYPE, HAS_WIFI, SPIN_SPEED, BRAND "
                         + "(voir list_category_filters).");
         // A typed attribute that no product fills in is not listed by list_category_filters: it is refused as well.
         assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
@@ -651,6 +653,7 @@ class EcoProductServiceTest {
                           {"name":"WIDTH","field":"attributes.indexed.WIDTH.numericValue","type":"range","step":1.0E9},
                           {"name":"WASHING_CAPACITY","field":"attributes.indexed.WASHING_CAPACITY.numericValue","type":"range","step":1.0E9},
                           {"name":"INSTALLATION_TYPE","field":"attributes.indexed.INSTALLATION_TYPE.value","type":"terms","buckets":25},
+                          {"name":"HAS_WIFI","field":"attributes.indexed.HAS_WIFI.value","type":"terms","buckets":25},
                           {"name":"SPIN_SPEED","field":"attributes.indexed.SPIN_SPEED.numericValue","type":"range","step":1.0E9},
                           {"name":"BRAND","field":"attributes.referentielAttributes.BRAND","type":"terms","buckets":25}]}}
                         """, true))
@@ -658,10 +661,15 @@ class EcoProductServiceTest {
 
         CategoryFiltersResult result = filterService.describe("washing-machine");
 
-        // Panel fields first, then the other typed attributes of the category (no DATA_QUALITY, no boolean).
+        // Panel fields first, then the other typed attributes of the category (no DATA_QUALITY).
         assertThat(result.filters()).extracting("key").containsExactly("CLASSE_ENERGY", "WIDTH", "WASHING_CAPACITY",
-                "INSTALLATION_TYPE", "SPIN_SPEED", "BRAND");
-        assertThat(result.filters().get(4).unit()).isEqualTo("tr/min");
+                "INSTALLATION_TYPE", "HAS_WIFI", "SPIN_SPEED", "BRAND");
+        // A boolean attribute is a keyword filter on its value, which holds TRUE (GOU-3030).
+        assertThat(result.filters().get(4)).satisfies(wifi -> {
+            assertThat(wifi.type()).isEqualTo("keyword");
+            assertThat(wifi.values()).containsExactly("TRUE");
+        });
+        assertThat(result.filters().get(5).unit()).isEqualTo("tr/min");
         assertThat(result.filters().get(1)).satisfies(width -> {
             assertThat(width.name()).isEqualTo("Largeur");
             assertThat(width.type()).isEqualTo("numeric");
