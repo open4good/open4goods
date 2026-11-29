@@ -1,0 +1,140 @@
+name: PR gate
+
+# Single required check of the PRs to main (GOU-3081): runs on every PR, with no path filter,
+# calls the PR workflows that the changed paths need, then the `PR gate` job sums them up.
+# Keep the name of the `gate` job: branch protection requires the check "PR gate".
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      verticals: ${{ steps.filter.outputs.verticals }}
+      config: ${{ steps.filter.outputs.config }}
+      agent_runner: ${{ steps.filter.outputs.agent_runner }}
+      it: ${{ steps.filter.outputs.it }}
+    steps:
+      # The PR merge commit: its first parent is the tip of main.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+
+      - name: Classify the changed paths
+        id: filter
+        run: |
+          # Paths of the former pull_request filters of each called workflow.
+          # In a case pattern, * also matches "/".
+          git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          backend=false frontend=false verticals=false config=false agent_runner=false
+          while IFS= read -r f; do
+            case "$f" in
+              .github/workflows/pr-gate.yml)
+                backend=true frontend=true verticals=true config=true agent_runner=true ;;
+            esac
+            case "$f" in
+              frontend/*) ;;
+              *) backend=true ;;
+            esac
+            case "$f" in
+              frontend/* | verticals/src/main/resources/guides/* | .github/workflows/frontend-pr.yml | .github/workflows/frontend-ci.yml)
+                frontend=true ;;
+            esac
+            case "$f" in
+              verticals/src/main/resources/*.yml | verticals/src/test/java/*.java \
+                | .github/workflows/vertical-config-validation.yml \
+                | model/src/main/java/org/open4goods/model/vertical/*.java)
+                verticals=true ;;
+            esac
+            case "$f" in
+              *.yml | *.yaml | *.json | *.xml) config=true ;;
+            esac
+            case "$f" in
+              agent-runner/* | pom.xml | .github/workflows/agent-runner-image.yml) agent_runner=true ;;
+            esac
+          done < "$RUNNER_TEMP/changed.txt"
+          # it: reserved for the integration tests job (sub-issue of GOU-3061), same scope as backend.
+          {
+            echo "backend=$backend"
+            echo "frontend=$frontend"
+            echo "verticals=$verticals"
+            echo "config=$config"
+            echo "agent_runner=$agent_runner"
+            echo "it=$backend"
+          } | tee -a "$GITHUB_OUTPUT"
+          {
+            echo "### Changed paths: $(wc -l < "$RUNNER_TEMP/changed.txt") files"
+            echo "backend=$backend frontend=$frontend verticals=$verticals config=$config agent_runner=$agent_runner"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  lint:
+    name: Lint
+    needs: changes
+    uses: ./.github/workflows/lint-suite.yml
+
+  backend:
+    name: Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    uses: ./.github/workflows/ci-pr.yml
+
+  frontend:
+    name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/frontend-pr.yml
+
+  verticals:
+    name: Verticals
+    needs: changes
+    if: needs.changes.outputs.verticals == 'true'
+    uses: ./.github/workflows/vertical-config-validation.yml
+
+  config:
+    name: Config files
+    needs: changes
+    if: needs.changes.outputs.config == 'true'
+    uses: ./.github/workflows/validate-config-files.yml
+
+  agent-runner:
+    name: Agent runner
+    needs: changes
+    if: needs.changes.outputs.agent_runner == 'true'
+    uses: ./.github/workflows/agent-runner-image.yml
+
+  gate:
+    name: PR gate
+    # always(): a skipped required check counts as passed, the gate must report every time.
+    if: always()
+    needs: [changes, lint, backend, frontend, verticals, config, agent-runner]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the results of the called workflows
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "- \(.key): \(.value.result)"' | tee -a "$GITHUB_STEP_SUMMARY"
+          # Failure or cancellation of any job, or a job skipped although its paths changed.
+          bad=$(echo "$NEEDS" | jq -r '
+            .changes.outputs as $o
+            | [to_entries[]
+               | select((.value.result != "success" and .value.result != "skipped")
+                        or (.value.result == "skipped" and ($o[.key | gsub("-"; "_")] // "false") == "true"))
+               | .key]
+            | join(", ")')
+          if [ -n "$bad" ]; then
+            echo "::error::PR gate failed: $bad"
+            exit 1
+          fi
+          echo "PR gate passed"

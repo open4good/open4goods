@@ -1,11 +1,8 @@
 name: ✅ CI - PR Check with Maven Build
 
+# Called by pr-gate.yml when a PR changes anything outside frontend/**.
 on:
-  pull_request:
-    branches:
-      - "main"
-    paths-ignore:
-      - "frontend/**"
+  workflow_call:
 
 jobs:
   test:
