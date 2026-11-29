@@ -189,7 +189,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		// EPREL is the most trusted brand evidence, so it is offered first and takes the
 		// referentiel slot when present. It is contributed through addBrand like every
 		// other source: exclusions and aliases still apply and no write bypasses election.
-		if (data.getEprelDatas() != null) {
+		// A record naming another GTIN does not name the brand (GOU-3106): it was found by
+		// model label and may belong to a reseller (Telcos s. r. o. registers "iPhone 15 128 GB").
+		if (data.getEprelDatas() != null && !data.isEprelGtinConflicting()) {
 			data.addBrand(EprelCompletionService.EPREL_DS_NAME,
 					resolveBrandName(data.getEprelDatas().getSupplierOrTrademark(), vConf), vConf.getBrandsExclusion(),
 					vConf.getBrandsAlias());
@@ -198,7 +200,10 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		// NOTE : No datasource for first, cause first will be set as referentiel brand
 		data.addBrand(null, resolveBrandName(actualBrand, vConf), vConf.getBrandsExclusion(), vConf.getBrandsAlias());
 
-		akaBrands.entrySet().forEach(e -> {
+		// The EPREL entry is derived from the current EPREL record above, never carried over.
+		akaBrands.entrySet().stream()
+				.filter(e -> !EprelCompletionService.EPREL_DS_NAME.equals(e.getKey()))
+				.forEach(e -> {
 			data.addBrand(e.getKey(), resolveBrandName(e.getValue(), vConf), vConf.getBrandsExclusion(), vConf.getBrandsAlias());
 		});
 
