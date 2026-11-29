@@ -8,13 +8,8 @@ on:
       - 'verticals/src/test/java/**/*.java'
       - '.github/workflows/vertical-config-validation.yml'
       - 'model/src/main/java/org/open4goods/model/vertical/**/*.java'
-  pull_request:
-    branches: [ "main" ]
-    paths:
-      - 'verticals/src/main/resources/**/*.yml'
-      - 'verticals/src/test/java/**/*.java'
-      - '.github/workflows/vertical-config-validation.yml'
-      - 'model/src/main/java/org/open4goods/model/vertical/**/*.java'
+  # PRs: called by pr-gate.yml on the same paths.
+  workflow_call:
   workflow_dispatch:
 
 jobs:

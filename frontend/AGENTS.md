@@ -112,6 +112,12 @@ Every code that is produced MUST me validated using :
 - `pnpm test` -> Can run partial tests if no shared components are updated
 - `pnpm generate`
 
+## Content readability report
+
+- `pnpm content:readability` (`scripts/content-readability.mjs`) measures `content/blog/**` and the guides in `verticals/src/main/resources/guides/**` from their syntax tree (markdown-it plus MDC widgets): words, paragraph length, words between `h2`/`h3`, visuals (tables, images, widgets), table columns.
+- Thresholds live in `config/content-readability.json` (provisional, final values come from the Growth writing skill, GOU-3060).
+- Report mode only: the `content-readability` job of `frontend-pr.yml` writes the table in the step summary and the JSON as an artifact, and always exits 0. `--strict` (exit 1 over a threshold) is available but not enabled in CI.
+
 ## Documentation Expectations
 
 - Keep comments in English; translate legacy ones as you touch the file.
