@@ -134,18 +134,20 @@ const matchedSubCategory =
     subCategory => normaliseSlug(subCategory.slug) === normalisedSlug
   ) ?? null
 
-const resolveMarkdownGuide = async (): Promise<DocsDoc | null> => {
-  const verticalId = categoryDetail.id?.trim() || categorySlug.value
-  const candidate = await getDocByPath({
-    path: resolveGuideDocPath({
-      verticalId,
-      guideSlug: normalisedSlug,
-    }),
-  })
-  return candidate ? (candidate as DocsDoc) : null
-}
-
-const markdownGuide = matchedSubCategory ? null : await resolveMarkdownGuide()
+// useAsyncData carries the server result to the browser: a bare `await` would run again at
+// hydration and turn the rendered guide into a 404. A sub-category slug has no guide to load.
+const guideDocPath = resolveGuideDocPath({
+  verticalId: categoryDetail.id?.trim() || categorySlug.value,
+  guideSlug: normalisedSlug,
+})
+const { data: markdownGuideDoc } = await useAsyncData(
+  `guide-doc:${guideDocPath}`,
+  () =>
+    matchedSubCategory
+      ? Promise.resolve(null)
+      : getDocByPath({ path: guideDocPath })
+)
+const markdownGuide = (markdownGuideDoc.value ?? null) as DocsDoc | null
 
 const matchedPage =
   categoryDetail.wikiPages?.find(

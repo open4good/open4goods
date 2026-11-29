@@ -79,3 +79,25 @@ GET /api/docs/search?locale=en&basePath=/docs/en&query=impact
 ```
 
 Results are built from the in-memory MiniSearch index on the server.
+
+### Content endpoint
+
+The browser has no content database. A page loads a document with
+`useDocsContent().getDocByPath` inside `useAsyncData`:
+
+- on the server, `getDocByPath` queries the `docs` collection, and the page
+  passes the document to the browser in its payload, so hydration fetches
+  nothing;
+- on an in-app navigation, `getDocByPath` runs in the browser and calls:
+
+```
+GET /api/docs/content?path=/guides/tv/<slug>
+```
+
+The endpoint serves `/docs/...` and `/guides/...` paths only, never a
+`published: false` document, and a `draft: true` one only on the dev server.
+
+Do not `await getDocByPath(...)` directly in a page setup: without
+`useAsyncData` the call runs again at hydration. A guide page rendered by the
+server then fetches its document a second time; before this endpoint existed it
+turned into a 404 in the browser.

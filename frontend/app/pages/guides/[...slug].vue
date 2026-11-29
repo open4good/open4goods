@@ -29,9 +29,13 @@ if (!guideSlug) {
   })
 }
 
-const doc = (await getDocByPath({
-  path: resolveGuideDocPath({ verticalId: 'default', guideSlug }),
-})) as DocsDoc | null
+// useAsyncData carries the server result to the browser: a bare `await` would run again at
+// hydration and turn the rendered guide into a 404.
+const guideDocPath = resolveGuideDocPath({ verticalId: 'default', guideSlug })
+const { data: guideDoc } = await useAsyncData(`guide-doc:${guideDocPath}`, () =>
+  getDocByPath({ path: guideDocPath })
+)
+const doc = (guideDoc.value ?? null) as DocsDoc | null
 
 if (!doc) {
   throw createError({
