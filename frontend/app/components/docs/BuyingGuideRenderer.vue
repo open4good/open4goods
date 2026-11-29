@@ -131,16 +131,15 @@
             {{ t('docs.errors.load') }}
           </v-alert>
 
-          <SectionReveal v-else transition="slide-y">
-            <div
-              ref="contentRoot"
-              class="buying-guide__content docs-prose"
-              role="article"
-              :aria-label="t('docs.labels.article')"
-            >
-              <ContentRenderer :value="doc" :components="resolvedComponents" />
-            </div>
-          </SectionReveal>
+          <div
+            v-else
+            ref="contentRoot"
+            class="buying-guide__content docs-prose"
+            role="article"
+            :aria-label="t('docs.labels.article')"
+          >
+            <ContentRenderer :value="doc" :components="resolvedComponents" />
+          </div>
         </main>
       </div>
     </v-container>
@@ -159,7 +158,6 @@ import {
 } from 'vue'
 
 import DocsContentLink from '~/components/docs/DocsContentLink.vue'
-import SectionReveal from '~/components/shared/ui/SectionReveal.vue'
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
 import ProductCardEmbed from '~/components/product/ProductCardEmbed.vue'
 import ProductEmbed from '~/components/product/ProductEmbed.vue'

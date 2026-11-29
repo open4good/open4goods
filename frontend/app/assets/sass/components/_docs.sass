@@ -35,6 +35,16 @@
         text-decoration: underline
         text-underline-offset: 3px
 
+    :is(h1, h2, h3, h4, h5, h6) a
+        color: inherit
+        font-weight: inherit
+        text-decoration: none
+
+        &:hover,
+        &:focus-visible
+            text-decoration: underline
+            text-underline-offset: 3px
+
     ul,
     ol
         padding-left: 1.5rem
