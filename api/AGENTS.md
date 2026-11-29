@@ -440,6 +440,15 @@ génération (`_none` pour un slug généré sans verticale). Un changement de n
 suivant, sans migration. Un produit qui perd sa verticale garde son slug ; la lui rendre ne change pas l'URL. Les
 anciennes URL continuent de rediriger en 301 par GTIN vers le slug canonique.
 
+### Marques exclues
+
+`brandsExclusion` (`_default.yml`, hérité par les verticales) est comparé sans casse ni accent
+(`Product.isExcludedBrand`). Il s'applique aussi aux marques déjà stockées : `AttributeRealtimeAggregationService.onProduct`
+vide la marque et les `akaBrands` puis les repropose avec les exclusions courantes, à chaque fragment et au batch.
+Les noms (`displayName`, `cardName`, `pageTitle`, `seoName`) qui commencent par une marque exclue sont régénérés,
+même figés ; le slug, lui, reste figé. Les noms d'annonceurs Awin (`MANOMANO FR`, `FNAC FR`...) y figurent depuis
+GOU-3006 : `merchant_name` a servi de marque jusqu'à GOU-2991.
+
 ## Batch des verticales et indexation temps réel
 
 `BatchService.batch(vertical)` (13 h) charge les produits de la verticale, les complète, les agrège et les note, puis

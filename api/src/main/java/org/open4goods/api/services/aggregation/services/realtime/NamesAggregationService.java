@@ -164,15 +164,20 @@ public class NamesAggregationService extends AbstractAggregationService {
 					// ---- Canonical product names ----
 					if (data.getNames() != null) {
 						final boolean forceNames = vConf != null && vConf.isForceNameGeneration();
+						final Set<String> excludedBrands = vConf != null ? vConf.getBrandsExclusion() : null;
 						final String generatedDisplayName = computeSafeTemplate(data, tConf.getDisplayName());
 						final String generatedCardName = computeSafeTemplate(data, tConf.getCardName());
 						final String generatedPageTitle = computeSafeTemplate(data, tConf.getPageTitle());
 						final String generatedSeoName = computeSafeTemplate(data, tConf.getSeoName());
 
-						putCanonicalName(data, lang, data.getNames().getDisplayName(), generatedDisplayName, forceNames);
-						putCanonicalName(data, lang, data.getNames().getCardName(), generatedCardName, forceNames);
-						putCanonicalName(data, lang, data.getNames().getPageTitle(), generatedPageTitle, forceNames);
-						putCanonicalName(data, lang, data.getNames().getSeoName(), generatedSeoName, forceNames);
+						putCanonicalName(data, lang, data.getNames().getDisplayName(), generatedDisplayName, forceNames,
+								excludedBrands);
+						putCanonicalName(data, lang, data.getNames().getCardName(), generatedCardName, forceNames,
+								excludedBrands);
+						putCanonicalName(data, lang, data.getNames().getPageTitle(), generatedPageTitle, forceNames,
+								excludedBrands);
+						putCanonicalName(data, lang, data.getNames().getSeoName(), generatedSeoName, forceNames,
+								excludedBrands);
 					}
 
 
@@ -358,16 +363,54 @@ public class NamesAggregationService extends AbstractAggregationService {
 	 * @param generatedName optional generated name from vertical configuration
 	 * @param forceNames whether existing names must be replaced
 	 */
+	/**
+	 * Stores the canonical name of a language, unless one is already stored. A stored name is replaced when
+	 * {@code forceNames} is set, or when it starts with an excluded brand: it was then built from a brand removed
+	 * since (merchant name taken as brand, GOU-3006), and would otherwise outlive it. Such a stale name is removed
+	 * when no safe name replaces it.
+	 *
+	 * @param data           product being aggregated
+	 * @param lang           language of the name
+	 * @param target         localised name to fill
+	 * @param generatedName  name computed from the vertical template, may be blank
+	 * @param forceNames     whether stored names are always regenerated
+	 * @param excludedBrands brands excluded by the vertical, may be {@code null}
+	 */
 	private void putCanonicalName(final Product data, final String lang, final Localisable<String, String> target,
-			final String generatedName, final boolean forceNames) {
-		if (target == null || (!forceNames && StringUtils.isNotBlank(target.get(lang)))) {
+			final String generatedName, final boolean forceNames, final Set<String> excludedBrands) {
+		if (target == null) {
+			return;
+		}
+		final String stored = target.get(lang);
+		final boolean staleBrand = startsWithExcludedBrand(stored, excludedBrands);
+		if (!forceNames && !staleBrand && StringUtils.isNotBlank(stored)) {
 			return;
 		}
 
 		String resolved = ProductNameResolver.resolve(data, generatedName);
 		if (StringUtils.isNotBlank(resolved) && !ProductNameResolver.containsUnresolvedTemplate(resolved)) {
 			target.put(lang, resolved);
+		} else if (staleBrand) {
+			target.remove(lang);
 		}
+	}
+
+	/**
+	 * Tells whether a name starts with an excluded brand, as a whole word, compared with the brand normalisation.
+	 *
+	 * @param name           stored name
+	 * @param excludedBrands brands excluded by the vertical, may be {@code null}
+	 * @return {@code true} when the name begins with one of the excluded brands
+	 */
+	static boolean startsWithExcludedBrand(final String name, final Set<String> excludedBrands) {
+		if (StringUtils.isBlank(name) || excludedBrands == null || excludedBrands.isEmpty()) {
+			return false;
+		}
+		final String normalized = Product.normalizeBrand(name).trim();
+		return excludedBrands.stream()
+				.filter(StringUtils::isNotBlank)
+				.map(brand -> Product.normalizeBrand(brand).trim())
+				.anyMatch(brand -> normalized.equals(brand) || normalized.startsWith(brand + " "));
 	}
 
 	private String computeSafeTemplate(final Product data, final String template) {

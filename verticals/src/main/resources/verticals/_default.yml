@@ -308,10 +308,20 @@ aggregationConfiguration:
 ####################################################################################
 # Brands configuration
 ####################################################################################
+# Compared case and accent insensitively. Re-applied at each re-aggregation:
+# a stored brand that becomes excluded is dropped, and the names that start
+# with it are regenerated.
 brandsExclusion:
   - NON COMMUNIQUE
   - GENERIQUE
   - INCONNU
+  # Awin advertiser names (merchant_name) once taken as brand (GOU-2991, GOU-3006)
+  - MANOMANO FR
+  - FNAC FR
+  - CDISCOUNT FR
+  - E.LECLERC FR
+  - CASTORAMA FR
+  - RUEDUCOMMERCE FR
 
 brandsAlias:
   "LG ELECTRONICS": LG

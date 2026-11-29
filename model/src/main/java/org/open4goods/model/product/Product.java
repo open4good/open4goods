@@ -1125,9 +1125,9 @@ public class Product implements Standardisable {
 			return;
 		}
 
-		String brand = StringUtils.stripAccents(StringUtils.normalizeSpace(value)).toUpperCase();
+		String brand = normalizeBrand(value);
 
-		if (null != brandExclusions && brandExclusions.contains(brand)) {
+		if (isExcludedBrand(brand, brandExclusions)) {
 			logger.info("Excluding brand {}", brand);
 			return;
 		}
@@ -1152,6 +1152,34 @@ public class Product implements Standardisable {
 			}
 
 		}
+	}
+
+	/**
+	 * Tells whether a brand is in an exclusion list. Both sides are compared after the normalisation applied by
+	 * {@link #addBrand(String, String, Set, Map)} (spaces, accents, case), so that a configured entry such as
+	 * {@code ManoMano FR} excludes the stored {@code MANOMANO FR}.
+	 *
+	 * @param brand           brand to check, raw or already normalised
+	 * @param brandExclusions excluded brands, may be {@code null}
+	 * @return {@code true} when the brand is excluded
+	 */
+	public static boolean isExcludedBrand(String brand, Set<String> brandExclusions) {
+		if (StringUtils.isBlank(brand) || brandExclusions == null || brandExclusions.isEmpty()) {
+			return false;
+		}
+		String normalized = normalizeBrand(brand);
+		return brandExclusions.stream().filter(StringUtils::isNotBlank).map(Product::normalizeBrand)
+				.anyMatch(normalized::equals);
+	}
+
+	/**
+	 * Normalises a brand as it is stored: single spaces, no accent, upper case.
+	 *
+	 * @param value raw brand
+	 * @return the normalised brand
+	 */
+	public static String normalizeBrand(String value) {
+		return StringUtils.stripAccents(StringUtils.normalizeSpace(value)).toUpperCase();
 	}
 
 	/**
