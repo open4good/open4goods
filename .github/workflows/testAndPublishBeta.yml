@@ -212,3 +212,27 @@ jobs:
           username: ${{ secrets.REMOTE_BETA_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: DEFER_API_RESTART_DURING_BATCH=${{ inputs.restart_api_now && '0' || '1' }} sh /opt/open4goods/bin/publish-jars.sh beta
+
+  beta-smoke:
+    name: Beta smoke (product pages)
+    # After Beta Publish: ~40 real product pages of every enabled vertical must answer 200 with a Product
+    # JSON-LD whose AggregateOffer carries a numeric lowPrice (GOU-3083, #3750). Skipped with the deploy.
+    needs: deploy
+    runs-on: ubuntu-latest
+    # BETA_BASIC_AUTH (beta basic auth) comes from the `beta` GitHub Environment. While it is not set, the
+    # check is skipped with a warning (docs/operations/ci-workflows-status.md).
+    environment: beta
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Check product pages on Beta (HTTP, JSON-LD, AggregateOffer.lowPrice)
+        # Waits 10 min at most for the first page (services restarting), then checks every page before the
+        # verdict; the failures table is in the job summary.
+        env:
+          BETA_BASIC_AUTH: ${{ secrets.BETA_BASIC_AUTH }}
+        run: >-
+          python3 scripts/check_beta_product_pages.py --base-url https://beta.nudger.fr
+          --wait-timeout 600 --skip-without-auth
