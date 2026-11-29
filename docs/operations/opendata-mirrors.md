@@ -38,7 +38,8 @@ Jeu `base-de-codes-barres-noms-et-categories-produits` (id `61a770901d3bb2a227b5
 Record "Products and books datasets" (version `14035436` du 04/11/2024, concept `14035435`, DOI de concept
 `10.5281/zenodo.14035435`). Le DOI ne couvre que les jeux GTIN et ISBN.
 
-- Une nouvelle version par mois au plus. Le script n'en crée pas si la dernière version publiée a moins de 28 jours
+- Environ une nouvelle version par mois, 13 par an au plus. Le script n'en crée pas si la dernière version publiée a
+  moins de 28 jours
   (date de publication), ni si son champ `version` porte déjà le `generatedAt` du manifest. Le planning journalier ne
   fait donc qu'une lecture publique les autres jours.
 - Fichiers : `gtin-open-data.zip` et `isbn-open-data.zip`, téléchargés depuis `data.nudger.fr`. Avant toute écriture

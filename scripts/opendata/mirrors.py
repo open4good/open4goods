@@ -37,7 +37,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO, Callable
@@ -481,7 +481,7 @@ ZENODO_API = "https://zenodo.org/api"
 ZENODO_RECORD = "14035436"
 ZENODO_DATASETS = ("gtin", "isbn")  # the DOI covers these two datasets only
 ZENODO_LICENSE = "odbl-1.0"
-ZENODO_MIN_AGE_DAYS = 28  # one version a month, from a weekly manifest
+ZENODO_MIN_AGE_DAYS = 28  # about one version a month (at most 13 a year), from a weekly manifest
 # A public read with this type returns the full record: the legacy API drops single dates and creator roles.
 RDM_JSON = "application/vnd.inveniordm.v1+json"
 # Custom field families that the legacy API does not take back in "custom".
@@ -871,12 +871,20 @@ def convert_to_parquet(duckdb: Any, local: LocalFile, target: Path, temp: Path) 
     failures: list[BaseException] = []
 
     def feed() -> None:
+        opened = False
         try:
             with zipfile.ZipFile(local.path) as archive, \
-                    archive.open(zip_csv_entry(archive, local.path.name)) as source, pipe.open("wb") as sink:
-                shutil.copyfileobj(source, sink, DOWNLOAD_BLOCK)
+                    archive.open(zip_csv_entry(archive, local.path.name)) as source:
+                with pipe.open("wb") as sink:
+                    opened = True
+                    shutil.copyfileobj(source, sink, DOWNLOAD_BLOCK)
         except BaseException as error:  # reported by the converting thread
             failures.append(error)
+            if not opened:
+                # DuckDB waits on the read side of the pipe: opening and closing the write side gives it an end of
+                # file, so that it stops at once instead of hanging until the job timeout.
+                with suppress(OSError), pipe.open("wb"):
+                    pass
 
     feeder = threading.Thread(target=feed, name=f"csv-{local.entry['id']}", daemon=True)
     feeder.start()

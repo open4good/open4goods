@@ -97,17 +97,24 @@ jobs:
           # Empty unless set, for a test on sandbox.zenodo.org (with a sandbox token and record).
           ZENODO_API: ${{ vars.ZENODO_API }}
           ZENODO_RECORD: ${{ vars.ZENODO_RECORD }}
-          OPENDATA_WORKDIR: ${{ runner.temp }}/opendata
         run: |
           set -euo pipefail
           args=()
+          # The two zips take about 6.7 GB: /mnt when it has room, as for the Hugging Face conversion.
+          OPENDATA_WORKDIR="${RUNNER_TEMP}/opendata"
           if [ "${MODE}" = "apply" ]; then
             if [ "${ENABLED}" != "enabled" ]; then
               echo "::error::miroir Zenodo désactivé : la variable OPENDATA_MIRROR_ZENODO ne vaut pas enabled"
               exit 1
             fi
             args+=(--apply)
+            if [ "$(df --output=avail -B1 /mnt | tail -1)" -gt 10000000000 ]; then
+              sudo mkdir -p /mnt/opendata
+              sudo chown "$(id -u):$(id -g)" /mnt/opendata
+              OPENDATA_WORKDIR=/mnt/opendata
+            fi
           fi
+          export OPENDATA_WORKDIR
           python3 scripts/opendata/mirrors.py "${args[@]}" zenodo
 
   huggingface:

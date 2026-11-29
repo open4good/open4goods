@@ -10,6 +10,7 @@ import io
 import json
 import sys
 import tempfile
+import threading
 import types
 import unittest
 import unittest.mock
@@ -547,6 +548,48 @@ class ParquetSqlTest(unittest.TestCase):
         self.assertNotIn('CAST("nb_page"', sql)
         self.assertIn('"odd""name"', sql)
         self.assertIn("FILE_SIZE_BYTES '256MB'", sql)
+
+
+
+class ConvertFailureTest(unittest.TestCase):
+    def test_unreadable_zip_ends_the_conversion_instead_of_hanging(self) -> None:
+        class FakeConnection:
+            """Reads the named pipe like DuckDB's read_csv: the open blocks until a writer opens its side."""
+
+            def __init__(self, pipe: Path) -> None:
+                self.pipe = pipe
+
+            def execute(self, sql: str):
+                if sql.startswith("COPY"):
+                    with self.pipe.open("rb") as source:
+                        source.read()
+                    return types.SimpleNamespace(fetchone=lambda: (0,))
+                return self
+
+            def close(self) -> None:
+                pass
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            broken = root / "isbn-open-data.zip"
+            broken.write_bytes(b"not a zip")
+            local = mirrors.LocalFile({"id": "isbn"}, broken, "0" * 32, ["isbn"])
+            duckdb = types.SimpleNamespace(connect=lambda: FakeConnection(root / "temp" / "csv.fifo"))
+            outcome: list[BaseException] = []
+
+            def convert() -> None:
+                try:
+                    mirrors.convert_to_parquet(duckdb, local, root / "parquet", root / "temp")
+                except BaseException as error:
+                    outcome.append(error)
+
+            worker = threading.Thread(target=convert, daemon=True)
+            worker.start()
+            worker.join(timeout=10)
+            self.assertFalse(worker.is_alive(), "the conversion hung on the named pipe")
+            self.assertEqual(1, len(outcome))
+            self.assertIsInstance(outcome[0], mirrors.MirrorError)
+            self.assertIn("reading the CSV failed", str(outcome[0]))
 
 
 if __name__ == "__main__":
