@@ -9,6 +9,7 @@ const ok: PageObservation = {
   h1: 'Guide TV',
   scrollWidth: 390,
   innerWidth: 390,
+  viewportWidth: 390,
   widestElement: null,
   widgets: [{ name: 'guide-product-grid', empty: false, text: 'TV' }],
   errorPageDetected: false,
@@ -46,6 +47,19 @@ describe('content review checks', () => {
     const c = res.find(r => r.name === 'mobile-overflow')!
     expect(c.pass).toBe(false)
     expect(c.detail).toContain('table.x')
+  })
+  it('flags mobile overflow when the layout viewport grew with the content', () => {
+    // isMobile: innerWidth follows scrollWidth (prod article, 29/11).
+    const res = evaluateChecks({
+      ...ok,
+      scrollWidth: 411,
+      innerWidth: 411,
+      viewportWidth: 390,
+      widestElement: 'header.v-toolbar (right=411)',
+    })
+    const c = res.find(r => r.name === 'mobile-overflow')!
+    expect(c.pass).toBe(false)
+    expect(c.detail).toContain('header.v-toolbar')
   })
   it('flags an empty widget', () => {
     expect(

@@ -12,7 +12,10 @@ export interface PageObservation {
   h1: string
   /** Mobile viewport: documentElement.scrollWidth / window.innerWidth. */
   scrollWidth: number
+  /** Informative only: with isMobile the layout viewport grows to the content. */
   innerWidth: number
+  /** Reference width: the mobile profile width (page.viewportSize().width). */
+  viewportWidth: number
   widestElement: string | null
   widgets: WidgetObservation[]
   errorPageDetected: boolean
@@ -44,7 +47,7 @@ export const evaluateChecks = (obs: PageObservation): CheckResult[] => {
   const hydrationWarnings = obs.consoleErrors.filter(m => HYDRATION_RE.test(m))
   const otherConsole = obs.consoleErrors.filter(m => !HYDRATION_RE.test(m))
   const emptyWidgets = obs.widgets.filter(w => w.empty)
-  const overflow = obs.scrollWidth > obs.innerWidth
+  const overflow = obs.scrollWidth > obs.viewportWidth
   const errorPage =
     obs.errorPageDetected || looksLikeErrorPage(obs.title, obs.h1)
   const statusOk = obs.status === 200
@@ -66,8 +69,8 @@ export const evaluateChecks = (obs: PageObservation): CheckResult[] => {
       name: 'mobile-overflow',
       pass: !overflow,
       detail: overflow
-        ? `scrollWidth ${obs.scrollWidth} > innerWidth ${obs.innerWidth}; widest: ${obs.widestElement ?? 'unknown'}`
-        : `scrollWidth ${obs.scrollWidth} <= innerWidth ${obs.innerWidth}`,
+        ? `scrollWidth ${obs.scrollWidth} > viewport ${obs.viewportWidth}; widest: ${obs.widestElement ?? 'unknown'}`
+        : `scrollWidth ${obs.scrollWidth} <= viewport ${obs.viewportWidth}`,
     },
     {
       name: 'empty-widget',

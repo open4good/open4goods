@@ -4,7 +4,12 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { chromium, devices, type Page } from '@playwright/test'
+import {
+  chromium,
+  devices,
+  type BrowserContextOptions,
+  type Page,
+} from '@playwright/test'
 import { evaluateChecks, type PageObservation } from './checks.ts'
 import { renderMarkdown, slugify, urlPassed, type UrlReport } from './report.ts'
 
@@ -20,6 +25,21 @@ const WIDGET_SELECTORS: Record<string, string> = {
 }
 const EMPTY_TEXT_RE = /aucun produit à afficher/i
 const NAV_TIMEOUT = 60_000
+/** BETA_BASIC_AUTH (user:password) is only sent to this origin. */
+const BETA_ORIGIN = 'https://beta.nudger.fr'
+
+/** Basic auth for the beta, from BETA_BASIC_AUTH; the value is never printed. */
+const betaCredentials = (): BrowserContextOptions['httpCredentials'] => {
+  const raw = process.env.BETA_BASIC_AUTH
+  if (!raw) return undefined
+  const sep = raw.indexOf(':')
+  if (sep < 0) throw new Error('BETA_BASIC_AUTH must be user:password')
+  return {
+    username: raw.slice(0, sep),
+    password: raw.slice(sep + 1),
+    origin: BETA_ORIGIN,
+  }
+}
 
 const parseArgs = (argv: string[]) => {
   const urls: string[] = []
@@ -46,15 +66,19 @@ const parseArgs = (argv: string[]) => {
 const collectDom = (args: {
   widgets: Record<string, string>
   emptyRe: string
+  viewportWidth: number
 }) => {
   const emptyRe = new RegExp(args.emptyRe, 'i')
   const root = document.documentElement
+  // Reference: the profile width. With isMobile, innerWidth grows with the content.
+  const ref = args.viewportWidth
   let widest: string | null = null
-  if (root.scrollWidth > window.innerWidth) {
+  if (root.scrollWidth > ref) {
     let max = 0
     for (const el of Array.from(document.body.querySelectorAll('*'))) {
       const right = el.getBoundingClientRect().right
-      if (right > max && right > window.innerWidth) {
+      // Beyond scrollWidth, the element sits in a clipped container (carousel).
+      if (right > max && right > ref && right <= root.scrollWidth + 1) {
         max = right
         const cls =
           typeof el.className === 'string' && el.className
@@ -124,9 +148,12 @@ const reviewUrl = async (
     return response?.status() ?? null
   }
 
+  const httpCredentials = betaCredentials()
+
   // Desktop
   const desktop = await browser.newContext({
     viewport: { width: 1440, height: 900 },
+    httpCredentials,
   })
   try {
     const page = await desktop.newPage()
@@ -142,13 +169,15 @@ const reviewUrl = async (
 
   // Mobile: the observation used by the checks comes from this context.
   const { defaultBrowserType: _ignored, ...iphone } = devices['iPhone 13']!
-  const mobile = await browser.newContext(iphone)
+  const mobile = await browser.newContext({ ...iphone, httpCredentials })
   try {
     const page = await mobile.newPage()
     const status = await open(page)
+    const viewportWidth = page.viewportSize()?.width ?? iphone.viewport.width
     const dom = await page.evaluate(collectDom, {
       widgets: WIDGET_SELECTORS,
       emptyRe: EMPTY_TEXT_RE.source,
+      viewportWidth,
     })
     if (screenshots) {
       const file = `${slug}-mobile.png`
@@ -179,7 +208,13 @@ const reviewUrl = async (
         }
       }
     }
-    const obs: PageObservation = { status, pageErrors, consoleErrors, ...dom }
+    const obs: PageObservation = {
+      status,
+      pageErrors,
+      consoleErrors,
+      viewportWidth,
+      ...dom,
+    }
     return {
       url,
       slug,

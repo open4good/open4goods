@@ -238,4 +238,11 @@ pnpm content:review <url...> [--out <dir>] [--no-screenshots]   # default --out 
 ```
 
 Output: `<slug>-desktop.png`, `<slug>-mobile.png`, `<slug>-mobile-table-N.png`, `<slug>-mobile-widget-<name>-N.png`,
-`report.json`, `report.md`. Logic of the checks: `scripts/content-review/checks.ts` (unit-tested).
+`report.json`, `report.md` (`content-review-output/` is git-ignored). Logic of the checks:
+`scripts/content-review/checks.ts` (unit-tested).
+
+- Node 22.18 or later: `node cli.ts` relies on default type stripping (`engines` still accepts `>=20`).
+- Beta (HTTP basic auth): export `BETA_BASIC_AUTH=user:password` (same secret as `scripts/sample_sitemap_urls.py`). It
+  is sent as `httpCredentials` only to `https://beta.nudger.fr` and never printed in logs or reports.
+- Mobile overflow compares `scrollWidth` to the profile width (390 px), not `innerWidth`, which grows with the content
+  on a mobile profile. The cited element is the rightmost one within `scrollWidth` (clipped carousels are ignored).
