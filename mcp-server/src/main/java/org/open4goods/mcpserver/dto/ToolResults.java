@@ -263,17 +263,14 @@ public final class ToolResults {
      * They narrow the list; the order stays the ImpactScore.
      *
      * @param impactScoreAbove  ImpactScore of the reference out of 20: every alternative is strictly above it
-     * @param capacity          band of comparable sizes, absent when the size was not compared
-     * @param subcategoryId     sub-category of the reference whose filters were applied instead of the size, when the
-     *                          reference has no size
+     * @param capacity          band of comparable sizes, absent when the size was not compared (whole category)
      * @param maxPrice          price ceiling in euros of the best new offer, absent when no price was compared
      * @param referenceNewPrice best new price of the reference, the base of the default ceiling
      * @param priceRule         how the ceiling was set, or why there is none
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record AppliedFilters(double impactScoreAbove, @Nullable CapacityBand capacity,
-            @Nullable String subcategoryId, @Nullable Double maxPrice, @Nullable Double referenceNewPrice,
-            String priceRule) {
+    public record AppliedFilters(double impactScoreAbove, @Nullable CapacityBand capacity, @Nullable Double maxPrice,
+            @Nullable Double referenceNewPrice, String priceRule) {
     }
 
     /**

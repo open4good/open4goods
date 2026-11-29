@@ -25,17 +25,19 @@ merchant and price).
 
 ### Better rated alternatives
 
-`find_better_alternatives` makes two front-api calls at most: the product, then one `POST /products/cards` of its
-category (the search of `POST /products` with the card facets, whose indexed attributes carry the capacity). The
-covered categories and their sub-categories come from the cached category list.
+`find_better_alternatives` makes four front-api calls at most: the product, then up to three pages of
+`POST /products/cards` of its category (the search of `POST /products` with the card facets, whose indexed attributes
+carry the capacity). Candidates are checked again after front-api's filters, so a page may yield fewer alternatives
+than it holds: pages are read until the limit is met or a page comes back short. When three full pages leave the
+limit unmet, the note says the list is partial. The covered categories come from the cached category list.
 
 | Comparison | Rule |
 |---|---|
 | Category | The product's own; none for a product without ImpactScore (`UNCLASSIFIED`, `CATEGORY_NOT_COVERED`, not rated), which gets no alternative and a note |
 | ImpactScore | Strictly above the product's: front-api filters `scores.ECOSCORE.value` with `minExclusive`, then the scores out of 20 as shown must differ by 0.1 at least |
 | Capacity | Band around the product's value (`ProductViewMapper.CAPACITIES`): dishwasher ±1 place setting, washing machine ±1 kg, refrigerator and oven ±15 % of the litres, TV ±10 % of the diagonal. A product that does not fill in the capacity is left out |
-| No capacity | The sub-category whose page filters the product matches on its indexed attributes (most criteria wins), else the whole category; the note says the capacity was not compared |
-| Price | Best new offer (`OFFER_ORDER`, tracked link) at most 120 % of the product's best new offer, or at most `maxPrice`. front-api filters `price.minPrice.price`, the cheapest offer of any condition, as a first cut. A product without new offer gets no ceiling, and the note says so |
+| No capacity | The whole category, and the note says the capacity was not compared. A value of 0 or less, or above ten times the category's typical maximum (16 place settings, 13 kg, 900 L, 125 L, 115 inches), counts as no capacity |
+| Price | Best new offer (`OFFER_ORDER`, tracked link) at most 120 % of the product's best new offer, or at most `maxPrice`. front-api filters products with a new offer (`price.conditions`) whose cheapest offer of any condition (`price.minPrice.price`) is under the ceiling, as a first cut. A product without new offer gets no ceiling, and the note says so |
 | Order | front-api's ImpactScore order, highest first; the filters never reorder |
 
 Bands read on beta on 2026-11-29: place settings and kilograms are whole numbers; refrigerator and oven volumes are
@@ -55,9 +57,9 @@ spread litre by litre (251, 253, 255, 262, 269 L...); TV diagonals come in steps
 | `get_product.attributes` | `attributes.indexedAttributes`, named and ordered by `GET /category/{id}` `attributesConfig` | yes |
 | `criteria` (`get_product`, `compare_products`) | keys of `impactScoreConfig.criteriasPonderation` (`GET /category/{id}`) joined to the product's `scores.<key>`: `scoreOn20` is `relativ.value × 4`, `weightPercent` the matrix weight over the weights of the measured (not virtual) criteria the product fills in, in methodology 2 only; in methodology 1 an imputed (virtual) score counts and is flagged `imputed`, and no weight is given (`EcoScoreAggregationService`); a criterion without `relativ` is listed without score; composite scores (`ENERGY_CONSUMPTION`, `DURABILITY`) are left out | methodology 2: Σ `weightPercent × scoreOn20` / 100 is the ImpactScore within 0.01. Methodology 1 has no weight: the api gives a missing criterion its missing-value fallback, not exposed, and the matrix weights gave 11.67 or 12.71 for an air conditioner shown at 12.5 |
 | `explain_impact_score.criteria` | the same matrix, names from the attribute's `scoreTitle` (else `name`); `weightPercent` in methodology 2 only | yes |
-| `find_better_alternatives.alternatives` | one `POST /products/cards` of the product's category, sorted by `scores.ECOSCORE.value` descending and filtered as in "Better rated alternatives"; kept in that order when rated, strictly better once rounded and under the price ceiling | yes |
+| `find_better_alternatives.alternatives` | up to three pages of `POST /products/cards` of the product's category, sorted by `scores.ECOSCORE.value` descending and filtered as in "Better rated alternatives"; kept in that order when rated, strictly better once rounded and under the price ceiling | yes |
 | `impactScoreGain` | difference of the two ImpactScores out of 20 as shown, one decimal | yes |
-| `appliedFilters` | the filters sent to front-api: `impactScoreAbove` (the product's score), `capacity` (attribute, unit, product's value, bounds), `subcategoryId`, `maxPrice`, `referenceNewPrice` (the product's best new offer) and `priceRule` in words | yes |
+| `appliedFilters` | the filters sent to front-api: `impactScoreAbove` (the product's score), `capacity` (attribute, unit, product's value, bounds), `maxPrice`, `referenceNewPrice` (the product's best new offer) and `priceRule` in words | yes |
 | `impactScore.position`, `rankedAmong`, `betterThanPercent` | `scores.impactScore` of the product: the vertical's last scoring run, so `rankedAmong` may differ from `get_category_stats.ratedCount` (rated with an offer now); none in methodology 1 or for a product that run did not rank (`noPositionReason`) | yes |
 | `capacity` | one indexed attribute per category (`ProductViewMapper.CAPACITIES`: `PLACE_SETTINGS`, `WASHING_CAPACITY`, `TOTAL_VOLUME`, `OVEN_CAPACITY`, `DIAGONALE_POUCES`); a category search reads `POST /products/cards`, whose cards carry them without sourcing | yes |
 | `energyClass` | indexed `CLASSE_ENERGY`, the label the site shows; else EPREL `energyClass` with its plus signs restored (`AP` is `A+`) | yes |

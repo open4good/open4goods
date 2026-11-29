@@ -93,13 +93,19 @@ public class ProductViewMapper {
      * settings dishwasher compares with 12 to 14, an 8 kg washing machine with 7 to 9); refrigerator and oven volumes
      * are spread litre by litre, so their band is relative (262 L: 222.7 to 301.3 L; 70 L: 59.5 to 80.5 L); TV
      * diagonals come in steps of 3 to 10 inches (55 inches: 49.5 to 60.5, so 50, 55 and 58).</p>
+     *
+     * <p>The typical maximum of a category bounds the plausible sizes: above ten times it, a value is a data error
+     * (a width read as a volume) and the size counts as unknown.</p>
      */
     static final Map<String, Capacity> CAPACITIES = Map.of(
-            "dishwasher", new Capacity("PLACE_SETTINGS", "couverts", 1, false),
-            "washing-machine", new Capacity("WASHING_CAPACITY", "kg", 1, false),
-            "refrigerator", new Capacity("TOTAL_VOLUME", "L", 0.15, true),
-            "oven", new Capacity("OVEN_CAPACITY", "L", 0.15, true),
-            "tv", new Capacity("DIAGONALE_POUCES", "pouces", 0.10, true));
+            "dishwasher", new Capacity("PLACE_SETTINGS", "couverts", 1, false, 16),
+            "washing-machine", new Capacity("WASHING_CAPACITY", "kg", 1, false, 13),
+            "refrigerator", new Capacity("TOTAL_VOLUME", "L", 0.15, true, 900),
+            "oven", new Capacity("OVEN_CAPACITY", "L", 0.15, true, 125),
+            "tv", new Capacity("DIAGONALE_POUCES", "pouces", 0.10, true, 115));
+
+    /** Sizes above this many times the typical maximum of their category are data errors. */
+    static final int IMPLAUSIBLE_FACTOR = 10;
 
     /**
      * Order of offers: cheapest first, then by merchant name, then new before used. front-api returns offers of equal
@@ -350,8 +356,9 @@ public class ProductViewMapper {
     /**
      * @param product front-api product
      * @return the size of the product as a number, in the unit of {@link #CAPACITIES}: the indexed numeric value,
-     *         else its text when it is a plain number; {@code null} when its category has no size or the product does
-     *         not fill it in
+     *         else its text when it is a plain number; {@code null} when its category has no size, the product does
+     *         not fill it in, or the value is not plausible (0 or less, above {@value #IMPLAUSIBLE_FACTOR} times the
+     *         typical maximum of the category)
      */
     static Double capacityValue(Product product) {
         Capacity capacity = capacityOf(vertical(product));
@@ -359,37 +366,10 @@ public class ProductViewMapper {
         if (attribute == null) {
             return null;
         }
-        if (attribute.numericValue() != null) {
-            return Double.isFinite(attribute.numericValue()) && attribute.numericValue() > 0 ? attribute.numericValue()
-                    : null;
-        }
-        Double parsed = number(attribute.value());
-        return parsed != null && parsed > 0 ? parsed : null;
-    }
-
-    /**
-     * @param product front-api product
-     * @return its indexed (typed) attributes by key, possibly empty
-     */
-    static Map<String, IndexedAttribute> indexedAttributes(Product product) {
-        return indexed(product);
-    }
-
-    /**
-     * @param value text of a number, possibly {@code null}
-     * @return the number, {@code null} when the text is not a finite number
-     */
-    static Double number(String value) {
-        if (value == null) {
-            return null;
-        }
-        try {
-            double parsed = Double.parseDouble(value.trim());
-            return Double.isFinite(parsed) ? parsed : null;
-        }
-        catch (NumberFormatException exception) {
-            return null;
-        }
+        Double value = attribute.numericValue() != null ? attribute.numericValue()
+                : CategoryCatalogService.number(attribute.value());
+        return value != null && Double.isFinite(value) && value > 0
+                && value <= (double) capacity.typicalMax() * IMPLAUSIBLE_FACTOR ? value : null;
     }
 
     /**
@@ -692,10 +672,11 @@ public class ProductViewMapper {
      *
      * @param key       indexed attribute key
      * @param unit      unit shown after the value
-     * @param tolerance half-width of the comparison band: in the unit, or a fraction of the value when relative
-     * @param relative  whether {@code tolerance} is a fraction of the value
+     * @param tolerance  half-width of the comparison band: in the unit, or a fraction of the value when relative
+     * @param relative   whether {@code tolerance} is a fraction of the value
+     * @param typicalMax largest size usually sold in the category, in the unit
      */
-    record Capacity(String key, String unit, double tolerance, boolean relative) {
+    record Capacity(String key, String unit, double tolerance, boolean relative, int typicalMax) {
 
         /** Index path of the attribute, filtered as a range: a fixed field of the code, never an agent's key. */
         String field() {

@@ -56,11 +56,11 @@ Layering: `tool -> service -> client`. Every layer may throw an `exception` clas
   brand). Never pass an agent-given field through (`excludedCauses` would show moderated products).
 - Filters and `minImpactScore` narrow a list; they never change its order.
 - `find_better_alternatives` gives no alternative to a product without ImpactScore (any `notRatedReason`). Its
-  capacity band, sub-category, price ceiling and strictly higher score narrow front-api's ImpactScore order and never
-  reorder it, and `appliedFilters` echoes them. A band is a row of `ProductViewMapper.CAPACITIES`, documented in the
-  README.
-- Server instructions, tool descriptions and prompt descriptions state facts: what Nudger covers, what a tool returns,
-  which tool gives what. No instruction to the assistant beyond that tool guidance, and no promotion: directories
+  capacity band, price ceiling and strictly higher score narrow front-api's ImpactScore order and never reorder it,
+  and `appliedFilters` echoes them. A band is a row of `ProductViewMapper.CAPACITIES`, documented in the README. When
+  its pages run out full, it says the list is partial, never that nothing better exists.
+- Server instructions, tool descriptions, prompt descriptions and `EcoProductService.DISCLOSURE` state facts: what
+  Nudger covers, what a tool returns, which tool gives what. No instruction to the assistant beyond that tool guidance, and no promotion: directories
   refuse text that steers the assistant or promotes products. A prompt's message is the user's own request.
 - Prompts are SDK prompt specifications (`NudgerPrompts`, `McpPromptConfig`), never `@McpPrompt`: its callback
   wraps any exception in an error naming the method and its class. A wrong argument throws an `McpError` with

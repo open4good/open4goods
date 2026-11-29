@@ -199,7 +199,11 @@ public class CategoryCatalogService {
         };
     }
 
-    private static Double number(String value) {
+    /**
+     * @param value text of a number, possibly {@code null}
+     * @return the number, {@code null} when the text is not a finite number
+     */
+    static Double number(String value) {
         if (value == null) {
             return null;
         }

@@ -106,6 +106,13 @@
   ]
  },
  {
+  "id": "refrigerator",
+  "enabled": true,
+  "order": 5,
+  "verticalHomeTitle": "Réfrigérateurs",
+  "verticalHomeUrl": "frigos"
+ },
+ {
   "id": "wine-cooler",
   "enabled": false,
   "order": 3,

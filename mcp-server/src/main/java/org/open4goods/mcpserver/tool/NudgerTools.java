@@ -72,7 +72,7 @@ public class NudgerTools {
     @McpTool(generateOutputSchema = true, name = "list_categories", title = "Catégories notées par Nudger",
             description = "Liste les catégories de produits que Nudger note avec l'ImpactScore (id, nom, page) et "
                     + "leurs sous-catégories (pages par usage ou format : id à passer en subcategoryId, nom, page). "
-                    + "À appeler en premier : hors de ces catégories, Nudger ne note pas les produits.",
+                    + "Hors de ces catégories, les produits n'ont pas d'ImpactScore.",
             annotations = @McpTool.McpAnnotations(title = "Catégories notées par Nudger", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public CategoriesResult listCategories() {
@@ -210,7 +210,7 @@ public class NudgerTools {
      */
     @McpTool(generateOutputSchema = true, name = "find_used_alternatives", title = "Occasion et reconditionné",
             description = "Offres d'occasion et reconditionnées suivies pour un produit, l'économie par rapport au "
-                    + "neuf et la tendance du prix d'occasion. À proposer avant le neuf quand elles existent.",
+                    + "neuf et la tendance du prix d'occasion.",
             annotations = @McpTool.McpAnnotations(title = "Occasion et reconditionné", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public UsedAlternativesResult findUsedAlternatives(McpTransportContext context,
@@ -229,7 +229,8 @@ public class NudgerTools {
     @McpTool(generateOutputSchema = true, name = "find_better_alternatives", title = "Alternatives mieux notées",
             description = "Pour un produit (GTIN) d'une catégorie notée, liste les produits de la même catégorie dont "
                     + "l'ImpactScore est strictement plus élevé et l'usage comparable : capacité voisine (couverts, kg, "
-                    + "litres, pouces) et meilleure offre neuve au plus 120 % de celle du produit, ou au plus maxPrice. "
+                    + "litres, pouces) quand elle est connue, et meilleure offre neuve au plus 120 % de celle du produit "
+                    + "quand il en a une, ou au plus maxPrice. "
                     + "Classés par ImpactScore décroissant, avec le gain en points, la capacité et la meilleure offre "
                     + "neuve. appliedFilters donne la comparaison appliquée. Un produit non noté n'a pas d'alternative.",
             annotations = @McpTool.McpAnnotations(title = "Alternatives mieux notées", readOnlyHint = true,
@@ -268,7 +269,7 @@ public class NudgerTools {
     @McpTool(generateOutputSchema = true, name = "explain_impact_score", title = "Méthode de l'ImpactScore",
             description = "Explique l'ImpactScore : principes, et pour une catégorie les critères (mêmes id que les "
                     + "critères de get_product) avec leur poids en méthodologie 2 seulement, et les niveaux de position. "
-                    + "À citer quand l'utilisateur demande pourquoi un produit est mieux noté.",
+                    + "Les critères et leurs poids expliquent l'écart de note entre deux produits d'une catégorie.",
             annotations = @McpTool.McpAnnotations(title = "Méthode de l'ImpactScore", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public MethodologyResult explainImpactScore(

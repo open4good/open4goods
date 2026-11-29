@@ -148,8 +148,10 @@ class ProductViewMapperTest {
     @Test
     void everySizedCategoryHasAComparisonBand() {
         // Whole place settings and kilograms one apart; litres and inches relative to the reference.
-        assertThat(ProductViewMapper.CAPACITIES).allSatisfy((category, capacity) -> assertThat(capacity.tolerance())
-                .as("band of %s", category).isPositive());
+        assertThat(ProductViewMapper.CAPACITIES).allSatisfy((category, capacity) -> {
+            assertThat(capacity.tolerance()).as("band of %s", category).isPositive();
+            assertThat(capacity.typicalMax()).as("typical maximum of %s", category).isPositive();
+        });
         ProductViewMapper.Capacity dishwasher = ProductViewMapper.capacityOf("dishwasher");
         assertThat(dishwasher.field()).isEqualTo("attributes.indexed.PLACE_SETTINGS.numericValue");
         assertThat(List.of(dishwasher.min(13), dishwasher.max(13))).containsExactly(12.0, 14.0);
@@ -170,6 +172,11 @@ class ProductViewMapperTest {
                 .isEqualTo(8.5);
         assertThat(ProductViewMapper.capacityValue(sized("washing-machine", "WASHING_CAPACITY", "8 kg", null))).isNull();
         assertThat(ProductViewMapper.capacityValue(sized("dishwasher", "PLACE_SETTINGS", "0", 0.0))).isNull();
+        assertThat(ProductViewMapper.capacityValue(sized("dishwasher", "PLACE_SETTINGS", "-2", -2.0))).isNull();
+        // Ten times the typical maximum (16 place settings, 900 L) is a data error, not a size.
+        assertThat(ProductViewMapper.capacityValue(sized("dishwasher", "PLACE_SETTINGS", "161", 161.0))).isNull();
+        assertThat(ProductViewMapper.capacityValue(sized("dishwasher", "PLACE_SETTINGS", "160", 160.0))).isEqualTo(160.0);
+        assertThat(ProductViewMapper.capacityValue(sized("refrigerator", "TOTAL_VOLUME", "60000", 60000.0))).isNull();
         assertThat(ProductViewMapper.capacityValue(sized("smartphones", "STORAGE_CAPACITY", "128", 128.0))).isNull();
     }
 

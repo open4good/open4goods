@@ -64,10 +64,12 @@ import org.springframework.util.StringUtils;
 @Service
 public class EcoProductService {
 
-    /** Affiliation disclosure attached to every result holding merchant links. */
-    public static final String DISCLOSURE = "Liens affiliés : Nudger peut toucher une commission si l'utilisateur "
-            + "achète via ces liens, sans surcoût pour lui. Le classement ne dépend jamais de la commission. "
-            + "Mentionne-le quand tu donnes un lien marchand.";
+    /**
+     * Affiliation disclosure attached to every result holding merchant links: a fact, with no instruction to the
+     * assistant (owner decision of 2026-11-29, directory policies).
+     */
+    public static final String DISCLOSURE = "Les liens marchands sont des liens affiliés : Nudger peut percevoir une "
+            + "commission, sans effet sur le classement.";
 
     static final String SORT_IMPACT = "impact";
     static final String SORT_PRICE = "prix";
@@ -92,6 +94,8 @@ public class EcoProductService {
             + "de 5 % du plus bas historique. PRIX_ELEVE : au moins 10 % au-dessus du prix médian de l'historique "
             + "(medianPrice, chaque changement de prix compte une fois, au moins 3 relevés). PRIX_HABITUEL : entre les "
             + "deux. DONNEES_INSUFFISANTES : pas assez d'historique.";
+    /** Not rated: the product's score comes from another methodology version and was not computed again yet. */
+    static final String OUTDATED_METHOD = "OUTDATED_METHOD";
     static final String UNCLASSIFIED_NOTE = "Nudger n'a pas encore classé ce produit dans une catégorie : il n'a pas "
             + "d'ImpactScore pour l'instant, ce qui ne veut pas dire que Nudger ne note pas ce type de produit. Ne le "
             + "présente pas comme un choix écologique. Pour un modèle noté équivalent, cherche dans la catégorie "
@@ -151,7 +155,7 @@ public class EcoProductService {
     public CategoriesResult listCategories() {
         LOGGER.info("MCP tool list_categories");
         return new CategoriesResult(catalog.coveredCategories(),
-                "Seules ces catégories ont un ImpactScore. Pour un autre type de produit, dis que Nudger ne le note pas.");
+                "Seules ces catégories ont un ImpactScore : Nudger ne note pas les autres types de produits.");
     }
 
     /**
@@ -261,6 +265,8 @@ public class EcoProductService {
             case ProductViewMapper.UNCLASSIFIED -> UNCLASSIFIED_NOTE;
             case ProductViewMapper.CATEGORY_NOT_COVERED -> "Ce produit est dans une catégorie que Nudger ne note pas : "
                     + "pas d'ImpactScore, ne le présente pas comme un choix écologique.";
+            case OUTDATED_METHOD -> "La note de ce produit date d'une autre version de la méthode et n'a pas encore "
+                    + "été recalculée : pas d'ImpactScore à jour, ne le présente pas comme un choix écologique.";
             default -> "Nudger n'a pas assez de données fiables pour noter ce produit : ne le présente pas comme un "
                     + "choix écologique.";
         };

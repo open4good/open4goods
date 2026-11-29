@@ -188,10 +188,11 @@ public class NudgerPrompts {
         if (!StringUtils.hasText(value)) {
             return absent;
         }
-        if (value.length() > MAX_ARGUMENT_LENGTH) {
+        String trimmed = value.trim();
+        if (trimmed.length() > MAX_ARGUMENT_LENGTH) {
             throw invalid(name + " est trop long : " + MAX_ARGUMENT_LENGTH + " caractères au plus.");
         }
-        return value.trim();
+        return trimmed;
     }
 
     /**
