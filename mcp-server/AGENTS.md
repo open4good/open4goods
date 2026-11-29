@@ -103,6 +103,9 @@ Agents repeat these figures as facts (ADR 0022, amendment "what agents repeat as
 - A category search reads `POST /products/cards`. Never add `attributes` to the include of a product
   list: it drags every raw attribute with its sourcing.
 - The energy label is the indexed `CLASSE_ENERGY`, never EPREL's raw code (`AP`).
+- `impactScore.positionLevel` is front-api's `level`: the level of the product's position in its category
+  (`betterThanPercent` against `explain_impact_score.positionLevels`), never a grade of the score out of 20. Its name
+  and its schema description say so (owner decision of 2026-11-29).
 
 ## Tool contract
 
@@ -113,6 +116,8 @@ review (Claude, ChatGPT): list every such change in the pull request.
   every component that can be null is `@Nullable` (JSpecify): a required component that is absent
   makes the SDK reject the answer against its own schema, as an error. `ToolContractTest` calls every
   tool with answers full of absent values; extend it with any new tool or result.
+- A result component's schema description is a `@JsonPropertyDescription`: Spring AI makes a component with
+  swagger's `@Schema` required unless its `requiredMode` is `NOT_REQUIRED`.
 - GTINs leave the server as strings (`ProductViewMapper.gtin`), never as numbers.
 - The bounds of top-level arguments live in `ToolInputConstraints`, next to the server checks of the
   same bounds. It fails the startup when it names a tool or argument that does not exist. An enum
