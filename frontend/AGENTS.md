@@ -225,3 +225,17 @@ Every downstream call should be wrapped in a thin service that:
 - Pages `/questions` (hub and form) and `/questions/suivi/{token}` (tracking), "Poser ma question" button on category and product pages. All of it sits behind `runtimeConfig.public.questionsEnabled` (`NUXT_PUBLIC_QUESTIONS_ENABLED=true`, beta only; same switch as `front.questions.enabled` on front-api: both must be enabled together, otherwise the front shows pages the API refuses). When `questionsEnabled` is false, the questions sitemap lists no URL. Routes `server/api/questions/**` proxy the generated `QuestionsApi` and forward the client IP.
 - The tracking token is a credential: the tracking page is `noindex`, `no-store`, `Referrer-Policy: no-referrer`, disallowed in `robots.txt`, and `plugins/plausible-question-token.client.ts` rewrites it to `:token` in Plausible events. Never put it in another URL, log or event property.
 - Plausible events: `question-submit`, `question-grill-shown`, `question-grill-answered`, `question-published-view` (`useQuestionsAnalytics`).
+
+## Content review script (GOU-3085)
+
+Manual tool (QA, post-deploy check), not wired in CI. Captures desktop (1440 px) and mobile (iPhone 13) screenshots of
+absolute URLs (beta or prod) and checks: HTTP status, error page after hydration, mobile overflow, empty MDC widget,
+`pageerror` / `console.error` / hydration warnings, title and `h1`. Exit code 1 if a check fails.
+
+```bash
+pnpm exec playwright install chromium   # once; cache in ~/.cache/ms-playwright
+pnpm content:review <url...> [--out <dir>] [--no-screenshots]   # default --out content-review-output
+```
+
+Output: `<slug>-desktop.png`, `<slug>-mobile.png`, `<slug>-mobile-table-N.png`, `<slug>-mobile-widget-<name>-N.png`,
+`report.json`, `report.md`. Logic of the checks: `scripts/content-review/checks.ts` (unit-tested).
