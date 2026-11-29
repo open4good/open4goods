@@ -332,6 +332,46 @@ placeholders is missing (never filled):
 - The frontend renders `text` as a `<p>` under the hero
   (`ProductFactualSummary.vue`), in the server HTML.
 
+## Commercial name of technical models (GOU-3016)
+
+Many smartphones carry a reference as model (`SAMSUNG SM-A175F/DSB`,
+`XIAOMI RN17PRO5G6256N`, `CROSSCALL SPX1.BO.NN000`). For the verticals listed
+in `front.commercial-name.enabled-verticals` (`CommercialNameProperties`, env
+`FRONT_COMMERCIAL_NAME_ENABLED_VERTICALS`, **empty by default**),
+`ProductSeoMetaService.commercialLabel` replaces it by
+`Brand CommercialName Capacity` (`Samsung Galaxy A17 128 Go`) in
+`names.displayName`, `names.cardName`, `names.pageTitle` (H1) and the label of
+`names.metaTitle` / `names.metaDescription`. It is computed when the product is
+mapped: no aggregation change, no reindexing, URLs never change, and removing
+the vertical from the list restores the previous names.
+
+`ProductCommercialNameService` deduces the name, and returns nothing when in
+doubt (the current name is kept):
+
+1. **Technical model**: empty, or found as words (`Spider-X1` = `Spider X1`) in
+   at most half of the distinct offer names.
+2. **Alias table** first: the brand tables of the vertical
+   (`verticals/.../eprel-model-aliases/<vertical>/*.yml`, Apple `mpnBases`:
+   `MU123SX/A` gives `iPhone 15 Plus`), resolved by strict majority.
+3. **Offer consensus**: the head of each offer name is the words after the
+   leading brand and generic words (`Smartphone`, `Téléphone mobile`...), up to
+   the first brand, colour, capacity or RAM (`128 Go`, `8/256`), network
+   (`4G`, `5G`), dimension (`6,7"`, `17 cm`), year, generic word, long
+   reference (model, `akaModels` of 6+ characters) or punctuation (` - `, `,`,
+   `(`). The longest head prefix shared by at least 2 distinct offers and half
+   of them wins, unless an incompatible prefix is as frequent (A16 and A17),
+   most of its offers go on with other words (`Redmi Note 13/14/15` under
+   `Redmi Note`), or it is one word without digit (`Galaxy`). The spelling is the
+   most frequent one not written in capitals (`Galaxy A17`, `Spider-X1`).
+4. **Form**: `displayBrand` + name + `STORAGE_CAPACITY` (`Go`/`To`, `GB`/`TB`
+   in English; none under 16 Go, a memory read in megabytes on feature phones);
+   no colour.
+
+A regulatory Apple number (`A3094`, GOU-3003) is always replaced, whatever the
+switch: it is the first rule of `commercialLabel`. Known limit: the network is
+removed, so the 4G and 5G variants of a model get the same label (`Galaxy A17`
+SM-A175F and SM-A176B, `Redmi 17` 4G and 5G).
+
 ## Merchant domains count
 
 `GET /stats/categories` returns `activeMerchantDomains` = `{ count, computedAt,

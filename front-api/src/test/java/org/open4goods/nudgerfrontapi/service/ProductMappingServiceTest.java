@@ -55,6 +55,7 @@ import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
+import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
@@ -90,6 +91,7 @@ class ProductMappingServiceTest {
     private OfferFreshnessService offerFreshnessService;
     private DatasourceAttributionService datasourceAttributionService;
     private MasterCanonicalProperties masterCanonicalProperties;
+    private CommercialNameProperties commercialNameProperties;
 
     @BeforeEach
     void setUp() {
@@ -108,13 +110,15 @@ class ProductMappingServiceTest {
         offerFreshnessService = new OfferFreshnessService(new OfferFreshnessProperties());
         datasourceAttributionService = new DatasourceAttributionService(mock(RestClient.class));
         masterCanonicalProperties = new MasterCanonicalProperties();
+        commercialNameProperties = new CommercialNameProperties();
         service = newService(datasourceAttributionService);
     }
 
     private ProductMappingService newService(DatasourceAttributionService attributionService) {
         return new ProductMappingService(repository, apiProperties,
                 verticalsConfigService, searchService, affiliationService, icecatService, cacheManager,
-                productTimelineService, new ProductSeoMetaService(offerFreshnessService), offerFreshnessService,
+                productTimelineService, new ProductSeoMetaService(offerFreshnessService,
+                        new ProductCommercialNameService(commercialNameProperties)), offerFreshnessService,
                 new AmazonSearchLinkService(new AmazonSearchLinkProperties(), affiliationService), attributionService,
                 new ProductFactualSummaryService(offerFreshnessService, repository,
                         new FactualSummaryProperties()),
@@ -466,6 +470,32 @@ class ProductMappingServiceTest {
             assertThat(names.cardName()).isEqualTo(stored);
             assertThat(names.pageTitle()).isEqualTo(stored);
         }
+    }
+
+    @Test
+    void technicalModelNamesTakeTheOfferConsensusOnlyWhenTheVerticalIsEnabled() throws Exception {
+        VerticalConfig smartphones = new VerticalConfig();
+        smartphones.setId("smartphones");
+        when(verticalsConfigService.getConfigById("smartphones")).thenReturn(smartphones);
+        when(verticalsConfigService.getConfigByIdOrDefault("smartphones")).thenReturn(smartphones);
+        Product product = namedProduct(8806097651192L, "smartphones", "SAMSUNG", "SM-A175F/DSB",
+                "SAMSUNG SM-A175F/DSB", 128.0, "Samsung Galaxy A17 4 Go 128 Go Noir", "Galaxy A17 Noir 128 Go",
+                "Smartphone Samsung Galaxy A17 Noir - 128 Go - 4 Go RAM", "Samsung SM-A175F/DSB");
+
+        // Disabled by default: the names are the stored ones
+        ProductNamesDto before = names(product);
+        assertThat(before.displayName()).isEqualTo("SAMSUNG SM-A175F/DSB");
+        assertThat(before.cardName()).isEqualTo("SAMSUNG SM-A175F/DSB");
+        assertThat(before.pageTitle()).isEqualTo("SAMSUNG SM-A175F/DSB");
+        assertThat(before.metaTitle()).startsWith("Samsung SM-A175F/DSB");
+
+        commercialNameProperties.getEnabledVerticals().add("smartphones");
+        ProductNamesDto after = names(product);
+
+        assertThat(after.displayName()).isEqualTo("Samsung Galaxy A17 128 Go");
+        assertThat(after.cardName()).isEqualTo("Samsung Galaxy A17 128 Go");
+        assertThat(after.pageTitle()).isEqualTo("Samsung Galaxy A17 128 Go");
+        assertThat(after.metaTitle()).isEqualTo("Samsung Galaxy A17 128 Go – avis, prix et impact");
     }
 
     @Test
