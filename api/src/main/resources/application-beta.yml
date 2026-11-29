@@ -1,0 +1,7 @@
+# Beta-only overrides (profile `beta`, set by jvm-launch.sh of open4goods-config: spring.profiles.active=nudger,beta).
+
+api:
+  # GOU-3114: the expired price sweep (GOU-3099) runs in beta first. Prod keeps the application.yml default (false)
+  # until its own PR, after the beta check. Other values stay the application.yml defaults.
+  price-expiry-sweep:
+    enabled: true

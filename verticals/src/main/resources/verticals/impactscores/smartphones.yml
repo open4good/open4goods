@@ -15,10 +15,12 @@ criteriasPonderation:
 # 1 pro rata. No stored AI audit for this vertical.
 # Gate 2 (GOU-1877): REPAIRABILITY_INDEX (French index, repealed for phones) is replaced, with its weight, by
 # EU_REPAIRABILITY_CLASS (EU class, filled in on every rated product).
+# GOU-3098 (decision 3 of 29/11/2026): EU_REPAIRABILITY_INDEX (EU index, 1 to 5, same EPREL record) replaces the
+# class, same weight; a fixed scale without steps (GTIN on a plateau of 50 or more: 60 % to 26 %, export of 13/11).
 methodologyVersion: 2
 v2:
   criteriasPonderation:
-    EU_REPAIRABILITY_CLASS: 0.5000000
+    EU_REPAIRABILITY_INDEX: 0.5000000
     WARRANTY: 0.2500000
     CLASSE_ENERGY: 0.1666667
     WEIGHT: 0.0833333

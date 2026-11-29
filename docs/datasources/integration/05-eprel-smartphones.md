@@ -241,15 +241,20 @@ Nouveaux attributs dans `verticals/src/main/resources/attributes/` :
 | Clé (à créer) | Synonyme `eprel` | Type | Score |
 |---|---|---|---|
 | `EU_REPAIRABILITY_CLASS` | `REPAIRABILITYCLASS` | TEXT A-E, `numericMapping` (A 100, B 80, C 60, D 40, E 20) | `asScore: true`, `participateInScores: [REPARABILITY]` |
-| `EU_REPAIRABILITY_INDEX` | `REPAIRABILITYINDEX` | NUMERIC 1,00-5,00 | non (la classe porte le score) |
+| `EU_REPAIRABILITY_INDEX` | `REPAIRABILITYINDEX` | NUMERIC 1,00-5,00 | `asScore: true`, `MINMAX_FIXED` 1 à 5, critère V2 à la place de la classe depuis GOU-3098 |
 | `FREE_FALL_RELIABILITY_CLASS` | `REPEATEDFREEFALLRELIABILITYCLASS` | TEXT A-E, `numericMapping` | `asScore: true`, `participateInScores: [DURABILITY]` |
 | `BATTERY_ENDURANCE_CYCLES` | `BATTERYENDURANCEINCYCLES` (valeur x 100, section 5) | NUMERIC, cycles | `asScore: true`, `participateInScores: [DURABILITY]` |
 | `BATTERY_ENDURANCE_PER_CYCLE` | `BATTERYENDURANCEPERCYCLEINHOURS` | NUMERIC, heures | non |
 | `IP_RATING` | `INGRESSPROTECTIONRATING` | TEXT (`IP68`) | non |
 | `BATTERY_USER_REPLACEABLE` | `BATTERYUSERREPLACEABLE` | TEXT oui/non | non |
 
-Seuils de la classe de réparabilité (annexe II, tableau 4) : A pour R >= 4,00, B de 3,35 à 4,00,
-C de 2,55 à 3,35, D de 1,75 à 2,55, E de 1,00 à 1,75.
+Seuils de la classe de réparabilité (annexe II, point C, tableau 4 ; l'indice se calcule selon l'annexe IV,
+point 5) : A pour R ≥ 4,00, B pour 4,00 > R ≥ 3,35, C pour 3,35 > R ≥ 2,55, D pour 2,55 > R ≥ 1,75, E pour
+1,75 > R ≥ 1,00. Texte relu au JO L 214 du 31/08/2023 le 29/11/2026 (GOU-3098) ; le seul acte modificatif,
+le règlement délégué (UE) 2026/879, corrige l'annexe III de neuf versions linguistiques et ne touche pas ce
+tableau. En prod le 29/11/2026, 90 smartphones notés sur 1 312 ont une classe EPREL qui ne suit pas ce tableau,
+pour 10 enregistrements EPREL dont la classe et l'indice sont déclarés tels quels par le fournisseur (66 Samsung
+en B à 3,16, 16 iPhone 15 en C à 3,35). L'ImpactScore V2 lit donc l'indice, pas la classe.
 
 Attributs existants :
 
