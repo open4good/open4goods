@@ -21,3 +21,17 @@ parser:
   lowerCase: false
   upperCase: true
   removeParenthesis: false
+# EPREL sends the refrigerant as free text: R32 next to R-32, R290 next to R-290, R410A next to R-410A (MCP audit of
+# the beta, 29/11/2026; nudger.fr listing of 29/11: R32 39, R-32 13, R290 10, R410A 1). One canonical name, without
+# hyphen or space, for the filter (GOU-2999). The keys are written after upper-casing and space collapsing. The GWP is
+# not derived from this name: REFRIGERANT_GWP keeps its own EPREL value (GOU-2982).
+mappings:
+  "R-32": "R32"
+  "R 32": "R32"
+  "R-290": "R290"
+  "R 290": "R290"
+  "R-410A": "R410A"
+  "R-410 A": "R410A"
+  "R 410A": "R410A"
+  "R410 A": "R410A"
+  "R 410 A": "R410A"
