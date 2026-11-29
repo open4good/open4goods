@@ -112,8 +112,12 @@ public class SearchService {
 	public static final int MAX_PAGE_SIZE = 100;
 	/** Maximum buckets returned per terms or histogram aggregation. */
 	public static final int MAX_AGG_BUCKETS = 200;
-	/** Maximum number of aggregations honoured in one search request. */
-	public static final int MAX_AGGREGATIONS = 20;
+	/**
+	 * Maximum number of aggregations honoured in one search request. Sized above the largest
+	 * category page (all filters of a vertical, see {@code SearchServiceAggregationBoundTest}) so
+	 * that the bound only protects against abusive requests and never drops a facet silently.
+	 */
+	public static final int MAX_AGGREGATIONS = 64;
 	private static final int GLOBAL_SEARCH_LIMIT = 20;
 	/** A query of 8 to 14 digits is a GTIN (EAN-8 to GTIN-14). */
 	private static final Pattern GTIN_QUERY = Pattern.compile("\\d{8,14}");
@@ -698,8 +702,10 @@ public class SearchService {
 					continue;
 				}
 				if (descriptors.size() >= MAX_AGGREGATIONS) {
-					LOGGER.warn("Too many aggregations requested, ignoring '{}' and the following ones (max={})",
-							agg.name(), MAX_AGGREGATIONS);
+					LOGGER.warn(
+							"Too many aggregations requested: vertical={}, requested={}, served={}, first ignored='{}' (max={})",
+							normalizedVerticalId, aggregationQuery.aggs().size(), descriptors.size(), agg.name(),
+							MAX_AGGREGATIONS);
 					break;
 				}
 				switch (agg.type()) {
