@@ -277,3 +277,8 @@ dictionnaire impact).
 
 Reste à faire : extrait de 20 lignes rendu en SSR (demande un fichier d'échantillon publié avec le manifest, donc un
 changement du générateur), journal des versions du schéma et format v2 (proposition au CTO), lien Hugging Face (lot 4).
+
+## Miroirs (lot 4, GOU-2241)
+
+Un workflow GitHub Actions aligne les miroirs publics sur le manifest de `data.nudger.fr`, hors de `api`. Chaque
+miroir est désactivé par défaut. Procédure : [opendata-mirrors.md](../operations/opendata-mirrors.md).
