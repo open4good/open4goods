@@ -48,20 +48,24 @@ const waitForHydration = async (page: Page) => {
 const APP_BAR_HEIGHT_PX = 64
 const SECTION_SCROLL_OFFSET_PX = 96
 
-/** An anchor must bring its heading just below the fixed application bar, not under it. */
+/**
+ * An anchor must bring its heading just below the fixed application bar, not under it. The poll
+ * waits for the final position: a smooth scroll or a late layout shift passes through other values.
+ */
 const expectHeadingBelowAppBar = async (page: Page, anchor: string) => {
   const heading = page.locator(`[id="${decodeURIComponent(anchor.slice(1))}"]`)
   await expect
     .poll(
       async () =>
-        Math.round(
-          await heading.evaluate(el => el.getBoundingClientRect().top)
+        Math.abs(
+          (await heading.evaluate(el => el.getBoundingClientRect().top)) -
+            SECTION_SCROLL_OFFSET_PX
         ),
-      { message: `top of ${anchor}` }
+      { message: `distance of ${anchor} from ${SECTION_SCROLL_OFFSET_PX} px` }
     )
-    .toBeGreaterThanOrEqual(APP_BAR_HEIGHT_PX)
+    .toBeLessThanOrEqual(2)
   const top = await heading.evaluate(el => el.getBoundingClientRect().top)
-  expect(Math.abs(top - SECTION_SCROLL_OFFSET_PX)).toBeLessThanOrEqual(2)
+  expect(top).toBeGreaterThanOrEqual(APP_BAR_HEIGHT_PX)
 }
 
 const expectGuide = async (page: Page, title: string) => {
