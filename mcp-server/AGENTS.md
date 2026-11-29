@@ -62,7 +62,8 @@ Layering: `tool -> service -> client`. Every layer may throw an `exception` clas
   undercuts (`certifiedPriceBound`). Three pages at most, plus one count for a price order; when they run out full, the
   note says the list is partial, never that nothing else exists.
 - `find_better_alternatives` gives no alternative to a product without ImpactScore (any `notRatedReason`). Its
-  capacity band, price ceiling and strictly higher score narrow front-api's ImpactScore order and never reorder it,
+  capacity band, price ceiling, active offer (`OfferCriteria`, as `search_products`) and strictly higher score narrow
+  front-api's ImpactScore order and never reorder it,
   and `appliedFilters` echoes them. A band is a row of `ProductViewMapper.CAPACITIES`, documented in the README. When
   its pages run out full, it says the list is partial, never that nothing better exists.
 - Server instructions, tool descriptions, prompt descriptions and `EcoProductService.DISCLOSURE` state facts: what

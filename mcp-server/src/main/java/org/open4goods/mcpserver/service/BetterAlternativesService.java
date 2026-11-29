@@ -20,9 +20,9 @@ import org.open4goods.mcpserver.dto.ToolResults.BetterAlternative;
 import org.open4goods.mcpserver.dto.ToolResults.BetterAlternativesResult;
 import org.open4goods.mcpserver.dto.ToolResults.CapacityBand;
 import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
-import org.open4goods.mcpserver.dto.ToolResults.OfferView;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
 import org.open4goods.mcpserver.exception.InvalidInputException;
+import org.open4goods.mcpserver.service.EcoProductService.OfferCriteria;
 import org.open4goods.mcpserver.service.ProductViewMapper.Capacity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,8 +45,9 @@ import org.springframework.stereotype.Service;
  * (ADR 0022). A reference that is not rated, in a category Nudger does not rate, or without category gets no
  * alternative at all: without a reference score, no product can be called better.</p>
  *
- * <p>front-api filters what it can; a candidate is checked again afterwards (rated, better once rounded as shown,
- * best new offer under the ceiling), so a page may yield fewer alternatives than it holds. Up to {@value #MAX_PAGES}
+ * <p>front-api filters what it can; a candidate is checked again afterwards (rated, better once rounded as shown, an
+ * active offer shown and, with a ceiling, its best new offer under it: {@link EcoProductService.OfferCriteria}, as
+ * {@code search_products} checks it), so a page may yield fewer alternatives than it holds. Up to {@value #MAX_PAGES}
  * pages are read until the limit is met or a page comes back short: four front-api calls at most, all through the
  * bulkhead (the reference product, then the pages of the category's product cards, {@code POST /products/cards}, the
  * search of {@code POST /products} with the card facets, whose indexed attributes carry the size). When the last page
@@ -124,9 +125,11 @@ public class BetterAlternativesService {
 
         Comparison comparison = comparison(product, category, reference, maxPrice);
         Double ceiling = comparison.applied().maxPrice();
-        // With a ceiling, only products with a new offer: the index holds the cheapest offer of any condition.
-        List<Filter> filters = new ArrayList<>(EcoProductService.filters(ceiling,
-                ceiling == null ? null : ProductViewMapper.NEW, true));
+        // With a ceiling, only products with a new offer: the index holds the cheapest offer of any condition. The same
+        // criteria are checked again on the offer shown, which the index may no longer hold as fresh.
+        OfferCriteria criteria = new OfferCriteria(ceiling, ceiling == null ? null : ProductViewMapper.NEW, false);
+        List<Filter> filters = new ArrayList<>(EcoProductService.filters(criteria.maxPrice(), criteria.condition(),
+                true));
         filters.add(new Filter(EcoProductService.IMPACT_SORT_FIELD, "range", null, referenceScore, null, Boolean.TRUE,
                 null));
         filters.addAll(comparison.filters());
@@ -142,7 +145,7 @@ public class BetterAlternativesService {
         for (int page = 0; page < MAX_PAGES && alternatives.size() < size; page++) {
             List<Product> candidates = frontApiClient.searchInCategory(category.id(), null, request, page, pageSize);
             read += candidates.size();
-            keep(candidates, reference, ceiling, channel, links, size, alternatives, seen);
+            keep(candidates, reference, criteria, channel, links, size, alternatives, seen);
             if (candidates.size() < pageSize) {
                 exhausted = true;
                 break;
@@ -157,11 +160,11 @@ public class BetterAlternativesService {
     }
 
     /**
-     * Keeps the candidates of one page, in front-api's order: rated, strictly better once rounded as shown, with a
-     * best new offer under the ceiling, neither the reference nor one already kept. front-api has already applied the
-     * filters; these checks hold whatever it returns.
+     * Keeps the candidates of one page, in front-api's order: rated, strictly better once rounded as shown, with an
+     * active offer shown and, with a ceiling, a best new offer under it ({@code criteria}), neither the reference nor
+     * one already kept. front-api has already applied the filters on the index; these checks hold whatever it returns.
      */
-    private void keep(List<Product> candidates, ProductSummary reference, Double ceiling, String channel,
+    private void keep(List<Product> candidates, ProductSummary reference, OfferCriteria criteria, String channel,
             boolean links, int size, List<BetterAlternative> alternatives, Set<String> seen) {
         double referenceScore = reference.impactScore().scoreOn20();
         for (Product candidate : candidates) {
@@ -177,8 +180,7 @@ public class BetterAlternativesService {
             if (gain <= 0) {
                 continue;
             }
-            OfferView offer = summary.bestOffer();
-            if (ceiling != null && (offer == null || offer.price() == null || offer.price() > ceiling)) {
+            if (!criteria.accepts(summary)) {
                 continue;
             }
             alternatives.add(new BetterAlternative(summary, gain));
@@ -248,7 +250,8 @@ public class BetterAlternativesService {
             }
             if (partial) {
                 return "Aucune alternative parmi les " + read + " premiers produits mieux notés lus (non notés, même "
-                        + "note affichée ou offre neuve au-dessus du plafond) : liste partielle, d'autres produits "
+                        + "note affichée, sans offre active ou offre neuve au-dessus du plafond) : liste partielle, "
+                        + "d'autres produits "
                         + "comparables peuvent suivre. " + widen;
             }
             if (top) {

@@ -72,6 +72,7 @@ limit unmet, the note says the list is partial. The covered categories come from
 | Capacity | Band around the product's value (`ProductViewMapper.CAPACITIES`): dishwasher ±1 place setting, washing machine ±1 kg, refrigerator and oven ±15 % of the litres, TV ±10 % of the diagonal. A product that does not fill in the capacity is left out |
 | No capacity | The whole category, and the note says the capacity was not compared. A value of 0 or less, or above ten times the category's typical maximum (16 place settings, 13 kg, 900 L, 125 L, 115 inches), counts as no capacity |
 | Price | Best new offer (`OFFER_ORDER`, tracked link) at most 120 % of the product's best new offer, or at most `maxPrice`. front-api filters products with a new offer (`price.conditions`) whose cheapest offer of any condition (`price.minPrice.price`) is under the ceiling, as a first cut. A product without new offer gets no ceiling, and the note says so |
+| Active offer | The alternative shows `offersCount` above 0, with or without ceiling: the index keeps offers older than two days that front-api no longer shows. Same check as `search_products` (`EcoProductService.OfferCriteria`) |
 | Order | front-api's ImpactScore order, highest first; the filters never reorder |
 
 Bands read on beta on 2026-11-29: place settings and kilograms are whole numbers; refrigerator and oven volumes are
