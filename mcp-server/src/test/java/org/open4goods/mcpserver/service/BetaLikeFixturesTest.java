@@ -1,6 +1,7 @@
 package org.open4goods.mcpserver.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.springframework.test.web.client.ExpectedCount.manyTimes;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -57,12 +58,18 @@ class BetaLikeFixturesTest {
     void capacityShowsTheCompactDishwashersAtTheTopWithoutReorderingThem() {
         SearchResult result = searchTopDishwashers();
 
-        // front-api's order, untouched: the capacity is shown, never used to rank.
+        // front-api's order, untouched: the capacity is shown, never used to rank. The second QLK-T18 and the second
+        // MD 37763 (same brand, model and place settings, another GTIN) are variants of the line above them.
         JsonNode page = jsonMapper.readTree(fixture("search-dishwasher-20.json"));
         List<String> frontApiOrder = page.path("products").path("data").valueStream()
                 .map(product -> ProductViewMapper.gtin(product.path("gtin").asLong()))
+                .filter(gtin -> !gtin.equals("7676716858490") && !gtin.equals("4061275230390"))
                 .toList();
         assertThat(result.products()).extracting(ProductSummary::gtin).containsExactlyElementsOf(frontApiOrder);
+        assertThat(result.products()).filteredOn(product -> product.variantGtins() != null)
+                .extracting(ProductSummary::model, ProductSummary::gtin, ProductSummary::variantGtins)
+                .containsExactly(tuple("QLK-T18", "7676716856748", List.of("7676716858490")),
+                        tuple("MD 37763", "4061275230406", List.of("4061275230390")));
         // 17th by ImpactScore, a countertop model for 3 place settings.
         assertThat(result.products()).filteredOn(product -> product.gtin().equals("0684910432559")).singleElement()
                 .satisfies(product -> {

@@ -305,6 +305,12 @@
       "description": "Affiliation network domains: a datasource resolved to one of them, or to one of their subdomains, is not counted as a merchant. Defaults to the known networks (Awin, TradeTracker, Effiliation, Kwanko, CJ, Webgains...)."
     },
     {
+      "name": "front.commercial-name.enabled-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Vertical ids whose products with a technical model (SAMSUNG SM-A175F/DSB) take the commercial name deduced from their offers (Samsung Galaxy A17 128 Go) in display name, card name, page title and meta title (GOU-3016). URLs never change. Empty by default.",
+      "defaultValue": []
+    },
+    {
       "name": "front.factual-summary.enabled-verticals",
       "type": "java.util.Set<java.lang.String>",
       "description": "Vertical ids whose product pages get the factual summary (names.factualSummary) in this environment whatever their YAML flag factualSummary.enabled, for the beta check (GOU-2802). Empty by default.",

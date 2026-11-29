@@ -983,6 +983,54 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
+	 * GOU-3006: an Awin advertiser name stored as brand before GOU-2991 is dropped at re-aggregation by the default
+	 * exclusions, and a brand offered by another datasource takes the referentiel slot.
+	 */
+	@Test
+	void onProductDropsAStoredMerchantBrandExcludedByDefault() throws Exception {
+		Product product = new Product(123L);
+		product.addBrand("manomano.fr", "MANOMANO FR", null, null);
+		product.addBrand("fnac.com", "Fnac FR", null, null);
+		product.addBrand("darty.com", "Bosch", null, null);
+		assertThat(product.brand()).isEqualTo("MANOMANO FR");
+
+		service.onProduct(product, realVerticals.getConfigByIdOrDefault(null));
+
+		assertThat(product.brand()).isEqualTo("BOSCH");
+		assertThat(product.getAkaBrands()).isEmpty();
+	}
+
+	/** GOU-3006: verticals inherit the default merchant exclusions, and a real brand is kept. */
+	@Test
+	void onProductKeepsARealBrandWithTheVerticalExclusions() throws Exception {
+		VerticalConfig washingMachine = realVerticals.getConfigById("washing-machine");
+		assertThat(washingMachine.getBrandsExclusion()).contains("MANOMANO FR", "FNAC FR", "CDISCOUNT FR");
+		Product merchantOnly = new Product(1L);
+		merchantOnly.addBrand(null, "CDISCOUNT FR", null, null);
+		Product realBrand = new Product(2L);
+		realBrand.addBrand("cdiscount.com", "Samsung", null, null);
+
+		service.onProduct(merchantOnly, washingMachine);
+		service.onProduct(realBrand, washingMachine);
+
+		assertThat(merchantOnly.brand()).isNullOrEmpty();
+		assertThat(realBrand.brand()).isEqualTo("SAMSUNG");
+	}
+
+	/** GOU-3006: exclusions are compared after the brand normalisation, whatever their case or accents. */
+	@Test
+	void onProductComparesExclusionsCaseAndAccentInsensitively() throws Exception {
+		Product product = new Product(123L);
+		product.addBrand(null, "MANOMANO FR", null, null);
+		verticalConfig.setBrandsExclusion(Set.of("ManoMano  Fr", "Générique"));
+
+		service.onProduct(product, verticalConfig);
+		product.addBrand("shop.com", "generique", verticalConfig.getBrandsExclusion(), null);
+
+		assertThat(product.brand()).isNullOrEmpty();
+	}
+
+	/**
 	 * GOU-2295: three merchants vote X, one source votes Y. X wins by votes unless the attribute lists Y's source
 	 * in {@code preferredSources}; without the field, eprel and icecat.biz keep their rank.
 	 */

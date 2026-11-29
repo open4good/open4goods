@@ -15,6 +15,6 @@
     { "mapping": "attributes.indexed.WIDTH.numericValue", "title": "Largeur", "valueType": "numeric", "aggregationConfiguration": { "buckets": 10 } },
     { "mapping": "attributes.indexed.WASHING_CAPACITY.numericValue", "title": "Capacité de lavage", "valueType": "numeric" },
     { "mapping": "attributes.indexed.INSTALLATION_TYPE.value", "title": "Type d'installation", "valueType": "text" },
-    { "mapping": "attributes.indexed.HAS_WIFI", "title": "Wi-Fi", "valueType": "text" }
+    { "mapping": "attributes.indexed.HAS_WIFI.value", "title": "Wi-Fi", "valueType": "text" }
   ]
 }

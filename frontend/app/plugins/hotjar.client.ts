@@ -6,6 +6,7 @@ import {
   HOTJAR_RECORDING_COOKIE_NAME,
   isHotjarRecordingCookieEnabled,
 } from '~~/shared/utils/hotjar-recording'
+import { isQuestionTrackingUrl } from '~~/shared/utils/question-tracking-url'
 import { isDoNotTrackEnabled } from '~/utils/do-not-track'
 
 type HotjarPublicConfig = {
@@ -22,6 +23,13 @@ export default defineNuxtPlugin({
   name: 'hotjar-recording',
   setup(nuxtApp) {
     if (isDoNotTrackEnabled()) {
+      return
+    }
+
+    // The tracking token of a question is a credential (GOU-2996). Hotjar reads
+    // `location.href` and follows client-side URL changes, with no way to
+    // rewrite them, so it never runs on the tracking page.
+    if (isQuestionTrackingUrl(window.location.pathname)) {
       return
     }
 
@@ -53,6 +61,16 @@ export default defineNuxtPlugin({
       id: String(hotjarConfig.siteId),
       isProduction: hotjarConfig.mode !== 'never',
       snippetVersion: hotjarConfig.snippetVersion,
+    })
+
+    // Once Hotjar runs, reaching the tracking page is a full page load: the new
+    // document skips Hotjar, and the history never holds the token while it runs.
+    nuxtApp.$router.beforeEach(to => {
+      if (!isQuestionTrackingUrl(to.path)) {
+        return
+      }
+      window.location.assign(to.fullPath)
+      return false
     })
   },
 })

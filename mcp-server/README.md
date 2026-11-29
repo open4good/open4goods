@@ -23,6 +23,21 @@ Every merchant link is a `/contrib/` link of the public site with
 `search_products` and `find_better_alternatives` with `includeLinks=false` return no link at all (offers keep
 merchant and price).
 
+### One line per model
+
+front-api has one product per GTIN, so a phone sold in three colours is three products with the same score.
+`search_products` (category and site-wide) and `find_better_alternatives` give one line per model
+(`ModelVariants`), once the list is ordered and checked, before `limit`: `limit` counts models, and the pages are read
+until that many models are kept.
+
+| Rule | Detail |
+|---|---|
+| Same model | Same category, same brand and model once normalized (case, accents, spaces and punctuation ignored: `CORE-X5` and `CORE X5 ` match) |
+| Capacity | In a category with a capacity, the same value too: `ProductViewMapper.CAPACITIES` (place settings, kg, litres, inches) and the smartphone storage (`STORAGE_CAPACITY`, GB). A 128 GB and a 256 GB phone stay two lines. The storage only separates variants: it is not shown as `capacity` nor compared by `find_better_alternatives` |
+| No brand, model or capacity | Never grouped, nor is a product without capacity in a category that has one: on beta, Apple's model `A3094` is every iPhone 15 Plus, whatever its storage |
+| Line shown | The first of the group in the list order (ImpactScore order, the cheapest for a price order, relevance site-wide); `variantGtins` lists the GTINs of the others, in the same order |
+| Scope | The products of the list only: a variant the checks left out, or that was not read, is not listed |
+
 ### Search filters and price order
 
 front-api filters and sorts a category search on the index: `maxPrice` on `price.minPrice.price`, the cheapest offer

@@ -430,6 +430,17 @@ pas (comme une valeur illisible). `parser.unitFactors` convertit une valeur écr
 avec `cm: 0.3937`). `DIAGONALE_POUCES` les utilise (1 à 120 pouces) : un identifiant poussé sous la clé `DIAGONALE`
 (Rakuten `PRD_PM255575188`) ou des cm sans unité ne sont plus indexés (GOU-2377).
 
+Un attribut `NUMERIC` qu'aucune source ne donne (aucune valeur lue, ou toutes hors bornes) peut être lu dans les
+titres d'offres (`offerNames`) si son YAML a un bloc `titleExtraction` (GOU-3033) : `patterns` (expressions
+insensibles à la casse, groupe nommé `value`, groupe `unit` facultatif), `ignoredWordsBefore`, `ignoredWordsAfter`,
+`selection` (`LARGEST` par défaut, ou `FIRST`) et `minVotes`. Chaque titre distinct (sans tenir compte de la casse)
+vote pour une valeur, lue par le parser de l'attribut (`unitFactors`, bornes) : "1 To" donne 1024 comme dans une
+source. Un mot ignoré juste avant ou juste après un motif l'écarte ("RAM 6 Go", "8 Go RAM", "SD 1 To") ; dans
+"6 Go RAM 128 Go", RAM qualifie 6 et 128 vote. La valeur retenue doit avoir la majorité stricte des titres qui ont
+voté, sinon l'attribut reste absent. Sa source unique s'appelle `offerNames` (`dataSourcename`), avec le texte lu
+dans le premier titre qui l'a donnée. `STORAGE_CAPACITY` (smartphones) l'utilise, avec des bornes de 2 à 4096 Go et
+les To convertis en Go.
+
 ### Slug produit figé
 
 `NamesAggregationService` (GOU-1708) ne génère le slug (`names.url`, base du `fullSlug` de front-api) que s'il
@@ -439,6 +450,15 @@ génération (`_none` pour un slug généré sans verticale). Un changement de n
 (slug antérieur à GOU-1708) = inconnu : le slug existant est figé et la verticale courante est mémorisée au passage
 suivant, sans migration. Un produit qui perd sa verticale garde son slug ; la lui rendre ne change pas l'URL. Les
 anciennes URL continuent de rediriger en 301 par GTIN vers le slug canonique.
+
+### Marques exclues
+
+`brandsExclusion` (`_default.yml`, hérité par les verticales) est comparé sans casse ni accent
+(`Product.isExcludedBrand`). Il s'applique aussi aux marques déjà stockées : `AttributeRealtimeAggregationService.onProduct`
+vide la marque et les `akaBrands` puis les repropose avec les exclusions courantes, à chaque fragment et au batch.
+Les noms (`displayName`, `cardName`, `pageTitle`, `seoName`) qui commencent par une marque exclue sont régénérés,
+même figés ; le slug, lui, reste figé. Les noms d'annonceurs Awin (`MANOMANO FR`, `FNAC FR`...) y figurent depuis
+GOU-3006 : `merchant_name` a servi de marque jusqu'à GOU-2991.
 
 ## Batch des verticales et indexation temps réel
 

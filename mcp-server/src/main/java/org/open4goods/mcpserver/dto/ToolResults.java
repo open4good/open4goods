@@ -87,14 +87,29 @@ public final class ToolResults {
     /**
      * Product line of a search or a comparison.
      *
-     * @param capacity size that frames the comparison, with its unit: place settings of a dishwasher, kg of a
-     *                 washing machine, litres of a refrigerator or an oven, inches of a TV
+     * @param capacity     size that frames the comparison, with its unit: place settings of a dishwasher, kg of a
+     *                     washing machine, litres of a refrigerator or an oven, inches of a TV
+     * @param variantGtins in a list of {@code search_products} or {@code find_better_alternatives}, the GTINs of the
+     *                     other products of the list that are the same model (same brand, model and capacity, another
+     *                     colour for instance), shown once on this line; absent when there is none
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ProductSummary(String gtin, @Nullable String name, @Nullable String brand, @Nullable String model,
             @Nullable String categoryId, boolean categoryCovered, @Nullable String capacity,
             ImpactScoreView impactScore, @Nullable Integer offersCount, boolean hasUsedOffers,
-            @Nullable OfferView bestOffer, @Nullable String productUrl) {
+            @Nullable OfferView bestOffer, @Nullable String productUrl,
+            @JsonPropertyDescription("GTINs des autres produits de la liste qui sont le même modèle (même marque, même "
+                    + "modèle et même capacité, par exemple une autre couleur), regroupés sur cette ligne ; get_product "
+                    + "les ouvre. Absent sans variante.") @Nullable List<String> variantGtins) {
+
+        /**
+         * @param gtins GTINs of the other variants of the model, in list order
+         * @return this line standing for the variants
+         */
+        public ProductSummary withVariantGtins(List<String> gtins) {
+            return new ProductSummary(gtin, name, brand, model, categoryId, categoryCovered, capacity, impactScore,
+                    offersCount, hasUsedOffers, bestOffer, productUrl, gtins.isEmpty() ? null : List.copyOf(gtins));
+        }
     }
 
     /** Product of a site-wide search outside the rated categories: no score, no link. */

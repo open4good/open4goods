@@ -22,6 +22,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 
 /**
@@ -31,7 +32,27 @@ import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 class ProductSeoMetaServiceTest {
 
     private final ProductSeoMetaService service = new ProductSeoMetaService(
-            new OfferFreshnessService(new OfferFreshnessProperties()));
+            new OfferFreshnessService(new OfferFreshnessProperties()),
+            new ProductCommercialNameService(new CommercialNameProperties()));
+
+    @Test
+    void regulatoryCommercialLabelOnlyForRegulatoryModelWithCommercialName() {
+        Product iphone = product("APPLE", "A3094");
+        iphone.setOfferNames(Set.of("Apple iPhone 15 Plus 128 Go Jaune"));
+        Product unnamed = product("APPLE", "A3094");
+        unnamed.setOfferNames(Set.of("Smartphone Apple jaune"));
+        Product reference = product("APPLE", "MU123SX/A");
+        reference.setOfferNames(Set.of("Apple iPhone 15 Plus 128 Go Jaune"));
+        Product crosscall = product("CROSSCALL", "SPX1.BO.NN000");
+        crosscall.setOfferNames(Set.of("Crosscall Spider-X1"));
+
+        assertThat(service.regulatoryCommercialLabel(iphone, "APPLE A3094", DomainLanguage.fr))
+                .isEqualTo("Apple iPhone 15 Plus");
+        assertThat(service.regulatoryCommercialLabel(unnamed, "APPLE A3094", DomainLanguage.fr)).isNull();
+        assertThat(service.regulatoryCommercialLabel(reference, "APPLE MU123SX/A", DomainLanguage.fr)).isNull();
+        assertThat(service.regulatoryCommercialLabel(crosscall, "CROSSCALL SPX1.BO.NN000", DomainLanguage.fr)).isNull();
+        assertThat(service.regulatoryCommercialLabel(product(null, "A3094"), "iPhone 15", DomainLanguage.fr)).isNull();
+    }
 
     @Test
     void appleRegulatoryModelIsReplacedByCommercialNameAndCapacity() {

@@ -85,16 +85,23 @@ public class ProductSeoMetaService {
     /** Short words kept lower case when a brand is title-cased (De Dietrich). */
     private static final Set<String> BRAND_PARTICLES = Set.of("DE", "DA", "DI", "DU", "LA", "LE", "VAN", "VON");
 
+    /** Smallest storage capacity, in gigabytes, shown in a commercial label. */
+    private static final int MIN_LABEL_STORAGE_GB = 16;
+
     private static final int MAX_TITLE_FEATURES = 2;
     private static final int MAX_DESCRIPTION_FEATURES = 2;
 
     private final OfferFreshnessService offerFreshnessService;
+    private final ProductCommercialNameService productCommercialNameService;
 
     /**
-     * @param offerFreshnessService filter keeping only the offers that can be served
+     * @param offerFreshnessService        filter keeping only the offers that can be served
+     * @param productCommercialNameService commercial name deduced from the offers when the model is a reference
      */
-    public ProductSeoMetaService(OfferFreshnessService offerFreshnessService) {
+    public ProductSeoMetaService(OfferFreshnessService offerFreshnessService,
+            ProductCommercialNameService productCommercialNameService) {
         this.offerFreshnessService = offerFreshnessService;
+        this.productCommercialNameService = productCommercialNameService;
     }
 
     /**
@@ -109,7 +116,7 @@ public class ProductSeoMetaService {
      */
     public String buildMetaTitle(Product product, String fallbackName, VerticalConfig vConfig,
             DomainLanguage domainLanguage) {
-        String label = resolveProductLabel(product, fallbackName, domainLanguage);
+        String label = resolveProductLabel(product, fallbackName, vConfig, domainLanguage);
         if (!StringUtils.hasText(label)) {
             return null;
         }
@@ -156,7 +163,7 @@ public class ProductSeoMetaService {
      */
     public String buildMetaDescription(Product product, String fallbackName, VerticalConfig vConfig,
             DomainLanguage domainLanguage) {
-        String label = resolveProductLabel(product, fallbackName, domainLanguage);
+        String label = resolveProductLabel(product, fallbackName, vConfig, domainLanguage);
         if (!StringUtils.hasText(label)) {
             return null;
         }
@@ -255,10 +262,7 @@ public class ProductSeoMetaService {
     }
 
     /**
-     * Resolve the product label. For a model that is only a regulatory number
-     * (Apple {@code A3090}), the commercial name and the storage capacity are
-     * used instead ({@code Apple iPhone 15 128 Go}), which also tells apart the
-     * pages of a same model.
+     * Resolve the product label without vertical: the commercial name deduced from the offers is not used.
      *
      * @param product        product being mapped
      * @param fallbackName   name used when brand or model is missing
@@ -266,18 +270,33 @@ public class ProductSeoMetaService {
      * @return product label or {@code null}
      */
     String resolveProductLabel(Product product, String fallbackName, DomainLanguage domainLanguage) {
+        return resolveProductLabel(product, fallbackName, null, domainLanguage);
+    }
+
+    /**
+     * Resolve the product label. For a model that is only a regulatory number
+     * (Apple {@code A3090}), or a technical reference in a vertical where the commercial name is deduced from the
+     * offers ({@code SAMSUNG SM-A175F/DSB}), the commercial name and the storage capacity are
+     * used instead ({@code Apple iPhone 15 128 Go}), which also tells apart the
+     * pages of a same model. See {@link #commercialLabel}.
+     *
+     * @param product        product being mapped
+     * @param fallbackName   name used when brand or model is missing
+     * @param vConfig        vertical configuration, may be {@code null}
+     * @param domainLanguage requested domain language, drives the capacity unit
+     * @return product label or {@code null}
+     */
+    String resolveProductLabel(Product product, String fallbackName, VerticalConfig vConfig,
+            DomainLanguage domainLanguage) {
         if (product == null) {
             return null;
         }
+        String commercialLabel = commercialLabel(product, fallbackName, vConfig, domainLanguage);
+        if (commercialLabel != null) {
+            return commercialLabel;
+        }
         String brand = trimToNull(product.brand());
         String model = trimToNull(cleanModel(product.model()));
-        if (brand != null && model != null && REGULATORY_MODEL.matcher(model).matches()) {
-            String commercial = commercialName(product, fallbackName);
-            if (commercial != null) {
-                String capacity = storageLabel(product, domainLanguage);
-                return normalizeSpaces(displayBrand(brand) + " " + commercial + (capacity == null ? "" : " " + capacity));
-            }
-        }
         if (brand != null && model != null) {
             String displayBrand = displayBrand(brand);
             if (model.toLowerCase(Locale.ROOT).startsWith(brand.toLowerCase(Locale.ROOT) + " ")) {
@@ -290,6 +309,69 @@ public class ProductSeoMetaService {
             return null;
         }
         return brand == null ? normalizeSpaces(fallback) : normalizeSpaces(replaceBrand(fallback, brand));
+    }
+
+    /**
+     * Commercial label replacing a model that does not name the product, used by the display name, card name, page
+     * title (H1) and meta title.
+     * <ol>
+     * <li>A regulatory number (Apple {@code A3094}), in every vertical: {@link #regulatoryCommercialLabel}
+     * (GOU-3003).</li>
+     * <li>A technical reference ({@code SAMSUNG SM-A175F/DSB}), only in the verticals listed in
+     * {@code front.commercial-name.enabled-verticals}: the name deduced by {@link ProductCommercialNameService},
+     * with the display brand and the storage capacity ({@code Samsung Galaxy A17 128 Go}, GOU-3016).</li>
+     * </ol>
+     *
+     * @param product        product being mapped
+     * @param fallbackName   name searched first for an Apple commercial name
+     * @param vConfig        vertical configuration, may be {@code null}
+     * @param domainLanguage requested domain language, drives the capacity unit
+     * @return the commercial label, or {@code null} to keep the current name
+     */
+    public String commercialLabel(Product product, String fallbackName, VerticalConfig vConfig,
+            DomainLanguage domainLanguage) {
+        if (product == null) {
+            return null;
+        }
+        String regulatoryLabel = regulatoryCommercialLabel(product, fallbackName, domainLanguage);
+        if (regulatoryLabel != null) {
+            return regulatoryLabel;
+        }
+        String name = productCommercialNameService.commercialName(product, vConfig);
+        if (name == null) {
+            return null;
+        }
+        String capacity = storageLabel(product, domainLanguage);
+        return normalizeSpaces(displayBrand(product.brand()) + " " + name + (capacity == null ? "" : " " + capacity));
+    }
+
+    /**
+     * Commercial label of a product whose model is only a regulatory number (Apple {@code A3094}): brand,
+     * commercial name found in the fallback name or the offer names, and storage capacity
+     * ({@code Apple iPhone 15 Plus 128 Go}). The page H1, the card name and the display name use it instead of
+     * {@code APPLE A3094} (GOU-3003).
+     *
+     * @param product        product being mapped
+     * @param fallbackName   name searched first for the commercial name
+     * @param domainLanguage requested domain language, drives the capacity unit
+     * @return the commercial label, or {@code null} when the product has no brand, its model is not a
+     *         regulatory number or no commercial name is found
+     */
+    public String regulatoryCommercialLabel(Product product, String fallbackName, DomainLanguage domainLanguage) {
+        if (product == null) {
+            return null;
+        }
+        String brand = trimToNull(product.brand());
+        String model = trimToNull(cleanModel(product.model()));
+        if (brand == null || model == null || !REGULATORY_MODEL.matcher(model).matches()) {
+            return null;
+        }
+        String commercial = commercialName(product, fallbackName);
+        if (commercial == null) {
+            return null;
+        }
+        String capacity = storageLabel(product, domainLanguage);
+        return normalizeSpaces(displayBrand(brand) + " " + commercial + (capacity == null ? "" : " " + capacity));
     }
 
     /**
@@ -322,7 +404,9 @@ public class ProductSeoMetaService {
     }
 
     /**
-     * Storage capacity label ({@code 128 Go}, {@code 1 To}) from the indexed attribute.
+     * Storage capacity label ({@code 128 Go}, {@code 1 To}) from the indexed attribute. A capacity under
+     * {@value #MIN_LABEL_STORAGE_GB} Go is not shown: on phones it is a memory read in megabytes (Nokia 2660 Flip,
+     * {@code 128 Mo} stored as 12).
      */
     private String storageLabel(Product product, DomainLanguage domainLanguage) {
         if (product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
@@ -330,7 +414,7 @@ public class ProductSeoMetaService {
         }
         IndexedAttribute attribute = product.getAttributes().getIndexed().get("STORAGE_CAPACITY");
         Double gigabytes = attribute == null ? null : attribute.getNumericValue();
-        if (gigabytes == null || !Double.isFinite(gigabytes) || gigabytes <= 0) {
+        if (gigabytes == null || !Double.isFinite(gigabytes) || gigabytes < MIN_LABEL_STORAGE_GB) {
             return null;
         }
         boolean fr = isFrench(domainLanguage);

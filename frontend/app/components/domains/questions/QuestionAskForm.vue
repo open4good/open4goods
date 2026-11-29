@@ -241,28 +241,46 @@ const suggestionPath = ({ verticalId, slug }: QuestionSummaryDto) =>
     ? buildQuestionPagePath(verticalId, slug)
     : buildQuestionHubPath()
 
+// The text goes in a POST body, never in a URL (GOU-2996); only the latest
+// debounced request stays active.
 let similarTimer: ReturnType<typeof setTimeout> | undefined
-watch(question, value => {
+let similarController: AbortController | undefined
+const cancelSimilar = () => {
   clearTimeout(similarTimer)
+  similarController?.abort()
+  similarController = undefined
+}
+watch(question, value => {
+  cancelSimilar()
   const text = value?.trim() ?? ''
   if (!enabled.value || text.length < MIN_QUESTION_LENGTH) {
     suggestions.value = []
     return
   }
   similarTimer = setTimeout(async () => {
+    const controller = new AbortController()
+    similarController = controller
     try {
-      suggestions.value = await $fetch<QuestionSummaryDto[]>(
+      suggestions.value = await csrfFetch<QuestionSummaryDto[]>(
         '/api/questions/similar',
         {
-          query: { q: text },
+          method: 'POST',
+          body: { q: text },
+          signal: controller.signal,
         }
       )
     } catch {
-      suggestions.value = []
+      if (!controller.signal.aborted) {
+        suggestions.value = []
+      }
+    } finally {
+      if (similarController === controller) {
+        similarController = undefined
+      }
     }
   }, SIMILAR_DEBOUNCE_MS)
 })
-onBeforeUnmount(() => clearTimeout(similarTimer))
+onBeforeUnmount(cancelSimilar)
 
 const handleCaptchaVerify = (token: string) => {
   captchaToken.value = token

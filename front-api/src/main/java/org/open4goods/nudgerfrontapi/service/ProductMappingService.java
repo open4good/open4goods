@@ -543,7 +543,10 @@ public class ProductMappingService {
      * {@code metaTitle} and {@code metaDescription} are computed by
      * {@link ProductSeoMetaService}, the single source of truth for product SEO
      * metadata; the stored meta description is only a fallback. The page title
-     * (H1) drops the manufacturer reference appended to some models. {@code factualSummary} is built by
+     * (H1) drops the manufacturer reference appended to some models. When the model is only a regulatory
+     * number (Apple {@code A3094}, GOU-3003) or, in the verticals of {@code front.commercial-name.enabled-verticals},
+     * a technical reference ({@code SAMSUNG SM-A175F/DSB}, GOU-3016), the display name, card name and page title take
+     * the commercial label of {@link ProductSeoMetaService#commercialLabel}. {@code factualSummary} is built by
      * {@link ProductFactualSummaryService} when the vertical flag is on (GOU-2802).
      * </p>
      *
@@ -559,12 +562,16 @@ public class ProductMappingService {
         }
         String seoName = resolveProductSeoName(product, domainLanguage, locale);
         String metaDescription = productSeoMetaService.buildMetaDescription(product, seoName, vConfig, domainLanguage);
+        // A model that does not name the product (APPLE A3094, SAMSUNG SM-A175F/DSB) gives way to the commercial name
+        String commercialLabel = productSeoMetaService.commercialLabel(product, seoName, vConfig, domainLanguage);
         return new ProductNamesDto(
-                resolveDisplayName(product, domainLanguage, locale),
-                safeCanonicalName(product, resolveLocalisedString(product.getNames().getCardName(), domainLanguage, locale)),
-                productSeoMetaService.stripManufacturerReference(
-                        safeCanonicalName(product, resolveLocalisedString(product.getNames().getPageTitle(), domainLanguage, locale)),
-                        product),
+                commercialLabel != null ? commercialLabel : resolveDisplayName(product, domainLanguage, locale),
+                commercialLabel != null ? commercialLabel
+                        : safeCanonicalName(product, resolveLocalisedString(product.getNames().getCardName(), domainLanguage, locale)),
+                commercialLabel != null ? commercialLabel
+                        : productSeoMetaService.stripManufacturerReference(
+                                safeCanonicalName(product, resolveLocalisedString(product.getNames().getPageTitle(), domainLanguage, locale)),
+                                product),
                 safeCanonicalName(product, resolveLocalisedString(product.getNames().getSeoName(), domainLanguage, locale)),
                 productSeoMetaService.buildMetaTitle(product, seoName, vConfig, domainLanguage),
                 metaDescription != null ? metaDescription

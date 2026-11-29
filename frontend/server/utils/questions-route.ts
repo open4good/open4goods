@@ -4,6 +4,7 @@ import type { DomainLanguage } from '~~/shared/utils/domain-language'
 import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
 import { useQuestionsService } from '~~/shared/api-client/services/questions.services'
 
+import { resolveClientIp } from './client-ip'
 import { extractBackendErrorDetails } from './log-backend-error'
 
 /** Route context of the visitor questions proxy routes. */
@@ -27,7 +28,8 @@ export const useQuestionsRoute = (event: H3Event): QuestionsRouteContext => {
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
   const { domainLanguage } = resolveDomainLanguage(rawHost)
-  const clientIp = getRequestIP(event, { xForwardedFor: true }) ?? ''
+  // Backend daily limit and hCaptcha `remoteip` both rely on this IP.
+  const clientIp = resolveClientIp(event) ?? ''
 
   return {
     domainLanguage,

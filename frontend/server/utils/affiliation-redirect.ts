@@ -4,7 +4,6 @@ import {
   createError,
   getCookie,
   getQuery,
-  getRequestIP,
   getRouterParam,
   send,
   setResponseHeader,
@@ -23,6 +22,7 @@ import {
   NAVIGATION_SIGNAL_COOKIE_VALUE,
 } from '~~/shared/utils/navigation-signal'
 
+import { resolveClientIp } from './client-ip'
 import { extractBackendErrorDetails } from './log-backend-error'
 
 const SUPPORTED_METHODS: AffiliationRedirectHttpMethod[] = ['GET', 'POST']
@@ -134,17 +134,6 @@ const isBlockedUserAgent = (event: H3Event, userAgent?: string): boolean => {
 }
 
 /**
- * Client IP: Cloudflare's header when present (prod is behind Cloudflare then
- * Caddy), else the request IP honouring X-Forwarded-For.
- */
-const resolveClientIp = (event: H3Event): string | undefined => {
-  const header = event.node.req.headers['cf-connecting-ip']
-  const cfIp = (Array.isArray(header) ? header[0] : header)?.trim()
-
-  return cfIp || getRequestIP(event, { xForwardedFor: true })
-}
-
-/**
  * Own hosts (GOU-2577): NUXT_AFFILIATION_BLOCKED_IPS, comma separated exact IPs
  * or CIDR prefixes, IPv4 and IPv6. Invalid entries are ignored.
  */
@@ -164,7 +153,7 @@ const isBlockedIp = (event: H3Event): boolean => {
     return false
   }
 
-  const clientIp = resolveClientIp(event)?.replace(/^::ffff:/i, '')
+  const clientIp = resolveClientIp(event)
   const clientFamily = clientIp ? isIP(clientIp) : 0
 
   if (!clientIp || !clientFamily) {
