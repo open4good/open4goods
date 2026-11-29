@@ -390,6 +390,22 @@
                                         <groupId>org.apache.maven.plugins</groupId>
                                         <artifactId>maven-failsafe-plugin</artifactId>
                                         <version>${maven-failsafe-plugin.version}</version>
+                                        <configuration>
+                                                <!-- Test the classes, not the Spring Boot repackaged jar (BOOT-INF/classes). -->
+                                                <classesDirectory>${project.build.outputDirectory}</classesDirectory>
+                                        </configuration>
+                                        <dependencies>
+                                                <dependency>
+                                                        <groupId>org.apache.maven.surefire</groupId>
+                                                        <artifactId>surefire-junit-platform</artifactId>
+                                                        <version>${maven-failsafe-plugin.version}</version>
+                                                </dependency>
+                                                <dependency>
+                                                        <groupId>org.junit.platform</groupId>
+                                                        <artifactId>junit-platform-launcher</artifactId>
+                                                        <version>${junit-jupiter.version}</version>
+                                                </dependency>
+                                        </dependencies>
                                 </plugin>
                                 <plugin>
                                         <groupId>org.apache.maven.plugins</groupId>
@@ -683,6 +699,31 @@
                   <phase>validate</phase>
                   <goals>
                     <goal>resolve-dependencies</goal>
+                  </goals>
+                </execution>
+              </executions>
+            </plugin>
+          </plugins>
+        </build>
+      </profile>
+      <!--
+        Integration tests (*IT, Testcontainers, needs Docker): mvn -Pit verify.
+        Without this profile, failsafe has no bound goal and the *IT classes never run.
+        CI: integration-tests.yml, called by pr-gate.yml (GOU-3082).
+      -->
+      <profile>
+        <id>it</id>
+        <build>
+          <plugins>
+            <plugin>
+              <groupId>org.apache.maven.plugins</groupId>
+              <artifactId>maven-failsafe-plugin</artifactId>
+              <executions>
+                <execution>
+                  <id>integration-tests</id>
+                  <goals>
+                    <goal>integration-test</goal>
+                    <goal>verify</goal>
                   </goals>
                 </execution>
               </executions>

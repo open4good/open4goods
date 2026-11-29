@@ -24,7 +24,7 @@ jobs:
       verticals: ${{ steps.filter.outputs.verticals }}
       config: ${{ steps.filter.outputs.config }}
       agent_runner: ${{ steps.filter.outputs.agent_runner }}
-      it: ${{ steps.filter.outputs.it }}
+      integration_tests: ${{ steps.filter.outputs.integration_tests }}
     steps:
       # The PR merge commit: its first parent is the tip of main.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -37,11 +37,11 @@ jobs:
           # Paths of the former pull_request filters of each called workflow.
           # In a case pattern, * also matches "/".
           git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
-          backend=false frontend=false verticals=false config=false agent_runner=false
+          backend=false frontend=false verticals=false config=false agent_runner=false integration_tests=false
           while IFS= read -r f; do
             case "$f" in
               .github/workflows/pr-gate.yml)
-                backend=true frontend=true verticals=true config=true agent_runner=true ;;
+                backend=true frontend=true verticals=true config=true agent_runner=true integration_tests=true ;;
             esac
             case "$f" in
               frontend/*) ;;
@@ -63,19 +63,46 @@ jobs:
             case "$f" in
               agent-runner/* | pom.xml | .github/workflows/agent-runner-image.yml) agent_runner=true ;;
             esac
+            # Modules with *IT classes and every module they depend on (mvn -pl <IT modules> -am), sources and
+            # pom only. Update this list when a module with *IT classes or one of its dependencies changes.
+            case "$f" in
+              verticals/src/main/resources/guides/*) ;;
+              pom.xml | .github/workflows/integration-tests.yml \
+                | model/src/* | model/pom.xml | commons/src/* | commons/pom.xml \
+                | verticals/src/* | verticals/pom.xml | api/src/* | api/pom.xml | front-api/src/* | front-api/pom.xml \
+                | services/serialisation/src/* | services/serialisation/pom.xml \
+                | services/remotefilecaching/src/* | services/remotefilecaching/pom.xml \
+                | services/evaluation/src/* | services/evaluation/pom.xml \
+                | services/product-repository/src/* | services/product-repository/pom.xml \
+                | services/image-processing/src/* | services/image-processing/pom.xml \
+                | services/embedding-djl/src/* | services/embedding-djl/pom.xml \
+                | services/eprel-service/src/* | services/eprel-service/pom.xml \
+                | services/wikidata-service/src/* | services/wikidata-service/pom.xml \
+                | services/opendata/src/* | services/opendata/pom.xml \
+                | services/brand/src/* | services/brand/pom.xml \
+                | services/prompt/src/* | services/prompt/pom.xml \
+                | services/feedservice/src/* | services/feedservice/pom.xml \
+                | services/contribution/src/* | services/contribution/pom.xml \
+                | services/icecat/src/* | services/icecat/pom.xml \
+                | services/favicon/src/* | services/favicon/pom.xml \
+                | services/captcha/src/* | services/captcha/pom.xml \
+                | services/github-feedback/src/* | services/github-feedback/pom.xml \
+                | services/google-indexation/src/* | services/google-indexation/pom.xml)
+                integration_tests=true ;;
+            esac
           done < "$RUNNER_TEMP/changed.txt"
-          # it: reserved for the integration tests job (sub-issue of GOU-3061), same scope as backend.
           {
             echo "backend=$backend"
             echo "frontend=$frontend"
             echo "verticals=$verticals"
             echo "config=$config"
             echo "agent_runner=$agent_runner"
-            echo "it=$backend"
+            echo "integration_tests=$integration_tests"
           } | tee -a "$GITHUB_OUTPUT"
           {
             echo "### Changed paths: $(wc -l < "$RUNNER_TEMP/changed.txt") files"
             echo "backend=$backend frontend=$frontend verticals=$verticals config=$config agent_runner=$agent_runner"
+            echo "integration_tests=$integration_tests"
           } >> "$GITHUB_STEP_SUMMARY"
 
   lint:
@@ -113,11 +140,17 @@ jobs:
     if: needs.changes.outputs.agent_runner == 'true'
     uses: ./.github/workflows/agent-runner-image.yml
 
+  integration-tests:
+    name: Integration tests
+    needs: changes
+    if: needs.changes.outputs.integration_tests == 'true'
+    uses: ./.github/workflows/integration-tests.yml
+
   gate:
     name: PR gate
     # always(): a skipped required check counts as passed, the gate must report every time.
     if: always()
-    needs: [changes, lint, backend, frontend, verticals, config, agent-runner]
+    needs: [changes, lint, backend, frontend, verticals, config, agent-runner, integration-tests]
     runs-on: ubuntu-latest
     steps:
       - name: Check the results of the called workflows
