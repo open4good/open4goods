@@ -193,6 +193,34 @@ describe('ProductAttributeSourcingLabel', () => {
     expect(countLabel.text()).toContain('1 source')
   })
 
+  it('prefers the provided value (with unit) over the raw best value', () => {
+    const sourcing: ProductAttributeSourceDto = {
+      bestValue: '60',
+      conflicts: false,
+      sources: new Set(),
+    }
+
+    const wrapper = mountComponent(sourcing, '60\u00a0cm')
+
+    expect(wrapper.find('.product-attribute-sourcing__value-text').text()).toBe(
+      '60\u00a0cm'
+    )
+  })
+
+  it('falls back to the best value when no value is provided', () => {
+    const sourcing: ProductAttributeSourceDto = {
+      bestValue: '60',
+      conflicts: false,
+      sources: new Set(),
+    }
+
+    const wrapper = mountComponent(sourcing, '')
+
+    expect(wrapper.find('.product-attribute-sourcing__value-text').text()).toBe(
+      '60'
+    )
+  })
+
   it('hides tooltip when sourcing is missing', () => {
     const wrapper = mountComponent(null, 'Displayed value')
     expect(wrapper.find('.v-btn-stub').exists()).toBe(false)
