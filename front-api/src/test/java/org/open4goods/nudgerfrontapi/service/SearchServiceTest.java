@@ -490,7 +490,7 @@ class SearchServiceTest {
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
         java.util.List<org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.Agg> aggs = new java.util.ArrayList<>();
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < SearchService.MAX_AGGREGATIONS + 16; i++) {
             aggs.add(new org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.Agg("t" + i, "vertical",
                     org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.AggType.terms, null, null,
                     Integer.MAX_VALUE, null));
@@ -507,6 +507,30 @@ class SearchServiceTest {
         assertThat(nativeQuery.getAggregations()).hasSize(SearchService.MAX_AGGREGATIONS);
         nativeQuery.getAggregations().values().forEach(a -> assertThat(a.terms().size())
                 .isEqualTo(SearchService.MAX_AGG_BUCKETS));
+    }
+
+    @Test
+    void search_shouldServeTheThirtySevenAggregationsOfTheFridgeCategoryPage() {
+        // GOU-3113: /frigos asks 37 aggregations; the former bound (20) silently emptied the
+        // technical facets beyond the 20th (LOW_NOISE, CLIMATE_CLASS...).
+        SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
+                java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
+        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        java.util.List<org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.Agg> aggs = new java.util.ArrayList<>();
+        for (int i = 0; i < 37; i++) {
+            aggs.add(new org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.Agg("t" + i, "vertical",
+                    org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.AggType.terms, null, null,
+                    null, null));
+        }
+
+        searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, null,
+                new org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto(aggs), null);
+
+        ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor = ArgumentCaptor
+                .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
+        verify(repository).search(captor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        NativeQuery nativeQuery = (NativeQuery) captor.getValue();
+        assertThat(nativeQuery.getAggregations()).hasSize(37).containsKeys("t0", "t28", "t36");
     }
 
     @Test
