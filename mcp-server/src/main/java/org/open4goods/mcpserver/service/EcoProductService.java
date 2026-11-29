@@ -54,6 +54,7 @@ import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
 import org.open4goods.mcpserver.dto.ToolResults.UsedAlternativesResult;
 import org.open4goods.mcpserver.exception.InvalidInputException;
 import org.open4goods.mcpserver.exception.NotFoundException;
+import org.open4goods.mcpserver.service.ModelVariants.Line;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -444,7 +445,9 @@ public class EcoProductService {
      * <li>Price order: the products kept are sorted on the price of their shown offer, and given only up to a price
      * that no product left unread can undercut ({@link #certifiedPriceBound}).</li>
      * </ul>
-     * <p>When the pages run out full before the limit is met, the note says the list is partial.</p>
+     * <p>Once ordered, the variants of a model are one line ({@link ModelVariants}): the first in the order stands for
+     * them, and the limit counts models. When the pages run out full before the limit is met, the note says the list is
+     * partial.</p>
      */
     private SearchResult searchInCategory(SearchQuery search, List<Filter> baseFilters, OfferCriteria criteria,
             String sort, int size, boolean includeLinks, boolean activeOffersOnly, String channel) {
@@ -483,7 +486,10 @@ public class EcoProductService {
         List<ProductSummary> products;
         Double priceBound = null;
         if (byPrice) {
-            List<ProductSummary> sorted = window.kept().stream().sorted(PRICE_ORDER).toList();
+            // Grouped once sorted: the cheapest variant of a model stands for it.
+            List<ProductSummary> sorted = ModelVariants.group(window.kept().stream()
+                    .sorted(Comparator.comparing(Line::summary, PRICE_ORDER))
+                    .toList());
             if (!window.exhausted() && !sorted.isEmpty()) {
                 double ceiling = shownPrice(sorted.get(Math.min(size, sorted.size()) - 1));
                 double bound = certifiedPriceBound(categoryId, search.query(), filters, ceiling, window.read());
@@ -493,7 +499,7 @@ public class EcoProductService {
             products = sorted.stream().limit(size).toList();
         }
         else {
-            products = window.kept().stream().limit(size).toList();
+            products = ModelVariants.group(window.kept()).stream().limit(size).toList();
         }
         boolean partial = !window.exhausted() && products.size() < size;
 
@@ -524,17 +530,19 @@ public class EcoProductService {
 
     /**
      * Reads up to {@value #MAX_PAGES} pages of front-api's order, keeping the products whose shown offer meets the
-     * criteria (and rated ones only when {@code ratedOnly}), until {@code size} are kept or a page comes back short.
+     * criteria (and rated ones only when {@code ratedOnly}), until {@code size} distinct models are kept
+     * ({@link ModelVariants}) or a page comes back short.
      */
     private Window readPages(String categoryId, String query, ProductSearchRequest request, int pageSize, int size,
             boolean ratedOnly, OfferCriteria criteria, boolean includeLinks, String channel) {
-        List<ProductSummary> kept = new ArrayList<>();
+        List<Line> kept = new ArrayList<>();
+        ModelVariants.Counter models = new ModelVariants.Counter();
         Set<String> seen = new HashSet<>();
         int read = 0;
         int unrated = 0;
         int mismatches = 0;
         boolean exhausted = false;
-        for (int page = 0; page < MAX_PAGES && kept.size() < size; page++) {
+        for (int page = 0; page < MAX_PAGES && models.models() < size; page++) {
             List<Product> products = frontApiClient.searchInCategory(categoryId, query, request, page, pageSize);
             read += products.size();
             for (Product product : products) {
@@ -549,7 +557,9 @@ public class EcoProductService {
                     mismatches++;
                 }
                 else {
-                    kept.add(summary);
+                    Line line = ModelVariants.line(product, summary);
+                    models.add(line);
+                    kept.add(line);
                 }
             }
             if (products.size() < pageSize) {
@@ -649,21 +659,27 @@ public class EcoProductService {
                 : "Liste partielle : " + read + " produits lus, d'autres produits conformes peuvent suivre.";
     }
 
+    /**
+     * Site-wide search, by front-api's relevance: the products whose shown offer meets the criteria, variants of a model
+     * as one line ({@link ModelVariants}), up to {@code size} models.
+     */
     private SearchResult globalSearch(String query, FilterRequest filters, OfferCriteria criteria, int size,
             boolean includeLinks, boolean activeOffersOnly, String channel) {
         GlobalSearchResponse response = frontApiClient.globalSearch(new GlobalSearchRequest(query, filters, null, 0, size));
         // front-api pages the long tail only: the category groups come whole, so they are all checked here.
-        List<ProductSummary> found = response == null || response.verticalGroups() == null ? List.of()
+        List<Line> found = response == null || response.verticalGroups() == null ? List.of()
                 : response.verticalGroups().stream()
                         .filter(Objects::nonNull)
                         .filter(group -> group.results() != null)
                         .flatMap(group -> group.results().stream().map(result -> covered(group, result)))
                         .filter(Objects::nonNull)
-                        .map(entry -> mapper.summary(entry.product(), entry.covered(), criteria.condition(), channel,
-                                includeLinks))
+                        .map(entry -> ModelVariants.line(entry.product(), mapper.summary(entry.product(),
+                                entry.covered(), criteria.condition(), channel, includeLinks)))
                         .toList();
-        List<ProductSummary> products = found.stream().filter(criteria::accepts).limit(size).toList();
-        long mismatches = found.stream().filter(summary -> !criteria.accepts(summary)).count();
+        List<ProductSummary> products = ModelVariants.group(found.stream()
+                .filter(line -> criteria.accepts(line.summary()))
+                .toList()).stream().limit(size).toList();
+        long mismatches = found.stream().filter(line -> !criteria.accepts(line.summary())).count();
         List<Product> uncovered = response == null ? List.of()
                 : Stream.concat(stream(response.missingVerticalResults()), stream(response.accessoryResults()))
                         .map(GlobalSearchResult::product)
@@ -855,13 +871,13 @@ public class EcoProductService {
     /**
      * Products read from front-api for one category search.
      *
-     * @param kept            products kept, in front-api's order
+     * @param kept            products kept, in front-api's order, variants not grouped yet
      * @param read            products read, from the first of front-api's order
      * @param unrated         products left out of an ImpactScore ranking for want of a score
      * @param offerMismatches products left out because their shown offer misses the criteria
      * @param exhausted       whether a page came back short: every matching product was read
      */
-    private record Window(List<ProductSummary> kept, int read, int unrated, int offerMismatches, boolean exhausted) {
+    private record Window(List<Line> kept, int read, int unrated, int offerMismatches, boolean exhausted) {
     }
 
     /**

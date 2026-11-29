@@ -2,8 +2,10 @@ package org.open4goods.mcpserver.service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -23,6 +25,7 @@ import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
 import org.open4goods.mcpserver.exception.InvalidInputException;
 import org.open4goods.mcpserver.service.EcoProductService.OfferCriteria;
+import org.open4goods.mcpserver.service.ModelVariants.Line;
 import org.open4goods.mcpserver.service.ProductViewMapper.Capacity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,6 +56,9 @@ import org.springframework.stereotype.Service;
  * search of {@code POST /products} with the card facets, whose indexed attributes carry the size). When the last page
  * read was full, the note says the list may be partial. The covered categories come from the cached category
  * list.</p>
+ *
+ * <p>The variants of a model are one alternative ({@link ModelVariants}): the first in the ImpactScore order stands for
+ * them and lists the others, and the limit counts models.</p>
  */
 @Service
 public class BetterAlternativesService {
@@ -138,19 +144,25 @@ public class BetterAlternativesService {
                 EcoProductService.filterRequest(filters));
         int pageSize = Math.min(size * FETCH_FACTOR, properties.getMaxResults() * 2);
 
-        List<BetterAlternative> alternatives = new ArrayList<>();
+        List<Line> kept = new ArrayList<>();
+        Map<String, Double> gains = new HashMap<>();
+        ModelVariants.Counter models = new ModelVariants.Counter();
         Set<String> seen = new HashSet<>();
         boolean exhausted = false;
         int read = 0;
-        for (int page = 0; page < MAX_PAGES && alternatives.size() < size; page++) {
+        for (int page = 0; page < MAX_PAGES && models.models() < size; page++) {
             List<Product> candidates = frontApiClient.searchInCategory(category.id(), null, request, page, pageSize);
             read += candidates.size();
-            keep(candidates, reference, criteria, channel, links, size, alternatives, seen);
+            keep(candidates, reference, criteria, channel, links, size, kept, gains, models, seen);
             if (candidates.size() < pageSize) {
                 exhausted = true;
                 break;
             }
         }
+        // The variants of a model are one alternative: the first in the ImpactScore order stands for them.
+        List<BetterAlternative> alternatives = ModelVariants.group(kept).stream()
+                .map(summary -> new BetterAlternative(summary, gains.get(summary.gtin())))
+                .toList();
         boolean partial = !exhausted && alternatives.size() < size;
         String note = joined(alternativesNote(alternatives, reference, partial, read), comparison.note(),
                 EcoProductService.limitNote(limit, size));
@@ -163,13 +175,16 @@ public class BetterAlternativesService {
      * Keeps the candidates of one page, in front-api's order: rated, strictly better once rounded as shown, with an
      * active offer shown and, with a ceiling, a best new offer under it ({@code criteria}), neither the reference nor
      * one already kept. front-api has already applied the filters on the index; these checks hold whatever it returns.
+     * Once {@code size} models are kept, only the variants of these models are still kept ({@link ModelVariants}).
      */
     private void keep(List<Product> candidates, ProductSummary reference, OfferCriteria criteria, String channel,
-            boolean links, int size, List<BetterAlternative> alternatives, Set<String> seen) {
+            boolean links, int size, List<Line> kept, Map<String, Double> gains, ModelVariants.Counter models,
+            Set<String> seen) {
         double referenceScore = reference.impactScore().scoreOn20();
         for (Product candidate : candidates) {
-            if (alternatives.size() >= size) {
-                return;
+            ModelVariants.Key key = ModelVariants.key(candidate);
+            if (models.models() >= size && !models.has(key)) {
+                continue;
             }
             ProductSummary summary = mapper.summary(candidate, true, ProductViewMapper.NEW, channel, links);
             if (summary.gtin() == null || summary.gtin().equals(reference.gtin()) || !seen.add(summary.gtin())
@@ -183,7 +198,10 @@ public class BetterAlternativesService {
             if (!criteria.accepts(summary)) {
                 continue;
             }
-            alternatives.add(new BetterAlternative(summary, gain));
+            Line line = new Line(summary, key);
+            models.add(line);
+            kept.add(line);
+            gains.put(summary.gtin(), gain);
         }
     }
 

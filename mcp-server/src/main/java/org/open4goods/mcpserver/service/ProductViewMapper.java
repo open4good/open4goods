@@ -167,7 +167,8 @@ public class ProductViewMapper {
                 offers == null ? null : offers.offersCount(),
                 hasUsedOffers(offers),
                 bestOffer(offers, condition, channel, includeLinks),
-                linkService.productUrl(product.fullSlug()));
+                linkService.productUrl(product.fullSlug()),
+                null);
     }
 
     /**
