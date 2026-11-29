@@ -92,6 +92,12 @@ Un déploiement bêta ou une release prod ne coupe plus un batch complet de l'ap
 - le passage de génération open data (`OpenDataService`, ~3 h, GOU-2298) pose et
   supprime le même marqueur : il diffère aussi le redémarrage. Le fichier, partagé
   avec le batch, ne disparaît qu'à la fin du dernier des deux ;
+- l'import des flux (`FeedIndexingService`, chaque nuit à partir de 23:13) le pose
+  aussi, pour chaque flux, de son entrée dans la file à la fin de son import
+  (GOU-3118) : la release v1.0.93 du 29/11 avait arrêté l'api à 01:32:20 en plein
+  téléchargement du flux Carrefour marketplace, perdu sans erreur dans son log.
+  Un arrêt de l'api pendant un import écrit `Feed import interrupted by the api
+  shutdown` dans le log principal et dans celui du flux ;
 - l'api écrit `/opt/open4goods/run/api-batch.marker` (`pid=`, `started=`) au
   début du batch et le supprime à la fin, échec compris (propriété
   `batch-running-marker` de la configuration de l'environnement dans
