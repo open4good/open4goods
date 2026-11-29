@@ -23,8 +23,10 @@ parser:
   removeParenthesis: false
 # EPREL sends the refrigerant as free text: R32 next to R-32, R290 next to R-290, R410A next to R-410A (MCP audit of
 # the beta, 29/11/2026; nudger.fr listing of 29/11: R32 39, R-32 13, R290 10, R410A 1). One canonical name, without
-# hyphen or space, for the filter (GOU-2999). The keys are written after upper-casing and space collapsing. The GWP is
-# not derived from this name: REFRIGERANT_GWP keeps its own EPREL value (GOU-2982).
+# hyphen or space, for the filter (GOU-2999). The keys are written after upper-casing and space collapsing. The
+# ImpactScore V2 of air conditioners reads its GWP from this name, through these mappings
+# (v2.criteriaValueTables of impactscores/air-conditioner.yml, GOU-3096); the REFRIGERANT_GWP attribute keeps its own
+# EPREL value.
 mappings:
   "R-32": "R32"
   "R 32": "R32"

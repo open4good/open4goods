@@ -410,6 +410,75 @@ class PriceAggregationServiceTest {
                 .containsExactly(new PriceHistory(now, 1000.0, "rakuten.com"));
     }
 
+    /**
+     * Verifies {@link PriceAggregationService#refreshPrices}, replayed by the expired price sweep (GOU-3099), gives
+     * the same best offer, offers count and conditions as {@code onProduct} on mixed fresh and expired offers: the
+     * expired cheaper offer is dropped, the fresh more expensive one becomes the best offer.
+     *
+     * @throws Exception when aggregation fails
+     */
+    @Test
+    void refreshPricesMatchesOnProductOnMixedOffers() throws Exception {
+        long now = System.currentTimeMillis();
+        long expired = now - Duration.ofDays(3).toMillis();
+        Product aggregated = mixedOffersProduct(now, expired);
+        Product refreshed = mixedOffersProduct(now, expired);
+
+        new PriceAggregationService(LOGGER).onProduct(aggregated, new VerticalConfig());
+        new PriceAggregationService(LOGGER).refreshPrices(refreshed, now);
+
+        assertThat(refreshed.getOffersCount()).isEqualTo(2).isEqualTo(aggregated.getOffersCount());
+        assertThat(refreshed.getPrice().getMinPrice().getDatasourceName()).isEqualTo("fnac.com");
+        assertThat(refreshed.getPrice().getMinPrice().getPrice()).isEqualTo(649.0);
+        assertThat(refreshed.getPrice().getMinPrice().getDatasourceName())
+                .isEqualTo(aggregated.getPrice().getMinPrice().getDatasourceName());
+        assertThat(refreshed.getPrice().getMinPrice().getPrice())
+                .isEqualTo(aggregated.getPrice().getMinPrice().getPrice());
+        assertThat(refreshed.getPrice().getConditions())
+                .containsExactlyInAnyOrder(ProductCondition.NEW, ProductCondition.OCCASION)
+                .containsExactlyInAnyOrderElementsOf(aggregated.getPrice().getConditions());
+        assertThat(refreshed.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+                .containsExactlyInAnyOrder("fnac.com", "backmarket.fr");
+    }
+
+    /**
+     * Verifies a product whose offers have all expired ends with no offer, no best offer and no condition.
+     */
+    @Test
+    void refreshPricesWithOnlyExpiredOffersClearsTheBestOffer() {
+        long now = System.currentTimeMillis();
+        long expired = now - Duration.ofDays(3).toMillis();
+        Product product = new Product(123L);
+        AggregatedPrice darty = aggregated("darty.com", "https://example.com/darty", 599.0, expired);
+        product.getPrice().getOffers().add(darty);
+        product.getPrice().getOffers().add(aggregated("fnac.com", "https://example.com/fnac", 649.0, expired));
+        product.getPrice().setMinPrice(darty);
+        product.getPrice().getConditions().add(ProductCondition.NEW);
+        product.setOffersCount(2);
+
+        new PriceAggregationService(LOGGER).refreshPrices(product, now);
+
+        assertThat(product.getOffersCount()).isZero();
+        assertThat(product.getPrice().getMinPrice()).isNull();
+        assertThat(product.getPrice().getOffers()).isEmpty();
+        assertThat(product.getPrice().getConditions()).isEmpty();
+        assertThat(product.getPrice().getLastOfferSeen()).containsEntry(ProductCondition.NEW, expired);
+    }
+
+    /** A product whose stored best offer has expired, with a fresh more expensive offer and a fresh occasion. */
+    private static Product mixedOffersProduct(long now, long expired) {
+        Product product = new Product(123L);
+        AggregatedPrice expiredCheapest = aggregated("darty.com", "https://example.com/darty", 599.0, expired);
+        product.getPrice().getOffers().add(expiredCheapest);
+        product.getPrice().getOffers().add(aggregated("fnac.com", "https://example.com/fnac", 649.0, now));
+        AggregatedPrice occasion = aggregated("backmarket.fr", "https://example.com/bm", 699.0, now);
+        occasion.setProductState(ProductCondition.OCCASION);
+        product.getPrice().getOffers().add(occasion);
+        product.getPrice().setMinPrice(expiredCheapest);
+        product.setOffersCount(3);
+        return product;
+    }
+
     private static AggregatedPrice aggregated(String datasource, String url, double priceValue, Long seenAt) {
         AggregatedPrice offer = new AggregatedPrice(offer(datasource, url, priceValue, 0.0, 2, 4));
         offer.setTimeStamp(seenAt);

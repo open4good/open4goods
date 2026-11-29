@@ -661,6 +661,7 @@ attributesConfig:
   configs:
     - key: "CLASSE_ENERGY"
     - key: "ENERGY_CONSUMPTION_100_CYCLES"
+    - key: "ENERGY_EFFICIENCY_INDEX"
     - key: "WATER_CONSUMPTION"
     - key: "NOISE_LEVEL"
     - key: "NOISE_CLASS"

@@ -50,6 +50,10 @@ parsers:
   weight:
     minKg: 0.08
     maxKg: 0.6
+  # The EPREL warranty is the one of the model: it alone counts when it is filled in, so that every GTIN of a model
+  # gets the same warranty and a merchant no longer raises the ImpactScore (decision of 29/11/2026, GOU-3097).
+  warranty:
+    eprelOnlyWhenPresent: true
   # Plausible ranges (GOU-2707), in the unit of the indexed value: cm, kg. A source outside its range does not
   # vote; an elected value outside it is neither shown nor used by the ImpactScore, and is logged.
   bounds:

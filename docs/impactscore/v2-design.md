@@ -120,6 +120,10 @@ v2:
       normalization:
         method: MINMAX_QUANTILE
         params: { quantileLow: 0.02, quantileHigh: 0.98 }
+  criteriaValueTables:         # criterion read from a table by another attribute, V2 only (2.9)
+    REFRIGERANT_GWP:           # air-conditioner only (GOU-3096)
+      source: REFRIGERANT_NAME
+      values: { R32: 675, R290: 3, R410A: 2088 }
 ```
 
 Accessors on `ImpactScoreConfig` (all code goes through them; no direct
@@ -131,7 +135,8 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
 - `isEprelRequired()`: `true` in V1, `v2.eprelRequired` in V2 (default
   `true`). The filter cannot be lifted without V2, and going back to V1
   restores it;
-- `minRealWeightCoverage()`, `positionLabels()`, `criteriaScoring(key)`;
+- `minRealWeightCoverage()`, `positionLabels()`, `criteriaScoring(key)`,
+  `criterionValueTable(key)` (2.9);
 - `excludedEprelCategories()`: empty in V1, `v2.excludedEprelCategories` in V2 (3);
 - `minRatedForPositionLabel()` (`null` in V1) and `positionLevel(betterThan, ratedCount)`, the label rule of 2.4.
 
@@ -284,7 +289,8 @@ Delivered (GOU-1883): `effectiveScoring` (`AbstractScoreAggregationService`) rep
 - `MINMAX_QUANTILE` 0.02 / 0.98: `tv` `POWER_DENSITY_SDR` (GOU-1884, which replaced the
   `POWER_CONSUMPTION_SDR` and `_HDR` overrides with the raw watts, section 2.8), `oven`
   `OVEN_ENERGY_CONSUMPTION_CYCLE`, `dishwasher` `WATER_CONSUMPTION` and `ENERGY_CONSUMPTION_100_CYCLES`,
-  `washing-machine` `WATER_CONSUMPTION` and `ENERGY_CONSUMPTION_100_CYCLES`;
+  `washing-machine` `WATER_CONSUMPTION` and `ENERGY_CONSUMPTION_100_CYCLES` (the kWh bounds went to
+  `ENERGY_EFFICIENCY_INDEX` with the kWh weight, section 2.10);
 - `MINMAX_FIXED` 0 to 1 W: `POWER_CONSUMPTION_OFF` (`tv`, `dishwasher`, `washing-machine`) and
   `POWER_CONSUMPTION_STANDBY` (`dishwasher`); 0 to 2 W: `tv` `POWER_CONSUMPTION_STANDBY_NETWORKD` (its 98th
   percentile equals its median, so a quantile range would be degenerate);
@@ -384,6 +390,58 @@ ranks in the V1 top 5 %. The V2 matrix compares TVs per unit of screen area.
   this is accepted and bounded by the unchanged weight of the block.
 - **Composites.** `POWER_DENSITY_SDR` joins `ENERGY_CONSUMPTION` in V2, where
   the raw watts no longer count (2.7). V1 is unchanged.
+
+### 2.9 Value tables: one GWP per refrigerant (GOU-3096)
+
+The EPREL GWP of an air conditioner is declared by the supplier: on 2026-11-29, 10 of the 52 rated R32
+air conditioners declared another value than 675 (550 for 6 Mitsubishi, 657, 12), which alone put 7 Mitsubishi
+first in the V2 simulation. Owner decision of 2026-11-29 ([decisions.md](decisions.md)): one GWP per refrigerant.
+
+- **Mechanism.** `v2.criteriaValueTables.<criterion>`: `source` (an attribute of the vertical) and `values`
+  (raw value of the criterion by source value). In V2 only, the criterion is never scored from its own value: its
+  raw value is the table value of the indexed source value, then the criterion's own scoring applies. The source
+  value and the keys are compared trimmed, upper-cased, inner spaces collapsed, after the source attribute's
+  `mappings` (`R-32` gives `R32`, GOU-2999). `metadatas.source` holds the source key.
+- **No imputation.** A source value missing from the table, or no source value, gives no value: the criterion is
+  not real (C lowers), nothing is imputed. The exclusion (3) reads the table through the same pure function.
+- **Air conditioners.** `REFRIGERANT_GWP` from `REFRIGERANT_NAME`: R32 675, R290 3, R410A 2088 (Annex I of
+  Regulation (EU) 517/2014). V1 and the attribute shown on the product page keep the declared GWP.
+- **Validation.** `ImpactScoreMethodology` refuses a table whose criterion is not weighted by the V2 matrix or is
+  derived, without source, reading itself or a non-attribute, without value, with a blank key or a non-finite
+  value. The tables enter the methodology revision.
+
+### 2.10 Dishwashers and washing machines: energy on the EU efficiency index (GOU-3095)
+
+Decision 1 of 2026-11-29 (`decisions.md`, simulations in the document `resultats` of GOU-3039). The kWh per 100
+cycles grows with the capacity, so compact appliances ranked first: 9 compact dishwashers (9 place settings or
+fewer) in the V2 top 20, among them D classes, and a Spearman score/place settings of +0.09.
+
+- **Criterion.** `ENERGY_EFFICIENCY_INDEX`, the EEI of the EU energy label: `EEI = EPEC / SPEC × 100` for dishwashers
+  (regulation 2019/2017, reference consumption from the place settings and the width), `EEI_W = E_W / SCE_W × 100` for
+  washing machines (2019/2014, reference from the capacity). Read from EPREL `ENERGYEFFICIENCYINDEX`; washer-dryers
+  declare the EEI of the washing cycle under `ENERGYEFFICIENCYINDEXWASH`, same scale, a synonym of the attribute
+  (`ENERGYEFFICIENCYINDEXWASHANDDRY` is not). `impactBetterIs: LOWER`.
+- **Matrix.** The EEI takes the V2 weight of `ENERGY_CONSUMPTION_100_CYCLES` (0.3863636 dishwashers, 0.25 washing
+  machines) and its bounds (`MINMAX_QUANTILE` 0.02 / 0.98); the kWh leaves the V2 matrix (still displayed). The
+  water weight is unchanged. V1 is unchanged. Ovens are unchanged: their EEI sits on two steps and the option
+  reshuffled the whole category.
+- **No fallback.** A dishwasher without EEI (the 2010 label, no EEI on the 2019 scale) has no energy criterion, and
+  the kWh does not replace it: it is rated only if its other criteria reach the 0.60 coverage, which none of the 17
+  of 2026-11-13 does ("Not rated").
+- **Composites.** The EEI declares no `participateInScores`: in V2 the `ENERGY_CONSUMPTION` composite of these two
+  verticals keeps the energy class and the standby and off powers, without the kWh. A participating EEI would need a
+  V1 weight (`ParticipatingScoreHelper` refuses a V1 participant without weight), which would change V1.
+- **Effect** (export of 2026-11-13, `ImpactScoreSimulationTest`, EEI of EPREL indexed as by the aggregation):
+
+| Indicator | Dishwashers, before | Dishwashers, EEI | Washing machines, before | Washing machines, EEI |
+|---|---:|---:|---:|---:|
+| Compact appliances in the top 20 (9 place settings, 6 kg) | 9 | 0 | 5 | 0 |
+| Spearman score / capacity | +0.088 | +0.410 | -0.107 | +0.031 |
+| Energy classes of the top 20 | A 9, D 7, B 3, E 1 | A 20 | A 20 | A 20 |
+| Rated (median) | 1 000 (9.94) | 983 (11.00) | 1 339 (13.42) | 1 383 (13.34) |
+| Median / p95 score change | | 1.31 / 2.42 | | 0.25 / 1.64 |
+
+  Washing machines: 47 more rated (the EEI replaces a missing kWh), 3 fewer.
 
 ## 3. Exclusion
 

@@ -1,0 +1,158 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * Opens buying guides in a browser on the production build (GOU-3078). It catches what curl and
+ * Vitest miss: a guide turned into a 404 at hydration (PR #3872), a hydration mismatch, and a body
+ * hidden until JavaScript runs (GOU-3076).
+ *
+ * To add a guide: append its public path and title below, then record its vertical in
+ * tests/ci/record-front-api-fixtures.mjs (ROUTES) and run that script.
+ */
+const GUIDES = [
+  {
+    path: '/frigos/quel-volume-de-frigo-selon-le-nombre-de-personnes',
+    title: 'Quel volume de frigo choisir selon le nombre de personnes ?',
+  },
+  {
+    path: '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir',
+    title: 'OLED, QLED ou LED : quelle dalle de TV choisir ?',
+  },
+]
+
+const HYDRATION_MESSAGE = /hydration/i
+
+type BrowserErrors = { pageErrors: string[]; hydrationMessages: string[] }
+
+const watchBrowserErrors = (page: Page): BrowserErrors => {
+  const errors: BrowserErrors = { pageErrors: [], hydrationMessages: [] }
+  page.on('pageerror', error => errors.pageErrors.push(error.message))
+  page.on('console', message => {
+    if (HYDRATION_MESSAGE.test(message.text())) {
+      errors.hydrationMessages.push(`${message.type()}: ${message.text()}`)
+    }
+  })
+  return errors
+}
+
+/** Nuxt sets `isHydrating` to false once the app is mounted and every async setup has resolved. */
+const waitForHydration = async (page: Page) => {
+  await page.waitForLoadState('networkidle')
+  await page.waitForFunction(() => {
+    const root = document.querySelector('#__nuxt') as
+      (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } }) | null
+    return root?.__vue_app__?.$nuxt?.isHydrating === false
+  })
+}
+
+const expectGuide = async (page: Page, title: string) => {
+  await expect(page.locator('.error-page')).toHaveCount(0)
+  await expect(page.locator('h1')).toHaveText(title)
+  await expect(page.locator('.buying-guide__content p').first()).toBeVisible()
+}
+
+for (const guide of GUIDES) {
+  test.describe(guide.path, () => {
+    test('renders and hydrates without error', async ({ page }) => {
+      const errors = watchBrowserErrors(page)
+
+      const response = await page.goto(guide.path)
+      expect(response?.status()).toBe(200)
+      await waitForHydration(page)
+
+      await expectGuide(page, guide.title)
+      expect(errors.pageErrors, 'uncaught errors in the page').toEqual([])
+      expect(errors.hydrationMessages, 'hydration messages').toEqual([])
+    })
+
+    test('stays on the guide through its table of contents and heading anchors', async ({
+      page,
+    }) => {
+      await page.goto(guide.path)
+      await waitForHydration(page)
+
+      // The table of contents scrolls to a section (buttons, no URL change).
+      const tocEntry = page
+        .locator(
+          '.buying-guide__toc-rail .sticky-section-navigation__item button'
+        )
+        .nth(1)
+      const tocLabel = (await tocEntry.innerText()).trim()
+      await tocEntry.click()
+      await expect(
+        page
+          .locator('.buying-guide__content :is(h2, h3)', { hasText: tocLabel })
+          .first()
+      ).toBeInViewport()
+      await expectGuide(page, guide.title)
+
+      // Each H2/H3 is a link to its own anchor: the router must keep the guide, not reload it as a 404.
+      const headingLink = page
+        .locator('.buying-guide__content h2 a[href^="#"]')
+        .first()
+      const anchor = await headingLink.getAttribute('href')
+      await headingLink.click()
+      await expect
+        .poll(() => {
+          const url = new URL(page.url())
+          return `${url.pathname}${decodeURIComponent(url.hash)}`
+        })
+        .toBe(`${guide.path}${anchor}`)
+      await expectGuide(page, guide.title)
+    })
+
+    test.describe('without JavaScript', () => {
+      test.use({ javaScriptEnabled: false })
+
+      test('renders its body', async ({ page }) => {
+        const response = await page.goto(guide.path)
+        expect(response?.status()).toBe(200)
+
+        const firstParagraph = page.locator('.buying-guide__content p').first()
+        await expect(firstParagraph).toBeVisible()
+        // toBeVisible ignores opacity, and an ancestor at opacity 0 (SectionReveal before JS,
+        // GOU-3076) hides the paragraph while its own opacity stays 1: multiply up the tree.
+        const effectiveOpacity = await firstParagraph.evaluate(element => {
+          let opacity = 1
+          for (
+            let node: Element | null = element;
+            node;
+            node = node.parentElement
+          ) {
+            opacity *= Number(getComputedStyle(node).opacity)
+          }
+          return opacity
+        })
+        expect(
+          effectiveOpacity,
+          'opacity of the first paragraph and its ancestors'
+        ).toBe(1)
+      })
+    })
+  })
+}
+
+// No guide links to another one yet: the router push stands for an in-app link (NuxtLink). The
+// browser then loads the guide through /api/docs/content instead of the server-rendered payload.
+test('opens another guide through in-app navigation', async ({ page }) => {
+  const [from, to] = GUIDES
+  const errors = watchBrowserErrors(page)
+
+  await page.goto(from.path)
+  await waitForHydration(page)
+
+  const docsContent = page.waitForResponse(response =>
+    response.url().includes('/api/docs/content')
+  )
+  await page.evaluate(path => {
+    const root = document.querySelector('#__nuxt') as Element & {
+      __vue_app__: { $nuxt: { $router: { push: (to: string) => unknown } } }
+    }
+    return root.__vue_app__.$nuxt.$router.push(path)
+  }, to.path)
+
+  expect((await docsContent).status()).toBe(200)
+  await expect(page).toHaveURL(new RegExp(`${to.path}$`))
+  await page.waitForLoadState('networkidle')
+  await expectGuide(page, to.title)
+  expect(errors.pageErrors, 'uncaught errors in the page').toEqual([])
+})

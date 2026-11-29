@@ -6,7 +6,12 @@ export default defineVitestConfig({
     environment: 'nuxt',
     testTimeout: 60000,
     hookTimeout: 60000,
-    exclude: [...configDefaults.exclude, 'tests/visual/**'],
+    exclude: [
+      ...configDefaults.exclude,
+      'tests/visual/**',
+      // Playwright tests of the CI browser check (playwright.ci.config.ts)
+      'tests/ci/**/*.spec.ts',
+    ],
     setupFiles: ['./vitest-setup.ts'],
   },
   resolve: {

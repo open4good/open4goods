@@ -49,7 +49,10 @@ python3 -I scripts/impactscore/simulation_report.py --input $HOME/sim-scratch/ou
 ```
 
 Durée : environ 2 minutes pour les 7 verticales (12 cœurs, 10 Go de tas). Options :
-`-Dimpactscore.simulation.verticals=tv,oven` restreint le calcul ; un fichier de paramètres s'écrit ainsi :
+`-Dimpactscore.simulation.verticals=tv,oven` restreint le calcul ; `-Dimpactscore.simulation.reparse=WARRANTY`
+réélit la valeur indexée de ces attributs depuis leurs sources avec le parser et le YAML du dépôt (changement de
+parser, GOU-3097), dans toutes les copies : la V1 stockée n'est plus reproduite, ajoutez la verticale à
+`fidelity-waived`. Un fichier de paramètres s'écrit ainsi :
 
 ```yaml
 washing-machine:

@@ -46,6 +46,20 @@ class SmartphoneEprelMappingTest {
     }
 
     @Test
+    void eprelWarrantyIsTheOnlySourceInSmartphonesOnly() throws Exception {
+        VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+        for (VerticalConfig vertical : service.getConfigsWithoutDefault()) {
+            VerticalConfig.WarrantyParserConfig warranty = vertical.getParsers().getWarranty();
+            assertThat(warranty.getEprelOnlyWhenPresent()).as("eprelOnlyWhenPresent of %s", vertical.getId())
+                    .isEqualTo("smartphones".equals(vertical.getId()));
+            // the bounds of _default.yml stay
+            assertThat(warranty.getMinYears()).as("minYears of %s", vertical.getId()).isEqualTo(0.5);
+            assertThat(warranty.getMaxYears()).as("maxYears of %s", vertical.getId()).isEqualTo(10.0);
+        }
+    }
+
+    @Test
     void euRepairabilityIsNeverMappedToTheFrenchIndex() throws Exception {
         VerticalConfig vertical = smartphones();
         AttributeConfig french = vertical.getAttributesConfig().getAttributeConfigByKey("REPAIRABILITY_INDEX");
