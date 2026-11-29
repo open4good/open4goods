@@ -4156,7 +4156,24 @@
         "body": "It may have expired or been mistyped.",
         "cta": "Ask a question"
       },
-      "unavailable": "Tracking is temporarily unavailable. Reload the page in a moment."
+      "unavailable": "Tracking is temporarily unavailable.",
+      "retry": "Try again",
+      "failed": {
+        "title": "We could not answer your question.",
+        "body": "Rephrase it or ask it again.",
+        "cta": "Ask a question"
+      },
+      "announce": {
+        "submitted": "Preparing the follow-up questions.",
+        "grill_ready": "We need a few details from you.",
+        "grill_answered": "Writing the article.",
+        "generating": "Writing the article.",
+        "awaiting_review": "Your answer is being reviewed.",
+        "published": "Your answer is published.",
+        "rejected": "Your question was not accepted.",
+        "expired": "This request expired.",
+        "failed": "We could not answer your question."
+      }
     }
   },
   "adminQuestions": {
