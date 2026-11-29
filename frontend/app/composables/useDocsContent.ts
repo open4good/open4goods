@@ -46,6 +46,8 @@ export type DocsSearchSection = {
 const DEFAULT_DOCS_LOCALE: DocsLocale = 'en'
 const DEFAULT_DOCS_BASE_PATH = '/docs'
 const GUIDES_BASE_PATH = '/guides'
+/** Server route that serves one document to the browser, see server/api/docs/content.get.ts. */
+export const DOCS_CONTENT_API_PATH = '/api/docs/content'
 const INVALID_PATH_PATTERN = /(\.\.|\\|%00)/u
 const LANGUAGE_TAG_PREFIX = 'language:'
 
@@ -459,22 +461,28 @@ export const useDocsContent = () => {
     locale?: DocsLocale
     fields?: string[]
   }) => {
-    if (import.meta.client) {
-      return null
-    }
-
     if (!isAllowedPath(path)) {
       return null
     }
 
-    const query = queryCollection('docs').where('path', '=', path)
-    const resolvedQuery =
-      fields && fields.length > 0 ? query.select(fields) : query
+    // The browser has no content database: it reads the document from the server route, which
+    // returns it whole (`fields` only trims the server-side query). A page must still call this
+    // through useAsyncData, so that hydration reuses the server result instead of fetching again.
+    const loadDoc = (): Promise<DocsDoc | null> => {
+      if (import.meta.client) {
+        return $fetch<DocsDoc | null>(DOCS_CONTENT_API_PATH, {
+          query: { path },
+        })
+      }
 
-    const doc = await withDocsQueryFallback(
-      () => resolvedQuery.first() as Promise<DocsDoc | null>,
-      null
-    )
+      const query = queryCollection('docs').where('path', '=', path)
+      const resolvedQuery =
+        fields && fields.length > 0 ? query.select(fields) : query
+
+      return resolvedQuery.first() as Promise<DocsDoc | null>
+    }
+
+    const doc = await withDocsQueryFallback(loadDoc, null)
 
     if (!doc) {
       return null
