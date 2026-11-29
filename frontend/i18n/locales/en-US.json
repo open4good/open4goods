@@ -939,6 +939,7 @@
       "showMoreImpact": "Show more impact filters",
       "showMoreTechnical": "Show more technical filters",
       "technicalTitle": "Technical filters",
+      "booleanTrue": "Yes",
       "options": {
         "price.conditions": {
           "NEW": "New",
