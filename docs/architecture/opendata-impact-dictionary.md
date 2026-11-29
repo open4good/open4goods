@@ -132,8 +132,8 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 | `weight_source` | - | Origine de la valeur de Poids | Sources de l'attribut `WEIGHT` |
 | `classe_energy` | - | Classe énergétique | Attribut `CLASSE_ENERGY` (EPREL, Icecat, marchands) |
 | `classe_energy_source` | - | Origine de la valeur de Classe énergétique | Sources de l'attribut `CLASSE_ENERGY` |
-| `eu_repairability_class` | - | Classe de réparabilité européenne | Attribut `EU_REPAIRABILITY_CLASS` (EPREL, Icecat, marchands) |
-| `eu_repairability_class_source` | - | Origine de la valeur de Classe de réparabilité européenne | Sources de l'attribut `EU_REPAIRABILITY_CLASS` |
+| `eu_repairability_index_5` | /5 | Indice de réparabilité européen | Attribut `EU_REPAIRABILITY_INDEX` (EPREL, Icecat, marchands) |
+| `eu_repairability_index_source` | - | Origine de la valeur de Indice de réparabilité européen | Sources de l'attribut `EU_REPAIRABILITY_INDEX` |
 
 ## tv (`impact-tv.zip`)
 
