@@ -18,6 +18,17 @@ describe('extractBlogToc', () => {
     ])
   })
 
+  it('strips nested tag fragments until no tag is left', () => {
+    expect(
+      extractBlogToc(
+        '<h2 id="x"><<b>b>script>Titre</h2><h2 id="y"><<b>i>Y</h2>'
+      )
+    ).toEqual([
+      { id: 'x', label: 'b>script>Titre' },
+      { id: 'y', label: 'i>Y' },
+    ])
+  })
+
   it('returns nothing for a body without H2', () => {
     expect(extractBlogToc('<p>Court</p><h3 id="x">X</h3>')).toEqual([])
   })
