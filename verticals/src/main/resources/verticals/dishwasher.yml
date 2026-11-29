@@ -684,9 +684,6 @@ attributesConfig:
 # Product classification from categories (samples, will be overridden post-generation)
 ####################################################################################
 matchingCategories:
-  # Dead feed key (Effinity programme never joined), key kept: without it 2 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
-  Darty Pro - Cashback:
-    - "GROS ELECTROMENAGER | LAVE-VAISSELLE"
   # Dead feed key (Effinity programme closed on 2026-06-12), key kept: without it 19 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Boulanger - R&eacute;f&eacute;rentiel produits:
     - "GROS ELECTROMENAGER | LAVE-VAISSELLE | LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE ENCASTRABLE"
@@ -728,6 +725,7 @@ matchingCategories:
   Référentiel produits Electro Depot:
     - "ELECTRO DEPOT | LAVE-VAISSELLE | LAVE-VAISSELLE POSE LIBRE 60 CM"
     - "ELECTRO DEPOT | LAVE-VAISSELLE | LAVE-VAISSELLE ENCASTRABLE"
+    - "ELECTRO DEPOT | LAVE-VAISSELLE | LAVE-VAISSELLE POSE LIBRE 45 CM"
   UNDERDOG FR:
     - "372 | DISHWASHERS | LAVE-VAISSELLE"
   Castorama FR:

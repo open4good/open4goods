@@ -34812,7 +34812,7 @@ excludingTokensFromCategoriesMatching:
 
 matchingCategories:
   all: []
-  # Dead feed key (Effinity programme never joined), key kept: without it 1 indexed product loses its vertical (GOU-2916 replay, 2026-11-29).
+  # Dead feed key (Effinity programme not joined, status "proposed" on 2026-11-29), key kept: without it 1 indexed product loses its vertical (GOU-2916 replay, 2026-11-29).
   Darty Pro - Cashback:
     - "TV, VIDEO, HOME CINEMA | TELEVISEUR"
   # Dead feed key (feed replaced by "Référentiel produits Electro Depot", which holds the same categories), key kept: without it 4 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
@@ -34842,7 +34842,7 @@ matchingCategories:
     - "TV > STRONG"
   UNDERDOG FR:
     - "9 | TELEVISIONS | TELEVISEUR"
-  # Dead feed key (Effinity programme never joined), key kept: without it 3 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
+  # Dead feed key (Effinity programme not joined, status "proposed" on 2026-11-29), key kept: without it 3 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Inmac - Cashbackeurs:
     - "IT | MONITEURS | TV GRAND PUBLIC"
     - "IT | MONITEURS | TV HOTEL"

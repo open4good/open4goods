@@ -4865,7 +4865,7 @@ attributesConfig:
 ####################################################################################
 
 matchingCategories:
-  # Dead feed key (Effinity programme never joined), key kept: without it 3 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
+  # Dead feed key (Effinity programme not joined, status "proposed" on 2026-11-29), key kept: without it 3 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Darty Pro - Cashback:
     - "GROS ELECTROMENAGER | REFRIGERATEUR CONGELATEUR"
   rueducommerce.fr:

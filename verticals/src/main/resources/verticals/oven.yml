@@ -747,10 +747,6 @@ matchingCategories:
   R&eacute;f&eacute;rentiel produits - Darty Pro:
     - "GROS ELECTROMENAGER | FOUR"
     - "PETIT ELECTROMENAGER CUISINE | MINI-FOUR / RECHAUD / FOUR POSABLE"
-  # Dead feed key (Effinity programme never joined), key kept: without it 3 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
-  Darty Pro - Cashback:
-    - "GROS ELECTROMENAGER | FOUR"
-    - "PETIT ELECTROMENAGER CUISINE | MINI-FOUR / RECHAUD / FOUR POSABLE"
   Fnac FR:
     - "PETIT MENAGER & CUISINE - CUISSON GEM"
     - "PETIT MENAGER & CUISINE CUISSON GEM"
