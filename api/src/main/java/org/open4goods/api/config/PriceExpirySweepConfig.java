@@ -1,0 +1,28 @@
+package org.open4goods.api.config;
+
+import org.open4goods.api.config.yml.PriceExpirySweepProperties;
+import org.open4goods.api.services.PriceExpirySweepService;
+import org.open4goods.services.productrepository.services.ProductRepository;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
+
+/**
+ * Wiring of the expired price sweep (GOU-3099). Off unless {@code api.price-expiry-sweep.enabled=true}: the PR
+ * merges disabled, beta then production enable it by a separate configuration change.
+ */
+@Configuration
+@EnableConfigurationProperties(PriceExpirySweepProperties.class)
+@ConditionalOnProperty(prefix = "api.price-expiry-sweep", name = "enabled", havingValue = "true")
+public class PriceExpirySweepConfig {
+
+	@Bean
+	PriceExpirySweepService priceExpirySweepService(ProductRepository productRepository,
+			ElasticsearchClient elasticsearchClient, PriceExpirySweepProperties properties) {
+		return new PriceExpirySweepService(productRepository, elasticsearchClient, ProductRepository.MAIN_INDEX_NAME,
+				properties.getPageSize(), properties.getMaxProductsPerPass());
+	}
+}
