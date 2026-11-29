@@ -2,6 +2,7 @@ package org.open4goods.verticals;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -505,7 +506,11 @@ public class VerticalsConfigService {
 
 	/**
 	 * Scans {@code classpath*:guides/{vertical-id}/*.md} and appends each guide
-	 * slug to the matching {@link VerticalConfig}.
+	 * slug to the matching {@link VerticalConfig} ({@code guides/default/} to
+	 * {@link #getDefaultGuides()}). A guide whose front-matter says
+	 * {@code draft: true} or {@code published: false} is left out: it stays off
+	 * the sitemap and the category listings, while the frontend still serves a
+	 * draft at its URL for review on beta (see {@link #isListedGuide(Resource)}).
 	 */
 	private void mergeGuides(List<VerticalConfig> verticalConfigs) {
 		Map<String, VerticalConfig> verticalsById = verticalConfigs.stream()
@@ -536,6 +541,11 @@ public class VerticalsConfigService {
 				continue;
 			}
 
+			if (!isListedGuide(resource)) {
+				logger.info("Skipping guide {} of {}: draft or unpublished", filename, verticalId);
+				continue;
+			}
+
 			VerticalConfig target = verticalsById.get(verticalId);
 			if (target == null) {
 				if ("default".equals(verticalId)) {
@@ -556,6 +566,69 @@ public class VerticalsConfigService {
 				logger.info("Loaded guide '{}' for vertical '{}'", slug, verticalId);
 			}
 		}
+	}
+
+	/**
+	 * Whether a guide may be listed: its YAML front-matter (the block between the
+	 * leading {@code ---} lines) has neither {@code draft: true} nor
+	 * {@code published: false}, the rule the frontend applies to the {@code docs}
+	 * collection. A guide without front-matter is listed. An unreadable file or
+	 * front-matter is listed too, with a warning, so that a typo never removes a
+	 * published guide from the sitemap.
+	 *
+	 * @param resource the guide Markdown file
+	 * @return false for a draft or an unpublished guide
+	 */
+	boolean isListedGuide(Resource resource) {
+		String frontMatter;
+		try (InputStream input = resource.getInputStream()) {
+			frontMatter = extractFrontMatter(new String(input.readAllBytes(), StandardCharsets.UTF_8));
+		} catch (IOException e) {
+			logger.warn("Cannot read guide {} : {}", resource, e.getMessage());
+			return true;
+		}
+		if (frontMatter == null || frontMatter.isBlank()) {
+			return true;
+		}
+
+		Map<?, ?> fields;
+		try {
+			fields = serialisationService.fromYaml(frontMatter, Map.class);
+		} catch (SerialisationException e) {
+			logger.warn("Cannot parse the front-matter of guide {} : {}", resource, e.getMessage());
+			return true;
+		}
+		if (fields == null) {
+			return true;
+		}
+		return !isYamlFlag(fields.get("draft"), true) && !isYamlFlag(fields.get("published"), false);
+	}
+
+	/**
+	 * The YAML front-matter of a Markdown document, without its {@code ---}
+	 * delimiters, or null when the document does not start with one.
+	 */
+	static String extractFrontMatter(String markdown) {
+		String content = markdown.startsWith("\uFEFF") ? markdown.substring(1) : markdown;
+		String[] lines = content.split("\\R", -1);
+		if (lines.length == 0 || !"---".equals(lines[0].strip())) {
+			return null;
+		}
+		StringBuilder frontMatter = new StringBuilder();
+		for (int i = 1; i < lines.length; i++) {
+			if ("---".equals(lines[i].strip())) {
+				return frontMatter.toString();
+			}
+			frontMatter.append(lines[i]).append('\n');
+		}
+		return null;
+	}
+
+	private static boolean isYamlFlag(Object value, boolean expected) {
+		if (value instanceof Boolean flag) {
+			return flag == expected;
+		}
+		return value != null && String.valueOf(value).strip().equalsIgnoreCase(String.valueOf(expected));
 	}
 
 	private String verticalIdFromCategoryResource(Resource resource) {

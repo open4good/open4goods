@@ -161,6 +161,8 @@ git config core.hooksPath .githooks
 5. Docs (agents.md, README, ADR, public-API Javadoc, spring-configuration-metadata.json) updated.
 
 **Merge**: `main` requires the `PR gate` check green on an up-to-date branch. If the PR is behind, run `gh pr update-branch <n>` (or rebase), wait for CI on the new SHA, then merge. Never `--admin`.
+`PR gate` (`.github/workflows/pr-gate.yml`) runs on every PR and calls the Maven, frontend, lint and config
+workflows that the changed paths need; see [docs/operations/ci-workflows-status.md](docs/operations/ci-workflows-status.md).
 
 ---
 

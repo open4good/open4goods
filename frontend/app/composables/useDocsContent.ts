@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 
+import { isContentDraftsFlagEnabled } from '~~/shared/utils/content-drafts'
 import {
   DEFAULT_DOMAIN_LANGUAGE,
   getDomainLanguageFromHostname,
@@ -103,6 +104,18 @@ const normalizePathSegment = (value?: string | null): string => {
   }
 
   return sanitized.replace(/^\/+/, '').replace(/\/+$/, '')
+}
+
+/**
+ * The content drafts flag (`blogShowDrafts`, NUXT_BLOG_SHOW_DRAFTS=true on beta). Server-only
+ * runtime config: always false in the browser. Read at setup, while the Nuxt context is there.
+ */
+const useShowContentDrafts = (): boolean => {
+  try {
+    return isContentDraftsFlagEnabled(useRuntimeConfig().blogShowDrafts)
+  } catch {
+    return false
+  }
 }
 
 const useSafeRequestURL = (): URL | null => {
@@ -317,6 +330,7 @@ const buildNormalizedDoc = (doc: DocsDoc): DocsDoc => {
   }
 }
 
+/** Drafts are listed by the dev server only. */
 const isDraftAllowed = () => import.meta.dev
 
 const withDocsQueryFallback = async <T>(
@@ -337,15 +351,21 @@ export const getLanguageTags = (tags?: string[] | null): DocsLocale[] =>
     .map(tag => tag.slice(LANGUAGE_TAG_PREFIX.length))
     .filter((tag): tag is DocsLocale => tag === 'en' || tag === 'fr')
 
+/**
+ * Whether a document is shown for a locale. A `published: false` document never is; a `draft: true`
+ * one only with `includeDrafts`, which defaults to the dev server (listings). `getDocByPath` also
+ * includes drafts on beta, so that a draft guide can be reviewed at its URL.
+ */
 export const isDocVisibleForLocale = (
   doc: DocsDoc,
-  locale: DocsLocale
+  locale: DocsLocale,
+  { includeDrafts = isDraftAllowed() }: { includeDrafts?: boolean } = {}
 ): boolean => {
   if (doc.published === false) {
     return false
   }
 
-  if (doc.draft && !isDraftAllowed()) {
+  if (doc.draft && !includeDrafts) {
     return false
   }
 
@@ -400,6 +420,7 @@ export const inferDocVisibilityLocale = (
 
 export const useDocsContent = () => {
   const requestURL = useSafeRequestURL()
+  const showDrafts = useShowContentDrafts()
 
   const defaultLocale = computed(() => resolveLocaleFromRequest())
 
@@ -493,7 +514,11 @@ export const useDocsContent = () => {
       ? normalizeDocsLocale(locale)
       : inferDocVisibilityLocale(path, defaultLocale.value)
 
-    if (!isDocVisibleForLocale(normalizedDoc, docLocale)) {
+    // A draft is served at its URL on the dev server and on beta (`blogShowDrafts`), never listed.
+    // In the browser the document comes from /api/docs/content, which already applied that rule.
+    const includeDrafts = import.meta.client || isDraftAllowed() || showDrafts
+
+    if (!isDocVisibleForLocale(normalizedDoc, docLocale, { includeDrafts })) {
       return null
     }
 

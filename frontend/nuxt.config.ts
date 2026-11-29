@@ -633,9 +633,10 @@ export default defineNuxtConfig({
     // Runtime directory holding the weekly Metriks reports (deployed by open4goods-config).
     // Falls back to the bundled public dir during local dev when unset.
     metriksDataDir: process.env.METRIKS_DATA_DIR || '',
-    // Blog drafts (`draft: true`) are served at their URL for review, with a banner and noindex,
-    // but stay out of the listings, sitemap and RSS. Read at runtime: NUXT_BLOG_SHOW_DRAFTS=true
-    // in open4goods-config's configs/beta/frontend/.env only, never on prod.
+    // Content drafts (`draft: true` blog posts and guides) are served at their URL for review,
+    // with a banner, noindex and no-store, but stay out of the listings, sitemap and RSS. Read at
+    // runtime: NUXT_BLOG_SHOW_DRAFTS=true in open4goods-config's configs/beta/frontend/.env only,
+    // never on prod. The guide listings come from the verticals module, which skips drafts.
     blogShowDrafts: false,
     // Category hub editorial blocks with `published: false` (content/category-hubs/) are rendered
     // for review. Read at runtime: NUXT_CATEGORY_HUBS_PREVIEW=true on beta or in dev only, never
