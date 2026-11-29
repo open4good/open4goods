@@ -249,6 +249,7 @@ technicalFilters:
   # Will associate to this vertical if one of the following categorie is present for the product
 
 matchingCategories:
+  # Dead feed key (Effinity programme not joined, status "proposed" on 2026-11-29), key kept: without it 5 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Darty Pro - Cashback:
     - "GROS ELECTROMENAGER | LAVE-LINGE"
   rueducommerce.fr:
@@ -272,6 +273,11 @@ matchingCategories:
     - "ELECTROMENAGER | ELECTROMENAGER > LAVAGE-SECHAGE > MINI LAVE-LINGE – MINI MACHINE A LAVER | LAVAGE-SECHAGE | MINI LAVE-LINGE – MINI MACHINE A LAVER"
     - "ELECTROMENAGER | ELECTROMENAGER > LAVAGE-SECHAGE > LAVE-LINGE | LAVAGE-SECHAGE | LAVE-LINGE"
     - "ELECTROMENAGER | ELECTROMENAGER > LAVAGE-SECHAGE > LAVE-LINGE SECHANT | LAVAGE-SECHAGE | LAVE-LINGE SECHANT"
+  # Not "KIT DE SUPERPOSITION, RACCORDEMENT LAVE-LINGE" (accessory) nor the "SECHE-LINGE" family (no dryer here).
+  Référentiel produits Electro Depot:
+    - "ELECTRO DEPOT | LAVE-LINGE | LAVE-LINGE HUBLOT"
+    - "ELECTRO DEPOT | LAVE-LINGE | LAVE-LINGE TOP"
+    - "ELECTRO DEPOT | LAVE-LINGE | LAVE-LINGE SECHANT"
   ManoMano FR:
     - "LAVE-LINGE | ELECTROMENAGER > GROS ELECTROMENAGER > LAVE-LINGE"
     - "ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > LAVE-LINGE | LAVE-LINGE"
@@ -298,6 +304,7 @@ matchingCategories:
     - "ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > LAVE-LINGE | LAVE-LINGE"
   e.leclerc:
     - "HIGH-TECH | ELECTROMENAGER>GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE HUBLOT | GROS ELECTROMENAGER | LAVE-LINGE"
+  # Dead feed key (Effinity programme closed on 2026-06-12), key kept: without it 58 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Boulanger - R&eacute;f&eacute;rentiel produits:
     - "GROS ELECTROMENAGER | LAVE-LINGE | LAVE-LINGE HUBLOT | LAVE-LINGE HUBLOT"
     - "GROS ELECTROMENAGER | LAVE-LINGE | LAVE-LINGE TOP | LAVE-LINGE TOP"

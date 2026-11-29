@@ -245,6 +245,25 @@ and 10 GTINs shared by an old Nokia, BlackBerry or Sony phone and an iPhone spar
 forms: `CHARGEUR` (11 real phones in `products-moustik` carry a charger row: Redmi Note 15 sold "chargeur non
 inclus") and `COQUE ET ETUI` (a real Xiaomi Mi 10).
 
+### Removing a dead feed key (GOU-2916)
+
+A `matchingCategories` key is a feed name. A product keeps the categories of the feeds that once described it, and
+the aggregation clears its vertical (and changes its URL) when no category matches and EPREL does not confirm it. So a
+key whose feed closed still classifies products: keep it, with a comment giving the reason and the count, while real
+indexed products depend on it. Measure before removing one: export the products carrying its categories (`terms` on
+`datasourceCategories`, format above), then run
+
+```bash
+mvn --offline -pl verticals -am test -Dtest=DeadKeysReplayTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Ddeadkeys.replay.input=/abs/path/export.json "-Ddeadkeys.replay.keys=Key one||Key two" \
+  -Ddeadkeys.replay.output=/abs/path/report.md
+```
+
+The report gives, key by key and for all keys together, the products that lose their vertical (EPREL-confirmed ones
+are kept, as in the aggregation) and lists them: check whether they are real products or false positives. On
+2026-11-29 only the plain-accent `Boulanger - Référentiel produits` of `tv` (0 product) and `Darty Pro - Cashback`
+in `oven` and `dishwasher` (5 accessories) went; the other dead keys classify 447 real products.
+
 ## Contributing new verticals
 
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).
