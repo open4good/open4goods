@@ -141,7 +141,8 @@ class ProductViewMapperTest {
         assertThat(mapper.capacity(sized("dishwasher", "PLACE_SETTINGS", "3", 3.0))).isEqualTo("3 couverts");
         assertThat(mapper.capacity(sized("washing-machine", "WASHING_CAPACITY", "8.5", 8.5))).isEqualTo("8.5 kg");
         assertThat(mapper.capacity(sized("tv", "DIAGONALE_POUCES", "65", 65.0))).isEqualTo("65 pouces");
-        assertThat(mapper.capacity(sized("smartphones", "STORAGE_CAPACITY", "128", 128.0))).isNull();
+        assertThat(mapper.capacity(sized("smartphones", "STORAGE_CAPACITY", "128", 128.0))).isEqualTo("128 Go");
+        assertThat(mapper.capacity(sized("smartphones", "WIDTH", "60", 60.0))).isNull();
         assertThat(mapper.capacity(sized("refrigerator", "WIDTH", "60", 60.0))).isNull();
     }
 
@@ -149,7 +150,7 @@ class ProductViewMapperTest {
     void everySizedCategoryHasAComparisonBand() {
         // Whole place settings and kilograms one apart; litres and inches relative to the reference.
         assertThat(ProductViewMapper.CAPACITIES).allSatisfy((category, capacity) -> {
-            assertThat(capacity.tolerance()).as("band of %s", category).isPositive();
+            assertThat(capacity.tolerance()).as("band of %s", category).isNotNegative();
             assertThat(capacity.typicalMax()).as("typical maximum of %s", category).isPositive();
         });
         ProductViewMapper.Capacity dishwasher = ProductViewMapper.capacityOf("dishwasher");
@@ -161,7 +162,9 @@ class ProductViewMapperTest {
         assertThat(List.of(refrigerator.min(262), refrigerator.max(262))).containsExactly(222.7, 301.3);
         ProductViewMapper.Capacity tv = ProductViewMapper.capacityOf("tv");
         assertThat(List.of(tv.min(55), tv.max(55))).containsExactly(49.5, 60.5);
-        assertThat(ProductViewMapper.capacityOf("smartphones")).isNull();
+        ProductViewMapper.Capacity phone = ProductViewMapper.capacityOf("smartphones");
+        assertThat(phone.field()).isEqualTo("attributes.indexed.STORAGE_CAPACITY.numericValue");
+        assertThat(List.of(phone.min(128), phone.max(128))).containsExactly(128.0, 128.0);
         assertThat(ProductViewMapper.capacityOf(null)).isNull();
     }
 
@@ -177,7 +180,8 @@ class ProductViewMapperTest {
         assertThat(ProductViewMapper.capacityValue(sized("dishwasher", "PLACE_SETTINGS", "161", 161.0))).isNull();
         assertThat(ProductViewMapper.capacityValue(sized("dishwasher", "PLACE_SETTINGS", "160", 160.0))).isEqualTo(160.0);
         assertThat(ProductViewMapper.capacityValue(sized("refrigerator", "TOTAL_VOLUME", "60000", 60000.0))).isNull();
-        assertThat(ProductViewMapper.capacityValue(sized("smartphones", "STORAGE_CAPACITY", "128", 128.0))).isNull();
+        assertThat(ProductViewMapper.capacityValue(sized("smartphones", "STORAGE_CAPACITY", "128", 128.0))).isEqualTo(128.0);
+        assertThat(ProductViewMapper.capacityValue(sized("smartphones", "STORAGE_CAPACITY", "307339056", 307339056.0))).isNull();
     }
 
     private static double weightedSum(List<CriterionView> criteria) {

@@ -94,6 +94,9 @@ public class ProductViewMapper {
      * are spread litre by litre, so their band is relative (262 L: 222.7 to 301.3 L; 70 L: 59.5 to 80.5 L); TV
      * diagonals come in steps of 3 to 10 inches (55 inches: 49.5 to 60.5, so 50, 55 and 58).</p>
      *
+     * <p>Smartphone storage (in GB on beta: 64, 128, 256, 512, 1024) is sold in steps, so its band has no tolerance:
+     * only the same storage compares.</p>
+     *
      * <p>The typical maximum of a category bounds the plausible sizes: above ten times it, a value is a data error
      * (a width read as a volume) and the size counts as unknown.</p>
      */
@@ -102,7 +105,8 @@ public class ProductViewMapper {
             "washing-machine", new Capacity("WASHING_CAPACITY", "kg", 1, false, 13),
             "refrigerator", new Capacity("TOTAL_VOLUME", "L", 0.15, true, 900),
             "oven", new Capacity("OVEN_CAPACITY", "L", 0.15, true, 125),
-            "tv", new Capacity("DIAGONALE_POUCES", "pouces", 0.10, true, 115));
+            "tv", new Capacity("DIAGONALE_POUCES", "pouces", 0.10, true, 115),
+            "smartphones", new Capacity("STORAGE_CAPACITY", "Go", 0, false, 1024));
 
     /** Sizes above this many times the typical maximum of their category are data errors. */
     static final int IMPLAUSIBLE_FACTOR = 10;

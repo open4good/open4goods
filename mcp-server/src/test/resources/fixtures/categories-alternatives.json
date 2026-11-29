@@ -1,5 +1,13 @@
 [
  {
+  "id": "smartphones",
+  "enabled": true,
+  "order": 3,
+  "verticalHomeTitle": "Smartphones",
+  "verticalHomeDescription": "Comparer les smartphones",
+  "verticalHomeUrl": "smartphones"
+ },
+ {
   "id": "tv",
   "enabled": true,
   "order": 2,
