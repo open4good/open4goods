@@ -76,6 +76,8 @@ Offer freshness is configured via `front.offers.max-age` mapped by
 Any code exposing offers, prices or `/contrib/` links must read them through
 `OfferFreshnessService`, never `Product.bestPrice()`, `getOffersCount()` or
 `getPrice().getOffers()` directly (see README "Offer freshness").
+A product query keeps `SearchService.singleStaleOfferQuery(offerFreshnessService.freshSince())` in its
+`must_not`: never compute the freshness cutoff from a constant.
 
 Google CSS preparation is configured via `front.css.*` mapped by `CssProperties` (disabled by default; dry run
 by default; the Google client exists only with `front.css.sync.enabled=true` (GOU-2081, README "Google CSS

@@ -11,7 +11,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -552,20 +555,29 @@ class SearchServiceTest {
     }
 
     /**
-     * Query sent by {@code search()} (category pages, /api/products) for a text query, recorded before GOU-2029. The
-     * global search relevance rules must never reach it.
+     * Query sent by {@code search()} (category pages, /api/products) for a text query, recorded before GOU-2029, plus
+     * the exclusion of the products whose only indexed offer is stale (offers fresh since epoch 1000). The global
+     * search relevance rules must never reach it.
      */
     private static final String SEARCH_QUERY_BEFORE_GOU_2029 = "Query: {\"bool\":{\"filter\":[{\"range\":{\"lastChange\":{\"gt\":\"0\"}}},"
             + "{\"range\":{\"offersCount\":{\"gt\":0.0}}},{\"term\":{\"excluded\":{\"value\":false}}}],"
             + "\"must\":[{\"multi_match\":{\"fields\":[\"offerNames\",\"attributes.referentielAttributes.BRAND.keyword\","
             + "\"attributes.referentielAttributes.MODEL.keyword\"],\"operator\":\"and\",\"query\":\"machine a cafe\","
-            + "\"type\":\"best_fields\"}}]}}";
+            + "\"type\":\"best_fields\"}}],"
+            + "\"must_not\":[{\"bool\":{\"filter\":[{\"range\":{\"offersCount\":{\"lte\":1.0}}}],"
+            + "\"minimum_should_match\":\"1\",\"should\":[{\"range\":{\"price.minPrice.timeStamp\":{\"lt\":\"1000\"}}},"
+            + "{\"bool\":{\"must_not\":[{\"exists\":{\"field\":\"price.minPrice.timeStamp\"}}]}}]}}]}}";
+
+    /** Instant used by the freshness-dependent query tests. */
+    private static final Instant FIXED_NOW = Instant.parse("2026-11-29T09:00:00Z");
 
     @Test
     void search_queryIsUnchangedByTheGlobalSearchRules() {
+        // Offers are fresh since epoch 1000 with the default max age
+        OfferFreshnessService freshness = new OfferFreshnessService(new OfferFreshnessProperties(),
+                Clock.fixed(Instant.ofEpochMilli(ProductRepository.VALID_UNTIL_DURATION + 1_000L), ZoneOffset.UTC));
         SearchService withAccessoryTerms = new SearchService(repository, verticalsConfigService, productMappingService,
-                apiProperties, new OfferFreshnessService(new OfferFreshnessProperties()),
-                GlobalSearchRelevanceTest.properties(List.of("filtre", "diffuseur")));
+                apiProperties, freshness, GlobalSearchRelevanceTest.properties(List.of("filtre", "diffuseur")));
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
@@ -604,6 +616,85 @@ class SearchServiceTest {
         assertThat(verticalQuery.getQuery().boosting().positive().isFunctionScore()).isTrue();
         assertThat(queries.stream().filter(SearchServiceTest::isLongTailQuery)).hasSize(1);
         assertThat(queries.stream().filter(SearchServiceTest::isAccessoryQuery)).hasSize(1);
+    }
+
+    @Test
+    void search_excludesProductsWhoseOnlyIndexedOfferIsStale_withTheConfiguredMaxAge() {
+        OfferFreshnessService freshness = freshness(Duration.ofDays(3));
+        SearchService service = new SearchService(repository, verticalsConfigService, productMappingService,
+                apiProperties, freshness, new GlobalSearchProperties());
+        SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
+                java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
+        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+
+        service.search(org.springframework.data.domain.Pageable.unpaged(), null, null, null, null);
+
+        ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
+                .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
+        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        Query esQuery = ((NativeQuery) queryCaptor.getValue()).getQuery();
+        long freshSince = FIXED_NOW.toEpochMilli() - Duration.ofDays(3).toMillis();
+        assertThat(esQuery.bool().mustNot()).extracting(Query::toString)
+                .containsExactly(SearchService.singleStaleOfferQuery(freshSince).toString());
+        assertThat(esQuery.toString()).contains("{\"lt\":\"" + freshSince + "\"}");
+    }
+
+    @Test
+    void suggest_excludesProductsWhoseOnlyIndexedOfferIsStale() {
+        OfferFreshnessService freshness = freshness(Duration.ofDays(2));
+        SearchService service = new SearchService(repository, verticalsConfigService, productMappingService,
+                apiProperties, freshness, new GlobalSearchProperties());
+        SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
+                java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
+        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+
+        service.suggest("iphone", DomainLanguage.fr);
+
+        ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
+                .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
+        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        Query esQuery = ((NativeQuery) queryCaptor.getValue()).getQuery();
+        assertThat(esQuery.functionScore().query().bool().mustNot()).extracting(Query::toString)
+                .containsExactly(SearchService.singleStaleOfferQuery(freshness.freshSince()).toString());
+    }
+
+    @Test
+    void singleStaleOfferQuery_matchesWhatOfferFreshnessServiceCallsStale() {
+        OfferFreshnessService freshness = freshness(Duration.ofDays(2));
+        long freshSince = freshness.freshSince();
+
+        Query query = SearchService.singleStaleOfferQuery(freshSince);
+
+        // Only products with a single indexed offer: that offer is price.minPrice
+        assertThat(query.bool().filter()).hasSize(1);
+        assertThat(query.bool().filter().get(0).range().number().field()).isEqualTo("offersCount");
+        assertThat(query.bool().filter().get(0).range().number().lte()).isEqualTo(1.0);
+        assertThat(query.bool().minimumShouldMatch()).isEqualTo("1");
+        assertThat(query.bool().should()).hasSize(2);
+        // Strictly older than freshSince: an offer stamped exactly at freshSince is still served
+        var olderThanFreshSince = query.bool().should().get(0).range().date();
+        assertThat(olderThanFreshSince.field()).isEqualTo("price.minPrice.timeStamp");
+        assertThat(olderThanFreshSince.lt()).isEqualTo(String.valueOf(freshSince));
+        assertThat(olderThanFreshSince.lte()).isNull();
+        assertThat(freshness.isFresh(OfferFreshnessServiceTest.offer("fnac", 10.0, ProductCondition.NEW, freshSince)))
+                .isTrue();
+        assertThat(freshness.isFresh(OfferFreshnessServiceTest.offer("fnac", 10.0, ProductCondition.NEW,
+                freshSince - 1))).isFalse();
+        // No timestamp: stale, as for OfferFreshnessService
+        assertThat(query.bool().should().get(1).bool().mustNot().get(0).exists().field())
+                .isEqualTo("price.minPrice.timeStamp");
+        assertThat(freshness.isFresh(OfferFreshnessServiceTest.offer("fnac", 10.0, ProductCondition.NEW, null)))
+                .isFalse();
+    }
+
+    /**
+     * @param maxAge {@code front.offers.max-age}
+     * @return a freshness service at {@link #FIXED_NOW}
+     */
+    private static OfferFreshnessService freshness(Duration maxAge) {
+        OfferFreshnessProperties properties = new OfferFreshnessProperties();
+        properties.setMaxAge(maxAge);
+        return new OfferFreshnessService(properties, Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -930,7 +1021,7 @@ class SearchServiceTest {
 
     private static boolean isVerticalQuery(NativeQuery query) {
         String json = query.getQuery().toString();
-        return !query.getQuery().isIds() && !json.contains("\"must_not\":[{\"exists\":{\"field\":\"vertical\"}}]");
+        return !query.getQuery().isIds() && !json.contains("\"must_not\":[{\"exists\":{\"field\":\"vertical\"}}");
     }
 
     private static boolean isAccessoryQuery(NativeQuery query) {

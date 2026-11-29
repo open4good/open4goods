@@ -150,6 +150,9 @@ public class SearchService {
 	private static final String EXCLUDED_CAUSES_FIELD = FilterField.excludedCauses.fieldPath();
 	private static final Set<String> BOOLEAN_AGGREGATION_FIELDS = Set.of();
 	private static final String SORT_FIELD_PRICE = "price.minPrice.price";
+	private static final String OFFERS_COUNT_FIELD = "offersCount";
+	/** Indexed timestamp of the cheapest offer, the only indexed offer date ({@code price.offers} is not indexed). */
+	private static final String MIN_PRICE_TIMESTAMP_FIELD = "price.minPrice.timeStamp";
 	private static final String SORT_FIELD_BRAND = "attributes.referentielAttributes.BRAND";
 	private static final String SORT_FIELD_MODEL = "attributes.referentielAttributes.MODEL";
 	private static final String SORT_FIELD_ECOSCORE = "scores.ECOSCORE.value";
@@ -785,7 +788,8 @@ public class SearchService {
 	}
 
 	/**
-	 * Builds the product query: freshness and offer filters, vertical scope, text clause and request filters.
+	 * Builds the product query: freshness and offer filters (including {@link #singleStaleOfferQuery(long)}),
+	 * vertical scope, text clause and request filters.
 	 *
 	 * @param fuzzy whether the text clause tolerates typos ({@code fuzziness: AUTO}, first letter exact); only the
 	 *              global search fallback sets it (see {@link #globalSearch})
@@ -793,6 +797,7 @@ public class SearchService {
 	private Query buildBaseBoolQuery(String verticalId, String query, FilterRequestDto filters,
 			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical, boolean fuzzy) {
 		Long expiration = repository.expirationClause();
+		Query singleStaleOffer = singleStaleOfferQuery(offerFreshnessService.freshSince());
 
 		return Query.of(q -> q.bool(b -> {
 			b.filter(f -> f.range(r -> r.date(d -> d.field("lastChange").gt(expiration.toString()))));
@@ -807,6 +812,7 @@ public class SearchService {
 			} else if (mustNotHaveVertical) {
 				b.mustNot(m -> m.exists(e -> e.field("vertical")));
 			}
+			b.mustNot(singleStaleOffer);
 
 			if (StringUtils.hasText(query)) {
 				Query text = Query.of(m -> m.multiMatch(mm -> {
@@ -838,6 +844,28 @@ public class SearchService {
 			}
 			return b;
 		}));
+	}
+
+	/**
+	 * Products whose only indexed offer is stale, to exclude from every product query.
+	 *
+	 * <p>The indexed {@code offersCount} and {@code price.minPrice} are computed when the api aggregates the
+	 * product, and the product stays searchable while its {@code lastChange} is recent: an offer that expired since
+	 * is still counted, while front-api no longer serves it ({@link OfferFreshnessService}). With a single indexed
+	 * offer, that offer is {@code price.minPrice}, so a stale {@code price.minPrice.timeStamp} proves the product
+	 * has no fresh offer at all: excluding it never hides a product front-api would show with an offer. A missing
+	 * timestamp counts as stale, as in {@link OfferFreshnessService#isFresh}. A product with several indexed offers
+	 * is kept: one of the others may still be fresh, and {@code price.offers} is not indexed to tell.</p>
+	 *
+	 * @param freshSince oldest timestamp of a fresh offer, {@link OfferFreshnessService#freshSince()}
+	 * @return the query matching the products to exclude
+	 */
+	static Query singleStaleOfferQuery(long freshSince) {
+		return Query.of(q -> q.bool(b -> b
+				.filter(f -> f.range(r -> r.number(n -> n.field(OFFERS_COUNT_FIELD).lte(1.0))))
+				.should(s -> s.range(r -> r.date(d -> d.field(MIN_PRICE_TIMESTAMP_FIELD).lt(String.valueOf(freshSince)))))
+				.should(s -> s.bool(missing -> missing.mustNot(m -> m.exists(e -> e.field(MIN_PRICE_TIMESTAMP_FIELD)))))
+				.minimumShouldMatch("1")));
 	}
 
 	/**
@@ -1061,6 +1089,7 @@ public class SearchService {
 
 	private Query buildSuggestProductQuery(String sanitizedQuery, List<String> tokens) {
 		Long expiration = repository.expirationClause();
+		Query singleStaleOffer = singleStaleOfferQuery(offerFreshnessService.freshSince());
 
 		return Query.of(q -> q.functionScore(fs -> {
 			fs.scoreMode(FunctionScoreMode.Multiply);
@@ -1068,6 +1097,7 @@ public class SearchService {
 			fs.query(inner -> inner.bool(b -> {
 				b.filter(f -> f.range(r -> r.date(d -> d.field("lastChange").gt(expiration.toString()))));
 				b.filter(f -> f.range(r -> r.number(n -> n.field("offersCount").gt(0.0))));
+				b.mustNot(singleStaleOffer);
 				b.filter(f -> f.term(t -> t.field(EXCLUDED_FIELD).value(false)));
 				b.filter(f -> f.exists(e -> e.field("vertical")));
 				b.must(m -> m.matchPhrasePrefix(mq -> mq.field("offerNames").query(sanitizedQuery)));

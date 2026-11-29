@@ -252,8 +252,34 @@ product without offer with it; the price history only records price changes.
 The `PRICE_LAST_SEEN_*` timeline events use the same date once the offers are
 dropped.
 
-Elasticsearch filters and aggregations on `offersCount` and `price.minPrice`
-still read the indexed values.
+Elasticsearch filters, sorts and aggregations on `offersCount`,
+`price.minPrice` and `price.conditions` still read the indexed values. The api
+computes them when it aggregates a product, keeping the offers younger than 2
+days at that time, and a product stays searchable while its `lastChange` is
+less than 2 days old. Until its next aggregation (a feed fragment, or the 13h
+batch for vertical products), an offer that expired since is still counted, can
+still be `price.minPrice`, and its condition stays in `price.conditions`.
+Nothing expires offers in the index between two aggregations. `price.offers`
+and `price.lastOfferSeen` are not indexed, so a query cannot read the offer dates
+of a product: only `price.minPrice.timeStamp` is indexed.
+
+`SearchService` (category listings, `/products`, `/products/cards`, global
+search, suggestions) excludes the products whose only indexed offer is stale:
+`offersCount <= 1` and `price.minPrice.timeStamp` older than
+`OfferFreshnessService.freshSince()` (now minus `front.offers.max-age`) or
+missing, as an offer without timestamp is stale. With a single indexed offer,
+that offer is `price.minPrice`, so these products have no fresh offer; the
+guard never hides a product front-api would show with an offer.
+
+Still open: a product with several indexed offers keeps a stale `minPrice`
+(wrong price filter and price sort), a stale condition (wrong condition filter)
+and an overstated `offersCount`, until its next aggregation. Options, not
+implemented: an api sweep that re-aggregates the price of the searchable
+products whose `price.minPrice.timeStamp` is stale (a scheduling change); an
+additional indexed date of the oldest offer, so the sweep also finds stale
+offers that are not the cheapest (a mapping change); then a guard excluding
+every searchable product whose `price.minPrice.timeStamp` is stale, which today
+would also hide products that still have fresh offers.
 
 - `front.offers.max-age` - maximum offer age (Spring `Duration`, e.g. `3d`;
   env `FRONT_OFFERS_MAX_AGE`).
