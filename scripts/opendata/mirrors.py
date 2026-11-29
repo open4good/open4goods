@@ -586,6 +586,7 @@ def plan_zenodo(public: Http, manifest: dict[str, Any], today: datetime.date, ap
         ("PUT", "", "upload to the draft the files that differ from it, delete the others", None),
         ("PUT", "", f"set version {version}, license {ZENODO_LICENSE}, publication date {today}, description "
                     "linking nudger.fr, /opendata/gtin, /opendata/isbn and /opendata/impact", None),
+        ("PUT", "", "copy the creator roles (Data manager) of the published version onto the draft", None),
         ("POST", "", "publish the new version", None),
     ]
     return plan
@@ -677,6 +678,31 @@ def zenodo_metadata(draft_metadata: dict[str, Any], latest: dict[str, Any], mani
     return metadata
 
 
+def creator_key(creator: dict[str, Any]) -> Any:
+    return ((creator.get("person_or_org") or {}).get("name") or creator.get("name") or "").strip().casefold()
+
+
+def restore_creator_roles(auth: Http, api: str, draft_id: Any, latest: dict[str, Any]) -> None:
+    """The legacy deposit API cannot carry the role of the creators: read the draft through the RDM API, copy the
+    roles of the last published version (matched by name) and PUT it back, before the publication."""
+    roles = {creator_key(creator): creator["role"] for creator in (latest.get("metadata") or {}).get("creators") or []
+             if creator.get("role")}
+    record = auth.call("GET", f"{api}/records/{draft_id}/draft") or {}
+    metadata = record.get("metadata") or {}
+    creators = metadata.get("creators") or []
+    for creator in creators:
+        role = roles.get(creator_key(creator))
+        if role:
+            creator["role"] = role
+    if not creators or not roles:
+        print(f"no creator role to restore on draft {draft_id}")
+        return
+    metadata["creators"] = creators
+    record["metadata"] = metadata
+    auth.call("PUT", f"{api}/records/{draft_id}/draft", record)
+    print(f"done: creator roles of draft {draft_id} restored from the published version")
+
+
 def apply_zenodo(auth: Http, plan: ZenodoPlan, manifest: dict[str, Any], today: datetime.date, fetch: Fetch,
                  workdir: Path, api: str = ZENODO_API) -> None:
     """Downloads and checks both zips, then fills the draft and publishes it; nothing is written before the checks."""
@@ -710,6 +736,7 @@ def apply_zenodo(auth: Http, plan: ZenodoPlan, manifest: dict[str, Any], today: 
         metadata = zenodo_metadata(draft.get("metadata") or {}, plan.latest, manifest, today)
         auth.call("PUT", f"{api}/deposit/depositions/{draft_id}", {"metadata": metadata})
         print(f"done: metadata of draft {draft_id} (version {metadata['version']}, license {ZENODO_LICENSE})")
+        restore_creator_roles(auth, api, draft_id, plan.latest)
         record = auth.call("POST", f"{api}/deposit/depositions/{draft_id}/actions/publish") or {}
         print(f"done: published record {record.get('id', draft_id)}, DOI {record.get('doi')}")
     finally:
@@ -781,6 +808,7 @@ class HuggingFacePlan(Plan):
 
     datasets: list[dict[str, Any]] = field(default_factory=list)  # manifest entries to convert
     marker: dict[str, Any] = field(default_factory=dict)  # content of HF_MARKER after the refresh
+    squash_only: bool = False  # the content is up to date but the history still holds several commits
 
 
 def hf_datasets(manifest: dict[str, Any]) -> list[dict[str, Any]]:
@@ -820,6 +848,12 @@ def plan_huggingface(public: Http, manifest: dict[str, Any], repo: str, endpoint
         current = public.call("GET", f"{endpoint}/datasets/{repo}/resolve/main/{HF_MARKER}", missing_ok=True)
         if marker_state(current) == marker_state(plan.marker):
             plan.notes.append(f"{repo} holds the manifest of {current.get('generatedAt')}")
+            commits = public.call("GET", f"{endpoint}/api/datasets/{repo}/commits/main", missing_ok=True)
+            if isinstance(commits, list) and len(commits) > 1:  # a former squash failed: it is not in the marker
+                plan.notes.append(f"{repo} history holds {len(commits)} commits, the squash is run again")
+                plan.squash_only = True
+                plan.actions.append(("POST", f"{endpoint}/api/datasets/{repo}/super-squash/main",
+                                     "squash the history into one commit", None))
             return plan
         if marker_state(current) is None:
             plan.notes.append(f"{repo} has no readable {HF_MARKER}")
@@ -834,7 +868,7 @@ def plan_huggingface(public: Http, manifest: dict[str, Any], repo: str, endpoint
                              None))
     plan.actions += [
         ("POST", f"{endpoint}/api/datasets/{repo}/commit/main",
-         f"commit the Parquet files, README.md and {HF_MARKER} in one commit, older Parquet files deleted", None),
+         f"commit the Parquet files, README.md and {HF_MARKER} in one commit (create_commit), older Parquet files deleted", None),
         ("POST", f"{endpoint}/api/datasets/{repo}/super-squash/main", "squash the history into one commit", None),
     ]
     return plan
@@ -996,10 +1030,20 @@ def hub_call(step: str, function: Callable[..., Any], **kwargs: Any) -> Any:
         raise MirrorError(f"Hugging Face {step}: {error}") from None
 
 
+def squash_history(api: Any, repo: str, message: str) -> None:
+    hub_call("super_squash_history", api.super_squash_history, repo_id=repo, repo_type="dataset",
+             commit_message=message)
+    print(f"done: squashed the history of {repo}")
+
+
 def apply_huggingface(plan: HuggingFacePlan, repo: str, fetch: Fetch, workdir: Path, api: Any,
-                      convert: Callable[[LocalFile, Path, Path], int]) -> None:
+                      convert: Callable[[LocalFile, Path, Path], int], hub: Any = None) -> None:
     """Converts each dataset after its checks, largest first so that its zip leaves the disk early, then commits
     everything at once and squashes the history. Nothing reaches the repository before every dataset is converted."""
+    message = f"Open data of {plan.marker.get('generatedAt')}"
+    if plan.squash_only:
+        squash_history(api, repo, message)
+        return
     upload = workdir / "huggingface"
     shutil.rmtree(upload, ignore_errors=True)
     (upload / "data").mkdir(parents=True)
@@ -1019,14 +1063,16 @@ def apply_huggingface(plan: HuggingFacePlan, repo: str, fetch: Fetch, workdir: P
         headers[entry["id"]] = local.header
     (upload / "README.md").write_text(dataset_card(repo, plan, headers), encoding="utf-8")
     (upload / HF_MARKER).write_text(json.dumps(plan.marker, indent=2) + "\n", encoding="utf-8")
-    message = f"Open data of {plan.marker.get('generatedAt')}"
     hub_call("create_repo", api.create_repo, repo_id=repo, repo_type="dataset", private=False, exist_ok=True)
-    hub_call("upload_folder", api.upload_folder, repo_id=repo, repo_type="dataset", folder_path=str(upload),
-             commit_message=message, delete_patterns=["data/*"])
-    print(f"done: committed {len(headers)} datasets to {repo}")
-    hub_call("super_squash_history", api.super_squash_history, repo_id=repo, repo_type="dataset",
+    hub = hub or import_hf_modules()[1]
+    # one create_commit, not upload_folder: hf_xet may split a large folder into several commits
+    operations = [hub.CommitOperationDelete(path_in_repo="data/", is_folder=True)]
+    operations += [hub.CommitOperationAdd(path_in_repo=path.relative_to(upload).as_posix(), path_or_fileobj=str(path))
+                   for path in sorted(upload.rglob("*")) if path.is_file()]
+    hub_call("create_commit", api.create_commit, repo_id=repo, repo_type="dataset", operations=operations,
              commit_message=message)
-    print(f"done: squashed the history of {repo}")
+    print(f"done: committed {len(headers)} datasets to {repo}")
+    squash_history(api, repo, message)
     shutil.rmtree(upload, ignore_errors=True)
 
 
@@ -1057,7 +1103,7 @@ def run_huggingface(args: argparse.Namespace, transport: Transport, fetch: Fetch
         return 0
     duckdb, hub = import_hf_modules()
     apply_huggingface(plan, repo, fetch, Path(args.workdir), hub.HfApi(endpoint=args.hf_endpoint, token=token),
-                      lambda local, target, temp: convert_to_parquet(duckdb, local, target, temp))
+                      lambda local, target, temp: convert_to_parquet(duckdb, local, target, temp), hub)
     return 0
 
 
