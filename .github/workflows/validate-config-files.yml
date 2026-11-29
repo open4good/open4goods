@@ -1,13 +1,8 @@
 name: Validate YAML/JSON/XML files
 
+# PRs: called by pr-gate.yml when a PR changes a YAML, JSON or XML file.
 on:
-  pull_request:
-    branches: [ main ]
-    paths:
-      - '**/*.yml'
-      - '**/*.yaml'
-      - '**/*.json'
-      - '**/*.xml'
+  workflow_call:
   push:
     branches: [ main ]
     paths:

@@ -1,7 +1,8 @@
 name: Lint Suite
 
+# PRs: called by pr-gate.yml on every PR.
 on:
-  pull_request:
+  workflow_call:
   push:
     branches:
       - main
@@ -47,4 +48,5 @@ jobs:
           scripts/tests/push-remote-file.test.sh
           scripts/tests/infra-secrets.test.sh
           python3 -m unittest scripts/tests/sample_sitemap_urls_test.py scripts/tests/css_search_check_test.py \
-            scripts/tests/opendata_mirrors_test.py scripts/tests/opendata_mirrors_zenodo_hf_test.py
+            scripts/tests/opendata_mirrors_test.py scripts/tests/opendata_mirrors_zenodo_hf_test.py \
+            scripts/tests/check_beta_product_pages_test.py

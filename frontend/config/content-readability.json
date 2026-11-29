@@ -1,0 +1,8 @@
+{
+  "_comment": "Provisional thresholds taken from the 2026-11-29 readability analysis (GOU-3069). The final values will come from the Growth writing skill (GOU-3060) once Goulven accepts it: only this file changes then. A null threshold disables the check.",
+  "maxParagraphWords": 80,
+  "maxWordsBetweenHeadings": 300,
+  "minWordsPerVisual": null,
+  "maxWordsPerVisual": 400,
+  "maxTableColumns": 5
+}

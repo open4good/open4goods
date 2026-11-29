@@ -2,6 +2,9 @@ package org.open4goods.api.services.aggregation.services.realtime.parser;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.services.aggregation.services.realtime.parser.WarrantyParser;
 import org.open4goods.model.attribute.ProductAttribute;
@@ -107,6 +110,48 @@ class WarrantyParserTest {
         attribute.addSourceAttribute(source);
 
         assertThat(parser.parse(attribute, null, vc)).isEqualTo("1.5");
+    }
+
+    @Test
+    void eprelOnlyWhenPresentKeepsTheEprelWarranty() throws ParseException {
+        VerticalConfig vc = createConfig(0.5, 10);
+        vc.getParsers().getWarranty().setEprelOnlyWhenPresent(true);
+
+        // EPREL sends months as a bare number: "12" is 1 year
+        assertThat(parser.parse(attribute("fnac.com", "2 ans", "eprel", "12"), null, vc)).isEqualTo("1");
+    }
+
+    @Test
+    void eprelOnlyWhenPresentWithoutEprelKeepsTheLongestWarranty() throws ParseException {
+        VerticalConfig vc = createConfig(0.5, 10);
+        vc.getParsers().getWarranty().setEprelOnlyWhenPresent(true);
+
+        assertThat(parser.parse(attribute("fnac.com", "2 ans", "boulanger.com", "1 an"), null, vc)).isEqualTo("2");
+        // An unreadable EPREL value is no EPREL warranty
+        assertThat(parser.parse(attribute("fnac.com", "2 ans", "eprel", "n/a"), null, vc)).isEqualTo("2");
+    }
+
+    @Test
+    void withoutEprelOnlyWhenPresentTheLongestWarrantyWins() throws ParseException {
+        VerticalConfig vc = createConfig(0.5, 10);
+
+        assertThat(parser.parse(attribute("fnac.com", "2 ans", "eprel", "12"), null, vc)).isEqualTo("2");
+    }
+
+    /** One WARRANTY attribute with a source per (datasource, value) pair. */
+    private static ProductAttribute attribute(String... datasourceAndValues) {
+        ProductAttribute attribute = new ProductAttribute();
+        attribute.setName("WARRANTY");
+        Set<SourcedAttribute> sources = new LinkedHashSet<>();
+        for (int i = 0; i < datasourceAndValues.length; i += 2) {
+            SourcedAttribute source = new SourcedAttribute();
+            source.setName("WARRANTY");
+            source.setDataSourcename(datasourceAndValues[i]);
+            source.setValue(datasourceAndValues[i + 1]);
+            sources.add(source);
+        }
+        attribute.setSource(sources);
+        return attribute;
     }
 
     private VerticalConfig createConfig(double min, double max) {

@@ -99,3 +99,17 @@ créée avec `enabled: false` ; ces seuils s'appliquent dès le premier batch.
 | Verticale | `v2.eprelRequired` | `v2.minRealWeightCoverage` | `minRatedForPositionLabel` | Remarque |
 |---|---|---|---|---|
 | `freezer` | `true` (écarte les mini-congélateurs de marketplace sans fiche EPREL, 11 sur 30 dans l'échantillon) | 0,50 | 100 | `enabled: false` ; seuils approuvés, mais la répartition des poids est proposée en PR 1 et reste à confirmer par le CTO : matrice V1 de `refrigerator`, le poids de `CLASSE_ENERGY` (0,55) réparti entre `ENERGY_CONSUMPTION_ANNUAL` (0,40) et `CLASSE_ENERGY` (0,15) ; seuils de prix et techniques provisoires, recalcul en PR 2 |
+
+## Compacts, climatiseurs, garantie des smartphones (29/11/2026)
+
+- **Décision** : Goulven retient les trois recommandations (réponse à la carte de questions de GOU-3039, 29/11/2026 ; GOU-2986).
+- **Source** : mesures et simulations sur l'export prod du 13/11 et la prod du 29/11, document `resultats` de GOU-3039. Aucune note n'a changé avant cette décision.
+- **Portée** : une PR par sujet, livrée par le train de release. Les notes changent au batch suivant le déploiement ; retour arrière par revert.
+
+| # | Objet | Décision |
+|---|---|---|
+| 1 | Lave-vaisselle et lave-linge, bloc énergie | **Option A** : `ENERGY_EFFICIENCY_INDEX` (EEI UE, synonyme `ENERGYEFFICIENCYINDEXWASH` pour les lavantes-séchantes) prend le poids V2 du kWh par cycle, qui sort de la matrice V2. Simulation lave-vaisselle : compacts dans le top 20 de 9 à 0, Spearman note/couverts de +0,09 à +0,41. Les 17 lave-vaisselle à l'étiquette de 2010 passent en "Non noté", sans repli. Poids de l'eau inchangé. **Fours : rien ne change.** |
+| 2 | Climatiseurs, publication de la V2 | **V2 maintenant**, sans attendre le préalable TV de la vague 3 (porte n° 3), avec **un PRG unique par fluide** (R32 675, R290 3, R410A 2088 : valeurs de l'annexe I du règlement 517/2014) au lieu du PRG déclaré. Décision 3 de la porte n° 3 inchangée (seuil 0,50, sans libellé de position). |
+| 3 | Smartphones, garantie et réparabilité | **Garantie EPREL seule** quand elle est renseignée, limitée aux smartphones (275 GTIN baissent en prod le 29/11, plus aucune divergence dans un modèle). **`EU_REPAIRABILITY_INDEX` continu** (1 à 5) à la place de `EU_REPAIRABILITY_CLASS`, au même poids, dans une PR distincte, après relecture des seuils de classe du règlement 2023/1669 et tri des 90 GTIN dont la classe ne correspond pas à l'indice. |
+
+- **Mise en œuvre de la décision 3, garantie** (GOU-3097) : `parsers.warranty.eprelOnlyWhenPresent`, à `false` dans `_default.yml`, à `true` dans `smartphones.yml`. Une garantie EPREL lisible est la seule source ; sans elle, la plus longue des sources reste retenue. Simulation sur l'export du 13/11 avec le vrai parser (`-Dimpactscore.simulation.reparse=WARRANTY`) : mêmes indicateurs que `resultats` (modèles divergents 7 à 0, 16 GTIN de −1,42 à −1,55).

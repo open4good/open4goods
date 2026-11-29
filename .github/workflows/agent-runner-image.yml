@@ -1,13 +1,8 @@
 name: Agent runner image
 
+# Called by pr-gate.yml when a PR changes agent-runner/**, the root pom.xml or this file.
 on:
-  pull_request:
-    branches:
-      - "main"
-    paths:
-      - "agent-runner/**"
-      - "pom.xml"
-      - ".github/workflows/agent-runner-image.yml"
+  workflow_call:
 
 jobs:
   image:

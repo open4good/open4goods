@@ -88,7 +88,8 @@ public final class ToolResults {
      * Product line of a search or a comparison.
      *
      * @param capacity     size that frames the comparison, with its unit: place settings of a dishwasher, kg of a
-     *                     washing machine, litres of a refrigerator or an oven, inches of a TV
+     *                     washing machine, litres of a refrigerator or an oven, inches of a TV, GB of
+     *                     a smartphone's storage
      * @param variantGtins in a list of {@code search_products} or {@code find_better_alternatives}, the GTINs of the
      *                     other products of the list that are the same model (same brand, model and capacity, another
      *                     colour for instance), shown once on this line; absent when there is none

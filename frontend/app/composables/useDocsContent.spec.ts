@@ -116,4 +116,17 @@ describe('useDocsContent helpers', () => {
       )
     ).toBe(false)
   })
+
+  it('hides drafts unless they are included, and unpublished documents always', () => {
+    const draft = { path: '/guides/tv/a', draft: true }
+    const unpublished = { path: '/guides/tv/a', published: false }
+
+    expect(isDocVisibleForLocale(draft, 'fr')).toBe(false)
+    expect(isDocVisibleForLocale(draft, 'fr', { includeDrafts: true })).toBe(
+      true
+    )
+    expect(
+      isDocVisibleForLocale(unpublished, 'fr', { includeDrafts: true })
+    ).toBe(false)
+  })
 })

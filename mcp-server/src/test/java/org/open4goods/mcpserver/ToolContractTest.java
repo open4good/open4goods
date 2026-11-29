@@ -119,6 +119,11 @@ class ToolContractTest {
                 .path("required"))).containsExactlyInAnyOrder("id", "name");
         assertThat(names(property(sheet, property(sheet, sheet, "criteria"), "items").path("required")))
                 .containsExactlyInAnyOrder("id", "name");
+        // GOU-3093: the descriptions name the storage in GB and the one line per model.
+        assertThat(tools.get("search_products").path("description").asString())
+                .contains("pouces, Go)", "une ligne par modèle", "variantGtins");
+        assertThat(tools.get("find_better_alternatives").path("description").asString())
+                .contains("même stockage pour un smartphone (Go)", "une ligne par modèle", "variantGtins");
         // The SEO description of the category pages is gone.
         JsonNode categories = tools.get("list_categories").path("outputSchema");
         assertThat(property(categories, property(categories, categories, "categories"), "items").path("properties")

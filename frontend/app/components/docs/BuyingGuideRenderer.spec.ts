@@ -7,6 +7,7 @@ import type { DocsDoc } from '~/composables/useDocsContent'
 const localeRef = ref('en-US')
 
 const messages: Record<string, string> = {
+  'buyingGuide.article.draftBanner': 'Draft: this guide is not published.',
   'buyingGuide.article.eyebrow': 'Buying guide',
   'buyingGuide.article.progressAria': 'Article reading progress',
   'buyingGuide.article.readingTime': 'Approx. {minutes} min read',
@@ -153,13 +154,13 @@ const baseDoc: DocsDoc = {
   },
 }
 
-const mountRenderer = async () => {
+const mountRenderer = async (doc: DocsDoc = baseDoc) => {
   const componentModule = await import('./BuyingGuideRenderer.vue')
 
   return mountSuspended(componentModule.default, {
     attachTo: document.body,
     props: {
-      doc: baseDoc,
+      doc,
       guideContext: {
         verticalId: 'appliances',
         categorySlug: 'dishwashers',
@@ -243,5 +244,17 @@ describe('BuyingGuideRenderer', () => {
       })
     )
     expect(wrapper.find('.is-active').text()).toBe('Intro')
+  })
+
+  it('shows the draft banner on a draft served for review only', async () => {
+    const draft = await mountRenderer({ ...baseDoc, draft: true })
+    expect(draft.get('[data-test="guide-draft-banner"]').text()).toBe(
+      'Draft: this guide is not published.'
+    )
+
+    const published = await mountRenderer()
+    expect(published.find('[data-test="guide-draft-banner"]').exists()).toBe(
+      false
+    )
   })
 })
