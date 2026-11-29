@@ -82,6 +82,10 @@ mdiIcon: mdi-television
 # Indicates if the vertical must be UI / sitemap / search rendered
 enabled: true
 
+# Factual product summary under the hero (SEO lot I.8, GOU-2946): checked on 24 TV pages in beta
+factualSummary:
+  enabled: true
+
 popular: true
 
 # The mainly presented attributes for this category
