@@ -157,7 +157,8 @@ class PriceAggregationServiceTest {
     }
 
     /**
-     * Verifies a lower price from the same merchant and condition still wins over a more recent higher one.
+     * Verifies a lower price from the same merchant and condition still wins over a more recent higher one within
+     * one feed run (several rows of the datasource, for example several sellers).
      *
      * @throws Exception when aggregation fails
      */
@@ -173,6 +174,89 @@ class PriceAggregationServiceTest {
 
         assertThat(product.getPrice().getOffers()).singleElement()
                 .extracting(AggregatedPrice::getPrice).isEqualTo(799.0);
+    }
+
+    /**
+     * Verifies a price increase from a later feed run replaces the older lower price at once. The lower price,
+     * still younger than 2 days, used to win until it expired, and the new price was dropped meanwhile.
+     *
+     * @throws Exception when aggregation fails
+     */
+    @Test
+    void priceIncreaseOfALaterFeedRunReplacesTheOlderLowerPrice() throws Exception {
+        PriceAggregationService service = new PriceAggregationService(LOGGER);
+        Product product = new Product(123L);
+        long now = System.currentTimeMillis();
+
+        DataFragment yesterday = offer("darty.com", "https://example.com/darty", 799.0, 0.0, 2, 4);
+        yesterday.setLastIndexationDate(now - Duration.ofHours(24).toMillis());
+        service.onDataFragment(yesterday, product, new VerticalConfig());
+        DataFragment today = offer("darty.com", "https://example.com/darty", 849.99, 0.0, 2, 4);
+        today.setLastIndexationDate(now);
+        service.onDataFragment(today, product, new VerticalConfig());
+
+        assertThat(product.getPrice().getOffers()).singleElement().satisfies(offer -> {
+            assertThat(offer.getPrice()).isEqualTo(849.99);
+            assertThat(offer.getTimeStamp()).isEqualTo(now);
+        });
+        assertThat(product.getPrice().getMinPrice().getPrice()).isEqualTo(849.99);
+        assertThat(product.getOffersCount()).isEqualTo(1);
+    }
+
+    /**
+     * Verifies a cheaper row of the previous feed run, gone from this run, gives way to the pricier row this run
+     * still lists, and that the result does not depend on the order of the offer set.
+     */
+    @Test
+    void rowGoneFromTheLatestRunGivesWayToTheRowsOfThatRun() throws Exception {
+        long now = System.currentTimeMillis();
+        long previousRun = now - Duration.ofHours(24).toMillis();
+
+        for (int i = 0; i < 50; i++) {
+            Product product = new Product(123L);
+            product.getPrice().getOffers().add(aggregated("cdiscount.com", "https://example.com/a", 799.0, previousRun));
+            product.getPrice().getOffers().add(aggregated("cdiscount.com", "https://example.com/b", 869.0,
+                    previousRun + Duration.ofMinutes(5).toMillis()));
+            product.getPrice().getOffers().add(aggregated("cdiscount.com", "https://example.com/b", 869.0,
+                    now - Duration.ofMinutes(10).toMillis()));
+            product.getPrice().getOffers().add(aggregated("cdiscount.com", "https://example.com/c", 849.99, now));
+
+            new PriceAggregationService(LOGGER).onProduct(product, new VerticalConfig());
+
+            assertThat(product.getPrice().getOffers()).singleElement().satisfies(offer -> {
+                assertThat(offer.getPrice()).isEqualTo(849.99);
+                assertThat(offer.getUrl()).isEqualTo("https://example.com/c");
+            });
+        }
+    }
+
+    /**
+     * Verifies the feed run boundary: an offer seen exactly {@link PriceAggregationService#FEED_RUN_WINDOW} before
+     * the most recent one of its pair is in the same run, one millisecond more is an earlier run.
+     */
+    @Test
+    void feedRunWindowBoundary() {
+        long now = System.currentTimeMillis();
+        AggregatedPrice latest = aggregated("darty.com", "https://example.com/darty", 849.99, now);
+        AggregatedPrice sameRun = aggregated("darty.com", "https://example.com/other", 799.0,
+                now - PriceAggregationService.FEED_RUN_WINDOW);
+        AggregatedPrice earlierRun = aggregated("darty.com", "https://example.com/other", 799.0,
+                now - PriceAggregationService.FEED_RUN_WINDOW - 1);
+
+        assertThat(PriceAggregationService.currentOffer(List.of(latest, sameRun))).isSameAs(sameRun);
+        assertThat(PriceAggregationService.currentOffer(List.of(sameRun, latest))).isSameAs(sameRun);
+        assertThat(PriceAggregationService.currentOffer(List.of(latest, earlierRun))).isSameAs(latest);
+        assertThat(PriceAggregationService.currentOffer(List.of(earlierRun, latest))).isSameAs(latest);
+    }
+
+    /** An offer without timestamp counts as seen at epoch 0: it never supersedes a dated offer. */
+    @Test
+    void offerWithoutTimestampNeverSupersedesADatedOffer() {
+        long now = System.currentTimeMillis();
+        AggregatedPrice dated = aggregated("darty.com", "https://example.com/darty", 849.99, now);
+        AggregatedPrice undated = aggregated("darty.com", "https://example.com/other", 799.0, null);
+
+        assertThat(PriceAggregationService.currentOffer(List.of(undated, dated))).isSameAs(dated);
     }
 
     /**
@@ -256,6 +340,12 @@ class PriceAggregationServiceTest {
 
         assertThat(product.getPrice().getOccasionPricehistory()).containsExactly(tenDaysAgo);
         assertThat(product.getOffersCount()).isEqualTo(1);
+    }
+
+    private static AggregatedPrice aggregated(String datasource, String url, double priceValue, Long seenAt) {
+        AggregatedPrice offer = new AggregatedPrice(offer(datasource, url, priceValue, 0.0, 2, 4));
+        offer.setTimeStamp(seenAt);
+        return offer;
     }
 
     private static DataFragment offer(String datasource, String url, double priceValue, double shippingCost,

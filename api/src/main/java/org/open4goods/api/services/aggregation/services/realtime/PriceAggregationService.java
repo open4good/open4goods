@@ -1,6 +1,7 @@
 
 package org.open4goods.api.services.aggregation.services.realtime;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -38,8 +39,10 @@ import org.slf4j.Logger;
  *   <li>Record per condition when an offer was last seen
  *       ({@link AggregatedPrices#getLastOfferSeen()}), kept after the offers expire.</li>
  *   <li>Filter out offers older than {@code ProductRepository.VALID_UNTIL_DURATION}.</li>
- *   <li>Deduplicate by keeping only the lowest price per
- *       (datasource, product-state) pair, the most recent one on equal prices.</li>
+ *   <li>Keep one offer per (datasource, product-state) pair: among the offers of the
+ *       latest feed run of the pair (seen within {@link #FEED_RUN_WINDOW} of its most
+ *       recent offer), the lowest price, the most recent one on equal prices. An offer
+ *       of an earlier run is superseded, even when it was cheaper.</li>
  *   <li>Compute the estimated nudger contribution for each offer.</li>
  *   <li>Update min-price, offer count, and available product conditions.</li>
  *   <li>Maintain and trim a per-condition price history (max 2 years,
@@ -60,6 +63,15 @@ public class PriceAggregationService extends AbstractAggregationService {
 
 	/** Percent of benefits reversed to the collective. */
 	private static final double percentBenefitsReversed = 0.1;
+
+	/**
+	 * Offers of a (datasource, product-state) pair seen within this window of its most recent offer belong to the
+	 * same feed run. Feeds are indexed once a day ({@code feed.indexation.cron}, 23:13) and the batch completions
+	 * (Amazon offers) once a day: one run of a datasource lasts a few hours, and the previous run is about a day
+	 * older. Within a run, several rows of a datasource (sellers, listings) compete and the lowest price wins;
+	 * across runs, the latest run supersedes the earlier one.
+	 */
+	static final long FEED_RUN_WINDOW = Duration.ofHours(12).toMillis();
 
 
 	public PriceAggregationService(final Logger logger) {
@@ -104,10 +116,8 @@ public class PriceAggregationService extends AbstractAggregationService {
 		// Remembering when an offer of each condition was last seen, before outdated offers are dropped
 		recordLastOfferSeen(data.getPrice());
 
-		// Key is providerName + name
-		final Map<String, AggregatedPrice> reducedPrices = new HashMap<>();
-
-		// Adding current price in the list of all prices
+		// Offers still valid, grouped by (provider, condition) pair
+		final Map<String, List<AggregatedPrice>> offersByMerchant = new HashMap<>();
 
 		for (final AggregatedPrice df : data.getPrice().getOffers()) {
 
@@ -116,14 +126,15 @@ public class PriceAggregationService extends AbstractAggregationService {
 				dedicatedLogger.info("price too old for datafragment {}, removing it", df);
 
 			} else {
-
-				final String key = pricMerchanteKey(df);
-				// Keep only the lowest price per (provider, condition) pair
-				reducedPrices.merge(key, df, PriceAggregationService::preferredOffer);
+				offersByMerchant.computeIfAbsent(pricMerchanteKey(df), key -> new ArrayList<>()).add(df);
 			}
 		}
 
-		final Set<AggregatedPrice> prices = new HashSet<>(reducedPrices.values());
+		// One offer per (provider, condition) pair: the lowest of its latest feed run
+		final Set<AggregatedPrice> prices = new HashSet<>();
+		for (List<AggregatedPrice> merchantOffers : offersByMerchant.values()) {
+			prices.add(currentOffer(merchantOffers));
+		}
 
 		////////////////////////////
 		// Set the contribution amount
@@ -176,8 +187,35 @@ public class PriceAggregationService extends AbstractAggregationService {
 	}
 
 	/**
-	 * Chooses between two offers of the same (datasource, condition) pair: the lowest price wins, and on equal
-	 * prices the most recently seen offer wins.
+	 * Chooses the offer kept for a (datasource, condition) pair: the offers seen within {@link #FEED_RUN_WINDOW} of
+	 * the most recent one form the latest feed run of the pair, and the preferred one among them
+	 * ({@link #preferredOffer}) is kept. An offer of an earlier run is dropped even when it is cheaper: when a
+	 * merchant raises its price, the new price replaces the old one at once, instead of being hidden by the older
+	 * lower price until it expires. Only offers of equal price and timestamp can make the result depend on the
+	 * order of {@code offers}.
+	 *
+	 * @param offers valid offers of one (datasource, condition) pair, not empty
+	 * @return the offer to keep
+	 */
+	static AggregatedPrice currentOffer(Collection<AggregatedPrice> offers) {
+		long latestRun = offers.stream().mapToLong(PriceAggregationService::seenAt).max().orElse(0L);
+		return offers.stream()
+				.filter(offer -> latestRun - seenAt(offer) <= FEED_RUN_WINDOW)
+				.reduce(PriceAggregationService::preferredOffer)
+				.orElseThrow();
+	}
+
+	/**
+	 * @param offer an offer
+	 * @return when the offer was seen, 0 when unknown
+	 */
+	private static long seenAt(AggregatedPrice offer) {
+		return offer.getTimeStamp() == null ? 0L : offer.getTimeStamp();
+	}
+
+	/**
+	 * Chooses between two offers of the same (datasource, condition) pair and feed run: the lowest price wins, and
+	 * on equal prices the most recently seen offer wins.
 	 *
 	 * <p>The stored offer and a re-sent one at the same price are both in the offer set ({@code Price} equality
 	 * ignores the timestamp and has no matching {@code hashCode}), in no defined order. Keeping the stored one
