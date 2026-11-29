@@ -1,8 +1,10 @@
 package org.open4goods.api.services.aggregation.services.realtime;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -636,7 +638,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 	/**
 	 * Applies the generic parser options configured on an attribute value. The {@code mappings} replace the whole
-	 * value; when {@code parser.tokenMatch} then finds a token as a whole word in it (the longest one, see
+	 * value; when {@code parser.tokenMatch} then finds a token as a whole word in it (the first of the list, see
 	 * {@link #findToken(String, List)}), the token goes through the {@code mappings} too, so "MIDNIGHT BLACK" gives
 	 * the token BLACK, mapped to NOIR.
 	 *
@@ -790,40 +792,64 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	 * not found in MULTICOLORE, CORAL or IVORY, and RED is not found in MULTICOLORED. {@code \b} is not used: it
 	 * cannot end a token on a {@code +}, as in A+++.
 	 * <p>
-	 * When several tokens are found, the longest one wins (A+++ before A++ before A, SEMI-INTÉGRÉ before INTÉGRÉ);
-	 * the order of the list breaks a tie of length.
+	 * The order of the list is the priority: the first token found wins ("NOIR / ARGENT" gives NOIR, "N-ST" gives N).
+	 * An occurrence that lies inside the occurrence of a longer token found in the same value is ignored, so A++ and
+	 * A are not found in A+++, INTÉGRÉ is not found in SEMI-INTÉGRÉ and OLED is not found in QD-OLED, whatever their
+	 * place in the list.
 	 *
 	 * @param value  normalized value
 	 * @param tokens tokens of the attribute, in their configured order
 	 * @return the token found, or {@code null} when none is found as a whole word
 	 */
 	static String findToken(String value, List<String> tokens) {
-		String best = null;
+		Map<String, List<Span>> found = new LinkedHashMap<>();
 		for (String token : tokens) {
-			if ((best == null || token.length() > best.length()) && containsWholeWord(value, token)) {
-				best = token;
+			List<Span> occurrences = wholeWordOccurrences(value, token);
+			if (!occurrences.isEmpty()) {
+				found.putIfAbsent(token, occurrences);
 			}
 		}
-		return best;
+		for (Map.Entry<String, List<Span>> entry : found.entrySet()) {
+			for (Span occurrence : entry.getValue()) {
+				if (!insideALongerToken(occurrence, found)) {
+					return entry.getKey();
+				}
+			}
+		}
+		return null;
 	}
 
 	/**
-	 * Tells whether a token occurs in a value with no letter or digit right before or right after it. Every
-	 * occurrence is checked: in "ORANGE OR", the first OR is part of a word, the second one is not.
+	 * Occurrences of a token with no letter or digit right before or right after them. Every occurrence is checked:
+	 * in "ORANGE OR", the first OR is part of a word, the second one is not.
 	 */
-	private static boolean containsWholeWord(String value, String token) {
+	private static List<Span> wholeWordOccurrences(String value, String token) {
 		if (token == null || token.isEmpty()) {
-			return false;
+			return List.of();
 		}
+		List<Span> occurrences = new ArrayList<>();
 		for (int start = value.indexOf(token); start >= 0; start = value.indexOf(token, start + 1)) {
 			int end = start + token.length();
 			boolean wordBefore = start > 0 && Character.isLetterOrDigit(value.codePointBefore(start));
 			boolean wordAfter = end < value.length() && Character.isLetterOrDigit(value.codePointAt(end));
 			if (!wordBefore && !wordAfter) {
-				return true;
+				occurrences.add(new Span(start, end));
 			}
 		}
-		return false;
+		return occurrences;
+	}
+
+	private static boolean insideALongerToken(Span occurrence, Map<String, List<Span>> found) {
+		return found.values().stream().flatMap(List::stream).anyMatch(other -> other.contains(occurrence));
+	}
+
+	/** Position of a token occurrence in a value, end excluded. */
+	private record Span(int start, int end) {
+
+		/** Tells whether another, shorter occurrence lies inside this one. */
+		boolean contains(Span other) {
+			return end - start > other.end - other.start && start <= other.start && other.end <= end;
+		}
 	}
 
 	/**

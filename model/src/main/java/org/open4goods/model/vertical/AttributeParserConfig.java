@@ -50,8 +50,9 @@ public class AttributeParserConfig {
 	/**
 	 * If one of the strings is found in the text as a whole word (no letter or digit right before or after it), the
 	 * value becomes that string, mapped by the {@code mappings} of the attribute when it is one of their keys
-	 * ("MIDNIGHT BLACK" gives BLACK, then NOIR). When several are found, the longest wins, then the first in list
-	 * order (A+++ before A). A value that holds none of them is rejected.
+	 * ("MIDNIGHT BLACK" gives BLACK, then NOIR). When several are found, the first in list order wins; an occurrence
+	 * inside the occurrence of a longer string found in the value is ignored (A in A+++). A value that holds none of
+	 * them is rejected.
 	 */
 	private List<String> tokenMatch;
 

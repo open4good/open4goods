@@ -69,9 +69,10 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   that is neither a letter nor a digit (accented letters are letters). OR is not found in MULTICOLORE, CORAL or
   HORIZON, A not in CLASS, GRIS not in GRISÂTRE. A derived form (NOIRE, ARGENTÉE) or a word written without its
   space (PINKGOLD) needs its own token, mapped to the canonical value: COLOR lists the feminine forms. When several
-  tokens are found, the longest wins (A+++ before A, SEMI-INTÉGRÉ before INTÉGRÉ, BLANC before NOIR in
-  "NOIR/BLANC"), then the first in the list (GOU-2998). The list order also orders the values of a `MAPPED`
-  attribute (mcp-server): add a token at the end unless that order must change.
+  tokens are found, the first in the list wins ("NOIR / ARGENT" gives NOIR, "N-ST" gives N); an occurrence that lies
+  inside the occurrence of a longer token found in the value is ignored (A in A+++, INTÉGRÉ in SEMI-INTÉGRÉ, OLED
+  in QD-OLED; GOU-2998). The list order also orders the values of a `MAPPED` attribute (mcp-server): add a token at
+  the end unless that order must change.
 - A yes/no attribute maps `TRUE`, `FALSE`, `Y`, `N`, `YES`, `NO` to `OUI` / `NON` (`BATTERY_USER_REPLACEABLE`,
   `VOICE_AVAILABLE`). Without the `FALSE` mapping, "false" is dropped as an empty placeholder and the filter
   only lists the positive value.

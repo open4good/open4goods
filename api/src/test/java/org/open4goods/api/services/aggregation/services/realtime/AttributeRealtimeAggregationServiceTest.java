@@ -773,24 +773,34 @@ class AttributeRealtimeAggregationServiceTest {
 
 	/**
 	 * GOU-2998: a token only matches a whole word, bounded by the start or end of the value or by a character that is
-	 * neither a letter nor a digit. The longest token found wins, the list order breaks a tie of length.
+	 * neither a letter nor a digit. The first token of the list wins, unless its occurrence lies inside the occurrence
+	 * of a longer token found in the same value (A in A+++).
 	 */
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', nullValues = "null", value = { "A+++|A+++", "A++|A++", "A+|A+", "A|A", "A+++ -10%|A+++",
 			"A+++-20%|A+++", "A++/A+++|A+++", "CLASSE A++|A++", "ENERGY CLASS B|B", "ÉNERGÉTIQUE F|F", "NON CLASSÉ|null",
 			"INCONNUE|null", "BA|null", "A1|null" })
-	void tokenIsFoundAsAWholeWordAndTheLongestWins(String value, String expected) {
+	void tokenIsFoundAsAWholeWordInListOrder(String value, String expected) {
 		List<String> energyClasses = List.of("A+++", "A++", "A+", "A", "B", "C", "D", "E", "F", "G");
 
 		assertThat(AttributeRealtimeAggregationService.findToken(value, energyClasses)).isEqualTo(expected);
 	}
 
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', nullValues = "null", value = { "ORANGE OR|OR", "OR|OR", "OR/NOIR|NOIR", "GRIS-BLEU|GRIS",
+	@CsvSource(delimiter = '|', nullValues = "null", value = { "ORANGE OR|OR", "OR|OR", "NOIR/OR|OR", "GRIS-BLEU|GRIS",
 			"MULTICOLORE|null", "CORAL|null", "IVORY|null", "SAND STORM|null", "GRISÂTRE|null", "DORÉ|null" })
 	void tokenNextToALetterOrADigitIsNotAWord(String value, String expected) {
 		assertThat(AttributeRealtimeAggregationService.findToken(value, List.of("OR", "GRIS", "NOIR")))
 				.isEqualTo(expected);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "SEMI-INTÉGRÉ|SEMI-INTÉGRÉ", "INTÉGRÉ|INTÉGRÉ", "SEMI-INTÉGRÉ / INTÉGRÉ|INTÉGRÉ",
+			"INTÉGRÉ, POSE LIBRE|INTÉGRÉ", "POSE LIBRE, SEMI-INTÉGRÉ|POSE LIBRE" })
+	void tokenInsideALongerTokenIsIgnored(String value, String expected) {
+		List<String> installations = List.of("INTÉGRÉ", "POSE LIBRE", "SEMI-INTÉGRÉ");
+
+		assertThat(AttributeRealtimeAggregationService.findToken(value, installations)).isEqualTo(expected);
 	}
 
 	/**
@@ -825,12 +835,13 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
-	 * GOU-2998: between two colours of a value, the longest token wins, no longer the first of the list (NOIR).
+	 * GOU-2998: between two colours of a value, the first of the list wins, as before (NOIR comes first).
 	 */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "tv|Noir / Argent|ARGENT", "tv|Black,Silver|ARGENT",
-			"washing-machine|Noir, Blanc|BLANC", "washing-machine|Châssis : Blanc Bandeau : Blanc Hublot : Noir|BLANC" })
-	void longestColourWins(String vertical, String raw, String expected) throws Exception {
+	@CsvSource(delimiter = '|', value = { "tv|Noir / Argent|NOIR", "tv|Black,Silver|NOIR",
+			"washing-machine|Noir, Blanc|NOIR", "washing-machine|Châssis : Blanc Bandeau : Blanc Hublot : Noir|NOIR",
+			"smartphones|Noir argenté|NOIR" })
+	void firstListedColourWins(String vertical, String raw, String expected) throws Exception {
 		AttributeConfig color = realAttribute(vertical, "COLOR");
 
 		assertThat(service.parseValue(raw, color, verticalConfig)).isEqualTo(expected);
@@ -848,11 +859,11 @@ class AttributeRealtimeAggregationServiceTest {
 
 	/**
 	 * GOU-2998: EPREL sends one flag per climate class (CLIMATECLASSN, CLIMATECLASSST...) set to "true", which the
-	 * substring match read as T. A range now gives its longest class.
+	 * substring match read as T. A range keeps its first class in the list, its lowest one, as before.
 	 */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', nullValues = "null", value = { "true|null", "TRUE|null", "T|T", "SN-T|SN", "N-ST|ST",
-			"N (Normal) - ST (Subtropical)|ST", "SN (Subnormal) - T (Tropical)|SN", "SN-N-ST-T|SN" })
+	@CsvSource(delimiter = '|', nullValues = "null", value = { "true|null", "TRUE|null", "T|T", "SN-T|SN", "N-ST|N",
+			"N (Normal) - ST (Subtropical)|N", "SN (Subnormal) - T (Tropical)|SN", "SN-N-ST-T|SN", "ST-T|ST" })
 	void climateClassIsReadAsAWholeWord(String raw, String expected) throws Exception {
 		AttributeConfig climateClass = realAttribute("refrigerator", "CLIMATE_CLASS");
 
@@ -909,14 +920,16 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
-	 * GOU-2998: a longer token wins over a token found inside it: SEMI-INTÉGRÉ was indexed INTÉGRÉ, the token listed
-	 * first.
+	 * GOU-2998: a token found inside a longer token is ignored: SEMI-INTÉGRÉ was indexed INTÉGRÉ, the token listed
+	 * first. Between two separate tokens, the first of the list keeps the sub-category pages as they were.
 	 */
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = { "dishwasher|INSTALLATION_TYPE|Semi-intégré|SEMI-INTÉGRÉ",
 			"dishwasher|INSTALLATION_TYPE|Intégré|INTÉGRÉ", "tv|DISPLAY_TECHNOLOGY|QD-OLED|QD-OLED",
-			"tv|DISPLAY_TECHNOLOGY|Neo QLED|NEO QLED", "tv|DISPLAY_TECHNOLOGY|LED|LED" })
-	void longestTokenWins(String vertical, String key, String raw, String expected) throws Exception {
+			"tv|DISPLAY_TECHNOLOGY|Neo QLED|NEO QLED", "tv|DISPLAY_TECHNOLOGY|LED|LED",
+			"tv|DISPLAY_TECHNOLOGY|QLED Mini LED|QLED", "dishwasher|INSTALLATION_TYPE|Pose libre ou encastrable|POSE LIBRE",
+			"oven|OVEN_CLEANING_MODE|Pyrolyse + hydrolyse|PYROLYSE" })
+	void tokenInsideALongerOneIsIgnored(String vertical, String key, String raw, String expected) throws Exception {
 		AttributeConfig attribute = realAttribute(vertical, key);
 
 		assertThat(service.parseValue(raw, attribute, verticalConfig)).isEqualTo(expected);
