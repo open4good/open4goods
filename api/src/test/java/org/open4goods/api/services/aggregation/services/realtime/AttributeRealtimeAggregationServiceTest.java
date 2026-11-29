@@ -801,20 +801,67 @@ class AttributeRealtimeAggregationServiceTest {
 	@CsvSource(delimiter = '|', value = { "smartphones|Multicolore|MULTICOLORE", "tv|Multicolor|MULTICOLORE",
 			"refrigerator|Multi-color|MULTICOLORE", "smartphones|Midnight Black|NOIR", "oven|Midnight Black|NOIR",
 			"smartphones|Storm grey|GRIS", "smartphones|Orange|ORANGE", "smartphones|Gold|OR", "smartphones|Doré|OR",
-			"smartphones|Rose gold|ROSE", "washing-machine|Blanc|BLANC", "dishwasher|Inox/Noir|NOIR" })
+			"smartphones|Rose gold|ROSE", "washing-machine|Blanc|BLANC", "dishwasher|Inox/Noir|NOIR",
+			"dishwasher|Multicouleur|MULTICOLORE", "smartphones|Pantone bordeaux|ROUGE",
+			"washing-machine|Blanc avec porte noire|BLANC" })
 	void colourTokenIsAWholeWord(String vertical, String raw, String expected) throws Exception {
 		AttributeConfig color = realAttribute(vertical, "COLOR");
 
 		assertThat(service.parseValue(raw, color, verticalConfig)).isEqualTo(expected);
 	}
 
+	/**
+	 * GOU-2998: the substring match also caught the feminine and adjective forms (NOIR in NOIRE, ARGENT in ARGENTÉ),
+	 * which are now tokens of their own. Values seen on the product pages.
+	 */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "smartphones|Sand storm", "tv|Horizon" })
+	@CsvSource(delimiter = '|', value = { "refrigerator|Argenté|ARGENT", "smartphones|Ombre argentée|ARGENT",
+			"oven|Noire|NOIR", "air-conditioner|BLANCHE|BLANC", "tv|Grise|GRIS", "smartphones|Verte|VERT",
+			"smartphones|Bleue|BLEU", "smartphones|Violette|VIOLET", "smartphones|Dorée|OR" })
+	void colourAdjectiveIsMapped(String vertical, String raw, String expected) throws Exception {
+		AttributeConfig color = realAttribute(vertical, "COLOR");
+
+		assertThat(service.parseValue(raw, color, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-2998: between two colours of a value, the longest token wins, no longer the first of the list (NOIR).
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "tv|Noir / Argent|ARGENT", "tv|Black,Silver|ARGENT",
+			"washing-machine|Noir, Blanc|BLANC", "washing-machine|Châssis : Blanc Bandeau : Blanc Hublot : Noir|BLANC" })
+	void longestColourWins(String vertical, String raw, String expected) throws Exception {
+		AttributeConfig color = realAttribute(vertical, "COLOR");
+
+		assertThat(service.parseValue(raw, color, verticalConfig)).isEqualTo(expected);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "smartphones|Coral", "smartphones|Ivory", "tv|Multicolored",
+			"smartphones|Sand storm", "tv|Horizon", "dishwasher|Coloris unique", "air-conditioner|Mirror" })
 	void colourInsideAWordIsNotMatched(String vertical, String raw) {
 		AttributeConfig color = realAttribute(vertical, "COLOR");
 
 		assertThatThrownBy(() -> service.parseValue(raw, color, verticalConfig))
 				.isInstanceOf(ValidationException.class);
+	}
+
+	/**
+	 * GOU-2998: EPREL sends one flag per climate class (CLIMATECLASSN, CLIMATECLASSST...) set to "true", which the
+	 * substring match read as T. A range now gives its longest class.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', nullValues = "null", value = { "true|null", "TRUE|null", "T|T", "SN-T|SN", "N-ST|ST",
+			"N (Normal) - ST (Subtropical)|ST", "SN (Subnormal) - T (Tropical)|SN", "SN-N-ST-T|SN" })
+	void climateClassIsReadAsAWholeWord(String raw, String expected) throws Exception {
+		AttributeConfig climateClass = realAttribute("refrigerator", "CLIMATE_CLASS");
+
+		if (expected == null) {
+			assertThatThrownBy(() -> service.parseValue(raw, climateClass, verticalConfig))
+					.isInstanceOf(ValidationException.class);
+		} else {
+			assertThat(service.parseValue(raw, climateClass, verticalConfig)).isEqualTo(expected);
+		}
 	}
 
 	/**
