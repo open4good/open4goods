@@ -83,8 +83,8 @@ No class in a lower layer may depend on a higher one.
 - **Language features**: Records (except for Spring Boot config binding), sealed classes, pattern matching where useful.  
 - **Error handling**: Custom exceptions + RFC 9457 / Problem-Detail responses.  
 - **Logging**: SLF4J parameterised messages and structured logging.  
-- **Tests**: Unit + integration tests for every feature or bug-fix.  
-- **Javadoc**: Keep class/method Javadoc up-to-date; generate it when writing a new class, or update it when modifying existing code.  
+- **Tests**: Every feature or bug-fix gets a test at the level where the defect would occur. Elasticsearch query, mapping or projection → test on a real Elasticsearch (Testcontainers, `*IT`); JSON-LD, SEO, SSR → test on the rendered page; pure logic → unit test. A mock (Mockito) does not prove an integration: avoid it when it would replace the layer where the risk lies.  
+- **Javadoc**: Javadoc on the **public API** (public classes and methods exposed outside the module, contracts); keep it up-to-date when modifying them. No obligation on internal code.  
 - **TODOs**: Resolve or raise an issue; none should remain in committed code.
 
 ---
@@ -158,7 +158,9 @@ git config core.hooksPath .githooks
 2. `mvn --offline clean install` passes locally.  
 3. Tests added/updated; coverage not reduced.  
 4. `./scripts/lint.sh` passes locally.
-5. Docs (agents.md, README, ADR, Javadoc, spring-configuration-metadata.json) updated.
+5. Docs (agents.md, README, ADR, public-API Javadoc, spring-configuration-metadata.json) updated.
+
+**Merge**: `main` requires the `PR gate` check green on an up-to-date branch. If the PR is behind, run `gh pr update-branch <n>` (or rebase), wait for CI on the new SHA, then merge. Never `--admin`.
 
 ---
 
