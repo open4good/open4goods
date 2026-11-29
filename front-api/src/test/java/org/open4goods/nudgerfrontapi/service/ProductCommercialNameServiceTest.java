@@ -1,0 +1,333 @@
+package org.open4goods.nudgerfrontapi.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.InputStream;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.eprel.EprelModelAliasTable;
+import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.product.Product;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
+import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.services.serialisation.service.SerialisationService;
+
+/**
+ * Unit tests for {@link ProductCommercialNameService} and the label built by
+ * {@link ProductSeoMetaService#commercialLabel} (GOU-3016), on real smartphones of the production index.
+ */
+class ProductCommercialNameServiceTest {
+
+    /** galaxy-a17, GTIN 8806097651192: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> GALAXY_A17 = List.of(
+            "Samsung Galaxy S25 FE 8/128 Go Noir 6,7 5G Double SIM Android 16",
+            "Samsung Galaxy A17 4 Go 128 Go Noir",
+            "Samsung Galaxy A17 17 cm (6.7\") Double SIM hybride 4G USB Type-C 4 Go 128 Go 5000 mAh Noir",
+            "Samsung Galaxy A17 6.7\" Double SIM hybride 4G USB Type-C 4 Go 128 Go 5000 mAh Noir",
+            "Samsung Galaxy A17 - smartphone - 128 Go - GSM",
+            "Samsung Galaxy A17 - 4G smartphone",
+            "Smartphone SAMSUNG GALAXYA17NOIR",
+            "Galaxy A17 4G A17 4G 128 Go noir",
+            "Samsung Galaxy A17 , 17 cm (6.7'), 1080 x 2340 pixels, 4 Go, 128 Go, 50 MP, Noir SM-A175FZKBEUB",
+            "Smartphone Samsung Galaxy A17 Noir - 128 Go - 4 Go RAM",
+            "Galaxy A17 Noir 128 Go",
+            "SAMSUNG Galaxy A17 Smartphone 128 Go Noir - Version Française",
+            "Galaxy A17 4G Noir 128 GO",
+            "Smartphone Galaxy A17 4G 128 Go Noir SAMSUNG",
+            "SAMSUNG Galaxy A17 Smartphone 128 Go Noir - Version Française",
+            "Samsung Galaxy A17 17 cm (6.7\") Double SIM Android 15 4G USB Type-C 4 Go 128 Go 5000 mAh Noir",
+            "Smartphone Samsung Galaxy A17 4g 128go Noir",
+            "Smartphone SAMSUNG Galaxy A17 Noir 128Go 4G",
+            "A17",
+            "Samsung Galaxy A17",
+            "SAMSUNG A17 Noir 128 Go",
+            "SAMSUNG A17 Noir 128 Go",
+            "SMARTPHONE SAMSUNG GALAXY A17 6,7 NANO SIM 128 GO NOIR",
+            "Smartphone Samsung Galaxy A17 Noir 128 Go",
+            "Samsung SM-A175F/DSB",
+            "Samsung Galaxy A17 4G Noir (4 Go / 128 Go)",
+            "Smartphone Samsung Galaxy A17 6,7\" Nano SIM 128 Go Noir",
+            "Samsung Galaxy A17 Noir 128 Go",
+            "SAMSUNG - GALAXYA17NOIR",
+            "Samsung SM-A175F/DSB SM-A175FZKBEUB");
+
+    /** s26-ultra, GTIN 8806097826897: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> S26_ULTRA = List.of(
+            "Galaxy S26 Ultra",
+            "Version internationale - Samsung - Galaxy S26 Ultra 5G 12Go 512Go – Blanc",
+            "Smartphone Samsung Galaxy S26 Ultra 6,9\" 5G Nano SIM 512 Go Blanc",
+            "Samsung Galaxy S26 Ultra 512 Go Blanc",
+            "Samsung Galaxy S26 Ultra Blanc (12 Go / 512 Go)",
+            "Samsung Galaxy S26 Ultra",
+            "Galaxy S26 Ultra 512Go BLANC - SM-S948BZWGEUB",
+            "Galaxy S26 Ultra 512 Go Blanc",
+            "Smartphone SAMSUNG Galaxy S26 Ultra Blanc 512Go",
+            "SAMSUNG - GALAXYS26ULTRABLANC512",
+            "Smartphone Galaxy S26 Ultra 512Go BLANC SAMSUNG",
+            "Smartphone Samsung Galaxy S26 Ultra 512 Go Blanc",
+            "Samsung Galaxy S26 Ultra AI Smartphone 512 Go Blanc",
+            "Samsung Galaxy S26 Ultra SM-S948B Blanc (12 Go / 512 Go)",
+            "Smartphone SAMSUNG GALAXYS26ULTRABLANC512",
+            "SAMSUNG Galaxy S26 Ultra AI Smartphone 512 Go Blanc",
+            "Samsung Galaxy S26 Ultra 17,5 cm (6.9\") Double SIM Android 16.0 5G USB Type-C 12 Go 512 Go 5000 mAh Blanc",
+            "SAMSUNG Galaxy S26 Ultra AI Smartphone 512 Go Blanc blanc");
+
+    /** z-fold7, GTIN 8806097425120: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> Z_FOLD7 = List.of(
+            "Smartphone Samsung Galaxy Z Fold7 8\" 5G Double nano SIM 256 Go Noir Absolu",
+            "Samsung Galaxy Z Fold7 5G Smartphone 256 Go Noir Absolu",
+            "Galaxy Z Fold7 5G IA 256Go Jetblack",
+            "Galaxy Z Fold7",
+            "Smartphone SAMSUNG GALAXYZFOLD7NOIR",
+            "Samsung F966B Galaxy Z Fold 7 (8\" - 256 Go, 12 Go RAM) Noir",
+            "Samsung Galaxy Z Fold 7 Noir Absolu (12 Go / 256 Go)",
+            "SAMSUNG - GALAXYZFOLD7NOIR",
+            "Samsung Galaxy Z Fold 7 Z Fold7",
+            "Galaxy Z Fold7 5G Smartphone avec Galaxy AI 256Go Jet Noir",
+            "Smartphone Samsung Galaxy Z Fold7 5G IA 256Go Jetblack",
+            "Smartphone Galaxy Z Fold7 256 Go Noir SAMSUNG",
+            "Samsung Galaxy Z Fold 7",
+            "Smartphone Samsung Z Fold7 256 Go 12 Go de RAM Noir noir",
+            "Galaxy Z Fold7 256 Go - Noir - Débloqué");
+
+    /** redmi-note-17-pro, GTIN 6939093009963: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> REDMI_NOTE_17_PRO = List.of(
+            "XIAOMI - REDMINOTE17PRONOIR",
+            "Xiaomi Redmi Note 17 Pro 5G RAM 6Go Stockage 256Go Noir - Version Française + Ecouteurs sans fil Xiaomi Redmi Buds 4 lite noir",
+            "Smartphone - XIAOMI - Redmi Note 17 Pro 5G - 6Go RAM - 256Go - Noir",
+            "Smartphone Redmi Note 17 Pro 5G 256 Go Noir XIAOMI",
+            "Redmi Note 17 Pro 6,83\" 5G Double nano SIM 256 Go Noir",
+            "Smartphone Xiaomi Redmi Note 17 Pro 6,83\" 5G Double nano SIM 256 Go Noir",
+            "Smartphone Xiaomi Redmi Note 17 Pro 5g 256go",
+            "Smartphone XIAOMI REDMINOTE17PRONOIR",
+            "Smartphone Xiaomi Redmi Note 17 Pro 5G 256Go Noir",
+            "Xiaomi Redmi Note 17 Pro 5G Noir (6 Go / 256 Go)");
+
+    /** redminote17noir, GTIN 6939093021217: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> REDMI_NOTE_17 = List.of(
+            "Smartphone XIAOMI REDMINOTE17NOIR",
+            "Xiaomi Redmi Note 17 5G RAM 6Go Stockage 128Go Noir - Version Française + Ecouteurs sans fil Xiaomi Redmi Buds 4 lite noir",
+            "Smartphone - XIAOMI - Redmi Note 17 5G - 6Go RAM - 128Go - Noir",
+            "Smartphone - XIAOMI - REDMI Note 17 5G - 6Go RAM 128Go ROM - Noir",
+            "Smartphone Xiaomi Redmi Note 17 6,99\" 5G Double nano SIM 128 Go Noir",
+            "Smartphone Redmi Note 17 128 Go Noir XIAOMI",
+            "Smartphone Xiaomi Redmi Note 17 5G 128Go Noir",
+            "Smartphone Redmi Note 17 5G 128 Go - Noir XIAOMI",
+            "Smartphone Xiaomi Redmi Note17 5g 128go Noir",
+            "Redmi Note 17 6,99\" 5G Double nano SIM 128 Go Noir",
+            "Xiaomi Redmi Note 17 5G Noir (6 Go / 128 Go)",
+            "XIAOMI - REDMINOTE17NOIR");
+
+    /** redmi174128n, GTIN 6939093018675: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> REDMI_17 = List.of(
+            "Smartphone Redmi 17 128 Go Noir XIAOMI",
+            "Smartphone Xiaomi Redmi 17 128Go Noir",
+            "Smartphone 4G - REDMI - Redmi 17 - 4 Go RAM 128 Go - Batterie 7500 mAh - Charge 45W",
+            "REDMI 17 Black 4G RAM 128G ROM",
+            "Xiaomi Redmi 17 4G Noir (4 Go / 128 Go)",
+            "Smartphone Redmi 17 128 Go - Noir XIAOMI",
+            "XIAOMI - REDMI 17 - 4 Go RAM + 128 Go - Batterie 7500 mAh - Charge 45W - Noir",
+            "Redmi 17 6.9\" Double nano SIM 128 Go Noir",
+            "XIAOMI - Redmi 17 - 128 Go - Noir",
+            "Smartphone XIAOMI REDMI174GNOIR",
+            "Smartphone Xiaomi Redmi 17 6.9\" Double nano SIM 128 Go Noir",
+            "XIAOMI - REDMI174GNOIR");
+
+    /** spider-x1, GTIN 3700764700457: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> SPIDER_X1 = List.of(
+            "Téléphone mobile - CROSSCALL - Spider X1 - Double SIM - Etanche et résistant - Lampe torche",
+            "CROSSCALL Spider-X1 Noir",
+            "crosscall spider-x1 noir",
+            "Crosscall Spider-X1 Noir (SPX1.BO.NN000)",
+            "Téléphone portable Spider X1 - Noir CROSSCALL",
+            "Téléphone portable Crosscall Spider x1 noir",
+            "Crosscall SpiderX1 Noir",
+            "Téléphone mobile Crosscall Spider-X1 Noir",
+            "Crosscall Spider- X1 Noir Anti-Choc");
+
+    /** iphone-mu123, GTIN 195949041068: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> IPHONE_MU123 = List.of(
+            "Apple iPhone 15 Plus - Jaune",
+            "Apple iPhone 15 & 15 Pro 128Go - Jaune",
+            "Apple iPhone 15 Plus 128Go - Jaune",
+            "Apple iPhone 15 Plus - 128 Go - Jaune");
+
+    /** iphone-no-model, GTIN 2610100049090: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> IPHONE_NO_MODEL = List.of(
+            "Apple iPhone 15 Plus 5G e-SIM 128 Go 6.7\" Jaune",
+            "iPhone 15 Plus 5G e-SIM 128 Go 6.7\" Jaune");
+
+    /** commercial-1, GTIN 810029937436: offer names copied from the production index on 2026-11-29. */
+    private static final List<String> PIXEL_7_PRO = List.of(
+            "GOOGLE Pixel 7 Pro - 128 Go - Blanc",
+            "Google Pixel 7 Pro - 128 Go - Blanc",
+            "Smartphone Google Pixel 7 Pro 6.7\" 5G Double SIM 128 Go Neige",
+            "Pixel 7 Pro 128Go Blanc Neige 5G",
+            "Google Pixel 7 Pro 128 Go - Blanc - Débloqué");
+
+    private CommercialNameProperties properties;
+    private ProductCommercialNameService service;
+    private ProductSeoMetaService seoMetaService;
+    private VerticalConfig smartphones;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        properties = new CommercialNameProperties();
+        properties.getEnabledVerticals().add("smartphones");
+        service = new ProductCommercialNameService(properties);
+        seoMetaService = new ProductSeoMetaService(new OfferFreshnessService(new OfferFreshnessProperties()), service);
+        smartphones = new VerticalConfig();
+        smartphones.setId("smartphones");
+        try (InputStream apple = getClass().getResourceAsStream("/eprel-model-aliases/smartphones/apple.yml")) {
+            smartphones.getEprelModelAliases().add(new SerialisationService().fromYaml(apple, EprelModelAliasTable.class));
+        }
+    }
+
+    @Test
+    void samsungReferencesTakeTheCommercialNameAndCapacity() {
+        assertThat(label(product("SAMSUNG", "SM-A175F/DSB", 128.0, GALAXY_A17, List.of("SM-A175FZKBEUB", "TECHCARRE4", "GALAXYA17NOIR", "CA8304983", "EET_8806097651192", "YG01010005418"))))
+                .isEqualTo("Samsung Galaxy A17 128 Go");
+        assertThat(label(product("SAMSUNG", "SM-S948B/DS", 512.0, S26_ULTRA, List.of("YG01010003905", "SM-S948B", "SM-S948BZWGEUB", "CA8392729", "TECHCARRE4", "GALAXYS26ULTRABLANC512"))))
+                .isEqualTo("Samsung Galaxy S26 Ultra 512 Go");
+        assertThat(label(product("SAMSUNG", "SM-F966B/DS", null, Z_FOLD7, List.of("SM-F966BZKBEUB", "F966B", "SM-F956BZAEEUB", "TECHCARRE4", "GALAXYZFOLD7NOIR"))))
+                .isEqualTo("Samsung Galaxy Z Fold7");
+    }
+
+    @Test
+    void xiaomiReferencesTakeTheCommercialName() {
+        assertThat(label(product("XIAOMI", "RN17PRO5G6256N", 256.0, REDMI_NOTE_17_PRO, List.of("REDMINOTE17PRONOIR", "80902 / MZB0OVIEU", "CA8478150", "2607DRA18G"))))
+                .isEqualTo("Xiaomi Redmi Note 17 Pro 256 Go");
+        assertThat(label(product("XIAOMI", "REDMINOTE17NOIR", 128.0, REDMI_NOTE_17, List.of("RN175G6128N", "82814 / MZB0PT6EU", "CA8478152", "MS2 DIGITAL"))))
+                .isEqualTo("Xiaomi Redmi Note 17 128 Go");
+        assertThat(label(product("XIAOMI", "REDMI174128N", 128.0, REDMI_17, List.of("MZB0PJGEU", "REDMI174GNOIR", "CA8464874", "TECHCARRE4"))))
+                .isEqualTo("Xiaomi Redmi 17 128 Go");
+    }
+
+    @Test
+    void crosscallReferenceTakesTheHyphenatedName() {
+        assertThat(label(product("CROSSCALL", "SPX1.BO.NN000", null, SPIDER_X1, List.of())))
+                .isEqualTo("Crosscall Spider-X1");
+    }
+
+    @Test
+    void applePartNumberAndMissingModelUseTheAliasTable() {
+        assertThat(service.commercialName(product("APPLE", "MU123SX/A", null, IPHONE_MU123, List.of()), smartphones))
+                .isEqualTo("iPhone 15 Plus");
+        assertThat(label(product("APPLE", "MU123SX/A", 128.0, IPHONE_MU123, List.of())))
+                .isEqualTo("Apple iPhone 15 Plus 128 Go");
+        assertThat(label(product("APPLE", null, null, IPHONE_NO_MODEL, List.of())))
+                .isEqualTo("Apple iPhone 15 Plus");
+    }
+
+    @Test
+    void commercialModelIsKept() {
+        Product pixel = product("GOOGLE", "GOOGLE PIXEL 7 PRO", 128.0, PIXEL_7_PRO, List.of("GA03463-GB"));
+        Product galaxy = product("SAMSUNG", "Galaxy A17", 128.0, GALAXY_A17, List.of());
+
+        assertThat(service.commercialName(pixel, smartphones)).isNull();
+        assertThat(service.commercialName(galaxy, smartphones)).isNull();
+        assertThat(seoMetaService.resolveProductLabel(pixel, null, smartphones, DomainLanguage.fr))
+                .isEqualTo("Google PIXEL 7 PRO");
+    }
+
+    @Test
+    void contradictoryOffersKeepTheCurrentName() {
+        // Two names as frequent as each other
+        Product split = product("SAMSUNG", "SM-A165F/DSN", 128.0,
+                List.of("Samsung Galaxy A16 128 Go Noir", "Galaxy A16 Noir", "Samsung Galaxy A17 128 Go Noir",
+                        "Smartphone Galaxy A17 Noir"), List.of());
+        // A series shared by every offer, each going on with another model
+        Product series = product("XIAOMI", "MZB0ABCEU", 128.0,
+                List.of("Xiaomi Redmi Note 13 128 Go", "Xiaomi Redmi Note 14 128 Go", "Redmi Note 15 Noir"), List.of());
+        // A single offer is not a consensus
+        Product single = product("CROSSCALL", "SPX1.BO.NN000", 128.0, List.of("Crosscall Spider-X1 128 Go noir"),
+                List.of());
+        // A single word without digit is not a commercial name
+        Product word = product("SAMSUNG", "SM-X000", 128.0, List.of("Samsung Galaxy Noir", "Galaxy Blanc"), List.of());
+
+        for (Product product : List.of(split, series, single, word)) {
+            assertThat(service.commercialName(product, smartphones)).isNull();
+            assertThat(seoMetaService.commercialLabel(product, null, smartphones, DomainLanguage.fr)).isNull();
+        }
+        assertThat(seoMetaService.resolveProductLabel(split, null, smartphones, DomainLanguage.fr))
+                .isEqualTo("Samsung SM-A165F/DSN");
+    }
+
+    @Test
+    void disabledVerticalChangesNothing() {
+        Product galaxy = product("SAMSUNG", "SM-A175F/DSB", 128.0, GALAXY_A17, List.of("SM-A175FZKBEUB", "TECHCARRE4", "GALAXYA17NOIR", "CA8304983", "EET_8806097651192", "YG01010005418"));
+        String enabledTitle = seoMetaService.buildMetaTitle(galaxy, "SAMSUNG SM-A175F/DSB", smartphones,
+                DomainLanguage.fr);
+        properties.getEnabledVerticals().clear();
+
+        assertThat(service.isEnabled(smartphones)).isFalse();
+        assertThat(service.commercialName(galaxy, smartphones)).isNull();
+        assertThat(seoMetaService.commercialLabel(galaxy, "SAMSUNG SM-A175F/DSB", smartphones, DomainLanguage.fr))
+                .isNull();
+        assertThat(seoMetaService.resolveProductLabel(galaxy, "SAMSUNG SM-A175F/DSB", smartphones, DomainLanguage.fr))
+                .isEqualTo("Samsung SM-A175F/DSB");
+        assertThat(enabledTitle).startsWith("Samsung Galaxy A17 128 Go");
+        assertThat(seoMetaService.buildMetaTitle(galaxy, "SAMSUNG SM-A175F/DSB", smartphones, DomainLanguage.fr))
+                .startsWith("Samsung SM-A175F/DSB");
+        // The regulatory Apple number of GOU-3003 does not depend on the switch
+        Product iphone = product("APPLE", "A3094", 128.0, List.of("Apple iPhone 15 Plus 128 Go Jaune"), List.of());
+        assertThat(seoMetaService.commercialLabel(iphone, null, smartphones, DomainLanguage.fr))
+                .isEqualTo("Apple iPhone 15 Plus 128 Go");
+    }
+
+    @Test
+    void smallCapacityIsNotShown() {
+        // Nokia 2660 Flip: 128 Mo read as 12 Go
+        Product flip = product("NOKIA", "1GF011NPC1A04", 12.0,
+                List.of("Nokia 2660 Flip", "Nokia 2660 Flip 4G Rose (Pop Pink) Double SIM",
+                        "Téléphone portable basique Nokia 2660 Flip 2,8\" Double SIM 128 Mo Rose"), List.of());
+
+        assertThat(label(flip)).isEqualTo("Nokia 2660 Flip");
+    }
+
+    @Test
+    void englishCapacityUnit() {
+        assertThat(seoMetaService.commercialLabel(product("SAMSUNG", "SM-S948B/DS", 1024.0, S26_ULTRA, List.of()), null,
+                smartphones, DomainLanguage.en)).isEqualTo("Samsung Galaxy S26 Ultra 1 TB");
+    }
+
+    @Test
+    void technicalModelDetection() {
+        assertThat(ProductCommercialNameService.isTechnicalModel(null, List.of("Galaxy A17"))).isTrue();
+        assertThat(ProductCommercialNameService.isTechnicalModel("SPX1.BO.NN000",
+                ProductCommercialNameService.distinctOfferNames(SPIDER_X1))).isTrue();
+        assertThat(ProductCommercialNameService.isTechnicalModel("Spider-X1", List.of("Crosscall Spider X1 noir",
+                "Spider-X1 Noir", "SpiderX1"))).isFalse();
+        assertThat(ProductCommercialNameService.distinctOfferNames(List.of("SAMSUNG A17 Noir 128 Go",
+                "SAMSUNG A17  Noir 128 Go", "samsung a17 noir 128 go"))).hasSize(1);
+    }
+
+    private String label(Product product) {
+        return seoMetaService.commercialLabel(product, null, smartphones, DomainLanguage.fr);
+    }
+
+    private static Product product(String brand, String model, Double storage, List<String> offerNames,
+            List<String> akaModels) {
+        Product product = new Product(1L);
+        product.setVertical("smartphones");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, brand);
+        if (model != null) {
+            product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, model);
+        }
+        if (storage != null) {
+            IndexedAttribute capacity = new IndexedAttribute("STORAGE_CAPACITY", String.valueOf(storage));
+            capacity.setNumericValue(storage);
+            product.getAttributes().getIndexed().put("STORAGE_CAPACITY", capacity);
+        }
+        product.setOfferNames(new LinkedHashSet<>(offerNames));
+        product.setAkaModels(new LinkedHashSet<>(akaModels));
+        return product;
+    }
+}
