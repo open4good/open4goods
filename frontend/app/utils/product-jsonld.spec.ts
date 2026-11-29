@@ -456,7 +456,7 @@ describe('product-jsonld', () => {
     )
   })
 
-  it('omits availability and priceValidUntil when stock and timestamp are unknown', () => {
+  it('omits availability and priceValidUntil when stock and timestamp are unknown, but keeps the price range', () => {
     const graph = buildProductJsonLdGraph({
       ...(mockInput as unknown as ProductJsonLdInput),
       product: {
@@ -481,6 +481,7 @@ describe('product-jsonld', () => {
         offers: {
           offerCount?: number
           lowPrice?: number
+          highPrice?: number
           offers: Array<{ availability?: string; priceValidUntil?: string }>
         }
       }>
@@ -488,11 +489,123 @@ describe('product-jsonld', () => {
 
     expect(productNode!.offers.offers[0].availability).toBeUndefined()
     expect(productNode!.offers.offers[0].priceValidUntil).toBeUndefined()
-    expect(productNode!.offers.lowPrice).toBeUndefined()
-    expect(productNode!.offers.offerCount).toBeUndefined()
+    // Search Console "Champ lowPrice manquant (dans offers)" is a critical
+    // Product snippets issue: an unknown stock must not drop the range.
+    expect(productNode!.offers.lowPrice).toBe(100)
+    expect(productNode!.offers.highPrice).toBe(100)
+    expect(productNode!.offers.offerCount).toBe(1)
   })
 
-  it('computes lowPrice, highPrice and offerCount on new in-stock offers only', () => {
+  describe('AggregateOffer price range', () => {
+    const offer = (
+      price: number,
+      condition: string,
+      quantityInStock?: number,
+      currency: string | null = 'EUR'
+    ) => ({
+      url: `/offer/${price}`,
+      price,
+      currency,
+      condition,
+      datasourceName: 'Shop',
+      quantityInStock,
+    })
+
+    const aggregateOf = (
+      offersByCondition: Record<string, ReturnType<typeof offer>[]>
+    ) => {
+      const graph = buildProductJsonLdGraph({
+        ...(mockInput as unknown as ProductJsonLdInput),
+        product: {
+          ...mockProduct,
+          offers: { offersByCondition },
+        } as unknown as ProductJsonLdInput['product'],
+      })
+      return (
+        graph?.['@graph'] as unknown as Array<{
+          '@type': string
+          offers?: {
+            '@type': string
+            priceCurrency?: string
+            offerCount?: number
+            lowPrice?: number
+            highPrice?: number
+            offers: unknown[]
+          }
+        }>
+      )?.find(n => n['@type'] === 'Product')?.offers
+    }
+
+    it('aggregates new offers with an unknown stock, without the used ones', () => {
+      const aggregate = aggregateOf({
+        OCCASION: [offer(300, 'OCCASION')],
+        NEW: [offer(499.99, 'NEW'), offer(529.99, 'NEW', 3)],
+      })
+
+      expect(aggregate?.lowPrice).toBe(499.99)
+      expect(aggregate?.highPrice).toBe(529.99)
+      expect(aggregate?.offerCount).toBe(2)
+      expect(aggregate?.offers).toHaveLength(3)
+    })
+
+    it('excludes new offers known to be out of stock', () => {
+      const aggregate = aggregateOf({
+        NEW: [offer(450, 'NEW', 0), offer(499.99, 'NEW')],
+      })
+
+      expect(aggregate?.lowPrice).toBe(499.99)
+      expect(aggregate?.offerCount).toBe(1)
+    })
+
+    it('falls back to the used offers when the product has no new offer', () => {
+      const aggregate = aggregateOf({
+        OCCASION: [offer(320, 'OCCASION'), offer(280, 'OCCASION', 0)],
+      })
+
+      expect(aggregate?.lowPrice).toBe(320)
+      expect(aggregate?.highPrice).toBe(320)
+      expect(aggregate?.offerCount).toBe(1)
+    })
+
+    it('falls back to every offer when all of them are out of stock', () => {
+      const aggregate = aggregateOf({
+        OCCASION: [offer(280, 'OCCASION', 0)],
+        NEW: [offer(450, 'NEW', 0)],
+      })
+
+      expect(aggregate?.lowPrice).toBe(280)
+      expect(aggregate?.highPrice).toBe(450)
+      expect(aggregate?.offerCount).toBe(2)
+    })
+
+    it.each([
+      ['new, unknown stock', { NEW: [offer(100, 'NEW')] }],
+      ['new, out of stock', { NEW: [offer(100, 'NEW', 0)] }],
+      ['used only', { OCCASION: [offer(100, 'OCCASION')] }],
+      [
+        'refurbished, out of stock',
+        { REFURBISHED: [offer(100, 'REFURBISHED', 0)] },
+      ],
+      [
+        'first offer without currency',
+        { NEW: [offer(100, 'NEW', 2, null), offer(120, 'NEW', 2)] },
+      ],
+    ])('emits a complete AggregateOffer (%s)', (_label, offersByCondition) => {
+      const aggregate = aggregateOf(offersByCondition)
+
+      expect(aggregate?.['@type']).toBe('AggregateOffer')
+      expect(typeof aggregate?.lowPrice).toBe('number')
+      expect(typeof aggregate?.highPrice).toBe('number')
+      expect(aggregate?.offerCount).toBeGreaterThan(0)
+      expect(aggregate?.priceCurrency).toBe('EUR')
+    })
+
+    it('emits no AggregateOffer when no offer has a currency', () => {
+      expect(aggregateOf({ NEW: [offer(100, 'NEW', 2, null)] })).toBeUndefined()
+    })
+  })
+
+  it('computes lowPrice, highPrice and offerCount on new offers not known to be out of stock', () => {
     const offer = (
       price: number,
       condition: string,

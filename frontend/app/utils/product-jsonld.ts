@@ -529,6 +529,36 @@ export const buildOfferList = (
   return offers
 }
 
+const NEW_CONDITION = 'https://schema.org/NewCondition'
+const OUT_OF_STOCK = 'https://schema.org/OutOfStock'
+
+/**
+ * Offers summarised by the AggregateOffer price range (lowPrice, highPrice,
+ * offerCount). Used offers stay in the `offers` list with their own
+ * itemCondition, but the range describes the new offers that are not known to
+ * be out of stock. Most feeds give no stock quantity: such an offer is still
+ * the price the page shows, so it counts (its availability stays omitted).
+ * The set is never empty when offers exist, because Google requires lowPrice
+ * on every AggregateOffer: it falls back to any offer not known to be out of
+ * stock (used-only products), then to every listed offer.
+ */
+const selectAggregatedOffers = (
+  offers: Array<Record<string, JsonLdValue>>
+): Array<Record<string, JsonLdValue>> => {
+  const notOutOfStock = offers.filter(
+    offer => offer.availability !== OUT_OF_STOCK
+  )
+  const newOffers = notOutOfStock.filter(
+    offer => offer.itemCondition === NEW_CONDITION
+  )
+
+  if (newOffers.length > 0) {
+    return newOffers
+  }
+
+  return notOutOfStock.length > 0 ? notOutOfStock : offers
+}
+
 export const buildProductJsonLdGraph = (
   input: ProductJsonLdInput
 ): Record<string, JsonLdValue> | null => {
@@ -550,19 +580,27 @@ export const buildProductJsonLdGraph = (
 
   const offersByCondition = product.offers?.offersByCondition ?? {}
   const offers = buildOfferList(input.site.url, offersByCondition)
-  // lowPrice/highPrice/offerCount only describe the new, available offers:
-  // used offers (kept in the list with UsedCondition) and out-of-stock or
-  // unknown-stock offers would otherwise skew the advertised price range.
-  const aggregatedOffers = offers.filter(
-    offer =>
-      offer.itemCondition === 'https://schema.org/NewCondition' &&
-      offer.availability === 'https://schema.org/InStock'
-  )
+  const aggregatedOffers = selectAggregatedOffers(offers)
   const offerPrices = aggregatedOffers
     .map(offer => offer.price)
     .filter((price): price is number => typeof price === 'number')
 
-  const offerCurrency = (aggregatedOffers[0] ?? offers[0])?.priceCurrency
+  const offerCurrency = [...aggregatedOffers, ...offers]
+    .map(offer => offer.priceCurrency)
+    .find(isNonEmptyString)
+  // Google rejects an AggregateOffer without lowPrice or priceCurrency
+  // (Product snippets, critical issue): it is emitted complete or not at all.
+  const aggregateOffer =
+    offerPrices.length > 0 && offerCurrency
+      ? {
+          '@type': 'AggregateOffer',
+          priceCurrency: offerCurrency,
+          offerCount: aggregatedOffers.length,
+          lowPrice: Math.min(...offerPrices),
+          highPrice: Math.max(...offerPrices),
+          offers,
+        }
+      : undefined
 
   const rawAdditionalProperty = compactJsonLd([
     input.impactScore != null
@@ -882,19 +920,7 @@ export const buildProductJsonLdGraph = (
         }
       : undefined,
     hasEnergyConsumptionDetails: energyDetails,
-    offers:
-      offers.length > 0
-        ? {
-            '@type': 'AggregateOffer',
-            priceCurrency: offerCurrency,
-            offerCount: aggregatedOffers.length || undefined,
-            lowPrice:
-              offerPrices.length > 0 ? Math.min(...offerPrices) : undefined,
-            highPrice:
-              offerPrices.length > 0 ? Math.max(...offerPrices) : undefined,
-            offers,
-          }
-        : undefined,
+    offers: aggregateOffer,
   }
 
   const videoEntries = buildVideoObjects(
