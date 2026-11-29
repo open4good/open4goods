@@ -15,12 +15,15 @@ criteriasPonderation:
 # (DURABILITY_INDEX when filled in, else REPAIRABILITY_INDEX, fixed 0-10 scale).
 # Gate 2 (GOU-1877): POWER_CONSUMPTION_TYPICAL (19 raw values, mixed units) is replaced, with its weight, by
 # ENERGY_CONSUMPTION_100_CYCLES (EPREL kWh per 100 cycles).
+# Decision 1 of 2026-11-29 (GOU-3039, GOU-3095): ENERGY_EFFICIENCY_INDEX (EU EEI, consumption relative to a reference
+# machine of the same capacity; washing cycle EEI for washer-dryers) takes, with its weight, the place of
+# ENERGY_CONSUMPTION_100_CYCLES, which favoured compact machines.
 methodologyVersion: 2
 v2:
   criteriasPonderation:
     WATER_CONSUMPTION: 0.2045455
     WARRANTY: 0.1136364
-    ENERGY_CONSUMPTION_100_CYCLES: 0.2500000
+    ENERGY_EFFICIENCY_INDEX: 0.2500000
     NOISE_LEVEL: 0.0340909
     POWER_CONSUMPTION_OFF: 0.0227273
     WEIGHT: 0.0340909
@@ -45,7 +48,7 @@ v2:
         params:
           quantileLow: 0.02
           quantileHigh: 0.98
-    ENERGY_CONSUMPTION_100_CYCLES:
+    ENERGY_EFFICIENCY_INDEX:
       normalization:
         method: MINMAX_QUANTILE
         params:

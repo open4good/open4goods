@@ -1,0 +1,4542 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/category",
+  "source": "https://nudger.fr/api/categories",
+  "body": [
+    {
+      "id": "tv",
+      "enabled": true,
+      "popular": true,
+      "googleTaxonomyId": 404,
+      "icecatTaxonomyId": 1584,
+      "order": 1,
+      "averageHoursPerDay": 3.19,
+      "mdiIcon": "mdi-television",
+      "imageSmall": "https://static.nudger.fr/images/verticals/tv-100.webp",
+      "imageMedium": "https://static.nudger.fr/images/verticals/tv-360.webp",
+      "imageLarge": "https://static.nudger.fr/images/verticals/tv.webp",
+      "verticalHomeTitle": "Téléviseurs",
+      "verticalHomeDescription": "Bienvenue dans notre rubrique téléviseurs. Devenus des objets quasi nécessaires, nos téléviseurs ne sont malheureusement pas neutres pour l'environnement. Heureusement, Nudger est là pour vous informer et vous aider à comparer les téléviseurs : le mieux classé à l'Impact Score parmi ceux qui répondent à votre besoin.",
+      "verticalHomeUrl": "televiseurs",
+      "guides": [
+        "meilleur-televiseur-caravane-camping-car",
+        "oled-qled-ou-led-quelle-dalle-de-tv-choisir"
+      ],
+      "popularAttributes": [
+        {
+          "key": "DIAGONALE_POUCES",
+          "icon": "mdi-arrow-top-right-bottom-left",
+          "suffix": "\"",
+          "name": "Diagonale (en pouces)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            944
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 944
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "diagonalInch",
+                "productGroup": "televisions",
+                "name": "Screen diagonal (inches)"
+              }
+            ],
+            "etim": [],
+            "wikidata": [
+              {
+                "pid": "P13749",
+                "name": "display size (diagonal)"
+              }
+            ],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Taille de l'écran",
+          "scoreDescription": "Diagonale de l'écran en pouces",
+          "scoreUtility": "La diagonale influe sur matériaux et énergie : plus elle est grande, plus l'impact de fabrication, transport et usage augmente.",
+          "participateInScores": [],
+          "participateInACV": [
+            "EXTRACTION",
+            "MANUFACTURING",
+            "TRANSPORTATION",
+            "USE",
+            "END_OF_LIFE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CALCULATEDDIAGONALINCH",
+              "DIAGONALINCH",
+              "DIAGONALE_POUCES",
+              "DIAGONALE"
+            ],
+            "eprel": [
+              "DIAGONALINCH"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": []
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "DISPLAY_TECHNOLOGY",
+          "icon": "mdi-television",
+          "name": "Technologie d'affichage",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [
+            9713
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 9713,
+                "name": "Display technology"
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "panelTechnology",
+                "productGroup": "televisions",
+                "name": "Panel technology"
+              }
+            ],
+            "etim": [],
+            "wikidata": [
+              {
+                "pid": "P5307",
+                "name": "display technology"
+              }
+            ],
+            "empty": false
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "DISPLAY_TECHNOLOGY",
+              "PANELTECHNOLOGY"
+            ],
+            "eprel": [
+              "PANELTECHNOLOGY"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "TV",
+              "_LCD"
+            ],
+            "tokenMatch": [
+              "QD-OLED",
+              "MICRO_LED",
+              "OLED EVO",
+              "OLED",
+              "NEO QLED",
+              "QLED",
+              "QNED MINILED",
+              "QNED",
+              "MINI LED",
+              "NANOCELL",
+              "PLASMA",
+              "LCD",
+              "LED"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {
+            "OLED EVO": "OLED",
+            "QLED PRO": "QLED",
+            "QNED MINILED": "QNED",
+            "DLED": "LED",
+            "ULED": "LED",
+            "CRYSTAL": "LED",
+            "IPS": "LCD"
+          }
+        }
+      ],
+      "aggregatedScores": [
+        "DURABILITY",
+        "ENERGY_CONSUMPTION",
+        "REPARABILITY"
+      ],
+      "nudgeToolConfig": {
+        "scores": [
+          {
+            "scoreName": "ENERGY_CONSUMPTION",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-lightning-bolt",
+            "title": "Consommation d'énergie",
+            "description": "Consommation d'énergie la plus basse"
+          },
+          {
+            "scoreName": "DURABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-archive-outline",
+            "title": "Durabilité",
+            "description": "Durabilité (indice et garanties)"
+          },
+          {
+            "scoreName": "REPARABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-tools",
+            "title": "Réparabilité",
+            "description": "Produits réparables"
+          },
+          {
+            "scoreName": "ESG",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-scale-balance",
+            "disabled": true,
+            "title": "Critères ESG",
+            "description": "Modèles dont la marque dispose d'un bon indice ESG"
+          }
+        ],
+        "subsets": [
+          {
+            "id": "impact_high",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 0,
+                "toPercent": 33
+              }
+            ],
+            "image": "example-image.png",
+            "url": "moins-bien-classes",
+            "caption": "Moins bien ",
+            "title": "Moins bien classés",
+            "description": "Produits du dernier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_medium",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 33,
+                "toPercent": 67
+              }
+            ],
+            "image": "example-image.png",
+            "url": "milieu-de-classement",
+            "caption": "Milieu ",
+            "title": "Milieu de classement",
+            "description": "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_low",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 67,
+                "toPercent": 100
+              }
+            ],
+            "image": "example-image.png",
+            "url": "mieux-classes",
+            "caption": "Mieux ",
+            "title": "Mieux classés (premier tiers Impact Score)",
+            "description": "Produits du premier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "price_lower_500",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "500"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN",
+                "value": "0"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "petits-prix",
+            "caption": "Les TV dont le prix est inférieur à 500€.",
+            "title": "< 500 €",
+            "description": ""
+          },
+          {
+            "id": "price_500_1000",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "500"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "1000"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "tv-500-1000-euros",
+            "caption": "Les TV dont le prix est compris entre 500€ et 1000€.",
+            "title": "500 - 1000 €",
+            "description": "500 - 1000 €"
+          },
+          {
+            "id": "price_greater_1000",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "1000"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "haut-de-gamme",
+            "caption": "Les TV dont le prix est supérieur ou égal à 1000€.",
+            "title": "≥ 1000 €",
+            "description": "Les TV dont le prix est supérieur ou égal à 1000€."
+          },
+          {
+            "id": "small_screens",
+            "group": "screen_size",
+            "criterias": [
+              {
+                "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "32"
+              }
+            ],
+            "image": "small-screen.png",
+            "url": "petits-ecrans",
+            "caption": "Diagonale < 32 pouces",
+            "title": "Petits écrans",
+            "description": "Les TV avec une taille d'écran inférieure à 32 pouces."
+          },
+          {
+            "id": "medium_screens",
+            "group": "screen_size",
+            "criterias": [
+              {
+                "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "32"
+              },
+              {
+                "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "55"
+              }
+            ],
+            "image": "medium-screen.png",
+            "url": "ecrans-moyens",
+            "caption": "Diagonale entre 32 et 55 pouces",
+            "title": "Écrans moyens",
+            "description": "Les TV avec une taille d'écran comprise entre 32 et 55 pouces."
+          },
+          {
+            "id": "large_screens",
+            "group": "screen_size",
+            "criterias": [
+              {
+                "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "55"
+              }
+            ],
+            "image": "large-screen.png",
+            "url": "grands-ecrans",
+            "caption": "Diagonale ≥ 55 pouces",
+            "title": "Grands écrans",
+            "description": "Les TV avec une taille d'écran supérieure ou égale à 55 pouces."
+          }
+        ],
+        "subsetGroups": [
+          {
+            "id": "price",
+            "title": "Budget",
+            "description": "Votre budget",
+            "mdiIcon": "mdi-currency-eur",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          },
+          {
+            "id": "screen_size",
+            "title": "Taille d'écran",
+            "description": "Trouvez la diagonale adaptée à votre espace.",
+            "mdiIcon": "mdi-television-classic",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          }
+        ]
+      },
+      "subCategories": [
+        {
+          "id": "tv_32_inches",
+          "slug": "televiseur-32-pouces",
+          "h1Title": "Téléviseurs 32 pouces (81 cm)",
+          "description": "Comparez les **téléviseurs 32 pouces (81 cm)**, une petite télé d'appoint,\navec la consommation, la réparabilité et l'Impact Score pour comparer les\nmodèles.",
+          "heroBlock": {
+            "title": "Le format petite pièce",
+            "body": "32 pouces correspond à 81 cm de diagonale. Pour un modèle 4K,\nprévoyez un recul d’environ 1 m ou moins.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "32 pouces : quelle taille, et est-ce le bon format pour vous ?",
+            "shortText": "Un écran 32 pouces mesure 81 cm de diagonale, environ 71 cm de large et\n40 cm de haut. En pratique, prévoyez un recul d’environ 1 m ou moins pour un\nmodèle 4K. Cette page ne liste que des modèles 32 pouces, pour comparer à\nformat égal.",
+            "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. Regardez l'étiquette énergie : le coût annuel varie entre un\nmodèle économe et un modèle énergivore, à image équivalente. Un doute sur\nla taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 32 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+          },
+          "metaTitle": "Téléviseur 32 pouces (81 cm) : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs 32 pouces (81 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs 32 pouces",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 32 pouces (81 cm) avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.DIAGONALE_POUCES.value",
+              "operator": "EQUALS",
+              "value": "32"
+            }
+          ]
+        },
+        {
+          "id": "tv_43_inches",
+          "slug": "televiseur-43-pouces",
+          "h1Title": "Téléviseurs 43 pouces (109 cm)",
+          "description": "Comparez les **téléviseurs 43 pouces (109 cm)**, la taille des petits\nsalons, chambres et studios, avec la consommation, la réparabilité et\nl'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "La taille compacte",
+            "body": "43 pouces correspond à 109 cm de diagonale. Cette taille convient à un\nrecul d'environ 1,5 à 2 m, idéale pour une chambre, un studio ou un petit\nsalon.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "43 pouces : quelle taille, et est-ce le bon format pour vous ?",
+            "shortText": "Un écran 43 pouces mesure 109 cm de diagonale, environ 95 cm de large et\n54 cm de haut. En pratique, prévoyez un recul de 1,5 à 2 m. Cette page ne\nliste que des modèles 43 pouces, pour comparer à format égal.",
+            "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. Un 43 pouces est souvent une télé secondaire : un modèle\néconome garde un coût annuel bas.\nUn doute sur la taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 43 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+          },
+          "metaTitle": "Téléviseur 43 pouces (109 cm) : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs 43 pouces (109 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs 43 pouces",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 43 pouces (109 cm) avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.DIAGONALE_POUCES.value",
+              "operator": "EQUALS",
+              "value": "43"
+            }
+          ]
+        },
+        {
+          "id": "tv_50_inches",
+          "slug": "televiseur-50-pouces",
+          "h1Title": "Téléviseurs 50 pouces (127 cm)",
+          "description": "Comparez les **téléviseurs 50 pouces (127 cm)**, un format intermédiaire polyvalent,\navec la consommation, la réparabilité et l'Impact Score pour comparer les\nmodèles.",
+          "heroBlock": {
+            "title": "Le format compact du salon",
+            "body": "50 pouces correspond à 127 cm de diagonale. Pour un modèle 4K,\nprévoyez un recul de 1,5 à 1,9 m.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "50 pouces : quelle taille, et est-ce le bon format pour vous ?",
+            "shortText": "Un écran 50 pouces mesure 127 cm de diagonale, environ 111 cm de large et\n62 cm de haut. En pratique, prévoyez un recul de 1,5 à 1,9 m pour un\nmodèle 4K. Cette page ne liste que des modèles 50 pouces, pour comparer à\nformat égal.",
+            "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. Regardez l'étiquette énergie : le coût annuel varie entre un\nmodèle économe et un modèle énergivore, à image équivalente. Un doute sur\nla taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 50 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+          },
+          "metaTitle": "Téléviseur 50 pouces (127 cm) : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs 50 pouces (127 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs 50 pouces",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 50 pouces (127 cm) avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.DIAGONALE_POUCES.value",
+              "operator": "EQUALS",
+              "value": "50"
+            }
+          ]
+        },
+        {
+          "id": "tv_55_inches",
+          "slug": "televiseur-55-pouces",
+          "h1Title": "Téléviseurs 55 pouces (139 cm)",
+          "description": "Comparez les **téléviseurs 55 pouces (139 cm)**, la taille la plus prisée\npour le salon, avec la consommation, la réparabilité et l'Impact Score pour\ncomparer les modèles.",
+          "heroBlock": {
+            "title": "La taille polyvalente",
+            "body": "55 pouces correspond à 139 cm de diagonale. Cette taille convient à un\nrecul d'environ 2 à 2,5 m, idéale pour la plupart des salons.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "55 pouces : quelle taille, et est-ce le bon format pour vous ?",
+            "shortText": "Un écran 55 pouces mesure 139 cm de diagonale, environ 122 cm de large et\n69 cm de haut. En pratique, prévoyez un recul de 2 à 2,5 m pour un modèle\n4K. Cette page ne liste que des modèles 55 pouces, pour comparer à format\négal.",
+            "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. En 55 pouces, l'étiquette énergie compte : le coût annuel\nvarie fortement entre un modèle économe et un modèle énergivore, à image\néquivalente.\nUn doute sur la taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 55 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+          },
+          "metaTitle": "Téléviseur 55 pouces (139 cm) : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs 55 pouces (139 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs 55 pouces",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 55 pouces (139 cm) avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.DIAGONALE_POUCES.value",
+              "operator": "EQUALS",
+              "value": "55"
+            }
+          ]
+        },
+        {
+          "id": "tv_65_inches",
+          "slug": "televiseur-65-pouces",
+          "h1Title": "Téléviseurs 65 pouces (165 cm)",
+          "description": "Comparez les **téléviseurs 65 pouces (165 cm)**, le format grand salon et\nhome-cinéma, avec la consommation, la réparabilité et l'Impact Score.",
+          "heroBlock": {
+            "title": "La taille home-cinéma",
+            "body": "65 pouces correspond à 165 cm de diagonale. Cette taille convient à un\nrecul d'environ 2,5 à 3 m, pour un grand salon.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "65 pouces : quelle taille, et est-ce le bon format pour vous ?",
+            "shortText": "Un écran 65 pouces mesure 165 cm de diagonale, environ 144 cm de large et\n81 cm de haut. En pratique, prévoyez un recul de 2,5 à 3 m. Cette page ne\nliste que des modèles 65 pouces, pour comparer à format égal.",
+            "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. En 65 pouces, l'étiquette énergie pèse davantage : une\ngrande dalle consomme plus, et le coût annuel varie fortement d'un modèle\nà l'autre.\nUn doute sur la taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 65 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+          },
+          "metaTitle": "Téléviseur 65 pouces (165 cm) : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs 65 pouces (165 cm) selon la dalle, la consommation et l'impact, et vérifiez si ce format convient à votre pièce.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs 65 pouces",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 65 pouces (165 cm) avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.DIAGONALE_POUCES.value",
+              "operator": "EQUALS",
+              "value": "65"
+            }
+          ]
+        },
+        {
+          "id": "tv_75_inches",
+          "slug": "televiseur-75-pouces",
+          "h1Title": "Téléviseurs 75 pouces (190 cm)",
+          "description": "Comparez les **téléviseurs 75 pouces (190 cm)**, un grand format façon home cinéma,\navec la consommation, la réparabilité et l'Impact Score pour comparer les\nmodèles.",
+          "heroBlock": {
+            "title": "Le grand format façon cinéma",
+            "body": "75 pouces correspond à 190 cm de diagonale. Pour un modèle 4K,\nprévoyez un recul de 2,3 à 2,9 m.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "75 pouces : quelle taille, et est-ce le bon format pour vous ?",
+            "shortText": "Un écran 75 pouces mesure 190 cm de diagonale, environ 166 cm de large et\n93 cm de haut. En pratique, prévoyez un recul de 2,3 à 2,9 m pour un\nmodèle 4K. Cette page ne liste que des modèles 75 pouces, pour comparer à\nformat égal.",
+            "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. Regardez l'étiquette énergie : le coût annuel varie entre un\nmodèle économe et un modèle énergivore, à image équivalente. Un doute sur\nla taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 75 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+          },
+          "metaTitle": "Téléviseur 75 pouces (190 cm) : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs 75 pouces (190 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs 75 pouces",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 75 pouces (190 cm) avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.DIAGONALE_POUCES.value",
+              "operator": "EQUALS",
+              "value": "75"
+            }
+          ]
+        },
+        {
+          "id": "tv_led",
+          "slug": "televiseur-led",
+          "h1Title": "Téléviseurs LED",
+          "description": "Comparez les téléviseurs LED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "heroBlock": {
+            "title": "Le prix d'abord",
+            "body": "La dalle la plus répandue et la moins chère : idéale pour une chambre ou une télévision d'appoint.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "LED : qu'est-ce que ça change, et est-ce fait pour vous ?",
+            "shortText": "Un téléviseur LED convient à un petit budget. Cette page ne liste que des modèles LED, pour comparer à technologie égale.",
+            "longText": "Un téléviseur LED offre un contraste et une luminosité moyens pour un prix bas. À taille égale, il consomme autant que les autres technologies : comparez la réparabilité, la durée de mise à jour et l'Impact Score.\nUn doute sur la dalle ? Lisez [OLED, QLED ou LED : quelle dalle de TV choisir](/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir)."
+          },
+          "metaTitle": "Téléviseurs LED : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs LED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs LED",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs LED avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.DISPLAY_TECHNOLOGY.value",
+              "operator": "EQUALS",
+              "value": "LED"
+            }
+          ]
+        },
+        {
+          "id": "tv_oled",
+          "slug": "televiseur-oled",
+          "h1Title": "Téléviseurs OLED",
+          "description": "Comparez les téléviseurs OLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "heroBlock": {
+            "title": "Le contraste avant tout",
+            "body": "Chaque pixel s'éteint seul : les noirs sont profonds. Le choix des films et du jeu en pièce sombre.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "OLED : qu'est-ce que ça change, et est-ce fait pour vous ?",
+            "shortText": "Dans un téléviseur OLED, chaque pixel produit sa propre lumière et peut s'éteindre complètement. Cette page ne liste que des modèles OLED, pour comparer à technologie égale.",
+            "longText": "Un OLED est moins lumineux qu'un QLED mais offre le meilleur contraste. À taille égale, la consommation reste proche de celle des autres technologies : comparez la réparabilité, la durée de mise à jour et l'Impact Score.\nUn doute sur la dalle ? Lisez [OLED, QLED ou LED : quelle dalle de TV choisir](/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir)."
+          },
+          "metaTitle": "Téléviseurs OLED : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs OLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs OLED",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs OLED avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.DISPLAY_TECHNOLOGY.value",
+              "operator": "EQUALS",
+              "value": "OLED"
+            }
+          ]
+        },
+        {
+          "id": "tv_qled",
+          "slug": "televiseur-qled",
+          "h1Title": "Téléviseurs QLED",
+          "description": "Comparez les téléviseurs QLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "heroBlock": {
+            "title": "La luminosité pour le salon",
+            "body": "Une dalle LED améliorée par des points quantiques : lumineuse, adaptée aux pièces claires.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "QLED : qu'est-ce que ça change, et est-ce fait pour vous ?",
+            "shortText": "Un téléviseur QLED convient aux salons lumineux. Cette page ne liste que des modèles QLED, pour comparer à technologie égale.",
+            "longText": "Un QLED reste un téléviseur LED dont une couche de points quantiques améliore les couleurs et la luminosité. Ses noirs sont moins profonds qu'en OLED, pour un prix médian plus doux.\nUn doute sur la dalle ? Lisez [OLED, QLED ou LED : quelle dalle de TV choisir](/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir)."
+          },
+          "metaTitle": "Téléviseurs QLED : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs QLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs QLED",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs QLED avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.DISPLAY_TECHNOLOGY.value",
+              "operator": "EQUALS",
+              "value": "QLED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oven",
+      "enabled": true,
+      "popular": true,
+      "googleTaxonomyId": 683,
+      "icecatTaxonomyId": 2286,
+      "order": 2,
+      "averageHoursPerDay": 0.3,
+      "mdiIcon": "mdi-stove",
+      "imageSmall": "https://static.nudger.fr/images/verticals/oven-100.webp",
+      "imageMedium": "https://static.nudger.fr/images/verticals/oven-360.webp",
+      "imageLarge": "https://static.nudger.fr/images/verticals/oven.webp",
+      "verticalHomeTitle": "Fours",
+      "verticalHomeDescription": "Comparez les fours encastrables ou posables selon leur volume, leur mode de nettoyage, leur consommation par cycle, leur Impact Score et leur prix pour limiter le coût d'usage et l'impact environnemental.",
+      "verticalHomeUrl": "fours",
+      "guides": [],
+      "popularAttributes": [
+        {
+          "key": "OVEN_CAPACITY",
+          "icon": "mdi-cube-outline",
+          "suffix": "L",
+          "name": "Capacité du four",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "cavities[0].volume",
+                "productGroup": "ovens",
+                "name": "Oven cavity volume"
+              }
+            ],
+            "etim": [],
+            "wikidata": [
+              {
+                "pid": "P2234",
+                "name": "volume as quantity"
+              }
+            ],
+            "empty": false
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CONTENANCE DU FOUR",
+              "CAPACITÉ DU FOUR",
+              "VOLUME",
+              "VOLUME DU FOUR",
+              "CAVITIES[0]-VOLUME",
+              "CAPACITE DU FOUR"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "L",
+              "L.",
+              "LITRE",
+              "LITRES"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "CLASSE_ENERGY",
+          "icon": "mdi-flash",
+          "name": "Classe énergétique",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [
+            2705
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 2705,
+                "name": "Energy efficiency class"
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "cavities[0].energyClass",
+                "productGroup": "ovens",
+                "name": "Energy efficiency class (oven cavity)"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "dishwashers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washing-machines",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washer-dryers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "refrigerators",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "televisions",
+                "name": "Energy class"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Classe énergétique",
+          "scoreDescription": "La classe énergétique",
+          "scoreUtility": "Offre un repère immédiat sur l'efficacité globale de l'appareil pendant son utilisation quotidienne.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 10,
+                "fixedMax": 100,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CLASSE ÉNERGÉTIQUE",
+              "COOLINGENERGYCLASS",
+              "ENERGYCLASS",
+              "COOLINGCHARACTERISTICS-ENERGYCLASS",
+              "CLASSE ECO",
+              "CLASSE ENERGÉTIQUE",
+              "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE",
+              "CLASSE D'EFFICACITE ENERGETIQUE",
+              "CAVITIES[0]-ENERGYCLASS",
+              "CLASSE_ENERGY",
+              "ENERGY EFFICIENCY CLASS"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "CLASSE",
+              "(ÉCHELLE A++ À E)",
+              "NOT AVAILABLE",
+              "N/A",
+              "CLASS 3"
+            ],
+            "tokenMatch": [
+              "A+++",
+              "A++",
+              "A+",
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G"
+            ]
+          },
+          "numericMapping": {
+            "A": 100,
+            "B": 85,
+            "C": 70,
+            "D": 55,
+            "E": 40,
+            "F": 25,
+            "G": 10
+          },
+          "mappings": {
+            "APPP": "A+++",
+            "APP": "A++",
+            "AP": "A+",
+            "A ++": "A++",
+            "A-40%": "A"
+          }
+        },
+        {
+          "key": "OVEN_INSTALLATION_TYPE",
+          "icon": "mdi-hammer-wrench",
+          "name": "Type d'installation",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "TYPE D’INSTALLATION",
+              "TYPE DE POSE DU FOUR",
+              "TYPE D'INSTALLATION",
+              "TYPE DE POSE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": [
+              "POSE LIBRE",
+              "ENCASTRABLE",
+              "INTÉGRÉ",
+              "PORTABLE"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "OVEN_CLEANING_MODE",
+          "icon": "mdi-spray-bottle",
+          "name": "Mode de nettoyage",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "MODE DE NETTOYAGE",
+              "TYPE DE NETTOYAGE",
+              "NETTOYAGE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": [
+              "PYROLYSE",
+              "HYDROLYSE",
+              "CATALYSE",
+              "ECOCLEAN",
+              "MANUEL",
+              "VAPEUR"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {
+            "A PYROLYSE": "PYROLYSE",
+            "PYROLYTIQUE/HYDROLYTIQUE": "PYROLYSE",
+            "HYDROLYTIC + PYROLYTIC": "PYROLYSE",
+            "HYDROLYTIQUE + PYROLYTIQUE": "PYROLYSE",
+            "CATALYTIQUE + PYROLYTIQUE": "PYROLYSE",
+            "A PYROLYSE + VAPEUR": "PYROLYSE",
+            "PYROLYTIC + STEAM": "PYROLYSE",
+            "CATALYTIC (FULL) + STEAM": "CATALYSE",
+            "CATALYTIQUE/HYDROLYTIQUE": "CATALYSE",
+            "HYDROLYTIQUE": "HYDROLYSE",
+            "VAPOR CLEAN": "VAPEUR",
+            "AUTONETTOYANT": "MANUEL",
+            "DRY": "MANUEL",
+            "ECOCLEAN (ARRIÈRE)": "ECOCLEAN"
+          }
+        }
+      ],
+      "aggregatedScores": [
+        "DURABILITY",
+        "ENERGY_CONSUMPTION",
+        "REPARABILITY"
+      ],
+      "nudgeToolConfig": {
+        "scores": [
+          {
+            "scoreName": "ENERGY_CONSUMPTION",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-lightning-bolt",
+            "title": "Consommation d'énergie",
+            "description": "Consommation d'énergie la plus basse"
+          },
+          {
+            "scoreName": "DURABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-archive-outline",
+            "title": "Durabilité",
+            "description": "Durabilité (indice et garanties)"
+          },
+          {
+            "scoreName": "REPARABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-tools",
+            "disabled": true,
+            "title": "Réparabilité",
+            "description": "Produits réparables"
+          },
+          {
+            "scoreName": "ESG",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-scale-balance",
+            "disabled": true,
+            "title": "Critères ESG",
+            "description": "Modèles dont la marque dispose d'un bon indice ESG"
+          }
+        ],
+        "subsets": [
+          {
+            "id": "impact_high",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 0,
+                "toPercent": 33
+              }
+            ],
+            "image": "example-image.png",
+            "url": "moins-bien-classes",
+            "caption": "Moins bien ",
+            "title": "Moins bien classés",
+            "description": "Produits du dernier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_medium",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 33,
+                "toPercent": 67
+              }
+            ],
+            "image": "example-image.png",
+            "url": "milieu-de-classement",
+            "caption": "Milieu ",
+            "title": "Milieu de classement",
+            "description": "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_low",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 67,
+                "toPercent": 100
+              }
+            ],
+            "image": "example-image.png",
+            "url": "mieux-classes",
+            "caption": "Mieux ",
+            "title": "Mieux classés (premier tiers Impact Score)",
+            "description": "Produits du premier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "price_lower_300",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "300"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN",
+                "value": "0"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "petits-prix",
+            "caption": "< 300 €",
+            "title": "Fours entrée de gamme",
+            "description": "Les fours dont le prix est inférieur à 300€."
+          },
+          {
+            "id": "price_300_1000",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "300"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "1000"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "four-300-1000-euros",
+            "caption": "300 - 1000 €",
+            "title": "Fours milieu de gamme",
+            "description": "Les fours dont le prix est compris entre 300€ et 1000€."
+          },
+          {
+            "id": "price_greater_1000",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "1000"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "haut-de-gamme",
+            "caption": "≥ 1000 €",
+            "title": "Fours haut de gamme",
+            "description": "Les fours dont le prix est supérieur ou égal à 1000€."
+          },
+          {
+            "id": "capacity_standard",
+            "group": "capacity",
+            "criterias": [
+              {
+                "field": "attributes.indexed.OVEN_CAPACITY.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "60"
+              },
+              {
+                "field": "attributes.indexed.OVEN_CAPACITY.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "72"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "capacite-standard",
+            "caption": "60 - 72 L",
+            "title": "Four standard",
+            "description": "Fours de taille standard pour cuisiner au quotidien."
+          },
+          {
+            "id": "capacity_large",
+            "group": "capacity",
+            "criterias": [
+              {
+                "field": "attributes.indexed.OVEN_CAPACITY.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "72"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "grande-capacite",
+            "caption": "≥ 72 L",
+            "title": "Grande capacité",
+            "description": "Fours grande capacité pour les grandes préparations."
+          },
+          {
+            "id": "capacity_compact",
+            "group": "capacity",
+            "criterias": [
+              {
+                "field": "attributes.indexed.OVEN_CAPACITY.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "60"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "fours-compacts",
+            "caption": "Compact (< 60L)",
+            "title": "Fours compacts",
+            "description": "Fours compacts pour les petits espaces."
+          }
+        ],
+        "subsetGroups": [
+          {
+            "id": "price",
+            "title": "Budget",
+            "description": "Votre budget",
+            "mdiIcon": "mdi-currency-eur",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          },
+          {
+            "id": "capacity",
+            "title": "Volume",
+            "description": "Trouvez le bon volume pour vos besoins.",
+            "mdiIcon": "mdi-resize",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          },
+          {
+            "id": "cleaning",
+            "title": "Nettoyage",
+            "description": "Choisissez votre mode de nettoyage.",
+            "mdiIcon": "mdi-spray-bottle",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          }
+        ]
+      },
+      "subCategories": [
+        {
+          "id": "oven_catalysis",
+          "slug": "four-catalyse",
+          "h1Title": "Fours catalyse",
+          "description": "Comparez les **fours à catalyse**, dont les parois autonettoyantes\nabsorbent les graisses pendant la cuisson, avec la consommation, la\nréparabilité et l'Impact Score.",
+          "heroBlock": {
+            "title": "Des parois qui se nettoient en cuisant",
+            "body": "Un revêtement catalytique sur les parois aide à décomposer les\nprojections de graisse pendant la cuisson, sans cycle de nettoyage dédié.",
+            "mdiIcon": "mdi-stove"
+          },
+          "readMore": {
+            "title": "Four à catalyse : quand suffit-il ?",
+            "shortText": "La catalyse traite les graisses sur les parois revêtues pendant la\ncuisson, sans cycle de nettoyage supplémentaire. Cette page ne liste que\ndes fours à catalyse, pour comparer à système égal.",
+            "longText": "La catalyse convient à un usage occasionnel ou léger : elle ne remplace\npas un coup d'éponge régulier et ne traite pas la porte, la voûte ou la\nsole comme le fait un cycle de pyrolyse. Comparez les deux systèmes dans\nnotre article\n[pyrolyse ou catalyse](/blog/quel-systeme-choisir-entre-four-pyrolyse-et-catalyse).\n\nNudger garde cette page centrée sur les fours à catalyse, afin que chaque\nmodèle reste comparable sur le prix, le score d'impact environnemental et\nles caractéristiques techniques comme la capacité et la classe\nénergétique."
+          },
+          "metaTitle": "Four catalyse : comparer les modèles | Nudger",
+          "metaDescription": "Comparez les fours à catalyse selon la capacité, la consommation d'énergie et l'impact avant de choisir. Pyrolyse ou catalyse : le guide.",
+          "metaOpenGraphTitle": "Comparer les fours à catalyse",
+          "metaOpenGraphDescription": "Une sélection ciblée de fours à catalyse avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.OVEN_CLEANING_MODE.value",
+              "operator": "EQUALS",
+              "value": "CATALYSE"
+            }
+          ]
+        },
+        {
+          "id": "oven_pyrolysis",
+          "slug": "four-pyrolyse",
+          "h1Title": "Fours pyrolyse",
+          "description": "Comparez les **fours à pyrolyse**, qui se nettoient seuls à haute\ntempérature, avec la consommation, la réparabilité et l'Impact Score.",
+          "heroBlock": {
+            "title": "Le nettoyage à haute température",
+            "body": "Un cycle de pyrolyse chauffe le four vide à environ 500 °C et transforme\nles graisses en cendres, à retirer d'un coup d'éponge.",
+            "mdiIcon": "mdi-stove"
+          },
+          "readMore": {
+            "title": "Four à pyrolyse : quand se justifie-t-il ?",
+            "shortText": "La pyrolyse nettoie toute la cavité sans détergent, mais chaque cycle\nconsomme de l'électricité pendant une à deux heures. Cette page ne liste\nque des fours à pyrolyse, pour comparer à système égal.",
+            "longText": "La pyrolyse se justifie si vous cuisinez souvent et salissez vite le\nfour : quelques cycles par an remplacent le récurage et les produits\nd'entretien. Pour un usage occasionnel, un four à catalyse ou à nettoyage\nmanuel peut suffire. Comparez les deux systèmes dans notre article\n[pyrolyse ou catalyse](/blog/quel-systeme-choisir-entre-four-pyrolyse-et-catalyse).\n\nNudger garde cette page centrée sur les fours à pyrolyse, afin que chaque\nmodèle reste comparable sur le prix, le score d'impact environnemental et\nles caractéristiques techniques comme la capacité et la classe\nénergétique."
+          },
+          "metaTitle": "Four pyrolyse : comparer les modèles | Nudger",
+          "metaDescription": "Comparez les fours à pyrolyse selon la capacité, la consommation d'énergie et l'impact avant de choisir. Pyrolyse ou catalyse : le guide.",
+          "metaOpenGraphTitle": "Comparer les fours à pyrolyse",
+          "metaOpenGraphDescription": "Une sélection ciblée de fours à pyrolyse avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.OVEN_CLEANING_MODE.value",
+              "operator": "EQUALS",
+              "value": "PYROLYSE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "smartphones",
+      "enabled": true,
+      "popular": true,
+      "googleTaxonomyId": 267,
+      "icecatTaxonomyId": -1,
+      "order": 3,
+      "averageHoursPerDay": 3.5,
+      "mdiIcon": "mdi-cellphone",
+      "imageSmall": "https://static.nudger.fr/images/verticals/smartphones-100.webp",
+      "imageMedium": "https://static.nudger.fr/images/verticals/smartphones-360.webp",
+      "imageLarge": "https://static.nudger.fr/images/verticals/smartphones.webp",
+      "verticalHomeTitle": "Smartphones",
+      "verticalHomeDescription": "Découvrez notre sélection de smartphones. Fabrication, métaux critiques, durée de vie et réparabilité font du smartphone l'un des appareils électroniques au plus fort impact environnemental. Nudger affiche leur Impact Score pour comparer les modèles, sans renoncer à vos usages.",
+      "verticalHomeUrl": "smartphones",
+      "guides": [
+        "quel-stockage-choisir-pour-un-smartphone-128-256-ou-512-go"
+      ],
+      "popularAttributes": [
+        {
+          "key": "STORAGE_CAPACITY",
+          "icon": "mdi-harddisk",
+          "suffix": "Go",
+          "name": "Capacité de stockage",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "MÉMOIRE DE SMARTPHONE",
+              "ROM",
+              "MEMOIRE INTERNE",
+              "MÉMOIRE INTERNE",
+              "CAPACITÉ DE STOCKAGE",
+              "MEMOIRE DE SMARTPHONE",
+              "STORAGE_CAPACITY",
+              "CAPACITE DE STOCKAGE",
+              "M?MOIRE DE SMARTPHONE",
+              "DISQUE DUR / CAPACITE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": true,
+            "deleteTokens": [
+              "GO",
+              "GB",
+              "G",
+              "TO",
+              "TB"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "RAM_CAPACITY",
+          "icon": "mdi-memory",
+          "suffix": "Go",
+          "name": "Mémoire vive",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "RAM CAPACITE",
+              "RAM_CAPACITY",
+              "RAM CAPACITÉ",
+              "MEMOIRE VIVE",
+              "MÉMOIRE VIVE",
+              "RAM CAPACIT?",
+              "RAM"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": true,
+            "deleteTokens": [
+              "GO",
+              "GB",
+              "G"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "MOBILE_NETWORK_GENERATION",
+          "icon": "mdi-access-point-network",
+          "name": "Génération mobile",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "GENERATION A HAUT DEBIT MOBILE",
+              "GÉNÉRATION À HAUT DÉBIT MOBILE",
+              "GI¿½NI¿½RATION I¿½ HAUT DI¿½BIT MOBILE",
+              "RÉSEAU MOBILE",
+              "MOBILE_NETWORK_GENERATION",
+              "G?N?RATION ? HAUT D?BIT MOBILE",
+              "RESEAU MOBILE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": true,
+            "deleteTokens": []
+          },
+          "numericMapping": {},
+          "mappings": {
+            "2G": "2G",
+            "3G": "3G",
+            "4G": "4G",
+            "5G": "5G"
+          }
+        },
+        {
+          "key": "REPAIRABILITY_INDEX",
+          "icon": "mdi-tools",
+          "name": "Indice de réparabilité",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Indice de réparabilité",
+          "scoreDescription": "L'indice de réparabilité de l'objet",
+          "scoreUtility": "Un indice élevé prolonge la durée de vie, limite les remplacements et réduit les impacts de fabrication et de fin de vie.",
+          "participateInScores": [
+            "REPARABILITY"
+          ],
+          "participateInACV": [
+            "MANUFACTURING",
+            "USE",
+            "END_OF_LIFE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "INDICE DE RÉPARABILITÉ",
+              "REPAIRABILITY INDEX",
+              "L’INDICE DE RÉPARABILITÉ",
+              "REPAIRABILITY_INDEX",
+              "INDICE DE RÉPARABILITÉ (NOTE SUR 10)"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "/10"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        }
+      ],
+      "aggregatedScores": [
+        "DURABILITY",
+        "ENERGY_CONSUMPTION",
+        "REPARABILITY"
+      ],
+      "nudgeToolConfig": {
+        "scores": [
+          {
+            "scoreName": "ENERGY_CONSUMPTION",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-lightning-bolt",
+            "title": "Consommation d'énergie",
+            "description": "Produits avec faible consommation énergétique"
+          },
+          {
+            "scoreName": "DURABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-archive-outline",
+            "title": "Durabilité",
+            "description": "Durabilité (indice et garanties)"
+          },
+          {
+            "scoreName": "REPARABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-tools",
+            "title": "Réparabilité",
+            "description": "Produits plus faciles à réparer"
+          },
+          {
+            "scoreName": "ESG",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-scale-balance",
+            "disabled": true,
+            "title": "Critères ESG",
+            "description": "Modèles dont la marque dispose d'un meilleur indice ESG"
+          }
+        ],
+        "subsets": [
+          {
+            "id": "impact_high",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.value",
+                "operator": "LOWER_THAN_OR_EQUAL",
+                "value": "10.88"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "moins-bien-classes",
+            "caption": "Moins bien ",
+            "title": "Moins bien classés",
+            "description": "Produits du dernier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_medium",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.value",
+                "operator": "GREATER_THAN",
+                "value": "10.88"
+              },
+              {
+                "field": "scores.ECOSCORE.value",
+                "operator": "LOWER_THAN_OR_EQUAL",
+                "value": "11.54"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "milieu-de-classement",
+            "caption": "Milieu ",
+            "title": "Milieu de classement",
+            "description": "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_low",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.value",
+                "operator": "GREATER_THAN",
+                "value": "11.54"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "mieux-classes",
+            "caption": "Mieux ",
+            "title": "Mieux classés (premier tiers Impact Score)",
+            "description": "Produits du premier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "price_entry",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN_OR_EQUAL",
+                "value": "150"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "smartphones-moins-150-euros",
+            "caption": "<= 150 EUR",
+            "title": "Smartphones accessibles",
+            "description": "Smartphones dont le prix est inférieur ou égal à 150 EUR."
+          },
+          {
+            "id": "price_mid",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN",
+                "value": "150"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN_OR_EQUAL",
+                "value": "300"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "smartphones-150-300-euros",
+            "caption": "150 - 300 EUR",
+            "title": "Smartphones milieu de gamme",
+            "description": "Smartphones dont le prix est compris entre 150 EUR et 300 EUR."
+          },
+          {
+            "id": "price_premium",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN",
+                "value": "300"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "smartphones-premium",
+            "caption": "> 300 EUR",
+            "title": "Smartphones premium",
+            "description": "Smartphones dont le prix est supérieur à 300 EUR."
+          },
+          {
+            "id": "storage_basic",
+            "group": "storage",
+            "criterias": [
+              {
+                "field": "attributes.indexed.STORAGE_CAPACITY.numericValue",
+                "operator": "LOWER_THAN_OR_EQUAL",
+                "value": "128"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "smartphones-jusqu-a-128go",
+            "caption": "<= 128 Go",
+            "title": "Stockage essentiel",
+            "description": "Smartphones avec une capacité de stockage jusqu'à 128 Go."
+          },
+          {
+            "id": "storage_large",
+            "group": "storage",
+            "criterias": [
+              {
+                "field": "attributes.indexed.STORAGE_CAPACITY.numericValue",
+                "operator": "GREATER_THAN",
+                "value": "128"
+              },
+              {
+                "field": "attributes.indexed.STORAGE_CAPACITY.numericValue",
+                "operator": "LOWER_THAN_OR_EQUAL",
+                "value": "256"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "smartphones-128-256go",
+            "caption": "128 - 256 Go",
+            "title": "Stockage confortable",
+            "description": "Smartphones avec plus de 128 Go et jusqu'à 256 Go de stockage."
+          },
+          {
+            "id": "storage_xl",
+            "group": "storage",
+            "criterias": [
+              {
+                "field": "attributes.indexed.STORAGE_CAPACITY.numericValue",
+                "operator": "GREATER_THAN",
+                "value": "256"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "smartphones-plus-256go",
+            "caption": "> 256 Go",
+            "title": "Très grand stockage",
+            "description": "Smartphones avec plus de 256 Go de stockage."
+          }
+        ],
+        "subsetGroups": [
+          {
+            "id": "price",
+            "title": "Budget",
+            "description": "Choisissez la tranche de prix adaptée à votre budget.",
+            "mdiIcon": "mdi-currency-eur",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          },
+          {
+            "id": "storage",
+            "title": "Stockage",
+            "description": "Choisissez la capacité de stockage dont vous avez besoin.",
+            "mdiIcon": "mdi-harddisk",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          }
+        ]
+      },
+      "subCategories": [
+        {
+          "id": "smartphones_128gb",
+          "slug": "smartphone-128-go",
+          "h1Title": "Smartphones 128 Go",
+          "description": "Comparez les **smartphones de 128 Go de stockage**, avec la garantie, la réparabilité et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Le stockage du quotidien",
+            "body": "Cette page ne liste que des smartphones de 128 Go de stockage interne.",
+            "mdiIcon": "mdi-cellphone"
+          },
+          "readMore": {
+            "title": "128 Go, est-ce la bonne capacité pour un smartphone ?",
+            "shortText": "128 Go suffisent pour un usage léger avec le cloud. Cette page ne liste que des modèles de 128 Go, pour comparer à capacité égale.",
+            "longText": "Le stockage est rarement extensible : choisissez la capacité à l'achat.\nComparez ensuite la garantie, la réparabilité et l'Impact Score, qui pèsent\ndavantage que la capacité sur la durée de vie du téléphone.\n\nNudger garde cette page sur une plage de stockage bornée. Chaque produit\nreste comparable sur l'Impact Score, les offres et les caractéristiques\ntechniques."
+          },
+          "metaTitle": "Smartphones 128 Go : comparer | Nudger",
+          "metaDescription": "Comparez les smartphones de 128 Go selon la garantie, la réparabilité et l'Impact Score avant de choisir la bonne capacité.",
+          "metaOpenGraphTitle": "Comparer les smartphones 128 Go",
+          "metaOpenGraphDescription": "Une sélection ciblée de smartphones 128 Go avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.STORAGE_CAPACITY.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "128"
+            },
+            {
+              "field": "attributes.indexed.STORAGE_CAPACITY.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "256"
+            }
+          ]
+        },
+        {
+          "id": "smartphones_256gb",
+          "slug": "smartphone-256-go",
+          "h1Title": "Smartphones 256 Go",
+          "description": "Comparez les **smartphones de 256 Go de stockage**, avec la garantie, la réparabilité et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Le bon compromis",
+            "body": "Cette page ne liste que des smartphones de 256 Go de stockage interne.",
+            "mdiIcon": "mdi-cellphone"
+          },
+          "readMore": {
+            "title": "256 Go, est-ce la bonne capacité pour un smartphone ?",
+            "shortText": "256 Go sont le meilleur compromis pour la plupart des acheteurs. Cette page ne liste que des modèles de 256 Go, pour comparer à capacité égale.",
+            "longText": "Le stockage est rarement extensible : choisissez la capacité à l'achat.\nComparez ensuite la garantie, la réparabilité et l'Impact Score, qui pèsent\ndavantage que la capacité sur la durée de vie du téléphone.\n\nNudger garde cette page sur une plage de stockage bornée. Chaque produit\nreste comparable sur l'Impact Score, les offres et les caractéristiques\ntechniques."
+          },
+          "metaTitle": "Smartphones 256 Go : comparer | Nudger",
+          "metaDescription": "Comparez les smartphones de 256 Go selon la garantie, la réparabilité et l'Impact Score avant de choisir la bonne capacité.",
+          "metaOpenGraphTitle": "Comparer les smartphones 256 Go",
+          "metaOpenGraphDescription": "Une sélection ciblée de smartphones 256 Go avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.STORAGE_CAPACITY.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "256"
+            },
+            {
+              "field": "attributes.indexed.STORAGE_CAPACITY.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "512"
+            }
+          ]
+        },
+        {
+          "id": "smartphones_512gb",
+          "slug": "smartphone-512-go",
+          "h1Title": "Smartphones 512 Go",
+          "description": "Comparez les **smartphones de 512 Go de stockage**, avec la garantie, la réparabilité et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Pour les usages créatifs",
+            "body": "Cette page ne liste que des smartphones de 512 Go de stockage interne.",
+            "mdiIcon": "mdi-cellphone"
+          },
+          "readMore": {
+            "title": "512 Go, est-ce la bonne capacité pour un smartphone ?",
+            "shortText": "512 Go conviennent au montage vidéo et aux grandes bibliothèques locales. Cette page ne liste que des modèles de 512 Go, pour comparer à capacité égale.",
+            "longText": "Le stockage est rarement extensible : choisissez la capacité à l'achat.\nComparez ensuite la garantie, la réparabilité et l'Impact Score, qui pèsent\ndavantage que la capacité sur la durée de vie du téléphone.\n\nNudger garde cette page sur une plage de stockage bornée. Chaque produit\nreste comparable sur l'Impact Score, les offres et les caractéristiques\ntechniques."
+          },
+          "metaTitle": "Smartphones 512 Go : comparer | Nudger",
+          "metaDescription": "Comparez les smartphones de 512 Go selon la garantie, la réparabilité et l'Impact Score avant de choisir la bonne capacité.",
+          "metaOpenGraphTitle": "Comparer les smartphones 512 Go",
+          "metaOpenGraphDescription": "Une sélection ciblée de smartphones 512 Go avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.STORAGE_CAPACITY.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "512"
+            },
+            {
+              "field": "attributes.indexed.STORAGE_CAPACITY.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "1024"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dishwasher",
+      "enabled": true,
+      "popular": true,
+      "googleTaxonomyId": 680,
+      "icecatTaxonomyId": -1,
+      "order": 4,
+      "averageHoursPerDay": 1,
+      "mdiIcon": "mdi-dishwasher",
+      "imageSmall": "https://static.nudger.fr/images/verticals/dishwasher-100.webp",
+      "imageMedium": "https://static.nudger.fr/images/verticals/dishwasher-360.webp",
+      "imageLarge": "https://static.nudger.fr/images/verticals/dishwasher.webp",
+      "verticalHomeTitle": "Lave-vaisselles",
+      "verticalHomeDescription": "Comparez les lave-vaisselles (pose libre, encastrables, 45/60 cm, nombre de couverts, niveau sonore…) selon l’Impact Score et le prix.",
+      "verticalHomeUrl": "lave-vaisselles",
+      "guides": [
+        "meilleur-lave-vaisselle"
+      ],
+      "popularAttributes": [
+        {
+          "key": "PLACE_SETTINGS",
+          "icon": "mdi-silverware-fork-knife",
+          "suffix": "couverts",
+          "name": "Nombre de couverts",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CAPACITÉ",
+              "NOMBRE DE COUVERTS",
+              "CAPACITE",
+              "RATEDCAPACITY",
+              "CAPACITE NOMINALE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "COUVERTS"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "NOISE_LEVEL",
+          "icon": "mdi-volume-high",
+          "suffix": "dB",
+          "name": "Niveau sonore",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "INDOORSOUNDPOWERCOOLING",
+              "OUTDOORSOUNDPOWERCOOLING",
+              "DECIBELS",
+              "NIVEAU SONORE MAXIMUM",
+              "NOISE",
+              "COOLINGCHARACTERISTICS-OUTDOORSOUNDPOWER",
+              "DECIBELS_MAX",
+              "NIVEAU SONORE",
+              "COOLINGCHARACTERISTICS-INDOORSOUNDPOWER"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "DB",
+              "DB(A)",
+              "DECIBEL",
+              "DECIBELS",
+              "326368128",
+              "326369388"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "INSTALLATION_TYPE",
+          "icon": "mdi-wrench-outline",
+          "name": "Type de pose",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "BUILT_IN",
+              "BUILTIN",
+              "TYPE",
+              "TYPE DE POSE",
+              "DESIGNTYPE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": [
+              "POSE LIBRE",
+              "ENCASTRABLE",
+              "INTÉGRÉ",
+              "SEMI-INTÉGRÉ",
+              "PORTABLE"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {
+            "FREE_STANDING": "POSE LIBRE",
+            "AUTONOME": "POSE LIBRE",
+            "FREESTANDING/COMPACT": "POSE LIBRE",
+            "BUILT_IN": "ENCASTRABLE",
+            "ENCASTRABLE SOUS PLAN": "ENCASTRABLE",
+            "ENCASTRABLE SOUS-PLAN": "ENCASTRABLE",
+            "SOUS COMPTOIR": "ENCASTRABLE",
+            "ENTIÈREMENT INTÉGRÉ": "INTÉGRÉ",
+            "TOUT INTÉGRABLE": "INTÉGRÉ",
+            "INT?GR?": "INTÉGRÉ"
+          }
+        }
+      ],
+      "aggregatedScores": [
+        "DURABILITY",
+        "ENERGY_CONSUMPTION",
+        "REPARABILITY"
+      ],
+      "nudgeToolConfig": {
+        "scores": [
+          {
+            "scoreName": "ENERGY_CONSUMPTION",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-lightning-bolt",
+            "title": "Consommation d'énergie",
+            "description": "Consommation d'énergie la plus basse"
+          },
+          {
+            "scoreName": "DURABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-archive-outline",
+            "title": "Durabilité",
+            "description": "Durabilité (indice et garanties)"
+          },
+          {
+            "scoreName": "REPARABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-tools",
+            "title": "Réparabilité",
+            "description": "Produits réparables"
+          },
+          {
+            "scoreName": "ESG",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-scale-balance",
+            "disabled": true,
+            "title": "Critères ESG",
+            "description": "Modèles dont la marque dispose d'un bon indice ESG"
+          }
+        ],
+        "subsets": [
+          {
+            "id": "impact_high",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.value",
+                "operator": "LOWER_THAN",
+                "value": "2"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "petit-impact",
+            "caption": "< 2",
+            "title": "Mauvais",
+            "description": "Produits avec un ImpactScore inférieur à 2/5"
+          },
+          {
+            "id": "impact_medium",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.value",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "2"
+              },
+              {
+                "field": "scores.ECOSCORE.value",
+                "operator": "LOWER_THAN",
+                "value": "4"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "impact-moyen",
+            "caption": "≥ 2 < 4",
+            "title": "Moyen",
+            "description": "Produits avec un ImpactScore compris entre 2/5 et 4/5"
+          },
+          {
+            "id": "impact_low",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.value",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "4"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "impact-modere",
+            "caption": "≥ 4",
+            "title": "Bon",
+            "description": "Produits avec un ImpactScore supérieur ou égal à 4/5"
+          },
+          {
+            "id": "price_lower_400",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "400"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN",
+                "value": "0"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "petits-prix",
+            "caption": "< 400 €",
+            "title": "Lave-vaisselles entrée de gamme",
+            "description": "Les lave-vaisselles dont le prix est inférieur à 400€."
+          },
+          {
+            "id": "price_400_700",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "400"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "700"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "lave-vaisselle-400-700-euros",
+            "caption": "400 - 700 €",
+            "title": "Lave-vaisselles milieu de gamme",
+            "description": "Les lave-vaisselles dont le prix est compris entre 400€ et 700€."
+          },
+          {
+            "id": "price_greater_700",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "700"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "haut-de-gamme",
+            "caption": "≥ 700 €",
+            "title": "Lave-vaisselles haut de gamme",
+            "description": "Les lave-vaisselles dont le prix est supérieur ou égal à 700€."
+          },
+          {
+            "id": "capacity_small",
+            "group": "capacity",
+            "criterias": [
+              {
+                "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "10"
+              }
+            ],
+            "image": "small-capacity.png",
+            "url": "petite-capacite",
+            "caption": "< 10 couverts",
+            "title": "Petite Capacité",
+            "description": "Lave-vaisselles de moins de 10 couverts."
+          },
+          {
+            "id": "capacity_standard",
+            "group": "capacity",
+            "criterias": [
+              {
+                "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "10"
+              },
+              {
+                "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "14"
+              }
+            ],
+            "image": "medium-capacity.png",
+            "url": "capacite-scandard",
+            "caption": "10 - 14 couverts",
+            "title": "Capacité Standard",
+            "description": "Lave-vaisselles de 10 à 14 couverts."
+          },
+          {
+            "id": "capacity_large",
+            "group": "capacity",
+            "criterias": [
+              {
+                "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "14"
+              }
+            ],
+            "image": "large-capacity.png",
+            "url": "grande-capacite",
+            "caption": "≥ 14 couverts",
+            "title": "Grande Capacité",
+            "description": "Lave-vaisselles de 14 couverts ou plus."
+          },
+          {
+            "id": "installation_builtin",
+            "group": "installation",
+            "criterias": [
+              {
+                "field": "attributes.indexed.INSTALLATION_TYPE.value",
+                "operator": "EQUALS",
+                "value": "ENCASTRABLE"
+              }
+            ],
+            "image": "builtin.png",
+            "url": "lave-vaisselles-encastrables",
+            "caption": "Encastrable",
+            "title": "Lave-vaisselles encastrables",
+            "description": "Lave-vaisselles conçus pour être encastrés."
+          },
+          {
+            "id": "installation_freestanding",
+            "group": "installation",
+            "criterias": [
+              {
+                "field": "attributes.indexed.INSTALLATION_TYPE.value",
+                "operator": "EQUALS",
+                "value": "POSE LIBRE"
+              }
+            ],
+            "image": "freestanding.png",
+            "url": "lave-vaisselles-pose-libre",
+            "caption": "Pose libre",
+            "title": "Lave-vaisselles pose libre",
+            "description": "Lave-vaisselles pouvant être installés n'importe où."
+          }
+        ],
+        "subsetGroups": [
+          {
+            "id": "price",
+            "title": "Budget",
+            "description": "Votre budget",
+            "mdiIcon": "mdi-currency-eur",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          },
+          {
+            "id": "capacity",
+            "title": "Couverts",
+            "description": "Choisissez la capacité adaptée à votre foyer.",
+            "mdiIcon": "mdi-silverware-clean",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          },
+          {
+            "id": "installation",
+            "title": "Installation",
+            "description": "Encastrable ou Pose libre ?",
+            "mdiIcon": "mdi-hammer-wrench",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          }
+        ]
+      },
+      "subCategories": [
+        {
+          "id": "dishwasher_45",
+          "slug": "lave-vaisselle-45-cm",
+          "h1Title": "Lave-vaisselle 45 cm",
+          "description": "Comparez les **lave-vaisselles 45 cm** pour cuisine étroite, avec\ncapacité, énergie, eau, bruit et Impact Score pour comparer les\nmodèles.",
+          "heroBlock": {
+            "title": "Format étroit",
+            "body": "Un lave-vaisselle 45 cm économise de la largeur, mais la capacité et le bruit peuvent beaucoup varier selon les modèles.",
+            "mdiIcon": "mdi-ruler"
+          },
+          "readMore": {
+            "title": "Comment choisir un lave-vaisselle 45 cm ?",
+            "longText": "Pour une ou deux personnes, un modèle 45 cm peut être un bon compromis\nentre un mini lave-vaisselle et un appareil 60 cm. Pour une famille,\ncomparez attentivement le nombre de couverts utiles : une capacité plus\nfaible peut imposer davantage de cycles.\n\nLe bruit compte davantage dans une petite cuisine ou une cuisine ouverte.\nSi l'appareil est proche du séjour, comparez les decibels avant les\npetits écarts de prix, et regardez ensemble l'eau et l'énergie consommées\nplutôt que la seule classe énergie.\n\nNudger garde cette page filtrable avec une plage de largeur bornee de\n43 a 47 cm. Chaque produit reste comparable sur le score d'impact, le\nprix, les offres, les caracteristiques techniques et les criteres\nenvironnementaux."
+          },
+          "metaTitle": "Lave-vaisselle 45 cm : comparer | Nudger",
+          "metaDescription": "Comparez les lave-vaisselles 45 cm par largeur, capacité, énergie, eau, bruit, prix et impact.",
+          "metaOpenGraphTitle": "Comparer les lave-vaisselles 45 cm",
+          "metaOpenGraphDescription": "Une sélection ciblée de lave-vaisselles étroits avec les données utiles.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.WIDTH.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "43"
+            },
+            {
+              "field": "attributes.indexed.WIDTH.numericValue",
+              "operator": "LOWER_THAN_OR_EQUAL",
+              "value": "47"
+            }
+          ]
+        },
+        {
+          "id": "dishwasher_builtin_60",
+          "slug": "lave-vaisselle-encastrable-60-cm",
+          "h1Title": "Lave-vaisselle encastrable 60 cm",
+          "description": "Comparez les **lave-vaisselles encastrables 60 cm** pour cuisine équipée,\navec capacité, énergie, eau, bruit et impact.",
+          "heroBlock": {
+            "title": "Vérifiez la niche",
+            "body": "Un lave-vaisselle encastrable 60 cm doit correspondre a la largeur du meuble et aux contraintes de facade.",
+            "mdiIcon": "mdi-ruler-square"
+          },
+          "readMore": {
+            "title": "Comment choisir un lave-vaisselle encastrable 60 cm ?",
+            "shortText": "Commencez par la contrainte d'installation : vérifiez que l'appareil est\nencastrable et que sa largeur correspond a une niche de 60 cm. Comparez\nensuite la capacité, le bruit et la consommation.",
+            "longText": "Un modèle encastrable grand format offre souvent 13 à 15 couverts, mais\ndeux produits de même largeur peuvent beaucoup varier en consommation\nd'eau, niveau sonore et sechage. Ces criteres comptent chaque semaine, pas\nseulement au moment de l'achat.\n\nSi la cuisine est ouverte sur le séjour, privilégiez les modèles plus\nsilencieux avant les petits écarts de prix. Pour des cycles frequents,\ncomparez ensemble la classe énergie et l'eau consommée au lieu de regarder\nune seule etiquette.\n\nNudger garde un filtre strict : installation encastrable et largeur de\n58 a 62 cm, afin que la liste reste alignee avec l'intention 60 cm tout en\nconservant la comparaison d'impact et de prix."
+          },
+          "metaTitle": "Lave-vaisselle encastrable 60 cm | Nudger",
+          "metaDescription": "Comparez les lave-vaisselles encastrables 60 cm par capacité, énergie, eau, bruit, prix et impact.",
+          "metaOpenGraphTitle": "Comparer les lave-vaisselles encastrables 60 cm",
+          "metaOpenGraphDescription": "Une sélection précise de lave-vaisselles encastrables grand format pour cuisine équipée.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.INSTALLATION_TYPE.value",
+              "operator": "EQUALS",
+              "value": "ENCASTRABLE"
+            },
+            {
+              "field": "attributes.indexed.WIDTH.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "58"
+            },
+            {
+              "field": "attributes.indexed.WIDTH.numericValue",
+              "operator": "LOWER_THAN_OR_EQUAL",
+              "value": "62"
+            }
+          ]
+        },
+        {
+          "id": "dishwasher_freestanding",
+          "slug": "lave-vaisselle-pose-libre",
+          "h1Title": "Lave-vaisselle pose libre",
+          "description": "Comparez les **lave-vaisselles pose libre** à installer sans meuble de cuisine encastrant, avec les données d'énergie, de bruit et de capacité au même endroit.",
+          "readMore": {
+            "title": "Quand choisir un lave-vaisselle pose libre ?",
+            "shortText": "Un lave-vaisselle pose libre est souvent le choix le plus simple lorsque la cuisine est déjà équipée ou quand vous voulez garder une installation flexible.",
+            "longText": "Avant de comparer les prix, vérifiez que la largeur, la capacité et le raccordement d'eau correspondent à votre cuisine. Comparez ensuite le niveau sonore, la consommation d'énergie et les indicateurs de réparabilité, car ils influencent le confort et le coût dans la durée.\n\nCette sous-catégorie garde la liste centrée sur les modèles pose libre tout en conservant les outils de comparaison Nudger : score d'impact, prix, marques, offres et filtres techniques."
+          },
+          "metaTitle": "Lave-vaisselle pose libre : comparer les modèles | Nudger",
+          "metaDescription": "Comparez les lave-vaisselles pose libre par capacité, bruit, énergie, prix et score d'impact avant de choisir.",
+          "metaOpenGraphTitle": "Comparer les lave-vaisselles pose libre",
+          "metaOpenGraphDescription": "Une sélection ciblée de lave-vaisselles pour les cuisines qui n'ont pas besoin d'un appareil encastrable.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.INSTALLATION_TYPE.value",
+              "operator": "EQUALS",
+              "value": "POSE LIBRE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "washing-machine",
+      "enabled": true,
+      "popular": true,
+      "googleTaxonomyId": 2549,
+      "icecatTaxonomyId": -1,
+      "order": 5,
+      "averageHoursPerDay": 1,
+      "mdiIcon": "mdi-washing-machine",
+      "imageSmall": "https://static.nudger.fr/images/verticals/washing-machine-100.webp",
+      "imageMedium": "https://static.nudger.fr/images/verticals/washing-machine-360.webp",
+      "imageLarge": "https://static.nudger.fr/images/verticals/washing-machine.webp",
+      "verticalHomeTitle": "Machines à laver",
+      "verticalHomeDescription": "Découvrez notre sélection de machines à laver. Entre consommation d’eau, d’énergie et durabilité, ces appareils ont un vrai impact sur l’environnement. Nudger vous accompagne pour trouver le modèle le mieux classé à l’Impact Score, tout en répondant à vos besoins du quotidien.",
+      "verticalHomeUrl": "lave-linges",
+      "guides": [],
+      "popularAttributes": [
+        {
+          "key": "WASHING_CAPACITY",
+          "icon": "mdi-weight-kilogram",
+          "suffix": "kg",
+          "name": "Capacité de lavage",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CAPACITY",
+              "CAPACITÉ",
+              "CAPACITE DE LAVAGE",
+              "CAPACITÉ DE LAVAGE",
+              "CAPACITE",
+              "CHARGE",
+              "RATEDCAPACITY",
+              "CAPACITE NOMINALE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "KG",
+              "KGS",
+              "KILOGRAMME",
+              "KILOGRAMMES"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "LOADING_TYPE",
+          "icon": "mdi-washing-machine",
+          "name": "Type de chargement",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "TYPE DE CHARGEMENT",
+              "CHARGEMENT"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": [
+              "FRONTAL",
+              "TOP"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {
+            "FRONT-LOAD": "FRONTAL",
+            "CHARGE AVANT": "FRONTAL",
+            "TOP-LOAD": "TOP",
+            "CHARGE PAR DESSUS": "TOP",
+            "CHARGE SUPÉRIEURE": "TOP"
+          }
+        },
+        {
+          "key": "SPIN_SPEED",
+          "icon": "mdi-fan",
+          "suffix": "tr/min",
+          "name": "Vitesse d'essorage",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "SPINSPEEDRATED",
+              "SPINSPEEDQUARTER",
+              "VITESSE D'ESSORAGE MAXIMALE",
+              "SPINSPEEDHALF",
+              "VITESSE D'ESSORAGE",
+              "MAXIMUMSPINSPEED",
+              "ESSORAGE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "RPM",
+              "TR/MIN",
+              "TR MIN",
+              "TOURS/MIN",
+              "TOURS/MINUTE"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "NOISE_LEVEL",
+          "icon": "mdi-volume-high",
+          "suffix": "dB",
+          "name": "Niveau sonore",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "INDOORSOUNDPOWERCOOLING",
+              "OUTDOORSOUNDPOWERCOOLING",
+              "DECIBELS",
+              "NIVEAU SONORE MAXIMUM",
+              "NOISE",
+              "COOLINGCHARACTERISTICS-OUTDOORSOUNDPOWER",
+              "DECIBELS_MAX",
+              "NIVEAU SONORE",
+              "COOLINGCHARACTERISTICS-INDOORSOUNDPOWER"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "DB",
+              "DB(A)",
+              "DECIBEL",
+              "DECIBELS",
+              "326368128",
+              "326369388"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        }
+      ],
+      "aggregatedScores": [
+        "DURABILITY",
+        "ENERGY_CONSUMPTION",
+        "REPARABILITY"
+      ],
+      "nudgeToolConfig": {
+        "scores": [
+          {
+            "scoreName": "ENERGY_CONSUMPTION",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-lightning-bolt",
+            "title": "Consommation d'énergie",
+            "description": "Consommation d'énergie la plus basse"
+          },
+          {
+            "scoreName": "DURABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-archive-outline",
+            "title": "Durabilité",
+            "description": "Durabilité (indice et garanties)"
+          },
+          {
+            "scoreName": "REPARABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-tools",
+            "title": "Réparabilité",
+            "description": "Produits réparables"
+          },
+          {
+            "scoreName": "ESG",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-scale-balance",
+            "disabled": true,
+            "title": "Critères ESG",
+            "description": "Modèles dont la marque dispose d'un bon indice ESG"
+          }
+        ],
+        "subsets": [
+          {
+            "id": "impact_high",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 0,
+                "toPercent": 33
+              }
+            ],
+            "image": "example-image.png",
+            "url": "moins-bien-classes",
+            "caption": "Moins bien ",
+            "title": "Moins bien classés",
+            "description": "Produits du dernier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_medium",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 33,
+                "toPercent": 67
+              }
+            ],
+            "image": "example-image.png",
+            "url": "milieu-de-classement",
+            "caption": "Milieu ",
+            "title": "Milieu de classement",
+            "description": "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_low",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 67,
+                "toPercent": 100
+              }
+            ],
+            "image": "example-image.png",
+            "url": "mieux-classes",
+            "caption": "Mieux ",
+            "title": "Mieux classés (premier tiers Impact Score)",
+            "description": "Produits du premier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "price_budget",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "400"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "petit-budget",
+            "caption": "< 400 €",
+            "title": "Petit Budget",
+            "description": "Lave-linges à moins de 400€."
+          },
+          {
+            "id": "price_mid",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "400"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "550"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "milieu-de-gamme",
+            "caption": "400 - 550 €",
+            "title": "Moyen de gamme",
+            "description": "Bon équilibre entre fonctionnalités et prix."
+          },
+          {
+            "id": "price_premium",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "550"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "premium",
+            "caption": "≥ 550 €",
+            "title": "Haut de gamme",
+            "description": "Les modèles les plus performants."
+          },
+          {
+            "id": "capacity_small",
+            "group": "capacity",
+            "criterias": [
+              {
+                "field": "attributes.indexed.WASHING_CAPACITY.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "8"
+              }
+            ],
+            "image": "small-capacity.png",
+            "url": "petite-capacite",
+            "caption": "< 8 kg",
+            "title": "Petite Capacité",
+            "description": "Idéal pour couples ou petits appartements."
+          },
+          {
+            "id": "capacity_medium",
+            "group": "capacity",
+            "criterias": [
+              {
+                "field": "attributes.indexed.WASHING_CAPACITY.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "8"
+              },
+              {
+                "field": "attributes.indexed.WASHING_CAPACITY.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "10"
+              }
+            ],
+            "image": "medium-capacity.png",
+            "url": "capacite-moyenne",
+            "caption": "8 - 10 kg",
+            "title": "Famille Standard",
+            "description": "Parfait pour les familles de 3-4 personnes."
+          },
+          {
+            "id": "capacity_large",
+            "group": "capacity",
+            "criterias": [
+              {
+                "field": "attributes.indexed.WASHING_CAPACITY.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "10"
+              }
+            ],
+            "image": "large-capacity.png",
+            "url": "grande-capacite",
+            "caption": "≥ 10 kg",
+            "title": "Grande Capacité",
+            "description": "Pour les grandes familles."
+          }
+        ],
+        "subsetGroups": [
+          {
+            "id": "price",
+            "title": "Budget",
+            "description": "Votre budget",
+            "mdiIcon": "mdi-currency-eur",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          },
+          {
+            "id": "capacity",
+            "title": "Capacité",
+            "description": "Choisissez la capacité adaptée à votre foyer.",
+            "mdiIcon": "mdi-washing-machine",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          }
+        ]
+      },
+      "subCategories": [
+        {
+          "id": "washing_machine_10_kg_and_more",
+          "slug": "lave-linge-10-kg-et-plus",
+          "h1Title": "Lave-linges de 10 kg et plus",
+          "description": "Comparez les **lave-linges de 10 kg et plus** pour les grandes familles et le linge volumineux, avec la consommation, le bruit et l'Impact Score.",
+          "heroBlock": {
+            "title": "Capacité pour les grandes familles et le linge volumineux",
+            "body": "Cette page liste les lave-linges de 10 kg et plus (capacité nominale en linge sec).",
+            "mdiIcon": "mdi-washing-machine"
+          },
+          "readMore": {
+            "title": "Faut-il un lave-linge de 10 kg et plus ?",
+            "shortText": "UFC-Que Choisir réserve les 10 à 12 kg aux lessives qui s'enchaînent ; les 12 à 15 kg se justifient pour des textiles volumineux réguliers. Cette page ne liste que des modèles de 10 kg et plus.",
+            "longText": "Une fois la capacité fixée, comparez la consommation d'eau, la classe énergie,\nle bruit et la garantie. Un tambour plus grand que nécessaire consomme plus\nd'eau par cycle : mieux vaut ne pas surdimensionner."
+          },
+          "metaTitle": "Lave-linges 10 kg et plus : comparer | Nudger",
+          "metaDescription": "Comparez les lave-linges de 10 kg et plus selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir la bonne capacité.",
+          "metaOpenGraphTitle": "Lave-linges de 10 kg et plus : comparer les modèles",
+          "metaOpenGraphDescription": "Une sélection ciblée de lave-linges avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.WASHING_CAPACITY.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": "washing_machine_8_9_kg",
+          "slug": "lave-linge-8-9-kg",
+          "h1Title": "Lave-linges de 8 à 9 kg",
+          "description": "Comparez les **lave-linges de 8 à 9 kg** pour un foyer de trois ou quatre personnes, avec la consommation, le bruit et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Capacité pour trois ou quatre personnes",
+            "body": "Cette page liste les lave-linges de 8 à 9 kg (capacité nominale en linge sec).",
+            "mdiIcon": "mdi-washing-machine"
+          },
+          "readMore": {
+            "title": "Quelle capacité de lave-linge choisir pour trois ou quatre personnes ?",
+            "shortText": "UFC-Que Choisir juge qu'un modèle de 8 à 9 kg suffit généralement à un foyer de trois ou quatre personnes. Cette page ne liste que des modèles de 8 à 9 kg.",
+            "longText": "Une fois la capacité fixée, comparez la consommation d'eau, la classe énergie,\nle bruit et la garantie. Un tambour plus grand que nécessaire consomme plus\nd'eau par cycle : mieux vaut ne pas surdimensionner."
+          },
+          "metaTitle": "Lave-linges 8 à 9 kg : comparer | Nudger",
+          "metaDescription": "Comparez les lave-linges de 8 à 9 kg selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir la bonne capacité.",
+          "metaOpenGraphTitle": "Lave-linges de 8 à 9 kg : comparer les modèles",
+          "metaOpenGraphDescription": "Une sélection ciblée de lave-linges avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.WASHING_CAPACITY.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "8"
+            },
+            {
+              "field": "attributes.indexed.WASHING_CAPACITY.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "id": "washing_machine_under_8_kg",
+          "slug": "lave-linge-moins-de-8-kg",
+          "h1Title": "Lave-linges de moins de 8 kg",
+          "description": "Comparez les **lave-linges de moins de 8 kg** pour un foyer d'une ou deux personnes, avec la consommation, le bruit et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Capacité pour une ou deux personnes",
+            "body": "Cette page liste les lave-linges de moins de 8 kg (capacité nominale en linge sec).",
+            "mdiIcon": "mdi-washing-machine"
+          },
+          "readMore": {
+            "title": "Quelle capacité de lave-linge choisir pour une ou deux personnes ?",
+            "shortText": "Les guides d'achat donnent 5 à 7 kg pour une ou deux personnes. Cette page ne liste que des modèles de moins de 8 kg, pour comparer à capacité comparable.",
+            "longText": "Une fois la capacité fixée, comparez la consommation d'eau, la classe énergie,\nle bruit et la garantie. Un tambour plus grand que nécessaire consomme plus\nd'eau par cycle : mieux vaut ne pas surdimensionner."
+          },
+          "metaTitle": "Lave-linges moins de 8 kg : comparer | Nudger",
+          "metaDescription": "Comparez les lave-linges de moins de 8 kg selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir la bonne capacité.",
+          "metaOpenGraphTitle": "Lave-linges de moins de 8 kg : comparer les modèles",
+          "metaOpenGraphDescription": "Une sélection ciblée de lave-linges avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.WASHING_CAPACITY.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "8"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "refrigerator",
+      "enabled": true,
+      "popular": true,
+      "googleTaxonomyId": 686,
+      "icecatTaxonomyId": -1,
+      "order": 8,
+      "averageHoursPerDay": 24,
+      "mdiIcon": "mdi-fridge-outline",
+      "imageSmall": "https://static.nudger.fr/images/verticals/refrigerator-100.webp",
+      "imageMedium": "https://static.nudger.fr/images/verticals/refrigerator-360.webp",
+      "imageLarge": "https://static.nudger.fr/images/verticals/refrigerator.webp",
+      "verticalHomeTitle": "Réfrigérateurs",
+      "verticalHomeDescription": "Comparez les réfrigérateurs selon leur impact environnemental, leur volume utile, leur classe énergétique et leur prix. Repérez les modèles les moins énergivores (kWh/an, étiquette énergie) pour conserver vos aliments.",
+      "verticalHomeUrl": "frigos",
+      "guides": [
+        "quel-volume-de-frigo-selon-le-nombre-de-personnes"
+      ],
+      "popularAttributes": [
+        {
+          "key": "TOTAL_VOLUME",
+          "icon": "mdi-cube-outline",
+          "suffix": "L",
+          "name": "Volume total",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "TOTALVOLUME",
+              "CAPACITE NETTE TOTALE",
+              "CAPACITÉ NETTE TOTALE",
+              "CAPACITE BRUTE TOTALE",
+              "VOLUME UTILE TOTAL",
+              "CAPACITÉ BRUTE TOTALE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "L",
+              "L.",
+              "LITRE",
+              "LITRES"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "COOLING_SYSTEM",
+          "icon": "mdi-air-filter",
+          "name": "Type de froid",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "COOLING SYSTEM",
+              "TYPE(S) DE FROID",
+              "SYSTEME DE REFROIDISSEMENT"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": [
+              "FROID VENTILÉ",
+              "FROID STATIQUE",
+              "FROID BRASSÉ"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {
+            "STATIQUE": "FROID STATIQUE",
+            "FROID VENTIL?": "FROID VENTILÉ",
+            "FROID BRASS?": "FROID BRASSÉ",
+            "FROID VENTILÉ TOTAL": "FROID VENTILÉ"
+          }
+        },
+        {
+          "key": "DOOR_COUNT",
+          "icon": "mdi-door",
+          "name": "Nombre de portes",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "NOMBRE DE PORTES"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": []
+          },
+          "numericMapping": {},
+          "mappings": {}
+        }
+      ],
+      "aggregatedScores": [
+        "DURABILITY",
+        "ENERGY_CONSUMPTION",
+        "REPARABILITY"
+      ],
+      "nudgeToolConfig": {
+        "scores": [
+          {
+            "scoreName": "ENERGY_CONSUMPTION",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-lightning-bolt",
+            "title": "Consommation d'énergie",
+            "description": "Consommation d'énergie la plus basse"
+          },
+          {
+            "scoreName": "DURABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-archive-outline",
+            "title": "Durabilité",
+            "description": "Durabilité (indice et garanties)"
+          },
+          {
+            "scoreName": "REPARABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-tools",
+            "disabled": true,
+            "title": "Réparabilité",
+            "description": "Produits réparables"
+          },
+          {
+            "scoreName": "ESG",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-scale-balance",
+            "disabled": true,
+            "title": "Critères ESG",
+            "description": "Modèles dont la marque dispose d'un bon indice ESG"
+          }
+        ],
+        "subsets": [
+          {
+            "id": "impact_high",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 0,
+                "toPercent": 33
+              }
+            ],
+            "image": "example-image.png",
+            "url": "moins-bien-classes",
+            "caption": "Moins bien ",
+            "title": "Moins bien classés",
+            "description": "Produits du dernier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_medium",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 33,
+                "toPercent": 67
+              }
+            ],
+            "image": "example-image.png",
+            "url": "milieu-de-classement",
+            "caption": "Milieu ",
+            "title": "Milieu de classement",
+            "description": "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_low",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 67,
+                "toPercent": 100
+              }
+            ],
+            "image": "example-image.png",
+            "url": "mieux-classes",
+            "caption": "Mieux ",
+            "title": "Mieux classés (premier tiers Impact Score)",
+            "description": "Produits du premier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "price_lower_500",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "500"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN",
+                "value": "0"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "petits-prix",
+            "caption": "< 500 €",
+            "title": "Petits prix",
+            "description": "Réfrigérateurs à moins de 500 €"
+          },
+          {
+            "id": "price_500_1100",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "500"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "1100"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "milieu-de-gamme",
+            "caption": "500 - 1100 €",
+            "title": "Milieu de gamme",
+            "description": "Réfrigérateurs entre 500 € et 1100 €"
+          },
+          {
+            "id": "price_greater_1100",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "1100"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "haut-de-gamme",
+            "caption": "≥ 1100 €",
+            "title": "Haut de gamme",
+            "description": "Réfrigérateurs à partir de 1100 €"
+          },
+          {
+            "id": "volume_small",
+            "group": "volume",
+            "criterias": [
+              {
+                "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "260"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "petite-capacite",
+            "caption": "< 260 L",
+            "title": "Petite capacité",
+            "description": "Idéal pour les petits espaces ou les couples"
+          },
+          {
+            "id": "volume_medium",
+            "group": "volume",
+            "criterias": [
+              {
+                "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "260"
+              },
+              {
+                "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "360"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "capacite-standard",
+            "caption": "260 - 360 L",
+            "title": "Capacité standard",
+            "description": "Taille standard pour les familles"
+          },
+          {
+            "id": "volume_large",
+            "group": "volume",
+            "criterias": [
+              {
+                "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "360"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "grande-capacite",
+            "caption": "≥ 360 L",
+            "title": "Grande capacité",
+            "description": "Espace généreux pour les grandes familles"
+          }
+        ],
+        "subsetGroups": [
+          {
+            "id": "price",
+            "title": "Budget",
+            "description": "Votre budget",
+            "mdiIcon": "mdi-currency-eur",
+            "layout": "grid",
+            "ctaLabel": "Voir les produits"
+          },
+          {
+            "id": "volume",
+            "title": "Capacité",
+            "description": "Volume total (Réfrigérateur + Congélateur)",
+            "mdiIcon": "mdi-fridge-outline",
+            "layout": "grid",
+            "ctaLabel": "Voir les produits"
+          }
+        ]
+      },
+      "subCategories": [
+        {
+          "id": "refrigerator_100_150_l",
+          "slug": "refrigerateur-100-150-litres",
+          "h1Title": "Réfrigérateurs de 100 à 150 litres",
+          "description": "Comparez les **réfrigérateurs de 100 à 150 litres** pour une personne seule, avec la\nconsommation, le bruit et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Volume pour une personne seule",
+            "body": "Cette page ne liste que des réfrigérateurs de 100 à 150 litres (volume total), le plus souvent un format compact (table top ou une porte).",
+            "mdiIcon": "mdi-fridge-outline"
+          },
+          "readMore": {
+            "title": "Quel volume de réfrigérateur choisir pour une personne seule ?",
+            "shortText": "Une règle courante : 100 à 150 L pour une personne seule, puis environ\n50 L par personne en plus. Cette page ne liste que des modèles de\n100 à 150 litres, pour comparer à volume égal.",
+            "longText": "Une fois le volume fixé, comparez la consommation annuelle, le bruit et la\ngarantie. Un appareil plus grand que nécessaire consomme davantage : mieux\nvaut ne pas surdimensionner.\n\nNudger garde cette page sur une plage de volume total bornée. Chaque\nproduit reste comparable sur l'Impact Score, les offres et les\ncaractéristiques techniques."
+          },
+          "metaTitle": "Réfrigérateurs 100 à 150 litres : comparer | Nudger",
+          "metaDescription": "Comparez les réfrigérateurs de 100 à 150 litres selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir le bon volume.",
+          "metaOpenGraphTitle": "Comparer les réfrigérateurs de 100 à 150 litres",
+          "metaOpenGraphDescription": "Une sélection ciblée de réfrigérateurs de 100 à 150 litres avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "100"
+            },
+            {
+              "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "150"
+            }
+          ]
+        },
+        {
+          "id": "refrigerator_150_250_l",
+          "slug": "refrigerateur-150-250-litres",
+          "h1Title": "Réfrigérateurs de 150 à 250 litres",
+          "description": "Comparez les **réfrigérateurs de 150 à 250 litres** pour un couple, avec la\nconsommation, le bruit et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Volume pour un couple",
+            "body": "Cette page ne liste que des réfrigérateurs de 150 à 250 litres (volume total), le plus souvent un format intermédiaire (une porte ou combiné).",
+            "mdiIcon": "mdi-fridge-outline"
+          },
+          "readMore": {
+            "title": "Quel volume de réfrigérateur choisir pour un couple ?",
+            "shortText": "Une règle courante : 100 à 150 L pour une personne seule, puis environ\n50 L par personne en plus. Cette page ne liste que des modèles de\n150 à 250 litres, pour comparer à volume égal.",
+            "longText": "Une fois le volume fixé, comparez la consommation annuelle, le bruit et la\ngarantie. Un appareil plus grand que nécessaire consomme davantage : mieux\nvaut ne pas surdimensionner.\n\nNudger garde cette page sur une plage de volume total bornée. Chaque\nproduit reste comparable sur l'Impact Score, les offres et les\ncaractéristiques techniques."
+          },
+          "metaTitle": "Réfrigérateurs 150 à 250 litres : comparer | Nudger",
+          "metaDescription": "Comparez les réfrigérateurs de 150 à 250 litres selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir le bon volume.",
+          "metaOpenGraphTitle": "Comparer les réfrigérateurs de 150 à 250 litres",
+          "metaOpenGraphDescription": "Une sélection ciblée de réfrigérateurs de 150 à 250 litres avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "150"
+            },
+            {
+              "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "250"
+            }
+          ]
+        },
+        {
+          "id": "refrigerator_250_350_l",
+          "slug": "refrigerateur-250-350-litres",
+          "h1Title": "Réfrigérateurs de 250 à 350 litres",
+          "description": "Comparez les **réfrigérateurs de 250 à 350 litres** pour un foyer de trois ou quatre personnes, avec la\nconsommation, le bruit et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Volume pour un foyer de trois ou quatre personnes",
+            "body": "Cette page ne liste que des réfrigérateurs de 250 à 350 litres (volume total), le plus souvent le format le plus courant (combiné).",
+            "mdiIcon": "mdi-fridge-outline"
+          },
+          "readMore": {
+            "title": "Quel volume de réfrigérateur choisir pour un foyer de trois ou quatre personnes ?",
+            "shortText": "Une règle courante : 100 à 150 L pour une personne seule, puis environ\n50 L par personne en plus. Cette page ne liste que des modèles de\n250 à 350 litres, pour comparer à volume égal.",
+            "longText": "Une fois le volume fixé, comparez la consommation annuelle, le bruit et la\ngarantie. Un appareil plus grand que nécessaire consomme davantage : mieux\nvaut ne pas surdimensionner.\n\nNudger garde cette page sur une plage de volume total bornée. Chaque\nproduit reste comparable sur l'Impact Score, les offres et les\ncaractéristiques techniques."
+          },
+          "metaTitle": "Réfrigérateurs 250 à 350 litres : comparer | Nudger",
+          "metaDescription": "Comparez les réfrigérateurs de 250 à 350 litres selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir le bon volume.",
+          "metaOpenGraphTitle": "Comparer les réfrigérateurs de 250 à 350 litres",
+          "metaOpenGraphDescription": "Une sélection ciblée de réfrigérateurs de 250 à 350 litres avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "250"
+            },
+            {
+              "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "350"
+            }
+          ]
+        },
+        {
+          "id": "refrigerator_350_l_and_more",
+          "slug": "refrigerateur-350-litres-et-plus",
+          "h1Title": "Réfrigérateurs de 350 litres et plus",
+          "description": "Comparez les **réfrigérateurs de 350 litres et plus** pour cinq personnes ou plus, avec la\nconsommation, le bruit et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Volume pour cinq personnes ou plus",
+            "body": "Cette page ne liste que des réfrigérateurs de 350 litres et plus (volume total), le plus souvent les grands formats (combiné, multiporte).",
+            "mdiIcon": "mdi-fridge-outline"
+          },
+          "readMore": {
+            "title": "Quel volume de réfrigérateur choisir pour cinq personnes ou plus ?",
+            "shortText": "Une règle courante : 100 à 150 L pour une personne seule, puis environ\n50 L par personne en plus. Cette page ne liste que des modèles de\n350 litres et plus, pour comparer à volume égal.",
+            "longText": "Une fois le volume fixé, comparez la consommation annuelle, le bruit et la\ngarantie. Un appareil plus grand que nécessaire consomme davantage : mieux\nvaut ne pas surdimensionner.\n\nNudger garde cette page sur une plage de volume total bornée. Chaque\nproduit reste comparable sur l'Impact Score, les offres et les\ncaractéristiques techniques."
+          },
+          "metaTitle": "Réfrigérateurs 350 litres et plus : comparer | Nudger",
+          "metaDescription": "Comparez les réfrigérateurs de 350 litres et plus selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir le bon volume.",
+          "metaOpenGraphTitle": "Comparer les réfrigérateurs de 350 litres et plus",
+          "metaOpenGraphDescription": "Une sélection ciblée de réfrigérateurs de 350 litres et plus avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "350"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wine-cooler",
+      "enabled": false,
+      "popular": false,
+      "icecatTaxonomyId": -1,
+      "order": 9,
+      "averageHoursPerDay": 24,
+      "mdiIcon": "mdi-glass-wine",
+      "verticalHomeTitle": "Caves à vin",
+      "verticalHomeDescription": "Comparez les caves à vin selon leur impact environnemental, leur capacité en bouteilles, leur classe énergétique et leur prix.",
+      "verticalHomeUrl": "caves-a-vin",
+      "guides": [],
+      "popularAttributes": [
+        {
+          "key": "WINE_STORAGE",
+          "icon": "mdi-glass-wine",
+          "name": "Cave à vin",
+          "filteringType": "BOOLEAN",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "WINESTORAGEAPPLIANCE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": []
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "TOTAL_VOLUME",
+          "icon": "mdi-cube-outline",
+          "suffix": "L",
+          "name": "Volume total",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "TOTALVOLUME",
+              "CAPACITE NETTE TOTALE",
+              "CAPACITÉ NETTE TOTALE",
+              "CAPACITE BRUTE TOTALE",
+              "VOLUME UTILE TOTAL",
+              "CAPACITÉ BRUTE TOTALE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "L",
+              "L.",
+              "LITRE",
+              "LITRES"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "CLASSE_ENERGY",
+          "icon": "mdi-flash",
+          "name": "Classe énergétique",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [
+            2705
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 2705,
+                "name": "Energy efficiency class"
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "cavities[0].energyClass",
+                "productGroup": "ovens",
+                "name": "Energy efficiency class (oven cavity)"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "dishwashers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washing-machines",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washer-dryers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "refrigerators",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "televisions",
+                "name": "Energy class"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Classe énergétique",
+          "scoreDescription": "La classe énergétique",
+          "scoreUtility": "Offre un repère immédiat sur l'efficacité globale de l'appareil pendant son utilisation quotidienne.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 10,
+                "fixedMax": 100,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CLASSE ÉNERGÉTIQUE",
+              "COOLINGENERGYCLASS",
+              "ENERGYCLASS",
+              "COOLINGCHARACTERISTICS-ENERGYCLASS",
+              "CLASSE ECO",
+              "CLASSE ENERGÉTIQUE",
+              "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE",
+              "CLASSE D'EFFICACITE ENERGETIQUE",
+              "CAVITIES[0]-ENERGYCLASS",
+              "CLASSE_ENERGY",
+              "ENERGY EFFICIENCY CLASS"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "CLASSE",
+              "(ÉCHELLE A++ À E)",
+              "NOT AVAILABLE",
+              "N/A",
+              "CLASS 3"
+            ],
+            "tokenMatch": [
+              "A+++",
+              "A++",
+              "A+",
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G"
+            ]
+          },
+          "numericMapping": {
+            "A": 100,
+            "B": 85,
+            "C": 70,
+            "D": 55,
+            "E": 40,
+            "F": 25,
+            "G": 10
+          },
+          "mappings": {
+            "APPP": "A+++",
+            "APP": "A++",
+            "AP": "A+",
+            "A ++": "A++",
+            "A-40%": "A"
+          }
+        }
+      ],
+      "aggregatedScores": [
+        "DURABILITY",
+        "ENERGY_CONSUMPTION",
+        "REPARABILITY"
+      ],
+      "nudgeToolConfig": {
+        "scores": [
+          {
+            "scoreName": "ENERGY_CONSUMPTION",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-lightning-bolt",
+            "title": "Consommation d'énergie",
+            "description": "Consommation d'énergie la plus basse"
+          },
+          {
+            "scoreName": "DURABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-archive-outline",
+            "title": "Durabilité",
+            "description": "Durabilité (indice et garanties)"
+          },
+          {
+            "scoreName": "REPARABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-tools",
+            "disabled": true,
+            "title": "Réparabilité",
+            "description": "Produits réparables"
+          },
+          {
+            "scoreName": "ESG",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-scale-balance",
+            "disabled": true,
+            "title": "Critères ESG",
+            "description": "Modèles dont la marque dispose d'un bon indice ESG"
+          }
+        ],
+        "subsets": [],
+        "subsetGroups": []
+      },
+      "subCategories": []
+    },
+    {
+      "id": "air-conditioner",
+      "enabled": true,
+      "popular": false,
+      "googleTaxonomyId": 605,
+      "icecatTaxonomyId": -1,
+      "order": 9,
+      "averageHoursPerDay": 2.05,
+      "mdiIcon": "mdi-air-conditioner",
+      "imageSmall": "https://static.nudger.fr/images/verticals/air-conditioner-100.webp",
+      "imageMedium": "https://static.nudger.fr/images/verticals/air-conditioner-360.webp",
+      "imageLarge": "https://static.nudger.fr/images/verticals/air-conditioner.webp",
+      "verticalHomeTitle": "Climatiseurs",
+      "verticalHomeDescription": "Comparez les climatiseurs selon leur consommation électrique, leur efficacité et leur impact environnemental. Nudger vous aide à choisir un modèle adapté à votre logement sans négliger le coût d’usage ni la consommation (kWh/an, étiquette énergie).",
+      "verticalHomeUrl": "climatiseurs",
+      "guides": [
+        "meilleur-climatiseur-bureau"
+      ],
+      "popularAttributes": [
+        {
+          "key": "CLASSE_ENERGY",
+          "icon": "mdi-flash",
+          "name": "Classe énergétique",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [
+            2705
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 2705,
+                "name": "Energy efficiency class"
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "cavities[0].energyClass",
+                "productGroup": "ovens",
+                "name": "Energy efficiency class (oven cavity)"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "dishwashers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washing-machines",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washer-dryers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "refrigerators",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "televisions",
+                "name": "Energy class"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Classe énergétique",
+          "scoreDescription": "La classe énergétique",
+          "scoreUtility": "Offre un repère immédiat sur l'efficacité globale de l'appareil pendant son utilisation quotidienne.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 10,
+                "fixedMax": 100,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CLASSE ÉNERGÉTIQUE",
+              "COOLINGENERGYCLASS",
+              "ENERGYCLASS",
+              "COOLINGCHARACTERISTICS-ENERGYCLASS",
+              "CLASSE ECO",
+              "CLASSE ENERGÉTIQUE",
+              "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE",
+              "CLASSE D'EFFICACITE ENERGETIQUE",
+              "CAVITIES[0]-ENERGYCLASS",
+              "CLASSE_ENERGY",
+              "ENERGY EFFICIENCY CLASS"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "CLASSE",
+              "(ÉCHELLE A++ À E)",
+              "NOT AVAILABLE",
+              "N/A",
+              "CLASS 3"
+            ],
+            "tokenMatch": [
+              "A+++",
+              "A++",
+              "A+",
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G"
+            ]
+          },
+          "numericMapping": {
+            "A+++": 100,
+            "A++": 85,
+            "A+": 70,
+            "A": 55,
+            "B": 40,
+            "C": 25,
+            "D": 10
+          },
+          "mappings": {
+            "APPP": "A+++",
+            "APP": "A++",
+            "AP": "A+",
+            "A ++": "A++",
+            "A-40%": "A"
+          }
+        },
+        {
+          "key": "PRODUCT_TYPE",
+          "icon": "mdi-tag-outline",
+          "name": "Type de produit",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "TYPE D'APPAREIL",
+              "TYPE DE PRODUIT"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": []
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "POWER_CONSUMPTION_TYPICAL",
+          "icon": "mdi-power-plug",
+          "suffix": "W",
+          "name": "Consommation électrique (typique/max)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            445,
+            9137
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 445
+              },
+              {
+                "featureId": 9137
+              }
+            ],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation électrique (en marche)",
+          "scoreDescription": "La consommation électrique de l'objet en fonctionnement",
+          "scoreUtility": "Mesure directe de l’énergie consommée en usage réel, principale source d’émissions pendant la phase d’utilisation.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CONSOMMATION ELECTRIQUE TYPIQUE",
+              "HOURLY ELECTRICITY CONSUMPTION",
+              "COOLINGCHARACTERISTICS-HOURLYELECTRICITYCONSUMPTION",
+              "POWER_CONSUMPTION_TYPICAL",
+              "PUISSANCE (W)",
+              "CONSOMMATION (MAX)"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "W",
+              "KW",
+              "KWH/H",
+              "KWH"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "NOISE_LEVEL",
+          "icon": "mdi-volume-high",
+          "suffix": "dB",
+          "name": "Niveau sonore",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "INDOORSOUNDPOWERCOOLING",
+              "OUTDOORSOUNDPOWERCOOLING",
+              "DECIBELS",
+              "NIVEAU SONORE MAXIMUM",
+              "NOISE",
+              "COOLINGCHARACTERISTICS-OUTDOORSOUNDPOWER",
+              "DECIBELS_MAX",
+              "NIVEAU SONORE",
+              "COOLINGCHARACTERISTICS-INDOORSOUNDPOWER"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "DB",
+              "DB(A)",
+              "DECIBEL",
+              "DECIBELS",
+              "326368128",
+              "326369388"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        }
+      ],
+      "aggregatedScores": [
+        "DURABILITY",
+        "ENERGY_CONSUMPTION",
+        "REPARABILITY"
+      ],
+      "nudgeToolConfig": {
+        "scores": [
+          {
+            "scoreName": "ENERGY_CONSUMPTION",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-lightning-bolt",
+            "title": "Consommation d'énergie",
+            "description": "Consommation d'énergie la plus basse"
+          },
+          {
+            "scoreName": "DURABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-archive-outline",
+            "title": "Durabilité",
+            "description": "Durabilité (indice et garanties)"
+          },
+          {
+            "scoreName": "REPARABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-tools",
+            "title": "Réparabilité",
+            "description": "Produits réparables"
+          },
+          {
+            "scoreName": "ESG",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-scale-balance",
+            "disabled": true,
+            "title": "Critères ESG",
+            "description": "Modèles dont la marque dispose d'un bon indice ESG"
+          }
+        ],
+        "subsets": [
+          {
+            "id": "impact_high",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 0,
+                "toPercent": 33
+              }
+            ],
+            "image": "example-image.png",
+            "url": "moins-bien-classes",
+            "caption": "Moins bien ",
+            "title": "Moins bien classés",
+            "description": "Produits du dernier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_medium",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 33,
+                "toPercent": 67
+              }
+            ],
+            "image": "example-image.png",
+            "url": "milieu-de-classement",
+            "caption": "Milieu ",
+            "title": "Milieu de classement",
+            "description": "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "impact_low",
+            "group": "impactscore",
+            "criterias": [
+              {
+                "field": "scores.ECOSCORE.ranking",
+                "operator": "RANKING_PERCENTILE",
+                "fromPercent": 67,
+                "toPercent": 100
+              }
+            ],
+            "image": "example-image.png",
+            "url": "mieux-classes",
+            "caption": "Mieux ",
+            "title": "Mieux classés (premier tiers Impact Score)",
+            "description": "Produits du premier tiers de leur catégorie à l'Impact Score"
+          },
+          {
+            "id": "price_lower_450",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "450"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN",
+                "value": "0"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "petits-prix",
+            "caption": "Moins de 450 EUR",
+            "title": "< 450 EUR",
+            "description": "Climatiseurs dont le prix est inférieur à 450 EUR."
+          },
+          {
+            "id": "price_450_1000",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "450"
+              },
+              {
+                "field": "price.minPrice.price",
+                "operator": "LOWER_THAN",
+                "value": "1000"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "climatiseurs-450-1000-euros",
+            "caption": "450 - 1000 EUR",
+            "title": "450 - 1000 EUR",
+            "description": "Climatiseurs dont le prix est compris entre 450 EUR et 1000 EUR."
+          },
+          {
+            "id": "price_greater_1000",
+            "group": "price",
+            "criterias": [
+              {
+                "field": "price.minPrice.price",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "1000"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "haut-de-gamme",
+            "caption": "Plus de 1000 EUR",
+            "title": "≥ 1000 EUR",
+            "description": "Climatiseurs dont le prix est supérieur ou égal à 1000 EUR."
+          },
+          {
+            "id": "quiet_air_conditioners",
+            "group": "noise",
+            "criterias": [
+              {
+                "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "61"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "climatiseurs-silencieux",
+            "caption": "Moins de 61 dB",
+            "title": "Modèles silencieux",
+            "description": "Climatiseurs dont le niveau sonore déclaré est inférieur à 61 dB."
+          },
+          {
+            "id": "standard_noise_air_conditioners",
+            "group": "noise",
+            "criterias": [
+              {
+                "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "61"
+              },
+              {
+                "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+                "operator": "LOWER_THAN",
+                "value": "64"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "climatiseurs-bruit-standard",
+            "caption": "61 - 64 dB",
+            "title": "Bruit standard",
+            "description": "Climatiseurs dont le niveau sonore déclaré se situe entre 61 dB et 64 dB."
+          },
+          {
+            "id": "loud_air_conditioners",
+            "group": "noise",
+            "criterias": [
+              {
+                "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+                "operator": "GREATER_THAN_OR_EQUAL",
+                "value": "64"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "climatiseurs-bruyants",
+            "caption": "Plus de 64 dB",
+            "title": "Modèles plus bruyants",
+            "description": "Climatiseurs dont le niveau sonore déclaré atteint ou dépasse 64 dB."
+          }
+        ],
+        "subsetGroups": [
+          {
+            "id": "price",
+            "title": "Budget",
+            "description": "Choisissez une fourchette de prix.",
+            "mdiIcon": "mdi-currency-eur",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          },
+          {
+            "id": "noise",
+            "title": "Niveau sonore",
+            "description": "Filtrez selon le niveau sonore déclaré.",
+            "mdiIcon": "mdi-volume-high",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          }
+        ]
+      },
+      "subCategories": []
+    },
+    {
+      "id": "freezer",
+      "enabled": false,
+      "popular": false,
+      "icecatTaxonomyId": -1,
+      "order": 10,
+      "averageHoursPerDay": 24,
+      "mdiIcon": "mdi-fridge-industrial-outline",
+      "imageSmall": "https://static.nudger.fr/images/verticals/freezer-100.webp",
+      "imageMedium": "https://static.nudger.fr/images/verticals/freezer-360.webp",
+      "imageLarge": "https://static.nudger.fr/images/verticals/freezer.webp",
+      "verticalHomeTitle": "Congélateurs",
+      "verticalHomeDescription": "Comparez les congélateurs armoire, coffre et tiroir selon leur impact environnemental, leur capacité, leur classe énergétique et leur prix. Repérez les modèles les moins énergivores (kWh/an) pour conserver vos aliments.",
+      "verticalHomeUrl": "congelateurs",
+      "guides": [],
+      "popularAttributes": [
+        {
+          "key": "FREEZER_NET_CAPACITY",
+          "icon": "mdi-snowflake",
+          "suffix": "L",
+          "name": "Capacité nette du congélateur",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CAPACITE NETTE DU CONGELATEUR",
+              "CAPACITÉ NETTE DU CONGELATEUR",
+              "VOLUME UTILE DE CONGELATEUR",
+              "FROZENVOLUME",
+              "COMPARTMENTS1-VOLUME",
+              "CAPACITE NET DU CONGELATEUR",
+              "CAPFREEZENET"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "L",
+              "L.",
+              "LITRE",
+              "LITRES"
+            ]
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "FREEZER_STARS",
+          "icon": "mdi-star",
+          "name": "Etoiles congélateur",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "NOMBRE D'ETOILES DU COMPARTIMENT CONGELATION"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": []
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "CLASSE_ENERGY",
+          "icon": "mdi-flash",
+          "name": "Classe énergétique",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [
+            2705
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 2705,
+                "name": "Energy efficiency class"
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "cavities[0].energyClass",
+                "productGroup": "ovens",
+                "name": "Energy efficiency class (oven cavity)"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "dishwashers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washing-machines",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washer-dryers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "refrigerators",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "televisions",
+                "name": "Energy class"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Classe énergétique",
+          "scoreDescription": "La classe énergétique",
+          "scoreUtility": "Offre un repère immédiat sur l'efficacité globale de l'appareil pendant son utilisation quotidienne.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 10,
+                "fixedMax": 100,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CLASSE ÉNERGÉTIQUE",
+              "COOLINGENERGYCLASS",
+              "ENERGYCLASS",
+              "COOLINGCHARACTERISTICS-ENERGYCLASS",
+              "CLASSE ECO",
+              "CLASSE ENERGÉTIQUE",
+              "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE",
+              "CLASSE D'EFFICACITE ENERGETIQUE",
+              "CAVITIES[0]-ENERGYCLASS",
+              "CLASSE_ENERGY",
+              "ENERGY EFFICIENCY CLASS"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "CLASSE",
+              "(ÉCHELLE A++ À E)",
+              "NOT AVAILABLE",
+              "N/A",
+              "CLASS 3"
+            ],
+            "tokenMatch": [
+              "A+++",
+              "A++",
+              "A+",
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G"
+            ]
+          },
+          "numericMapping": {
+            "A": 100,
+            "B": 85,
+            "C": 70,
+            "D": 55,
+            "E": 40,
+            "F": 25,
+            "G": 10
+          },
+          "mappings": {
+            "APPP": "A+++",
+            "APP": "A++",
+            "AP": "A+",
+            "A ++": "A++",
+            "A-40%": "A"
+          }
+        }
+      ],
+      "aggregatedScores": [
+        "DURABILITY",
+        "ENERGY_CONSUMPTION",
+        "REPARABILITY"
+      ],
+      "nudgeToolConfig": {
+        "scores": [
+          {
+            "scoreName": "ENERGY_CONSUMPTION",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-lightning-bolt",
+            "title": "Consommation d'énergie",
+            "description": "Consommation d'énergie la plus basse"
+          },
+          {
+            "scoreName": "DURABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-archive-outline",
+            "title": "Durabilité",
+            "description": "Durabilité (indice et garanties)"
+          },
+          {
+            "scoreName": "REPARABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-tools",
+            "disabled": true,
+            "title": "Réparabilité",
+            "description": "Produits réparables"
+          },
+          {
+            "scoreName": "ESG",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-scale-balance",
+            "disabled": true,
+            "title": "Critères ESG",
+            "description": "Modèles dont la marque dispose d'un bon indice ESG"
+          }
+        ],
+        "subsets": [],
+        "subsetGroups": []
+      },
+      "subCategories": []
+    }
+  ]
+}

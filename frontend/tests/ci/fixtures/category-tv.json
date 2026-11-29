@@ -1,0 +1,4004 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/category/tv",
+  "source": "https://nudger.fr/api/categories/tv",
+  "body": {
+    "id": "tv",
+    "enabled": true,
+    "popular": true,
+    "googleTaxonomyId": 404,
+    "icecatTaxonomyId": 1584,
+    "order": 1,
+    "averageHoursPerDay": 3.19,
+    "mdiIcon": "mdi-television",
+    "imageSmall": "https://static.nudger.fr/images/verticals/tv-100.webp",
+    "imageMedium": "https://static.nudger.fr/images/verticals/tv-360.webp",
+    "imageLarge": "https://static.nudger.fr/images/verticals/tv.webp",
+    "verticalHomeTitle": "Téléviseurs",
+    "verticalHomeDescription": "Bienvenue dans notre rubrique téléviseurs. Devenus des objets quasi nécessaires, nos téléviseurs ne sont malheureusement pas neutres pour l'environnement. Heureusement, Nudger est là pour vous informer et vous aider à comparer les téléviseurs : le mieux classé à l'Impact Score parmi ceux qui répondent à votre besoin.",
+    "verticalHomeUrl": "televiseurs",
+    "verticalMetaTitle": "Comparatif téléviseurs : prix, consommation et Impact Score | Nudger",
+    "verticalMetaDescription": "Comparez les téléviseurs par prix, consommation en watts et Impact Score noté sur 20 : trouvez le modèle le moins énergivore pour votre budget.",
+    "verticalMetaOpenGraphTitle": null,
+    "verticalMetaOpenGraphDescription": null,
+    "breadCrumb": [
+      {
+        "title": "Appareils électroniques",
+        "link": "/categories/appareils-electroniques"
+      },
+      {
+        "title": "Vidéo",
+        "link": "/categories/appareils-electroniques/video"
+      },
+      {
+        "title": "Téléviseurs",
+        "link": "/televiseurs"
+      }
+    ],
+    "wikiPages": [],
+    "guides": [
+      "meilleur-televiseur-caravane-camping-car",
+      "oled-qled-ou-led-quelle-dalle-de-tv-choisir"
+    ],
+    "aiConfigs": {
+      "override": false,
+      "rootPrompt": null,
+      "prompts": []
+    },
+    "ecoFilters": [
+      "REPAIRABILITY_INDEX",
+      "CLASSE_ENERGY"
+    ],
+    "technicalFilters": [
+      "DIAGONALE_POUCES",
+      "DISPLAY_TECHNOLOGY",
+      "HDMI_PORTS_QUANTITY"
+    ],
+    "globalTechnicalFilters": [
+      "WARRANTY",
+      "YEAR",
+      "COLOR"
+    ],
+    "matchingCategories": {
+      "all": [],
+      "Darty Pro - Cashback": [
+        "TV, VIDEO, HOME CINEMA | TELEVISEUR"
+      ],
+      "Electrodepot - Guides et Comparateurs": [
+        "ELECTRO DEPOT | TELEVISION | TV DE 147 A 178 CM",
+        "ELECTRO DEPOT | TELEVISION | TV DE 108 A 146 CM",
+        "ELECTRO DEPOT | TELEVISION | TV < 108 CM",
+        "ELECTRO DEPOT | TELEVISION | TV DE PLUS DE 179 CM"
+      ],
+      "rueducommerce.fr": [
+        "TV"
+      ],
+      "backmarket.fr": [
+        "ELECTRONICS > VIDEO > TELEVISIONS"
+      ],
+      "darty.com": [
+        "TV, VIDEO, HOME CINEMA | TV, VIDEO, HOME CINEMA>TELEVISEUR>TV LED | TELEVISEUR | TV, VIDEO, HOME CINEMA",
+        "TV, VIDEO, HOME CINEMA / TELEVISEUR / TV OLED | TV, VIDEO, HOME CINEMA>TELEVISEUR>TV OLED | TELEVISEUR | TV OLED",
+        "TV, VIDEO, HOME CINEMA / TELEVISEUR / TV LED | TV, VIDEO, HOME CINEMA>TELEVISEUR>TV LED | TELEVISEUR | TV LED",
+        "TV, VIDEO, HOME CINEMA | TV, VIDEO, HOME CINEMA>TELEVISEUR>TV OLED | TELEVISEUR | TV, VIDEO, HOME CINEMA"
+      ],
+      "cdiscount.com": [
+        "TV - VIDEO - SON | TV - VIDEO - SON > TELEVISEUR > TELEVISEUR LCD | TELEVISEUR | TELEVISEUR LCD",
+        "TV - VIDEO - SON | TV - VIDEO - SON > TELEVISEUR > TELEVISEUR LED | TELEVISEUR | TELEVISEUR LED"
+      ],
+      "icecat.biz.yml": [
+        "TV"
+      ],
+      "alternate FR": [
+        "9 | TELEVISIONS | TV & MONITEUR > TV"
+      ],
+      "grosbill.com": [
+        "TV > STRONG"
+      ],
+      "UNDERDOG FR": [
+        "9 | TELEVISIONS | TELEVISEUR"
+      ],
+      "Inmac - Cashbackeurs": [
+        "IT | MONITEURS | TV GRAND PUBLIC",
+        "IT | MONITEURS | TV HOTEL"
+      ],
+      "manomano.fr": [
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV HISENSE | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH TECH | HIGH-TECH > TV - CINEMA > TELEVISEURS - TELEVISIONS - TV > TV PHILIPS | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV TCL | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV LG | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH TECH | HIGH-TECH > TV - CINEMA > TELEVISEURS - TELEVISIONS - TV > TV SONY | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV PHILIPS | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV SONY | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV SCHNEIDER | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV HD | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV PANASONIC | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH-TECH | HIGH-TECH>MARQUES HIGH-TECH>TCL>TV MINI LED TCL>TV MINI LED 4K TCL | MARQUES HIGH-TECH | TCL",
+        "HIGH TECH | HIGH-TECH > TV - CINEMA > TELEVISEURS - TELEVISIONS - TV > TV LG | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV"
+      ],
+      "rakuten.com-csv.yml": [
+        "HIFI | TELEVISION"
+      ],
+      "Fnac FR": [
+        "9 | TELEVISIONS | TV & VIDEO & HOME CINEMA TELEVISEUR | APPAREILS ELECTRONIQUES > VIDEO > TELEVISEURS | APPAREILS ELECTRONIQUES > VIDEO > TELEVISEURS",
+        "9 | TELEVISIONS | TV & VIDEO & HOME CINEMA TELEVISEUR | APPAREILS ELECTRONIQUES > VIDEO > TELEVISEURS",
+        "TV & VIDEO & HOME CINEMA TELEVISEUR | APPAREILS ELECTRONIQUES > VIDEO > TELEVISEURS"
+      ],
+      "ManoMano FR": [
+        "ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV LED",
+        "ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV OLED",
+        "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV AMBILIGHT | TV AMBILIGHT",
+        "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV QLED | TV QLED",
+        "ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV QLED",
+        "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV LED | TV LED",
+        "ELECTROMENAGER | ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV LED | TV LED"
+      ],
+      "E.Leclerc FR": [
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV TCL | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV PHILIPS | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV LG | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH TECH | HIGH-TECH > MARQUES HIGH-TECH > SAMSUNG HIGH-TECH > SAMSUNG TV & AUDIO > SMART TV SAMSUNG | MARQUES HIGH-TECH | SAMSUNG HIGH-TECH",
+        "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV HISENSE | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
+        "HIGH TECH | HIGH-TECH > MARQUES HIGH-TECH > BOUTIQUE SAMSUNG HIGH-TECH > BOUTIQUE SAMSUNG TV & AUDIO > SMART TV SAMSUNG | MARQUES HIGH-TECH | BOUTIQUE SAMSUNG HIGH-TECH"
+      ],
+      "Darty FR": [
+        "TV, VIDEO, HOME CINEMA / TELEVISEUR / TV OLED | TV, VIDEO, HOME CINEMA / TELEVISEUR / TV OLED",
+        "TV, VIDEO, HOME CINEMA / TELEVISEUR / TV LED | TELEVISEUR | TV LED",
+        "TV, VIDEO, HOME CINEMA / TELEVISEUR / TV LED | TV, VIDEO, HOME CINEMA / TELEVISEUR / TV LED",
+        "TV, VIDEO, HOME CINEMA / TELEVISEUR / TV OLED | TELEVISEUR | TV OLED",
+        "TV, VIDEO, HOME CINEMA / TELEVISEUR / TV OLED | TV, VIDEO, HOME CINEMA>TELEVISEUR>TV OLED | TELEVISEUR | TV OLED",
+        "TV, VIDEO, HOME CINEMA / TELEVISEUR / TV LED | TV, VIDEO, HOME CINEMA>TELEVISEUR>TV LED | TELEVISEUR | TV LED"
+      ],
+      "Cdiscount FR": [
+        "TV - VIDEO - SON | TV - VIDEO - SON > TELEVISEUR > TELEVISEUR LCD | TELEVISEUR | TELEVISEUR LCD",
+        "TV - VIDEO - SON | TV - VIDEO - SON > TELEVISEUR > TELEVISEUR LED | TELEVISEUR | TELEVISEUR LED"
+      ],
+      "Villatech": [
+        "TV - IMAGE & SON/TELEVISEUR/TV OLED",
+        "TV - IMAGE & SON/TELEVISEUR/TV LED"
+      ],
+      "Carrefour": [
+        "IMAGE ET SON > TELEVISEURS"
+      ],
+      "RueDuCommerce FR": [
+        "TV"
+      ],
+      "MDA Electromenager": [
+        "TV OLED",
+        "TV LED"
+      ],
+      "Référentiel produits Electro Depot": [
+        "ELECTRO DEPOT | TELEVISION | TV DE 147 A 178 CM",
+        "ELECTRO DEPOT | TELEVISION | TV DE 108 A 146 CM",
+        "ELECTRO DEPOT | TELEVISION | TV < 108 CM",
+        "ELECTRO DEPOT | TELEVISION | TV DE PLUS DE 179 CM"
+      ]
+    },
+    "excludingTokensFromCategoriesMatching": [
+      "CABLE",
+      "ACCESSOIRE",
+      "PIECES DETACHEE",
+      "MEUBLE",
+      "QUINCAILLERIE",
+      "MONITEUR SEMI PRO",
+      "AFFICHAGE DYNAMIQUE >",
+      "AFFICHAGE COLLABORATIF >",
+      "MONITORS",
+      "IT | MONITEURS | MONITEUR ",
+      "INFORMATIQUE / ECRAN / ECRAN PC",
+      "> ECRAN PC",
+      "ECRAN PC >"
+    ],
+    "generationExcludedFromCategoriesMatching": [
+      "fnac.com"
+    ],
+    "generationExcludedFromAttributesMatching": [
+      "PRICE_NOREBATE",
+      "ETAT_PRODUIT",
+      "PRICE",
+      "DISPONIBILITE",
+      "FEED_URL",
+      "DESCRIPTIF",
+      "THEME",
+      "PRODUCT_NAME",
+      "FABRICANT",
+      "SIZE_STOCK_STATUS",
+      "STOCK",
+      "BRAND",
+      "AVAILABILITY",
+      "BRAND_NAME",
+      "NOMFOURNISSEUR",
+      "TITRE,",
+      "REFURBISHED",
+      "CATEGORIE",
+      "MARQUE"
+    ],
+    "requiredAttributes": [
+      "DIAGONALE_POUCES"
+    ],
+    "forceNameGeneration": true,
+    "brandsAlias": {
+      "AEG": "Electrolux",
+      "LG ELECTRONICS INC.": "LG",
+      "BALAY": "Bosch",
+      "FAGOR": "Brandt",
+      "FRIGELUX": "Frigelux",
+      "ROSIERES": "Candy",
+      "MIELE": "Miele",
+      "PROLINE": "Proline",
+      "LG ELECTRONICS": "LG",
+      "GAGGENAU": "Bosch"
+    },
+    "brandsExclusion": [
+      "INCONNU",
+      "MANOMANO FR",
+      "NON COMMUNIQUE",
+      "GENERIQUE",
+      "FNAC FR",
+      "E.LECLERC FR",
+      "RUEDUCOMMERCE FR",
+      "CASTORAMA FR",
+      "CDISCOUNT FR"
+    ],
+    "resourcesConfig": {
+      "overrideResources": false,
+      "md5Exclusions": [
+        "de819179308dcec8c172e72d06b9e757",
+        "84fe74f622f163b924b962997adda0e1",
+        "f4011cbc1e2082616017952f76c0e2d1"
+      ],
+      "minPixelsEvictionSize": 20000
+    },
+    "attributesConfig": {
+      "configs": [
+        {
+          "key": "CLASSE_ENERGY",
+          "icon": "mdi-flash",
+          "unit": null,
+          "suffix": null,
+          "name": "Classe énergétique",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [
+            2705
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 2705,
+                "name": "Energy efficiency class",
+                "unit": null
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "cavities[0].energyClass",
+                "productGroup": "ovens",
+                "name": "Energy efficiency class (oven cavity)"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "dishwashers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washing-machines",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washer-dryers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "refrigerators",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "televisions",
+                "name": "Energy class"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Classe énergétique",
+          "scoreDescription": "La classe énergétique",
+          "scoreUtility": "Offre un repère immédiat sur l'efficacité globale de l'appareil pendant son utilisation quotidienne.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 10,
+                "fixedMax": 100,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CLASSE ÉNERGÉTIQUE",
+              "COOLINGENERGYCLASS",
+              "ENERGYCLASS",
+              "COOLINGCHARACTERISTICS-ENERGYCLASS",
+              "CLASSE ECO",
+              "CLASSE ENERGÉTIQUE",
+              "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE",
+              "CLASSE D'EFFICACITE ENERGETIQUE",
+              "CAVITIES[0]-ENERGYCLASS",
+              "CLASSE_ENERGY",
+              "ENERGY EFFICIENCY CLASS"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "CLASSE",
+              "(ÉCHELLE A++ À E)",
+              "NOT AVAILABLE",
+              "N/A",
+              "CLASS 3"
+            ],
+            "tokenMatch": [
+              "A+++",
+              "A++",
+              "A+",
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G"
+            ],
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {
+            "A": 100,
+            "B": 85,
+            "C": 70,
+            "D": 55,
+            "E": 40,
+            "F": 25,
+            "G": 10
+          },
+          "mappings": {
+            "APPP": "A+++",
+            "APP": "A++",
+            "AP": "A+",
+            "A ++": "A++",
+            "A-40%": "A"
+          }
+        },
+        {
+          "key": "REPAIRABILITY_INDEX",
+          "icon": "mdi-tools",
+          "unit": null,
+          "suffix": null,
+          "name": "Indice de réparabilité",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Indice de réparabilité",
+          "scoreDescription": "L'indice de réparabilité de l'objet",
+          "scoreUtility": "Un indice élevé prolonge la durée de vie, limite les remplacements et réduit les impacts de fabrication et de fin de vie.",
+          "participateInScores": [
+            "REPARABILITY"
+          ],
+          "participateInACV": [
+            "MANUFACTURING",
+            "USE",
+            "END_OF_LIFE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "INDICE DE RÉPARABILITÉ",
+              "REPAIRABILITY INDEX",
+              "L’INDICE DE RÉPARABILITÉ",
+              "REPAIRABILITY_INDEX",
+              "INDICE DE RÉPARABILITÉ (NOTE SUR 10)"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "/10"
+            ],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "YEAR",
+          "icon": "mdi-calendar",
+          "unit": null,
+          "suffix": null,
+          "name": "Année de mise en service",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "scoreTitle": null,
+          "scoreDescription": null,
+          "scoreUtility": null,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": null,
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "ONMARKETSTARTDATETS",
+              "ANNÉE DE MODÈLE",
+              "YEAR",
+              "ANNÉE DE LANCEMENT",
+              "ANNEE DE SORTIE",
+              "ANNÉE DE SORTIE",
+              "ANNEE DE LANCEMENT"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "HDMI_PORTS_QUANTITY",
+          "icon": "mdi-sitemap",
+          "unit": null,
+          "suffix": null,
+          "name": "Quantité de ports HDMI",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            3566
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 3566,
+                "name": null,
+                "unit": null
+              }
+            ],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": false,
+          "scoreTitle": null,
+          "scoreDescription": null,
+          "scoreUtility": null,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": null,
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "QUANTITE DE PORTS HDMI",
+              "QTE DE PORTS HDMI",
+              "HDMI_PORTS_QUANTITY"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "COLOR",
+          "icon": "mdi-water",
+          "unit": null,
+          "suffix": null,
+          "name": "Couleur",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [
+              {
+                "pid": "P462",
+                "name": "color"
+              }
+            ],
+            "empty": false
+          },
+          "asScore": false,
+          "scoreTitle": null,
+          "scoreDescription": null,
+          "scoreUtility": null,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": null,
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "COULEUR DU PRODUIT",
+              "CATEGORIE DE COULEUR",
+              "COLOR",
+              "COULEUR GÉNÉRIQUE",
+              "COULEUR GENÉRIQUE",
+              "CATÉGORIE DE COULEUR",
+              "COLOUR",
+              "COULEUR"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": [
+              "NOIR",
+              "BLACK",
+              "BLANC",
+              "WHITE",
+              "ROUGE",
+              "RED",
+              "BLEU",
+              "BLUE",
+              "VERT",
+              "GREEN",
+              "JAUNE",
+              "YELLOW",
+              "ORANGE",
+              "ROSE",
+              "PINK",
+              "VIOLET",
+              "PURPLE",
+              "MARRON",
+              "BROWN",
+              "GRIS",
+              "GRAY",
+              "GREY",
+              "ARGENT",
+              "SILVER",
+              "OR",
+              "GOLD",
+              "BEIGE",
+              "MULTICOLORE",
+              "MULTICOLOR",
+              "MULTI-COLOR",
+              "TRANSPARENT",
+              "SCHWARZ",
+              "BLAU",
+              "GRAU",
+              "WEISS",
+              "GRÜN",
+              "BRAUN",
+              "ROT",
+              "ANTHRACITE",
+              "BORDEAUX",
+              "MARINE",
+              "CRÈME",
+              "DORÉ",
+              "KAKI",
+              "OLIVE",
+              "TURQUOISE",
+              "BRONZE",
+              "CAMEL",
+              "NOIRE",
+              "BLANCHE",
+              "GRISE",
+              "VERTE",
+              "BLEUE",
+              "VIOLETTE",
+              "ARGENTÉ",
+              "ARGENTÉE",
+              "DORÉE"
+            ],
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {
+            "BLACK": "NOIR",
+            "WHITE": "BLANC",
+            "RED": "ROUGE",
+            "BLUE": "BLEU",
+            "GREEN": "VERT",
+            "YELLOW": "JAUNE",
+            "PINK": "ROSE",
+            "PURPLE": "VIOLET",
+            "BROWN": "MARRON",
+            "GRAY": "GRIS",
+            "GREY": "GRIS",
+            "SILVER": "ARGENT",
+            "GOLD": "OR",
+            "MULTICOULEUR": "MULTICOLORE",
+            "MULTICOLOR": "MULTICOLORE",
+            "MULTI-COLOR": "MULTICOLORE",
+            "SCHWARZ": "NOIR",
+            "BLAU": "BLEU",
+            "GRAU": "GRIS",
+            "WEISS": "BLANC",
+            "GRÜN": "VERT",
+            "BRAUN": "MARRON",
+            "ROT": "ROUGE",
+            "BUNT": "MULTICOLORE",
+            "ANTHRACITE": "GRIS",
+            "BORDEAUX": "ROUGE",
+            "NAVY": "BLEU",
+            "NAVAL": "BLEU",
+            "MARINE": "BLEU",
+            "TAUPE": "BEIGE",
+            "DORÉ": "OR",
+            "ECRU": "BEIGE",
+            "ÉCRU": "BEIGE",
+            "BRUN": "MARRON",
+            "CRÈME": "BEIGE",
+            "TURQUOISE": "BLEU",
+            "BRONZE": "OR",
+            "CAMEL": "MARRON",
+            "KAKI": "VERT",
+            "OLIVE": "VERT",
+            "CYAN": "BLEU",
+            "MAGENTA": "ROSE",
+            "BOIS": "MARRON",
+            "CARBONE": "NOIR",
+            "SABLE": "BEIGE",
+            "TITANIUM": "GRIS",
+            "KRAFT": "MARRON",
+            "NOIRE": "NOIR",
+            "BLANCHE": "BLANC",
+            "GRISE": "GRIS",
+            "VERTE": "VERT",
+            "BLEUE": "BLEU",
+            "VIOLETTE": "VIOLET",
+            "ARGENTÉ": "ARGENT",
+            "ARGENTÉE": "ARGENT",
+            "DORÉE": "OR",
+            "NOIR": "NOIR",
+            "BLANC": "BLANC",
+            "ROUGE": "ROUGE",
+            "BLEU": "BLEU",
+            "VERT": "VERT",
+            "JAUNE": "JAUNE",
+            "ROSE": "ROSE",
+            "VIOLET": "VIOLET",
+            "MARRON": "MARRON",
+            "GRIS": "GRIS",
+            "ARGENT": "ARGENT",
+            "OR": "OR",
+            "BEIGE": "BEIGE",
+            "MULTICOLORE": "MULTICOLORE",
+            "TRANSPARENT": "TRANSPARENT"
+          }
+        },
+        {
+          "key": "WEIGHT",
+          "icon": "mdi-weight",
+          "unit": null,
+          "suffix": "kg",
+          "name": "Poids",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            94,
+            33015
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 94,
+                "name": null,
+                "unit": null
+              },
+              {
+                "featureId": 33015,
+                "name": null,
+                "unit": null
+              }
+            ],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Poids de l'objet",
+          "scoreDescription": "Le poids de l'objet",
+          "scoreUtility": "Le poids reflète la quantité de matière et l’énergie grise mobilisées, impactant l’extraction, la fabrication et le transport.",
+          "participateInScores": [],
+          "participateInACV": [
+            "EXTRACTION",
+            "TRANSPORTATION"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "POIDS",
+              "WEIGHT"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": "org.open4goods.api.services.aggregation.services.realtime.parser.WeightParser",
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "USAGE_COST_YEAR",
+          "icon": "mdi-currency-eur",
+          "unit": null,
+          "suffix": "€ / an",
+          "name": "Coût d'usage annuel",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "scoreTitle": null,
+          "scoreDescription": null,
+          "scoreUtility": null,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": null,
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {},
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "POWER_CONSUMPTION_TYPICAL",
+          "icon": "mdi-power-plug",
+          "unit": null,
+          "suffix": "W",
+          "name": "Consommation électrique (typique/max)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            445,
+            9137
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 445,
+                "name": null,
+                "unit": null
+              },
+              {
+                "featureId": 9137,
+                "name": null,
+                "unit": null
+              }
+            ],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation électrique (en marche)",
+          "scoreDescription": "La consommation électrique de l'objet en fonctionnement",
+          "scoreUtility": "Mesure directe de l’énergie consommée en usage réel, principale source d’émissions pendant la phase d’utilisation.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CONSOMMATION ELECTRIQUE TYPIQUE",
+              "HOURLY ELECTRICITY CONSUMPTION",
+              "COOLINGCHARACTERISTICS-HOURLYELECTRICITYCONSUMPTION",
+              "POWER_CONSUMPTION_TYPICAL",
+              "PUISSANCE (W)",
+              "CONSOMMATION (MAX)"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "W",
+              "KW",
+              "KWH/H",
+              "KWH"
+            ],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "POWER_CONSUMPTION_OFF",
+          "icon": "mdi-power-plug-off",
+          "unit": null,
+          "suffix": "W",
+          "name": "Consommation électrique (arrêt/veille)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            2034,
+            2036
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 2034,
+                "name": null,
+                "unit": null
+              },
+              {
+                "featureId": 2036,
+                "name": null,
+                "unit": null
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "powerOffMode",
+                "productGroup": null,
+                "name": null
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation électrique (arrêt)",
+          "scoreDescription": "La consommation électrique à l'arrêt, ou en veille",
+          "scoreUtility": "Met en lumière les pertes résiduelles quand l’appareil est éteint pour réduire le gaspillage permanent.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "POWEROFFMODE",
+              "CONSOMMATION ELECTRIQUE (ARRET)",
+              "CONSOMMATION D'ENERGIE (MODE VEILLE)",
+              "POWER_CONSUMPTION_OFF"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "W"
+            ],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "FEATURES",
+          "icon": "mdi-format-list-bulleted",
+          "unit": null,
+          "suffix": null,
+          "name": "Fonctionnalités",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "scoreTitle": null,
+          "scoreDescription": null,
+          "scoreUtility": null,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": null,
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {},
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "BRAND_CDP_SCORING",
+          "icon": "mdi-leaf",
+          "unit": null,
+          "suffix": null,
+          "name": "Score climat CDP de la marque",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Score climat CDP de la marque",
+          "scoreDescription": "Score de transparence climatique CDP de la marque",
+          "scoreUtility": "Reflète la transparence et l'action climatique de l'entreprise propriétaire de la marque.",
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CDP_CLIMATE",
+              "CDP"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "BRAND_BCORP_SCORING",
+          "icon": "mdi-certificate",
+          "unit": null,
+          "suffix": null,
+          "name": "Score B Corp de la marque",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Score B Corp de la marque",
+          "scoreDescription": "Score de certification B Corp de la marque",
+          "scoreUtility": "Reflète les standards sociaux et environnementaux de l'entreprise propriétaire de la marque.",
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "BCORP",
+              "B_CORP"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "DATA_QUALITY",
+          "icon": "mdi-database-sync",
+          "unit": null,
+          "suffix": null,
+          "name": "Qualité de la donnée",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Qualité de la donnée",
+          "scoreDescription": "Complétude des données produit",
+          "scoreUtility": "Des données complètes améliorent la fiabilité du score et évitent de pénaliser ou favoriser un produit sur des valeurs manquantes.",
+          "participateInScores": [],
+          "participateInACV": [
+            "MANUFACTURING"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "DATA_QUALITY"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "WARRANTY",
+          "icon": "mdi-shield-check",
+          "unit": null,
+          "suffix": "an(s)",
+          "name": "Durée de garantie",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "minGuaranteedGuarantee",
+                "productGroup": null,
+                "name": null
+              }
+            ],
+            "etim": [],
+            "wikidata": [
+              {
+                "pid": "P13635",
+                "name": "warranty period"
+              }
+            ],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Garantie",
+          "scoreDescription": "Durée de garantie du produit",
+          "scoreUtility": "Une garantie longue encourage la durabilité en incitant les fabricants à concevoir des produits plus fiables et réparables.",
+          "participateInScores": [
+            "DURABILITY"
+          ],
+          "participateInACV": [
+            "MANUFACTURING",
+            "USE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "SIGMA",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "MINGUARANTEEDGUARANTEE",
+              "GARANTIE",
+              "WARRANTY",
+              "GUARANTEEDURATION"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": "org.open4goods.api.services.aggregation.services.realtime.parser.WarrantyParser",
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "ESG",
+          "icon": "mdi-scale-balance",
+          "unit": null,
+          "suffix": null,
+          "name": "Score ESG",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Performance ESG",
+          "scoreDescription": "Score composite reflétant les pratiques environnementales, sociales et de gouvernance.",
+          "scoreUtility": "Met en avant les marques avec des engagements ESG solides, réduisant les risques sur le cycle de vie.",
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {},
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "MINAVAILABILITYSPAREPARTSYEARS",
+          "icon": "mdi-tools",
+          "unit": null,
+          "suffix": "an(s)",
+          "name": "Disponibilité des pièces détachées",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "minAvailabilitySparePartsYears",
+                "productGroup": null,
+                "name": null
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Disponibilité pièces détachées",
+          "scoreDescription": "Durée minimale de disponibilité des pièces détachées",
+          "scoreUtility": "Une longue disponibilité des pièces prolonge la réparabilité, évite le remplacement prématuré et limite les déchets en fin de vie.",
+          "participateInScores": [
+            "REPARABILITY"
+          ],
+          "participateInACV": [
+            "USE",
+            "END_OF_LIFE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "MINAVAILABILITYSPAREPARTSYEARS",
+              "SPARE_PARTS_YEARS"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "MINGUARANTEEDSUPPORTYEARS",
+          "icon": "mdi-lifebuoy",
+          "unit": null,
+          "suffix": "an(s)",
+          "name": "Durée garantie du support",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "minGuaranteedSupportYears",
+                "productGroup": null,
+                "name": null
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Support garanti",
+          "scoreDescription": "Durée minimale du support garanti",
+          "scoreUtility": "Assure la maintenance et les correctifs nécessaires pour maintenir l’appareil sûr et fonctionnel sur la durée.",
+          "participateInScores": [
+            "DURABILITY"
+          ],
+          "participateInACV": [
+            "USE",
+            "END_OF_LIFE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "MINGUARANTEEDSUPPORTYEARS"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "MINAVAILABILITYSOFTWAREUPDATESYEARS",
+          "icon": "mdi-update",
+          "unit": null,
+          "suffix": "an(s)",
+          "name": "Disponibilité des mises à jour logicielles",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "minAvailabilitySoftwareUpdatesYears",
+                "productGroup": null,
+                "name": null
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Mises à jour logicielles",
+          "scoreDescription": "Durée minimale de disponibilité des mises à jour logicielles",
+          "scoreUtility": "Garantit la sécurité et la compatibilité du produit sur le long terme, prolongeant son usage et évitant un renouvellement prématuré.",
+          "participateInScores": [
+            "DURABILITY"
+          ],
+          "participateInACV": [
+            "USE",
+            "END_OF_LIFE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "SOFTWARE_UPDATES_YEARS",
+              "MINAVAILABILITYSOFTWAREUPDATESYEARS"
+            ],
+            "eprel": [
+              "MINYEARSSOFTWAREUPDATES"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "DURABILITY_INDEX",
+          "icon": "mdi-shield-check",
+          "unit": null,
+          "suffix": null,
+          "name": "Indice de durabilité",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Indice de durabilité",
+          "scoreDescription": "L'indice de durabilité de l'objet, note officielle sur 10",
+          "scoreUtility": "Un indice élevé indique un produit plus durable : moins de remplacements, donc moins d'impacts de fabrication et de fin de vie.",
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 0,
+                "fixedMax": 10,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "DURABILITY INDEX",
+              "INDICE DE DURABILITE",
+              "FRENCH DURABILITY INDEX",
+              "L’INDICE DE DURABILITÉ",
+              "DURABILITY_INDEX",
+              "INDICE DE DURABILITÉ",
+              "INDICE DE DURABILITÉ (NOTE SUR 10)",
+              "INDICE DURABILITÉ"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "/10",
+              "/ 10",
+              "SUR 10"
+            ],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "REPAIRABILITY_OR_DURABILITY_INDEX",
+          "icon": "mdi-tools",
+          "unit": null,
+          "suffix": null,
+          "name": "Indice de réparabilité ou de durabilité (note officielle sur 10)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Indice de réparabilité ou de durabilité (note officielle sur 10)",
+          "scoreDescription": "L'indice de durabilité de l'objet s'il est connu, sinon son indice de réparabilité, note officielle sur 10",
+          "scoreUtility": "Reprend l'indice de durabilité s'il est publié, sinon l'indice de réparabilité, sur la même échelle de 0 à 10. Un indice élevé prolonge la durée de vie et réduit les impacts de fabrication et de fin de vie.",
+          "participateInScores": [
+            "REPARABILITY"
+          ],
+          "participateInACV": [
+            "MANUFACTURING",
+            "USE",
+            "END_OF_LIFE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 0,
+                "fixedMax": 10,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {},
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "DIAGONALE_POUCES",
+          "icon": "mdi-arrow-top-right-bottom-left",
+          "unit": null,
+          "suffix": "\"",
+          "name": "Diagonale (en pouces)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            944
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 944,
+                "name": null,
+                "unit": null
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "diagonalInch",
+                "productGroup": "televisions",
+                "name": "Screen diagonal (inches)"
+              }
+            ],
+            "etim": [],
+            "wikidata": [
+              {
+                "pid": "P13749",
+                "name": "display size (diagonal)"
+              }
+            ],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Taille de l'écran",
+          "scoreDescription": "Diagonale de l'écran en pouces",
+          "scoreUtility": "La diagonale influe sur matériaux et énergie : plus elle est grande, plus l'impact de fabrication, transport et usage augmente.",
+          "participateInScores": [],
+          "participateInACV": [
+            "EXTRACTION",
+            "MANUFACTURING",
+            "TRANSPORTATION",
+            "USE",
+            "END_OF_LIFE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CALCULATEDDIAGONALINCH",
+              "DIAGONALINCH",
+              "DIAGONALE_POUCES",
+              "DIAGONALE"
+            ],
+            "eprel": [
+              "DIAGONALINCH"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "DISPLAY_TECHNOLOGY",
+          "icon": "mdi-television",
+          "unit": null,
+          "suffix": null,
+          "name": "Technologie d'affichage",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [
+            9713
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 9713,
+                "name": "Display technology",
+                "unit": null
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "panelTechnology",
+                "productGroup": "televisions",
+                "name": "Panel technology"
+              }
+            ],
+            "etim": [],
+            "wikidata": [
+              {
+                "pid": "P5307",
+                "name": "display technology"
+              }
+            ],
+            "empty": false
+          },
+          "asScore": false,
+          "scoreTitle": null,
+          "scoreDescription": null,
+          "scoreUtility": null,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": null,
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "DISPLAY_TECHNOLOGY",
+              "PANELTECHNOLOGY"
+            ],
+            "eprel": [
+              "PANELTECHNOLOGY"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "TV",
+              "_LCD"
+            ],
+            "tokenMatch": [
+              "QD-OLED",
+              "MICRO_LED",
+              "OLED EVO",
+              "OLED",
+              "NEO QLED",
+              "QLED",
+              "QNED MINILED",
+              "QNED",
+              "MINI LED",
+              "NANOCELL",
+              "PLASMA",
+              "LCD",
+              "LED"
+            ],
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {
+            "OLED EVO": "OLED",
+            "QLED PRO": "QLED",
+            "QNED MINILED": "QNED",
+            "DLED": "LED",
+            "ULED": "LED",
+            "CRYSTAL": "LED",
+            "IPS": "LCD"
+          }
+        },
+        {
+          "key": "FREQUENCY_RATE",
+          "icon": "mdi-refresh-auto",
+          "unit": null,
+          "suffix": "Hz",
+          "name": "Taux de rafraîchissement",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "frequencyRate",
+                "productGroup": null,
+                "name": null
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": false,
+          "scoreTitle": null,
+          "scoreDescription": null,
+          "scoreUtility": null,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": null,
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "FREQUENCYRATE",
+              "FREQUENCE",
+              "TAUX DE RAFRAÎCHISSEMENT",
+              "TAUX DE RAFRAICHISSEMENT",
+              "FRÉQUENCE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": true,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "VOICE_AVAILABLE",
+          "icon": "mdi-microphone",
+          "unit": null,
+          "suffix": null,
+          "name": "Commande vocale disponible",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "voiceAvailable",
+                "productGroup": null,
+                "name": null
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": false,
+          "scoreTitle": null,
+          "scoreDescription": null,
+          "scoreUtility": null,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": null,
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "VOICEAVAILABLE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": true,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {
+            "TRUE": "OUI",
+            "FALSE": "NON",
+            "Y": "OUI",
+            "N": "NON",
+            "YES": "OUI",
+            "NO": "NON"
+          }
+        },
+        {
+          "key": "AUTO_BRIGHTNESS_CONTROL_AVAILABLE",
+          "icon": "mdi-brightness-auto",
+          "unit": null,
+          "suffix": null,
+          "name": "Contrôle automatique de la luminosité",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [
+            8075
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 8075,
+                "name": "Automatic brightness control",
+                "unit": null
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "autoBrightnessControlAvailable",
+                "productGroup": "televisions",
+                "name": "Auto brightness control available"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": false,
+          "scoreTitle": null,
+          "scoreDescription": null,
+          "scoreUtility": null,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": null,
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "AUTOBRIGHTNESSCONTROLAVAILABLE"
+            ],
+            "eprel": [
+              "AUTOBRIGHTNESSCONTROLAVAILABLE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": true,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {
+            "TRUE": "OUI",
+            "FALSE": "NON",
+            "Y": "OUI",
+            "N": "NON",
+            "YES": "OUI",
+            "NO": "NON"
+          }
+        },
+        {
+          "key": "POWER_CONSUMPTION_STANDBY",
+          "icon": "mdi-power-standby",
+          "unit": null,
+          "suffix": "W",
+          "name": "Consommation en veille",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "powerStandby",
+                "productGroup": null,
+                "name": null
+              },
+              {
+                "featureName": "powerStandbyMode",
+                "productGroup": null,
+                "name": null
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation électrique (mode veille)",
+          "scoreDescription": "La consommation électrique de l'appareil en mode veille",
+          "scoreUtility": "Quantifie la consommation continue en veille et met en évidence les gains possibles en limitant l’énergie passive.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "POWERSTANDBYMODE",
+              "POWERSTANDBY"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": true,
+            "deleteTokens": [
+              "W"
+            ],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "POWER_CONSUMPTION_STANDBY_NETWORKD",
+          "icon": "mdi-power-plug-off",
+          "unit": null,
+          "suffix": "W",
+          "name": "Consommation électrique (arrêt/veille/réseau)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "powerStandbyNetworked",
+                "productGroup": null,
+                "name": null
+              },
+              {
+                "featureName": "powerNetworkStandby",
+                "productGroup": null,
+                "name": null
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation électrique (veille réseau)",
+          "scoreDescription": "La consommation électrique de l'appareil en mode veille ou réseau",
+          "scoreUtility": "Capture l’énergie consommée en veille réseau, souvent continue, pour réduire l’impact cumulé sur toute la durée de vie.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "POWERSTANDBYNETWORKED"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "W"
+            ],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "POWER_CONSUMPTION_SDR",
+          "icon": "mdi-power-plug-off",
+          "unit": null,
+          "suffix": "W",
+          "name": "Consommation électrique (basse définition)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "powerOnModeSDR",
+                "productGroup": null,
+                "name": null
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation électrique (SDR)",
+          "scoreDescription": "La consommation électrique du téléviseur en mode SDR (basse définition)",
+          "scoreUtility": "Reflète la dépense énergétique sur le mode SDR majoritaire, clé pour réduire l’impact d’usage quotidien.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "POWERONMODESDR"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "W"
+            ],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "POWER_DENSITY_SDR",
+          "icon": "mdi-power-plug-off",
+          "unit": null,
+          "suffix": "W/dm²",
+          "name": "Consommation électrique par surface d'écran (SDR)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation électrique par surface d'écran (SDR)",
+          "scoreDescription": "La consommation électrique du téléviseur en mode SDR, divisée par la surface de son écran (watts par décimètre carré, format 16:9)",
+          "scoreUtility": "Rapporte la consommation à la surface d'écran, pour comparer un 32 pouces et un 75 pouces sur la même base : un grand écran n'est plus pénalisé pour sa seule taille.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {},
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "POWER_CONSUMPTION_HDR",
+          "icon": "mdi-power-plug-off",
+          "unit": null,
+          "suffix": "W",
+          "name": "Consommation électrique (haute définition)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "powerOnModeHDR",
+                "productGroup": null,
+                "name": null
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation électrique (HDR)",
+          "scoreDescription": "La consommation électrique du téléviseur en mode HDR (haute définition)",
+          "scoreUtility": "Prend en compte l’énergie dépensée dans le mode HDR plus exigeant, important pour les usages intensifs.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": null,
+                "fixedMax": null,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "POWERONMODEHDR"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "W"
+            ],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "CLASSE_ENERGY_HDR",
+          "icon": "mdi-flash",
+          "unit": null,
+          "suffix": null,
+          "name": "Classe énergétique (HDR)",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [
+            42857
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 42857,
+                "name": "Energy efficiency class (HDR)",
+                "unit": null
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "energyClassHDR",
+                "productGroup": "televisions",
+                "name": "Energy class (HDR)"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Classe énergétique (HDR)",
+          "scoreDescription": "La classe énergétique du téléviseur en mode HDR",
+          "scoreUtility": "Met en avant la performance énergétique en HDR, un mode énergivore qui pèse sur l'empreinte d'usage des téléviseurs modernes.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 10,
+                "fixedMax": 100,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE (HDR)",
+              "ENERGYCLASSHDR"
+            ],
+            "eprel": [
+              "ENERGYCLASSHDR"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "CLASSE",
+              "(ÉCHELLE A++ À E)",
+              "NOT AVAILABLE",
+              "NA"
+            ],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {
+            "A": 100,
+            "B": 85,
+            "C": 70,
+            "D": 55,
+            "E": 40,
+            "F": 25,
+            "G": 10
+          },
+          "mappings": {}
+        },
+        {
+          "key": "CLASSE_ENERGY_SDR",
+          "icon": "mdi-flash",
+          "unit": null,
+          "suffix": null,
+          "name": "Classe énergétique (SDR)",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [
+            42856
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 42856,
+                "name": "Energy efficiency class (SDR)",
+                "unit": null
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "energyClassSDR",
+                "productGroup": "televisions",
+                "name": "Energy class (SDR)"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Classe énergétique (SDR)",
+          "scoreDescription": "La classe énergétique du téléviseur en mode SDR",
+          "scoreUtility": "Résume l'efficacité énergétique en mode SDR, le plus utilisé, pour comparer les modèles et limiter la consommation sur la durée.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 10,
+                "fixedMax": 100,
+                "quantileLow": null,
+                "quantileHigh": null,
+                "mapping": {},
+                "constantValue": null,
+                "threshold": null,
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "ENERGYCLASSSDR",
+              "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE (SDR)"
+            ],
+            "eprel": [
+              "ENERGYCLASSSDR"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": null,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "CLASSE",
+              "(ÉCHELLE A++ À E)",
+              "NOT AVAILABLE"
+            ],
+            "tokenMatch": null,
+            "dimension": null,
+            "defaultUnitHint": null
+          },
+          "numericMapping": {
+            "A": 100,
+            "B": 85,
+            "C": 70,
+            "D": 55,
+            "E": 40,
+            "F": 25,
+            "G": 10
+          },
+          "mappings": {}
+        }
+      ],
+      "featuredValues": [
+        "OUI",
+        "YES",
+        "Y"
+      ]
+    },
+    "popularAttributes": [
+      {
+        "key": "DIAGONALE_POUCES",
+        "icon": "mdi-arrow-top-right-bottom-left",
+        "unit": null,
+        "suffix": "\"",
+        "name": "Diagonale (en pouces)",
+        "filteringType": "NUMERIC",
+        "icecatFeaturesIds": [
+          944
+        ],
+        "referentials": {
+          "icecat": [
+            {
+              "featureId": 944,
+              "name": null,
+              "unit": null
+            }
+          ],
+          "eprel": [
+            {
+              "featureName": "diagonalInch",
+              "productGroup": "televisions",
+              "name": "Screen diagonal (inches)"
+            }
+          ],
+          "etim": [],
+          "wikidata": [
+            {
+              "pid": "P13749",
+              "name": "display size (diagonal)"
+            }
+          ],
+          "empty": false
+        },
+        "asScore": true,
+        "scoreTitle": "Taille de l'écran",
+        "scoreDescription": "Diagonale de l'écran en pouces",
+        "scoreUtility": "La diagonale influe sur matériaux et énergie : plus elle est grande, plus l'impact de fabrication, transport et usage augmente.",
+        "participateInScores": [],
+        "participateInACV": [
+          "EXTRACTION",
+          "MANUFACTURING",
+          "TRANSPORTATION",
+          "USE",
+          "END_OF_LIFE"
+        ],
+        "userBetterIs": "GREATER",
+        "impactBetterIs": "LOWER",
+        "scoring": {
+          "scale": {
+            "min": 0,
+            "max": 5
+          },
+          "normalization": {
+            "method": "MINMAX_OBSERVED",
+            "params": {
+              "sigmaK": 2,
+              "fixedMin": null,
+              "fixedMax": null,
+              "quantileLow": null,
+              "quantileHigh": null,
+              "mapping": {},
+              "constantValue": null,
+              "threshold": null,
+              "greaterIsPass": true
+            }
+          },
+          "transform": "NONE",
+          "missingValuePolicy": "NEUTRAL",
+          "degenerateDistributionPolicy": "FALLBACK"
+        },
+        "attributeValuesOrdering": "COUNT",
+        "attributeValuesReverseOrder": false,
+        "synonyms": {
+          "all": [
+            "CALCULATEDDIAGONALINCH",
+            "DIAGONALINCH",
+            "DIAGONALE_POUCES",
+            "DIAGONALE"
+          ],
+          "eprel": [
+            "DIAGONALINCH"
+          ]
+        },
+        "parser": {
+          "normalize": true,
+          "trim": false,
+          "lowerCase": false,
+          "upperCase": true,
+          "clazz": null,
+          "removeParenthesis": false,
+          "deleteTokens": [],
+          "tokenMatch": null,
+          "dimension": null,
+          "defaultUnitHint": null
+        },
+        "numericMapping": {},
+        "mappings": {}
+      },
+      {
+        "key": "DISPLAY_TECHNOLOGY",
+        "icon": "mdi-television",
+        "unit": null,
+        "suffix": null,
+        "name": "Technologie d'affichage",
+        "filteringType": "TEXT",
+        "icecatFeaturesIds": [
+          9713
+        ],
+        "referentials": {
+          "icecat": [
+            {
+              "featureId": 9713,
+              "name": "Display technology",
+              "unit": null
+            }
+          ],
+          "eprel": [
+            {
+              "featureName": "panelTechnology",
+              "productGroup": "televisions",
+              "name": "Panel technology"
+            }
+          ],
+          "etim": [],
+          "wikidata": [
+            {
+              "pid": "P5307",
+              "name": "display technology"
+            }
+          ],
+          "empty": false
+        },
+        "asScore": false,
+        "scoreTitle": null,
+        "scoreDescription": null,
+        "scoreUtility": null,
+        "participateInScores": [],
+        "participateInACV": [],
+        "userBetterIs": "GREATER",
+        "impactBetterIs": "GREATER",
+        "scoring": null,
+        "attributeValuesOrdering": "COUNT",
+        "attributeValuesReverseOrder": false,
+        "synonyms": {
+          "all": [
+            "DISPLAY_TECHNOLOGY",
+            "PANELTECHNOLOGY"
+          ],
+          "eprel": [
+            "PANELTECHNOLOGY"
+          ]
+        },
+        "parser": {
+          "normalize": true,
+          "trim": true,
+          "lowerCase": false,
+          "upperCase": true,
+          "clazz": null,
+          "removeParenthesis": false,
+          "deleteTokens": [
+            "TV",
+            "_LCD"
+          ],
+          "tokenMatch": [
+            "QD-OLED",
+            "MICRO_LED",
+            "OLED EVO",
+            "OLED",
+            "NEO QLED",
+            "QLED",
+            "QNED MINILED",
+            "QNED",
+            "MINI LED",
+            "NANOCELL",
+            "PLASMA",
+            "LCD",
+            "LED"
+          ],
+          "dimension": null,
+          "defaultUnitHint": null
+        },
+        "numericMapping": {},
+        "mappings": {
+          "OLED EVO": "OLED",
+          "QLED PRO": "QLED",
+          "QNED MINILED": "QNED",
+          "DLED": "LED",
+          "ULED": "LED",
+          "CRYSTAL": "LED",
+          "IPS": "LCD"
+        }
+      }
+    ],
+    "availableImpactScoreCriterias": [
+      "MINAVAILABILITYSPAREPARTSYEARS",
+      "POWER_CONSUMPTION_HDR",
+      "MINAVAILABILITYSOFTWAREUPDATESYEARS",
+      "DATA_QUALITY",
+      "MINGUARANTEEDSUPPORTYEARS",
+      "POWER_CONSUMPTION_OFF",
+      "CLASSE_ENERGY_SDR",
+      "WARRANTY",
+      "POWER_CONSUMPTION_STANDBY_NETWORKD",
+      "REPAIRABILITY_INDEX",
+      "CLASSE_ENERGY_HDR",
+      "DIAGONALE_POUCES",
+      "POWER_CONSUMPTION_SDR"
+    ],
+    "aggregatedScores": [
+      "DURABILITY",
+      "ENERGY_CONSUMPTION",
+      "REPARABILITY"
+    ],
+    "impactScoreConfig": {
+      "criteriasPonderation": {
+        "MINAVAILABILITYSPAREPARTSYEARS": 0.08,
+        "POWER_CONSUMPTION_HDR": 0.08,
+        "MINAVAILABILITYSOFTWAREUPDATESYEARS": 0.07,
+        "DATA_QUALITY": 0.13,
+        "MINGUARANTEEDSUPPORTYEARS": 0.05,
+        "POWER_CONSUMPTION_OFF": 0.03,
+        "CLASSE_ENERGY_SDR": 0.06,
+        "WARRANTY": 0.07,
+        "POWER_CONSUMPTION_STANDBY_NETWORKD": 0.05,
+        "REPAIRABILITY_INDEX": 0.14,
+        "CLASSE_ENERGY_HDR": 0.04,
+        "DIAGONALE_POUCES": 0.04,
+        "POWER_CONSUMPTION_SDR": 0.16
+      },
+      "methodologyVersion": 1,
+      "minRealWeightCoverage": null,
+      "positionLabels": [],
+      "methodologyRevision": "0038e8fd",
+      "audit": {
+        "whatItMeansForUsers": "Ce score sert à comparer des téléviseurs entre eux sur des leviers ACV \" les plus actionnables \" avec des données disponibles au point de vente (énergie, durabilité/réparabilité, transparence). Il ne remplace pas une ACV complète auditée, mais vise la différenciation relative (le \" meilleur vs pire \") pour guider le choix, ce qui est précisément l'intérêt pédagogique d'un affichage (différencier plutôt que donner une valeur absolue unique). [S5][S1]",
+        "notAnAbsoluteFootprint": true,
+        "whatIsMissingVsFullLca": "Une ACV/EF complète requiert (i) une unité fonctionnelle explicite (ex. \" heures d'affichage \"), (ii) des frontières système détaillées et cohérentes (matières, fabrication, distribution, usage selon profil, fin de vie), (iii) un inventaire de cycle de vie et des facteurs d'impact multi-catégories, (iv) des exigences de qualité/traçabilité des données et une analyse de sensibilité/incertitude. Le score relatif proposé n'embarque pas ces inventaires ni ces frontières détaillées : il projette des “proxies” disponibles (énergie mesurée/étiquetée, durabilité/réparabilité, transparence) en classement relatif. [S3][S5]",
+        "whyRelativeIsStillUseful": "En marché grand public, la donnée complète ACV n'est généralement pas accessible pour tous les modèles ; un score relatif peut néanmoins améliorer la décision en favorisant les leviers les plus matérialisés et régulés (énergie, réparabilité/durabilité), tout en restant lisible. L'ADEME souligne que l'intérêt majeur d'un affichage est souvent relatif (différencier les produits) plutôt qu'absolu. [S5][S1]",
+        "mitigations": [
+          "Anchor weights on lifecycle materiality and hotspot logic (focus sur les processus/leviers les plus contributifs et les plus représentatifs) pour limiter les erreurs de proxy. [S3]",
+          "Avoid double counting by down-weighting redundant descriptors (classe énergie vs consommations ; SDR vs HDR ; off vs standby réseau ; diagonale vs consommations) et documenter les recouvrements. [S1][S2]",
+          "Raise DATA_QUALITY because missing criteria are imputed to the mean: la transparence est incitée (mieux documenté = moins de “moyenne imposée”), mais le poids reste borné pour empêcher qu'un produit énergivore soit 'sauvé' uniquement par la qualité déclarative. [S3][S5]"
+        ],
+        "criteria": [
+          {
+            "key": "MINAVAILABILITYSPAREPARTSYEARS",
+            "weight": 0.08,
+            "directionality": "higher_is_better",
+            "rationale": "La disponibilité des pièces détachées conditionne la réparabilité effective et l'allongement de la durée d'usage, levier clé pour éviter un remplacement (et donc des impacts de fabrication). L'UE impose des exigences de disponibilité de pièces pour les displays (au moins 7 ans pour certaines pièces) ce qui confirme la matérialité et la comparabilité de ce critère. [S2][S4]",
+            "evidenceLevel": "high"
+          },
+          {
+            "key": "POWER_CONSUMPTION_HDR",
+            "weight": 0.08,
+            "directionality": "lower_is_better",
+            "rationale": "La consommation en mode HDR est explicitement reconnue comme pouvant différer (et donc nécessiter une indication spécifique) dans la réglementation énergie/étiquette. Elle reflète l'impact usage lorsque le HDR est activé. [S1]",
+            "evidenceLevel": "high"
+          },
+          {
+            "key": "MINAVAILABILITYSOFTWAREUPDATESYEARS",
+            "weight": 0.07,
+            "directionality": "higher_is_better",
+            "rationale": "La disponibilité des mises à jour (dont sécurité) réduit l'obsolescence fonctionnelle et soutient l'allongement de la durée d'usage. L'écoconception UE exige une disponibilité minimale des mises à jour firmware/sécurité (8 ans après la mise sur le marché du dernier produit du modèle). [S2]",
+            "evidenceLevel": "high"
+          },
+          {
+            "key": "DATA_QUALITY",
+            "weight": 0.13,
+            "directionality": "higher_is_better",
+            "rationale": "Dans ce système, les valeurs manquantes sont imputées à la moyenne : sans incitation, un produit peu documenté ne serait pas pénalisé. Un poids DATA_QUALITY conséquent rééquilibre ce biais en valorisant la transparence et la représentativité des données, cohérent avec les exigences EF/PEF de calcul/communication de la qualité de données (DQR) et la priorité donnée à la qualité sur les processus les plus contributifs. [S3]",
+            "evidenceLevel": "medium"
+          },
+          {
+            "key": "MINGUARANTEEDSUPPORTYEARS",
+            "weight": 0.05,
+            "directionality": "higher_is_better",
+            "rationale": "Un support garanti plus long (SAV, assistance, pièces/process) réduit l'abandon précoce et favorise la réparation/réutilisation, cohérent avec l'objectif d'améliorer la durabilité et l'information pour la réparation dans le cadre écoconception/étiquetage. [S2][S6]",
+            "evidenceLevel": "medium"
+          },
+          {
+            "key": "POWER_CONSUMPTION_OFF",
+            "weight": 0.03,
+            "directionality": "lower_is_better",
+            "rationale": "La réglementation écoconception couvre des exigences off/standby et définit des méthodes de mesure, car ces consommations, bien que faibles, sont récurrentes et comparables entre modèles. [S2]",
+            "evidenceLevel": "high"
+          },
+          {
+            "key": "CLASSE_ENERGY_SDR",
+            "weight": 0.06,
+            "directionality": "categorical",
+            "rationale": "La classe énergétique SDR est un signal grand public standardisé pour comparer l'efficacité énergétique des displays en usage SDR, avec règles UE. Elle complète la mesure brute en offrant une lecture simplifiée et robuste pour l'utilisateur. [S1]",
+            "evidenceLevel": "high"
+          },
+          {
+            "key": "WARRANTY",
+            "weight": 0.07,
+            "directionality": "higher_is_better",
+            "rationale": "Une garantie plus longue est un proxy d'engagement de fiabilité et réduit le risque de remplacement prématuré. L'indice de durabilité français intègre explicitement l'existence d'une garantie commerciale et des éléments de fiabilité/maintenance, confirmant la pertinence grand public. [S6]",
+            "evidenceLevel": "medium"
+          },
+          {
+            "key": "POWER_CONSUMPTION_STANDBY_NETWORKD",
+            "weight": 0.05,
+            "directionality": "lower_is_better",
+            "rationale": "Les modes veille (dont connectée) sont explicitement ciblés par les exigences d'écoconception et sont mesurables de façon harmonisée. Pour des TV connectées, la veille réseau peut représenter une part non négligeable sur l'année. [S2]",
+            "evidenceLevel": "high"
+          },
+          {
+            "key": "REPAIRABILITY_INDEX",
+            "weight": 0.14,
+            "directionality": "higher_is_better",
+            "rationale": "La réparabilité est un levier central pour allonger la durée d'usage (réparation plutôt que remplacement), ce qui réduit des impacts de fabrication, identifiés comme très importants dans les bénéfices de l'allongement d'usage. La France structure l'information consommateur via l'indice de durabilité (incluant réparabilité : documentation, démontage, pièces). [S4][S6]",
+            "evidenceLevel": "high"
+          },
+          {
+            "key": "CLASSE_ENERGY_HDR",
+            "weight": 0.04,
+            "directionality": "categorical",
+            "rationale": "La classe énergétique HDR traduit l'efficacité en mode HDR via une indication distincte, reconnue par la réglementation énergie (HDR pouvant induire un usage d'énergie différent). [S1]",
+            "evidenceLevel": "high"
+          },
+          {
+            "key": "DIAGONALE_POUCES",
+            "weight": 0.04,
+            "directionality": "lower_is_better",
+            "rationale": "La diagonale est un proxy de demande de matériaux (surface d'écran, masse) et est systématiquement communiquée dans l'information réglementaire (étiquette/fiche produit). Elle aide à comparer des modèles de tailles différentes sans supposer que l'énergie capture parfaitement l'empreinte matière. [S1]",
+            "evidenceLevel": "low"
+          },
+          {
+            "key": "POWER_CONSUMPTION_SDR",
+            "weight": 0.16,
+            "directionality": "lower_is_better",
+            "rationale": "La consommation en mode SDR représente l'usage courant et est au cœur de l'étiquette énergie. La réglementation souligne l'importance macro (téléviseurs = >3% de la consommation électrique de l'UE en 2016) et vise des réductions substantielles via énergie/éco-conception. [S1]",
+            "evidenceLevel": "high"
+          }
+        ],
+        "sources": [
+          {
+            "id": "S1",
+            "type": "regulation",
+            "title": "Commission Delegated Regulation (EU) 2019/2013 of 11 March 2019 on energy labelling of electronic displays",
+            "authorsOrOrg": "European Commission",
+            "year": 2019,
+            "url": "https://eur-lex.europa.eu/eli/reg_del/2019/2013/oj/eng"
+          },
+          {
+            "id": "S2",
+            "type": "regulation",
+            "title": "Commission Regulation (EU) 2019/2021 of 1 October 2019 laying down ecodesign requirements for electronic displays",
+            "authorsOrOrg": "European Commission",
+            "year": 2019,
+            "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?from=DE&uri=CELEX%3A32019R2021"
+          },
+          {
+            "id": "S3",
+            "type": "public_agency",
+            "title": "Product Environmental Footprint Category Rules (PEFCR) Guidance v6.3",
+            "authorsOrOrg": "European Commission, Joint Research Centre (JRC)",
+            "year": 2019,
+            "url": "https://eplca.jrc.ec.europa.eu/permalink/PEFCR_guidance_v6.3-2.pdf"
+          },
+          {
+            "id": "S4",
+            "type": "public_agency",
+            "title": "Dossier de presse - Campagne \" Nos objets ont plein d'avenirs \" (#LongueVieAuxObjets)",
+            "authorsOrOrg": "ADEME; Ministère de la Transition Écologique et Solidaire",
+            "year": 2019,
+            "url": "https://www.ademe.fr/wp-content/uploads/2024/12/DP_Campagne_Objets-plein-d-avenirs_Novembre-2019.pdf"
+          },
+          {
+            "id": "S5",
+            "type": "public_agency",
+            "title": "Allongement de la durée de vie des produits",
+            "authorsOrOrg": "ADEME",
+            "year": 2016,
+            "url": "https://www.actu-environnement.com/media/pdf/news-26412-rapport-Ademe-allongement-duree-vie.pdf"
+          },
+          {
+            "id": "S6",
+            "type": "public_agency",
+            "title": "Tout savoir sur l'indice de durabilité",
+            "authorsOrOrg": "Ministère de l'Économie, des Finances et de la Souveraineté industrielle et numérique (Bercy infos)",
+            "year": 2025,
+            "url": "https://www.economie.gouv.fr/particuliers/mes-droits-conso/bien-consommer/tout-savoir-sur-lindice-de-durabilite"
+          }
+        ]
+      }
+    },
+    "subCategories": [
+      {
+        "id": "tv_32_inches",
+        "slug": "televiseur-32-pouces",
+        "h1Title": "Téléviseurs 32 pouces (81 cm)",
+        "description": "Comparez les **téléviseurs 32 pouces (81 cm)**, une petite télé d'appoint,\navec la consommation, la réparabilité et l'Impact Score pour comparer les\nmodèles.",
+        "heroBlock": {
+          "title": "Le format petite pièce",
+          "body": "32 pouces correspond à 81 cm de diagonale. Pour un modèle 4K,\nprévoyez un recul d’environ 1 m ou moins.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "32 pouces : quelle taille, et est-ce le bon format pour vous ?",
+          "shortText": "Un écran 32 pouces mesure 81 cm de diagonale, environ 71 cm de large et\n40 cm de haut. En pratique, prévoyez un recul d’environ 1 m ou moins pour un\nmodèle 4K. Cette page ne liste que des modèles 32 pouces, pour comparer à\nformat égal.",
+          "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. Regardez l'étiquette énergie : le coût annuel varie entre un\nmodèle économe et un modèle énergivore, à image équivalente. Un doute sur\nla taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 32 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+        },
+        "metaTitle": "Téléviseur 32 pouces (81 cm) : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs 32 pouces (81 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs 32 pouces",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 32 pouces (81 cm) avec les données utiles pour comparer.",
+        "image": null,
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.DIAGONALE_POUCES.value",
+            "operator": "EQUALS",
+            "value": "32",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ]
+      },
+      {
+        "id": "tv_43_inches",
+        "slug": "televiseur-43-pouces",
+        "h1Title": "Téléviseurs 43 pouces (109 cm)",
+        "description": "Comparez les **téléviseurs 43 pouces (109 cm)**, la taille des petits\nsalons, chambres et studios, avec la consommation, la réparabilité et\nl'Impact Score pour comparer les modèles.",
+        "heroBlock": {
+          "title": "La taille compacte",
+          "body": "43 pouces correspond à 109 cm de diagonale. Cette taille convient à un\nrecul d'environ 1,5 à 2 m, idéale pour une chambre, un studio ou un petit\nsalon.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "43 pouces : quelle taille, et est-ce le bon format pour vous ?",
+          "shortText": "Un écran 43 pouces mesure 109 cm de diagonale, environ 95 cm de large et\n54 cm de haut. En pratique, prévoyez un recul de 1,5 à 2 m. Cette page ne\nliste que des modèles 43 pouces, pour comparer à format égal.",
+          "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. Un 43 pouces est souvent une télé secondaire : un modèle\néconome garde un coût annuel bas.\nUn doute sur la taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 43 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+        },
+        "metaTitle": "Téléviseur 43 pouces (109 cm) : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs 43 pouces (109 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs 43 pouces",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 43 pouces (109 cm) avec les données utiles pour comparer.",
+        "image": null,
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.DIAGONALE_POUCES.value",
+            "operator": "EQUALS",
+            "value": "43",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ]
+      },
+      {
+        "id": "tv_50_inches",
+        "slug": "televiseur-50-pouces",
+        "h1Title": "Téléviseurs 50 pouces (127 cm)",
+        "description": "Comparez les **téléviseurs 50 pouces (127 cm)**, un format intermédiaire polyvalent,\navec la consommation, la réparabilité et l'Impact Score pour comparer les\nmodèles.",
+        "heroBlock": {
+          "title": "Le format compact du salon",
+          "body": "50 pouces correspond à 127 cm de diagonale. Pour un modèle 4K,\nprévoyez un recul de 1,5 à 1,9 m.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "50 pouces : quelle taille, et est-ce le bon format pour vous ?",
+          "shortText": "Un écran 50 pouces mesure 127 cm de diagonale, environ 111 cm de large et\n62 cm de haut. En pratique, prévoyez un recul de 1,5 à 1,9 m pour un\nmodèle 4K. Cette page ne liste que des modèles 50 pouces, pour comparer à\nformat égal.",
+          "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. Regardez l'étiquette énergie : le coût annuel varie entre un\nmodèle économe et un modèle énergivore, à image équivalente. Un doute sur\nla taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 50 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+        },
+        "metaTitle": "Téléviseur 50 pouces (127 cm) : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs 50 pouces (127 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs 50 pouces",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 50 pouces (127 cm) avec les données utiles pour comparer.",
+        "image": null,
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.DIAGONALE_POUCES.value",
+            "operator": "EQUALS",
+            "value": "50",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ]
+      },
+      {
+        "id": "tv_55_inches",
+        "slug": "televiseur-55-pouces",
+        "h1Title": "Téléviseurs 55 pouces (139 cm)",
+        "description": "Comparez les **téléviseurs 55 pouces (139 cm)**, la taille la plus prisée\npour le salon, avec la consommation, la réparabilité et l'Impact Score pour\ncomparer les modèles.",
+        "heroBlock": {
+          "title": "La taille polyvalente",
+          "body": "55 pouces correspond à 139 cm de diagonale. Cette taille convient à un\nrecul d'environ 2 à 2,5 m, idéale pour la plupart des salons.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "55 pouces : quelle taille, et est-ce le bon format pour vous ?",
+          "shortText": "Un écran 55 pouces mesure 139 cm de diagonale, environ 122 cm de large et\n69 cm de haut. En pratique, prévoyez un recul de 2 à 2,5 m pour un modèle\n4K. Cette page ne liste que des modèles 55 pouces, pour comparer à format\négal.",
+          "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. En 55 pouces, l'étiquette énergie compte : le coût annuel\nvarie fortement entre un modèle économe et un modèle énergivore, à image\néquivalente.\nUn doute sur la taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 55 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+        },
+        "metaTitle": "Téléviseur 55 pouces (139 cm) : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs 55 pouces (139 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs 55 pouces",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 55 pouces (139 cm) avec les données utiles pour comparer.",
+        "image": null,
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.DIAGONALE_POUCES.value",
+            "operator": "EQUALS",
+            "value": "55",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ]
+      },
+      {
+        "id": "tv_65_inches",
+        "slug": "televiseur-65-pouces",
+        "h1Title": "Téléviseurs 65 pouces (165 cm)",
+        "description": "Comparez les **téléviseurs 65 pouces (165 cm)**, le format grand salon et\nhome-cinéma, avec la consommation, la réparabilité et l'Impact Score.",
+        "heroBlock": {
+          "title": "La taille home-cinéma",
+          "body": "65 pouces correspond à 165 cm de diagonale. Cette taille convient à un\nrecul d'environ 2,5 à 3 m, pour un grand salon.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "65 pouces : quelle taille, et est-ce le bon format pour vous ?",
+          "shortText": "Un écran 65 pouces mesure 165 cm de diagonale, environ 144 cm de large et\n81 cm de haut. En pratique, prévoyez un recul de 2,5 à 3 m. Cette page ne\nliste que des modèles 65 pouces, pour comparer à format égal.",
+          "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. En 65 pouces, l'étiquette énergie pèse davantage : une\ngrande dalle consomme plus, et le coût annuel varie fortement d'un modèle\nà l'autre.\nUn doute sur la taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 65 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+        },
+        "metaTitle": "Téléviseur 65 pouces (165 cm) : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs 65 pouces (165 cm) selon la dalle, la consommation et l'impact, et vérifiez si ce format convient à votre pièce.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs 65 pouces",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 65 pouces (165 cm) avec les données utiles pour comparer.",
+        "image": null,
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.DIAGONALE_POUCES.value",
+            "operator": "EQUALS",
+            "value": "65",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ]
+      },
+      {
+        "id": "tv_75_inches",
+        "slug": "televiseur-75-pouces",
+        "h1Title": "Téléviseurs 75 pouces (190 cm)",
+        "description": "Comparez les **téléviseurs 75 pouces (190 cm)**, un grand format façon home cinéma,\navec la consommation, la réparabilité et l'Impact Score pour comparer les\nmodèles.",
+        "heroBlock": {
+          "title": "Le grand format façon cinéma",
+          "body": "75 pouces correspond à 190 cm de diagonale. Pour un modèle 4K,\nprévoyez un recul de 2,3 à 2,9 m.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "75 pouces : quelle taille, et est-ce le bon format pour vous ?",
+          "shortText": "Un écran 75 pouces mesure 190 cm de diagonale, environ 166 cm de large et\n93 cm de haut. En pratique, prévoyez un recul de 2,3 à 2,9 m pour un\nmodèle 4K. Cette page ne liste que des modèles 75 pouces, pour comparer à\nformat égal.",
+          "longText": "Une fois la taille fixée, les vraies différences se jouent sur la\ntechnologie de dalle (OLED, QLED ou LED), la consommation et la fréquence\nd'affichage. Regardez l'étiquette énergie : le coût annuel varie entre un\nmodèle économe et un modèle énergivore, à image équivalente. Un doute sur\nla taille ? Lisez [quelle taille de TV choisir](/blog/quelle-taille-de-tv-choisir-pour-son-salon).\n\nNudger garde cette page centrée sur des modèles 75 pouces filtrables,\nafin que chaque téléviseur reste comparable sur le prix, le score d'impact\nenvironnemental et les caractéristiques techniques, sans mélanger les\nautres tailles."
+        },
+        "metaTitle": "Téléviseur 75 pouces (190 cm) : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs 75 pouces (190 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs 75 pouces",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 75 pouces (190 cm) avec les données utiles pour comparer.",
+        "image": null,
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.DIAGONALE_POUCES.value",
+            "operator": "EQUALS",
+            "value": "75",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ]
+      },
+      {
+        "id": "tv_led",
+        "slug": "televiseur-led",
+        "h1Title": "Téléviseurs LED",
+        "description": "Comparez les téléviseurs LED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "heroBlock": {
+          "title": "Le prix d'abord",
+          "body": "La dalle la plus répandue et la moins chère : idéale pour une chambre ou une télévision d'appoint.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "LED : qu'est-ce que ça change, et est-ce fait pour vous ?",
+          "shortText": "Un téléviseur LED convient à un petit budget. Cette page ne liste que des modèles LED, pour comparer à technologie égale.",
+          "longText": "Un téléviseur LED offre un contraste et une luminosité moyens pour un prix bas. À taille égale, il consomme autant que les autres technologies : comparez la réparabilité, la durée de mise à jour et l'Impact Score.\nUn doute sur la dalle ? Lisez [OLED, QLED ou LED : quelle dalle de TV choisir](/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir)."
+        },
+        "metaTitle": "Téléviseurs LED : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs LED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs LED",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs LED avec les données utiles pour comparer.",
+        "image": null,
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.DISPLAY_TECHNOLOGY.value",
+            "operator": "EQUALS",
+            "value": "LED",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ]
+      },
+      {
+        "id": "tv_oled",
+        "slug": "televiseur-oled",
+        "h1Title": "Téléviseurs OLED",
+        "description": "Comparez les téléviseurs OLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "heroBlock": {
+          "title": "Le contraste avant tout",
+          "body": "Chaque pixel s'éteint seul : les noirs sont profonds. Le choix des films et du jeu en pièce sombre.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "OLED : qu'est-ce que ça change, et est-ce fait pour vous ?",
+          "shortText": "Dans un téléviseur OLED, chaque pixel produit sa propre lumière et peut s'éteindre complètement. Cette page ne liste que des modèles OLED, pour comparer à technologie égale.",
+          "longText": "Un OLED est moins lumineux qu'un QLED mais offre le meilleur contraste. À taille égale, la consommation reste proche de celle des autres technologies : comparez la réparabilité, la durée de mise à jour et l'Impact Score.\nUn doute sur la dalle ? Lisez [OLED, QLED ou LED : quelle dalle de TV choisir](/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir)."
+        },
+        "metaTitle": "Téléviseurs OLED : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs OLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs OLED",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs OLED avec les données utiles pour comparer.",
+        "image": null,
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.DISPLAY_TECHNOLOGY.value",
+            "operator": "EQUALS",
+            "value": "OLED",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ]
+      },
+      {
+        "id": "tv_qled",
+        "slug": "televiseur-qled",
+        "h1Title": "Téléviseurs QLED",
+        "description": "Comparez les téléviseurs QLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "heroBlock": {
+          "title": "La luminosité pour le salon",
+          "body": "Une dalle LED améliorée par des points quantiques : lumineuse, adaptée aux pièces claires.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "QLED : qu'est-ce que ça change, et est-ce fait pour vous ?",
+          "shortText": "Un téléviseur QLED convient aux salons lumineux. Cette page ne liste que des modèles QLED, pour comparer à technologie égale.",
+          "longText": "Un QLED reste un téléviseur LED dont une couche de points quantiques améliore les couleurs et la luminosité. Ses noirs sont moins profonds qu'en OLED, pour un prix médian plus doux.\nUn doute sur la dalle ? Lisez [OLED, QLED ou LED : quelle dalle de TV choisir](/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir)."
+        },
+        "metaTitle": "Téléviseurs QLED : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs QLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs QLED",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs QLED avec les données utiles pour comparer.",
+        "image": null,
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.DISPLAY_TECHNOLOGY.value",
+            "operator": "EQUALS",
+            "value": "QLED",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ]
+      }
+    ],
+    "subsets": [
+      {
+        "id": "impact_high",
+        "group": "impactscore",
+        "criterias": [
+          {
+            "field": "scores.ECOSCORE.ranking",
+            "operator": "RANKING_PERCENTILE",
+            "value": null,
+            "fromPercent": 0,
+            "toPercent": 33
+          }
+        ],
+        "image": "example-image.png",
+        "url": "moins-bien-classes",
+        "caption": "Moins bien ",
+        "title": "Moins bien classés",
+        "description": "Produits du dernier tiers de leur catégorie à l'Impact Score"
+      },
+      {
+        "id": "impact_medium",
+        "group": "impactscore",
+        "criterias": [
+          {
+            "field": "scores.ECOSCORE.ranking",
+            "operator": "RANKING_PERCENTILE",
+            "value": null,
+            "fromPercent": 33,
+            "toPercent": 67
+          }
+        ],
+        "image": "example-image.png",
+        "url": "milieu-de-classement",
+        "caption": "Milieu ",
+        "title": "Milieu de classement",
+        "description": "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+      },
+      {
+        "id": "impact_low",
+        "group": "impactscore",
+        "criterias": [
+          {
+            "field": "scores.ECOSCORE.ranking",
+            "operator": "RANKING_PERCENTILE",
+            "value": null,
+            "fromPercent": 67,
+            "toPercent": 100
+          }
+        ],
+        "image": "example-image.png",
+        "url": "mieux-classes",
+        "caption": "Mieux ",
+        "title": "Mieux classés (premier tiers Impact Score)",
+        "description": "Produits du premier tiers de leur catégorie à l'Impact Score"
+      },
+      {
+        "id": "price_lower_500",
+        "group": "price",
+        "criterias": [
+          {
+            "field": "price.minPrice.price",
+            "operator": "LOWER_THAN",
+            "value": "500",
+            "fromPercent": null,
+            "toPercent": null
+          },
+          {
+            "field": "price.minPrice.price",
+            "operator": "GREATER_THAN",
+            "value": "0",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ],
+        "image": "example-image.png",
+        "url": "petits-prix",
+        "caption": "< 500 €",
+        "title": "< 500 €",
+        "description": "Les TV dont le prix est inférieur à 500€."
+      },
+      {
+        "id": "price_500_1000",
+        "group": "price",
+        "criterias": [
+          {
+            "field": "price.minPrice.price",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "500",
+            "fromPercent": null,
+            "toPercent": null
+          },
+          {
+            "field": "price.minPrice.price",
+            "operator": "LOWER_THAN",
+            "value": "1000",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ],
+        "image": "example-image.png",
+        "url": "tv-500-1000-euros",
+        "caption": "500 - 1000 €",
+        "title": "500 - 1000 €",
+        "description": "Les TV dont le prix est compris entre 500€ et 1000€."
+      },
+      {
+        "id": "price_greater_1000",
+        "group": "price",
+        "criterias": [
+          {
+            "field": "price.minPrice.price",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "1000",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ],
+        "image": "example-image.png",
+        "url": "haut-de-gamme",
+        "caption": "≥ 1000 €",
+        "title": "≥ 1000 €",
+        "description": "Les TV dont le prix est supérieur ou égal à 1000€."
+      },
+      {
+        "id": "small_screens",
+        "group": "screen_size",
+        "criterias": [
+          {
+            "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+            "operator": "LOWER_THAN",
+            "value": "32",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ],
+        "image": "small-screen.png",
+        "url": "petits-ecrans",
+        "caption": "Petits écrans (< 32\")",
+        "title": "Petits écrans",
+        "description": "Les TV avec une taille d'écran inférieure à 32 pouces."
+      },
+      {
+        "id": "medium_screens",
+        "group": "screen_size",
+        "criterias": [
+          {
+            "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "32",
+            "fromPercent": null,
+            "toPercent": null
+          },
+          {
+            "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+            "operator": "LOWER_THAN",
+            "value": "55",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ],
+        "image": "medium-screen.png",
+        "url": "ecrans-moyens",
+        "caption": "Écrans moyens (32\" - 55\")",
+        "title": "Écrans moyens",
+        "description": "Les TV avec une taille d'écran comprise entre 32 et 55 pouces."
+      },
+      {
+        "id": "large_screens",
+        "group": "screen_size",
+        "criterias": [
+          {
+            "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "55",
+            "fromPercent": null,
+            "toPercent": null
+          }
+        ],
+        "image": "large-screen.png",
+        "url": "grands-ecrans",
+        "caption": "Grands écrans (≥ 55\")",
+        "title": "Grands écrans",
+        "description": "Les TV avec une taille d'écran supérieure ou égale à 55 pouces."
+      }
+    ],
+    "nudgeToolConfig": {
+      "scores": [
+        {
+          "scoreName": "ENERGY_CONSUMPTION",
+          "scoreMinValue": null,
+          "fromPercent": 50,
+          "toPercent": null,
+          "mdiIcon": "mdi-lightning-bolt",
+          "disabled": null,
+          "title": "Consommation d'énergie",
+          "description": "Consommation d'énergie la plus basse"
+        },
+        {
+          "scoreName": "DURABILITY",
+          "scoreMinValue": null,
+          "fromPercent": 50,
+          "toPercent": null,
+          "mdiIcon": "mdi-archive-outline",
+          "disabled": null,
+          "title": "Durabilité",
+          "description": "Durabilité (indice et garanties)"
+        },
+        {
+          "scoreName": "REPARABILITY",
+          "scoreMinValue": null,
+          "fromPercent": 50,
+          "toPercent": null,
+          "mdiIcon": "mdi-tools",
+          "disabled": null,
+          "title": "Réparabilité",
+          "description": "Produits réparables"
+        },
+        {
+          "scoreName": "ESG",
+          "scoreMinValue": null,
+          "fromPercent": 50,
+          "toPercent": null,
+          "mdiIcon": "mdi-scale-balance",
+          "disabled": true,
+          "title": "Critères ESG",
+          "description": "Modèles dont la marque dispose d'un bon indice ESG"
+        }
+      ],
+      "subsets": [
+        {
+          "id": "impact_high",
+          "group": "impactscore",
+          "criterias": [
+            {
+              "field": "scores.ECOSCORE.ranking",
+              "operator": "RANKING_PERCENTILE",
+              "value": null,
+              "fromPercent": 0,
+              "toPercent": 33
+            }
+          ],
+          "image": "example-image.png",
+          "url": "moins-bien-classes",
+          "caption": "Moins bien ",
+          "title": "Moins bien classés",
+          "description": "Produits du dernier tiers de leur catégorie à l'Impact Score"
+        },
+        {
+          "id": "impact_medium",
+          "group": "impactscore",
+          "criterias": [
+            {
+              "field": "scores.ECOSCORE.ranking",
+              "operator": "RANKING_PERCENTILE",
+              "value": null,
+              "fromPercent": 33,
+              "toPercent": 67
+            }
+          ],
+          "image": "example-image.png",
+          "url": "milieu-de-classement",
+          "caption": "Milieu ",
+          "title": "Milieu de classement",
+          "description": "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+        },
+        {
+          "id": "impact_low",
+          "group": "impactscore",
+          "criterias": [
+            {
+              "field": "scores.ECOSCORE.ranking",
+              "operator": "RANKING_PERCENTILE",
+              "value": null,
+              "fromPercent": 67,
+              "toPercent": 100
+            }
+          ],
+          "image": "example-image.png",
+          "url": "mieux-classes",
+          "caption": "Mieux ",
+          "title": "Mieux classés (premier tiers Impact Score)",
+          "description": "Produits du premier tiers de leur catégorie à l'Impact Score"
+        },
+        {
+          "id": "price_lower_500",
+          "group": "price",
+          "criterias": [
+            {
+              "field": "price.minPrice.price",
+              "operator": "LOWER_THAN",
+              "value": "500",
+              "fromPercent": null,
+              "toPercent": null
+            },
+            {
+              "field": "price.minPrice.price",
+              "operator": "GREATER_THAN",
+              "value": "0",
+              "fromPercent": null,
+              "toPercent": null
+            }
+          ],
+          "image": "example-image.png",
+          "url": "petits-prix",
+          "caption": "Les TV dont le prix est inférieur à 500€.",
+          "title": "< 500 €",
+          "description": ""
+        },
+        {
+          "id": "price_500_1000",
+          "group": "price",
+          "criterias": [
+            {
+              "field": "price.minPrice.price",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "500",
+              "fromPercent": null,
+              "toPercent": null
+            },
+            {
+              "field": "price.minPrice.price",
+              "operator": "LOWER_THAN",
+              "value": "1000",
+              "fromPercent": null,
+              "toPercent": null
+            }
+          ],
+          "image": "example-image.png",
+          "url": "tv-500-1000-euros",
+          "caption": "Les TV dont le prix est compris entre 500€ et 1000€.",
+          "title": "500 - 1000 €",
+          "description": "500 - 1000 €"
+        },
+        {
+          "id": "price_greater_1000",
+          "group": "price",
+          "criterias": [
+            {
+              "field": "price.minPrice.price",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "1000",
+              "fromPercent": null,
+              "toPercent": null
+            }
+          ],
+          "image": "example-image.png",
+          "url": "haut-de-gamme",
+          "caption": "Les TV dont le prix est supérieur ou égal à 1000€.",
+          "title": "≥ 1000 €",
+          "description": "Les TV dont le prix est supérieur ou égal à 1000€."
+        },
+        {
+          "id": "small_screens",
+          "group": "screen_size",
+          "criterias": [
+            {
+              "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "32",
+              "fromPercent": null,
+              "toPercent": null
+            }
+          ],
+          "image": "small-screen.png",
+          "url": "petits-ecrans",
+          "caption": "Diagonale < 32 pouces",
+          "title": "Petits écrans",
+          "description": "Les TV avec une taille d'écran inférieure à 32 pouces."
+        },
+        {
+          "id": "medium_screens",
+          "group": "screen_size",
+          "criterias": [
+            {
+              "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "32",
+              "fromPercent": null,
+              "toPercent": null
+            },
+            {
+              "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "55",
+              "fromPercent": null,
+              "toPercent": null
+            }
+          ],
+          "image": "medium-screen.png",
+          "url": "ecrans-moyens",
+          "caption": "Diagonale entre 32 et 55 pouces",
+          "title": "Écrans moyens",
+          "description": "Les TV avec une taille d'écran comprise entre 32 et 55 pouces."
+        },
+        {
+          "id": "large_screens",
+          "group": "screen_size",
+          "criterias": [
+            {
+              "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "55",
+              "fromPercent": null,
+              "toPercent": null
+            }
+          ],
+          "image": "large-screen.png",
+          "url": "grands-ecrans",
+          "caption": "Diagonale ≥ 55 pouces",
+          "title": "Grands écrans",
+          "description": "Les TV avec une taille d'écran supérieure ou égale à 55 pouces."
+        }
+      ],
+      "subsetGroups": [
+        {
+          "id": "price",
+          "title": "Budget",
+          "description": "Votre budget",
+          "mdiIcon": "mdi-currency-eur",
+          "layout": "grid",
+          "ctaLabel": "Continuer"
+        },
+        {
+          "id": "screen_size",
+          "title": "Taille d'écran",
+          "description": "Trouvez la diagonale adaptée à votre espace.",
+          "mdiIcon": "mdi-television-classic",
+          "layout": "grid",
+          "ctaLabel": "Continuer"
+        }
+      ]
+    },
+    "brandsSubset": {
+      "id": null,
+      "group": null,
+      "criterias": [],
+      "image": null,
+      "url": null,
+      "caption": null,
+      "title": null,
+      "description": null
+    },
+    "barcodeConfig": {
+      "qrCodeSize": 300,
+      "gtinSize": 300,
+      "datamatrixSize": 600
+    },
+    "recommandationsConfig": {
+      "recommandations": []
+    },
+    "descriptionsAggregationConfig": {
+      "descriptionsTruncationLength": 4000,
+      "descriptionsTruncationSuffix": "..."
+    },
+    "scoringAggregationConfig": null,
+    "featureGroups": []
+  }
+}

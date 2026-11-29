@@ -1,0 +1,50 @@
+import { defineConfig, devices } from '@playwright/test'
+
+// Browser checks run in CI on the production build (GOU-3078): `pnpm build`, then
+// `pnpm test:ci:browser`. front-api is replaced by tests/ci/stub-front-api.mjs, which serves the
+// recorded fixtures of tests/ci/fixtures/. In tests/ci, `*.spec.ts` are Playwright tests and
+// `*.test.ts` are Vitest tests.
+const STUB_PORT = Number(process.env.STUB_FRONT_API_PORT ?? 4107)
+const APP_PORT = Number(process.env.CI_APP_PORT ?? 4108)
+const APP_URL = `http://127.0.0.1:${APP_PORT}`
+
+export default defineConfig({
+  testDir: 'tests/ci',
+  testMatch: '**/*.spec.ts',
+  timeout: 30000,
+  retries: 0,
+  workers: 1,
+  forbidOnly: !!process.env.CI,
+  outputDir: 'test-results/ci',
+  use: {
+    baseURL: APP_URL,
+    headless: true,
+    trace: 'retain-on-failure',
+  },
+  webServer: [
+    {
+      command: `node tests/ci/stub-front-api.mjs ${STUB_PORT}`,
+      url: `http://127.0.0.1:${STUB_PORT}/category`,
+      reuseExistingServer: false,
+      stdout: 'pipe',
+      timeout: 30000,
+    },
+    {
+      // The server log goes to the artifact: unstubbed routes (product grids) log long stacks.
+      command:
+        'mkdir -p test-results && node .output/server/index.mjs > test-results/ci-app-server.log 2>&1',
+      url: `${APP_URL}/robots.txt`,
+      reuseExistingServer: false,
+      timeout: 60000,
+      env: {
+        HOST: '127.0.0.1',
+        PORT: String(APP_PORT),
+        NODE_ENV: 'production',
+        // runtimeConfig.apiUrl is read from API_URL at build time; NUXT_API_URL overrides it at run time.
+        NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
+      },
+    },
+  ],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
+})

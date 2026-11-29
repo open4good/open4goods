@@ -25,7 +25,10 @@ import org.slf4j.LoggerFactory;
  * Supports explicit years ("2 ans", "2 years", "1.5 ans", "2,5 ans"), months ("24 months"), and implicit numeric values.
  * Decimals are kept in the output ("18 mois" gives "1.5", at most 2 decimals).
  * <p>
- * Configuration (bounds) is managed via {@link VerticalConfig.WarrantyParserConfig}.
+ * Several sources: the longest warranty wins, unless {@code parsers.warranty.eprelOnlyWhenPresent} of the vertical
+ * makes a readable EPREL value the only source.
+ * <p>
+ * Configuration (bounds, EPREL rule) is managed via {@link VerticalConfig.WarrantyParserConfig}.
  */
 public class WarrantyParser extends AttributeParser {
 
@@ -43,6 +46,8 @@ public class WarrantyParser extends AttributeParser {
     private static final Pattern MONTH_PATTERN = Pattern.compile("(?i)(-?\\d+(?:[\\.,]\\d+)?)\\s*(mois?|months?|m)\\b");
     // Placeholders that carry no warranty, compared after normalize(). "eur" is specific to this parser.
     private static final Set<String> IGNORED_VALUES = EmptyValuePlaceholders.with("eur");
+    // Datasource name of the EPREL completion (EprelCompletionService.EPREL_DS_NAME)
+    private static final String EPREL_DATASOURCE = "eprel";
 
     @Override
     public String parse(ProductAttribute attribute, AttributeConfig attributeConfig, VerticalConfig verticalConfig)
@@ -53,6 +58,7 @@ public class WarrantyParser extends AttributeParser {
         }
 
         List<Double> candidates = new ArrayList<>();
+        List<Double> eprelCandidates = new ArrayList<>();
 
         for (SourcedAttribute src : attribute.getSource()) {
             String raw = src.getValue();
@@ -63,6 +69,9 @@ public class WarrantyParser extends AttributeParser {
             Double val = parseInternal(raw, verticalConfig);
             if (val != null) {
                 candidates.add(val);
+                if (EPREL_DATASOURCE.equalsIgnoreCase(src.getDataSourcename())) {
+                    eprelCandidates.add(val);
+                }
             }
         }
 
@@ -70,13 +79,22 @@ public class WarrantyParser extends AttributeParser {
             return null;
         }
 
-        // Return the max warranty found (optimistic approach for beneficial attributes)
-        // Or should we vote? For warranty, usually the "best" (longest) valid warranty mentioned is plausible,
-        // often manufacturer warranty vs reseller.
-        // Let's take the MAX valid warranty found.
+        // A warranty declared in EPREL is the one of the model: where the vertical says so, it alone counts, and a
+        // merchant no longer raises it (GOU-3097, decision of 29/11/2026).
+        if (eprelOnlyWhenPresent(verticalConfig) && !eprelCandidates.isEmpty()) {
+            candidates = eprelCandidates;
+        }
+
+        // Otherwise the longest valid warranty found (optimistic approach for a beneficial attribute): a merchant
+        // often adds its own warranty to the manufacturer's.
         double best = candidates.stream().mapToDouble(d -> d).max().orElse(0.0);
-        
+
         return formatYears(best);
+    }
+
+    private static boolean eprelOnlyWhenPresent(VerticalConfig vc) {
+        return vc != null && vc.getParsers() != null && vc.getParsers().getWarranty() != null
+                && Boolean.TRUE.equals(vc.getParsers().getWarranty().getEprelOnlyWhenPresent());
     }
     
     /**

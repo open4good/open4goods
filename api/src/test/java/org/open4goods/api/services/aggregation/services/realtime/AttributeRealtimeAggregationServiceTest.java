@@ -1443,6 +1443,25 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
+	 * GOU-3095: the EPREL energy efficiency index of dishwashers and washing machines is indexed, as is the EEI of
+	 * the washing cycle of washer-dryers ({@code ENERGYEFFICIENCYINDEXWASH}); the wash-and-dry cycle EEI is not.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "dishwasher|ENERGYEFFICIENCYINDEX|31.9", "washing-machine|ENERGYEFFICIENCYINDEX|51.5",
+			"washing-machine|ENERGYEFFICIENCYINDEXWASH|38.9" })
+	void onProductIndexesTheEprelEnergyEfficiencyIndex(String verticalId, String rawName, String value) throws Exception {
+		Product product = new Product(123L);
+		addSourcedAttribute(product, rawName, value, "eprel");
+		addSourcedAttribute(product, "ENERGYEFFICIENCYINDEXWASHANDDRY", "60.0", "eprel");
+
+		service.onProduct(product, realVerticals.getConfigById(verticalId));
+
+		IndexedAttribute eei = product.getAttributes().getIndexed().get("ENERGY_EFFICIENCY_INDEX");
+		assertThat(eei).as("ENERGY_EFFICIENCY_INDEX of %s", verticalId).isNotNull();
+		assertThat(eei.getNumericValue()).isEqualTo(Double.parseDouble(value));
+	}
+
+	/**
 	 * GOU-2707: the bounds of the vertical apply to an attribute without a dedicated parser, and take precedence
 	 * over the {@code parser.minValue} / {@code parser.maxValue} of the attribute.
 	 */
