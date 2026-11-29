@@ -171,6 +171,12 @@ public class AttributeConfig {
 	private AttributeParserConfig parser = new AttributeParserConfig();
 
 	/**
+	 * Reading of the attribute from the offer titles when no datasource gave it ({@code null}: never read from the
+	 * titles).
+	 */
+	private AttributeTitleExtractionConfig titleExtraction;
+
+	/**
 	 * If set, text attributes will be converted to numerics using this table conversion
 	 */
 	private Map<String,Double> numericMapping = new HashMap<>();
@@ -591,6 +597,14 @@ public class AttributeConfig {
 
 	public void setName(Localisable<String, String> name) {
 		this.name = name;
+	}
+
+	public AttributeTitleExtractionConfig getTitleExtraction() {
+		return titleExtraction;
+	}
+
+	public void setTitleExtraction(AttributeTitleExtractionConfig titleExtraction) {
+		this.titleExtraction = titleExtraction;
 	}
 
 	public Map<String, String> getMappings() {

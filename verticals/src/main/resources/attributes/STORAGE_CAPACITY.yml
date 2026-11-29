@@ -26,6 +26,18 @@ parser:
   lowerCase: false
   upperCase: true
   removeParenthesis: true
+  # Stored in Go (GOU-3033): "1 To" and "1 TB" give 1024, "512 Mo" gives 0.5 (then out of range), instead of the
+  # bare number left once the unit token is deleted.
+  unitFactors:
+    TO: 1024
+    TB: 1024
+    MO: 0.0009765625
+    MB: 0.0009765625
+  # Plausible range, in Go. Outside it a source does not vote: 0, an identifier pushed under the key (Rakuten
+  # "PRD_PM307339056") or a bare "1" (1 To written without unit, Rakuten MEMOIRE DE SMARTPHONE) are not indexed,
+  # and the offer titles are read instead.
+  minValue: 2.0
+  maxValue: 4096.0
   deleteTokens:
     - "GO"
     - "GB"
@@ -33,3 +45,22 @@ parser:
     - "TO"
     - "TB"
 
+
+# Read from the offer titles only when no datasource gave a value that could be indexed (GOU-3033): EPREL and
+# Back Market give no storage for the iPhone 15, while its titles say "iPhone 15 128 Go - Jaune - Debloque".
+# Each distinct title votes with the largest capacity it holds, read by the parser above ("6Go/128Go" gives 128,
+# "12 Go / 1 To" gives 1024); the RAM and a memory card (SD) do not vote. The value
+# needs a strict majority of the titles that voted, otherwise the attribute stays absent. The indexed source is
+# named "offerNames".
+titleExtraction:
+  patterns:
+    - "(?<![\\p{L}\\d.,])(?<value>\\d{1,4})[\\s\u00a0\u202f]?(?<unit>GO|GB|TO|TB)(?!\\p{L})"
+  # "RAM 6 Go", "SD 1 To" and "8 Go RAM" do not vote; in "6 Go RAM 128 Go", RAM qualifies 6 and 128 votes.
+  ignoredWordsBefore:
+    - "RAM"
+    - "SD"
+    - "MICROSD"
+  ignoredWordsAfter:
+    - "RAM"
+  selection: LARGEST
+  minVotes: 1
