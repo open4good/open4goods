@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -26,6 +27,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.icecat.services.IcecatService;
+import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.price.AggregatedPrice;
@@ -57,6 +59,7 @@ import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductScoreDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductSourceDto;
 import org.open4goods.model.localization.DomainLanguage;
@@ -386,6 +389,83 @@ class ProductMappingServiceTest {
         assertThat(dto.names().pageTitle()).isEqualTo("ELECTROLUX E62LB200S");
         assertThat(dto.names().metaTitle()).isEqualTo("Electrolux E62LB200S – avis, prix et impact");
         assertThat(dto.names().metaTitle()).doesNotContain("911572124");
+    }
+
+    /** Product whose stored display name, card name and page title are all {@code storedName}. */
+    private Product namedProduct(long gtin, String vertical, String brand, String model, String storedName,
+            Double storageCapacity, String... offerNames) {
+        Product product = new Product(gtin);
+        product.setVertical(vertical);
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, brand);
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, model);
+        if (storageCapacity != null) {
+            IndexedAttribute capacity = new IndexedAttribute("STORAGE_CAPACITY", String.valueOf(storageCapacity));
+            capacity.setNumericValue(storageCapacity);
+            product.getAttributes().getIndexed().put("STORAGE_CAPACITY", capacity);
+        }
+        product.setOfferNames(new LinkedHashSet<>(List.of(offerNames)));
+        ProductTexts names = new ProductTexts();
+        Localisable<String, String> displayName = new Localisable<>();
+        displayName.put("fr", storedName);
+        names.setDisplayName(displayName);
+        Localisable<String, String> cardName = new Localisable<>();
+        cardName.put("fr", storedName);
+        names.setCardName(cardName);
+        Localisable<String, String> pageTitle = new Localisable<>();
+        pageTitle.put("fr", storedName);
+        names.setPageTitle(pageTitle);
+        product.setNames(names);
+        return product;
+    }
+
+    private ProductNamesDto names(Product product) throws Exception {
+        when(repository.getByIdWithoutEmbedding(product.getId())).thenReturn(product);
+        return service.getProduct(product.getId(), Locale.FRENCH, Set.of("names"), DomainLanguage.fr).names();
+    }
+
+    @Test
+    void appleRegulatoryModelNamesTakeTheCommercialLabel() throws Exception {
+        Product product = namedProduct(195949041020L, "smartphones", "APPLE", "A3094", "APPLE A3094", 128.0,
+                "Apple iPhone 15 Plus 128 Go Jaune Débloqué", "IPHONE 15 PLUS 128GB YELLOW");
+
+        ProductNamesDto names = names(product);
+
+        assertThat(names.displayName()).isEqualTo("Apple iPhone 15 Plus 128 Go");
+        assertThat(names.cardName()).isEqualTo("Apple iPhone 15 Plus 128 Go");
+        assertThat(names.pageTitle()).isEqualTo("Apple iPhone 15 Plus 128 Go");
+        // The meta title builds its label on its own: no doubled capacity
+        assertThat(names.metaTitle()).isEqualTo("Apple iPhone 15 Plus 128 Go – avis, prix et impact");
+    }
+
+    @Test
+    void appleRegulatoryModelWithoutCommercialNameKeepsItsNames() throws Exception {
+        Product product = namedProduct(195949041037L, "smartphones", "APPLE", "A3094", "APPLE A3094", 128.0,
+                "Smartphone Apple jaune");
+
+        ProductNamesDto names = names(product);
+
+        assertThat(names.displayName()).isEqualTo("APPLE A3094");
+        assertThat(names.cardName()).isEqualTo("APPLE A3094");
+        assertThat(names.pageTitle()).isEqualTo("APPLE A3094");
+    }
+
+    @Test
+    void otherBrandsAndVerticalsKeepTheirNames() throws Exception {
+        // Crosscall, a washing machine and a TV: same names as before GOU-3003
+        Product crosscall = namedProduct(3700764305114L, "smartphones", "CROSSCALL", "SPX1.BO.NN000",
+                "CROSSCALL SPX1.BO.NN000", 128.0, "Crosscall Spider-X1 128 Go noir");
+        Product washer = namedProduct(6921727071802L, "washing-machines", "HISENSE", "WD3I8043BBF2",
+                "HISENSE WD3I8043BBF2", null, "Lave-linge séchant Hisense WD3I8043BBF2 8 kg");
+        Product tv = namedProduct(8806095567426L, "tv", "SAMSUNG", "TQ55Q60D", "SAMSUNG TQ55Q60D", null,
+                "TV QLED Samsung TQ55Q60D 138 cm");
+
+        for (Product product : List.of(crosscall, washer, tv)) {
+            String stored = product.getNames().getDisplayName().get("fr");
+            ProductNamesDto names = names(product);
+            assertThat(names.displayName()).isEqualTo(stored);
+            assertThat(names.cardName()).isEqualTo(stored);
+            assertThat(names.pageTitle()).isEqualTo(stored);
+        }
     }
 
     @Test
