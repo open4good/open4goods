@@ -9,8 +9,15 @@ type VueApp = {
   use: (plugin: unknown, options?: unknown) => void
 }
 
+type NavigationGuard = (to: {
+  path: string
+  fullPath: string
+}) => boolean | undefined
+
 type NuxtAppStub = {
   vueApp: VueApp
+  $router: { beforeEach: (guard: NavigationGuard) => void }
+  guards: NavigationGuard[]
 }
 
 // Mock useCookie
@@ -47,11 +54,16 @@ vi.mock('~/utils/do-not-track', () => ({
 }))
 
 describe('hotjar client plugin', () => {
-  const createNuxtApp = (): NuxtAppStub => ({
-    vueApp: {
-      use: vi.fn(),
-    },
-  })
+  const createNuxtApp = (): NuxtAppStub => {
+    const guards: NavigationGuard[] = []
+    return {
+      vueApp: {
+        use: vi.fn(),
+      },
+      $router: { beforeEach: guard => guards.push(guard) },
+      guards,
+    }
+  }
 
   const setRuntimeConfig = (config: unknown) => {
     runtimeConfigMock.value = config
@@ -73,6 +85,65 @@ describe('hotjar client plugin', () => {
     useCookieMock.mockReset()
     isDoNotTrackEnabledMock.mockReset()
     isDoNotTrackEnabledMock.mockReturnValue(false)
+    window.history.replaceState(null, '', '/')
+  })
+
+  const alwaysConfig = {
+    public: {
+      hotjar: {
+        enabled: true,
+        mode: 'always',
+        siteId: 123456,
+        snippetVersion: 6,
+      },
+    },
+  }
+
+  it('never loads Hotjar on the tracking page of a question', async () => {
+    const nuxtApp = createNuxtApp()
+    setRuntimeConfig(alwaysConfig)
+    useCookieMock.mockReturnValue({ value: undefined })
+    window.history.replaceState(null, '', '/questions/suivi/secret-token')
+
+    const plugin = (await import('../plugins/hotjar.client')).default
+
+    plugin.setup?.(nuxtApp)
+
+    expect(nuxtApp.vueApp.use).not.toHaveBeenCalled()
+    expect(nuxtApp.guards).toHaveLength(0)
+  })
+
+  it('turns a client navigation to the tracking page into a full page load', async () => {
+    const nuxtApp = createNuxtApp()
+    setRuntimeConfig(alwaysConfig)
+    useCookieMock.mockReturnValue({ value: undefined })
+    const assign = vi.fn()
+    vi.spyOn(window, 'location', 'get').mockReturnValue({
+      ...window.location,
+      pathname: '/',
+      assign,
+    })
+
+    const plugin = (await import('../plugins/hotjar.client')).default
+
+    plugin.setup?.(nuxtApp)
+
+    expect(nuxtApp.vueApp.use).toHaveBeenCalled()
+    const [guard] = nuxtApp.guards
+    // Hotjar keeps following the other pages.
+    expect(guard?.({ path: '/produits', fullPath: '/produits?x=1' })).toBe(
+      undefined
+    )
+    expect(assign).not.toHaveBeenCalled()
+    // The tracking URL never enters the history Hotjar watches.
+    expect(
+      guard?.({
+        path: '/questions/suivi/secret-token',
+        fullPath: '/questions/suivi/secret-token',
+      })
+    ).toBe(false)
+    expect(assign).toHaveBeenCalledWith('/questions/suivi/secret-token')
+    vi.restoreAllMocks()
   })
 
   it('initializes Hotjar when mode is query and the cookie is present', async () => {
