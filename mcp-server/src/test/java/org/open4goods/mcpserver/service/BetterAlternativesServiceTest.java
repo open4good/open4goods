@@ -325,6 +325,21 @@ class BetterAlternativesServiceTest {
     }
 
     @Test
+    void smartphoneStorageIsComparedExactly() {
+        expectProduct(4242005999480L, sized(4242005999480L, "smartphones", "STORAGE_CAPACITY", "128", 128.0, 2, 700.0));
+        server.expect(once(), requestTo(Matchers.startsWith(CARDS + "smartphones")))
+                .andExpect(content().string(Matchers.containsString("{\"field\":\"attributes.indexed.STORAGE_CAPACITY."
+                        + "numericValue\",\"operator\":\"range\",\"min\":128.0,\"max\":128.0}")))
+                .andRespond(withSuccess(EMPTY_PAGE, MediaType.APPLICATION_JSON));
+
+        BetterAlternativesResult phone = service.find("4242005999480", null, null, null, "claude");
+
+        assertThat(phone.appliedFilters().capacity().unit()).isEqualTo("Go");
+        assertThat(phone.note()).contains("Capacité comparée : même capacité exactement que la référence (128 Go)");
+        server.verify();
+    }
+
+    @Test
     void aMethodologyOneReferenceIsComparedWithoutRankingClaims() {
         // Prod still scores TVs in methodology 1: no position, no level. A 55 inch TV at 400 EUR: 49.5 to 60.5 inches.
         expectProduct(4242005999470L, sized(4242005999470L, "tv", "DIAGONALE_POUCES", "55", 55.0, 1, 400.0));
@@ -361,9 +376,9 @@ class BetterAlternativesServiceTest {
                 .containsExactly(2.0, 4.0);
         assertThat(compact.appliedFilters().maxPrice()).isEqualTo(238.8);
         assertThat(compact.note()).startsWith("Aucun produit comparable n'a un meilleur ImpactScore : la référence est "
-                + "déjà parmi les mieux notées de sa catégorie (niveau excellent, position 17 sur 949).");
+                + "déjà parmi les mieux notées de sa catégorie (impactScore.positionLevel = excellent, position 17 sur 949).");
         assertThat(best.note()).startsWith("Aucune alternative : la référence a le meilleur ImpactScore de sa "
-                + "catégorie, position 1 sur 1271.");
+                + "catégorie (impactScore.positionLevel = excellent, position 1 sur 1271).");
     }
 
     @Test

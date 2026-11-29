@@ -200,8 +200,11 @@ public class BetterAlternativesService {
         if (capacity != null && size != null) {
             band = new CapacityBand(capacity.key(), capacity.unit(), size, capacity.min(size), capacity.max(size));
             filters.add(new Filter(capacity.field(), "range", null, band.min(), band.max()));
-            capacityNote = "Capacité comparée : de " + number(band.min()) + " à " + number(band.max()) + " "
-                    + band.unit() + " ; les produits qui ne la renseignent pas sont écartés.";
+            capacityNote = band.min() == band.max()
+                    ? "Capacité comparée : même capacité exactement que la référence (" + number(band.min()) + " "
+                            + band.unit() + ") ; les produits qui ne la renseignent pas sont écartés."
+                    : "Capacité comparée : de " + number(band.min()) + " à " + number(band.max()) + " "
+                            + band.unit() + " ; les produits qui ne la renseignent pas sont écartés.";
         }
         else {
             capacityNote = "Capacité non comparée (" + (capacity == null
@@ -241,8 +244,11 @@ public class BetterAlternativesService {
         ImpactScoreView score = reference.impactScore();
         boolean first = Integer.valueOf(1).equals(score.position());
         boolean top = first || TOP_LEVEL.equals(score.positionLevel());
-        String rank = score.position() == null || score.rankedAmong() == null ? ""
-                : ", position " + score.position() + " sur " + score.rankedAmong();
+        String level = score.positionLevel() == null ? "" : "impactScore.positionLevel = " + score.positionLevel();
+        String place = score.position() == null || score.rankedAmong() == null ? ""
+                : "position " + score.position() + " sur " + score.rankedAmong();
+        String where = level.isEmpty() || place.isEmpty() ? level + place : level + ", " + place;
+        String rank = where.isEmpty() ? "" : " (" + where + ")";
         String widen = "Un maxPrice plus élevé, ou search_products sur la catégorie, élargit la recherche.";
         if (alternatives.isEmpty()) {
             if (first) {
@@ -256,7 +262,7 @@ public class BetterAlternativesService {
             }
             if (top) {
                 return "Aucun produit comparable n'a un meilleur ImpactScore : la référence est déjà parmi les mieux "
-                        + "notées de sa catégorie (niveau excellent" + rank + ").";
+                        + "notées de sa catégorie" + rank + ".";
             }
             return "Aucun produit comparable n'a un meilleur ImpactScore avec ces filtres. " + widen;
         }
@@ -266,8 +272,8 @@ public class BetterAlternativesService {
             found += " Liste partielle : " + read + " produits mieux notés lus, d'autres produits comparables peuvent "
                     + "suivre.";
         }
-        return top ? found + " La référence est déjà parmi les mieux notées de sa catégorie (niveau excellent" + rank
-                + ") : les écarts sont faibles." : found;
+        return top ? found + " La référence est déjà parmi les mieux notées de sa catégorie" + rank
+                + " : les écarts sont faibles." : found;
     }
 
     private static String disclosure(boolean links, ProductSummary reference, List<BetterAlternative> alternatives) {
