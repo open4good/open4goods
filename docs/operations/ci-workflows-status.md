@@ -13,7 +13,7 @@ automatiques sans bloquer un correctif livré à la main.
 | `🔘 Beta - Build, Test, and Publish` | `.github/workflows/testAndPublishBeta.yml` | 81022703  | JARs `admin`, `api`, `ui` et `front-api`. |
 | `Frontend CI & Deploy`               | `.github/workflows/frontend-ci.yml`        | 171671519 | Frontend Nuxt SSR (`frontend-ssr`).       |
 
-Les deux workflows sont `active`. Chacun a deux jobs :
+Les deux workflows sont `active`. Chacun a trois jobs :
 
 1. `build` : build et tests (Maven ; ou lint,
    generate, tests et build Nuxt avec les contrôles ABI et `.output`). Il ne
@@ -21,6 +21,9 @@ Les deux workflows sont `active`. Chacun a deux jobs :
    3 jours).
 2. `deploy` (`needs: build`, `environment: beta`) : récupère l'artefact,
    rend les secrets de l'environnement `beta` sur l'hôte et publie.
+3. `beta-smoke` (`needs: deploy`, `environment: beta`) : contrôle de fiches
+   produit réelles sur beta, décrit dans
+   [Contrôle des fiches produit après déploiement](#contrôle-des-fiches-produit-après-déploiement-gou-3083).
 
 ### Chemins qui déclenchent un déploiement (`push` sur `main`)
 
@@ -117,6 +120,47 @@ Un déploiement bêta ou une release prod ne coupe plus un batch complet de l'ap
   toujours. `serviceSecrets.yml` n'est pas concerné.
 
 Le détail est dans `doc/DEPLOYMENT.md` d'open4goods-config.
+
+## Contrôle des fiches produit après déploiement (GOU-3083)
+
+But : attraper avant la prod un défaut comme celui de #3750 (`lowPrice`
+absent du JSON-LD sur 31 fiches sur 34). Après chaque déploiement beta, le
+job `beta-smoke` des deux workflows lance
+`scripts/check_beta_product_pages.py` sur `https://beta.nudger.fr`. Le front
+rend le JSON-LD, mais il dépend des données du `front-api` : les deux
+déploiements déclenchent donc le contrôle.
+
+- **Fiches** : `scripts/beta-product-pages.json`, 6 produits avec au moins
+  3 offres par verticale active (`enabled: true`), soit 42 fiches, chemin
+  `/<verticalHomeUrl>/<names.url.fr>`. Un test vérifie que la liste couvre
+  exactement les verticales actives : activer une verticale exige d'y
+  ajouter ses fiches. Une fiche qui disparaît ou change d'URL (301, 404) se
+  remplace dans ce fichier.
+- **Contrôles par fiche** : HTTP 200 sans suivre de redirection ; au moins un
+  bloc `application/ld+json`, chacun en JSON valide ; un `Product` (à la
+  racine, dans une liste ou dans `@graph`) dont `offers` contient un
+  `AggregateOffer` avec un `lowPrice` numérique et un `priceCurrency`.
+- **Déroulé** : attente de 10 min au plus que la première fiche réponde 200
+  (redémarrage des services), puis les fiches une à une, espacées de 0,5 s.
+  Un 401 arrête l'attente tout de suite ; un 403 ou un 429 arrête le run sans
+  réessayer. Toutes les fiches sont contrôlées avant le verdict : le tableau
+  des échecs est dans le résumé du job (`$GITHUB_STEP_SUMMARY`) et le job
+  passe au rouge s'il y en a au moins un.
+- **Accès** : beta est derrière une authentification Basic. Le job lit le
+  secret `BETA_BASIC_AUTH` (`user:password`) de l'environnement `beta`, que
+  le script ne journalise jamais. Tant que ce secret n'existe pas, le
+  contrôle est sauté avec un avertissement (`--skip-without-auth`) au lieu
+  d'échouer sur un 401.
+- **Test** : `scripts/tests/check_beta_product_pages_test.py` (fixtures de
+  `scripts/tests/fixtures/beta-product-pages/` : une fiche conforme passe, la
+  même sans `lowPrice` échoue). Il tourne dans `Lint Suite` sur chaque PR.
+
+Lancement à la main, en lecture seule (la prod est publique) :
+
+```bash
+BETA_BASIC_AUTH=... python3 scripts/check_beta_product_pages.py --base-url https://beta.nudger.fr
+python3 scripts/check_beta_product_pages.py --base-url https://nudger.fr --delay 1
+```
 
 ## Déployer `main` à la main (dispatch)
 
