@@ -4,6 +4,9 @@
     class="guide-product-grid"
     @click="onWidgetClick"
   >
+    <h3 v-if="title" class="guide-product-grid__title" data-test="widget-title">
+      {{ title }}
+    </h3>
     <v-row v-if="pending" class="guide-product-grid__skeletons">
       <v-col
         v-for="index in topCount"
@@ -70,6 +73,8 @@ const props = withDefaults(
     seeAllCategory?: boolean
     /** Descriptive anchor text of the "see all" link (defaults to the generic label). */
     seeAllLabel?: string
+    /** Short heading above the grid (none by default: buying guides provide their own). */
+    title?: string
   }>(),
   {
     vertical: undefined,
@@ -81,6 +86,7 @@ const props = withDefaults(
     hideWhenEmpty: false,
     seeAllCategory: false,
     seeAllLabel: undefined,
+    title: undefined,
   }
 )
 
@@ -275,9 +281,26 @@ const onWidgetClick = (event: MouseEvent) => {
 .guide-product-grid
   margin: 1.5rem 0
 
+  &__title
+    margin: 0 0 1rem
+    font-size: 1.25rem
+    font-weight: 700
+    line-height: 1.3
+    color: rgb(var(--v-theme-text-neutral-strong))
+
+  // Reserves the height of one card row so the grid does not shift the page when it loads.
+  &__skeletons
+    min-height: 26rem
+
   &__see-all
     margin-top: 1rem
     text-align: center
+
+  &__see-all-link
+    color: rgb(var(--v-theme-primary))
+    font-weight: 600
+    text-decoration: underline
+    text-underline-offset: 3px
 
   &__empty
     font-size: 0.85rem
