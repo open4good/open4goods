@@ -45,7 +45,7 @@ class DeadKeysReplayTest {
 		try (InputStream in = Files.newInputStream(Path.of(System.getProperty("deadkeys.replay.input")))) {
 			export = CategoryVoteReplay.readExport(in);
 		}
-		List<String> keys = Arrays.stream(System.getProperty("deadkeys.replay.keys").split("\\|\\|"))
+		List<String> keys = Arrays.stream(System.getProperty("deadkeys.replay.keys", "").split("\\|\\|"))
 				.map(String::trim).filter(k -> !k.isEmpty()).toList();
 		VerticalsConfigService before = service(List.of());
 
@@ -96,10 +96,10 @@ class DeadKeysReplayTest {
 		md.append("\nLost: ").append(lost.size()).append(". Moved: ").append(moved.size()).append(".\n\n");
 		if (!lost.isEmpty()) {
 			md.append("| id | before | EPREL | categories |\n|---|---|---|---|\n");
-			lost.stream().limit(60).forEach(l -> md.append(l).append('\n'));
+			lost.forEach(l -> md.append(l).append('\n'));
 			md.append('\n');
 		}
-		moved.stream().limit(30).forEach(l -> md.append(l).append('\n'));
+		moved.forEach(l -> md.append(l).append('\n'));
 		return md.append('\n').toString();
 	}
 
