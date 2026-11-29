@@ -7,7 +7,7 @@ tags:
   - "Impact environnemental"
   - "Consommation responsable"
 date: 2026-11-20T09:00:00Z
-updatedAt: 2026-11-20T09:00:00Z
+updatedAt: 2026-11-29T09:00:00Z
 draft: false
 image: /images/blog/classe-energetique-a-a-g-etiquette-ou-impact-score/cover.png
 cover:
@@ -59,9 +59,9 @@ Reste la question du coût. Comme la classe tient compte du volume, comparer des
 
 À volume proche, un modèle médian de classe C consomme 78 kWh de moins par an qu'un modèle médian de classe E (147 contre 225 kWh). Au tarif réglementé d'environ 0,20 € le kWh TTC (option Base, tarif en vigueur depuis le 01/08/2026, [délibération n° 2026-147 de la CRE du 15/07/2026](https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260715_2026-147_TRVE.pdf)), cela représente environ 15,61 € par an, soit un peu plus de 150 € sur dix ans si le tarif restait identique. L'écart avec la classe A atteint 117 kWh par an (environ 23,41 €), mais seuls 5 modèles de cette tranche de volume sont en classe A : prenez ce chiffre comme un ordre de grandeur.
 
-Le piège est ailleurs : la classe A est rare. Au 19/11/2026, seuls 52 des 2 462 réfrigérateurs avec offre y figurent, alors que plus de la moitié (1 311) sont en classe E. Voici les mieux notés par l'Impact Score, avec une offre active :
+Le piège est ailleurs : la classe A est rare. Au 19/11/2026, seuls 52 des 2 462 réfrigérateurs avec offre y figurent, alors que plus de la moitié (1 311) sont en classe E. Voici les réfrigérateurs de 250 à 350 litres les mieux notés par l'Impact Score, avec une offre active :
 
-::guide-product-grid{vertical="refrigerator" top="3"}
+::guide-product-grid{vertical="refrigerator" subcategory="refrigerator_250_350_l" top="3"}
 ::
 
 Pour aller plus loin, le [comparateur de réfrigérateurs](https://nudger.fr/frigos) permet de trier par Impact Score, et notre article sur [la consommation électrique d'un réfrigérateur](/blog/peut-on-limiter-la-consommation-electrique-d-un-refrigerateur) donne les bons gestes d'usage.
