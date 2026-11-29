@@ -55,8 +55,9 @@ Record "Products and books datasets" (version `14035436` du 04/11/2024, concept 
   (copiées de la version précédente : titre, créateurs, mots-clés, langue, champs `code:*`), avec la licence
   `odbl-1.0`, la `version` (le `generatedAt` du manifest), la date de publication du jour (UTC) et la description.
   Les dates viennent de la lecture publique complète (`application/vnd.inveniordm.v1+json`), car l'API historique perd
-  les dates simples. Limite : cette API ne porte pas le rôle des créateurs, et le rôle "Data manager" disparaît de la
-  nouvelle version (le nom reste).
+  les dates simples. Cette API ne porte pas le rôle des créateurs : après ce PUT, le script relit le brouillon par l'API RDM
+  (`GET /api/records/{id}/draft`), y recopie les `role` des créateurs de la dernière version publiée (rapprochés par
+  nom, rôle "Data manager" conservé) et fait un `PUT` du brouillon avant la publication.
 - Description (en anglais, comme le record) : elle garde les trois liens de 2024 (`https://nudger.fr/`,
   `https://nudger.fr/opendata/gtin`, `https://nudger.fr/opendata/isbn`), sans `nofollow`, et ajoute
   `https://nudger.fr/opendata/impact` et le manifest de `data.nudger.fr`.
@@ -94,9 +95,12 @@ défaut). Le script le crée s'il n'existe pas.
 - Fiche `README.md` : en-tête YAML (licence `odbl`, une `config` par jeu), liens vers `/opendata`, `/opendata/gtin`,
   `/opendata/isbn` et `/opendata/impact`, puis une table des colonnes par jeu (type, description, taux de
   remplissage du manifest).
-- Envoi : un seul commit (`upload_folder`) avec les Parquet, la fiche et `nudger-manifest.json`. Les anciens Parquet
-  sont supprimés dans ce même commit (`delete_patterns: data/*`), puis `super_squash_history` ramène l'historique à
+- Envoi : un seul commit (`create_commit` avec `CommitOperationAdd` et `CommitOperationDelete`, pas
+  `upload_folder` qui peut découper en plusieurs commits) avec les Parquet, la fiche et `nudger-manifest.json`. Les
+  anciens Parquet (`data/`) sont supprimés dans ce même commit, puis `super_squash_history` ramène l'historique à
   un commit : le stockage ne garde que la dernière version.
+- Squash relancé : si le marqueur correspond mais que l'historique compte plus d'un commit (squash précédent en
+  échec), le plan ne prévoit que `super_squash_history`, sans conversion ni commit.
 - Idempotence : `nudger-manifest.json` porte le sha256 de chaque jeu publié. Le plan le relit sur la route publique et
   n'écrit rien s'il correspond au manifest. Changer la conversion ou la fiche impose d'incrémenter `HF_LAYOUT`.
 - Le job lance d'abord le plan, sans dépendance ni jeton. Les étapes lourdes (disque, installation, conversion) ne
