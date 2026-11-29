@@ -12,9 +12,13 @@ This document details the computation of the **Impact Score** (often referred to
 > **Wave 2 (GOU-2605):** washing machines, ovens and smartphones also use
 > `methodologyVersion: 2` (wave date = merge date of the PR, 2026-11-23 if
 > merged today; production with the next release train; EPREL filter kept,
-> `v2.eprelRequired: true`). TVs and air conditioners stay in V1 (wave 3).
+> `v2.eprelRequired: true`). TVs stay in V1 (wave 3).
+> **Air conditioners (GOU-3096, owner decision of 2026-11-29):** `methodologyVersion: 2`
+> without waiting for wave 3, with one GWP per refrigerant (`v2.criteriaValueTables`, see
+> [v2-design.md](impactscore/v2-design.md), 2.9); production with the next release train.
 > EPREL filter per vertical: `v2.eprelRequired: false` for refrigerators,
-> `true` for dishwashers, washing machines, ovens and smartphones (kept; lifting it needs a separate decision).
+> `true` for dishwashers, washing machines, ovens, smartphones and air conditioners (kept; lifting it needs a
+> separate decision).
 > Rollback: set `IMPACTSCORE_METHODOLOGY_OVERRIDES=<vertical>:1`
 > (for example `dishwasher:1`). Re-evaluation happens in the 13:00 batch after
 > the release. Waves 2 and 3: GOU-2186.

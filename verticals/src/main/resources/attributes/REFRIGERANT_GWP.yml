@@ -18,9 +18,11 @@ scoring:
 scoreTitle:
   fr: "PRG du refrigerant"
   en: "Refrigerant GWP"
+# Since the ImpactScore V2 of air conditioners (GOU-3096), the score reads the reference GWP of the refrigerant
+# (v2.criteriaValueTables of impactscores/air-conditioner.yml), not the declared one.
 scoreDescription:
-  fr: "Potentiel de rechauffement global du fluide frigorigene utilise par l'appareil"
-  en: "Global warming potential of the refrigerant used by the appliance"
+  fr: "Potentiel de réchauffement global du fluide frigorigène de l'appareil : la valeur de référence du fluide (règlement F-gaz 517/2014, annexe I), la même pour tous les appareils qui l'utilisent"
+  en: "Global warming potential of the appliance's refrigerant: the reference value of the refrigerant (F-gas Regulation 517/2014, Annex I), the same for every appliance that uses it"
 scoreUtility:
   fr: "Les fuites de fluide frigorigene peuvent fortement peser sur l'impact climatique; un PRG plus bas limite ce risque."
   en: "Refrigerant leaks can materially increase climate impact; a lower GWP limits that risk."
