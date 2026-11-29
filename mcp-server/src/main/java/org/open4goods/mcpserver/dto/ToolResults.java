@@ -148,9 +148,10 @@ public final class ToolResults {
      *                              has an earlier price of it, otherwise the merchant of the previous best price;
      *                              absent when unknown (prices recorded before GOU-3000)
      * @param lowestPrice           lowest best price of the history, whatever its merchant
-     * @param medianPrice           usual price ({@code ProductViewMapper.usualPrice}): median of
-     *                              {@code medianMerchant}'s prices, else of all the best prices recorded since
-     *                              {@code historySince}, each change counting once; absent below 3 records
+     * @param medianPrice           usual price ({@code ProductViewMapper.usualPrice}): median of the prices of
+     *                              {@code medianMerchant}, the merchant of the best offer, when it does not exceed the
+     *                              median of all the best prices recorded since {@code historySince}; else that median.
+     *                              Each change counts once; absent below 3 records
      * @param medianMerchant        merchant whose prices give {@code medianPrice}; absent when it is the median of all
      *                              the records
      * @param historySince          date of the first price recorded by Nudger for this condition
@@ -177,14 +178,13 @@ public final class ToolResults {
             + "marchand).";
 
     /** Schema description of {@link PriceTrendView#medianPrice()}. */
-    static final String MEDIAN_PRICE_DESCRIPTION = "Prix habituel : médiane des prix de medianMerchant, le marchand dont "
-            + "la médiane est la plus basse parmi ceux qui ont au moins 3 relevés, quand elle est sous la médiane de tous "
-            + "les relevés ; sinon médiane de tous les relevés. Chaque changement de prix compte une fois. Absent sous "
-            + "3 relevés.";
+    static final String MEDIAN_PRICE_DESCRIPTION = "Prix habituel : médiane des prix de medianMerchant, le marchand de la "
+            + "meilleure offre, quand il a au moins 3 relevés et que sa médiane ne dépasse pas celle de tous les relevés ; "
+            + "sinon médiane de tous les relevés. Chaque changement de prix compte une fois. Absent sous 3 relevés.";
 
     /** Schema description of {@link PriceTrendView#medianMerchant()}. */
-    static final String MEDIAN_MERCHANT_DESCRIPTION = "Marchand dont les prix donnent medianPrice. Absent quand "
-            + "medianPrice est la médiane de tous les relevés, tous marchands confondus.";
+    static final String MEDIAN_MERCHANT_DESCRIPTION = "Marchand de la meilleure offre, dont les prix donnent "
+            + "medianPrice. Absent quand medianPrice est la médiane de tous les relevés, tous marchands confondus.";
 
     /**
      * Result of {@code get_product}. {@code newOffers} and {@code usedOffers} are the next cheapest offers after

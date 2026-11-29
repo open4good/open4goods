@@ -571,9 +571,9 @@ class EcoProductServiceTest {
     }
 
     /**
-     * Once each record has its merchant: fnac.com is stable at its own 1,000 EUR (the variation names it), and the
-     * usual price is darty.com's median, 394 EUR, instead of a median that the 1,000 EUR records pull up to 699.99:
-     * the price is still flagged high. A median of fnac.com's own prices would have called 1,000 EUR usual.
+     * Once each record has its merchant: fnac.com is stable at its own 1,000 EUR (the variation names it). Its own
+     * median, 1,000 EUR, is capped by the median of all records, 699.99 EUR, which stays the usual price: the price
+     * is still flagged high, never called usual at fnac.com.
      */
     @Test
     void priceAdviceOfRealmeOnceTheHistoryHasItsMerchants() {
@@ -583,7 +583,7 @@ class EcoProductServiceTest {
 
         assertThat(result.newPrices()).extracting("currentPrice", "trend", "lastVariation", "lastVariationMerchant",
                 "lowestPrice", "medianPrice", "medianMerchant")
-                .containsExactly(1000.0, "stable", 0.0, "fnac.com", 298.99, 394.0, "darty.com");
+                .containsExactly(1000.0, "stable", 0.0, "fnac.com", 298.99, 699.99, null);
         assertThat(result.signal()).isEqualTo("PRIX_ELEVE");
     }
 

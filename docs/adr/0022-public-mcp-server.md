@@ -177,8 +177,8 @@ Constraints known on 2026-11-28:
     last scoring run). Its rank population is `rankedAmong`, the last scoring run, told apart from
     `get_category_stats.ratedCount`, the rated products with an offer now.
   - Prices keep their cents. The high price mark is the usual price of the price history, which starts at
-    `historySince`: since GOU-3000, the lowest median among the merchants with 3 entries when it does not exceed the
-    median of all entries, else that median (`medianMerchant` names the merchant). front-api's average of the
+    `historySince`: since GOU-3000, the median of the shown offer's merchant when it has 3 entries and does not
+    exceed the median of all entries, else that median (`medianMerchant` names the merchant). front-api's average of the
     history is not shown.
   - The best offer is the cheapest offer with a tracked link, equal prices by merchant name, then new
     before used: never front-api's order, which changed between calls.
