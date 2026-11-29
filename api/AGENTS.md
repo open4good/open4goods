@@ -484,10 +484,23 @@ les met en file d'indexation complète. L'indexation temps réel continue pendan
 
 - La file complète n'est jamais vidée : une mise à jour temps réel en file avant les produits du batch est indexée
   avant eux (les workers gardent l'ordre de la file dans un bulk).
-- Par pages de `INDEXATION_PAGE_SIZE` (500), juste avant la mise en file, `ProductRepository.applyNewerOfferStates`
-  reprend `price`, `offersCount` et `lastChange` de l'état temps réel le plus récent (index, file complète, file
-  partielle) quand son `lastChange` est plus récent que celui du produit chargé. Le batch ne touche jamais
-  `lastChange`. Un état plus ancien ou égal ne remplace rien.
+- Le batch avance `lastChange` : les complétions (EPREL, Icecat, Wikidata, Amazon) agrègent leurs fragments par la
+  chaîne standard, dont `IdentityAggregationService.onDataFragment` met `lastChange` à l'heure courante. C'est voulu :
+  `lastChange` date la dernière donnée reçue, publiée comme `last_updated` par l'open data. La classification,
+  l'agrégation (`onProduct`) et la notation ne le touchent pas.
+- Le batch relève donc le `lastChange` de chaque produit au chargement. Par pages de `INDEXATION_PAGE_SIZE` (500),
+  juste avant la mise en file, `BatchOfferMerger` demande à `ProductRepository.newerOfferStates` l'état temps réel le
+  plus récent (index, file complète, file partielle) dont le `lastChange` est plus récent que ce relevé, jamais que
+  celui qu'une complétion a réécrit :
+  - sans offre ajoutée par le batch, cet état remplace `price` et `offersCount` ;
+  - avec des offres ajoutées par le batch (offres de la complétion Amazon, datées après le chargement), elles sont
+    réunies avec une copie des offres temps réel, puis `PriceAggregationService.onProduct` recalcule la meilleure offre
+    par (datasource, état) selon la règle du dernier passage de flux, le prix minimal, le nombre d'offres, les états
+    et l'historique. Si ce calcul échoue, les offres temps réel sont gardées.
+  - le `lastChange` écrit est le plus récent des deux (celui du batch, celui de l'état temps réel).
+  Garantie : une offre écrite en temps réel après le chargement n'est perdue ni par les offres chargées, ni par une
+  complétion ; une offre ajoutée par le batch n'est pas perdue non plus. Un état plus ancien ou égal au relevé ne
+  change rien.
 - Les empreintes `datasourceCodes` restent celles du chargement : un fragment dont le contenu a changé pendant le batch
   sera réagrégé en entier à sa prochaine ingestion.
 - Fenêtre restante : une mise à jour temps réel écrite entre la mise en file d'une page et son indexation (le temps de
@@ -534,10 +547,11 @@ appellent `AggregationFacadeService.sanitizeVertical` (GOU-2274). Le runbook
 - **Traitement** : la chaîne d'agrégation standard seule (`StandardAggregator.onProduct`), qui rattache ou détache la
   verticale. Ni complétion ni notation : les scores sont recalculés par le batch de 13 h ou par `POST /batch/{vertical}`,
   seule notation à la demande.
-- **Écriture**, comme le batch (GOU-1709) : par pages de `BatchService.INDEXATION_PAGE_SIZE` (500),
+- **Écriture** (GOU-1709) : par pages de `BatchService.INDEXATION_PAGE_SIZE` (500),
   `applyNewerOfferStates(page)` puis `addToFullindexationQueue(page)`. Une offre indexée ou mise en file pendant le run
-  n'est donc pas recouverte par celle lue au départ. Cela suppose que `onProduct` ne touche jamais `lastChange` (seul
-  un fragment le fait). La fenêtre restante est celle du batch.
+  n'est donc pas recouverte par celle lue au départ. Sans complétion, `lastChange` ne bouge pas pendant le run
+  (`onProduct` ne le touche jamais, seul un fragment le fait) : la comparaison se fait sur le `lastChange` du produit,
+  sans la fusion d'offres du batch. La fenêtre restante est celle du batch.
 - Un produit qui lève `AggregationSkipException` est journalisé et n'est pas réécrit.
 - L'appel rend la main une fois les produits mis en file, pas une fois indexés : attendre que la file se vide avant
   de vérifier ou d'enchaîner sur `POST /batch/{vertical}` (voir le runbook). À lancer hors du batch de 13 h.

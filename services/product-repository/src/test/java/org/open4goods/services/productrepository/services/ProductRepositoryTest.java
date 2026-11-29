@@ -436,6 +436,41 @@ class ProductRepositoryTest
     }
 
     @Test
+    void newerOfferStatesComparesWithTheVersionTheProductWasReadWith()
+    {
+        // A batch completion moved lastChange after the load: the realtime state is compared with the loaded version
+        IndexationConfig indexationConfig = new IndexationConfig();
+        indexationConfig.setProductWorkers(0);
+        indexationConfig.setPartialProductWorkers(0);
+        ProductRepository batchRepository = new ProductRepository(indexationConfig, elasticsearchOperations);
+        Product completed = new Product();
+        completed.setId(7333394145372L);
+        completed.setLastChange(5_000L);
+        Product indexed = new Product();
+        indexed.setId(7333394145372L);
+        indexed.setLastChange(2_000L);
+        indexed.setOffersCount(2);
+        org.springframework.data.elasticsearch.core.SearchHit<Product> hit =
+                org.mockito.Mockito.mock(org.springframework.data.elasticsearch.core.SearchHit.class);
+        when(hit.getContent()).thenReturn(indexed);
+        when(searchHits.getSearchHits()).thenReturn(List.of(hit));
+        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+                .thenReturn(searchHits);
+
+        java.util.Map<Long, ProductRepository.OfferState> newer =
+                batchRepository.newerOfferStates(List.of(completed), product -> 1_000L);
+
+        assertThat(newer).containsOnlyKeys(7333394145372L);
+        assertThat(newer.get(7333394145372L).lastChange()).isEqualTo(2_000L);
+        assertThat(newer.get(7333394145372L).offersCount()).isEqualTo(2);
+        assertThat(newer.get(7333394145372L).price()).isSameAs(indexed.getPrice());
+        // Compared with the lastChange the completion wrote, the same state looks older
+        assertThat(batchRepository.newerOfferStates(List.of(completed), Product::getLastChange)).isEmpty();
+        assertThat(batchRepository.applyNewerOfferStates(List.of(completed))).isZero();
+        assertThat(completed.getOffersCount()).isZero();
+    }
+
+    @Test
     void applyNewerOfferStatesReadsOnlyOfferFieldsChangedSinceTheOldestProduct()
     {
         // GOU-1709: one index read per batch page, restricted to its ids and to documents changed since

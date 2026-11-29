@@ -9,18 +9,33 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.services.aggregation.services.realtime.IdentityAggregationService;
+import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
+import org.open4goods.commons.services.BarcodeForensicsService;
+import org.open4goods.commons.services.BarcodeValidationService;
+import org.open4goods.commons.services.Gs1PrefixService;
 import org.open4goods.commons.services.ResourceService;
+import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.Price;
+import org.open4goods.model.product.BarcodeForensics;
+import org.open4goods.model.product.BarcodeType;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductPartialUpdateField;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -34,6 +49,7 @@ import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.query.Query;
+import org.slf4j.LoggerFactory;
 
 /**
  * GOU-1709: {@link BatchService#batch(VerticalConfig)} loads a vertical at the start of the 13:00 batch and
@@ -174,6 +190,160 @@ class BatchServiceRealtimeOffersTest {
 			assertThat(written.getPrice()).isSameAs(realtime.getPrice());
 			assertThat(written.getLastChange()).isEqualTo(UPDATED_AT);
 		});
+	}
+
+	/**
+	 * A completion (EPREL, Icecat, Wikidata, Amazon) aggregates its fragments through the standard chain, whose
+	 * identity service runs first and moves {@code lastChange}, the version {@code applyNewerOfferStates} compares.
+	 * An offer indexed in realtime before the completion must still survive the batch.
+	 */
+	@Test
+	@SuppressWarnings("unchecked")
+	void updateIndexedBeforeACompletionIsNotOverwritten() {
+		Product realtime = realtimeUpdate(UPDATED_AT);
+		IdentityAggregationService identity = identityService();
+		doAnswer(inv -> {
+			indexed.put(GTIN, realtime);
+			for (Product loaded : (Set<Product>) inv.getArgument(0)) {
+				identity.onDataFragment(completionFragment(), loaded, vertical);
+			}
+			return null;
+		}).when(completionFacadeService).processAll(anySet(), eq(vertical));
+
+		batchService.batch(vertical);
+
+		// Offers only: the written lastChange depends on the fix chosen (no bump at completion, or a separate version)
+		assertThat(fullQueue()).singleElement().satisfies(written -> {
+			assertThat(written.getOffersCount()).isEqualTo(2);
+			assertThat(written.getPrice()).isSameAs(realtime.getPrice());
+		});
+	}
+
+	/**
+	 * The Amazon completion adds an offer to a product, and a merchant offer of the same product is indexed in
+	 * realtime meanwhile: both are written, the batch's offer merged into a copy of the realtime prices and the best
+	 * offer recomputed.
+	 */
+	@Test
+	@SuppressWarnings("unchecked")
+	void amazonOfferOfTheBatchIsMergedWithAnOfferWrittenInRealtime() throws Exception {
+		long now = System.currentTimeMillis();
+		long loadedAt = now - Duration.ofHours(2).toMillis();
+		long realtimeAt = now - Duration.ofHours(1).toMillis();
+		Product loaded = recentProduct(loadedAt);
+		doAnswer(inv -> Stream.of(loaded)).when(repository).getProductsMatchingVerticalId(vertical);
+		// Indexed in realtime during the batch: the fnac offer of the load, plus a darty offer
+		Product realtime = recentProduct(loadedAt);
+		PRICES.onDataFragment(merchantOffer("darty.com", 479.0, realtimeAt), realtime, vertical);
+		realtime.setLastChange(realtimeAt);
+		IdentityAggregationService identity = identityService();
+		doAnswer(inv -> {
+			indexed.put(GTIN, realtime);
+			for (Product product : (Set<Product>) inv.getArgument(0)) {
+				// AmazonCompletionService: the standard chain, identity (moves lastChange) then price
+				DataFragment amazon = merchantOffer("amazon.fr", 489.0, now - Duration.ofMinutes(10).toMillis());
+				identity.onDataFragment(amazon, product, vertical);
+				PRICES.onDataFragment(amazon, product, vertical);
+			}
+			return null;
+		}).when(completionFacadeService).processAll(anySet(), eq(vertical));
+
+		batchService.batch(vertical);
+
+		assertThat(fullQueue()).singleElement().satisfies(written -> {
+			assertThat(written.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+					.containsExactlyInAnyOrder("fnac.com", "darty.com", "amazon.fr");
+			assertThat(written.getOffersCount()).isEqualTo(3);
+			assertThat(written.getPrice().getMinPrice().getDatasourceName()).isEqualTo("darty.com");
+			assertThat(written.getLastChange()).isGreaterThan(realtimeAt);
+		});
+		// The realtime prices, possibly still queued, are not changed in place
+		assertThat(realtime.getPrice().getOffers()).hasSize(2);
+	}
+
+	/** Without realtime write during the batch, the batch product is written as computed, its Amazon offer included. */
+	@Test
+	@SuppressWarnings("unchecked")
+	void withoutRealtimeWriteTheBatchProductIsWrittenAsComputed() throws Exception {
+		long now = System.currentTimeMillis();
+		long loadedAt = now - Duration.ofHours(2).toMillis();
+		Product loaded = recentProduct(loadedAt);
+		doAnswer(inv -> Stream.of(loaded)).when(repository).getProductsMatchingVerticalId(vertical);
+		IdentityAggregationService identity = identityService();
+		doAnswer(inv -> {
+			for (Product product : (Set<Product>) inv.getArgument(0)) {
+				DataFragment amazon = merchantOffer("amazon.fr", 489.0, now - Duration.ofMinutes(10).toMillis());
+				identity.onDataFragment(amazon, product, vertical);
+				PRICES.onDataFragment(amazon, product, vertical);
+			}
+			return null;
+		}).when(completionFacadeService).processAll(anySet(), eq(vertical));
+
+		batchService.batch(vertical);
+
+		assertThat(fullQueue()).singleElement().satisfies(written -> {
+			assertThat(written).isSameAs(loaded);
+			assertThat(written.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+					.containsExactlyInAnyOrder("fnac.com", "amazon.fr");
+			assertThat(written.getOffersCount()).isEqualTo(2);
+			// The completion moved lastChange, as before
+			assertThat(written.getLastChange()).isGreaterThan(loadedAt);
+		});
+	}
+
+	/** Price aggregation of the standard chain. */
+	private static final PriceAggregationService PRICES =
+			new PriceAggregationService(LoggerFactory.getLogger(BatchServiceRealtimeOffersTest.class));
+
+	/**
+	 * @param lastChange {@code lastChange} of the product
+	 * @return a product of the vertical with one fnac offer, seen an hour before {@code lastChange}
+	 */
+	private Product recentProduct(long lastChange) throws Exception {
+		Product product = new Product();
+		product.setId(GTIN);
+		product.setVertical(vertical.getId());
+		PRICES.onDataFragment(merchantOffer("fnac.com", 499.0, lastChange - Duration.ofHours(1).toMillis()), product,
+				vertical);
+		product.setLastChange(lastChange);
+		return product;
+	}
+
+	/**
+	 * @param datasource merchant datasource
+	 * @param price      offer price, in euros
+	 * @param seenAt     date of the fragment
+	 * @return a fragment carrying a new-condition offer of {@link #GTIN}
+	 */
+	private static DataFragment merchantOffer(String datasource, double price, long seenAt) {
+		DataFragment fragment = DataFragment.newOffer("https://" + datasource + "/offer", datasource);
+		fragment.addName("Offer " + datasource);
+		fragment.getReferentielAttributes().put(ReferentielKey.GTIN, String.valueOf(GTIN));
+		fragment.setProductState(ProductCondition.NEW);
+		Price offerPrice = new Price();
+		offerPrice.setCurrency(Currency.EUR);
+		offerPrice.setPrice(price);
+		offerPrice.setTimeStamp(seenAt);
+		fragment.setPrice(offerPrice);
+		fragment.setLastIndexationDate(seenAt);
+		return fragment;
+	}
+
+	/** Identity service of the standard chain, with a real barcode validation. */
+	private static IdentityAggregationService identityService() {
+		BarcodeForensicsService forensics = mock(BarcodeForensicsService.class);
+		when(forensics.analyze(any())).thenReturn(
+				new BarcodeForensics(false, BarcodeType.UNKNOWN, null, null, null, null, null, null, null, 0));
+		return new IdentityAggregationService(LoggerFactory.getLogger(BatchServiceRealtimeOffersTest.class),
+				mock(Gs1PrefixService.class), new BarcodeValidationService(), forensics);
+	}
+
+	/** A completion fragment: product data, no offer. */
+	private static DataFragment completionFragment() {
+		DataFragment fragment = new DataFragment();
+		fragment.setDatasourceName("eprel");
+		fragment.getReferentielAttributes().put(ReferentielKey.GTIN, String.valueOf(GTIN));
+		return fragment;
 	}
 
 	@Test

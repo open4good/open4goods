@@ -15,6 +15,7 @@ import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.function.ToLongFunction;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -1233,25 +1234,33 @@ public class ProductRepository {
 	/**
 	 * Offer state written by the realtime aggregation: the fields of a realtime
 	 * {@link ProductPartialUpdateHolder}, also carried by a realtime full update.
+	 *
+	 * @param lastChange  {@code lastChange} written with the offers
+	 * @param price       the offers, as written (shared with the queue or read from the index: copy before changing)
+	 * @param offersCount number of offers written with them
 	 */
-	private record OfferState(long lastChange, AggregatedPrices price, Integer offersCount) {
+	public record OfferState(long lastChange, AggregatedPrices price, Integer offersCount) {
 	}
 
-	/** Fields read back from the index by {@link #applyNewerOfferStates(Collection)}. */
+	/** Fields read back from the index by {@link #newerOfferStates(Collection, ToLongFunction)}. */
 	private static final String[] OFFER_STATE_FIELDS = { "id", "lastChange", "price", "offersCount" };
 
 	/**
 	 * Gives products about to be rewritten in full the newest realtime offer state
-	 * (GOU-1709).
+	 * (GOU-1709), compared with their own {@code lastChange}.
 	 *
-	 * <p>A batch rewrites products it loaded long before. Meanwhile the realtime
-	 * aggregation may have indexed, or queued, a newer price for some of them, always
-	 * with a newer {@code lastChange} (the batch never moves it). For each product, the
-	 * newest state among the index, the full queue and the partial queue replaces
-	 * {@code price}, {@code offersCount} and {@code lastChange} when it is newer than
-	 * the product; an older or equal state never does. Other fields stay those of the
-	 * product: the datasource hashes are kept, so a fragment whose content changed
-	 * during the batch is aggregated again in full at its next ingestion.
+	 * <p>For each product, the newest state among the index, the full queue and the
+	 * partial queue ({@link #newerOfferStates}) replaces {@code price},
+	 * {@code offersCount} and {@code lastChange} when it is newer than the product; an
+	 * older or equal state never does. Other fields stay those of the product: the
+	 * datasource hashes are kept, so a fragment whose content changed meanwhile is
+	 * aggregated again in full at its next ingestion.
+	 *
+	 * <p>Only valid for products whose {@code lastChange} has not moved since they were
+	 * read, such as {@code AggregationFacadeService.sanitizeVertical} (the standard
+	 * chain's {@code onProduct} never moves it). The vertical batch completes its
+	 * products, which moves {@code lastChange}: it compares with the value read at
+	 * load time instead.
 	 *
 	 * <p>Call it just before queueing the products, in pages of a few hundred: a full
 	 * update queued before them is indexed before them, and the gap left to a
@@ -1261,16 +1270,51 @@ public class ProductRepository {
 	 * @return number of products whose offers were replaced
 	 */
 	public int applyNewerOfferStates(Collection<Product> products) {
+		Map<Long, OfferState> newer = newerOfferStates(products, Product::getLastChange);
+		int replaced = 0;
+		for (Product product : products) {
+			OfferState state = product == null || product.getId() == null ? null : newer.get(product.getId());
+			if (state != null && state.lastChange() > product.getLastChange()) {
+				product.setPrice(state.price());
+				product.setOffersCount(state.offersCount());
+				product.setLastChange(state.lastChange());
+				replaced++;
+			}
+		}
+		return replaced;
+	}
+
+	/**
+	 * Newest realtime offer state of each product written after a given version
+	 * (GOU-1709).
+	 *
+	 * <p>A batch rewrites products it read long before. Meanwhile the realtime
+	 * aggregation may have indexed, or queued, a newer price for some of them, always
+	 * with a newer {@code lastChange}. For each product, the newest state among the
+	 * index, the full queue and the partial queue is returned when its
+	 * {@code lastChange} is strictly greater than {@code versionOf(product)} and it
+	 * carries a price. The index is read once, for the ids of the products changed
+	 * after the oldest version; a read failure is logged and only the queued states are
+	 * returned (the batch result is still written).
+	 *
+	 * @param products  products about to be queued for full indexation
+	 * @param versionOf the {@code lastChange} each product was read with
+	 * @return newer state per product id, possibly empty
+	 */
+	public Map<Long, OfferState> newerOfferStates(Collection<Product> products, ToLongFunction<Product> versionOf) {
 		Map<Long, Product> byId = new HashMap<>();
+		Map<Long, Long> versions = new HashMap<>();
 		long oldest = Long.MAX_VALUE;
 		for (Product product : products) {
 			if (product != null && product.getId() != null) {
+				long version = versionOf.applyAsLong(product);
 				byId.put(product.getId(), product);
-				oldest = Math.min(oldest, product.getLastChange());
+				versions.put(product.getId(), version);
+				oldest = Math.min(oldest, version);
 			}
 		}
 		if (byId.isEmpty()) {
-			return 0;
+			return Map.of();
 		}
 
 		// Index first, queues next: an update leaving a queue meanwhile is then read from the index
@@ -1306,18 +1350,9 @@ public class ProductRepository {
 			}
 		}
 
-		int replaced = 0;
-		for (Map.Entry<Long, OfferState> entry : newest.entrySet()) {
-			Product product = byId.get(entry.getKey());
-			OfferState state = entry.getValue();
-			if (state.lastChange() > product.getLastChange() && state.price() != null) {
-				product.setPrice(state.price());
-				product.setOffersCount(state.offersCount());
-				product.setLastChange(state.lastChange());
-				replaced++;
-			}
-		}
-		return replaced;
+		newest.entrySet().removeIf(entry -> entry.getValue().price() == null
+				|| entry.getValue().lastChange() <= versions.get(entry.getKey()));
+		return newest;
 	}
 
 	/** Keeps the newest state per product; on a tie, the one read last (queues after index). */
