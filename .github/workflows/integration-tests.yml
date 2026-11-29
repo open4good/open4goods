@@ -1,0 +1,104 @@
+name: Integration tests
+
+# Runs the *IT classes (maven-failsafe-plugin, profile "it", Testcontainers Elasticsearch) of every module that has
+# some (GOU-3082). Called by pr-gate.yml when a PR changes one of these modules or a module they depend on.
+# Two independent legs run in parallel: each one installs its upstream modules without tests, then runs only the
+# failsafe tests of its own modules (unit tests already run in ci-pr.yml).
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration-tests:
+    name: Integration tests (${{ matrix.leg }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: services
+            modules: services/product-repository,services/contribution,services/icecat
+          - leg: apps
+            modules: api,front-api
+    env:
+      # Every module holding a *IT class, across the legs; a module missing here fails the run.
+      IT_MODULES: services/product-repository services/contribution services/icecat api front-api
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Check that every module with *IT classes is covered
+        run: |
+          missing=""
+          while IFS= read -r module; do
+            case " $IT_MODULES " in
+              *" $module "*) ;;
+              *) missing="$missing $module" ;;
+            esac
+          done < <(find . -path ./frontend -prune -o -path '*/src/test/java/*' -name '*IT.java' -print \
+            | sed -E 's#^\./##; s#/src/test/java/.*##' | sort -u)
+          if [ -n "$missing" ]; then
+            echo "::error::*IT classes not run by integration-tests.yml in:$missing (add them to a leg and to pr-gate.yml)"
+            exit 1
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Install the upstream modules (no tests)
+        run: mvn --batch-mode --no-transfer-progress install -DskipTests -pl "${{ matrix.modules }}" -am
+
+      - name: Run the integration tests
+        run: >-
+          mvn --batch-mode --no-transfer-progress -Pit verify -pl "${{ matrix.modules }}"
+          -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Summarize the failsafe reports
+        if: always()
+        run: |
+          python3 - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, os
+          import xml.etree.ElementTree as ET
+
+          print(f"### Integration tests ({os.environ['LEG']})\n")
+          print("| Module | Tests | Failures | Errors | Skipped |")
+          print("| --- | ---: | ---: | ---: | ---: |")
+          failed = []
+          for summary in sorted(glob.glob("**/target/failsafe-reports/failsafe-summary.xml", recursive=True)):
+              module = summary.split("/target/")[0]
+              root = ET.parse(summary).getroot()
+              values = [root.findtext(k, "0") for k in ("completed", "failures", "errors", "skipped")]
+              print(f"| {module} | " + " | ".join(values) + " |")
+              for report in glob.glob(f"{module}/target/failsafe-reports/TEST-*.xml"):
+                  for case in ET.parse(report).getroot().iter("testcase"):
+                      if case.find("failure") is not None or case.find("error") is not None:
+                          failed.append(f"{case.get('classname')}.{case.get('name')}")
+          if failed:
+              print("\nFailed tests:\n")
+              for name in sorted(failed):
+                  print(f"- `{name}`")
+          EOF
+        env:
+          LEG: ${{ matrix.leg }}
+
+      - name: Upload the failsafe reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: failsafe-reports-${{ matrix.leg }}
+          path: "**/target/failsafe-reports/"
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Keep the project snapshots out of the Maven cache
+        if: always()
+        run: rm -rf ~/.m2/repository/org/open4goods

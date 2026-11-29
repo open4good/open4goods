@@ -58,9 +58,9 @@ import co.elastic.clients.elasticsearch.indices.IndicesBlockOptions;
  * <li>C3: on an empty Elasticsearch, the step creates {@code products-moustik} with the same mapping and settings as
  * the former repository constructor ({@code createWithMapping()} on {@link Product}).</li>
  * </ul>
- * Not picked up by surefire (IT suffix) and no failsafe execution is bound, so it is not part of the PR CI. Run it
- * with {@code mvn -pl api test -Dtest=ProductIndexMappingRunnerIT -Dsurefire.failIfNoSpecifiedTests=false} (rootless
- * Docker required).
+ * Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl api -Dit.test=ProductIndexMappingRunnerIT
+ * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @Testcontainers
 class ProductIndexMappingRunnerIT {
