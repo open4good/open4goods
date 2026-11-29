@@ -57,7 +57,7 @@ import tools.jackson.dataformat.csv.CsvSchema;
 
 /**
  * Worker thread that continuously dequeues {@link DataSourceProperties} entries from
- * {@link FeedIndexingService#getQueue()}, downloads the remote CSV file, detects its
+ * the {@link FeedIndexingService} queue, downloads the remote CSV file, detects its
  * dialect, and indexes each row as a {@link org.open4goods.model.datafragment.DataFragment}.
  * An XML feed ({@link FeedFormat#XML}) is read by {@link XmlFeedReader}, whose products become
  * rows with the same column mapping.
@@ -69,6 +69,10 @@ import tools.jackson.dataformat.csv.CsvSchema;
  * single malformed row does not abort the whole feed. Dialect (separator, quote) is
  * auto-detected by {@link CsvDialectDetector} and may be overridden
  * per-datasource in YAML.
+ *
+ * <p>An error, {@link Error} included, ends the import of the feed with a {@code Critical exception} line in the feed
+ * log and never stops the worker. An import cut by the api shutdown is logged by
+ * {@link #logImportInterruptedByShutdown()} (GOU-3118).
  *
  * @author goulven
  */
@@ -303,6 +307,12 @@ public class FeedIndexingWorker implements Runnable {
 	 */
 	private FeedIndexingJobStat stats;
 
+	/** Feed log of the import in progress, {@code null} between imports. */
+	private volatile Logger currentFeedLogger;
+
+	/** Datasource and feed label of the import in progress, {@code null} between imports. */
+	private volatile String currentFeed;
+
 	/** Number of SHA-256 hexadecimal characters identifying a feed URL in logs. */
 	private static final int FEED_URL_HASH_LENGTH = 12;
 
@@ -358,11 +368,15 @@ public class FeedIndexingWorker implements Runnable {
 				if (!csvService.getQueue().isEmpty()) {
 					// There is data to consume and queue consummation is enabled
 
-					DataSourceProperties ds = csvService.getQueue().take();
-
-					logger.info("will index {}", ds.getDatasourceConfigName());
-					fetch(ds);
-					logger.info("indexed {}", ds.getDatasourceConfigName());
+					FeedIndexingService.QueuedFeed feed = csvService.take();
+					DataSourceProperties ds = feed.datasource();
+					try {
+						logger.info("will index {}", ds.getDatasourceConfigName());
+						fetch(ds);
+						logger.info("indexed {}", ds.getDatasourceConfigName());
+					} finally {
+						csvService.ended(feed);
+					}
 
 				} else {
 					try {
@@ -371,7 +385,8 @@ public class FeedIndexingWorker implements Runnable {
 					} catch (final InterruptedException e) {
 					}
 				}
-			} catch (final Exception e) {
+			} catch (final Exception | Error e) {
+				// An Error must not end the worker thread: the next feeds would never be imported
 				logger.error("Error while dequeing DataFragments", e);
 			}
 		}
@@ -413,6 +428,8 @@ public class FeedIndexingWorker implements Runnable {
 			File destFile = null;
 			boolean xmlFeed = config.getFeedFormat() == FeedFormat.XML;
 			boolean xmlColumnsLogged = false;
+			currentFeedLogger = dedicatedLogger;
+			currentFeed = dsConfName + " - " + feedLabel;
 			try {
 				try {
 					destFile = remoteFileCachingService.downloadToTmpFile(url, safeName);
@@ -491,7 +508,8 @@ public class FeedIndexingWorker implements Runnable {
 
 				dedicatedLogger.info("Removing fetched feed file at {}", destFile);
 
-			} catch (Exception e) {
+			} catch (Exception | Error e) {
+				// An Error (OutOfMemoryError...) is logged as well: the run must not end without a line in the feed log
 				// Triggering healthcheck down in the CsvService
 				csvService.brokenCsv(feedLabel);
 				logger.error("Critical exception while parsing CSV file: {} : {}", dsConfName, feedLabel, e);
@@ -504,6 +522,8 @@ public class FeedIndexingWorker implements Runnable {
 				csvService.finished(stats, dsProperties);
 				closeRows(rows, dedicatedLogger);
 				deleteTemporaryFile(url, destFile, dedicatedLogger);
+				currentFeed = null;
+				currentFeedLogger = null;
 			}
 
 			dedicatedLogger.warn("Done: {} (imported: {}, errors: {}, not_validable: {}, excluded: {}, tracking_rewritten: {}, untracked_rejected: {}) - {}",
@@ -513,6 +533,26 @@ public class FeedIndexingWorker implements Runnable {
 	}
 
 	
+
+	/**
+	 * Logs, in the main log and in the feed log, the import this worker runs when the api shuts down. The JVM stops
+	 * before the import ends: without this line the feed log stops with no error (GOU-3118). Does nothing between
+	 * imports.
+	 */
+	void logImportInterruptedByShutdown() {
+		Logger feedLogger = currentFeedLogger;
+		String feed = currentFeed;
+		FeedIndexingJobStat current = stats();
+		if (feedLogger == null || feed == null) {
+			return;
+		}
+		long rows = current == null ? 0 : current.getProcessed();
+		long indexed = current == null ? 0 : current.getIndexed();
+		logger.error("Feed import interrupted by the api shutdown: {} ({} rows read, {} indexed). The feed keeps its previous offers until the next feed indexation",
+				feed, rows, indexed);
+		feedLogger.error("Feed import interrupted by the api shutdown: {} ({} rows read, {} indexed). The feed keeps its previous offers until the next feed indexation",
+				feed, rows, indexed);
+	}
 
 	/**
 	 * Builds a {@link CsvSchema} for {@code destFile} by running dialect auto-detection and then

@@ -3,8 +3,10 @@ package org.open4goods.services.feedservice.service;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.Charset;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
@@ -37,30 +39,81 @@ public class FeedIndexingService implements HealthIndicator {
     private static final int JOBS_QUEUE_CAPACITY = 1000;
 
     private final CsvDialectDetector csvDialectDetector = new CsvDialectDetector();
-    private final BlockingQueue<DataSourceProperties> queue = new LinkedBlockingQueue<>(JOBS_QUEUE_CAPACITY);
+    private final BlockingQueue<QueuedFeed> queue = new LinkedBlockingQueue<>(JOBS_QUEUE_CAPACITY);
     private final Map<String, FeedIndexingJobStat> runningJobs = new ConcurrentHashMap<>();
     private final AtomicLong feedNoUrls = new AtomicLong(0L);
     private final Set<String> brokenCsvFiles = Collections.synchronizedSet(new HashSet<>());
+    private final List<FeedIndexingWorker> feedWorkers = new ArrayList<>();
+    private volatile FeedIndexingActivityListener activityListener = FeedIndexingActivityListener.NONE;
 
     public FeedIndexingService(FeedIndexingProperties properties, DataFragmentCompletionService completionService,
             DataFragmentIndexer dataFragmentIndexer, RemoteFileCachingService remoteFileCachingService,
             String logsFolder) {
         int workers = Math.max(1, properties.getConcurrentFetcherTask());
         for (int i = 0; i < workers; i++) {
-            Thread worker = new Thread(new FeedIndexingWorker(this, completionService, dataFragmentIndexer,
-                    properties.getWorkerPauseDurationMs(), logsFolder, remoteFileCachingService));
-            worker.setName("feed-indexing-worker-" + i);
-            worker.start();
+            FeedIndexingWorker worker = new FeedIndexingWorker(this, completionService, dataFragmentIndexer,
+                    properties.getWorkerPauseDurationMs(), logsFolder, remoteFileCachingService);
+            feedWorkers.add(worker);
+            Thread thread = new Thread(worker);
+            thread.setName("feed-indexing-worker-" + i);
+            thread.start();
         }
     }
 
+    /**
+     * Registers the listener told when feeds are queued and when their import ends (GOU-3118). Feeds queued
+     * before the registration are not reported.
+     *
+     * @param activityListener the listener, {@code null} to remove it
+     */
+    public void setActivityListener(FeedIndexingActivityListener activityListener) {
+        this.activityListener = activityListener == null ? FeedIndexingActivityListener.NONE : activityListener;
+    }
+
     public void start(final DataSourceProperties config, final String datasourceConfName) {
+        FeedIndexingActivityListener listener = activityListener;
+        notify(listener, true);
         try {
-            queue.put(config);
+            queue.put(new QueuedFeed(config, listener));
         } catch (InterruptedException e) {
+            notify(listener, false);
             Thread.currentThread().interrupt();
             LOGGER.error("Error while putting CSV feed indexing job in queue", e);
         }
+    }
+
+    /**
+     * Takes the next queued feed, waiting for one.
+     */
+    QueuedFeed take() throws InterruptedException {
+        return queue.take();
+    }
+
+    /**
+     * Ends the import of a feed taken by {@link #take()}, whatever its outcome.
+     */
+    void ended(QueuedFeed feed) {
+        notify(feed.listener(), false);
+    }
+
+    private static void notify(FeedIndexingActivityListener listener, boolean queued) {
+        // The listener never stops an import
+        try {
+            if (queued) {
+                listener.feedQueued();
+            } else {
+                listener.feedEnded();
+            }
+        } catch (RuntimeException e) {
+            LOGGER.error("Feed indexing activity listener failed", e);
+        }
+    }
+
+    /**
+     * @return a snapshot of the feeds waiting in the queue
+     */
+    public List<DataSourceProperties> getQueue() {
+        return queue.stream().map(QueuedFeed::datasource).toList();
     }
 
     public void stop(final String providerName) {
@@ -95,15 +148,28 @@ public class FeedIndexingService implements HealthIndicator {
         return GenericFileLogger.initLogger(datasourceConfigName, level, logDir);
     }
 
+    /**
+     * Logs, in the main log and in the feed log, the imports cut by the api shutdown and the feeds left in the
+     * queue: a stopped JVM never reaches the end of the import (GOU-3118).
+     */
     @PreDestroy
-    private void destroy() {
+    public void destroy() {
+        for (FeedIndexingWorker worker : feedWorkers) {
+            worker.logImportInterruptedByShutdown();
+        }
+        int queued = queue.size();
+        if (queued > 0) {
+            LOGGER.error("Api shutdown: {} queued feeds will not be imported before the next feed indexation", queued);
+        }
         for (final String provider : runningJobs.keySet().stream().collect(Collectors.toSet())) {
             stop(provider);
         }
     }
 
-    public BlockingQueue<DataSourceProperties> getQueue() {
-        return queue;
+    /**
+     * A queued feed, with the listener told when it was queued.
+     */
+    record QueuedFeed(DataSourceProperties datasource, FeedIndexingActivityListener listener) {
     }
 
     public synchronized void incrementFeedNoUrls() {
