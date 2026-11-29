@@ -1,0 +1,38 @@
+{
+  "gtin": 4061275230406,
+  "fullSlug": "/lave-vaisselles/4061275230406-medion-md-37763",
+  "base": {
+    "gtin": 4061275230406,
+    "vertical": "dishwasher",
+    "bestName": "Medion MD 37763"
+  },
+  "identity": {
+    "brand": "MEDION",
+    "model": "MD 37763"
+  },
+  "names": {
+    "displayName": "Medion MD 37763"
+  },
+  "scores": {
+    "scores": {
+      "ECOSCORE": {
+        "id": "ECOSCORE",
+        "value": 16.9
+      }
+    },
+    "impactScore": {
+      "status": "RATED",
+      "methodologyVersion": 2,
+      "currentMethodologyVersion": 2,
+      "position": 2,
+      "ratedCount": 900,
+      "betterThanPercent": 90,
+      "level": "tres-bon"
+    }
+  },
+  "offers": {
+    "offersCount": 0,
+    "hasOccasions": false,
+    "offersByCondition": {}
+  }
+}

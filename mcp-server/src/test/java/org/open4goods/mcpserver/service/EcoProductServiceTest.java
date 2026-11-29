@@ -69,6 +69,28 @@ class EcoProductServiceTest {
     private static final String CONDITIONS_BUCKETS = "{\"name\":\"conditions\",\"type\":\"terms\",\"buckets\":["
             + "{\"key\":\"NEW\",\"count\":580,\"missing\":false},{\"key\":\"OCCASION\",\"count\":90,\"missing\":false}]}";
 
+    /**
+     * Aggregations of the washing-machine filters: USAGE_COST_YEAR is filled in by no product, so
+     * list_category_filters leaves it out.
+     */
+    private static final String MEASURED_FILTERS = """
+            {"name":"USAGE_COST_YEAR","type":"range","buckets":[{"key":"ES-UNKNOWN","count":612,"missing":true}]},
+            {"name":"CLASSE_ENERGY","type":"terms","buckets":[{"key":"C","count":300,"missing":false},
+              {"key":"A","count":200,"missing":false},{"key":"INCONNUE","count":20,"missing":false},
+              {"key":"A+++","count":15,"missing":false},{"key":"B","count":10,"missing":false},
+              {"key":"ES-UNKNOWN","count":112,"missing":true}]},
+            {"name":"WIDTH","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":600,"missing":false},
+              {"key":"ES-UNKNOWN","count":12,"missing":true}],"min":44.8,"max":70.0},
+            {"name":"WASHING_CAPACITY","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":590,"missing":false}],
+              "min":5.0,"max":12.0},
+            {"name":"INSTALLATION_TYPE","type":"terms","buckets":[{"key":"HUBLOT","count":500,"missing":false},
+              {"key":"TOP","count":112,"missing":false}]},
+            {"name":"SPIN_SPEED","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":402,"missing":false}],
+              "min":1000.0,"max":1600.0},
+            {"name":"BRAND","type":"terms","buckets":[{"key":"BOSCH","count":120,"missing":false},
+              {"key":"SAMSUNG","count":90,"missing":false}]}
+            """;
+
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
     private MockRestServiceServer server;
     private EcoProductService service;
@@ -534,7 +556,7 @@ class EcoProductServiceTest {
 
     @Test
     void searchAppliesTheSubcategoryTheTechnicalFiltersAndTheMinimumImpactScore() {
-        expectFilterFields();
+        expectMeasuredFilters();
         server.expect(requestTo(Matchers.startsWith(FRONT + "/products/cards?verticalId=washing-machine")))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().json("""
@@ -569,15 +591,23 @@ class EcoProductServiceTest {
 
     @Test
     void searchRejectsAFilterKeyThatTheCategoryDoesNotOfferNamingItBounded() {
-        expectFilterFields();
-        server.expect(never(), requestTo(Matchers.startsWith(FRONT + "/products?")));
+        expectMeasuredFilters();
+        server.expect(never(), requestTo(Matchers.startsWith(FRONT + "/products/cards?")));
 
-        // The key never reaches front-api; the error names it so that the agent can fix it.
+        // The key never reaches front-api; the error names it so that the agent can fix it, with the keys
+        // list_category_filters gives and no other.
         assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
                 null, List.of(new ProductFilter("excludedCauses", null, null, List.of("X"))), null, null), "claude"))
                 .hasMessage("Filtre inconnu pour cette catégorie : « excludedCauses ». Filtres possibles : "
-                        + "USAGE_COST_YEAR, CLASSE_ENERGY, WIDTH, WASHING_CAPACITY, INSTALLATION_TYPE, SPIN_SPEED, BRAND "
+                        + "CLASSE_ENERGY, WIDTH, WASHING_CAPACITY, INSTALLATION_TYPE, SPIN_SPEED, BRAND "
                         + "(voir list_category_filters).");
+        // A typed attribute that no product fills in is not listed by list_category_filters: it is refused as well.
+        assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
+                null, List.of(new ProductFilter("USAGE_COST_YEAR", null, 100.0, null)), null, null), "claude"))
+                .hasMessageStartingWith("Filtre inconnu pour cette catégorie : « USAGE_COST_YEAR ». Filtres possibles : "
+                        + "CLASSE_ENERGY,");
+        assertThat(filterService.describe("washing-machine").filters()).extracting("key")
+                .doesNotContain("USAGE_COST_YEAR");
         assertThatThrownBy(() -> service.search(new SearchQuery(null, "washing-machine", null, null, null, null, null,
                 null, List.of(new ProductFilter("A_KEY_OF_SIXTY_CHARACTERS_THAT_IS_REPEATED_TO_THE_AGENT_ONLY_CUT",
                         null, null, List.of("X"))), null, null), "claude"))
@@ -624,23 +654,7 @@ class EcoProductServiceTest {
                           {"name":"SPIN_SPEED","field":"attributes.indexed.SPIN_SPEED.numericValue","type":"range","step":1.0E9},
                           {"name":"BRAND","field":"attributes.referentielAttributes.BRAND","type":"terms","buckets":25}]}}
                         """, true))
-                .andRespond(withSuccess(searchPage(612, "", """
-                        {"name":"USAGE_COST_YEAR","type":"range","buckets":[{"key":"ES-UNKNOWN","count":612,"missing":true}]},
-                        {"name":"CLASSE_ENERGY","type":"terms","buckets":[{"key":"C","count":300,"missing":false},
-                          {"key":"A","count":200,"missing":false},{"key":"INCONNUE","count":20,"missing":false},
-                          {"key":"A+++","count":15,"missing":false},{"key":"B","count":10,"missing":false},
-                          {"key":"ES-UNKNOWN","count":112,"missing":true}]},
-                        {"name":"WIDTH","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":600,"missing":false},
-                          {"key":"ES-UNKNOWN","count":12,"missing":true}],"min":44.8,"max":70.0},
-                        {"name":"WASHING_CAPACITY","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":590,"missing":false}],
-                          "min":5.0,"max":12.0},
-                        {"name":"INSTALLATION_TYPE","type":"terms","buckets":[{"key":"HUBLOT","count":500,"missing":false},
-                          {"key":"TOP","count":112,"missing":false}]},
-                        {"name":"SPIN_SPEED","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":402,"missing":false}],
-                          "min":1000.0,"max":1600.0},
-                        {"name":"BRAND","type":"terms","buckets":[{"key":"BOSCH","count":120,"missing":false},
-                          {"key":"SAMSUNG","count":90,"missing":false}]}
-                        """), MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess(searchPage(612, "", MEASURED_FILTERS), MediaType.APPLICATION_JSON));
 
         CategoryFiltersResult result = filterService.describe("washing-machine");
 
@@ -827,6 +841,16 @@ class EcoProductServiceTest {
         expectCategoryDetails();
         server.expect(manyTimes(), requestTo(FRONT + "/products/fields/filters/washing-machine?domainLanguage=fr"))
                 .andRespond(withSuccess(fixture("fields-washing-machine.json"), MediaType.APPLICATION_JSON));
+    }
+
+    /**
+     * The filter fields of washing-machine and their aggregations, as list_category_filters reads them.
+     */
+    private void expectMeasuredFilters() {
+        expectFilterFields();
+        server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/products?verticalId=washing-machine")))
+                .andExpect(queryParam("include", FrontApiClient.COUNT_INCLUDE))
+                .andRespond(withSuccess(searchPage(612, "", MEASURED_FILTERS), MediaType.APPLICATION_JSON));
     }
 
     private void expectSearch(String include, int pageNumber, String body, String response) {

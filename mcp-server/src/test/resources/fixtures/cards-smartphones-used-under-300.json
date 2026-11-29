@@ -1,0 +1,248 @@
+{
+  "products": {
+    "page": {
+      "number": 0,
+      "size": 3,
+      "totalElements": 3
+    },
+    "data": [
+      {
+        "gtin": 3700764734926,
+        "fullSlug": "/smartphones/3700764734926-crosscall-stellar-m6e",
+        "base": {
+          "gtin": 3700764734926,
+          "vertical": "smartphones",
+          "bestName": "Crosscall STELLAR-M6E"
+        },
+        "identity": {
+          "brand": "CROSSCALL",
+          "model": "STELLAR-M6E"
+        },
+        "names": {
+          "displayName": "Crosscall STELLAR-M6E"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 14.2
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 8,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 2,
+          "bestPrice": {
+            "datasourceName": "boulanger.com",
+            "condition": "NEW",
+            "price": 274.34,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-boulanger-com-3700764734926",
+            "url": "/contrib/fake-token-boulanger-com-3700764734926"
+          },
+          "bestNewOffer": {
+            "datasourceName": "boulanger.com",
+            "condition": "NEW",
+            "price": 274.34,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-boulanger-com-3700764734926",
+            "url": "/contrib/fake-token-boulanger-com-3700764734926"
+          },
+          "bestOccasionOffer": {
+            "datasourceName": "backmarket.fr",
+            "condition": "OCCASION",
+            "price": 377.65,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-backmarket-fr-3700764734926",
+            "url": "/contrib/fake-token-backmarket-fr-3700764734926"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "boulanger.com",
+                "condition": "NEW",
+                "price": 274.34,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-boulanger-com-3700764734926",
+                "url": "/contrib/fake-token-boulanger-com-3700764734926"
+              }
+            ],
+            "OCCASION": [
+              {
+                "datasourceName": "backmarket.fr",
+                "condition": "OCCASION",
+                "price": 377.65,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-backmarket-fr-3700764734926",
+                "url": "/contrib/fake-token-backmarket-fr-3700764734926"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "gtin": 6941764466838,
+        "fullSlug": "/smartphones/6941764466838-realme-rmx5061",
+        "base": {
+          "gtin": 6941764466838,
+          "vertical": "smartphones",
+          "bestName": "Realme RMX5061"
+        },
+        "identity": {
+          "brand": "REALME",
+          "model": "RMX5061"
+        },
+        "names": {
+          "displayName": "Realme RMX5061"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 12.8
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 40,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": {
+            "datasourceName": "amazon.fr",
+            "condition": "NEW",
+            "price": 1000.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-amazon-fr-6941764466838",
+            "url": "/contrib/fake-token-amazon-fr-6941764466838"
+          },
+          "bestNewOffer": {
+            "datasourceName": "amazon.fr",
+            "condition": "NEW",
+            "price": 1000.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-amazon-fr-6941764466838",
+            "url": "/contrib/fake-token-amazon-fr-6941764466838"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "amazon.fr",
+                "condition": "NEW",
+                "price": 1000.0,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-amazon-fr-6941764466838",
+                "url": "/contrib/fake-token-amazon-fr-6941764466838"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "gtin": 8720254448011,
+        "fullSlug": "/smartphones/8720254448011-fairphone-5",
+        "base": {
+          "gtin": 8720254448011,
+          "vertical": "smartphones",
+          "bestName": "Fairphone 5"
+        },
+        "identity": {
+          "brand": "FAIRPHONE",
+          "model": "5"
+        },
+        "names": {
+          "displayName": "Fairphone 5"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 12.1
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 55,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 3,
+          "bestPrice": {
+            "datasourceName": "backmarket.fr",
+            "condition": "OCCASION",
+            "price": 289.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-backmarket-fr-8720254448011",
+            "url": "/contrib/fake-token-backmarket-fr-8720254448011"
+          },
+          "bestNewOffer": {
+            "datasourceName": "fnac.com",
+            "condition": "NEW",
+            "price": 549.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-fnac-com-8720254448011",
+            "url": "/contrib/fake-token-fnac-com-8720254448011"
+          },
+          "bestOccasionOffer": {
+            "datasourceName": "backmarket.fr",
+            "condition": "OCCASION",
+            "price": 289.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-backmarket-fr-8720254448011",
+            "url": "/contrib/fake-token-backmarket-fr-8720254448011"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "fnac.com",
+                "condition": "NEW",
+                "price": 549.0,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-fnac-com-8720254448011",
+                "url": "/contrib/fake-token-fnac-com-8720254448011"
+              }
+            ],
+            "OCCASION": [
+              {
+                "datasourceName": "backmarket.fr",
+                "condition": "OCCASION",
+                "price": 289.0,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-backmarket-fr-8720254448011",
+                "url": "/contrib/fake-token-backmarket-fr-8720254448011"
+              },
+              {
+                "datasourceName": "rakuten.fr",
+                "condition": "OCCASION",
+                "price": 295.5,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-rakuten-fr-8720254448011",
+                "url": "/contrib/fake-token-rakuten-fr-8720254448011"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "aggregations": []
+}

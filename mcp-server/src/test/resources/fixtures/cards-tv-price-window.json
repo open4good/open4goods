@@ -1,0 +1,304 @@
+{
+  "products": {
+    "page": {
+      "number": 0,
+      "size": 4,
+      "totalElements": 4
+    },
+    "data": [
+      {
+        "gtin": 6942147483642,
+        "fullSlug": "/televiseurs/6942147483642-tv-a",
+        "base": {
+          "gtin": 6942147483642,
+          "vertical": "tv",
+          "bestName": "TV A 32"
+        },
+        "identity": {
+          "brand": "ACME",
+          "model": "A32"
+        },
+        "names": {
+          "displayName": "TV A 32"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 8.1
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 400,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": {
+            "datasourceName": "cdiscount.com",
+            "condition": "NEW",
+            "price": 136.85,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-cdiscount-com-6942147483642",
+            "url": "/contrib/fake-token-cdiscount-com-6942147483642"
+          },
+          "bestNewOffer": {
+            "datasourceName": "cdiscount.com",
+            "condition": "NEW",
+            "price": 136.85,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-cdiscount-com-6942147483642",
+            "url": "/contrib/fake-token-cdiscount-com-6942147483642"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "cdiscount.com",
+                "condition": "NEW",
+                "price": 136.85,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-cdiscount-com-6942147483642",
+                "url": "/contrib/fake-token-cdiscount-com-6942147483642"
+              }
+            ]
+          }
+        },
+        "attributes": {
+          "indexedAttributes": {
+            "DIAGONALE_POUCES": {
+              "name": "Diagonale",
+              "value": "32",
+              "numericValue": 32.0
+            }
+          }
+        }
+      },
+      {
+        "gtin": 8435674780439,
+        "fullSlug": "/televiseurs/8435674780439-nilait",
+        "base": {
+          "gtin": 8435674780439,
+          "vertical": "tv",
+          "bestName": "NILAIT 32"
+        },
+        "identity": {
+          "brand": "NILAIT",
+          "model": "NI32"
+        },
+        "names": {
+          "displayName": "NILAIT 32"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 7.4
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 520,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": {
+            "datasourceName": "cdiscount.com",
+            "condition": "NEW",
+            "price": 136.85,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-cdiscount-com-8435674780439",
+            "url": "/contrib/fake-token-cdiscount-com-8435674780439"
+          },
+          "bestNewOffer": {
+            "datasourceName": "cdiscount.com",
+            "condition": "NEW",
+            "price": 136.85,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-cdiscount-com-8435674780439",
+            "url": "/contrib/fake-token-cdiscount-com-8435674780439"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "cdiscount.com",
+                "condition": "NEW",
+                "price": 136.85,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-cdiscount-com-8435674780439",
+                "url": "/contrib/fake-token-cdiscount-com-8435674780439"
+              }
+            ]
+          }
+        },
+        "attributes": {
+          "indexedAttributes": {
+            "DIAGONALE_POUCES": {
+              "name": "Diagonale",
+              "value": "32",
+              "numericValue": 32.0
+            }
+          }
+        }
+      },
+      {
+        "gtin": 4975769474866,
+        "fullSlug": "/televiseurs/4975769474866-jvc",
+        "base": {
+          "gtin": 4975769474866,
+          "vertical": "tv",
+          "bestName": "JVC LT-32"
+        },
+        "identity": {
+          "brand": "JVC",
+          "model": "LT-32"
+        },
+        "names": {
+          "displayName": "JVC LT-32"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 9.0
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 310,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": {
+            "datasourceName": "electrodepot.fr",
+            "condition": "NEW",
+            "price": 119.99,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-electrodepot-fr-4975769474866",
+            "url": "/contrib/fake-token-electrodepot-fr-4975769474866"
+          },
+          "bestNewOffer": {
+            "datasourceName": "electrodepot.fr",
+            "condition": "NEW",
+            "price": 119.99,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-electrodepot-fr-4975769474866",
+            "url": "/contrib/fake-token-electrodepot-fr-4975769474866"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "electrodepot.fr",
+                "condition": "NEW",
+                "price": 119.99,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-electrodepot-fr-4975769474866",
+                "url": "/contrib/fake-token-electrodepot-fr-4975769474866"
+              }
+            ]
+          }
+        },
+        "attributes": {
+          "indexedAttributes": {
+            "DIAGONALE_POUCES": {
+              "name": "Diagonale",
+              "value": "32",
+              "numericValue": 32.0
+            }
+          }
+        }
+      },
+      {
+        "gtin": 3760075780015,
+        "fullSlug": "/televiseurs/3760075780015-tv-d",
+        "base": {
+          "gtin": 3760075780015,
+          "vertical": "tv",
+          "bestName": "TV D 32"
+        },
+        "identity": {
+          "brand": "ACME",
+          "model": "D32"
+        },
+        "names": {
+          "displayName": "TV D 32"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 8.8
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 350,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": {
+            "datasourceName": "darty.com",
+            "condition": "NEW",
+            "price": 149.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-darty-com-3760075780015",
+            "url": "/contrib/fake-token-darty-com-3760075780015"
+          },
+          "bestNewOffer": {
+            "datasourceName": "darty.com",
+            "condition": "NEW",
+            "price": 149.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-darty-com-3760075780015",
+            "url": "/contrib/fake-token-darty-com-3760075780015"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "darty.com",
+                "condition": "NEW",
+                "price": 149.0,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-darty-com-3760075780015",
+                "url": "/contrib/fake-token-darty-com-3760075780015"
+              }
+            ]
+          }
+        },
+        "attributes": {
+          "indexedAttributes": {
+            "DIAGONALE_POUCES": {
+              "name": "Diagonale",
+              "value": "32",
+              "numericValue": 32.0
+            }
+          }
+        }
+      }
+    ]
+  },
+  "aggregations": []
+}

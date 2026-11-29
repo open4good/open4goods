@@ -1,0 +1,88 @@
+{
+  "products": {
+    "page": {
+      "number": 0,
+      "size": 2,
+      "totalElements": 2
+    },
+    "data": [
+      {
+        "gtin": 8050147724224,
+        "fullSlug": "/fours/8050147724224-hotpoint-hao3-k78psu1z-b",
+        "base": {
+          "gtin": 8050147724224,
+          "vertical": "oven",
+          "bestName": "Hotpoint HAO3 K78PSU1Z B"
+        },
+        "identity": {
+          "brand": "HOTPOINT",
+          "model": "HAO3 K78PSU1Z B"
+        },
+        "names": {
+          "displayName": "Hotpoint HAO3 K78PSU1Z B"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 17.3
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 1,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 0,
+          "hasOccasions": false,
+          "offersByCondition": {}
+        }
+      },
+      {
+        "gtin": 4242005901232,
+        "fullSlug": "/fours/4242005901232-four-pyrolyse-x",
+        "base": {
+          "gtin": 4242005901232,
+          "vertical": "oven",
+          "bestName": "Four pyrolyse X"
+        },
+        "identity": {
+          "brand": "ACME",
+          "model": "PX1"
+        },
+        "names": {
+          "displayName": "Four pyrolyse X"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 16.8
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 2,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 0,
+          "hasOccasions": false,
+          "offersByCondition": {}
+        }
+      }
+    ]
+  },
+  "aggregations": []
+}

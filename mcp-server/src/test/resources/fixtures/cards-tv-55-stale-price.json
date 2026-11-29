@@ -1,0 +1,239 @@
+{
+  "products": {
+    "page": {
+      "number": 0,
+      "size": 3,
+      "totalElements": 3
+    },
+    "data": [
+      {
+        "gtin": 8806096356975,
+        "fullSlug": "/televiseurs/8806096356975-lg-oled55c54la",
+        "base": {
+          "gtin": 8806096356975,
+          "vertical": "tv",
+          "bestName": "LG OLED55C54LA"
+        },
+        "identity": {
+          "brand": "LG",
+          "model": "OLED55C54LA"
+        },
+        "names": {
+          "displayName": "LG OLED55C54LA"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 15.1
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 12,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 2,
+          "bestPrice": {
+            "datasourceName": "fnac.com",
+            "condition": "NEW",
+            "price": 1569.97,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-fnac-com-8806096356975",
+            "url": "/contrib/fake-token-fnac-com-8806096356975"
+          },
+          "bestNewOffer": {
+            "datasourceName": "fnac.com",
+            "condition": "NEW",
+            "price": 1569.97,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-fnac-com-8806096356975",
+            "url": "/contrib/fake-token-fnac-com-8806096356975"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "fnac.com",
+                "condition": "NEW",
+                "price": 1569.97,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-fnac-com-8806096356975",
+                "url": "/contrib/fake-token-fnac-com-8806096356975"
+              },
+              {
+                "datasourceName": "darty.com",
+                "condition": "NEW",
+                "price": 1629.97,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-darty-com-8806096356975",
+                "url": "/contrib/fake-token-darty-com-8806096356975"
+              }
+            ]
+          }
+        },
+        "attributes": {
+          "indexedAttributes": {
+            "DIAGONALE_POUCES": {
+              "name": "Diagonale",
+              "value": "55",
+              "numericValue": 55.0
+            }
+          }
+        }
+      },
+      {
+        "gtin": 8718863042123,
+        "fullSlug": "/televiseurs/8718863042123-philips-55oled759",
+        "base": {
+          "gtin": 8718863042123,
+          "vertical": "tv",
+          "bestName": "Philips 55OLED759"
+        },
+        "identity": {
+          "brand": "PHILIPS",
+          "model": "55OLED759"
+        },
+        "names": {
+          "displayName": "Philips 55OLED759"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 14.6
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 20,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": {
+            "datasourceName": "boulanger.com",
+            "condition": "NEW",
+            "price": 1099.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-boulanger-com-8718863042123",
+            "url": "/contrib/fake-token-boulanger-com-8718863042123"
+          },
+          "bestNewOffer": {
+            "datasourceName": "boulanger.com",
+            "condition": "NEW",
+            "price": 1099.0,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-boulanger-com-8718863042123",
+            "url": "/contrib/fake-token-boulanger-com-8718863042123"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "boulanger.com",
+                "condition": "NEW",
+                "price": 1099.0,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-boulanger-com-8718863042123",
+                "url": "/contrib/fake-token-boulanger-com-8718863042123"
+              }
+            ]
+          }
+        },
+        "attributes": {
+          "indexedAttributes": {
+            "DIAGONALE_POUCES": {
+              "name": "Diagonale",
+              "value": "55",
+              "numericValue": 55.0
+            }
+          }
+        }
+      },
+      {
+        "gtin": 4548736154562,
+        "fullSlug": "/televiseurs/4548736154562-sony-xr-55a75l",
+        "base": {
+          "gtin": 4548736154562,
+          "vertical": "tv",
+          "bestName": "Sony XR-55A75L"
+        },
+        "identity": {
+          "brand": "SONY",
+          "model": "XR-55A75L"
+        },
+        "names": {
+          "displayName": "Sony XR-55A75L"
+        },
+        "scores": {
+          "scores": {
+            "ECOSCORE": {
+              "id": "ECOSCORE",
+              "value": 13.9
+            }
+          },
+          "impactScore": {
+            "status": "RATED",
+            "methodologyVersion": 2,
+            "currentMethodologyVersion": 2,
+            "position": 31,
+            "ratedCount": 900,
+            "betterThanPercent": 90,
+            "level": "tres-bon"
+          }
+        },
+        "offers": {
+          "offersCount": 1,
+          "bestPrice": {
+            "datasourceName": "darty.com",
+            "condition": "NEW",
+            "price": 1190.5,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-darty-com-4548736154562",
+            "url": "/contrib/fake-token-darty-com-4548736154562"
+          },
+          "bestNewOffer": {
+            "datasourceName": "darty.com",
+            "condition": "NEW",
+            "price": 1190.5,
+            "currency": "EUR",
+            "affiliationToken": "fake-token-darty-com-4548736154562",
+            "url": "/contrib/fake-token-darty-com-4548736154562"
+          },
+          "offersByCondition": {
+            "NEW": [
+              {
+                "datasourceName": "darty.com",
+                "condition": "NEW",
+                "price": 1190.5,
+                "currency": "EUR",
+                "affiliationToken": "fake-token-darty-com-4548736154562",
+                "url": "/contrib/fake-token-darty-com-4548736154562"
+              }
+            ]
+          }
+        },
+        "attributes": {
+          "indexedAttributes": {
+            "DIAGONALE_POUCES": {
+              "name": "Diagonale",
+              "value": "55",
+              "numericValue": 55.0
+            }
+          }
+        }
+      }
+    ]
+  },
+  "aggregations": []
+}
