@@ -102,6 +102,15 @@ class ToolContractTest {
         JsonNode prices = property(sheet, sheet, "newPrices");
         assertThat(property(sheet, prices, "historySince").path("format").asString()).isEqualTo("date");
         assertThat(prices.has("required")).isFalse();
+        // GOU-3000: the merchant of the usual price and of the compared price, optional, with their meaning.
+        assertThat(property(sheet, prices, "medianPrice").path("description").asString())
+                .contains("Prix habituel", "medianMerchant");
+        assertThat(property(sheet, prices, "medianMerchant").path("description").asString())
+                .contains("medianPrice");
+        assertThat(property(sheet, prices, "lastVariation").path("description").asString())
+                .contains("lastVariationMerchant", "pas une hausse ni une baisse d'un marchand");
+        assertThat(property(sheet, prices, "lastVariationMerchant").path("description").asString())
+                .contains("lastVariation");
         assertThat(names(property(sheet, property(sheet, sheet, "newOffers"), "items").path("required")))
                 .containsExactly("condition");
         // Methodology 1 criteria carry no weight (TVs still run it in prod): weightPercent is optional everywhere.

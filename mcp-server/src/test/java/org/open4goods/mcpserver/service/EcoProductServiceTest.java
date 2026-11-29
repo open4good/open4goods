@@ -63,6 +63,7 @@ class EcoProductServiceTest {
     private static final long NOT_COVERED = 3016661234567L;
     private static final long UNCOVERED_CATEGORY = 4242005777777L;
     private static final long HISENSE = 6901101830371L;
+    private static final long REALME = 6941764466838L;
     /** Start of the body of the active offers count, which also counts the products per offer condition. */
     private static final String CONDITIONS_AGG = "{\"aggs\":{\"aggs\":[{\"name\":\"conditions\",\"field\":\"price.conditions\","
             + "\"type\":\"terms\",\"buckets\":5}]}";
@@ -518,14 +519,82 @@ class EcoProductServiceTest {
         server.verify();
     }
 
+    /**
+     * GOU-3000, Hisense WF3S8043BB3 before the history stored merchants: the prod history of nudger.fr since
+     * 2026-05-11 (29 changes), e.leclerc at 339.99 EUR. The 900 to 1,279 EUR marketplace prices of the days e.leclerc
+     * was missing make the median 943.73 EUR (902.45 on beta), and 339.99 EUR looks 64 % below it.
+     */
+    @Test
+    void priceAdviceOfHisenseBeforeTheMerchantWasStored() {
+        expectProduct(HISENSE, "product-hisense-history-before.json");
+
+        PriceAdviceResult result = service.priceAdvice(String.valueOf(HISENSE), "claude");
+
+        assertThat(result.newPrices()).extracting("currentPrice", "trend", "lastVariation", "lastVariationMerchant",
+                "lowestPrice", "medianPrice", "medianMerchant", "highestPrice")
+                .containsExactly(339.99, "baisse", -60.0, null, 339.99, 943.73, null, 1278.99);
+        assertThat(result.signal()).isEqualTo("PRIX_BAS");
+    }
+
+    /**
+     * The same history once each record has its merchant (attribution reconstructed from the current offers and the
+     * recurring prices): the usual price is e.leclerc's median, 429 EUR, and the marketplace prices no longer make
+     * 339.99 EUR look aberrant. The lowest and highest prices stay those of any merchant.
+     */
+    @Test
+    void priceAdviceOfHisenseOnceTheHistoryHasItsMerchants() {
+        expectProduct(HISENSE, "product-hisense-history-after.json");
+
+        PriceAdviceResult result = service.priceAdvice(String.valueOf(HISENSE), "claude");
+
+        assertThat(result.newPrices()).extracting("currentPrice", "trend", "lastVariation", "lastVariationMerchant",
+                "lowestPrice", "medianPrice", "medianMerchant", "highestPrice")
+                .containsExactly(339.99, "baisse", -60.0, "e.leclerc", 339.99, 429.0, "e.leclerc", 1278.99);
+        assertThat(result.signal()).isEqualTo("PRIX_BAS");
+    }
+
+    /**
+     * GOU-3000, Realme GT 7 12/256 (6941764466838) before the history stored merchants: fnac.com at 1,000 EUR is the
+     * only offer left; the trend compares it with darty.com's 399 EUR and reads "+601 EUR at Fnac".
+     */
+    @Test
+    void priceAdviceOfRealmeBeforeTheMerchantWasStored() {
+        expectProduct(REALME, "product-realme-history-before.json");
+
+        PriceAdviceResult result = service.priceAdvice(String.valueOf(REALME), "claude");
+
+        assertThat(result.product().bestOffer().merchant()).isEqualTo("fnac.com");
+        assertThat(result.newPrices()).extracting("currentPrice", "trend", "lastVariation", "lastVariationMerchant",
+                "lowestPrice", "medianPrice", "medianMerchant")
+                .containsExactly(1000.0, "hausse", 601.0, null, 298.99, 699.99, null);
+        assertThat(result.signal()).isEqualTo("PRIX_ELEVE");
+    }
+
+    /**
+     * Once each record has its merchant: fnac.com is stable at its own 1,000 EUR (the variation names it), and the
+     * usual price is darty.com's median, 394 EUR, instead of a median that the 1,000 EUR records pull up to 699.99:
+     * the price is still flagged high. A median of fnac.com's own prices would have called 1,000 EUR usual.
+     */
+    @Test
+    void priceAdviceOfRealmeOnceTheHistoryHasItsMerchants() {
+        expectProduct(REALME, "product-realme-history-after.json");
+
+        PriceAdviceResult result = service.priceAdvice(String.valueOf(REALME), "claude");
+
+        assertThat(result.newPrices()).extracting("currentPrice", "trend", "lastVariation", "lastVariationMerchant",
+                "lowestPrice", "medianPrice", "medianMerchant")
+                .containsExactly(1000.0, "stable", 0.0, "fnac.com", 298.99, 394.0, "darty.com");
+        assertThat(result.signal()).isEqualTo("PRIX_ELEVE");
+    }
+
     @Test
     void priceSignalFollowsItsPublishedRule() {
-        PriceTrendView prices = new PriceTrendView(null, null, null, 100.0, null, 120.0, null, null);
+        PriceTrendView prices = new PriceTrendView(null, null, null, null, 100.0, null, 120.0, null, null, null);
 
         assertThat(EcoProductService.signal(104.0, prices)).isEqualTo("PRIX_BAS");
         assertThat(EcoProductService.signal(115.0, prices)).isEqualTo("PRIX_HABITUEL");
         assertThat(EcoProductService.signal(132.0, prices)).isEqualTo("PRIX_ELEVE");
-        assertThat(EcoProductService.signal(132.0, new PriceTrendView(null, null, null, null, null, null, null, null)))
+        assertThat(EcoProductService.signal(132.0, new PriceTrendView(null, null, null, null, null, null, null, null, null, null)))
                 .isEqualTo("DONNEES_INSUFFISANTES");
         assertThat(EcoProductService.signal(null, prices)).isEqualTo("DONNEES_INSUFFISANTES");
         assertThat(EcoProductService.signal(99.0, null)).isEqualTo("DONNEES_INSUFFISANTES");

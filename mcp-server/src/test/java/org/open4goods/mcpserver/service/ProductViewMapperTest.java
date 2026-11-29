@@ -21,6 +21,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStatus;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.IndexedAttribute;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Offers;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Price;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.PriceHistoryEntry;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Score;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Scores;
@@ -134,6 +135,60 @@ class ProductViewMapperTest {
         assertThat(ProductViewMapper.median(List.of(549.0, 599.0))).isNull();
         assertThat(ProductViewMapper.median(List.of(340.0, 1278.99, 399.99))).isEqualTo(399.99);
         assertThat(ProductViewMapper.median(List.of(340.0, 400.0, 1031.34, 399.0))).isEqualTo(399.5);
+    }
+
+    /** Records without merchant (before GOU-3000): the usual price is the median of all records, as before. */
+    @Test
+    void usualPriceOfAHistoryWithoutMerchantIsTheMedianOfAllRecords() {
+        List<PriceHistoryEntry> entries = List.of(entry(339.99, null), entry(1031.34, null), entry(399.0, null),
+                entry(1031.34, null), entry(399.99, null));
+
+        assertThat(ProductViewMapper.usualPrice(entries))
+                .isEqualTo(new ProductViewMapper.UsualPrice(ProductViewMapper.median(
+                        entries.stream().map(PriceHistoryEntry::price).toList()), null));
+        assertThat(ProductViewMapper.usualPrice(List.of(entry(339.99, "e.leclerc"), entry(399.0, "e.leclerc"))))
+                .isEqualTo(new ProductViewMapper.UsualPrice(null, null));
+    }
+
+    /**
+     * The usual price is the lowest median among the merchants with 3 records: a marketplace seller at 1,031.34 EUR
+     * on the days e.leclerc is missing no longer pulls it up.
+     */
+    @Test
+    void usualPriceIsTheLowestMedianOfTheMerchantsWithThreeRecords() {
+        List<PriceHistoryEntry> entries = List.of(entry(1031.34, "rueducommerce.fr"), entry(429.0, "e.leclerc"),
+                entry(1031.34, "rueducommerce.fr"), entry(399.0, "e.leclerc"), entry(1031.34, "rueducommerce.fr"),
+                entry(399.99, "e.leclerc"), entry(1278.99, "alternate.fr"), entry(1031.34, "rueducommerce.fr"),
+                entry(1278.99, "alternate.fr"), entry(339.99, "e.leclerc"));
+
+        assertThat(ProductViewMapper.usualPrice(entries))
+                .isEqualTo(new ProductViewMapper.UsualPrice(399.495, "e.leclerc"));
+    }
+
+    /**
+     * Transition: the expensive merchant alone has 3 records with its merchant, the others predate GOU-3000. Its
+     * median (1,000) is above the median of all records, which stays the usual price: never worse than before.
+     */
+    @Test
+    void usualPriceNeverExceedsTheMedianOfAllRecords() {
+        List<PriceHistoryEntry> entries = List.of(entry(399.0, null), entry(1000.0, null), entry(429.99, null),
+                entry(1000.0, "fnac.com"), entry(429.99, null), entry(1000.0, "fnac.com"), entry(399.0, null),
+                entry(1000.0, "fnac.com"));
+
+        assertThat(ProductViewMapper.usualPrice(entries)).isEqualTo(new ProductViewMapper.UsualPrice(714.995, null));
+    }
+
+    /** Equal medians: the first merchant in name order, so that the answer does not depend on the record order. */
+    @Test
+    void equalMerchantMediansGoToTheFirstMerchantName() {
+        List<PriceHistoryEntry> entries = List.of(entry(399.0, "fnac.com"), entry(399.0, "darty.com"),
+                entry(399.0, "fnac.com"), entry(399.0, "darty.com"), entry(399.0, "fnac.com"), entry(399.0, "darty.com"));
+
+        assertThat(ProductViewMapper.usualPrice(entries)).isEqualTo(new ProductViewMapper.UsualPrice(399.0, "darty.com"));
+    }
+
+    private static PriceHistoryEntry entry(double price, String merchant) {
+        return new PriceHistoryEntry(1795000000000L, price, merchant);
     }
 
     @Test

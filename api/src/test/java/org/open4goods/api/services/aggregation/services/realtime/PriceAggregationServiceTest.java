@@ -272,9 +272,9 @@ class PriceAggregationServiceTest {
         PriceAggregationService service = new PriceAggregationService(LOGGER);
         Product product = new Product(123L);
         long now = System.currentTimeMillis();
-        PriceHistory threeYearsAgo = new PriceHistory(now - Duration.ofDays(3 * 365).toMillis(), 259.0);
-        PriceHistory zeroPrice = new PriceHistory(now - Duration.ofDays(20).toMillis(), 0.0);
-        PriceHistory tenDaysAgo = new PriceHistory(now - Duration.ofDays(10).toMillis(), 199.0);
+        PriceHistory threeYearsAgo = new PriceHistory(now - Duration.ofDays(3 * 365).toMillis(), 259.0, null);
+        PriceHistory zeroPrice = new PriceHistory(now - Duration.ofDays(20).toMillis(), 0.0, null);
+        PriceHistory tenDaysAgo = new PriceHistory(now - Duration.ofDays(10).toMillis(), 199.0, null);
         product.getPrice().setOccasionPricehistory(new ArrayList<>(List.of(threeYearsAgo, zeroPrice, tenDaysAgo)));
         product.getPrice().getTrends().put(ProductCondition.OCCASION, -1);
         product.getPrice().getTrends().put(ProductCondition.NEW, -1);
@@ -302,8 +302,8 @@ class PriceAggregationServiceTest {
         PriceAggregationService service = new PriceAggregationService(LOGGER);
         Product product = new Product(123L);
         long now = System.currentTimeMillis();
-        PriceHistory threeYearsAgo = new PriceHistory(now - Duration.ofDays(3 * 365).toMillis(), 899.0);
-        PriceHistory tenDaysAgo = new PriceHistory(now - Duration.ofDays(10).toMillis(), 799.0);
+        PriceHistory threeYearsAgo = new PriceHistory(now - Duration.ofDays(3 * 365).toMillis(), 899.0, null);
+        PriceHistory tenDaysAgo = new PriceHistory(now - Duration.ofDays(10).toMillis(), 799.0, null);
         product.getPrice().setNewPricehistory(new ArrayList<>(List.of(threeYearsAgo, tenDaysAgo)));
         product.getPrice().getTrends().put(ProductCondition.NEW, -1);
 
@@ -328,10 +328,10 @@ class PriceAggregationServiceTest {
         PriceAggregationService service = new PriceAggregationService(LOGGER);
         Product product = new Product(123L);
         long now = System.currentTimeMillis();
-        PriceHistory tenDaysAgo = new PriceHistory(now - Duration.ofDays(10).toMillis(), 199.0);
+        PriceHistory tenDaysAgo = new PriceHistory(now - Duration.ofDays(10).toMillis(), 199.0, null);
         product.getPrice().setOccasionPricehistory(new ArrayList<>(Arrays.asList(
-                new PriceHistory(null, 199.0),
-                new PriceHistory(now - Duration.ofDays(5).toMillis(), null),
+                new PriceHistory(null, 199.0, null),
+                new PriceHistory(now - Duration.ofDays(5).toMillis(), null, null),
                 null,
                 tenDaysAgo)));
 
@@ -340,6 +340,74 @@ class PriceAggregationServiceTest {
 
         assertThat(product.getPrice().getOccasionPricehistory()).containsExactly(tenDaysAgo);
         assertThat(product.getOffersCount()).isEqualTo(1);
+    }
+
+    /**
+     * Hisense WF3S8043BB3 on 2026-11-28: e.leclerc at 339.99 EUR, rueducommerce.fr at 1,031.34 EUR. The new history
+     * entry records e.leclerc as the merchant of the best price (GOU-3000); the entries recorded before keep no
+     * merchant.
+     */
+    @Test
+    void historyEntryRecordsTheMerchantOfTheBestPrice() throws Exception {
+        long now = System.currentTimeMillis();
+        Product product = new Product(6901101830371L);
+        List<PriceHistory> legacy = List.of(
+                new PriceHistory(now - Duration.ofDays(32).toMillis(), 399.0, null),
+                new PriceHistory(now - Duration.ofDays(29).toMillis(), 1031.34, null),
+                new PriceHistory(now - Duration.ofDays(9).toMillis(), 399.99, null));
+        product.getPrice().setNewPricehistory(new ArrayList<>(legacy));
+        product.getPrice().getOffers().add(aggregated("e.leclerc", "https://example.com/leclerc", 339.99, now));
+        product.getPrice().getOffers().add(aggregated("rueducommerce.fr", "https://example.com/rdc", 1031.34, now));
+
+        new PriceAggregationService(LOGGER).onProduct(product, new VerticalConfig());
+
+        assertThat(product.getPrice().getNewPricehistory()).hasSize(4).startsWith(legacy.toArray(PriceHistory[]::new));
+        assertThat(product.getPrice().getNewPricehistory().getLast())
+                .isEqualTo(new PriceHistory(now, 339.99, "e.leclerc"));
+    }
+
+    /**
+     * Realme GT 7 (6941764466838): darty.com's 399 EUR offer is gone, fnac.com's 1,000 EUR is the only one left. The
+     * new entry is fnac.com's, so that readers can tell a change of merchant from a price change.
+     */
+    @Test
+    void bestPriceOfAnotherMerchantIsRecordedWithItsMerchant() throws Exception {
+        long now = System.currentTimeMillis();
+        Product product = new Product(6941764466838L);
+        PriceHistory darty = new PriceHistory(now - Duration.ofDays(10).toMillis(), 399.0, "darty.com");
+        product.getPrice().setNewPricehistory(new ArrayList<>(List.of(darty)));
+        product.getPrice().getOffers().add(aggregated("fnac.com", "https://example.com/fnac", 1000.0, now));
+
+        new PriceAggregationService(LOGGER).onProduct(product, new VerticalConfig());
+
+        assertThat(product.getPrice().getNewPricehistory())
+                .containsExactly(darty, new PriceHistory(now, 1000.0, "fnac.com"));
+    }
+
+    /**
+     * Two merchants at the same price swap places from one aggregation to the next: a swap alone adds no entry, but
+     * today's entry, refreshed, takes the merchant of the current best price.
+     */
+    @Test
+    void sameBestPriceFromAnotherMerchantAddsNoEntryAndRefreshesTodaysOne() throws Exception {
+        long now = System.currentTimeMillis();
+        PriceHistory yesterday = new PriceHistory(now - Duration.ofDays(1).toMillis(), 1000.0, "fnac.com");
+        Product product = new Product(6941764466838L);
+        product.getPrice().setNewPricehistory(new ArrayList<>(List.of(yesterday)));
+        product.getPrice().getOffers().add(aggregated("rakuten.com", "https://example.com/rakuten", 1000.0, now));
+
+        new PriceAggregationService(LOGGER).onProduct(product, new VerticalConfig());
+
+        assertThat(product.getPrice().getNewPricehistory()).containsExactly(yesterday);
+
+        Product refreshed = new Product(6941764466838L);
+        refreshed.getPrice().setNewPricehistory(new ArrayList<>(List.of(new PriceHistory(now, 1000.0, "fnac.com"))));
+        refreshed.getPrice().getOffers().add(aggregated("rakuten.com", "https://example.com/rakuten", 1000.0, now));
+
+        new PriceAggregationService(LOGGER).onProduct(refreshed, new VerticalConfig());
+
+        assertThat(refreshed.getPrice().getNewPricehistory())
+                .containsExactly(new PriceHistory(now, 1000.0, "rakuten.com"));
     }
 
     private static AggregatedPrice aggregated(String datasource, String url, double priceValue, Long seenAt) {

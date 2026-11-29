@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -437,15 +438,63 @@ public class ProductViewMapper {
                 .min(Long::compare)
                 .map(ProductViewMapper::date)
                 .orElse(null);
+        UsualPrice usual = usualPrice(entries);
         return new PriceTrendView(
                 trend == null ? null : round2(trend.actualPrice()),
                 trend == null ? null : trendLabel(trend.trend()),
                 trend == null ? null : round2(trend.variation()),
+                trend == null ? null : trend.lastPriceDatasourceName(),
                 round2(lowest),
                 lowestDate,
-                round2(median(entries.stream().map(PriceHistoryEntry::price).toList())),
+                round2(usual.price()),
+                usual.merchant(),
                 history == null || history.highest() == null ? null : round2(history.highest().price()),
                 since);
+    }
+
+    /**
+     * The usual price of a history and the merchant it comes from (GOU-3000).
+     *
+     * @param price    the usual price, {@code null} below {@link #MIN_HISTORY_POINTS} records
+     * @param merchant the merchant whose median it is, {@code null} for the median of all records
+     */
+    record UsualPrice(Double price, String merchant) {
+    }
+
+    /**
+     * The usual price of a history: the lowest median among the merchants with at least {@link #MIN_HISTORY_POINTS}
+     * records, when it does not exceed the median of all records; otherwise the median of all records.
+     *
+     * <p>The history records the best price of each day, whatever its merchant. On a day without the cheap merchant,
+     * a marketplace seller's placeholder price enters it (rueducommerce.fr at 1,031 EUR, fnac.com at 1,000 EUR), and
+     * each such day pulls the median of all records up: 902 EUR for a washing machine sold 340 to 430 EUR by
+     * e.leclerc. A merchant's own median ignores the other merchants' prices, and the lowest one is what the product
+     * usually costs where it is usually cheapest: the shown merchant's own median would call 1,000 EUR usual at
+     * fnac.com. The result never exceeds the median of all records, so a history in which only the expensive merchant
+     * has enough records, or whose records predate GOU-3000 (no merchant), keeps the former median. Equal medians
+     * go to the first merchant in name order.
+     *
+     * @param entries history records with a finite price
+     * @return the usual price, never {@code null} itself
+     */
+    static UsualPrice usualPrice(List<PriceHistoryEntry> entries) {
+        Double all = median(entries.stream().map(PriceHistoryEntry::price).toList());
+        if (all == null) {
+            return new UsualPrice(null, null);
+        }
+        Map<String, List<Double>> byMerchant = new TreeMap<>();
+        entries.stream()
+                .filter(entry -> entry.datasourceName() != null)
+                .forEach(entry -> byMerchant.computeIfAbsent(entry.datasourceName(), key -> new ArrayList<>())
+                        .add(entry.price()));
+        UsualPrice usual = new UsualPrice(all, null);
+        for (Map.Entry<String, List<Double>> merchant : byMerchant.entrySet()) {
+            Double median = median(merchant.getValue());
+            if (median != null && median <= all && (usual.merchant() == null || median < usual.price())) {
+                usual = new UsualPrice(median, merchant.getKey());
+            }
+        }
+        return usual;
     }
 
     /**

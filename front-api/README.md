@@ -249,6 +249,13 @@ of each condition, stale ones included (GOU-1699): the latest of
 `price.lastOfferSeen`, recorded by the api before it drops expired offers, and
 the indexed offer timestamps. The frontend dates the "last known price" of a
 product without offer with it; the price history only records price changes.
+
+Each price history entry carries the merchant of its price (`datasourceName`,
+absent for entries recorded before GOU-3000). The trend (`newTrend`,
+`occasionTrend`) compares the best offer with its merchant's previous price when
+the history has one, else with the previous best price, and names the merchant
+of the compared price (`lastPriceDatasourceName`): a marketplace seller still at
+1,000 EUR is stable when a cheaper merchant leaves, not up by 601 EUR.
 The `PRICE_LAST_SEEN_*` timeline events use the same date once the offers are
 dropped.
 

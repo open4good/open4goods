@@ -118,7 +118,8 @@
       "lastPrice" : 329.98,
       "variation" : 0.0,
       "historicalLowestPrice" : 232.85,
-      "historicalVariation" : 97.13000000000002
+      "historicalVariation" : 97.13000000000002,
+      "lastPriceDatasourceName" : null
     }
   }
 }

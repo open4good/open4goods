@@ -117,15 +117,22 @@ public final class FrontApiDtos {
     public record PriceHistory(List<PriceHistoryEntry> entries, PriceHistoryEntry lowest, PriceHistoryEntry highest) {
     }
 
-    /** One point of a price history. */
+    /**
+     * One point of a price history: the best price and the datasource (merchant) of its offer, {@code null} for a
+     * point recorded before GOU-3000.
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record PriceHistoryEntry(Long timestamp, Double price) {
+    public record PriceHistoryEntry(Long timestamp, Double price, String datasourceName) {
     }
 
-    /** Price trend between the two last measurements. */
+    /**
+     * Price trend of the best offer: {@code lastPrice} is its merchant's previous price when the history has one,
+     * otherwise the previous best price; {@code lastPriceDatasourceName} is the merchant of {@code lastPrice},
+     * {@code null} when unknown (GOU-3000).
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record PriceTrend(String trend, Double actualPrice, Double lastPrice, Double variation,
-            Double historicalLowestPrice) {
+            Double historicalLowestPrice, String lastPriceDatasourceName) {
     }
 
     /** {@code POST /products} response. */
