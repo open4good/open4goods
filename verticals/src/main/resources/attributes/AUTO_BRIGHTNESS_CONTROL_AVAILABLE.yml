@@ -37,3 +37,12 @@ parser:
   lowerCase: false
   upperCase: true
   removeParenthesis: true
+# EPREL sends true or false, Icecat Y or N: one French pair for the filter, as BATTERY_USER_REPLACEABLE. The mapping
+# also keeps FALSE, which the empty-placeholder list would drop (MCP audit, 29/11/2026).
+mappings:
+  "TRUE": "OUI"
+  "FALSE": "NON"
+  "Y": "OUI"
+  "N": "NON"
+  "YES": "OUI"
+  "NO": "NON"
