@@ -18,6 +18,10 @@ on:
         default: release
         type: choice
         options: [release, test]
+      restart_api_now:
+        description: "Redémarrer l'api tout de suite même pendant un batch ou un passage open data (il est perdu)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -551,13 +555,19 @@ jobs:
           done
 
       - name: 🔁 Start Applications
+        # Same batch guard as beta (GOU-2106, GOU-2928): while the api runs a full batch or the open data run (marker
+        # /opt/open4goods/run/api-batch.marker naming a live api), the JARs are published and the other services
+        # restart, but the api restarts on the server after the marker goes (nudger-api-deferred-restart.service). The
+        # log shows "DEFERRED: api restart deferred ..." and a "Prod api restart deferred" notice with the marker; the
+        # proof of the api deployment is then in `journalctl -u nudger-api-deferred-restart.service`. A tag push never
+        # sets the input: deferred. A dispatch with `restart_api_now` restarts the api at once and the run is lost.
         if: env.MODE != 'test'
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
           host: ${{ secrets.REMOTE_HOST }}
           username: ${{ secrets.REMOTE_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: sh /opt/open4goods/bin/publish-jars.sh prod
+          script: DEFER_API_RESTART_DURING_BATCH=${{ inputs.restart_api_now && '0' || '1' }} sh /opt/open4goods/bin/publish-jars.sh prod
 
       ############################################
       # Deploy (prod) - inchangé, seulement en release

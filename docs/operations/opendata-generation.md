@@ -42,11 +42,12 @@ renvoie `state` (`IDLE`, `RUNNING`, `SUCCEEDED`, `FAILED`), `startedAt`, `finish
 
 L'ancien `GET /opendata/generate` de `ui` est retiré.
 
-## Redéploiement bêta différé (GOU-2298)
+## Redéploiement différé, bêta et prod (GOU-2298, GOU-2928)
 
 Un passage (~3 h) pose le même marqueur que le batch, `api-batch.marker` (propriété `batch-running-marker`), du
 début à la fin du passage, publication R2 comprise, échec ou interruption compris. Tant qu'il désigne une api vivante,
-le Beta Build ne redémarre pas l'api (`DEFERRED: api restart deferred`). Le marqueur est partagé avec le batch : le
+ni le Beta Build ni la release prod ne redémarrent l'api (`DEFERRED: api restart deferred`) : une release taguée
+pendant le passage du dimanche 00:30Z ne le coupe plus (29/11, GOU-2898). Le marqueur est partagé avec le batch : le
 fichier ne disparaît qu'à la fin du dernier des deux. Voir `ci-workflows-status.md`.
 
 ## Jeu impact refusé (GOU-2308)
