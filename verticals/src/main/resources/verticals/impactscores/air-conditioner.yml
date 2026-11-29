@@ -7,10 +7,12 @@ criteriasPonderation:
   WARRANTY: 0.0722
   WEIGHT: 0.0412
   DATA_QUALITY: 0.0619
-# ImpactScore V2 (GOU-1880), inactive while methodologyVersion is 1. Design: docs/impactscore/v2-design.md,
-# sections 1.2 and 2.3. V1 matrix above without DATA_QUALITY (now the confidence indicator), renormalised to
-# 1 pro rata. No stored AI audit for this vertical.
+# ImpactScore V2 (GOU-1880), active since the decision of 29/11/2026 (GOU-3096), without waiting for the TV
+# prerequisite of wave 3. Design: docs/impactscore/v2-design.md, sections 1.2 and 2.3. V1 matrix above without
+# DATA_QUALITY (now the confidence indicator), renormalised to 1 pro rata. No stored AI audit for this vertical.
 # Gate 2 (GOU-1877): REPAIRABILITY_INDEX (absent from every product) is removed, its weight spread pro rata.
+# Rollback: IMPACTSCORE_METHODOLOGY_OVERRIDES=air-conditioner:1.
+methodologyVersion: 2
 v2:
   criteriasPonderation:
     CLASSE_ENERGY: 0.3976159
@@ -32,3 +34,14 @@ v2:
     - level: poor
       minBetterThan: 0.0
   criteriaScoring: {}
+  # One GWP per refrigerant (decision of 29/11/2026, GOU-3096): the V2 criterion reads the reference GWP of the
+  # refrigerant (REFRIGERANT_NAME, after its mappings: R-32 gives R32), not the GWP declared in EPREL (550, 657 or 12
+  # for some R32). Values: Annex I of Regulation (EU) 517/2014 (F-gas). A refrigerant missing from the table gives
+  # no GWP, nothing is imputed. The declared REFRIGERANT_GWP stays shown as an attribute and in V1.
+  criteriaValueTables:
+    REFRIGERANT_GWP:
+      source: REFRIGERANT_NAME
+      values:
+        R32: 675
+        R290: 3
+        R410A: 2088
