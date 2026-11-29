@@ -17,6 +17,16 @@ users explicitly land on the homepage with `/?record`.
 If the `record` parameter is absent, no cookie is set and Hotjar is not
 initialized.
 
+## Question tracking page
+
+`/questions/suivi/<token>` carries the only credential of a visitor question.
+Hotjar reads `location.href` and follows client-side URL changes, so it never
+runs there (GOU-2996): the plugin skips a document opened on that page, and once
+Hotjar runs, a client navigation to it becomes a full page load. The page sends
+`Referrer-Policy: no-referrer`, so the next page does not hand the token to
+Hotjar either. Plausible still counts the page, as `/questions/suivi/:token`
+(`plugins/plausible-question-token.client.ts`).
+
 ## Configuration
 
 Hotjar is configured via runtime config values exposed to the client:
