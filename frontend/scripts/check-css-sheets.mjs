@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 const MAX_SHEETS = 1
-const MAX_GZIP_BYTES = 100 * 1024
+const MAX_GZIP_BYTES = 99 * 1024
 const dir = join(process.cwd(), '.output/public/_nuxt')
 const sheets = readdirSync(dir).filter(file => file.endsWith('.css'))
 const gzip = sheets.reduce(
