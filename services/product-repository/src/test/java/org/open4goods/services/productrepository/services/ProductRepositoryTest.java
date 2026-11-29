@@ -156,9 +156,40 @@ class ProductRepositoryTest
     {
         FetchSourceFilter sourceFilter = ProductRepository.productFieldsWithoutEmbeddingSourceFilter();
 
-        assertThat(sourceFilter.fetchSource()).isTrue();
+        // fetchSource set would make Spring Data send "_source": true and drop the excludes (GOU-2960)
+        assertThat(sourceFilter.fetchSource()).isNull();
         assertThat(sourceFilter.getIncludes()).isNull();
         assertThat(sourceFilter.getExcludes()).containsExactly("embedding", "resources.imageInfo.embedding");
+    }
+
+    @Test
+    void customSourceFilterLeavesFetchSourceUnsetWhenItProjects()
+    {
+        FetchSourceFilter includes = ProductRepository.customSourceFilter(new String[] {"id", "vertical"}, null);
+        assertThat(includes.fetchSource()).isNull();
+        assertThat(includes.getIncludes()).containsExactly("id", "vertical");
+        assertThat(includes.getExcludes()).isNull();
+
+        FetchSourceFilter excludes = ProductRepository.customSourceFilter(null, new String[] {"embedding"});
+        assertThat(excludes.fetchSource()).isNull();
+        assertThat(excludes.getIncludes()).isNull();
+        assertThat(excludes.getExcludes()).containsExactly("embedding");
+
+        assertThat(ProductRepository.sourceFilter(ProductRepository.ProductProjection.OPEN_DATA).fetchSource()).isNull();
+    }
+
+    @Test
+    void customSourceFilterReadsTheFullSourceWithoutFields()
+    {
+        for (FetchSourceFilter full : List.of(ProductRepository.customSourceFilter(null, null),
+                ProductRepository.customSourceFilter(new String[0], new String[0]),
+                ProductRepository.sourceFilter(ProductRepository.ProductProjection.FULL)))
+        {
+            assertThat(full.fetchSource()).isTrue();
+            assertThat(full.getIncludes()).isNull();
+            assertThat(full.getExcludes()).isNull();
+        }
+        assertThat(ProductRepository.noSourceFilter().fetchSource()).isFalse();
     }
 
     @Test
@@ -297,7 +328,7 @@ class ProductRepositoryTest
     {
         assertThat(sourceFilter).isInstanceOf(FetchSourceFilter.class);
         FetchSourceFilter fetchSourceFilter = (FetchSourceFilter) sourceFilter;
-        assertThat(fetchSourceFilter.fetchSource()).isTrue();
+        assertThat(fetchSourceFilter.fetchSource()).isNull();
         assertThat(fetchSourceFilter.getIncludes()).isNull();
         assertThat(fetchSourceFilter.getExcludes()).contains("embedding", "resources.imageInfo.embedding");
     }

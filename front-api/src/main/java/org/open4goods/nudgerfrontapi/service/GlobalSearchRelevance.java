@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
+import org.open4goods.services.productrepository.services.ProductRepository;
 import org.springframework.data.elasticsearch.core.query.FetchSourceFilter;
 import org.springframework.util.StringUtils;
 
@@ -562,7 +563,7 @@ final class GlobalSearchRelevance {
 	 * @return source filter
 	 */
 	static FetchSourceFilter candidateSourceFilter() {
-		return new FetchSourceFilter(true, CANDIDATE_SOURCE_FIELDS.clone(), null);
+		return ProductRepository.customSourceFilter(CANDIDATE_SOURCE_FIELDS, null);
 	}
 
 	private static String brand(Product product) {

@@ -208,32 +208,41 @@ public class ProductRepository {
                 Objects.requireNonNull(projection, "Product projection is required");
                 return switch (projection) {
                 case FULL -> new FetchSourceFilter(true, null, null);
-                case WITHOUT_VECTORS -> new FetchSourceFilter(true, null, new String[] {
+                case WITHOUT_VECTORS -> customSourceFilter(null, new String[] {
                                 PRODUCT_EMBEDDING_FIELD,
                                 IMAGE_EMBEDDING_FIELD
                 });
                 case NO_SOURCE -> new FetchSourceFilter(false, null, null);
-                case OPEN_DATA -> new FetchSourceFilter(true, OPEN_DATA_EXPORT_FIELDS.clone(), null);
+                case OPEN_DATA -> customSourceFilter(OPEN_DATA_EXPORT_FIELDS, null);
                 };
         }
 
         /**
-         * Builds a validated custom source filter.
+         * Builds a validated custom source filter, the only factory of product source projections.
+         *
+         * <p>With includes or excludes, {@code fetchSource} is left unset: Spring Data Elasticsearch sends
+         * {@code "_source": true} as soon as it is set and drops the includes and the excludes, so the whole product
+         * was read (GOU-2956, GOU-2960). The returned products are then partial: never write one back with
+         * {@link #index(Product)}, {@link #store(Collection)} or a full indexation queue, use a partial update
+         * ({@link #bulkUpdateDocument(Collection)}) or read it with {@link ProductProjection#FULL} first.
          *
          * @param includes fields to include, or {@code null}
          * @param excludes fields to exclude, or {@code null}
-         * @return custom source filter
+         * @return custom source filter, the full source when both are {@code null} or empty
          */
         public static FetchSourceFilter customSourceFilter(String[] includes, String[] excludes) {
                 validateSourceFilterPaths(includes);
                 validateSourceFilterPaths(excludes);
-                return new FetchSourceFilter(true, cloneOrNull(includes), cloneOrNull(excludes));
+                String[] fields = emptyToNull(includes);
+                String[] omitted = emptyToNull(excludes);
+                if (fields == null && omitted == null) {
+                        return sourceFilter(ProductProjection.FULL);
+                }
+                return new FetchSourceFilter(null, fields, omitted);
         }
 
         /**
-         * Source filter that reads the {@code includes} fields only. Unlike {@link #customSourceFilter(String[], String[])},
-         * it leaves {@code fetchSource} unset: Spring Data Elasticsearch sends {@code "_source": true} as soon as it is set
-         * and drops the includes, so the whole product is read (GOU-2956).
+         * {@link #customSourceFilter(String[], String[])} reading the {@code includes} fields only.
          *
          * @param includes source fields to fetch, at least one
          */
@@ -241,12 +250,11 @@ public class ProductRepository {
                 if (includes == null || includes.length == 0) {
                         throw new IllegalArgumentException("A projection needs at least one field");
                 }
-                validateSourceFilterPaths(includes);
-                return new FetchSourceFilter(null, includes.clone(), null);
+                return customSourceFilter(includes, null);
         }
 
-        private static String[] cloneOrNull(String[] values) {
-                return values == null ? null : values.clone();
+        private static String[] emptyToNull(String[] values) {
+                return values == null || values.length == 0 ? null : values.clone();
         }
 
         private static void validateSourceFilterPaths(String[] paths) {

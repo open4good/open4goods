@@ -518,4 +518,16 @@ class GlobalSearchRelevanceTest {
                 offerTimestamp));
         return product;
     }
+
+    @Test
+    void candidateSourceFilterReadsTheDisplayabilityFieldsOnly() {
+        var filter = GlobalSearchRelevance.candidateSourceFilter();
+
+        // fetchSource set would make Spring Data send "_source": true and drop the includes (GOU-2960)
+        assertThat(filter.fetchSource()).isNull();
+        assertThat(filter.getExcludes()).isNull();
+        assertThat(filter.getIncludes()).containsExactlyInAnyOrder("id", "offerNames", "coverImagePath",
+                "resources.url", "attributes.referentielAttributes.BRAND", "price.offers", "offersCount", "vertical",
+                "datasourceCategories");
+    }
 }
