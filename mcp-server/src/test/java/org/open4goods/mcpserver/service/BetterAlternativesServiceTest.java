@@ -179,7 +179,8 @@ class BetterAlternativesServiceTest {
 
         assertThat(partial.alternatives()).isEmpty();
         assertThat(partial.note()).startsWith("Aucune alternative parmi les 18 premiers produits mieux notés lus (non "
-                + "notés, même note affichée ou offre neuve au-dessus du plafond) : liste partielle, d'autres produits "
+                + "notés, même note affichée, sans offre active ou offre neuve au-dessus du plafond) : liste partielle, "
+                + "d'autres produits "
                 + "comparables peuvent suivre.");
         server.verify();
     }
@@ -264,6 +265,22 @@ class BetterAlternativesServiceTest {
         // Without ceiling, the THOMSON is kept with its best new offer.
         assertThat(result.alternatives()).extracting(item -> item.product().gtin()).startsWith("3615993781163",
                 "3701542106164");
+        server.verify();
+    }
+
+    @Test
+    void withoutCeilingAnAlternativeStillNeedsAnActiveOfferShown() {
+        // No new offer for the reference, hence no ceiling. The Medion is better rated, but front-api shows it without
+        // offer: its indexed offers are all older than two days.
+        expectProduct(NARROW, fixture("product-dishwasher-45-no-capacity.json"));
+        expectCards("dishwasher", page(List.of(fixture("product-dishwasher-medion-no-fresh-offer.json"),
+                card(4242005000011L, 12.0, 300.0))));
+
+        BetterAlternativesResult result = service.find(String.valueOf(NARROW), null, null, null, "claude");
+
+        assertThat(result.appliedFilters().maxPrice()).isNull();
+        assertThat(result.alternatives()).extracting(item -> item.product().gtin()).containsExactly("4242005000011");
+        assertThat(result.alternatives().getFirst().product().offersCount()).isPositive();
         server.verify();
     }
 
