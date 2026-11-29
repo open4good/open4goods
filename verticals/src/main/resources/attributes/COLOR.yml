@@ -92,6 +92,16 @@ parser:
     - "TURQUOISE"
     - "BRONZE"
     - "CAMEL"
+    # Feminine and adjective forms: a token only matches a whole word, so NOIR is not found in NOIRE (GOU-2998)
+    - "NOIRE"
+    - "BLANCHE"
+    - "GRISE"
+    - "VERTE"
+    - "BLEUE"
+    - "VIOLETTE"
+    - "ARGENTÉ"
+    - "ARGENTÉE"
+    - "DORÉE"
 
 mappings:
   # English to French
@@ -144,6 +154,16 @@ mappings:
   SABLE: "BEIGE"
   TITANIUM: "GRIS"
   KRAFT: "MARRON"
+  # Feminine and adjective forms (GOU-2998)
+  NOIRE: "NOIR"
+  BLANCHE: "BLANC"
+  GRISE: "GRIS"
+  VERTE: "VERT"
+  BLEUE: "BLEU"
+  VIOLETTE: "VIOLET"
+  ARGENTÉ: "ARGENT"
+  ARGENTÉE: "ARGENT"
+  DORÉE: "OR"
   # Identity mappings for already normalized values
   NOIR: "NOIR"
   BLANC: "BLANC"

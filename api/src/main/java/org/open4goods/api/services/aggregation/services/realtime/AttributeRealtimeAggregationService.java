@@ -1,10 +1,12 @@
 package org.open4goods.api.services.aggregation.services.realtime;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -799,8 +801,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 	/**
 	 * Applies the generic parser options configured on an attribute value. The {@code mappings} replace the whole
-	 * value; when {@code parser.tokenMatch} then finds a token inside it, the token goes through the
-	 * {@code mappings} too, so "MIDNIGHT BLACK" gives the token BLACK, mapped to NOIR.
+	 * value; when {@code parser.tokenMatch} then finds a token as a whole word in it (the first of the list, see
+	 * {@link #findToken(String, List)}), the token goes through the {@code mappings} too, so "MIDNIGHT BLACK" gives
+	 * the token BLACK, mapped to NOIR.
 	 *
 	 * @param rawValue raw value from a datasource
 	 * @param attrConf attribute configuration containing parser options
@@ -911,21 +914,11 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		///////////////////
 
 		if (attrConf.getParser().getTokenMatch() != null) {
-			boolean found = false;
-
-			final String val = string;
-			for (final String match : attrConf.getParser().getTokenMatch()) {
-				if (val.contains(match)) {
-					string = attrConf.getMappings().getOrDefault(match, match);
-					found = true;
-					break;
-				}
-			}
-
-			if (!found) {
+			final String token = findToken(string, attrConf.getParser().getTokenMatch());
+			if (token == null) {
 				throw new ValidationException("Token " + string + " does not match  any fixed attribute ");
 			}
-
+			string = attrConf.getMappings().getOrDefault(token, token);
 		}
 
 		////////////////////////////////////
@@ -953,6 +946,78 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 		return string;
 
+	}
+
+	/**
+	 * Finds the {@code parser.tokenMatch} token of a value (GOU-2998). A token only matches a whole word: when it
+	 * starts with a letter or a digit, it starts the value or follows a character that is neither a letter nor a digit;
+	 * when it ends with a letter or a digit, it ends the value or precedes such a character. Accented letters count as
+	 * letters, so GRIS is not found in GRISÂTRE, OR is not found in MULTICOLORE, CORAL or IVORY, and RED is not found
+	 * in MULTICOLORED. A token that ends with {@code +} needs no bound after it: "A+++10%" and "A+++E" give A+++.
+	 * {@code \b} is not used: it cannot end a token on a {@code +}.
+	 * <p>
+	 * The order of the list is the priority: the first token found wins ("NOIR / ARGENT" gives NOIR, "N-ST" gives N).
+	 * An occurrence that lies inside the occurrence of a longer token found in the same value is ignored, so A++ and
+	 * A are not found in A+++, INTÉGRÉ is not found in SEMI-INTÉGRÉ and OLED is not found in QD-OLED, whatever their
+	 * place in the list.
+	 *
+	 * @param value  normalized value
+	 * @param tokens tokens of the attribute, in their configured order
+	 * @return the token found, or {@code null} when none is found as a whole word
+	 */
+	static String findToken(String value, List<String> tokens) {
+		Map<String, List<Span>> found = new LinkedHashMap<>();
+		for (String token : tokens) {
+			List<Span> occurrences = wholeWordOccurrences(value, token);
+			if (!occurrences.isEmpty()) {
+				found.putIfAbsent(token, occurrences);
+			}
+		}
+		for (Map.Entry<String, List<Span>> entry : found.entrySet()) {
+			for (Span occurrence : entry.getValue()) {
+				if (!insideALongerToken(occurrence, found)) {
+					return entry.getKey();
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Occurrences of a token that are not glued to a word: no letter or digit right before a token that starts with a
+	 * letter or a digit, and none right after a token that ends with one. Every occurrence is checked: in "ORANGE OR",
+	 * the first OR is part of a word, the second one is not.
+	 */
+	private static List<Span> wholeWordOccurrences(String value, String token) {
+		if (token == null || token.isEmpty()) {
+			return List.of();
+		}
+		boolean boundBefore = Character.isLetterOrDigit(token.codePointAt(0));
+		boolean boundAfter = Character.isLetterOrDigit(token.codePointBefore(token.length()));
+		List<Span> occurrences = new ArrayList<>();
+		for (int start = value.indexOf(token); start >= 0; start = value.indexOf(token, start + 1)) {
+			int end = start + token.length();
+			boolean wordBefore = boundBefore && start > 0 && Character.isLetterOrDigit(value.codePointBefore(start));
+			boolean wordAfter = boundAfter && end < value.length()
+					&& Character.isLetterOrDigit(value.codePointAt(end));
+			if (!wordBefore && !wordAfter) {
+				occurrences.add(new Span(start, end));
+			}
+		}
+		return occurrences;
+	}
+
+	private static boolean insideALongerToken(Span occurrence, Map<String, List<Span>> found) {
+		return found.values().stream().flatMap(List::stream).anyMatch(other -> other.contains(occurrence));
+	}
+
+	/** Position of a token occurrence in a value, end excluded. */
+	private record Span(int start, int end) {
+
+		/** Tells whether another, shorter occurrence lies inside this one. */
+		boolean contains(Span other) {
+			return end - start > other.end - other.start && start <= other.start && other.end <= end;
+		}
 	}
 
 	/**
