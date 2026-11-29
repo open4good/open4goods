@@ -567,7 +567,7 @@ useHead(() => ({
     justify-content: center
 
 .article-content
-  max-width: 70ch
+  max-width: 58ch
   min-width: 0
   overflow-wrap: break-word
 
