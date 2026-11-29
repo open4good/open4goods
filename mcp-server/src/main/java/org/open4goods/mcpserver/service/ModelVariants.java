@@ -35,8 +35,8 @@ final class ModelVariants {
 
     /**
      * Attribute that tells the variants of a model apart, per category: the size of {@link ProductViewMapper#CAPACITIES},
-     * and the storage of a smartphone. Smartphones have no capacity band: their storage only separates variants, it is
-     * neither shown as {@code capacity} nor compared by {@code find_better_alternatives}.
+     * the storage of a smartphone included. That storage is shown as {@code capacity} in GB, and
+     * {@code find_better_alternatives} keeps the same storage only.
      */
     static final Map<String, String> CAPACITY_KEYS = capacityKeys();
 
