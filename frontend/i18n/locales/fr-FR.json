@@ -15,6 +15,9 @@
       "description": "Répartition des produits référencés par marque dans cette catégorie."
     },
     "article": {
+      "productWidget": {
+        "title": "Les produits les mieux notés"
+      },
       "eyebrow": "Guide d'achat",
       "progressAria": "Progression de lecture de l'article",
       "readingTime": "Env. {minutes} min de lecture",

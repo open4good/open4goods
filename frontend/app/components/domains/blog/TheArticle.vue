@@ -470,6 +470,7 @@ useHead(() => ({
           require-offers
           hide-when-empty
           see-all-category
+          :title="t('blog.article.productWidget.title')"
           class="article-product-widget"
           data-test="article-product-widget"
         />

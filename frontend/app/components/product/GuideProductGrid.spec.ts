@@ -209,4 +209,25 @@ describe('GuideProductGrid', () => {
       errorSpy.mockRestore()
     })
   })
+
+  describe('title', () => {
+    it('renders the title only when provided', async () => {
+      fetchMock.mockResolvedValue({
+        products: { data: [{ gtin: 1, identity: {} }] },
+      })
+      const withTitle = await mountSuspended(GuideProductGrid, {
+        props: { vertical: 'title-a', title: 'Les mieux notés' },
+      })
+      await flushPromises()
+      expect(withTitle.find('[data-test="widget-title"]').text()).toBe(
+        'Les mieux notés'
+      )
+
+      const without = await mountSuspended(GuideProductGrid, {
+        props: { vertical: 'title-b' },
+      })
+      await flushPromises()
+      expect(without.find('[data-test="widget-title"]').exists()).toBe(false)
+    })
+  })
 })

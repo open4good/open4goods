@@ -15,6 +15,9 @@
       "description": "Distribution of referenced products by brand in this category."
     },
     "article": {
+      "productWidget": {
+        "title": "Top-rated products"
+      },
       "eyebrow": "Buying guide",
       "progressAria": "Article reading progress",
       "readingTime": "Approx. {minutes} min read",
