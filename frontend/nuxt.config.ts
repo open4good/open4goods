@@ -373,6 +373,16 @@ export default defineNuxtConfig({
     '/blog/qu-est-ce-que-la-contribution-ecologique': {
       redirect: { to: '/blog/comparer-l-impact-environnemental-des-produits', statusCode: 301 },
     },
+    // The tracking token is the only credential of a question: the page is never stored, indexed or
+    // cached, and the token leaves no trace in a referrer (GOU-2818).
+    '/questions/suivi/**': {
+      headers: {
+        'Cache-Control': 'private, no-store',
+        'X-Robots-Tag': 'noindex, nofollow',
+        'Referrer-Policy': 'no-referrer',
+      },
+    },
+    '/api/questions/**': { cache: false },
     // Fix SWR handler error by disabling cache for assistant configs (conflicts with cookie setting)
     '/assistant-configs/**': { cache: false },
     '/api/assistant-configs/**': { cache: false },
@@ -681,6 +691,9 @@ export default defineNuxtConfig({
         process.env.EDITOR_ROLES || 'ROLE_SITEEDITOR,XWIKIADMINGROUP'
       ).split(','),
       hcaptchaSiteKey: process.env.HCAPTCHA_SITE_KEY || '',
+      // Visitor questions funnel (ADR 0023, GOU-2818). Off by default; NUXT_PUBLIC_QUESTIONS_ENABLED=true
+      // on beta only, same switch as front.questions.enabled on front-api.
+      questionsEnabled: false,
       staticServer: process.env.STATIC_SERVER || 'https://static.nudger.fr',
       plausible: {
         domain: PLAUSIBLE_DOMAIN,

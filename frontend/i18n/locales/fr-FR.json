@@ -1985,10 +1985,10 @@
       "title": "Comment citer ce jeu de données",
       "doiIntro": "Identifiant pérenne (DOI Zenodo) :",
       "text": "Nudger ({year}). {name}. Licence ODbL 1.0. DOI : {doi}. Disponible sur {url}",
-      "textNoDoi": "Nudger ({year}). {name}. Licence ODbL 1.0. Disponible sur {url}",
       "noYear": "s.d.",
       "attributionTitle": "Attribution demandée",
-      "attribution": "La licence ODbL impose de mentionner la source : \"Contient des données de Nudger (nudger.fr), licence ODbL 1.0\". Toute base dérivée doit être redistribuée sous la même licence."
+      "attribution": "La licence ODbL impose de mentionner la source : \"Contient des données de Nudger (nudger.fr), licence ODbL 1.0\". Toute base dérivée doit être redistribuée sous la même licence.",
+      "textNoDoi": "Nudger ({year}). {name}. Licence ODbL 1.0. Disponible sur {url}"
     },
     "impact": {
       "verticalLabel": "Catégorie : {vertical}",
@@ -2500,9 +2500,6 @@
     "amazonSearch": {
       "disclosure": "En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises.",
       "label": "Rechercher sur Amazon"
-    },
-    "alternativeGtins": {
-      "label": "Aussi référencé sous les EAN : {gtins}."
     },
     "partners_link": "nos partenaires",
     "attributes": {
@@ -3187,6 +3184,9 @@
       "minSpareParts": "Disponibilité minimale des pièces détachées",
       "outOfMarketDuration": "Hors marché depuis",
       "supportGuaranteedUntil": "Support garanti jusqu'en"
+    },
+    "alternativeGtins": {
+      "label": "Aussi référencé sous les EAN : {gtins}."
     }
   },
   "siteIdentity": {
@@ -4182,15 +4182,98 @@
     }
   },
   "questions": {
+    "ask": "Poser ma question",
     "hub": {
+      "h1": "Posez votre question d'achat",
+      "subtitle": "Des réponses vérifiées par l'équipe, appuyées sur les données de Nudger.",
+      "metaTitle": "Poser une question d'achat",
+      "metaDescription": "Posez une question d'achat : Nudger y répond par un article documenté, relu par l'équipe, avec des produits classés par ImpactScore.",
       "eyebrow": "Questions d'achat",
       "title": "Questions d'achat et réponses de Nudger",
-      "subtitle": "Des réponses vérifiées par l'équipe, appuyées sur les données de Nudger.",
       "description": "Les questions d'achat posées par les visiteurs de Nudger, avec une réponse rédigée avec l'aide d'une IA, vérifiée et validée par l'équipe.",
       "verticalTitle": "Questions sur la catégorie : {vertical}",
       "verticalDescription": "Les questions d'achat posées sur la catégorie {vertical}, avec une réponse vérifiée et validée par l'équipe Nudger.",
       "empty": "Aucune question publiée pour le moment.",
       "allLink": "Toutes les questions"
+    },
+    "form": {
+      "title": "Votre question",
+      "notice": {
+        "title": "Condition du service :",
+        "body": "votre question sera reformulée, anonymisée puis publiée sur Nudger. Sans publication, nous ne pouvons pas y répondre."
+      },
+      "disabled": "Le service de questions n'est pas ouvert pour le moment.",
+      "vertical": {
+        "label": "Catégorie de produits",
+        "hint": "Choisissez la catégorie qui correspond à votre question."
+      },
+      "question": {
+        "label": "Votre question",
+        "placeholder": "Ex. Quel lave-linge choisir pour une famille de quatre personnes ?"
+      },
+      "email": {
+        "label": "E-mail (facultatif)",
+        "hint": "Uniquement pour vous prévenir de la publication ou d'un refus, puis supprimé."
+      },
+      "suggestions": {
+        "title": "Des questions proches ont déjà une réponse :"
+      },
+      "submit": "Envoyer ma question",
+      "prefillProduct": "À propos de {product} : ",
+      "errors": {
+        "vertical": "Choisissez une catégorie.",
+        "questionLength": "Votre question doit contenir au moins {min} caractères.",
+        "email": "Adresse e-mail invalide.",
+        "missingSiteKey": "La vérification anti-robot n'est pas configurée.",
+        "rateLimited": "Vous avez atteint la limite de questions pour aujourd'hui. Revenez demain.",
+        "rejected": "Votre question n'a pas pu être envoyée. Vérifiez la catégorie, le texte et la vérification anti-robot.",
+        "generic": "L'envoi a échoué. Réessayez dans un instant."
+      }
+    },
+    "tracking": {
+      "h1": "Suivi de votre question",
+      "metaTitle": "Suivi de votre question",
+      "reformulation": "Votre question, reformulée :",
+      "loading": "Chargement de votre question...",
+      "loadingSubtitle": "Un instant.",
+      "grillWait": {
+        "title": "Nous préparons quelques questions",
+        "subtitle": "Cela prend de 20 à 60 secondes. Vous pouvez laisser cette page ouverte.",
+        "m1": "Nous analysons votre question...",
+        "m2": "Nous la reformulons sans détail personnel...",
+        "m3": "Nous choisissons les précisions utiles à votre achat..."
+      },
+      "grill": {
+        "title": "Quelques précisions",
+        "subtitle": "Vos réponses permettent d'adapter l'article à votre besoin.",
+        "submit": "Valider mes réponses",
+        "error": "Vos réponses n'ont pas pu être enregistrées. Réessayez."
+      },
+      "articleWait": {
+        "title": "Nous rédigeons votre réponse",
+        "subtitle": "Cela peut prendre quelques minutes. Cette page se met à jour toute seule.",
+        "m1": "Nous consultons les données Nudger...",
+        "m2": "Nous comparons les produits par ImpactScore...",
+        "m3": "Nous rédigeons et vérifions l'article..."
+      },
+      "review": {
+        "title": "Votre réponse est en relecture.",
+        "body": "L'équipe Nudger la valide avant publication. Revenez sur cette page, ou laissez votre e-mail la prochaine fois pour être prévenu."
+      },
+      "published": {
+        "title": "Votre réponse est publiée !",
+        "cta": "Lire la réponse"
+      },
+      "rejected": {
+        "title": "Votre question n'a pas été retenue."
+      },
+      "expired": "Cette demande a expiré faute de réponse aux précisions. Vous pouvez poser une nouvelle question.",
+      "unknown": {
+        "title": "Lien de suivi introuvable.",
+        "body": "Il est peut-être expiré ou mal recopié.",
+        "cta": "Poser une question"
+      },
+      "unavailable": "Le suivi est momentanément indisponible. Rechargez la page dans un instant."
     },
     "categoryBlock": {
       "title": "Questions d'achat : {category}",

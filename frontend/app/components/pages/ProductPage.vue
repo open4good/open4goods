@@ -171,6 +171,18 @@
             />
           </section>
 
+          <section
+            v-if="questionsEnabled && categoryDetail?.id"
+            class="product-page__section d-flex justify-center"
+            data-test="product-question-ask"
+          >
+            <QuestionAskButton
+              :vertical-id="categoryDetail.id"
+              :product-name="productTitle"
+              source="product"
+            />
+          </section>
+
           <section class="product-page__section">
             <ProductRelatedLinks
               :products="relatedLinks.products"
@@ -371,6 +383,10 @@ const requestURL = useRequestURL()
 const requestFetch = useRequestFetch()
 const domainHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 const runtimeConfig = useRuntimeConfig()
+// Gates the whole "Poser ma question" section, so a disabled flag leaves no empty flex item.
+const questionsEnabled = computed(() =>
+  Boolean(runtimeConfig.public.questionsEnabled)
+)
 const { $fetch: csrfFetch } = useNuxtApp()
 const { t, locale } = useI18n()
 const { isLoggedIn } = useAuth()
