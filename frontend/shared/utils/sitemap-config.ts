@@ -17,6 +17,7 @@ export const NOINDEX_PATH_PREFIXES = [
   '/admin',
   '/cms-fullpage',
   '/offline',
+  '/questions/suivi',
 ] as const
 
 /** Search results: `/rechercher` is indexable bare, never with a query (infinite URL space). */

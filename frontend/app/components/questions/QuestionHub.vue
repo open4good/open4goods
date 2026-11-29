@@ -7,7 +7,7 @@
       :subtitle="t('questions.hub.subtitle')"
       layout="single-column"
       container="lg"
-      heading-level="h1"
+      :heading-level="headingLevel"
       :og-image="ogImageUrl"
     />
 
@@ -48,7 +48,16 @@ import { buildQuestionHubPath } from '~~/shared/utils/question-article'
  * Hub of the published Question pages (ADR 0023): the global `/questions` list, or the list of one vertical
  * (`/{vertical}/questions`). Server-rendered, paginated with `?page=`.
  */
-const props = defineProps<{ verticalId?: string }>()
+const props = withDefaults(
+  defineProps<{
+    verticalId?: string
+    /** `h2` when the page already renders the `h1` (the `/questions` form page). */
+    headingLevel?: 'h1' | 'h2'
+    /** `false` when the page sets its own title and description. */
+    seo?: boolean
+  }>(),
+  { verticalId: undefined, headingLevel: 'h1', seo: true }
+)
 
 const PAGE_SIZE = 20
 
@@ -123,19 +132,21 @@ const ogImageUrl = computed(() =>
   new URL('/nudger-icon-512x512.png', requestURL.origin).toString()
 )
 
-useSeoMeta({
-  title: () => title.value,
-  description: () => description.value,
-  ogTitle: () => title.value,
-  ogDescription: () => description.value,
-  ogUrl: () => canonicalUrl.value,
-  ogType: () => 'website',
-  ogImage: () => ogImageUrl.value,
-})
+if (props.seo) {
+  useSeoMeta({
+    title: () => title.value,
+    description: () => description.value,
+    ogTitle: () => title.value,
+    ogDescription: () => description.value,
+    ogUrl: () => canonicalUrl.value,
+    ogType: () => 'website',
+    ogImage: () => ogImageUrl.value,
+  })
 
-useHead(() => ({
-  link: [{ rel: 'canonical', href: canonicalUrl.value }],
-}))
+  useHead(() => ({
+    link: [{ rel: 'canonical', href: canonicalUrl.value }],
+  }))
+}
 </script>
 
 <style scoped lang="sass">

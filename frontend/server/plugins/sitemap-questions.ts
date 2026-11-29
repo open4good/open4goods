@@ -23,6 +23,10 @@ export default (nitroApp: import('nitro/app').NitroApp) => {
       return
     }
 
+    if (!useRuntimeConfig().public.questionsEnabled) {
+      return
+    }
+
     const headers = ctx.event?.node?.req?.headers
     const forwardedHost = headers?.['x-forwarded-host']
     const host =
