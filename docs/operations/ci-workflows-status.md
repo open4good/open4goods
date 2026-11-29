@@ -196,13 +196,52 @@ le workflow ni ce job.
 | `verticals`         | YAML de `verticals/src/main/resources/`, tests Java de `verticals`, modèle `vertical`, son workflow | `vertical-config-validation.yml` |
 | `config`            | tout `*.yml`, `*.yaml`, `*.json`, `*.xml`                                                    | `validate-config-files.yml`      |
 | `agent_runner`      | `agent-runner/**`, `pom.xml` racine, son workflow                                            | `agent-runner-image.yml`         |
-| `it`                | comme `backend`, réservée au job des tests d'intégration (GOU-3061)                          | (à venir)                        |
+| `integration_tests` | sources et `pom.xml` des modules à `*IT` et de leurs dépendances, `pom.xml` racine, son workflow (détail ci-dessous) | `integration-tests.yml`          |
 
 Une modification de `pr-gate.yml` lance tous les workflows.
 
 3. Job `PR gate` (`if: always()`) : rouge si un job est `failure` ou
    `cancelled`, ou `skipped` alors que ses chemins ont changé ; un job sauté
    faute de chemins concernés compte comme passé.
+
+### Tests d'intégration : `integration-tests.yml` (GOU-3082)
+
+Les classes `*IT` (Testcontainers Elasticsearch 9.5.1) tournent avec failsafe,
+dont les goals `integration-test` et `verify` ne sont liés que dans le profil
+Maven `it` du `pom.xml` racine : `mvn install` et le Beta Build ne les lancent
+pas.
+
+- **Modules à `*IT`** : `services/product-repository`, `services/contribution`,
+  `services/icecat`, `api`, `front-api`. Deux jambes en parallèle (matrice) :
+  `services` (les trois services) et `apps` (`api`, `front-api`). Chacune
+  installe ses modules amont sans tests, puis lance
+  `mvn -Pit verify -pl <modules> -Dtest=NONE` : seuls les `*IT` de ses
+  modules tournent (les tests unitaires tournent dans `ci-pr.yml`).
+- **Chemins** (`integration_tests`) : `src/**` et `pom.xml` des modules à
+  `*IT` et de tous les modules dont ils dépendent
+  (`mvn -pl <modules à IT> -am`) : `model`, `commons`, `verticals` (hors
+  `guides/`), `services/serialisation`, `remotefilecaching`, `evaluation`,
+  `product-repository`, `image-processing`, `embedding-djl`, `eprel-service`,
+  `wikidata-service`, `opendata`, `brand`, `prompt`, `feedservice`,
+  `contribution`, `icecat`, `favicon`, `captcha`, `github-feedback`,
+  `google-indexation`, `api`, `front-api` ; plus le `pom.xml` racine,
+  `integration-tests.yml` et `pr-gate.yml`. Hors périmètre : `frontend/**`,
+  `docs/**`, les `.md` des modules, `admin`, `ui`, `mcp-server`,
+  `agent-runner`, `services/gtinservice`.
+- **Garde** : une étape fait échouer le job si un module contient une classe
+  `*IT` sans être dans une jambe. Une nouvelle dépendance d'un module à IT
+  s'ajoute aussi à la liste des chemins de `pr-gate.yml`.
+- **Rapports** : le résumé du job donne, par module, le nombre de tests,
+  d'échecs, d'erreurs et de tests sautés, puis les tests en échec ; les
+  rapports failsafe sont en artefact `failsafe-reports-<jambe>` (7 jours).
+  Un IT rouge fait échouer le job, donc `PR gate`.
+- **Durée** : en local, les IT prennent environ 6 min (`services`) et 3 min 30
+  (`apps`), surtout le démarrage d'Elasticsearch par classe ; cache Maven de
+  `setup-java`, dont les SNAPSHOT `org.open4goods` sont retirés en fin de job.
+- **En local** :
+  `mvn -Pit verify -pl services/product-repository -am -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false`
+  (Docker requis ; `-Dit.test=<Classe>` pour une seule classe). Avec `-am`,
+  les `*IT` des modules amont tournent aussi.
 
 Notes :
 

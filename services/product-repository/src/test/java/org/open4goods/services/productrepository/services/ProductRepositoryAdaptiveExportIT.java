@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.model.product.Product;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
@@ -25,10 +26,10 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 /**
  * GOU-2956: the adaptive export reads every product once through a point in time, {@code _shard_doc} and
  * {@code search_after}, against a real Elasticsearch with the production {@code product-mappings.json}. The halving
- * and the skip are covered by {@link AdaptiveExportReaderTest}. Not picked up by surefire (IT suffix), run it with
- * {@code mvn -pl services/product-repository test -Dtest=ProductRepositoryAdaptiveExportIT
- * -DargLine="--add-opens java.base/java.math=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED"}
- * (rootless Docker required).
+ * and the skip are covered by {@link AdaptiveExportReaderTest}.
+ * Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryAdaptiveExportIT
+ * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @Testcontainers
 class ProductRepositoryAdaptiveExportIT {
@@ -47,7 +48,7 @@ class ProductRepositoryAdaptiveExportIT {
                 .connectedTo(ELASTICSEARCH.getHttpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
-        ElasticsearchOperations operations = new ElasticsearchTemplate(client);
+        ElasticsearchOperations operations = new ElasticsearchTemplate(client, ElasticsearchTestConverters.springBootConverter());
         repository = new ProductRepository(operations);
         operations.indexOps(Product.class).createWithMapping();
 
