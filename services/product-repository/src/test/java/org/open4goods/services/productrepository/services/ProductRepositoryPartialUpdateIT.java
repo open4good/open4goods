@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -76,7 +77,8 @@ class ProductRepositoryPartialUpdateIT {
                 .connectedTo(ELASTICSEARCH.getHttpHostAddress())
                 .build();
         return new ElasticsearchTemplate(ElasticsearchClients.createImperative(
-                Rest5Clients.getRest5Client(clientConfiguration), null, mapper));
+                Rest5Clients.getRest5Client(clientConfiguration), null, mapper),
+                ElasticsearchTestConverters.springBootConverter());
     }
 
     private static AggregatedPrice offer(String datasource, double price, long timestamp, Integer quantityInStock) {

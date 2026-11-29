@@ -42,9 +42,9 @@ import co.elastic.clients.elasticsearch._types.Refresh;
  * {@code enabled:false}): the dry run counts, the write removes only the targeted keys (the rest of {@code _source}
  * is identical), the restore puts the document back as it was, and a stopped run resumes from its cursor.
  *
- * <p>Not picked up by surefire (IT suffix) and no failsafe execution is bound, so it is not part of the PR CI. Run it
- * with {@code mvn -pl api test -Dtest=BackfillEngineIT -Dsurefire.failIfNoSpecifiedTests=false} (Docker required,
- * one Docker test at a time on the shared host).
+ * <p>Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl api -Dit.test=BackfillEngineIT
+ * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (Docker required, one Docker test at a time on the shared host).
  */
 @Testcontainers
 class BackfillEngineIT {
