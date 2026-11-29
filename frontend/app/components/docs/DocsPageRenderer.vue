@@ -206,6 +206,7 @@ if (!doc.value) {
     statusMessage: t('docs.errors.notFound'),
   })
 }
+useDraftHtmlCacheOptOut(Boolean(doc.value.draft))
 
 const docsList = await useAsyncData(
   () => `docs-page-list:${resolvedLocale.value}`,

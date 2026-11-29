@@ -1,5 +1,6 @@
 import { getRequestHeader, setResponseHeader } from 'h3'
 
+import { isContentDraftsFlagEnabled } from '~~/shared/utils/content-drafts'
 import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
 
 import { setDomainLanguageCacheHeaders } from '../../../utils/cache-headers'
@@ -38,7 +39,7 @@ export default defineEventHandler(async (event): Promise<BlogArticleDto> => {
 
   const { blogShowDrafts } = useRuntimeConfig(event)
   const doc = await findBlogDocBySlug(event, slug, {
-    includeDrafts: blogShowDrafts === true || blogShowDrafts === 'true',
+    includeDrafts: isContentDraftsFlagEnabled(blogShowDrafts),
   })
   if (!doc) {
     throw createError({ statusCode: 404, statusMessage: 'Article not found' })

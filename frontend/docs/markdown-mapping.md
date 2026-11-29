@@ -62,10 +62,11 @@ updatedAt: '2026-04-12'
 ---
 ```
 
-Canonical URLs, robots directives, draft/published/navigation defaults and the
-category association are application-owned. The guide category is inferred from
-the vertical id directory and resolved to the localized `verticalHomeUrl` for
-public routes.
+Canonical URLs, robots directives, published/navigation defaults and the
+category association are application-owned. A guide to review on beta before
+it goes live adds `draft: true` (see [Guide drafts](#guide-drafts)). The guide
+category is inferred from the vertical id directory and resolved to the
+localized `verticalHomeUrl` for public routes.
 
 ## Language tag behaviour
 
@@ -226,6 +227,30 @@ The flag is the server-only runtime config `blogShowDrafts`, set by
 `configs/beta/frontend/.env` only (beta is behind HTTP Basic Auth). A post with
 `published: false` is never served. Publishing a reviewed draft is a one-line
 change: `draft: false`, with `date` and `updatedAt` set to the publication day.
+The same flag serves the guide drafts, see [Guide drafts](#guide-drafts).
+
+## Guide drafts
+
+A guide (`verticals/src/main/resources/guides/<vertical-id>/<slug>.md`) with
+`draft: true` in its front-matter is reviewed on beta before it is published,
+with the same flag as the blog drafts, `NUXT_BLOG_SHOW_DRAFTS=true` (content
+drafts: blog and guides):
+
+| Where                                              | prod (default) | beta (`NUXT_BLOG_SHOW_DRAFTS=true`)                                                          |
+| -------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
+| `/<category>/<slug>`, `/guides/<slug>`             | 404            | rendered, with a "Brouillon" banner, `noindex, nofollow`, `Cache-Control: private, no-store` |
+| `/api/docs/content?path=/guides/<vertical>/<slug>` | 404            | the document, `Cache-Control: private, no-store`                                             |
+| Category guide lists, `/categories`, sitemap       | not listed     | not listed                                                                                   |
+
+The listings come from `VerticalConfig.guides` and the default guides of the
+`verticals` module: `VerticalsConfigService` reads the front-matter and skips a
+guide with `draft: true` or `published: false`, so the sitemap and the category
+pages never link to it. The page itself resolves the document by its path, so
+the draft is reachable at its URL only. The dev server (`pnpm dev`) always
+serves drafts. A guide with `published: false` is never served. Publishing a
+reviewed guide: remove `draft: true` (or set `draft: false`) and set `updatedAt`
+to the publication day; the guide then appears in the listings with the next
+release of the `verticals` module.
 
 ## Product widgets in blog articles
 
