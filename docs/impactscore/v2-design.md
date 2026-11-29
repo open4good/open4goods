@@ -422,8 +422,9 @@ fewer) in the V2 top 20, among them D classes, and a Spearman score/place settin
   declare the EEI of the washing cycle under `ENERGYEFFICIENCYINDEXWASH`, same scale, a synonym of the attribute
   (`ENERGYEFFICIENCYINDEXWASHANDDRY` is not). `impactBetterIs: LOWER`.
 - **Matrix.** The EEI takes the V2 weight of `ENERGY_CONSUMPTION_100_CYCLES` (0.3863636 dishwashers, 0.25 washing
-  machines) and its bounds (`MINMAX_QUANTILE` 0.02 / 0.98); the kWh leaves the V2 matrix (still displayed). The water weight is unchanged. V1 is unchanged. Ovens are unchanged: their EEI sits on two steps and
-  the option reshuffled the whole category.
+  machines) and its bounds (`MINMAX_QUANTILE` 0.02 / 0.98); the kWh leaves the V2 matrix (still displayed). The
+  water weight is unchanged. V1 is unchanged. Ovens are unchanged: their EEI sits on two steps and the option
+  reshuffled the whole category.
 - **No fallback.** A dishwasher without EEI (the 2010 label, no EEI on the 2019 scale) has no energy criterion, and
   the kWh does not replace it: it is rated only if its other criteria reach the 0.60 coverage, which none of the 17
   of 2026-11-13 does ("Not rated").
