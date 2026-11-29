@@ -7,7 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * Request wrapper for search aggregations.
  */
 public record AggregationRequestDto(
-        @Schema(description = "List of aggregations to compute (at most 20 are honoured)")
+        @Schema(description = "List of aggregations to compute (at most 64 are honoured)")
         List<Agg> aggs) {
 
     /** Aggregation definition. */

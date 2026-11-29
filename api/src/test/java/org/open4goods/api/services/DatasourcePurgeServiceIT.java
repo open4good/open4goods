@@ -37,10 +37,10 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 /**
  * GOU-2960: since the projections reach Elasticsearch, the purge of scope {@code OFFERS} reads partial products. The
  * purge must still keep, after its pass, the vectors, the attributes and the offers of the other datasources, against
- * a real Elasticsearch with the production {@code product-mappings.json}. Not picked up by surefire (IT suffix) and no
- * failsafe execution is bound, so it is not part of the PR CI. Run it with
- * {@code mvn -pl api test -Dtest=DatasourcePurgeServiceIT -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker
- * required).
+ * a real Elasticsearch with the production {@code product-mappings.json}.
+ * Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl api -Dit.test=DatasourcePurgeServiceIT
+ * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @Testcontainers
 class DatasourcePurgeServiceIT {

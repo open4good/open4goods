@@ -83,9 +83,12 @@ const assistantCategoryId = computed(() =>
 
 <template>
   <CmsFullPageRenderer v-if="wikiRoute" :page-id="wikiRoute.pageId" />
-  <v-container v-else class="py-10 px-4 mx-auto" max-width="xl">
-    <v-row>
-      <v-col cols="12">
+  <div v-else class="blog-page">
+    <!-- Grille prête pour un rail de sommaire : il se place dans
+         `.blog-page__rail` (colonne `auto`, vide donc de largeur nulle). -->
+    <div class="blog-page__layout">
+      <aside class="blog-page__rail" />
+      <div class="blog-page__main">
         <v-btn variant="text" prepend-icon="mdi-arrow-left" to="/blog">
           {{ t('blog.article.back') }}
         </v-btn>
@@ -106,7 +109,31 @@ const assistantCategoryId = computed(() =>
           :assistant-id="assistantConfigId"
           :assistant-category-id="assistantCategoryId"
         />
-      </v-col>
-    </v-row>
-  </v-container>
+      </div>
+    </div>
+  </div>
 </template>
+
+<style lang="sass" scoped>
+.blog-page
+  width: 100%
+  max-width: 1904px
+  margin: 0 auto
+  padding: 0.5rem 0.75rem 1.5rem
+
+.blog-page__layout
+  display: grid
+  grid-template-columns: auto minmax(0, 1fr)
+  align-items: start
+
+.blog-page__main
+  grid-column: 2
+  min-width: 0
+
+.blog-page__rail
+  grid-column: 1
+
+@media (min-width: 960px)
+  .blog-page
+    padding: 2.5rem 1rem
+</style>

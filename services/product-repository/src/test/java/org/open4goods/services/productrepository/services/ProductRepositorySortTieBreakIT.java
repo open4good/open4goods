@@ -8,6 +8,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.springframework.data.domain.PageRequest;
@@ -30,10 +31,10 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 /**
  * GOU-1940: sorts a product search on the ImpactScore plus {@link ProductRepository#stableSortTieBreak()} against a
  * real Elasticsearch with the production {@code product-mappings.json}. The former tie-break on {@code id} (mapped
- * without doc values) made every sorted product search fail with a 500. Not picked up by surefire (IT suffix), run it
- * with {@code mvn -pl services/product-repository test -Dtest=ProductRepositorySortTieBreakIT
- * -DargLine="--add-opens java.base/java.math=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED"}
- * (rootless Docker required).
+ * without doc values) made every sorted product search fail with a 500.
+ * Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositorySortTieBreakIT
+ * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @Testcontainers
 class ProductRepositorySortTieBreakIT {
@@ -53,7 +54,7 @@ class ProductRepositorySortTieBreakIT {
                 .connectedTo(ELASTICSEARCH.getHttpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
-        operations = new ElasticsearchTemplate(client);
+        operations = new ElasticsearchTemplate(client, ElasticsearchTestConverters.springBootConverter());
         repository = new ProductRepository(operations);
         operations.indexOps(Product.class).createWithMapping();
 

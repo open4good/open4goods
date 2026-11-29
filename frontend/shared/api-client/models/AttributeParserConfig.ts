@@ -79,6 +79,42 @@ export interface AttributeParserConfig {
    * @memberof AttributeParserConfig
    */
   defaultUnitHint?: string
+  /**
+   *
+   * @type {Array<string>}
+   * @memberof AttributeParserConfig
+   */
+  unitlessHints?: Array<string>
+  /**
+   *
+   * @type {{ [key: string]: string; }}
+   * @memberof AttributeParserConfig
+   */
+  sourceUnits?: { [key: string]: string }
+  /**
+   *
+   * @type {{ [key: string]: string; }}
+   * @memberof AttributeParserConfig
+   */
+  flagValues?: { [key: string]: string }
+  /**
+   *
+   * @type {number}
+   * @memberof AttributeParserConfig
+   */
+  minValue?: number
+  /**
+   *
+   * @type {number}
+   * @memberof AttributeParserConfig
+   */
+  maxValue?: number
+  /**
+   *
+   * @type {{ [key: string]: number; }}
+   * @memberof AttributeParserConfig
+   */
+  unitFactors?: { [key: string]: number }
 }
 
 /**
@@ -117,6 +153,13 @@ export function AttributeParserConfigFromJSONTyped(
     dimension: json['dimension'] == null ? undefined : json['dimension'],
     defaultUnitHint:
       json['defaultUnitHint'] == null ? undefined : json['defaultUnitHint'],
+    unitlessHints:
+      json['unitlessHints'] == null ? undefined : json['unitlessHints'],
+    sourceUnits: json['sourceUnits'] == null ? undefined : json['sourceUnits'],
+    flagValues: json['flagValues'] == null ? undefined : json['flagValues'],
+    minValue: json['minValue'] == null ? undefined : json['minValue'],
+    maxValue: json['maxValue'] == null ? undefined : json['maxValue'],
+    unitFactors: json['unitFactors'] == null ? undefined : json['unitFactors'],
   }
 }
 
@@ -143,5 +186,11 @@ export function AttributeParserConfigToJSONTyped(
     tokenMatch: value['tokenMatch'],
     dimension: value['dimension'],
     defaultUnitHint: value['defaultUnitHint'],
+    unitlessHints: value['unitlessHints'],
+    sourceUnits: value['sourceUnits'],
+    flagValues: value['flagValues'],
+    minValue: value['minValue'],
+    maxValue: value['maxValue'],
+    unitFactors: value['unitFactors'],
   }
 }

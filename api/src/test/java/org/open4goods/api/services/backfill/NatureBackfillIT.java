@@ -41,8 +41,9 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * examples, the write sets or removes {@code nature} on the live products without vertical only, and leaves every
  * other field as it was; a second run writes nothing.
  *
- * <p>Not picked up by surefire (IT suffix): run it with
- * {@code mvn -pl api test -Dtest=NatureBackfillIT -Dsurefire.failIfNoSpecifiedTests=false} (Docker required).
+ * <p>Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl api -Dit.test=NatureBackfillIT
+ * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (Docker required).
  */
 @Testcontainers
 class NatureBackfillIT {
