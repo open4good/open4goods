@@ -215,6 +215,23 @@ const VENDOR_CHUNK_MATCHERS = [
     pattern: /[\\/]node_modules[\\/]vue-pdf-embed[\\/]/,
     chunkName: 'vendor-pdf-viewer',
   },
+  // Stylesheets are emitted per chunk (cssCodeSplit): grouping the modules by
+  // area keeps each page at a handful of sheets instead of one per component (GOU-2915).
+  {
+    pattern:
+      /[\\/]app[\\/]components[\\/](category[\\/](navigation|products)[\\/]|product[\\/](ProductCard|ProductPriceRows|ProductImage)\.vue)/,
+    chunkName: 'ui-cards',
+  },
+  {
+    pattern:
+      /[\\/]app[\\/]components[\\/](category[\\/]|pages[\\/]CategoryPage)/,
+    chunkName: 'ui-category',
+  },
+  {
+    pattern:
+      /[\\/]app[\\/]components[\\/](product|impact-score)[\\/]|[\\/]app[\\/]components[\\/]pages[\\/]ProductPage/,
+    chunkName: 'ui-product',
+  },
 ]
 
 export default defineNuxtConfig({
@@ -435,7 +452,7 @@ export default defineNuxtConfig({
   vuetify: {
     moduleOptions: {
       // Enable Vuetify CSS tree-shaking (only include CSS for used components)
-      styles: 'sass',
+      styles: { configFile: 'assets/sass/vuetify-settings.scss' },
     },
     vuetifyOptions: {
       icons: {
@@ -524,7 +541,7 @@ export default defineNuxtConfig({
     build: {
       cssMinify: 'lightningcss',
       // One stylesheet for the whole app: per-route CSS chunks gave 19-26 blocking <link> on product and listing pages (GOU-2849).
-      cssCodeSplit: false,
+      cssCodeSplit: true,
       chunkSizeWarningLimit: 3000,
       rollupOptions: {
         output: {
