@@ -655,9 +655,12 @@ public class ApiConfig {
 	@Bean
 	FeedIndexingService feedIndexingService(FeedIndexingProperties feedIndexingProperties,
 			DataFragmentCompletionService completionService, DataFragmentIndexer dataFragmentIndexer,
-			RemoteFileCachingService remoteFileCachingService) {
-		return new FeedIndexingService(feedIndexingProperties, completionService, dataFragmentIndexer,
-				remoteFileCachingService, apiProperties.logsFolder());
+			RemoteFileCachingService remoteFileCachingService, BatchRunningMarker batchRunningMarker) {
+		FeedIndexingService feedIndexingService = new FeedIndexingService(feedIndexingProperties, completionService,
+				dataFragmentIndexer, remoteFileCachingService, apiProperties.logsFolder());
+		// A deployment defers the api restart while feeds are queued or imported (GOU-3118)
+		feedIndexingService.setActivityListener(batchRunningMarker.feedIndexingActivity());
+		return feedIndexingService;
 	}
 
 	@Bean

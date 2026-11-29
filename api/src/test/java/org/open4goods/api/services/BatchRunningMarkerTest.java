@@ -8,17 +8,36 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.feedservice.config.FeedIndexingProperties;
+import org.open4goods.services.feedservice.service.DataFragmentCompletionService;
+import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
+import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+
+import com.sun.net.httpserver.HttpServer;
 
 /**
  * Marker read by the beta deployment to postpone the api restart during a full batch (GOU-2106).
@@ -117,6 +136,80 @@ class BatchRunningMarkerTest {
 
 		assertThatThrownBy(service::batch).isInstanceOf(IllegalStateException.class);
 		assertThat(file).doesNotExist();
+	}
+
+	/**
+	 * A feed holds the marker from its entry in the queue to the end of its import, so a release defers the api restart
+	 * instead of cutting the download, as on 29/11 for Carrefour marketplace (GOU-3118). An api shutdown during the
+	 * import is logged.
+	 */
+	@Test
+	void feedImportsHoldTheMarkerFromTheQueueToTheEndOfTheImport() throws Exception {
+		Path file = dir.resolve("run/api-batch.marker");
+		BatchRunningMarker marker = new BatchRunningMarker(file.toString());
+		CountDownLatch requested = new CountDownLatch(1);
+		CountDownLatch released = new CountDownLatch(1);
+		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		server.createContext("/", exchange -> {
+			requested.countDown();
+			try {
+				released.await(10, TimeUnit.SECONDS);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			byte[] body = "name;price\nproduct without url;12.5\n".getBytes(StandardCharsets.UTF_8);
+			exchange.sendResponseHeaders(200, body.length);
+			try (OutputStream out = exchange.getResponseBody()) {
+				out.write(body);
+			}
+		});
+		server.start();
+		Logger workerLogger = (Logger) LoggerFactory.getLogger("org.open4goods.services.feedservice.service.FeedIndexingWorker");
+		ListAppender<ILoggingEvent> appender = new ListAppender<>();
+		appender.start();
+		workerLogger.addAppender(appender);
+		try {
+			FeedIndexingProperties properties = new FeedIndexingProperties();
+			properties.setWorkerPauseDurationMs(10);
+			FeedIndexingService feeds = new FeedIndexingService(properties, new DataFragmentCompletionService(),
+					(fragment, datasource) -> { }, new RemoteFileCachingService(dir.resolve("cache").toString(),
+							new RemoteFileCachingProperties(), dir.resolve("feeds").toFile()), dir.resolve("logs").toString());
+			feeds.setActivityListener(marker.feedIndexingActivity());
+			String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed.csv";
+
+			assertThat(file).doesNotExist();
+			feeds.start(feedDatasource("first", url), "first.yml");
+			feeds.start(feedDatasource("second", url), "second.yml");
+			assertThat(file).exists();
+			assertThat(requested.await(10, TimeUnit.SECONDS)).isTrue();
+			assertThat(file).exists();
+
+			feeds.destroy();
+			assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage())
+					.startsWith("Feed import interrupted by the api shutdown: first.yml - "));
+
+			released.countDown();
+			long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+			while (Files.exists(file) && System.nanoTime() < deadline) {
+				Thread.sleep(20);
+			}
+			assertThat(file).doesNotExist();
+			assertThat(feeds.getQueue()).isEmpty();
+		} finally {
+			workerLogger.detachAppender(appender);
+			released.countDown();
+			server.stop(0);
+		}
+	}
+
+	private static DataSourceProperties feedDatasource(String name, String url) {
+		DataSourceProperties ds = new DataSourceProperties();
+		ds.setName(name);
+		ds.setDatasourceConfigName(name + ".yml");
+		CsvDataSourceProperties csv = new CsvDataSourceProperties();
+		csv.getDatasourceUrls().add(url);
+		ds.setCsvDatasource(csv);
+		return ds;
 	}
 
 	@Test
