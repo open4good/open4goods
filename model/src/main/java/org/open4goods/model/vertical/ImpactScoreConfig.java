@@ -233,8 +233,21 @@ public class ImpactScoreConfig {
 	}
 
 	/**
+	 * The value table of a criterion in the effective version (GOU-3096).
+	 *
+	 * @param key the criterion
+	 * @return {@code v2.criteriaValueTables[key]} in V2, {@code null} in V1 or without table
+	 */
+	public ImpactScoreCriterionValueTable criterionValueTable(String key) {
+		if (!isV2Active() || v2 == null || v2.getCriteriaValueTables() == null) {
+			return null;
+		}
+		return v2.getCriteriaValueTables().get(key);
+	}
+
+	/**
 	 * Short SHA-256 fingerprint (8 hex characters) of the active methodology: the effective version and the active
-	 * matrix, entries sorted by criterion. Stored on every assessed product ({@code impactScoreMeta}) to trace the
+	 * matrix, entries sorted by criterion, then, in V2, the value tables of the criteria, if any. Stored on every assessed product ({@code impactScoreMeta}) to trace the
 	 * matrix that produced a score. Computed at load time by {@link #refreshMethodologyRevision()}, and on first read
 	 * for configurations built in code.
 	 *
@@ -254,6 +267,15 @@ public class ImpactScoreConfig {
 		StringBuilder canonical = new StringBuilder("v").append(effectiveMethodologyVersion());
 		new TreeMap<>(activeCriteriasPonderation()).forEach((key, weight) -> canonical.append('|').append(key)
 				.append('=').append(weight == null ? "null" : BigDecimal.valueOf(weight).stripTrailingZeros().toPlainString()));
+		if (isV2Active() && v2 != null && v2.getCriteriaValueTables() != null) {
+			new TreeMap<>(v2.getCriteriaValueTables()).forEach((key, table) -> {
+				canonical.append("|table:").append(key).append('<').append(table == null ? "null" : table.getSource());
+				if (table != null && table.getValues() != null) {
+					new TreeMap<>(table.getValues()).forEach((sourceValue, value) -> canonical.append(',').append(sourceValue)
+							.append('=').append(value == null ? "null" : BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()));
+				}
+			});
+		}
 		try {
 			byte[] digest = MessageDigest.getInstance("SHA-256").digest(canonical.toString().getBytes(StandardCharsets.UTF_8));
 			methodologyRevision = HexFormat.of().formatHex(digest).substring(0, 8);

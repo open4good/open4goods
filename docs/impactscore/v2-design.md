@@ -120,6 +120,10 @@ v2:
       normalization:
         method: MINMAX_QUANTILE
         params: { quantileLow: 0.02, quantileHigh: 0.98 }
+  criteriaValueTables:         # criterion read from a table by another attribute, V2 only (2.9)
+    REFRIGERANT_GWP:           # air-conditioner only (GOU-3096)
+      source: REFRIGERANT_NAME
+      values: { R32: 675, R290: 3, R410A: 2088 }
 ```
 
 Accessors on `ImpactScoreConfig` (all code goes through them; no direct
@@ -131,7 +135,8 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
 - `isEprelRequired()`: `true` in V1, `v2.eprelRequired` in V2 (default
   `true`). The filter cannot be lifted without V2, and going back to V1
   restores it;
-- `minRealWeightCoverage()`, `positionLabels()`, `criteriaScoring(key)`;
+- `minRealWeightCoverage()`, `positionLabels()`, `criteriaScoring(key)`,
+  `criterionValueTable(key)` (2.9);
 - `excludedEprelCategories()`: empty in V1, `v2.excludedEprelCategories` in V2 (3);
 - `minRatedForPositionLabel()` (`null` in V1) and `positionLevel(betterThan, ratedCount)`, the label rule of 2.4.
 
@@ -384,6 +389,25 @@ ranks in the V1 top 5 %. The V2 matrix compares TVs per unit of screen area.
   this is accepted and bounded by the unchanged weight of the block.
 - **Composites.** `POWER_DENSITY_SDR` joins `ENERGY_CONSUMPTION` in V2, where
   the raw watts no longer count (2.7). V1 is unchanged.
+
+### 2.9 Value tables: one GWP per refrigerant (GOU-3096)
+
+The EPREL GWP of an air conditioner is declared by the supplier: on 2026-11-29, 10 of the 52 rated R32
+air conditioners declared another value than 675 (550 for 6 Mitsubishi, 657, 12), which alone put 7 Mitsubishi
+first in the V2 simulation. Owner decision of 2026-11-29 ([decisions.md](decisions.md)): one GWP per refrigerant.
+
+- **Mechanism.** `v2.criteriaValueTables.<criterion>`: `source` (an attribute of the vertical) and `values`
+  (raw value of the criterion by source value). In V2 only, the criterion is never scored from its own value: its
+  raw value is the table value of the indexed source value, then the criterion's own scoring applies. The source
+  value and the keys are compared trimmed, upper-cased, inner spaces collapsed, after the source attribute's
+  `mappings` (`R-32` gives `R32`, GOU-2999). `metadatas.source` holds the source key.
+- **No imputation.** A source value missing from the table, or no source value, gives no value: the criterion is
+  not real (C lowers), nothing is imputed. The exclusion (3) reads the table through the same pure function.
+- **Air conditioners.** `REFRIGERANT_GWP` from `REFRIGERANT_NAME`: R32 675, R290 3, R410A 2088 (Annex I of
+  Regulation (EU) 517/2014). V1 and the attribute shown on the product page keep the declared GWP.
+- **Validation.** `ImpactScoreMethodology` refuses a table whose criterion is not weighted by the V2 matrix or is
+  derived, without source, reading itself or a non-attribute, without value, with a blank key or a non-finite
+  value. The tables enter the methodology revision.
 
 ## 3. Exclusion
 

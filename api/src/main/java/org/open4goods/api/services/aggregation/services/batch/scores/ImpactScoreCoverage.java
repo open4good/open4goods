@@ -11,6 +11,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.VerticalConfig;
 
 /**
@@ -82,8 +83,9 @@ public final class ImpactScoreCoverage {
 
 	/**
 	 * The criteria of the active matrix, weighted above 0, whose value the scoring can read from the product's
-	 * indexed attributes: an {@code asScore} attribute with a numeric or mapped value its transform accepts, or a
-	 * derived attribute whose sources hold what its method needs. A criterion that is not an {@code asScore}
+	 * indexed attributes: an {@code asScore} attribute with a numeric or mapped value its transform accepts, a
+	 * derived attribute whose sources hold what its method needs, or, in V2, a criterion with a value table whose
+	 * source value is in the table (GOU-3096). A criterion that is not an {@code asScore}
 	 * attribute never counts (a V2 matrix has none, design 1.2).
 	 *
 	 * @param product the product, with its indexed attributes
@@ -103,11 +105,29 @@ public final class ImpactScoreCoverage {
 				continue;
 			}
 			AttributeConfig attribute = attributesConfig.getAttributeConfigByKey(weight.getKey());
-			if (attribute != null && attribute.isAsScore() && hasValue(attribute, attributesByKey, attributesConfig)) {
+			if (attribute == null || !attribute.isAsScore()) {
+				continue;
+			}
+			ImpactScoreCriterionValueTable table = vConf.getImpactScoreConfig().criterionValueTable(weight.getKey());
+			boolean hasValue = table != null ? hasTableValue(table, attribute, attributesByKey, attributesConfig)
+					: hasValue(attribute, attributesByKey, attributesConfig);
+			if (hasValue) {
 				real.add(weight.getKey());
 			}
 		}
 		return real;
+	}
+
+	private static boolean hasTableValue(ImpactScoreCriterionValueTable table, AttributeConfig attribute,
+			Map<String, IndexedAttribute> attributesByKey, AttributesConfig attributesConfig) {
+		try {
+			Attribute2ScoreAggregationService.DerivedValue value = Attribute2ScoreAggregationService.tableValue(table,
+					attributesByKey, attributesConfig);
+			return value != null && Attribute2ScoreAggregationService.applyTransform(value.raw(), attribute) != null;
+		} catch (ValidationException | RuntimeException e) {
+			// The scoring cannot read it either
+			return false;
+		}
 	}
 
 	private static boolean hasValue(AttributeConfig attribute, Map<String, IndexedAttribute> attributesByKey,

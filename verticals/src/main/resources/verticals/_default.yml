@@ -13,6 +13,9 @@ parsers:
     # Years. A bare number outside the range is read in months ("12" from EPREL gives 1 year); 0 is not a warranty.
     minYears: 0.5
     maxYears: 10.0
+    # true: a warranty read from EPREL is the only source, merchants are ignored; without one, the longest warranty
+    # of the sources is kept (GOU-3097). On in smartphones only.
+    eprelOnlyWhenPresent: false
 
 # If true, product titles and meta are regenerated on each batch. The URL slug is frozen once
 # generated and only changes with the product vertical (GOU-1708).

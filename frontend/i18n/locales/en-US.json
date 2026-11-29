@@ -18,6 +18,7 @@
       "productWidget": {
         "title": "Top-rated products"
       },
+      "draftBanner": "Draft: this guide is not published. It is only visible on beta, for review.",
       "eyebrow": "Buying guide",
       "progressAria": "Article reading progress",
       "readingTime": "Approx. {minutes} min read",

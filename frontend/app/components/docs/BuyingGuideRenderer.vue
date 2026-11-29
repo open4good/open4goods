@@ -11,6 +11,12 @@
     <v-fade-transition appear>
       <section class="buying-guide__hero">
         <v-container class="buying-guide__hero-container">
+          <ContentDraftBanner
+            v-if="doc.draft"
+            class="mb-6"
+            data-test="guide-draft-banner"
+            :message="t('buyingGuide.article.draftBanner')"
+          />
           <v-row align="center" class="buying-guide__hero-row">
             <v-col cols="12" md="7" lg="8">
               <v-breadcrumbs
@@ -158,6 +164,7 @@ import {
 } from 'vue'
 
 import DocsContentLink from '~/components/docs/DocsContentLink.vue'
+import ContentDraftBanner from '~/components/shared/ui/ContentDraftBanner.vue'
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
 import ProductCardEmbed from '~/components/product/ProductCardEmbed.vue'
 import ProductEmbed from '~/components/product/ProductEmbed.vue'
@@ -185,6 +192,12 @@ const props = defineProps<{
 const { t, locale } = useI18n()
 
 provideGuideContext(props.guideContext)
+
+// A draft served for review on beta (NUXT_BLOG_SHOW_DRAFTS=true): never indexed, never cached.
+useSeoMeta({
+  robots: () => (props.doc.draft ? 'noindex, nofollow' : undefined),
+})
+useDraftHtmlCacheOptOut(Boolean(props.doc.draft))
 
 const activeSection = ref('')
 const readingProgress = ref(0)

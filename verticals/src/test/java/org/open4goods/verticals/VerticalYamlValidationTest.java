@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.model.vertical.AttributeComparisonRule;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -264,11 +265,13 @@ class VerticalYamlValidationTest {
     @Test
     void onlyWaveOneAndTwoVerticalsAreSwitchedToTheV2Methodology() {
         // GOU-1889 wave 1: refrigerators and dishwashers; wave 2 (GOU-2605): washing machines, ovens, smartphones;
-        // wine-cooler (GOU-2632) and freezer (GOU-2631) are V2 from their creation; the other verticals stay in V1 (wave 3)
+        // wine-cooler (GOU-2632) and freezer (GOU-2631) are V2 from their creation; air conditioners by the decision of
+        // 29/11/2026 (GOU-3096); the other verticals stay in V1 (wave 3)
         assertThat(verticalsConfigService.getConfigsWithoutDefault())
             .allSatisfy(config -> assertThat(config.getImpactScoreConfig().effectiveMethodologyVersion())
                 .as("methodology version of %s", config.getId())
-                .isEqualTo(java.util.Set.of("refrigerator", "dishwasher", "washing-machine", "oven", "smartphones", "wine-cooler", "freezer").contains(config.getId()) ? 2
+                .isEqualTo(java.util.Set.of("refrigerator", "dishwasher", "washing-machine", "oven", "smartphones", "wine-cooler", "freezer",
+                    "air-conditioner").contains(config.getId()) ? 2
                     : ImpactScoreConfig.METHODOLOGY_V1));
     }
 
@@ -530,6 +533,75 @@ class VerticalYamlValidationTest {
         } finally {
             derived.setScoreSources(sources);
         }
+    }
+
+    /**
+     * GOU-3096: the air-conditioner V2 reads one GWP per refrigerant, the values of Annex I of Regulation (EU)
+     * 517/2014, from the canonical refrigerant names (GOU-2999); the coverage threshold stays at 0.50.
+     */
+    @Test
+    void airConditionerV2ReadsOneGwpPerRefrigerant() {
+        VerticalConfig airConditioner = verticalsConfigService.getConfigById("air-conditioner");
+        ImpactScoreConfig impactScore = airConditioner.getImpactScoreConfig();
+        assertThat(impactScore.isV2Active()).isTrue();
+        assertThat(impactScore.minRealWeightCoverage()).isEqualTo(0.50);
+        assertThat(ImpactScoreMethodology.validate(impactScore, airConditioner)).isEmpty();
+
+        ImpactScoreCriterionValueTable gwp = impactScore.criterionValueTable("REFRIGERANT_GWP");
+        assertThat(gwp).isNotNull();
+        assertThat(gwp.getSource()).isEqualTo("REFRIGERANT_NAME");
+        assertThat(gwp.getValues()).containsExactlyInAnyOrderEntriesOf(Map.of("R32", 675.0, "R290", 3.0, "R410A", 2088.0));
+
+        Map<String, String> mappings = airConditioner.getAttributesConfig().getAttributeConfigByKey("REFRIGERANT_NAME")
+            .getMappings();
+        assertThat(mappings.values()).as("every canonical refrigerant has a GWP").allMatch(gwp.getValues()::containsKey);
+        assertThat(gwp.valueFor("R-32", mappings)).isEqualTo(675.0);
+        assertThat(gwp.valueFor(" r 410 a ", mappings)).isEqualTo(2088.0);
+        assertThat(gwp.valueFor("R290/90", mappings)).as("unknown refrigerant, nothing imputed").isNull();
+
+        impactScore.setMethodologyVersionOverride(ImpactScoreConfig.METHODOLOGY_V1);
+        try {
+            assertThat(impactScore.criterionValueTable("REFRIGERANT_GWP")).as("V1 keeps the declared GWP").isNull();
+        } finally {
+            impactScore.setMethodologyVersionOverride(null);
+        }
+    }
+
+    @Test
+    void v2ValueTableOfAnUnweightedCriterionIsRefused() {
+        assertV2Refused(v2 -> v2.getCriteriaValueTables().put("NOT_WEIGHTED", valueTable("CLASSE_ENERGY_SDR", Map.of("A", 1.0))),
+            "v2.criteriaValueTables NOT_WEIGHTED is not weighted");
+    }
+
+    @Test
+    void v2ValueTableWithoutSourceIsRefused() {
+        assertV2Refused(v2 -> v2.getCriteriaValueTables().put("WARRANTY", valueTable(" ", Map.of("A", 1.0))),
+            "v2.criteriaValueTables WARRANTY has no source");
+    }
+
+    @Test
+    void v2ValueTableReadingAnUnknownSourceIsRefused() {
+        assertV2Refused(v2 -> v2.getCriteriaValueTables().put("WARRANTY", valueTable("NOT_AN_ATTRIBUTE", Map.of("A", 1.0))),
+            "reads NOT_AN_ATTRIBUTE, which is not an attribute");
+    }
+
+    @Test
+    void v2ValueTableWithoutValueIsRefused() {
+        assertV2Refused(v2 -> v2.getCriteriaValueTables().put("WARRANTY", valueTable("CLASSE_ENERGY_SDR", Map.of())),
+            "v2.criteriaValueTables WARRANTY has no value");
+    }
+
+    @Test
+    void v2ValueTableWithANonFiniteValueIsRefused() {
+        assertV2Refused(v2 -> v2.getCriteriaValueTables().put("WARRANTY", valueTable("CLASSE_ENERGY_SDR", Map.of("A", Double.NaN))),
+            "A has no finite value");
+    }
+
+    private static ImpactScoreCriterionValueTable valueTable(String source, Map<String, Double> values) {
+        ImpactScoreCriterionValueTable table = new ImpactScoreCriterionValueTable();
+        table.setSource(source);
+        table.setValues(new LinkedHashMap<>(values));
+        return table;
     }
 
     /** GOU-2041: the derived criterion reads the durability index first, never from merchant data itself. */
