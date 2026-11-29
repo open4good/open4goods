@@ -153,9 +153,10 @@ import type {
   VerticalConfigDto,
 } from '~~/shared/api-client'
 import {
-  buildPublishedQuestionPath,
-  buildQuestionTrackingPath,
-} from '~~/shared/utils/question-tracking-url'
+  buildQuestionHubPath,
+  buildQuestionPagePath,
+} from '~~/shared/utils/question-article'
+import { buildQuestionTrackingPath } from '~~/shared/utils/question-tracking-url'
 import type { QuestionEntryPoint } from '~/composables/questions/useQuestionsAnalytics'
 import { useQuestionsAnalytics } from '~/composables/questions/useQuestionsAnalytics'
 
@@ -218,13 +219,6 @@ const verticalItems = computed(() =>
       value: vertical.id as string,
     }))
 )
-const homeUrlByVertical = computed(
-  () =>
-    new Map(
-      props.verticals.map(vertical => [vertical.id, vertical.verticalHomeUrl])
-    )
-)
-
 const verticalRules = computed(() => [
   (value: string) => !!value || t('questions.form.errors.vertical'),
 ])
@@ -241,11 +235,11 @@ const emailRules = computed(() => [
     t('questions.form.errors.email'),
 ])
 
-const suggestionPath = (suggestion: QuestionSummaryDto) =>
-  buildPublishedQuestionPath(
-    homeUrlByVertical.value.get(suggestion.verticalId),
-    suggestion.slug
-  )
+// Published pages are keyed by vertical id, like the `[categorySlug]/questions/[slug]` route.
+const suggestionPath = ({ verticalId, slug }: QuestionSummaryDto) =>
+  verticalId && slug
+    ? buildQuestionPagePath(verticalId, slug)
+    : buildQuestionHubPath()
 
 let similarTimer: ReturnType<typeof setTimeout> | undefined
 watch(question, value => {

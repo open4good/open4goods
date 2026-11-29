@@ -13,8 +13,10 @@
 
 <script setup lang="ts">
 import type { GrillAnswerDto } from '~~/shared/api-client'
-import { buildPublishedQuestionPath } from '~~/shared/utils/question-tracking-url'
-import { useCategories } from '~/composables/categories/useCategories'
+import {
+  buildQuestionHubPath,
+  buildQuestionPagePath,
+} from '~~/shared/utils/question-article'
 import { useQuestionTracking } from '~/composables/questions/useQuestionTracking'
 import { useQuestionsAnalytics } from '~/composables/questions/useQuestionsAnalytics'
 
@@ -43,13 +45,14 @@ const token = String(route.params.token ?? '')
 const { tracking, failure, answering, start, answerGrill } =
   useQuestionTracking(token)
 const analytics = useQuestionsAnalytics()
-const { categories, fetchCategories } = useCategories()
 
+// Published pages are keyed by vertical id, like the `[categorySlug]/questions/[slug]` route.
 const publishedPath = computed(() => {
-  const home = categories.value.find(
-    category => category.id === tracking.value?.verticalId
-  )?.verticalHomeUrl
-  return buildPublishedQuestionPath(home, tracking.value?.slug)
+  const verticalId = tracking.value?.verticalId
+  const slug = tracking.value?.slug
+  return verticalId && slug
+    ? buildQuestionPagePath(verticalId, slug)
+    : buildQuestionHubPath()
 })
 
 // Funnel events, once each per page view.
@@ -64,7 +67,6 @@ watch(
     if (status === 'published' && !shown.published) {
       shown.published = true
       analytics.trackPublishedView(tracking.value?.verticalId ?? '')
-      void fetchCategories()
     }
   }
 )

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  buildPublishedQuestionPath,
   buildQuestionTrackingPath,
   redactPlausibleBody,
   redactQuestionToken,
@@ -39,11 +38,7 @@ describe('question tracking url', () => {
     expect(redactPlausibleBody('nope')).toBe('nope')
   })
 
-  it('builds the tracking and published paths', () => {
+  it('builds the tracking path', () => {
     expect(buildQuestionTrackingPath('a/b')).toBe('/questions/suivi/a%2Fb')
-    expect(buildPublishedQuestionPath('/lave-linge', 'quel-modele')).toBe(
-      '/lave-linge/questions/quel-modele'
-    )
-    expect(buildPublishedQuestionPath(undefined, 'x')).toBe('/questions')
   })
 })

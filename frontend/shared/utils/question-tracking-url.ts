@@ -29,15 +29,3 @@ export const redactPlausibleBody = (body: string): string => {
 /** Path of the tracking page of a question. */
 export const buildQuestionTrackingPath = (token: string): string =>
   `${QUESTION_TRACKING_PATH}${encodeURIComponent(token)}`
-
-/**
- * Path of a published question page, `/{vertical}/questions/{slug}` (ADR 0023
- * § 7). Falls back to the global hub while the vertical home URL is unknown.
- */
-export const buildPublishedQuestionPath = (
-  verticalHomeUrl: string | null | undefined,
-  slug: string | null | undefined
-): string => {
-  const home = (verticalHomeUrl ?? '').replace(/^\/+|\/+$/gu, '')
-  return home && slug ? `/${home}/questions/${slug}` : '/questions'
-}
