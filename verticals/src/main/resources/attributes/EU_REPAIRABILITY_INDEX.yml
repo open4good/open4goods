@@ -1,6 +1,10 @@
 # ============================================================================
 # EU_REPAIRABILITY_INDEX — EU repairability index (GOU-1891)
 # Source: EPREL, group smartphonestablets20231669 (Reg. (EU) 2023/1669). Scale 1.00 to 5.00, not the French index out of 10.
+# ImpactScore V2 criterion of smartphones since GOU-3098 (decision 3 of 29/11/2026, docs/impactscore/decisions.md), with
+# the weight of EU_REPAIRABILITY_CLASS: the class is a step of this index (Annex II, point C, Table 4 of the regulation:
+# A from 4.00, B from 3.35, C from 2.55, D from 1.75, E from 1.00), the index keeps the gaps inside a class.
+# Fixed scale 1 to 5, the bounds of the regulation: 3.16 gives the same score in every cohort.
 # ============================================================================
 key: "EU_REPAIRABILITY_INDEX"
 userBetterIs: "GREATER"
@@ -13,7 +17,29 @@ suffix:
   default: "/5"
   fr: "/5"
 filteringType: "NUMERIC"
-asScore: false
+asScore: true
+scoring:
+  scale:
+    min: 0.0
+    max: 5.0
+  normalization:
+    method: "MINMAX_FIXED"
+    params:
+      fixedMin: 1.0
+      fixedMax: 5.0
+  missingValuePolicy: "NEUTRAL"
+  degenerateDistributionPolicy: "FALLBACK"
+scoreTitle:
+  fr: "Indice de réparabilité européen (sur 5)"
+  en: "EU repairability index (out of 5)"
+scoreDescription:
+  fr: "Indice de réparabilité de l'étiquette énergie européenne, de 1 à 5"
+  en: "Repairability index of the EU energy label, from 1 to 5"
+scoreUtility:
+  fr: "Reprend l'indice déclaré par le fabricant dans la base européenne EPREL, sur l'échelle fixe de 1 à 5 du règlement (UE) 2023/1669. La classe A à E de l'étiquette en découle par paliers ; l'indice garde les écarts à l'intérieur d'une classe. Un appareil plus facile à réparer dure plus longtemps et réduit les impacts de fabrication."
+  en: "Uses the index declared by the manufacturer in the EU EPREL database, on the fixed 1 to 5 scale of Regulation (EU) 2023/1669. The A to E class of the label is derived from it in steps; the index keeps the gaps inside a class. A device that is easier to repair lasts longer and cuts manufacturing impacts."
+participateInScores:
+  - REPARABILITY
 synonyms:
   eprel:
     - "REPAIRABILITYINDEX"
