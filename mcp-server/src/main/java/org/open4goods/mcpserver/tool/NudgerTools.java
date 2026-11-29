@@ -98,8 +98,9 @@ public class NudgerTools {
             description = "Cherche des produits. Avec categoryId (voir list_categories), classe par ImpactScore "
                     + "décroissant (meilleur ImpactScore d'abord) ou par prix, et écarte les produits non notés. Sans "
                     + "categoryId, recherche texte sur tout le site, par pertinence (index en français). Renvoie "
-                    + "l'ImpactScore sur 20, le rang dans la catégorie, la capacité (couverts, kg, litres, pouces), la "
-                    + "meilleure offre (lien affilié) et la page Nudger du produit. "
+                    + "l'ImpactScore sur 20, le rang dans la catégorie, la capacité (couverts, kg, litres, pouces, Go), "
+                    + "la meilleure offre (lien affilié) et la page Nudger du produit, une ligne par modèle (les GTIN "
+                    + "des autres variantes du modèle dans variantGtins). "
                     + "subcategoryId, filters et minImpactScore restreignent la liste d'une catégorie sans changer "
                     + "son ordre.",
             annotations = @McpTool.McpAnnotations(title = "Chercher des produits", readOnlyHint = true,
@@ -229,10 +230,11 @@ public class NudgerTools {
     @McpTool(generateOutputSchema = true, name = "find_better_alternatives", title = "Alternatives mieux notées",
             description = "Pour un produit (GTIN) d'une catégorie notée, liste les produits de la même catégorie dont "
                     + "l'ImpactScore est strictement plus élevé et l'usage comparable : capacité voisine (couverts, kg, "
-                    + "litres, pouces) quand elle est connue, et meilleure offre neuve au plus 120 % de celle du produit "
-                    + "quand il en a une, ou au plus maxPrice. "
-                    + "Classés par ImpactScore décroissant, avec le gain en points, la capacité et la meilleure offre "
-                    + "neuve. appliedFilters donne la comparaison appliquée. Un produit non noté n'a pas d'alternative.",
+                    + "litres, pouces) ou même stockage pour un smartphone (Go), quand elle est connue, et meilleure "
+                    + "offre neuve au plus 120 % de celle du produit quand il en a une, ou au plus maxPrice. "
+                    + "Classés par ImpactScore décroissant, une ligne par modèle (les GTIN des autres variantes du "
+                    + "modèle dans variantGtins), avec le gain en points, la capacité et la meilleure offre neuve. "
+                    + "appliedFilters donne la comparaison appliquée. Un produit non noté n'a pas d'alternative.",
             annotations = @McpTool.McpAnnotations(title = "Alternatives mieux notées", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public BetterAlternativesResult findBetterAlternatives(McpTransportContext context,
