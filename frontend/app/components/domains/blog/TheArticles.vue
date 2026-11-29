@@ -727,6 +727,7 @@ await useAsyncData('blog-ssr-init', async () => {
             :length="totalPages"
             :model-value="currentPage"
             :total-visible="5"
+            density="comfortable"
             :aria-label="paginationAriaLabelKey"
             :aria-controls="articleListId"
             @update:model-value="handlePageChange"

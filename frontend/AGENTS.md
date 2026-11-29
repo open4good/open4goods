@@ -120,6 +120,9 @@ Every code that is produced MUST me validated using :
 `/api/docs/content`, and on a body hidden without JavaScript (effective opacity of the first
 paragraph, ancestors included).
 
+- `tests/ci/mobile-overflow.spec.ts` (GOU-3117) opens the home page, `/blog`, an article, a
+  category and the guides at 390 and 360 px (mobile profile) and fails when
+  `documentElement.scrollWidth` exceeds `clientWidth`; the message names the rightmost elements.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`).
 - front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
   `tests/ci/fixtures/`; any other route answers 404 and is logged as `unstubbed`. The Nuxt server
