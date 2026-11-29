@@ -1,0 +1,26 @@
+# CHILD_LOCK — Child lock (Sécurité enfants), OUI/NON (GOU-3046). Child safety lock (Icecat Y/N).
+key: "CHILD_LOCK"
+userBetterIs: "GREATER"
+impactBetterIs: "GREATER"
+faIcon: "mdi-lock-outline"
+name:
+  default: "Child lock"
+  fr: "Sécurité enfants"
+filteringType: "TEXT"
+asScore: false
+synonyms:
+  all:
+    - "SECURITE ENFANT"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: true
+mappings:
+  "TRUE": "OUI"
+  "FALSE": "NON"
+  "Y": "OUI"
+  "N": "NON"
+  "YES": "OUI"
+  "NO": "NON"
