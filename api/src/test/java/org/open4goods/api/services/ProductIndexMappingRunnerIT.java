@@ -186,6 +186,30 @@ class ProductIndexMappingRunnerIT {
         assertThat(productOperations.getMapping()).isEqualTo(mapping);
     }
 
+    /**
+     * Elasticsearch 9.1+ drops {@code dense_vector} fields from the stored {@code _source} unless
+     * {@code index.mapping.exclude_source_vectors} is false: without it a full rewrite would lose the embedding.
+     */
+    @Test
+    void c4_embeddingSurvivesReadAndFullRewrite() {
+        operations.indexOps(Product.class).createWithMapping();
+        float[] vector = new float[512];
+        for (int i = 0; i < vector.length; i++) {
+            vector[i] = (i % 7) / 10f;
+        }
+        Product product = new Product(4965L);
+        product.setEmbedding(vector);
+        operations.save(product);
+
+        Product read = operations.get("4965", Product.class);
+        assertThat(read).isNotNull();
+        assertThat(read.getEmbedding()).isNotNull().hasSize(512);
+
+        operations.save(read);
+        Product reread = operations.get("4965", Product.class);
+        assertThat(reread.getEmbedding()).isEqualTo(vector);
+    }
+
     /** Creates {@code products-moustik} and sets {@code index.blocks.<block>=true} on it. */
     private static void blockedProductsIndex(IndicesBlockOptions block) throws IOException {
         operations.indexOps(Product.class).createWithMapping();
