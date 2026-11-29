@@ -16,5 +16,10 @@ describe('/questions page', () => {
       .map(heading => heading.element.tagName)
     expect(headings.filter(tag => tag === 'H1')).toHaveLength(1)
     expect(headings[0]).toBe('H1')
+    const tags = await injectHead().resolveTags()
+    const title = tags.find(tag => tag.tag === 'title')
+    expect(title?.textContent).toBe(
+      useNuxtApp().$i18n.t('questions.hub.metaTitle')
+    )
   })
 })
