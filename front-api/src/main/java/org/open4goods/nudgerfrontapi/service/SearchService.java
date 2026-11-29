@@ -574,7 +574,10 @@ public class SearchService {
             if (attributeConfig.getFilteringType() == AttributeType.NUMERIC) {
                 return baseField + NUMERIC_VALUE_SUFFIX;
             }
-            if (attributeConfig.getFilteringType() == AttributeType.TEXT) {
+            // A BOOLEAN attribute is indexed as an object whose keyword "value" holds "TRUE": the bare path
+            // aggregates on the object and returns no bucket (GOU-3030).
+            if (attributeConfig.getFilteringType() == AttributeType.TEXT
+                    || attributeConfig.getFilteringType() == AttributeType.BOOLEAN) {
                 return baseField + KEYWORD_VALUE_SUFFIX;
             }
         }
