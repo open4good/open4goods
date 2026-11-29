@@ -95,8 +95,13 @@ Agents repeat these figures as facts (ADR 0022, amendment "what agents repeat as
   exposed, so the matrix weights do not reproduce the score. Never list a composite score
   (`ENERGY_CONSUMPTION`, `DURABILITY`) as a criterion. `get_product`,
   `compare_products` and `explain_impact_score` share the criteria ids.
-- Prices keep their cents (`round2`). The high price mark is the median of the history entries, never
-  front-api's `average`, which a short-lived expensive offer pulls up.
+- Prices keep their cents (`round2`). The high price mark is the usual price of the history
+  (`ProductViewMapper.usualPrice`, GOU-3000), never front-api's `average`, which a short-lived expensive offer pulls
+  up: the median of the shown offer's merchant when it has 3 entries and that median does not exceed the median of
+  all entries, else the median of all entries. Never another merchant's median: a merchant records a price only
+  while it holds the best one, so its entries may all be promotions. Never uncapped: an always expensive merchant
+  (a 1,000 EUR marketplace placeholder) would call its own price usual. `medianMerchant` and `lastVariationMerchant`
+  name the merchants behind `medianPrice` and `lastVariation`.
 - The best offer and the offer lists follow `ProductViewMapper.OFFER_ORDER`: front-api returns equal
   prices in no stable order.
 - `capacity` reads `ProductViewMapper.CAPACITIES`. It is shown, and `find_better_alternatives` filters on its band;

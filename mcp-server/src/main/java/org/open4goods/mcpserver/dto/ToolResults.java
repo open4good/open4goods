@@ -143,15 +143,48 @@ public final class ToolResults {
     /**
      * Price facts of one condition (new or used), in euros with their cents.
      *
-     * @param medianPrice  median of the best prices recorded since {@code historySince}, each change counting once;
-     *                     absent below 3 records
-     * @param historySince date of the first price recorded by Nudger for this condition
+     * @param lastVariation         current price minus {@code lastVariationMerchant}'s previous price (GOU-3000)
+     * @param lastVariationMerchant merchant of the previous price: the merchant of the best offer when the history
+     *                              has an earlier price of it, otherwise the merchant of the previous best price;
+     *                              absent when unknown (prices recorded before GOU-3000)
+     * @param lowestPrice           lowest best price of the history, whatever its merchant
+     * @param medianPrice           usual price ({@code ProductViewMapper.usualPrice}): median of the prices of
+     *                              {@code medianMerchant}, the merchant of the best offer, when it does not exceed the
+     *                              median of all the best prices recorded since {@code historySince}; else that median.
+     *                              Each change counts once; absent below 3 records
+     * @param medianMerchant        merchant whose prices give {@code medianPrice}; absent when it is the median of all
+     *                              the records
+     * @param historySince          date of the first price recorded by Nudger for this condition
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record PriceTrendView(@Nullable Double currentPrice, @Nullable String trend, @Nullable Double lastVariation,
-            @Nullable Double lowestPrice, @Nullable LocalDate lowestPriceDate, @Nullable Double medianPrice,
+    public record PriceTrendView(@Nullable Double currentPrice, @Nullable String trend,
+            @JsonPropertyDescription(LAST_VARIATION_DESCRIPTION) @Nullable Double lastVariation,
+            @JsonPropertyDescription(LAST_VARIATION_MERCHANT_DESCRIPTION) @Nullable String lastVariationMerchant,
+            @Nullable Double lowestPrice, @Nullable LocalDate lowestPriceDate,
+            @JsonPropertyDescription(MEDIAN_PRICE_DESCRIPTION) @Nullable Double medianPrice,
+            @JsonPropertyDescription(MEDIAN_MERCHANT_DESCRIPTION) @Nullable String medianMerchant,
             @Nullable Double highestPrice, @Nullable LocalDate historySince) {
     }
+
+    /** Schema description of {@link PriceTrendView#lastVariation()}. */
+    static final String LAST_VARIATION_DESCRIPTION = "Prix actuel moins le prix précédent de lastVariationMerchant. Quand "
+            + "lastVariationMerchant est le marchand de la meilleure offre, c'est la variation du prix de ce marchand ; "
+            + "sinon, c'est un changement de meilleure offre entre deux marchands, pas une hausse ni une baisse d'un "
+            + "marchand.";
+
+    /** Schema description of {@link PriceTrendView#lastVariationMerchant()}. */
+    static final String LAST_VARIATION_MERCHANT_DESCRIPTION = "Marchand du prix précédent auquel lastVariation compare "
+            + "le prix actuel. Absent quand ce marchand est inconnu (prix relevés avant que Nudger ne garde le "
+            + "marchand).";
+
+    /** Schema description of {@link PriceTrendView#medianPrice()}. */
+    static final String MEDIAN_PRICE_DESCRIPTION = "Prix habituel : médiane des prix de medianMerchant, le marchand de la "
+            + "meilleure offre, quand il a au moins 3 relevés et que sa médiane ne dépasse pas celle de tous les relevés ; "
+            + "sinon médiane de tous les relevés. Chaque changement de prix compte une fois. Absent sous 3 relevés.";
+
+    /** Schema description of {@link PriceTrendView#medianMerchant()}. */
+    static final String MEDIAN_MERCHANT_DESCRIPTION = "Marchand de la meilleure offre, dont les prix donnent "
+            + "medianPrice. Absent quand medianPrice est la médiane de tous les relevés, tous marchands confondus.";
 
     /**
      * Result of {@code get_product}. {@code newOffers} and {@code usedOffers} are the next cheapest offers after

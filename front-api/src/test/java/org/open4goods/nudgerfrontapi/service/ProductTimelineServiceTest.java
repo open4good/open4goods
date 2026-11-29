@@ -39,9 +39,9 @@ class ProductTimelineServiceTest {
         Product product = new Product(2L);
         AggregatedPrices prices = new AggregatedPrices();
         prices.setNewPricehistory(List.of(
-                new PriceHistory(1_700_000_000_000L, 499.0),
-                new PriceHistory(1_701_000_000_000L, 450.0)));
-        prices.setOccasionPricehistory(List.of(new PriceHistory(1_702_000_000_000L, 320.0)));
+                new PriceHistory(1_700_000_000_000L, 499.0, null),
+                new PriceHistory(1_701_000_000_000L, 450.0, null)));
+        prices.setOccasionPricehistory(List.of(new PriceHistory(1_702_000_000_000L, 320.0, null)));
         product.setPrice(prices);
 
         ProductTimelineDto dto = service.mapTimeline(product);
@@ -71,8 +71,8 @@ class ProductTimelineServiceTest {
         long priceChanged = 1_793_508_857_451L;
         long lastOfferSeen = 1_793_683_753_986L;
         prices.setNewPricehistory(List.of(
-                new PriceHistory(1_791_325_627_079L, 449.99),
-                new PriceHistory(priceChanged, 849.99)));
+                new PriceHistory(1_791_325_627_079L, 449.99, null),
+                new PriceHistory(priceChanged, 849.99, null)));
         prices.getLastOfferSeen().put(ProductCondition.NEW, lastOfferSeen);
         product.setPrice(prices);
 

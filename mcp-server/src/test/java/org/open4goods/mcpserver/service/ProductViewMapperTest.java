@@ -21,12 +21,14 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStatus;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.IndexedAttribute;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Offers;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Price;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.PriceHistoryEntry;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Score;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Scores;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
 import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
+import org.open4goods.mcpserver.dto.ToolResults.PriceTrendView;
 
 /**
  * Rules of the product views that the fixtures of {@link EcoProductServiceTest} do not reach.
@@ -134,6 +136,74 @@ class ProductViewMapperTest {
         assertThat(ProductViewMapper.median(List.of(549.0, 599.0))).isNull();
         assertThat(ProductViewMapper.median(List.of(340.0, 1278.99, 399.99))).isEqualTo(399.99);
         assertThat(ProductViewMapper.median(List.of(340.0, 400.0, 1031.34, 399.0))).isEqualTo(399.5);
+    }
+
+    /** Records without merchant (before GOU-3000): the usual price is the median of all records, as before. */
+    @Test
+    void usualPriceOfAHistoryWithoutMerchantIsTheMedianOfAllRecords() {
+        List<PriceHistoryEntry> entries = List.of(entry(339.99, null), entry(1031.34, null), entry(399.0, null),
+                entry(1031.34, null), entry(399.99, null));
+
+        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc"))
+                .isEqualTo(new ProductViewMapper.UsualPrice(399.99, null));
+        assertThat(ProductViewMapper.usualPrice(entries, null)).isEqualTo(new ProductViewMapper.UsualPrice(399.99, null));
+        assertThat(ProductViewMapper.usualPrice(List.of(entry(339.99, "e.leclerc"), entry(399.0, "e.leclerc")),
+                "e.leclerc")).isEqualTo(new ProductViewMapper.UsualPrice(null, null));
+    }
+
+    /**
+     * The shown merchant's median: a marketplace seller at 1,031.34 EUR on the days e.leclerc is missing no longer
+     * pulls e.leclerc's usual price up. A merchant with fewer than 3 records keeps the median of all records.
+     */
+    @Test
+    void usualPriceIsTheMedianOfTheShownMerchant() {
+        List<PriceHistoryEntry> entries = List.of(entry(1031.34, "rueducommerce.fr"), entry(429.0, "e.leclerc"),
+                entry(1031.34, "rueducommerce.fr"), entry(399.0, "e.leclerc"), entry(1031.34, "rueducommerce.fr"),
+                entry(399.99, "e.leclerc"), entry(1278.99, "alternate.fr"), entry(1031.34, "rueducommerce.fr"),
+                entry(1278.99, "alternate.fr"), entry(339.99, "e.leclerc"));
+
+        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc"))
+                .isEqualTo(new ProductViewMapper.UsualPrice(399.495, "e.leclerc"));
+        assertThat(ProductViewMapper.usualPrice(entries, "alternate.fr"))
+                .isEqualTo(new ProductViewMapper.UsualPrice(1031.34, null));
+    }
+
+    /**
+     * An always expensive merchant (fnac.com at 1,000 EUR) does not make its own price usual: its median is capped
+     * by the median of all records, which then gives the usual price, without merchant.
+     */
+    @Test
+    void usualPriceNeverExceedsTheMedianOfAllRecords() {
+        List<PriceHistoryEntry> entries = List.of(entry(399.0, "darty.com"), entry(1000.0, "fnac.com"),
+                entry(429.99, "cdiscount.com"), entry(1000.0, "fnac.com"), entry(429.99, "cdiscount.com"),
+                entry(1000.0, "fnac.com"), entry(399.0, "darty.com"), entry(1000.0, "fnac.com"));
+
+        assertThat(ProductViewMapper.usualPrice(entries, "fnac.com"))
+                .isEqualTo(new ProductViewMapper.UsualPrice(714.995, null));
+    }
+
+    /**
+     * A merchant records a price only when it holds the best one, so amazon.fr's records here are its promotions.
+     * boulanger.com shown at its regular 499 EUR, then 479 EUR, is a usual price, not a high one: the usual price is
+     * never another merchant's median.
+     */
+    @Test
+    void anotherMerchantsPromotionsNeverBecomeTheUsualPrice() {
+        List<PriceHistoryEntry> entries = List.of(entry(499.0, "boulanger.com"), entry(429.0, "amazon.fr"),
+                entry(499.0, "boulanger.com"), entry(439.0, "amazon.fr"), entry(499.0, "boulanger.com"),
+                entry(419.0, "amazon.fr"));
+
+        ProductViewMapper.UsualPrice usual = ProductViewMapper.usualPrice(entries, "boulanger.com");
+
+        assertThat(usual).isEqualTo(new ProductViewMapper.UsualPrice(469.0, null));
+        PriceTrendView prices = new PriceTrendView(null, null, null, null, 419.0, null, usual.price(), usual.merchant(),
+                null, null);
+        assertThat(EcoProductService.signal(499.0, prices)).isEqualTo("PRIX_HABITUEL");
+        assertThat(EcoProductService.signal(479.0, prices)).isEqualTo("PRIX_HABITUEL");
+    }
+
+    private static PriceHistoryEntry entry(double price, String merchant) {
+        return new PriceHistoryEntry(1795000000000L, price, merchant);
     }
 
     @Test

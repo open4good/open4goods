@@ -122,6 +122,15 @@ qui n'en a jamais eu), et son historique est quand même nettoyé : un prix par 
 de 2 ans. Une entrée d'historique sans date ou sans prix (données anciennes) est écartée au lieu de faire échouer
 l'agrégation (GOU-2277).
 
+Chaque entrée d'historique porte la datasource de l'offre qui a donné le prix (`PriceHistory.datasourceName`,
+GOU-3000) : l'historique garde le meilleur prix du jour tous marchands confondus, et ses lecteurs comparent un marchand
+avec ses propres prix (variation dans `PriceTrend.of`, prix habituel du MCP dans `ProductViewMapper.usualPrice`). Une
+entrée ne s'ajoute toujours qu'à un changement de prix : deux marchands au même prix s'échangent la meilleure offre
+d'une agrégation à l'autre, une entrée par échange gonflerait l'historique. L'entrée du jour, rafraîchie, prend la
+datasource de la meilleure offre courante. Les entrées enregistrées avant GOU-3000 restent sans datasource (`null` =
+marchand inconnu), sans migration. `newPricehistory` et `occasionPricehistory` sont `enabled: false` dans le mapping :
+la nouvelle clé n'est pas refusée par le `dynamic: strict` de la racine.
+
 Diagnostic en lecture seule des fiches qui ont perdu leurs offres : `scripts/diagnostics/stale_offers_report.py`
 (`product <gtin>`, `lost --days N`).
 

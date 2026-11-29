@@ -415,11 +415,28 @@ public class ProductViewMapper {
     }
 
     /**
-     * @param trend   trend of one condition
-     * @param history history of the same condition
+     * @param offers    offers facet of the product, possibly {@code null}
+     * @param condition {@link #NEW} or {@link #OCCASION}
+     * @return the price facts of that condition, its usual price read from the merchant of its shown offer;
+     *         {@code null} when front-api has none
+     */
+    public PriceTrendView prices(Offers offers, String condition) {
+        if (offers == null) {
+            return null;
+        }
+        boolean used = OCCASION.equals(condition);
+        Price shown = shownPrice(offers, condition);
+        return prices(used ? offers.occasionTrend() : offers.newTrend(),
+                used ? offers.occasionHistory() : offers.newHistory(), shown == null ? null : shown.datasourceName());
+    }
+
+    /**
+     * @param trend    trend of one condition
+     * @param history  history of the same condition
+     * @param merchant merchant of the shown offer of that condition, {@code null} when none
      * @return the price facts, {@code null} when front-api has none
      */
-    public PriceTrendView prices(PriceTrend trend, PriceHistory history) {
+    PriceTrendView prices(PriceTrend trend, PriceHistory history, String merchant) {
         if (trend == null && history == null) {
             return null;
         }
@@ -437,15 +454,60 @@ public class ProductViewMapper {
                 .min(Long::compare)
                 .map(ProductViewMapper::date)
                 .orElse(null);
+        UsualPrice usual = usualPrice(entries, merchant);
         return new PriceTrendView(
                 trend == null ? null : round2(trend.actualPrice()),
                 trend == null ? null : trendLabel(trend.trend()),
                 trend == null ? null : round2(trend.variation()),
+                trend == null ? null : trend.lastPriceDatasourceName(),
                 round2(lowest),
                 lowestDate,
-                round2(median(entries.stream().map(PriceHistoryEntry::price).toList())),
+                round2(usual.price()),
+                usual.merchant(),
                 history == null || history.highest() == null ? null : round2(history.highest().price()),
                 since);
+    }
+
+    /**
+     * The usual price of a history and the merchant it comes from (GOU-3000).
+     *
+     * @param price    the usual price, {@code null} below {@link #MIN_HISTORY_POINTS} records
+     * @param merchant the merchant whose median it is, {@code null} for the median of all records
+     */
+    record UsualPrice(Double price, String merchant) {
+    }
+
+    /**
+     * The usual price of a history: the median of the shown offer's merchant, when it has at least
+     * {@link #MIN_HISTORY_POINTS} records and that median does not exceed the median of all records; otherwise the
+     * median of all records.
+     *
+     * <p>The history records the best price of each day, whatever its merchant. On a day without the cheap merchant,
+     * a marketplace seller's placeholder price enters it (rueducommerce.fr at 1,031 EUR, fnac.com at 1,000 EUR), and
+     * each such day pulls the median of all records up: 902 EUR for a washing machine sold 340 to 430 EUR by
+     * e.leclerc. The shown merchant's own median ignores those prices.
+     *
+     * <p>It is capped by the median of all records, for two reasons. A merchant that is always expensive (fnac.com
+     * at 1,000 EUR) must not make its own price usual: the cap keeps the price flagged high. And a merchant only
+     * records a price when it holds the best one, so another merchant's records may all be promotions: taking the
+     * lowest median of any merchant would make a promotional price usual and flag the regular prices high. The shown
+     * merchant's median is never another merchant's promotion. A history whose records predate GOU-3000 (no
+     * merchant) keeps the former median.
+     *
+     * @param entries  history records with a finite price
+     * @param merchant merchant of the shown offer, {@code null} when none
+     * @return the usual price, never {@code null} itself
+     */
+    static UsualPrice usualPrice(List<PriceHistoryEntry> entries, String merchant) {
+        Double all = median(entries.stream().map(PriceHistoryEntry::price).toList());
+        if (all == null || merchant == null) {
+            return new UsualPrice(all, null);
+        }
+        Double own = median(entries.stream()
+                .filter(entry -> merchant.equals(entry.datasourceName()))
+                .map(PriceHistoryEntry::price)
+                .toList());
+        return own != null && own <= all ? new UsualPrice(own, merchant) : new UsualPrice(all, null);
     }
 
     /**
@@ -512,6 +574,15 @@ public class ProductViewMapper {
      * fallback when it lists no offer per condition.
      */
     private OfferView bestOffer(Offers offers, String condition, String channel, boolean includeLinks) {
+        return offer(shownPrice(offers, condition), channel, includeLinks);
+    }
+
+    /**
+     * @param offers    offers facet, possibly {@code null}
+     * @param condition {@link #NEW}, {@link #OCCASION} or {@code null} for every condition
+     * @return the offer {@link #bestOffer} shows for that condition, {@code null} when none
+     */
+    private Price shownPrice(Offers offers, String condition) {
         if (offers == null) {
             return null;
         }
@@ -526,8 +597,7 @@ public class ProductViewMapper {
         }
         return candidates.stream()
                 .sorted(OFFER_ORDER)
-                .map(price -> offer(price, channel, includeLinks))
-                .filter(Objects::nonNull)
+                .filter(price -> offer(price, "", false) != null)
                 .findFirst()
                 .orElse(null);
     }

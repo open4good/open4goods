@@ -46,8 +46,9 @@ import org.slf4j.Logger;
  *   <li>Compute the estimated nudger contribution for each offer.</li>
  *   <li>Update min-price, offer count, and available product conditions.</li>
  *   <li>Maintain and trim a per-condition price history (max 2 years,
- *       one entry per day, computed trends). A condition without offer keeps
- *       its trimmed history but loses its trend.</li>
+ *       one entry per day, computed trends), each entry with the datasource
+ *       of its price. A condition without offer keeps its trimmed history but
+ *       loses its trend.</li>
  * </ol>
  *
  * <p>TODO(p3,conf): The price-history maximum size (currently 2 years) should
@@ -254,6 +255,12 @@ public class PriceAggregationService extends AbstractAggregationService {
      * offer, the trend of the condition is removed, as for a product that never had an offer of this condition;
      * it used to keep its last value indefinitely (GOU-2277).
      *
+     * <p>Each new or refreshed entry carries the datasource of the offer that gave the price
+     * ({@link PriceHistory#datasourceName()}, GOU-3000), so that readers compare a merchant with its own prices. An
+     * entry is still appended only when the price changes: two merchants at the same price swap places in
+     * {@link #computeMinPrice} from one aggregation to the next, and an entry per swap would add changes that are
+     * not price changes. Entries recorded before GOU-3000 keep a {@code null} datasource.
+     *
      * @param prices the aggregated prices data, updated in place
      * @param state  the product condition (NEW or OCCASION)
      */
@@ -300,7 +307,7 @@ public class PriceAggregationService extends AbstractAggregationService {
             /*
              * Maintain one price entry per day. If the price changed, append a new entry.
              * If the price is unchanged but we already have an entry for today, replace it
-             * to refresh the timestamp rather than leaving a gap.
+             * to refresh the timestamp (and the datasource of the price) rather than leaving a gap.
              */
             long today = System.currentTimeMillis() / (1000 * 60 * 60 * 24);
             if (history.isEmpty() || !history.getLast().getPrice().equals(minPrice.getPrice())) {

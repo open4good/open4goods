@@ -1,0 +1,306 @@
+{
+ "gtin": 6901101830371,
+ "slug": "6901101830371-machine-a-laver-hisense-wf3s8043bb3",
+ "fullSlug": "/lave-linges/6901101830371-machine-a-laver-hisense-wf3s8043bb3",
+ "base": {
+  "vertical": "washing-machine",
+  "bestName": "HISENSE WF3S8043BB3"
+ },
+ "identity": {
+  "brand": "HISENSE",
+  "model": "WF3S8043BB3"
+ },
+ "names": {
+  "displayName": "HISENSE WF3S8043BB3"
+ },
+ "scores": {
+  "scores": {
+   "ECOSCORE": {
+    "id": "ECOSCORE",
+    "name": "ImpactScore",
+    "value": 17.544226121151663
+   },
+   "WATER_CONSUMPTION": {
+    "id": "WATER_CONSUMPTION",
+    "name": "Consommation d'eau",
+    "virtual": false,
+    "value": 36.0,
+    "on20": 20,
+    "relativ": {
+     "value": 4.9731
+    }
+   },
+   "CLASSE_ENERGY": {
+    "id": "CLASSE_ENERGY",
+    "name": "Classe énergétique",
+    "virtual": false,
+    "value": 100.0,
+    "on20": 20,
+    "relativ": {
+     "value": 5.0
+    }
+   },
+   "ENERGY_CONSUMPTION_100_CYCLES": {
+    "id": "ENERGY_CONSUMPTION_100_CYCLES",
+    "name": "Consommation d'énergie (100 cycles)",
+    "virtual": false,
+    "value": 33.0,
+    "on20": 19,
+    "relativ": {
+     "value": 4.8127
+    }
+   },
+   "WEIGHT": {
+    "id": "WEIGHT",
+    "name": "Poids de l'objet",
+    "virtual": false,
+    "value": 58.0,
+    "on20": 17,
+    "relativ": {
+     "value": 4.1866
+    }
+   },
+   "ENERGY_CONSUMPTION": {
+    "id": "ENERGY_CONSUMPTION",
+    "name": "Consommation d'énergie",
+    "virtual": false,
+    "on20": 13,
+    "relativ": {
+     "value": 3.25
+    }
+   },
+   "POWER_CONSUMPTION_OFF": {
+    "id": "POWER_CONSUMPTION_OFF",
+    "name": "Consommation électrique (arrêt)",
+    "virtual": false,
+    "value": 0.49,
+    "on20": 10,
+    "relativ": {
+     "value": 2.4412
+    }
+   },
+   "WARRANTY": {
+    "id": "WARRANTY",
+    "name": "Garantie",
+    "virtual": false,
+    "value": 2.0,
+    "on20": 10,
+    "relativ": {
+     "value": 2.5
+    }
+   },
+   "DURABILITY": {
+    "id": "DURABILITY",
+    "name": "Durabilité",
+    "virtual": false,
+    "on20": 10,
+    "relativ": {
+     "value": 2.5
+    }
+   },
+   "NOISE_LEVEL": {
+    "id": "NOISE_LEVEL",
+    "name": "Niveau sonore",
+    "virtual": false,
+    "value": 72.0,
+    "on20": 7,
+    "relativ": {
+     "value": 1.8343
+    }
+   }
+  },
+  "impactScore": {
+   "status": "RATED",
+   "methodologyVersion": 2,
+   "currentMethodologyVersion": 2,
+   "position": 1,
+   "ratedCount": 1271,
+   "betterThanPercent": 100,
+   "level": "excellent"
+  }
+ },
+ "eprel": {
+  "energyClass": "A"
+ },
+ "attributes": {
+  "indexedAttributes": {
+   "CLASSE_ENERGY": {
+    "name": "Classe énergétique",
+    "value": "A"
+   },
+   "WASHING_CAPACITY": {
+    "name": "Capacité de lavage",
+    "value": "8",
+    "numericValue": 8.0
+   }
+  }
+ },
+ "offers": {
+  "offersCount": 2,
+  "hasOccasions": false,
+  "bestPrice": {
+   "datasourceName": "e.leclerc",
+   "condition": "NEW",
+   "price": 339.99,
+   "affiliationToken": "fake-token-leclerc"
+  },
+  "bestNewOffer": {
+   "datasourceName": "e.leclerc",
+   "condition": "NEW",
+   "price": 339.99,
+   "affiliationToken": "fake-token-leclerc"
+  },
+  "offersByCondition": {
+   "NEW": [
+    {
+     "datasourceName": "e.leclerc",
+     "condition": "NEW",
+     "price": 339.99,
+     "affiliationToken": "fake-token-leclerc"
+    },
+    {
+     "datasourceName": "rueducommerce.fr",
+     "condition": "NEW",
+     "price": 1031.34,
+     "affiliationToken": "fake-token-rdc"
+    }
+   ]
+  },
+  "newHistory": {
+   "entries": [
+    {
+     "timestamp": 1778927334244,
+     "price": 1278.99
+    },
+    {
+     "timestamp": 1779495444142,
+     "price": 959.58
+    },
+    {
+     "timestamp": 1779593598604,
+     "price": 945.74
+    },
+    {
+     "timestamp": 1780119606311,
+     "price": 945.75
+    },
+    {
+     "timestamp": 1780785531882,
+     "price": 948.49
+    },
+    {
+     "timestamp": 1781156469806,
+     "price": 950.77
+    },
+    {
+     "timestamp": 1782087817699,
+     "price": 852.22
+    },
+    {
+     "timestamp": 1782525341645,
+     "price": 950.77
+    },
+    {
+     "timestamp": 1782948397312,
+     "price": 997.52
+    },
+    {
+     "timestamp": 1783208344471,
+     "price": 1086.59
+    },
+    {
+     "timestamp": 1783805084027,
+     "price": 943.73
+    },
+    {
+     "timestamp": 1784068904565,
+     "price": 934.78
+    },
+    {
+     "timestamp": 1784237566826,
+     "price": 902.45
+    },
+    {
+     "timestamp": 1784421562892,
+     "price": 1086.59
+    },
+    {
+     "timestamp": 1785892231178,
+     "price": 1031.34
+    },
+    {
+     "timestamp": 1790113963231,
+     "price": 499
+    },
+    {
+     "timestamp": 1790314522741,
+     "price": 499
+    },
+    {
+     "timestamp": 1790816079856,
+     "price": 429
+    },
+    {
+     "timestamp": 1791414502172,
+     "price": 499.99
+    },
+    {
+     "timestamp": 1791676707868,
+     "price": 1031.34
+    },
+    {
+     "timestamp": 1791769283365,
+     "price": 499.99
+    },
+    {
+     "timestamp": 1792203260981,
+     "price": 1031.34
+    },
+    {
+     "timestamp": 1792372209587,
+     "price": 499.99
+    },
+    {
+     "timestamp": 1792531735860,
+     "price": 429
+    },
+    {
+     "timestamp": 1793061816397,
+     "price": 399
+    },
+    {
+     "timestamp": 1793326952442,
+     "price": 1031.34
+    },
+    {
+     "timestamp": 1793484834899,
+     "price": 399
+    },
+    {
+     "timestamp": 1795127601466,
+     "price": 399.99
+    },
+    {
+     "timestamp": 1795218931412,
+     "price": 339.99
+    }
+   ],
+   "lowest": {
+    "timestamp": 1795218931412,
+    "price": 339.99
+   },
+   "highest": {
+    "timestamp": 1778927334244,
+    "price": 1278.99
+   },
+   "average": 786.32
+  },
+  "newTrend": {
+   "trend": "PRICE_DECREASE",
+   "actualPrice": 339.99,
+   "lastPrice": 399.99,
+   "variation": -60.0,
+   "historicalLowestPrice": 339.99
+  }
+ }
+}

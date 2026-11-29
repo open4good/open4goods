@@ -1,0 +1,258 @@
+{
+ "gtin": 6941764466838,
+ "slug": "6941764466838-telephone-mobile-realme-rmx5061",
+ "fullSlug": "/smartphones/6941764466838-telephone-mobile-realme-rmx5061",
+ "base": {
+  "vertical": "smartphones",
+  "bestName": "REALME RMX5061"
+ },
+ "identity": {
+  "brand": "REALME",
+  "model": "RMX5061"
+ },
+ "names": {
+  "displayName": "REALME RMX5061"
+ },
+ "offers": {
+  "offersCount": 1,
+  "hasOccasions": false,
+  "bestPrice": {
+   "datasourceName": "fnac.com",
+   "condition": "NEW",
+   "price": 1000.0,
+   "affiliationToken": "fake-token-fnac"
+  },
+  "bestNewOffer": {
+   "datasourceName": "fnac.com",
+   "condition": "NEW",
+   "price": 1000.0,
+   "affiliationToken": "fake-token-fnac"
+  },
+  "offersByCondition": {
+   "NEW": [
+    {
+     "datasourceName": "fnac.com",
+     "condition": "NEW",
+     "price": 1000.0,
+     "affiliationToken": "fake-token-fnac"
+    }
+   ]
+  },
+  "newHistory": {
+   "entries": [
+    {
+     "timestamp": 1778910760074,
+     "price": 389
+    },
+    {
+     "timestamp": 1779134092226,
+     "price": 409
+    },
+    {
+     "timestamp": 1779311286477,
+     "price": 389
+    },
+    {
+     "timestamp": 1779753144581,
+     "price": 1000
+    },
+    {
+     "timestamp": 1780365165476,
+     "price": 389
+    },
+    {
+     "timestamp": 1780699071294,
+     "price": 388.99
+    },
+    {
+     "timestamp": 1781108956733,
+     "price": 298.99
+    },
+    {
+     "timestamp": 1781251118825,
+     "price": 1000
+    },
+    {
+     "timestamp": 1781819527379,
+     "price": 642.39
+    },
+    {
+     "timestamp": 1782000167953,
+     "price": 1000
+    },
+    {
+     "timestamp": 1784764820909,
+     "price": 499
+    },
+    {
+     "timestamp": 1785101886819,
+     "price": 1000
+    },
+    {
+     "timestamp": 1785196306882,
+     "price": 499
+    },
+    {
+     "timestamp": 1785361574730,
+     "price": 399
+    },
+    {
+     "timestamp": 1785794553160,
+     "price": 499
+    },
+    {
+     "timestamp": 1785972844363,
+     "price": 499
+    },
+    {
+     "timestamp": 1786157046013,
+     "price": 1000
+    },
+    {
+     "timestamp": 1786332390426,
+     "price": 499
+    },
+    {
+     "timestamp": 1786421006699,
+     "price": 1000
+    },
+    {
+     "timestamp": 1786507186370,
+     "price": 499
+    },
+    {
+     "timestamp": 1786671073336,
+     "price": 1000
+    },
+    {
+     "timestamp": 1787174138072,
+     "price": 599
+    },
+    {
+     "timestamp": 1787354471931,
+     "price": 1000
+    },
+    {
+     "timestamp": 1787372094480,
+     "price": 599
+    },
+    {
+     "timestamp": 1787606111947,
+     "price": 399
+    },
+    {
+     "timestamp": 1788220502384,
+     "price": 1000
+    },
+    {
+     "timestamp": 1788729473163,
+     "price": 599
+    },
+    {
+     "timestamp": 1789085878262,
+     "price": 699.99
+    },
+    {
+     "timestamp": 1789276761357,
+     "price": 1000
+    },
+    {
+     "timestamp": 1789449981423,
+     "price": 699.99
+    },
+    {
+     "timestamp": 1789696767260,
+     "price": 1000
+    },
+    {
+     "timestamp": 1789872605131,
+     "price": 699.99
+    },
+    {
+     "timestamp": 1790564255411,
+     "price": 1000
+    },
+    {
+     "timestamp": 1790716633808,
+     "price": 699.99
+    },
+    {
+     "timestamp": 1790989699828,
+     "price": 1000
+    },
+    {
+     "timestamp": 1791082738843,
+     "price": 699.99
+    },
+    {
+     "timestamp": 1791418986797,
+     "price": 1000
+    },
+    {
+     "timestamp": 1792533648845,
+     "price": 429.99
+    },
+    {
+     "timestamp": 1792790500179,
+     "price": 1000
+    },
+    {
+     "timestamp": 1792801305539,
+     "price": 429.99
+    },
+    {
+     "timestamp": 1793336590781,
+     "price": 979.03
+    },
+    {
+     "timestamp": 1793413601098,
+     "price": 429.99
+    },
+    {
+     "timestamp": 1793512654608,
+     "price": 1000
+    },
+    {
+     "timestamp": 1793660458923,
+     "price": 429.99
+    },
+    {
+     "timestamp": 1793758593378,
+     "price": 940.14
+    },
+    {
+     "timestamp": 1793920356836,
+     "price": 429.99
+    },
+    {
+     "timestamp": 1794454150275,
+     "price": 1000
+    },
+    {
+     "timestamp": 1795045609078,
+     "price": 399
+    },
+    {
+     "timestamp": 1795752498143,
+     "price": 1000
+    }
+   ],
+   "lowest": {
+    "timestamp": 1781108956733,
+    "price": 298.99
+   },
+   "highest": {
+    "timestamp": 1779753144581,
+    "price": 1000
+   },
+   "average": 703.34
+  },
+  "newTrend": {
+   "trend": "PRICE_INCREASE",
+   "actualPrice": 1000.0,
+   "lastPrice": 399.0,
+   "variation": 601.0,
+   "historicalLowestPrice": 298.99
+  }
+ }
+}

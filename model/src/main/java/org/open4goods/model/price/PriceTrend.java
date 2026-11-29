@@ -9,7 +9,10 @@ import org.open4goods.model.util.TimeAgoFormatter;
  * Represents the price trend of a product, including price variation,
  * period between price updates, and historical comparisons.
  *
-
+ * @param lastPriceDatasourceName datasource of {@code lastPrice}: the merchant of the displayed offer when the
+ *                                variation compares that merchant's own prices, another merchant when the history
+ *                                has no earlier price of it, {@code null} when unknown (entries recorded before
+ *                                GOU-3000)
  */
 public record PriceTrend(
                 Integer trend,
@@ -18,24 +21,31 @@ public record PriceTrend(
                 Double lastPrice,
                 Double variation,
                 Double historicalLowestPrice,
-                Double historicalVariation) {
+                Double historicalVariation,
+                String lastPriceDatasourceName) {
 
 	/**
-	 * Computes a PriceTrend instance based on price history and current price.
+	 * Computes the trend of the displayed offer against the price history.
 	 *
-	 * @param history List of past price history entries, must contain at least 2 entries.
-	 * @param actual  The current aggregated price information.
-	 * @return A populated PriceTrend object.
+	 * <p>The comparison point is {@link #previousPrice(List, AggregatedPrice)}: the merchant's own previous price
+	 * when the history has one, otherwise the previous best price whatever its merchant. The historical lowest
+	 * price stays the lowest best price of any merchant.
+	 *
+	 * @param history price history of the offer's condition, in time order
+	 * @param actual  the displayed offer of that condition
+	 * @return the trend, or a stable trend without values when there is no comparison point
 	 */
         public static PriceTrend of(List<PriceHistory> history, AggregatedPrice actual) {
-                if (history.size() > 1 && actual != null) {
-                        PriceHistory last = history.get(history.size() - 2);
+                PriceHistory last = actual == null || actual.getPrice() == null ? null : previousPrice(history, actual);
+                if (last != null) {
                         double actualVal = actual.getPrice();
                         double lastVal = last.getPrice();
-                        long timeDiff = actual.getTimeStamp() - last.getTimestamp();
+                        Long timeDiff = actual.getTimeStamp() == null || last.getTimestamp() == null ? null
+                                        : actual.getTimeStamp() - last.getTimestamp();
 
                         double variation = actualVal - lastVal;
                         double historicalLowest = history.stream()
+                                        .filter(entry -> entry != null && entry.getPrice() != null)
                                         .mapToDouble(PriceHistory::getPrice)
                                         .min()
                                         .orElse(0.0);
@@ -48,10 +58,46 @@ public record PriceTrend(
                                         lastVal,
                                         variation,
                                         historicalLowest,
-                                        historicalVar);
+                                        historicalVar,
+                                        last.datasourceName());
                 }
 
-                return new PriceTrend(0, null, null, null, null, null, null);
+                return new PriceTrend(0, null, null, null, null, null, null, null);
+        }
+
+	/**
+	 * The price the displayed offer is compared with (GOU-3000).
+	 *
+	 * <p>When the history holds entries of the offer's datasource, it is that merchant's previous price: its latest
+	 * entry, or the one before when the latest is the offer's current price. A marketplace seller listed at
+	 * 1,000 EUR for months is then stable, instead of rising by 601 EUR each time a cheaper merchant leaves the
+	 * offers. Otherwise (a merchant new to the history, entries recorded before GOU-3000 without datasource), it is
+	 * the previous best price as before: the entry before the last one, whatever its merchant.
+	 *
+	 * @param history price history of the offer's condition, in time order
+	 * @param actual  the displayed offer, with a price
+	 * @return the entry to compare with, {@code null} when the history has none
+	 */
+        static PriceHistory previousPrice(List<PriceHistory> history, AggregatedPrice actual) {
+                List<PriceHistory> priced = history.stream()
+                                .filter(entry -> entry != null && entry.getPrice() != null)
+                                .toList();
+                String merchant = actual.getDatasourceName();
+                if (merchant != null) {
+                        List<PriceHistory> own = priced.stream()
+                                        .filter(entry -> merchant.equals(entry.datasourceName()))
+                                        .toList();
+                        if (!own.isEmpty()) {
+                                PriceHistory latest = own.getLast();
+                                if (Double.compare(latest.getPrice(), actual.getPrice()) != 0) {
+                                        return latest;
+                                }
+                                if (own.size() > 1) {
+                                        return own.get(own.size() - 2);
+                                }
+                        }
+                }
+                return priced.size() > 1 ? priced.get(priced.size() - 2) : null;
         }
 
 	/**

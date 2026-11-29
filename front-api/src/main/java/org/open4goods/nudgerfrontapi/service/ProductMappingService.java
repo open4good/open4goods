@@ -1654,20 +1654,17 @@ public class ProductMappingService {
                 priceTrend.lastPrice(),
                 priceTrend.variation(),
                 priceTrend.historicalLowestPrice(),
-                priceTrend.historicalVariation());
+                priceTrend.historicalVariation(),
+                priceTrend.lastPriceDatasourceName());
     }
 
     /**
      * Compute the raw price trend using the supplied history and reference price.
-     *
-     * @param history     chronological price history entries
-     * @param actualPrice price used as the current reference for the trend
-     * @return computed {@link PriceTrend} or {@code null} when the history is
-     *         missing
-     */
-    /**
-     * Compute the raw price trend using the supplied history and reference price.
      * Fallback to stored trends if history is missing or insufficient.
+     *
+     * <p>The variation compares the offer with its merchant's own previous price when the history has one, else
+     * with the previous best price ({@code PriceTrend.previousPrice}, GOU-3000); the DTO names the merchant of the
+     * compared price ({@code lastPriceDatasourceName}).
      *
      * @param history     chronological price history entries
      * @param actualPrice price used as the current reference for the trend
@@ -1695,6 +1692,7 @@ public class ProductMappingService {
                         storedTrend,
                         null,
                         actualPrice != null ? actualPrice.getPrice() : null,
+                        null,
                         null,
                         null,
                         null,
@@ -1731,7 +1729,7 @@ public class ProductMappingService {
         if (entry == null) {
             return null;
         }
-        return new ProductPriceHistoryEntryDto(entry.timestamp(), entry.price());
+        return new ProductPriceHistoryEntryDto(entry.timestamp(), entry.price(), entry.datasourceName());
     }
 
     /**

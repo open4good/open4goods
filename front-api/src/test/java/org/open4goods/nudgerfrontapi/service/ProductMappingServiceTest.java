@@ -34,6 +34,7 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.GtinInfo;
 import org.open4goods.model.product.ImpactScoreMeta;
@@ -58,6 +59,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.dto.product.PriceTrendState;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
@@ -762,6 +764,40 @@ class ProductMappingServiceTest {
         assertThat(dto.offers().bestPrice().quantityInStock()).isEqualTo(8);
         assertThat(dto.offers().bestPrice().shippingCost()).isEqualTo(4.99);
         assertThat(dto.offers().bestPrice().shippingTimeDays()).isEqualTo(3);
+    }
+
+    /**
+     * Realme GT 7 (6941764466838), GOU-3000: fnac.com still lists it at 1,000 EUR after darty.com's 399 EUR offer
+     * left. The trend compares fnac.com with its own previous price (stable), not with darty.com's (+601 EUR), and
+     * names the merchant of the compared price; the history entries keep their merchant. Merchants of the entries are
+     * reconstructed from the prod history (it stored none before GOU-3000).
+     */
+    @Test
+    void priceTrendComparesTheMerchantOfTheBestOfferWithItsOwnPreviousPrice() throws Exception {
+        long gtin = 6941764466838L;
+        long now = System.currentTimeMillis();
+        AggregatedPrice fnac = OfferFreshnessServiceTest.offer("fnac.com", 1000.0, ProductCondition.NEW, now);
+        Product product = productWithOffers(gtin, fnac);
+        product.getPrice().setNewPricehistory(List.of(
+                new PriceHistory(now - Duration.ofDays(30).toMillis(), 429.99, null),
+                new PriceHistory(now - Duration.ofDays(17).toMillis(), 1000.0, "fnac.com"),
+                new PriceHistory(now - Duration.ofDays(10).toMillis(), 399.0, "darty.com"),
+                new PriceHistory(now - Duration.ofDays(1).toMillis(), 1000.0, "fnac.com")));
+
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        when(affiliationService.encryptAffiliationLink(eq("fnac.com"), anyString(), anyString())).thenReturn("token");
+
+        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+
+        assertThat(dto.offers().newTrend().trend()).isEqualTo(PriceTrendState.PRICE_STABLE);
+        assertThat(dto.offers().newTrend().variation()).isZero();
+        assertThat(dto.offers().newTrend().lastPriceDatasourceName()).isEqualTo("fnac.com");
+        assertThat(dto.offers().newTrend().historicalLowestPrice()).isEqualTo(399.0);
+        assertThat(dto.offers().newHistory().entries()).extracting(entry -> entry.datasourceName())
+                .containsExactly(null, "fnac.com", "darty.com", "fnac.com");
+        // An entry recorded before GOU-3000 has no merchant, left out of the JSON rather than written null.
+        assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(dto.offers().newHistory().entries().getFirst()))
+                .doesNotContain("datasourceName");
     }
 
     @Test
