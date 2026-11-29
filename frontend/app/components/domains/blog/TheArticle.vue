@@ -440,7 +440,7 @@ useHead(() => ({
         <!-- eslint-disable vue/no-v-html -->
         <div
           v-if="part.type === 'html'"
-          class="article-content"
+          class="article-content docs-prose"
           data-test="article-body"
           v-html="part.content"
         />
@@ -489,7 +489,8 @@ useHead(() => ({
 
 <style lang="sass" scoped>
 .blog-article
-  padding: clamp(1.5rem, 2vw, 3rem)
+  min-width: 0
+  padding: clamp(1rem, 2vw, 3rem)
   display: flex
   flex-direction: column
   gap: 1.5rem
@@ -545,6 +546,7 @@ useHead(() => ({
   width: 100%
   margin: 0
   aspect-ratio: 16 / 9
+  max-height: 480px
   border-radius: 16px
   overflow: hidden
 
@@ -564,68 +566,45 @@ useHead(() => ({
     display: flex
     justify-content: center
 
-.article-content :deep(h2),
-.article-content :deep(h3)
-  scroll-margin-top: 112px
+.article-content
+  max-width: 70ch
+  min-width: 0
+  overflow-wrap: break-word
 
-.article-content :deep(h2)
-  font-size: clamp(1.5rem, 2vw, 2rem)
-  margin-top: 1.5rem
-  margin-bottom: 0.75rem
-
-.article-content :deep(h3)
-  font-size: clamp(1.25rem, 1.5vw, 1.5rem)
-  margin-top: 1.25rem
-  margin-bottom: 0.75rem
-
-.article-content :deep(p)
-  margin-bottom: 1.25rem
-
-.article-content :deep(ul),
-.article-content :deep(ol)
-  margin: 0 0 1.25rem 1.5rem
-  padding-left: 0.5rem
-
-.article-content :deep(li)
-  margin-bottom: 0.5rem
-
-.article-content :deep(a)
-  color: rgb(var(--v-theme-primary))
-  text-decoration: underline
-  text-decoration-color: rgba(var(--v-theme-primary), 0.4)
-  transition: color 0.2s ease, text-decoration-color 0.2s ease
-
-.article-content :deep(a:hover),
-.article-content :deep(a:focus-visible)
-  color: rgb(var(--v-theme-primary))
-  text-decoration-color: rgb(var(--v-theme-primary))
+  :deep(pre)
+    max-width: 100%
+    overflow-x: auto
 
 .article-content :deep(img)
   max-width: 100%
+  height: auto
   border-radius: 12px
   margin: 1.5rem 0
 
-.article-content :deep(figure)
-  margin: 1.5rem 0
-
-.article-content :deep(figure img)
-  margin: 0
-
-.article-content :deep(figcaption)
-  margin-top: 0.5rem
-  font-size: 0.875rem
-  text-align: center
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity))
+.article-product-widget
+  min-width: 0
+  max-width: 100%
 
 @media (max-width: 960px)
   .blog-article
-    padding: 1.5rem
+    padding: 1rem
+    gap: 1rem
 
   .article-meta
     gap: 0.75rem
 
 @media (max-width: 600px)
   .article-meta
-    flex-direction: column
-    align-items: flex-start
+    gap: 0.25rem 0.75rem
+    font-size: 0.875rem
+
+  .article-title
+    font-size: 1.5rem
+
+  .article-hero
+    aspect-ratio: 2 / 1
+    border-radius: 12px
+
+  .article-divider
+    display: none
 </style>
