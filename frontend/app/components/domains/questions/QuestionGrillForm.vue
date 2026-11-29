@@ -5,7 +5,9 @@
     elevation="4"
     data-test="question-grill"
   >
-    <h2 class="text-h5 mb-1">{{ t('questions.tracking.grill.title') }}</h2>
+    <h2 ref="titleRef" tabindex="-1" class="text-h5 mb-1">
+      {{ t('questions.tracking.grill.title') }}
+    </h2>
     <p class="text-body-2 text-medium-emphasis mb-4">
       {{ t('questions.tracking.grill.subtitle') }}
     </p>
@@ -73,6 +75,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const titleRef = ref<HTMLElement | null>(null)
+defineExpose({ focusTitle: () => titleRef.value?.focus() })
 const selection = reactive<Record<string, string[]>>({})
 
 const select = (item: GrillQuestionDto, option: string) => {

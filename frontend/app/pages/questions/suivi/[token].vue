@@ -7,6 +7,7 @@
       :answering="answering"
       :published-path="publishedPath"
       @answer="handleAnswer"
+      @retry="retry"
     />
   </v-container>
 </template>
@@ -42,7 +43,7 @@ useSeoMeta({
 useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] })
 
 const token = String(route.params.token ?? '')
-const { tracking, failure, answering, start, answerGrill } =
+const { tracking, failure, answering, start, retry, answerGrill } =
   useQuestionTracking(token)
 const analytics = useQuestionsAnalytics()
 

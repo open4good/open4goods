@@ -20,7 +20,6 @@
     <p
       v-if="messages.length"
       class="question-waiting__message text-body-2 mt-4"
-      aria-live="polite"
       data-test="question-waiting-message"
     >
       {{ messages[index] }}

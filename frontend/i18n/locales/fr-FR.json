@@ -4274,7 +4274,24 @@
         "body": "Il est peut-être expiré ou mal recopié.",
         "cta": "Poser une question"
       },
-      "unavailable": "Le suivi est momentanément indisponible. Rechargez la page dans un instant."
+      "unavailable": "Le suivi est momentanément indisponible.",
+      "retry": "Réessayer",
+      "failed": {
+        "title": "Nous n'avons pas pu répondre à votre question.",
+        "body": "Reformulez-la ou posez-la à nouveau.",
+        "cta": "Poser une question"
+      },
+      "announce": {
+        "submitted": "Préparation des précisions en cours.",
+        "grill_ready": "Des précisions vous sont demandées.",
+        "grill_answered": "Rédaction de l'article en cours.",
+        "generating": "Rédaction de l'article en cours.",
+        "awaiting_review": "Votre réponse est en relecture.",
+        "published": "Votre réponse est publiée.",
+        "rejected": "Votre question n'a pas été retenue.",
+        "expired": "Cette demande a expiré.",
+        "failed": "Nous n'avons pas pu répondre à votre question."
+      }
     },
     "categoryBlock": {
       "title": "Questions d'achat : {category}",
