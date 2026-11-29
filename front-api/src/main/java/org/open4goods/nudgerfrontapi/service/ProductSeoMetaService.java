@@ -269,15 +269,12 @@ public class ProductSeoMetaService {
         if (product == null) {
             return null;
         }
+        String regulatoryLabel = regulatoryCommercialLabel(product, fallbackName, domainLanguage);
+        if (regulatoryLabel != null) {
+            return regulatoryLabel;
+        }
         String brand = trimToNull(product.brand());
         String model = trimToNull(cleanModel(product.model()));
-        if (brand != null && model != null && REGULATORY_MODEL.matcher(model).matches()) {
-            String commercial = commercialName(product, fallbackName);
-            if (commercial != null) {
-                String capacity = storageLabel(product, domainLanguage);
-                return normalizeSpaces(displayBrand(brand) + " " + commercial + (capacity == null ? "" : " " + capacity));
-            }
-        }
         if (brand != null && model != null) {
             String displayBrand = displayBrand(brand);
             if (model.toLowerCase(Locale.ROOT).startsWith(brand.toLowerCase(Locale.ROOT) + " ")) {
@@ -290,6 +287,35 @@ public class ProductSeoMetaService {
             return null;
         }
         return brand == null ? normalizeSpaces(fallback) : normalizeSpaces(replaceBrand(fallback, brand));
+    }
+
+    /**
+     * Commercial label of a product whose model is only a regulatory number (Apple {@code A3094}): brand,
+     * commercial name found in the fallback name or the offer names, and storage capacity
+     * ({@code Apple iPhone 15 Plus 128 Go}). The page H1, the card name and the display name use it instead of
+     * {@code APPLE A3094} (GOU-3003).
+     *
+     * @param product        product being mapped
+     * @param fallbackName   name searched first for the commercial name
+     * @param domainLanguage requested domain language, drives the capacity unit
+     * @return the commercial label, or {@code null} when the product has no brand, its model is not a
+     *         regulatory number or no commercial name is found
+     */
+    public String regulatoryCommercialLabel(Product product, String fallbackName, DomainLanguage domainLanguage) {
+        if (product == null) {
+            return null;
+        }
+        String brand = trimToNull(product.brand());
+        String model = trimToNull(cleanModel(product.model()));
+        if (brand == null || model == null || !REGULATORY_MODEL.matcher(model).matches()) {
+            return null;
+        }
+        String commercial = commercialName(product, fallbackName);
+        if (commercial == null) {
+            return null;
+        }
+        String capacity = storageLabel(product, domainLanguage);
+        return normalizeSpaces(displayBrand(brand) + " " + commercial + (capacity == null ? "" : " " + capacity));
     }
 
     /**
