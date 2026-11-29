@@ -22,15 +22,25 @@ export function normalizeDocsContentPath(raw: unknown): string | null {
   return isAllowedPath(path) ? path : null
 }
 
+export type FindDocsContentOptions = {
+  /**
+   * Also return a `draft: true` document, so that it can be reviewed at its URL. The route sets it
+   * on the dev server and from the `blogShowDrafts` runtime config (NUXT_BLOG_SHOW_DRAFTS=true on
+   * beta), the flag shared with the blog drafts.
+   */
+  includeDrafts?: boolean
+}
+
 /**
  * The document of the `docs` collection at `path`, or null. A `published: false` document is never
- * served, and a `draft: true` one only by the dev server: the same rule as `isDocVisibleForLocale`
- * in useDocsContent, applied here so that the route cannot leak what the pages hide. The locale
- * rule stays with the caller, which knows the locale it renders.
+ * served, and a `draft: true` one only with `includeDrafts`: the same rule as `getDocByPath` in
+ * useDocsContent, applied here so that the route cannot leak what the pages hide. The locale rule
+ * stays with the caller, which knows the locale it renders.
  */
 export async function findDocsContentByPath(
   event: H3Event,
-  path: string
+  path: string,
+  { includeDrafts = false }: FindDocsContentOptions = {}
 ): Promise<DocsDoc | null> {
   const doc = (await queryCollection(event, 'docs')
     .where('path', '=', path)
@@ -39,7 +49,7 @@ export async function findDocsContentByPath(
   if (!doc || doc.published === false) {
     return null
   }
-  if (doc.draft && !import.meta.dev) {
+  if (doc.draft && !includeDrafts) {
     return null
   }
   return doc

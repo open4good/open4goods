@@ -13,6 +13,7 @@ import { useAuth } from '~/composables/useAuth'
 import { buildBlogArticleJsonLd } from '~/utils/blog-jsonld'
 import { buildCanonicalUrl } from '~/utils/seo/canonical'
 
+import ContentDraftBanner from '~/components/shared/ui/ContentDraftBanner.vue'
 import GuideProductGrid from '~/components/product/GuideProductGrid.vue'
 import TvSizeCalculator from '~/components/content/TvSizeCalculator.vue'
 import NudgeToolAssistantWizard from '~/components/nudge-tool/NudgeToolAssistantWizard.vue'
@@ -308,15 +309,12 @@ useHead(() => ({
     itemscope
     itemtype="https://schema.org/BlogPosting"
   >
-    <v-alert
+    <ContentDraftBanner
       v-if="article.draft"
-      type="warning"
-      variant="tonal"
       class="mb-6"
       data-test="article-draft-banner"
-    >
-      {{ t('blog.article.draftBanner') }}
-    </v-alert>
+      :message="t('blog.article.draftBanner')"
+    />
 
     <header class="article-header">
       <nav

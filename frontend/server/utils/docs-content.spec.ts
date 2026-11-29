@@ -76,11 +76,37 @@ describe('docs-content', () => {
       ).resolves.toBeNull()
     })
 
-    it('does not serve a draft outside the dev server', async () => {
+    it('does not serve a draft without the drafts flag', async () => {
       stubFirst({ path: '/guides/tv/a', draft: true })
 
       await expect(
         findDocsContentByPath(fakeEvent, '/guides/tv/a')
+      ).resolves.toBeNull()
+      await expect(
+        findDocsContentByPath(fakeEvent, '/guides/tv/a', {
+          includeDrafts: false,
+        })
+      ).resolves.toBeNull()
+    })
+
+    it('serves a draft with the drafts flag, for review', async () => {
+      const row = { path: '/guides/tv/a', draft: true }
+      stubFirst(row)
+
+      await expect(
+        findDocsContentByPath(fakeEvent, '/guides/tv/a', {
+          includeDrafts: true,
+        })
+      ).resolves.toEqual(row)
+    })
+
+    it('never serves an unpublished document, even with the drafts flag', async () => {
+      stubFirst({ path: '/guides/tv/a', published: false, draft: true })
+
+      await expect(
+        findDocsContentByPath(fakeEvent, '/guides/tv/a', {
+          includeDrafts: true,
+        })
       ).resolves.toBeNull()
     })
   })
