@@ -1,6 +1,7 @@
 import { QuestionsApi } from '..'
 import type {
   GrillAnswerDto,
+  InitOverrideFunction,
   PageDtoQuestionSummaryDto,
   QuestionPageDto,
   QuestionSubmitRequestDto,
@@ -41,9 +42,17 @@ export const useQuestionsService = (
     return api
   }
 
-  const overrides: RequestInit = clientIp
-    ? { headers: { 'X-Forwarded-For': clientIp, 'X-Real-Ip': clientIp } }
-    : {}
+  // A function, not a RequestInit: the generated runtime spreads an object override over the
+  // request init, which would replace its headers (X-Shared-Token, Content-Type).
+  const overrides: InitOverrideFunction | undefined = clientIp
+    ? async ({ init }) => ({
+        headers: {
+          ...(init.headers as Record<string, string>),
+          'X-Forwarded-For': clientIp,
+          'X-Real-Ip': clientIp,
+        },
+      })
+    : undefined
   const language = domainLanguage === 'fr' ? 'fr' : 'en'
 
   const submit = (
