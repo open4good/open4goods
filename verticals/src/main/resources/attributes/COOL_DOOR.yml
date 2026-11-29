@@ -1,0 +1,26 @@
+# COOL_DOOR — Cool door (Porte froide), OUI/NON (GOU-3046). Door that stays cool while the oven is hot (Icecat Y/N, merchants OUI/NON).
+key: "COOL_DOOR"
+userBetterIs: "GREATER"
+impactBetterIs: "GREATER"
+faIcon: "mdi-thermometer-low"
+name:
+  default: "Cool door"
+  fr: "Porte froide"
+filteringType: "TEXT"
+asScore: false
+synonyms:
+  all:
+    - "PORTE FROIDE"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: true
+mappings:
+  "TRUE": "OUI"
+  "FALSE": "NON"
+  "Y": "OUI"
+  "N": "NON"
+  "YES": "OUI"
+  "NO": "NON"

@@ -1211,6 +1211,33 @@ class AttributeRealtimeAggregationServiceTest {
 				.isEqualTo(expected);
 	}
 
+	/** GOU-3046: the Icecat Y/N cool door and child lock become OUI/NON and no longer feed the display text. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "PORTE FROIDE|Y|COOL_DOOR|OUI", "SECURITE ENFANT|N|CHILD_LOCK|NON" })
+	void onProductIndexesTheIcecatBooleansOfOvenSafety(String rawName, String value, String key, String expected)
+			throws Exception {
+		verticalConfig.getAttributesConfig().setConfigs(List.of(realAttribute("oven", "COOL_DOOR"),
+				realAttribute("oven", "CHILD_LOCK"), realAttribute("oven", "DISPOSITIF_DE_SECURITE")));
+		Product product = new Product(123L);
+		addSourcedAttribute(product, rawName, value, IcecatConstants.DATASOURCE_NAME);
+
+		service.onProduct(product, verticalConfig);
+
+		assertThat(product.getAttributes().getIndexed().get(key).getValue()).isEqualTo(expected);
+		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("DISPOSITIF_DE_SECURITE");
+	}
+
+	/** GOU-3046: DISPOSITIF_DE_SECURITE is a display text; a bare boolean is not indexed. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "Gifam cool door|PORTE FROIDE",
+			"Indicateur de chaleur résiduelle (table de cuisson)|INDICATEUR DE CHALEUR RÉSIDUELLE",
+			"Verrou de porte|VERROUILLAGE", "Auto stop system|ARRÊT AUTOMATIQUE", "Y|", "NON|" })
+	void parseValueGroupsTheOvenSecurityText(String raw, String expected) throws Exception {
+		AttributeConfig attribute = realAttribute("oven", "DISPOSITIF_DE_SECURITE");
+
+		assertThat(service.parseValue(raw, attribute, verticalConfig)).isEqualTo(expected == null ? "" : expected);
+	}
+
 	/**
 	 * GOU-2276: with a custom parser, the value of a key fed by two raw attributes was the parse of whichever raw
 	 * attribute the HashMap returned last, instead of an election over all the sources merged under the key.

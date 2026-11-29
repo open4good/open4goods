@@ -26,11 +26,23 @@ synonyms:
   all:
     - "DISPOSITIF DE SECURITE"
     - "SECURITE"
-    - "PORTE FROIDE"
     - "SECURITY FEATURES"
 parser:
   normalize: true
   trim: true
   lowerCase: false
   upperCase: true
-  removeParenthesis: false
+  removeParenthesis: true
+# Display text only (Rakuten), not a filter. The cool door has its own boolean COOL_DOOR (GOU-3046); a bare
+# Y/N/OUI/NON is an Icecat boolean pushed under this key and is rejected: "NC" is an empty placeholder (an empty mapping value is dropped by the loader).
+mappings:
+  "PORTE REFROIDISSANTE": "PORTE FROIDE"
+  "GIFAM COOL DOOR": "PORTE FROIDE"
+  "VERROU DE PORTE": "VERROUILLAGE"
+  "VERROU DE PORTE ÉLECTRONIQUE": "VERROUILLAGE"
+  "SERRURE DE LA PORTE DU FOUR AUTONETTOYANT": "VERROUILLAGE"
+  "AUTO STOP SYSTEM": "ARRÊT AUTOMATIQUE"
+  "Y": "NC"
+  "N": "NC"
+  "OUI": "NC"
+  "NON": "NC"

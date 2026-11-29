@@ -679,6 +679,8 @@ technicalFilters:
   - "OVEN_CAVITY_COUNT"
   - "OVEN_POWER"
   - "OVEN_ENERGY_CONSUMPTION_CYCLE"
+  - "COOL_DOOR"
+  - "CHILD_LOCK"
 
 ####################################################################################
 # ATTRIBUTES CONFIGURATION
@@ -708,6 +710,8 @@ attributesConfig:
     - key: "DEPTH"
     - key: "TYPE_DE_PRODUIT"
     - key: "DISPOSITIF_DE_SECURITE"
+    - key: "COOL_DOOR"
+    - key: "CHILD_LOCK"
     - key: "COULEUR_EXTERIEURE"
 
 ####################################################################################
