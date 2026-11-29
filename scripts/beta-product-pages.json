@@ -1,0 +1,173 @@
+{
+  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29; path = /<verticalHomeUrl>/<names.url.fr>.",
+  "pages": [
+    {
+      "vertical": "air-conditioner",
+      "path": "/climatiseurs/8435484081832-cecotec-airclima-18000-smartfresh"
+    },
+    {
+      "vertical": "air-conditioner",
+      "path": "/climatiseurs/8710103961987-climatiseur-philips-03secphpbhd351-05"
+    },
+    {
+      "vertical": "air-conditioner",
+      "path": "/climatiseurs/8003437629617-pacf212hp-b"
+    },
+    {
+      "vertical": "air-conditioner",
+      "path": "/climatiseurs/3527570055577-radiola-racli090e-climatiseur-portable-2-6-eer-blanc"
+    },
+    {
+      "vertical": "air-conditioner",
+      "path": "/climatiseurs/8690842422546-climatisation-beko-bp209h"
+    },
+    {
+      "vertical": "air-conditioner",
+      "path": "/climatiseurs/3665626075206-climatisation-airwell-wfae275"
+    },
+    {
+      "vertical": "dishwasher",
+      "path": "/lave-vaisselles/8003437612480-lave-vaisselle-whirlpool-wfc3c42p"
+    },
+    {
+      "vertical": "dishwasher",
+      "path": "/lave-vaisselles/4242005529308-lave-vaisselle-bosch-smv4hvx14e"
+    },
+    {
+      "vertical": "dishwasher",
+      "path": "/lave-vaisselles/3838783182715-lave-vaisselles-hisense-hv642a65gris"
+    },
+    {
+      "vertical": "dishwasher",
+      "path": "/lave-vaisselles/8017709337346-lave-vaisselles-smeg-stl262d"
+    },
+    {
+      "vertical": "dishwasher",
+      "path": "/lave-vaisselles/8806097933830-lave-vaisselle-samsung-dw70h73ycfru1"
+    },
+    {
+      "vertical": "dishwasher",
+      "path": "/lave-vaisselles/8059019063560-lave-vaisselles-candy-cf6c4f0w"
+    },
+    {
+      "vertical": "oven",
+      "path": "/fours/8806094337136-fours-samsung-nv7b44503as-2023"
+    },
+    {
+      "vertical": "oven",
+      "path": "/fours/4242005042036-bosch-hkr39c220"
+    },
+    {
+      "vertical": "oven",
+      "path": "/fours/8690842458248-four-beko-bbim12300xce"
+    },
+    {
+      "vertical": "oven",
+      "path": "/fours/7332543982134-fours-electrolux-eoc8p39x"
+    },
+    {
+      "vertical": "oven",
+      "path": "/fours/8050147705261-four-indesit-io275pb"
+    },
+    {
+      "vertical": "oven",
+      "path": "/fours/8017709330934-fours-smeg-c6ipxt2"
+    },
+    {
+      "vertical": "refrigerator",
+      "path": "/frigos/8806095016047-refrigerateur-samsung-rt42cg6724s9"
+    },
+    {
+      "vertical": "refrigerator",
+      "path": "/frigos/8690842581038-frigo-beko-rsse265k40wn"
+    },
+    {
+      "vertical": "refrigerator",
+      "path": "/frigos/4242005431830-bosch-kiv87nse0"
+    },
+    {
+      "vertical": "refrigerator",
+      "path": "/frigos/8003437065217-whirlpool-whkf6352x5e"
+    },
+    {
+      "vertical": "refrigerator",
+      "path": "/frigos/6921727074676-refrigerateur-hisense-ftn461wce1"
+    },
+    {
+      "vertical": "refrigerator",
+      "path": "/frigos/8806084885678-refrigerateur-lg-gmg860mbbe"
+    },
+    {
+      "vertical": "smartphones",
+      "path": "/smartphones/8806097651192-samsung-sm-a175f-dsb"
+    },
+    {
+      "vertical": "smartphones",
+      "path": "/smartphones/0195951411149-telephone-portable-apple-mjxn4fa"
+    },
+    {
+      "vertical": "smartphones",
+      "path": "/smartphones/6939093009963-telephone-portable-xiaomi-rn17pro5g6256n"
+    },
+    {
+      "vertical": "smartphones",
+      "path": "/smartphones/7322460089887-smartphone-doro-levae10"
+    },
+    {
+      "vertical": "smartphones",
+      "path": "/smartphones/6936520884223-smartphone-honor-mtnnx1m-256"
+    },
+    {
+      "vertical": "smartphones",
+      "path": "/smartphones/0840493601816-telephone-mobile-motorola-pb980022se-64"
+    },
+    {
+      "vertical": "tv",
+      "path": "/televiseurs/8806096714850-lg-55nu850b6la"
+    },
+    {
+      "vertical": "tv",
+      "path": "/televiseurs/8806099138837-samsung-tu65m74h"
+    },
+    {
+      "vertical": "tv",
+      "path": "/televiseurs/6942351431710-tv-qled-65-hisense-65e7s"
+    },
+    {
+      "vertical": "tv",
+      "path": "/televiseurs/5901292530365-televiseur-tcl-43s5l"
+    },
+    {
+      "vertical": "tv",
+      "path": "/televiseurs/8718863051795-philips-55pqs9001-12"
+    },
+    {
+      "vertical": "tv",
+      "path": "/televiseurs/8806096732090-lg-oled42c64la"
+    },
+    {
+      "vertical": "washing-machine",
+      "path": "/lave-linges/8806097804819-machine-a-laver-samsung-ww10fg6u34lk"
+    },
+    {
+      "vertical": "washing-machine",
+      "path": "/lave-linges/8690842600470-lave-linge-beko-b3wft51140w"
+    },
+    {
+      "vertical": "washing-machine",
+      "path": "/lave-linges/8806098652136-machine-a-laver-lg-f51p12wh"
+    },
+    {
+      "vertical": "washing-machine",
+      "path": "/lave-linges/8050147722374-lave-linge-indesit-ima864mytimefrblanc"
+    },
+    {
+      "vertical": "washing-machine",
+      "path": "/lave-linges/6921081503485-machine-a-laver-haier-hw90bpd13386u1"
+    },
+    {
+      "vertical": "washing-machine",
+      "path": "/lave-linges/7332543978113-lave-linge-electrolux-ew2f7814fa914912565"
+    }
+  ]
+}
