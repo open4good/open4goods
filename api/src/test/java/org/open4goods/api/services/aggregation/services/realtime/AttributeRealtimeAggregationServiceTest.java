@@ -877,6 +877,113 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
+	 * GOU-3031: the EPREL flags set to "true" are joined in the order SN, N, ST, T and read as a range, which keeps its
+	 * lowest class. A datasource whose flags are all "false" gives no value.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', nullValues = "null", value = { "true|false|false|false|SN", "false|true|false|false|N",
+			"false|false|true|false|ST", "false|false|false|true|T", "false|true|true|false|N",
+			"false|false|true|true|ST", "true|true|true|true|SN", "false|false|false|false|null" })
+	void onProductReadsTheEprelClimateClassFlagsAsOneRange(String sn, String n, String st, String t, String expected)
+			throws Exception {
+		AttributeConfig climateClass = realAttribute("refrigerator", "CLIMATE_CLASS");
+		verticalConfig.getAttributesConfig().setConfigs(List.of(climateClass));
+		Product product = productWithClimateFlags(EprelCompletionService.EPREL_DS_NAME, sn, n, st, t);
+
+		service.onProduct(product, verticalConfig);
+
+		IndexedAttribute indexed = product.getAttributes().getIndexed().get("CLIMATE_CLASS");
+		if (expected == null) {
+			assertThat(indexed).isNull();
+		} else {
+			assertThat(indexed.getValue()).isEqualTo(expected);
+			assertThat(indexed.getSource()).singleElement().satisfies(source -> {
+				assertThat(source.getDataSourcename()).isEqualTo(EprelCompletionService.EPREL_DS_NAME);
+				assertThat(source.getCleanedValue()).isEqualTo(expected);
+			});
+		}
+	}
+
+	/** GOU-3031: the joined value lists every class covered, in the order SN, N, ST, T, whatever the order of the flags. */
+	@Test
+	void onProductJoinsTheTrueEprelFlagsInClassOrder() throws Exception {
+		verticalConfig.getAttributesConfig().setConfigs(List.of(realAttribute("refrigerator", "CLIMATE_CLASS")));
+		Product product = new Product(123L);
+		addSourcedAttribute(product, "CLIMATECLASST", "true", EprelCompletionService.EPREL_DS_NAME);
+		addSourcedAttribute(product, "CLIMATECLASSST", "TRUE", EprelCompletionService.EPREL_DS_NAME);
+		addSourcedAttribute(product, "CLIMATECLASSN", "true", EprelCompletionService.EPREL_DS_NAME);
+		addSourcedAttribute(product, "CLIMATECLASSSN", "false", EprelCompletionService.EPREL_DS_NAME);
+
+		service.onProduct(product, verticalConfig);
+
+		IndexedAttribute indexed = product.getAttributes().getIndexed().get("CLIMATE_CLASS");
+		assertThat(indexed.getSource()).extracting(SourcedAttribute::getValue).containsExactly("N-ST-T");
+		assertThat(indexed.getValue()).isEqualTo("N");
+		// The cleaned value of each raw flag is the class it gives, so the T left by the substring match is gone.
+		assertThat(product.getAttributes().getAll().get("CLIMATECLASST").getSource())
+				.extracting(SourcedAttribute::getCleanedValue).containsExactly("T");
+		assertThat(product.getAttributes().getAll().get("CLIMATECLASSSN").getSource())
+				.extracting(SourcedAttribute::getCleanedValue).containsExactly("");
+	}
+
+	/**
+	 * GOU-3031: the EPREL flags vote once, next to the range of Icecat; with all flags "false", the Icecat value stays
+	 * and no T is indexed.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "true|ST", "false|SN" })
+	void onProductKeepsTheIcecatClimateClassNextToTheEprelFlags(String eprelSubtropical, String expected)
+			throws Exception {
+		verticalConfig.getAttributesConfig().setConfigs(List.of(realAttribute("refrigerator", "CLIMATE_CLASS")));
+		Product product = productWithClimateFlags(EprelCompletionService.EPREL_DS_NAME, "false", "false",
+				eprelSubtropical, "false");
+		addSourcedAttribute(product, "CLIMATE CLASS", "SN-T", "icecat.biz");
+
+		service.onProduct(product, verticalConfig);
+
+		IndexedAttribute indexed = product.getAttributes().getIndexed().get("CLIMATE_CLASS");
+		assertThat(indexed.getValue()).isEqualTo(expected);
+		assertThat(indexed.getSource()).extracting(SourcedAttribute::getDataSourcename)
+				.contains("icecat.biz")
+				.doesNotHaveDuplicates();
+	}
+
+	/** GOU-3031: freezers use the same attribute and its flags. */
+	@Test
+	void onProductReadsTheEprelClimateClassFlagsOfAFreezer() throws Exception {
+		verticalConfig.getAttributesConfig().setConfigs(List.of(realAttribute("freezer", "CLIMATE_CLASS")));
+		Product product = productWithClimateFlags(EprelCompletionService.EPREL_DS_NAME, "false", "false", "true",
+				"true");
+
+		service.onProduct(product, verticalConfig);
+
+		IndexedAttribute indexed = product.getAttributes().getIndexed().get("CLIMATE_CLASS");
+		assertThat(indexed.getSource()).extracting(SourcedAttribute::getValue).containsExactly("ST-T");
+		assertThat(indexed.getValue()).isEqualTo("ST");
+	}
+
+	/** GOU-3031: a "true" outside the flags, without the name of a class, is still rejected. */
+	@Test
+	void onProductStillRejectsATrueClimateClassOutsideTheFlags() throws Exception {
+		verticalConfig.getAttributesConfig().setConfigs(List.of(realAttribute("refrigerator", "CLIMATE_CLASS")));
+		Product product = new Product(123L);
+		addSourcedAttribute(product, "CLIMATECLASS", "true", EprelCompletionService.EPREL_DS_NAME);
+
+		service.onProduct(product, verticalConfig);
+
+		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("CLIMATE_CLASS");
+	}
+
+	private Product productWithClimateFlags(String datasource, String sn, String n, String st, String t) {
+		Product product = new Product(123L);
+		addSourcedAttribute(product, "CLIMATECLASSSN", sn, datasource);
+		addSourcedAttribute(product, "CLIMATECLASSN", n, datasource);
+		addSourcedAttribute(product, "CLIMATECLASSST", st, datasource);
+		addSourcedAttribute(product, "CLIMATECLASST", t, datasource);
+		return product;
+	}
+
+	/**
 	 * GOU-2998: the energy class goes through the same matching in every vertical (air conditioners override the
 	 * attribute). A class written in a sentence was read as the first letter found inside a word: "Energy class B" as
 	 * A (in CLASS), "Classe énergétique F" as E (in ÉNERGÉTIQUE), "Non classé" as A.

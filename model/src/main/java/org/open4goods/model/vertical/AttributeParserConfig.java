@@ -2,6 +2,7 @@ package org.open4goods.model.vertical;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -90,6 +91,15 @@ public class AttributeParserConfig {
 	 * reading these values as they are.
 	 */
 	private Map<String, String> sourceUnits = new HashMap<>();
+
+	/**
+	 * Value of a raw attribute that is a yes/no flag, by raw attribute name (compared after
+	 * {@code IdHelper.normalizeAttributeName}). EPREL sends one flag per climate class ({@code CLIMATECLASSN},
+	 * {@code CLIMATECLASSST}...) set to "true" for each class covered. For each datasource, the values of its flags set
+	 * to "true" are joined with "-" in the order of this map ("N-ST"), and the joined value is parsed as one value of
+	 * the attribute. A datasource whose flags are all "false" gives no value. Remove an entry to ignore the flag.
+	 */
+	private Map<String, String> flagValues = new LinkedHashMap<>();
 
 	/**
 	 * Lower bound of a plausible numeric value, in the unit of the attribute. A source whose parsed value is below it
@@ -248,6 +258,14 @@ public class AttributeParserConfig {
 
 	public void setSourceUnits(Map<String, String> sourceUnits) {
 		this.sourceUnits = sourceUnits == null ? new HashMap<>() : sourceUnits;
+	}
+
+	public Map<String, String> getFlagValues() {
+		return flagValues;
+	}
+
+	public void setFlagValues(Map<String, String> flagValues) {
+		this.flagValues = flagValues == null ? new LinkedHashMap<>() : new LinkedHashMap<>(flagValues);
 	}
 
 

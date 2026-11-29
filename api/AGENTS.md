@@ -434,6 +434,14 @@ horaire EPREL des climatiseurs (`COOLINGCHARACTERISTICS-HOURLYELECTRICITYCONSUMP
 rend l'ancienne lecture. Une source qui ne se lit plus ne vote pas : sa `cleanedValue` est vidée, l'ancienne ne reste
 pas. Les valeurs déjà indexées sont relues au batch de 13 h, qui réagrège chaque verticale.
 
+Un attribut peut lire des drapeaux oui/non (`parser.flagValues`, GOU-3031) : nom de l'attribut brut vers la valeur
+qu'il donne quand il vaut "true". `withCombinedFlags` remplace ces attributs bruts par un seul attribut, nommé
+d'après la clé, avec une source par datasource : les valeurs de ses drapeaux à "true", jointes par "-" dans l'ordre
+de la map, puis lues par le parser de l'attribut. Sans lui, chaque drapeau était lu seul ("true" rejeté) et l'attribut
+indexé ne gardait qu'une source par datasource (égalité par nom de datasource). Des drapeaux tous à "false" ne donnent
+aucune valeur. La `cleanedValue` de chaque drapeau brut devient sa valeur, ou "" s'il est faux. `CLIMATE_CLASS`
+l'utilise pour les drapeaux EPREL (`CLIMATECLASSST` et `CLIMATECLASST` à "true" donnent "ST-T", lu ST).
+
 Un attribut `NUMERIC` peut borner ses valeurs (`parser.minValue`, `parser.maxValue`) : une source hors bornes ne vote
 pas (comme une valeur illisible). `parser.unitFactors` convertit une valeur écrite avec unité (`165 cm` donne 64.96
 avec `cm: 0.3937`). `DIAGONALE_POUCES` les utilise (1 à 120 pouces) : un identifiant poussé sous la clé `DIAGONALE`

@@ -79,6 +79,11 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   inside the occurrence of a longer token found in the value is ignored (A in A+++, INTÉGRÉ in SEMI-INTÉGRÉ, OLED
   in QD-OLED; GOU-2998). The list order also orders the values of a `MAPPED` attribute (mcp-server): add a token at
   the end unless that order must change.
+- `parser.flagValues` turns yes/no flags into one value: raw attribute name to the value it gives when it is
+  "true". For each datasource, the values of its true flags are joined with "-" in the map order, then parsed as
+  one value; a datasource whose flags are all "false" gives no value. EPREL sends `CLIMATECLASSSN`, `CLIMATECLASSN`,
+  `CLIMATECLASSST`, `CLIMATECLASST`: ST and T true give "ST-T", which `tokenMatch` reads as ST, like the "SN-T" of
+  Icecat gives SN (GOU-3031). A "true" outside the flags (`CLIMATECLASS`) is still rejected.
 - A yes/no attribute maps `TRUE`, `FALSE`, `Y`, `N`, `YES`, `NO` to `OUI` / `NON` (`BATTERY_USER_REPLACEABLE`,
   `VOICE_AVAILABLE`). Without the `FALSE` mapping, "false" is dropped as an empty placeholder and the filter
   only lists the positive value.
