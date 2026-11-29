@@ -26,6 +26,7 @@ import {
 import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
 import { vuetifyPalettes } from './config/theme/palettes'
 import { stripHeavyChunkPreloads } from './config/manifest-preload'
+import { createStyleChunkResolver } from './config/style-chunks'
 
 /** Hostname of the resource root, or none when the variable is unset or not a valid URL. */
 const resourceHostnames = (value?: string): string[] => {
@@ -217,6 +218,8 @@ const VENDOR_CHUNK_MATCHERS = [
   },
 ]
 
+const styleChunkName = createStyleChunkResolver()
+
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   srcDir: 'app',
@@ -277,6 +280,11 @@ export default defineNuxtConfig({
     timeline: {
       enabled: true,
     },
+  },
+
+  features: {
+    // Component styles stay in the grouped sheets instead of <style> tags in every HTML page (GOU-2934).
+    inlineStyles: false,
   },
 
   experimental: {
@@ -523,12 +531,16 @@ export default defineNuxtConfig({
     ],
     build: {
       cssMinify: 'lightningcss',
-      // One stylesheet for the whole app: per-route CSS chunks gave 19-26 blocking <link> on product and listing pages (GOU-2849).
-      cssCodeSplit: false,
+      // Per-chunk CSS, grouped into four sheets by `createStyleChunkResolver` (GOU-2849, GOU-2934).
+      cssCodeSplit: true,
       chunkSizeWarningLimit: 3000,
       rollupOptions: {
         output: {
-          manualChunks(id) {
+          manualChunks(id, meta) {
+            const styleChunk = styleChunkName(id, meta)
+            if (styleChunk) {
+              return styleChunk
+            }
             const matchedChunk = VENDOR_CHUNK_MATCHERS.find(({ pattern }) =>
               pattern.test(id)
             )

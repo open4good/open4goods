@@ -56,6 +56,8 @@
 - Scoped SASS/CSS is allowed when Vuetify tokens alone cannot express the design (hero layouts, animations, etc.). Use BEM-style class names and keep selectors minimal.
 - Global styles belong in `app/assets`. Avoid inline styles except for trivial tweaks.
 - Always mutualize styles when possible
+- Vuetify utility classes and Material colours are generated only when the app uses them (`app/assets/sass/vuetify-settings.scss`, `app/assets/sass/base/_vuetify-colors.scss`, GOU-2934). A new class such as `mt-7`, `d-lg-flex` or `color="purple"` must be added there; `tests/vuetify-utilities.spec.ts` lists the missing ones. Import Vuetify types with `import type` from `vuetify/components`: a value import of that barrel pulls the CSS of every component.
+- Blocking CSS is grouped by the pages that render it (`config/style-chunks.ts`): `styles-core` (entry, layout, styles shared with content pages), `styles-catalog` (shared by product and category pages), `styles-product`, `styles-category`, `styles-content`. `pnpm build && pnpm check:css` checks the sheet count and gzip budget of product, category, home, blog and content pages.
 
 ### components mutualisation
 
