@@ -1,16 +1,10 @@
 name: Frontend PR Check
 
+# Called by pr-gate.yml when a PR changes frontend/**, verticals/src/main/resources/guides/**,
+# this file or frontend-ci.yml. No concurrency group here: a called workflow inherits the
+# caller's github.workflow, the same group would cancel the gate itself; pr-gate.yml cancels.
 on:
-  pull_request:
-    paths:
-      - "frontend/**"
-      - "verticals/src/main/resources/guides/**"
-      - ".github/workflows/frontend-pr.yml"
-      - ".github/workflows/frontend-ci.yml"
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_call:
 
 jobs:
   content-readability:

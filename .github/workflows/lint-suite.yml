@@ -1,7 +1,8 @@
 name: Lint Suite
 
+# PRs: called by pr-gate.yml on every PR.
 on:
-  pull_request:
+  workflow_call:
   push:
     branches:
       - main

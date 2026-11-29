@@ -169,11 +169,43 @@ python3 scripts/check_beta_product_pages.py --base-url https://nudger.fr --delay
 2. Suivre le run jusqu'à son résultat (`gh run watch`) et reporter un échec
    sur l'issue.
 
-## Contrôles de PR (GOU-330)
+## Contrôles de PR : `PR gate` (GOU-3081)
 
-- `.github/workflows/frontend-pr.yml` : `pull_request` uniquement,
-  `paths: frontend/**`, `verticals/src/main/resources/guides/**` et les deux
-  workflows frontend. Exécute `pnpm install --frozen-lockfile`, `pnpm lint`,
+Un seul workflow, `.github/workflows/pr-gate.yml`, tourne sur **toute** PR vers
+`main`, sans filtre de chemins au déclenchement. Son job final, nommé
+**`PR gate`**, est le check requis de la protection de `main` : ne renomme ni
+le workflow ni ce job.
+
+1. Job `changes` : liste les fichiers que la PR change (commit de merge de la
+   PR, comparé à son premier parent, le haut de `main`) et en déduit les
+   sorties ci-dessous.
+2. Il appelle sous condition les workflows réutilisables (`workflow_call`),
+   qui n'ont plus de déclencheur `pull_request` (aucun check en double) :
+
+| Sortie de `changes` | Chemins                                                                                      | Workflow appelé                  |
+| ------------------- | -------------------------------------------------------------------------------------------- | -------------------------------- |
+| (toujours)          | toute PR                                                                                     | `lint-suite.yml`                 |
+| `backend`           | tout sauf `frontend/**` (`docs/**` compris : un test Maven lit `docs/architecture/`)         | `ci-pr.yml` (build Maven)        |
+| `frontend`          | `frontend/**`, `verticals/src/main/resources/guides/**`, `frontend-pr.yml`, `frontend-ci.yml` | `frontend-pr.yml`                |
+| `verticals`         | YAML de `verticals/src/main/resources/`, tests Java de `verticals`, modèle `vertical`, son workflow | `vertical-config-validation.yml` |
+| `config`            | tout `*.yml`, `*.yaml`, `*.json`, `*.xml`                                                    | `validate-config-files.yml`      |
+| `agent_runner`      | `agent-runner/**`, `pom.xml` racine, son workflow                                            | `agent-runner-image.yml`         |
+| `it`                | comme `backend`, réservée au job des tests d'intégration (GOU-3061)                          | (à venir)                        |
+
+Une modification de `pr-gate.yml` lance tous les workflows.
+
+3. Job `PR gate` (`if: always()`) : rouge si un job est `failure` ou
+   `cancelled`, ou `skipped` alors que ses chemins ont changé ; un job sauté
+   faute de chemins concernés compte comme passé.
+
+Notes :
+
+- Les workflows appelés gardent leurs déclencheurs `push` et
+  `workflow_dispatch`. Ils n'ont pas de groupe `concurrency` propre lié à
+  `github.workflow` (dans un appel, c'est le nom de l'appelant) : c'est
+  `pr-gate.yml` qui annule le run précédent d'une même PR.
+- `frontend-codeql.yml` reste un workflow séparé, non requis.
+- `frontend-pr.yml` : `pnpm install --frozen-lockfile`, `pnpm lint`,
   `pnpm generate`, `pnpm test --run` et `pnpm build` dans `frontend/`, avec
   les mêmes versions pnpm/Node que `frontend-ci.yml`. **Aucune étape de
   déploiement, aucun secret de déploiement.**
@@ -183,5 +215,3 @@ python3 scripts/check_beta_product_pages.py --base-url https://nudger.fr --delay
   (Nuxt Content) pour ce Node ; une étape après `pnpm build` fait échouer le
   run si `.output/server/node_modules/better-sqlite3/build/Release/better_sqlite3.node`
   n'exporte pas `node_register_module_v137`, avant tout déploiement.
-- `.github/workflows/ci-pr.yml` ignore `frontend/**` (`paths-ignore`) ; il
-  couvre le build Maven sur toute autre modification de PR.
