@@ -8,6 +8,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -26,12 +27,10 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
  * GOU-1901: runs {@link ProductRepository#impactScoreVerticalStats(String, int)} against a real Elasticsearch with the
- * production {@code product-mappings.json}. Not part of the PR CI (IT suffix); run it like
- * {@link ProductRepositorySitemapExportIT} (rootless Docker required).
- *
- * <p>It needs {@code -DargLine="--add-opens java.base/java.math=ALL-UNNAMED"}, otherwise Spring Data fails with
- * {@code Cannot create PersistentEntity ... BigDecimal}: {@code mvn -pl services/product-repository test
- * -Dtest=ProductRepositoryImpactScoreStatsIT -DargLine="--add-opens java.base/java.math=ALL-UNNAMED"}.
+ * production {@code product-mappings.json}.
+ * Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryImpactScoreStatsIT
+ * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @Testcontainers
 class ProductRepositoryImpactScoreStatsIT {
@@ -52,7 +51,7 @@ class ProductRepositoryImpactScoreStatsIT {
                 .connectedTo(ELASTICSEARCH.getHttpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
-        operations = new ElasticsearchTemplate(client);
+        operations = new ElasticsearchTemplate(client, ElasticsearchTestConverters.springBootConverter());
         repository = new ProductRepository(operations);
         operations.indexOps(Product.class).createWithMapping();
     }

@@ -39,11 +39,10 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 /**
  * GOU-2960: the source projections built by {@link ProductRepository#customSourceFilter(String[], String[])} reach
  * Elasticsearch, against a real Elasticsearch with the production {@code product-mappings.json}. Before the fix,
- * {@code fetchSource} was set, so Spring Data sent {@code "_source": true} and every read got the whole product. Not
- * picked up by surefire (IT suffix), run it with
- * {@code mvn -pl services/product-repository test -Dtest=ProductRepositorySourceProjectionIT
- * -DargLine="--add-opens java.base/java.math=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED"}
- * (rootless Docker required).
+ * {@code fetchSource} was set, so Spring Data sent {@code "_source": true} and every read got the whole product.
+ * Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositorySourceProjectionIT
+ * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @Testcontainers
 class ProductRepositorySourceProjectionIT {

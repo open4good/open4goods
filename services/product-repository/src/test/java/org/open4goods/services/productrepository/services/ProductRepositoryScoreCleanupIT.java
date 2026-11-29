@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -27,10 +28,10 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
 
 /**
  * GOU-2133: the products holding scores outside the batched verticals are found, cleared, and only them, against a
- * real Elasticsearch with the production {@code product-mappings.json}. Not picked up by surefire (IT suffix), so it
- * is not part of the PR CI. Run it with {@code mvn -pl services/product-repository test
- * -Dtest=ProductRepositoryScoreCleanupIT -DargLine="--add-opens java.base/java.math=ALL-UNNAMED
- * --add-opens java.base/java.util=ALL-UNNAMED"} (rootless Docker required).
+ * real Elasticsearch with the production {@code product-mappings.json}.
+ * Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryScoreCleanupIT
+ * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @Testcontainers
 class ProductRepositoryScoreCleanupIT {
@@ -52,7 +53,8 @@ class ProductRepositoryScoreCleanupIT {
 				.connectedTo(ELASTICSEARCH.getHttpHostAddress())
 				.build();
 		operations = new ElasticsearchTemplate(ElasticsearchClients.createImperative(
-				Rest5Clients.getRest5Client(clientConfiguration), null, new Jackson3JsonpMapper()));
+				Rest5Clients.getRest5Client(clientConfiguration), null, new Jackson3JsonpMapper()),
+				ElasticsearchTestConverters.springBootConverter());
 		operations.indexOps(Product.class).createWithMapping();
 		repository = new ProductRepository(operations);
 	}
