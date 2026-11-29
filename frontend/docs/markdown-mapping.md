@@ -208,9 +208,8 @@ Inside `BuyingGuideRenderer`, `BrandShareChart` and `GuideProductGrid` can omit
 `vertical`; they receive the category `verticalId` from guide context. Keep
 passing `vertical` for standalone docs pages where no guide context exists.
 
-> Buying guides are typically authored with the `@buying-guide-author` prompt
-> (`frontend/.claude/prompts/buying-guide-author.md`), which orchestrates SEO
-> research and produces a guide under `docs/fr/<verticalHomeUrl>/`.
+> Buying guides live in `verticals/src/main/resources/guides/{vertical}/`
+> (and `guides/default/` for `/guides/{slug}`).
 
 ## Blog drafts
 

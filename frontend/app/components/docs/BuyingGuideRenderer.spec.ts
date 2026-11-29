@@ -207,6 +207,15 @@ describe('BuyingGuideRenderer', () => {
     expect(wrapper.text()).toContain('Approx. 2 min read')
   })
 
+  it('serves the guide body without a hiding reveal wrapper', async () => {
+    const wrapper = await mountRenderer()
+
+    const content = wrapper.get('.buying-guide__content')
+    expect(content.element.closest('.section-reveal-stub')).toBeNull()
+    expect(content.element.closest('.section-reveal')).toBeNull()
+    expect(content.html()).not.toContain('section-reveal__content--hidden')
+  })
+
   it('renders a single H1 (the page title) and keeps embeds', async () => {
     const wrapper = await mountRenderer()
 
