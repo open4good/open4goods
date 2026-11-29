@@ -1,0 +1,522 @@
+{
+ "products": {
+  "page": {
+   "number": 0,
+   "size": 15,
+   "totalElements": 6,
+   "totalPages": 1
+  },
+  "data": [
+   {
+    "gtin": 3615993781163,
+    "slug": "3615993781163-lave-vaisselles-thomson-thbi1444bfull",
+    "fullSlug": "/lave-vaisselles/3615993781163-lave-vaisselles-thomson-thbi1444bfull",
+    "base": {
+     "gtin": 3615993781163,
+     "vertical": "dishwasher",
+     "bestName": "THOMSON THBI1444BFULL"
+    },
+    "identity": {
+     "brand": "THOMSON",
+     "model": "THBI1444BFULL"
+    },
+    "names": {
+     "cardName": "THOMSON THBI1444BFULL",
+     "displayName": "THOMSON THBI1444BFULL"
+    },
+    "attributes": {
+     "referentialAttributes": {
+      "BRAND": "THOMSON",
+      "MODEL": "THBI1444BFULL"
+     },
+     "indexedAttributes": {
+      "PLACE_SETTINGS": {
+       "name": "Nombre de couverts",
+       "value": "14",
+       "numericValue": 14.0
+      }
+     }
+    },
+    "scores": {
+     "scores": {
+      "ECOSCORE": {
+       "id": "ECOSCORE",
+       "value": 12.21
+      }
+     },
+     "impactScore": {
+      "status": "RATED",
+      "methodologyVersion": 2,
+      "currentMethodologyVersion": 2,
+      "position": 309,
+      "ratedCount": 949,
+      "betterThanPercent": 67,
+      "level": "good"
+     }
+    },
+    "offers": {
+     "offersCount": 2,
+     "bestPrice": {
+      "datasourceName": "fnac.com",
+      "condition": "OCCASION",
+      "affiliationToken": "fake-token-thomson-used",
+      "url": "/contrib/fake-token-thomson-used",
+      "price": 271.99,
+      "currency": "EUR",
+      "shortPrice": "271.99"
+     },
+     "bestNewOffer": {
+      "datasourceName": "boulanger.com",
+      "condition": "NEW",
+      "affiliationToken": "fake-token-thomson-new",
+      "url": "/contrib/fake-token-thomson-new",
+      "price": 329.99,
+      "currency": "EUR",
+      "shortPrice": "329.99"
+     },
+     "bestOccasionOffer": {
+      "datasourceName": "fnac.com",
+      "condition": "OCCASION",
+      "affiliationToken": "fake-token-thomson-used",
+      "url": "/contrib/fake-token-thomson-used",
+      "price": 271.99,
+      "currency": "EUR",
+      "shortPrice": "271.99"
+     },
+     "offersByCondition": {
+      "NEW": [
+       {
+        "datasourceName": "boulanger.com",
+        "condition": "NEW",
+        "affiliationToken": "fake-token-thomson-new",
+        "url": "/contrib/fake-token-thomson-new",
+        "price": 329.99,
+        "currency": "EUR",
+        "shortPrice": "329.99"
+       }
+      ],
+      "OCCASION": [
+       {
+        "datasourceName": "fnac.com",
+        "condition": "OCCASION",
+        "affiliationToken": "fake-token-thomson-used",
+        "url": "/contrib/fake-token-thomson-used",
+        "price": 271.99,
+        "currency": "EUR",
+        "shortPrice": "271.99"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "gtin": 3701542106164,
+    "slug": "3701542106164-lave-vaisselles-continentaledison-celv1044cs",
+    "fullSlug": "/lave-vaisselles/3701542106164-lave-vaisselles-continentaledison-celv1044cs",
+    "base": {
+     "gtin": 3701542106164,
+     "vertical": "dishwasher",
+     "bestName": "CONTINENTAL EDISON CELV1044CS"
+    },
+    "identity": {
+     "brand": "CONTINENTAL EDISON",
+     "model": "CELV1044CS"
+    },
+    "names": {
+     "cardName": "CONTINENTAL EDISON CELV1044CS",
+     "displayName": "CONTINENTAL EDISON CELV1044CS"
+    },
+    "attributes": {
+     "referentialAttributes": {
+      "BRAND": "CONTINENTAL EDISON",
+      "MODEL": "CELV1044CS"
+     },
+     "indexedAttributes": {
+      "PLACE_SETTINGS": {
+       "name": "Nombre de couverts",
+       "value": "14",
+       "numericValue": 14.0
+      }
+     }
+    },
+    "scores": {
+     "scores": {
+      "ECOSCORE": {
+       "id": "ECOSCORE",
+       "value": 12.08
+      }
+     },
+     "impactScore": {
+      "status": "RATED",
+      "methodologyVersion": 2,
+      "currentMethodologyVersion": 2,
+      "position": 322,
+      "ratedCount": 949,
+      "betterThanPercent": 66,
+      "level": "good"
+     }
+    },
+    "offers": {
+     "offersCount": 1,
+     "bestPrice": {
+      "datasourceName": "cdiscount.com",
+      "condition": "NEW",
+      "affiliationToken": "fake-token-ce-new",
+      "url": "/contrib/fake-token-ce-new",
+      "price": 279.99,
+      "currency": "EUR",
+      "shortPrice": "279.99"
+     },
+     "bestNewOffer": {
+      "datasourceName": "cdiscount.com",
+      "condition": "NEW",
+      "affiliationToken": "fake-token-ce-new",
+      "url": "/contrib/fake-token-ce-new",
+      "price": 279.99,
+      "currency": "EUR",
+      "shortPrice": "279.99"
+     },
+     "offersByCondition": {
+      "NEW": [
+       {
+        "datasourceName": "cdiscount.com",
+        "condition": "NEW",
+        "affiliationToken": "fake-token-ce-new",
+        "url": "/contrib/fake-token-ce-new",
+        "price": 279.99,
+        "currency": "EUR",
+        "shortPrice": "279.99"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "gtin": 3701542106997,
+    "slug": "3701542106997-lave-vaisselle-non-note",
+    "fullSlug": "/lave-vaisselles/3701542106997-lave-vaisselle-non-note",
+    "base": {
+     "gtin": 3701542106997,
+     "vertical": "dishwasher",
+     "bestName": "LAVE-VAISSELLE NON NOTE"
+    },
+    "identity": {
+     "brand": "NOBRAND",
+     "model": "X14"
+    },
+    "names": {
+     "cardName": "LAVE-VAISSELLE NON NOTE",
+     "displayName": "LAVE-VAISSELLE NON NOTE"
+    },
+    "attributes": {
+     "referentialAttributes": {
+      "BRAND": "NOBRAND",
+      "MODEL": "X14"
+     },
+     "indexedAttributes": {
+      "PLACE_SETTINGS": {
+       "name": "Nombre de couverts",
+       "value": "13",
+       "numericValue": 13.0
+      }
+     }
+    },
+    "scores": {
+     "scores": {
+      "ECOSCORE": {
+       "id": "ECOSCORE",
+       "value": 11.9
+      }
+     },
+     "impactScore": {
+      "status": "NOT_RATED",
+      "methodologyVersion": 2,
+      "currentMethodologyVersion": 2,
+      "notRatedReason": "LOW_COVERAGE"
+     }
+    },
+    "offers": {
+     "offersCount": 1,
+     "bestPrice": {
+      "datasourceName": "cdiscount.com",
+      "condition": "NEW",
+      "affiliationToken": "fake-token-nr-new",
+      "url": "/contrib/fake-token-nr-new",
+      "price": 199.0,
+      "currency": "EUR",
+      "shortPrice": "199.0"
+     },
+     "bestNewOffer": {
+      "datasourceName": "cdiscount.com",
+      "condition": "NEW",
+      "affiliationToken": "fake-token-nr-new",
+      "url": "/contrib/fake-token-nr-new",
+      "price": 199.0,
+      "currency": "EUR",
+      "shortPrice": "199.0"
+     },
+     "offersByCondition": {
+      "NEW": [
+       {
+        "datasourceName": "cdiscount.com",
+        "condition": "NEW",
+        "affiliationToken": "fake-token-nr-new",
+        "url": "/contrib/fake-token-nr-new",
+        "price": 199.0,
+        "currency": "EUR",
+        "shortPrice": "199.0"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "gtin": 3615993780838,
+    "slug": "3615993780838-lave-vaisselles-proline-pdw12cwh",
+    "fullSlug": "/lave-vaisselles/3615993780838-lave-vaisselles-proline-pdw12cwh",
+    "base": {
+     "gtin": 3615993780838,
+     "vertical": "dishwasher",
+     "bestName": "Proline PDW12CWH"
+    },
+    "identity": {
+     "brand": "Proline",
+     "model": "PDW12CWH"
+    },
+    "names": {
+     "cardName": "Proline PDW12CWH",
+     "displayName": "Proline PDW12CWH"
+    },
+    "attributes": {
+     "referentialAttributes": {
+      "BRAND": "Proline",
+      "MODEL": "PDW12CWH"
+     },
+     "indexedAttributes": {
+      "PLACE_SETTINGS": {
+       "name": "Nombre de couverts",
+       "value": "12",
+       "numericValue": 12.0
+      }
+     }
+    },
+    "scores": {
+     "scores": {
+      "ECOSCORE": {
+       "id": "ECOSCORE",
+       "value": 9.71
+      }
+     },
+     "impactScore": {
+      "status": "RATED",
+      "methodologyVersion": 2,
+      "currentMethodologyVersion": 2,
+      "position": 497,
+      "ratedCount": 949,
+      "betterThanPercent": 47,
+      "level": "fair"
+     }
+    },
+    "offers": {
+     "offersCount": 1,
+     "bestPrice": {
+      "datasourceName": "Carrefour - marketplace",
+      "condition": "NEW",
+      "affiliationToken": "fake-token-proline-new",
+      "url": "/contrib/fake-token-proline-new",
+      "price": 279.99,
+      "currency": "EUR",
+      "shortPrice": "279.99"
+     },
+     "bestNewOffer": {
+      "datasourceName": "Carrefour - marketplace",
+      "condition": "NEW",
+      "affiliationToken": "fake-token-proline-new",
+      "url": "/contrib/fake-token-proline-new",
+      "price": 279.99,
+      "currency": "EUR",
+      "shortPrice": "279.99"
+     },
+     "offersByCondition": {
+      "NEW": [
+       {
+        "datasourceName": "Carrefour - marketplace",
+        "condition": "NEW",
+        "affiliationToken": "fake-token-proline-new",
+        "url": "/contrib/fake-token-proline-new",
+        "price": 279.99,
+        "currency": "EUR",
+        "shortPrice": "279.99"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "gtin": 8690842683602,
+    "slug": "8690842683602-lave-vaisselle-beko-bdfn16431w7609697377",
+    "fullSlug": "/lave-vaisselles/8690842683602-lave-vaisselle-beko-bdfn16431w7609697377",
+    "base": {
+     "gtin": 8690842683602,
+     "vertical": "dishwasher",
+     "bestName": "BEKO BDFN16431W 7609697377"
+    },
+    "identity": {
+     "brand": "BEKO",
+     "model": "BDFN16431W 7609697377"
+    },
+    "names": {
+     "cardName": "BEKO BDFN16431W 7609697377",
+     "displayName": "BEKO BDFN16431W 7609697377"
+    },
+    "attributes": {
+     "referentialAttributes": {
+      "BRAND": "BEKO",
+      "MODEL": "BDFN16431W 7609697377"
+     },
+     "indexedAttributes": {
+      "PLACE_SETTINGS": {
+       "name": "Nombre de couverts",
+       "value": "14",
+       "numericValue": 14.0
+      }
+     }
+    },
+    "scores": {
+     "scores": {
+      "ECOSCORE": {
+       "id": "ECOSCORE",
+       "value": 7.3
+      }
+     },
+     "impactScore": {
+      "status": "RATED",
+      "methodologyVersion": 2,
+      "currentMethodologyVersion": 2,
+      "position": 721,
+      "ratedCount": 949,
+      "betterThanPercent": 24,
+      "level": "fair"
+     }
+    },
+    "offers": {
+     "offersCount": 1,
+     "bestPrice": {
+      "datasourceName": "e.leclerc",
+      "condition": "NEW",
+      "affiliationToken": "fake-token-bdfn-new",
+      "url": "/contrib/fake-token-bdfn-new",
+      "price": 269.0,
+      "currency": "EUR",
+      "shortPrice": "269.0"
+     },
+     "bestNewOffer": {
+      "datasourceName": "e.leclerc",
+      "condition": "NEW",
+      "affiliationToken": "fake-token-bdfn-new",
+      "url": "/contrib/fake-token-bdfn-new",
+      "price": 269.0,
+      "currency": "EUR",
+      "shortPrice": "269.0"
+     },
+     "offersByCondition": {
+      "NEW": [
+       {
+        "datasourceName": "e.leclerc",
+        "condition": "NEW",
+        "affiliationToken": "fake-token-bdfn-new",
+        "url": "/contrib/fake-token-bdfn-new",
+        "price": 269.0,
+        "currency": "EUR",
+        "shortPrice": "269.0"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "gtin": 8690842680991,
+    "slug": "8690842680991-lave-vaisselle-beko-quasi-egal",
+    "fullSlug": "/lave-vaisselles/8690842680991-lave-vaisselle-beko-quasi-egal",
+    "base": {
+     "gtin": 8690842680991,
+     "vertical": "dishwasher",
+     "bestName": "BEKO Q13"
+    },
+    "identity": {
+     "brand": "BEKO",
+     "model": "Q13"
+    },
+    "names": {
+     "cardName": "BEKO Q13",
+     "displayName": "BEKO Q13"
+    },
+    "attributes": {
+     "referentialAttributes": {
+      "BRAND": "BEKO",
+      "MODEL": "Q13"
+     },
+     "indexedAttributes": {
+      "PLACE_SETTINGS": {
+       "name": "Nombre de couverts",
+       "value": "13",
+       "numericValue": 13.0
+      }
+     }
+    },
+    "scores": {
+     "scores": {
+      "ECOSCORE": {
+       "id": "ECOSCORE",
+       "value": 6.04
+      }
+     },
+     "impactScore": {
+      "status": "RATED",
+      "methodologyVersion": 2,
+      "currentMethodologyVersion": 2,
+      "position": 803,
+      "ratedCount": 949,
+      "betterThanPercent": 15,
+      "level": "fair"
+     }
+    },
+    "offers": {
+     "offersCount": 1,
+     "bestPrice": {
+      "datasourceName": "e.leclerc",
+      "condition": "NEW",
+      "affiliationToken": "fake-token-quasi-new",
+      "url": "/contrib/fake-token-quasi-new",
+      "price": 259.0,
+      "currency": "EUR",
+      "shortPrice": "259.0"
+     },
+     "bestNewOffer": {
+      "datasourceName": "e.leclerc",
+      "condition": "NEW",
+      "affiliationToken": "fake-token-quasi-new",
+      "url": "/contrib/fake-token-quasi-new",
+      "price": 259.0,
+      "currency": "EUR",
+      "shortPrice": "259.0"
+     },
+     "offersByCondition": {
+      "NEW": [
+       {
+        "datasourceName": "e.leclerc",
+        "condition": "NEW",
+        "affiliationToken": "fake-token-quasi-new",
+        "url": "/contrib/fake-token-quasi-new",
+        "price": 259.0,
+        "currency": "EUR",
+        "shortPrice": "259.0"
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "aggregations": []
+}

@@ -83,6 +83,7 @@ public class FeedConfiguration {
         private String cron = "0 43 1 * * ?";
         private boolean enabled = false;
         private int cacheTtlDays = 1;
+        private KwankoXmlConfig xml = new KwankoXmlConfig();
 
         public String getCron() { return cron; }
         public void setCron(String cron) { this.cron = cron; }
@@ -90,6 +91,19 @@ public class FeedConfiguration {
         public void setEnabled(boolean enabled) { this.enabled = enabled; }
         public int getCacheTtlDays() { return cacheTtlDays; }
         public void setCacheTtlDays(int cacheTtlDays) { this.cacheTtlDays = cacheTtlDays; }
+        public KwankoXmlConfig getXml() { return xml; }
+        public void setXml(KwankoXmlConfig xml) { this.xml = xml; }
+    }
+
+    /**
+     * Kwanko product feeds only available in XML ({@code xml_only} in the classification log).
+     */
+    public static class KwankoXmlConfig {
+        /** When true, the XML-only product feeds are indexed as XML datasources; when false they are only counted. */
+        private boolean enabled = false;
+
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean enabled) { this.enabled = enabled; }
     }
 
     public static class WebgainsConfig {

@@ -1,0 +1,42 @@
+{
+ "gtin": 4242005999451,
+ "fullSlug": "/lave-vaisselles/4242005999451-lave-vaisselle-45-sans-couverts",
+ "base": {
+  "gtin": 4242005999451,
+  "vertical": "dishwasher",
+  "bestName": "LAVE-VAISSELLE 45 SANS COUVERTS"
+ },
+ "names": {
+  "displayName": "Lave-vaisselle 45 cm sans couverts"
+ },
+ "scores": {
+  "scores": {
+   "ECOSCORE": {
+    "id": "ECOSCORE",
+    "value": 9.5
+   }
+  },
+  "impactScore": {
+   "status": "RATED",
+   "methodologyVersion": 2,
+   "currentMethodologyVersion": 2,
+   "position": 520,
+   "ratedCount": 949,
+   "betterThanPercent": 45,
+   "level": "fair"
+  }
+ },
+ "attributes": {
+  "indexedAttributes": {
+   "WIDTH": {
+    "name": "Largeur",
+    "value": "44.8",
+    "numericValue": 44.8
+   },
+   "INSTALLATION_TYPE": {
+    "name": "Type de pose",
+    "value": "POSE LIBRE"
+   }
+  }
+ }
+}

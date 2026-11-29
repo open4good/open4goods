@@ -152,6 +152,9 @@ feed:
     cron: 0 43 1 * * ?
     enabled: false
     cache-ttl-days: 1
+    xml:
+      # XML-only product feeds (Boulanger...), indexed when true (GOU-2901). Enabled by its own PR after a beta check.
+      enabled: false
   webgains:
     cron: 0 43 1 * * ?
     enabled: false

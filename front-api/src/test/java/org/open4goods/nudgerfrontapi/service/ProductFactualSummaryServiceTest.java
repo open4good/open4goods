@@ -132,7 +132,8 @@ class ProductFactualSummaryServiceTest {
                 .contains("13,3/20")
                 .contains("707e")
                 .contains("2\u202F133")
-                .contains("67\u00A0%")
+                // 1426 of the 2132 other rated products, 66.9 %: rounded down as the score block
+                .contains("devance 66\u00A0%")
                 .contains("64\u00A0W")
                 .contains("78\u00A0kWh")
                 .contains("15,19\u00A0€")

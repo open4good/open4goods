@@ -25,12 +25,17 @@ export const useQuestionsEditor = () => {
     return data?.statusMessage ?? data?.message ?? 'Request failed'
   }
 
+  // 'awaiting_review' (default) or 'failed': the status the list is filtered on.
+  const statusFilter = ref<'awaiting_review' | 'failed'>('awaiting_review')
+
   const loadPending = async (): Promise<void> => {
     loading.value = true
     error.value = null
     try {
       const page = await csrfFetch<PageDtoQuestionEditorSummaryDto>(
-        '/api/questions/editor'
+        statusFilter.value === 'failed'
+          ? '/api/questions/editor?status=failed'
+          : '/api/questions/editor'
       )
       const summaries = page.data ?? []
       const details = await Promise.all(
@@ -64,7 +69,7 @@ export const useQuestionsEditor = () => {
 
   const act = async (
     id: string,
-    action: 'approve' | 'reject' | 'regenerate',
+    action: 'approve' | 'reject' | 'regenerate' | 'retry',
     body?: Record<string, string>
   ): Promise<boolean> => {
     busy.value = true
@@ -92,6 +97,7 @@ export const useQuestionsEditor = () => {
   const reject = (id: string, motif: string) => act(id, 'reject', { motif })
   const regenerate = (id: string, note: string) =>
     act(id, 'regenerate', { note })
+  const retry = (id: string) => act(id, 'retry')
 
   return {
     items,
@@ -99,10 +105,12 @@ export const useQuestionsEditor = () => {
     loading,
     busy,
     error,
+    statusFilter,
     loadPending,
     open,
     approve,
     reject,
     regenerate,
+    retry,
   }
 }

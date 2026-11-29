@@ -1,8 +1,10 @@
 package org.open4goods.mcpserver.service;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -13,6 +15,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.SubCategory;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SubsetCriteria;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryView;
 import org.open4goods.mcpserver.dto.ToolResults.SubcategoryView;
+import org.open4goods.mcpserver.exception.InvalidInputException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -51,8 +54,9 @@ public class CategoryCatalogService {
                             .map(subcategory -> new SubcategoryView(subcategory.id(), subcategoryName(subcategory),
                                     subcategoryUrl(category, subcategory)))
                             .toList();
+                    // No description: front-api only has the SEO text of the category page (1.8 KB in all).
                     return new CategoryView(category.id(), category.verticalHomeTitle(),
-                            category.verticalHomeDescription(), linkService.categoryUrl(category.verticalHomeUrl()),
+                            linkService.categoryUrl(category.verticalHomeUrl()),
                             subcategories.isEmpty() ? null : subcategories);
                 })
                 .toList();
@@ -61,26 +65,58 @@ public class CategoryCatalogService {
     /**
      * @param categoryId category identifier given by the agent
      * @return the covered category
-     * @throws IllegalArgumentException when the category is not covered, listing the covered ones
+     * @throws InvalidInputException when the identifier is too long, unknown or not covered (see
+     *                               {@link #notCoveredMessage(String)})
      */
     public Category requireCovered(String categoryId) {
-        return find(categoryId == null ? null : categoryId.trim()).orElseThrow(() -> new IllegalArgumentException(
-                "Catégorie non couverte. Catégories couvertes : " + String.join(", ", coveredIds())));
+        InputLimits.checkId("categoryId", categoryId);
+        String id = categoryId == null ? null : categoryId.trim();
+        return find(id).orElseThrow(() -> new InvalidInputException(notCoveredMessage(id)));
+    }
+
+    /**
+     * Explains why a category identifier is not covered, so the agent can fix it.
+     *
+     * <ul>
+     * <li>a category front-api lists but does not rate (not enabled): it is not covered by Nudger;</li>
+     * <li>any other value: the identifier is unknown. The message lists the valid identifiers and, when one is
+     * close (same id, page slug or title once accents and separators are ignored, or a small typo), suggests it.
+     * The agent's value is repeated bounded ({@link InputLimits#echo(String)}).</li>
+     * </ul>
+     *
+     * @param categoryId trimmed identifier given by the agent, not covered
+     * @return the French message
+     */
+    public String notCoveredMessage(String categoryId) {
+        String covered = String.join(", ", coveredIds());
+        Optional<Category> known = categoryId == null ? Optional.empty() : frontApiClient.categories().stream()
+                .filter(Objects::nonNull)
+                .filter(category -> categoryId.equals(category.id()))
+                .findFirst();
+        if (known.isPresent()) {
+            return "Catégorie non couverte par Nudger : " + known.get().id() + " n'a pas d'ImpactScore. Catégories "
+                    + "couvertes : " + covered + ".";
+        }
+        String message = "Identifiant de catégorie inconnu : " + InputLimits.echo(categoryId) + ". Utilise un "
+                + "identifiant de list_categories : " + covered + ".";
+        return closest(categoryId).map(id -> message + " Le plus proche : " + id + ".").orElse(message);
     }
 
     /**
      * @param category      covered category
      * @param subcategoryId sub-category identifier given by the agent
      * @return the sub-category
-     * @throws IllegalArgumentException when the category has no such sub-category, listing its sub-categories
+     * @throws InvalidInputException when the identifier is too long or the category has no such sub-category,
+     *                               listing its sub-categories
      */
     public SubCategory requireSubcategory(Category category, String subcategoryId) {
+        InputLimits.checkId("subcategoryId", subcategoryId);
         String id = subcategoryId == null ? null : subcategoryId.trim();
         List<SubCategory> subcategories = subcategories(category);
         return subcategories.stream()
                 .filter(subcategory -> subcategory.id().equals(id))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(subcategories.isEmpty()
+                .orElseThrow(() -> new InvalidInputException(subcategories.isEmpty()
                         ? "Cette catégorie n'a pas de sous-catégorie."
                         : "Sous-catégorie inconnue pour cette catégorie. Sous-catégories : "
                                 + String.join(", ", subcategories.stream().map(SubCategory::id).toList())));
@@ -163,7 +199,11 @@ public class CategoryCatalogService {
         };
     }
 
-    private static Double number(String value) {
+    /**
+     * @param value text of a number, possibly {@code null}
+     * @return the number, {@code null} when the text is not a finite number
+     */
+    static Double number(String value) {
         if (value == null) {
             return null;
         }
@@ -211,6 +251,85 @@ public class CategoryCatalogService {
      */
     public List<String> coveredIds() {
         return enabled().stream().map(Category::id).toList();
+    }
+
+    /**
+     * Cache key of an identifier given by the agent: the tools trim it and read a blank one as absent, so
+     * {@code " washing-machine"} and {@code "washing-machine"}, or {@code null} and {@code "  "}, share an entry.
+     *
+     * @param id identifier given by the agent, possibly {@code null}
+     * @return the trimmed identifier, empty when blank or absent
+     */
+    public static String normalizedId(String id) {
+        return id == null ? "" : id.trim();
+    }
+
+    /**
+     * @param value identifier given by the agent
+     * @return the covered category whose id, page slug or title matches the value once normalised, else the one
+     *         whose id or slug is within a small edit distance
+     */
+    private Optional<String> closest(String value) {
+        String wanted = normalize(value);
+        if (wanted.isEmpty()) {
+            return Optional.empty();
+        }
+        List<Category> categories = enabled();
+        for (Category category : categories) {
+            if (wanted.equals(normalize(category.id())) || wanted.equals(normalize(category.verticalHomeUrl()))
+                    || wanted.equals(normalize(category.verticalHomeTitle()))) {
+                return Optional.of(category.id());
+            }
+        }
+        int threshold = Math.max(2, wanted.length() / 4);
+        String best = null;
+        int bestDistance = Integer.MAX_VALUE;
+        for (Category category : categories) {
+            int distance = Math.min(distance(wanted, normalize(category.id())),
+                    distance(wanted, normalize(category.verticalHomeUrl())));
+            if (distance <= threshold && distance < bestDistance) {
+                best = category.id();
+                bestDistance = distance;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    /**
+     * @param value a value, possibly {@code null}
+     * @return the value lower case, without accents, any run of other characters as one hyphen
+     */
+    static String normalize(String value) {
+        if (value == null) {
+            return "";
+        }
+        String bare = Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
+        return bare.replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+    }
+
+    /**
+     * @param first  a short string (identifiers are bounded by {@link InputLimits#MAX_ID_LENGTH})
+     * @param second another short string
+     * @return their Levenshtein distance
+     */
+    static int distance(String first, String second) {
+        int[] previous = new int[second.length() + 1];
+        int[] current = new int[second.length() + 1];
+        for (int j = 0; j <= second.length(); j++) {
+            previous[j] = j;
+        }
+        for (int i = 1; i <= first.length(); i++) {
+            current[0] = i;
+            for (int j = 1; j <= second.length(); j++) {
+                int substitution = previous[j - 1] + (first.charAt(i - 1) == second.charAt(j - 1) ? 0 : 1);
+                current[j] = Math.min(substitution, Math.min(previous[j], current[j - 1]) + 1);
+            }
+            int[] swap = previous;
+            previous = current;
+            current = swap;
+        }
+        return previous[second.length()];
     }
 
     private List<Category> enabled() {

@@ -9,13 +9,17 @@ import type {
 import { CATEGORY_INITIAL_SORT } from '~/utils/_category-initial-sort'
 import { mergeFilterRequests } from '~/utils/_merge-filter-requests'
 import { buildFilterRequestFromCriteria } from '~/utils/_subset-to-filters'
-import { pickRelatedProducts } from '~/utils/_related-links'
+import {
+  pickRelatedProducts,
+  toRelatedProductLinks,
+  type RelatedProductLink,
+} from '~/utils/_related-links'
 
 const SEARCH_POOL_SIZE = 16
 
 export interface ProductRelatedLinks {
   subCategory: { title: string; href: string } | null
-  products: ProductDto[]
+  products: RelatedProductLink[]
 }
 
 const joinPath = (base: string, slug: string) =>
@@ -31,6 +35,7 @@ export const useProductRelatedLinks = async (
   vertical: Ref<VerticalConfigFullDto | null>
 ) => {
   const { $fetch: csrfFetch } = useNuxtApp()
+  const { locale } = useI18n()
 
   const search = async (
     verticalId: string,
@@ -106,7 +111,10 @@ export const useProductRelatedLinks = async (
                   href: joinPath(base, main.slug),
                 }
               : null,
-          products: pickRelatedProducts(neighbours, gtin),
+          products: toRelatedProductLinks(
+            pickRelatedProducts(neighbours, gtin),
+            locale.value
+          ),
         }
       } catch (error) {
         console.error('[ProductPage] Failed to load related products.', error)

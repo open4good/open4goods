@@ -238,6 +238,12 @@ public class Product implements Standardisable {
 	private ImpactScoreMeta impactScoreMeta;
 
 	/**
+	 * Group of the pages of the same product under several GTINs, with its master page, as the last batch computed it
+	 * (GOU-2733). {@code null} when the product is alone in its group.
+	 */
+	private ProductDuplicateGroup duplicateGroup;
+
+	/**
 	 * Legacy text embedding retained until the legacy index is replaced. Public
 	 * product search excludes this field and no longer computes it.
 	 */
@@ -1259,6 +1265,14 @@ public class Product implements Standardisable {
 
 	public void setImpactScoreMeta(ImpactScoreMeta impactScoreMeta) {
 		this.impactScoreMeta = impactScoreMeta;
+	}
+
+	public ProductDuplicateGroup getDuplicateGroup() {
+		return duplicateGroup;
+	}
+
+	public void setDuplicateGroup(ProductDuplicateGroup duplicateGroup) {
+		this.duplicateGroup = duplicateGroup;
 	}
 
 	public GtinInfo getGtinInfos() {

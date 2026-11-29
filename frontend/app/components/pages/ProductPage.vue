@@ -94,6 +94,11 @@
               :summary="product.names.factualSummary"
               class="mt-4"
             />
+            <ProductAlternativeGtins
+              v-if="alternativeGtins.length"
+              :gtins="alternativeGtins"
+              class="mt-2"
+            />
             <ProductVigilanceTeaser
               v-if="product"
               :product="product"
@@ -295,10 +300,15 @@ import { createBackendUnavailableError } from '~/utils/ssr-backend-error'
 import { buildProductJsonLdGraph } from '~/utils/product-jsonld'
 import { buildProductMeta } from '~/utils/seo/product-meta'
 import { resolveProductRobots } from '~/utils/seo/product-robots'
+import {
+  resolveAlternativeGtins,
+  resolveMasterCanonicalPath,
+} from '~/utils/seo/product-canonical'
 
 import ProductSummaryNavigation from '~/components/product/ProductSummaryNavigation.vue'
 import ProductHero from '~/components/product/ProductHero.vue'
 import ProductFactualSummary from '~/components/product/ProductFactualSummary.vue'
+import ProductAlternativeGtins from '~/components/product/ProductAlternativeGtins.vue'
 import ProductSizeGuide from '~/components/product/ProductSizeGuide.vue'
 import ProductVigilanceTeaser from '~/components/product/ProductVigilanceTeaser.vue'
 import type { ProductHeroBreadcrumb } from '~/components/product/ProductHero.vue'
@@ -986,6 +996,20 @@ const canonicalPath = computed(() => {
 const canonicalUrl = computed(() =>
   new URL(canonicalPath.value, requestURL.origin).toString()
 )
+// A duplicate page points its rel=canonical to the master page of its group
+// and stays served; the master lists the other GTINs (GOU-2733). front-api
+// only sends base.duplicateGroup in a vertical that enables masterCanonical.
+const duplicateGroup = computed(() => product.value?.base?.duplicateGroup)
+const seoCanonicalUrl = computed(() => {
+  const masterPath = resolveMasterCanonicalPath(duplicateGroup.value)
+
+  return masterPath
+    ? new URL(masterPath, requestURL.origin).toString()
+    : canonicalUrl.value
+})
+const alternativeGtins = computed(() =>
+  resolveAlternativeGtins(duplicateGroup.value)
+)
 // Hidden verticals stay fully out of the index; uncategorised products and
 // products without active offer nor current ImpactScore stay out but their
 // links are followed (GOU-2705).
@@ -993,6 +1017,7 @@ const productRobotsContent = computed(() =>
   resolveProductRobots({
     category: categoryDetail.value,
     indexable: product.value?.base?.indexable,
+    duplicateGroup: duplicateGroup.value,
   })
 )
 
@@ -2507,7 +2532,7 @@ useSeoMeta({
   description: () => productSeoMeta.value.description,
   ogTitle: () => productSeoMeta.value.ogTitle,
   ogDescription: () => productSeoMeta.value.ogDescription,
-  ogUrl: () => canonicalUrl.value,
+  ogUrl: () => seoCanonicalUrl.value,
   ogType: 'product',
   ogImage: () => ogImageUrl.value,
   ogImageAlt: () => ogImageAlt.value,
@@ -2523,7 +2548,7 @@ useHead(() => ({
 
 useHead(() => ({
   link: [
-    { rel: 'canonical', href: canonicalUrl.value },
+    { rel: 'canonical', href: seoCanonicalUrl.value },
   ],
 }))
 

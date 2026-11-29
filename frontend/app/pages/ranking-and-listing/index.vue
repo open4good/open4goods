@@ -108,7 +108,7 @@ definePageMeta({
   name: 'ranking-and-listing',
 })
 
-const RANKING_POLICY_UPDATED_AT = '2026-11-28'
+const RANKING_POLICY_UPDATED_AT = '2026-11-29'
 
 const SUMMARY_ITEM_KEYS = [
   'defaultSort',
@@ -144,6 +144,11 @@ const SECTIONS = [
   {
     key: 'aiAssistants',
     id: 'ai-assistants',
+    paragraphs: ['p1', 'p2', 'p3'],
+  },
+  {
+    key: 'questionPages',
+    id: 'question-pages',
     paragraphs: ['p1', 'p2', 'p3'],
   },
 ] as const

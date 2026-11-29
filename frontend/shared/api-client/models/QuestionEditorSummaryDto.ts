@@ -47,6 +47,14 @@ export interface QuestionEditorSummaryDto {
    * Last change instant, epoch milliseconds.
    */
   updatedAt?: number
+  /**
+   * Why the run failed, present when the status is failed.
+   */
+  failureReason?: string | null
+  /**
+   * Number of run attempts made.
+   */
+  runAttempt?: number | null
 }
 
 /**
@@ -94,6 +102,18 @@ export function QuestionEditorSummaryDtoFromJSONTyped(
           : json['slug'],
     status: json['status'] == null ? undefined : json['status'],
     updatedAt: json['updatedAt'] == null ? undefined : json['updatedAt'],
+    failureReason:
+      json['failureReason'] === undefined
+        ? undefined
+        : json['failureReason'] === null
+          ? null
+          : json['failureReason'],
+    runAttempt:
+      json['runAttempt'] === undefined
+        ? undefined
+        : json['runAttempt'] === null
+          ? null
+          : json['runAttempt'],
   }
 }
 
@@ -119,5 +139,7 @@ export function QuestionEditorSummaryDtoToJSONTyped(
     slug: value['slug'],
     status: value['status'],
     updatedAt: value['updatedAt'],
+    failureReason: value['failureReason'],
+    runAttempt: value['runAttempt'],
   }
 }

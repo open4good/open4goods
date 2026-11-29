@@ -1,5 +1,4 @@
 // Export service factories and singletons
-export { useBlogService } from './blog.services'
 export { useCategoriesService } from './categories.services'
 export { useAssistantConfigsService } from './assistant-configs.services'
 export { authService } from './auth.services'
@@ -12,5 +11,6 @@ export { useProductService } from './products.services'
 export { useAdministrationService } from './administration.services'
 export { useCommercialEventsService } from './commercial-events.services'
 export { useStatsService } from './stats.services'
+export { useQuestionsService } from './questions.services'
 export { useQuotaService } from './quota.services'
 export * from './share-resolution.services'

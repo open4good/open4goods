@@ -723,6 +723,26 @@ class AttributeRealtimeAggregationServiceTest {
 				.isInstanceOf(ValidationException.class);
 	}
 
+	/**
+	 * A day or a two-digit number is no year: YEAR ranged from 8 to 27 on the dishwashers (MCP audit, 28/11/2026).
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = { "8", "27", "09", "1899", "2101" })
+	void implausibleYearIsRejected(String raw) throws Exception {
+		AttributeConfig year = realAttribute("dishwasher", "YEAR");
+
+		assertThatThrownBy(() -> service.parseValue(raw, year, verticalConfig))
+				.isInstanceOf(ValidationException.class);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "2019", "1995", "2026" })
+	void plausibleYearIsKept(String raw) throws Exception {
+		AttributeConfig year = realAttribute("dishwasher", "YEAR");
+
+		assertThat(service.parseValue(raw, year, verticalConfig)).isEqualTo(raw);
+	}
+
 	@Test
 	void onProductIndexesTheSpinSpeedWithItsThousands() throws Exception {
 		verticalConfig.getAttributesConfig().setConfigs(List.of(realAttribute("washing-machine", "SPIN_SPEED")));

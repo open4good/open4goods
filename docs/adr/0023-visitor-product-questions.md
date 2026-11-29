@@ -128,3 +128,9 @@ The goal is qualified traffic to affiliate links. Facts on 2026-11-28:
   must describe how Question pages select products.
 - Cost ceiling at the caps: about 10 article runs a day at 1 to 2 USD each, under a
   monthly budget.
+
+## Amendments
+
+- 2026-11-28: `api` orchestrates in `org.open4goods.api.services.question` (GOU-2817). Status `failed` is added:
+  a run that fails twice (invalid output or runner failure) ends there, visible to the editor, who may regenerate.
+  `queuedReason` tells why a request waits (`daily_cap`, `budget`).

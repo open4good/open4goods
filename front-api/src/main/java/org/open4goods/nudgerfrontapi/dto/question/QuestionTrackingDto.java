@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record QuestionTrackingDto(
         @Schema(description = "Workflow status.",
                 allowableValues = {"submitted", "grill_ready", "grill_answered", "generating", "awaiting_review",
-                        "published", "rejected", "expired"})
+                        "published", "rejected", "expired", "failed"})
         String status,
         @Schema(description = "Public reformulation of the question, once known.", nullable = true)
         String reformulation,
@@ -22,5 +22,7 @@ public record QuestionTrackingDto(
         @Schema(description = "Slug of the published page, present when the status is published.", nullable = true)
         String slug,
         @Schema(description = "Reason of the refusal, present when the status is rejected.", nullable = true)
-        String rejectionReason) {
+        String rejectionReason,
+        @Schema(description = "True when the request waits in the queue because of a high demand. The cause stays private.")
+        boolean queued) {
 }

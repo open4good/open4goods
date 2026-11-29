@@ -15,6 +15,7 @@ export default defineEventHandler(async event => {
       domainLanguage,
       page: Number.isFinite(page) ? page : 0,
       size: Number.isFinite(size) ? size : 20,
+      status: typeof query.status === 'string' ? query.status : undefined,
     })
   )
 })

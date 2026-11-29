@@ -163,6 +163,29 @@ class QuestionsControllerTest {
     }
 
     @Test
+    void tracking_showsQueuedAndFailed_withoutInternalDetails() throws Exception {
+        QuestionRequest r = new QuestionRequest();
+        r.setTrackingToken("a".repeat(43));
+        r.setStatus(QuestionStatus.SUBMITTED);
+        r.setQueuedReason("budget");
+        r.setRunId("run-secret");
+        when(repository.findByTrackingToken("a".repeat(43))).thenReturn(Optional.of(r));
+
+        String queued = mockMvc.perform(get("/questions/suivi/" + "a".repeat(43)).param("domainLanguage", "fr"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.queued").value(true)).andReturn().getResponse()
+                .getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(queued).doesNotContain("budget", "run-secret");
+
+        r.setQueuedReason(null);
+        r.setStatus(QuestionStatus.FAILED);
+        r.setFailureReason("Sortie invalide : motif interne");
+        String failed = mockMvc.perform(get("/questions/suivi/" + "a".repeat(43)).param("domainLanguage", "fr"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("failed"))
+                .andExpect(jsonPath("$.queued").value(false)).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(failed).doesNotContain("motif interne", "run-secret");
+    }
+
+    @Test
     void publishedPage_servesTheArticleOnly() throws Exception {
         QuestionRequest r = new QuestionRequest();
         r.setVerticalId("lave-linge");

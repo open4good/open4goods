@@ -607,6 +607,152 @@ class SearchServiceTest {
     }
 
     @Test
+    void gtinDocumentIdReadsEightToFourteenDigitsWithoutLeadingZeros() {
+        assertThat(SearchService.gtinDocumentId("6901101830371")).isEqualTo("6901101830371");
+        assertThat(SearchService.gtinDocumentId("0684910432559")).isEqualTo("684910432559");
+        assertThat(SearchService.gtinDocumentId(" 12345670 ")).isEqualTo("12345670");
+        assertThat(SearchService.gtinDocumentId("00012345600012")).isEqualTo("12345600012");
+        assertThat(SearchService.gtinDocumentId("1234567")).isNull();
+        assertThat(SearchService.gtinDocumentId("123456789012345")).isNull();
+        assertThat(SearchService.gtinDocumentId("iphone 15")).isNull();
+        assertThat(SearchService.gtinDocumentId("6901101830371 hisense")).isNull();
+        assertThat(SearchService.gtinDocumentId(null)).isNull();
+    }
+
+    @Test
+    void globalSearch_aGtinTypedAsTextMatchesTheProductOfThatGtin() throws Exception {
+        lenient().when(verticalsConfigService.getConfigById("washing-machine"))
+                .thenReturn(verticalConfig("washing-machine", "t", "u", true));
+        Product washer = GlobalSearchRelevanceTest.displayable(684910432559L, "Lave-linge Hisense", now());
+        washer.setVertical("washing-machine");
+        List<NativeQuery> queries = stubGlobalSearch(List.of(washer), List.of(), List.of());
+
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("0684910432559", DomainLanguage.fr, null,
+                org.springframework.data.domain.Sort.unsorted(), null);
+
+        assertThat(gtins(result.verticalGroups().get(0).results())).containsExactly(684910432559L);
+        List<NativeQuery> textQueries = queries.stream().filter(query -> !query.getQuery().isIds()).toList();
+        assertThat(textQueries).isNotEmpty().allSatisfy(query -> assertThat(query.getQuery().toString())
+                .contains("\"must\":[{\"bool\":{\"minimum_should_match\":\"1\",\"should\":[{\"multi_match\"")
+                .contains("{\"ids\":{\"values\":[\"684910432559\"]}}"));
+    }
+
+    @Test
+    void search_aGtinTypedAsTextInACategoryMatchesTheProductOfThatGtin() {
+        String query = searchQueryWithText("6901101830371");
+
+        assertThat(query).contains("\"must\":[{\"bool\":{\"minimum_should_match\":\"1\",\"should\":[{\"multi_match\"")
+                .contains("{\"ids\":{\"values\":[\"6901101830371\"]}}");
+    }
+
+    @Test
+    void search_aTextQueryIsNotTreatedAsAGtin() {
+        assertThat(searchQueryWithText("lave linge 1400")).doesNotContain("\"ids\"");
+    }
+
+    @Test
+    void typoToleranceIsForWordsWithoutDigits() {
+        assertThat(SearchService.isTypoTolerant("lave linge hisence")).isTrue();
+        assertThat(SearchService.isTypoTolerant("réfrigérateur américain")).isTrue();
+        assertThat(SearchService.isTypoTolerant("hisense wf8041ibwp")).isFalse();
+        assertThat(SearchService.isTypoTolerant("6901101830371")).isFalse();
+        assertThat(SearchService.isTypoTolerant("lave linge 8 kg")).isFalse();
+        assertThat(SearchService.isTypoTolerant(" ")).isFalse();
+        assertThat(SearchService.isTypoTolerant(null)).isFalse();
+    }
+
+    @Test
+    void globalSearch_retriesWithTypoToleranceWhenNothingIsFound() throws Exception {
+        lenient().when(verticalsConfigService.getConfigById("washing-machine"))
+                .thenReturn(verticalConfig("washing-machine", "t", "u", true));
+        Product washer = GlobalSearchRelevanceTest.displayable(6901101830371L, "Lave-linge Hisense WF3S8043BB3", now());
+        washer.setVertical("washing-machine");
+        List<NativeQuery> queries = stubTypoTolerantSearch(List.of(washer));
+
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("lave linge hisence", DomainLanguage.fr,
+                null, org.springframework.data.domain.Sort.unsorted(), null);
+
+        assertThat(result.verticalGroups()).hasSize(1);
+        assertThat(gtins(result.verticalGroups().get(0).results())).containsExactly(6901101830371L);
+        List<NativeQuery> fuzzy = queries.stream().filter(SearchServiceTest::isFuzzy).toList();
+        assertThat(fuzzy).as("vertical and long tail queries of the second pass").hasSizeGreaterThanOrEqualTo(2)
+                .allSatisfy(query -> assertThat(query.getQuery().toString())
+                        .contains("\"fuzziness\":\"AUTO\"", "\"prefix_length\":1"));
+        assertThat(queries.stream().filter(query -> !query.getQuery().isIds()).filter(query -> !isFuzzy(query)))
+                .as("the exact pass comes first").isNotEmpty();
+    }
+
+    @Test
+    void globalSearch_doesNotRetryAQueryHoldingDigits() throws Exception {
+        List<NativeQuery> queries = stubTypoTolerantSearch(List.of());
+
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("hisense wf8041ibwq", DomainLanguage.fr,
+                null, org.springframework.data.domain.Sort.unsorted(), null);
+
+        assertThat(result.verticalGroups()).isEmpty();
+        assertThat(queries).noneMatch(SearchServiceTest::isFuzzy);
+    }
+
+    @Test
+    void globalSearch_doesNotRetryWhenTheExactPassFindsProducts() throws Exception {
+        lenient().when(verticalsConfigService.getConfigById("washing-machine"))
+                .thenReturn(verticalConfig("washing-machine", "t", "u", true));
+        Product washer = GlobalSearchRelevanceTest.displayable(6901101830371L, "Lave-linge Hisense WF3S8043BB3", now());
+        washer.setVertical("washing-machine");
+        List<NativeQuery> queries = stubGlobalSearch(List.of(washer), List.of(), List.of());
+
+        serviceWithAccessoryTerms().globalSearch("lave linge hisense", DomainLanguage.fr, null,
+                org.springframework.data.domain.Sort.unsorted(), null);
+
+        assertThat(queries).noneMatch(SearchServiceTest::isFuzzy);
+    }
+
+    @Test
+    void search_inACategoryIsNeverTypoTolerant() {
+        SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
+                java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
+        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+
+        searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, "lave linge hisence", null,
+                null);
+
+        ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
+                .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
+        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        assertThat(((NativeQuery) queryCaptor.getValue()).getQuery().toString()).doesNotContain("fuzziness");
+    }
+
+    /**
+     * Answers the global search queries as an index where only the typo-tolerant vertical query finds
+     * {@code vertical}. Every query is recorded.
+     */
+    private List<NativeQuery> stubTypoTolerantSearch(List<Product> vertical) {
+        Map<String, Product> byId = new java.util.HashMap<>();
+        vertical.forEach(product -> byId.put(String.valueOf(product.getId()), product));
+        List<NativeQuery> queries = new java.util.ArrayList<>();
+        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenAnswer(invocation -> {
+            NativeQuery query = invocation.getArgument(0);
+            queries.add(query);
+            if (query.getQuery().isIds()) {
+                return hits(query.getQuery().ids().values().stream().map(byId::get).toList());
+            }
+            return hits(isFuzzy(query) && isVerticalQuery(query) ? vertical : List.of());
+        });
+        lenient().when(productMappingService.mapProduct(any(), any(), any(), any(), anyBoolean()))
+                .thenAnswer(invocation -> {
+                    Product product = invocation.getArgument(0);
+                    ProductDto dto = mock(ProductDto.class);
+                    lenient().when(dto.gtin()).thenReturn(product.getId());
+                    return dto;
+                });
+        return queries;
+    }
+
+    private static boolean isFuzzy(NativeQuery query) {
+        return query.getQuery().toString().contains("\"fuzziness\"");
+    }
+
+    @Test
     void globalSearch_dropsVerticalProductsWithoutFreshOffer() throws Exception {
         lenient().when(verticalsConfigService.getConfigById("tv")).thenReturn(verticalConfig("tv", "t", "u", true));
         Product withOffer = GlobalSearchRelevanceTest.displayable(10, "Téléviseur LG OLED", now());
@@ -818,6 +964,22 @@ class SearchServiceTest {
     }
 
     private static final String WEIGHT_FIELD = "attributes.indexed.WEIGHT.numericValue";
+
+    /**
+     * Runs a search with the given text and returns the Elasticsearch query sent to the repository.
+     */
+    private String searchQueryWithText(String text) {
+        SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
+                java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
+        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+
+        searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, text, null, null);
+
+        ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
+                .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
+        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        return ((NativeQuery) queryCaptor.getValue()).getQuery().toString();
+    }
 
     /**
      * Runs a search with the given filters and returns the Elasticsearch query sent to the repository.

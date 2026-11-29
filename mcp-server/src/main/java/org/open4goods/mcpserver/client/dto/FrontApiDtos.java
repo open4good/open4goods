@@ -1,6 +1,5 @@
 package org.open4goods.mcpserver.client.dto;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -61,15 +60,27 @@ public final class FrontApiDtos {
     public record Scores(Map<String, Score> scores, ImpactScoreStatus impactScore) {
     }
 
-    /** One score of a product. */
+    /**
+     * One score of a product. {@code relativ.value} is the score of a criterion on 0-5 against its category, the value
+     * the ImpactScore V2 combines; {@code on20} is front-api's whole-number rounding of it. A virtual score is imputed,
+     * not measured.
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Score(String id, String name, Double value, Double on20) {
+    public record Score(String id, String name, Boolean virtual, Double value, Double on20, Cardinality relativ) {
     }
 
-    /** ImpactScore V2 status: {@code NOT_RATED} products must never be recommended. */
+    /** Cardinality of a score, reduced to the value of the product. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Cardinality(Double value) {
+    }
+
+    /**
+     * ImpactScore V2 status: {@code NOT_RATED} products must never be recommended. {@code position} and
+     * {@code ratedCount} come from the vertical's last scoring run; a rated product that run did not rank has none.
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ImpactScoreStatus(String status, String notRatedReason, Integer methodologyVersion,
-            Integer currentMethodologyVersion, Integer position, Integer ratedCount, Double betterThanPercent,
+            Integer currentMethodologyVersion, Integer position, Integer ratedCount, Integer betterThanPercent,
             String level) {
     }
 
@@ -78,7 +89,10 @@ public final class FrontApiDtos {
     public record Eprel(String energyClass) {
     }
 
-    /** Offers facet, already filtered for freshness by front-api. */
+    /**
+     * Offers facet, already filtered for freshness by front-api. A product card ({@code POST /products/cards}) has
+     * no {@code hasOccasions} nor histories.
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Offers(Integer offersCount, Boolean hasOccasions, Price bestPrice, Price bestNewOffer,
             Price bestOccasionOffer, Map<String, List<Price>> offersByCondition, PriceHistory newHistory,
@@ -94,9 +108,13 @@ public final class FrontApiDtos {
             String currency) {
     }
 
-    /** Price history summary; the raw entries are not mapped. */
+    /**
+     * Price history of one condition: {@code entries} are the changes of the best price, in time order. The
+     * {@code average} of front-api is the plain mean of those points, which one short-lived expensive offer
+     * pollutes: it is not read.
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record PriceHistory(PriceHistoryEntry lowest, PriceHistoryEntry highest, Double average) {
+    public record PriceHistory(List<PriceHistoryEntry> entries, PriceHistoryEntry lowest, PriceHistoryEntry highest) {
     }
 
     /** One point of a price history. */
@@ -249,11 +267,20 @@ public final class FrontApiDtos {
     }
 
     /**
-     * Configuration of one attribute: localised name, unit (or display suffix) and {@code filteringType}
-     * ({@code NUMERIC}, {@code TEXT} or {@code BOOLEAN}), which gives its indexed sub-field.
+     * Configuration of one attribute: localised name, unit (or display suffix), {@code filteringType}
+     * ({@code NUMERIC}, {@code TEXT} or {@code BOOLEAN}), which gives its indexed sub-field, and the label of its
+     * score. {@code attributeValuesOrdering} {@code MAPPED} orders its values as {@code parser.tokenMatch}
+     * (reversed by {@code attributeValuesReverseOrder}); front-api returns them by count.
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record AttributeConfig(String key, String name, String unit, String suffix, String filteringType) {
+    public record AttributeConfig(String key, String name, String unit, String suffix, String filteringType,
+            String scoreTitle, String attributeValuesOrdering, Boolean attributeValuesReverseOrder,
+            AttributeParser parser) {
+    }
+
+    /** Parser of an attribute, reduced to its ordered list of accepted values. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record AttributeParser(List<String> tokenMatch) {
     }
 
     /** Public part of the ImpactScore configuration of a category. */
@@ -265,11 +292,6 @@ public final class FrontApiDtos {
     /** Position label threshold of the ImpactScore V2. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record PositionLabel(String level, Double minBetterThan) {
-    }
-
-    /** Commercial event (sales, Black Friday). */
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record CommercialEvent(String label, LocalDate startDate, LocalDate endDate) {
     }
 
     /** Body of {@code POST /products}. */

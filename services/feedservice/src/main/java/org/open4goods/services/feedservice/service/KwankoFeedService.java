@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.FeedFormat;
 import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.commons.util.HttpUtils;
 import org.open4goods.model.attribute.ReferentielKey;
@@ -70,6 +71,18 @@ public class KwankoFeedService extends AbstractFeedService
     private static final String[] KWANKO_MODEL_COLUMNS = {"model", "Model", "reference", "Internal reference", "Manufacturer reference", "product_reference", "ManafuacturerNumber"};
     private static final String[] KWANKO_MPN_COLUMNS = {"mpn", "MPN"};
     private static final String[] KWANKO_SKU_COLUMNS = {"sku", "SKU"};
+    /**
+     * Element names of XML product feeds (Netaffiliation {@code feed.php}, Google Shopping RSS), added after the CSV
+     * columns. Columns are compared without case, accents nor separators ({@code g:image_link} is {@code image_link}).
+     */
+    private static final String[] KWANKO_XML_URL_COLUMNS = {"url_produit", "lien", "link"};
+    private static final String[] KWANKO_XML_NAME_COLUMNS = {"nom", "titre", "libelle"};
+    private static final String[] KWANKO_XML_PRICE_COLUMNS = {"prix", "prix_ttc", "sale_price", "prix_barre"};
+    private static final String[] KWANKO_XML_IMAGE_COLUMNS = {"image_link", "url_image", "image_url", "img", "photo"};
+    private static final String[] KWANKO_XML_STOCK_COLUMNS = {"disponibilite", "stock"};
+    private static final String[] KWANKO_XML_DESCRIPTION_COLUMNS = {"descriptif"};
+    private static final String[] KWANKO_XML_GTIN_COLUMNS = {"ean13", "code_ean"};
+    private static final String[] KWANKO_XML_BRAND_COLUMNS = {"marque"};
 
     private final String token;
     private final HttpClient httpClient;
@@ -117,37 +130,79 @@ public class KwankoFeedService extends AbstractFeedService
             return result;
         }
 
-        KwankoFeedSelection selection = selectCsvProductFeedAds(adsNode);
-        Map<String, String> clickTemplates = loadClickTemplatesByCampaign();
-        int withoutClickTemplate = 0;
-        for (KwankoProductFeedAd adCandidate : selection.csvAds())
+        return buildDatasources(selectCsvProductFeedAds(adsNode), loadClickTemplatesByCampaign());
+    }
+
+    /**
+     * Builds the datasources of the selected product-feed ads: the CSV ads, and the XML-only ads when
+     * {@code feed.kwanko.xml.enabled} is true.
+     *
+     * @param selection product-feed ads sorted by format
+     * @param clickTemplates deeplink click templates by campaign id
+     * @return the datasources to index
+     */
+    Set<DataSourceProperties> buildDatasources(KwankoFeedSelection selection, Map<String, String> clickTemplates) throws Exception
+    {
+        Set<DataSourceProperties> result = new HashSet<>();
+        boolean xmlEnabled = isXmlEnabled();
+        List<KwankoProductFeedAd> ads = new ArrayList<>(selection.csvAds());
+        if (xmlEnabled)
         {
-            JsonNode ad = adCandidate.ad();
+            ads.addAll(selection.xmlOnlyAds());
+        }
+        int withoutClickTemplate = 0;
+        int xmlEmitted = 0;
+        for (KwankoProductFeedAd adCandidate : ads)
+        {
             DataSourceProperties ds = getVolatileDatasource(adCandidate.feedKey(), feedConfig, adCandidate.feedUrl());
             applyKwankoCsvDefaults(ds);
+            if (adCandidate.format() == KwankoFeedFormat.XML)
+            {
+                applyKwankoXmlDefaults(ds);
+                xmlEmitted++;
+            }
             if (!applyTrackingDefaults(ds, isBlank(adCandidate.campaignId()) ? null : clickTemplates.get(adCandidate.campaignId())))
             {
                 withoutClickTemplate++;
                 logger.warn("Kwanko product feed '{}' (campaign {}) has no deeplink click template: its untracked offers will be rejected.",
                         adCandidate.feedKey(), adCandidate.campaignId());
             }
-            JsonNode campaign = ad.path("campaign");
-            ds.setDatasourceConfigName(firstNonBlank(textOrNull(campaign, "name"), adCandidate.feedKey()));
-            String campaignUrl = textOrNull(campaign, "url");
-            ds.setName(campaignUrl != null ? extractNameAndTld(campaignUrl) : adCandidate.feedKey());
-            ds.setPortalUrl(campaignUrl);
-            ds.setLogo(textOrNull(campaign, "logo"));
-            ds.setDescription(textOrNull(campaign, "description"));
+            applyCampaign(ds, adCandidate);
             result.add(ds);
         }
 
-        logger.info("Kwanko product-feed classification: csv_emitted={}, xml_replaced_by_csv={}, xml_only={}, ambiguous={}",
-                result.size(),
-                selection.xmlReplacedByCsv(),
-                selection.xmlOnly(),
-                selection.ambiguous());
+        // The production log level is WARN: a feed read as XML or left aside (XML-only, ambiguous) must be visible there
+        String classification = "Kwanko product-feed classification: csv_emitted={}, xml_emitted={}, xml_replaced_by_csv={}, xml_only={}, ambiguous={}, xml_enabled={}";
+        Object[] counts = {selection.csvAds().size(), xmlEmitted, selection.xmlReplacedByCsv(), selection.xmlOnly(), selection.ambiguous(), xmlEnabled};
+        if (selection.xmlOnly() > 0 || selection.ambiguous() > 0)
+        {
+            logger.warn(classification, counts);
+            if (!xmlEnabled && selection.xmlOnly() > 0)
+            {
+                logger.warn("Kwanko XML-only product feeds not indexed (feed.kwanko.xml.enabled=false): {}",
+                        selection.xmlOnlyAds().stream().map(KwankoProductFeedAd::feedKey).toList());
+            }
+        }
+        else
+        {
+            logger.info(classification, counts);
+        }
         logger.info("Kwanko datasources loaded: {} entries ({} without deeplink click template)", result.size(), withoutClickTemplate);
         return result;
+    }
+
+    /**
+     * Names the datasource after its campaign (merchant name, portal url, logo, description).
+     */
+    private void applyCampaign(DataSourceProperties ds, KwankoProductFeedAd adCandidate)
+    {
+        JsonNode campaign = adCandidate.ad().path("campaign");
+        ds.setDatasourceConfigName(firstNonBlank(textOrNull(campaign, "name"), adCandidate.feedKey()));
+        String campaignUrl = textOrNull(campaign, "url");
+        ds.setName(campaignUrl != null ? extractNameAndTld(campaignUrl) : adCandidate.feedKey());
+        ds.setPortalUrl(campaignUrl);
+        ds.setLogo(textOrNull(campaign, "logo"));
+        ds.setDescription(textOrNull(campaign, "description"));
     }
 
     @Override
@@ -408,6 +463,49 @@ public class KwankoFeedService extends AbstractFeedService
         return feedConfig != null && feedConfig.getKwanko() != null && feedConfig.getKwanko().isEnabled();
     }
 
+    private boolean isXmlEnabled()
+    {
+        return isEnabled() && feedConfig.getKwanko().getXml() != null && feedConfig.getKwanko().getXml().isEnabled();
+    }
+
+    /**
+     * Reads the datasource files as XML and adds the element names of XML product feeds to the CSV defaults set by
+     * {@link #applyKwankoCsvDefaults(DataSourceProperties)}. Columns set in the datasource YAML are kept.
+     *
+     * @param datasource datasource generated from an XML product-feed ad
+     */
+    static void applyKwankoXmlDefaults(DataSourceProperties datasource)
+    {
+        CsvDataSourceProperties csv = datasource.getCsvDatasource();
+        csv.setFeedFormat(FeedFormat.XML);
+        addAllIfDefault(csv.getPrice(), KWANKO_PRICE_COLUMNS, KWANKO_XML_PRICE_COLUMNS);
+        addAllIfDefault(csv.getDescription(), KWANKO_DESCRIPTION_COLUMNS, KWANKO_XML_DESCRIPTION_COLUMNS);
+        addAllIfDefault(csv.getImage(), KWANKO_IMAGE_COLUMNS, KWANKO_XML_IMAGE_COLUMNS);
+        addAllIfDefault(csv.getInStock(), KWANKO_STOCK_COLUMNS, KWANKO_XML_STOCK_COLUMNS);
+        addAllIfDefault(csv.getReferentiel().get(ReferentielKey.GTIN), KWANKO_GTIN_COLUMNS, KWANKO_XML_GTIN_COLUMNS);
+        addAllIfDefault(csv.getReferentiel().get(ReferentielKey.BRAND), KWANKO_BRAND_COLUMNS, KWANKO_XML_BRAND_COLUMNS);
+        // Url and name are single columns: the worker adds its own defaults after them, then these ones
+        if (KWANKO_PRODUCT_URL_COLUMNS[0].equals(csv.getUrl()))
+        {
+            csv.setUrl(KWANKO_XML_URL_COLUMNS[0]);
+        }
+        if (KWANKO_NAME_COLUMNS[0].equals(csv.getName()))
+        {
+            csv.setName(KWANKO_XML_NAME_COLUMNS[0]);
+        }
+    }
+
+    /**
+     * Adds the XML column names to a column set that only holds the Kwanko CSV defaults.
+     */
+    private static void addAllIfDefault(Set<String> existing, String[] csvDefaults, String[] xmlColumns)
+    {
+        if (existing != null && existing.equals(new LinkedHashSet<>(List.of(csvDefaults))))
+        {
+            existing.addAll(List.of(xmlColumns));
+        }
+    }
+
     /**
      * Applies Kwanko V4 product-feed defaults documented for publisher ads while preserving
      * any datasource-specific mapping already configured in YAML.
@@ -475,11 +573,10 @@ public class KwankoFeedService extends AbstractFeedService
     {
         if (adsNode == null || !adsNode.isArray())
         {
-            return new KwankoFeedSelection(List.of(), 0, 0, 0);
+            return new KwankoFeedSelection(List.of(), List.of(), 0, 0);
         }
 
         List<KwankoProductFeedAd> candidates = new ArrayList<>();
-        int xmlOnly = 0;
         for (JsonNode ad : adsNode)
         {
             String feedUrl = firstTrackedValue(ad.path("tracked_material_per_websites"), "product_feed");
@@ -566,16 +663,11 @@ public class KwankoFeedService extends AbstractFeedService
             }
         }
 
-        for (KwankoProductFeedAd xml : unresolvedXml)
-        {
-            if (resolvedXml.contains(xml))
-            {
-                continue;
-            }
-            xmlOnly++;
-        }
+        List<KwankoProductFeedAd> xmlOnly = unresolvedXml.stream()
+                .filter(xml -> !resolvedXml.contains(xml))
+                .toList();
 
-        return new KwankoFeedSelection(List.copyOf(emitted), xmlReplacedByCsv, xmlOnly, ambiguous);
+        return new KwankoFeedSelection(List.copyOf(emitted), xmlOnly, xmlReplacedByCsv, ambiguous);
     }
 
     private List<KwankoProductFeedAd> byFormat(List<KwankoProductFeedAd> group, KwankoFeedFormat format)
@@ -597,11 +689,19 @@ public class KwankoFeedService extends AbstractFeedService
         return value.trim().toLowerCase().replaceAll("[^a-z0-9]+", "");
     }
 
+    /**
+     * Product-feed ads sorted by format: the CSV ads to index, and the XML ads without CSV equivalent
+     * ({@code xml_only}), indexed only when {@code feed.kwanko.xml.enabled} is true.
+     */
     record KwankoFeedSelection(List<KwankoProductFeedAd> csvAds,
+                               List<KwankoProductFeedAd> xmlOnlyAds,
                                int xmlReplacedByCsv,
-                               int xmlOnly,
                                int ambiguous)
     {
+        int xmlOnly()
+        {
+            return xmlOnlyAds.size();
+        }
     }
 
     record KwankoProductFeedAd(JsonNode ad,

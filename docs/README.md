@@ -21,6 +21,7 @@ owned, and linked from this index when they become durable project knowledge.
 
 - [Documentation guidelines](conventions/documentation-guidelines.md)
 - [MCP server setup](operations/mcp-servers.md)
+- [Public MCP server usage: Plausible (mcp.nudger.fr), Spring Boot Admin, Kibana](operations/mcp-usage.md)
 - [Google SSO OAuth clients](operations/google-sso-oauth-clients.md)
 - [Service secrets, beta and prod (render + restart)](operations/prod-service-secrets.md)
 - [Infrastructure secrets, beta and prod (wave 3 runbook)](operations/infra-secrets-rotation.md)
@@ -31,6 +32,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Recreated products and lost verticals, count and repair (GOU-1700)](operations/product-recreation-recovery.md)
 - [Beta deployment workflows (auto deploy on merge, BETA_DEPLOY_FREEZE)](operations/ci-workflows-status.md)
 - [Open data generation in the api: schedule, manual run, monitoring (GOU-2248)](operations/opendata-generation.md)
+- [Open data mirrors: data.gouv.fr sync from the public manifest (GOU-2241)](operations/opendata-mirrors.md)
 - [ADR index](adr/README.md)
 - [Icecat reference data](architecture/icecat-reference-data.md)
 - [Open data: generation, manifests, distribution (GOU-2237)](architecture/opendata.md)
@@ -38,6 +40,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Agent runner API (ADR 0023)](architecture/agent-runner-api.md)
 - [ETIM integration and cross-referential design](architecture/etim_integration_design.md)
 - [Outbound affiliation clicks](architecture/affiliation-clicks.md)
+- [Duplicate product pages: canonical to a master page (GOU-2733)](architecture/duplicate-product-pages.md)
 - [Public Nudger MCP server for AI assistants (ADR 0022)](../mcp-server/README.md)
 - [Ranking and listing disclosure, art. D111-6 C. conso (GOU-1995)](business/ranking-and-listing-disclosure.md)
 - [External GTIN/ISBN datasources: integration plans](datasources/integration/README.md)

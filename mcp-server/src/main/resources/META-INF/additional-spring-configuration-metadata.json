@@ -59,22 +59,42 @@
     {
       "name": "mcp.known-clients",
       "type": "java.util.List<java.lang.String>",
-      "description": "MCP client slugs accepted in the client query parameter of the install URL; any other value is recorded as autre.",
+      "description": "Channel slugs accepted in the client query parameter of the install URL, assistants first then directories; any other value is recorded as autre. Also the client families matched, in this order, in clientInfo.name.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties"
+    },
+    {
+      "name": "mcp.allowed-origins",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Browser origins (scheme://host[:port], a :* suffix accepts any port) accepted in the Origin header of MCP requests. A request without Origin always passes; any other origin gets HTTP 403 and is logged at WARN.",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties"
     },
     {
       "name": "mcp.rate-limit.requests-per-minute",
       "type": "java.lang.Integer",
-      "description": "Accepted MCP requests per minute and per client address; 0 or less disables the limit.",
-      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
+      "description": "Accepted requests per minute and per client on the public port, any path but /actuator; an IPv6 client counts for its /64. 0 or less disables the limit.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$RateLimit",
       "defaultValue": 300
     },
     {
       "name": "mcp.rate-limit.global-requests-per-minute",
       "type": "java.lang.Integer",
-      "description": "Accepted MCP requests per minute for all clients together, to protect front-api; 0 or less disables the limit.",
+      "description": "Accepted requests per minute on the public port for all clients together: a hard cap that protects front-api. 0 or less disables the limit.",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$RateLimit",
       "defaultValue": 1200
+    },
+    {
+      "name": "mcp.bulkhead.max-concurrent-calls",
+      "type": "java.lang.Integer",
+      "description": "Concurrent front-api calls allowed, public and internal listeners together.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Bulkhead",
+      "defaultValue": 32
+    },
+    {
+      "name": "mcp.bulkhead.acquire-timeout",
+      "type": "java.time.Duration",
+      "description": "Longest wait for a front-api permit; past it the tool call fails at once as unavailable.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Bulkhead",
+      "defaultValue": "1s"
     },
     {
       "name": "mcp.rate-limit.cloudflare-ranges",
@@ -85,7 +105,7 @@
     {
       "name": "mcp.internal-listener.enabled",
       "type": "java.lang.Boolean",
-      "description": "Whether to start a second listener serving the same /mcp endpoint without throttling, for internal agents. Never exposed by Caddy.",
+      "description": "Whether to start a second listener serving the same /mcp endpoint without throttling, but behind the same front-api bulkhead, for internal agents. Never exposed by Caddy.",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$InternalListener",
       "defaultValue": false
     },
@@ -102,6 +122,41 @@
       "description": "Fixed port of the internal listener, different from server.port. Requests received on it are not throttled.",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$InternalListener",
       "defaultValue": 8095
+    },
+    {
+      "name": "mcp.analytics.plausible.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Whether MCP usage events (MCP init, MCP call) are sent to the dedicated Plausible site of the MCP server. Sent only by a JVM started with the prod profile: beta never sends.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
+      "defaultValue": false
+    },
+    {
+      "name": "mcp.analytics.plausible.host",
+      "type": "java.lang.String",
+      "description": "Base URL of the Plausible instance, events go to <host>/api/event.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
+      "defaultValue": "https://plausible.nudger.fr"
+    },
+    {
+      "name": "mcp.analytics.plausible.domain",
+      "type": "java.lang.String",
+      "description": "Site of the MCP server in Plausible, not the nudger.fr site; also the host of the event URLs (https://<domain>/<tool>).",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
+      "defaultValue": "mcp.nudger.fr"
+    },
+    {
+      "name": "mcp.analytics.plausible.queue-capacity",
+      "type": "java.lang.Integer",
+      "description": "Events waiting to be sent; an event that does not fit is dropped (mcp.analytics.events, result=overflow), never waited for.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
+      "defaultValue": 1000
+    },
+    {
+      "name": "mcp.analytics.plausible.timeout",
+      "type": "java.time.Duration",
+      "description": "Timeout of one call to Plausible, connection included.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$Plausible",
+      "defaultValue": "2s"
     }
   ]
 }

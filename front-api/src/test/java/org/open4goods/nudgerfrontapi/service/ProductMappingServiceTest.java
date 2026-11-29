@@ -21,6 +21,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.icecat.services.IcecatService;
@@ -45,6 +47,8 @@ import org.open4goods.model.resource.ResourceType;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
+import org.open4goods.model.vertical.NudgeToolConfig;
+import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties;
@@ -58,6 +62,10 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductSourceDto;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
+import org.open4goods.nudgerfrontapi.dto.product.ProductBaseDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
@@ -78,6 +86,7 @@ class ProductMappingServiceTest {
     private ProductTimelineService productTimelineService;
     private OfferFreshnessService offerFreshnessService;
     private DatasourceAttributionService datasourceAttributionService;
+    private MasterCanonicalProperties masterCanonicalProperties;
 
     @BeforeEach
     void setUp() {
@@ -95,6 +104,7 @@ class ProductMappingServiceTest {
         when(cacheManager.getCache(CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)).thenReturn(referenceCache);
         offerFreshnessService = new OfferFreshnessService(new OfferFreshnessProperties());
         datasourceAttributionService = new DatasourceAttributionService(mock(RestClient.class));
+        masterCanonicalProperties = new MasterCanonicalProperties();
         service = newService(datasourceAttributionService);
     }
 
@@ -104,7 +114,8 @@ class ProductMappingServiceTest {
                 productTimelineService, new ProductSeoMetaService(offerFreshnessService), offerFreshnessService,
                 new AmazonSearchLinkService(new AmazonSearchLinkProperties(), affiliationService), attributionService,
                 new ProductFactualSummaryService(offerFreshnessService, repository,
-                        new FactualSummaryProperties()));
+                        new FactualSummaryProperties()),
+                new ProductDuplicateGroupService(masterCanonicalProperties));
     }
 
     @Test
@@ -995,6 +1006,62 @@ class ProductMappingServiceTest {
     }
 
     @Test
+    void compositeScoresAreNamedByTheVerticalNudgeToolScores() throws Exception {
+        Product product = scoredProduct(2);
+        product.getScores().put("DURABILITY", new Score("DURABILITY", 2.5));
+        product.getScores().put("UNLABELLED", new Score("UNLABELLED", 1.0));
+        VerticalConfig vertical = verticalWithMethodology(2);
+        NudgeToolScore durability = new NudgeToolScore();
+        durability.setScoreName("DURABILITY");
+        Localisable<String, String> title = new Localisable<>();
+        title.put("en", "Durability");
+        title.put("fr", "Durabilité");
+        durability.setTitle(title);
+        Localisable<String, String> description = new Localisable<>();
+        description.put("en", "Durability (index and warranty)");
+        durability.setDescription(description);
+        NudgeToolConfig nudgeToolConfig = new NudgeToolConfig();
+        nudgeToolConfig.setScores(List.of(durability));
+        vertical.setNudgeToolConfig(nudgeToolConfig);
+
+        Map<String, ProductScoreDto> scores = mapScoredProduct(product, vertical).scores().scores();
+
+        assertThat(scores.get("DURABILITY").id()).isEqualTo("DURABILITY");
+        assertThat(scores.get("DURABILITY").name()).as("was the raw id").isEqualTo("Durability");
+        assertThat(scores.get("DURABILITY").description()).isEqualTo("Durability (index and warranty)");
+        assertThat(scores.get("UNLABELLED").name()).as("no label anywhere: the id").isEqualTo("UNLABELLED");
+    }
+
+    @Test
+    void v2PercentIsRoundedDownSoThatItAgreesWithTheLabel() throws Exception {
+        // Position 131 of 1266 without tie: 1135 products strictly worse, a share of 0.8972 ("excellent" from 0.90)
+        ProductImpactScoreStatusDto justBelow = mapScoredProduct(rankedProduct(1135, 131, 1266),
+                verticalWithMethodology(2)).scores().impactScore();
+
+        assertThat(justBelow.betterThanPercent()).as("0.8972 used to show 90").isEqualTo(89);
+        assertThat(justBelow.level()).isEqualTo("good");
+    }
+
+    @Test
+    void v2PercentReachesTheLabelThresholdWithTheLabel() throws Exception {
+        ProductImpactScoreStatusDto atThreshold = mapScoredProduct(rankedProduct(1139, 127, 1266),
+                verticalWithMethodology(2)).scores().impactScore();
+
+        assertThat(atThreshold.betterThanPercent()).isEqualTo(90);
+        assertThat(atThreshold.level()).isEqualTo("excellent");
+    }
+
+    @Test
+    void v2PercentIsExactOnWholeShares() throws Exception {
+        // 29 / 100 is 0.29, and Math.floor(0.29 * 100) would give 28
+        ProductImpactScoreStatusDto impactScore = mapScoredProduct(rankedProduct(29, 72, 101),
+                verticalWithMethodology(2)).scores().impactScore();
+
+        assertThat(impactScore.betterThanPercent()).isEqualTo(29);
+        assertThat(impactScore.level()).isEqualTo("fair");
+    }
+
+    @Test
     void v2VerticalShowsNoPositionLabelBelowTheMinimumRatedCohort() throws Exception {
         VerticalConfig vertical = verticalWithMethodology(2);
         vertical.getImpactScoreConfig().getV2().setMinRatedForPositionLabel(6);
@@ -1044,6 +1111,93 @@ class ProductMappingServiceTest {
         offer.setTimeStamp(System.currentTimeMillis());
         product.getPrice().getOffers().add(offer);
         assertThat(mapScoredProduct(product, verticalWithMethodology(2)).base().indexable()).isTrue();
+    }
+
+    // GOU-2733: duplicate pages point to their master page, only in a vertical that enables it
+
+    @Test
+    void duplicateGroupIsAbsentWhenTheVerticalFlagIsOff() throws Exception {
+        Product product = groupedProduct(777L, 778L);
+
+        ProductBaseDto base = mapScoredProduct(product, verticalWithMethodology(2)).base();
+
+        assertThat(base.duplicateGroup()).isNull();
+        // Absent from the JSON, not null: the page payload stays the one of main while the flag is off
+        assertThat(new ObjectMapper().writeValueAsString(base))
+                .doesNotContain("duplicateGroup");
+    }
+
+    @Test
+    void aNonMasterPageExposesTheCanonicalPathOfItsMaster() throws Exception {
+        Product product = groupedProduct(778L, 777L, 779L);
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getMasterCanonical().setEnabled(true);
+
+        ProductDuplicateGroupDto group = mapScoredProduct(product, vertical).base().duplicateGroup();
+
+        assertThat(group.master()).isFalse();
+        assertThat(group.masterGtin()).isEqualTo("778");
+        assertThat(group.masterFullSlug()).isEqualTo("/778-master-slug");
+        assertThat(group.alternativeGtins()).containsExactly("778", "779");
+        // D2 still answers for itself: the front skips noindex for a page canonicalised to its master
+        assertThat(mapScoredProduct(product, vertical).base().indexable()).isTrue();
+    }
+
+    @Test
+    void theMasterPageListsTheOtherGtinsOfItsGroup() throws Exception {
+        Product product = groupedProduct(777L, 777L, 778L);
+        product.getNames().getUrl().put("en", "777-own-slug");
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getMasterCanonical().setEnabled(true);
+
+        ProductDuplicateGroupDto group = mapScoredProduct(product, vertical).base().duplicateGroup();
+
+        assertThat(group.master()).isTrue();
+        assertThat(group.masterFullSlug()).isEqualTo("/777-own-slug");
+        assertThat(group.alternativeGtins()).containsExactly("778");
+    }
+
+    @Test
+    void theEnvironmentListEnablesAVerticalForTheBetaCheckButNeverSmartphones() throws Exception {
+        masterCanonicalProperties.setEnabledVerticals(Set.of("tv", "smartphones"));
+        Product product = groupedProduct(778L, 777L);
+
+        assertThat(mapScoredProduct(product, verticalWithMethodology(2)).base().duplicateGroup()).isNotNull();
+
+        VerticalConfig smartphones = verticalWithMethodology(2);
+        smartphones.setId("smartphones");
+        smartphones.getMasterCanonical().setEnabled(true);
+        assertThat(mapScoredProduct(product, smartphones).base().duplicateGroup()).isNull();
+    }
+
+    @Test
+    void aGroupWithoutMasterIsNotExposed() throws Exception {
+        Product product = groupedProduct(778L, 777L);
+        product.getDuplicateGroup().setMasterId(null);
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getMasterCanonical().setEnabled(true);
+
+        assertThat(mapScoredProduct(product, vertical).base().duplicateGroup()).isNull();
+    }
+
+    /** {@link #scoredProduct} (GTIN 777) in a group of the given GTINs, as the batch stores it. */
+    private static Product groupedProduct(long masterId, long... otherIds) {
+        Product product = scoredProduct(2);
+        ProductDuplicateGroup group = new ProductDuplicateGroup();
+        group.setKey("tv|BRAND|MODEL");
+        group.setVertical("tv");
+        group.setMasterId(masterId);
+        group.setMasterGtin(String.valueOf(masterId));
+        group.getMasterUrl().put("en", masterId + "-master-slug");
+        java.util.TreeSet<Long> ids = new java.util.TreeSet<>();
+        ids.add(777L);
+        ids.add(masterId);
+        for (long id : otherIds) {
+            ids.add(id);
+        }
+        ids.forEach(id -> group.getGtins().add(String.valueOf(id)));
+        product.setDuplicateGroup(group);
+        return product;
     }
 
     @Test
@@ -1122,6 +1276,15 @@ class ProductMappingServiceTest {
             meta.setTotalCriteriaCount(5);
             product.setImpactScoreMeta(meta);
         }
+        return product;
+    }
+
+    /** A V2 product with {@code strictlyWorse} rated products below it, at {@code position} of {@code count}. */
+    private static Product rankedProduct(int strictlyWorse, long position, long count) {
+        Product product = scoredProduct(2);
+        product.ecoscore().setRanking(strictlyWorse);
+        product.getRanking().setGlobalPosition(position);
+        product.getRanking().setGlobalCount(count);
         return product;
     }
 

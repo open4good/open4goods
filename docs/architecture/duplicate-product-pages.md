@@ -1,0 +1,83 @@
+# Duplicate product pages: canonical to a master page (GOU-2733)
+
+SEO lot I.7, decided on the study GOU-2712 (option a). The same product often
+has two pages, one per GTIN (manufacturer and distributor GTIN). In each group
+of such pages, one **master page** keeps its own canonical and its sitemap
+entry; the other pages stay served, point their `rel=canonical` to it, leave
+the product sitemap and are never `noindex`. No redirection, no slug change
+(D3).
+
+## Rule
+
+The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
+`duplicateGroup` (`ProductDuplicateGroup`).
+
+- **Group (L1)**: same vertical, same normalised brand, same base model.
+  - Brand: upper case, vertical `brandsAlias` applied, then letters and digits
+    only, then the group aliases of `ProductDuplicateGroups.BRAND_ALIASES`
+    (`HOTPOINT/ARISTON` = `HOTPOINT`, `MIELE & CIE KG` = `MIELE`...).
+  - Base model: the referential `MODEL` cut at its first `/`, `.` or `#`
+    (`/EF`, `.AEU`, `/DS`), normalised like the brand.
+  - A page without brand or model is in no group. The `akaModels` never extend
+    a group: they merge different products (L2, rejected).
+- **Master page**, chosen among the pages that are indexable under D2
+  (`ProductIndexability`), in this order:
+  1. the most active offers;
+  2. the ImpactScore: of the vertical's current methodology before another
+     one, then the highest score;
+  3. a manufacturer GTIN (not a 36/37 prefix, except 3660);
+  4. a slug that contains the base model (the leading GTIN of the slug does
+     not count);
+  5. the smallest GTIN.
+- **Stability**: a new winner replaces the master only after winning **two
+  batches in a row** (`challengerId` holds the first win). The master changes
+  at once when it left the group or is no longer indexable.
+- **Single index rule**, in order: a grouped page that is not the master gets
+  the canonical to its master, leaves the sitemap, no `noindex`; otherwise D2
+  applies. A group without indexable page has no master and stays entirely
+  under D2.
+
+## Flag
+
+- `masterCanonical.enabled` in the vertical YAML, `false` in `_default.yml`
+  and everywhere. A vertical is turned on by a separate PR, after a beta check.
+- `smartphones` is never concerned (`ProductDuplicateGroups.EXCLUDED_VERTICALS`,
+  true variants of capacity and colour, option b), whatever its flag.
+- front-api `front.master-canonical.enabled-verticals` (empty by default)
+  turns the product pages on for more verticals in one environment (beta
+  check). The sitemap follows the YAML flag only.
+
+## Modules
+
+- **api batch** (`BatchService.assignDuplicateGroups`): after the scoring, the
+  groups of every concerned vertical are computed whatever the flag, so that
+  the master is already stable when the flag is turned on. Excluded pages lose
+  their group; a page moved to another vertical keeps it until the batch of its
+  new vertical, and the readers ignore a group of another vertical. The batch
+  log line `Duplicate groups of vertical ...` gives the counts per vertical
+  (groups, pages, canonicalised pages, groups without master, master changes,
+  pending challengers).
+- **Index mapping**: `duplicateGroup` is declared in `product-mappings.json`
+  (`key`, `vertical`, `masterGtin`, `gtins` keyword; `masterId`,
+  `challengerId` long; `masterUrl` not indexed).
+- **ui sitemap** (`SitemapGenerationService`): leaves out the canonicalised
+  pages of an enabled vertical before applying D2. `logs/stats-sitemap.log`
+  counts them per vertical.
+- **front-api**: `base.duplicateGroup` (`ProductDuplicateGroupDto`: `master`,
+  `masterGtin`, `masterFullSlug`, `alternativeGtins`), only in an enabled
+  vertical and with a master. `masterFullSlug` follows `ProductCanonicalUrl`
+  (`fullSlugOfSlugs` on the stored slugs of the master), the rule shared with
+  the sitemap. `base.indexable` keeps its D2 meaning.
+- **frontend** (`app/utils/seo/product-canonical.ts`, `product-robots.ts`,
+  `ProductPage.vue`): the `<link rel="canonical">` and `og:url` of a non
+  master page point to `masterFullSlug`, without `noindex`, in the server HTML.
+  The master page shows "Aussi référencé sous les EAN : ..."
+  (`ProductAlternativeGtins`) under the hero. Without `base.duplicateGroup`
+  the page is unchanged.
+
+## Follow-up after activation
+
+CTO follow-up over 4 weeks: indexed pages, URLs per reference query,
+affiliation clicks. Stop threshold: more than 20 % fewer affiliation clicks in
+a pilot vertical without more impressions of the master pages. Pilot:
+`washing-machine` and `dishwasher`, then `tv`, `refrigerator`, `oven`.

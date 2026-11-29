@@ -59,7 +59,6 @@ couverte par la clé de cache ou par un contournement du cache :
 | Filtres repliés de la page catégorie | cookie `category-page-filters-collapsed` lu au SSR, écrit par le client seulement (action de l'utilisateur). Sans cookie ou en `false`, rendu par défaut (dépliés) | Contournement si `=true` |
 | Pastille "enregistrement" du pied de page | cookie `hotjar_record` | Contournement |
 | Requête de recherche | paramètre `q` de `/search` | Clé de cache (chaîne de requête) |
-| Distance de fabrication (GeoIP) | `useManufacturingDistance`, appel dans `onMounted` | Côté client |
 | Quotas IP | `useIpQuota`, garde `import.meta.client` | Côté client |
 | IP affichée dans la carte de confidentialité | `AccountPrivacyCard.vue`, dans un `v-menu` chargé à l'ouverture | Côté client |
 | Tiroir mobile, scanner de code-barres | `useDevice()` dans `<ClientOnly>` | Côté client |
@@ -68,7 +67,7 @@ couverte par la clé de cache ou par un contournement du cache :
 | Année du pied de page, dates relatives | `new Date()` au SSR | Acceptée : dépend du temps, pas du visiteur |
 
 Les appels SSR vers front-api n'envoient que le jeton machine et la langue de l'hôte : ils répondent de la
-même façon pour tous les visiteurs (sauf `manufacturing-distance`, appelé côté client).
+même façon pour tous les visiteurs.
 
 ## Règle Cloudflare attendue (lot H)
 

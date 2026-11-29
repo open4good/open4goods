@@ -1,5 +1,6 @@
 package org.open4goods.mcpserver.service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -7,23 +8,29 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.AttributeConfig;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoryDetails;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreConfig;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStatus;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.IndexedAttribute;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Offers;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Price;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.PriceHistory;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.PriceHistoryEntry;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.PriceTrend;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Score;
-import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStatus;
 import org.open4goods.mcpserver.dto.ToolResults.AttributeView;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
+import org.open4goods.mcpserver.dto.ToolResults.CriterionWeightView;
 import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
 import org.open4goods.mcpserver.dto.ToolResults.OfferView;
 import org.open4goods.mcpserver.dto.ToolResults.PriceTrendView;
@@ -37,6 +44,13 @@ import org.springframework.util.StringUtils;
  * <p>The ImpactScore is {@code scores.ECOSCORE.value}, out of 20, as on the product page. A product
  * is {@link ImpactScoreView#rated() rated} only when it has that value and its V2 status is not
  * {@code NOT_RATED}; outside the covered categories it is never rated.</p>
+ *
+ * <p>The criteria of a product are the keys of its category's ImpactScore matrix
+ * ({@code impactScoreConfig.criteriasPonderation}); the composite scores of the product page (energy, durability...)
+ * are not criteria and are left out. A criterion counts when the product has a measured (not virtual) relative
+ * score: the V2 ImpactScore is {@code 4 × Σ w × relativ.value / Σ w} over those criteria
+ * ({@code EcoScoreAggregationService}), so each criterion is shown with {@code relativ.value × 4} and its weight
+ * renormalised over the criteria filled in.</p>
  */
 @Service
 public class ProductViewMapper {
@@ -48,7 +62,62 @@ public class ProductViewMapper {
     public static final String NEW = "NEW";
     public static final String OCCASION = "OCCASION";
 
+    /** Not rated: the product has no category yet, which says nothing about whether its category is rated. */
+    public static final String UNCLASSIFIED = "UNCLASSIFIED";
+
+    /** Not rated: the product belongs to a known category that Nudger does not rate. */
+    public static final String CATEGORY_NOT_COVERED = "CATEGORY_NOT_COVERED";
+
+    /** No position: the category still uses methodology 1, whose ranks the server does not show. */
+    static final String METHODOLOGY_V1 = "METHODOLOGY_V1";
+
+    /** No position: the product had no offer at the last scoring run, which keeps its score but not its rank. */
+    static final String NOT_IN_LAST_RANKING = "NOT_IN_LAST_RANKING";
+
+    /** Indexed attribute holding the energy label as the site shows it ({@code A+}, not EPREL's {@code AP}). */
+    static final String ENERGY_CLASS_KEY = "CLASSE_ENERGY";
+
+    /** Length of an EAN-13, the form of the GTIN in the product URLs. */
+    static final int GTIN_LENGTH = 13;
+
+    /** Fewest price records for a median: the site's price verdict uses the same floor. */
+    static final int MIN_HISTORY_POINTS = 3;
+
+    /**
+     * The attribute that sizes a product of a category, with its unit and the band within which another product of
+     * the category is comparable in use: a 3 place-settings dishwasher and a 14 place-settings one are not the same
+     * purchase, yet the ImpactScore counts consumption per cycle. Read from the indexed attributes, which product
+     * cards, the product sheet and the site-wide search all carry.
+     *
+     * <p>Bands, read on beta on 2026-11-29: place settings and kilograms are whole numbers, 1 apart (a 13 place
+     * settings dishwasher compares with 12 to 14, an 8 kg washing machine with 7 to 9); refrigerator and oven volumes
+     * are spread litre by litre, so their band is relative (262 L: 222.7 to 301.3 L; 70 L: 59.5 to 80.5 L); TV
+     * diagonals come in steps of 3 to 10 inches (55 inches: 49.5 to 60.5, so 50, 55 and 58).</p>
+     *
+     * <p>The typical maximum of a category bounds the plausible sizes: above ten times it, a value is a data error
+     * (a width read as a volume) and the size counts as unknown.</p>
+     */
+    static final Map<String, Capacity> CAPACITIES = Map.of(
+            "dishwasher", new Capacity("PLACE_SETTINGS", "couverts", 1, false, 16),
+            "washing-machine", new Capacity("WASHING_CAPACITY", "kg", 1, false, 13),
+            "refrigerator", new Capacity("TOTAL_VOLUME", "L", 0.15, true, 900),
+            "oven", new Capacity("OVEN_CAPACITY", "L", 0.15, true, 125),
+            "tv", new Capacity("DIAGONALE_POUCES", "pouces", 0.10, true, 115));
+
+    /** Sizes above this many times the typical maximum of their category are data errors. */
+    static final int IMPLAUSIBLE_FACTOR = 10;
+
+    /**
+     * Order of offers: cheapest first, then by merchant name, then new before used. front-api returns offers of equal
+     * price in no stable order, so without the tie-break the best offer changed merchant from one call to the next.
+     */
+    static final Comparator<Price> OFFER_ORDER = Comparator
+            .comparing(Price::price, Comparator.nullsLast(Comparator.<Double>naturalOrder()))
+            .thenComparing(price -> price.datasourceName() == null ? "" : price.datasourceName().toLowerCase(Locale.ROOT))
+            .thenComparing(price -> OCCASION.equals(price.condition()) ? 1 : 0);
+
     private static final Set<String> NOT_CRITERIA = Set.of(IMPACT_SCORE_KEY, "DATA_QUALITY");
+    private static final Pattern EPREL_PLUS_CLASS = Pattern.compile("([A-G])(P{1,3})");
     private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
 
     private final LinkService linkService;
@@ -82,22 +151,18 @@ public class ProductViewMapper {
     public ProductSummary summary(Product product, boolean categoryCovered, String condition, String channel,
             boolean includeLinks) {
         Offers offers = product.offers();
-        Price best = offers == null ? null : switch (condition == null ? "" : condition) {
-            case NEW -> offers.bestNewOffer();
-            case OCCASION -> offers.bestOccasionOffer();
-            default -> offers.bestPrice();
-        };
         return new ProductSummary(
-                product.gtin(),
+                gtin(product.gtin()),
                 name(product),
                 product.identity() == null ? null : product.identity().brand(),
                 product.identity() == null ? null : product.identity().model(),
-                product.base() == null ? null : product.base().vertical(),
+                vertical(product),
                 categoryCovered,
+                capacity(product),
                 impactScore(product, categoryCovered),
                 offers == null ? null : offers.offersCount(),
-                offers != null && Boolean.TRUE.equals(offers.hasOccasions()),
-                offer(best, channel, includeLinks),
+                hasUsedOffers(offers),
+                bestOffer(offers, condition, channel, includeLinks),
                 linkService.productUrl(product.fullSlug()));
     }
 
@@ -110,19 +175,11 @@ public class ProductViewMapper {
      * @return the attributes, possibly empty
      */
     public List<AttributeView> attributes(Product product, Optional<CategoryDetails> details) {
-        Map<String, IndexedAttribute> indexed = product.attributes() == null
-                || product.attributes().indexedAttributes() == null ? Map.of()
-                        : product.attributes().indexedAttributes();
+        Map<String, IndexedAttribute> indexed = indexed(product);
         if (indexed.isEmpty()) {
             return List.of();
         }
-        Map<String, AttributeConfig> configs = new LinkedHashMap<>();
-        details.map(CategoryDetails::attributesConfig)
-                .filter(config -> config.configs() != null)
-                .ifPresent(config -> config.configs().stream()
-                        .filter(Objects::nonNull)
-                        .filter(attribute -> attribute.key() != null)
-                        .forEach(attribute -> configs.putIfAbsent(attribute.key(), attribute)));
+        Map<String, AttributeConfig> configs = attributeConfigs(details);
         List<AttributeView> attributes = new ArrayList<>();
         if (!configs.isEmpty()) {
             for (AttributeConfig config : configs.values()) {
@@ -152,41 +209,188 @@ public class ProductViewMapper {
      */
     public ImpactScoreView impactScore(Product product, boolean categoryCovered) {
         if (!categoryCovered) {
-            return new ImpactScoreView(false, null, null, null, null, null, "CATEGORY_NOT_COVERED", null);
+            return new ImpactScoreView(false, null, null, null, null, null,
+                    vertical(product) == null ? UNCLASSIFIED : CATEGORY_NOT_COVERED, null, null);
         }
         ImpactScoreStatus status = product.scores() == null ? null : product.scores().impactScore();
         Double value = impactScoreValue(product);
         Integer methodology = status == null ? null : status.currentMethodologyVersion();
         if (status != null && "NOT_RATED".equals(status.status())) {
             return new ImpactScoreView(false, null, null, null, null, null,
-                    status.notRatedReason() == null ? "NOT_SCORED" : status.notRatedReason(), methodology);
+                    status.notRatedReason() == null ? "NOT_SCORED" : status.notRatedReason(), null, methodology);
         }
         if (value == null) {
-            return new ImpactScoreView(false, null, null, null, null, null, "NOT_SCORED", methodology);
+            return new ImpactScoreView(false, null, null, null, null, null, "NOT_SCORED", null, methodology);
         }
-        boolean v2 = status != null && methodology != null && methodology >= 2;
-        return new ImpactScoreView(true, round(value), v2 ? status.position() : null, v2 ? status.ratedCount() : null,
-                v2 ? status.betterThanPercent() : null, v2 ? status.level() : null, null, methodology);
+        if (status == null || methodology == null) {
+            return new ImpactScoreView(true, round(value), null, null, null, null, null, null, methodology);
+        }
+        if (methodology < 2) {
+            return new ImpactScoreView(true, round(value), null, null, null, null, null, METHODOLOGY_V1, methodology);
+        }
+        Integer position = status.position();
+        if (position == null) {
+            return new ImpactScoreView(true, round(value), null, null, null, null, null, NOT_IN_LAST_RANKING,
+                    methodology);
+        }
+        return new ImpactScoreView(true, round(value), position, status.ratedCount(), status.betterThanPercent(),
+                status.level(), null, null, methodology);
+    }
+
+    /**
+     * Criteria of the ImpactScore matrix of the product's category, joined to the product's scores, the scores of
+     * the filled criteria first, heaviest first. Each methodology weights them as the api does
+     * ({@code EcoScoreAggregationService}):
+     * <ul>
+     * <li>methodology 2 ({@code generateV2EcoScore}): only the measured criteria count, their weights spread over
+     * them, so the ImpactScore is {@code Σ weightPercent × scoreOn20 / 100}; an imputed (virtual) or missing
+     * criterion has neither score nor weight;</li>
+     * <li>methodology 1 ({@code generateEcoScore}): an imputed score counts, flagged {@code imputed}, and no weight is
+     * given. The api weights every criterion in the whole matrix and gives a missing one the fallback of its
+     * missing-value policy, which front-api does not expose: the matrix weights did not reproduce the score (12.5 shown,
+     * 11.67 or 12.71 from the weights on beta), so an agent would explain a figure that does not add up.</li>
+     * </ul>
+     * <p>A criterion whose relative score front-api does not give is listed without score: the api relativises its
+     * absolute value then, with the cohort's normalisation, which front-api does not expose either.</p>
+     *
+     * @param product front-api product
+     * @param details configuration of the product category (matrix, methodology and attribute names)
+     * @return the criteria, empty without matrix or when the product has no score of it
+     */
+    public List<CriterionView> criteria(Product product, Optional<CategoryDetails> details) {
+        Map<String, Double> weights = matrix(details);
+        if (weights.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Score> scores = product.scores() == null || product.scores().scores() == null ? Map.of()
+                : product.scores().scores();
+        boolean v2 = methodologyVersion(product, details) >= 2;
+        Map<String, Double> scored = new LinkedHashMap<>();
+        weights.forEach((key, weight) -> {
+            Double scoreOn20 = relativeOn20(scores.get(key), !v2);
+            if (scoreOn20 != null) {
+                scored.put(key, scoreOn20);
+            }
+        });
+        if (scored.isEmpty()) {
+            return List.of();
+        }
+        double weightBase = scored.keySet().stream().mapToDouble(weights::get).sum();
+        Map<String, AttributeConfig> configs = attributeConfigs(details);
+        List<CriterionView> criteria = new ArrayList<>();
+        List<CriterionView> missing = new ArrayList<>();
+        weights.forEach((key, weight) -> {
+            Score score = scores.get(key);
+            String name = criterionName(key, configs, score);
+            Double scoreOn20 = scored.get(key);
+            if (scoreOn20 != null) {
+                criteria.add(new CriterionView(key, name, round2(scoreOn20), v2 ? round2(weight / weightBase * 100) : null,
+                        Boolean.TRUE.equals(score.virtual()) ? Boolean.TRUE : null));
+            }
+            else {
+                missing.add(new CriterionView(key, name, null, null, null));
+            }
+        });
+        criteria.addAll(missing);
+        return criteria;
+    }
+
+    /**
+     * @return the methodology version of the category's matrix, else the product's, else 1 (the api's default)
+     */
+    private static int methodologyVersion(Product product, Optional<CategoryDetails> details) {
+        Integer category = details.map(CategoryDetails::impactScoreConfig).map(ImpactScoreConfig::methodologyVersion)
+                .orElse(null);
+        if (category != null) {
+            return category;
+        }
+        ImpactScoreStatus status = product.scores() == null ? null : product.scores().impactScore();
+        return status == null || status.currentMethodologyVersion() == null ? 1 : status.currentMethodologyVersion();
+    }
+
+    /**
+     * @param details configuration of a category
+     * @return the criteria of its ImpactScore matrix, heaviest first, with their weight in percent in methodology 2
+     *         only (see {@link #criteria})
+     */
+    public List<CriterionWeightView> criteriaWeights(Optional<CategoryDetails> details) {
+        Map<String, Double> weights = matrix(details);
+        double total = weights.values().stream().mapToDouble(Double::doubleValue).sum();
+        boolean v2 = details.map(CategoryDetails::impactScoreConfig).map(ImpactScoreConfig::methodologyVersion)
+                .orElse(1) >= 2;
+        Map<String, AttributeConfig> configs = attributeConfigs(details);
+        return weights.entrySet().stream()
+                .map(entry -> new CriterionWeightView(entry.getKey(), criterionName(entry.getKey(), configs, null),
+                        v2 ? round(entry.getValue() / total * 100) : null))
+                .toList();
     }
 
     /**
      * @param product front-api product
-     * @return the ImpactScore criteria scored out of 20, best first
+     * @return the size of the product with its unit ({@link #CAPACITIES}), {@code null} when its category has none
+     *         or the product does not fill it in
      */
-    public List<CriterionView> criteria(Product product) {
-        if (product.scores() == null || product.scores().scores() == null) {
-            return List.of();
+    public String capacity(Product product) {
+        Capacity capacity = capacityOf(vertical(product));
+        if (capacity == null) {
+            return null;
         }
-        List<CriterionView> criteria = new ArrayList<>();
-        for (Map.Entry<String, Score> entry : product.scores().scores().entrySet()) {
-            Score score = entry.getValue();
-            if (NOT_CRITERIA.contains(entry.getKey()) || score == null || score.on20() == null) {
-                continue;
-            }
-            criteria.add(new CriterionView(entry.getKey(), score.name(), round(score.on20())));
+        IndexedAttribute attribute = indexed(product).get(capacity.key());
+        if (attribute == null) {
+            return null;
         }
-        criteria.sort(Comparator.comparing(CriterionView::scoreOn20).reversed());
-        return criteria;
+        String value = attribute.numericValue() != null && Double.isFinite(attribute.numericValue())
+                ? BigDecimal.valueOf(attribute.numericValue()).stripTrailingZeros().toPlainString()
+                : attribute.value() == null ? null : attribute.value().trim();
+        return StringUtils.hasText(value) ? value + " " + capacity.unit() : null;
+    }
+
+    /**
+     * @param categoryId category identifier, possibly {@code null}
+     * @return the sizing attribute of the category ({@link #CAPACITIES}), {@code null} when it has none
+     */
+    static Capacity capacityOf(String categoryId) {
+        return categoryId == null ? null : CAPACITIES.get(categoryId);
+    }
+
+    /**
+     * @param product front-api product
+     * @return the size of the product as a number, in the unit of {@link #CAPACITIES}: the indexed numeric value,
+     *         else its text when it is a plain number; {@code null} when its category has no size, the product does
+     *         not fill it in, or the value is not plausible (0 or less, above {@value #IMPLAUSIBLE_FACTOR} times the
+     *         typical maximum of the category)
+     */
+    static Double capacityValue(Product product) {
+        Capacity capacity = capacityOf(vertical(product));
+        IndexedAttribute attribute = capacity == null ? null : indexed(product).get(capacity.key());
+        if (attribute == null) {
+            return null;
+        }
+        Double value = attribute.numericValue() != null ? attribute.numericValue()
+                : CategoryCatalogService.number(attribute.value());
+        return value != null && Double.isFinite(value) && value > 0
+                && value <= (double) capacity.typicalMax() * IMPLAUSIBLE_FACTOR ? value : null;
+    }
+
+    /**
+     * The energy label as the site shows it: the indexed {@code CLASSE_ENERGY} attribute, else the raw EPREL class
+     * with its plus signs restored (EPREL writes {@code A+} as {@code AP}).
+     *
+     * @param product front-api product
+     * @return the energy class, {@code null} when unknown
+     */
+    public static String energyClass(Product product) {
+        IndexedAttribute attribute = indexed(product).get(ENERGY_CLASS_KEY);
+        if (attribute != null && StringUtils.hasText(attribute.value())) {
+            return attribute.value().trim();
+        }
+        String eprel = product.eprel() == null ? null : product.eprel().energyClass();
+        if (!StringUtils.hasText(eprel)) {
+            return null;
+        }
+        String code = eprel.trim().toUpperCase(Locale.ROOT);
+        Matcher matcher = EPREL_PLUS_CLASS.matcher(code);
+        return matcher.matches() ? matcher.group(1) + "+".repeat(matcher.group(2).length()) : code;
     }
 
     /**
@@ -194,26 +398,20 @@ public class ProductViewMapper {
      * @param condition {@link #NEW} or {@link #OCCASION}
      * @param limit     maximum offers
      * @param channel   MCP client channel
-     * @return the cheapest offers of that condition, cheapest first
+     * @return the cheapest offers of that condition with a tracked link, in {@link #OFFER_ORDER}
      */
     public List<OfferView> offers(Product product, String condition, int limit, String channel) {
-        if (product.offers() == null || product.offers().offersByCondition() == null) {
-            return List.of();
-        }
-        List<Price> prices = product.offers().offersByCondition().getOrDefault(condition, List.of());
-        return prices.stream()
+        return conditionOffers(product.offers(), condition).stream()
+                .sorted(OFFER_ORDER)
+                .map(price -> offer(price, channel, true))
                 .filter(Objects::nonNull)
-                .filter(price -> price.price() != null)
-                .sorted(Comparator.comparing(Price::price))
                 .limit(limit)
-                .map(price -> offer(price, channel))
-                .filter(Objects::nonNull)
                 .toList();
     }
 
     /**
      * @param trend   trend of one condition
-     * @param history history summary of the same condition
+     * @param history history of the same condition
      * @return the price facts, {@code null} when front-api has none
      */
     public PriceTrendView prices(PriceTrend trend, PriceHistory history) {
@@ -222,17 +420,43 @@ public class ProductViewMapper {
         }
         Double lowest = trend != null && trend.historicalLowestPrice() != null ? trend.historicalLowestPrice()
                 : history != null && history.lowest() != null ? history.lowest().price() : null;
-        LocalDate lowestDate = history != null && history.lowest() != null && history.lowest().timestamp() != null
-                ? Instant.ofEpochMilli(history.lowest().timestamp()).atZone(PARIS).toLocalDate()
-                : null;
+        LocalDate lowestDate = history != null && history.lowest() != null ? date(history.lowest().timestamp()) : null;
+        List<PriceHistoryEntry> entries = history == null || history.entries() == null ? List.of()
+                : history.entries().stream()
+                        .filter(Objects::nonNull)
+                        .filter(entry -> entry.price() != null && Double.isFinite(entry.price()))
+                        .toList();
+        LocalDate since = entries.stream()
+                .map(PriceHistoryEntry::timestamp)
+                .filter(Objects::nonNull)
+                .min(Long::compare)
+                .map(ProductViewMapper::date)
+                .orElse(null);
         return new PriceTrendView(
-                trend == null ? null : trend.actualPrice(),
+                trend == null ? null : round2(trend.actualPrice()),
                 trend == null ? null : trendLabel(trend.trend()),
-                trend == null ? null : round(trend.variation()),
-                round(lowest),
+                trend == null ? null : round2(trend.variation()),
+                round2(lowest),
                 lowestDate,
-                history == null ? null : round(history.average()),
-                history == null || history.highest() == null ? null : history.highest().price());
+                round2(median(entries.stream().map(PriceHistoryEntry::price).toList())),
+                history == null || history.highest() == null ? null : round2(history.highest().price()),
+                since);
+    }
+
+    /**
+     * The GTIN as the site writes it in the product URL: a string of digits, padded to 13 with leading zeros as the
+     * api sanitises barcodes ({@code BarcodeValidationService.sanitize}); a JSON number would drop the zero of
+     * {@code 0684910432559}. A GTIN-14 keeps its 14 digits.
+     *
+     * @param code product id of front-api, possibly {@code null}
+     * @return the GTIN, {@code null} without code
+     */
+    public static String gtin(Long code) {
+        if (code == null) {
+            return null;
+        }
+        String digits = Long.toString(code);
+        return digits.length() >= GTIN_LENGTH ? digits : "0".repeat(GTIN_LENGTH - digits.length()) + digits;
     }
 
     /**
@@ -264,8 +488,68 @@ public class ProductViewMapper {
         return Math.max(0, Math.min(score.value(), 20));
     }
 
-    private OfferView offer(Price price, String channel) {
-        return offer(price, channel, true);
+    /**
+     * @param prices prices, possibly empty
+     * @return their median, {@code null} below {@link #MIN_HISTORY_POINTS} prices
+     */
+    static Double median(List<Double> prices) {
+        if (prices.size() < MIN_HISTORY_POINTS) {
+            return null;
+        }
+        List<Double> sorted = prices.stream().sorted().toList();
+        int middle = sorted.size() / 2;
+        return sorted.size() % 2 == 1 ? sorted.get(middle) : (sorted.get(middle - 1) + sorted.get(middle)) / 2;
+    }
+
+    /**
+     * The best offer of a condition, chosen here in {@link #OFFER_ORDER} among the offers that have a tracked link,
+     * so that it is the same with or without links and from one call to the next. front-api's own best offer is the
+     * fallback when it lists no offer per condition.
+     */
+    private OfferView bestOffer(Offers offers, String condition, String channel, boolean includeLinks) {
+        if (offers == null) {
+            return null;
+        }
+        List<Price> candidates = conditionOffers(offers, condition);
+        if (candidates.isEmpty()) {
+            Price best = switch (condition == null ? "" : condition) {
+                case NEW -> offers.bestNewOffer();
+                case OCCASION -> offers.bestOccasionOffer();
+                default -> offers.bestPrice();
+            };
+            candidates = best == null ? List.of() : List.of(best);
+        }
+        return candidates.stream()
+                .sorted(OFFER_ORDER)
+                .map(price -> offer(price, channel, includeLinks))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * @param offers    offers facet, possibly {@code null}
+     * @param condition {@link #NEW}, {@link #OCCASION} or {@code null} for every condition
+     * @return the priced offers of that condition, possibly empty
+     */
+    private static List<Price> conditionOffers(Offers offers, String condition) {
+        if (offers == null || offers.offersByCondition() == null) {
+            return List.of();
+        }
+        return offers.offersByCondition().entrySet().stream()
+                .filter(entry -> condition == null || condition.equals(entry.getKey()))
+                .map(Map.Entry::getValue)
+                .filter(Objects::nonNull)
+                .flatMap(List::stream)
+                .filter(Objects::nonNull)
+                .filter(price -> price.price() != null)
+                .toList();
+    }
+
+    private static boolean hasUsedOffers(Offers offers) {
+        // A product card has no hasOccasions flag: its used offers tell.
+        return offers != null && (Boolean.TRUE.equals(offers.hasOccasions()) || offers.bestOccasionOffer() != null
+                || !conditionOffers(offers, OCCASION).isEmpty());
     }
 
     /**
@@ -279,8 +563,76 @@ public class ProductViewMapper {
         if (link == null) {
             return null;
         }
-        return new OfferView(price.datasourceName(), conditionLabel(price.condition()), price.price(),
+        return new OfferView(price.datasourceName(), conditionLabel(price.condition()), round2(price.price()),
                 includeLink ? link : null);
+    }
+
+    /**
+     * @return the positive weights of the category's ImpactScore matrix, heaviest first (then by key)
+     */
+    private static Map<String, Double> matrix(Optional<CategoryDetails> details) {
+        Map<String, Double> weights = new LinkedHashMap<>();
+        details.map(CategoryDetails::impactScoreConfig)
+                .map(ImpactScoreConfig::criteriasPonderation)
+                .ifPresent(ponderation -> ponderation.entrySet().stream()
+                        .filter(entry -> entry.getKey() != null && entry.getValue() != null)
+                        .filter(entry -> Double.isFinite(entry.getValue()) && entry.getValue() > 0)
+                        .sorted(Map.Entry.<String, Double>comparingByValue().reversed()
+                                .thenComparing(Map.Entry.comparingByKey()))
+                        .forEach(entry -> weights.put(entry.getKey(), entry.getValue())));
+        return weights;
+    }
+
+    /**
+     * @param score   score of a criterion, possibly {@code null}
+     * @param imputed whether an imputed (virtual) score counts, as in methodology 1
+     * @return its relative score out of 20, {@code null} when the criterion is missing, not relativised, or virtual
+     *         and not counted
+     */
+    private static Double relativeOn20(Score score, boolean imputed) {
+        if (score == null || (!imputed && Boolean.TRUE.equals(score.virtual())) || score.relativ() == null
+                || score.relativ().value() == null || !Double.isFinite(score.relativ().value())) {
+            return null;
+        }
+        return Math.max(0, Math.min(20, score.relativ().value() * 4));
+    }
+
+    /**
+     * The label front-api gives a score: the attribute's score title, else its name, else the key.
+     */
+    private static String criterionName(String key, Map<String, AttributeConfig> configs, Score score) {
+        AttributeConfig config = configs.get(key);
+        if (config != null && StringUtils.hasText(config.scoreTitle())) {
+            return config.scoreTitle().trim();
+        }
+        if (config != null && StringUtils.hasText(config.name())) {
+            return config.name().trim();
+        }
+        return score != null && StringUtils.hasText(score.name()) ? score.name().trim() : key;
+    }
+
+    private static Map<String, AttributeConfig> attributeConfigs(Optional<CategoryDetails> details) {
+        Map<String, AttributeConfig> configs = new LinkedHashMap<>();
+        details.map(CategoryDetails::attributesConfig)
+                .filter(config -> config.configs() != null)
+                .ifPresent(config -> config.configs().stream()
+                        .filter(Objects::nonNull)
+                        .filter(attribute -> attribute.key() != null)
+                        .forEach(attribute -> configs.putIfAbsent(attribute.key(), attribute)));
+        return configs;
+    }
+
+    private static Map<String, IndexedAttribute> indexed(Product product) {
+        return product.attributes() == null || product.attributes().indexedAttributes() == null ? Map.of()
+                : product.attributes().indexedAttributes();
+    }
+
+    private static String vertical(Product product) {
+        return product.base() == null ? null : product.base().vertical();
+    }
+
+    private static LocalDate date(Long timestamp) {
+        return timestamp == null ? null : Instant.ofEpochMilli(timestamp).atZone(PARIS).toLocalDate();
     }
 
     private static String unit(AttributeConfig config) {
@@ -310,7 +662,45 @@ public class ProductViewMapper {
         return value == null ? null : Math.round(value * 10) / 10.0;
     }
 
+    /** Prices keep their cents: a price rounded to one decimal once put the lowest price above the current one. */
     static Double round2(Double value) {
         return value == null ? null : Math.round(value * 100) / 100.0;
+    }
+
+    /**
+     * Attribute that sizes the products of a category, and the band of comparable sizes around a value.
+     *
+     * @param key       indexed attribute key
+     * @param unit      unit shown after the value
+     * @param tolerance  half-width of the comparison band: in the unit, or a fraction of the value when relative
+     * @param relative   whether {@code tolerance} is a fraction of the value
+     * @param typicalMax largest size usually sold in the category, in the unit
+     */
+    record Capacity(String key, String unit, double tolerance, boolean relative, int typicalMax) {
+
+        /** Index path of the attribute, filtered as a range: a fixed field of the code, never an agent's key. */
+        String field() {
+            return "attributes.indexed." + key + ".numericValue";
+        }
+
+        /**
+         * @param value size of the reference product
+         * @return the lowest comparable size, rounded to one decimal
+         */
+        double min(double value) {
+            return round(value - halfWidth(value));
+        }
+
+        /**
+         * @param value size of the reference product
+         * @return the highest comparable size, rounded to one decimal
+         */
+        double max(double value) {
+            return round(value + halfWidth(value));
+        }
+
+        private double halfWidth(double value) {
+            return relative ? Math.abs(value) * tolerance : tolerance;
+        }
     }
 }

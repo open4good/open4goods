@@ -42,7 +42,7 @@
         <ul class="product-related-links__list">
           <li v-for="item in products" :key="item.fullSlug">
             <NuxtLink :to="item.fullSlug">
-              {{ productTitle(item) }}
+              {{ item.title }}
             </NuxtLink>
           </li>
         </ul>
@@ -63,12 +63,11 @@
 </template>
 
 <script setup lang="ts">
-import type { ProductDto } from '~~/shared/api-client'
-import { resolveProductTitle } from '~/utils/_product-title-resolver'
+import type { RelatedProductLink } from '~/utils/_related-links'
 import { humanizeSlug } from '~/utils/_product-title'
 
 const props = defineProps<{
-  products: ProductDto[]
+  products: RelatedProductLink[]
   subCategory: { title: string; href: string } | null
   verticalHomeUrl: string
   verticalTitle: string
@@ -84,11 +83,6 @@ const productsHeading = computed(() =>
       })
     : t('product.relatedLinks.sameVertical', { vertical: props.verticalTitle })
 )
-
-const productTitle = (item: ProductDto) =>
-  resolveProductTitle(item, locale.value, { uppercaseBrand: true }) ||
-  item.slug ||
-  ''
 
 const guideLinks = computed(() =>
   props.verticalHomeUrl

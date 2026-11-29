@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "slug", "situation", "leadAnswer", "sections", "figures", "rankingCriterion", "recommendedProducts", "categoryLinks", "sources"],
+  "properties": {
+    "title": {"type": "string", "maxLength": 120},
+    "slug": {"type": "string", "maxLength": 80, "description": "lower case letters, digits and hyphens"},
+    "situation": {"type": "string", "maxLength": 600, "description": "the visitor situation, reformulated without identifying detail"},
+    "leadAnswer": {"type": "string", "maxLength": 800, "description": "the answer in a few sentences, shown first"},
+    "sections": {
+      "type": "array", "minItems": 1, "maxItems": 8,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["heading", "body"],
+        "properties": {"heading": {"type": "string", "maxLength": 120}, "body": {"type": "string", "maxLength": 2500}}
+      }
+    },
+    "figures": {
+      "type": "array", "maxItems": 12,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["label", "value", "asOf", "tool"],
+        "properties": {
+          "label": {"type": "string", "maxLength": 160},
+          "value": {"type": "string", "maxLength": 80},
+          "asOf": {"type": "string", "description": "date of the figure, YYYY-MM-DD"},
+          "tool": {"type": "string", "description": "name of the MCP tool that produced the figure"}
+        }
+      }
+    },
+    "rankingCriterion": {"type": "string", "enum": ["impact_score", "price"]},
+    "recommendedProducts": {
+      "type": "array", "minItems": 1, "maxItems": 5,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["gtin", "why"],
+        "properties": {"gtin": {"type": "string"}, "why": {"type": "string", "maxLength": 400}}
+      }
+    },
+    "categoryLinks": {
+      "type": "array", "minItems": 1, "maxItems": 6,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["categoryId", "subcategoryId"],
+        "properties": {"categoryId": {"type": "string"}, "subcategoryId": {"type": ["string", "null"]}}
+      }
+    },
+    "sources": {
+      "type": "array", "minItems": 1, "maxItems": 12,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["title", "url"],
+        "properties": {"title": {"type": "string", "maxLength": 160}, "url": {"type": "string"}}
+      }
+    }
+  }
+}

@@ -143,7 +143,6 @@ before anything is written.
 | `API_EFFILIATION_API_KEY`         | api: `AFFILIATIONCONFIG_EFFILIATIONAPIKEY`                                                                                                                                    | Effiliation product feeds (GOU-1014)                           |
 | `API_VERTEX_API_JSON`             | api: tree `gen-ai-config.google-api-json` (service account JSON)                                                                                                              | Vertex Gemini (`vertexnudgerclient`), `AiProvidersConfiguration` |
 | `API_VERTEX_BATCH_JSON`           | api: tree `vertex.batch.credentials-json` (service account JSON)                                                                                                              | Vertex batch (`VertexBatchConfig`)                             |
-| `API_GOOGLE_SEARCH_API_KEY`       | api: tree `googlesearch.api-key`                                                                                                                                              | Custom Search (`GoogleSearchConfig`)                           |
 | `API_OPENAI_API_KEY`              | api: tree `spring.ai.openai.api-key`                                                                                                                                          | Spring AI OpenAI                                               |
 | `API_AWIN_ACCESS_TOKEN`           | api: tree `affiliation-config.awin-access-token`                                                                                                                              | Awin feeds                                                     |
 | `API_AWIN_DATAFEED_KEY`           | api: tree `affiliation-config.awin-datafeed-key` (key of the catalog URL `feed.providers.awin.catalog-url`)                                                                   | Awin catalog (`${affiliation-config.awin-datafeed-key:}`)       |
@@ -153,10 +152,10 @@ before anything is written.
 | `R2_ACCOUNT_ID` (GitHub Environment **variable**) | api: tree `open-data-config.publication.account-id`                                                                                                           | Open data publication on R2 (`OpenDataConfig.Publication`, GOU-2289); prod only |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (paired) | api: tree `open-data-config.publication.access-key-id`, `open-data-config.publication.secret-access-key`                                                    | R2 token of the `nudger-opendata` bucket (GOU-2244), also read by `opendataR2Upload.yml`; prod only |
 | `O4G_ICECAT_PASSWORD`             | api, front-api: tree `icecat-feature-config.password`                                                                                                                         | Icecat account                                                 |
-| `O4G_SBA_PASSWORD`                | api, ui, front-api: tree `spring.boot.admin.client.password`; api, ui, front-api: tree `o4g.actuator.monitor.password`; admin: tree `spring.boot.admin.instance-auth.default-password`, `o4g.sba.registration.password` | Spring Boot Admin registration and actuator access |
+| `O4G_SBA_PASSWORD`                | api, ui, front-api, mcp-server: tree `spring.boot.admin.client.password`; api, ui, front-api: tree `o4g.actuator.monitor.password`; admin: tree `spring.boot.admin.instance-auth.default-password`, `o4g.sba.registration.password` | Spring Boot Admin registration and actuator access (mcp-server's actuator has no auth: loopback only) |
 | `O4G_INTERNAL_API_KEY`            | api: tree `admin-key`; front-api: tree `front.affiliation-partners.api-key`                                                                                                   | front-api -> api calls (affiliation partners)                  |
 | `API_METRIKS_KEY`                 | api: tree `metriks-key` (opens `/api/metriks/**` only, `ROLE_METRIKS`, GOU-1412)                                                                                              | Metriks workflow of open4goods-config, which sends it from its `prod/PROD_API_TOKEN` environment secret |
-| `O4G_CAPTCHA_SECRET`              | ui: tree `captcha-secret`; front-api: tree `captcha.secret-key`                                                                                                               | hCaptcha                                                       |
+| `O4G_CAPTCHA_SECRET`              | front-api: tree `captcha.secret-key`                                                                                                               | hCaptcha                                                       |
 | `O4G_MAIL_PASSWORD`               | front-api, admin: tree `spring.mail.password`                                                                                                                                 | Gmail application password                                     |
 | `FRONT_API_JWT_SECRET`            | front-api: tree `front.security.jwt-secret`; frontend: `FRONT_SECURITY_JWT_SECRET`                                                                                            | JWT signature (front-api signs, frontend verifies admin tokens) |
 | `O4G_MACHINE_TOKEN`               | front-api: tree `front.security.shared-token`; mcp-server: tree `mcp.shared-token`; frontend: `NUXT_MACHINE_TOKEN`, `MACHINE_TOKEN`                                            | `X-Shared-Token` machine calls                                 |
@@ -178,13 +177,9 @@ Not rendered, on purpose:
   key, `API_METRIKS_KEY` (`metriks-key`), which opens `/api/metriks/**` only
   and nothing else (GOU-1412). While `API_METRIKS_KEY` is not set, api accepts
   no Metriks key and the admin key keeps opening `/api/metriks/**`.
-- `API_URLFETCHER_PROXY_PASSWORD`: no deployed service depends on the
-  `urlfetching` module that reads `urlfetcher.proxy.*`.
-- `feed.api-key` (api) and `front.review-generation.api-key` (front-api): no
-  class reads them.
-- ui: `icecat-feature-config.password`, `feedback.github.access-token` and
-  `spring.mail.password` are present in its beta configuration, but ui ships
-  neither the Icecat, feedback nor mail module.
+- `API_URLFETCHER_PROXY_PASSWORD`: the `urlfetching` module that read
+  `urlfetcher.proxy.*` was deleted; the GitHub secret can go.
+- `feed.api-key` (api): no class reads it.
 - Infrastructure secrets: see
   [Infrastructure secrets](infra-secrets-rotation.md) (GOU-1092). Redis
   (`spring.data.redis.password`) and XWiki (`xwiki.password`) are not
@@ -202,7 +197,7 @@ Spring services and the frontend one after the other, front-api first).
 
 | Secret                 | Consumers                                                                                       |
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
-| `O4G_SBA_PASSWORD`     | SBA clients (api, ui, front-api) and admin's registration check; api, ui and front-api actuators and admin's instance auth |
+| `O4G_SBA_PASSWORD`     | SBA clients (api, ui, front-api, mcp-server) and admin's registration check; api, ui and front-api actuators and admin's instance auth |
 | `O4G_MACHINE_TOKEN`    | front-api (checks `X-Shared-Token`), the frontend and mcp-server (send it); `publish-frontend.sh` refuses to publish when front-api rejects the frontend's token; a stale mcp-server token makes every tool answer "indisponible" |
 | `FRONT_API_JWT_SECRET` | front-api (signs) and the frontend (verifies admin access tokens)                               |
 | `O4G_INTERNAL_API_KEY` | front-api (sends) and api (`admin-key`, its only full-access key)                               |

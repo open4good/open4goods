@@ -40,6 +40,7 @@ import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductFactualSummaryDto;
+import org.open4goods.nudgerfrontapi.utils.ImpactScorePosition;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -275,9 +276,8 @@ public class ProductFactualSummaryService {
         variables.put("position", formats.ordinal(ranking.getGlobalPosition()));
         variables.put("count", formats.integer(ranking.getGlobalCount()));
         if (ecoscore.getRanking() != null) {
-            double betterThan = Math.max(0.0,
-                    Math.min(1.0, ecoscore.getRanking() / (double) (ranking.getGlobalCount() - 1)));
-            variables.put("percent", formats.percent(Math.round(betterThan * 100)));
+            variables.put("percent", formats.percent(
+                    ImpactScorePosition.betterThanPercent(ecoscore.getRanking(), ranking.getGlobalCount())));
         }
         return variables;
     }

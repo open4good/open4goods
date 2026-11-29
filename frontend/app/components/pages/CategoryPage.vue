@@ -494,6 +494,11 @@
             :guides="category.guides ?? []"
             :ranked-products="hubRankedProducts"
           />
+          <CategoryQuestionsBlock
+            v-if="!isSubCategoryPage && verticalId && initialPageNumber === 0"
+            :vertical-id="verticalId"
+            :category-name="categoryDisplayName"
+          />
         </section>
       </div>
     </v-container>
@@ -556,6 +561,7 @@ import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import CategoryActiveFilters from '~/components/category/CategoryActiveFilters.vue'
 import CategoryFastFilters from '~/components/category/CategoryFastFilters.vue'
 import CategoryHero from '~/components/category/CategoryHero.vue'
+import CategoryQuestionsBlock from '~/components/category/CategoryQuestionsBlock.vue'
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'
 import CategorySizeGuideLink from '~/components/category/CategorySizeGuideLink.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'

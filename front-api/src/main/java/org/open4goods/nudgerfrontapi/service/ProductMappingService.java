@@ -20,7 +20,6 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-import org.open4goods.commons.services.textgen.BlaBlaSecGenerator;
 import org.open4goods.icecat.model.AttributesFeatureGroups;
 import org.open4goods.icecat.services.IcecatService;
 import org.open4goods.model.Localisable;
@@ -53,7 +52,7 @@ import org.open4goods.model.resource.PdfInfo;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
-import org.open4goods.model.vertical.ProductI18nElements;
+import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.dto.PageDto;
@@ -93,6 +92,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductVideoDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
+import org.open4goods.nudgerfrontapi.utils.ImpactScorePosition;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -147,6 +147,7 @@ public class ProductMappingService {
     private final ProductTimelineService productTimelineService;
     private final ProductSeoMetaService productSeoMetaService;
     private final ProductFactualSummaryService productFactualSummaryService;
+    private final ProductDuplicateGroupService productDuplicateGroupService;
     private final OfferFreshnessService offerFreshnessService;
     private final AmazonSearchLinkService amazonSearchLinkService;
     private final DatasourceAttributionService datasourceAttributionService;
@@ -163,7 +164,8 @@ public class ProductMappingService {
             OfferFreshnessService offerFreshnessService,
             AmazonSearchLinkService amazonSearchLinkService,
             DatasourceAttributionService datasourceAttributionService,
-            ProductFactualSummaryService productFactualSummaryService) {
+            ProductFactualSummaryService productFactualSummaryService,
+            ProductDuplicateGroupService productDuplicateGroupService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -174,6 +176,7 @@ public class ProductMappingService {
         this.productTimelineService = productTimelineService;
         this.productSeoMetaService = productSeoMetaService;
         this.productFactualSummaryService = productFactualSummaryService;
+        this.productDuplicateGroupService = productDuplicateGroupService;
         this.offerFreshnessService = offerFreshnessService;
         this.amazonSearchLinkService = amazonSearchLinkService;
         this.datasourceAttributionService = datasourceAttributionService;
@@ -497,7 +500,8 @@ public class ProductMappingService {
                 resolveCoverImageUrl(product.getCoverImagePath()),
                 preferredName,
                 ecoscore == null ? null : ecoscore.getValue(),
-                offerFreshnessService.isIndexable(product, vConfig));
+                offerFreshnessService.isIndexable(product, vConfig),
+                productDuplicateGroupService.map(product, vConfig, domainLanguage));
     }
 
     /**
@@ -667,45 +671,6 @@ public class ProductMappingService {
             return candidate;
         }
         return ProductNameResolver.resolve(product, null);
-    }
-
-    /**
-     * Resolve designation variants for the product using the vertical configuration.
-     * The order is deterministically shuffled based on the product GTIN to ensure
-     * stable variants for the same product and different orderings across products.
-     *
-     * @param product product to resolve
-     * @param vConfig vertical configuration containing designation variants
-     * @param domainLanguage requested domain language
-     * @return ordered list of designation variants
-     */
-    private List<String> resolveDesignationVariants(Product product, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
-        if (product == null || vConfig == null) {
-            return Collections.emptyList();
-        }
-        String lang = domainLanguage != null ? domainLanguage.languageTag() : "default";
-        ProductI18nElements i18n = vConfig.i18n(lang);
-        if (i18n == null || i18n.getDesignation() == null) {
-            return Collections.emptyList();
-        }
-        List<String> rawDesignations = i18n.getDesignation().stream()
-                .filter(StringUtils::hasText)
-                .map(StringUtils::trimWhitespace)
-                .collect(Collectors.toCollection(ArrayList::new));
-        if (rawDesignations.isEmpty()) {
-            return Collections.emptyList();
-        }
-        String gtin = product.gtin();
-        if (!StringUtils.hasText(gtin)) {
-            gtin = String.valueOf(product.getId());
-        }
-        BlaBlaSecGenerator generator = new BlaBlaSecGenerator(gtin.hashCode());
-        for (int index = rawDesignations.size() - 1; index > 0; index--) {
-            int swapIndex = generator.getNextAlea(index + 1);
-            Collections.swap(rawDesignations, index, swapIndex);
-        }
-        return rawDesignations;
     }
 
     /**
@@ -1026,10 +991,10 @@ public class ProductMappingService {
             position = ranking.getGlobalPosition();
             ratedCount = ranking.getGlobalCount();
             if (ranking.getGlobalCount() > 1 && ecoscore.getRanking() != null) {
-                double betterThan = Math.max(0.0,
-                        Math.min(1.0, ecoscore.getRanking() / (double) (ranking.getGlobalCount() - 1)));
-                betterThanPercent = (int) Math.round(betterThan * 100);
-                level = impactScoreConfig.positionLevel(betterThan, ratedCount);
+                // Percent rounded down, so that it agrees with the label computed on the exact share
+                betterThanPercent = ImpactScorePosition.betterThanPercent(ecoscore.getRanking(), ratedCount);
+                level = impactScoreConfig.positionLevel(
+                        ImpactScorePosition.betterThan(ecoscore.getRanking(), ratedCount), ratedCount);
             }
         }
 
@@ -1779,10 +1744,17 @@ public class ProductMappingService {
         String description = null;
         String title = null;
         if (attributeConfig == null) {
-            // With criteria metadata removed from the configuration, fall back to the score
-            // identifier when no attribute metadata exists.
-            logger.debug("No attribute-backed metadata found for score {}", score.getName());
-            title = score.getName();
+            // Composite scores (DURABILITY, ENERGY_CONSUMPTION...) have no attribute: their labels are those of the
+            // vertical's nudge tool scores. Otherwise fall back to the score identifier.
+            NudgeToolScore nudgeToolScore = nudgeToolScore(vConf, score.getName());
+            if (nudgeToolScore != null) {
+                title = localise(nudgeToolScore.getTitle(), domainLanguage);
+                description = localise(nudgeToolScore.getDescription(), domainLanguage);
+            }
+            if (!StringUtils.hasText(title)) {
+                logger.debug("No attribute-backed metadata found for score {}", score.getName());
+                title = score.getName();
+            }
         } else {
             title = localise(attributeConfig.getScoreTitle(), domainLanguage);
             if (!StringUtils.hasText(title)) {
@@ -1811,6 +1783,25 @@ public class ProductMappingService {
                 safeCall(score::absValue),
                 safeCall(score::relValue),
                 safeCall(score::letter));
+    }
+
+    /**
+     * The vertical's nudge tool score of a score name, which labels the composite scores.
+     *
+     * @param vConf     the product's vertical, {@code null} when unknown
+     * @param scoreName the score name
+     * @return the nudge tool score, or {@code null} when the vertical has none of that name
+     */
+    private static NudgeToolScore nudgeToolScore(VerticalConfig vConf, String scoreName) {
+        if (vConf == null || vConf.getNudgeToolConfig() == null || vConf.getNudgeToolConfig().getScores() == null
+                || scoreName == null) {
+            return null;
+        }
+        return vConf.getNudgeToolConfig().getScores().stream()
+                .filter(Objects::nonNull)
+                .filter(candidate -> scoreName.equals(candidate.getScoreName()))
+                .findFirst()
+                .orElse(null);
     }
 
     /**

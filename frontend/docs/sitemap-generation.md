@@ -108,8 +108,12 @@ prod only configures `fr`).
   sitemap applies it to each exported product, and the front-api exposes it as
   `base.indexable`, which `ProductPage.vue` turns into `noindex, follow` when
   `false`. `ProductRepository.exportVerticalForSitemap` is only a pre-filter.
-  The ui stats log (`logs/stats-sitemap.log`) records the URL count per
-  vertical.
+  Before D2, a duplicate page canonicalised to its master page is left out in
+  a vertical whose `masterCanonical.enabled` is `true`
+  (`ProductDuplicateGroups`, GOU-2733,
+  `docs/architecture/duplicate-product-pages.md`). The ui stats log
+  (`logs/stats-sitemap.log`) records the URL count per vertical and the
+  duplicate pages left out.
 - **`lastmod`** is the product `lastChange` (last real data change), omitted
   when unknown. Category pages carry no `lastmod`.
 - **Frequency.** Five minutes after the ui starts, then every 24 hours. An
