@@ -46,7 +46,7 @@ api:
     products-backup-check-initial-delay: PT15M
     products-backup-check-interval: PT1H
   # GOU-3099: recomputes the prices of products whose best offer has expired, between two aggregations. Off by
-  # default; beta, then prod, enable it by a separate change once checked.
+  # default; enabled in beta only by application-beta.yml (GOU-3114), prod by a separate change once checked.
   price-expiry-sweep:
     enabled: false
     interval: PT30M
