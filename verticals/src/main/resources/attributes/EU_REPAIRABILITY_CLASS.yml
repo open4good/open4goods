@@ -2,7 +2,8 @@
 # EU_REPAIRABILITY_CLASS — EU repairability class (GOU-1891)
 # Source: EPREL, group smartphonestablets20231669 (Reg. (EU) 2023/1669), key "repairabilityClass".
 # Not mapped to the French REPAIRABILITY_INDEX (scale of 10): different scale and law.
-# Not wired into the V1 impact score matrix; V2 wiring is a CTO decision.
+# Not wired into the V1 impact score matrix. V2 matrix of smartphones from GOU-1877 to GOU-3098, replaced there by
+# EU_REPAIRABILITY_INDEX, same weight (the class is a step of the index).
 # ============================================================================
 key: "EU_REPAIRABILITY_CLASS"
 userBetterIs: "GREATER"

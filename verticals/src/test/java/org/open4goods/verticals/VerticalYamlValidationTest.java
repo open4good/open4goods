@@ -286,7 +286,7 @@ class VerticalYamlValidationTest {
             "POWER_CONSUMPTION_HDR", "CLASSE_ENERGY_SDR"),
         "washing-machine", Map.of("REPAIRABILITY_INDEX", "REPAIRABILITY_OR_DURABILITY_INDEX",
             "POWER_CONSUMPTION_TYPICAL", "ENERGY_CONSUMPTION_100_CYCLES"),
-        "smartphones", Map.of("REPAIRABILITY_INDEX", "EU_REPAIRABILITY_CLASS"));
+        "smartphones", Map.of("REPAIRABILITY_INDEX", "EU_REPAIRABILITY_INDEX"));
 
     /**
      * V1 criteria whose weight V2 splits in two equal halves, by vertical: V1 criterion to the V2 criterion that takes
