@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,6 +29,7 @@ import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAggregationService;
+import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.Product;
@@ -97,6 +100,9 @@ public class BatchService {
 	/** File present while a full batch runs, read by the beta deployment (GOU-2106). */
 	private BatchRunningMarker batchRunningMarker;
 
+	/** Realtime offers written during the batch, merged into the batch products before they are queued. */
+	private final BatchOfferMerger offerMerger;
+
 
 	public BatchService(AggregationFacadeService aggregationFacadeService,
 			CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository dataRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ApiProperties apiProperties) {
@@ -112,6 +118,8 @@ public class BatchService {
 		this.apiProperties = apiProperties;
 		this.impactScoreGuard = new ImpactScoreBatchGuard(apiProperties == null ? null : apiProperties.getImpactScoreGuard(), null, null);
 		this.batchRunningMarker = new BatchRunningMarker(apiProperties == null ? null : apiProperties.getBatchRunningMarker());
+		this.offerMerger = new BatchOfferMerger(dataRepository,
+				new PriceAggregationService(LoggerFactory.getLogger(BatchOfferMerger.class)));
 	}
 
 	/**
@@ -752,9 +760,11 @@ public class BatchService {
 	 * its scores untouched: the batch of its new vertical scores it (GOU-2273).
 	 *
 	 * <p>The realtime indexation keeps running meanwhile. The full queue is not flushed, and each page of
-	 * products gets the newest realtime offers ({@link ProductRepository#applyNewerOfferStates}) just before
-	 * being queued: an offer update indexed or queued during the batch is never overwritten by the offers
-	 * loaded at its start (GOU-1709).
+	 * products gets the offers written in realtime since its load ({@link BatchOfferMerger}) just before being
+	 * queued: an offer update indexed or queued during the batch is never overwritten by the offers loaded at its
+	 * start (GOU-1709). The completions move {@code lastChange}, so the realtime states are compared with the
+	 * {@code lastChange} read at load time; offers added by the batch (Amazon completion) are merged with the
+	 * realtime ones.
 	 *
 	 * @param vertical the vertical to batch
 	 */
@@ -769,6 +779,9 @@ public class BatchService {
 		try (java.util.stream.Stream<Product> stream = dataRepository.getProductsMatchingVerticalId(vertical)) {
 			allProducts = stream.collect(Collectors.toSet());
 		}
+		// The completions move lastChange: realtime offers written during the batch are compared with this version
+		Map<Product, Long> loadedVersions = new IdentityHashMap<>();
+		allProducts.forEach(product -> loadedVersions.put(product, product.getLastChange()));
 
 		logger.info("Sanitisation of {} products for vertical {}", allProducts.size(), vertical.getId());
 
@@ -836,15 +849,19 @@ public class BatchService {
 
 		logger.info("Adding {} ({} completed) products to indexation",allProducts.size(), products.size());
 		// The queue is never flushed: realtime updates queued during the batch are indexed before the batch
-		// products, which get the newest realtime offers just before being queued (GOU-1709)
+		// products, which get the realtime offers written since their load just before being queued (GOU-1709)
 		List<Product> toIndex = new ArrayList<>(allProducts);
 		int refreshed = 0;
+		int merged = 0;
 		for (int from = 0; from < toIndex.size(); from += INDEXATION_PAGE_SIZE) {
 			List<Product> page = toIndex.subList(from, Math.min(from + INDEXATION_PAGE_SIZE, toIndex.size()));
-			refreshed += dataRepository.applyNewerOfferStates(page);
+			BatchOfferMerger.Result result = offerMerger.apply(page, loadedVersions);
+			refreshed += result.refreshed();
+			merged += result.merged();
 			dataRepository.addToFullindexationQueue(page);
 		}
-		logger.info("{} products of vertical {} got offers updated in realtime during the batch", refreshed, vertical.getId());
+		logger.info("{} products of vertical {} got offers updated in realtime during the batch, {} of them merged with "
+				+ "offers added by the batch", refreshed, vertical.getId(), merged);
 		long end = System.nanoTime();
 		timings.info("Batch of vertical {} : end in {} s ({} products, {} completed) ; load and classification {} s, "
 				+ "completion {} s, aggregation {} s, scoring {} s, indexation queue {} s", vertical.getId(),

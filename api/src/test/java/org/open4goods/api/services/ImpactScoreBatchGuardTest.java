@@ -1,6 +1,7 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -183,7 +184,7 @@ class ImpactScoreBatchGuardTest {
 				new ApiProperties());
 		batch.batch(vertical);
 		verify(repository, never()).addToFullindexationQueue(anyCollection());
-		verify(repository, never()).applyNewerOfferStates(anyCollection());
+		verify(repository, never()).newerOfferStates(anyCollection(), any());
 	}
 
 	@Test
