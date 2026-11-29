@@ -1,6 +1,6 @@
 # Dictionnaire des colonnes : datasets impact (GOU-2250)
 
-Un CSV zippé par verticale, `impact-{vertical}.zip`, produit par le passage hebdomadaire de `api` et décrit dans `manifest.json` (lignes, sha256, taux de remplissage par colonne). Licence ODbL-1.0. Les critères publiés sont ceux de l'ImpactScore de la verticale (`availableImpactScoreCriterias`, issu de `impactscores/{verticale}.yml`, disponible pour 5 verticales sur 7), pas ceux du YAML de verticale : un critère publié est un critère qui entre dans le score. `MINAVAILABILITYSPAREPARTSYEARS` (dishwasher) et `OVEN_ENERGY_EFFICIENCY_INDEX` (oven) n'entrent pas dans leur ImpactScore : ils restent exclus, leur publication relèvera d'un lot ultérieur. Les critères sont **bruts** : ni score agrégé (/20), ni sous-score normalisé, ni percentile, ni rang (décision du 15/11, publiés après le lot 1 de l'audit Impact Score). `DATA_QUALITY` n'est jamais publié. Une cellule vide signifie " valeur absente " : jamais de valeur par défaut ni d'imputation.
+Un CSV zippé par verticale, `impact-{vertical}.zip`, produit par le passage hebdomadaire de `api` et décrit dans `manifest.json` (lignes, sha256, taux de remplissage par colonne). Licence ODbL-1.0. Les critères publiés sont ceux de l'ImpactScore de la verticale (`impactscores/{verticale}.yml`), pas ceux du YAML de verticale : un critère publié est un critère qui entre dans le score. Ce sont d'abord les critères de `availableImpactScoreCriterias` ; quand la méthode V2 est active (`methodologyVersion: 2`), s'y ajoutent, à la fin et par ordre alphabétique, les critères de `v2.criteriasPonderation` que cette liste ne couvre pas, un critère dérivé (`scoreSources`) étant publié par ses sources, sans les scores de marque `BRAND_*` ni les scores composites (GOU-3109). Une colonne publiée n'est jamais retirée ni renommée : une colonne V1 sortie de la matrice V2 reste publiée (`energy_consumption_100_cycles_*` pour dishwasher). `MINAVAILABILITYSPAREPARTSYEARS` (dishwasher) et `OVEN_ENERGY_EFFICIENCY_INDEX` (oven) n'entrent pas dans leur ImpactScore : ils restent exclus. Les critères sont **bruts** : ni score agrégé (/20), ni sous-score normalisé, ni percentile, ni rang (décision du 15/11, publiés après le lot 1 de l'audit Impact Score). `DATA_QUALITY` n'est jamais publié. Une cellule vide signifie " valeur absente " : jamais de valeur par défaut ni d'imputation.
 
 Ce dictionnaire est dérivé des YAML `verticals/` et `attributes/` (ordre des colonnes = ordre du CSV) et un test (`ImpactDictionaryRealVerticalsTest`) le compare aux en-têtes réels des sept verticales ; le manifest reprend l'unité et le libellé de chaque colonne (`unit`, `description`).
 
@@ -61,6 +61,8 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 | `power_consumption_off_source` | - | Origine de la valeur de Consommation électrique (arrêt/veille) | Sources de l'attribut `POWER_CONSUMPTION_OFF` |
 | `classe_energy` | - | Classe énergétique | Attribut `CLASSE_ENERGY` (EPREL, Icecat, marchands) |
 | `classe_energy_source` | - | Origine de la valeur de Classe énergétique | Sources de l'attribut `CLASSE_ENERGY` |
+| `energy_efficiency_index` | - | Indice d'efficacité énergétique (EEI de l'étiquette UE, en %) | Attribut `ENERGY_EFFICIENCY_INDEX` (EPREL, Icecat, marchands) |
+| `energy_efficiency_index_source` | - | Origine de la valeur de Indice d'efficacité énergétique | Sources de l'attribut `ENERGY_EFFICIENCY_INDEX` |
 
 ## freezer (`impact-freezer.zip`)
 
@@ -130,6 +132,8 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 | `weight_source` | - | Origine de la valeur de Poids | Sources de l'attribut `WEIGHT` |
 | `classe_energy` | - | Classe énergétique | Attribut `CLASSE_ENERGY` (EPREL, Icecat, marchands) |
 | `classe_energy_source` | - | Origine de la valeur de Classe énergétique | Sources de l'attribut `CLASSE_ENERGY` |
+| `eu_repairability_class` | - | Classe de réparabilité européenne | Attribut `EU_REPAIRABILITY_CLASS` (EPREL, Icecat, marchands) |
+| `eu_repairability_class_source` | - | Origine de la valeur de Classe de réparabilité européenne | Sources de l'attribut `EU_REPAIRABILITY_CLASS` |
 
 ## tv (`impact-tv.zip`)
 
@@ -180,3 +184,7 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 | `repairability_index_source` | - | Origine de la valeur de Indice de réparabilité | Sources de l'attribut `REPAIRABILITY_INDEX` |
 | `classe_energy` | - | Classe énergétique | Attribut `CLASSE_ENERGY` (EPREL, Icecat, marchands) |
 | `classe_energy_source` | - | Origine de la valeur de Classe énergétique | Sources de l'attribut `CLASSE_ENERGY` |
+| `energy_efficiency_index` | - | Indice d'efficacité énergétique (EEI de l'étiquette UE, en %) | Attribut `ENERGY_EFFICIENCY_INDEX` (EPREL, Icecat, marchands) |
+| `energy_efficiency_index_source` | - | Origine de la valeur de Indice d'efficacité énergétique | Sources de l'attribut `ENERGY_EFFICIENCY_INDEX` |
+| `durability_index` | - | Indice de durabilité | Attribut `DURABILITY_INDEX` (EPREL, Icecat, marchands) |
+| `durability_index_source` | - | Origine de la valeur de Indice de durabilité | Sources de l'attribut `DURABILITY_INDEX` |
