@@ -17,6 +17,8 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +65,12 @@ class FeedIndexingWorkerTest {
 
     private final Map<Logger, Level> previousLevels = new LinkedHashMap<>();
 
+    /** Download of {@code /slow/} requested. */
+    private final CountDownLatch slowRequested = new CountDownLatch(1);
+
+    /** Lets the download of {@code /slow/} answer. */
+    private final CountDownLatch slowReleased = new CountDownLatch(1);
+
     @BeforeEach
     void setUp() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -71,6 +79,20 @@ class FeedIndexingWorkerTest {
                 exchange.sendResponseHeaders(404, -1);
                 exchange.close();
                 return;
+            }
+            byte[] body = "name;price\nproduct without url;12.5\n".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        // A download that hangs until the test releases it, as a feed of 2 GB still downloading
+        server.createContext("/slow/", exchange -> {
+            slowRequested.countDown();
+            try {
+                slowReleased.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
             byte[] body = "name;price\nproduct without url;12.5\n".getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, body.length);
@@ -102,6 +124,7 @@ class FeedIndexingWorkerTest {
             captured.setLevel(level);
         });
         previousLevels.clear();
+        slowReleased.countDown();
         server.stop(0);
     }
 
@@ -157,6 +180,59 @@ class FeedIndexingWorkerTest {
         assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage()).startsWith("Done:"));
         assertNoSecretLogged();
         assertNoSecretInStats();
+    }
+
+    /**
+     * An {@link Error} during an import (here an {@link OutOfMemoryError} while reading the file) is logged in the feed
+     * log, the run still ends with its {@code Done} line and the work file is deleted (GOU-3118).
+     */
+    @Test
+    void errorDuringAnImportIsLoggedInTheFeedLog() throws IOException {
+        String url = baseUrl() + FEED_PATH;
+        when(csvService.detectSchema(any(File.class), any(Charset.class))).thenThrow(new OutOfMemoryError("test"));
+
+        newWorker().fetch(datasource(url));
+
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLoggerName()).isEqualTo("feed-indexing-worker-test");
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage()).contains("Critical exception while parsing CSV file");
+            assertThat(event.getThrowableProxy().getClassName()).isEqualTo(OutOfMemoryError.class.getName());
+        });
+        assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage()).startsWith("Done:"));
+        ArgumentCaptor<FeedIndexingJobStat> stats = ArgumentCaptor.forClass(FeedIndexingJobStat.class);
+        verify(csvService).finished(stats.capture(), any());
+        assertThat(stats.getValue().getFail()).isTrue();
+        assertThat(tempDir.resolve("feeds")).isEmptyDirectory();
+    }
+
+    /**
+     * An api shutdown during the download of a feed, the 29/11 Carrefour run (GOU-3118), is logged in the feed log
+     * instead of leaving it without an error. Nothing is logged between imports.
+     */
+    @Test
+    void shutdownDuringADownloadIsLoggedInTheFeedLog() throws Exception {
+        String url = baseUrl() + "/slow/" + SECRET + "/feed.csv";
+        FeedIndexingWorker worker = newWorker();
+        worker.logImportInterruptedByShutdown();
+        assertThat(appender.list).noneMatch(event -> event.getFormattedMessage().contains("interrupted by the api shutdown"));
+
+        Thread fetch = new Thread(() -> worker.fetch(datasource(url)));
+        fetch.start();
+        assertThat(slowRequested.await(10, TimeUnit.SECONDS)).isTrue();
+
+        worker.logImportInterruptedByShutdown();
+
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLoggerName()).isEqualTo("feed-indexing-worker-test");
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage())
+                    .startsWith("Feed import interrupted by the api shutdown: shop.yml - " + FeedIndexingWorker.loggableFeedUrl(url))
+                    .contains("0 rows read, 0 indexed");
+        });
+        slowReleased.countDown();
+        fetch.join(10_000);
+        assertNoSecretLogged();
     }
 
     /**

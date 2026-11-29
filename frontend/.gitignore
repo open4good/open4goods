@@ -13,6 +13,9 @@ node_modules
 logs
 *.log
 
+# Content review output (GOU-3085)
+content-review-output/
+
 # Misc
 .DS_Store
 .fleet
