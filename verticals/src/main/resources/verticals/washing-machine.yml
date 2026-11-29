@@ -758,6 +758,7 @@ attributesConfig:
     - key: SPIN_SPEED
     - key: SPIN_CLASS
     - key: ENERGY_CONSUMPTION_100_CYCLES
+    - key: ENERGY_EFFICIENCY_INDEX
     - key: ENERGY_CONSUMPTION_PER_CYCLE
     - key: WATER_CONSUMPTION
     - key: NOISE_LEVEL

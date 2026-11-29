@@ -279,13 +279,15 @@ class VerticalYamlValidationTest {
      * V2 criteria that replace a V1 criterion with its weight, by vertical (GOU-2041, gate 2 of GOU-1877): V1
      * criterion to V2 criterion. Several V1 criteria replaced by the same V2 criterion add their weights: tv
      * functional unit (GOU-1884), the HDR watts go to the SDR class; the SDR watts weight is split in two by
-     * {@link #V2_SPLIT_CRITERIA}.
+     * {@link #V2_SPLIT_CRITERIA}. Decision 1 of 2026-11-29 (GOU-3095): the dishwasher and washing-machine energy block
+     * is the EU energy efficiency index, in place of the kWh per 100 cycles.
      */
     private static final Map<String, Map<String, String>> V2_REPLACED_CRITERIA = Map.of(
         "tv", Map.of("REPAIRABILITY_INDEX", "REPAIRABILITY_OR_DURABILITY_INDEX",
             "POWER_CONSUMPTION_HDR", "CLASSE_ENERGY_SDR"),
+        "dishwasher", Map.of("ENERGY_CONSUMPTION_100_CYCLES", "ENERGY_EFFICIENCY_INDEX"),
         "washing-machine", Map.of("REPAIRABILITY_INDEX", "REPAIRABILITY_OR_DURABILITY_INDEX",
-            "POWER_CONSUMPTION_TYPICAL", "ENERGY_CONSUMPTION_100_CYCLES"),
+            "POWER_CONSUMPTION_TYPICAL", "ENERGY_EFFICIENCY_INDEX"),
         "smartphones", Map.of("REPAIRABILITY_INDEX", "EU_REPAIRABILITY_INDEX"));
 
     /**
@@ -403,9 +405,40 @@ class VerticalYamlValidationTest {
                 .containsAll(fixedBounds.keySet());
         });
         assertThat(verticalsConfigService.getConfigById("washing-machine").getImpactScoreConfig().getV2()
-            .getCriteriaScoring()).containsKey("ENERGY_CONSUMPTION_100_CYCLES");
+            .getCriteriaScoring()).containsKey("ENERGY_EFFICIENCY_INDEX");
         assertThat(verticalsConfigService.getConfigById("air-conditioner").getImpactScoreConfig().getV2()
             .getCriteriaScoring()).as("air conditioners: bounds unchanged").isEmpty();
+    }
+
+    /**
+     * Decision 1 of 2026-11-29 (GOU-3039, GOU-3095): the dishwasher and washing-machine V2 matrices rate energy on the
+     * EU energy efficiency index, lower is better, with the weight and the bounds of the kWh per 100 cycles, which
+     * leaves them. Washer-dryers declare the EEI of their washing cycle. Ovens are unchanged.
+     */
+    @Test
+    void dishwasherAndWashingMachineV2RateEnergyOnTheEuEfficiencyIndex() {
+        Map<String, Double> expectedWeights = Map.of("dishwasher", 0.3863636, "washing-machine", 0.25);
+        expectedWeights.forEach((id, weight) -> {
+            VerticalConfig config = verticalsConfigService.getConfigById(id);
+            AttributeConfig attribute = config.getAttributesConfig().getAttributeConfigByKey("ENERGY_EFFICIENCY_INDEX");
+            assertThat(attribute).as("ENERGY_EFFICIENCY_INDEX of %s", id).isNotNull();
+            assertThat(attribute.isAsScore()).isTrue();
+            assertThat(attribute.getImpactBetterIs()).isEqualTo(AttributeComparisonRule.LOWER);
+            assertThat(attribute.getSynonyms().get("all")).contains("ENERGYEFFICIENCYINDEX", "ENERGYEFFICIENCYINDEXWASH");
+
+            ImpactScoreV2Config v2 = config.getImpactScoreConfig().getV2();
+            assertThat(v2.getCriteriasPonderation()).as("v2 matrix of %s", id)
+                .containsEntry("ENERGY_EFFICIENCY_INDEX", weight)
+                .doesNotContainKey("ENERGY_CONSUMPTION_100_CYCLES");
+            assertThat(v2.getCriteriaScoring()).as("v2 bounds of %s", id)
+                .containsKey("ENERGY_EFFICIENCY_INDEX")
+                .doesNotContainKey("ENERGY_CONSUMPTION_100_CYCLES");
+        });
+
+        ImpactScoreV2Config oven = verticalsConfigService.getConfigById("oven").getImpactScoreConfig().getV2();
+        assertThat(oven.getCriteriasPonderation()).as("oven unchanged")
+            .containsKey("OVEN_ENERGY_CONSUMPTION_CYCLE")
+            .doesNotContainKeys("OVEN_ENERGY_EFFICIENCY_INDEX", "ENERGY_EFFICIENCY_INDEX");
     }
 
     /**
