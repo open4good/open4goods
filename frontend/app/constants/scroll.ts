@@ -1,0 +1,8 @@
+/**
+ * Space kept above a section title when the page scrolls to it: the fixed
+ * application bar (64 px) plus a margin. Shared by the router hash scroll
+ * (`app/router.options.ts`) and the guide table of contents, so that a
+ * `#anchor` link and a table of contents button place the title at the same
+ * height (GOU-3111).
+ */
+export const SECTION_SCROLL_OFFSET_PX = 96
