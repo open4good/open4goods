@@ -57,6 +57,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   the attribute. A source outside it does not vote; an elected value outside it is not indexed, so
   neither the product page nor the ImpactScore uses it, and the aggregation log records it. Without a
   vertical bound, `parser.minValue` / `parser.maxValue` of the attribute apply.
+- `parsers.warranty.eprelOnlyWhenPresent: true` (smartphones only, GOU-3097) makes a readable EPREL warranty the
+  only source of WARRANTY: every GTIN of a model gets the warranty of the model. Without one, and in the other
+  verticals, the longest warranty of the sources wins.
 - A category or subset threshold on such an attribute is written in the stored unit
   (`dishwasher_45.yml`: WIDTH from 43 to 47, in cm).
 - `titleExtraction` in `attributes/{KEY}.yml` reads a numeric attribute from the offer titles when no
