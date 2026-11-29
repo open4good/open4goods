@@ -43,8 +43,14 @@ public class McpServerProperties {
     /** MCP client slugs accepted in the {@code client} query parameter of the install URL. */
     private List<String> knownClients = new ArrayList<>();
 
-    /** Throttling of the MCP endpoint. */
+    /** Browser origins accepted in the {@code Origin} header; a request without the header always passes. */
+    private List<String> allowedOrigins = new ArrayList<>();
+
+    /** Throttling of the public listener. */
     private RateLimit rateLimit = new RateLimit();
+
+    /** Cap of the concurrent front-api calls. */
+    private Bulkhead bulkhead = new Bulkhead();
 
     /** Second, unthrottled listener for trusted internal agents. */
     private InternalListener internalListener = new InternalListener();
@@ -121,6 +127,14 @@ public class McpServerProperties {
         this.knownClients = knownClients;
     }
 
+    public List<String> getAllowedOrigins() {
+        return allowedOrigins;
+    }
+
+    public void setAllowedOrigins(List<String> allowedOrigins) {
+        this.allowedOrigins = allowedOrigins;
+    }
+
     public RateLimit getRateLimit() {
         return rateLimit;
     }
@@ -129,12 +143,31 @@ public class McpServerProperties {
         this.rateLimit = rateLimit;
     }
 
+    public Bulkhead getBulkhead() {
+        return bulkhead;
+    }
+
+    public void setBulkhead(Bulkhead bulkhead) {
+        this.bulkhead = bulkhead;
+    }
+
     public InternalListener getInternalListener() {
         return internalListener;
     }
 
     public void setInternalListener(InternalListener internalListener) {
         this.internalListener = internalListener;
+    }
+
+    /** Usage analytics sent outside the server (Plausible), ADR 0022 amendment of 2026-11-28. */
+    private Analytics analytics = new Analytics();
+
+    public Analytics getAnalytics() {
+        return analytics;
+    }
+
+    public void setAnalytics(Analytics analytics) {
+        this.analytics = analytics;
     }
 
     /**
@@ -177,9 +210,38 @@ public class McpServerProperties {
     }
 
     /**
+     * Bulkhead in front of front-api: every front-api call, from the public or the internal listener, takes one
+     * permit, and a call that cannot get one within {@link #getAcquireTimeout()} fails at once as unavailable.
+     */
+    public static class Bulkhead {
+
+        /** Concurrent front-api calls allowed. */
+        private int maxConcurrentCalls = 32;
+
+        /** Longest wait for a permit before the call fails. */
+        private Duration acquireTimeout = Duration.ofSeconds(1);
+
+        public int getMaxConcurrentCalls() {
+            return maxConcurrentCalls;
+        }
+
+        public void setMaxConcurrentCalls(int maxConcurrentCalls) {
+            this.maxConcurrentCalls = maxConcurrentCalls;
+        }
+
+        public Duration getAcquireTimeout() {
+            return acquireTimeout;
+        }
+
+        public void setAcquireTimeout(Duration acquireTimeout) {
+            this.acquireTimeout = acquireTimeout;
+        }
+    }
+
+    /**
      * Second HTTP listener serving the same {@code /mcp} endpoint without throttling, for internal agents
-     * (the Question pages agent, ADR 0023). It must never be exposed by Caddy: only a firewall rule opens it to
-     * the agents' network.
+     * (the Question pages agent, ADR 0023). Its front-api calls go through the same {@link Bulkhead}. It must never
+     * be exposed by Caddy: only a firewall rule opens it to the agents' network.
      */
     public static class InternalListener {
 
@@ -214,6 +276,87 @@ public class McpServerProperties {
 
         public void setPort(int port) {
             this.port = port;
+        }
+    }
+
+    /**
+     * Usage analytics: product events sent to Plausible. Operational metrics go to Micrometer and do not need
+     * any setting here.
+     */
+    public static class Analytics {
+
+        /** Server-side events of the Plausible Events API. */
+        private Plausible plausible = new Plausible();
+
+        public Plausible getPlausible() {
+            return plausible;
+        }
+
+        public void setPlausible(Plausible plausible) {
+            this.plausible = plausible;
+        }
+    }
+
+    /**
+     * Plausible Events API settings ({@code POST <host>/api/event}), towards the dedicated site of the MCP server.
+     * Events are only sent when {@link #isEnabled()} is true and the JVM runs with the {@code prod} profile, which
+     * the launcher sets from the host's environment, never a YAML file: beta cannot send, whatever its config says.
+     */
+    public static class Plausible {
+
+        /** Whether usage events are sent. */
+        private boolean enabled = false;
+
+        /** Base URL of the Plausible instance. */
+        private String host = "https://plausible.nudger.fr";
+
+        /** Site of the MCP server in Plausible, not the nudger.fr site; also the host of the event URLs. */
+        private String domain = "mcp.nudger.fr";
+
+        /** Events waiting to be sent; an event that does not fit is dropped, never waited for. */
+        private int queueCapacity = 1000;
+
+        /** Timeout of one call to Plausible, connection included. */
+        private Duration timeout = Duration.ofSeconds(2);
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getHost() {
+            return host;
+        }
+
+        public void setHost(String host) {
+            this.host = host;
+        }
+
+        public String getDomain() {
+            return domain;
+        }
+
+        public void setDomain(String domain) {
+            this.domain = domain;
+        }
+
+        public int getQueueCapacity() {
+            return queueCapacity;
+        }
+
+        public void setQueueCapacity(int queueCapacity) {
+            this.queueCapacity = queueCapacity;
+        }
+
+        public Duration getTimeout() {
+            return timeout;
+        }
+
+        public void setTimeout(Duration timeout) {
+            this.timeout = timeout;
         }
     }
 }

@@ -35,7 +35,8 @@ public class QuestionMapper {
         return new QuestionTrackingDto(r.getStatus().value(), r.getReformulation(),
                 r.getStatus().name().equals("GRILL_READY") ? toGrill(r.getGrill()) : null,
                 published ? r.getVerticalId() : null, published ? r.getSlug() : null,
-                r.getStatus().name().equals("REJECTED") ? r.getRejectionReason() : null);
+                r.getStatus().name().equals("REJECTED") ? r.getRejectionReason() : null,
+                r.getQueuedReason() != null && !r.getQueuedReason().isBlank());
     }
 
     /** @param r published request @return public card */
@@ -53,7 +54,7 @@ public class QuestionMapper {
     /** @param r request @return editor list row */
     public QuestionEditorSummaryDto toEditorSummary(QuestionRequest r) {
         return new QuestionEditorSummaryDto(r.getId(), r.getVerticalId(), r.getReformulation(), r.getArticleTitle(),
-                r.getSlug(), r.getStatus().value(), value(r.getUpdatedAt()));
+                r.getSlug(), r.getStatus().value(), value(r.getUpdatedAt()), r.getFailureReason(), r.getRunAttempt());
     }
 
     /** @param r request @return editor detail */
@@ -62,7 +63,8 @@ public class QuestionMapper {
                 : r.getGrillAnswers().stream().map(a -> new GrillAnswerDto(a.questionId(), a.choices())).toList();
         return new QuestionEditorDetailDto(r.getId(), r.getVerticalId(), r.getQuestion(), r.getReformulation(),
                 toGrill(r.getGrill()), answers, parse(r.getArticleJson()), r.getSlug(), r.getStatus().value(),
-                r.getRegenerationNote(), r.getRejectionReason(), value(r.getCreatedAt()), value(r.getUpdatedAt()));
+                r.getRegenerationNote(), r.getRejectionReason(), value(r.getCreatedAt()), value(r.getUpdatedAt()), r.getFailureReason(), r.getRunAttempt(),
+                r.getQueuedReason());
     }
 
     private static List<GrillQuestionDto> toGrill(List<GrillQuestion> grill) {

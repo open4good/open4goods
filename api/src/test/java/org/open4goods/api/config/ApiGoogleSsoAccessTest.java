@@ -162,8 +162,9 @@ class ApiGoogleSsoAccessTest {
         HttpResponse<String> response = send(request(SWAGGER_UI).header("Accept", BROWSER_ACCEPT));
 
         assertThat(response.statusCode()).isEqualTo(302);
-        assertThat(response.headers().firstValue("Location"))
-                .hasValue("http://127.0.0.1:" + port + WebSecurityConfig.GOOGLE_AUTHORIZATION_PATH);
+        // Spring Boot 4.2 sends relative redirects (server.tomcat.servlet.use-relative-redirects defaults to true):
+        // the browser resolves them against the URL it requested, the public one behind the proxy.
+        assertThat(response.headers().firstValue("Location")).hasValue(WebSecurityConfig.GOOGLE_AUTHORIZATION_PATH);
     }
 
     @Test
@@ -212,8 +213,8 @@ class ApiGoogleSsoAccessTest {
     void theRedirectUriBehindTheProxyIsTheHttpsPublicOne() throws Exception {
         HttpResponse<String> entry = send(request(SWAGGER_UI).header("Accept", BROWSER_ACCEPT)
                 .header("X-Forwarded-Proto", "https").header("X-Forwarded-Host", "api.example.org"));
-        assertThat(entry.headers().firstValue("Location"))
-                .hasValue("https://api.example.org" + WebSecurityConfig.GOOGLE_AUTHORIZATION_PATH);
+        // Relative redirect (Spring Boot 4.2 default): resolved by the browser against https://api.example.org.
+        assertThat(entry.headers().firstValue("Location")).hasValue(WebSecurityConfig.GOOGLE_AUTHORIZATION_PATH);
 
         HttpResponse<String> authorization = send(request(WebSecurityConfig.GOOGLE_AUTHORIZATION_PATH)
                 .header("X-Forwarded-Proto", "https").header("X-Forwarded-Host", "api.example.org"));

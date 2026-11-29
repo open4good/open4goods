@@ -73,6 +73,15 @@ describe('getStaticFullPage', () => {
     )
   })
 
+  it('describes what the MCP server receives and logs in the data-privacy page', () => {
+    const html =
+      getStaticFullPage('webpages:default:data-privacy:WebHome', 'fr')
+        ?.htmlContent ?? ''
+    expect(html).toContain('3.4 Assistant IA (serveur MCP)')
+    expect(html).toContain('jamais votre conversation')
+    expect(html).toContain('deux minutes après la dernière requête')
+  })
+
   it('falls back to French when English has no translation', () => {
     const result = getStaticFullPage(
       'webpages:default:legal-notice:WebHome',

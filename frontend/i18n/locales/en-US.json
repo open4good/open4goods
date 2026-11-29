@@ -1964,8 +1964,8 @@
           "title": "ISBN dataset overview"
         }
       },
-      "subtitle": "Pick the export that matches your project. Both are updated weekly and delivered under the Open Database Licence (<a href=\"#{licenseId}\" data-scroll-target=\"#{licenseId}\">ODbL</a>).",
-      "title": "Two complementary datasets"
+      "subtitle": "Pick the export that matches your project. All three are updated weekly and delivered under the Open Database Licence (<a href=\"#{licenseId}\" data-scroll-target=\"#{licenseId}\">ODbL</a>).",
+      "title": "Three datasets"
     },
     "errors": {
       "datasetFailed": "We could not load the dataset details. Please try again.",
@@ -2001,7 +2001,7 @@
       },
       "educationCard": {
         "description": "Open data refers to information that organisations make freely available so anyone can consult, use or reuse it. The goal is to promote transparency and knowledge, better understand the world around us, and enable citizens, nonprofits or companies to create new ideas and useful services.",
-        "title": "Open data... what?"
+        "title": "Nudger open data: what is it about?"
       },
       "subtitle": "Download GTIN and ISBN datasets maintained by Nudger to build your own analyses, services and research.",
       "title": "Transparent product data for responsible commerce"
@@ -2025,8 +2025,8 @@
       "title": "Nudger is open source too"
     },
     "seo": {
-      "description": "Explore GTIN and ISBN datasets curated by Nudger, including weekly exports and download guidance.",
-      "title": "Nudger open data portal"
+      "description": "Download Nudger's open datasets for free: GTIN, ISBN and impact criteria by category. CSV, ODbL licence, updated weekly.",
+      "title": "Nudger open data: GTIN, ISBN and impact by category (CSV, ODbL)"
     },
     "stats": {
       "accessibilityTitle": "Key open data metrics",
@@ -2038,7 +2038,7 @@
       "totalProducts": {
         "description": "Unique products referenced across all exports.",
         "label": "Products covered",
-        "millions": "+{value} million"
+        "millions": "over {value} million"
       },
       "totalSize": {
         "description": "Total compressed footprint of weekly exports.",
@@ -2114,11 +2114,12 @@
       "text": "Nudger ({year}). {name}. ODbL 1.0 licence. DOI: {doi}. Available at {url}",
       "noYear": "n.d.",
       "attributionTitle": "Requested attribution",
-      "attribution": "The ODbL licence requires crediting the source: \"Contains data from Nudger (nudger.fr), ODbL 1.0 licence\". Any derived database must be redistributed under the same licence."
+      "attribution": "The ODbL licence requires crediting the source: \"Contains data from Nudger (nudger.fr), ODbL 1.0 licence\". Any derived database must be redistributed under the same licence.",
+      "textNoDoi": "Nudger ({year}). {name}. ODbL 1.0 licence. Available at {url}"
     },
     "impact": {
       "verticalLabel": "Category: {vertical}",
-      "noScore": "The aggregated score (out of 20), normalised sub-scores, percentiles and ranks are not published: only the raw criteria are. The scoring method is under audit, and publishing a score that may change would mean releasing figures we cannot yet guarantee.",
+      "noScore": "The aggregated score, sub-scores, percentiles and ranks are not published: the calculation method is under audit. The files contain only the raw criteria, with their coverage and source, so that anyone can check them.",
       "hub": {
         "eyebrow": "Open data",
         "title": "Impact datasets by category",
@@ -3284,6 +3285,9 @@
         "energySdr": "Energy label (SDR)",
         "energyHdr": "Energy label (HDR)"
       }
+    },
+    "alternativeGtins": {
+      "label": "Also listed under the EANs: {gtins}."
     }
   },
   "siteIdentity": {
@@ -4045,6 +4049,12 @@
         "p2": "In an Impact Score ranking, products without an Impact Score are left out, whereas the site lists them after rated products. Outside the categories rated by Nudger, the server says so instead of giving a score. When two or three products of the same category are compared, the server points out the one with the best Impact Score. A site-wide text search is ordered by relevance, as described in the Search section.",
         "p3": "Merchant links returned by the server are the site's affiliate links, and every server answer that contains them carries an affiliate disclosure. The server does not use commission amounts: no commission, affiliate programme or merchant changes the order of products.",
         "pageLink": "Add Nudger to your AI assistant"
+      },
+      "questionPages": {
+        "title": "Question pages",
+        "p1": "A Question page answers a buying question asked by a visitor. An AI assistant writes the answer from Nudger data (MCP server), then the Nudger team checks and validates it before publication. The products shown are the ones the assistant selects to answer the question: they are ranked by Impact Score, or by ascending price, as on the rest of the site, and each one must have an active offer and a rated Impact Score.",
+        "p2": "The products of a Question page are displayed with the same component as on category pages, with their offers. No commission, affiliate programme or merchant decides which products are selected or their order, and no merchant can pay to appear in a page. The cited sources are marked nofollow.",
+        "p3": "Each page states the date of its validation by the team. Prices are never written in the text: they come from the offers displayed under the products."
       }
     },
     "contact": {
@@ -4147,6 +4157,42 @@
         "cta": "Ask a question"
       },
       "unavailable": "Tracking is temporarily unavailable. Reload the page in a moment."
+    }
+  },
+  "adminQuestions": {
+    "seo": {
+      "title": "Questions to review",
+      "description": "Editorial review of visitor question pages."
+    },
+    "title": "Questions to review",
+    "empty": "No question awaiting review.",
+    "original": "Visitor question (private)",
+    "lastNote": "Last regeneration note: {note}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "regenerate": "Regenerate",
+    "rejectTitle": "Reject the question",
+    "rejectHint": "This reason is sent to the visitor if they left an email.",
+    "rejectLabel": "Reason for the refusal",
+    "regenerateTitle": "Regenerate the answer",
+    "regenerateHint": "The note guides the new generation.",
+    "regenerateLabel": "Note for the regeneration",
+    "filterAwaiting": "To review",
+    "filterFailed": "Failed",
+    "failedBadge": "Failed after {n} attempt(s)",
+    "failureTitle": "Generation failed",
+    "attempts": "Attempts: {n}",
+    "retry": "Retry",
+    "queued": {
+      "daily_cap": "Queued: daily cap reached.",
+      "budget": "Queued: monthly budget reached."
+    },
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "preview": {
+      "products": "Recommended products",
+      "sources": "Sources",
+      "notice": "Answer written with the help of an AI, checked and validated by the Nudger team."
     }
   }
 }

@@ -1,6 +1,8 @@
 import { QuestionsApi } from '..'
 import type {
   GrillAnswerDto,
+  PageDtoQuestionSummaryDto,
+  QuestionPageDto,
   QuestionSubmitRequestDto,
   QuestionSubmitResponseDto,
   QuestionSummaryDto,
@@ -71,5 +73,17 @@ export const useQuestionsService = (
   const similar = (q: string): Promise<QuestionSummaryDto[]> =>
     resolveApi().similarQuestions({ q, domainLanguage: language }, overrides)
 
-  return { submit, track, answerGrill, similar }
+  /** Published pages, newest first; without `vertical`, the global list. */
+  const listPages = (params: {
+    vertical?: string
+    page?: number
+    size?: number
+  }): Promise<PageDtoQuestionSummaryDto> =>
+    resolveApi().listQuestionPages({ ...params, domainLanguage: language })
+
+  /** One published page; rejects with a 404 response when absent. */
+  const getPage = (vertical: string, slug: string): Promise<QuestionPageDto> =>
+    resolveApi().getQuestionPage({ vertical, slug, domainLanguage: language })
+
+  return { submit, track, answerGrill, similar, listPages, getPage }
 }

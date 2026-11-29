@@ -1,27 +1,26 @@
 <template>
-  <v-container class="py-6 py-md-10" max-width="900">
-    <header class="mb-6 text-center">
-      <h1 class="text-h4 text-md-h3 mb-2">{{ t('questions.hub.h1') }}</h1>
-      <p class="text-body-1 text-medium-emphasis">
-        {{ t('questions.hub.subtitle') }}
-      </p>
-    </header>
-
-    <section id="poser-ma-question" aria-labelledby="question-form-title">
-      <QuestionAskForm
-        :verticals="categories"
-        :initial-vertical-id="initialVerticalId"
-        :initial-question="initialQuestion"
-        :source="source"
-      />
-    </section>
-  </v-container>
+  <div>
+    <v-container class="pt-6 pt-md-10" max-width="900">
+      <section id="poser-ma-question" aria-labelledby="question-form-title">
+        <QuestionAskForm
+          :verticals="categories"
+          :initial-vertical-id="initialVerticalId"
+          :initial-question="initialQuestion"
+          :source="source"
+        />
+      </section>
+    </v-container>
+    <QuestionHub />
+  </div>
 </template>
 
 <script setup lang="ts">
+import QuestionHub from '~/components/questions/QuestionHub.vue'
 import { useCategories } from '~/composables/categories/useCategories'
 import type { QuestionEntryPoint } from '~/composables/questions/useQuestionsAnalytics'
 import { resolveQuestionPrefill } from '~/utils/question-prefill'
+
+definePageMeta({ name: 'questions-hub' })
 
 const { t } = useI18n()
 const route = useRoute()
@@ -34,11 +33,6 @@ if (!runtimeConfig.public.questionsEnabled) {
     fatal: true,
   })
 }
-
-useSeoMeta({
-  title: () => t('questions.hub.metaTitle'),
-  description: () => t('questions.hub.metaDescription'),
-})
 
 const { categories, fetchCategories } = useCategories()
 await useAsyncData('questions-verticals', async () => {

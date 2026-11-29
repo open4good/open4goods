@@ -4,6 +4,7 @@
   "base": { "vertical": "washing-machine" },
   "identity": { "brand": "NOBRAND", "model": "X1" },
   "names": { "displayName": "Lave-linge NoBrand X1" },
+  "eprel": { "energyClass": "APP" },
   "scores": {
     "scores": { "ECOSCORE": { "value": 11.0 } },
     "impactScore": { "status": "NOT_RATED", "notRatedReason": "LOW_COVERAGE", "currentMethodologyVersion": 2 }

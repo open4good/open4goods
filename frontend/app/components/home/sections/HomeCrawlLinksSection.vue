@@ -21,7 +21,7 @@
           </h3>
           <ul class="home-crawl-links__list">
             <li v-for="item in products" :key="item.fullSlug">
-              <NuxtLink :to="item.fullSlug">{{ productTitle(item) }}</NuxtLink>
+              <NuxtLink :to="item.fullSlug">{{ item.label }}</NuxtLink>
             </li>
           </ul>
         </v-col>
@@ -32,9 +32,11 @@
 
 <script setup lang="ts">
 import type { ProductDto } from '~~/shared/api-client'
-import { resolveProductTitle } from '~/utils/_product-title-resolver'
+import {
+  toHomeCrawlProducts,
+  type HomeCrawlProduct,
+} from '~/utils/_home-crawl-products'
 import { humanizeSlug } from '~/utils/_product-title'
-import { pickRelatedProducts } from '~/utils/_related-links'
 import { useVerticalsLinks } from '~/composables/categories/useVerticalsLinks'
 
 const MAX_GUIDES = 8
@@ -43,13 +45,14 @@ const MAX_PRODUCTS = 6
 const { t, locale } = useI18n()
 const verticals = await useVerticalsLinks()
 
-const { data: randomProducts } = await useAsyncData<ProductDto[]>(
+const { data: products } = await useAsyncData<HomeCrawlProduct[]>(
   'home-crawl-products',
   async () => {
     try {
-      return await $fetch<ProductDto[]>('/api/stats/random', {
+      const randomProducts = await $fetch<ProductDto[]>('/api/stats/random', {
         query: { num: MAX_PRODUCTS * 2, minOffersCount: 3 },
       })
+      return toHomeCrawlProducts(randomProducts, locale.value, MAX_PRODUCTS)
     } catch (error) {
       console.error('[Home] Failed to load featured products.', error)
       return []
@@ -68,15 +71,6 @@ const guides = computed(() =>
     )
     .slice(0, MAX_GUIDES)
 )
-
-const products = computed(() =>
-  pickRelatedProducts(randomProducts.value, null, MAX_PRODUCTS)
-)
-
-const productTitle = (item: ProductDto) =>
-  resolveProductTitle(item, locale.value, { uppercaseBrand: true }) ||
-  item.slug ||
-  ''
 </script>
 
 <style scoped lang="sass">

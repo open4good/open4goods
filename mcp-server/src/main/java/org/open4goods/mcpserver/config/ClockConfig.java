@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Configuration;
 public class ClockConfig {
 
     /**
-     * @return the Paris clock, the time zone of the commercial events
+     * @return the Paris clock, the time zone of the dates handed to agents (asOf)
      */
     @Bean
     public Clock clock() {

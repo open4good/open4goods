@@ -679,7 +679,6 @@ attributesConfig:
     - key: "CLEANINGPERFORMANCEINDEXV2"
     - key: "POWER_CONSUMPTION_STANDBY"
     - key: "POWER_CONSUMPTION_OFF"
-    - key: "LOADING_TYPE"
 
 ####################################################################################
 # Product classification from categories (samples, will be overridden post-generation)

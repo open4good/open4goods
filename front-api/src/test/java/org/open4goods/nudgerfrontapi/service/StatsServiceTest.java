@@ -40,7 +40,6 @@ class StatsServiceTest {
         AffiliationPartnerService partnerService = mock(AffiliationPartnerService.class);
         OpenDataManifestService openDataManifestService = mock(OpenDataManifestService.class);
         ProductRepository productRepository = mock(ProductRepository.class);
-        ProductMappingService productMappingService = mock(ProductMappingService.class);
 
         Resource defaultResource = resource("_default.yml", DEFAULT_YAML);
         Resource enabledResource = resource("enabled.yml", ENABLED_YAML);
@@ -63,7 +62,7 @@ class StatsServiceTest {
         given(merchantDomainsService.current()).willReturn(new ActiveMerchantDomains(domains, computedAt, false,
                 computedAt.minusSeconds(864_000), List.of(), Map.of()));
 
-        StatsService service = new StatsService(serialisationService, resolver, partnerService, openDataManifestService, productRepository, productMappingService, merchantDomainsService);
+        StatsService service = new StatsService(serialisationService, resolver, partnerService, openDataManifestService, productRepository, mock(ProductMappingService.class), merchantDomainsService);
 
         CategoriesStatsDto dto = service.categories(DomainLanguage.fr);
 
@@ -109,17 +108,17 @@ class StatsServiceTest {
         assertThat(dto.isbnOpenDataItemsCount()).isEqualTo(8_700_000L);
     }
 
-    private static DatasetManifest dataset(String id, long rows) {
-        return new DatasetManifest(1, id, id + ".zip", null, DatasetManifest.FORMAT, "ODbL", 1L, "x", rows, 0L, null, List.of(), null, null);
-    }
-
     @Test
     void randomPassesVerticalId() {
         ProductRepository productRepository = mock(ProductRepository.class);
         StatsService service = new StatsService(mock(SerialisationService.class), mock(ResourcePatternResolver.class), mock(AffiliationPartnerService.class), mock(OpenDataManifestService.class), productRepository, mock(ProductMappingService.class), mock(MerchantDomainsService.class));
-        
+
         service.random(5, 2, "my-vertical", DomainLanguage.fr);
-        
+
         verify(productRepository).getRandomProducts(5, 2, "my-vertical");
+    }
+
+    private static DatasetManifest dataset(String id, long rows) {
+        return new DatasetManifest(1, id, id + ".zip", null, DatasetManifest.FORMAT, "ODbL", 1L, "x", rows, 0L, null, List.of(), null, null);
     }
 }

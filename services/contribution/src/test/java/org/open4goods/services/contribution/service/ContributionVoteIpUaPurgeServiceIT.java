@@ -279,7 +279,7 @@ class ContributionVoteIpUaPurgeServiceIT {
     @Test
     void purge_refusesAMappingWhereExistsCannotSeeTheField() throws IOException {
         client.indices().create(c -> c.index(INDEX).mappings(m -> m
-                .properties("ip", p -> p.ip(ip -> ip.index(false).docValues(false)))
+                .properties("ip", p -> p.ip(ip -> ip.index(false).docValues(d -> d.enabled(false))))
                 .properties("ua", p -> p.keyword(k -> k.index(false)))));
 
         assertThatThrownBy(() -> new ContributionVoteIpUaPurgeService(operations).purge())

@@ -15,6 +15,13 @@ page (GOU-1995):
   paragraph of the legal notice (`frontend/server/utils/static-full-pages.ts`);
 - listed in the sitemap through `LOCALIZED_ROUTE_PATHS`.
 
+The "Pages Question" section (`rankingPolicy.sections.questionPages`) describes
+how a Question page (ADR 0023)
+picks its products: an agent selects them from the MCP server data, `api`
+rejects a GTIN without an active offer or without a rated Impact Score, and
+the page only shows widgets built from GTINs, so no commission, programme or
+merchant decides the products or their order.
+
 The "Assistants IA (serveur MCP)" section describes the public MCP server
 ([ADR 0022](../adr/0022-public-mcp-server.md)). The install page for that
 server is the `ai-assistant` route (`/assistant-ia`,
@@ -38,7 +45,8 @@ to one of these behaviours:
 | Alternatives and choice assistant | `ProductAlternatives.vue`, `NudgeToolWizard.vue` |
 | Merchant sources (joined affiliate programmes) | `services/feedservice`, `feed.*` in `api/src/main/resources/application.yml` |
 | Amazon search link (no offer only) | `AmazonSearchLinkService` (front-api) |
-| AI assistants (MCP server): Impact Score or price order, unrated products left out of Impact Score rankings, best rated in a comparison, relevance for site-wide search | `EcoProductService.searchInCategory`, `compare` and `globalSearch` (`mcp-server`, ADR 0022) |
+| Question pages: products chosen by the agent from the MCP, ranked by Impact Score or price, each with an active offer and a rated Impact Score; shown with the category product card, no commission input | `frontend/app/components/questions/QuestionArticleView.vue`, `ProductCardEmbed.vue`, article validator in `api` (ADR 0023 §4) |
+| AI assistants (MCP server): Impact Score or price order, unrated products left out of Impact Score rankings, best rated in a comparison, relevance for site-wide search; highlighted offer: the cheapest offer with a tracked link, equal prices by merchant name | `EcoProductService.searchInCategory`, `compare` and `globalSearch`, `ProductViewMapper.OFFER_ORDER` (`mcp-server`, ADR 0022) |
 
 Any change that would let a commission, an affiliate programme or a merchant
 change an order (a "sponsored" slot, a boost, a sort on `compensation`) changes

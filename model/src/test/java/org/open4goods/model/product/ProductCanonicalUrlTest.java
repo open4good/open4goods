@@ -83,6 +83,19 @@ class ProductCanonicalUrlTest {
 	}
 
 	@Test
+	void slugsAloneGiveTheSameCanonicalPathAsTheProduct() {
+		Product product = new Product(GTIN);
+		product.setVertical("tv");
+		product.getNames().getUrl().put("fr", "123-tv-slug");
+		VerticalConfig config = vertical("tv", "televiseurs", null);
+
+		assertThat(ProductCanonicalUrl.fullSlugOfSlugs(product.getNames().getUrl(), config, DomainLanguage.fr))
+				.isEqualTo(ProductCanonicalUrl.fullSlug(product, config, DomainLanguage.fr))
+				.isEqualTo("/televiseurs/123-tv-slug");
+		assertThat(ProductCanonicalUrl.fullSlugOfSlugs(null, config, DomainLanguage.fr)).isNull();
+	}
+
+	@Test
 	void pathTrimsSlashesAndWhitespace() {
 		assertThat(ProductCanonicalUrl.path(" /slug/ ", "/televiseurs/")).isEqualTo("/televiseurs/slug");
 		assertThat(ProductCanonicalUrl.path("slug", " ")).isEqualTo("/slug");

@@ -14,13 +14,17 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.client.FrontApiClient;
+import org.open4goods.mcpserver.config.ClientIpResolver;
+import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.service.CategoryFilterService;
 import org.open4goods.mcpserver.service.CategoryStatsService;
+import org.open4goods.mcpserver.service.InputLimits;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -40,6 +44,12 @@ class McpServerApplicationTest {
     @Autowired
     private CacheManager cacheManager;
 
+    @Autowired
+    private McpServerProperties properties;
+
+    @Autowired
+    private ClientIpResolver clientIpResolver;
+
     private final HttpClient http = HttpClient.newHttpClient();
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
@@ -58,17 +68,25 @@ class McpServerApplicationTest {
         assertThat(names).containsExactlyInAnyOrder("list_categories", "search_products", "get_product",
                 "compare_products", "find_used_alternatives", "price_advice", "explain_impact_score",
                 "get_category_stats", "list_category_filters");
-        JsonNode filterItem = null;
+        JsonNode searchProperties = null;
         for (JsonNode tool : tools) {
             if ("search_products".equals(tool.path("name").asString())) {
-                filterItem = tool.path("inputSchema").path("properties").path("filters").path("items");
+                searchProperties = tool.path("inputSchema").path("properties");
             }
         }
-        assertThat(filterItem).isNotNull();
+        assertThat(searchProperties).isNotNull();
+        JsonNode filterItem = searchProperties.path("filters").path("items");
         List<String> filterFields = new ArrayList<>();
         filterItem.path("properties").propertyNames().forEach(filterFields::add);
         assertThat(filterFields).containsExactlyInAnyOrder("key", "min", "max", "values");
         assertThat(filterItem.path("required").toString()).isEqualTo("[\"key\"]");
+        // Record components carry their bounds into the schema, enforced by the SDK; the services check the same ones
+        // (25 values: CategoryFilterService.MAX_VALUES).
+        JsonNode filterProperties = filterItem.path("properties");
+        assertThat(filterProperties.path("key").path("maxLength").asInt()).isEqualTo(InputLimits.MAX_FILTER_KEY_LENGTH);
+        assertThat(filterProperties.path("values").path("maxItems").asInt()).isEqualTo(25);
+        assertThat(filterProperties.path("values").path("items").path("maxLength").asInt())
+                .isEqualTo(InputLimits.MAX_FILTER_VALUE_LENGTH);
 
         // Structured filters are read into their record and the new caches exist: the call only fails on front-api.
         assertThat(toolError(post("""
@@ -81,7 +99,30 @@ class McpServerApplicationTest {
                 """))).contains("momentanément indisponible");
         HttpResponse<String> throttled = post(TOOLS_LIST);
         assertThat(throttled.statusCode()).isEqualTo(429);
-        assertThat(throttled.headers().firstValue("Retry-After")).hasValue("60");
+        assertThat(Integer.parseInt(throttled.headers().firstValue("Retry-After").orElseThrow())).isBetween(1, 60);
+    }
+
+    @Test
+    void listsTheAssistantsBeforeTheDirectories() {
+        // The list is also the client families matched in clientInfo.name, first match wins.
+        assertThat(properties.getKnownClients()).startsWith("claude", "chatgpt", "mistral", "gemini", "copilot",
+                "cursor", "vscode", "codex");
+        assertThat(properties.getKnownClients()).endsWith("registry", "mcpso", "mcpservers", "lobehub", "awesome",
+                "docker", "raycast", "cline");
+    }
+
+    @Test
+    void bindsTheCloudflareRangesAndTrustsTheirHeaderBehindCaddy() {
+        // A misplaced YAML block once bound the ranges elsewhere: the limit then keyed on the Cloudflare edge.
+        assertThat(properties.getRateLimit().getCloudflareRanges()).contains("173.245.48.0/20", "2606:4700::/32");
+        assertThat(properties.getBulkhead().getMaxConcurrentCalls()).isEqualTo(32);
+        assertThat(properties.getAllowedOrigins()).contains("https://claude.ai");
+
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/mcp");
+        request.setRemoteAddr("127.0.0.1");
+        request.addHeader("X-Real-Ip", "173.245.48.1");
+        request.addHeader("CF-Connecting-IP", "203.0.113.9");
+        assertThat(clientIpResolver.clientIp(request)).isEqualTo("203.0.113.9");
     }
 
     @Test

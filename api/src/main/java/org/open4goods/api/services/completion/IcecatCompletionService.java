@@ -6,6 +6,8 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ApiProperties;
@@ -47,6 +49,9 @@ import com.google.common.collect.Sets;
 
 public class IcecatCompletionService extends AbstractCompletionService {
 
+    /** A four-digit year, wherever it sits in a date ("15-06-2020" or "2020-06-15T00:00:00"). */
+    private static final Pattern YEAR = Pattern.compile("(?<!\\d)(19|20)\\d{2}(?!\\d)");
+
     private final IcecatCompletionConfig icecatConfig;
     private final StandardAggregator aggregator;
     private final IcecatLiveClient liveClient;
@@ -58,6 +63,22 @@ public class IcecatCompletionService extends AbstractCompletionService {
      * @param <T> the list item type
      * @return the original list or an empty immutable list
      */
+    /**
+     * The year of an Icecat release date, whatever the order of its parts ("15-06-2020" or "2020-06-15"). Reading
+     * the leading segment as the year indexed day numbers: YEAR ranged from 8 to 27 on the dishwashers (MCP audit
+     * of 28/11/2026), and the code before September 2026 read the last segment.
+     *
+     * @param releaseDate the raw release date, may be {@code null}
+     * @return the four-digit year, or {@code null} when the date holds none
+     */
+    static String releaseYear(String releaseDate) {
+        if (releaseDate == null) {
+            return null;
+        }
+        Matcher matcher = YEAR.matcher(releaseDate);
+        return matcher.find() ? matcher.group() : null;
+    }
+
     private static <T> List<T> nullToEmpty(List<T> values) {
         return values == null ? Collections.emptyList() : values;
     }
@@ -388,15 +409,9 @@ public class IcecatCompletionService extends AbstractCompletionService {
         }
 		String lang = language.languageTag();
 
-		// TODO(p3, feature) : HAndle end of year / end of year
-		if (null != e.releaseDate) {
-			try {
-				// ReleaseDate is "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM:SS" ; the year is the leading segment.
-				int dash = e.releaseDate.indexOf("-");
-				df.addAttribute("YEAR", dash > 0 ? e.releaseDate.substring(0, dash) : e.releaseDate, lang, null);
-			} catch (Exception e1) {
-				logger.error("Parsing year failed ! ",e);
-			}
+		String releaseYear = releaseYear(e.releaseDate);
+		if (releaseYear != null) {
+			df.addAttribute("YEAR", releaseYear, lang, null);
 		}
 		if (null != e.endOfLifeDate) {
 			df.addAttribute("END_OF_LIFE_DATE", e.endOfLifeDate, lang, null);

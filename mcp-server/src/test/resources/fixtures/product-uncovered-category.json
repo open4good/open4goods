@@ -1,0 +1,8 @@
+{
+  "gtin": 4242005777777,
+  "fullSlug": "/caves-a-vin/4242005777777-cave-a-vin-x",
+  "base": { "vertical": "wine-cooler", "bestName": "Cave à vin X" },
+  "names": { "displayName": "Cave à vin X" },
+  "scores": { "scores": { "ECOSCORE": { "value": 12.0 } } },
+  "offers": { "offersCount": 1, "bestPrice": { "datasourceName": "darty.com", "condition": "NEW", "price": 499.0, "affiliationToken": "H4sI%2Bwc%3D" } }
+}

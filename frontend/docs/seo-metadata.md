@@ -45,7 +45,14 @@ product `<title>` and meta description; the page renders them as-is.
 - **Robots**: `noindex, follow` for a product without vertical or whose
   `base.indexable` is `false` (no active offer nor current ImpactScore, the
   sitemap rule); `noindex, nofollow` for a hidden vertical
-  (`app/utils/seo/product-robots.ts`).
+  (`app/utils/seo/product-robots.ts`). A page that is not the master of its
+  duplicate group (`base.duplicateGroup.master` false) is never `noindex`.
+- **Canonical**: `fullSlug`, except for a duplicate page canonicalised to its
+  master page: `<link rel="canonical">` and `og:url` then point to
+  `base.duplicateGroup.masterFullSlug`, and the master page lists the other
+  GTINs under the hero (`ProductAlternativeGtins`). front-api only sends the
+  group in a vertical that enables `masterCanonical` (GOU-2733, see
+  `docs/architecture/duplicate-product-pages.md`).
 - **H1**: `names.pageTitle` (brand and model, without manufacturer reference),
   rendered once by `ProductHero` (`title-tag="h1"`), without the vertical plural
   prefix, on mobile and desktop.
