@@ -1,6 +1,9 @@
 package org.open4goods.api.services.aggregation.services.realtime;
 
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -41,6 +44,9 @@ public class NamesAggregationService extends AbstractAggregationService {
 	/** Pattern for template placeholders like {@code {BRAND}}, {@code {DIAGONALE_POUCES}}. */
 	private static final Pattern TEMPLATE_PLACEHOLDER = Pattern.compile("\\{([A-Z0-9_]+)\\}");
 
+	/** Maximum number of offer names kept per product (the most recently seen ones). */
+	static final int MAX_OFFER_NAMES = 50;
+
 	private final BlablaService blablaService;
 
 	public NamesAggregationService(final Logger logger, final BlablaService blablaService) {
@@ -65,9 +71,12 @@ public class NamesAggregationService extends AbstractAggregationService {
 			for (String raw : df.getNames()) {
 				String normalized = normalizeName(raw);
 				if (normalized != null) {
+					// Re-seen name moves to the end (most recent).
+					output.getOfferNames().remove(normalized);
 					output.getOfferNames().add(normalized);
 				}
 			}
+			truncateOldest(output.getOfferNames());
 		}
 
 		onProduct(output, vConf);
@@ -91,12 +100,12 @@ public class NamesAggregationService extends AbstractAggregationService {
 
 		// Cleaning offer names too long (can happen on some CSV parsing bugs)
 		if (data.getOfferNames() != null && !data.getOfferNames().isEmpty()) {
-			data.setOfferNames(
-				data.getOfferNames()
+			final Set<String> kept = data.getOfferNames()
 					.stream()
 					.filter(e -> e != null && e.length() < 200)
-					.collect(java.util.stream.Collectors.toSet())
-			);
+					.collect(Collectors.toCollection(LinkedHashSet::new));
+			truncateOldest(kept);
+			data.setOfferNames(kept);
 		}
 
 		// vConf is already the configuration of the product vertical, or the default one: the aggregator resolves it
@@ -180,6 +189,23 @@ public class NamesAggregationService extends AbstractAggregationService {
 			}
 		}
 
+	}
+
+	/**
+	 * Drops the oldest names (head of the insertion-ordered set) until at most {@link #MAX_OFFER_NAMES} remain.
+	 *
+	 * @param names insertion-ordered offer names
+	 */
+	private static void truncateOldest(final Set<String> names) {
+		int excess = names.size() - MAX_OFFER_NAMES;
+		if (excess <= 0) {
+			return;
+		}
+		final Iterator<String> it = names.iterator();
+		while (excess-- > 0 && it.hasNext()) {
+			it.next();
+			it.remove();
+		}
 	}
 
 	/**

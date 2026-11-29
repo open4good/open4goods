@@ -137,7 +137,7 @@ public class Product implements Standardisable {
 	/** Namings informations for this product **/
 	private ProductTexts names = new ProductTexts();
 
-	private Set<String> offerNames = new HashSet<>();
+	private Set<String> offerNames = new LinkedHashSet<>();
 
 	private ProductAttributes attributes = new ProductAttributes();
 
@@ -540,7 +540,7 @@ public class Product implements Standardisable {
 	}
 
 	public String longestOfferName() {
-		return offerNames.stream().max(Comparator.comparingInt(String::length)).get();
+		return offerNames.stream().max(Comparator.comparingInt(String::length)).orElse(null);
 	}
 
 	public String shortestOfferName() {
@@ -1373,8 +1373,11 @@ public class Product implements Standardisable {
 		return offerNames;
 	}
 
+	/**
+	 * Sets the offer names, keeping insertion order (oldest first, most recently seen last).
+	 */
 	public void setOfferNames(Set<String> offerNames) {
-		this.offerNames = offerNames;
+		this.offerNames = offerNames == null ? null : new LinkedHashSet<>(offerNames);
 	}
 
 	public Map<String, String> getCategoriesByDatasources() {

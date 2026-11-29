@@ -5,7 +5,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.commons.services.textgen.BlablaService;
+import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.exceptions.InvalidParameterException;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.Localisable;
@@ -59,6 +62,59 @@ class NamesAggregationServiceTest {
 	}
 
 
+
+	private DataFragment fragmentWithName(String name) {
+		DataFragment df = new DataFragment();
+		df.getNames().add(name);
+		return df;
+	}
+
+	@Test
+	void onDataFragment_keepsOnlyTheLastFiftyNamesInOrder() throws AggregationSkipException {
+		Product product = new Product(0L);
+		List<String> expected = new ArrayList<>();
+		for (int i = 0; i < 60; i++) {
+			service.onDataFragment(fragmentWithName("name-" + i), product, null);
+			if (i >= 10) {
+				expected.add("name-" + i);
+			}
+		}
+		assertThat(product.getOfferNames()).hasSize(50).containsExactlyElementsOf(expected);
+	}
+
+	@Test
+	void onDataFragment_reseenNameMovesToTheEnd() throws AggregationSkipException {
+		Product product = new Product(0L);
+		for (int i = 0; i < 50; i++) {
+			service.onDataFragment(fragmentWithName("name-" + i), product, null);
+		}
+		service.onDataFragment(fragmentWithName("name-0"), product, null);
+		service.onDataFragment(fragmentWithName("new"), product, null);
+		assertThat(product.getOfferNames()).hasSize(50).contains("name-0").doesNotContain("name-1");
+		assertThat(new ArrayList<>(product.getOfferNames()).get(49)).isEqualTo("new");
+	}
+
+	@Test
+	void onProduct_truncatesExistingNamesAndDropsLongOnes() throws AggregationSkipException {
+		Product product = new Product(0L);
+		java.util.LinkedHashSet<String> names = new java.util.LinkedHashSet<>();
+		for (int i = 0; i < 1344; i++) {
+			names.add("name-" + i);
+		}
+		names.add("x".repeat(200));
+		product.setOfferNames(names);
+
+		service.onProduct(product, null);
+
+		assertThat(product.getOfferNames()).hasSize(50);
+		assertThat(new ArrayList<>(product.getOfferNames()).get(49)).isEqualTo("name-1343");
+		assertThat(new ArrayList<>(product.getOfferNames()).get(0)).isEqualTo("name-1294");
+	}
+
+	@Test
+	void longestOfferName_emptyReturnsNull() {
+		assertThat(new Product(1L).longestOfferName()).isNull();
+	}
 
 	private VerticalConfig buildVerticalConfig() {
 		VerticalConfig config = new VerticalConfig();
