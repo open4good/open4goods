@@ -20,24 +20,6 @@ import {
  */
 const FIXTURES_DIR = join(import.meta.dirname, 'fixtures')
 
-/**
- * Fields front-api sends that the generated client does not know yet (AttributeParserConfig of
- * the model module). Remove them once `pnpm generate:api` has caught up.
- */
-const KNOWN_DRIFT = new Set(
-  [
-    'flagValues',
-    'maxValue',
-    'minValue',
-    'sourceUnits',
-    'unitFactors',
-    'unitlessHints',
-  ].flatMap(field => [
-    `.descendantVerticals[].vertical.popularAttributes[].parser.${field}`,
-    `.popularCategories[].vertical.popularAttributes[].parser.${field}`,
-  ])
-)
-
 type Fixture = { route: string; body: unknown }
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
 
@@ -121,10 +103,9 @@ describe('front-api CI fixtures', () => {
       const codec = CODECS.find(({ route }) => route.test(fixture.route))
       expect(codec, `no OpenAPI type mapped to ${fixture.route}`).toBeDefined()
 
-      const drift = new Set(
+      expect(
         driftPaths(fixture.body as Json, codec!.decode(fixture.body))
-      )
-      expect([...drift].filter(path => !KNOWN_DRIFT.has(path))).toEqual([])
+      ).toEqual([])
     }
   )
 })
