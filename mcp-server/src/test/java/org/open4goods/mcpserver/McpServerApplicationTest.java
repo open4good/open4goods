@@ -67,7 +67,7 @@ class McpServerApplicationTest {
         });
         assertThat(names).containsExactlyInAnyOrder("list_categories", "search_products", "get_product",
                 "compare_products", "find_used_alternatives", "price_advice", "explain_impact_score",
-                "get_category_stats", "list_category_filters");
+                "get_category_stats", "list_category_filters", "find_better_alternatives");
         JsonNode searchProperties = null;
         for (JsonNode tool : tools) {
             if ("search_products".equals(tool.path("name").asString())) {

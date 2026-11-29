@@ -64,10 +64,12 @@ import org.springframework.util.StringUtils;
 @Service
 public class EcoProductService {
 
-    /** Affiliation disclosure attached to every result holding merchant links. */
-    public static final String DISCLOSURE = "Liens affiliés : Nudger peut toucher une commission si l'utilisateur "
-            + "achète via ces liens, sans surcoût pour lui. Le classement ne dépend jamais de la commission. "
-            + "Mentionne-le quand tu donnes un lien marchand.";
+    /**
+     * Affiliation disclosure attached to every result holding merchant links: a fact, with no instruction to the
+     * assistant (owner decision of 2026-11-29, directory policies).
+     */
+    public static final String DISCLOSURE = "Les liens marchands sont des liens affiliés : Nudger peut percevoir une "
+            + "commission, sans effet sur le classement.";
 
     static final String SORT_IMPACT = "impact";
     static final String SORT_PRICE = "prix";
@@ -92,6 +94,8 @@ public class EcoProductService {
             + "de 5 % du plus bas historique. PRIX_ELEVE : au moins 10 % au-dessus du prix médian de l'historique "
             + "(medianPrice, chaque changement de prix compte une fois, au moins 3 relevés). PRIX_HABITUEL : entre les "
             + "deux. DONNEES_INSUFFISANTES : pas assez d'historique.";
+    /** Not rated: the product's score comes from another methodology version and was not computed again yet. */
+    static final String OUTDATED_METHOD = "OUTDATED_METHOD";
     static final String UNCLASSIFIED_NOTE = "Nudger n'a pas encore classé ce produit dans une catégorie : il n'a pas "
             + "d'ImpactScore pour l'instant, ce qui ne veut pas dire que Nudger ne note pas ce type de produit. Ne le "
             + "présente pas comme un choix écologique. Pour un modèle noté équivalent, cherche dans la catégorie "
@@ -101,8 +105,10 @@ public class EcoProductService {
             + "GTIN. Pour parcourir une catégorie notée, passe categoryId (voir list_categories), sans query.";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EcoProductService.class);
-    private static final String IMPACT_SORT_FIELD = "scores.ECOSCORE.value";
-    private static final String PRICE_FIELD = "price.minPrice.price";
+    /** Index path of the ImpactScore out of 20, sorted and filtered on. */
+    static final String IMPACT_SORT_FIELD = "scores.ECOSCORE.value";
+    /** Index path of the cheapest offer of any condition, the only price front-api filters on. */
+    static final String PRICE_FIELD = "price.minPrice.price";
     private static final String CONDITION_FIELD = "price.conditions";
     private static final String OFFERS_COUNT_FIELD = "offersCount";
     private static final int SHEET_OFFERS = 3;
@@ -149,7 +155,7 @@ public class EcoProductService {
     public CategoriesResult listCategories() {
         LOGGER.info("MCP tool list_categories");
         return new CategoriesResult(catalog.coveredCategories(),
-                "Seules ces catégories ont un ImpactScore. Pour un autre type de produit, dis que Nudger ne le note pas.");
+                "Seules ces catégories ont un ImpactScore : Nudger ne note pas les autres types de produits.");
     }
 
     /**
@@ -202,11 +208,10 @@ public class EcoProductService {
      * {@code inputSchema}, the server brings it within 1 and {@code mcp.max-results}.
      */
     private static SearchResult withLimitNote(SearchResult result, Integer requested, int applied) {
-        if (requested == null || requested == applied) {
+        String limit = limitNote(requested, applied);
+        if (limit == null) {
             return result;
         }
-        String limit = "limit ramené à " + applied + " produit(s) (" + (requested > applied ? "maximum" : "minimum")
-                + ").";
         return new SearchResult(result.categoryId(), result.subcategoryId(), result.rankedBy(), result.products(),
                 result.notCovered(), result.note() == null ? limit : result.note() + " " + limit, result.disclosure());
     }
@@ -252,7 +257,7 @@ public class EcoProductService {
      * @param summary product line
      * @return what the agent must say about a product that is not rated, {@code null} when it is rated
      */
-    private static String notRatedNote(ProductSummary summary) {
+    static String notRatedNote(ProductSummary summary) {
         if (summary.impactScore().rated()) {
             return null;
         }
@@ -260,6 +265,8 @@ public class EcoProductService {
             case ProductViewMapper.UNCLASSIFIED -> UNCLASSIFIED_NOTE;
             case ProductViewMapper.CATEGORY_NOT_COVERED -> "Ce produit est dans une catégorie que Nudger ne note pas : "
                     + "pas d'ImpactScore, ne le présente pas comme un choix écologique.";
+            case OUTDATED_METHOD -> "La note de ce produit date d'une autre version de la méthode et n'a pas encore "
+                    + "été recalculée : pas d'ImpactScore à jour, ne le présente pas comme un choix écologique.";
             default -> "Nudger n'a pas assez de données fiables pour noter ce produit : ne le présente pas comme un "
                     + "choix écologique.";
         };
@@ -507,7 +514,7 @@ public class EcoProductService {
         return "PRIX_HABITUEL";
     }
 
-    private static List<Filter> filters(Double maxPrice, String condition, boolean activeOffersOnly) {
+    static List<Filter> filters(Double maxPrice, String condition, boolean activeOffersOnly) {
         List<Filter> filters = new ArrayList<>();
         if (maxPrice != null) {
             if (!Double.isFinite(maxPrice) || maxPrice <= 0) {
@@ -525,23 +532,56 @@ public class EcoProductService {
         return filters;
     }
 
-    private static FilterRequest filterRequest(List<Filter> filters) {
+    static FilterRequest filterRequest(List<Filter> filters) {
         return filters.isEmpty() ? null : new FilterRequest(filters);
     }
 
     private int clampLimit(Integer limit) {
+        return clampLimit(limit, properties);
+    }
+
+    /**
+     * @param limit      number of products asked by the agent, possibly {@code null}
+     * @param properties server settings ({@code mcp.default-results}, {@code mcp.max-results})
+     * @return the number of products applied, within 1 and {@code mcp.max-results}
+     */
+    static int clampLimit(Integer limit, McpServerProperties properties) {
         if (limit == null) {
             return properties.getDefaultResults();
         }
         return Math.max(1, Math.min(limit, properties.getMaxResults()));
     }
 
+    /**
+     * Says the number of products applied when the agent asked for another.
+     *
+     * @param requested limit asked by the agent, possibly {@code null}
+     * @param applied   limit applied
+     * @return the sentence, {@code null} when the limit was applied as asked
+     */
+    static String limitNote(Integer requested, int applied) {
+        if (requested == null || requested == applied) {
+            return null;
+        }
+        return "limit ramené à " + applied + " produit(s) (" + (requested > applied ? "maximum" : "minimum") + ").";
+    }
+
     private Product requireProduct(long gtin) {
+        return requireProduct(frontApiClient, gtin);
+    }
+
+    /**
+     * @param frontApiClient front-api client
+     * @param gtin           product GTIN
+     * @return the product
+     * @throws NotFoundException when front-api does not know it
+     */
+    static Product requireProduct(FrontApiClient frontApiClient, long gtin) {
         return frontApiClient.product(gtin).orElseThrow(() -> new NotFoundException(
                 "Produit introuvable chez Nudger pour le GTIN " + gtin + "."));
     }
 
-    private static String vertical(Product product) {
+    static String vertical(Product product) {
         return product.base() == null ? null : product.base().vertical();
     }
 

@@ -1,0 +1,138 @@
+{
+ "gtin": 8690842680175,
+ "slug": "8690842680175-lave-vaisselles-beko-lvv1347s7610897377",
+ "fullSlug": "/lave-vaisselles/8690842680175-lave-vaisselles-beko-lvv1347s7610897377",
+ "base": {
+  "gtin": 8690842680175,
+  "vertical": "dishwasher",
+  "bestName": "BEKO LVV1347S 7610897377"
+ },
+ "identity": {
+  "brand": "BEKO",
+  "model": "LVV1347S 7610897377",
+  "bestName": "BEKO LVV1347S 7610897377"
+ },
+ "names": {
+  "displayName": "BEKO LVV1347S 7610897377"
+ },
+ "scores": {
+  "scores": {
+   "ECOSCORE": {
+    "id": "ECOSCORE",
+    "name": "ImpactScore",
+    "value": 6.02
+   }
+  },
+  "impactScore": {
+   "status": "RATED",
+   "methodologyVersion": 2,
+   "currentMethodologyVersion": 2,
+   "position": 804,
+   "ratedCount": 949,
+   "betterThanPercent": 15,
+   "level": "fair"
+  }
+ },
+ "eprel": {
+  "energyClass": "D"
+ },
+ "attributes": {
+  "referentialAttributes": {
+   "BRAND": "BEKO",
+   "MODEL": "LVV1347S 7610897377"
+  },
+  "indexedAttributes": {
+   "PLACE_SETTINGS": {
+    "name": "Nombre de couverts",
+    "value": "13",
+    "numericValue": 13.0
+   },
+   "WIDTH": {
+    "name": "Largeur",
+    "value": "60",
+    "numericValue": 60.0
+   },
+   "INSTALLATION_TYPE": {
+    "name": "Type de pose",
+    "value": "POSE LIBRE"
+   },
+   "CLASSE_ENERGY": {
+    "name": "Classe énergétique",
+    "value": "D"
+   }
+  }
+ },
+ "offers": {
+  "offersCount": 4,
+  "bestPrice": {
+   "datasourceName": "e.leclerc",
+   "condition": "NEW",
+   "affiliationToken": "fake-token-beko-leclerc",
+   "url": "/contrib/fake-token-beko-leclerc",
+   "price": 249.0,
+   "currency": "EUR",
+   "shortPrice": "249.0"
+  },
+  "bestNewOffer": {
+   "datasourceName": "e.leclerc",
+   "condition": "NEW",
+   "affiliationToken": "fake-token-beko-leclerc",
+   "url": "/contrib/fake-token-beko-leclerc",
+   "price": 249.0,
+   "currency": "EUR",
+   "shortPrice": "249.0"
+  },
+  "bestOccasionOffer": {
+   "datasourceName": "darty.com",
+   "condition": "OCCASION",
+   "affiliationToken": "fake-token-beko-darty",
+   "url": "/contrib/fake-token-beko-darty",
+   "price": 410.99,
+   "currency": "EUR",
+   "shortPrice": "410.99"
+  },
+  "offersByCondition": {
+   "NEW": [
+    {
+     "datasourceName": "e.leclerc",
+     "condition": "NEW",
+     "affiliationToken": "fake-token-beko-leclerc",
+     "url": "/contrib/fake-token-beko-leclerc",
+     "price": 249.0,
+     "currency": "EUR",
+     "shortPrice": "249.0"
+    },
+    {
+     "datasourceName": "cdiscount.com",
+     "condition": "NEW",
+     "affiliationToken": "fake-token-beko-cdiscount",
+     "url": "/contrib/fake-token-beko-cdiscount",
+     "price": 369.0,
+     "currency": "EUR",
+     "shortPrice": "369.0"
+    },
+    {
+     "datasourceName": "Carrefour - marketplace",
+     "condition": "NEW",
+     "affiliationToken": "fake-token-beko-carrefour",
+     "url": "/contrib/fake-token-beko-carrefour",
+     "price": 369.0,
+     "currency": "EUR",
+     "shortPrice": "369.0"
+    }
+   ],
+   "OCCASION": [
+    {
+     "datasourceName": "darty.com",
+     "condition": "OCCASION",
+     "affiliationToken": "fake-token-beko-darty",
+     "url": "/contrib/fake-token-beko-darty",
+     "price": 410.99,
+     "currency": "EUR",
+     "shortPrice": "410.99"
+    }
+   ]
+  },
+  "hasOccasions": true
+ }
+}

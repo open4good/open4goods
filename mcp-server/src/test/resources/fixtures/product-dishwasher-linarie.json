@@ -1,0 +1,83 @@
+{
+ "gtin": 684910432559,
+ "slug": "0684910432559-lave-vaisselle-linarie-lb3wdw",
+ "fullSlug": "/lave-vaisselles/0684910432559-lave-vaisselle-linarie-lb3wdw",
+ "base": {
+  "gtin": 684910432559,
+  "vertical": "dishwasher",
+  "bestName": "LINARIE LB3WDW"
+ },
+ "identity": {
+  "brand": "LINARIE",
+  "model": "LB3WDW"
+ },
+ "names": {
+  "displayName": "LINARIE LB3WDW"
+ },
+ "scores": {
+  "scores": {
+   "ECOSCORE": {
+    "id": "ECOSCORE",
+    "name": "ImpactScore",
+    "value": 15.98
+   }
+  },
+  "impactScore": {
+   "status": "RATED",
+   "methodologyVersion": 2,
+   "currentMethodologyVersion": 2,
+   "position": 17,
+   "ratedCount": 949,
+   "betterThanPercent": 98,
+   "level": "excellent"
+  }
+ },
+ "attributes": {
+  "indexedAttributes": {
+   "PLACE_SETTINGS": {
+    "name": "Nombre de couverts",
+    "value": "3",
+    "numericValue": 3.0
+   },
+   "INSTALLATION_TYPE": {
+    "name": "Type de pose",
+    "value": "POSE LIBRE"
+   }
+  }
+ },
+ "offers": {
+  "offersCount": 1,
+  "bestPrice": {
+   "datasourceName": "Carrefour - marketplace",
+   "condition": "NEW",
+   "affiliationToken": "fake-token-linarie-carrefour",
+   "url": "/contrib/fake-token-linarie-carrefour",
+   "price": 199.0,
+   "currency": "EUR",
+   "shortPrice": "199.0"
+  },
+  "bestNewOffer": {
+   "datasourceName": "Carrefour - marketplace",
+   "condition": "NEW",
+   "affiliationToken": "fake-token-linarie-carrefour",
+   "url": "/contrib/fake-token-linarie-carrefour",
+   "price": 199.0,
+   "currency": "EUR",
+   "shortPrice": "199.0"
+  },
+  "offersByCondition": {
+   "NEW": [
+    {
+     "datasourceName": "Carrefour - marketplace",
+     "condition": "NEW",
+     "affiliationToken": "fake-token-linarie-carrefour",
+     "url": "/contrib/fake-token-linarie-carrefour",
+     "price": 199.0,
+     "currency": "EUR",
+     "shortPrice": "199.0"
+    }
+   ]
+  },
+  "hasOccasions": false
+ }
+}

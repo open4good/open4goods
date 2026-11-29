@@ -84,16 +84,28 @@ public class ProductViewMapper {
     static final int MIN_HISTORY_POINTS = 3;
 
     /**
-     * The attribute that sizes a product of a category, with its unit: a 3 place-settings dishwasher and a 14
-     * place-settings one are not the same purchase, yet the ImpactScore counts consumption per cycle. Read from the
-     * indexed attributes, which product cards, the product sheet and the site-wide search all carry.
+     * The attribute that sizes a product of a category, with its unit and the band within which another product of
+     * the category is comparable in use: a 3 place-settings dishwasher and a 14 place-settings one are not the same
+     * purchase, yet the ImpactScore counts consumption per cycle. Read from the indexed attributes, which product
+     * cards, the product sheet and the site-wide search all carry.
+     *
+     * <p>Bands, read on beta on 2026-11-29: place settings and kilograms are whole numbers, 1 apart (a 13 place
+     * settings dishwasher compares with 12 to 14, an 8 kg washing machine with 7 to 9); refrigerator and oven volumes
+     * are spread litre by litre, so their band is relative (262 L: 222.7 to 301.3 L; 70 L: 59.5 to 80.5 L); TV
+     * diagonals come in steps of 3 to 10 inches (55 inches: 49.5 to 60.5, so 50, 55 and 58).</p>
+     *
+     * <p>The typical maximum of a category bounds the plausible sizes: above ten times it, a value is a data error
+     * (a width read as a volume) and the size counts as unknown.</p>
      */
     static final Map<String, Capacity> CAPACITIES = Map.of(
-            "dishwasher", new Capacity("PLACE_SETTINGS", "couverts"),
-            "washing-machine", new Capacity("WASHING_CAPACITY", "kg"),
-            "refrigerator", new Capacity("TOTAL_VOLUME", "L"),
-            "oven", new Capacity("OVEN_CAPACITY", "L"),
-            "tv", new Capacity("DIAGONALE_POUCES", "pouces"));
+            "dishwasher", new Capacity("PLACE_SETTINGS", "couverts", 1, false, 16),
+            "washing-machine", new Capacity("WASHING_CAPACITY", "kg", 1, false, 13),
+            "refrigerator", new Capacity("TOTAL_VOLUME", "L", 0.15, true, 900),
+            "oven", new Capacity("OVEN_CAPACITY", "L", 0.15, true, 125),
+            "tv", new Capacity("DIAGONALE_POUCES", "pouces", 0.10, true, 115));
+
+    /** Sizes above this many times the typical maximum of their category are data errors. */
+    static final int IMPLAUSIBLE_FACTOR = 10;
 
     /**
      * Order of offers: cheapest first, then by merchant name, then new before used. front-api returns offers of equal
@@ -233,9 +245,10 @@ public class ProductViewMapper {
      * <li>methodology 2 ({@code generateV2EcoScore}): only the measured criteria count, their weights spread over
      * them, so the ImpactScore is {@code Σ weightPercent × scoreOn20 / 100}; an imputed (virtual) or missing
      * criterion has neither score nor weight;</li>
-     * <li>methodology 1 ({@code generateEcoScore}): every criterion keeps its weight in the whole matrix and an
-     * imputed score counts, flagged {@code imputed}; a missing one has its weight but no score, the api giving it the
-     * fallback of its missing-value policy, which front-api does not expose.</li>
+     * <li>methodology 1 ({@code generateEcoScore}): an imputed score counts, flagged {@code imputed}, and no weight is
+     * given. The api weights every criterion in the whole matrix and gives a missing one the fallback of its
+     * missing-value policy, which front-api does not expose: the matrix weights did not reproduce the score (12.5 shown,
+     * 11.67 or 12.71 from the weights on beta), so an agent would explain a figure that does not add up.</li>
      * </ul>
      * <p>A criterion whose relative score front-api does not give is listed without score: the api relativises its
      * absolute value then, with the cohort's normalisation, which front-api does not expose either.</p>
@@ -262,8 +275,7 @@ public class ProductViewMapper {
         if (scored.isEmpty()) {
             return List.of();
         }
-        double weightBase = v2 ? scored.keySet().stream().mapToDouble(weights::get).sum()
-                : weights.values().stream().mapToDouble(Double::doubleValue).sum();
+        double weightBase = scored.keySet().stream().mapToDouble(weights::get).sum();
         Map<String, AttributeConfig> configs = attributeConfigs(details);
         List<CriterionView> criteria = new ArrayList<>();
         List<CriterionView> missing = new ArrayList<>();
@@ -272,11 +284,11 @@ public class ProductViewMapper {
             String name = criterionName(key, configs, score);
             Double scoreOn20 = scored.get(key);
             if (scoreOn20 != null) {
-                criteria.add(new CriterionView(key, name, round2(scoreOn20), round2(weight / weightBase * 100),
+                criteria.add(new CriterionView(key, name, round2(scoreOn20), v2 ? round2(weight / weightBase * 100) : null,
                         Boolean.TRUE.equals(score.virtual()) ? Boolean.TRUE : null));
             }
             else {
-                missing.add(new CriterionView(key, name, null, v2 ? null : round2(weight / weightBase * 100), null));
+                missing.add(new CriterionView(key, name, null, null, null));
             }
         });
         criteria.addAll(missing);
@@ -298,15 +310,18 @@ public class ProductViewMapper {
 
     /**
      * @param details configuration of a category
-     * @return the criteria of its ImpactScore matrix with their weight in percent, heaviest first
+     * @return the criteria of its ImpactScore matrix, heaviest first, with their weight in percent in methodology 2
+     *         only (see {@link #criteria})
      */
     public List<CriterionWeightView> criteriaWeights(Optional<CategoryDetails> details) {
         Map<String, Double> weights = matrix(details);
         double total = weights.values().stream().mapToDouble(Double::doubleValue).sum();
+        boolean v2 = details.map(CategoryDetails::impactScoreConfig).map(ImpactScoreConfig::methodologyVersion)
+                .orElse(1) >= 2;
         Map<String, AttributeConfig> configs = attributeConfigs(details);
         return weights.entrySet().stream()
                 .map(entry -> new CriterionWeightView(entry.getKey(), criterionName(entry.getKey(), configs, null),
-                        round(entry.getValue() / total * 100)))
+                        v2 ? round(entry.getValue() / total * 100) : null))
                 .toList();
     }
 
@@ -316,8 +331,7 @@ public class ProductViewMapper {
      *         or the product does not fill it in
      */
     public String capacity(Product product) {
-        String vertical = vertical(product);
-        Capacity capacity = vertical == null ? null : CAPACITIES.get(vertical);
+        Capacity capacity = capacityOf(vertical(product));
         if (capacity == null) {
             return null;
         }
@@ -329,6 +343,33 @@ public class ProductViewMapper {
                 ? BigDecimal.valueOf(attribute.numericValue()).stripTrailingZeros().toPlainString()
                 : attribute.value() == null ? null : attribute.value().trim();
         return StringUtils.hasText(value) ? value + " " + capacity.unit() : null;
+    }
+
+    /**
+     * @param categoryId category identifier, possibly {@code null}
+     * @return the sizing attribute of the category ({@link #CAPACITIES}), {@code null} when it has none
+     */
+    static Capacity capacityOf(String categoryId) {
+        return categoryId == null ? null : CAPACITIES.get(categoryId);
+    }
+
+    /**
+     * @param product front-api product
+     * @return the size of the product as a number, in the unit of {@link #CAPACITIES}: the indexed numeric value,
+     *         else its text when it is a plain number; {@code null} when its category has no size, the product does
+     *         not fill it in, or the value is not plausible (0 or less, above {@value #IMPLAUSIBLE_FACTOR} times the
+     *         typical maximum of the category)
+     */
+    static Double capacityValue(Product product) {
+        Capacity capacity = capacityOf(vertical(product));
+        IndexedAttribute attribute = capacity == null ? null : indexed(product).get(capacity.key());
+        if (attribute == null) {
+            return null;
+        }
+        Double value = attribute.numericValue() != null ? attribute.numericValue()
+                : CategoryCatalogService.number(attribute.value());
+        return value != null && Double.isFinite(value) && value > 0
+                && value <= (double) capacity.typicalMax() * IMPLAUSIBLE_FACTOR ? value : null;
     }
 
     /**
@@ -627,11 +668,39 @@ public class ProductViewMapper {
     }
 
     /**
-     * Attribute that sizes the products of a category.
+     * Attribute that sizes the products of a category, and the band of comparable sizes around a value.
      *
-     * @param key  indexed attribute key
-     * @param unit unit shown after the value
+     * @param key       indexed attribute key
+     * @param unit      unit shown after the value
+     * @param tolerance  half-width of the comparison band: in the unit, or a fraction of the value when relative
+     * @param relative   whether {@code tolerance} is a fraction of the value
+     * @param typicalMax largest size usually sold in the category, in the unit
      */
-    record Capacity(String key, String unit) {
+    record Capacity(String key, String unit, double tolerance, boolean relative, int typicalMax) {
+
+        /** Index path of the attribute, filtered as a range: a fixed field of the code, never an agent's key. */
+        String field() {
+            return "attributes.indexed." + key + ".numericValue";
+        }
+
+        /**
+         * @param value size of the reference product
+         * @return the lowest comparable size, rounded to one decimal
+         */
+        double min(double value) {
+            return round(value - halfWidth(value));
+        }
+
+        /**
+         * @param value size of the reference product
+         * @return the highest comparable size, rounded to one decimal
+         */
+        double max(double value) {
+            return round(value + halfWidth(value));
+        }
+
+        private double halfWidth(double value) {
+            return relative ? Math.abs(value) * tolerance : tolerance;
+        }
     }
 }

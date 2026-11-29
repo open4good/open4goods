@@ -199,3 +199,38 @@ Constraints known on 2026-11-28:
   - Answers stay small: no SEO text, and the best offer is not repeated in the offer lists, which give
     the next offers after it.
   - The capabilities `prompts` and `resources` stay announced: the next lot adds prompts.
+- 2026-11-29: better rated alternatives, prompts and neutral texts. Normative:
+  - A read-only tool, `find_better_alternatives` (title "Alternatives mieux notées"), lists for a product (GTIN) the
+    products of its category whose ImpactScore is strictly higher, comparable in use, with their gain in points,
+    their capacity and their best new offer. Its input is the GTIN, an optional `maxPrice` (euros, it replaces the
+    default ceiling: users state budgets in euros), `limit` and `includeLinks`.
+  - Comparable in use is a capacity band around the product's value: dishwasher ±1 place setting, washing machine
+    ±1 kg, refrigerator and oven ±15 % of the litres, TV ±10 % of the diagonal (`ProductViewMapper.CAPACITIES`,
+    read on beta). A product without a plausible capacity (none, 0 or less, above ten times the category's typical
+    maximum) is compared within the whole category, and the answer says the capacity was not compared.
+  - Comparable price is a best new offer at most 120 % of the product's best new offer, or at most `maxPrice`. A
+    product without new offer has no ceiling, and the answer says so. The index holds the cheapest offer of any
+    condition only: front-api keeps the products with a new offer whose cheapest offer is under the ceiling, and the
+    best new offer is checked afterwards.
+  - Ranking stays the ImpactScore, highest first, as in decision 4: the capacity band, the price ceiling and the
+    strictly higher score are filters that narrow front-api's order and never reorder it. The answer echoes them
+    (`appliedFilters`) so that the agent can explain the comparison.
+  - A product without ImpactScore (`UNCLASSIFIED`, `CATEGORY_NOT_COVERED`, not rated) gets no alternative: without a
+    reference score, no product is called better. A product already at the top of its category, or at the
+    `excellent` level, is said to be among the best when nothing comparable beats it.
+  - Cost: four front-api calls at most, through the bulkhead: the product, then up to three pages of the category's
+    product cards, read until the limit is met or a page comes back short. When three full pages leave the limit
+    unmet, the answer says the list is partial rather than that nothing better exists. Links are
+    `LinkService.offerLink` only, with the disclosure whenever the answer holds one.
+  - Three prompts, in French: `choisir-un-appareil-sobre`, `comparer-avant-achat`, `neuf-ou-reconditionne`. Each
+    returns one user message naming the tools in order: the covered categories first, no score outside them, the
+    used and refurbished offers, the affiliate links said. They are SDK prompt specifications, so a wrong argument is
+    a JSON-RPC error with a French message only. `resources` stays announced without resources.
+  - The server instructions, the tool descriptions, the prompt descriptions and the affiliation disclosure of the
+    results state facts (coverage, affiliate links, ranking independent of commissions, where used offers are), with
+    no instruction to the assistant beyond which tool gives what: directories refuse text that steers the assistant
+    or promotes products (owner decision for the disclosure).
+  - Methodology 1 criteria carry no weight, in `get_product`, `compare_products` and `explain_impact_score`: the
+    api's fallback for a missing criterion is not exposed, so the matrix weights did not reproduce the score (an air
+    conditioner shown at 12.5 gave 11.67 or 12.71). This replaces the methodology 1 weights of the amendment "what
+    agents repeat as facts".

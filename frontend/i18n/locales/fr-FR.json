@@ -3951,7 +3951,7 @@
       "aiAssistants": {
         "title": "Assistants IA (serveur MCP)",
         "p1": "Nudger met à disposition un serveur MCP (Model Context Protocol) qui permet à un assistant IA, par exemple Claude, ChatGPT ou Le Chat, de consulter les produits, les Impact Score et les offres du site. Dans une catégorie, ce serveur classe les produits par défaut selon leur Impact Score, du plus élevé au plus bas, ou par prix croissant si l'assistant le demande.",
-        "p2": "Dans un classement par Impact Score, les produits qui n'ont pas d'Impact Score sont écartés, alors que le site les place après les produits notés. Hors des catégories notées par Nudger, le serveur l'indique au lieu de donner une note. Quand deux ou trois produits d'une même catégorie sont comparés, le serveur désigne celui qui a le meilleur Impact Score. Une recherche texte sur tout le site est classée par pertinence, comme décrit dans la section Recherche.",
+        "p2": "Dans un classement par Impact Score, les produits qui n'ont pas d'Impact Score sont écartés, alors que le site les place après les produits notés. Hors des catégories notées par Nudger, le serveur l'indique au lieu de donner une note. Quand deux ou trois produits d'une même catégorie sont comparés, le serveur désigne celui qui a le meilleur Impact Score. Pour un produit noté, il peut aussi proposer des produits de la même catégorie dont l'Impact Score est strictement plus élevé, de capacité voisine quand elle est connue et dont la meilleure offre neuve ne dépasse pas, par défaut, 120 % de celle de ce produit quand ce produit a une offre neuve : ils sont classés par Impact Score, du plus élevé au plus bas. Une recherche texte sur tout le site est classée par pertinence, comme décrit dans la section Recherche.",
         "p3": "Les liens vers les marchands donnés par le serveur sont les liens d'affiliation du site, et chaque réponse du serveur qui en contient comporte une mention de l'affiliation. Le serveur n'utilise pas le montant des commissions : aucune commission, aucun programme d'affiliation ni aucun marchand ne modifie l'ordre des produits.",
         "pageLink": "Ajouter Nudger à votre assistant IA"
       },
@@ -4154,7 +4154,7 @@
       "items": {
         "affiliation": {
           "title": "Liens affiliés, classement indépendant",
-          "p1": "Les liens vers les marchands sont des liens d'affiliation : si vous achetez après un clic, le marchand peut verser une commission à Nudger, sans surcoût pour vous. Le serveur demande à l'assistant de le signaler quand il donne un lien.",
+          "p1": "Les liens vers les marchands sont des liens d'affiliation : si vous achetez après un clic, le marchand peut verser une commission à Nudger, sans surcoût pour vous. Chaque réponse du serveur qui contient un lien marchand indique qu'il s'agit d'un lien affilié.",
           "p2": "Aucune commission, aucun programme d'affiliation ni aucun marchand ne change l'ordre des produits : il suit l'Impact Score, ou le prix si vous le demandez. Une recherche libre sur tout le site est classée par pertinence.",
           "link": "Classement et référencement"
         },

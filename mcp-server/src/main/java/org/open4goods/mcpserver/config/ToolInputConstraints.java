@@ -97,6 +97,9 @@ public class ToolInputConstraints implements BeanPostProcessor {
         constraints.put("get_product", Map.of("gtin", gtin));
         constraints.put("find_used_alternatives", Map.of("gtin", gtin));
         constraints.put("price_advice", Map.of("gtin", gtin));
+        // No maximum on limit either: brought down to mcp.max-results, with a note.
+        constraints.put("find_better_alternatives", Map.of("gtin", gtin, "maxPrice", Map.of("exclusiveMinimum", 0),
+                "limit", Map.of("minimum", 1)));
         constraints.put("compare_products", Map.of("gtins", Map.of("minItems", 2,
                 "maxItems", settings.getMaxComparedProducts(), "items", gtin)));
         return constraints;

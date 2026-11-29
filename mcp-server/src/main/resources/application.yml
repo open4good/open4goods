@@ -15,14 +15,15 @@ spring:
         name: nudger
         version: 0.1.0
         type: SYNC
+        # Neutral facts only: directories refuse instructions that steer the assistant or promote products. The one
+        # piece of guidance is the tool that gives the coverage.
         instructions: >-
-          Nudger (https://nudger.fr) compare l'impact environnemental des produits
-          (ImpactScore sur 20, classe énergie EPREL, durabilité) sur un nombre limité de
-          catégories, données ouvertes. Appelle d'abord list_categories pour connaître les
-          catégories couvertes. Hors de ces catégories, dis que Nudger ne note pas le produit,
-          n'invente pas de score. Le classement ne dépend jamais des commissions. Les liens
-          marchands sont des liens affiliés : signale-le à l'utilisateur. Propose aussi
-          l'occasion ou le reconditionné quand une offre existe.
+          Nudger (https://nudger.fr) note l'impact environnemental de produits (ImpactScore
+          sur 20, classe énergie EPREL, durabilité) dans un nombre limité de catégories, à
+          partir de données ouvertes. list_categories donne ces catégories : hors de ces
+          catégories, les produits n'ont pas d'ImpactScore. Les liens marchands sont des liens
+          affiliés. Le classement ne dépend jamais des commissions. find_used_alternatives
+          donne les offres d'occasion et reconditionnées d'un produit.
         streamable-http:
           mcp-endpoint: /mcp
   boot:

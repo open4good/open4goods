@@ -99,10 +99,11 @@ public final class ToolResults {
      * One criterion of the ImpactScore matrix of the product's category, id as in {@code explain_impact_score}.
      * In methodology 2, a criterion the product does not fill in has no score and no weight: its weight is spread
      * over the others, so the ImpactScore is the sum of {@code weightPercent × scoreOn20 / 100}. In methodology 1,
-     * every criterion keeps its weight in the whole matrix and an imputed score counts.
+     * an imputed score counts and no weight is given: the api's fallback for a missing criterion is not exposed, so
+     * the matrix weights do not reproduce the score.
      *
      * @param scoreOn20     score of the product on this criterion against its category, out of 20
-     * @param weightPercent weight applied to this criterion for this product, in percent
+     * @param weightPercent weight applied to this criterion for this product, in percent (methodology 2 only)
      * @param imputed       true when the score is imputed, not measured (methodology 1 only)
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -177,10 +178,10 @@ public final class ToolResults {
     /**
      * One criterion of the ImpactScore matrix of a category, id as in the {@code criteria} of a product.
      *
-     * @param weightPercent weight of the criterion in the matrix, in percent
+     * @param weightPercent weight of the criterion in the matrix, in percent (methodology 2 only)
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record CriterionWeightView(String id, String name, Double weightPercent) {
+    public record CriterionWeightView(String id, String name, @Nullable Double weightPercent) {
     }
 
     /** Threshold of a position level: products better than {@code minBetterThanPercent} % of the category. */
@@ -227,6 +228,64 @@ public final class ToolResults {
     /** Rated products whose ImpactScore is in {@code [from, to[} (the last band includes 20). */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ScoreBucket(int from, int to, long count) {
+    }
+
+    /**
+     * Result of {@code find_better_alternatives}: products of the reference's category whose ImpactScore is strictly
+     * higher, comparable in use, in ImpactScore order (highest first).
+     *
+     * @param reference      the product the alternatives replace, with its best new offer (the price basis)
+     * @param categoryId     category of the reference, where the alternatives come from; absent for a product without
+     *                       category
+     * @param appliedFilters the comparison as it was applied, absent when no search was made (reference not rated)
+     * @param alternatives   the alternatives, best ImpactScore first, possibly empty
+     * @param rankedBy       order of {@code alternatives}, absent when no search was made
+     * @param note           what the agent must say: why there is no alternative, what was not compared
+     * @param disclosure     affiliation disclosure, present when the result holds a merchant link
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record BetterAlternativesResult(ProductSummary reference, @Nullable String categoryId,
+            @Nullable AppliedFilters appliedFilters, List<BetterAlternative> alternatives, @Nullable String rankedBy,
+            String note, @Nullable String disclosure) {
+    }
+
+    /**
+     * One alternative: a product line, its best new offer as {@code bestOffer}, and its gain over the reference.
+     *
+     * @param impactScoreGain ImpactScore points over the reference, from the scores out of 20 as shown (above 0)
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record BetterAlternative(ProductSummary product, double impactScoreGain) {
+    }
+
+    /**
+     * The filters a {@code find_better_alternatives} search applied, so that the agent can explain the comparison.
+     * They narrow the list; the order stays the ImpactScore.
+     *
+     * @param impactScoreAbove  ImpactScore of the reference out of 20: every alternative is strictly above it
+     * @param capacity          band of comparable sizes, absent when the size was not compared (whole category)
+     * @param maxPrice          price ceiling in euros of the best new offer, absent when no price was compared
+     * @param referenceNewPrice best new price of the reference, the base of the default ceiling
+     * @param priceRule         how the ceiling was set, or why there is none
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record AppliedFilters(double impactScoreAbove, @Nullable CapacityBand capacity, @Nullable Double maxPrice,
+            @Nullable Double referenceNewPrice, String priceRule) {
+    }
+
+    /**
+     * Band of sizes compared with the reference's, bounds included. A product that does not fill in the size is left
+     * out.
+     *
+     * @param attribute key of the sizing attribute ({@code PLACE_SETTINGS}, {@code WASHING_CAPACITY}...), as in
+     *                  {@code list_category_filters}
+     * @param unit      unit of the values
+     * @param reference size of the reference
+     * @param min       lowest size compared
+     * @param max       highest size compared
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record CapacityBand(String attribute, String unit, double reference, double min, double max) {
     }
 
     /** Result of {@code list_category_filters}. */

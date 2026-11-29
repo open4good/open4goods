@@ -61,8 +61,34 @@ class McpUsageRecorderTest {
         };
         recorder = new McpUsageRecorder(registry, sender, new McpClientNames(properties), jsonMapper,
                 () -> Set.of("search_products", "get_product", "list_categories", "explain_impact_score",
-                        "find_used_alternatives"),
+                        "find_used_alternatives", "find_better_alternatives"),
                 () -> Set.of("washing-machine", "tv"));
+    }
+
+    @Test
+    void betterAlternativesCountTheirAlternativesAndLinks() {
+        recorder.recordToolCall(call("find_better_alternatives", "claude", null, ToolOutcome.OK, 120, structuredResult("""
+                {"reference":{"gtin":"4242005321452","categoryId":"washing-machine","bestOffer":{"merchant":"m",
+                 "condition":"neuf","price":249.0}},"categoryId":"washing-machine",
+                 "appliedFilters":{"impactScoreAbove":6.0,"maxPrice":298.8,"priceRule":"r"},
+                 "alternatives":[
+                  {"product":{"gtin":"3701542106164","bestOffer":{"merchant":"m","condition":"neuf","price":279.99,
+                   "link":"https://nudger.fr/contrib/t?from=/mcp/claude"}},"impactScoreGain":6.1},
+                  {"product":{"gtin":"3615993780838"},"impactScoreGain":3.7}],
+                 "rankedBy":"ImpactScore décroissant","note":"n"}
+                """)));
+        // A reference without rating: no alternative, its own link still counts.
+        recorder.recordToolCall(call("find_better_alternatives", "claude", null, ToolOutcome.OK, 40, structuredResult("""
+                {"reference":{"gtin":"4242005777777","categoryId":"wine-cooler","bestOffer":{"merchant":"m",
+                 "condition":"neuf","price":499.0,"link":"https://nudger.fr/contrib/w?from=/mcp/claude"}},
+                 "categoryId":"wine-cooler","alternatives":[],"note":"Aucune alternative"}
+                """)));
+
+        assertThat(events).extracting(event -> event.props().get("tool"), event -> event.props().get("results"),
+                event -> event.props().get("links"), event -> event.props().get("category")).containsExactly(
+                        tuple("find_better_alternatives", "2-5", "true", "washing-machine"),
+                        tuple("find_better_alternatives", "0", "true", "uncovered"));
+        assertThat(timerCount("find_better_alternatives", "claude", "ok")).isEqualTo(2);
     }
 
     @Test
