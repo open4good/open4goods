@@ -13,6 +13,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  content-readability:
+    # Report only (GOU-3086): never fails on thresholds; `--strict` is not enabled.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.34.9
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: frontend
+      - name: Readability report (step summary and JSON artifact)
+        working-directory: frontend
+        run: node scripts/content-readability.mjs --json "$RUNNER_TEMP/content-readability.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: content-readability
+          path: ${{ runner.temp }}/content-readability.json
+
   build:
     runs-on: ubuntu-latest
     steps:
