@@ -565,6 +565,10 @@ useHead(() => ({
     display: flex
     justify-content: center
 
+.article-content :deep(h2),
+.article-content :deep(h3)
+  scroll-margin-top: 112px
+
 .article-content :deep(h2)
   font-size: clamp(1.5rem, 2vw, 2rem)
   margin-top: 1.5rem
@@ -601,6 +605,18 @@ useHead(() => ({
   max-width: 100%
   border-radius: 12px
   margin: 1.5rem 0
+
+.article-content :deep(figure)
+  margin: 1.5rem 0
+
+.article-content :deep(figure img)
+  margin: 0
+
+.article-content :deep(figcaption)
+  margin-top: 0.5rem
+  font-size: 0.875rem
+  text-align: center
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity))
 
 @media (max-width: 960px)
   .blog-article

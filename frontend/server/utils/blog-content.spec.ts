@@ -135,6 +135,46 @@ describe('blog-content', () => {
     })
   })
 
+  describe('heading anchors and figures', () => {
+    const render = async (md: string) =>
+      (await toBlogPostDto(doc({ rawbody: `---\ntitle: x\n---\n${md}` }))).body
+
+    it('gives H2/H3 an accent-free slug id and leaves other headings alone', async () => {
+      const body = await render('## Qu\'est-ce que l\'énergie ?\n\n### Été à Zürich\n\n#### Four')
+      expect(body).toContain('<h2 id="qu-est-ce-que-l-energie">')
+      expect(body).toContain('<h3 id="ete-a-zurich">')
+      expect(body).toContain('<h4>')
+    })
+
+    it('suffixes duplicate ids with -2, -3', async () => {
+      const body = await render('## Choix\n\n## Choix\n\n### Choix')
+      expect(body).toContain('id="choix"')
+      expect(body).toContain('id="choix-2"')
+      expect(body).toContain('id="choix-3"')
+    })
+
+    it('renders a titled image as figure/figcaption', async () => {
+      const body = await render('![Un salon](salon.png "Le <salon> idéal")')
+      expect(body).toContain('<figure>')
+      expect(body).toContain('<figcaption>Le &lt;salon&gt; idéal</figcaption>')
+      expect(body).not.toContain('title=')
+    })
+
+    it('leaves an image without title in its paragraph', async () => {
+      const body = await render('![Un salon](salon.png)')
+      expect(body).toContain('<p><img')
+      expect(body).not.toContain('figure')
+    })
+
+    it('keeps ids, figure and figcaption through the article sanitizer', async () => {
+      const { _sanitizeHtml } = await import('~~/shared/utils/sanitizer')
+      const body = await render('## Titre\n\n![a](b.png "Légende")')
+      const { sanitizedHtml } = _sanitizeHtml(body)
+      expect(sanitizedHtml.value).toContain('<h2 id="titre">')
+      expect(sanitizedHtml.value).toContain('<figcaption>Légende</figcaption>')
+    })
+  })
+
   describe('product widget directive', () => {
     const render = async (body: string) =>
       (await toBlogPostDto(doc({ rawbody: `---\ntitle: x\n---\n${body}` }))).body
@@ -264,7 +304,7 @@ describe('blog content without product widget', () => {
       )
   )
 
-  it.each(files)('%s renders as plain markdown-it', async fileName => {
+  it.each(files)('%s renders as plain markdown-it, apart from heading ids', async fileName => {
     const rawbody = readFileSync(resolve(contentDir, fileName), 'utf-8')
     const slug = fileName.replace(/\.md$/, '')
     const dto = await toBlogPostDto(doc({ path: `/blog/fr/${slug}`, rawbody }))
@@ -275,7 +315,7 @@ describe('blog content without product widget', () => {
       slug
     )
 
-    expect(dto.body).toBe(expected)
+    expect(dto.body.replace(/(<h[23]) id="[^"]*"/g, '$1')).toBe(expected)
   })
 })
 
