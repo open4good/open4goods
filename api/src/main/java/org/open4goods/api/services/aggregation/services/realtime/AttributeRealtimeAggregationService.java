@@ -636,8 +636,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 	/**
 	 * Applies the generic parser options configured on an attribute value. The {@code mappings} replace the whole
-	 * value; when {@code parser.tokenMatch} then finds a token inside it, the token goes through the
-	 * {@code mappings} too, so "MIDNIGHT BLACK" gives the token BLACK, mapped to NOIR.
+	 * value; when {@code parser.tokenMatch} then finds a token as a whole word in it (the longest one, see
+	 * {@link #findToken(String, List)}), the token goes through the {@code mappings} too, so "MIDNIGHT BLACK" gives
+	 * the token BLACK, mapped to NOIR.
 	 *
 	 * @param rawValue raw value from a datasource
 	 * @param attrConf attribute configuration containing parser options
@@ -748,21 +749,11 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		///////////////////
 
 		if (attrConf.getParser().getTokenMatch() != null) {
-			boolean found = false;
-
-			final String val = string;
-			for (final String match : attrConf.getParser().getTokenMatch()) {
-				if (val.contains(match)) {
-					string = attrConf.getMappings().getOrDefault(match, match);
-					found = true;
-					break;
-				}
-			}
-
-			if (!found) {
+			final String token = findToken(string, attrConf.getParser().getTokenMatch());
+			if (token == null) {
 				throw new ValidationException("Token " + string + " does not match  any fixed attribute ");
 			}
-
+			string = attrConf.getMappings().getOrDefault(token, token);
 		}
 
 		////////////////////////////////////
@@ -790,6 +781,49 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 		return string;
 
+	}
+
+	/**
+	 * Finds the {@code parser.tokenMatch} token of a value (GOU-2998). A token only matches a whole word: it starts at
+	 * the start of the value or after a character that is neither a letter nor a digit, and ends at the end of the
+	 * value or before such a character. Accented letters count as letters, so GRIS is not found in GRISÂTRE, OR is
+	 * not found in MULTICOLORE, CORAL or IVORY, and RED is not found in MULTICOLORED. {@code \b} is not used: it
+	 * cannot end a token on a {@code +}, as in A+++.
+	 * <p>
+	 * When several tokens are found, the longest one wins (A+++ before A++ before A, SEMI-INTÉGRÉ before INTÉGRÉ);
+	 * the order of the list breaks a tie of length.
+	 *
+	 * @param value  normalized value
+	 * @param tokens tokens of the attribute, in their configured order
+	 * @return the token found, or {@code null} when none is found as a whole word
+	 */
+	static String findToken(String value, List<String> tokens) {
+		String best = null;
+		for (String token : tokens) {
+			if ((best == null || token.length() > best.length()) && containsWholeWord(value, token)) {
+				best = token;
+			}
+		}
+		return best;
+	}
+
+	/**
+	 * Tells whether a token occurs in a value with no letter or digit right before or right after it. Every
+	 * occurrence is checked: in "ORANGE OR", the first OR is part of a word, the second one is not.
+	 */
+	private static boolean containsWholeWord(String value, String token) {
+		if (token == null || token.isEmpty()) {
+			return false;
+		}
+		for (int start = value.indexOf(token); start >= 0; start = value.indexOf(token, start + 1)) {
+			int end = start + token.length();
+			boolean wordBefore = start > 0 && Character.isLetterOrDigit(value.codePointBefore(start));
+			boolean wordAfter = end < value.length() && Character.isLetterOrDigit(value.codePointAt(end));
+			if (!wordBefore && !wordAfter) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

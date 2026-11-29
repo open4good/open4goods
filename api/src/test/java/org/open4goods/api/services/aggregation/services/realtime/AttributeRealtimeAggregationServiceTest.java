@@ -9,12 +9,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.open4goods.api.services.completion.EprelCompletionService;
@@ -766,6 +769,110 @@ class AttributeRealtimeAggregationServiceTest {
 		AttributeConfig technology = realAttribute("tv", "DISPLAY_TECHNOLOGY");
 
 		assertThat(service.parseValue(raw, technology, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-2998: a token only matches a whole word, bounded by the start or end of the value or by a character that is
+	 * neither a letter nor a digit. The longest token found wins, the list order breaks a tie of length.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', nullValues = "null", value = { "A+++|A+++", "A++|A++", "A+|A+", "A|A", "A+++ -10%|A+++",
+			"A+++-20%|A+++", "A++/A+++|A+++", "CLASSE A++|A++", "ENERGY CLASS B|B", "ÉNERGÉTIQUE F|F", "NON CLASSÉ|null",
+			"INCONNUE|null", "BA|null", "A1|null" })
+	void tokenIsFoundAsAWholeWordAndTheLongestWins(String value, String expected) {
+		List<String> energyClasses = List.of("A+++", "A++", "A+", "A", "B", "C", "D", "E", "F", "G");
+
+		assertThat(AttributeRealtimeAggregationService.findToken(value, energyClasses)).isEqualTo(expected);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', nullValues = "null", value = { "ORANGE OR|OR", "OR|OR", "OR/NOIR|NOIR", "GRIS-BLEU|GRIS",
+			"MULTICOLORE|null", "CORAL|null", "IVORY|null", "SAND STORM|null", "GRISÂTRE|null", "DORÉ|null" })
+	void tokenNextToALetterOrADigitIsNotAWord(String value, String expected) {
+		assertThat(AttributeRealtimeAggregationService.findToken(value, List.of("OR", "GRIS", "NOIR")))
+				.isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-2998: OR was found inside MULTICOLORE, CORAL, IVORY or "Sand storm", and RED inside MULTICOLORED, on the real
+	 * COLOR configuration of every vertical.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "smartphones|Multicolore|MULTICOLORE", "tv|Multicolor|MULTICOLORE",
+			"refrigerator|Multi-color|MULTICOLORE", "smartphones|Midnight Black|NOIR", "oven|Midnight Black|NOIR",
+			"smartphones|Storm grey|GRIS", "smartphones|Orange|ORANGE", "smartphones|Gold|OR", "smartphones|Doré|OR",
+			"smartphones|Rose gold|ROSE", "washing-machine|Blanc|BLANC", "dishwasher|Inox/Noir|NOIR" })
+	void colourTokenIsAWholeWord(String vertical, String raw, String expected) throws Exception {
+		AttributeConfig color = realAttribute(vertical, "COLOR");
+
+		assertThat(service.parseValue(raw, color, verticalConfig)).isEqualTo(expected);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "smartphones|Sand storm", "tv|Horizon" })
+	void colourInsideAWordIsNotMatched(String vertical, String raw) {
+		AttributeConfig color = realAttribute(vertical, "COLOR");
+
+		assertThatThrownBy(() -> service.parseValue(raw, color, verticalConfig))
+				.isInstanceOf(ValidationException.class);
+	}
+
+	/**
+	 * GOU-2998: the energy class goes through the same matching in every vertical (air conditioners override the
+	 * attribute). A class written in a sentence was read as the first letter found inside a word: "Energy class B" as
+	 * A (in CLASS), "Classe énergétique F" as E (in ÉNERGÉTIQUE), "Non classé" as A.
+	 */
+	@ParameterizedTest
+	@MethodSource("energyClassCases")
+	void energyClassIsReadAsAWholeWord(String vertical, String raw, String expected) throws Exception {
+		AttributeConfig energyClass = realAttribute(vertical, "CLASSE_ENERGY");
+
+		if (expected == null) {
+			assertThatThrownBy(() -> service.parseValue(raw, energyClass, verticalConfig))
+					.isInstanceOf(ValidationException.class);
+		} else {
+			assertThat(service.parseValue(raw, energyClass, verticalConfig)).isEqualTo(expected);
+		}
+	}
+
+	static Stream<Arguments> energyClassCases() {
+		List<String[]> cases = List.of(new String[] { "A+++", "A+++" }, new String[] { "A++", "A++" },
+				new String[] { "A+", "A+" }, new String[] { "A", "A" }, new String[] { "a", "A" },
+				new String[] { "G", "G" }, new String[] { "Classe A++", "A++" }, new String[] { "Classe A", "A" },
+				new String[] { "A+++ -10%", "A+++" }, new String[] { "APPP", "A+++" }, new String[] { "A ++", "A++" },
+				new String[] { "A-40%", "A" }, new String[] { "Classe énergétique : E", "E" },
+				new String[] { "Classe énergétique F", "F" }, new String[] { "Energy class B", "B" },
+				new String[] { "Non classé", null }, new String[] { "Inconnue", null });
+		return Stream.of("air-conditioner", "dishwasher", "freezer", "oven", "refrigerator", "smartphones", "tv",
+				"washing-machine", "wine-cooler")
+				.flatMap(vertical -> cases.stream().map(c -> Arguments.of(vertical, c[0], c[1])));
+	}
+
+	/**
+	 * GOU-2998: the smartphone repairability and drop classes have no CLASSE delete token: "Classe B" was read as A.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "EU_REPAIRABILITY_CLASS|A|A", "EU_REPAIRABILITY_CLASS|E|E",
+			"EU_REPAIRABILITY_CLASS|Classe B|B", "FREE_FALL_RELIABILITY_CLASS|C|C",
+			"FREE_FALL_RELIABILITY_CLASS|Classe E|E" })
+	void smartphoneClassIsReadAsAWholeWord(String key, String raw, String expected) throws Exception {
+		AttributeConfig attribute = realAttribute("smartphones", key);
+
+		assertThat(service.parseValue(raw, attribute, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-2998: a longer token wins over a token found inside it: SEMI-INTÉGRÉ was indexed INTÉGRÉ, the token listed
+	 * first.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "dishwasher|INSTALLATION_TYPE|Semi-intégré|SEMI-INTÉGRÉ",
+			"dishwasher|INSTALLATION_TYPE|Intégré|INTÉGRÉ", "tv|DISPLAY_TECHNOLOGY|QD-OLED|QD-OLED",
+			"tv|DISPLAY_TECHNOLOGY|Neo QLED|NEO QLED", "tv|DISPLAY_TECHNOLOGY|LED|LED" })
+	void longestTokenWins(String vertical, String key, String raw, String expected) throws Exception {
+		AttributeConfig attribute = realAttribute(vertical, key);
+
+		assertThat(service.parseValue(raw, attribute, verticalConfig)).isEqualTo(expected);
 	}
 
 	/**
