@@ -1,6 +1,5 @@
 <template>
   <v-btn
-    v-if="enabled"
     :to="target"
     color="primary"
     variant="tonal"
@@ -18,7 +17,8 @@ import type { RouteLocationRaw } from 'vue-router'
 /**
  * "Poser ma question" entry of category and product pages (GOU-2818). The form
  * lives on `/questions`; the vertical and, on a product page, the product name
- * travel as query parameters, so the page stays cacheable HTML.
+ * travel as query parameters, so the page stays cacheable HTML. The caller
+ * renders it, and its container, only when `questionsEnabled` is on.
  */
 const props = defineProps<{
   verticalId: string
@@ -27,9 +27,6 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const enabled = computed(() =>
-  Boolean(useRuntimeConfig().public.questionsEnabled)
-)
 
 const target = computed<RouteLocationRaw>(() => ({
   path: '/questions',

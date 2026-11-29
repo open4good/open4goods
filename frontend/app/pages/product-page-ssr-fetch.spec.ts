@@ -1,5 +1,5 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 
 const messages: Record<string, unknown> = {
@@ -69,9 +69,11 @@ mockNuxtImport('useRequestHeaders', () => () => ({
   host: 'beta.nudger.fr',
   'x-forwarded-host': 'beta.nudger.fr',
 }))
-mockNuxtImport('useRuntimeConfig', () => () => ({
-  public: { hcaptchaSiteKey: 'key' },
+const runtimePublic = vi.hoisted(() => ({
+  hcaptchaSiteKey: 'key',
+  questionsEnabled: false,
 }))
+mockNuxtImport('useRuntimeConfig', () => () => ({ public: runtimePublic }))
 mockNuxtImport('useSeoMeta', () => vi.fn())
 mockNuxtImport('useHead', () => vi.fn())
 mockNuxtImport('navigateTo', () => vi.fn())
@@ -167,5 +169,52 @@ describe('ProductPage SSR fetch (GOU-468)', () => {
       host: 'beta.nudger.fr',
       'x-forwarded-host': 'beta.nudger.fr',
     })
+  })
+})
+
+// GOU-2818: with the questions flag off, the section must not render at all (no empty flex item).
+describe('ProductPage questions section', () => {
+  beforeEach(() => {
+    requestFetchMock.mockReset()
+    requestFetchMock.mockImplementation(async (url: string) =>
+      url.startsWith('/api/products/') ? productMockData : {}
+    )
+    selectCategoryBySlugMock.mockReset()
+    selectCategoryBySlugMock.mockResolvedValue({
+      id: 'tv',
+      verticalHomeUrl: 'televiseurs',
+      verticalHomeTitle: 'Téléviseurs',
+    })
+    routeMock.params.slug = [
+      'televiseurs',
+      '8427973010706-rouleau-pour-couvre-livre-depliant-1-50x0-50',
+    ]
+    routeMock.path =
+      '/televiseurs/8427973010706-rouleau-pour-couvre-livre-depliant-1-50x0-50'
+  })
+
+  afterEach(() => {
+    runtimePublic.questionsEnabled = false
+  })
+
+  it('renders no section when the flag is off', async () => {
+    const wrapper = await mountProductPage()
+
+    expect(wrapper.find('[data-test="product-question-ask"]').exists()).toBe(
+      false
+    )
+  })
+
+  it('renders the section and its button when the flag is on', async () => {
+    runtimePublic.questionsEnabled = true
+
+    const wrapper = await mountProductPage()
+
+    expect(
+      wrapper
+        .find('[data-test="product-question-ask"]')
+        .find('[data-test="question-ask-button"]')
+        .exists()
+    ).toBe(true)
   })
 })

@@ -1,5 +1,5 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref, nextTick } from 'vue'
 import { useNuxtApp } from '#app'
 import CategoryPage from './CategoryPage.vue'
@@ -115,5 +115,47 @@ describe('CategoryPage hydration (GOU-2269)', () => {
     vm.filtersCollapsed = false
     await nextTick()
     expect(document.cookie).toContain('category-page-filters-collapsed=false')
+  })
+
+  // GOU-2818: with the questions flag off, the block and its spacer must not render at all.
+  describe('questions block', () => {
+    const mountWithStubs = () =>
+      mountSuspended(CategoryPage, {
+        props: { slug: 'climatiseurs' },
+        global: {
+          stubs: {
+            VNavigationDrawer: { template: '<div><slot /></div>' },
+            VBottomSheet: true,
+            VDialog: true,
+          },
+        },
+      })
+
+    afterEach(() => {
+      useRuntimeConfig().public.questionsEnabled = false
+    })
+
+    it('renders no container when the flag is off', async () => {
+      useRuntimeConfig().public.questionsEnabled = false
+
+      const wrapper = await mountWithStubs()
+
+      expect(wrapper.find('[data-test="category-question-ask"]').exists()).toBe(
+        false
+      )
+    })
+
+    it('renders the container and its button when the flag is on', async () => {
+      useRuntimeConfig().public.questionsEnabled = true
+
+      const wrapper = await mountWithStubs()
+
+      expect(
+        wrapper
+          .find('[data-test="category-question-ask"]')
+          .find('[data-test="question-ask-button"]')
+          .exists()
+      ).toBe(true)
+    })
   })
 })

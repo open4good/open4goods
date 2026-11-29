@@ -478,7 +478,11 @@
             </v-btn>
           </section>
 
-          <div v-if="verticalId" class="d-flex justify-center my-6">
+          <div
+            v-if="questionsEnabled && verticalId"
+            class="d-flex justify-center my-6"
+            data-test="category-question-ask"
+          >
             <QuestionAskButton :vertical-id="verticalId" source="category" />
           </div>
 
@@ -1016,6 +1020,11 @@ type StructuredDataScript = {
 }
 
 const verticalId = computed(() => category.value?.id ?? null)
+// Gates the whole "Poser ma question" block, so a disabled flag leaves no empty spacer.
+const runtimeConfig = useRuntimeConfig()
+const questionsEnabled = computed(() =>
+  Boolean(runtimeConfig.public.questionsEnabled)
+)
 
 const productError = ref<string | null>(null)
 
