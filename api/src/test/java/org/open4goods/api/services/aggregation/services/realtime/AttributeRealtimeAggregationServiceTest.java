@@ -809,6 +809,21 @@ class AttributeRealtimeAggregationServiceTest {
 				.isInstanceOf(ValidationException.class);
 	}
 
+	/**
+	 * EPREL powerDelayStart is the power drawn in delay start mode, in W (3.99 W for the Hisense HV642A65, EPREL
+	 * 2644214): it was shown as a "Départ différé" in hours.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "3.99|3.99", "3,99|3.99", "0.5 W|0.5", "500 mW|0.5" })
+	void delayStartPowerIsReadInWatts(String raw, String expected) throws Exception {
+		AttributeConfig delayStart = realAttribute("dishwasher", "POWERDELAYSTART");
+
+		assertThat(delayStart.getSuffix().get("default")).isEqualTo("W");
+		assertThat(delayStart.getUnit()).isNull();
+		assertThat(delayStart.getName().get("fr")).isEqualTo("Consommation en départ différé");
+		assertThat(service.parseValue(raw, delayStart, verticalConfig)).isEqualTo(expected);
+	}
+
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = { "DRYINGPERFORMANCEINDEXV2|0.86|0.86", "DRYINGPERFORMANCEINDEXV2|1.605|1.605",
 			"DRYINGPERFORMANCEINDEXV2|1,07|1.07", "DRYINGPERFORMANCEINDEXV2|0.8|0.8",

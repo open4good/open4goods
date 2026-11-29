@@ -1,16 +1,25 @@
 key: "POWERDELAYSTART"
 faIcon: "mdi-clock-start"
+# EPREL powerDelayStart: the power drawn in delay start mode, in W (3.99 W on EPREL registration 2644214, Hisense
+# HV642A65), not a delay in hours. The suffix W also sends the value through the watt conversion ("4 mW", "0,5 W").
 name:
-  default: "Start delay"
-  fr: "Départ différé"
+  default: "Power consumption (delay start)"
+  fr: "Consommation en départ différé"
 filteringType: "NUMERIC"
-unit:
-  default: "h"
+suffix:
+  default: "W"
+  fr: "W"
 asScore: false
+referentials:
+  eprel:
+    - featureName: "powerDelayStart"
 synonyms:
   all:
     - "POWERDELAYSTART"
 parser:
   normalize: true
   trim: true
+  upperCase: true
   removeParenthesis: false
+  deleteTokens:
+    - "W"
