@@ -67,6 +67,17 @@ public class OfferFreshnessService {
     }
 
     /**
+     * Oldest timestamp a fresh offer can have now: an offer stamped at or after this instant is fresh
+     * ({@link #isFresh(AggregatedPrice)}), an older one or one without timestamp is stale. Elasticsearch queries
+     * use it to apply the same rule to indexed timestamps.
+     *
+     * @return epoch millis, {@code now - maxAge}
+     */
+    public long freshSince() {
+        return clock.millis() - maxAge.toMillis();
+    }
+
+    /**
      * Tell whether a product page may be indexed: it has a fresh offer or an ImpactScore of the vertical's current
      * methodology. Same rule as the product sitemap ({@link ProductIndexability}, GOU-2705).
      *

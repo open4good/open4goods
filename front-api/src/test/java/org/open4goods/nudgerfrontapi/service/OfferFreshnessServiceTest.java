@@ -55,6 +55,19 @@ class OfferFreshnessServiceTest {
     }
 
     @Test
+    void freshSinceIsTheOldestTimestampOfAFreshOffer() {
+        OfferFreshnessProperties properties = new OfferFreshnessProperties();
+        properties.setMaxAge(Duration.ofDays(3));
+        OfferFreshnessService threeDays = new OfferFreshnessService(properties, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        long freshSince = threeDays.freshSince();
+
+        assertThat(freshSince).isEqualTo(NOW.toEpochMilli() - Duration.ofDays(3).toMillis());
+        assertThat(threeDays.isFresh(offer("shop", 10.0, ProductCondition.NEW, freshSince))).isTrue();
+        assertThat(threeDays.isFresh(offer("shop", 10.0, ProductCondition.NEW, freshSince - 1))).isFalse();
+    }
+
+    @Test
     void maxAgeIsConfigurable() {
         OfferFreshnessProperties properties = new OfferFreshnessProperties();
         properties.setMaxAge(Duration.ofDays(30));
