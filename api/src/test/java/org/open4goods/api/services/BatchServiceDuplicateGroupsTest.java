@@ -10,6 +10,12 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * Verifies the duplicate groups step of {@link BatchService} (GOU-2733): the pages of the vertical are grouped,
@@ -44,6 +50,30 @@ class BatchServiceDuplicateGroupsTest {
 		assertThat(excluded.getDuplicateGroup()).isNull();
 		assertThat(moved.getDuplicateGroup()).isSameAs(stale);
 		assertThat(master.getDuplicateGroup().getGtins()).containsExactly("8000000000001", "8000000000009");
+	}
+
+	@Test
+	void theCountsAreLoggedOnTheTimingsLogger() {
+		Product master = page(8_000_000_000_001L, "dishwasher", true);
+		Product other = page(8_000_000_000_009L, "dishwasher", false);
+
+		Logger timings = (Logger) LoggerFactory.getLogger(BatchService.TIMINGS_LOGGER);
+		Level level = timings.getLevel();
+		timings.setLevel(Level.INFO);
+		ListAppender<ILoggingEvent> appender = new ListAppender<>();
+		appender.start();
+		timings.addAppender(appender);
+		try {
+			BatchService.assignDuplicateGroups(List.of(master, other), vertical());
+		} finally {
+			timings.detachAppender(appender);
+			timings.setLevel(level);
+		}
+
+		assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage())
+				.isEqualTo("Duplicate groups of vertical dishwasher (canonical to the master disabled) : 1 groups, "
+						+ "2 pages, 1 pages canonicalised, 0 groups without indexable page, 0 master changes, "
+						+ "0 pending challengers"));
 	}
 
 	private static Product page(long id, String vertical, boolean offered) {
