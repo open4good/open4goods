@@ -1,7 +1,7 @@
 ---
 title: "Qu'est-ce qu'une entreprise AI-Native ?"
 description: "Vous vous demandez qu'est-ce qu'une entreprise AI-Native ? Nudger vous en dit plus dans ce nouvel article de blog !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "IA"

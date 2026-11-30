@@ -1,7 +1,7 @@
 ---
 title: "Impact écologique d'un lave-vaisselle"
 description: "Nudger se penche dans cet article sur l'impact environnemental des lave-vaisselles. "
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

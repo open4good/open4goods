@@ -1,7 +1,7 @@
 ---
 title: "Black Friday : comment repérer une fausse promotion sur une TV"
 description: "Un “-30 %” sur une TV ne dit rien sans le prix d'avant. La règle, 4 vérifications simples et un exemple chiffré tiré de l'historique de prix Nudger."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "tv"

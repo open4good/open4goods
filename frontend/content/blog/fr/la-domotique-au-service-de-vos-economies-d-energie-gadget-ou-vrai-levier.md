@@ -1,7 +1,7 @@
 ---
 title: "La domotique au service de vos économies d'énergie : gadget ou vrai levier ?"
 description: "Nudger se penche sur les évolutions modernes de la domotique au service de nos économies d'énergie au quotidien !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

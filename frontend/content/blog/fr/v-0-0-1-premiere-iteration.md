@@ -1,7 +1,7 @@
 ---
 title: "v 0.0.1 : Première itération"
 description: "Au menu de cette première itération : intégration de la base Yuka (pour rigoler), nouvelle catégorie d'articles sur les cafetières, et un outil de feedback sur notre site. Nous avons aussi établi un partenariat avec Afilae et notre base de données atteint maintenant 28 millions de produits !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "News"

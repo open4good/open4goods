@@ -1,7 +1,7 @@
 ---
 title: "Ouverture du prototype !"
 description: "Notre site Nudger.fr est désormais en ligne avec la version 0.1.0, ouvrant la voie à un cycle de release suivi et communiqué. Nous travaillons activement sur l'UX, la correction de bugs, et l'amélioration de notre business model."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "News"

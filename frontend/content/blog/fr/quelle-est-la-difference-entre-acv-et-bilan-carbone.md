@@ -1,7 +1,7 @@
 ---
 title: "Quelle est la différence entre ACV et bilan carbone ?"
 description: "Vous vous demandez quelle est la différence entre ACV et bilan carbone ? Nudger vous répond dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

@@ -1,7 +1,7 @@
 ---
 title: "Quel volume de four choisir ? 60 L, 70 L ou plus selon le foyer"
 description: "Volume utile, foyer, usage : quel four choisir ? Repères par nombre de personnes et fours les mieux notés."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "fours"

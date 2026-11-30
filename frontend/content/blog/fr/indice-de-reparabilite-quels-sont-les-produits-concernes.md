@@ -1,7 +1,7 @@
 ---
 title: "Indice de réparabilité : quels sont les produits concernés ?"
 description: "Vous vous demandez quels sont les produits concernés par l'indice de réparabilité ? Nudger se penche sur la question !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

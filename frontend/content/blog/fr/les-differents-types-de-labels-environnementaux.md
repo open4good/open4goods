@@ -1,7 +1,7 @@
 ---
 title: "Les différents types de labels environnementaux"
 description: "Nudger vous parle plus en détail dans cet article des différents types de labels environnementaux."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "ESG"

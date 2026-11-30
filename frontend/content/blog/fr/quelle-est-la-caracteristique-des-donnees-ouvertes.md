@@ -1,7 +1,7 @@
 ---
 title: "Quelle est la caractéristique des données ouvertes ?"
 description: "Nudger vous décrypte dans cet article le concept de la donnée ouverte (open data) et vous en révèle la principale caractéristique !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Open Data"

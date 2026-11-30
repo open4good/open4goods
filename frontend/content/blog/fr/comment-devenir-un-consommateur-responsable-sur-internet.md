@@ -1,7 +1,7 @@
 ---
 title: "Comment devenir un consommateur responsable sur internet ?"
 description: "Nudger vous propose dans cet article quelques pistes de réflexion pour savoir comment devenir un consommateur responsable sur internet. "
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

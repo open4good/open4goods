@@ -1,7 +1,7 @@
 ---
 title: "L'impact environnemental des retours de colis dans le e-commerce"
 description: "Nudger vous propose d'étudier un impact environnemental du e-commerce souvent négligé : celui généré par les retours de colis."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

@@ -1,7 +1,7 @@
 ---
 title: "La durée de vie de nos produits électroniques : c'était mieux avant ?"
 description: "Est-ce que, concrètement la durée de vie des produits électroniques était meilleure avant ? C'est la question qu'évalue Nudger dans cet article."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

@@ -3,7 +3,7 @@ title: "Quels sont les grands principes d'impact environnemental évalués dans 
 description: "Vous vous demandez quels sont les grands principes d'impact environnemental évalués dans une ACV ? Nudger se penche sur la question !
 
  "
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

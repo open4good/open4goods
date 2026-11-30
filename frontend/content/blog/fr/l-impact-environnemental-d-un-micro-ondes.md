@@ -1,7 +1,7 @@
 ---
 title: "L'impact environnemental d'un micro-ondes"
 description: "Vous vous demandez quel est l'impact environnemental d'un micro-ondes ? Nudger vous en dit plus dans cet article. "
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

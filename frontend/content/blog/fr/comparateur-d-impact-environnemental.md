@@ -1,7 +1,7 @@
 ---
 title: "Comparateur d'impact environnemental"
 description: "À la recherche d'un comparateur d'impact environnemental ? Ne manquez pas de découvrir l'initiative Nudger !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

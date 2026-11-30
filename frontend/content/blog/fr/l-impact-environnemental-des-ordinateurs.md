@@ -1,7 +1,7 @@
 ---
 title: "L'impact environnemental des ordinateurs "
 description: "Savez-vous quel est l'impact environnemental des ordinateurs, et comment essayer de le limiter lors de votre acquisition ? Nudger vous en dit plus !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

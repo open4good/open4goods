@@ -1,7 +1,7 @@
 ---
 title: "Acheter consciemment : ça veut dire quoi ?"
 description: "On parle souvent d'acheter consciemment pour réduire son impact, mais concrètement, ça veut dire quoi ? Réponse dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

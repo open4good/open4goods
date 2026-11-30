@@ -1,3 +1,4 @@
+import { isOrganizationAuthor } from './blog-author'
 import { compactJsonLd, type JsonLdValue } from './product-jsonld'
 
 export interface BlogJsonLdSiteInfo {
@@ -90,6 +91,14 @@ const buildBreadcrumbEntry = (
     })),
   })
 
+// The team byline is the site organization; a named byline (e.g. "Thomas") is a person.
+const buildAuthorEntry = (siteOrigin: string, author: string | undefined) => {
+  const name = normalizeString(author)
+  return name && !isOrganizationAuthor(name)
+    ? { '@type': 'Person', name }
+    : { '@id': `${siteBase(siteOrigin)}#organization` }
+}
+
 const buildBlogPostingEntry = (siteOrigin: string, post: BlogJsonLdPosting) => {
   const url = normalizeString(post.url)
   const absoluteUrl = url ? (toAbsoluteUrl(siteOrigin, url) ?? url) : undefined
@@ -106,7 +115,7 @@ const buildBlogPostingEntry = (siteOrigin: string, post: BlogJsonLdPosting) => {
       .filter((value): value is string => Boolean(value)),
     datePublished: normalizeString(post.datePublished),
     dateModified: normalizeString(post.dateModified),
-    author: { '@id': `${siteBase(siteOrigin)}#organization` },
+    author: buildAuthorEntry(siteOrigin, post.author),
   })
 }
 

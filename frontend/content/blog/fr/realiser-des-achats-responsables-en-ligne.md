@@ -1,7 +1,7 @@
 ---
 title: "Réaliser des achats responsables en ligne"
 description: "Vous vous demandez comment concilier achats en ligne et responsabilité environnementale ? Nudger se penche sur la question dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Compensation environnementale"
