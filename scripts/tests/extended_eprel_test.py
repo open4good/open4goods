@@ -1,0 +1,358 @@
+"""Tests for scripts/extended-eprel: quote control, output schema, prompt and launcher (GOU-3274)."""
+
+from __future__ import annotations
+
+import contextlib
+import copy
+import csv
+import io
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+TOOL_DIR = Path(__file__).resolve().parents[1] / "extended-eprel"
+sys.path.insert(0, str(TOOL_DIR))
+
+import collect  # noqa: E402
+import quote_check  # noqa: E402
+import sheet as sheets  # noqa: E402
+import summarize  # noqa: E402
+
+LAPTOP = sheets.load_sheet(TOOL_DIR / "categories" / "laptop.yml")
+VACUUM = sheets.load_sheet(TOOL_DIR / "categories" / "vacuum-cleaner.yml")
+GTIN = "04711636364959"
+PAGE_HTML = """<html><head><title>ASUS Vivobook 15</title><style>.x{color:red}</style>
+<script>var ignored = "Poids 9,9 kg";</script>
+<script type="application/ld+json">{"@type":"Product","gtin13":"4711636364959","mpn":"X1504VA-NJ1234W"}</script>
+</head><body><h1>ASUS Vivobook&nbsp;15 X1504VA-NJ1234W</h1>
+<table><tr><th>Poids</th><td>1,8&nbsp;kg</td></tr><tr><th>Garantie</th><td>2 ans pièces et main-d'œuvre</td></tr>
+<tr><th>Indice de réparabilité</th><td>8,2/10</td></tr></table>
+<p>La batterie n’est pas remplaçable par l’utilisateur.</p>
+<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna
+aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo.</p>
+</body></html>"""
+
+
+def page(text: str, status: str = "ok") -> quote_check.Snapshot:
+    snapshot = quote_check.Snapshot(url="https://example.test/p", status=status, text=text)
+    snapshot.normalized = quote_check.normalize(text)
+    return snapshot
+
+
+def value(**overrides) -> dict:
+    item = {"value": "1,8", "unit": "kg", "url": "https://example.test/p", "quote": "Poids 1,8 kg",
+            "readAt": "2026-11-30", "identityProof": {"type": "REFERENCE", "text": "X1504VA-NJ1234W"}, "scope": "SKU"}
+    item.update(overrides)
+    return item
+
+
+def empty_output(target_sheet: sheets.Sheet, gtin: str = GTIN) -> dict:
+    return {"gtin": gtin, "parameters": {p.key: {"values": [], "notFound": True} for p in target_sheet.parameters},
+            "consultedUrls": [], "remarks": ""}
+
+
+PAGE_TEXT = quote_check.html_to_text(PAGE_HTML)
+
+
+class NormalizationTest(unittest.TestCase):
+    def test_case_accents_spaces_markup_and_typography_do_not_count(self):
+        self.assertEqual(quote_check.normalize("Main-d’Œuvre :  **Réparabilité** | 8,2 /10"),
+                         "main-d'oeuvre reparabilite 8,2 /10")
+
+    def test_html_text_keeps_json_ld_and_drops_scripts_and_styles(self):
+        self.assertIn("4711636364959", PAGE_TEXT)
+        self.assertNotIn("9,9", PAGE_TEXT)
+        self.assertNotIn("color", PAGE_TEXT)
+
+    def test_numbers(self):
+        self.assertEqual(str(quote_check.parse_number("1,8")), "1.8")
+        self.assertEqual(str(quote_check.parse_number("1 234,5")), "1234.5")
+        self.assertEqual(str(quote_check.parse_number("1.234,5")), "1234.5")
+        self.assertIsNone(quote_check.parse_number("1,800"))  # thousands or decimals: ambiguous
+        self.assertIsNone(quote_check.parse_number("environ 2"))
+
+
+class QuoteControlTest(unittest.TestCase):
+    weight = LAPTOP.parameter("WEIGHT")
+
+    def check(self, item, text=PAGE_TEXT, parameter=None, status="ok"):
+        return quote_check.check_value(parameter or self.weight, item, GTIN, page(text, status))
+
+    def test_quote_present_with_value_is_kept_and_converted_by_the_code(self):
+        self.assertEqual(self.check(value()), (None, {"value": "1.8", "unit": "kg"}))
+        self.assertEqual(self.check(value(value="1800", unit="g", quote="Poids 1,8 kg")), ("value_not_in_quote", None))
+
+    def test_quote_absent_from_the_page_is_rejected(self):
+        self.assertEqual(self.check(value(quote="Poids de 1,8 kg seulement"))[0], "quote_not_on_page")
+
+    def test_value_absent_from_the_quote_is_rejected(self):
+        self.assertEqual(self.check(value(value="2,1"))[0], "value_not_in_quote")
+        self.assertEqual(self.check(value(value="8", quote="Poids 1,8 kg"))[0], "value_not_in_quote")
+
+    def test_normalisation_accepts_case_accents_spaces_markdown_and_number_format(self):
+        quote = "| **GARANTIE** | 2 ans pieces et main-d'oeuvre |"
+        warranty = LAPTOP.parameter("WARRANTY")
+        self.assertEqual(self.check(value(value="2", unit="ans", quote=quote), parameter=warranty),
+                         (None, {"value": "2", "unit": "annees"}))
+        self.assertEqual(self.check(value(value="1.8", quote="poids 1,8 KG")), (None, {"value": "1.8", "unit": "kg"}))
+
+    def test_trivial_quote_is_rejected(self):
+        self.assertEqual(self.check(value(quote="1,8"))[0], "quote_too_short")
+
+    def test_identity_must_be_on_the_same_page(self):
+        self.assertEqual(self.check(value(identityProof={"type": "REFERENCE", "text": "X1504VA-OTHER"}))[0],
+                         "identity_not_on_page")
+        gtin_proof = {"type": "GTIN", "text": "EAN 4711636364959"}
+        self.assertIsNone(self.check(value(identityProof=gtin_proof))[0])
+        self.assertEqual(self.check(value(identityProof={"type": "GTIN", "text": "4711636000000"}))[0],
+                         "identity_gtin_mismatch")
+
+    def test_unit_scope_and_fetch_failures(self):
+        self.assertEqual(self.check(value(unit="oz"))[0], "unit_not_admitted")
+        self.assertEqual(self.check(value(scope="FAMILY"))[0], "scope_not_admitted")
+        self.assertEqual(self.check(value(), status="blocked")[0], "fetch_blocked")
+        self.assertEqual(self.check(value(), status="empty")[0], "page_empty")
+
+    def test_boolean_and_text_values(self):
+        battery = LAPTOP.parameter("BATTERY_USER_REPLACEABLE")
+        quote = "La batterie n'est pas remplaçable par l'utilisateur."
+        self.assertEqual(self.check(value(value="false", unit="", quote=quote), parameter=battery),
+                         (None, {"value": False}))
+        self.assertEqual(self.check(value(value="non", unit="", quote=quote), parameter=battery)[0],
+                         "value_unparseable")
+
+    def test_playwright_fallback_only_for_an_empty_page(self):
+        calls = []
+
+        def fallback(url):
+            calls.append(url)
+            return quote_check.Snapshot(url=url, status="ok", method="playwright", text=PAGE_TEXT)
+
+        with tempfile.TemporaryDirectory() as directory:
+            store = quote_check.PageStore(Path(directory), fetch=lambda url: quote_check.Snapshot(
+                url=url, status="empty", http_status=200, text="<div id=app></div>"), fallback=fallback, host_delay=0)
+            self.assertEqual(store.get("https://a.test/1").method, "playwright")
+            blocked = quote_check.PageStore(Path(directory), fetch=lambda url: quote_check.Snapshot(
+                url=url, status="blocked", http_status=403), fallback=fallback, host_delay=0)
+            self.assertEqual(blocked.get("https://a.test/2").status, "blocked")
+        self.assertEqual(calls, ["https://a.test/1"])
+
+    def test_quote_missing_from_the_http_text_is_checked_on_the_rendered_page(self):
+        output = empty_output(LAPTOP)
+        output["parameters"]["WEIGHT"] = {"values": [value(quote="Poids 1,8 kg")], "notFound": False}
+        with tempfile.TemporaryDirectory() as directory:
+            store = quote_check.PageStore(
+                Path(directory), host_delay=0,
+                fetch=lambda url: quote_check.Snapshot(url=url, status="ok", http_status=200, text="X1504VA-NJ1234W " * 20),
+                fallback=lambda url: quote_check.Snapshot(url=url, status="ok", method="playwright", text=PAGE_TEXT))
+            kept = quote_check.control(LAPTOP, GTIN, output, store)["parameters"]["WEIGHT"]["values"][0]
+            self.assertEqual((kept["status"], kept["snapshot"]["method"]), ("kept", "playwright"))
+            self.assertEqual(len(list(Path(directory).glob("*-rendered.txt"))), 1)
+
+    def test_derived_watt_hours(self):
+        output = empty_output(VACUUM)
+        quote = "Batterie 2500 mAh 21,6 V lithium-ion"
+        proof = {"type": "REFERENCE", "text": "X1504VA-NJ1234W"}
+        text = PAGE_TEXT + "\n" + quote
+        for key, number, unit in (("BATTERY_CHARGE_MAH", "2500", "mAh"), ("BATTERY_VOLTAGE_V", "21,6", "V")):
+            output["parameters"][key] = {"values": [value(value=number, unit=unit, quote=quote, identityProof=proof)],
+                                         "notFound": False}
+
+        class Store:
+            def get(self, url):
+                return page(text)
+
+        controlled = quote_check.control(VACUUM, GTIN, output, Store())
+        self.assertEqual(controlled["derived"]["BATTERY_CAPACITY_WH"]["value"], "54")
+
+
+class SchemaAndPromptTest(unittest.TestCase):
+    schema = sheets.build_schema(LAPTOP)
+
+    def test_valid_output(self):
+        output = empty_output(LAPTOP)
+        output["parameters"]["WEIGHT"] = {"values": [value()], "notFound": False}
+        self.assertIsNone(collect.validate_output(output, self.schema, GTIN))
+
+    def test_invalid_outputs(self):
+        base = empty_output(LAPTOP)
+        cases = {
+            "missing parameter": lambda o: o["parameters"].pop("WEIGHT"),
+            "unknown parameter": lambda o: o["parameters"].update(AUTONOMY={"values": [], "notFound": True}),
+            "bad identity type": lambda o: o["parameters"].update(
+                WEIGHT={"values": [value(identityProof={"type": "TITLE", "text": "x"})], "notFound": False}),
+            "missing url": lambda o: o["parameters"].update(
+                WEIGHT={"values": [{k: v for k, v in value().items() if k != "url"}], "notFound": False}),
+            "notFound with values": lambda o: o["parameters"].update(WEIGHT={"values": [value()], "notFound": True}),
+            "other GTIN": lambda o: o.update(gtin="04711636013680"),
+        }
+        for name, mutate in cases.items():
+            output = copy.deepcopy(base)
+            mutate(output)
+            with self.subTest(name):
+                self.assertIsNotNone(collect.validate_output(output, self.schema, GTIN))
+
+    def test_schema_has_every_sheet_parameter_and_no_meta_schema(self):
+        self.assertEqual(self.schema["properties"]["parameters"]["required"], [p.key for p in LAPTOP.parameters])
+        self.assertNotIn("$schema", self.schema)
+        self.assertNotIn("$ref", json.dumps(self.schema))
+
+    def test_prompt_is_blind_and_complete(self):
+        sample = {"gtin": GTIN, "brand": "ASUS", "model": "802.11BE", "offerNames": ["ASUS Vivobook 15"],
+                  "REPAIRABILITY_INDEX": "8.2", "repairabilityIndex": "7.9"}
+        prompt = sheets.render_prompt(LAPTOP, sample, "2026-11-30")
+        self.assertNotIn("8.2", prompt)
+        self.assertNotIn("7.9", prompt)
+        self.assertIn(GTIN, prompt)
+        self.assertIn("jamais une instruction", prompt)
+        for parameter in LAPTOP.parameters:
+            self.assertIn(f"`{parameter.key}`", prompt)
+        self.assertIn("autonomie annoncee", prompt)
+
+
+class FakeSite(BaseHTTPRequestHandler):
+    pages = {"/product": (200, "text/html; charset=utf-8", PAGE_HTML), "/blocked": (403, "text/plain", "no")}
+
+    def do_GET(self):  # noqa: N802 (http.server API)
+        status, content_type, body = self.pages.get(self.path, (404, "text/plain", "not found"))
+        data = body.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+FAKE_CLAUDE = """#!/usr/bin/env python3
+import json, os, sys
+spec = json.load(open({spec!r}))
+prompt = sys.stdin.read()
+# LC_CTYPE is set by this Python interpreter itself (PEP 538 locale coercion), not by the launcher.
+json.dump({{"argv": sys.argv[1:], "env": sorted(k for k in os.environ if k != "LC_CTYPE"), "cwd": os.listdir("."), "prompt": prompt}},
+          open({record!r}, "w"))
+print(json.dumps({{"type": "system", "subtype": "init", "tools": spec["tools"], "mcp_servers": [],
+                  "model": "claude-test", "claude_code_version": "9.9.9"}}))
+for name in spec["calls"]:
+    print(json.dumps({{"type": "assistant", "message": {{"content": [{{"type": "tool_use", "name": name}}]}}}}))
+print(json.dumps({{"type": "result", "subtype": "success", "is_error": False, "num_turns": 4, "duration_ms": 1200,
+                  "duration_api_ms": 1000, "total_cost_usd": 0.42, "structured_output": spec["output"],
+                  "usage": {{"input_tokens": 10, "output_tokens": 20, "cache_read_input_tokens": 30,
+                            "server_tool_use": {{"web_search_requests": 1, "web_fetch_requests": 2}}}},
+                  "modelUsage": {{"claude-test": {{}}}}}}))
+"""
+
+
+class LauncherTest(unittest.TestCase):
+    def setUp(self):
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), FakeSite)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.sample = self.dir / "sample.jsonl"
+        self.sample.write_text(json.dumps({"gtin": GTIN, "brand": "ASUS", "model": "802.11BE",
+                                           "offerNames": ["ASUS Vivobook 15 X1504VA"],
+                                           "REPAIRABILITY_INDEX": "8.2"}) + "\n", encoding="utf-8")
+        self.out = self.dir / "artefacts"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.tmp.cleanup()
+
+    def fake_claude(self, tools, calls, output) -> tuple[Path, Path]:
+        spec, record, script = self.dir / "spec.json", self.dir / "record.json", self.dir / "claude"
+        spec.write_text(json.dumps({"tools": tools, "calls": calls, "output": output}), encoding="utf-8")
+        script.write_text(FAKE_CLAUDE.format(spec=str(spec), record=str(record)), encoding="utf-8")
+        script.chmod(0o755)
+        return script, record
+
+    def output(self) -> dict:
+        output = empty_output(LAPTOP)
+        product = f"{self.base}/product"
+        output["parameters"]["WEIGHT"] = {"values": [value(url=product, quote="Poids : 1,8 kg")], "notFound": False}
+        output["parameters"]["WARRANTY"] = {"values": [value(url=product, value="3", unit="ans",
+                                                             quote="Garantie 3 ans")], "notFound": False}
+        output["parameters"]["REPAIRABILITY_INDEX"] = {
+            "values": [value(url=f"{self.base}/blocked", value="8,2", unit="/10", quote="Indice 8,2/10")],
+            "notFound": False}
+        output["consultedUrls"] = [product]
+        return output
+
+    def run_collect(self, claude: Path) -> tuple[int, str]:
+        env = {"PATH": os.environ.get("PATH", ""), "EXTENDED_EPREL_CLAUDE_CODE_OAUTH_TOKEN": "test-token",
+               "GH_TOKEN": "must-not-leak"}
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+            code = collect.main(["--sheet", str(TOOL_DIR / "categories" / "laptop.yml"), "--sample", str(self.sample),
+                                 "--out", str(self.out), "--claude", str(claude), "--pause", "0",
+                                 "--host-delay", "0", "--model", "claude-test"], env_source=env)
+        return code, stdout.getvalue()
+
+    def test_end_to_end_run_controls_quotes_and_records_costs(self):
+        claude, record = self.fake_claude(["StructuredOutput", "WebFetch", "WebSearch"], ["WebSearch", "WebFetch"],
+                                          self.output())
+        code, _ = self.run_collect(claude)
+        self.assertEqual(code, 0)
+        call = json.loads(record.read_text(encoding="utf-8"))
+        argv = call["argv"]
+        self.assertEqual(argv[argv.index("--tools") + 1], "WebSearch,WebFetch")
+        self.assertIn("--strict-mcp-config", argv)
+        self.assertNotIn("--mcp-config", argv)
+        self.assertEqual(argv[argv.index("--permission-mode") + 1], "dontAsk")
+        self.assertEqual(call["env"], ["CLAUDE_CODE_OAUTH_TOKEN", "DISABLE_AUTOUPDATER", "HOME", "PATH"])
+        self.assertEqual(call["cwd"], [])
+        self.assertNotIn("8.2", call["prompt"])
+
+        controlled = json.loads((self.out / "laptop" / GTIN / "controlled.json").read_text(encoding="utf-8"))
+        weight = controlled["parameters"]["WEIGHT"]["values"][0]
+        self.assertEqual((weight["status"], weight["normalized"]), ("kept", {"value": "1.8", "unit": "kg"}))
+        self.assertEqual(len(weight["snapshot"]["sha256"]), 64)
+        self.assertEqual(controlled["parameters"]["WARRANTY"]["values"][0]["motif"], "quote_not_on_page")
+        self.assertEqual(controlled["parameters"]["REPAIRABILITY_INDEX"]["values"][0]["motif"], "fetch_blocked")
+        self.assertEqual(controlled["rejections"], {"quote_not_on_page": 1, "fetch_blocked": 1})
+        self.assertTrue(list((self.out / "laptop" / GTIN / "snapshots").glob("*.txt")))
+
+        with (self.out / "runs.csv").open(encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual([(r["status"], r["costUsd"], r["numTurns"], r["cliVersion"], r["valuesKept"]) for r in rows],
+                         [("ok", "0.42", "4", "9.9.9", "1")])
+
+        _, printed = self.run_collect(claude)  # resume: the GTIN is skipped
+        self.assertIn("0 run(s), 0 product(s) left", printed)
+
+        summary = self.dir / "summary"
+        with contextlib.redirect_stdout(io.StringIO()):
+            summarize.main(["--artefacts", str(self.out), "--csv-dir", str(summary)])
+        with (summary / "products.csv").open(encoding="utf-8") as handle:
+            product = next(csv.DictReader(handle))
+        self.assertEqual((product["realCriteria"], product["kept"], product["rejected"]), ("1", "1", "2"))
+        self.assertIn("fetch_blocked", (summary / "rejections.csv").read_text(encoding="utf-8"))
+
+    def test_a_run_with_another_tool_is_void(self):
+        claude, _ = self.fake_claude(["Bash", "StructuredOutput", "WebFetch", "WebSearch"], [], self.output())
+        self.run_collect(claude)
+        failed = json.loads((self.out / "laptop" / GTIN / "failed.json").read_text(encoding="utf-8"))
+        self.assertEqual(failed["status"], "sandbox_violation")
+        self.assertFalse((self.out / "laptop" / GTIN / "controlled.json").exists())
+
+        claude, _ = self.fake_claude(["StructuredOutput", "WebFetch", "WebSearch"], ["Read"], self.output())
+        self.run_collect(claude)
+        failed = json.loads((self.out / "laptop" / GTIN / "failed.json").read_text(encoding="utf-8"))
+        self.assertEqual((failed["status"], failed["detail"]), ("sandbox_violation", "tools called: Read"))
+
+    def test_artefacts_must_stay_outside_the_repository(self):
+        with self.assertRaises(SystemExit):
+            collect.check_out_dir(TOOL_DIR / "artefacts")
+
+
+if __name__ == "__main__":
+    unittest.main()
