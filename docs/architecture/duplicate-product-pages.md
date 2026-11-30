@@ -41,6 +41,8 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
 
 - `masterCanonical.enabled` in the vertical YAML, `false` in `_default.yml`
   and everywhere. A vertical is turned on by a separate PR, after a beta check.
+  Turned on: `washing-machine` and `dishwasher` (GOU-2860, beta check of
+  30/11/2026).
 - `smartphones` is never concerned (`ProductDuplicateGroups.EXCLUDED_VERTICALS`,
   true variants of capacity and colour, option b), whatever its flag.
 - front-api `front.master-canonical.enabled-verticals` (empty by default)
