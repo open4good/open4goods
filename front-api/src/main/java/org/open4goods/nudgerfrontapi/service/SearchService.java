@@ -84,6 +84,7 @@ import co.elastic.clients.elasticsearch._types.aggregations.MissingAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.StatsAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.StringTermsAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.StringTermsBucket;
+import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.FunctionBoostMode;
 import co.elastic.clients.elasticsearch._types.query_dsl.FunctionScoreMode;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
@@ -824,6 +825,9 @@ public class SearchService {
 			} else if (mustNotHaveVertical) {
 				b.mustNot(m -> m.exists(e -> e.field("vertical")));
 			}
+			if (!StringUtils.hasText(verticalId) && !mustNotHaveVertical) {
+				excludeDisabledVerticals(b);
+			}
 			b.mustNot(singleStaleOffer);
 
 			if (StringUtils.hasText(query)) {
@@ -1112,6 +1116,7 @@ public class SearchService {
 				b.mustNot(singleStaleOffer);
 				b.filter(f -> f.term(t -> t.field(EXCLUDED_FIELD).value(false)));
 				b.filter(f -> f.exists(e -> e.field("vertical")));
+				excludeDisabledVerticals(b);
 				b.must(m -> m.matchPhrasePrefix(mq -> mq.field("offerNames").query(sanitizedQuery)));
 				return b;
 			}));
@@ -1655,6 +1660,23 @@ public class SearchService {
 			}
 		}
 		return responses;
+	}
+
+	/**
+	 * Keeps the products of a disabled vertical ({@code enabled: false}) out of a query not scoped to a vertical:
+	 * suggest, global search and search without vertical (GOU-3170). The category page, scoped to its vertical,
+	 * still lists them: QA reviews a hidden vertical there before its opening.
+	 *
+	 * @param b bool query to complete
+	 */
+	private void excludeDisabledVerticals(BoolQuery.Builder b) {
+		List<FieldValue> disabled = verticalsConfigService.getConfigsWithoutDefault().stream()
+				.filter(config -> !config.isEnabled() && StringUtils.hasText(config.getId()))
+				.map(config -> FieldValue.of(config.getId()))
+				.toList();
+		if (!disabled.isEmpty()) {
+			b.mustNot(m -> m.terms(t -> t.field("vertical").terms(v -> v.value(disabled))));
+		}
 	}
 
 	private boolean isVerticalEnabled(String verticalId) {

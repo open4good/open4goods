@@ -13,6 +13,7 @@ interface MockPriceTrend {
   trend: string
   variation: number
   period?: number
+  lastPriceDatasourceName?: string
 }
 
 vi.mock('vuetify', async () => {
@@ -27,32 +28,41 @@ vi.mock('vuetify', async () => {
   }
 })
 
-vi.mock('~/composables/useProductPriceTrend', () => ({
-  useProductPriceTrend: () => ({
-    resolvePriceTrendLabel: (trend: MockPriceTrend | null) =>
-      trend?.trend === 'PRICE_INCREASE'
-        ? `Price increase of ${trend.variation}`
-        : trend?.trend === 'PRICE_DECREASE'
-          ? `Price drop of ${Math.abs(trend.variation)}`
-          : 'Price unchanged',
-    resolvePriceTrendTone: (trend: MockPriceTrend | null) =>
-      trend?.trend === 'PRICE_INCREASE'
-        ? 'increase'
-        : trend?.trend === 'PRICE_DECREASE'
-          ? 'decrease'
-          : 'stable',
-    resolveTrendIcon: (tone: string) =>
-      tone === 'increase'
-        ? 'mdi-trending-up'
-        : tone === 'decrease'
-          ? 'mdi-trending-down'
-          : 'mdi-trending-neutral',
-    formatTrendTooltip: (trend: MockPriceTrend | null) =>
-      trend
-        ? `Deviation of ${Math.abs(trend.variation)} over ${trend.period}`
-        : null,
-  }),
-}))
+vi.mock('~/composables/useProductPriceTrend', async () => {
+  const actual = await vi.importActual<
+    typeof import('~/composables/useProductPriceTrend')
+  >('~/composables/useProductPriceTrend')
+  return {
+    ...actual,
+    useProductPriceTrend: () => ({
+      resolveShownTrend: actual.resolveShownTrend,
+      resolvePriceTrendLabel: (trend: MockPriceTrend | null) =>
+        !trend
+          ? null
+          : trend.trend === 'PRICE_INCREASE'
+            ? `Price increase of ${trend.variation}`
+            : trend.trend === 'PRICE_DECREASE'
+              ? `Price drop of ${Math.abs(trend.variation)}`
+              : 'Price unchanged',
+      resolvePriceTrendTone: (trend: MockPriceTrend | null) =>
+        trend?.trend === 'PRICE_INCREASE'
+          ? 'increase'
+          : trend?.trend === 'PRICE_DECREASE'
+            ? 'decrease'
+            : 'stable',
+      resolveTrendIcon: (tone: string) =>
+        tone === 'increase'
+          ? 'mdi-trending-up'
+          : tone === 'decrease'
+            ? 'mdi-trending-down'
+            : 'mdi-trending-neutral',
+      formatTrendTooltip: (trend: MockPriceTrend | null) =>
+        trend
+          ? `Deviation of ${Math.abs(trend.variation)} over ${trend.period}`
+          : null,
+    }),
+  }
+})
 
 describe('ProductHeroPricing', () => {
   const i18n = createI18n({
@@ -259,11 +269,14 @@ describe('ProductHeroPricing', () => {
         trend: 'PRICE_INCREASE',
         variation: 5,
         period: 86400000,
+        // Compared with another merchant: not the shown offer's trend
+        lastPriceDatasourceName: 'Other shop',
       },
       newTrend: {
         trend: 'PRICE_DECREASE',
         variation: -10,
         period: 3600000,
+        lastPriceDatasourceName: 'Shop',
       },
     })
 
@@ -271,8 +284,10 @@ describe('ProductHeroPricing', () => {
     expect(panels).toHaveLength(2)
     expect(panels[0]?.text()).toContain('Second-hand')
     expect(panels[0]?.text()).toContain('649')
+    expect(panels[0]?.text()).not.toContain('Price increase')
     expect(panels[1]?.text()).toContain('New')
     expect(panels[1]?.text()).toContain('799')
+    expect(panels[1]?.text()).toContain('Price drop of 10')
 
     await wrapper.unmount()
   })
@@ -541,9 +556,7 @@ describe('ProductHeroPricing', () => {
       },
     })
 
-    const link = wrapper.find(
-      '.product-hero__pricing-panel-main--link'
-    )
+    const link = wrapper.find('.product-hero__pricing-panel-main--link')
     expect(link.attributes('href')).toBe('/contrib/tok-abc')
     expect(link.attributes('rel')).toBe(AFFILIATE_LINK_REL)
     expect(link.attributes('rel')).not.toContain('noreferrer')

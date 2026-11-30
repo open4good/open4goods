@@ -384,11 +384,12 @@ const cart = useCartStore();
   ```bash
   pnpm --offline generate:api
   ```
-- The spec is read from production front-api (`https://front-api.nudger.fr/v3/api-docs/front`);
-  `generate:api-local` reads a local front-api on port 8086. Both scripts first delete
-  `apis/` and `models/`, so a DTO removed from front-api disappears from the client.
-- Generated files under `shared/api-client/`: never edit them by hand, regenerate. A second
-  run must leave no diff.
+- The spec is read from production front-api (`https://front-api.nudger.fr/v3/api-docs/front`):
+  a new front-api contract is consumed once the release train has shipped it. `generate:api-local`
+  reads a local front-api on port 8086. Both scripts first delete `apis/` and `models/`, so a DTO
+  removed from front-api disappears from the client.
+- Both scripts end with `pnpm format:api` (prettier on `shared/api-client/`). Never edit the
+  generated files by hand, regenerate: a second run must leave no diff.
 - The generator version is pinned in `openapitools.json`. `config/openapi-templates/runtime.mustache`
   is the official template of that version plus `public override cause`: on a version upgrade,
   copy the new template from the generator jar and reapply that change.

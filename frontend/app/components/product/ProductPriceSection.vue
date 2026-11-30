@@ -604,6 +604,7 @@ import {
   mdiTrophyOutline,
 } from '@mdi/js'
 import { useAnalytics } from '~/composables/useAnalytics'
+import { useProductPriceTrend } from '~/composables/useProductPriceTrend'
 import {
   resolveOfferHref,
   AFFILIATE_LINK_REFERRER_POLICY,
@@ -686,6 +687,7 @@ const computedProduct = computed<ProductDto>(
 )
 
 const { locale, n, t } = useI18n()
+const { resolveShownTrend, resolvePriceTrendLabel } = useProductPriceTrend()
 const {
   trackProductRedirect,
   trackAffiliateClick,
@@ -1269,34 +1271,15 @@ const formatStat = (value?: number | null, currency: string = 'EUR') =>
     ? '—'
     : n(value, { style: 'currency', currency, maximumFractionDigits: 2 })
 
-const newTrendLabel = computed(() => {
-  const trend = props.offers?.newTrend
-  if (!trend) {
-    return null
-  }
-
-  if (trend.trend === 'PRICE_DECREASE') {
-    return t('product.price.trend.decrease', {
-      amount: n(Math.abs(trend.variation ?? 0), {
-        style: 'currency',
-        currency: props.offers?.bestPrice?.currency ?? 'EUR',
-        maximumFractionDigits: 2,
-      }),
-    })
-  }
-
-  if (trend.trend === 'PRICE_INCREASE') {
-    return t('product.price.trend.increase', {
-      amount: n(Math.abs(trend.variation ?? 0), {
-        style: 'currency',
-        currency: props.offers?.bestPrice?.currency ?? 'EUR',
-        maximumFractionDigits: 2,
-      }),
-    })
-  }
-
-  return t('product.price.trend.stable')
-})
+const newTrendLabel = computed(() =>
+  resolvePriceTrendLabel(
+    resolveShownTrend(
+      props.offers?.newTrend,
+      bestNewOffer.value?.datasourceName
+    ),
+    bestNewOffer.value?.currency ?? props.offers?.bestPrice?.currency ?? 'EUR'
+  )
+)
 
 const packCommercialEvents = (events: ResolvedCommercialEvent[]) => {
   const sorted = [...events].sort((first, second) => {

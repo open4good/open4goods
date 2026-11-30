@@ -2738,7 +2738,7 @@
         "learnMore": "En savoir plus"
       },
       "priceMerchantPrefix": "Chez",
-      "trendTooltip": "Écart de {deviation} sur {period}",
+      "trendTooltip": "Écart de {deviation} sur {period} chez {merchant}",
       "trendPeriodDays": "{count} jour | {count} jours",
       "trendPeriodHours": "{count} heure | {count} heures",
       "trendPeriodMinutes": "{count} minute | {count} minutes",
@@ -3094,9 +3094,9 @@
       "subtitle": "Suivez l'évolution des prix et comparez les offres.",
       "title": "Prix et évolution",
       "trend": {
-        "decrease": "Baisse de {amount}",
-        "increase": "Hausse de {amount}",
-        "stable": "Prix stable"
+        "decrease": "Baisse de {amount} chez {merchant}",
+        "increase": "Hausse de {amount} chez {merchant}",
+        "stable": "Prix stable chez {merchant}"
       }
     },
     "uncategorized": {
