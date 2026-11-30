@@ -175,11 +175,15 @@ describe.each(['gtin', 'isbn'] as const)(
         license: string
         creator: { '@type': string }
         distribution: { contentUrl: string; sha256: string }[]
+        identifier: string
+        sameAs: string[]
       }
 
       expect(jsonLd['@type']).toBe('Dataset')
       expect(jsonLd.dateModified).toBe('2026-11-22T02:55:00Z')
       expect(jsonLd.contentSize).toBe('210 MB')
+      expect(jsonLd.identifier).toBe('https://doi.org/10.5281/zenodo.14035436')
+      expect(jsonLd.sameAs).toHaveLength(4)
       expect(jsonLd.distribution[0]?.contentUrl).toBe(
         `https://data.nudger.fr/${page}-open-data.zip`
       )

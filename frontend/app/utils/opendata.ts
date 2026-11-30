@@ -108,7 +108,10 @@ interface JsonLdOptions {
   /** DOI to publish as `identifier`, when it exists. */
   doi?: string
   spatialCoverage?: string
-  /** Fixed list overriding the default mirrors. */
+  /**
+   * Fixed list overriding the default mirrors. By default the mirrors of the DOI deposit (GTIN/ISBN) are published
+   * only with a `doi`: the impact datasets are not on these mirrors, so they get no `sameAs` at all.
+   */
   sameAs?: readonly string[]
 }
 
@@ -157,6 +160,7 @@ export const buildDatasetJsonLd = (options: JsonLdOptions) => {
       ...(dataset.sha256 ? { sha256: dataset.sha256 } : {}),
     }))
   const columns = options.columns ?? []
+  const sameAs = options.sameAs ?? (options.doi ? OPENDATA_SAME_AS : [])
 
   return {
     '@context': 'https://schema.org',
@@ -173,7 +177,7 @@ export const buildDatasetJsonLd = (options: JsonLdOptions) => {
     ...(dateModified ? { dateModified } : {}),
     ...(totalBytes > 0 ? { contentSize: formatContentSize(totalBytes) } : {}),
     ...(options.doi ? { identifier: `https://doi.org/${options.doi}` } : {}),
-    sameAs: [...(options.sameAs ?? OPENDATA_SAME_AS)],
+    ...(sameAs.length ? { sameAs: [...sameAs] } : {}),
     ...(options.spatialCoverage
       ? { spatialCoverage: options.spatialCoverage }
       : {}),
