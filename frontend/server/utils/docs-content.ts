@@ -1,7 +1,15 @@
 import type { H3Event } from 'h3'
 import { queryCollection } from '@nuxt/content/server'
 
-import { isAllowedPath, type DocsDoc } from '~/composables/useDocsContent'
+import {
+  isAllowedPath,
+  normalizeBasePath,
+  selectDocsForLocale,
+  toDocsSearchSection,
+  type DocsDoc,
+  type DocsLocale,
+  type DocsSearchSection,
+} from '~~/shared/utils/docs-collection'
 
 /** Collection paths are `/docs/...` or `/guides/...`, made of plain slug segments. */
 const DOC_PATH_PATTERN = /^(?:\/[A-Za-z0-9][A-Za-z0-9._-]*)+$/u
@@ -53,4 +61,21 @@ export async function findDocsContentByPath(
     return null
   }
   return doc
+}
+
+/**
+ * The search entries of the docs of one locale under `basePath` (`/docs/<locale>/...`), with the
+ * listing rule of `useDocsContent().listDocs`: published, visible for the locale, drafts on the dev
+ * server only. Queried with the request event: in Nitro, `queryCollection` needs it.
+ */
+export async function listDocsSearchSections(
+  event: H3Event,
+  { locale, basePath }: { locale: DocsLocale; basePath?: string | null }
+): Promise<DocsSearchSection[]> {
+  const prefix = `${normalizeBasePath(basePath)}/${locale}/`
+  const docs = (await queryCollection(event, 'docs')
+    .where('path', 'LIKE', `${prefix}%`)
+    .all()) as DocsDoc[]
+
+  return selectDocsForLocale(docs, locale).map(toDocsSearchSection)
 }

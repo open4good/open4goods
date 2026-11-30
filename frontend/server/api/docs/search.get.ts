@@ -4,9 +4,10 @@ import { getQuery, getRequestHeader, type H3Event } from 'h3'
 import {
   normalizeBasePath,
   normalizeDocsLocale,
-  useDocsContent,
   type DocsSearchSection,
-} from '~/composables/useDocsContent'
+} from '~~/shared/utils/docs-collection'
+
+import { listDocsSearchSections } from '../../utils/docs-content'
 
 type SearchResult = {
   path: string
@@ -77,12 +78,11 @@ export default defineEventHandler(async event => {
     .map(tag => tag.trim())
     .filter(Boolean)
 
-  const { getSearchSections } = useDocsContent()
   const cacheKey = buildCacheKey(event, locale, basePath)
   let cached = searchIndexes.get(cacheKey)
 
   if (!cached) {
-    const sections = await getSearchSections({ locale, basePath })
+    const sections = await listDocsSearchSections(event, { locale, basePath })
 
     if (!sections.length) {
       return []
