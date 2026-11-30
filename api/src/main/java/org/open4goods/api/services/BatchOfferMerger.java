@@ -152,6 +152,12 @@ final class BatchOfferMerger {
 		if (prices.getOccasionPricehistory() != null) {
 			copy.setOccasionPricehistory(new ArrayList<>(prices.getOccasionPricehistory()));
 		}
+		if (prices.getNewMerchantPricehistory() != null) {
+			copy.setNewMerchantPricehistory(new ArrayList<>(prices.getNewMerchantPricehistory()));
+		}
+		if (prices.getOccasionMerchantPricehistory() != null) {
+			copy.setOccasionMerchantPricehistory(new ArrayList<>(prices.getOccasionMerchantPricehistory()));
+		}
 		if (prices.getTrends() != null) {
 			copy.setTrends(new HashMap<>(prices.getTrends()));
 		}

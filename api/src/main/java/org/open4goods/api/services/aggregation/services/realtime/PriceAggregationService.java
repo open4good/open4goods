@@ -49,6 +49,9 @@ import org.slf4j.Logger;
  *       one entry per day, computed trends), each entry with the datasource
  *       of its price. A condition without offer keeps its trimmed history but
  *       loses its trend.</li>
+ *   <li>For a product of a vertical, maintain the price history of each merchant
+ *       ({@link MerchantPriceHistory}, GOU-3211): an entry per price change of
+ *       each datasource, whether its offer is the best one or not.</li>
  * </ol>
  *
  * <p>TODO(p3,conf): The price-history maximum size (currently 2 years) should
@@ -179,6 +182,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 		// Computing / incrementing history
 		computePriceHistory(aggPrices, ProductCondition.OCCASION);
 		computePriceHistory(aggPrices, ProductCondition.NEW);
+		computeMerchantPriceHistory(data, prices, now);
 
 		// Setting the product state summary
 		aggPrices.getConditions().clear();
@@ -380,6 +384,29 @@ public class PriceAggregationService extends AbstractAggregationService {
         }
     }
 
+
+	/**
+	 * Computes the price history of each merchant ({@link MerchantPriceHistory}, GOU-3211) of a product of a
+	 * vertical. Product pages and price verdicts serve the products of a vertical (about 32,000 with an offer on
+	 * 2026-11-30); the other products (about 80 million, books for the most part) get no merchant history, as a
+	 * weekly entry per merchant would weigh on the whole index. A product without vertical keeps the merchant
+	 * history it has as it is: the expired price sweep ({@code PriceExpirySweepService}) reads the product without
+	 * its vertical, and only drops offers, which adds no entry.
+	 *
+	 * @param data   the product, its prices updated in place
+	 * @param offers its current offers, one per (datasource, condition) pair
+	 * @param now    current time, epoch millis
+	 */
+	private void computeMerchantPriceHistory(Product data, Collection<AggregatedPrice> offers, long now) {
+		AggregatedPrices prices = data.getPrice();
+		if (data.getVertical() == null) {
+			return;
+		}
+		prices.setNewMerchantPricehistory(MerchantPriceHistory.record(prices.getNewMerchantPricehistory(), offers,
+				ProductCondition.NEW, now));
+		prices.setOccasionMerchantPricehistory(MerchantPriceHistory.record(prices.getOccasionMerchantPricehistory(),
+				offers, ProductCondition.OCCASION, now));
+	}
 
 	/**
 	 * Add a key for a aprice and a marketplace.
