@@ -122,6 +122,13 @@ donc surtout par marque et modèle, avec la chaîne existante :
 préfixe, meilleur préfixe, "contient"), puis `EprelCompletionService.selectUniqueResult`
 (marque, preuve de modèle par score, rejet des variantes ambiguës, ADR 0001).
 
+Revendeurs (GOU-3106) : "iPhone 15 128 GB" est aussi enregistré par Telcos s. r. o. (2704402) sous
+son propre GTIN. Sans marque catalogue, une fiche dont le GTIN est connu et diffère de celui du
+produit est rejetée ; une marque reprise d'un appariement EPREL antérieur
+(`Product.isBrandOnlyFromEprel`) ne compte pas comme marque catalogue. Le fournisseur EPREL ne
+nomme la marque que si la fiche ne porte pas un autre GTIN (`Product.isEprelGtinConflicting`), et
+le retrait de la source `eprel` emporte la marque qu'elle seule portait.
+
 ### 3.2 Formes de `modelIdentifier`
 
 | Marque | `modelIdentifier` EPREL | Forme probable côté flux marchands |
