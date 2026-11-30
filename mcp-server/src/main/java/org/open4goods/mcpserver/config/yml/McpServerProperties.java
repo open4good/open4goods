@@ -34,6 +34,12 @@ public class McpServerProperties {
     /** Upper bound of products in one comparison. */
     private int maxComparedProducts = 3;
 
+    /**
+     * Whether the usual price needs 3 records of the shown offer's merchant (GOU-3205). {@code false} falls back to
+     * the median of all records, the rule before GOU-3205.
+     */
+    private boolean usualPriceMerchantOnly = true;
+
     /** Connect timeout towards front-api. */
     private Duration connectTimeout = Duration.ofSeconds(2);
 
@@ -101,6 +107,14 @@ public class McpServerProperties {
 
     public void setMaxComparedProducts(int maxComparedProducts) {
         this.maxComparedProducts = maxComparedProducts;
+    }
+
+    public boolean isUsualPriceMerchantOnly() {
+        return usualPriceMerchantOnly;
+    }
+
+    public void setUsualPriceMerchantOnly(boolean usualPriceMerchantOnly) {
+        this.usualPriceMerchantOnly = usualPriceMerchantOnly;
     }
 
     public Duration getConnectTimeout() {

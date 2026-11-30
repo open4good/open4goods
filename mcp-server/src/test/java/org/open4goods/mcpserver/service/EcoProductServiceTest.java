@@ -111,7 +111,7 @@ class EcoProductServiceTest {
         Clock clock = Clock.fixed(Instant.parse("2026-11-28T10:00:00Z"), ZoneId.of("Europe/Paris"));
         CategoryCatalogService catalog = new CategoryCatalogService(client, links);
         filterService = new CategoryFilterService(client, catalog);
-        service = new EcoProductService(client, catalog, filterService, new ProductViewMapper(links), links, properties);
+        service = new EcoProductService(client, catalog, filterService, new ProductViewMapper(links, properties), links, properties);
         statsService = new CategoryStatsService(client, catalog, clock);
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?")))
                 .andExpect(queryParam("onlyEnabled", "true"))
@@ -379,8 +379,8 @@ class EcoProductServiceTest {
         PriceTrendView prices = sheet.newPrices();
         assertThat(prices.trend()).isEqualTo("baisse");
         assertThat(prices.lowestPrice()).isEqualTo(529.0);
-        // Median of 549, 549, 579, 599 and 1299: the 1299 EUR spike moves it by nothing (front-api's mean: 715).
-        assertThat(prices.medianPrice()).isEqualTo(579.0);
+        // The history has no merchant: no usual price (GOU-3205), never front-api's mean of 715 EUR either.
+        assertThat(prices.medianPrice()).isNull();
         assertThat(prices.historySince()).isEqualTo(LocalDate.of(2025, 12, 1));
         assertThat(sheet.note()).isNull();
         assertThat(jsonMapper.writeValueAsString(sheet)).doesNotContain("averagePrice")
@@ -413,7 +413,7 @@ class EcoProductServiceTest {
         // Prices keep their cents: the lowest price is the current one, not 340.0 above 339.99.
         assertThat(sheet.newPrices().currentPrice()).isEqualTo(339.99);
         assertThat(sheet.newPrices().lowestPrice()).isEqualTo(339.99);
-        assertThat(sheet.newPrices().medianPrice()).isEqualTo(399.99);
+        assertThat(sheet.newPrices().medianPrice()).isNull();
         assertThat(sheet.newPrices().historySince()).isEqualTo(LocalDate.of(2025, 12, 5));
     }
 
@@ -524,7 +524,8 @@ class EcoProductServiceTest {
     /**
      * GOU-3000, Hisense WF3S8043BB3 before the history stored merchants: the prod history of nudger.fr since
      * 2026-05-11 (29 changes), e.leclerc at 339.99 EUR. The 900 to 1,279 EUR marketplace prices of the days e.leclerc
-     * was missing make the median 943.73 EUR (902.45 on beta), and 339.99 EUR looks 64 % below it.
+     * was missing make the median 943.73 EUR (902.45 on beta), and 339.99 EUR looks 64 % below it. Since GOU-3205,
+     * no usual price: e.leclerc has no record of its own. The price is still the lowest one.
      */
     @Test
     void priceAdviceOfHisenseBeforeTheMerchantWasStored() {
@@ -534,7 +535,7 @@ class EcoProductServiceTest {
 
         assertThat(result.newPrices()).extracting("currentPrice", "trend", "lastVariation", "lastVariationMerchant",
                 "lowestPrice", "medianPrice", "medianMerchant", "highestPrice")
-                .containsExactly(339.99, "baisse", -60.0, null, 339.99, 943.73, null, 1278.99);
+                .containsExactly(339.99, "baisse", -60.0, null, 339.99, null, null, 1278.99);
         assertThat(result.signal()).isEqualTo("PRIX_BAS");
     }
 
@@ -557,7 +558,8 @@ class EcoProductServiceTest {
 
     /**
      * GOU-3000, Realme GT 7 12/256 (6941764466838) before the history stored merchants: fnac.com at 1,000 EUR is the
-     * only offer left; the trend compares it with darty.com's 399 EUR and reads "+601 EUR at Fnac".
+     * only offer left; the trend compares it with darty.com's 399 EUR and reads "+601 EUR at Fnac". Since GOU-3205,
+     * fnac.com has no record of its own: no usual price, and a price far from the lowest gets no signal.
      */
     @Test
     void priceAdviceOfRealmeBeforeTheMerchantWasStored() {
@@ -568,8 +570,8 @@ class EcoProductServiceTest {
         assertThat(result.product().bestOffer().merchant()).isEqualTo("fnac.com");
         assertThat(result.newPrices()).extracting("currentPrice", "trend", "lastVariation", "lastVariationMerchant",
                 "lowestPrice", "medianPrice", "medianMerchant")
-                .containsExactly(1000.0, "hausse", 601.0, null, 298.99, 699.99, null);
-        assertThat(result.signal()).isEqualTo("PRIX_ELEVE");
+                .containsExactly(1000.0, "hausse", 601.0, null, 298.99, null, null);
+        assertThat(result.signal()).isEqualTo("DONNEES_INSUFFISANTES");
     }
 
     /**
@@ -598,6 +600,11 @@ class EcoProductServiceTest {
         assertThat(EcoProductService.signal(132.0, prices)).isEqualTo("PRIX_ELEVE");
         assertThat(EcoProductService.signal(132.0, new PriceTrendView(null, null, null, null, null, null, null, null, null, null)))
                 .isEqualTo("DONNEES_INSUFFISANTES");
+        // Without usual price (GOU-3205), only a price near the lowest one gets a signal.
+        PriceTrendView noUsualPrice = new PriceTrendView(null, null, null, null, 100.0, null, null, null, null, null);
+        assertThat(EcoProductService.signal(104.0, noUsualPrice)).isEqualTo("PRIX_BAS");
+        assertThat(EcoProductService.signal(115.0, noUsualPrice)).isEqualTo("DONNEES_INSUFFISANTES");
+        assertThat(EcoProductService.signal(300.0, noUsualPrice)).isEqualTo("DONNEES_INSUFFISANTES");
         assertThat(EcoProductService.signal(null, prices)).isEqualTo("DONNEES_INSUFFISANTES");
         assertThat(EcoProductService.signal(99.0, null)).isEqualTo("DONNEES_INSUFFISANTES");
     }

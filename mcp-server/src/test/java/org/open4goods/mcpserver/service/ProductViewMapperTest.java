@@ -35,7 +35,7 @@ import org.open4goods.mcpserver.dto.ToolResults.PriceTrendView;
  */
 class ProductViewMapperTest {
 
-    private final ProductViewMapper mapper = new ProductViewMapper(new LinkService(new McpServerProperties()));
+    private final ProductViewMapper mapper = new ProductViewMapper(new LinkService(new McpServerProperties()), new McpServerProperties());
 
     @Test
     void aRatedProductWithoutPositionSaysWhy() {
@@ -138,22 +138,31 @@ class ProductViewMapperTest {
         assertThat(ProductViewMapper.median(List.of(340.0, 400.0, 1031.34, 399.0))).isEqualTo(399.5);
     }
 
-    /** Records without merchant (before GOU-3000): the usual price is the median of all records, as before. */
+    /**
+     * GOU-3205, Hisense WF3S8043BB3 on beta (30/11): records without merchant (before GOU-3000), whose median is the
+     * marketplace's 902.45 EUR. No usual price rather than 339.99 EUR called 62 % below it; with
+     * {@code mcp.usual-price-merchant-only} off, the median of all records as before.
+     */
     @Test
-    void usualPriceOfAHistoryWithoutMerchantIsTheMedianOfAllRecords() {
-        List<PriceHistoryEntry> entries = List.of(entry(339.99, null), entry(1031.34, null), entry(399.0, null),
+    void aHistoryWithoutMerchantGivesNoUsualPrice() {
+        List<PriceHistoryEntry> entries = List.of(entry(339.99, null), entry(1031.34, null), entry(902.45, null),
                 entry(1031.34, null), entry(399.99, null));
 
-        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc"))
-                .isEqualTo(new ProductViewMapper.UsualPrice(399.99, null));
-        assertThat(ProductViewMapper.usualPrice(entries, null)).isEqualTo(new ProductViewMapper.UsualPrice(399.99, null));
+        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc", true))
+                .isEqualTo(new ProductViewMapper.UsualPrice(null, null));
+        assertThat(ProductViewMapper.usualPrice(entries, null, true)).isEqualTo(new ProductViewMapper.UsualPrice(null, null));
+        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc", false))
+                .isEqualTo(new ProductViewMapper.UsualPrice(902.45, null));
+        assertThat(ProductViewMapper.usualPrice(List.of(), "e.leclerc", true))
+                .isEqualTo(new ProductViewMapper.UsualPrice(null, null));
         assertThat(ProductViewMapper.usualPrice(List.of(entry(339.99, "e.leclerc"), entry(399.0, "e.leclerc")),
-                "e.leclerc")).isEqualTo(new ProductViewMapper.UsualPrice(null, null));
+                "e.leclerc", false)).isEqualTo(new ProductViewMapper.UsualPrice(null, null));
     }
 
     /**
      * The shown merchant's median: a marketplace seller at 1,031.34 EUR on the days e.leclerc is missing no longer
-     * pulls e.leclerc's usual price up. A merchant with fewer than 3 records keeps the median of all records.
+     * pulls e.leclerc's usual price up. A merchant with fewer than 3 records gets no usual price (GOU-3205), or the
+     * median of all records with {@code mcp.usual-price-merchant-only} off.
      */
     @Test
     void usualPriceIsTheMedianOfTheShownMerchant() {
@@ -162,9 +171,13 @@ class ProductViewMapperTest {
                 entry(399.99, "e.leclerc"), entry(1278.99, "alternate.fr"), entry(1031.34, "rueducommerce.fr"),
                 entry(1278.99, "alternate.fr"), entry(339.99, "e.leclerc"));
 
-        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc"))
+        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc", true))
                 .isEqualTo(new ProductViewMapper.UsualPrice(399.495, "e.leclerc"));
-        assertThat(ProductViewMapper.usualPrice(entries, "alternate.fr"))
+        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc", false))
+                .isEqualTo(new ProductViewMapper.UsualPrice(399.495, "e.leclerc"));
+        assertThat(ProductViewMapper.usualPrice(entries, "alternate.fr", true))
+                .isEqualTo(new ProductViewMapper.UsualPrice(null, null));
+        assertThat(ProductViewMapper.usualPrice(entries, "alternate.fr", false))
                 .isEqualTo(new ProductViewMapper.UsualPrice(1031.34, null));
     }
 
@@ -178,7 +191,7 @@ class ProductViewMapperTest {
                 entry(429.99, "cdiscount.com"), entry(1000.0, "fnac.com"), entry(429.99, "cdiscount.com"),
                 entry(1000.0, "fnac.com"), entry(399.0, "darty.com"), entry(1000.0, "fnac.com"));
 
-        assertThat(ProductViewMapper.usualPrice(entries, "fnac.com"))
+        assertThat(ProductViewMapper.usualPrice(entries, "fnac.com", true))
                 .isEqualTo(new ProductViewMapper.UsualPrice(714.995, null));
     }
 
@@ -193,7 +206,7 @@ class ProductViewMapperTest {
                 entry(499.0, "boulanger.com"), entry(439.0, "amazon.fr"), entry(499.0, "boulanger.com"),
                 entry(419.0, "amazon.fr"));
 
-        ProductViewMapper.UsualPrice usual = ProductViewMapper.usualPrice(entries, "boulanger.com");
+        ProductViewMapper.UsualPrice usual = ProductViewMapper.usualPrice(entries, "boulanger.com", true);
 
         assertThat(usual).isEqualTo(new ProductViewMapper.UsualPrice(469.0, null));
         PriceTrendView prices = new PriceTrendView(null, null, null, null, 419.0, null, usual.price(), usual.merchant(),

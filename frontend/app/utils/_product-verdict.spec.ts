@@ -81,9 +81,17 @@ describe('price verdict usual price', () => {
     expect(verdict.level).toBe('fair')
   })
 
-  it('uses the median of all records below 3 merchant records', () => {
+  it('gives no usual price below 3 merchant records', () => {
     const records = polluted.slice(0, 5)
-    expect(calculateUsualPrice(history(records), 'e.leclerc')).toBe(1000)
+    expect(calculateUsualPrice(history(records), 'e.leclerc')).toBeNull()
+    expect(calculateUsualPrice(history(records), 'e.leclerc', false)).toBe(1000)
+
+    const verdict = getPriceVerdict(withShownOffer(380, 'e.leclerc', records))
+    expect(verdict.level).toBe('insufficient')
+    expect(verdict.deviationPercent).toBeNull()
+    expect(
+      getPriceVerdict(withShownOffer(380, 'e.leclerc', records), false).level
+    ).toBe('good')
   })
 
   it("caps the merchant's median by the median of all records", () => {
@@ -103,12 +111,45 @@ describe('price verdict usual price', () => {
     ).toBe('poor')
   })
 
-  it('keeps the median of all records for a history without merchants', () => {
+  it('gives no usual price for a history without merchants', () => {
     const records: Array<[number, string | undefined]> = [
       [400, undefined],
       [500, undefined],
       [600, undefined],
     ]
-    expect(calculateUsualPrice(history(records), 'e.leclerc')).toBe(500)
+    expect(calculateUsualPrice(history(records), 'e.leclerc')).toBeNull()
+    expect(calculateUsualPrice(history(records), 'e.leclerc', false)).toBe(500)
+  })
+
+  // GOU-3205, Hisense WF3S8043BB3 on beta (30/11): 339.99 EUR at e.leclerc,
+  // records without merchant whose median is 902.45 EUR. No "good price -62 %".
+  it('has no verdict for the Hisense history without merchants', () => {
+    const records: Array<[number, string | undefined]> = [
+      [1031.34, undefined],
+      [902.45, undefined],
+      [499.99, undefined],
+      [1086.59, undefined],
+      [339.99, undefined],
+    ]
+    const product = {
+      offers: {
+        bestNewOffer: { price: 339.99, datasourceName: 'e.leclerc' },
+        newHistory: { entries: history(records), average: 760 },
+      },
+    } as ProductDto
+
+    const verdict = getPriceVerdict(product)
+    expect(verdict.level).toBe('insufficient')
+    expect(verdict.deviationPercent).toBeNull()
+    expect(verdict.medianPrice).toBeNull()
+    // Former rule, behind usualPriceMerchantOnly=false.
+    expect(getPriceVerdict(product, false).deviationPercent).toBe(-62)
+  })
+
+  it('has no verdict without history', () => {
+    const product = withShownOffer(380, 'e.leclerc', [])
+    expect(calculateUsualPrice([], 'e.leclerc')).toBeNull()
+    expect(getPriceVerdict(product).level).toBe('insufficient')
+    expect(getPriceVerdict(product, false).level).toBe('insufficient')
   })
 })

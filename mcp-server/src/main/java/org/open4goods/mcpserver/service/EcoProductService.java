@@ -105,10 +105,10 @@ public class EcoProductService {
 
     static final String SIGNAL_RULE = "Historique suivi par Nudger depuis historySince. PRIX_BAS : prix actuel à moins "
             + "de 5 % du plus bas historique, tous marchands confondus. PRIX_ELEVE : au moins 10 % au-dessus du prix "
-            + "habituel (medianPrice : médiane des prix de medianMerchant, le marchand de la meilleure offre, quand elle "
-            + "ne dépasse pas la médiane de tous les relevés ; sinon médiane de tous les relevés, medianMerchant absent ; "
-            + "chaque changement de prix compte une fois, au moins 3 relevés). PRIX_HABITUEL : entre les deux. "
-            + "DONNEES_INSUFFISANTES : pas assez d'historique.";
+            + "habituel (medianPrice : médiane des prix de medianMerchant, le marchand de la meilleure offre, quand il "
+            + "a au moins 3 relevés, plafonnée par la médiane de tous les relevés ; chaque changement de prix compte une "
+            + "fois). PRIX_HABITUEL : entre les deux. DONNEES_INSUFFISANTES : pas de prix habituel (marchand de la "
+            + "meilleure offre sans 3 relevés) et prix actuel loin du plus bas historique.";
     /** Not rated: the product's score comes from another methodology version and was not computed again yet. */
     static final String OUTDATED_METHOD = "OUTDATED_METHOD";
     static final String UNCLASSIFIED_NOTE = "Nudger n'a pas encore classé ce produit dans une catégorie : il n'a pas "
@@ -734,19 +734,19 @@ public class EcoProductService {
      * Price signal of {@link #SIGNAL_RULE}. The high mark is the usual price of the history
      * ({@code ProductViewMapper.usualPrice}, GOU-3000), not front-api's average: that average is the plain mean of the
      * price changes, which a short-lived expensive offer pulls far above the usual price (760 EUR for a 340 EUR
-     * product).
+     * product). Without usual price, a price that is not low is neither usual nor high (GOU-3205).
      */
     static String signal(Double current, PriceTrendView prices) {
-        if (current == null || prices == null || (prices.lowestPrice() == null && prices.medianPrice() == null)) {
+        if (current == null || prices == null) {
             return "DONNEES_INSUFFISANTES";
         }
         if (prices.lowestPrice() != null && current <= prices.lowestPrice() * 1.05) {
             return "PRIX_BAS";
         }
-        if (prices.medianPrice() != null && current >= prices.medianPrice() * 1.10) {
-            return "PRIX_ELEVE";
+        if (prices.medianPrice() == null) {
+            return "DONNEES_INSUFFISANTES";
         }
-        return "PRIX_HABITUEL";
+        return current >= prices.medianPrice() * 1.10 ? "PRIX_ELEVE" : "PRIX_HABITUEL";
     }
 
     static List<Filter> filters(Double maxPrice, String condition, boolean activeOffersOnly) {

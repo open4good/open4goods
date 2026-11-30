@@ -71,21 +71,26 @@ const MIN_HISTORY_POINTS = 3
 
 /**
  * The usual price of a history: the median of the shown offer's merchant, when
- * it has at least {@link MIN_HISTORY_POINTS} records and that median does not
- * exceed the median of all records; otherwise the median of all records.
+ * it has at least {@link MIN_HISTORY_POINTS} records, capped by the median of
+ * all records. Without those records, none (GOU-3205); with `merchantOnly` off
+ * (`runtimeConfig.public.usualPriceMerchantOnly`), the median of all records.
  *
  * Same rule as `ProductViewMapper.usualPrice` (mcp-server), which explains it:
  * a marketplace seller's placeholder price on a day without the cheap merchant
  * pulls the median of all records up, and the cap keeps an always expensive
- * merchant flagged high. Change both together.
+ * merchant flagged high. Most merchants have no 3 records yet: the history
+ * records the best price only, and its records before GOU-3000 no merchant.
+ * Change both together.
  */
 export const calculateUsualPrice = (
   entries: ProductPriceHistoryEntryDto[] | undefined,
-  merchant: string | null | undefined
+  merchant: string | null | undefined,
+  merchantOnly = true
 ): number | null => {
   const all = calculateMedianPrice(entries)
+  const fallback = merchantOnly ? null : all
   if (all === null || !merchant) {
-    return all
+    return fallback
   }
   const own = (entries ?? []).filter(
     entry =>
@@ -94,23 +99,36 @@ export const calculateUsualPrice = (
       Number.isFinite(entry.price)
   )
   if (own.length < MIN_HISTORY_POINTS) {
-    return all
+    return fallback
   }
   const ownMedian = calculateMedianPrice(own)
   return ownMedian !== null && ownMedian <= all ? ownMedian : all
 }
 
-export const getPriceVerdict = (product: ProductDto): PriceVerdict => {
+/**
+ * @param merchantOnly `runtimeConfig.public.usualPriceMerchantOnly`: no verdict
+ * without a usual price of the shown merchant (GOU-3205)
+ */
+export const getPriceVerdict = (
+  product: ProductDto,
+  merchantOnly = true
+): PriceVerdict => {
   const shownOffer =
     product.offers?.bestNewOffer?.price != null
       ? product.offers.bestNewOffer
       : product.offers?.bestPrice
   const currentPrice = shownOffer?.price ?? null
   const historyEntries = product.offers?.newHistory?.entries
-  const medianPrice =
-    calculateUsualPrice(historyEntries, shownOffer?.datasourceName) ??
-    product.offers?.newHistory?.average ??
-    null
+  const usualPrice = calculateUsualPrice(
+    historyEntries,
+    shownOffer?.datasourceName,
+    merchantOnly
+  )
+  // front-api's average is the mean of all records: never a usual price of
+  // the merchant.
+  const medianPrice = merchantOnly
+    ? usualPrice
+    : (usualPrice ?? product.offers?.newHistory?.average ?? null)
 
   const validHistoryCount = (historyEntries ?? [])
     .map(e => e.price)

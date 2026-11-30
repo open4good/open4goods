@@ -227,6 +227,10 @@ Every downstream call should be wrapped in a thin service that:
 - Prefer incremental changes aligned with existing code style and project architecture.
 - Ask for clarification before introducing new patterns or deviating from these guardrails.
 
+## Price verdict (GOU-3000, GOU-3205)
+
+- `getPriceVerdict` (`app/utils/_product-verdict.ts`) compares the shown price with the usual price of `calculateUsualPrice`: the median of the shown offer's merchant when it has 3 history records, capped by the median of all records. Without those records, no verdict ("Données insuffisantes", the price card is hidden): the median of all records is mostly marketplace placeholders. `runtimeConfig.public.usualPriceMerchantOnly` (`NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=false`) restores the median of all records; same rule and switch as `ProductViewMapper.usualPrice` and `mcp.usual-price-merchant-only` on the MCP server: change both together.
+
 ## Visitor questions funnel (ADR 0023, GOU-2818)
 
 - Pages `/questions` (hub and form) and `/questions/suivi/{token}` (tracking), "Poser ma question" button on category and product pages. All of it sits behind `runtimeConfig.public.questionsEnabled` (`NUXT_PUBLIC_QUESTIONS_ENABLED=true`, beta only; same switch as `front.questions.enabled` on front-api: both must be enabled together, otherwise the front shows pages the API refuses). When `questionsEnabled` is false, the questions sitemap lists no URL. Routes `server/api/questions/**` proxy the generated `QuestionsApi` and forward the client IP.
