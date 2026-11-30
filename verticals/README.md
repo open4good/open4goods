@@ -264,6 +264,28 @@ are kept, as in the aggregation) and lists them: check whether they are real pro
 2026-11-29 only the plain-accent `Boulanger - Référentiel produits` of `tv` (0 product) and `Darty Pro - Cashback`
 in `oven` and `dishwasher` (5 accessories) went; the other dead keys classify 447 real products.
 
+### Products outside the perimeter of a vertical (GOU-3285)
+
+A product that its regulation does not cover leaves the vertical through excluding tokens of the vertical YAML,
+not by removing its categories from `matchingCategories`: a removed category no longer makes the vertical a
+candidate, so an EPREL-registered product filed only under it would lose the vertical too. Tokens added from the
+analysis GOU-3271 (cause A):
+
+- `oven`: mini-ovens, pizza and outdoor ovens, barbecues, rotisseries, toasters, wood stoves, professional cooking;
+- `air-conditioner`: evaporative air coolers, and purifiers, hoods, hair dryers, towel and radiator heaters filed
+  under a matched category;
+- `refrigerator`: commercial refrigeration (CHR, beverage and back-bar coolers, display cabinets; the EPREL group
+  `refrigeratingappliancesdirectsalesfunction` is not loaded, GOU-3277), cool boxes and vehicle fridges, furniture.
+  Mini-bars stay;
+- `smartphones`: basic phones, basic phones for seniors, landline, cordless and VoIP phones. Senior smartphones stay.
+
+Each token is one vote against: a product filed in the vertical by more merchants than those filing it outside
+keeps it. Darty FR files real Samsung smartphones under `TELEPHONE PORTABLE BASIQUE` and Joom under
+`BUTTON PHONES`; they stay when two other merchants file them as smartphones, and are lost on a one-for, one-against
+tie. Not covered by categories: indoor or outdoor air conditioner units sold alone and VRF units (no category of
+their own, only their titles say it), cool boxes and cosmetic fridges of 10 L or less filed as mini-bars (only their
+volume says it). Tests: `VerticalPerimeterExclusionTest`.
+
 ## Contributing new verticals
 
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).

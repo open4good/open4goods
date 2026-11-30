@@ -4860,6 +4860,36 @@ attributesConfig:
     - key: "AMBIENT_TEMPERATURE_MIN"
     - key: "AMBIENT_TEMPERATURE_MAX"
 
+# Merged with the _default.yml tokens (GOU-3285, analysis GOU-3271). Outside Regulation 2019/2016:
+# - commercial and professional refrigeration (CHR): display cabinets, beverage coolers, back-bar coolers, saladettes,
+#   blast chillers. The EPREL group refrigeratingappliancesdirectsalesfunction is not loaded (CTO decision, GOU-3277);
+# - mobile refrigerating appliances (cool boxes, 12 V vehicle fridges);
+# - furniture and kitchen items filed under a fridge category.
+# Mini-bars stay: the regulation covers them. An EPREL-registered product keeps the vertical (GOU-1700).
+excludingTokensFromCategoriesMatching:
+  - FROID CHR
+  - VITRINE REFRIGEREE
+  - VITRINE DE PRESENTATION
+  - ARMOIRE A BOISSON
+  - ARRIERE-BAR
+  - ARRIERE BAR
+  - ARRIERE DE COMPTOIR
+  - BUFFET REFRIGERE
+  - SALADETTE
+  - TABLE REFRIGEREE
+  - CELLULE DE REFROIDISSEMENT
+  - MATERIEL PROFESSIONNEL DE CUISINE
+  - REFRIGERATEUR PRO
+  - GLACIERE
+  - POUR VEHICULE
+  - REFRIGERATEUR DE VOITURE
+  - PORTABLE REFRIGERATORS
+  - TABOURET
+  - TABLES A MANGER
+  - PORTE-SAVON
+  - COFFRE DE CHANTIER
+  - MACHINES A GLACONS
+
 ####################################################################################
 # Product classification from categories (samples, will be overridden post-generation)
 ####################################################################################

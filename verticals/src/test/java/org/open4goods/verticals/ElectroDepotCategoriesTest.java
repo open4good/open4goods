@@ -47,7 +47,8 @@ class ElectroDepotCategoriesTest {
 		assertThat(classify(FEED, "ELECTRO DEPOT | CUISINIERE | CUISINIERE INDUCTION")).isEqualTo("oven");
 		assertThat(classify(FEED, "ELECTRO DEPOT | CUISINIERE | CUISINIERE MIXTE")).isEqualTo("oven");
 		assertThat(classify(FEED, "ELECTRO DEPOT | CUISINIERE | CUISINIERE VITROCERAMIQUE")).isEqualTo("oven");
-		assertThat(classify(FEED, "ELECTRO DEPOT | FOUR, MICRO-ONDES | MINI FOUR POSABLE")).isEqualTo("oven");
+		// Mini-ovens are outside the oven vertical (GOU-3285)
+		assertThat(classify(FEED, "ELECTRO DEPOT | FOUR, MICRO-ONDES | MINI FOUR POSABLE")).isNull();
 		assertThat(classify(FEED, "ELECTRO DEPOT | FOUR, MICRO-ONDES | FOUR ENCASTRABLE")).isEqualTo("oven");
 		assertThat(classify(FEED, "ELECTRO DEPOT | REFRIGERATEUR | REFRIGERATEUR 1 PORTE")).isEqualTo("refrigerator");
 		assertThat(classify(FEED, "ELECTRO DEPOT | REFRIGERATEUR | REFRIGERATEUR AMERICAIN")).isEqualTo("refrigerator");

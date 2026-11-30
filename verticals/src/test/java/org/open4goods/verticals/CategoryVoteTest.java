@@ -130,8 +130,14 @@ class CategoryVoteTest {
      * {@code PIECES DETACHEES} token of a Darty row, lot 4e.4). Lian-Li had two tv rows against the two
      * {@code COMPOSANT - PIECE DETACHEE} rows of {@code cdiscount.com} and {@code Cdiscount FR} (two voters), a tie;
      * its {@code INFORMATIQUE | COMPOSANTS | BOITIER} row now adds a vote against. Zalman needs the PC component
-     * markers of GOU-2317 ({@code BOITIER PC}, {@code INFORMATIQUE | COMPOSANTS |}).
+     * markers of GOU-2317 ({@code BOITIER PC}, {@code INFORMATIQUE | COMPOSANTS |}). Its refrigerator row, a Cdiscount
+     * beverage cooler category, carries an excluding token of the refrigerator vertical since GOU-3285 (commercial
+     * refrigeration): the historical rule now gives it no vertical either.
      */
+    /** A Cdiscount refrigerator category that carries no excluding token. */
+    private static final String REFRIGERATOR_ROW = "ELECTROMENAGER | ELECTROMENAGER > FROID > REFRIGERATEUR CLASSIQUE"
+            + " | FROID | REFRIGERATEUR CLASSIQUE";
+
     private static List<Case> falsePositives() {
         return List.of(
                 real("3700755601091", "M.RED MR-036", "smartphones", null),
@@ -140,7 +146,7 @@ class CategoryVoteTest {
                 real("5056547202259", "NZXT Kraken", "smartphones", null),
                 real("4710483944697", "ASRock DeskMeet", "refrigerator", null),
                 real("4718466015754", "Lian-Li HydroShift", "tv", null),
-                real("8800263650385", "Zalman P10", "refrigerator", null));
+                real("8800263650385", "Zalman P10", null, null));
     }
 
     /**
@@ -257,7 +263,8 @@ class CategoryVoteTest {
      * The known limit of GOU-2256, lifted by GOU-2317: the PC component categories without {@code PIECE DETACHEE}
      * ({@code BOITIER PC}, {@code ... COMPOSANT PC ...}, {@code ... COMPOSANTS PC ...},
      * {@code INFORMATIQUE | COMPOSANTS | ...}) now vote against. Zalman P10 had one refrigerator row for, and two such
-     * rows that abstained: it kept refrigerator; it now loses it two against one.
+     * rows that abstained: it kept refrigerator; it now loses it two against one. Its refrigerator row votes against
+     * too since GOU-3285 (beverage cooler category): the tie below uses a refrigerator row without excluding token.
      */
     @Test
     void pcComponentRowsVoteAgainst() {
@@ -270,7 +277,7 @@ class CategoryVoteTest {
                 "INFORMATIQUE / COMPOSANTS PC / CARTE GRAPHIQUE | INFORMATIQUE>COMPOSANTS PC>CARTE GRAPHIQUE | "
                         + "COMPOSANTS PC | CARTE GRAPHIQUE",
                 "INFORMATIQUE | COMPOSANTS | BOITIER")) {
-            Map<String, String> tie = categories("Cdiscount FR", zalman.get("Cdiscount FR"), "grosbill.com", component);
+            Map<String, String> tie = categories("Cdiscount FR", REFRIGERATOR_ROW, "grosbill.com", component);
             assertThat(classify(vote, tie, null)).as(component).isNull();
             assertThat(classify(historical, tie, null)).as("historical, %s", component).isEqualTo("refrigerator");
         }
