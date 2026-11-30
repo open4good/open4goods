@@ -2,7 +2,7 @@ import type { ModuleOptions } from '@nuxtjs/sitemap'
 
 declare module 'nuxt/schema' {
   interface NuxtConfig {
-    sitemap?: ModuleOptions
+    sitemap?: Partial<ModuleOptions>
   }
   interface NuxtOptions {
     sitemap?: ModuleOptions
