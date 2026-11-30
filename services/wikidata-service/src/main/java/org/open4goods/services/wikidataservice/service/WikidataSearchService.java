@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.open4goods.services.wikidataservice.client.WikidataApiClient;
+import org.open4goods.services.wikidataservice.client.WikidataUnavailableException;
 import org.open4goods.services.wikidataservice.config.WikidataServiceProperties;
 import org.open4goods.services.wikidataservice.model.WikidataEntity;
 import org.open4goods.services.wikidataservice.repository.WikidataEntityRepository;
@@ -51,6 +52,7 @@ public class WikidataSearchService {
      *
      * @param gtin the GTIN-13 value
      * @return matching entity, or empty when not found
+     * @throws WikidataUnavailableException when Wikidata could not answer
      */
     public Optional<WikidataEntity> searchByGtin(String gtin) {
         if (gtin == null || gtin.isBlank()) {
@@ -87,6 +89,7 @@ public class WikidataSearchService {
      * @param brand the product brand (may be null)
      * @param modelCandidates list of model identifiers ordered by priority
      * @return best matching entity, or empty when nothing is found
+     * @throws WikidataUnavailableException when Wikidata could not answer
      */
     public Optional<WikidataEntity> searchByBrandModel(String brand, List<String> modelCandidates) {
         if (modelCandidates == null || modelCandidates.isEmpty()) {
@@ -113,10 +116,15 @@ public class WikidataSearchService {
      * Exposed for admin/debug use.
      *
      * @param sparql SPARQL SELECT query string
-     * @return result rows
+     * @return result rows, empty when nothing matches or Wikidata could not answer
      */
     public List<Map<String, String>> executeSparql(String sparql) {
-        return apiClient.sparqlSelect(sparql);
+        try {
+            return apiClient.sparqlSelect(sparql);
+        } catch (WikidataUnavailableException e) {
+            LOGGER.warn("SPARQL query failed: {}", e.getMessage());
+            return Collections.emptyList();
+        }
     }
 
     private List<String> sparqlSearchByGtin(String gtin) {

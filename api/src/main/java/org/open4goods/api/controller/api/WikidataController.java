@@ -9,6 +9,7 @@ import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.wikidataservice.client.WikidataUnavailableException;
 import org.open4goods.services.wikidataservice.model.WikidataEntity;
 import org.open4goods.services.wikidataservice.service.WikidataLookupService;
 import org.open4goods.services.wikidataservice.service.WikidataSearchService;
@@ -71,9 +72,13 @@ public class WikidataController {
     public ResponseEntity<WikidataEntity> getEntity(
             @Parameter(description = "Wikidata Q-id of the entity to retrieve (e.g. 'Q42')", required = true)
             @PathVariable String qid) {
-        return lookupService.fetchByQid(qid)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        try {
+            return lookupService.fetchByQid(qid)
+                    .map(ResponseEntity::ok)
+                    .orElse(ResponseEntity.notFound().build());
+        } catch (WikidataUnavailableException e) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     @GetMapping("/wikidata/search/gtin/{gtin}")
@@ -89,9 +94,13 @@ public class WikidataController {
     public ResponseEntity<WikidataEntity> searchByGtin(
             @Parameter(description = "GTIN (EAN-13) to look up on Wikidata via live SPARQL", required = true)
             @PathVariable String gtin) {
-        return searchService.searchByGtin(gtin)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        try {
+            return searchService.searchByGtin(gtin)
+                    .map(ResponseEntity::ok)
+                    .orElse(ResponseEntity.notFound().build());
+        } catch (WikidataUnavailableException e) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     @GetMapping("/wikidata/sparql")

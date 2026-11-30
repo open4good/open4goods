@@ -3,6 +3,8 @@ package org.open4goods.api.services.completion;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ApiProperties;
@@ -20,6 +22,7 @@ import org.open4goods.model.resource.ResourceTag;
 import org.open4goods.model.util.ProductModelCandidateHelper;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.wikidataservice.client.WikidataUnavailableException;
 import org.open4goods.services.wikidataservice.config.WikidataServiceProperties;
 import org.open4goods.services.wikidataservice.model.WikidataEntity;
 import org.open4goods.services.wikidataservice.service.WikidataLookupService;
@@ -46,6 +49,11 @@ import com.google.common.collect.Sets;
  *
  * <p>A product found is refreshed after {@code wikidata.refresh-in-days}; a product not found is
  * searched again after {@code wikidata.miss-refresh-in-days} ({@link #MISS_CODE}, GOU-2099).
+ *
+ * <p>When Wikidata cannot answer, the product is left untouched and searched again at the next batch. After
+ * {@code wikidata.circuit-breaker-failure-threshold} consecutive failures, products are skipped without any HTTP
+ * call for {@code wikidata.circuit-breaker-open-duration-ms}; the first product after that delay probes Wikidata
+ * again, and a new failure reopens the breaker (GOU-3232).
  */
 public class WikidataCompletionService extends AbstractCompletionService {
 
@@ -60,6 +68,10 @@ public class WikidataCompletionService extends AbstractCompletionService {
     private final WikidataLookupService lookupService;
     private final WikidataServiceProperties wikidataProperties;
     private final StandardAggregator aggregator;
+
+    private final AtomicInteger consecutiveFailures = new AtomicInteger();
+    /** End of the open period of the circuit breaker, in epoch milliseconds; 0 when closed. */
+    private final AtomicLong circuitOpenUntil = new AtomicLong();
 
     public WikidataCompletionService(
             ProductRepository dataRepository,
@@ -99,9 +111,22 @@ public class WikidataCompletionService extends AbstractCompletionService {
 
     @Override
     public void processProduct(VerticalConfig vertical, Product data) {
+        if (isCircuitOpen()) {
+            LOGGER.debug("Wikidata circuit breaker open, skipping {}", data.getId());
+            return;
+        }
         LOGGER.info("Wikidata completion for {}", data.getId());
 
-        Optional<WikidataEntity> entityOpt = resolve(data);
+        Optional<WikidataEntity> entityOpt;
+        try {
+            entityOpt = resolve(data);
+        } catch (WikidataUnavailableException e) {
+            LOGGER.info("Wikidata unavailable for {}, searched again at the next batch: {}", data.getId(),
+                    e.getMessage());
+            recordFailure();
+            return;
+        }
+        consecutiveFailures.set(0);
 
         if (entityOpt.isEmpty()) {
             LOGGER.info("No Wikidata entity found for {}", data.getId());
@@ -123,6 +148,36 @@ public class WikidataCompletionService extends AbstractCompletionService {
         data.getDatasourceCodes().put(getDatasourceName(), System.currentTimeMillis());
 
         politeSleep();
+    }
+
+    private boolean isCircuitOpen() {
+        long openUntil = circuitOpenUntil.get();
+        if (openUntil == 0) {
+            return false;
+        }
+        if (System.currentTimeMillis() < openUntil) {
+            return true;
+        }
+        if (circuitOpenUntil.compareAndSet(openUntil, 0)) {
+            // Half-open: a single new failure reopens the breaker.
+            consecutiveFailures.set(Math.max(0, wikidataProperties.getCircuitBreakerFailureThreshold() - 1));
+            LOGGER.warn("Wikidata circuit breaker closed, completion resumes");
+        }
+        return false;
+    }
+
+    private void recordFailure() {
+        int threshold = wikidataProperties.getCircuitBreakerFailureThreshold();
+        if (threshold <= 0) {
+            return;
+        }
+        int failures = consecutiveFailures.incrementAndGet();
+        long openDurationMs = wikidataProperties.getCircuitBreakerOpenDurationMs();
+        if (failures >= threshold
+                && circuitOpenUntil.compareAndSet(0, System.currentTimeMillis() + openDurationMs)) {
+            LOGGER.warn("Wikidata circuit breaker opened after {} consecutive failures, products skipped for {} ms",
+                    failures, openDurationMs);
+        }
     }
 
     private Optional<WikidataEntity> resolve(Product data) {

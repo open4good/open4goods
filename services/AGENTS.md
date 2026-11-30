@@ -359,6 +359,10 @@ wikidata:
   user-agent: "myapp/1.0 (https://myapp.example; contact@myapp.example) Spring-RestClient"
   politeness-delay-ms: 300
   refresh-in-days: 30
+  connect-timeout-ms: 5000
+  read-timeout-ms: 15000              # whole response; WDQS itself gives up after 60 s with a 502
+  circuit-breaker-failure-threshold: 20   # consecutive failed products before skipping; 0 disables
+  circuit-breaker-open-duration-ms: 600000
   brand-model-fallback-enabled: true
   languages: [en, fr, de, es, it]
 ```
