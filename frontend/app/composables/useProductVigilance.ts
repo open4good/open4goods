@@ -9,6 +9,7 @@ import {
 import type { ProductDto } from '~~/shared/api-client'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import { isDataQualityBelowCategoryAverage } from '~/utils/_product-verdict'
+import { hasConflictingAttributes } from '~/utils/_product-conflicts'
 
 export interface VigilanceAlert {
   key: 'eol' | 'conflicts' | 'quality' | 'competition'
@@ -32,13 +33,8 @@ export function useProductVigilance(
     return date < new Date()
   })
 
-  const hasConflictingAttributes = computed(() => {
-    const product = productRef.value
-    if (!product) return false
-    const allAttributes = product.attributes?.allAttributes ?? {}
-    return Object.values(allAttributes).some(
-      attr => attr.sourcing?.conflicts === true
-    )
+  const hasConflictingAttributesAlert = computed(() => {
+    return hasConflictingAttributes(productRef.value)
   })
 
   const isLowDataQuality = computed(() => {
@@ -70,7 +66,7 @@ export function useProductVigilance(
         color: 'warning',
       })
     }
-    if (hasConflictingAttributes.value) {
+    if (hasConflictingAttributesAlert.value) {
       list.push({
         key: 'conflicts',
         titleKey: 'product.vigilance.conflicts.title',
@@ -101,7 +97,7 @@ export function useProductVigilance(
 
   return {
     isEndOfLife,
-    hasConflictingAttributes,
+    hasConflictingAttributes: hasConflictingAttributesAlert,
     isLowDataQuality,
     isLowCompetition,
     alerts,
