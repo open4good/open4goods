@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useHead, useRequestURL, useSeoMeta } from '#imports'
 import { useLocalePath } from '#i18n'
@@ -9,11 +9,13 @@ import {
   splitBlogBody,
   type BlogBodyPart,
 } from '~~/shared/utils/blog-product-widget'
+import { BLOG_TOC_MIN_HEADINGS, extractBlogToc } from '~~/shared/utils/blog-toc'
 import { useAuth } from '~/composables/useAuth'
 import { buildBlogArticleJsonLd } from '~/utils/blog-jsonld'
 import { buildCanonicalUrl } from '~/utils/seo/canonical'
 
 import ContentDraftBanner from '~/components/shared/ui/ContentDraftBanner.vue'
+import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
 import GuideProductGrid from '~/components/product/GuideProductGrid.vue'
 import TvSizeCalculator from '~/components/content/TvSizeCalculator.vue'
 import NudgeToolAssistantWizard from '~/components/nudge-tool/NudgeToolAssistantWizard.vue'
@@ -131,6 +133,82 @@ const hasBody = computed(() => sanitizedBody.value.trim().length > 0)
 const bodyParts = computed<BlogBodyPart[]>(() =>
   splitBlogBody(sanitizedBody.value)
 )
+
+// Table of contents from the body H2, computed from the HTML string so the
+// server renders it: only for a long article.
+const tocSections = computed(() => {
+  const entries = extractBlogToc(sanitizedBody.value)
+  return entries.length >= BLOG_TOC_MIN_HEADINGS ? entries : []
+})
+const hasToc = computed(() => tocSections.value.length > 0)
+
+const activeSection = ref('')
+const readingProgress = ref(0)
+const bodyRoot = ref<HTMLElement | null>(null)
+
+// Height of the sticky app bar plus a margin, as in the buying guides.
+const HEADER_OFFSET = 96
+
+const navigateToSection = (sectionId: string) => {
+  activeSection.value = sectionId
+
+  if (!import.meta.client) {
+    return
+  }
+
+  const target = document.getElementById(sectionId)
+  if (!target) {
+    return
+  }
+
+  window.scrollTo({
+    top: target.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET,
+    behavior: 'smooth',
+  })
+}
+
+const updateReadingProgress = () => {
+  if (!bodyRoot.value) {
+    return
+  }
+
+  const rect = bodyRoot.value.getBoundingClientRect()
+  const start = window.scrollY + rect.top - HEADER_OFFSET
+  const end = start + bodyRoot.value.offsetHeight - window.innerHeight
+  const progress =
+    end <= start ? 100 : ((window.scrollY - start) / (end - start)) * 100
+
+  readingProgress.value = Math.min(100, Math.max(0, progress))
+}
+
+const updateActiveSection = () => {
+  const current = tocSections.value
+    .map(section => document.getElementById(section.id))
+    .filter((element): element is HTMLElement => Boolean(element))
+    .reverse()
+    .find(element => element.getBoundingClientRect().top <= HEADER_OFFSET + 24)
+
+  activeSection.value = current?.id ?? tocSections.value[0]?.id ?? ''
+}
+
+const handleScroll = () => {
+  updateReadingProgress()
+  if (hasToc.value) {
+    updateActiveSection()
+  }
+}
+
+onMounted(async () => {
+  await nextTick()
+  handleScroll()
+  window.addEventListener('scroll', handleScroll, { passive: true })
+  window.addEventListener('resize', handleScroll, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', handleScroll)
+  window.removeEventListener('resize', handleScroll)
+})
 
 const readingTimeMinutes = computed(() => {
   if (!plainBody.value) {
@@ -309,6 +387,16 @@ useHead(() => ({
     itemscope
     itemtype="https://schema.org/BlogPosting"
   >
+    <v-progress-linear
+      v-if="hasBody"
+      class="article-progress"
+      color="primary"
+      :model-value="readingProgress"
+      height="3"
+      :aria-label="t('blog.article.progressAria')"
+      data-test="article-progress"
+    />
+
     <ContentDraftBanner
       v-if="article.draft"
       class="mb-6"
@@ -429,51 +517,93 @@ useHead(() => ({
 
     <v-divider class="article-divider" role="presentation" />
 
-    <section
+    <div
       v-if="hasBody"
-      class="article-body"
-      itemprop="articleBody"
-      aria-label="Article content"
-      role="region"
+      class="article-layout"
+      :class="{ 'article-layout--with-toc': hasToc }"
     >
-      <template v-for="(part, index) in bodyParts" :key="index">
-        <!-- eslint-disable vue/no-v-html -->
-        <div
-          v-if="part.type === 'html'"
-          class="article-content docs-prose"
-          data-test="article-body"
-          v-html="part.content"
+      <aside
+        v-if="hasToc"
+        class="article-toc-rail d-none d-md-block"
+        data-test="article-toc-rail"
+      >
+        <StickySectionNavigation
+          :sections="tocSections"
+          :active-section="activeSection"
+          :aria-label="t('blog.article.tocAria')"
+          :sticky="false"
+          @navigate="navigateToSection"
         />
-        <!-- eslint-enable vue/no-v-html -->
-        <div
-          v-else-if="part.type === 'assistant' && showAssistant"
-          class="my-8"
-        >
-          <NudgeToolAssistantWizard
-            :assistant-id="assistantId"
-            :assistant-category-id="assistantCategoryId"
-            compact
+      </aside>
+
+      <v-expansion-panels
+        v-if="hasToc"
+        variant="accordion"
+        class="article-mobile-toc d-md-none"
+        data-test="article-toc-mobile"
+      >
+        <v-expansion-panel>
+          <v-expansion-panel-title expand-icon="mdi-chevron-down">
+            {{ t('blog.article.toc') }}
+          </v-expansion-panel-title>
+          <v-expansion-panel-text>
+            <StickySectionNavigation
+              :sections="tocSections"
+              :active-section="activeSection"
+              :aria-label="t('blog.article.tocAria')"
+              :sticky="false"
+              @navigate="navigateToSection"
+            />
+          </v-expansion-panel-text>
+        </v-expansion-panel>
+      </v-expansion-panels>
+
+      <section
+        ref="bodyRoot"
+        class="article-body"
+        itemprop="articleBody"
+        aria-label="Article content"
+        role="region"
+      >
+        <template v-for="(part, index) in bodyParts" :key="index">
+          <!-- eslint-disable vue/no-v-html -->
+          <div
+            v-if="part.type === 'html'"
+            class="article-content docs-prose"
+            data-test="article-body"
+            v-html="part.content"
           />
-        </div>
-        <TvSizeCalculator
-          v-else-if="part.type === 'tv-size-calculator'"
-          :default-distance="part.calculator.distance"
-          :default-resolution="part.calculator.resolution"
-        />
-        <GuideProductGrid
-          v-else-if="part.type === 'product-widget'"
-          :vertical="part.widget.vertical"
-          :subcategory="part.widget.subcategory"
-          :top="part.widget.top"
-          require-offers
-          hide-when-empty
-          see-all-category
-          :title="t('blog.article.productWidget.title')"
-          class="article-product-widget"
-          data-test="article-product-widget"
-        />
-      </template>
-    </section>
+          <!-- eslint-enable vue/no-v-html -->
+          <div
+            v-else-if="part.type === 'assistant' && showAssistant"
+            class="my-8"
+          >
+            <NudgeToolAssistantWizard
+              :assistant-id="assistantId"
+              :assistant-category-id="assistantCategoryId"
+              compact
+            />
+          </div>
+          <TvSizeCalculator
+            v-else-if="part.type === 'tv-size-calculator'"
+            :default-distance="part.calculator.distance"
+            :default-resolution="part.calculator.resolution"
+          />
+          <GuideProductGrid
+            v-else-if="part.type === 'product-widget'"
+            :vertical="part.widget.vertical"
+            :subcategory="part.widget.subcategory"
+            :top="part.widget.top"
+            require-offers
+            hide-when-empty
+            see-all-category
+            :title="t('blog.article.productWidget.title')"
+            class="article-product-widget"
+            data-test="article-product-widget"
+          />
+        </template>
+      </section>
+    </div>
     <section
       v-else
       class="article-body article-body--empty"
@@ -556,6 +686,37 @@ useHead(() => ({
 
 .article-divider
   opacity: 0.4
+
+.article-progress
+  position: sticky
+  top: 64px
+  z-index: 12
+  margin-bottom: -1.5rem
+
+.article-layout
+  min-width: 0
+
+.article-layout--with-toc
+  @media (min-width: 960px)
+    display: grid
+    grid-template-columns: minmax(11rem, 15rem) minmax(0, 70ch)
+    gap: clamp(2rem, 3vw, 3rem)
+    align-items: start
+
+.article-toc-rail
+  position: sticky
+  top: 96px
+  min-width: 0
+
+.article-mobile-toc
+  margin-bottom: 1rem
+  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.2)
+  border-radius: 8px
+  overflow: hidden
+
+.article-content :deep(h2),
+.article-content :deep(h3)
+  scroll-margin-top: 96px
 
 .article-body
   font-size: 1.05rem

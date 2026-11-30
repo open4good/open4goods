@@ -395,6 +395,108 @@ class EprelCompletionServiceTest {
         return a3094;
     }
 
+    /**
+     * GOU-3106: "iPhone 15 128 GB" is also registered by a reseller (Telcos s. r. o., 2704402) under its own GTIN.
+     * Without a catalogue brand, a record naming another GTIN is rejected.
+     */
+    @Test
+    void processProductRejectsResellerRecordWithoutBrandOrSharedGtin()
+    {
+        Product iphone = unbrandedIphone15();
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection()))
+                .thenReturn(List.of(telcosIphone15Record("8588009843207")));
+
+        service.processProduct(vertical, iphone);
+
+        assertThat(iphone.getEprelDatas()).isNull();
+        assertThat(iphone.getExternalIds().getEprel()).isNull();
+    }
+
+    @Test
+    void processProductAcceptsRecordWithoutBrandWhenGtinIsShared()
+    {
+        Product iphone = unbrandedIphone15();
+        EprelProduct record = telcosIphone15Record("0190198746078");
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(record));
+
+        service.processProduct(vertical, iphone);
+
+        assertThat(iphone.getEprelDatas()).isEqualTo(record);
+        assertThat(iphone.getExternalIds().getEprel()).isEqualTo("2704402");
+    }
+
+    /** Most EPREL records publish no GTIN: without one, the model label still attaches the record. */
+    @Test
+    void processProductAcceptsRecordWithoutBrandWhenEprelPublishesNoGtin()
+    {
+        Product iphone = unbrandedIphone15();
+        EprelProduct record = telcosIphone15Record(null);
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(record));
+
+        service.processProduct(vertical, iphone);
+
+        assertThat(iphone.getEprelDatas()).isEqualTo(record);
+    }
+
+    /**
+     * GOU-3106: the brand copied from the reseller record by an earlier run is not catalogue evidence; the
+     * rejected match takes the EPREL data and that brand away.
+     */
+    @Test
+    void processProductDropsResellerMatchAndTheBrandItLent()
+    {
+        Product iphone = unbrandedIphone15();
+        EprelProduct record = telcosIphone15Record("8588009843207");
+        iphone.setEprelDatas(record);
+        iphone.getExternalIds().setEprel("2704402");
+        iphone.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "TELCOS S. R. O.");
+        iphone.getAkaBrands().put(EprelCompletionService.EPREL_DS_NAME, "TELCOS S. R. O.");
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(record));
+
+        service.processProduct(vertical, iphone);
+
+        assertThat(iphone.getEprelDatas()).isNull();
+        assertThat(iphone.getExternalIds().getEprel()).isNull();
+        assertThat(iphone.brand()).isNull();
+        assertThat(iphone.getAkaBrands()).isEmpty();
+    }
+
+    @Test
+    void processProductKeepsModelMatchWhenAnotherSourceVouchesForTheEprelBrand()
+    {
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "CANDY");
+        product.getAkaBrands().put(EprelCompletionService.EPREL_DS_NAME, "CANDY");
+        product.getAkaBrands().put("merchant.com", "CANDY");
+        EprelProduct match = new EprelProduct();
+        match.setEprelRegistrationNumber("candy");
+        match.setModelIdentifier("MODEL-A1");
+        match.setSupplierOrTrademark("Candy");
+        match.setLastVersion(true);
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(match));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getEprelDatas()).isEqualTo(match);
+    }
+
+    private static Product unbrandedIphone15()
+    {
+        Product iphone = new Product(190198746078L);
+        iphone.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "IPHONE15128GB");
+        return iphone;
+    }
+
+    private static EprelProduct telcosIphone15Record(String gtin)
+    {
+        EprelProduct record = new EprelProduct();
+        record.setEprelRegistrationNumber("2704402");
+        record.setModelIdentifier("iPhone 15 128 GB");
+        record.setSupplierOrTrademark("Telcos s. r. o.");
+        record.setGtinIdentifier(gtin);
+        record.setLastVersion(true);
+        return record;
+    }
+
     @Test
     void processProductRejectsSingleResultWithoutModelEvidence()
     {

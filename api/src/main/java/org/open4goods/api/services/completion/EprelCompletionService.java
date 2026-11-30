@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.commons.services.AbstractCompletionService;
 import org.open4goods.api.services.AggregationFacadeService;
@@ -219,6 +220,11 @@ public class EprelCompletionService extends AbstractCompletionService {
      * accepting a broad prefix/wildcard EPREL hit unless the catalogue has a longer
      * model label that uniquely names the EPREL variant.
      *
+     * <p>Without a catalogue brand, a candidate naming another GTIN is rejected (GOU-3106):
+     * a model label such as "iPhone 15 128 GB" is also registered by resellers under their
+     * own GTIN. A brand only borrowed from a previous EPREL match
+     * ({@link Product#isBrandOnlyFromEprel()}) is not a catalogue brand.
+     *
      * @param results raw EPREL search results
      * @param product product being completed
      * @param modelCandidates product model and alternate model labels
@@ -234,12 +240,25 @@ public class EprelCompletionService extends AbstractCompletionService {
         }
         if (gtinMatches.size() > 1) {
             logger.info("EPREL GTIN matched {} candidates for {}", gtinMatches.size(), product);
-            return selectDeterministicBest(gtinMatches, modelCandidates, vertical, product, "GTIN");
+            return selectDeterministicBest(gtinMatches, modelCandidates, vertical, product, product.brand(), "GTIN");
+        }
+
+        String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
+        if (StringUtils.isBlank(brand)) {
+            List<EprelProduct> withoutConflict = results.stream()
+                    .filter(candidate -> !hasConflictingGtin(product.gtin(), candidate))
+                    .toList();
+            if (withoutConflict.isEmpty()) {
+                logger.warn("Rejecting {} EPREL results for {}: no catalogue brand and only other GTINs",
+                        results.size(), product);
+                return Optional.empty();
+            }
+            results = withoutConflict;
         }
 
         if (results.size() == 1) {
             EprelProduct onlyResult = results.getFirst();
-            if (hasCompatibleBrand(product.brand(), onlyResult) && hasModelEvidence(onlyResult, modelCandidates)) {
+            if (hasCompatibleBrand(brand, onlyResult) && hasModelEvidence(onlyResult, modelCandidates)) {
                 return Optional.of(onlyResult);
             }
             logger.warn("Rejecting single EPREL result {} for {}: missing brand or model evidence",
@@ -247,7 +266,7 @@ public class EprelCompletionService extends AbstractCompletionService {
             return Optional.empty();
         }
 
-        List<EprelProduct> narrowed = eprelSearchService.filterByBrand(results, product.brand());
+        List<EprelProduct> narrowed = eprelSearchService.filterByBrand(results, brand);
         if (narrowed.size() == 1) {
             logger.info("Brand filter reduced {} EPREL results to 1 for {}-{}", results.size(), product.brand(),
                     product.model());
@@ -286,21 +305,21 @@ public class EprelCompletionService extends AbstractCompletionService {
                         bestMatches.size(), product);
                 return Optional.empty();
             }
-            return selectDeterministicBest(bestMatches, modelCandidates, vertical, product, "model label");
+            return selectDeterministicBest(bestMatches, modelCandidates, vertical, product, brand, "model label");
         }
         return selectDeterministicBest(narrowed.isEmpty() ? results : narrowed, modelCandidates, vertical, product,
-                "fallback");
+                brand, "fallback");
     }
 
     private Optional<EprelProduct> selectDeterministicBest(List<EprelProduct> candidates,
-            List<String> modelCandidates, VerticalConfig vertical, Product product, String reason)
+            List<String> modelCandidates, VerticalConfig vertical, Product product, String brand, String reason)
     {
         if (candidates == null || candidates.isEmpty())
         {
             return Optional.empty();
         }
         List<EprelProduct> eligible = candidates.stream()
-                .filter(candidate -> hasCompatibleBrand(product.brand(), candidate))
+                .filter(candidate -> hasCompatibleBrand(brand, candidate))
                 .filter(candidate -> hasModelEvidence(candidate, modelCandidates) || hasSameGtin(product.gtin(), candidate))
                 .sorted((left, right) -> compareDeterministicCandidate(right, left, modelCandidates, vertical))
                 .toList();
@@ -494,6 +513,20 @@ public class EprelCompletionService extends AbstractCompletionService {
             return true;
         }
         return productNumericGtin.equals(numericValue(candidate.getGtinIdentifier()));
+    }
+
+    /**
+     * Checks whether an EPREL candidate publishes a GTIN other than the product's.
+     *
+     * @param productGtin product GTIN
+     * @param candidate EPREL candidate
+     * @return true when the candidate has a known GTIN and it differs; false when it publishes none
+     */
+    private boolean hasConflictingGtin(String productGtin, EprelProduct candidate) {
+        if (candidate == null || (candidate.getNumericGtin() == null && numericValue(candidate.getGtinIdentifier()) == null)) {
+            return false;
+        }
+        return numericValue(productGtin) != null && !hasSameGtin(productGtin, candidate);
     }
 
     /**
