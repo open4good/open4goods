@@ -25,7 +25,14 @@ const sharedOverrides = [
     },
   },
   {
-    ignores: ['shared/api-client/**', 'src/api/**'],
+    // Generated OpenAPI client only: the hand-written services and index.ts
+    // are linted (GOU-3181).
+    ignores: [
+      'shared/api-client/apis/**',
+      'shared/api-client/models/**',
+      'shared/api-client/runtime.ts',
+      'src/api/**',
+    ],
   },
   {
     files: ['app/**/*.vue'],

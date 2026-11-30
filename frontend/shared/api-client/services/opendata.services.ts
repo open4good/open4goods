@@ -1,6 +1,5 @@
 import {
   GtinDomainLanguageEnum,
-  IsbnDomainLanguageEnum,
   OpenDataApi,
   OverviewDomainLanguageEnum,
   type OpenDataDatasetDto,

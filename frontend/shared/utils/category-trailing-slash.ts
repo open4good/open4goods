@@ -14,9 +14,11 @@ export const resolveCategoryTrailingSlashTarget = (
 ): string | null => {
   const match = CATEGORY_TRAILING_SLASH_PATTERN.exec(pathname)
 
-  if (!match || RESERVED_SEGMENTS.has(match[1])) {
+  const segment = match?.[1]
+
+  if (!segment || RESERVED_SEGMENTS.has(segment)) {
     return null
   }
 
-  return `/${match[1]}`
+  return `/${segment}`
 }
