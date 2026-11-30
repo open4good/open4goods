@@ -52,7 +52,10 @@
       "draftBanner": "Brouillon : cet article n'est pas publié. Il n'est visible que sur la bêta, pour relecture.",
       "empty": "Le contenu de cet article sera disponible bientôt.",
       "featuredImageAlt": "Image mise en avant pour {title}",
+      "progressAria": "Progression de lecture de l'article",
       "readingTime": "Env. {minutes} min de lecture",
+      "toc": "Sommaire",
+      "tocAria": "Sommaire de l'article",
       "updated": "Mis à jour le {date}"
     },
     "breadcrumbs": {

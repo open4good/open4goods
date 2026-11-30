@@ -252,6 +252,14 @@ reviewed guide: remove `draft: true` (or set `draft: false`) and set `updatedAt`
 to the publication day; the guide then appears in the listings with the next
 release of the `verticals` module.
 
+## Table of contents in blog articles
+
+`server/utils/blog-content.ts` gives every H2/H3 a stable `id` (slug of its text). When a post has
+at least 3 H2 (`BLOG_TOC_MIN_HEADINGS`), `TheArticle.vue` renders a table of contents built from
+them by `extractBlogToc` (`shared/utils/blog-toc.ts`), server-side: a sticky rail on the left from
+`md` up, a collapsed "Sommaire" panel on mobile. A reading progress bar sits on top of every post.
+No front matter is needed: write `##` titles.
+
 ## Product widgets in blog articles
 
 Blog posts live in `content/blog/fr/*.md`. Their body is rendered to HTML by
