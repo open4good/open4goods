@@ -34,7 +34,8 @@ until that many models are kept.
 |---|---|
 | Same model | Same category, same brand and model once normalized (case, accents, spaces and punctuation ignored: `CORE-X5` and `CORE X5 ` match) |
 | Capacity | In a category with a capacity, the same value too: `ProductViewMapper.CAPACITIES` (place settings, kg, litres, inches) and the smartphone storage (`STORAGE_CAPACITY`, GB). A 128 GB and a 256 GB phone stay two lines. The storage is shown as `capacity` in GB, and `find_better_alternatives` keeps the same storage only |
-| No brand, model or capacity | Never grouped, nor is a product without capacity in a category that has one: on beta, Apple's model `A3094` is every iPhone 15 Plus, whatever its storage |
+| No brand or model | Never grouped |
+| No capacity | In a category that has one, the product joins its model when the list holds that model in one capacity only (on beta, a CORE-X5 whose storage no source gives was listed next to the 128 GB one, GOU-3207). When the list holds the model in several capacities, or in none, it stays alone: on beta, Apple's model `A3094` is every iPhone 15 Plus, whatever its storage. A second capacity read later can split it from its model, so `limit` is applied again to the grouped list |
 | Line shown | The first of the group in the list order (ImpactScore order, the cheapest for a price order, relevance site-wide); `variantGtins` lists the GTINs of the others, in the same order |
 | Scope | The products of the list only: a variant the checks left out, or that was not read, is not listed |
 
