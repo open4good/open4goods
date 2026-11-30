@@ -255,4 +255,30 @@ class ProductTest
         org.assertj.core.api.Assertions.assertThat(attribute.sourcesOfValue("Noir")).containsExactly("eprel");
         org.assertj.core.api.Assertions.assertThat(attribute.sourcesOfValue(null)).isEmpty();
     }
+
+	/** GOU-3106: removing EPREL takes away a brand it alone vouched for; another source's brand takes the slot. */
+	@Test
+	void removeEprelDataHandsTheBrandSlotToAnotherSource() {
+		Product product = new Product(190198746078L);
+		product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "TELCOS S. R. O.");
+		product.getAkaBrands().put("eprel", "TELCOS S. R. O.");
+		product.getAkaBrands().put("merchant.com", "APPLE");
+
+		product.removeDatasourceData("eprel");
+
+		assertEquals("APPLE", product.brand());
+		assertFalse(product.getAkaBrands().containsKey("eprel"));
+	}
+
+	@Test
+	void removeEprelDataKeepsABrandAnotherSourceVouchesFor() {
+		Product product = new Product(123L);
+		product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "SAMSUNG");
+		product.getAkaBrands().put("eprel", "SAMSUNG");
+		product.getAkaBrands().put("merchant.com", "SAMSUNG");
+
+		product.removeDatasourceData("eprel");
+
+		assertEquals("SAMSUNG", product.brand());
+	}
 }
