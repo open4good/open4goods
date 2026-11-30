@@ -20,6 +20,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.Localisable;
@@ -151,6 +152,9 @@ public class Product implements Standardisable {
 
 	/** Key of {@link #datasourceCodes} holding the signature of the inputs of the last EPREL search (GOU-2099). */
 	public static final String EPREL_SEARCH_SIGNATURE_CODE = "eprel.searchSignature";
+
+	/** Datasource name of the EPREL completion ({@code EprelCompletionService.EPREL_DS_NAME}). */
+	private static final String EPREL_DATASOURCE = "eprel";
 
 	/** Key of {@link #datasourceCodes} dating the last Wikidata search that found no entity (GOU-2099). */
 	public static final String WIKIDATA_MISS_CODE = "wikidata.org.miss";
@@ -429,6 +433,10 @@ public class Product implements Standardisable {
 			return false;
 		}
 
+		// GOU-3106: a referentiel brand that only EPREL vouched for leaves with the EPREL match, otherwise the
+		// brand cleaning would keep re-offering it as the product's own brand.
+		boolean dropEprelBrand = EPREL_DATASOURCE.equalsIgnoreCase(datasourceName) && isBrandOnlyFromEprel();
+
 		boolean changed = akaBrands.remove(datasourceName) != null;
 
 		changed |= removeDatasourceFromIndexedAttributes(attributes.getIndexed(), datasourceName);
@@ -449,12 +457,76 @@ public class Product implements Standardisable {
 		}
 		changed |= datasourceCategories.remove(datasourceName);
 
-		if ("eprel".equalsIgnoreCase(datasourceName)) {
+		if (EPREL_DATASOURCE.equalsIgnoreCase(datasourceName)) {
 			changed |= externalIds.getEprel() != null || eprelDatas != null;
 			externalIds.setEprel(null);
 			eprelDatas = null;
 		}
+		if (dropEprelBrand) {
+			attributes.getReferentielAttributes().remove(ReferentielKey.BRAND);
+			// Another source's brand takes the slot, as the brand cleaning would elect it.
+			akaBrands.entrySet().stream().filter(e -> StringUtils.isNotBlank(e.getValue()))
+					.min(Entry.comparingByKey())
+					.ifPresent(e -> attributes.addReferentielAttribute(ReferentielKey.BRAND, e.getValue()));
+			changed = true;
+		}
 		return changed;
+	}
+
+	/**
+	 * Tells whether the EPREL record attached to this product names another GTIN (GOU-3106): its GTIN is known and
+	 * differs from the product's. Such a record was found by model label and may belong to a reseller (Telcos
+	 * s. r. o. registers "iPhone 15 128 GB" under 8588009843207), so its supplier must not name the brand. A
+	 * record without GTIN is not a conflict: most EPREL records publish none.
+	 *
+	 * @return {@code true} when EPREL data is present with a known GTIN different from the product GTIN
+	 */
+	public boolean isEprelGtinConflicting() {
+		if (eprelDatas == null) {
+			return false;
+		}
+		Long productGtin = numericGtin(gtin());
+		Long eprelNumericGtin = eprelDatas.getNumericGtin();
+		Long eprelIdentifierGtin = numericGtin(eprelDatas.getGtinIdentifier());
+		if (productGtin == null || (eprelNumericGtin == null && eprelIdentifierGtin == null)) {
+			return false;
+		}
+		return !productGtin.equals(eprelNumericGtin) && !productGtin.equals(eprelIdentifierGtin);
+	}
+
+	/**
+	 * Tells whether the referentiel brand only comes from EPREL (GOU-3106): it equals the EPREL supplier (current
+	 * record or {@code akaBrands.eprel}) and no other datasource offered it. The referentiel slot does not keep
+	 * its source, so this is the only way to tell an EPREL-borrowed brand from a catalogue one.
+	 *
+	 * @return {@code true} when the brand rests on EPREL alone; {@code false} when blank or vouched for elsewhere
+	 */
+	public boolean isBrandOnlyFromEprel() {
+		String brand = brand();
+		if (StringUtils.isBlank(brand)) {
+			return false;
+		}
+		String normalized = normalizeBrand(brand);
+		String eprelSupplier = eprelDatas == null ? null : eprelDatas.getSupplierOrTrademark();
+		boolean fromEprel = Stream.of(akaBrands.get(EPREL_DATASOURCE), eprelSupplier)
+				.filter(StringUtils::isNotBlank)
+				.map(Product::normalizeBrand)
+				.anyMatch(normalized::equals);
+		return fromEprel && akaBrands.entrySet().stream()
+				.filter(e -> !EPREL_DATASOURCE.equalsIgnoreCase(e.getKey()))
+				.filter(e -> StringUtils.isNotBlank(e.getValue()))
+				.noneMatch(e -> normalized.equals(normalizeBrand(e.getValue())));
+	}
+
+	private static Long numericGtin(String value) {
+		if (StringUtils.isBlank(value)) {
+			return null;
+		}
+		try {
+			return Long.valueOf(value.trim());
+		} catch (NumberFormatException e) {
+			return null;
+		}
 	}
 
 	private boolean removeDatasourceFromIndexedAttributes(Map<String, IndexedAttribute> attributesByKey, String datasourceName) {
