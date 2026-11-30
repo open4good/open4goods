@@ -118,3 +118,13 @@ créée avec `enabled: false` ; ces seuils s'appliquent dès le premier batch.
   l'attribut affiché gardent le PRG déclaré. Retour arrière sans release : `IMPACTSCORE_METHODOLOGY_OVERRIDES=air-conditioner:1`.
 - **Mise en œuvre de la décision 3, garantie** (GOU-3097) : `parsers.warranty.eprelOnlyWhenPresent`, à `false` dans `_default.yml`, à `true` dans `smartphones.yml`. Une garantie EPREL lisible est la seule source ; sans elle, la plus longue des sources reste retenue. Simulation sur l'export du 13/11 avec le vrai parser (`-Dimpactscore.simulation.reparse=WARRANTY`) : mêmes indicateurs que `resultats` (modèles divergents 7 à 0, 16 GTIN de −1,42 à −1,55).
 - **Mise en œuvre de la décision 3, réparabilité** (GOU-3098) : `EU_REPAIRABILITY_INDEX` en `asScore: true`, `MINMAX_FIXED` de 1 à 5, prend le poids V2 de `EU_REPAIRABILITY_CLASS` (0,5), qui sort de la matrice. Seuils relus sur le texte (annexe II, point C, tableau 4, inchangé par le règlement 2026/879) : ce sont ceux de la simulation. Les 90 GTIN incohérents en prod le 29/11 (10 enregistrements EPREL) le sont dans EPREL même, classe et indice déclarés par le fournisseur : aucune erreur de lecture de notre côté. Simulation sur l'export du 13/11, garantie EPREL comprise : 68 valeurs distinctes, 243 GTIN sur un plateau de 50 ou plus (26 %, contre 60 %), mêmes indicateurs que `resultats`.
+
+## Réfrigérateurs, seuil de couverture (30/11/2026)
+
+- **Décision** : approbation board `71edfb4b` (GOU-3059), sur délégation de Goulven du 30/11/2026. Mise en œuvre : GOU-3258.
+- **Source** : document `mesures` de GOU-3059 (ES `products-moustik`, 29/11/2026).
+- **Motif** : `CLASSE_ENERGY` pèse 0,647 et dépasse seule le seuil de 0,50 ; 113 fiches avec offre sont notées sur ce seul critère (A = 20/20), dont les 10 premières du classement, 112 en froid professionnel CHR.
+- **Décision** : `refrigerator`, `v2.minRealWeightCoverage` 0,50 → **0,70** (poids, `eprelRequired`, `minRatedForPositionLabel` inchangés).
+- **Effet attendu** : ces 113 fiches passent "Non noté" (4,7 % des 2 412 notées, sous le garde-fou de 10 %) ; aucune autre verticale ne change ; tête du classement à 18,4 puis vers 17,4.
+- **Suites** : mesure après le premier batch (GOU-3059), puis proposition de sortie du froid professionnel (option E) et carte "au moins 2 critères réels" (option A).
+- **Retour arrière** : revert de la PR.
