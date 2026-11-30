@@ -1062,6 +1062,8 @@ public class ProductMappingService {
         Map<ProductCondition, List<ProductAggregatedPriceDto>> offersByCondition = Collections.emptyMap();
         ProductPriceHistoryDto newHistory = null;
         ProductPriceHistoryDto occasionHistory = null;
+        List<ProductPriceHistoryEntryDto> newMerchantHistory = null;
+        List<ProductPriceHistoryEntryDto> occasionMerchantHistory = null;
         ProductPriceTrendDto newTrend = null;
         ProductPriceTrendDto occasionTrend = null;
 
@@ -1078,6 +1080,8 @@ public class ProductMappingService {
                                     () -> new EnumMap<>(ProductCondition.class)));
             newHistory = mapPriceHistory(aggregatedPrices.getNewPricehistory());
             occasionHistory = mapPriceHistory(aggregatedPrices.getOccasionPricehistory());
+            newMerchantHistory = mapMerchantPriceHistory(aggregatedPrices, ProductCondition.NEW);
+            occasionMerchantHistory = mapMerchantPriceHistory(aggregatedPrices, ProductCondition.OCCASION);
             newTrend = mapPriceTrend(computePriceTrend(aggregatedPrices.getNewPricehistory(),
                     aggregatedPrices.bestNewOffer(), aggregatedPrices.getTrends(), ProductCondition.NEW));
             occasionTrend = mapPriceTrend(computePriceTrend(aggregatedPrices.getOccasionPricehistory(),
@@ -1101,6 +1105,8 @@ public class ProductMappingService {
                 offersByCondition,
                 newHistory,
                 occasionHistory,
+                newMerchantHistory,
+                occasionMerchantHistory,
                 newTrend,
                 occasionTrend,
                 amazonSearchLink,
@@ -1633,6 +1639,33 @@ public class ProductMappingService {
                 mapPriceHistoryEntry(lowest),
                 mapPriceHistoryEntry(highest),
                 average);
+    }
+
+    /**
+     * Map the price history of each merchant of a condition (GOU-3211), keeping the merchants that have a fresh
+     * offer of that condition: a usual price is only read for a shown offer, and each merchant keeps up to 60
+     * entries.
+     *
+     * @param prices    fresh prices of the product
+     * @param condition condition of the history
+     * @return the entries in time order, {@code null} when none
+     */
+    private List<ProductPriceHistoryEntryDto> mapMerchantPriceHistory(AggregatedPrices prices,
+            ProductCondition condition) {
+        List<PriceHistory> history = prices.getMerchantHistory(condition);
+        if (history == null || history.isEmpty() || prices.getOffers() == null) {
+            return null;
+        }
+        Set<String> merchants = prices.getOffers().stream()
+                .filter(offer -> offer.getProductState() == condition)
+                .map(AggregatedPrice::getDatasourceName)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        List<ProductPriceHistoryEntryDto> entries = history.stream()
+                .filter(entry -> entry != null && merchants.contains(entry.datasourceName()))
+                .map(this::mapPriceHistoryEntry)
+                .toList();
+        return entries.isEmpty() ? null : entries;
     }
 
     /**

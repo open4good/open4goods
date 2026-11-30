@@ -118,6 +118,8 @@ public class OfferFreshnessService {
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(ProductCondition.class))));
         fresh.setNewPricehistory(prices.getNewPricehistory());
         fresh.setOccasionPricehistory(prices.getOccasionPricehistory());
+        fresh.setNewMerchantPricehistory(prices.getNewMerchantPricehistory());
+        fresh.setOccasionMerchantPricehistory(prices.getOccasionMerchantPricehistory());
         fresh.setTrends(prices.getTrends());
         fresh.setLastOfferSeen(prices.getLastOfferSeen());
         return fresh;

@@ -52,6 +52,8 @@ const buildProduct = (gtin: number): ProductDto => ({
     },
     newHistory: { entries: [] },
     occasionHistory: { entries: [] },
+    newMerchantHistory: [],
+    occasionMerchantHistory: [],
     newTrend: { trend: 'DOWN' },
   },
 })
@@ -84,6 +86,8 @@ describe('slimSearchProduct', () => {
     expect(slim.attributes).not.toHaveProperty('allAttributes')
     expect(slim.offers).not.toHaveProperty('newHistory')
     expect(slim.offers).not.toHaveProperty('occasionHistory')
+    expect(slim.offers).not.toHaveProperty('newMerchantHistory')
+    expect(slim.offers).not.toHaveProperty('occasionMerchantHistory')
     expect(slim.resources).not.toHaveProperty('videos')
     expect(slim.resources).not.toHaveProperty('pdfs')
     expect(slim.scores?.scores).not.toHaveProperty('REPAIRABILITY_INDEX')

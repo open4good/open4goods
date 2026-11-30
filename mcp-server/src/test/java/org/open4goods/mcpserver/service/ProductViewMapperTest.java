@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.offset;
 import static org.assertj.core.groups.Tuple.tuple;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -11,6 +12,9 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Attributes;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Base;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Cardinality;
@@ -121,9 +125,9 @@ class ProductViewMapperTest {
         Price fnac = price("fnac.com", "NEW", 549.0);
         Price darty = price("darty.com", "NEW", 549.0);
         Offers frontApiSaysFnac = new Offers(2, false, fnac, fnac, null, Map.of("NEW", List.of(fnac, darty)), null, null,
-                null, null);
+                null, null, null, null);
         Offers frontApiSaysDarty = new Offers(2, false, darty, darty, null, Map.of("NEW", List.of(darty, fnac)), null,
-                null, null, null);
+                null, null, null, null, null);
 
         assertThat(mapper.summary(withOffers(frontApiSaysFnac), true, null, "claude").bestOffer().merchant())
                 .isEqualTo("darty.com");
@@ -148,14 +152,14 @@ class ProductViewMapperTest {
         List<PriceHistoryEntry> entries = List.of(entry(339.99, null), entry(1031.34, null), entry(902.45, null),
                 entry(1031.34, null), entry(399.99, null));
 
-        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc", true))
+        assertThat(ProductViewMapper.bestPriceUsualPrice(entries, "e.leclerc", true))
                 .isEqualTo(new ProductViewMapper.UsualPrice(null, null));
-        assertThat(ProductViewMapper.usualPrice(entries, null, true)).isEqualTo(new ProductViewMapper.UsualPrice(null, null));
-        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc", false))
+        assertThat(ProductViewMapper.bestPriceUsualPrice(entries, null, true)).isEqualTo(new ProductViewMapper.UsualPrice(null, null));
+        assertThat(ProductViewMapper.bestPriceUsualPrice(entries, "e.leclerc", false))
                 .isEqualTo(new ProductViewMapper.UsualPrice(902.45, null));
-        assertThat(ProductViewMapper.usualPrice(List.of(), "e.leclerc", true))
+        assertThat(ProductViewMapper.bestPriceUsualPrice(List.of(), "e.leclerc", true))
                 .isEqualTo(new ProductViewMapper.UsualPrice(null, null));
-        assertThat(ProductViewMapper.usualPrice(List.of(entry(339.99, "e.leclerc"), entry(399.0, "e.leclerc")),
+        assertThat(ProductViewMapper.bestPriceUsualPrice(List.of(entry(339.99, "e.leclerc"), entry(399.0, "e.leclerc")),
                 "e.leclerc", false)).isEqualTo(new ProductViewMapper.UsualPrice(null, null));
     }
 
@@ -171,13 +175,13 @@ class ProductViewMapperTest {
                 entry(399.99, "e.leclerc"), entry(1278.99, "alternate.fr"), entry(1031.34, "rueducommerce.fr"),
                 entry(1278.99, "alternate.fr"), entry(339.99, "e.leclerc"));
 
-        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc", true))
+        assertThat(ProductViewMapper.bestPriceUsualPrice(entries, "e.leclerc", true))
                 .isEqualTo(new ProductViewMapper.UsualPrice(399.495, "e.leclerc"));
-        assertThat(ProductViewMapper.usualPrice(entries, "e.leclerc", false))
+        assertThat(ProductViewMapper.bestPriceUsualPrice(entries, "e.leclerc", false))
                 .isEqualTo(new ProductViewMapper.UsualPrice(399.495, "e.leclerc"));
-        assertThat(ProductViewMapper.usualPrice(entries, "alternate.fr", true))
+        assertThat(ProductViewMapper.bestPriceUsualPrice(entries, "alternate.fr", true))
                 .isEqualTo(new ProductViewMapper.UsualPrice(null, null));
-        assertThat(ProductViewMapper.usualPrice(entries, "alternate.fr", false))
+        assertThat(ProductViewMapper.bestPriceUsualPrice(entries, "alternate.fr", false))
                 .isEqualTo(new ProductViewMapper.UsualPrice(1031.34, null));
     }
 
@@ -191,7 +195,7 @@ class ProductViewMapperTest {
                 entry(429.99, "cdiscount.com"), entry(1000.0, "fnac.com"), entry(429.99, "cdiscount.com"),
                 entry(1000.0, "fnac.com"), entry(399.0, "darty.com"), entry(1000.0, "fnac.com"));
 
-        assertThat(ProductViewMapper.usualPrice(entries, "fnac.com", true))
+        assertThat(ProductViewMapper.bestPriceUsualPrice(entries, "fnac.com", true))
                 .isEqualTo(new ProductViewMapper.UsualPrice(714.995, null));
     }
 
@@ -206,13 +210,84 @@ class ProductViewMapperTest {
                 entry(499.0, "boulanger.com"), entry(439.0, "amazon.fr"), entry(499.0, "boulanger.com"),
                 entry(419.0, "amazon.fr"));
 
-        ProductViewMapper.UsualPrice usual = ProductViewMapper.usualPrice(entries, "boulanger.com", true);
+        ProductViewMapper.UsualPrice usual = ProductViewMapper.bestPriceUsualPrice(entries, "boulanger.com", true);
 
         assertThat(usual).isEqualTo(new ProductViewMapper.UsualPrice(469.0, null));
         PriceTrendView prices = new PriceTrendView(null, null, null, null, 419.0, null, usual.price(), usual.merchant(),
                 null, null);
         assertThat(EcoProductService.signal(499.0, prices)).isEqualTo("PRIX_HABITUEL");
         assertThat(EcoProductService.signal(479.0, prices)).isEqualTo("PRIX_HABITUEL");
+    }
+
+    /**
+     * GOU-3215: the site ({@code calculateUsualPrice}) and the MCP server give the same usual price on the same
+     * data, the cases of {@code frontend/app/utils/_usual-price-cases.json}, also read by
+     * {@code _product-verdict.spec.ts}.
+     */
+    @Test
+    void usualPriceMatchesTheSiteOnTheSharedCases() {
+        JsonNode cases = JsonMapper.builder().build()
+                .readTree(Path.of("..", "frontend", "app", "utils", "_usual-price-cases.json").toFile())
+                .get("cases");
+
+        assertThat(cases.size()).isGreaterThanOrEqualTo(5);
+        for (JsonNode useCase : cases) {
+            String name = useCase.get("name").asString();
+            ProductViewMapper.UsualPrice usual = ProductViewMapper.usualPrice(entries(useCase.get("merchantHistory")),
+                    entries(useCase.get("history")), text(useCase.get("merchant")),
+                    useCase.get("merchantOnly").asBoolean());
+
+            if (useCase.get("usualPrice").isNull()) {
+                assertThat(usual.price()).as(name).isNull();
+            } else {
+                assertThat(usual.price()).as(name).isCloseTo(useCase.get("usualPrice").asDouble(), offset(1e-9));
+            }
+            assertThat(usual.merchant()).as(name).isEqualTo(text(useCase.get("usualMerchant")));
+        }
+    }
+
+    /**
+     * GOU-3215: boulanger.com is shown because the cheaper amazon.fr offer has no tracked link. Its usual price comes
+     * from its own records in front-api's {@code newMerchantHistory}, though it never held the best price.
+     */
+    @Test
+    void aMerchantShownWithoutBeingTheCheapestGetsItsUsualPrice() {
+        Offers offers = JsonMapper.builder().build().readValue("""
+                {"offersByCondition": {"NEW": [
+                   {"datasourceName": "amazon.fr", "condition": "NEW", "price": 399.0, "currency": "EUR"},
+                   {"datasourceName": "boulanger.com", "condition": "NEW", "affiliationToken": "token",
+                    "price": 449.0, "currency": "EUR"}]},
+                 "newHistory": {"entries": [
+                   {"timestamp": 1795000000000, "price": 399.0, "datasourceName": "amazon.fr"},
+                   {"timestamp": 1795100000000, "price": 389.0, "datasourceName": "amazon.fr"},
+                   {"timestamp": 1795200000000, "price": 399.0, "datasourceName": "amazon.fr"}],
+                   "lowest": {"timestamp": 1795100000000, "price": 389.0, "datasourceName": "amazon.fr"}},
+                 "newMerchantHistory": [
+                   {"timestamp": 1795000000000, "price": 399.0, "datasourceName": "amazon.fr"},
+                   {"timestamp": 1795000000000, "price": 479.0, "datasourceName": "boulanger.com"},
+                   {"timestamp": 1795100000000, "price": 389.0, "datasourceName": "amazon.fr"},
+                   {"timestamp": 1795100000000, "price": 469.0, "datasourceName": "boulanger.com"},
+                   {"timestamp": 1795200000000, "price": 399.0, "datasourceName": "amazon.fr"},
+                   {"timestamp": 1795604800000, "price": 469.0, "datasourceName": "boulanger.com"}]}
+                """, Offers.class);
+
+        PriceTrendView prices = mapper.prices(offers, ProductViewMapper.NEW);
+
+        assertThat(prices.medianPrice()).isEqualTo(469.0);
+        assertThat(prices.medianMerchant()).isEqualTo("boulanger.com");
+        assertThat(prices.lowestPrice()).isEqualTo(389.0);
+        assertThat(EcoProductService.signal(449.0, prices)).isEqualTo("PRIX_HABITUEL");
+    }
+
+    private static List<PriceHistoryEntry> entries(JsonNode records) {
+        List<PriceHistoryEntry> entries = new ArrayList<>();
+        records.forEach(record -> entries.add(new PriceHistoryEntry(1795000000000L, record.get(0).asDouble(),
+                text(record.get(1)))));
+        return entries;
+    }
+
+    private static String text(JsonNode node) {
+        return node == null || node.isNull() ? null : node.asString();
     }
 
     private static PriceHistoryEntry entry(double price, String merchant) {

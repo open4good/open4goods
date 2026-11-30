@@ -265,6 +265,13 @@ absent for entries recorded before GOU-3000). The trend (`newTrend`,
 the history has one, else with the previous best price, and names the merchant
 of the compared price (`lastPriceDatasourceName`): a marketplace seller still at
 1,000 EUR is stable when a cheaper merchant leaves, not up by 601 EUR.
+
+`offers.newMerchantHistory` / `offers.occasionMerchantHistory` (GOU-3211) list
+the prices of each merchant, best price or not (`price.newMerchantPricehistory`
+of the api), limited to the merchants with a fresh offer of the condition:
+`null` without any, and for a product without vertical. The site and the MCP
+server read the usual price of the shown offer's merchant there (GOU-3215);
+`newHistory` stays the best price (trend, lowest price, chart).
 The `PRICE_LAST_SEEN_*` timeline events use the same date once the offers are
 dropped.
 

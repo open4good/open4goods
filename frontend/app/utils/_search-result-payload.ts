@@ -43,6 +43,8 @@ export const slimSearchProduct = (product: ProductDto): ProductDto => {
     const {
       newHistory: _newHistory,
       occasionHistory: _occasionHistory,
+      newMerchantHistory: _newMerchantHistory,
+      occasionMerchantHistory: _occasionMerchantHistory,
       ...offers
     } = product.offers
     slim.offers = offers

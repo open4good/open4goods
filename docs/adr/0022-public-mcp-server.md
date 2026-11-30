@@ -179,8 +179,9 @@ Constraints known on 2026-11-28:
   - Prices keep their cents. The high price mark is the usual price of the price history, which starts at
     `historySince`: since GOU-3000, the median of the shown offer's merchant when it has 3 entries and does not
     exceed the median of all entries, else that median (`medianMerchant` names the merchant). Since GOU-3205, no usual
-    price when that merchant has fewer than 3 entries (`mcp.usual-price-merchant-only`). front-api's average of the
-    history is not shown.
+    price when that merchant has fewer than 3 entries (`mcp.usual-price-merchant-only`). Since GOU-3215, that
+    merchant's median is first read in the history of each merchant (`newMerchantHistory`), uncapped, when it has
+    3 entries there. front-api's average of the history is not shown.
   - The best offer is the cheapest offer with a tracked link, equal prices by merchant name, then new
     before used: never front-api's order, which changed between calls.
   - Search results give the product's `capacity` (place settings, kg, litres, inches), read from its
