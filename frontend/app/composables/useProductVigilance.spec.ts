@@ -34,6 +34,23 @@ describe('useProductVigilance', () => {
     expect(alerts.value.some(a => a.key === 'conflicts')).toBe(true)
   })
 
+  it('identifies a conflict carried only by an indexed attribute', () => {
+    const product = ref<ProductDto>({
+      attributes: {
+        indexedAttributes: {
+          REPAIRABILITY_INDEX: { value: '3.2', sourcing: { conflicts: true } },
+        },
+        allAttributes: {
+          'REPAIRABILITY INDEX': { sourcing: { conflicts: false } },
+        },
+      },
+    } as ProductDto)
+
+    const { hasConflictingAttributes, alerts } = useProductVigilance(product)
+    expect(hasConflictingAttributes.value).toBe(true)
+    expect(alerts.value.some(a => a.key === 'conflicts')).toBe(true)
+  })
+
   it('identifies low data quality warning', () => {
     const product = ref<ProductDto>({
       scores: {

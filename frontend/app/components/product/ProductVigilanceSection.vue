@@ -225,6 +225,7 @@ import { fr, enUS } from 'date-fns/locale'
 import DOMPurify from 'isomorphic-dompurify'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import { capitalizeFirstLetter } from '~/utils/_product-title'
+import { collectConflictingAttributes } from '~/utils/_product-conflicts'
 import type {
   AttributeConfigDto,
   ProductAttributeDto,
@@ -343,12 +344,9 @@ const legalSupportDuration = computed(() => {
 })
 
 // --- Conflicting Attributes Logic ---
-const conflictingAttributes = computed(() => {
-  const allAttributes = product.value.attributes?.allAttributes ?? {}
-  return Object.values(allAttributes).filter(
-    attr => attr.sourcing?.conflicts === true
-  )
-})
+const conflictingAttributes = computed(() =>
+  collectConflictingAttributes(product.value)
+)
 
 // Matches raw enum-style attribute keys such as "COLOUR" or "NOISE_LEVEL"
 // that sometimes leak through as-is, whether from a missing config entry or

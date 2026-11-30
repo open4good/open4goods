@@ -238,4 +238,31 @@ describe('ProductVigilanceSection', () => {
     expect(wrapper.text()).toContain('Noise level')
     expect(wrapper.text()).not.toContain('NOISE_LEVEL')
   })
+  it('lists a conflict carried only by an indexed attribute', async () => {
+    const wrapper = await mountComponent({
+      product: {
+        attributes: {
+          indexedAttributes: {
+            REPAIRABILITY_INDEX: {
+              name: 'Indice de réparabilité',
+              value: '3.2',
+              sourcing: { bestValue: '3.2', conflicts: true },
+            },
+          },
+          allAttributes: {
+            'REPAIRABILITY INDEX': {
+              name: 'REPAIRABILITY INDEX',
+              value: '8.5',
+              sourcing: { conflicts: false },
+            },
+          },
+        },
+      },
+    })
+
+    const card = wrapper.find('.product-vigilance__card--conflicts')
+    expect(card.exists()).toBe(true)
+    expect(card.text()).toContain('Indice de réparabilité')
+    expect(card.text()).not.toContain('REPAIRABILITY INDEX')
+  })
 })

@@ -301,6 +301,7 @@ import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import { PRODUCT_COMPACT_NAVIGATION_MEDIA_QUERY } from '~/constants/product-navigation'
 import { isDataQualityBelowCategoryAverage } from '~/utils/_product-verdict'
+import { hasConflictingAttributes } from '~/utils/_product-conflicts'
 import { resolveImpactScoreV2 } from '~/utils/_impact-score-v2'
 import type { ScoreView } from '~/components/product/impact/impact-types'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
@@ -1786,11 +1787,7 @@ const showVigilanceSection = computed(() => {
   }
 
   // Check Conflicts
-  const allAttributes = product.value.attributes?.allAttributes ?? {}
-  const hasConflicts = Object.values(allAttributes).some(
-    attr => attr.sourcing?.conflicts === true
-  )
-  if (hasConflicts) return true
+  if (hasConflictingAttributes(product.value)) return true
 
   // Check Data Quality
   if (isDataQualityBelowCategoryAverage(product.value)) return true
