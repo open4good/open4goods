@@ -598,6 +598,11 @@ Wikidata indisponible (5xx, 429, délai `wikidata.read-timeout-ms` dépassé) ne
 reste sans date et sera recherché au batch suivant. Après `wikidata.circuit-breaker-failure-threshold` (20) échecs
 consécutifs, la complétion saute les produits sans appel HTTP pendant `wikidata.circuit-breaker-open-duration-ms`
 (10 min), avec un WARN à l'ouverture et à la fermeture du disjoncteur (GOU-3232).
+Au plus `wikidata.sparql-max-concurrent-queries` (4) requêtes SPARQL sont en vol, tous threads confondus : la
+complétion tourne sur 10 threads et WDQS n'accepte que 5 requêtes parallèles par client (GOU-3242). La ligne
+`Completion of vertical … : N products in … s` se termine par `Wikidata outcomes:` : produits rafraîchis par Q-id,
+trouvés par GTIN, trouvés par libellé + marque, non trouvés, en échec (dont ceux en échec dans le repli libellé +
+marque) et sautés disjoncteur ouvert, pour juger le rendement du repli `brand-model-fallback-enabled`.
 
 ## Agrégation à la demande d'une verticale
 

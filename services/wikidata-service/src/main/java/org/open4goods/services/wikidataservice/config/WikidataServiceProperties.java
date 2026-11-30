@@ -53,6 +53,13 @@ public class WikidataServiceProperties {
      */
     private List<String> languages = List.of("en", "fr", "de", "es", "it");
 
+    /**
+     * Maximum number of SPARQL queries in flight at once, across all threads (GTIN and brand+model searches).
+     * WDQS accepts 5 parallel queries per client; the batch completion runs up to 10 threads (GOU-3242).
+     * Values below 1 count as 1.
+     */
+    private int sparqlMaxConcurrentQueries = 4;
+
     /** Connection timeout for HTTP calls, in milliseconds. */
     private int connectTimeoutMs = 5000;
 
@@ -141,6 +148,14 @@ public class WikidataServiceProperties {
 
     public void setLanguages(List<String> languages) {
         this.languages = languages;
+    }
+
+    public int getSparqlMaxConcurrentQueries() {
+        return sparqlMaxConcurrentQueries;
+    }
+
+    public void setSparqlMaxConcurrentQueries(int sparqlMaxConcurrentQueries) {
+        this.sparqlMaxConcurrentQueries = sparqlMaxConcurrentQueries;
     }
 
     public int getConnectTimeoutMs() {

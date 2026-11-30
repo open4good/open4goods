@@ -74,6 +74,7 @@ public class CompletionFacadeService {
 		logger.info("Completing {} products", products.size());
 		String verticalId = vertical == null ? null : vertical.getId();
 		CompletionTimings timings = new CompletionTimings();
+		WikidataCompletionService.Outcomes wikidataBefore = wikidataCompletionService.outcomes();
 		long start = System.nanoTime();
 		int concurrency = apiProperties.getCompletionConcurrency();
 		if (concurrency <= 1) {
@@ -98,9 +99,25 @@ public class CompletionFacadeService {
 				}
 			}
 		}
-		TIMINGS.info("Completion of vertical {} : {} products in {} s, concurrency {} ; {}", verticalId,
-				products.size(), (System.nanoTime() - start) / 1_000_000_000L, concurrency, timings.summary());
+		TIMINGS.info("Completion of vertical {} : {} products in {} s, concurrency {} ; {}{}", verticalId,
+				products.size(), (System.nanoTime() - start) / 1_000_000_000L, concurrency, timings.summary(),
+				wikidataOutcomes(wikidataBefore));
 		return timings;
+	}
+
+	/**
+	 * Outcomes of the Wikidata completion during this pass, to measure the yield of its brand+model fallback
+	 * (GOU-3242). The verticals of the batch run one after another: the difference is that of the vertical.
+	 *
+	 * @param before the counts taken at the start of the pass
+	 * @return {@code " ; Wikidata outcomes: ..."}, or empty when no count is available
+	 */
+	private String wikidataOutcomes(WikidataCompletionService.Outcomes before) {
+		WikidataCompletionService.Outcomes after = wikidataCompletionService.outcomes();
+		if (before == null || after == null) {
+			return "";
+		}
+		return " ; Wikidata outcomes: " + after.minus(before).summary();
 	}
 
 	/**

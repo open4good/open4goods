@@ -12,6 +12,9 @@ Elasticsearch, and exposes services for product enrichment.
   release date (P577), numeric claims (width, height, mass, depth),
   and Wikipedia sitelinks.
 - Respects Wikidata data-access policy: identifiable User-Agent, 429/Retry-After handling.
+- At most `sparql-max-concurrent-queries` SPARQL queries in flight across all threads (default 4, WDQS
+  accepts 5 per client); a thread waits for a free slot, held until the answer (GOU-3242). Entity fetches
+  (`wbgetentities`) are not limited by it.
 
 ## Configuration
 
@@ -21,6 +24,7 @@ wikidata:
   politeness-delay-ms: 300
   refresh-in-days: 30                 # plus a stable per-product offset below the period (GOU-3238)
   miss-refresh-in-days: 7             # same offset; a product not found waits 7 to 14 days
+  sparql-max-concurrent-queries: 4   # SPARQL queries in flight, all threads; WDQS accepts 5 per client
   connect-timeout-ms: 5000
   read-timeout-ms: 15000              # whole response; WDQS itself gives up after 60 s with a 502
   circuit-breaker-failure-threshold: 20   # consecutive failed products before skipping; 0 disables

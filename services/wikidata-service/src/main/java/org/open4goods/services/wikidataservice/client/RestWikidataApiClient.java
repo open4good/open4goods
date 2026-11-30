@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Semaphore;
 
 import org.open4goods.services.wikidataservice.config.WikidataServiceProperties;
 import org.slf4j.Logger;
@@ -31,6 +32,9 @@ import tools.jackson.databind.ObjectMapper;
  *   <li>Handles HTTP 429 by honouring the {@code Retry-After} header before reporting the call as failed.</li>
  *   <li>Applies the configured connect and read timeouts: a stalled SPARQL query no longer blocks the
  *       batch thread until the gateway answers 502 (GOU-3232).</li>
+ *   <li>Caps the SPARQL queries in flight at {@code wikidata.sparql-max-concurrent-queries}, across all threads:
+ *       WDQS accepts 5 parallel queries per client, while the batch completion runs up to 10 threads (GOU-3242).
+ *       A thread waits for a free slot; the slot is held until the answer, a 429 back-off included.</li>
  * </ul>
  *
  * <p>An answer that Wikidata could not give (5xx, timeout, I/O error, 429, unreadable body) raises a
@@ -46,10 +50,13 @@ public class RestWikidataApiClient implements WikidataApiClient {
     private final RestClient restClient;
     private final WikidataServiceProperties properties;
     private final ObjectMapper objectMapper;
+    /** Slots of SPARQL queries in flight, shared by every thread using this client (GOU-3242). */
+    private final Semaphore sparqlSlots;
 
     public RestWikidataApiClient(WikidataServiceProperties properties) {
         this.properties = properties;
         this.objectMapper = new ObjectMapper();
+        this.sparqlSlots = new Semaphore(Math.max(1, properties.getSparqlMaxConcurrentQueries()), true);
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(properties.getConnectTimeoutMs()))
                 .followRedirects(HttpClient.Redirect.NORMAL)
@@ -69,13 +76,13 @@ public class RestWikidataApiClient implements WikidataApiClient {
         if (qId == null || qId.isBlank()) {
             return Collections.emptyMap();
         }
-        String langs = String.join("|", languages);
+        // Values are encoded: a raw '|' is illegal in a URI and made every entity fetch fail (GOU-3242).
         String url = properties.getRestApiBase()
                 + "?action=wbgetentities"
-                + "&ids=" + qId
-                + "&languages=" + langs
-                + "&props=labels|aliases|descriptions|claims|sitelinks"
-                + "&sitefilter=" + buildSitefilter(languages)
+                + "&ids=" + encode(qId)
+                + "&languages=" + encode(String.join("|", languages))
+                + "&props=" + encode("labels|aliases|descriptions|claims|sitelinks")
+                + "&sitefilter=" + encode(buildSitefilter(languages))
                 + "&format=json";
 
         try {
@@ -118,10 +125,9 @@ public class RestWikidataApiClient implements WikidataApiClient {
     @SuppressWarnings("unchecked")
     public List<Map<String, String>> sparqlSelect(String sparql) {
         try {
-            String encoded = URLEncoder.encode(sparql, StandardCharsets.UTF_8);
-            String url = properties.getSparqlEndpoint() + "?query=" + encoded + "&format=json";
+            String url = properties.getSparqlEndpoint() + "?query=" + encode(sparql) + "&format=json";
 
-            String body = fetch(url);
+            String body = fetchSparql(url);
             if (body == null) {
                 return Collections.emptyList();
             }
@@ -153,6 +159,28 @@ public class RestWikidataApiClient implements WikidataApiClient {
             throw e;
         } catch (Exception e) {
             throw new WikidataUnavailableException("Unreadable SPARQL result: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Fetches a SPARQL URL once a slot is free, so that at most {@code wikidata.sparql-max-concurrent-queries}
+     * queries are in flight (GOU-3242).
+     *
+     * @param url the SPARQL URL
+     * @return response body as string, or null on a 4xx answer other than 429
+     * @throws WikidataUnavailableException on 5xx, 429, timeout, I/O error, or interruption while waiting
+     */
+    private String fetchSparql(String url) {
+        try {
+            sparqlSlots.acquire();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new WikidataUnavailableException("Interrupted while waiting for a SPARQL slot", e);
+        }
+        try {
+            return fetch(url);
+        } finally {
+            sparqlSlots.release();
         }
     }
 
@@ -202,6 +230,10 @@ public class RestWikidataApiClient implements WikidataApiClient {
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     private String buildSitefilter(List<String> languages) {

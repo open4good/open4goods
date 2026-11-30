@@ -27,6 +27,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.wikidataservice.client.WikidataUnavailableException;
 import org.open4goods.services.wikidataservice.config.WikidataServiceProperties;
+import org.open4goods.services.wikidataservice.model.WikidataEntity;
 import org.open4goods.services.wikidataservice.service.WikidataLookupService;
 import org.open4goods.services.wikidataservice.service.WikidataSearchService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -211,5 +212,53 @@ class WikidataCompletionServiceTest {
 
 		verify(searchService, times(3)).searchByGtin(anyString());
 		verify(searchService, never()).searchByBrandModel(any(), anyList());
+	}
+
+	/**
+	 * Yield of the brand+model fallback (GOU-3242): each processed product counts in one outcome, and a failure tells
+	 * whether it came from the fallback.
+	 */
+	@Test
+	void outcomesCountHowEachProductWasResolved() {
+		WikidataCompletionService.Outcomes before = service.outcomes();
+		Product byGtin = new Product(3_760_000_000_024L);
+		Product byBrandModel = withModel(3_760_000_000_031L, "XR-100");
+		Product missing = withModel(3_760_000_000_048L, "XR-200");
+		Product failing = withModel(3_760_000_000_055L, "XR-300");
+		when(searchService.searchByGtin(byGtin.gtin())).thenReturn(Optional.of(entity("Q1")));
+		when(searchService.searchByGtin(byBrandModel.gtin())).thenReturn(Optional.empty());
+		when(searchService.searchByGtin(missing.gtin())).thenReturn(Optional.empty());
+		when(searchService.searchByGtin(failing.gtin())).thenReturn(Optional.empty());
+		when(searchService.searchByBrandModel(any(), anyList())).thenAnswer(call -> {
+			List<String> models = call.getArgument(1);
+			if (models.contains("XR-100")) {
+				return Optional.of(entity("Q2"));
+			}
+			if (models.contains("XR-300")) {
+				throw new WikidataUnavailableException("502 Bad Gateway");
+			}
+			return Optional.empty();
+		});
+
+		for (Product other : List.of(byGtin, byBrandModel, missing, failing)) {
+			service.processProduct(vertical, other);
+		}
+
+		WikidataCompletionService.Outcomes pass = service.outcomes().minus(before);
+		assertThat(pass).isEqualTo(new WikidataCompletionService.Outcomes(0, 1, 1, 1, 1, 1, 0));
+		assertThat(pass.summary()).isEqualTo("refreshed by Q-id 0, found by GTIN 1, found by brand+model 1, "
+				+ "not found 1, failed 1 (1 in brand+model), skipped circuit open 0");
+	}
+
+	private static Product withModel(long gtin, String model) {
+		Product other = new Product(gtin);
+		other.addModel(model);
+		return other;
+	}
+
+	private static WikidataEntity entity(String qId) {
+		WikidataEntity entity = new WikidataEntity();
+		entity.setQId(qId);
+		return entity;
 	}
 }
