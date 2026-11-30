@@ -209,6 +209,13 @@ public class DataSourceProperties {
 	private String affiliationLinkSuffix;
 
 	/**
+	 * Identifier of the affiliation programme of this datasource on its network (the Awin advertiser id). Set by
+	 * the feed service from the network catalogue, or declared in the datasource YAML. Used to attach the network
+	 * sales to the clicks of the datasource.
+	 */
+	private String affiliationProgramId;
+
+	/**
 	 * For regression check, indicates the minimum number of items that should have
 	 * been indexed
 	 */
@@ -477,6 +484,14 @@ public class DataSourceProperties {
 
 	public void setAffiliationLinkPrefix(final String affiliationLinkPrefix) {
 		this.affiliationLinkPrefix = affiliationLinkPrefix;
+	}
+
+	public String getAffiliationProgramId() {
+		return affiliationProgramId;
+	}
+
+	public void setAffiliationProgramId(final String affiliationProgramId) {
+		this.affiliationProgramId = affiliationProgramId;
 	}
 
 	public Long getMinimumIndexedItems() {

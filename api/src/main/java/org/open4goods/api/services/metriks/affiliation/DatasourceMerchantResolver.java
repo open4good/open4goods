@@ -5,6 +5,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -12,17 +13,21 @@ import java.util.stream.Stream;
 
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.services.DataSourceConfigService;
+import org.open4goods.services.feedservice.service.AwinFeedService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
- * {@link MerchantDatasourceResolver} built on the datasource configurations.
+ * {@link MerchantDatasourceResolver} built on the datasources: the YAML configurations and the volatile datasources
+ * of the Awin feed (the Awin merchants of production are only the latter).
  * <p>
- * Awin: the programme identifier is the {@code awinmid} (or {@code mid}) query parameter of an {@code awin1.com}
- * link held by the datasource ({@code affiliationLinkPrefix}, {@code affiliatedPortalUrl}). A programme claimed by
- * two datasources is ambiguous and resolves to none. The other networks are not resolved yet: their merchants keep
- * their clicks "not measured".
+ * Awin: the programme identifier is the {@code affiliationProgramId} of the datasource (the catalogue
+ * "Advertiser ID", or the YAML value), otherwise the {@code awinmid} (or {@code mid}) query parameter of an
+ * {@code awin1.com} link held by the datasource ({@code affiliationLinkPrefix}, {@code affiliatedPortalUrl}). A
+ * programme claimed by two datasources is ambiguous and resolves to none. The other networks are not resolved yet:
+ * their merchants keep their clicks "not measured".
  */
 @Component
 public class DatasourceMerchantResolver implements MerchantDatasourceResolver {
@@ -30,11 +35,15 @@ public class DatasourceMerchantResolver implements MerchantDatasourceResolver {
     private static final String AWIN = "awin";
 
     private final DataSourceConfigService dataSourceConfigService;
-    private volatile Map<String, String> awinProgrammes;
+    private final ObjectProvider<AwinFeedService> awinFeedService;
+    /** Index and the Awin feed datasources it was built from, rebuilt when the feed reloads. */
+    private volatile Index awinProgrammes;
 
     @Autowired
-    public DatasourceMerchantResolver(DataSourceConfigService dataSourceConfigService) {
+    public DatasourceMerchantResolver(DataSourceConfigService dataSourceConfigService,
+            ObjectProvider<AwinFeedService> awinFeedService) {
         this.dataSourceConfigService = dataSourceConfigService;
+        this.awinFeedService = awinFeedService;
     }
 
     @Override
@@ -51,12 +60,22 @@ public class DatasourceMerchantResolver implements MerchantDatasourceResolver {
     }
 
     private Map<String, String> awinProgrammes() {
-        Map<String, String> map = awinProgrammes;
-        if (map == null) {
-            map = index(dataSourceConfigService.datasourceConfigs().values().stream().toList());
-            awinProgrammes = map;
+        AwinFeedService feed = awinFeedService.getIfAvailable();
+        Index current = awinProgrammes;
+        // The feed is loaded at most once from here: a failed load is not retried on every lookup
+        Set<DataSourceProperties> feedDatasources = feed == null ? null
+                : current == null ? feed.getDatasources() : feed.getLoadedDatasources();
+        if (current == null || current.feedDatasources() != feedDatasources) {
+            List<DataSourceProperties> datasources = Stream.concat(
+                    dataSourceConfigService.datasourceConfigs().values().stream(),
+                    feedDatasources == null ? Stream.empty() : feedDatasources.stream()).toList();
+            current = new Index(feedDatasources, index(datasources));
+            awinProgrammes = current;
         }
-        return map;
+        return current.byProgramme();
+    }
+
+    private record Index(Set<DataSourceProperties> feedDatasources, Map<String, String> byProgramme) {
     }
 
     /**
@@ -69,9 +88,10 @@ public class DatasourceMerchantResolver implements MerchantDatasourceResolver {
             if (!StringUtils.hasText(datasource.getName())) {
                 continue;
             }
-            Stream.of(datasource.getAffiliationLinkPrefix(), datasource.getAffiliatedPortalUrl())
-                    .map(DatasourceMerchantResolver::awinProgrammeOf)
-                    .flatMap(Optional::stream)
+            Stream.concat(declaredProgrammeOf(datasource.getAffiliationProgramId()).stream(),
+                    Stream.of(datasource.getAffiliationLinkPrefix(), datasource.getAffiliatedPortalUrl())
+                            .map(DatasourceMerchantResolver::awinProgrammeOf)
+                            .flatMap(Optional::stream))
                     .distinct()
                     .forEach(programme -> {
                         String previous = byProgramme.putIfAbsent(programme, datasource.getName());
@@ -82,6 +102,17 @@ public class DatasourceMerchantResolver implements MerchantDatasourceResolver {
         }
         ambiguous.forEach(byProgramme::remove);
         return Map.copyOf(byProgramme);
+    }
+
+    /**
+     * @return the declared programme id when it is numeric, empty otherwise
+     */
+    static Optional<String> declaredProgrammeOf(String programId) {
+        if (!StringUtils.hasText(programId)) {
+            return Optional.empty();
+        }
+        String id = programId.trim();
+        return id.matches("\\d+") ? Optional.of(id) : Optional.empty();
     }
 
     /**

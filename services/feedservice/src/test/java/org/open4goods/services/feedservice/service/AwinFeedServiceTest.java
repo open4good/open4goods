@@ -100,6 +100,20 @@ class AwinFeedServiceTest
     }
 
     /**
+     * The catalogue "Advertiser ID" is kept on the datasource as its programme id, the key of the Awin sales.
+     */
+    @Test
+    void datasourceCarriesTheAwinProgrammeIdOfItsCatalogLine() throws Exception
+    {
+        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER + "42,Shop,Active," + FEED_URL + "\n"));
+
+        assertThat(service.getDatasources()).singleElement().satisfies(ds -> {
+            assertThat(ds.getName()).isEqualTo("shop.example");
+            assertThat(ds.getAffiliationProgramId()).isEqualTo("42");
+        });
+    }
+
+    /**
      * An empty catalog is reported without its URL.
      */
     @Test
