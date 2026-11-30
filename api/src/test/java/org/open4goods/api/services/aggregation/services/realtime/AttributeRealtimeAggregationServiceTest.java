@@ -216,6 +216,26 @@ class AttributeRealtimeAggregationServiceTest {
                 assertThat(product.getAkaBrands()).isEmpty();
         }
 
+        /**
+         * GOU-3106: an EPREL record found by model label alone (a reseller registering "iPhone 15 128 GB") does not
+         * name the brand, and the EPREL entry left by an earlier run is not carried over.
+         */
+        @Test
+        void onProductIgnoresTheEprelBrand_whenTheEprelGtinDiffers() throws Exception {
+                Product product = new Product(190198746078L);
+                EprelProduct reseller = new EprelProduct();
+                reseller.setSupplierOrTrademark("Telcos s. r. o.");
+                reseller.setGtinIdentifier("8588009843207");
+                product.setEprelDatas(reseller);
+                product.getAkaBrands().put(EprelCompletionService.EPREL_DS_NAME, "TELCOS S. R. O.");
+                product.addBrand("merchant.com", "Apple", null, null);
+
+                service.onProduct(product, verticalConfig);
+
+                assertThat(product.brand()).isEqualTo("APPLE");
+                assertThat(product.getAkaBrands()).doesNotContainKey(EprelCompletionService.EPREL_DS_NAME);
+        }
+
         @Test
         void onProductDoesNotWriteAnEprelBrandThatTheVerticalExcludes() throws Exception {
                 Product product = new Product(123L);
