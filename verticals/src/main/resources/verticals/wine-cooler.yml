@@ -142,6 +142,12 @@ attributesConfig:
 # Merchant categories measured on 24/11/2026 (mesure-purete, GOU-2630), not classified: accessory categories left out.
 # The categories under the first 100 of the measure (219 products) are not listed: to add after the first batch.
 matchingCategories:
+  # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
+  Boulanger:
+    - "GROS ELECTROMENAGER>CAVE A VIN>CAVE DE SERVICE | CAVE DE SERVICE"
+    - "GROS ELECTROMENAGER>CAVE A VIN>CAVE DE VIEILLISSEMENT | CAVE DE VIEILLISSEMENT"
+    - "GROS ELECTROMENAGER>CAVE A VIN>CAVE MULTI-TEMPERATURE | CAVE MULTI-TEMPERATURE"
+    - "GROS ELECTROMENAGER>CAVE A VIN>CAVE A VIN POLYVALENTE | CAVE A VIN POLYVALENTE"
   all:
     - "ELECTROMENAGER | ELECTROMENAGER > FROID > CAVE A VIN | FROID | CAVE A VIN"
     - "ELECTROMENAGER > FROID > CAVE A VIN"

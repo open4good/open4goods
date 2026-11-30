@@ -249,6 +249,13 @@ technicalFilters:
   # Will associate to this vertical if one of the following categorie is present for the product
 
 matchingCategories:
+  # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
+  Boulanger:
+    - "GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE HUBLOT | LAVE-LINGE HUBLOT"
+    - "GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE TOP | LAVE-LINGE TOP"
+    - "GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE SECHANT | LAVE-LINGE SECHANT"
+    - "GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE ENCASTRABLE | LAVE-LINGE ENCASTRABLE"
+    - "GROS ELECTROMENAGER>LAVE-LINGE>MINI MACHINE A LAVER - ESSOREUSE | MINI MACHINE A LAVER - ESSOREUSE"
   # Dead feed key (Effinity programme not joined, status "proposed" on 2026-11-29), key kept: without it 5 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Darty Pro - Cashback:
     - "GROS ELECTROMENAGER | LAVE-LINGE"
