@@ -52,7 +52,10 @@
       "draftBanner": "Draft: this article is not published. It is only visible on beta, for review.",
       "empty": "The content of this article will be available soon.",
       "featuredImageAlt": "Featured image for {title}",
+      "progressAria": "Article reading progress",
       "readingTime": "Approx. {minutes} min read",
+      "toc": "Contents",
+      "tocAria": "Article contents",
       "updated": "Updated on {date}"
     },
     "breadcrumbs": {
