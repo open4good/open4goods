@@ -405,8 +405,9 @@ curl -X POST -H "Authorization: $O4G_INTERNAL_API_KEY" "https://api.nudger.fr/ba
 GOU-2248. `api` est le seul module qui génère les jeux GTIN et ISBN (`services/opendata`) : `ui` et `front-api` gardent
 `open-data-config.generation-enabled: false`, et `OpenDataService` n'a pas de `@Scheduled`.
 
-- `OpenDataGenerationScheduler` : cron `open-data-config.generation-cron` (dimanche 01:30 Europe/Paris par défaut). Ne
-  le place pas dans la fenêtre batch (à partir de 12:30) ni dans la fenêtre de release.
+- `OpenDataGenerationScheduler` : cron `open-data-config.generation-cron` (samedi 20:00 Europe/Paris par défaut,
+  GOU-3237). Un passage dure ~17 h (29-30/11) : il finit le dimanche vers 13:00, hors du train de release (lundi à
+  vendredi).
 - `OpenDataController` (rôle admin) : `POST /opendata/generate` (202, ou 409 si un passage tourne ou si la génération
   est désactivée) et `GET /opendata/generation` (état du processus, non persisté).
 - Lecture ES projetée en deux passes, avec `page-pause` (GOU-2556) : passe principale GTIN/ISBN sur tout le catalogue
@@ -418,6 +419,9 @@ GOU-2248. `api` est le seul module qui génère les jeux GTIN et ISBN (`services
 - Progression : une ligne INFO par passe au plus toutes les `progress-log-interval` (5 min) avec produits lus, total
   attendu, %, débit et durée (`Open data main pass: ...`, `Open data impact pass: ...`). `application.yml` garde
   `org.open4goods.services.opendata` en INFO : beta et prod passent `org.open4goods` en WARN.
+- Durée (GOU-3237) : une seule ligne WARN quand un passage (lectures et publication) dépasse
+  `open-data-config.expected-max-duration` (`PT20H`), avec la durée écoulée et la dernière progression ; jamais d'arrêt.
+  En fin de passage, une ligne INFO donne l'issue, la durée totale et celle de chaque passe et de la publication.
 - Un échec ne touche pas aux fichiers publiés et se voit : log `ERROR`, health `openData` DOWN, métrique
   `opendata_generation_failed`.
 - Publication sur R2 (GOU-2289, `OpenDataPublisher`) après un passage réussi, si

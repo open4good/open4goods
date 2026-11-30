@@ -105,9 +105,9 @@ public class OpenDataGenerationScheduler {
 	}
 
 	/**
-	 * Starts the weekly pass, by default Sunday 01:30 Europe/Paris ({@code open-data-config.generation-cron}).
+	 * Starts the weekly pass, by default Saturday 20:00 Europe/Paris ({@code open-data-config.generation-cron}).
 	 */
-	@Scheduled(cron = "${open-data-config.generation-cron:0 30 1 * * SUN}",
+	@Scheduled(cron = "${open-data-config.generation-cron:0 0 20 * * SAT}",
 			zone = "${open-data-config.generation-zone:Europe/Paris}")
 	public void generateWeekly() {
 		if (openDataService.launchGeneration()) {

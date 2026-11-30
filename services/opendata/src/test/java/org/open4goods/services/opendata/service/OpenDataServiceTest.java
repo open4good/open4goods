@@ -435,6 +435,20 @@ class OpenDataServiceTest {
     }
 
     @Test
+    void endOfPassSummaryShouldListEveryStep() throws Exception {
+        OpenDataPublisher publisher = Mockito.mock(OpenDataPublisher.class);
+        when(publisher.isEnabled()).thenReturn(true);
+        when(publisher.publish(any(), any(), any())).thenReturn(true);
+        OpenDataService publishing = new OpenDataService(productRepository, openDataConfig, meterRegistry, publisher, verticalsConfigService);
+        exportReturns(buildProduct("9781234567890", BarcodeType.ISBN_13), buildProduct("1234567890123", BarcodeType.GTIN_13));
+
+        assertThat(publishing.generateOpendata()).isTrue();
+
+        assertThat(publishing.durationWatch().summary())
+                .matches("Open data generation succeeded in \\S+ \\(main pass \\S+, publication \\S+\\)");
+    }
+
+    @Test
     void passHooksShouldWrapASuccessfulPassAndAFailedOne() {
         java.util.List<String> events = new java.util.ArrayList<>();
         service.setPassHooks(() -> events.add("start"), () -> events.add("end"));
