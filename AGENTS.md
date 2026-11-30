@@ -171,10 +171,13 @@ git config core.hooksPath .githooks
 5. Docs (agents.md, README, ADR, public-API Javadoc, spring-configuration-metadata.json) updated.
 
 **Merge**: `main` uses a GitHub merge queue (ruleset `main merge queue (GOU-3132)`, squash, required check `PR gate`).
-Once `PR gate` is green on the PR, `gh pr merge <n> --squash` adds it to the queue; the queue runs `PR gate` again on
-the PR rebuilt on top of `main` (`merge_group` event) and merges it if green. The branch does not need to be up to date:
-no `gh pr update-branch` loops. Queue through `gh pr merge` (or the GraphQL `enqueuePullRequest` mutation), not the
-REST merge endpoint. A PR removed from the queue (red group) is fixed, then
+Once `PR gate` is green on the PR, queue it with the GraphQL `enqueuePullRequest` mutation, pinned to the reviewed
+head SHA (`gh pr merge` fails with "Auto merge is not allowed": repository auto-merge is off; the REST merge endpoint
+is refused):
+`gh api graphql -f query='mutation($id:ID!,$sha:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$sha}){mergeQueueEntry{position}}}' -f id="$(gh pr view <n> --json id -q .id)" -f sha=<reviewed head SHA>`.
+The queue runs `PR gate` again on the PR rebuilt on top of `main` (`merge_group` event) and merges it if green; the
+merged SHA is `gh pr view <n> --json mergeCommit -q .mergeCommit.oid` once `state` is `MERGED`. The branch does not
+need to be up to date: no `gh pr update-branch` loops. A PR removed from the queue (red group) is fixed, then
 queued again. Never `--admin`. Rollback: delete the ruleset and set `required_status_checks.strict` back to `true`.
 `PR gate` (`.github/workflows/pr-gate.yml`) runs on every PR and calls the Maven, frontend, lint and config
 workflows that the changed paths need; see [docs/operations/ci-workflows-status.md](docs/operations/ci-workflows-status.md).
