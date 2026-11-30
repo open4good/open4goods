@@ -13,7 +13,8 @@
       class="category-results-toolbar__section category-results-toolbar__section--left"
     >
       <v-btn
-        v-if="showFiltersButton && !isDesktop"
+        v-if="showFiltersButton"
+        :class="breakpointClasses.mobileOnly"
         color="primary"
         variant="flat"
         prepend-icon="mdi-filter-variant"
@@ -139,14 +140,16 @@
     </div>
 
     <div
-      v-if="(showViewToggle && isDesktop) || $slots.activeFilters"
+      v-if="showViewToggle || $slots.activeFilters"
       class="category-results-toolbar__section category-results-toolbar__section--right"
+      :class="$slots.activeFilters ? undefined : breakpointClasses.desktopFlex"
     >
       <v-btn-toggle
-        v-if="showViewToggle && isDesktop"
+        v-if="showViewToggle"
         v-model="internalViewMode"
         mandatory
         class="category-results-toolbar__view-toggle"
+        :class="breakpointClasses.desktopInlineFlex"
         data-testid="results-toolbar-view-toggle"
       >
         <v-btn value="cards" :aria-label="t('category.products.viewCards')">
@@ -213,7 +216,13 @@ type SortOption = SortItem | SortGroupItem
 
 const props = withDefaults(
   defineProps<{
-    isDesktop: boolean
+    /**
+     * Vuetify breakpoint from which the desktop controls show. The media query
+     * decides, not a `useDisplay()` flag: the server only guesses the device
+     * from the User-Agent, and a guess that differs from the viewport made the
+     * toolbar jump at hydration (GOU-3204).
+     */
+    desktopBreakpoint?: 'md' | 'lg'
     resultsCount: number
     viewMode: CategoryViewMode
     sortItems: SortOption[]
@@ -230,6 +239,7 @@ const props = withDefaults(
     loading?: boolean
   }>(),
   {
+    desktopBreakpoint: 'lg',
     showSearch: true,
     showSort: true,
     showViewToggle: true,
@@ -257,6 +267,24 @@ const rankingPolicyPath = computed(() =>
     'ranking-and-listing',
     normalizeLocale(locale.value)
   )
+)
+
+// Written out so the Vuetify utility guard (tests/vuetify-utilities.spec.ts) sees them.
+const BREAKPOINT_CLASSES = {
+  md: {
+    mobileOnly: 'd-md-none',
+    desktopFlex: 'd-none d-md-flex',
+    desktopInlineFlex: 'd-none d-md-inline-flex',
+  },
+  lg: {
+    mobileOnly: 'd-lg-none',
+    desktopFlex: 'd-none d-lg-flex',
+    desktopInlineFlex: 'd-none d-lg-inline-flex',
+  },
+} as const
+
+const breakpointClasses = computed(
+  () => BREAKPOINT_CLASSES[props.desktopBreakpoint]
 )
 
 const internalViewMode = computed({
@@ -409,7 +437,10 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
   .category-results-toolbar__section--right
     justify-content: flex-end
 
+  // Full row: the sort options load after hydration, so a width taken from the
+  // selected label would grow at hydration (GOU-3204).
   .category-results-toolbar__sort
+    flex: 1 1 100%
     width: auto
 
   .category-results-toolbar__sort-select
