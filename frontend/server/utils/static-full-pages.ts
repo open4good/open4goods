@@ -139,6 +139,8 @@ Goulven FURET (contact identique)</p>
 <li><strong>Acheminement</strong> : les requêtes vers mcp.nudger.fr transitent par Cloudflare, qui protège et achemine le trafic.</li>
 <li><strong>Votre assistant IA</strong> : son éditeur (Anthropic, OpenAI, Mistral AI…) traite votre conversation selon sa propre politique de confidentialité.</li>
 </ul>
+<h3>3.5 Mesure des visites récurrentes</h3>
+<p>Pour connaître, de façon agrégée, la part de visiteurs qui reviennent sur Nudger, votre navigateur conserve dans son stockage local (localStorage) une seule information : la date de votre dernière visite (clé <code>nudger_derniere_visite</code>, par exemple <code>2026-11-30</code>). Aucun identifiant n’est stocké ni transmis. Au premier affichage de page de la journée, notre outil de mesure d’audience Plausible reçoit seulement l’indication « retour dans les 28 jours : oui / non ». Cette date est remplacée à chaque visite et reste dans votre navigateur jusqu’à votre prochaine visite ou jusqu’à ce que vous l’effaciez : depuis la carte « Compte &amp; Confidentialité » du menu Compte (bouton « Réinitialiser le stockage local ») ou en supprimant les données du site dans votre navigateur. Pour vous opposer à cette mesure, activez « Do Not Track » dans votre navigateur : le marqueur n’est alors ni lu ni écrit.</p>
 <h2>4. Durée de conservation</h2>
 <ul>
 <li><strong>Adresses IP</strong> et logs de navigation : conservés pour une durée maximale de <strong>1 an</strong>, puis supprimés.</li>
