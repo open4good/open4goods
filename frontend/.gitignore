@@ -42,7 +42,6 @@ node_modules/
 ./frontend\components\shared\dev\generations
 
 # Generated TextContent CSS
-/openapitools.json
 /lighthouse-report-final.json
 /lighthouse-report-v2.json
 /lighthouse-report-v3.json

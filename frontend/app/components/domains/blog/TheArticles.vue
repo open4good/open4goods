@@ -4,7 +4,7 @@ import { useHead, useRequestURL, useSeoMeta } from '#imports'
 import { useLocalePath } from '#i18n'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
-import type { BlogTagDto } from '~~/shared/api-client'
+import type { BlogTag } from '~~/shared/utils/blog-post'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import { buildBlogCollectionJsonLd } from '~/utils/blog-jsonld'
 
@@ -216,7 +216,7 @@ const handleTagSelection = async (tag: string | null) => {
   await router.push({ path: '/blog', query: nextQuery })
 }
 
-type NamedTag = BlogTagDto & { name: string }
+type NamedTag = BlogTag & { name: string }
 
 const availableTags = computed<NamedTag[]>(() =>
   tags.value

@@ -11,7 +11,6 @@ export type AffiliationRedirectHttpMethod = 'GET' | 'POST'
 
 export interface ResolveAffiliationRedirectOptions {
   token: string
-  userAgent?: string
   method: AffiliationRedirectHttpMethod
   /** Same-site path the click came from, sent as `X-Affiliation-Origin`. */
   origin?: string
@@ -67,7 +66,6 @@ export const useAffiliationService = (domainLanguage: DomainLanguage) => {
 
   const resolveRedirect = async ({
     token,
-    userAgent,
     method,
     origin,
     content,
@@ -78,7 +76,7 @@ export const useAffiliationService = (domainLanguage: DomainLanguage) => {
     try {
       if (method === 'POST') {
         await apiInstance.redirectPostRaw(
-          { token, domainLanguage: language, userAgent },
+          { token, domainLanguage: language },
           async requestContext => ({
             ...requestContext.init,
             headers: {
@@ -91,7 +89,7 @@ export const useAffiliationService = (domainLanguage: DomainLanguage) => {
         )
       } else {
         await apiInstance.redirectGetRaw(
-          { token, domainLanguage: language, userAgent },
+          { token, domainLanguage: language },
           async requestContext => ({
             ...requestContext.init,
             headers: {

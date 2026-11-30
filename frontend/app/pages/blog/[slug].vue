@@ -3,11 +3,11 @@ import { useRoute } from 'vue-router'
 import { computed, defineAsyncComponent } from 'vue'
 import { useAsyncData } from '#imports'
 import { useBlog } from '~/composables/blog/useBlog'
-import type { BlogPostDto } from '~~/shared/api-client'
+import type { BlogPost } from '~~/shared/utils/blog-post'
 import { isBlogArticlePath } from '~/utils/blog-route'
 import { matchLocalizedWikiRouteByPath } from '~~/shared/utils/localized-routes'
 
-interface BlogArticle extends BlogPostDto {
+interface BlogArticle extends BlogPost {
   content?: string
 }
 

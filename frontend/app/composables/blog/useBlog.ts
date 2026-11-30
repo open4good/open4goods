@@ -1,4 +1,4 @@
-import type { BlogPostDto, BlogTagDto, PageDto } from '~~/shared/api-client'
+import type { BlogPost, BlogPostPage, BlogTag } from '~~/shared/utils/blog-post'
 
 /**
  * Composable for blog-related functionality
@@ -7,13 +7,13 @@ const DEFAULT_PAGE_SIZE = 12
 
 export const useBlog = () => {
   // Reactive state
-  const articles = useState<BlogPostDto[]>('blog-articles', () => [])
+  const articles = useState<BlogPost[]>('blog-articles', () => [])
   const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
-  const currentArticle = useState<BlogPostDto | null>(
+  const currentArticle = useState<BlogPost | null>(
     'blog-current-article',
     () => null
   )
-  const tags = useState<BlogTagDto[]>('blog-tags', () => [])
+  const tags = useState<BlogTag[]>('blog-tags', () => [])
   const selectedTag = useState<string | null>('blog-selected-tag', () => null)
   const loading = useState('blog-loading', () => false)
   const error = useState<string | null>('blog-error', () => null)
@@ -52,7 +52,7 @@ export const useBlog = () => {
       const sanitizedTag = tag?.trim() ?? null
 
       // Use our server API as proxy instead of calling external API directly
-      const response = await $fetch<PageDto>('/api/blog/articles', {
+      const response = await $fetch<BlogPostPage>('/api/blog/articles', {
         headers: requestHeaders,
         params: {
           pageNumber: sanitizedPage - 1,
@@ -121,7 +121,7 @@ export const useBlog = () => {
 
   const fetchTags = async () => {
     try {
-      const response = await $fetch<BlogTagDto[]>('/api/blog/tags', {
+      const response = await $fetch<BlogTag[]>('/api/blog/tags', {
         headers: requestHeaders,
       })
       tags.value = response ?? []
@@ -146,7 +146,7 @@ export const useBlog = () => {
     error.value = null
 
     try {
-      const article = await $fetch<BlogPostDto>(`/api/blog/articles/${slug}`, {
+      const article = await $fetch<BlogPost>(`/api/blog/articles/${slug}`, {
         headers: requestHeaders,
       })
       currentArticle.value = article

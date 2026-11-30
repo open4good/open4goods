@@ -1,10 +1,8 @@
 import {
-  CanVoteDomainLanguageEnum,
   FeedbackApi,
   FeedbackSubmissionRequestDtoTypeEnum,
   ListIssuesDomainLanguageEnum,
   ListIssuesTypeEnum,
-  RemainingVotesDomainLanguageEnum,
   SubmitFeedbackDomainLanguageEnum,
   VoteDomainLanguageEnum,
 } from '..'
@@ -12,22 +10,12 @@ import type {
   FeedbackSubmissionRequestDto,
   FeedbackVoteResponseDto,
   FeedbackIssueDto,
-  FeedbackRemainingVotesDto,
   FeedbackSubmissionResponseDto,
-  FeedbackVoteEligibilityDto,
 } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 type FeedbackType = FeedbackSubmissionRequestDtoTypeEnum
-
-const DOMAIN_LANGUAGE_TO_CAN_VOTE_MAP: Record<
-  DomainLanguage,
-  CanVoteDomainLanguageEnum
-> = {
-  fr: CanVoteDomainLanguageEnum.Fr,
-  en: CanVoteDomainLanguageEnum.En,
-}
 
 const DOMAIN_LANGUAGE_TO_LIST_MAP: Record<
   DomainLanguage,
@@ -35,14 +23,6 @@ const DOMAIN_LANGUAGE_TO_LIST_MAP: Record<
 > = {
   fr: ListIssuesDomainLanguageEnum.Fr,
   en: ListIssuesDomainLanguageEnum.En,
-}
-
-const DOMAIN_LANGUAGE_TO_REMAINING_MAP: Record<
-  DomainLanguage,
-  RemainingVotesDomainLanguageEnum
-> = {
-  fr: RemainingVotesDomainLanguageEnum.Fr,
-  en: RemainingVotesDomainLanguageEnum.En,
 }
 
 const DOMAIN_LANGUAGE_TO_SUBMIT_MAP: Record<
@@ -98,18 +78,6 @@ export const useFeedbackService = (domainLanguage: DomainLanguage) => {
     })
   }
 
-  const canVote = async (): Promise<FeedbackVoteEligibilityDto> => {
-    return resolveApi().canVote({
-      domainLanguage: DOMAIN_LANGUAGE_TO_CAN_VOTE_MAP[domainLanguage],
-    })
-  }
-
-  const remainingVotes = async (): Promise<FeedbackRemainingVotesDto> => {
-    return resolveApi().remainingVotes({
-      domainLanguage: DOMAIN_LANGUAGE_TO_REMAINING_MAP[domainLanguage],
-    })
-  }
-
   const submitFeedback = async (
     payload: FeedbackSubmissionRequestDto
   ): Promise<FeedbackSubmissionResponseDto> => {
@@ -130,8 +98,6 @@ export const useFeedbackService = (domainLanguage: DomainLanguage) => {
 
   return {
     listIssues,
-    canVote,
-    remainingVotes,
     submitFeedback,
     voteOnIssue,
   }
