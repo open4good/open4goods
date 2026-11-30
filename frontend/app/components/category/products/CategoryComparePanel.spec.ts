@@ -125,9 +125,9 @@ describe('CategoryComparePanel', () => {
     sequence = 0
     i18n = createI18n({
       legacy: false,
-      locale: 'en-US',
+      locale: 'fr-FR',
       messages: {
-        'en-US': {
+        'fr-FR': {
           category: {
             products: {
               compare: {

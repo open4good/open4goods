@@ -3,10 +3,11 @@ import { computed, nextTick, onMounted, ref, toRefs, watch } from 'vue'
 import { useTheme } from 'vuetify'
 import NudgeToolWizard from '~/components/nudge-tool/NudgeToolWizard.vue'
 import CategoryBadgesRow from '~/components/shared/navigation/CategoryBadgesRow.vue'
-import SearchSuggestField, {
-  type CategorySuggestionItem,
-  type ProductSuggestionItem,
-} from '~/components/search/SearchSuggestField.vue'
+import SearchSuggestField from '~/components/search/SearchSuggestField.vue'
+import type {
+  CategorySuggestionItem,
+  ProductSuggestionItem,
+} from '~/types/search-suggest'
 import type { VerticalConfigDto } from '~~/shared/api-client'
 import HomeHeroHighlights from '~/components/home/sections/HomeHeroHighlights.vue'
 

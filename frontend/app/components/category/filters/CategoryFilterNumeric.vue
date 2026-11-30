@@ -181,7 +181,7 @@ const sliderStep = computed(() => {
     return Number.isFinite(diff) && diff > 0 ? diff : undefined
   }
 
-  return props.field.aggregationConfiguration?.interval
+  return props.field.aggregationConfiguration?.interval ?? undefined
 })
 
 const sliderBounds = computed(() => {

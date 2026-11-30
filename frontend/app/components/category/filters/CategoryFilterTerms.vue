@@ -260,7 +260,7 @@ const onCheckboxChange = (
   term: string | undefined,
   selected: boolean | null
 ) => {
-  if (!hasRenderableFacetLabel(term)) {
+  if (term === undefined || !hasRenderableFacetLabel(term)) {
     return
   }
 

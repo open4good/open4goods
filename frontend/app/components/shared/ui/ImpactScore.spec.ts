@@ -5,9 +5,9 @@ import { createI18n } from 'vue-i18n'
 
 const i18n = createI18n({
   legacy: false,
-  locale: 'en',
+  locale: 'fr-FR',
   messages: {
-    en: {
+    'fr-FR': {
       'components.impactScore.tooltip': 'Score: {value} / {max}',
       'components.impactScore.svgAriaLabel': 'Score {score} out of 20',
       'product.verdict.levels.excellent': 'Excellent',
@@ -24,7 +24,7 @@ const i18n = createI18n({
     },
   },
   datetimeFormats: {
-    en: {
+    'fr-FR': {
       short: {
         year: 'numeric',
         month: 'short',
@@ -72,7 +72,7 @@ describe('ImpactScore', () => {
       global: globalOptions,
     })
 
-    expect(wrapper.text()).toContain('2.5/ 20')
+    expect(wrapper.text()).toContain('2,5/ 20')
   })
 
   it('applies xs size variant correctly', () => {

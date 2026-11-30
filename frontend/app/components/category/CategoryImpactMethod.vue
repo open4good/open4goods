@@ -279,7 +279,10 @@
         {{ t('category.ecoscorePage.method.sources.auditV1') }}
       </p>
       <ul v-if="audit?.sources?.length" class="impact-method__list">
-        <li v-for="source in audit.sources" :key="source.id ?? source.title">
+        <li
+          v-for="(source, index) in audit.sources"
+          :key="source.id ?? source.title ?? index"
+        >
           <a
             v-if="sourceHref(source)"
             :href="sourceHref(source)"

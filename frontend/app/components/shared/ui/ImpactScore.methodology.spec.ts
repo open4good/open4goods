@@ -5,10 +5,10 @@ import ImpactScore from './ImpactScore.vue'
 
 const i18n = createI18n({
   legacy: false,
-  locale: 'en-US',
+  locale: 'fr-FR',
   missingWarn: false,
   messages: {
-    'en-US': {
+    'fr-FR': {
       product: {
         impact: { methodologyShort: 'Methodology', scoreName: 'Impact Score' },
       },

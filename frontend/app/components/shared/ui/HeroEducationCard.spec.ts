@@ -92,12 +92,12 @@ describe('HeroEducationCard', () => {
     const listItems = wrapper.findAll('.hero-education-card__list li')
     expect(listItems).toHaveLength(2)
     expect(
-      listItems[0]
+      listItems[0]!
         .find('[data-testid="hero-education-card-icon"]')
         .attributes('data-icon')
     ).toBe('mdi-check')
     expect(
-      listItems[1].find('[data-testid="hero-education-card-icon"]').exists()
+      listItems[1]!.find('[data-testid="hero-education-card-icon"]').exists()
     ).toBe(false)
     expect(
       wrapper.find('[data-testid="hero-education-card-divider"]').exists()

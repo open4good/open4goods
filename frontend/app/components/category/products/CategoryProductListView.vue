@@ -211,7 +211,7 @@ const popularAttributesByProduct = (
     )?.attributeKey ?? null
 
   return resolvePopularAttributes(product, popularAttributeConfigs.value)
-    .map(attribute => {
+    .map((attribute): DisplayedAttribute | null => {
       const value = formatAttributeValue(attribute, t, n)
 
       if (!value) {

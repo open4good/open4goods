@@ -26,10 +26,7 @@
             class="category-hero__breadcrumbs animate-in-up"
             style="--delay: 120ms"
           />
-          <div
-            v-if="description"
-            class="category-hero__description"
-          >
+          <div v-if="description" class="category-hero__description">
             <MDC :value="description" />
           </div>
 
@@ -78,7 +75,12 @@
         class="category-hero__media"
         aria-hidden="true"
       >
-        <v-img :src="image" alt="" class="category-hero__image" cover>
+        <v-img
+          :src="image ?? undefined"
+          alt=""
+          class="category-hero__image"
+          cover
+        >
           <template #placeholder>
             <v-skeleton-loader type="image" class="h-100" />
           </template>

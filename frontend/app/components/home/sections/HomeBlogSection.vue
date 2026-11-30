@@ -119,7 +119,7 @@ const resolveCardStyle = (index: number) => {
                   <div class="home-blog__media" aria-hidden="true">
                     <v-img
                       v-if="article.hasImage"
-                      :src="article.image"
+                      :src="article.image ?? undefined"
                       :alt="article.title ?? ''"
                       cover
                     />

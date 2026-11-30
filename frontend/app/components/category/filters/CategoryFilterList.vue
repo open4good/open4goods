@@ -4,8 +4,8 @@
     <template v-if="mode === 'grid'">
       <component
         :is="resolveComponent(field)"
-        v-for="field in fields"
-        :key="field.mapping ?? field.title"
+        v-for="(field, index) in fields"
+        :key="field.mapping ?? field.title ?? index"
         :field="field"
         :aggregation="aggregations[field.mapping ?? '']"
         :baseline-aggregation="baselineAggregations[field.mapping ?? '']"
@@ -17,7 +17,10 @@
 
     <!-- Bar Mode (Desktop) -->
     <template v-else-if="mode === 'bar'">
-      <div v-for="field in fields" :key="field.mapping ?? field.title">
+      <div
+        v-for="(field, index) in fields"
+        :key="field.mapping ?? field.title ?? index"
+      >
         <v-menu
           :close-on-content-click="false"
           location="bottom start"
@@ -68,8 +71,8 @@
     <template v-else>
       <v-row density="comfortable" class="category-filter-list__row">
         <v-col
-          v-for="field in fields"
-          :key="field.mapping ?? field.title"
+          v-for="(field, index) in fields"
+          :key="field.mapping ?? field.title ?? index"
           cols="12"
           sm="6"
           class="category-filter-list__col"
