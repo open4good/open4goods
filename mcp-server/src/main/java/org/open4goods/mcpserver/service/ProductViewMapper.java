@@ -494,6 +494,9 @@ public class ProductViewMapper {
      * merchant's median is never another merchant's promotion. A history whose records predate GOU-3000 (no
      * merchant) keeps the former median.
      *
+     * <p>The site's price verdict applies the same rule ({@code calculateUsualPrice} in
+     * {@code frontend/app/utils/_product-verdict.ts}): change both together.
+     *
      * @param entries  history records with a finite price
      * @param merchant merchant of the shown offer, {@code null} when none
      * @return the usual price, never {@code null} itself

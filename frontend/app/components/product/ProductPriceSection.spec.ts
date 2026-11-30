@@ -41,9 +41,9 @@ const i18nMessages = {
         newOffers: 'Offres neuves',
         occasionOffers: "Offres d'occasion",
         trend: {
-          decrease: 'Baisse de {amount}',
-          increase: 'Hausse de {amount}',
-          stable: 'Prix stable',
+          decrease: 'Baisse de {amount} chez {merchant}',
+          increase: 'Hausse de {amount} chez {merchant}',
+          stable: 'Prix stable chez {merchant}',
         },
         noOccasionHistory: "Pas d'historique pour les offres d'occasion.",
         offerList: 'Liste des offres',
@@ -245,6 +245,7 @@ describe('ProductPriceSection', () => {
     newTrend: {
       trend: 'PRICE_DECREASE',
       variation: -50,
+      lastPriceDatasourceName: 'Merchant B',
     },
     historyPriceGap: 120,
   }
@@ -312,12 +313,36 @@ describe('ProductPriceSection', () => {
     })
   }
 
-  it('renders a trend label when prices decrease', async () => {
+  it('renders a trend label naming the merchant of the shown offer', async () => {
     const wrapper = await mountComponent()
 
     const trend = wrapper.find('.product-price__trend')
     expect(trend.exists()).toBe(true)
-    expect(trend.text()).toMatch(/Baisse|drop/i)
+    expect(trend.text()).toMatch(/^Baisse de .*50.* chez Merchant B$/)
+
+    await wrapper.unmount()
+  })
+
+  it('hides a trend compared with another merchant', async () => {
+    const wrapper = await mountComponent({
+      newTrend: {
+        trend: 'PRICE_DECREASE',
+        variation: -50,
+        lastPriceDatasourceName: 'Merchant A',
+      },
+    })
+
+    expect(wrapper.find('.product-price__trend').exists()).toBe(false)
+
+    await wrapper.unmount()
+  })
+
+  it('hides a trend whose merchant is unknown', async () => {
+    const wrapper = await mountComponent({
+      newTrend: { trend: 'PRICE_DECREASE', variation: -50 },
+    })
+
+    expect(wrapper.find('.product-price__trend').exists()).toBe(false)
 
     await wrapper.unmount()
   })

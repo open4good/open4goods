@@ -36,14 +36,14 @@ const i18nMessages = {
     product: {
       price: {
         trend: {
-          decrease: 'Baisse de {amount}',
-          increase: 'Hausse de {amount}',
-          stable: 'Prix stable',
+          decrease: 'Baisse de {amount} chez {merchant}',
+          increase: 'Hausse de {amount} chez {merchant}',
+          stable: 'Prix stable chez {merchant}',
         },
       },
       hero: {
         trendPeriodDays: 'depuis {count} jours',
-        trendTooltip: '{deviation} {period}',
+        trendTooltip: '{deviation} {period} chez {merchant}',
       },
     },
   },
@@ -91,12 +91,13 @@ describe('ProductPriceRows', () => {
         bestNewOffer: {
           price: 90,
           currency: 'EUR',
-          merchantName: 'Test Merchant',
+          datasourceName: 'fnac.com',
         },
         newTrend: {
           trend: 'PRICE_DECREASE',
           variation: -10,
           period: 86400000 * 2, // 2 days
+          lastPriceDatasourceName: 'fnac.com',
         },
         offersByCondition: {
           NEW: [{ price: 90, currency: 'EUR', condition: 'NEW' }],
@@ -113,6 +114,36 @@ describe('ProductPriceRows', () => {
 
     expect(trendIconComp?.props('color')).toBe('success')
     expect(trendIconComp?.props('icon')).toBe('mdi-trending-down')
+  })
+
+  it('hides a trend compared with another merchant', async () => {
+    const product: ProductDto = {
+      ...baseProduct,
+      offers: {
+        ...baseProduct.offers,
+        bestNewOffer: {
+          price: 1000,
+          currency: 'EUR',
+          datasourceName: 'fnac.com',
+        },
+        newTrend: {
+          trend: 'PRICE_INCREASE',
+          variation: 601,
+          period: 86400000 * 2,
+          lastPriceDatasourceName: 'darty.com',
+        },
+        offersByCondition: {
+          NEW: [{ price: 1000, currency: 'EUR', condition: 'NEW' }],
+        },
+      },
+    }
+
+    const wrapper = await mountComponent(product)
+
+    const trendIconComp = wrapper
+      .findAllComponents({ name: 'VIcon' })
+      .find(c => c.attributes('class')?.includes('product-price-rows__trend'))
+    expect(trendIconComp).toBeUndefined()
   })
 
   it('shows the merchant name next to the favicon, which uses it as alt', async () => {

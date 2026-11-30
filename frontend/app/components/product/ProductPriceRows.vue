@@ -240,8 +240,12 @@ const formatOfferPrice = (
   return n(price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-const { resolvePriceTrendTone, resolveTrendIcon, formatTrendTooltip } =
-  useProductPriceTrend()
+const {
+  resolveShownTrend,
+  resolvePriceTrendTone,
+  resolveTrendIcon,
+  formatTrendTooltip,
+} = useProductPriceTrend()
 
 const resolveTrendColor = (tone: string): string | undefined => {
   switch (tone) {
@@ -308,8 +312,14 @@ const offerBadges = computed<Badge[]>(() => {
   const entries: Badge[] = []
   const newOffer = props.product.offers?.bestNewOffer
   const occasionOffer = props.product.offers?.bestOccasionOffer
-  const newTrend = props.product.offers?.newTrend
-  const occasionTrend = props.product.offers?.occasionTrend
+  const newTrend = resolveShownTrend(
+    props.product.offers?.newTrend,
+    newOffer?.datasourceName
+  )
+  const occasionTrend = resolveShownTrend(
+    props.product.offers?.occasionTrend,
+    occasionOffer?.datasourceName
+  )
 
   if (newOffer) {
     const formatted = formatOfferPrice(newOffer)
@@ -321,7 +331,7 @@ const offerBadges = computed<Badge[]>(() => {
         label: t('category.products.pricing.newOfferLabel'),
         price: formatted,
         appearance: 'new',
-        trendIcon: resolveTrendIcon(tone),
+        trendIcon: newTrend ? resolveTrendIcon(tone) : undefined,
         trendColor: resolveTrendColor(tone),
         trendDescription: formatTrendTooltip(
           newTrend,
@@ -348,7 +358,7 @@ const offerBadges = computed<Badge[]>(() => {
         label: t('category.products.pricing.occasionOfferLabel'),
         price: formatted,
         appearance: 'occasion',
-        trendIcon: resolveTrendIcon(tone),
+        trendIcon: occasionTrend ? resolveTrendIcon(tone) : undefined,
         trendColor: resolveTrendColor(tone),
         trendDescription: formatTrendTooltip(
           occasionTrend,

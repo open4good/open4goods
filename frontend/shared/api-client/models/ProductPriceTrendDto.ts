@@ -20,47 +20,37 @@ import { mapValues } from '../runtime'
  */
 export interface ProductPriceTrendDto {
   /**
-   * Direction of the price evolution compared to the previous entry
-   * @type {string}
-   * @memberof ProductPriceTrendDto
+   * Direction of the price evolution compared to the previous price of the same merchant, or to the previous best price when the history has none (see lastPriceDatasourceName)
    */
   trend?: ProductPriceTrendDtoTrendEnum | null
   /**
-   * Elapsed time in milliseconds between the two last price measurements
-   * @type {number}
-   * @memberof ProductPriceTrendDto
+   * Elapsed time in milliseconds between the previous price (lastPrice) and the current one
    */
   period?: number | null
   /**
    * Current price used for the trend computation
-   * @type {number}
-   * @memberof ProductPriceTrendDto
    */
   actualPrice?: number | null
   /**
    * Previous price used as a comparison point
-   * @type {number}
-   * @memberof ProductPriceTrendDto
    */
   lastPrice?: number | null
   /**
    * Absolute price difference between the current and the previous value
-   * @type {number}
-   * @memberof ProductPriceTrendDto
    */
   variation?: number | null
   /**
-   * Lowest historical price found in the series
-   * @type {number}
-   * @memberof ProductPriceTrendDto
+   * Lowest best price of the history, whatever its merchant
    */
   historicalLowestPrice?: number | null
   /**
    * Difference between the current price and the historical lowest value
-   * @type {number}
-   * @memberof ProductPriceTrendDto
    */
   historicalVariation?: number | null
+  /**
+   * Datasource (merchant) of lastPrice. The variation compares the merchant of the current offer with its own previous price when the history has one (GOU-3000); otherwise it compares with the previous best price, which may come from another merchant (named here) or from an entry recorded before the merchant was stored (absent).
+   */
+  lastPriceDatasourceName?: string | null
 }
 
 /**
@@ -95,19 +85,54 @@ export function ProductPriceTrendDtoFromJSONTyped(
     return json
   }
   return {
-    trend: json['trend'] == null ? undefined : json['trend'],
-    period: json['period'] == null ? undefined : json['period'],
-    actualPrice: json['actualPrice'] == null ? undefined : json['actualPrice'],
-    lastPrice: json['lastPrice'] == null ? undefined : json['lastPrice'],
-    variation: json['variation'] == null ? undefined : json['variation'],
+    trend:
+      json['trend'] === undefined
+        ? undefined
+        : json['trend'] === null
+          ? null
+          : json['trend'],
+    period:
+      json['period'] === undefined
+        ? undefined
+        : json['period'] === null
+          ? null
+          : json['period'],
+    actualPrice:
+      json['actualPrice'] === undefined
+        ? undefined
+        : json['actualPrice'] === null
+          ? null
+          : json['actualPrice'],
+    lastPrice:
+      json['lastPrice'] === undefined
+        ? undefined
+        : json['lastPrice'] === null
+          ? null
+          : json['lastPrice'],
+    variation:
+      json['variation'] === undefined
+        ? undefined
+        : json['variation'] === null
+          ? null
+          : json['variation'],
     historicalLowestPrice:
-      json['historicalLowestPrice'] == null
+      json['historicalLowestPrice'] === undefined
         ? undefined
-        : json['historicalLowestPrice'],
+        : json['historicalLowestPrice'] === null
+          ? null
+          : json['historicalLowestPrice'],
     historicalVariation:
-      json['historicalVariation'] == null
+      json['historicalVariation'] === undefined
         ? undefined
-        : json['historicalVariation'],
+        : json['historicalVariation'] === null
+          ? null
+          : json['historicalVariation'],
+    lastPriceDatasourceName:
+      json['lastPriceDatasourceName'] === undefined
+        ? undefined
+        : json['lastPriceDatasourceName'] === null
+          ? null
+          : json['lastPriceDatasourceName'],
   }
 }
 
@@ -131,5 +156,6 @@ export function ProductPriceTrendDtoToJSONTyped(
     variation: value['variation'],
     historicalLowestPrice: value['historicalLowestPrice'],
     historicalVariation: value['historicalVariation'],
+    lastPriceDatasourceName: value['lastPriceDatasourceName'],
   }
 }

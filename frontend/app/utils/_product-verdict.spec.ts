@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ProductDto } from '~~/shared/api-client'
 import {
+  calculateUsualPrice,
   getDataQualityOn20,
+  getPriceVerdict,
   getReliabilityVerdict,
   isDataQualityBelowCategoryAverage,
 } from './_product-verdict'
@@ -37,5 +39,76 @@ describe('data quality verdict', () => {
     expect(getDataQualityOn20(product)).toBeNull()
     expect(getReliabilityVerdict(product).score).toBeNull()
     expect(isDataQualityBelowCategoryAverage(product)).toBe(false)
+  })
+})
+
+describe('price verdict usual price', () => {
+  const day = 86400000
+  const history = (records: Array<[number, string | undefined]>) =>
+    records.map(([price, datasourceName], index) => ({
+      timestamp: index * day,
+      price,
+      datasourceName,
+    }))
+  const withShownOffer = (
+    price: number,
+    datasourceName: string,
+    records: Array<[number, string | undefined]>
+  ): ProductDto =>
+    ({
+      offers: {
+        bestNewOffer: { price, datasourceName },
+        newHistory: { entries: history(records) },
+      },
+    }) as ProductDto
+
+  // Hisense WF3S8043BB3: e.leclerc around 380 EUR, marketplace days at 1,000+.
+  const polluted: Array<[number, string | undefined]> = [
+    [370, 'e.leclerc'],
+    [1031, 'rueducommerce.fr'],
+    [380, 'e.leclerc'],
+    [1000, 'fnac.com'],
+    [1000, 'fnac.com'],
+    [390, 'e.leclerc'],
+    [1031, 'rueducommerce.fr'],
+  ]
+
+  it("uses the shown merchant's median when it has 3 records", () => {
+    expect(calculateUsualPrice(history(polluted), 'e.leclerc')).toBe(380)
+
+    const verdict = getPriceVerdict(withShownOffer(380, 'e.leclerc', polluted))
+    expect(verdict.medianPrice).toBe(380)
+    expect(verdict.level).toBe('fair')
+  })
+
+  it('uses the median of all records below 3 merchant records', () => {
+    const records = polluted.slice(0, 5)
+    expect(calculateUsualPrice(history(records), 'e.leclerc')).toBe(1000)
+  })
+
+  it("caps the merchant's median by the median of all records", () => {
+    // fnac.com is always expensive: its own 1,000 EUR is not usual.
+    const records: Array<[number, string | undefined]> = [
+      [380, 'e.leclerc'],
+      [1000, 'fnac.com'],
+      [370, 'e.leclerc'],
+      [1000, 'fnac.com'],
+      [390, 'e.leclerc'],
+      [1000, 'fnac.com'],
+      [385, 'e.leclerc'],
+    ]
+    expect(calculateUsualPrice(history(records), 'fnac.com')).toBe(390)
+    expect(
+      getPriceVerdict(withShownOffer(1000, 'fnac.com', records)).level
+    ).toBe('poor')
+  })
+
+  it('keeps the median of all records for a history without merchants', () => {
+    const records: Array<[number, string | undefined]> = [
+      [400, undefined],
+      [500, undefined],
+      [600, undefined],
+    ]
+    expect(calculateUsualPrice(history(records), 'e.leclerc')).toBe(500)
   })
 })

@@ -373,6 +373,7 @@ const formatPriceParts = (price: number | null, currency: string) => {
 }
 
 const {
+  resolveShownTrend,
   resolvePriceTrendLabel,
   resolvePriceTrendTone,
   resolveTrendIcon,
@@ -443,8 +444,10 @@ const conditionPanels = computed<ConditionPanel[]>(() => {
     const price = typeof offer?.price === 'number' ? offer.price : null
     const { numberPart: priceLabel, currencyPart: priceCurrency } =
       formatPriceParts(price, currency)
-    const trend =
-      condition === 'occasion' ? offers?.occasionTrend : offers?.newTrend
+    const trend = resolveShownTrend(
+      condition === 'occasion' ? offers?.occasionTrend : offers?.newTrend,
+      offer?.datasourceName
+    )
     const trendLabel = resolvePriceTrendLabel(trend, currency)
     const trendTone = resolvePriceTrendTone(trend)
     const trendIcon = resolveTrendIcon(trendTone)
