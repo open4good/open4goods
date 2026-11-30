@@ -115,6 +115,8 @@ describe('/opendata/impact hub', () => {
     expect(jsonLd.distribution[0].contentUrl).toBe(
       'https://data.nudger.fr/impact-dishwasher.zip'
     )
+    expect(jsonLd).not.toHaveProperty('sameAs')
+    expect(jsonLd).not.toHaveProperty('identifier')
   })
 
   it('says so when no dataset is listed', async () => {
@@ -153,5 +155,7 @@ describe('/opendata/impact/[vertical] page', () => {
     expect(
       jsonLd.variableMeasured.map((v: { name: string }) => v.name)
     ).toEqual(['gtin', 'warranty_year'])
+    expect(jsonLd).not.toHaveProperty('sameAs')
+    expect(jsonLd).not.toHaveProperty('identifier')
   })
 })

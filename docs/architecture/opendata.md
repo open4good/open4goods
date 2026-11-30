@@ -287,8 +287,9 @@ front-api :
 
 Pages Nuxt : `/opendata`, `/opendata/gtin`, `/opendata/isbn`, `/opendata/impact` (hub) et
 `/opendata/impact/{vertical}`. Chacune porte un JSON-LD `Dataset` construit par `app/utils/opendata.ts`
-(`dateModified`, `contentSize`, `distribution`, `identifier` = DOI Zenodo, `sameAs`, `variableMeasured`, `creator` et
-`publisher` = Organization, ODbL ; `spatialCoverage` France pour l'impact). Une valeur absente du manifest est omise du
+(`dateModified`, `contentSize`, `distribution`, `variableMeasured`, `creator` et `publisher` = Organization, ODbL ;
+`identifier` = DOI Zenodo et `sameAs` = miroirs data.gouv.fr, Zenodo, Kaggle, Figshare pour GTIN et ISBN seulement ;
+`spatialCoverage` France pour l'impact, sans `identifier` ni `sameAs` car ces jeux ne sont pas sur les miroirs). Une valeur absente du manifest est omise du
 JSON-LD, jamais remplacée. Un bandeau s'affiche quand le fichier a plus de 8 jours. Les pages impact `[vertical]` sont
 ajoutées au sitemap par `server/plugins/sitemap-opendata-impact.ts`. Le score agrégé n'est pas publié (voir le
 dictionnaire impact).
