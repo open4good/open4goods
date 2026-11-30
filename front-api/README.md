@@ -210,6 +210,15 @@ configured under `front.global-search` (GOU-2029). They never reach
   a model reference or a GTIN with one character changed names another
   product. The first pass and `SearchService.search` never tolerate typos.
 
+### Disabled verticals
+
+The products of a vertical with `enabled: false` stay out of every query not
+scoped to a vertical (GOU-3170): suggest (`/products/suggest`), global search
+and the product search without `verticalId`. The list of disabled verticals is
+read from the configuration (`VerticalsConfigService`) at each query. A search
+scoped to that vertical still lists them: its category page and product pages
+stay served with `noindex, nofollow` until the opening, for QA review.
+
 ### GTIN typed as text
 
 A query of 8 to 14 digits (`SearchService.gtinDocumentId`) is a GTIN, in the
