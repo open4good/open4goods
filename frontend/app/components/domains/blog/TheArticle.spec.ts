@@ -232,4 +232,29 @@ describe('TheArticle.vue', () => {
     expect(wrapper.findAll('[data-test="article-body"]')).toHaveLength(1)
     expect(wrapper.find('.guide-product-grid-stub').exists()).toBe(false)
   })
+  test('renders a table of contents for an article with at least 3 H2', async () => {
+    const wrapper = await mountComponent({
+      body: '<h2 id="un">Un</h2><p>A</p><h2 id="deux">Deux</h2><p>B</p><h3 id="sous">Sous</h3><h2 id="trois">Trois &amp; fin</h2><p>C</p>',
+    })
+
+    const rail = wrapper.get('[data-test="article-toc-rail"]')
+    expect(rail.findAll('button').map(button => button.text())).toEqual([
+      'Un',
+      'Deux',
+      'Trois & fin',
+    ])
+    expect(wrapper.find('[data-test="article-toc-mobile"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="article-progress"]').exists()).toBe(true)
+  })
+
+  test('renders no table of contents for a short article', async () => {
+    const wrapper = await mountComponent({
+      body: '<h2 id="un">Un</h2><p>A</p><h2 id="deux">Deux</h2><p>B</p>',
+    })
+
+    expect(wrapper.find('[data-test="article-toc-rail"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="article-toc-mobile"]').exists()).toBe(
+      false
+    )
+  })
 })
