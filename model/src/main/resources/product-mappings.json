@@ -361,6 +361,14 @@
                     "type": "object",
                     "enabled": false
                 },
+                "newMerchantPricehistory": {
+                    "type": "object",
+                    "enabled": false
+                },
+                "occasionMerchantPricehistory": {
+                    "type": "object",
+                    "enabled": false
+                },
                 "occasionPricehistory": {
                     "type": "object",
                     "enabled": false

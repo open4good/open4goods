@@ -131,6 +131,18 @@ datasource de la meilleure offre courante. Les entrées enregistrées avant GOU-
 marchand inconnu), sans migration. `newPricehistory` et `occasionPricehistory` sont `enabled: false` dans le mapping :
 la nouvelle clé n'est pas refusée par le `dynamic: strict` de la racine.
 
+Historique par marchand (GOU-3211, `MerchantPriceHistory`) : `price.newMerchantPricehistory` et
+`price.occasionMerchantPricehistory` gardent les prix de **chaque** marchand, meilleur prix ou non, pour qu'un
+marchand affiché sans être le moins cher ait un prix habituel à lui. Une entrée (avec `datasourceName`) s'ajoute quand
+le prix du marchand change, ou après `REMINDER_INTERVAL` (7 jours) à prix inchangé : un prix stable compte autant de
+relevés que de semaines. Une entrée par jour et par marchand (le dernier prix du jour remplace le précédent) ; une
+offre pas plus récente que la dernière entrée n'ajoute rien (rejeu du balayage des prix expirés). Rétention : 2 ans et
+les `MAX_ENTRIES_PER_MERCHANT` (60) dernières entrées par marchand. Seulement pour un produit qui a une verticale
+(≈ 32 000 avec offre au 30/11, contre ≈ 80 millions sans verticale) ; un produit sans verticale garde la sienne telle
+quelle (le balayage ne lit pas `vertical`). Les deux clés sont `enabled: false`, ajoutées au mapping par `putMapping`
+au démarrage (`ProductIndexMappingRunner`), sans réindexation. `newPricehistory` reste le meilleur prix (tendance,
+plus bas historique, graphe de la fiche).
+
 Diagnostic en lecture seule des fiches qui ont perdu leurs offres : `scripts/diagnostics/stale_offers_report.py`
 (`product <gtin>`, `lost --days N`).
 

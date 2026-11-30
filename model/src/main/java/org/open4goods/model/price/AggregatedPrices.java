@@ -26,6 +26,16 @@ public class AggregatedPrices implements Standardisable {
 
 	private List<PriceHistory> occasionPricehistory = new ArrayList<>();
 
+	/**
+	 * Price history of each merchant for new offers (GOU-3211): an entry per price change of each datasource, not
+	 * only of the best price, in time order, each with its {@code datasourceName}. Readers take a merchant's usual
+	 * price from it even when that merchant is not the cheapest. {@link #newPricehistory} stays the best price.
+	 */
+	private List<PriceHistory> newMerchantPricehistory = new ArrayList<>();
+
+	/** Price history of each merchant for occasion offers (GOU-3211), as {@link #newMerchantPricehistory}. */
+	private List<PriceHistory> occasionMerchantPricehistory = new ArrayList<>();
+
 	// Price evolution trend :
 	// 0 -> equals
 	// 1 -> Increasing
@@ -103,6 +113,21 @@ public class AggregatedPrices implements Standardisable {
 
 		};
 	}
+
+	/**
+	 * Returns the price history of each merchant for a condition (GOU-3211).
+	 *
+	 * @param state the product condition (NEW or OCCASION)
+	 * @return the entries of every merchant, in time order
+	 */
+	public List<PriceHistory> getMerchantHistory(ProductCondition state) {
+		return switch (state) {
+		case OCCASION -> this.occasionMerchantPricehistory;
+		case NEW -> this.newMerchantPricehistory;
+		default -> throw new IllegalArgumentException("Unexpected value: " + state);
+		};
+	}
+
 	 /**
      * Returns the lowest historical price for the given condition (NEW or OCCASION).
      *
@@ -231,6 +256,22 @@ public class AggregatedPrices implements Standardisable {
 
 	public void setOccasionPricehistory(List<PriceHistory> occasionPricehistory) {
 		this.occasionPricehistory = occasionPricehistory;
+	}
+
+	public List<PriceHistory> getNewMerchantPricehistory() {
+		return newMerchantPricehistory;
+	}
+
+	public void setNewMerchantPricehistory(List<PriceHistory> newMerchantPricehistory) {
+		this.newMerchantPricehistory = newMerchantPricehistory;
+	}
+
+	public List<PriceHistory> getOccasionMerchantPricehistory() {
+		return occasionMerchantPricehistory;
+	}
+
+	public void setOccasionMerchantPricehistory(List<PriceHistory> occasionMerchantPricehistory) {
+		this.occasionMerchantPricehistory = occasionMerchantPricehistory;
 	}
 
 	public Map<ProductCondition, Long> getLastOfferSeen() {
