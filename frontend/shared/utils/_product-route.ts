@@ -66,15 +66,16 @@ export const matchProductRouteFromSegments = (
   }
 
   if (segments.length === 1) {
-    const product = matchProductSegment(segments[0])
+    const [segment = ''] = segments
+    const product = matchProductSegment(segment)
 
     if (product) {
       return { categorySlug: null, ...product }
     }
 
     // Check for pure GTIN (redirect scenario)
-    if (GTIN_ONLY_PATTERN.test(segments[0])) {
-      return { categorySlug: null, gtin: segments[0], slug: '' }
+    if (GTIN_ONLY_PATTERN.test(segment)) {
+      return { categorySlug: null, gtin: segment, slug: '' }
     }
 
     return null

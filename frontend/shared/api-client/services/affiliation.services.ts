@@ -113,7 +113,10 @@ export const useAffiliationService = (domainLanguage: DomainLanguage) => {
           const location = error.response.headers.get('Location') ?? undefined
 
           if (!location) {
-            throw new Error('Redirect response is missing the Location header.')
+            throw new Error(
+              'Redirect response is missing the Location header.',
+              { cause: error }
+            )
           }
 
           return {

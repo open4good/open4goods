@@ -1,9 +1,5 @@
-import {
-  GetQuotaStatusDomainLanguageEnum,
-  IpQuotaStatusDtoCategoryEnum,
-  QuotaApi,
-} from '..'
-import type { IpQuotaStatusDto } from '..'
+import { GetQuotaStatusDomainLanguageEnum, QuotaApi } from '..'
+import type { IpQuotaCategory, IpQuotaStatusDto } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
@@ -39,7 +35,7 @@ export const useQuotaService = (domainLanguage: DomainLanguage) => {
   }
 
   const getQuotaStatus = async (
-    category: IpQuotaStatusDtoCategoryEnum
+    category: IpQuotaCategory
   ): Promise<IpQuotaStatusDto> => {
     return resolveApi().getQuotaStatus({
       category,

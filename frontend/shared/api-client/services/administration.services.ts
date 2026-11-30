@@ -2,7 +2,7 @@ import { AdministrationApi } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
-export const useAdministrationService = (domainLanguage: DomainLanguage) => {
+export const useAdministrationService = (_domainLanguage: DomainLanguage) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest

@@ -3,13 +3,13 @@ import {
   FeedbackApi,
   FeedbackSubmissionRequestDtoTypeEnum,
   ListIssuesDomainLanguageEnum,
-  ListIssuesTypeEnum,
   RemainingVotesDomainLanguageEnum,
   SubmitFeedbackDomainLanguageEnum,
   VoteDomainLanguageEnum,
 } from '..'
 import type {
   FeedbackSubmissionRequestDto,
+  ListIssuesTypeEnum,
   FeedbackVoteResponseDto,
   FeedbackIssueDto,
   FeedbackRemainingVotesDto,
