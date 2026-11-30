@@ -471,6 +471,14 @@ const collectPlainText = (value: unknown): string => {
   padding-inline: 0;
   padding-block: 0 1rem;
   color: rgb(var(--v-theme-text-neutral-soft));
+  /* A long guide title must wrap, not widen the page on a phone (GOU-3117). */
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.buying-guide__breadcrumbs :deep(.v-breadcrumbs-item) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .buying-guide__kicker {
