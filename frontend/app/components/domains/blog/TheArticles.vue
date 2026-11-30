@@ -3,6 +3,7 @@ import { useRoute, useRouter } from '#app'
 import { useHead, useRequestURL, useSeoMeta } from '#imports'
 import { useLocalePath } from '#i18n'
 import { useI18n } from 'vue-i18n'
+import { useDisplay } from 'vuetify'
 import type { BlogTagDto } from '~~/shared/api-client'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import { buildBlogCollectionJsonLd } from '~/utils/blog-jsonld'
@@ -55,6 +56,21 @@ const parseTagQuery = (rawTag: unknown) => {
 const totalPages = computed(() => pagination.value.totalPages || 0)
 const totalElements = computed(() => pagination.value.totalElements || 0)
 const shouldDisplayPagination = computed(() => totalPages.value > 1)
+// 5 page buttons plus the arrows overflow a 390 px screen (GOU-3121): below
+// `sm`, 3 buttons of 40 px (7 items at most with the ellipses). Applied after
+// mount so the server and hydration renders stay identical.
+const { xs } = useDisplay()
+const isMounted = ref(false)
+onMounted(() => {
+  isMounted.value = true
+})
+const isCompactPagination = computed(() => isMounted.value && xs.value)
+const paginationTotalVisible = computed(() =>
+  isCompactPagination.value ? 3 : 5
+)
+const paginationDensity = computed(() =>
+  isCompactPagination.value ? 'comfortable' : 'default'
+)
 const paginationInfoMessage = computed(() =>
   t('blog.pagination.info', {
     current: currentPage.value,
@@ -726,8 +742,8 @@ await useAsyncData('blog-ssr-init', async () => {
           <v-pagination
             :length="totalPages"
             :model-value="currentPage"
-            :total-visible="5"
-            density="comfortable"
+            :total-visible="paginationTotalVisible"
+            :density="paginationDensity"
             :aria-label="paginationAriaLabelKey"
             :aria-controls="articleListId"
             @update:model-value="handlePageChange"

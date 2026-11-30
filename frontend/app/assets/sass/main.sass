@@ -53,15 +53,6 @@
     text-transform: uppercase
     margin: 0 0 1.25rem 0
 
-// Pagination never widens the page on a phone (GOU-3117): 7 pages with total-visible 5 render
-// 8 buttons, wider than a 390 px screen with Vuetify's default 0.3rem margins.
-.v-pagination__list
-    flex-wrap: wrap
-
-@media (max-width: 599.98px)
-    .v-pagination__list > li
-        margin: 0.125rem
-
 .nudger_degrade-defaut
     background-image: linear-gradient(to left, rgb(var(--v-theme-primary)), rgb(var(--v-theme-secondary)))!important
     color: #ffffff!important
