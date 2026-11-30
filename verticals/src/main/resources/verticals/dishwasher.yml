@@ -64,6 +64,11 @@ mdiIcon: mdi-dishwasher
 # Indicates if the vertical must be UI / sitemap / search rendered
 enabled: true
 
+# Pages of the same product under several GTINs point their canonical to one master page, which alone stays in
+# the sitemap (GOU-2733). Turned on after the beta check of GOU-2860.
+masterCanonical:
+  enabled: true
+
 popular: true
 
 # The mainly presented attributes for this category
