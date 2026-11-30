@@ -345,10 +345,10 @@ class VerticalYamlValidationTest {
 
     /**
      * Gate 2 (GOU-1877, approval c81ef147): EPREL filter and coverage threshold by vertical. Gate 3 (GOU-2191):
-     * the dishwasher keeps the EPREL filter.
+     * the dishwasher keeps the EPREL filter. Refrigerators: threshold 0.70 (GOU-3059 option B, GOU-3258, approval 71edfb4b).
      */
     private static final Map<String, Object[]> GATE_TWO_FILTER = Map.of(
-        "refrigerator", new Object[] { false, 0.50 },
+        "refrigerator", new Object[] { false, 0.70 },
         "freezer", new Object[] { true, 0.50 },
         "dishwasher", new Object[] { true, 0.60 },
         "smartphones", new Object[] { true, 0.50 },
