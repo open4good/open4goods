@@ -27,7 +27,7 @@ const mountComponent = () =>
     props: {
       benefits: [
         {
-          emoji: '🌿',
+          icon: 'mdi-leaf',
           label: 'label',
           description: 'description',
         },

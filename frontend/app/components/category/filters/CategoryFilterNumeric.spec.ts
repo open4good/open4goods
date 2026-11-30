@@ -20,15 +20,15 @@ vi.mock('~/composables/usePluralizedTranslation', () => ({
 const createI18nPlugin = () =>
   createI18n({
     legacy: false,
-    locale: 'en',
-    messages: { en: { 'category.filters.rangeAriaSuffix': 'range' } },
+    locale: 'fr-FR',
+    messages: { 'fr-FR': { 'category.filters.rangeAriaSuffix': 'range' } },
   })
 
 const RangeSliderStub = defineComponent({
   name: 'RangeSliderStub',
   props: {
     modelValue: {
-      type: Array as PropType<[number, number]>,
+      type: Array as PropType<number[]>,
       default: () => [0, 0],
     },
   },
@@ -93,7 +93,7 @@ describe('CategoryFilterNumeric', () => {
 
     const wrapper = mountComponent(filter)
     expect(wrapper.find('.category-filter-numeric__range').text()).toBe(
-      '1.2 kg → 5.7 kg'
+      '1,2 kg → 5,7 kg'
     )
   })
 })

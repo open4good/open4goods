@@ -17,7 +17,7 @@
         v-for="category in displayedCategories"
         :key="category.id"
         class="category-badges-row__item"
-        @mouseenter="hoveredId = category.id"
+        @mouseenter="hoveredId = category.id ?? null"
         @mouseleave="hoveredId = null"
       >
         <v-chip

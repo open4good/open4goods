@@ -676,6 +676,8 @@ import {
   mdiStorefrontOutline,
 } from '@mdi/js'
 import { defineAsyncComponent } from 'vue'
+import type { DeepReadonly } from 'vue'
+
 // TODO: enable later
 /*
 import { storeToRefs } from 'pinia'
@@ -692,7 +694,7 @@ import {
 import { useCategoryNavigation } from '~/composables/categories/useCategoryNavigation'
 import type {
   CategoryNavigationDto,
-  CategoryNavigationDtoChildCategoriesInner,
+  GoogleCategoryDto,
 } from '~~/shared/api-client'
 import {
   MIN_SEARCH_QUERY_LENGTH,
@@ -714,6 +716,9 @@ import {
 */
 
 import SearchSuggestField from '~/components/search/SearchSuggestField.vue'
+
+// useCategoryNavigation() exposes the shared navigation state as readonly.
+type NavigationCategory = DeepReadonly<GoogleCategoryDto>
 
 const NudgeToolWizard = defineAsyncComponent({
   loader: () => import('~/components/nudge-tool/NudgeToolWizard.vue'),
@@ -1024,7 +1029,7 @@ interface ProductsMenuTaxonomyGroup {
 }
 
 const normalizeNavigationCategoryTitle = (
-  category: CategoryNavigationDtoChildCategoriesInner | undefined,
+  category: NavigationCategory | undefined,
   fallback: string
 ) =>
   category?.vertical?.verticalHomeTitle?.trim() ||
@@ -1032,22 +1037,20 @@ const normalizeNavigationCategoryTitle = (
   fallback
 
 const flattenNavigationChildren = (
-  categories: CategoryNavigationDtoChildCategoriesInner[] | undefined
-): CategoryNavigationDtoChildCategoriesInner[] => {
+  categories: readonly NavigationCategory[] | undefined
+): NavigationCategory[] => {
   if (!categories?.length) {
     return []
   }
 
   return categories.flatMap(category => {
-    const children = Array.isArray(category.children)
-      ? (category.children as CategoryNavigationDtoChildCategoriesInner[])
-      : []
+    const children = category.children ?? []
 
     return [category, ...flattenNavigationChildren(children)]
   })
 }
 
-const navigationSource = computed<CategoryNavigationDto | null>(
+const navigationSource = computed<DeepReadonly<CategoryNavigationDto> | null>(
   () => categoryNavigation.value ?? null
 )
 
@@ -1108,7 +1111,7 @@ const productsMenuTaxonomyGroups = computed<ProductsMenuTaxonomyGroup[]>(() => {
   const fallbackTitle = productsMenuTexts.value.fallbackCategoryTitle
 
   return parents
-    .map((parent, parentIndex) => {
+    .map((parent, parentIndex): ProductsMenuTaxonomyGroup | null => {
       const parentPath = parent.path ?? parent.slug ?? ''
       if (!parentPath) {
         return null

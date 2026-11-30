@@ -33,9 +33,9 @@ const stubs = {
 const createI18nPlugin = () =>
   createI18n({
     legacy: false,
-    locale: 'en-US',
+    locale: 'fr-FR',
     messages: {
-      'en-US': {
+      'fr-FR': {
         components: {
           pageLoadingOverlay: {
             label: 'Loading page content',

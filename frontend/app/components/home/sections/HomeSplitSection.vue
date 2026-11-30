@@ -7,20 +7,22 @@ const gainImageSrc = '/homepage/gain/nudger-screaming.webp'
 
 defineOptions({ inheritAttrs: false })
 
+type SplitImage = {
+  src: string
+  alt: string
+  sizes?: string
+  loading?: 'eager' | 'lazy'
+  width?: number
+  height?: number
+}
+
 const props = withDefaults(
   defineProps<{
     id: string
     title: string
     description?: string
     visualPosition?: 'left' | 'right'
-    image?: {
-      src: string
-      alt: string
-      sizes?: string
-      loading?: 'eager' | 'lazy'
-      width?: number
-      height?: number
-    }
+    image?: SplitImage
   }>(),
   {
     description: undefined,
@@ -31,14 +33,14 @@ const props = withDefaults(
 
 const { t } = useI18n()
 const titleId = computed(() => `${props.id}-title`)
-const fallbackImage = computed(() => {
+const fallbackImage = computed<SplitImage>(() => {
   const isPainVisual = props.visualPosition === 'left'
 
   return {
     src: isPainVisual ? painImageSrc : gainImageSrc,
     alt: isPainVisual ? t('home.split.painAlt') : t('home.split.gainAlt'),
     sizes: '(min-width: 960px) 320px, 70vw',
-    loading: 'lazy' as const,
+    loading: 'lazy',
   }
 })
 const resolvedImage = computed(() => props.image ?? fallbackImage.value)

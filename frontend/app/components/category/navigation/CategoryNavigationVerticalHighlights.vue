@@ -112,20 +112,15 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { CategoryNavigationDtoChildCategoriesInner } from '~~/shared/api-client'
+import type { GoogleCategoryDto } from '~~/shared/api-client'
 import { useI18n } from 'vue-i18n'
 import CategoryNavigationSubcategoryChips from '~/components/category/navigation/CategoryNavigationSubcategoryChips.vue'
 import type { DocsDoc } from '~/composables/useDocsContent'
 
-const { verticals, guidesMap } = withDefaults(
-  defineProps<{
-    verticals: CategoryNavigationDtoChildCategoriesInner[]
-    guidesMap?: Map<string, DocsDoc[]>
-  }>(),
-  {
-    guidesMap: () => new Map(),
-  }
-)
+const { verticals, guidesMap = new Map<string, DocsDoc[]>() } = defineProps<{
+  verticals: GoogleCategoryDto[]
+  guidesMap?: Map<string, DocsDoc[]>
+}>()
 
 const { t } = useI18n()
 
@@ -137,9 +132,7 @@ const linkedVerticals = computed(() =>
     .slice(0, 6)
 )
 
-const verticalRoute = (
-  verticalCategory: CategoryNavigationDtoChildCategoriesInner
-) => {
+const verticalRoute = (verticalCategory: GoogleCategoryDto) => {
   const url = verticalCategory.vertical?.verticalHomeUrl?.trim()
   if (!url) {
     return '/'
@@ -148,16 +141,14 @@ const verticalRoute = (
   return url.startsWith('/') ? url : `/${url}`
 }
 
-const guidesForVertical = (
-  verticalCategory: CategoryNavigationDtoChildCategoriesInner
-): DocsDoc[] => {
+const guidesForVertical = (verticalCategory: GoogleCategoryDto): DocsDoc[] => {
   const verticalId = verticalCategory.vertical?.id?.trim()
   if (!verticalId) return []
   return guidesMap.get(verticalId) ?? []
 }
 
 const guidePublicUrl = (
-  verticalCategory: CategoryNavigationDtoChildCategoriesInner,
+  verticalCategory: GoogleCategoryDto,
   guide: DocsDoc
 ): string => {
   const homeUrl = verticalCategory.vertical?.verticalHomeUrl?.trim()

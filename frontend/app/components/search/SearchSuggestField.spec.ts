@@ -97,7 +97,7 @@ describe('SearchSuggestField', () => {
     expect(vm.categories.length).toBe(1)
 
     // Simulate selection of the category
-    await vm.handleSelection(vm.categories[0])
+    await vm.handleSelection(vm.categories[0]!)
 
     // Verify Redirect
     expect(pushMock).toHaveBeenCalledWith('/category/test')
@@ -141,7 +141,7 @@ describe('SearchSuggestField', () => {
     expect(vm.products.length).toBe(1)
 
     // Simulate product selection
-    await vm.handleSelection(vm.products[0])
+    await vm.handleSelection(vm.products[0]!)
 
     expect(pushMock).toHaveBeenCalledWith('/123456')
     expect(vm.internalSearch).toBe('bread') // Input remains
@@ -182,11 +182,11 @@ describe('SearchSuggestField', () => {
     expect(vm.products[0]?.bestPriceCurrency).toBe('EUR')
 
     const formatSuggestionPrice = (
-      wrapper.vm as {
+      wrapper.vm as unknown as {
         formatSuggestionPrice: (item: ProductSuggestionItem) => string | null
       }
     ).formatSuggestionPrice
 
-    expect(formatSuggestionPrice(vm.products[0])).toBe('499.99 EUR')
+    expect(formatSuggestionPrice(vm.products[0]!)).toBe('499.99 EUR')
   })
 })

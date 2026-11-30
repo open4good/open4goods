@@ -39,12 +39,13 @@
         <CtaCard
           :title="t('category.filters.ecoscore.title', 'Impact Score')"
           :subtitle="
-            t('category.filters.ecoscore.cta', 'Voir l\'analyse', {
-              category: '',
-            })
+            t(
+              'category.filters.ecoscore.cta',
+              { category: '' },
+              'Voir l\'analyse'
+            )
           "
           :icon="mdiLeaf"
-          size="small"
           :to="methodologyHref"
           flat
           class="impact-score-panel__cta-card"

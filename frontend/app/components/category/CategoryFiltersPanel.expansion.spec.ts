@@ -65,7 +65,7 @@ describe('CategoryFiltersPanel Expansion', () => {
 
     // Find impact section
     // Sections order: [0] brand, [1] global, [2] impact, [3] technical.
-    const impactSection = wrapper.findAll('.category-filters__section')[2]
+    const impactSection = wrapper.findAll('.category-filters__section')[2]!
     const primaryList = impactSection.find('.category-filter-list-stub')
 
     expect(primaryList.text()).toContain('ecoscore')
@@ -98,11 +98,11 @@ describe('CategoryFiltersPanel Expansion', () => {
     })
 
     // Sections order: [0] brand, [1] global, [2] impact, [3] technical.
-    const impactSection = wrapper.findAll('.category-filters__section')[2]
+    const impactSection = wrapper.findAll('.category-filters__section')[2]!
     const lists = impactSection.findAll('.category-filter-list-stub')
 
     expect(lists.length).toBe(2)
-    expect(lists[1].text()).toContain('carbon_footprint')
+    expect(lists[1]!.text()).toContain('carbon_footprint')
   })
 
   it('emits update:impactExpanded when button is clicked', async () => {

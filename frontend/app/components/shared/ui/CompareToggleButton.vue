@@ -28,11 +28,7 @@
         </template>
 
         <template v-else>
-          <v-icon
-            :icon="currentIcon"
-            :start="variant !== 'icon-only'"
-            size="small"
-          />
+          <v-icon :icon="currentIcon" start size="small" />
           <span class="compare-toggle-button__label">
             {{ buttonLabel }}
           </span>
