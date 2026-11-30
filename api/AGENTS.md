@@ -600,7 +600,7 @@ consécutifs, la complétion saute les produits sans appel HTTP pendant `wikidat
 (10 min), avec un WARN à l'ouverture et à la fermeture du disjoncteur (GOU-3232).
 Au plus `wikidata.sparql-max-concurrent-queries` (4) requêtes SPARQL sont en vol, tous threads confondus : la
 complétion tourne sur 10 threads et WDQS n'accepte que 5 requêtes parallèles par client (GOU-3242). La ligne
-`Completion of vertical … : N products in … s` se termine par `Wikidata outcomes:` : produits rafraîchis par Q-id,
+`Completion of vertical <vertical> : N products in T s` se termine par `Wikidata outcomes:` : produits rafraîchis par Q-id,
 trouvés par GTIN, trouvés par libellé + marque, non trouvés, en échec (dont ceux en échec dans le repli libellé +
 marque) et sautés disjoncteur ouvert, pour juger le rendement du repli `brand-model-fallback-enabled`.
 
