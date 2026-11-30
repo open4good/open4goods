@@ -3,16 +3,21 @@ name: PR gate
 # Single required check of the PRs to main (GOU-3081): runs on every PR, with no path filter,
 # calls the PR workflows that the changed paths need, then the `PR gate` job sums them up.
 # Keep the name of the `gate` job: branch protection requires the check "PR gate".
+# merge_group (GOU-3133): the merge queue runs the same gate on its temporary branch
+# gh-readonly-queue/main/...; the called workflows read no pull_request field.
 on:
   pull_request:
     branches: [main]
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
 
+# A PR cancels its previous run; each queue group has its own ref and is never cancelled here.
 concurrency:
-  group: pr-gate-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: pr-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -26,17 +31,26 @@ jobs:
       agent_runner: ${{ steps.filter.outputs.agent_runner }}
       integration_tests: ${{ steps.filter.outputs.integration_tests }}
     steps:
-      # The PR merge commit: its first parent is the tip of main.
+      # pull_request: the PR merge commit, its first parent is the tip of main.
+      # merge_group: the head of the queue group, possibly several commits above its base.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 2
 
       - name: Classify the changed paths
         id: filter
+        env:
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
         run: |
           # Paths of the former pull_request filters of each called workflow.
           # In a case pattern, * also matches "/".
-          git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            git fetch --no-tags --depth=1 origin "$MERGE_GROUP_BASE_SHA"
+            git diff --name-only --no-renames "$MERGE_GROUP_BASE_SHA" "$MERGE_GROUP_HEAD_SHA" > "$RUNNER_TEMP/changed.txt"
+          else
+            git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          fi
           backend=false frontend=false verticals=false config=false agent_runner=false integration_tests=false
           while IFS= read -r f; do
             case "$f" in
