@@ -49,7 +49,7 @@ const useCanonicalUrlMock = vi.fn(() => ref('https://example.com/cms/page'))
 vi.mock('#imports', () => ({
   useSeoMeta: (...args: unknown[]) => useSeoMetaMock(...args),
   useHead: (...args: unknown[]) => useHeadMock(...args),
-  useCanonicalUrl: (...args: unknown[]) => useCanonicalUrlMock(...args),
+  useCanonicalUrl: () => useCanonicalUrlMock(),
   useI18n: () => ({
     t: (key: string) => {
       const dictionary: Record<string, string> = {

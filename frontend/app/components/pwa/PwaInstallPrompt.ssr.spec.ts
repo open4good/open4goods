@@ -33,7 +33,6 @@ describe('PWA install prompt SSR', () => {
 
     expect(cookiesWithDefaults).toEqual([])
 
-    // @ts-expect-error - window is restored after SSR emulation
     globalThis.window = originalWindow
   })
 })

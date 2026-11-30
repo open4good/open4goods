@@ -5,6 +5,7 @@ import type {
   SubsetCriteria,
   VerticalSubsetDto,
 } from '~~/shared/api-client'
+import type { DeepReadonly } from 'vue'
 
 const parseNumericValue = (value: string | undefined): number | undefined => {
   if (value == null) {
@@ -17,7 +18,7 @@ const parseNumericValue = (value: string | undefined): number | undefined => {
 }
 
 const convertCriteria = (
-  criteria: SubsetCriteria | undefined
+  criteria: DeepReadonly<SubsetCriteria> | undefined
 ): Filter | null => {
   if (
     criteria?.field &&
@@ -105,13 +106,13 @@ const convertCriteria = (
 }
 
 export const convertSubsetCriteriaToFilters = (
-  subset: VerticalSubsetDto
+  subset: DeepReadonly<VerticalSubsetDto>
 ): Filter[] => {
   return convertCriteriaListToFilters(subset.criterias ?? [])
 }
 
 export const convertCriteriaListToFilters = (
-  criterias: SubsetCriteria[]
+  criterias: readonly DeepReadonly<SubsetCriteria>[]
 ): Filter[] => {
   return criterias
     .map(criteria => convertCriteria(criteria))
@@ -241,7 +242,7 @@ export const getRemainingSubsetFilters = (
 }
 
 export const buildFilterRequestFromSubsets = (
-  subsets: VerticalSubsetDto[],
+  subsets: readonly DeepReadonly<VerticalSubsetDto>[],
   activeSubsetIds: string[]
 ): FilterRequestDto => {
   const seen = new Set<string>()
@@ -250,7 +251,7 @@ export const buildFilterRequestFromSubsets = (
   activeSubsetIds
     .map(subsetId => subsets.find(candidate => candidate.id === subsetId))
     .filter(
-      (subset): subset is VerticalSubsetDto =>
+      (subset): subset is DeepReadonly<VerticalSubsetDto> =>
         Boolean(subset) && !seen.has(subset.id) && seen.add(subset.id)
     )
     .forEach(subset => {

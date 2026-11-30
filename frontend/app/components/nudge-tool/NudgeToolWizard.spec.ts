@@ -1,10 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
-import type {
-  VerticalCategoryDto,
-  VerticalConfigDto,
-} from '~~/shared/api-client'
+import type { VerticalConfigDto } from '~~/shared/api-client'
 import NudgeToolWizard from './NudgeToolWizard.vue'
 
 // Basic mocks for Nuxt/Vue usage
@@ -17,7 +14,7 @@ vi.mock('vue-i18n', () => ({
 vi.mock('vuetify', () => ({
   useDisplay: () => ({ smAndDown: { value: false }, mobile: { value: false } }),
 }))
-const currentCategory = ref<VerticalCategoryDto | null>(null)
+const currentCategory = ref<VerticalConfigDto | null>(null)
 
 vi.mock('~/composables/categories/useCategories', () => ({
   useCategories: () => ({
@@ -163,7 +160,7 @@ describe('NudgeToolWizard', () => {
           },
         ],
       },
-    } as VerticalCategoryDto
+    } as VerticalConfigDto
 
     const wrapper = await mountSuspended(NudgeToolWizard, {
       global: {

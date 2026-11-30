@@ -132,7 +132,7 @@ const chartOption = computed(() => {
         }>
       ) => {
         if (!Array.isArray(params) || params.length === 0) return ''
-        let html = `<strong>${params[0].axisValueLabel}</strong><br/>`
+        let html = `<strong>${params[0]?.axisValueLabel ?? ''}</strong><br/>`
         for (const p of params) {
           const metrik = props.selectedMetriks.find(
             m => m.name === p.seriesName

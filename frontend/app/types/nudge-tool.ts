@@ -1,6 +1,6 @@
-import type { VerticalCategoryDto } from '~/shared/api-client'
+import type { VerticalConfigDto } from '~~/shared/api-client'
 
-export type NudgeToolCategory = VerticalCategoryDto & {
+export type NudgeToolCategory = VerticalConfigDto & {
   externalLink?: string
   tooltip?: string
 }

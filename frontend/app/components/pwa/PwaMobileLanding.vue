@@ -183,10 +183,11 @@
 
 <script setup lang="ts">
 import type { VerticalConfigDto } from '~~/shared/api-client'
-import SearchSuggestField, {
-  type CategorySuggestionItem,
-  type ProductSuggestionItem,
-} from '~/components/search/SearchSuggestField.vue'
+import SearchSuggestField from '~/components/search/SearchSuggestField.vue'
+import type {
+  CategorySuggestionItem,
+  ProductSuggestionItem,
+} from '~/types/search-suggest'
 import NudgeToolWizard from '~/components/nudge-tool/NudgeToolWizard.vue'
 import CategoryBadgesRow from '~/components/shared/navigation/CategoryBadgesRow.vue'
 import PwaBarcodeScanner from './PwaBarcodeScanner.vue'

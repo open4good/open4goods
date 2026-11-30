@@ -256,7 +256,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ComponentPublicInstance } from 'vue'
+import type { ComponentPublicInstance, DeepReadonly } from 'vue'
 import {
   useDebounceFn,
   useElementSize,
@@ -282,13 +282,11 @@ import type {
   FilterRequestDto,
   NudgeToolConfigDto,
   NudgeToolSubsetGroupDto,
-  ProductConditionSelection,
   ProductDto,
   ProductCardSearchResponseDto,
-  VerticalCategoryDto,
   VerticalConfigDto,
   VerticalSubsetDto,
-} from '~/shared/api-client'
+} from '~~/shared/api-client'
 import type { NudgeToolCategory } from '~/types/nudge-tool'
 import unknownCategoryIcon from '~/assets/nudge-tool/unknown-category.svg?url'
 
@@ -299,6 +297,7 @@ import {
   buildNudgeFilterRequest,
   buildScoreFilters,
 } from '~/utils/_nudge-tool-filters'
+import type { ProductConditionSelection } from '~/utils/_nudge-tool-filters'
 import { buildFilterRequestFromSubsets } from '~/utils/_subset-to-filters'
 
 const props = defineProps<{
@@ -325,7 +324,7 @@ const shouldReduceMotion = computed(
 const { fetchCategories, selectCategoryBySlug, currentCategory } =
   useCategories()
 
-const categories = useState<VerticalCategoryDto[]>('nudge-categories', () => [])
+const categories = useState<VerticalConfigDto[]>('nudge-categories', () => [])
 const selectedCategoryId = ref<string | null>(
   props.assistantCategoryId ?? props.initialCategoryId ?? null
 )
@@ -370,11 +369,7 @@ const selectedCategory = computed(() => {
 })
 
 const categoryIcon = computed(
-  () =>
-    selectedCategory.value?.mdiIcon ??
-    selectedCategory.value?.nudgeToolConfig?.mdiIcon ??
-    selectedCategory.value?.icon ??
-    'mdi-tag'
+  () => selectedCategory.value?.mdiIcon ?? 'mdi-tag'
 )
 
 const nudgeConfig = computed(
@@ -395,30 +390,36 @@ const displayCategories = computed<NudgeToolCategory[]>(() => [
   unknownCategory.value,
 ])
 
-const subsetGroups = computed<NudgeToolSubsetGroupDto[]>(() => {
-  const explicit = nudgeConfig.value?.subsetGroups ?? []
-  if (explicit.length) {
-    return explicit
+// useCategories() exposes its state through readonly(): configs read from it are
+// DeepReadonly, the assistant config is not; both are only read here.
+const subsetGroups = computed<readonly DeepReadonly<NudgeToolSubsetGroupDto>[]>(
+  () => {
+    const explicit = nudgeConfig.value?.subsetGroups ?? []
+    if (explicit.length) {
+      return explicit
+    }
+
+    const seen = new Set<string>()
+    const subsets = nudgeConfig.value?.subsets ?? []
+
+    return subsets
+      .map(subset => subset.group)
+      .filter((groupId): groupId is string => Boolean(groupId))
+      .filter(groupId => {
+        if (seen.has(groupId)) {
+          return false
+        }
+        seen.add(groupId)
+        return true
+      })
+      .map(groupId => ({ id: groupId, title: groupId }))
   }
+)
 
-  const seen = new Set<string>()
-  const subsets = nudgeConfig.value?.subsets ?? []
-
-  return subsets
-    .map(subset => subset.group)
-    .filter((groupId): groupId is string => Boolean(groupId))
-    .filter(groupId => {
-      if (seen.has(groupId)) {
-        return false
-      }
-      seen.add(groupId)
-      return true
-    })
-    .map(groupId => ({ id: groupId, title: groupId }))
-})
-
-const groupedSubsets = computed<Record<string, VerticalSubsetDto[]>>(() => {
-  const groups: Record<string, VerticalSubsetDto[]> = {}
+const groupedSubsets = computed<
+  Record<string, DeepReadonly<VerticalSubsetDto>[]>
+>(() => {
+  const groups: Record<string, DeepReadonly<VerticalSubsetDto>[]> = {}
 
   ;(nudgeConfig.value?.subsets ?? []).forEach(subset => {
     const key = subset.group ?? 'default'
@@ -601,7 +602,7 @@ const steps = computed<WizardStep[]>(() => {
           '',
         isZeroResults: hasZeroMatches.value,
       },
-      onUpdate: (value: string[]) => (activeSubsetIds.value = value),
+      onUpdate: value => (activeSubsetIds.value = value as string[]),
     })
 
     subsetStepNumber += 1
@@ -645,7 +646,7 @@ const steps = computed<WizardStep[]>(() => {
           scores: availableScores,
           isZeroResults: hasZeroMatches.value,
         },
-        onUpdate: (value: string[]) => (selectedScores.value = value),
+        onUpdate: value => (selectedScores.value = value as string[]),
       })
     }
   }
@@ -661,8 +662,8 @@ const steps = computed<WizardStep[]>(() => {
       compact: props.compact ?? false,
       isZeroResults: hasZeroMatches.value,
     },
-    onUpdate: (value: ProductConditionSelection) => {
-      condition.value = value
+    onUpdate: value => {
+      condition.value = value as ProductConditionSelection
     },
   })
 

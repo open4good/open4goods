@@ -5,6 +5,7 @@ import type {
   NudgeToolScoreDto,
 } from '~~/shared/api-client'
 
+import type { DeepReadonly } from 'vue'
 import { mergeFiltersWithoutDuplicates } from './_subset-to-filters'
 
 export type ProductConditionChoice = 'new' | 'occasion'
@@ -31,7 +32,7 @@ export const buildConditionFilter = (
 }
 
 export const buildScoreFilters = (
-  scores: NudgeToolScoreDto[],
+  scores: readonly DeepReadonly<NudgeToolScoreDto>[],
   selectedNames: string[]
 ): Filter[] => {
   if (!selectedNames.length) {

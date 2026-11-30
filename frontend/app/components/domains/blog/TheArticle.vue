@@ -66,7 +66,7 @@ const assistantCategoryId = computed(() => {
     // Given the prompt "l'assistant qui correspond là au taille de téléviseur",
     // if the article is about TV size, the category might be 'tv' or 'televisions'.
     // Let's iterate to find a known vertical ID or just use the first one.
-    return cats[0].toLowerCase()
+    return cats[0]?.toLowerCase() ?? null
   }
   return null
 })
@@ -84,7 +84,7 @@ const assistantId = computed(() => {
   return null
 })
 
-const buildDateInfo = (timestamp?: number) => {
+const buildDateInfo = (timestamp?: number | null) => {
   if (!timestamp) {
     return null
   }
