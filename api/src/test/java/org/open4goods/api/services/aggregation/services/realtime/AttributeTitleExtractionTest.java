@@ -62,7 +62,7 @@ class AttributeTitleExtractionTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "128 Go, 128", "128GB, 128", "1 To, 1024", "1TB, 1024", "2 To, 2048", "4 TB, 4096", "512, 512" })
+	@CsvSource({ "128 Go, 128", "128GB, 128", "1 To, 1024", "1TB, 1024", "2 To, 2048", "4 TB, 4096", "512, 512", "1000 Go, 1024" })
 	void parserReadsTheCapacityInGo(String raw, String expected) throws Exception {
 		assertThat(service.parseValue(raw, storage, smartphones)).isEqualTo(expected);
 	}
@@ -109,6 +109,25 @@ class AttributeTitleExtractionTest {
 		assertThat(fromTitles("Smartphone durci Crosscall Core-X5 4 Go RAM 64 Go")).isEqualTo("64");
 		assertThat(fromTitles("Galaxy A15 4 Go RAM")).isNull();
 		assertThat(fromTitles("Nokia 2720 Flip - RAM 512 Mo - 4 Go")).isEqualTo("4");
+	}
+
+	/** GOU-3206: titles of the GOU-3038 acceptance where the RAM was indexed as the storage. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "Galaxy S24+ 512Go RAM 12 Go | 512",
+			"Smartphone 12 Go de RAM + 512 Go de stockage | 512", "Smartphone 6 Go de RAM + 256 Go de stockage | 256",
+			"Smartphone 6go de ram / 128go | 128", "Smartphone 3 Go de RAM 16 Go de ROM | 16",
+			"Smartphone 6GB128GB | 128", "Smartphone 6Go128Go Noir | 128", "Smartphone 8 GB of RAM 256 GB | 256",
+			"Smartphone 128 Go - 8 Go d'RAM | 128", "Smartphone 1000 Go Noir | 1024" })
+	void theRamIsNotReadAsTheStorage(String title, String expected) {
+		assertThat(fromTitles(title)).isEqualTo(expected);
+	}
+
+	/** A value qualified by RAM through a linking word, with no other value, does not vote. */
+	@Test
+	void aLoneRamValueDoesNotVoteThroughALinkingWord() {
+		assertThat(fromTitles("Galaxy A15 4 Go de RAM")).isNull();
+		assertThat(fromTitles("Galaxy A15 RAM de 4 Go")).isNull();
+		assertThat(fromTitles("Galaxy A15 4 GB of RAM - SD 1 To")).isNull();
 	}
 
 	@Test
