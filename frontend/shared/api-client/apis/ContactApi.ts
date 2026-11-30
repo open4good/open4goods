@@ -13,16 +13,25 @@
  */
 
 import * as runtime from '../runtime'
-import type { ContactRequestDto, ContactResponseDto } from '../models/index'
 import {
+  type ContactRequestDto,
   ContactRequestDtoFromJSON,
   ContactRequestDtoToJSON,
+} from '../models/ContactRequestDto'
+import {
+  type ContactResponseDto,
   ContactResponseDtoFromJSON,
   ContactResponseDtoToJSON,
-} from '../models/index'
+} from '../models/ContactResponseDto'
 
 export interface SubmitRequest {
+  /**
+   * Language driving localisation of textual fields (future use).
+   */
   domainLanguage: SubmitDomainLanguageEnum
+  /**
+   * Contact message payload.
+   */
   contactRequestDto: ContactRequestDto
 }
 
@@ -31,13 +40,11 @@ export interface SubmitRequest {
  */
 export class ContactApi extends runtime.BaseAPI {
   /**
-   * Verify captcha token and forward the message to the support mailbox. Supports optional template identifiers to prefill the subject and body.
-   * Submit a contact message
+   * Creates request options for submit without sending the request
    */
-  async submitRaw(
-    requestParameters: SubmitRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+  async submitRequestOpts(
+    requestParameters: SubmitRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -69,7 +76,11 @@ export class ContactApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -82,22 +93,29 @@ export class ContactApi extends runtime.BaseAPI {
 
     let urlPath = `/contact`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'POST',
-        headers: headerParameters,
-        query: queryParameters,
-        body: ContactRequestDtoToJSON(requestParameters['contactRequestDto']),
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'POST',
+      headers: headerParameters,
+      query: queryParameters,
+      body: ContactRequestDtoToJSON(requestParameters['contactRequestDto']),
     }
+  }
+
+  /**
+   * Verify captcha token and forward the message to the support mailbox. Supports optional template identifiers to prefill the subject and body.
+   * Submit a contact message
+   */
+  async submitRaw(
+    requestParameters: SubmitRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ContactResponseDto>> {
+    const requestOptions = await this.submitRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      ContactResponseDtoFromJSON(jsonValue)
+    )
   }
 
   /**
@@ -107,7 +125,7 @@ export class ContactApi extends runtime.BaseAPI {
   async submit(
     requestParameters: SubmitRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
+  ): Promise<ContactResponseDto> {
     const response = await this.submitRaw(requestParameters, initOverrides)
     return await response.value()
   }

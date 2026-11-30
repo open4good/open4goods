@@ -21,26 +21,18 @@ import { mapValues } from '../runtime'
 export interface FeedbackSubmissionResponseDto {
   /**
    * Indique si le ticket GitHub a été créé avec succès.
-   * @type {boolean}
-   * @memberof FeedbackSubmissionResponseDto
    */
   success?: boolean
   /**
    * Numéro GitHub de l'issue créée.
-   * @type {number}
-   * @memberof FeedbackSubmissionResponseDto
    */
   issueNumber?: number | null
   /**
    * URL publique de l'issue GitHub.
-   * @type {string}
-   * @memberof FeedbackSubmissionResponseDto
    */
   issueUrl?: string | null
   /**
    * Message informatif pour l'utilisateur.
-   * @type {string}
-   * @memberof FeedbackSubmissionResponseDto
    */
   message?: string | null
 }
@@ -69,9 +61,24 @@ export function FeedbackSubmissionResponseDtoFromJSONTyped(
   }
   return {
     success: json['success'] == null ? undefined : json['success'],
-    issueNumber: json['issueNumber'] == null ? undefined : json['issueNumber'],
-    issueUrl: json['issueUrl'] == null ? undefined : json['issueUrl'],
-    message: json['message'] == null ? undefined : json['message'],
+    issueNumber:
+      json['issueNumber'] === undefined
+        ? undefined
+        : json['issueNumber'] === null
+          ? null
+          : json['issueNumber'],
+    issueUrl:
+      json['issueUrl'] === undefined
+        ? undefined
+        : json['issueUrl'] === null
+          ? null
+          : json['issueUrl'],
+    message:
+      json['message'] === undefined
+        ? undefined
+        : json['message'] === null
+          ? null
+          : json['message'],
   }
 }
 

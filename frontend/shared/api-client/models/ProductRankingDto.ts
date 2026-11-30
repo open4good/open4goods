@@ -29,50 +29,34 @@ import {
 export interface ProductRankingDto {
   /**
    * Global ranking position
-   * @type {number}
-   * @memberof ProductRankingDto
    */
   globalPosition?: number
   /**
    * Number of items considered in the global ranking
-   * @type {number}
-   * @memberof ProductRankingDto
    */
   globalCount?: number
   /**
    * Details about the best ranked product
-   * @type {ProductReferenceDto}
-   * @memberof ProductRankingDto
    */
   globalBest?: ProductReferenceDto
   /**
    * Details about the product ranked immediately above
-   * @type {ProductReferenceDto}
-   * @memberof ProductRankingDto
    */
   globalBetter?: ProductReferenceDto
   /**
    * Specialised ranking position
-   * @type {number}
-   * @memberof ProductRankingDto
    */
   specializedPosition?: number
   /**
    * Number of items considered in the specialised ranking
-   * @type {number}
-   * @memberof ProductRankingDto
    */
   specializedCount?: number
   /**
    * Identifier of the best product in the specialised ranking
-   * @type {string}
-   * @memberof ProductRankingDto
    */
   specializedBest?: string | null
   /**
    * Identifier of the product ranked immediately above in the specialised ranking
-   * @type {string}
-   * @memberof ProductRankingDto
    */
   specializedBetter?: string | null
 }
@@ -116,9 +100,17 @@ export function ProductRankingDtoFromJSONTyped(
     specializedCount:
       json['specializedCount'] == null ? undefined : json['specializedCount'],
     specializedBest:
-      json['specializedBest'] == null ? undefined : json['specializedBest'],
+      json['specializedBest'] === undefined
+        ? undefined
+        : json['specializedBest'] === null
+          ? null
+          : json['specializedBest'],
     specializedBetter:
-      json['specializedBetter'] == null ? undefined : json['specializedBetter'],
+      json['specializedBetter'] === undefined
+        ? undefined
+        : json['specializedBetter'] === null
+          ? null
+          : json['specializedBetter'],
   }
 }
 

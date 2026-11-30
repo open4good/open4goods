@@ -16,8 +16,11 @@ import { mapValues } from '../runtime'
 import type { OpenDataColumnDto } from './OpenDataColumnDto'
 import {
   OpenDataColumnDtoFromJSON,
+  OpenDataColumnDtoFromJSONTyped,
   OpenDataColumnDtoToJSON,
+  OpenDataColumnDtoToJSONTyped,
 } from './OpenDataColumnDto'
+
 /**
  * Detailed description of a single OpenData dataset. Values read from the published manifest are null while it is not configured or not readable.
  * @export
@@ -26,86 +29,58 @@ import {
 export interface OpenDataDatasetDto {
   /**
    * Identifier of the dataset.
-   * @type {string}
-   * @memberof OpenDataDatasetDto
    */
   type?: OpenDataDatasetDtoTypeEnum
   /**
    * Rows of the published file (manifest rows), formatted using the requested locale; null when unknown.
-   * @type {string}
-   * @memberof OpenDataDatasetDto
    */
   recordCount?: string | null
   /**
    * Raw rows of the published file (manifest rows); null when unknown.
-   * @type {number}
-   * @memberof OpenDataDatasetDto
    */
   recordCountValue?: number | null
   /**
    * Generation date of the published file (manifest generatedAt), formatted using the requested locale in the Europe/Paris time zone; null when unknown.
-   * @type {string}
-   * @memberof OpenDataDatasetDto
    */
   lastUpdated?: string | null
   /**
    * Size of the published zip (manifest bytes), formatted using the requested locale; null when unknown.
-   * @type {string}
-   * @memberof OpenDataDatasetDto
    */
   fileSize?: string | null
   /**
    * Lowercase hexadecimal SHA-256 of the published zip (manifest sha256); null when unknown.
-   * @type {string}
-   * @memberof OpenDataDatasetDto
    */
   sha256?: string | null
   /**
    * Absolute URL of the published zip (open-data-config.public-base-url); null when no public base URL is configured.
-   * @type {string}
-   * @memberof OpenDataDatasetDto
    */
   downloadUrl?: string | null
   /**
    *
-   * @type {Array<string>}
-   * @memberof OpenDataDatasetDto
    */
   headers?: Array<string>
   /**
-   * Identifier of the dataset in the manifest.
-   * @type {string}
-   * @memberof OpenDataDatasetDto
+   * Identifier of the dataset in the manifest ({@code gtin}, {@code isbn}, {@code impact-{vertical}}); null when unknown.
    */
   id?: string | null
   /**
-   * Generation date of the published file, ISO 8601 UTC.
-   * @type {string}
-   * @memberof OpenDataDatasetDto
+   * Generation date of the published file, ISO 8601 UTC (manifest generatedAt); null when unknown.
    */
   generatedAt?: string | null
   /**
-   * Raw size in bytes of the published zip.
-   * @type {number}
-   * @memberof OpenDataDatasetDto
+   * Raw size in bytes of the published zip (manifest bytes); null when unknown.
    */
   sizeBytes?: number | null
   /**
-   * Licence of the dataset.
-   * @type {string}
-   * @memberof OpenDataDatasetDto
+   * Licence of the dataset (manifest license).
    */
   license?: string | null
   /**
-   * Columns of the CSV with their fill rate.
-   * @type {Array<OpenDataColumnDto>}
-   * @memberof OpenDataDatasetDto
+   *
    */
   columns?: Array<OpenDataColumnDto>
   /**
-   * Extract of the first rows of the published CSV (header excluded), read from the sample published with the manifest; empty when none.
-   * @type {Array<Array<string>>}
-   * @memberof OpenDataDatasetDto
+   * Extract of the first rows of the published CSV (header excluded, cells in the order of the columns), read from the sample published with the manifest (GOU-2744); empty when the dataset has no sample or it is unreadable.
    */
   sampleRows?: Array<Array<string>>
 }
@@ -143,18 +118,67 @@ export function OpenDataDatasetDtoFromJSONTyped(
   }
   return {
     type: json['type'] == null ? undefined : json['type'],
-    recordCount: json['recordCount'] == null ? undefined : json['recordCount'],
+    recordCount:
+      json['recordCount'] === undefined
+        ? undefined
+        : json['recordCount'] === null
+          ? null
+          : json['recordCount'],
     recordCountValue:
-      json['recordCountValue'] == null ? undefined : json['recordCountValue'],
-    lastUpdated: json['lastUpdated'] == null ? undefined : json['lastUpdated'],
-    fileSize: json['fileSize'] == null ? undefined : json['fileSize'],
-    sha256: json['sha256'] == null ? undefined : json['sha256'],
-    downloadUrl: json['downloadUrl'] == null ? undefined : json['downloadUrl'],
+      json['recordCountValue'] === undefined
+        ? undefined
+        : json['recordCountValue'] === null
+          ? null
+          : json['recordCountValue'],
+    lastUpdated:
+      json['lastUpdated'] === undefined
+        ? undefined
+        : json['lastUpdated'] === null
+          ? null
+          : json['lastUpdated'],
+    fileSize:
+      json['fileSize'] === undefined
+        ? undefined
+        : json['fileSize'] === null
+          ? null
+          : json['fileSize'],
+    sha256:
+      json['sha256'] === undefined
+        ? undefined
+        : json['sha256'] === null
+          ? null
+          : json['sha256'],
+    downloadUrl:
+      json['downloadUrl'] === undefined
+        ? undefined
+        : json['downloadUrl'] === null
+          ? null
+          : json['downloadUrl'],
     headers: json['headers'] == null ? undefined : json['headers'],
-    id: json['id'] == null ? undefined : json['id'],
-    generatedAt: json['generatedAt'] == null ? undefined : json['generatedAt'],
-    sizeBytes: json['sizeBytes'] == null ? undefined : json['sizeBytes'],
-    license: json['license'] == null ? undefined : json['license'],
+    id:
+      json['id'] === undefined
+        ? undefined
+        : json['id'] === null
+          ? null
+          : json['id'],
+    generatedAt:
+      json['generatedAt'] === undefined
+        ? undefined
+        : json['generatedAt'] === null
+          ? null
+          : json['generatedAt'],
+    sizeBytes:
+      json['sizeBytes'] === undefined
+        ? undefined
+        : json['sizeBytes'] === null
+          ? null
+          : json['sizeBytes'],
+    license:
+      json['license'] === undefined
+        ? undefined
+        : json['license'] === null
+          ? null
+          : json['license'],
     columns:
       json['columns'] == null
         ? undefined

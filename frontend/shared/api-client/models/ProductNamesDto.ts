@@ -29,56 +29,38 @@ import {
 export interface ProductNamesDto {
   /**
    * Generic display name for the requested language
-   * @type {string}
-   * @memberof ProductNamesDto
    */
   displayName?: string
   /**
    * Short product name for cards, lists and tables
-   * @type {string}
-   * @memberof ProductNamesDto
    */
   cardName?: string
   /**
-   * Product page H1 title
-   * @type {string}
-   * @memberof ProductNamesDto
+   * Product page H1 title (brand and model), without the manufacturer reference number some sources append to the model
    */
   pageTitle?: string
   /**
    * Compact product name used as the base for SEO metadata
-   * @type {string}
-   * @memberof ProductNamesDto
    */
   seoName?: string
   /**
-   * Backend-computed SEO meta title aligned with the requested language
-   * @type {string}
-   * @memberof ProductNamesDto
+   * Backend-computed SEO title (at most 60 characters, never ellipsed): brand, model without manufacturer reference, product type, key features and a suffix, degraded when too long. Single source of truth for the product page <title>.
    */
   metaTitle?: string
   /**
-   * Meta description aligned with the requested language
-   * @type {string}
-   * @memberof ProductNamesDto
+   * Backend-computed meta description (at most 160 characters): impact score out of 20, two key features and the price range of the current offers, each omitted when missing. Falls back to the stored product meta description when no product name is available.
    */
   metaDescription?: string
   /**
    * OpenGraph title for social sharing
-   * @type {string}
-   * @memberof ProductNamesDto
    */
   ogTitle?: string
   /**
    * OpenGraph description for social sharing
-   * @type {string}
-   * @memberof ProductNamesDto
    */
   ogDescription?: string
   /**
    * Factual summary rendered under the product hero; null when the vertical flag factualSummary.enabled is off or fewer than 4 facts are known (GOU-2802)
-   * @type {ProductFactualSummaryDto}
-   * @memberof ProductNamesDto
    */
   factualSummary?: ProductFactualSummaryDto
 }

@@ -64,6 +64,21 @@ export interface AnswerQuestionGrillRequest {
   grillAnswersRequestDto: GrillAnswersRequestDto
 }
 
+export interface GetQuestionPageRequest {
+  /**
+   * Vertical
+   */
+  vertical: string
+  /**
+   * Page slug
+   */
+  slug: string
+  /**
+   * Language driving localisation of textual fields (French only for now).
+   */
+  domainLanguage: GetQuestionPageDomainLanguageEnum
+}
+
 export interface ListQuestionPagesRequest {
   /**
    * Language driving localisation of textual fields (French only for now).
@@ -81,21 +96,6 @@ export interface ListQuestionPagesRequest {
    * Page size
    */
   size?: number
-}
-
-export interface GetQuestionPageRequest {
-  /**
-   * Vertical
-   */
-  vertical: string
-  /**
-   * Page slug
-   */
-  slug: string
-  /**
-   * Language driving localisation of textual fields (French only for now).
-   */
-  domainLanguage: GetQuestionPageDomainLanguageEnum
 }
 
 export interface SimilarQuestionsRequest {
@@ -244,103 +244,6 @@ export class QuestionsApi extends runtime.BaseAPI {
   }
 
   /**
-   * Creates request options for listQuestionPages without sending the request
-   */
-  async listQuestionPagesRequestOpts(
-    requestParameters: ListQuestionPagesRequest
-  ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling listQuestionPages().'
-      )
-    }
-
-    const queryParameters: any = {}
-
-    if (requestParameters['vertical'] != null) {
-      queryParameters['vertical'] = requestParameters['vertical']
-    }
-
-    if (requestParameters['page'] != null) {
-      queryParameters['page'] = requestParameters['page']
-    }
-
-    if (requestParameters['size'] != null) {
-      queryParameters['size'] = requestParameters['size']
-    }
-
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {}
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters['Authorization'] =
-        'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
-    }
-    if (this.configuration && this.configuration.accessToken) {
-      const token = this.configuration.accessToken
-      const tokenString = await token('bearerAuth', [])
-
-      if (tokenString) {
-        headerParameters['Authorization'] = `Bearer ${tokenString}`
-      }
-    }
-
-    let urlPath = `/questions/pages`
-
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Published pages, newest first. Without vertical: the global list.
-   * List published questions
-   */
-  async listQuestionPagesRaw(
-    requestParameters: ListQuestionPagesRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<PageDtoQuestionSummaryDto>> {
-    const requestOptions =
-      await this.listQuestionPagesRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
-
-    return new runtime.JSONApiResponse(response, jsonValue =>
-      PageDtoQuestionSummaryDtoFromJSON(jsonValue)
-    )
-  }
-
-  /**
-   * Published pages, newest first. Without vertical: the global list.
-   * List published questions
-   */
-  async listQuestionPages(
-    requestParameters: ListQuestionPagesRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<PageDtoQuestionSummaryDto> {
-    const response = await this.listQuestionPagesRaw(
-      requestParameters,
-      initOverrides
-    )
-    return await response.value()
-  }
-
-  /**
    * Creates request options for getQuestionPage without sending the request
    */
   async getQuestionPageRequestOpts(
@@ -439,6 +342,103 @@ export class QuestionsApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<QuestionPageDto> {
     const response = await this.getQuestionPageRaw(
+      requestParameters,
+      initOverrides
+    )
+    return await response.value()
+  }
+
+  /**
+   * Creates request options for listQuestionPages without sending the request
+   */
+  async listQuestionPagesRequestOpts(
+    requestParameters: ListQuestionPagesRequest
+  ): Promise<runtime.RequestOpts> {
+    if (requestParameters['domainLanguage'] == null) {
+      throw new runtime.RequiredError(
+        'domainLanguage',
+        'Required parameter "domainLanguage" was null or undefined when calling listQuestionPages().'
+      )
+    }
+
+    const queryParameters: any = {}
+
+    if (requestParameters['vertical'] != null) {
+      queryParameters['vertical'] = requestParameters['vertical']
+    }
+
+    if (requestParameters['page'] != null) {
+      queryParameters['page'] = requestParameters['page']
+    }
+
+    if (requestParameters['size'] != null) {
+      queryParameters['size'] = requestParameters['size']
+    }
+
+    if (requestParameters['domainLanguage'] != null) {
+      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {}
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters['Authorization'] =
+        'Basic ' +
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
+    }
+    if (this.configuration && this.configuration.accessToken) {
+      const token = this.configuration.accessToken
+      const tokenString = await token('bearerAuth', [])
+
+      if (tokenString) {
+        headerParameters['Authorization'] = `Bearer ${tokenString}`
+      }
+    }
+
+    let urlPath = `/questions/pages`
+
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Published pages, newest first. Without vertical: the global list.
+   * List published questions
+   */
+  async listQuestionPagesRaw(
+    requestParameters: ListQuestionPagesRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<PageDtoQuestionSummaryDto>> {
+    const requestOptions =
+      await this.listQuestionPagesRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      PageDtoQuestionSummaryDtoFromJSON(jsonValue)
+    )
+  }
+
+  /**
+   * Published pages, newest first. Without vertical: the global list.
+   * List published questions
+   */
+  async listQuestionPages(
+    requestParameters: ListQuestionPagesRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<PageDtoQuestionSummaryDto> {
+    const response = await this.listQuestionPagesRaw(
       requestParameters,
       initOverrides
     )
@@ -747,21 +747,21 @@ export type AnswerQuestionGrillDomainLanguageEnum =
 /**
  * @export
  */
-export const ListQuestionPagesDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type ListQuestionPagesDomainLanguageEnum =
-  (typeof ListQuestionPagesDomainLanguageEnum)[keyof typeof ListQuestionPagesDomainLanguageEnum]
-/**
- * @export
- */
 export const GetQuestionPageDomainLanguageEnum = {
   Fr: 'fr',
   En: 'en',
 } as const
 export type GetQuestionPageDomainLanguageEnum =
   (typeof GetQuestionPageDomainLanguageEnum)[keyof typeof GetQuestionPageDomainLanguageEnum]
+/**
+ * @export
+ */
+export const ListQuestionPagesDomainLanguageEnum = {
+  Fr: 'fr',
+  En: 'en',
+} as const
+export type ListQuestionPagesDomainLanguageEnum =
+  (typeof ListQuestionPagesDomainLanguageEnum)[keyof typeof ListQuestionPagesDomainLanguageEnum]
 /**
  * @export
  */

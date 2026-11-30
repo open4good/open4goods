@@ -29,14 +29,10 @@ import {
 export interface ScoreNormalizationConfigDto {
   /**
    * Normalization method used for this score.
-   * @type {string}
-   * @memberof ScoreNormalizationConfigDto
    */
   method?: ScoreNormalizationConfigDtoMethodEnum
   /**
    * Parameters used by the normalization method.
-   * @type {ScoreNormalizationParamsDto}
-   * @memberof ScoreNormalizationConfigDto
    */
   params?: ScoreNormalizationParamsDto
 }

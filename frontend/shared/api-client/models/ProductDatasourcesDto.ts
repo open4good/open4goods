@@ -29,26 +29,18 @@ import {
 export interface ProductDatasourcesDto {
   /**
    * Codes assigned to the product by each datasource
-   * @type {{ [key: string]: number; }}
-   * @memberof ProductDatasourcesDto
    */
   datasourceCodes?: { [key: string]: number }
   /**
    * Product descriptions by datasource
-   * @type {{ [key: string]: string; }}
-   * @memberof ProductDatasourcesDto
    */
   descriptions?: { [key: string]: string }
   /**
    * Datasource favicons
-   * @type {{ [key: string]: string; }}
-   * @memberof ProductDatasourcesDto
    */
   favicons?: { [key: string]: string }
   /**
    * Sources contributing to the product (the keys of datasourceCodes), sorted by name, with their portal URL and the licence and attribution they state. The attribute sourcing references them by datasourceName.
-   * @type {Array<ProductSourceDto>}
-   * @memberof ProductDatasourcesDto
    */
   sources?: Array<ProductSourceDto>
 }

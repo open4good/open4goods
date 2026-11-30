@@ -29,14 +29,10 @@ import {
 export interface TeamProperties {
   /**
    * Core eco-nudger team members.
-   * @type {Array<Member>}
-   * @memberof TeamProperties
    */
   cores: Array<Member>
   /**
    * Extended contributors supporting the core team.
-   * @type {Array<Member>}
-   * @memberof TeamProperties
    */
   contributors: Array<Member>
 }

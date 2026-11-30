@@ -21,26 +21,18 @@ import { mapValues } from '../runtime'
 export interface StaticPartnerDto {
   /**
    * Display name of the partner.
-   * @type {string}
-   * @memberof StaticPartnerDto
    */
   name?: string
   /**
    * XWiki bloc identifier containing the partner content.
-   * @type {string}
-   * @memberof StaticPartnerDto
    */
   blocId?: string
   /**
    * Public URL pointing to the partner website.
-   * @type {string}
-   * @memberof StaticPartnerDto
    */
   url?: string
   /**
    * Relative path to the partner image served by the frontend.
-   * @type {string}
-   * @memberof StaticPartnerDto
    */
   imageUrl?: string
 }

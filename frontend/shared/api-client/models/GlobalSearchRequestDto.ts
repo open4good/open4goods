@@ -36,39 +36,27 @@ import {
 export interface GlobalSearchRequestDto {
   /**
    * Free-text query used to search across products.
-   * @type {string}
-   * @memberof GlobalSearchRequestDto
    */
   query?: string
   /**
    * Optional filters applied to global search results.
-   * @type {FilterRequestDto}
-   * @memberof GlobalSearchRequestDto
    */
   filters?: FilterRequestDto
   /**
    * Optional sort definition applied to global search results.
-   * @type {SortRequestDto}
-   * @memberof GlobalSearchRequestDto
    */
   sort?: SortRequestDto
   /**
    * Deprecated compatibility field. Accepted but ignored; search is always lexical.
-   * @type {string}
-   * @memberof GlobalSearchRequestDto
    * @deprecated
    */
   searchType?: string
   /**
-   * Zero-based page index for missing-vertical results.
-   * @type {number}
-   * @memberof GlobalSearchRequestDto
+   * Zero-based page index for missing-vertical results. (pageNumber + 1) * pageSize must not exceed the result window (10000), otherwise the API answers 400.
    */
   pageNumber?: number
   /**
-   * Page size for missing-vertical results.
-   * @type {number}
-   * @memberof GlobalSearchRequestDto
+   * Page size for missing-vertical results. (pageNumber + 1) * pageSize must not exceed the result window (10000).
    */
   pageSize?: number
 }

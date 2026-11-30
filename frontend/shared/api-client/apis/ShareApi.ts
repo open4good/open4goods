@@ -13,24 +13,36 @@
  */
 
 import * as runtime from '../runtime'
-import type {
-  ShareResolutionRequestDto,
-  ShareResolutionResponseDto,
-} from '../models/index'
 import {
+  type ShareResolutionRequestDto,
   ShareResolutionRequestDtoFromJSON,
   ShareResolutionRequestDtoToJSON,
+} from '../models/ShareResolutionRequestDto'
+import {
+  type ShareResolutionResponseDto,
   ShareResolutionResponseDtoFromJSON,
   ShareResolutionResponseDtoToJSON,
-} from '../models/index'
+} from '../models/ShareResolutionResponseDto'
 
 export interface CreateResolutionRequest {
+  /**
+   * Language hint used to resolve locale specific data.
+   */
   domainLanguage: CreateResolutionDomainLanguageEnum
+  /**
+   *
+   */
   shareResolutionRequestDto: ShareResolutionRequestDto
 }
 
 export interface GetResolutionRequest {
+  /**
+   * Resolution token returned by the create endpoint
+   */
   token: string
+  /**
+   * Language hint used to resolve locale specific data.
+   */
   domainLanguage: GetResolutionDomainLanguageEnum
 }
 
@@ -39,13 +51,11 @@ export interface GetResolutionRequest {
  */
 export class ShareApi extends runtime.BaseAPI {
   /**
-   * Accepts a shared URL and starts asynchronous resolution
-   * Create a share resolution
+   * Creates request options for createResolution without sending the request
    */
-  async createResolutionRaw(
-    requestParameters: CreateResolutionRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+  async createResolutionRequestOpts(
+    requestParameters: CreateResolutionRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -77,7 +87,11 @@ export class ShareApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -90,24 +104,32 @@ export class ShareApi extends runtime.BaseAPI {
 
     let urlPath = `/share/resolutions`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'POST',
-        headers: headerParameters,
-        query: queryParameters,
-        body: ShareResolutionRequestDtoToJSON(
-          requestParameters['shareResolutionRequestDto']
-        ),
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'POST',
+      headers: headerParameters,
+      query: queryParameters,
+      body: ShareResolutionRequestDtoToJSON(
+        requestParameters['shareResolutionRequestDto']
+      ),
     }
+  }
+
+  /**
+   * Accepts a shared URL and starts asynchronous resolution
+   * Create a share resolution
+   */
+  async createResolutionRaw(
+    requestParameters: CreateResolutionRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ShareResolutionResponseDto>> {
+    const requestOptions =
+      await this.createResolutionRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      ShareResolutionResponseDtoFromJSON(jsonValue)
+    )
   }
 
   /**
@@ -117,7 +139,7 @@ export class ShareApi extends runtime.BaseAPI {
   async createResolution(
     requestParameters: CreateResolutionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
+  ): Promise<ShareResolutionResponseDto> {
     const response = await this.createResolutionRaw(
       requestParameters,
       initOverrides
@@ -126,13 +148,11 @@ export class ShareApi extends runtime.BaseAPI {
   }
 
   /**
-   * Poll for the current status of a share resolution token.
-   * Get share resolution status
+   * Creates request options for getResolution without sending the request
    */
-  async getResolutionRaw(
-    requestParameters: GetResolutionRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+  async getResolutionRequestOpts(
+    requestParameters: GetResolutionRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['token'] == null) {
       throw new runtime.RequiredError(
         'token',
@@ -162,7 +182,11 @@ export class ShareApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -175,25 +199,33 @@ export class ShareApi extends runtime.BaseAPI {
 
     let urlPath = `/share/resolutions/{token}`
     urlPath = urlPath.replace(
-      `{${'token'}}`,
+      '{token}',
       encodeURIComponent(String(requestParameters['token']))
     )
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
     }
+  }
+
+  /**
+   * Poll for the current status of a share resolution token.
+   * Get share resolution status
+   */
+  async getResolutionRaw(
+    requestParameters: GetResolutionRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ShareResolutionResponseDto>> {
+    const requestOptions =
+      await this.getResolutionRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      ShareResolutionResponseDtoFromJSON(jsonValue)
+    )
   }
 
   /**
@@ -203,7 +235,7 @@ export class ShareApi extends runtime.BaseAPI {
   async getResolution(
     requestParameters: GetResolutionRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
+  ): Promise<ShareResolutionResponseDto> {
     const response = await this.getResolutionRaw(
       requestParameters,
       initOverrides

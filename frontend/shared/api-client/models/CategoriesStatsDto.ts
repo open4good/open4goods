@@ -36,80 +36,54 @@ import {
 export interface CategoriesStatsDto {
   /**
    * Total number of enabled vertical configurations (language agnostic but returned alongside domainLanguage).
-   * @type {number}
-   * @memberof CategoriesStatsDto
    */
   enabledVerticalConfigs?: number
   /**
    * Number of affiliation partners available for price comparison.
-   * @type {number}
-   * @memberof CategoriesStatsDto
    */
   affiliationPartnersCount?: number
   /**
    * Distinct merchant domains with at least one active offer (GOU-2037). Null while it has never been computed since the front-api started.
-   * @type {ActiveMerchantDomainsDto}
-   * @memberof CategoriesStatsDto
    */
   activeMerchantDomains?: ActiveMerchantDomainsDto
   /**
    * Rows of the published GTIN file, read from the OpenData manifest. Null when the manifest is unreadable (no fallback on the index).
-   * @type {number}
-   * @memberof CategoriesStatsDto
    */
   gtinOpenDataItemsCount?: number | null
   /**
    * Rows of the published ISBN file, read from the OpenData manifest. Null when the manifest is unreadable (no fallback on the index).
-   * @type {number}
-   * @memberof CategoriesStatsDto
    */
   isbnOpenDataItemsCount?: number | null
   /**
    * Count of recent products with offers, a valid ImpactScore, and not excluded.
-   * @type {number}
-   * @memberof CategoriesStatsDto
    */
   impactScoreProductsCount?: number
   /**
    * Count of recent products with offers that are not mapped to any vertical.
-   * @type {number}
-   * @memberof CategoriesStatsDto
    */
   productsWithoutVerticalCount?: number
   /**
    * Per-category product counts for recent products with offers, keyed by vertical id.
-   * @type {{ [key: string]: number; }}
-   * @memberof CategoriesStatsDto
    */
   productsCountByCategory?: { [key: string]: number }
   /**
    * Sum of product counts across enabled categories.
-   * @type {number}
-   * @memberof CategoriesStatsDto
    */
   productsCountSum?: number
   /**
    * Total distinct products count (all verticals, including excluded).
-   * @type {number}
-   * @memberof CategoriesStatsDto
    */
   totalProductsCount?: number
   /**
    * Total excluded products count.
-   * @type {number}
-   * @memberof CategoriesStatsDto
    */
   excludedProductsCount?: number
   /**
    * Total products with a valid ECOSCORE and offers.
-   * @type {number}
-   * @memberof CategoriesStatsDto
    */
   ratedProductsCount?: number
   /**
    * Detailed statistics per vertical.
-   * @type {{ [key: string]: VerticalStatsDto; }}
-   * @memberof CategoriesStatsDto
    */
   detailedStats?: { [key: string]: VerticalStatsDto }
 }
@@ -148,13 +122,17 @@ export function CategoriesStatsDtoFromJSONTyped(
         ? undefined
         : ActiveMerchantDomainsDtoFromJSON(json['activeMerchantDomains']),
     gtinOpenDataItemsCount:
-      json['gtinOpenDataItemsCount'] == null
+      json['gtinOpenDataItemsCount'] === undefined
         ? undefined
-        : json['gtinOpenDataItemsCount'],
+        : json['gtinOpenDataItemsCount'] === null
+          ? null
+          : json['gtinOpenDataItemsCount'],
     isbnOpenDataItemsCount:
-      json['isbnOpenDataItemsCount'] == null
+      json['isbnOpenDataItemsCount'] === undefined
         ? undefined
-        : json['isbnOpenDataItemsCount'],
+        : json['isbnOpenDataItemsCount'] === null
+          ? null
+          : json['isbnOpenDataItemsCount'],
     impactScoreProductsCount:
       json['impactScoreProductsCount'] == null
         ? undefined

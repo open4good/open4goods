@@ -13,23 +13,35 @@
  */
 
 import * as runtime from '../runtime'
-import type { AffiliationPartnerDto, StaticPartnerDto } from '../models/index'
 import {
+  type AffiliationPartnerDto,
   AffiliationPartnerDtoFromJSON,
   AffiliationPartnerDtoToJSON,
+} from '../models/AffiliationPartnerDto'
+import {
+  type StaticPartnerDto,
   StaticPartnerDtoFromJSON,
   StaticPartnerDtoToJSON,
-} from '../models/index'
+} from '../models/StaticPartnerDto'
 
 export interface AffiliationPartnersRequest {
+  /**
+   * Language driving localisation of textual fields (future use).
+   */
   domainLanguage: AffiliationPartnersDomainLanguageEnum
 }
 
 export interface EcosystemPartnersRequest {
+  /**
+   * Language driving localisation of textual fields (future use).
+   */
   domainLanguage: EcosystemPartnersDomainLanguageEnum
 }
 
 export interface MentorPartnersRequest {
+  /**
+   * Language driving localisation of textual fields (future use).
+   */
   domainLanguage: MentorPartnersDomainLanguageEnum
 }
 
@@ -38,13 +50,11 @@ export interface MentorPartnersRequest {
  */
 export class PartnerApi extends runtime.BaseAPI {
   /**
-   * Return affiliation partners enriched with front-served logo and favicon URLs.
-   * List affiliation partners
+   * Creates request options for affiliationPartners without sending the request
    */
-  async affiliationPartnersRaw(
-    requestParameters: AffiliationPartnersRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<Array<AffiliationPartnerDto>>> {
+  async affiliationPartnersRequestOpts(
+    requestParameters: AffiliationPartnersRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -67,7 +77,11 @@ export class PartnerApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -80,15 +94,25 @@ export class PartnerApi extends runtime.BaseAPI {
 
     let urlPath = `/partners/affiliation`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Return affiliation partners enriched with front-served logo and favicon URLs.
+   * List affiliation partners
+   */
+  async affiliationPartnersRaw(
+    requestParameters: AffiliationPartnersRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<AffiliationPartnerDto>>> {
+    const requestOptions =
+      await this.affiliationPartnersRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       jsonValue.map(AffiliationPartnerDtoFromJSON)
@@ -111,13 +135,11 @@ export class PartnerApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return ecosystem partners configured from application properties.
-   * List ecosystem partners
+   * Creates request options for ecosystemPartners without sending the request
    */
-  async ecosystemPartnersRaw(
-    requestParameters: EcosystemPartnersRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<Array<StaticPartnerDto>>> {
+  async ecosystemPartnersRequestOpts(
+    requestParameters: EcosystemPartnersRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -140,7 +162,11 @@ export class PartnerApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -153,15 +179,25 @@ export class PartnerApi extends runtime.BaseAPI {
 
     let urlPath = `/partners/ecosystem`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Return ecosystem partners configured from application properties.
+   * List ecosystem partners
+   */
+  async ecosystemPartnersRaw(
+    requestParameters: EcosystemPartnersRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<StaticPartnerDto>>> {
+    const requestOptions =
+      await this.ecosystemPartnersRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       jsonValue.map(StaticPartnerDtoFromJSON)
@@ -184,13 +220,11 @@ export class PartnerApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return mentor partners configured from application properties.
-   * List mentor partners
+   * Creates request options for mentorPartners without sending the request
    */
-  async mentorPartnersRaw(
-    requestParameters: MentorPartnersRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<Array<StaticPartnerDto>>> {
+  async mentorPartnersRequestOpts(
+    requestParameters: MentorPartnersRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -213,7 +247,11 @@ export class PartnerApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -226,15 +264,25 @@ export class PartnerApi extends runtime.BaseAPI {
 
     let urlPath = `/partners/mentors`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Return mentor partners configured from application properties.
+   * List mentor partners
+   */
+  async mentorPartnersRaw(
+    requestParameters: MentorPartnersRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<StaticPartnerDto>>> {
+    const requestOptions =
+      await this.mentorPartnersRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       jsonValue.map(StaticPartnerDtoFromJSON)

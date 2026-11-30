@@ -43,26 +43,18 @@ import {
 export interface ProductAttributesDto {
   /**
    * Referential attributes keyed by the official attribute key
-   * @type {{ [key: string]: string; }}
-   * @memberof ProductAttributesDto
    */
   referentialAttributes?: { [key: string]: string }
   /**
    * Indexed attributes keyed by their identifier
-   * @type {{ [key: string]: ProductIndexedAttributeDto; }}
-   * @memberof ProductAttributesDto
    */
   indexedAttributes?: { [key: string]: ProductIndexedAttributeDto }
   /**
    * Attributes classified using Icecat feature groups hierarchy
-   * @type {Array<ProductClassifiedAttributeGroupDto>}
-   * @memberof ProductAttributesDto
    */
   classifiedAttributes?: Array<ProductClassifiedAttributeGroupDto>
   /**
    * All raw attributes keyed by their identifier
-   * @type {{ [key: string]: ProductAttributeDto; }}
-   * @memberof ProductAttributesDto
    */
   allAttributes?: { [key: string]: ProductAttributeDto }
 }

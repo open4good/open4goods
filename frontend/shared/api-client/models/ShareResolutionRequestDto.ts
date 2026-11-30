@@ -21,20 +21,14 @@ import { mapValues } from '../runtime'
 export interface ShareResolutionRequestDto {
   /**
    * Product URL shared from a merchant site
-   * @type {string}
-   * @memberof ShareResolutionRequestDto
    */
   url: string
   /**
    * Optional title forwarded by the share sheet
-   * @type {string}
-   * @memberof ShareResolutionRequestDto
    */
   title?: string
   /**
    * Optional free-form text forwarded by the share sheet
-   * @type {string}
-   * @memberof ShareResolutionRequestDto
    */
   text?: string
 }

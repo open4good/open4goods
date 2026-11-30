@@ -21,16 +21,12 @@ import { mapValues } from '../runtime'
 export interface AdditionalDetails {
   /**
    *
-   * @type {string}
-   * @memberof AdditionalDetails
    */
   gtinIdentifier?: string
   /**
    *
-   * @type {{ [key: string]: any; }}
-   * @memberof AdditionalDetails
    */
-  attributes?: { [key: string]: any }
+  attributes?: { [key: string]: any | null }
 }
 
 /**

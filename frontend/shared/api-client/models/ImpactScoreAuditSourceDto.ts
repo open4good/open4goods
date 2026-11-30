@@ -12,6 +12,7 @@
  * Do not edit the class manually.
  */
 
+import { mapValues } from '../runtime'
 /**
  *
  * @export
@@ -20,38 +21,26 @@
 export interface ImpactScoreAuditSourceDto {
   /**
    * Identifier of the source in the audit, as cited in its texts
-   * @type {string | null}
-   * @memberof ImpactScoreAuditSourceDto
    */
   id?: string | null
   /**
    * Kind of source (regulation, standard, study...)
-   * @type {string | null}
-   * @memberof ImpactScoreAuditSourceDto
    */
   type?: string | null
   /**
    * Title of the source
-   * @type {string | null}
-   * @memberof ImpactScoreAuditSourceDto
    */
   title?: string | null
   /**
    * Authors or organisation
-   * @type {string | null}
-   * @memberof ImpactScoreAuditSourceDto
    */
   authorsOrOrg?: string | null
   /**
    * Publication year
-   * @type {number | null}
-   * @memberof ImpactScoreAuditSourceDto
    */
   year?: number | null
   /**
    * Link to the source
-   * @type {string | null}
-   * @memberof ImpactScoreAuditSourceDto
    */
   url?: string | null
 }
@@ -65,7 +54,9 @@ export function instanceOfImpactScoreAuditSourceDto(
   return true
 }
 
-export function ImpactScoreAuditSourceDtoFromJSON(json: any): ImpactScoreAuditSourceDto {
+export function ImpactScoreAuditSourceDtoFromJSON(
+  json: any
+): ImpactScoreAuditSourceDto {
   return ImpactScoreAuditSourceDtoFromJSONTyped(json, false)
 }
 
@@ -77,16 +68,48 @@ export function ImpactScoreAuditSourceDtoFromJSONTyped(
     return json
   }
   return {
-    id: json['id'] == null ? undefined : json['id'],
-    type: json['type'] == null ? undefined : json['type'],
-    title: json['title'] == null ? undefined : json['title'],
-    authorsOrOrg: json['authorsOrOrg'] == null ? undefined : json['authorsOrOrg'],
-    year: json['year'] == null ? undefined : json['year'],
-    url: json['url'] == null ? undefined : json['url'],
+    id:
+      json['id'] === undefined
+        ? undefined
+        : json['id'] === null
+          ? null
+          : json['id'],
+    type:
+      json['type'] === undefined
+        ? undefined
+        : json['type'] === null
+          ? null
+          : json['type'],
+    title:
+      json['title'] === undefined
+        ? undefined
+        : json['title'] === null
+          ? null
+          : json['title'],
+    authorsOrOrg:
+      json['authorsOrOrg'] === undefined
+        ? undefined
+        : json['authorsOrOrg'] === null
+          ? null
+          : json['authorsOrOrg'],
+    year:
+      json['year'] === undefined
+        ? undefined
+        : json['year'] === null
+          ? null
+          : json['year'],
+    url:
+      json['url'] === undefined
+        ? undefined
+        : json['url'] === null
+          ? null
+          : json['url'],
   }
 }
 
-export function ImpactScoreAuditSourceDtoToJSON(json: any): ImpactScoreAuditSourceDto {
+export function ImpactScoreAuditSourceDtoToJSON(
+  json: any
+): ImpactScoreAuditSourceDto {
   return ImpactScoreAuditSourceDtoToJSONTyped(json, false)
 }
 

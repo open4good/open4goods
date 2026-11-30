@@ -23,9 +23,7 @@ import { AggFromJSON, AggFromJSONTyped, AggToJSON, AggToJSONTyped } from './Agg'
  */
 export interface AggregationRequestDto {
   /**
-   * List of aggregations to compute
-   * @type {Array<Agg>}
-   * @memberof AggregationRequestDto
+   * List of aggregations to compute (at most 20 are honoured)
    */
   aggs?: Array<Agg>
 }

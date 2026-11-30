@@ -21,14 +21,10 @@ import { mapValues } from '../runtime'
 export interface ShareExtractionDto {
   /**
    * Extracted GTIN when resolvable
-   * @type {string}
-   * @memberof ShareExtractionDto
    */
   gtin?: string
   /**
    * Query derived from the URL or shared content
-   * @type {string}
-   * @memberof ShareExtractionDto
    */
   query?: string
 }

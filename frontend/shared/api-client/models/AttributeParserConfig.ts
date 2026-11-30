@@ -21,98 +21,70 @@ import { mapValues } from '../runtime'
 export interface AttributeParserConfig {
   /**
    *
-   * @type {boolean}
-   * @memberof AttributeParserConfig
    */
   normalize?: boolean
   /**
    *
-   * @type {boolean}
-   * @memberof AttributeParserConfig
    */
   trim?: boolean
   /**
    *
-   * @type {boolean}
-   * @memberof AttributeParserConfig
    */
   lowerCase?: boolean
   /**
    *
-   * @type {boolean}
-   * @memberof AttributeParserConfig
    */
   upperCase?: boolean
   /**
    *
-   * @type {string}
-   * @memberof AttributeParserConfig
    */
   clazz?: string
   /**
    *
-   * @type {boolean}
-   * @memberof AttributeParserConfig
    */
   removeParenthesis?: boolean
   /**
    *
-   * @type {Array<string>}
-   * @memberof AttributeParserConfig
    */
   deleteTokens?: Array<string>
   /**
    *
-   * @type {Array<string>}
-   * @memberof AttributeParserConfig
    */
   tokenMatch?: Array<string>
   /**
    *
-   * @type {string}
-   * @memberof AttributeParserConfig
    */
   dimension?: string
   /**
    *
-   * @type {string}
-   * @memberof AttributeParserConfig
    */
   defaultUnitHint?: string
   /**
    *
-   * @type {Array<string>}
-   * @memberof AttributeParserConfig
+   */
+  targetUnit?: string
+  /**
+   *
    */
   unitlessHints?: Array<string>
   /**
    *
-   * @type {{ [key: string]: string; }}
-   * @memberof AttributeParserConfig
    */
   sourceUnits?: { [key: string]: string }
   /**
    *
-   * @type {{ [key: string]: string; }}
-   * @memberof AttributeParserConfig
    */
   flagValues?: { [key: string]: string }
   /**
    *
-   * @type {number}
-   * @memberof AttributeParserConfig
    */
   minValue?: number
   /**
    *
-   * @type {number}
-   * @memberof AttributeParserConfig
    */
   maxValue?: number
   /**
    *
-   * @type {{ [key: string]: number; }}
-   * @memberof AttributeParserConfig
    */
   unitFactors?: { [key: string]: number }
 }
@@ -153,6 +125,7 @@ export function AttributeParserConfigFromJSONTyped(
     dimension: json['dimension'] == null ? undefined : json['dimension'],
     defaultUnitHint:
       json['defaultUnitHint'] == null ? undefined : json['defaultUnitHint'],
+    targetUnit: json['targetUnit'] == null ? undefined : json['targetUnit'],
     unitlessHints:
       json['unitlessHints'] == null ? undefined : json['unitlessHints'],
     sourceUnits: json['sourceUnits'] == null ? undefined : json['sourceUnits'],
@@ -186,6 +159,7 @@ export function AttributeParserConfigToJSONTyped(
     tokenMatch: value['tokenMatch'],
     dimension: value['dimension'],
     defaultUnitHint: value['defaultUnitHint'],
+    targetUnit: value['targetUnit'],
     unitlessHints: value['unitlessHints'],
     sourceUnits: value['sourceUnits'],
     flagValues: value['flagValues'],

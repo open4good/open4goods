@@ -13,11 +13,6 @@
  */
 
 import { mapValues } from '../runtime'
-import type { ImpactScoreAuditDto } from './ImpactScoreAuditDto'
-import {
-  ImpactScoreAuditDtoFromJSON,
-  ImpactScoreAuditDtoToJSON,
-} from './ImpactScoreAuditDto'
 import type { ImpactScorePositionLabelDto } from './ImpactScorePositionLabelDto'
 import {
   ImpactScorePositionLabelDtoFromJSON,
@@ -25,6 +20,13 @@ import {
   ImpactScorePositionLabelDtoToJSON,
   ImpactScorePositionLabelDtoToJSONTyped,
 } from './ImpactScorePositionLabelDto'
+import type { ImpactScoreAuditDto } from './ImpactScoreAuditDto'
+import {
+  ImpactScoreAuditDtoFromJSON,
+  ImpactScoreAuditDtoFromJSONTyped,
+  ImpactScoreAuditDtoToJSON,
+  ImpactScoreAuditDtoToJSONTyped,
+} from './ImpactScoreAuditDto'
 
 /**
  *
@@ -34,40 +36,28 @@ import {
 export interface ImpactScoreConfigDto {
   /**
    * Weight applied to each impact score criterion, in the vertical's current methodology.
-   * @type {{ [key: string]: number; }}
-   * @memberof ImpactScoreConfigDto
    */
   criteriasPonderation?: { [key: string]: number }
   /**
    * Current ImpactScore methodology version of the vertical.
-   * @type {number}
-   * @memberof ImpactScoreConfigDto
    */
   methodologyVersion?: number
   /**
    * Share of the matrix weight the criteria filled in must reach for a product to be rated; null in methodology version 1.
-   * @type {number}
-   * @memberof ImpactScoreConfigDto
    */
   minRealWeightCoverage?: number | null
   /**
    * Position labels, best first; empty in methodology version 1.
-   * @type {Array<ImpactScorePositionLabelDto>}
-   * @memberof ImpactScoreConfigDto
    */
   positionLabels?: Array<ImpactScorePositionLabelDto>
   /**
    * Fingerprint of the active matrix (weights, sense, bounds).
-   * @type {string}
-   * @memberof ImpactScoreConfigDto
    */
   methodologyRevision?: string | null
   /**
    * Useful texts of the stored AI audit; null when the vertical has no audit.
-   * @type {ImpactScoreAuditDto}
-   * @memberof ImpactScoreConfigDto
    */
-  audit?: ImpactScoreAuditDto | null
+  audit?: ImpactScoreAuditDto
 }
 
 /**
@@ -100,9 +90,11 @@ export function ImpactScoreConfigDtoFromJSONTyped(
         ? undefined
         : json['methodologyVersion'],
     minRealWeightCoverage:
-      json['minRealWeightCoverage'] == null
+      json['minRealWeightCoverage'] === undefined
         ? undefined
-        : json['minRealWeightCoverage'],
+        : json['minRealWeightCoverage'] === null
+          ? null
+          : json['minRealWeightCoverage'],
     positionLabels:
       json['positionLabels'] == null
         ? undefined
@@ -110,9 +102,11 @@ export function ImpactScoreConfigDtoFromJSONTyped(
             ImpactScorePositionLabelDtoFromJSON
           ),
     methodologyRevision:
-      json['methodologyRevision'] == null
+      json['methodologyRevision'] === undefined
         ? undefined
-        : json['methodologyRevision'],
+        : json['methodologyRevision'] === null
+          ? null
+          : json['methodologyRevision'],
     audit:
       json['audit'] == null
         ? undefined

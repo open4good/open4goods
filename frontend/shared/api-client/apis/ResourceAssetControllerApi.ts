@@ -15,10 +15,16 @@
 import * as runtime from '../runtime'
 
 export interface IconRequest {
+  /**
+   *
+   */
   datasourceName: string
 }
 
 export interface LogoRequest {
+  /**
+   *
+   */
   partnerName: string
 }
 
@@ -27,11 +33,11 @@ export interface LogoRequest {
  */
 export class ResourceAssetControllerApi extends runtime.BaseAPI {
   /**
+   * Creates request options for icon without sending the request
    */
-  async iconRaw(
-    requestParameters: IconRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<string>> {
+  async iconRequestOpts(
+    requestParameters: IconRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['datasourceName'] == null) {
       throw new runtime.RequiredError(
         'datasourceName',
@@ -50,7 +56,11 @@ export class ResourceAssetControllerApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -63,19 +73,26 @@ export class ResourceAssetControllerApi extends runtime.BaseAPI {
 
     let urlPath = `/icon/{datasourceName}`
     urlPath = urlPath.replace(
-      `{${'datasourceName'}}`,
+      '{datasourceName}',
       encodeURIComponent(String(requestParameters['datasourceName']))
     )
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   */
+  async iconRaw(
+    requestParameters: IconRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<string>> {
+    const requestOptions = await this.iconRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     if (this.isJsonMime(response.headers.get('content-type'))) {
       return new runtime.JSONApiResponse<string>(response)
@@ -95,11 +112,11 @@ export class ResourceAssetControllerApi extends runtime.BaseAPI {
   }
 
   /**
+   * Creates request options for logo without sending the request
    */
-  async logoRaw(
-    requestParameters: LogoRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<string>> {
+  async logoRequestOpts(
+    requestParameters: LogoRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['partnerName'] == null) {
       throw new runtime.RequiredError(
         'partnerName',
@@ -118,7 +135,11 @@ export class ResourceAssetControllerApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -131,19 +152,26 @@ export class ResourceAssetControllerApi extends runtime.BaseAPI {
 
     let urlPath = `/logo/{partnerName}`
     urlPath = urlPath.replace(
-      `{${'partnerName'}}`,
+      '{partnerName}',
       encodeURIComponent(String(requestParameters['partnerName']))
     )
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   */
+  async logoRaw(
+    requestParameters: LogoRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<string>> {
+    const requestOptions = await this.logoRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     if (this.isJsonMime(response.headers.get('content-type'))) {
       return new runtime.JSONApiResponse<string>(response)

@@ -21,26 +21,18 @@ import { mapValues } from '../runtime'
 export interface WikiPageConfig {
   /**
    *
-   * @type {string}
-   * @memberof WikiPageConfig
    */
   wikiUrl?: string
   /**
    *
-   * @type {string}
-   * @memberof WikiPageConfig
    */
   verticalUrl?: string
   /**
    *
-   * @type {string}
-   * @memberof WikiPageConfig
    */
   title?: string
   /**
    *
-   * @type {string}
-   * @memberof WikiPageConfig
    */
   faIcon?: string
 }

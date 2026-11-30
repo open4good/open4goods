@@ -21,146 +21,98 @@ import { mapValues } from '../runtime'
 export interface ProductVideoDto {
   /**
    * Resource URL
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   url?: string
   /**
    * Original source URL before resource caching
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   originalUrl?: string
   /**
    * Detected MIME type
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   mimeType?: string
   /**
    * Last update timestamp in epoch milliseconds
-   * @type {number}
-   * @memberof ProductVideoDto
    */
   timeStamp?: number
   /**
    * Cache key used by the media pipeline
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   cacheKey?: string
   /**
    * Whether the resource has been evicted from the catalogue
-   * @type {boolean}
-   * @memberof ProductVideoDto
    */
   evicted?: boolean
   /**
    * Whether the resource has been processed
-   * @type {boolean}
-   * @memberof ProductVideoDto
    */
   processed?: boolean
   /**
    * Status assigned by the ingestion pipeline
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   status?: ProductVideoDtoStatusEnum | null
   /**
    * Size in bytes when known
-   * @type {number}
-   * @memberof ProductVideoDto
    */
   fileSize?: number
   /**
    * File name extracted from the URL
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   fileName?: string
   /**
    * File extension
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   extension?: string
   /**
    * MD5 checksum when available
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   md5?: string
   /**
    * Resource type
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   resourceType?: ProductVideoDtoResourceTypeEnum
   /**
    * Group identifier used to cluster similar resources
-   * @type {number}
-   * @memberof ProductVideoDto
    */
   group?: number | null
   /**
    * Datasource providing the resource
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   datasourceName?: string
   /**
    * Tags describing the resource
-   * @type {Set<string>}
-   * @memberof ProductVideoDto
    */
   tags?: Set<string>
   /**
    * Hard tags describing the resource nature
-   * @type {Set<string>}
-   * @memberof ProductVideoDto
    */
   hardTags?: Set<ProductVideoDtoHardTagsEnum>
   /**
    * Human-readable video name for rich result markup
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   name?: string
   /**
    * Video description when supplied by the source
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   description?: string | null
   /**
    * Video thumbnail URL required for VideoObject markup
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   thumbnailUrl?: string | null
   /**
    * Upload or discovery date in ISO-8601 format when known
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   uploadDate?: string | null
   /**
    * ISO-8601 video duration when known
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   duration?: string | null
   /**
    * Direct video file URL for VideoObject contentUrl
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   contentUrl?: string | null
   /**
    * Embeddable provider URL for VideoObject embedUrl
-   * @type {string}
-   * @memberof ProductVideoDto
    */
   embedUrl?: string | null
 }
@@ -243,26 +195,65 @@ export function ProductVideoDtoFromJSONTyped(
     cacheKey: json['cacheKey'] == null ? undefined : json['cacheKey'],
     evicted: json['evicted'] == null ? undefined : json['evicted'],
     processed: json['processed'] == null ? undefined : json['processed'],
-    status: json['status'] == null ? undefined : json['status'],
+    status:
+      json['status'] === undefined
+        ? undefined
+        : json['status'] === null
+          ? null
+          : json['status'],
     fileSize: json['fileSize'] == null ? undefined : json['fileSize'],
     fileName: json['fileName'] == null ? undefined : json['fileName'],
     extension: json['extension'] == null ? undefined : json['extension'],
     md5: json['md5'] == null ? undefined : json['md5'],
     resourceType:
       json['resourceType'] == null ? undefined : json['resourceType'],
-    group: json['group'] == null ? undefined : json['group'],
+    group:
+      json['group'] === undefined
+        ? undefined
+        : json['group'] === null
+          ? null
+          : json['group'],
     datasourceName:
       json['datasourceName'] == null ? undefined : json['datasourceName'],
     tags: json['tags'] == null ? undefined : new Set(json['tags']),
     hardTags: json['hardTags'] == null ? undefined : new Set(json['hardTags']),
     name: json['name'] == null ? undefined : json['name'],
-    description: json['description'] == null ? undefined : json['description'],
+    description:
+      json['description'] === undefined
+        ? undefined
+        : json['description'] === null
+          ? null
+          : json['description'],
     thumbnailUrl:
-      json['thumbnailUrl'] == null ? undefined : json['thumbnailUrl'],
-    uploadDate: json['uploadDate'] == null ? undefined : json['uploadDate'],
-    duration: json['duration'] == null ? undefined : json['duration'],
-    contentUrl: json['contentUrl'] == null ? undefined : json['contentUrl'],
-    embedUrl: json['embedUrl'] == null ? undefined : json['embedUrl'],
+      json['thumbnailUrl'] === undefined
+        ? undefined
+        : json['thumbnailUrl'] === null
+          ? null
+          : json['thumbnailUrl'],
+    uploadDate:
+      json['uploadDate'] === undefined
+        ? undefined
+        : json['uploadDate'] === null
+          ? null
+          : json['uploadDate'],
+    duration:
+      json['duration'] === undefined
+        ? undefined
+        : json['duration'] === null
+          ? null
+          : json['duration'],
+    contentUrl:
+      json['contentUrl'] === undefined
+        ? undefined
+        : json['contentUrl'] === null
+          ? null
+          : json['contentUrl'],
+    embedUrl:
+      json['embedUrl'] === undefined
+        ? undefined
+        : json['embedUrl'] === null
+          ? null
+          : json['embedUrl'],
   }
 }
 

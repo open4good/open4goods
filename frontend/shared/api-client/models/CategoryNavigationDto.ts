@@ -43,44 +43,30 @@ import {
 export interface CategoryNavigationDto {
   /**
    * Current taxonomy node selected by the caller.
-   * @type {GoogleCategoryDto}
-   * @memberof CategoryNavigationDto
    */
   category?: GoogleCategoryDto
   /**
    * Breadcrumb entries starting from the catalog root.
-   * @type {Array<CategoryBreadcrumbItemDto>}
-   * @memberof CategoryNavigationDto
    */
   breadcrumbs?: Array<CategoryBreadcrumbItemDto>
   /**
    * Immediate children of the selected node filtered by the presence of verticals downstream.
-   * @type {Array<GoogleCategoryDto>}
-   * @memberof CategoryNavigationDto
    */
   childCategories?: Array<GoogleCategoryDto>
   /**
    * Descendant nodes exposing a vertical configuration but not already present in childCategories.
-   * @type {Array<GoogleCategoryDto>}
-   * @memberof CategoryNavigationDto
    */
   descendantVerticals?: Array<GoogleCategoryDto>
   /**
    * Popular categories descending from the current node, including indirect children.
-   * @type {Array<GoogleCategoryDto>}
-   * @memberof CategoryNavigationDto
    */
   popularCategories?: Array<GoogleCategoryDto>
   /**
    * Top five new products for the category ordered by descending impact score. Only the base facet is populated.
-   * @type {Array<ProductDto>}
-   * @memberof CategoryNavigationDto
    */
   topNewProducts?: Array<ProductDto>
   /**
    * Top five occasion products for the category ordered by descending impact score. Only the base facet is populated.
-   * @type {Array<ProductDto>}
-   * @memberof CategoryNavigationDto
    */
   topOccasionProducts?: Array<ProductDto>
 }

@@ -21,50 +21,34 @@ import { mapValues } from '../runtime'
 export interface ProductIdentityDto {
   /**
    * Preferred brand extracted from referential attributes
-   * @type {string}
-   * @memberof ProductIdentityDto
    */
   brand?: string
   /**
    * Preferred model extracted from referential attributes
-   * @type {string}
-   * @memberof ProductIdentityDto
    */
   model?: string
   /**
    * Best human readable name synthesised from brand and model when available
-   * @type {string}
-   * @memberof ProductIdentityDto
    */
   bestName?: string
   /**
    * Randomly selected model amongst the known alternatives
-   * @type {string}
-   * @memberof ProductIdentityDto
    */
   randomModel?: string
   /**
    * Shortest known model value
-   * @type {string}
-   * @memberof ProductIdentityDto
    */
   shortestModel?: string
   /**
    * Set of alternative model identifiers discovered across datasources
-   * @type {Set<string>}
-   * @memberof ProductIdentityDto
    */
   akaModels?: Set<string>
   /**
    * Alternative brand values keyed by datasource
-   * @type {{ [key: string]: string; }}
-   * @memberof ProductIdentityDto
    */
   akaBrandsByDatasource?: { [key: string]: string }
   /**
    * Distinct set of alternative brand values
-   * @type {Set<string>}
-   * @memberof ProductIdentityDto
    */
   akaBrands?: Set<string>
 }

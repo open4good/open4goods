@@ -66,14 +66,49 @@ export const calculateMedianPrice = (
   return (prices[mid - 1] + prices[mid]) / 2
 }
 
+/** Fewest price records for a usual price, as `ProductViewMapper.MIN_HISTORY_POINTS`. */
+const MIN_HISTORY_POINTS = 3
+
+/**
+ * The usual price of a history: the median of the shown offer's merchant, when
+ * it has at least {@link MIN_HISTORY_POINTS} records and that median does not
+ * exceed the median of all records; otherwise the median of all records.
+ *
+ * Same rule as `ProductViewMapper.usualPrice` (mcp-server), which explains it:
+ * a marketplace seller's placeholder price on a day without the cheap merchant
+ * pulls the median of all records up, and the cap keeps an always expensive
+ * merchant flagged high. Change both together.
+ */
+export const calculateUsualPrice = (
+  entries: ProductPriceHistoryEntryDto[] | undefined,
+  merchant: string | null | undefined
+): number | null => {
+  const all = calculateMedianPrice(entries)
+  if (all === null || !merchant) {
+    return all
+  }
+  const own = (entries ?? []).filter(
+    entry =>
+      entry.datasourceName === merchant &&
+      typeof entry.price === 'number' &&
+      Number.isFinite(entry.price)
+  )
+  if (own.length < MIN_HISTORY_POINTS) {
+    return all
+  }
+  const ownMedian = calculateMedianPrice(own)
+  return ownMedian !== null && ownMedian <= all ? ownMedian : all
+}
+
 export const getPriceVerdict = (product: ProductDto): PriceVerdict => {
-  const currentPrice =
-    product.offers?.bestNewOffer?.price ??
-    product.offers?.bestPrice?.price ??
-    null
+  const shownOffer =
+    product.offers?.bestNewOffer?.price != null
+      ? product.offers.bestNewOffer
+      : product.offers?.bestPrice
+  const currentPrice = shownOffer?.price ?? null
   const historyEntries = product.offers?.newHistory?.entries
   const medianPrice =
-    calculateMedianPrice(historyEntries) ??
+    calculateUsualPrice(historyEntries, shownOffer?.datasourceName) ??
     product.offers?.newHistory?.average ??
     null
 

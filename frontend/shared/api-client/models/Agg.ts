@@ -21,44 +21,30 @@ import { mapValues } from '../runtime'
 export interface Agg {
   /**
    * Aggregation name
-   * @type {string}
-   * @memberof Agg
    */
   name?: string
   /**
    * Field mapping to aggregate
-   * @type {string}
-   * @memberof Agg
    */
   field?: string
   /**
    * Aggregation type
-   * @type {string}
-   * @memberof Agg
    */
   type?: AggTypeEnum
   /**
    * Minimum value for range aggregations
-   * @type {number}
-   * @memberof Agg
    */
   min?: number
   /**
    * Maximum value for range aggregations
-   * @type {number}
-   * @memberof Agg
    */
   max?: number
   /**
-   * Maximum number of buckets to return. For range aggregations this represents the desired bucket count.
-   * @type {number}
-   * @memberof Agg
+   * Maximum number of buckets to return, capped server-side to 200. For range aggregations this represents the desired bucket count.
    */
   buckets?: number
   /**
    * Interval size for range aggregations. When provided it overrides the automatic bucket interval computation.
-   * @type {number}
-   * @memberof Agg
    */
   step?: number
 }

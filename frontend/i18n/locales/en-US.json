@@ -2846,7 +2846,7 @@
         "learnMore": "Learn more"
       },
       "priceMerchantPrefix": "At",
-      "trendTooltip": "Deviation of {deviation} over {period}",
+      "trendTooltip": "Deviation of {deviation} over {period} at {merchant}",
       "trendPeriodDays": "{count} day | {count} days",
       "trendPeriodHours": "{count} hour | {count} hours",
       "trendPeriodMinutes": "{count} minute | {count} minutes",
@@ -3203,9 +3203,9 @@
       "subtitle": "Track price evolution and compare offers.",
       "title": "Prices and trends",
       "trend": {
-        "decrease": "Price drop of {amount}",
-        "increase": "Price increase of {amount}",
-        "stable": "Price unchanged"
+        "decrease": "Price drop of {amount} at {merchant}",
+        "increase": "Price increase of {amount} at {merchant}",
+        "stable": "Price unchanged at {merchant}"
       }
     },
     "uncategorized": {

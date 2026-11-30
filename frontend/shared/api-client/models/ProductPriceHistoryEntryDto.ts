@@ -21,16 +21,16 @@ import { mapValues } from '../runtime'
 export interface ProductPriceHistoryEntryDto {
   /**
    * Timestamp of the history entry in epoch milliseconds
-   * @type {number}
-   * @memberof ProductPriceHistoryEntryDto
    */
   timestamp?: number
   /**
    * Price recorded at the given timestamp
-   * @type {number}
-   * @memberof ProductPriceHistoryEntryDto
    */
   price?: number
+  /**
+   * Datasource (merchant) of the offer that gave this price. Absent for entries recorded before the merchant was stored (GOU-3000): their merchant is unknown.
+   */
+  datasourceName?: string
 }
 
 /**
@@ -58,6 +58,8 @@ export function ProductPriceHistoryEntryDtoFromJSONTyped(
   return {
     timestamp: json['timestamp'] == null ? undefined : json['timestamp'],
     price: json['price'] == null ? undefined : json['price'],
+    datasourceName:
+      json['datasourceName'] == null ? undefined : json['datasourceName'],
   }
 }
 
@@ -78,5 +80,6 @@ export function ProductPriceHistoryEntryDtoToJSONTyped(
   return {
     timestamp: value['timestamp'],
     price: value['price'],
+    datasourceName: value['datasourceName'],
   }
 }
