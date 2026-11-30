@@ -1,7 +1,7 @@
 ---
 title: "Nudger v1.0 : c'est parti !"
 description: ""
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "nudger"

@@ -1,7 +1,7 @@
 ---
 title: "Comment réduire la consommation électrique de ses appareils ?"
 description: "Nudger vous livre dans cet article quelques pistes pour apprendre à réduire la consommation électrique de ses appareils."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

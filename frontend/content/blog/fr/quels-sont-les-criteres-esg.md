@@ -1,7 +1,7 @@
 ---
 title: "Quels sont les critères ESG ?"
 description: "Vous vous demandez quels sont les critères EGS et quelles sont leurs définitions ? Réponse dans cet article par Nudger."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "ESG"

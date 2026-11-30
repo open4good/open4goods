@@ -1,7 +1,7 @@
 ---
 title: "Quelle taille de TV choisir selon la distance de recul ?"
 description: "Quelle taille de TV pour 2, 3 ou 4 m de recul ? Dimensions largeur x hauteur de 32 à 85 pouces, calculateur et TV les mieux notées. Mis à jour en nov. 2026."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "tv"

@@ -1,7 +1,7 @@
 ---
 title: "Acheter en ligne en connaissance de cause"
 description: "Découvre dans cet article deux grandes pistes pour acheter de manière plus responsable en ligne."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

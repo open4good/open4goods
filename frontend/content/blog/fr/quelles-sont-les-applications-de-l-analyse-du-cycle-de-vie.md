@@ -1,7 +1,7 @@
 ---
 title: "Quelles sont les applications de l'analyse du cycle de vie ?"
 description: "Vous vous demandez quelles sont les applications de l'analyse du cycle de vie ? Réponse dans cet article par Nudger !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

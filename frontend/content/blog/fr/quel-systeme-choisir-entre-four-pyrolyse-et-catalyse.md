@@ -1,7 +1,7 @@
 ---
 title: "Pyrolyse ou catalyse : 4 € d'électricité par an, 129 € d'écart de prix"
 description: 'Un four à pyrolyse coûte 1,80 à 4 € d''électricité par an pour son nettoyage, mais 129 € de plus à l''achat qu''un four à catalyse (médianes au 25/11/2026).'
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "fours"

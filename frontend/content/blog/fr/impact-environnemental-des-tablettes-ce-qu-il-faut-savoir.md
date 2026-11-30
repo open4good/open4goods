@@ -1,7 +1,7 @@
 ---
 title: "Impact environnemental des tablettes : ce qu'il faut savoir"
 description: "Nudger vous parle dans cet article de l'impact environnemental des tablettes : méthodes possibles de calcul et données disponibles. "
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

@@ -1,7 +1,7 @@
 ---
 title: "Qu'est-ce que l'économie de l'usage ?"
 description: "Dans ce nouvel article, Nudger revient plus en détail sur le concept de l'économie de l'usage et vous révèle ce que vous devez savoir à ce sujet !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

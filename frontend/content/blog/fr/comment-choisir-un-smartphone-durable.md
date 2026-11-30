@@ -1,7 +1,7 @@
 ---
 title: "Comment choisir un smartphone durable ?"
 description: "Vous vous demandez comment choisir un smartphone vraiment durable ? Réponse dans cet article par Nudger !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

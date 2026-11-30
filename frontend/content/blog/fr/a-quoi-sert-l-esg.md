@@ -1,7 +1,7 @@
 ---
 title: "À quoi sert l'ESG ?"
 description: "Vous avez entendu parler de l'ESG, mais ne comprenez pas vraiment son rôle ? Découvrez dans cet article à quoi sert l'ESG."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "ESG"

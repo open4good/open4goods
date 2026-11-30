@@ -1,7 +1,7 @@
 ---
 title: "Quelle est la différence entre RSE et ESG ?"
 description: "Vous vous demandez quelle est la différence entre RSE et ESG ? Décryptage en toute simplicité par Nudger !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "ESG"

@@ -1,7 +1,7 @@
 ---
 title: "Neuf ou occasion : quelle différence d'impact sur l'environnement ?"
 description: "Vous vous demandez quelle est la différence d'impact environnemental entre le neuf ou occasion ? Nudger vous en dit plus !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

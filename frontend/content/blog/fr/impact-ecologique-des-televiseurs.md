@@ -1,7 +1,7 @@
 ---
 title: "Impact écologique des téléviseurs"
 description: "Les téléviseurs, compagnons devenus essentiels mais polluants, impactent notre environnement à chaque étape de leur cycle de vie. De l'extraction des métaux rares à la fin de vie difficilement maîtrisée, leur empreinte écologique est considérable. Nudger compare les téléviseurs par prix et par Impact Score (sur 20), une note qui situe chaque modèle par rapport à ceux de sa catégorie."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "tv"

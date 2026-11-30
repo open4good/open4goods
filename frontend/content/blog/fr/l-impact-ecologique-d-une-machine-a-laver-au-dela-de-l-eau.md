@@ -1,7 +1,7 @@
 ---
 title: "L'impact écologique d'une machine à laver au-delà de l'eau"
 description: "Outre l'eau consommée pour les lavages, la machine à laver a un véritable impact écologique. Enquête plus en détail dans cet article."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

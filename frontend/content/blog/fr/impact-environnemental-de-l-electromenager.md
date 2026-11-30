@@ -1,7 +1,7 @@
 ---
 title: "Impact environnemental de l'électroménager"
 description: "Apprenez-en plus sur l'impact environnemental de vos appareils électroménagers grâce à Nudger et découvrez comment limiter cet impact !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

@@ -1,7 +1,7 @@
 ---
 title: "Obsolescence programmée : mythe ou réalité ?"
 description: "On entend souvent parler d'obsolescence programmée. Mais est-ce réel ? Réponse dans ce nouvel article par Nudger !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

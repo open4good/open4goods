@@ -1,7 +1,7 @@
 ---
 title: "Qu'est-ce que l'évaluation extra-financière d'une entreprise ?"
 description: "Nudger vous explique plus en détail dans cet article ce qu'est l'évaluation extra-financière d'une entreprise !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "ESG"

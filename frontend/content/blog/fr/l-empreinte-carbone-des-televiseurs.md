@@ -1,7 +1,7 @@
 ---
 title: "L'empreinte carbone des téléviseurs"
 description: "Nudger se penche dans cet article sur l'empreinte carbone des téléviseurs et vous en dit plus !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

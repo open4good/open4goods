@@ -1,7 +1,7 @@
 ---
 title: "La consommation électrique en veille d'un téléviseur"
 description: "Même en veille, un téléviseur consomme de l'électricité et impacte votre facture et votre impact environnemental. Mais à quelle échelle ?"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

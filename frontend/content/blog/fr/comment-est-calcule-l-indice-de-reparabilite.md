@@ -1,7 +1,7 @@
 ---
 title: "Comment est calculé l'indice de réparabilité ?"
 description: "Vous vous demandez comment est calculé l'indice de réparabilité ? Nudger se penche sur la question dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

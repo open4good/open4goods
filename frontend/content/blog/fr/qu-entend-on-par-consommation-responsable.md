@@ -1,7 +1,7 @@
 ---
 title: "Qu'entend-on par consommation responsable ? "
 description: "Le terme de \"consommation responsable\" a plusieurs fois fait son apparition dans vos lectures, mais vous ne savez pas précisément ce qu'il définit ? Nudger vous explique tout !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

@@ -1,7 +1,7 @@
 ---
 title: "Nudger : comparateur des prix de l'occasion en ligne"
 description: "Nudger vous aide à comparer en quelques clics les prix des produits d'occasion en ligne ! Explications dans cet article. "
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags: []
 date: 2024-11-28T09:04:38Z

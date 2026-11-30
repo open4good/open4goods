@@ -1,7 +1,7 @@
 ---
 title: "Eau, biodiversité, pollution : les impacts invisibles derrière nos achats"
 description: "Nudger se penche dans ce nouvel article sur les impacts environnementaux invisibles derrière nos achats en ligne."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

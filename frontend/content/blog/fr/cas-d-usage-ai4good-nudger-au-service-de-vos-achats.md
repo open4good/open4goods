@@ -1,7 +1,7 @@
 ---
 title: "Cas d'usage AI4Good : Nudger au service de vos achats"
 description: "Nudger vous présente dans cet article un cas d'usage concret de l'AI4Good en prenant l'exemple de sa propre solution."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "IA"

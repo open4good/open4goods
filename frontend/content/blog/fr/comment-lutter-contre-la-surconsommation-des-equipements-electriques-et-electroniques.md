@@ -1,7 +1,7 @@
 ---
 title: "Comment lutter contre la surconsommation des équipements électriques et électroniques ?"
 description: "Vous vous demandez comment lutter contre la surconsommation de produits électriques ou électroniques ? Quelques pistes dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

@@ -1,7 +1,7 @@
 ---
 title: "Qu'est-ce que l'effet rebond (dans la consommation responsable) ?"
 description: "Connaissez-vous l'effet rebond ? Nudger vous en explique tout le concept dans ce nouvel article de blog !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"
