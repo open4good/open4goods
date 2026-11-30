@@ -15,6 +15,9 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.opendata.model.ColumnManifest;
@@ -90,6 +93,51 @@ class ImpactDictionaryRealVerticalsTest {
         }
         assertThat(dictionary.keySet()).containsExactlyInAnyOrderElementsOf(
                 verticals.stream().map(VerticalConfig::getId).toList());
+    }
+
+    /**
+     * The V2 energy criterion of dishwashers and washing machines (GOU-3095) enters the score, so it is published
+     * (GOU-3109); the V1 columns stay first and unchanged, the kWh for 100 cycles of dishwashers included.
+     */
+    @Test
+    void v2CriteriaShouldBeAppendedAfterTheV1Columns() {
+        Map<String, VerticalConfig> verticals = new LinkedHashMap<>();
+        realVerticals().forEach(config -> verticals.put(config.getId(), config));
+
+        for (String id : List.of("dishwasher", "washing-machine")) {
+            VerticalConfig config = verticals.get(id);
+            assertThat(config.getImpactScoreConfig().isV2Active()).as("%s in V2", id).isTrue();
+            ImpactDataset impact = new ImpactDataset(config, "https://nudger.fr");
+            List<String> header = List.of(impact.header());
+            List<String> v1 = config.getAvailableImpactScoreCriterias().stream()
+                    .filter(key -> !ImpactDataset.EXCLUDED_CRITERION.equals(key)).toList();
+            assertThat(ImpactDataset.criteriaOf(config)).as("criteria of %s", id)
+                    .startsWith(v1.toArray(String[]::new)).contains("ENERGY_EFFICIENCY_INDEX");
+            assertThat(header).as("header of %s", id).contains("energy_efficiency_index", "energy_efficiency_index_source");
+
+            Product product = new Product(3_000_000_000_017L);
+            product.setVertical(id);
+            IndexedAttribute eei = new IndexedAttribute("ENERGY_EFFICIENCY_INDEX", "52.3");
+            SourcedAttribute source = new SourcedAttribute();
+            source.setDataSourcename("eprel");
+            source.setValue("52.3");
+            eei.getSource().add(source);
+            product.getAttributes().getIndexed().put("ENERGY_EFFICIENCY_INDEX", eei);
+
+            String[] row = impact.toRow(product);
+            int column = header.indexOf("energy_efficiency_index");
+            assertThat(row[column]).isEqualTo("52.3");
+            assertThat(row[column + 1]).isEqualTo("eprel");
+            // Absence is not zero: the other criteria stay empty
+            assertThat(row[header.indexOf("water_consumption_l_cycle")]).isEmpty();
+        }
+        assertThat(ImpactDataset.criteriaOf(verticals.get("dishwasher"))).as("V1 energy column kept")
+                .contains("ENERGY_CONSUMPTION_100_CYCLES");
+        // A derived V2 criterion is published through its sources, never as a column that no product fills
+        assertThat(ImpactDataset.criteriaOf(verticals.get("washing-machine")))
+                .contains("DURABILITY_INDEX", "REPAIRABILITY_INDEX").doesNotContain("REPAIRABILITY_OR_DURABILITY_INDEX");
+        assertThat(ImpactDataset.criteriaOf(verticals.get("air-conditioner"))).contains("REFRIGERANT_GWP")
+                .doesNotContain(ImpactDataset.EXCLUDED_CRITERION);
     }
 
     @Test
