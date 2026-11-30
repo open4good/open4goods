@@ -685,6 +685,14 @@ attributesConfig:
 # Product classification from categories (samples, will be overridden post-generation)
 ####################################################################################
 matchingCategories:
+  # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
+  Boulanger:
+    - "GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE ENCASTRABLE"
+    - "GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE POSE LIBRE | LAVE-VAISSELLE POSE LIBRE"
+    - "GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE ENCASTRABLE 45 CM | LAVE-VAISSELLE ENCASTRABLE 45 CM"
+    - "GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE 45 CM | LAVE-VAISSELLE 45 CM"
+    - "GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE COMPACT | LAVE-VAISSELLE COMPACT"
+    - "GROS ELECTROMENAGER>GROS ELECTROMENAGER PROFESSIONNEL>LAVE-VAISSELLE PRO | LAVE-VAISSELLE PRO"
   # Dead feed key (Effinity programme closed on 2026-06-12), key kept: without it 19 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Boulanger - R&eacute;f&eacute;rentiel produits:
     - "GROS ELECTROMENAGER | LAVE-VAISSELLE | LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE ENCASTRABLE"

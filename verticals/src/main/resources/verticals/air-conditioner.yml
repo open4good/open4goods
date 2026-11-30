@@ -133,6 +133,9 @@ i18n:
     productMetaOpenGraphType: "product"
 
 matchingCategories:
+  # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
+  Boulanger:
+    - "MAISON - ENTRETIEN - JARDIN>VENTILATION - CLIMATISATION>CLIMATISEUR | CLIMATISEUR"
   RueDuCommerce FR:
     - "CLIMATISEUR"
   Joom FR:

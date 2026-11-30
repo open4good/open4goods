@@ -34815,6 +34815,12 @@ excludingTokensFromCategoriesMatching:
   - MONITORS
 
 matchingCategories:
+  # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
+  Boulanger:
+    - "TV - IMAGE - SON>TELEVISEUR"
+    - "TV - IMAGE - SON>TELEVISEUR>TV QLED | TV QLED"
+    - "TV - IMAGE - SON>TELEVISEUR>TV LED | TV LED"
+    - "TV - IMAGE - SON>TELEVISEUR>TV OLED | TV OLED"
   all: []
   # Dead feed key (Effinity programme not joined, status "proposed" on 2026-11-29), key kept: without it 1 indexed product loses its vertical (GOU-2916 replay, 2026-11-29).
   Darty Pro - Cashback:
