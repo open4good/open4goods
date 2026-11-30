@@ -217,7 +217,7 @@ open-data-config:
   # One INFO progress line per pass at most every 5 minutes: products read, expected total, %, rate, elapsed time.
   progress-log-interval: 5m
   # One WARN line when a pass (reads and publication) lasts longer, with elapsed time and progress; never stops it.
-  generation-warn-after: 20h
+  expected-max-duration: PT20H
   # Free space required before a pass, as a multiple of the published zips (GOU-823).
   min-free-space-ratio: 1.5
   # A dataset with fewer rows than 90 % of the published manifest or of the index count is refused.

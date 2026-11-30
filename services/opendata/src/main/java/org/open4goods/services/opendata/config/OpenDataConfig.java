@@ -134,7 +134,7 @@ public class OpenDataConfig {
      * Duration of a pass (both reads and the R2 publication) beyond which one WARN line is logged, with the elapsed
      * time and the progress (GOU-3237). The pass is never stopped. Zero or less disables the alert.
      */
-    private Duration generationWarnAfter = Duration.ofHours(20);
+    private Duration expectedMaxDuration = Duration.ofHours(20);
 
     /**
      * Free space required before a pass, as a multiple of the size of the files currently published (GOU-823).
@@ -358,12 +358,12 @@ public class OpenDataConfig {
         this.progressLogInterval = progressLogInterval;
     }
 
-    public Duration getGenerationWarnAfter() {
-        return generationWarnAfter;
+    public Duration getExpectedMaxDuration() {
+        return expectedMaxDuration;
     }
 
-    public void setGenerationWarnAfter(Duration generationWarnAfter) {
-        this.generationWarnAfter = generationWarnAfter;
+    public void setExpectedMaxDuration(Duration expectedMaxDuration) {
+        this.expectedMaxDuration = expectedMaxDuration;
     }
 
     public double getMinFreeSpaceRatio() {

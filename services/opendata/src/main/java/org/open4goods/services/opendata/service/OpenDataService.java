@@ -425,7 +425,7 @@ public class OpenDataService implements HealthIndicator {
      * publication has its own status and metrics ({@link OpenDataPublisher}).
      */
     private boolean runPass() {
-        GenerationDurationWatch watch = new GenerationDurationWatch(openDataConfig.getGenerationWarnAfter());
+        GenerationDurationWatch watch = new GenerationDurationWatch(openDataConfig.getExpectedMaxDuration());
         this.watch = watch;
         ScheduledExecutorService watcher = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread thread = new Thread(r, "opendata-duration-watch");

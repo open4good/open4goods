@@ -55,7 +55,7 @@ flowchart LR
 - **Progression** : une ligne INFO par passe au plus toutes les `progress-log-interval` (5 min), puis une ligne finale
   (`..., done`) : produits lus, total attendu (compte de l'index au début du passage), %, débit en produits/min, durée
   écoulée et estimation du reste.
-- **Durée** (GOU-3237) : au-delà de `generation-warn-after` (20 h), une seule ligne WARN avec la durée écoulée et la
+- **Durée** (GOU-3237) : au-delà de `expected-max-duration` (`PT20H`), une seule ligne WARN avec la durée écoulée et la
   dernière progression ; le passage n'est jamais arrêté. En fin de passage, une ligne INFO
   (`Open data generation <issue> in ... (main pass ..., impact pass ..., publication ...)`).
 - **Écriture** : un passage écrit dans `opendata/tmp/`, sur le même disque. Il échoue avant toute lecture si l'espace

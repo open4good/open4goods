@@ -420,7 +420,7 @@ GOU-2248. `api` est le seul module qui génère les jeux GTIN et ISBN (`services
   attendu, %, débit et durée (`Open data main pass: ...`, `Open data impact pass: ...`). `application.yml` garde
   `org.open4goods.services.opendata` en INFO : beta et prod passent `org.open4goods` en WARN.
 - Durée (GOU-3237) : une seule ligne WARN quand un passage (lectures et publication) dépasse
-  `open-data-config.generation-warn-after` (20 h), avec la durée écoulée et la dernière progression ; jamais d'arrêt.
+  `open-data-config.expected-max-duration` (`PT20H`), avec la durée écoulée et la dernière progression ; jamais d'arrêt.
   En fin de passage, une ligne INFO donne l'issue, la durée totale et celle de chaque passe et de la publication.
 - Un échec ne touche pas aux fichiers publiés et se voit : log `ERROR`, health `openData` DOWN, métrique
   `opendata_generation_failed`.

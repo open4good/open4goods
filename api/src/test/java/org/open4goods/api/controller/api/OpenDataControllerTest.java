@@ -47,7 +47,7 @@ class OpenDataControllerTest {
 	}
 
 	@Test
-	void schedulerStartsTheWeeklyPassOnSundayNightByDefault() throws Exception {
+	void schedulerStartsTheWeeklyPassOnSaturdayEveningByDefault() throws Exception {
 		Scheduled scheduled = OpenDataGenerationScheduler.class.getMethod("generateWeekly").getAnnotation(Scheduled.class);
 		new OpenDataGenerationScheduler(openDataService, new org.open4goods.services.opendata.config.OpenDataConfig()).generateWeekly();
 

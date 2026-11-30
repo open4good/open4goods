@@ -31,7 +31,7 @@ Open data main pass: 1200000 / 4800000 products read (25.0 %), 40000 products/mi
 grep "Open data .* pass:" /opt/open4goods/logs/nohup-api.log | tail -n 3
 ```
 
-Durée (GOU-3237) : au-delà de `generation-warn-after` (`20h`), une seule ligne WARN, le passage continue :
+Durée (GOU-3237) : au-delà de `expected-max-duration` (`PT20H`), une seule ligne WARN, le passage continue :
 
 ```text
 Open data generation still running after 20h00m59s (bound 20h00m00s, not stopped): Open data main pass: ...

@@ -12,14 +12,14 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Duration of one open data pass (GOU-3237): one WARN line, at most, when the pass lasts longer than
- * {@code open-data-config.generation-warn-after}, with the elapsed time and the last progress; and the duration of each
+ * {@code open-data-config.expected-max-duration}, with the elapsed time and the last progress; and the duration of each
  * step (main pass, impact pass, publication) for the summary line logged at the end. The pass is never stopped.
  */
 final class GenerationDurationWatch {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GenerationDurationWatch.class);
 
-    private final Duration warnAfter;
+    private final Duration expectedMaxDuration;
     private final LongSupplier nanoTime;
     private final long startNanos;
     private final AtomicBoolean warned = new AtomicBoolean(false);
@@ -28,17 +28,17 @@ final class GenerationDurationWatch {
     private volatile String outcome = "ended";
 
     /**
-     * @param warnAfter duration beyond which the WARN line is logged; zero, negative or null disables it
+     * @param expectedMaxDuration duration beyond which the WARN line is logged; zero, negative or null disables it
      * @param nanoTime  monotonic clock, in nanoseconds
      */
-    GenerationDurationWatch(Duration warnAfter, LongSupplier nanoTime) {
-        this.warnAfter = warnAfter;
+    GenerationDurationWatch(Duration expectedMaxDuration, LongSupplier nanoTime) {
+        this.expectedMaxDuration = expectedMaxDuration;
         this.nanoTime = nanoTime;
         this.startNanos = nanoTime.getAsLong();
     }
 
-    GenerationDurationWatch(Duration warnAfter) {
-        this(warnAfter, System::nanoTime);
+    GenerationDurationWatch(Duration expectedMaxDuration) {
+        this(expectedMaxDuration, System::nanoTime);
     }
 
     /**
@@ -74,15 +74,15 @@ final class GenerationDurationWatch {
      * @return the logged line, or {@code null} when the bound is not reached or the line was already logged
      */
     String check() {
-        if (warnAfter == null || warnAfter.isZero() || warnAfter.isNegative()) {
+        if (expectedMaxDuration == null || expectedMaxDuration.isZero() || expectedMaxDuration.isNegative()) {
             return null;
         }
         Duration elapsed = elapsed();
-        if (elapsed.compareTo(warnAfter) <= 0 || warned.getAndSet(true)) {
+        if (elapsed.compareTo(expectedMaxDuration) <= 0 || warned.getAndSet(true)) {
             return null;
         }
         String line = "Open data generation still running after " + ExportProgress.format(elapsed) + " (bound "
-                + ExportProgress.format(warnAfter) + ", not stopped): " + progress;
+                + ExportProgress.format(expectedMaxDuration) + ", not stopped): " + progress;
         LOGGER.warn(line);
         return line;
     }
