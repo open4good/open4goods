@@ -178,6 +178,10 @@ pnpm dev
 
 The frontend will be available at `http://localhost:3000`.
 
+To time this whole path (fresh clone, `mvn install`, API and frontend answering), run
+`scripts/dev/measure-local-launch.sh` (`--help` for options); the `Local launch timing`
+workflow runs it every Monday.
+
 ### Running with Real Services (DevSec Mode)
 
 To run with a real database and Elasticsearch (e.g., via Docker Compose), use the `devsec` profile.
