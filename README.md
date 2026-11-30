@@ -98,7 +98,7 @@ can be triggered to reapply these rules to existing issues.
 ### Hybrid GitHub ownership
 
 - Token guidance and the single-writer PR body policy are documented in [docs/gh-mcp-workflow.md](docs/gh-mcp-workflow.md). Use `GH_TOKEN` for gh CLI (PR body edits) and `MCP_GITHUB_TOKEN` for MCP GitHub comments/labels.
-- Run `scripts/dev-doctor.sh` to confirm toolchain (Java 21+, Node 20+, pnpm 10.26.0) and required env vars before pushing.
+- Run `scripts/dev-doctor.sh` to confirm toolchain (Java 21+, Node 20+, pnpm 10.34.6) and required env vars before pushing.
 
 # Run in dev mode
 
@@ -110,7 +110,8 @@ You will need :
 
 - [Java 21+](https://adoptopenjdk.net/)
 - [Maven](http://maven.apache.org/install.html)
-- [Elasticsearch](https://github.com/elastic/elasticsearch), that can be transparently provided through [Docker](https://docs.docker.com/engine/install/) and [Docker Compose](https://docs.docker.com/compose/install/)
+- [Node.js 20+](https://nodejs.org/) and [pnpm](https://pnpm.io/installation), pinned to the version of the `packageManager` field of `frontend/package.json` (currently `pnpm@10.34.6`; `corepack enable` installs it)
+- [Elasticsearch](https://github.com/elastic/elasticsearch), that can be transparently provided through [Docker](https://docs.docker.com/engine/install/) and [Docker Compose](https://docs.docker.com/compose/install/). **Optional in offline mode** ([Running Locally](#running-locally-offline-mode)), needed for the other modes.
 
 ### running through docker-compose
 
@@ -153,7 +154,28 @@ access, no token and no pre-existing cache file**:
   proxies be created without a server; any actual query against them still needs a reachable
   Elasticsearch, as does the affiliation-partners refresh job.
 
-**1. Start the Backend (Front-API)**
+Steps, in this order (the same as `scripts/dev/measure-local-launch.sh`):
+
+**1. Clone and check the prerequisites**
+
+```bash
+git clone https://github.com/open4good/open4goods.git
+cd open4goods
+scripts/dev-doctor.sh
+```
+
+Java, Maven, Node and pnpm must be installed (see [Software Requirements](#software-requirements)). Elasticsearch and Docker are not needed.
+
+**2. Build the project (once, and after each pull)**
+
+`front-api` depends on the other modules, which are resolved from the local Maven repository:
+run `mvn install` first (`-DskipTests` goes faster, see [Building](#building-the-open4goods-project-from-code-base)).
+
+```bash
+mvn install -DskipTests
+```
+
+**3. Start the Backend (Front-API)**
 
 ```bash
 mvn spring-boot:run -pl front-api
@@ -168,12 +190,31 @@ java -jar front-api/target/front-api-0.0.1-SNAPSHOT.jar --spring.profiles.active
 The API will start on `http://localhost:8082`.
 _Note: Data will be empty and non-persistent._
 
-**2. Start the Frontend**
+> `/actuator/health` answers **401** in the `local` profile: this is expected, not a failure.
+> Any HTTP answer, 401 included, proves the API is up. The measurement script treats it that way.
+
+**4. Install the frontend dependencies**
 
 ```bash
 cd frontend
 pnpm install
-pnpm dev
+```
+
+**5. Set the frontend environment variables, then start it**
+
+The Nuxt frontend reads its API endpoint and cookie names from the environment
+([details below](#frontend-environment-variables)). Either create `frontend/.env`:
+
+```
+API_URL=http://localhost:8082
+TOKEN_COOKIE_NAME=access_token
+REFRESH_COOKIE_NAME=refresh_token
+```
+
+or pass them inline (this is what the script does):
+
+```bash
+API_URL=http://localhost:8082 TOKEN_COOKIE_NAME=access_token REFRESH_COOKIE_NAME=refresh_token pnpm dev
 ```
 
 The frontend will be available at `http://localhost:3000`.
