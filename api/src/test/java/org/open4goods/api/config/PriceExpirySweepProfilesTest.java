@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 /**
- * GOU-3114: the expired price sweep is enabled in beta only. Boots Spring with the config location and the profiles
+ * GOU-3114: the expired price sweep is enabled in beta then prod (GOU-3125). Boots Spring with the config location and the profiles
  * of the deployment ({@code classpath:/application.yml}, {@code spring.profiles.active=nudger,<env>}) and reads the
  * resolved properties.
  */
@@ -31,10 +31,10 @@ class PriceExpirySweepProfilesTest {
 	}
 
 	@Test
-	void disabledInProd() {
+	void enabledInProd() {
 		try (ConfigurableApplicationContext context = boot("nudger,prod")) {
 			assertThat(context.getEnvironment().getProperty("api.price-expiry-sweep.enabled", Boolean.class))
-					.isFalse();
+					.isTrue();
 		}
 	}
 
