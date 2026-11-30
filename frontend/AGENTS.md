@@ -242,6 +242,12 @@ Every downstream call should be wrapped in a thin service that:
 - The tracking token is a credential: the tracking page is `noindex`, `no-store`, `Referrer-Policy: no-referrer`, disallowed in `robots.txt`, and `plugins/plausible-question-token.client.ts` rewrites it to `:token` in Plausible events. Never put it in another URL, log or event property.
 - Plausible events: `question-submit`, `question-grill-shown`, `question-grill-answered`, `question-published-view` (`useQuestionsAnalytics`).
 
+## Plausible return-visit marker (GOU-3241)
+
+- `plugins/plausible-return-visit.client.ts` adds `retour_28j` (`oui` when the last visit is 1 to 28 days old, `non` otherwise) to the first pageview of the day, by completing the body of the automatic pageview (`@nuxtjs/plausible` 3.0.2 does not pass `customProperties`; a manual `trackPageview` would double it). Logic and tests: `utils/return-visit.ts`.
+- localStorage keeps only `nudger_derniere_visite` = `AAAA-MM-JJ` (local date), written only when a pageview is really sent. When `plausible-guard.client.ts` disables Plausible, the key is neither read nor written. Storage errors give no property, never an exception.
+- The privacy policy (XWiki page `webpages:default:data-privacy:WebHome`) describes this marker: update it if the key or the window changes.
+
 ## Content review script (GOU-3085)
 
 Manual tool (QA, post-deploy check), not wired in CI. Captures desktop (1440 px) and mobile (iPhone 13) screenshots of
