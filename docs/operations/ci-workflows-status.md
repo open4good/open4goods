@@ -178,13 +178,16 @@ python3 scripts/check_beta_product_pages.py --base-url https://nudger.fr --delay
 ## Contrôles de PR : `PR gate` (GOU-3081)
 
 Un seul workflow, `.github/workflows/pr-gate.yml`, tourne sur **toute** PR vers
-`main`, sans filtre de chemins au déclenchement. Son job final, nommé
+`main`, sans filtre de chemins au déclenchement, et sur chaque groupe de la
+merge queue (`merge_group`, GOU-3133). Son job final, nommé
 **`PR gate`**, est le check requis de la protection de `main` : ne renomme ni
 le workflow ni ce job.
 
 1. Job `changes` : liste les fichiers que la PR change (commit de merge de la
    PR, comparé à son premier parent, le haut de `main`) et en déduit les
-   sorties ci-dessous.
+   sorties ci-dessous. En `merge_group`, il compare `merge_group.base_sha` à
+   `merge_group.head_sha` : un groupe peut empiler plusieurs PR au-dessus de
+   sa base.
 2. Il appelle sous condition les workflows réutilisables (`workflow_call`),
    qui n'ont plus de déclencheur `pull_request` (aucun check en double) :
 
@@ -248,7 +251,12 @@ Notes :
 - Les workflows appelés gardent leurs déclencheurs `push` et
   `workflow_dispatch`. Ils n'ont pas de groupe `concurrency` propre lié à
   `github.workflow` (dans un appel, c'est le nom de l'appelant) : c'est
-  `pr-gate.yml` qui annule le run précédent d'une même PR.
+  `pr-gate.yml` qui annule le run précédent d'une même PR (groupe
+  `pr-gate-<numéro de PR>`). Un groupe de la merge queue a son propre groupe
+  (`pr-gate-<ref de la queue>`) et n'est jamais annulé par la concurrence.
+- Merge queue : aucun workflow appelé ne lit `github.event.pull_request`,
+  `github.head_ref`, `github.base_ref` ni ne commente la PR ; tous tournent
+  donc à l'identique en `merge_group` (checkout du `github.sha` du groupe).
 - `frontend-codeql.yml` reste un workflow séparé, non requis.
 - `frontend-pr.yml` : `pnpm install --frozen-lockfile`, `pnpm lint`,
   `pnpm generate`, `pnpm test --run` et `pnpm build` dans `frontend/`, avec
