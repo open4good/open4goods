@@ -28,6 +28,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.PriceHistoryEntry;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.PriceTrend;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Score;
+import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.dto.ToolResults.AttributeView;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionWeightView;
@@ -125,12 +126,15 @@ public class ProductViewMapper {
     private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
 
     private final LinkService linkService;
+    private final boolean usualPriceMerchantOnly;
 
     /**
      * @param linkService public link builder
+     * @param properties  server settings ({@code mcp.usual-price-merchant-only})
      */
-    public ProductViewMapper(LinkService linkService) {
+    public ProductViewMapper(LinkService linkService, McpServerProperties properties) {
         this.linkService = linkService;
+        this.usualPriceMerchantOnly = properties.isUsualPriceMerchantOnly();
     }
 
     /**
@@ -454,7 +458,7 @@ public class ProductViewMapper {
                 .min(Long::compare)
                 .map(ProductViewMapper::date)
                 .orElse(null);
-        UsualPrice usual = usualPrice(entries, merchant);
+        UsualPrice usual = usualPrice(entries, merchant, usualPriceMerchantOnly);
         return new PriceTrendView(
                 trend == null ? null : round2(trend.actualPrice()),
                 trend == null ? null : trendLabel(trend.trend()),
@@ -471,7 +475,7 @@ public class ProductViewMapper {
     /**
      * The usual price of a history and the merchant it comes from (GOU-3000).
      *
-     * @param price    the usual price, {@code null} below {@link #MIN_HISTORY_POINTS} records
+     * @param price    the usual price, {@code null} when the history gives none
      * @param merchant the merchant whose median it is, {@code null} for the median of all records
      */
     record UsualPrice(Double price, String merchant) {
@@ -479,8 +483,8 @@ public class ProductViewMapper {
 
     /**
      * The usual price of a history: the median of the shown offer's merchant, when it has at least
-     * {@link #MIN_HISTORY_POINTS} records and that median does not exceed the median of all records; otherwise the
-     * median of all records.
+     * {@link #MIN_HISTORY_POINTS} records, capped by the median of all records. Without those records, none
+     * (GOU-3205); with {@code merchantOnly} off, the median of all records, the rule before GOU-3205.
      *
      * <p>The history records the best price of each day, whatever its merchant. On a day without the cheap merchant,
      * a marketplace seller's placeholder price enters it (rueducommerce.fr at 1,031 EUR, fnac.com at 1,000 EUR), and
@@ -491,26 +495,35 @@ public class ProductViewMapper {
      * at 1,000 EUR) must not make its own price usual: the cap keeps the price flagged high. And a merchant only
      * records a price when it holds the best one, so another merchant's records may all be promotions: taking the
      * lowest median of any merchant would make a promotional price usual and flag the regular prices high. The shown
-     * merchant's median is never another merchant's promotion. A history whose records predate GOU-3000 (no
-     * merchant) keeps the former median.
+     * merchant's median is never another merchant's promotion.
+     *
+     * <p>Without 3 records of the shown merchant, there is no usual price (GOU-3205). The history records a price
+     * only when the best price changes, with its merchant, and the records that predate GOU-3000 have no merchant:
+     * most merchants never reach 3 records, and the median of all records they would fall back on is the polluted
+     * one above (339.99 EUR at e.leclerc called 62 % below a usual 902.45 EUR). No figure beats a wrong one.
      *
      * <p>The site's price verdict applies the same rule ({@code calculateUsualPrice} in
      * {@code frontend/app/utils/_product-verdict.ts}): change both together.
      *
-     * @param entries  history records with a finite price
-     * @param merchant merchant of the shown offer, {@code null} when none
+     * @param entries      history records with a finite price
+     * @param merchant     merchant of the shown offer, {@code null} when none
+     * @param merchantOnly {@code mcp.usual-price-merchant-only}: no usual price without 3 records of the merchant
      * @return the usual price, never {@code null} itself
      */
-    static UsualPrice usualPrice(List<PriceHistoryEntry> entries, String merchant) {
+    static UsualPrice usualPrice(List<PriceHistoryEntry> entries, String merchant, boolean merchantOnly) {
         Double all = median(entries.stream().map(PriceHistoryEntry::price).toList());
+        UsualPrice fallback = new UsualPrice(merchantOnly ? null : all, null);
         if (all == null || merchant == null) {
-            return new UsualPrice(all, null);
+            return fallback;
         }
         Double own = median(entries.stream()
                 .filter(entry -> merchant.equals(entry.datasourceName()))
                 .map(PriceHistoryEntry::price)
                 .toList());
-        return own != null && own <= all ? new UsualPrice(own, merchant) : new UsualPrice(all, null);
+        if (own == null) {
+            return fallback;
+        }
+        return own <= all ? new UsualPrice(own, merchant) : new UsualPrice(all, null);
     }
 
     /**

@@ -1,9 +1,16 @@
-import { describe, it, expect } from 'vitest'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import ProductPriceVerdict from './ProductPriceVerdict.vue'
 import { createI18n } from 'vue-i18n'
 import type { ProductDto } from '~~/shared/api-client'
+
+const runtimeConfig = vi.hoisted(() => ({
+  public: { usualPriceMerchantOnly: true },
+}))
+
+mockNuxtImport('useRuntimeConfig', () => () => runtimeConfig)
 
 const VCardStub = defineComponent({
   name: 'VCardStub',
@@ -54,6 +61,10 @@ const i18n = createI18n({
 })
 
 describe('ProductPriceVerdict', () => {
+  afterEach(() => {
+    runtimeConfig.public.usualPriceMerchantOnly = true
+  })
+
   const globalOptions = {
     plugins: [i18n],
     stubs: {
@@ -68,15 +79,22 @@ describe('ProductPriceVerdict', () => {
 
   const makeProductWithHistory = (
     currentPrice: number,
-    entries: number[]
+    entries: number[],
+    recordMerchant: string | null = 'darty.com'
   ): ProductDto => {
+    const datasourceName = recordMerchant ?? undefined
     return {
       offers: {
-        bestPrice: { price: currentPrice, currency: 'EUR' },
+        bestPrice: {
+          price: currentPrice,
+          currency: 'EUR',
+          datasourceName: 'darty.com',
+        },
         newHistory: {
           entries: entries.map((price, idx) => ({
             timestamp: Date.now() - idx * 24 * 60 * 60 * 1000,
             price,
+            datasourceName,
           })),
         },
       },
@@ -127,6 +145,29 @@ describe('ProductPriceVerdict', () => {
 
     expect(wrapper.text()).toContain('Average Price')
     expect(wrapper.text()).toContain('deviation of 2%')
+  })
+
+  it('renders nothing without 3 records of the shown merchant (GOU-3205)', () => {
+    // History recorded before the merchant was stored.
+    const product = makeProductWithHistory(90, [100, 110, 120], null)
+    const wrapper = mount(ProductPriceVerdict, {
+      props: { product },
+      global: globalOptions,
+    })
+
+    expect(wrapper.html()).toBe('<!--v-if-->')
+  })
+
+  it('compares with the median of all records when the switch is off', () => {
+    runtimeConfig.public.usualPriceMerchantOnly = false
+    const product = makeProductWithHistory(90, [100, 110, 120], null)
+    const wrapper = mount(ProductPriceVerdict, {
+      props: { product },
+      global: globalOptions,
+    })
+
+    expect(wrapper.text()).toContain('Good Price')
+    expect(wrapper.text()).toContain('18% lower')
   })
 
   it('renders nothing (v-if hides it) when history entries count is less than 3', () => {

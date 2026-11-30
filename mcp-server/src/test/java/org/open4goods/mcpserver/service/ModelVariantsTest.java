@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ModelVariantsTest {
 
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
-    private final ProductViewMapper mapper = new ProductViewMapper(new LinkService(properties()));
+    private final ProductViewMapper mapper = new ProductViewMapper(new LinkService(properties()), properties());
 
     @Test
     void coloursOfOneModelAndCapacityAreOneLineLedByTheFirst() {

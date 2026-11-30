@@ -71,6 +71,8 @@ mcp:
   default-results: 5
   max-results: 20
   max-compared-products: 3
+  # Usual price from the shown merchant's own records only (GOU-3205); false restores the median of all records.
+  usual-price-merchant-only: "${MCP_USUAL_PRICE_MERCHANT_ONLY:true}"
   # Channels recognised in the ?client= parameter of the install URL; anything else is "autre".
   # Assistants first: the list is also the client families matched in clientInfo.name, in this order.
   known-clients:

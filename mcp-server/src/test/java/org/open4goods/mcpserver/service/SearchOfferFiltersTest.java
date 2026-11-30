@@ -57,7 +57,7 @@ class SearchOfferFiltersTest {
         LinkService links = new LinkService(properties);
         CategoryCatalogService catalog = new CategoryCatalogService(client, links);
         service = new EcoProductService(client, catalog, new CategoryFilterService(client, catalog),
-                new ProductViewMapper(links), links, properties);
+                new ProductViewMapper(links, properties), links, properties);
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?")))
                 .andRespond(withSuccess(fixture("categories-beta.json"), MediaType.APPLICATION_JSON));
     }

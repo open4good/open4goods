@@ -98,7 +98,10 @@ Agents repeat these figures as facts (ADR 0022, amendment "what agents repeat as
 - Prices keep their cents (`round2`). The high price mark is the usual price of the history
   (`ProductViewMapper.usualPrice`, GOU-3000), never front-api's `average`, which a short-lived expensive offer pulls
   up: the median of the shown offer's merchant when it has 3 entries and that median does not exceed the median of
-  all entries, else the median of all entries. Never another merchant's median: a merchant records a price only
+  all entries, else the median of all entries. None when the shown merchant has fewer than 3 entries (GOU-3205): the
+  median of all entries is then mostly marketplace placeholders, and no figure beats a wrong one; `price_advice`
+  then gives `PRIX_BAS` or `DONNEES_INSUFFISANTES` only. `mcp.usual-price-merchant-only: false` restores the median
+  of all entries, as the site's `usualPriceMerchantOnly`. Never another merchant's median: a merchant records a price only
   while it holds the best one, so its entries may all be promotions. Never uncapped: an always expensive merchant
   (a 1,000 EUR marketplace placeholder) would call its own price usual. `medianMerchant` and `lastVariationMerchant`
   name the merchants behind `medianPrice` and `lastVariation`.

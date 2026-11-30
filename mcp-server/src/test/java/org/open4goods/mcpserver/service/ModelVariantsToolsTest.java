@@ -53,7 +53,7 @@ class ModelVariantsToolsTest {
         FrontApiClient client = new FrontApiClient(builder.build(), properties);
         LinkService links = new LinkService(properties);
         CategoryCatalogService catalog = new CategoryCatalogService(client, links);
-        ProductViewMapper mapper = new ProductViewMapper(links);
+        ProductViewMapper mapper = new ProductViewMapper(links, properties);
         service = new EcoProductService(client, catalog, new CategoryFilterService(client, catalog), mapper, links,
                 properties);
         alternatives = new BetterAlternativesService(client, catalog, mapper, links, properties);
