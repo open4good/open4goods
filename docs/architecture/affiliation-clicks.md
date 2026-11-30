@@ -275,8 +275,11 @@ identifier, `null` when unknown or when several advertisers share the datasource
   the response mapping: their sales fall on a single `(annonceur non fourni)` row, their merchants' clicks are
   not measured. `clickRef` is read (Awin `clickRefs.clickRef`) for the sale-to-click matching, not reported yet.
 - Clicks come from `AffiliationClickStatsService.countByMerchant` (merchant = datasource name).
-- Advertiser to datasource: `DatasourceMerchantResolver`, exact match of the Awin programme id (`awinmid` / `mid` of
-  an `awin1.com` link in the datasource `affiliationLinkPrefix` or `affiliatedPortalUrl`); a programme claimed by
+- Advertiser to datasource: `DatasourceMerchantResolver`, exact match of the Awin programme id over the YAML
+  datasources and the volatile datasources of the Awin feed (`AwinFeedService`, the only source of the Awin
+  merchants in production). The id is the datasource `affiliationProgramId` (catalogue "Advertiser ID", or declared
+  in the YAML), otherwise the `awinmid` / `mid` of an `awin1.com` link in `affiliationLinkPrefix` or
+  `affiliatedPortalUrl`. The index is rebuilt when the Awin feed reloads; a programme claimed by
   two datasources matches none; no name matching. An advertiser without datasource keeps its network name and
   `clicksMeasured: false` (`clicks` and `salesPerClick` `null`).
 - Sales not measured (`salesMeasured: false`, all sales fields `null`, never 0): merchants of a network without

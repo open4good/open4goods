@@ -179,6 +179,15 @@ public abstract class AbstractFeedService implements AffiliationProvider {
     }
 
     /**
+     * Returns the cached datasource properties without loading them.
+     *
+     * @return set of DataSourceProperties, {@code null} while not loaded (or after a failed load)
+     */
+    public Set<DataSourceProperties> getLoadedDatasources() {
+        return datasourceCache;
+    }
+
+    /**
      * Loads datasource properties from an external feed source.
      *
      * @return set of DataSourceProperties

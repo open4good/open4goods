@@ -167,6 +167,10 @@ public class AwinFeedService extends AbstractFeedService {
 
             // Instantiate a volatile datasource (cloning an existing one or creating a new one).
             DataSourceProperties ds = getVolatileDatasource(feedKey, feedConfig, feedUrl);
+            if (programId != null) {
+                // The catalogue "Advertiser ID" is the programme of the Awin transactions
+                ds.setAffiliationProgramId(String.valueOf(programId));
+            }
 
             // Optionally set additional CSV parsing options (e.g. language).
             if (feedConfig.getDatasourceLanguageAttribute() != null) {
