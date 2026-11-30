@@ -170,10 +170,12 @@ git config core.hooksPath .githooks
 4. `./scripts/lint.sh` passes locally.
 5. Docs (agents.md, README, ADR, public-API Javadoc, spring-configuration-metadata.json) updated.
 
-**Merge**: `main` requires the `PR gate` check green on an up-to-date branch. If the PR is behind, run `gh pr update-branch <n>` (or rebase), wait for CI on the new SHA, then merge. Never `--admin`.
-Once the merge queue is enabled on `main`: `gh pr merge <n> --squash` adds the PR to the queue once `PR gate` is green;
-the queue runs `PR gate` again on the PR rebuilt on top of `main` (`merge_group` event) and merges it if green. No more
-`gh pr update-branch` loops; a PR removed from the queue (red group) is fixed, then queued again.
+**Merge**: `main` uses a GitHub merge queue (ruleset `main merge queue (GOU-3132)`, squash, required check `PR gate`).
+Once `PR gate` is green on the PR, `gh pr merge <n> --squash` adds it to the queue; the queue runs `PR gate` again on
+the PR rebuilt on top of `main` (`merge_group` event) and merges it if green. The branch does not need to be up to date:
+no `gh pr update-branch` loops. Queue through `gh pr merge` (or the GraphQL `enqueuePullRequest` mutation), not the
+REST merge endpoint. A PR removed from the queue (red group) is fixed, then
+queued again. Never `--admin`. Rollback: delete the ruleset and set `required_status_checks.strict` back to `true`.
 `PR gate` (`.github/workflows/pr-gate.yml`) runs on every PR and calls the Maven, frontend, lint and config
 workflows that the changed paths need; see [docs/operations/ci-workflows-status.md](docs/operations/ci-workflows-status.md).
 
