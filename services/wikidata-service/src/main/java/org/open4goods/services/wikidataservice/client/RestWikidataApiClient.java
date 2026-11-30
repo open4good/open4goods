@@ -2,6 +2,7 @@ package org.open4goods.services.wikidataservice.client;
 
 import java.net.URI;
 import java.net.URLEncoder;
+import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -13,8 +14,11 @@ import org.open4goods.services.wikidataservice.config.WikidataServiceProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatusCode;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -24,8 +28,13 @@ import tools.jackson.databind.ObjectMapper;
  * <p>Respects the Wikidata data-access policy:
  * <ul>
  *   <li>Sends an identifiable {@code User-Agent} on every request.</li>
- *   <li>Handles HTTP 429 by honouring the {@code Retry-After} header before retrying once.</li>
+ *   <li>Handles HTTP 429 by honouring the {@code Retry-After} header before reporting the call as failed.</li>
+ *   <li>Applies the configured connect and read timeouts: a stalled SPARQL query no longer blocks the
+ *       batch thread until the gateway answers 502 (GOU-3232).</li>
  * </ul>
+ *
+ * <p>An answer that Wikidata could not give (5xx, timeout, I/O error, 429, unreadable body) raises a
+ * {@link WikidataUnavailableException}; a 2xx answer without result, or another 4xx, is an empty result.
  *
  * @see <a href="https://www.wikidata.org/wiki/Wikidata:Data_access">Wikidata data access policy</a>
  */
@@ -41,7 +50,14 @@ public class RestWikidataApiClient implements WikidataApiClient {
     public RestWikidataApiClient(WikidataServiceProperties properties) {
         this.properties = properties;
         this.objectMapper = new ObjectMapper();
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(properties.getConnectTimeoutMs()))
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofMillis(properties.getReadTimeoutMs()));
         this.restClient = RestClient.builder()
+                .requestFactory(requestFactory)
                 .defaultHeader(HttpHeaders.USER_AGENT, properties.getUserAgent())
                 .defaultHeader(HttpHeaders.ACCEPT, "application/json")
                 .build();
@@ -63,7 +79,7 @@ public class RestWikidataApiClient implements WikidataApiClient {
                 + "&format=json";
 
         try {
-            String body = fetchWithRetry(url);
+            String body = fetch(url);
             if (body == null) {
                 return Collections.emptyMap();
             }
@@ -76,12 +92,10 @@ public class RestWikidataApiClient implements WikidataApiClient {
             if (entity instanceof Map<?, ?> entityMap) {
                 return (Map<String, Object>) entityMap;
             }
+        } catch (WikidataUnavailableException e) {
+            throw e;
         } catch (Exception e) {
-            if (LOGGER.isDebugEnabled()) {
-                LOGGER.error("Error fetching Wikidata entity {}", qId, e);
-            } else {
-                LOGGER.warn("Error fetching Wikidata entity {}: {}", qId, e.getMessage());
-            }
+            throw new WikidataUnavailableException("Unreadable Wikidata entity " + qId + ": " + e.getMessage(), e);
         }
         return Collections.emptyMap();
     }
@@ -107,7 +121,7 @@ public class RestWikidataApiClient implements WikidataApiClient {
             String encoded = URLEncoder.encode(sparql, StandardCharsets.UTF_8);
             String url = properties.getSparqlEndpoint() + "?query=" + encoded + "&format=json";
 
-            String body = fetchWithRetry(url);
+            String body = fetch(url);
             if (body == null) {
                 return Collections.emptyList();
             }
@@ -135,42 +149,41 @@ public class RestWikidataApiClient implements WikidataApiClient {
                 rows.add(row);
             }
             return rows;
+        } catch (WikidataUnavailableException e) {
+            throw e;
         } catch (Exception e) {
-            if (LOGGER.isDebugEnabled()) {
-                LOGGER.error("SPARQL query failed: {}", sparql, e);
-            } else {
-                LOGGER.warn("SPARQL query failed: {} - {}", e.getMessage(), sparql);
-            }
-            return Collections.emptyList();
+            throw new WikidataUnavailableException("Unreadable SPARQL result: " + e.getMessage(), e);
         }
     }
 
     /**
-     * Fetches the given URL with one retry when a 429 is received.
+     * Fetches the given URL.
      *
      * @param url the URL to fetch
-     * @return response body as string, or null on unrecoverable error
+     * @return response body as string, or null on a 4xx answer other than 429
+     * @throws WikidataUnavailableException on 5xx, 429, timeout or I/O error
      */
-    private String fetchWithRetry(String url) {
+    private String fetch(String url) {
         try {
             return restClient.get()
                     .uri(URI.create(url))
                     .retrieve()
-                    .onStatus(HttpStatusCode::is4xxClientError, (req, resp) -> {
-                        if (resp.getStatusCode().value() == 429) {
-                            handleRateLimitResponse(resp.getHeaders());
-                        } else {
-                            LOGGER.warn("Wikidata 4xx response {} for {}", resp.getStatusCode(), url);
-                        }
+                    .onStatus(status -> status.value() == 429, (req, resp) -> {
+                        handleRateLimitResponse(resp.getHeaders());
+                        throw new WikidataUnavailableException("Wikidata rate-limit (429)");
                     })
                     .body(String.class);
-        } catch (Exception e) {
-            if (LOGGER.isDebugEnabled()) {
-                LOGGER.error("HTTP fetch failed for {}", url, e);
-            } else {
-                LOGGER.warn("HTTP fetch failed for {}: {}", url, e.getMessage());
-            }
+        } catch (WikidataUnavailableException e) {
+            throw e;
+        } catch (HttpClientErrorException e) {
+            LOGGER.warn("Wikidata 4xx response {} for {}", e.getStatusCode(), url);
             return null;
+        } catch (RestClientResponseException e) {
+            LOGGER.warn("HTTP fetch failed for {}: {}", url, e.getStatusCode());
+            throw new WikidataUnavailableException("HTTP fetch failed: " + e.getStatusCode(), e);
+        } catch (RestClientException e) {
+            LOGGER.warn("HTTP fetch failed for {}: {}", url, e.getMessage());
+            throw new WikidataUnavailableException("HTTP fetch failed: " + e.getMessage(), e);
         }
     }
 

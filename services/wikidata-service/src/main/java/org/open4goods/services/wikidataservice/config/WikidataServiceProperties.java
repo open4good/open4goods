@@ -56,8 +56,20 @@ public class WikidataServiceProperties {
     /** Connection timeout for HTTP calls, in milliseconds. */
     private int connectTimeoutMs = 5000;
 
-    /** Read timeout for HTTP calls, in milliseconds. */
+    /**
+     * Read timeout for HTTP calls, in milliseconds, covering the whole response. The GTIN and brand+model SPARQL
+     * queries are indexed lookups answered in about a second; WDQS only gives up after 60 s, with a 502 (GOU-3232).
+     */
     private int readTimeoutMs = 15000;
+
+    /**
+     * Number of consecutive failed products (Wikidata unavailable) after which the completion skips products for
+     * {@link #circuitBreakerOpenDurationMs}. Zero or less disables the circuit breaker.
+     */
+    private int circuitBreakerFailureThreshold = 20;
+
+    /** Duration, in milliseconds, during which the completion skips products once the circuit breaker opens. */
+    private long circuitBreakerOpenDurationMs = 600_000L;
 
     public String getUserAgent() {
         return userAgent;
@@ -145,5 +157,21 @@ public class WikidataServiceProperties {
 
     public void setReadTimeoutMs(int readTimeoutMs) {
         this.readTimeoutMs = readTimeoutMs;
+    }
+
+    public int getCircuitBreakerFailureThreshold() {
+        return circuitBreakerFailureThreshold;
+    }
+
+    public void setCircuitBreakerFailureThreshold(int circuitBreakerFailureThreshold) {
+        this.circuitBreakerFailureThreshold = circuitBreakerFailureThreshold;
+    }
+
+    public long getCircuitBreakerOpenDurationMs() {
+        return circuitBreakerOpenDurationMs;
+    }
+
+    public void setCircuitBreakerOpenDurationMs(long circuitBreakerOpenDurationMs) {
+        this.circuitBreakerOpenDurationMs = circuitBreakerOpenDurationMs;
     }
 }
