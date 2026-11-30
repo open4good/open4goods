@@ -36,6 +36,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
@@ -185,6 +188,8 @@ public class OpenDataService implements HealthIndicator {
     private final Map<String, AtomicLong> exportedRows = new ConcurrentHashMap<>();
     private volatile Runnable passStartHook = () -> { };
     private volatile Runnable passEndHook = () -> { };
+    /** Duration watch of the running (or last) pass (GOU-3237). */
+    private volatile GenerationDurationWatch watch = new GenerationDurationWatch(null);
 
     @Autowired
     public OpenDataService(ProductRepository aggregatedDataRepository,
@@ -342,6 +347,13 @@ public class OpenDataService implements HealthIndicator {
     }
 
     /**
+     * @return the duration watch of the running or last pass (GOU-3237)
+     */
+    GenerationDurationWatch durationWatch() {
+        return watch;
+    }
+
+    /**
      * Starts a generation pass on a dedicated thread (a pass lasts hours: it must not hold a scheduler thread).
      *
      * @return false when generation is disabled by configuration or a pass already runs
@@ -413,15 +425,25 @@ public class OpenDataService implements HealthIndicator {
      * publication has its own status and metrics ({@link OpenDataPublisher}).
      */
     private boolean runPass() {
+        GenerationDurationWatch watch = new GenerationDurationWatch(openDataConfig.getGenerationWarnAfter());
+        this.watch = watch;
+        ScheduledExecutorService watcher = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread thread = new Thread(r, "opendata-duration-watch");
+            thread.setDaemon(true);
+            return thread;
+        });
+        watcher.scheduleAtFixedRate(watch::check, 1, 1, TimeUnit.MINUTES);
         passStartHook.run();
         try {
-            return doRunPass();
+            return doRunPass(watch);
         } finally {
+            watcher.shutdownNow();
+            LOGGER.info(watch.summary());
             passEndHook.run();
         }
     }
 
-    private boolean doRunPass() {
+    private boolean doRunPass(GenerationDurationWatch watch) {
         Instant startedAt = Instant.now();
         OpenDataGenerationStatus previous = status;
         status = new OpenDataGenerationStatus(State.RUNNING, startedAt, null, previous.lastSuccessAt(), null, previous.rows());
@@ -452,15 +474,20 @@ public class OpenDataService implements HealthIndicator {
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
             }
+            watch.outcome("failed");
             return false;
         } finally {
             deleteTmpDirectory();
             sample.stop(meterRegistry.timer("opendata.generation.duration", OUTCOME_TAG, outcome));
             meterRegistry.counter("opendata.generation.runs", OUTCOME_TAG, outcome).increment();
         }
+        watch.outcome(outcome.equals("success") ? "succeeded" : outcome);
         if (publisher.isEnabled()) {
-            publisher.publish(publicationDatasets(published), publicationDatasets(generation.carried()),
+            watch.progress("R2 publication");
+            long publicationStart = System.nanoTime();
+            boolean sent = publisher.publish(publicationDatasets(published), publicationDatasets(generation.carried()),
                     openDataConfig.manifestFile().toPath());
+            watch.step(sent ? "publication" : "failed publication", Duration.ofNanos(System.nanoTime() - publicationStart));
         }
         return true;
     }
@@ -806,6 +833,8 @@ public class OpenDataService implements HealthIndicator {
         try (DatasetWriterManager manager = new DatasetWriterManager(definitions)) {
             List<DatasetWriter> writers = manager.writers();
             ExportProgress progress = new ExportProgress(pass, expected, openDataConfig.getProgressLogInterval());
+            long passStart = System.nanoTime();
+            watch.progress("Open data " + pass + " pass started");
             long count = 0;
             ExportReadReport report = new ExportReadReport();
             try (Stream<Product> stream = read.apply(report)) {
@@ -822,11 +851,12 @@ public class OpenDataService implements HealthIndicator {
                         if (!pause.isZero()) {
                             Thread.sleep(pause);
                         }
-                        progress.update(count);
+                        watch.progress(progress.update(count));
                     }
                 }
             }
-            progress.finish(count);
+            watch.progress(progress.finish(count));
+            watch.step(pass + " pass", Duration.ofNanos(System.nanoTime() - passStart));
             if (report.pageReductions() > 0 || report.skippedProducts() > 0) {
                 LOGGER.warn("Open data {} pass: {} pages read again with fewer products, {} products skipped (alone "
                         + "above the Elasticsearch response buffer): {}", pass, report.pageReductions(),

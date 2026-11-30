@@ -51,7 +51,7 @@ class OpenDataControllerTest {
 		Scheduled scheduled = OpenDataGenerationScheduler.class.getMethod("generateWeekly").getAnnotation(Scheduled.class);
 		new OpenDataGenerationScheduler(openDataService, new org.open4goods.services.opendata.config.OpenDataConfig()).generateWeekly();
 
-		assertThat(scheduled.cron()).isEqualTo("${open-data-config.generation-cron:0 30 1 * * SUN}");
+		assertThat(scheduled.cron()).isEqualTo("${open-data-config.generation-cron:0 0 20 * * SAT}");
 		assertThat(scheduled.zone()).isEqualTo("${open-data-config.generation-zone:Europe/Paris}");
 		verify(openDataService).launchGeneration();
 	}

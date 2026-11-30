@@ -5,8 +5,12 @@ Exploitation du passage hebdomadaire qui produit `gtin.zip`, `isbn.zip` et leurs
 
 ## Planification
 
-- `api` seul, `open-data-config.generation-cron` (`OPEN_DATA_GENERATION_CRON`), par défaut `0 30 1 * * SUN`,
-  fuseau `Europe/Paris` : en dehors de la fenêtre batch (à partir de 12:30, heure serveur) et de la fenêtre de release.
+- `api` seul, `open-data-config.generation-cron` (`OPEN_DATA_GENERATION_CRON`), par défaut `0 0 20 * * SAT`,
+  fuseau `Europe/Paris` (samedi 20:00, GOU-3237). Mesure du 29-30/11 (prod, v1.0.94) : passe principale 15 h 55
+  (131 M produits, ~137 000/min), passe impact 2 min 53, publication 59 min 32, total 16 h 58. Le passage finit donc
+  le dimanche vers 13:00 Paris, hors du train de release (lundi à vendredi) ; il chevauche le batch du dimanche
+  (12:00Z), ce qui ne coûte qu'environ 10 % de débit. Le rattrapage au démarrage (`max-age`, 7 jours) reste cohérent :
+  le manifest est écrit vers le dimanche midi, il a ~6 j 8 h au cron suivant.
   `-` désactive le cron sans désactiver le déclencheur manuel.
 - `open-data-config.generation-enabled` (`OPEN_DATA_GENERATION_ENABLED`, `true` par défaut dans `api`, `false` en
   `local` et `dev`) coupe toute génération.
@@ -27,6 +31,22 @@ Open data main pass: 1200000 / 4800000 products read (25.0 %), 40000 products/mi
 grep "Open data .* pass:" /opt/open4goods/logs/nohup-api.log | tail -n 3
 ```
 
+Durée (GOU-3237) : au-delà de `generation-warn-after` (`20h`), une seule ligne WARN, le passage continue :
+
+```text
+Open data generation still running after 20h00m59s (bound 20h00m00s, not stopped): Open data main pass: ...
+```
+
+En fin de passage, une ligne INFO avec l'issue, la durée totale et celle de chaque étape :
+
+```text
+Open data generation succeeded in 16h58m00s (main pass 15h55m00s, impact pass 0h02m53s, publication 0h59m32s)
+```
+
+```bash
+grep -E "Open data generation (still running|succeeded in|failed in|partial in)" /opt/open4goods/logs/nohup-api.log | tail -n 3
+```
+
 ## Relance manuelle
 
 Clé `admin-key` (secret `O4G_INTERNAL_API_KEY`), brute dans l'en-tête `Authorization`, hors de la fenêtre batch :
@@ -44,10 +64,10 @@ L'ancien `GET /opendata/generate` de `ui` est retiré.
 
 ## Redéploiement différé, bêta et prod (GOU-2298, GOU-2928)
 
-Un passage (~3 h) pose le même marqueur que le batch, `api-batch.marker` (propriété `batch-running-marker`), du
+Un passage (~17 h) pose le même marqueur que le batch, `api-batch.marker` (propriété `batch-running-marker`), du
 début à la fin du passage, publication R2 comprise, échec ou interruption compris. Tant qu'il désigne une api vivante,
 ni le Beta Build ni la release prod ne redémarrent l'api (`DEFERRED: api restart deferred`) : une release taguée
-pendant le passage du dimanche 00:30Z ne le coupe plus (29/11, GOU-2898). Le marqueur est partagé avec le batch : le
+pendant le passage du week-end ne le coupe plus (29/11, GOU-2898). Le marqueur est partagé avec le batch : le
 fichier ne disparaît qu'à la fin du dernier des deux. Voir `ci-workflows-status.md`.
 
 ## Jeu impact refusé (GOU-2308)

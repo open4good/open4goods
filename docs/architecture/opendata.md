@@ -18,7 +18,7 @@ flowchart LR
 ```
 
 - **Génération dans `api` uniquement** (GOU-2248) : `OpenDataGenerationScheduler` (cron
-  `open-data-config.generation-cron`, par défaut dimanche 01:30 Europe/Paris) et `POST /opendata/generate`.
+  `open-data-config.generation-cron`, par défaut samedi 20:00 Europe/Paris, GOU-3237) et `POST /opendata/generate`.
   `front-api` a `generation-enabled: false`, `ui` n'a plus la dépendance `opendata` (GOU-2290) et `OpenDataService`
   n'a plus de `@Scheduled` : seul `api` génère.
 - **Rattrapage au démarrage** (GOU-2929) : un redémarrage de l'api pendant le passage hebdomadaire (release du
@@ -55,6 +55,9 @@ flowchart LR
 - **Progression** : une ligne INFO par passe au plus toutes les `progress-log-interval` (5 min), puis une ligne finale
   (`..., done`) : produits lus, total attendu (compte de l'index au début du passage), %, débit en produits/min, durée
   écoulée et estimation du reste.
+- **Durée** (GOU-3237) : au-delà de `generation-warn-after` (20 h), une seule ligne WARN avec la durée écoulée et la
+  dernière progression ; le passage n'est jamais arrêté. En fin de passage, une ligne INFO
+  (`Open data generation <issue> in ... (main pass ..., impact pass ..., publication ...)`).
 - **Écriture** : un passage écrit dans `opendata/tmp/`, sur le même disque. Il échoue avant toute lecture si l'espace
   libre est inférieur à `min-free-space-ratio` (1,5) fois la taille des zips publiés. Le sha256, les lignes et le
   remplissage des colonnes sont calculés pendant l'écriture.

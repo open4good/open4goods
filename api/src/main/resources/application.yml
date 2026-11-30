@@ -197,9 +197,9 @@ metriks:
 ###############################################
 open-data-config:
   generation-enabled: ${OPEN_DATA_GENERATION_ENABLED:true}
-  # Sunday 01:30 Europe/Paris, outside the batch window (from 12:30 server time) and the release window. "-" disables
-  # the schedule; POST /opendata/generate stays available.
-  generation-cron: ${OPEN_DATA_GENERATION_CRON:0 30 1 * * SUN}
+  # Saturday 20:00 Europe/Paris (GOU-3237): a pass of ~17 h ends on Sunday around 13:00, outside the release train
+  # (Monday to Friday). "-" disables the schedule; POST /opendata/generate stays available.
+  generation-cron: ${OPEN_DATA_GENERATION_CRON:0 0 20 * * SAT}
   generation-zone: Europe/Paris
   # Startup catch-up of a pass lost to a restart (GOU-2929): after the delay, a pass starts if the published manifest
   # is older than max-age (or absent) and none runs.
@@ -216,6 +216,8 @@ open-data-config:
   page-pause: 50ms
   # One INFO progress line per pass at most every 5 minutes: products read, expected total, %, rate, elapsed time.
   progress-log-interval: 5m
+  # One WARN line when a pass (reads and publication) lasts longer, with elapsed time and progress; never stops it.
+  generation-warn-after: 20h
   # Free space required before a pass, as a multiple of the published zips (GOU-823).
   min-free-space-ratio: 1.5
   # A dataset with fewer rows than 90 % of the published manifest or of the index count is refused.

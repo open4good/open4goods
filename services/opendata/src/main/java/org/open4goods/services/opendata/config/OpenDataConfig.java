@@ -76,10 +76,11 @@ public class OpenDataConfig {
     private String isbnPublicFilename = "isbn-open-data.zip";
 
     /**
-     * Cron of the weekly generation, run by the api only (GOU-2248): Sunday 01:30, outside the batch window (from
-     * 12:30 server time) and the release window. {@code -} disables the schedule, the manual trigger stays.
+     * Cron of the weekly generation, run by the api only (GOU-2248): Saturday 20:00 (GOU-3237). A pass of about 17 h
+     * (29-30/11) ends on Sunday around 13:00, outside the release train (Monday to Friday) and, usually, the batch of
+     * Saturday. {@code -} disables the schedule, the manual trigger stays.
      */
-    private String generationCron = "0 30 1 * * SUN";
+    private String generationCron = "0 0 20 * * SAT";
 
     /**
      * Time zone of {@link #generationCron}.
@@ -128,6 +129,12 @@ public class OpenDataConfig {
      * time), logged at INFO (GOU-2556). Zero logs one line per page.
      */
     private Duration progressLogInterval = Duration.ofMinutes(5);
+
+    /**
+     * Duration of a pass (both reads and the R2 publication) beyond which one WARN line is logged, with the elapsed
+     * time and the progress (GOU-3237). The pass is never stopped. Zero or less disables the alert.
+     */
+    private Duration generationWarnAfter = Duration.ofHours(20);
 
     /**
      * Free space required before a pass, as a multiple of the size of the files currently published (GOU-823).
@@ -349,6 +356,14 @@ public class OpenDataConfig {
 
     public void setProgressLogInterval(Duration progressLogInterval) {
         this.progressLogInterval = progressLogInterval;
+    }
+
+    public Duration getGenerationWarnAfter() {
+        return generationWarnAfter;
+    }
+
+    public void setGenerationWarnAfter(Duration generationWarnAfter) {
+        this.generationWarnAfter = generationWarnAfter;
     }
 
     public double getMinFreeSpaceRatio() {
