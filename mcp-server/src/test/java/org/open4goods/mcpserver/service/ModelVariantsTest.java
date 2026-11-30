@@ -15,8 +15,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Grouping of the variants of a model: same category, brand, model and capacity; the first of the list stands for the
- * others. The Crosscall CORE-X5 cases are the GTINs read on beta on 2026-11-29 (64 and 128 GB, model written
- * {@code CORE-X5} or {@code CORE X5 }).
+ * others; a product without capacity joins the only capacity of its model in the list. The Crosscall CORE-X5 cases are
+ * the GTINs read on beta on 2026-11-29 and 2026-11-30 (64 and 128 GB or none, model written {@code CORE-X5} or
+ * {@code CORE X5 }).
  */
 class ModelVariantsTest {
 
@@ -48,18 +49,36 @@ class ModelVariantsTest {
     }
 
     @Test
-    void aProductWithoutCapacityInACategoryThatHasOneStaysAlone() {
+    void aProductWithoutCapacityJoinsTheOnlyCapacityOfItsModelInTheList() {
+        // Beta, 2026-11-30 (GOU-3207): one CORE-X5 without storage was listed next to the 128 GB one.
+        List<ProductSummary> products = group(
+                phone(3700764733707L, "CROSSCALL", "CORE X5 ", null),
+                phone(3700764731116L, "CROSSCALL", "CORE-X5", 128.0),
+                phone(3700764734926L, "CROSSCALL", "STELLAR-M6E", 64.0),
+                phone(3700764737569L, "CROSSCALL", "CORE-X5", 128.0),
+                dishwasher(4061275230390L, "MEDION", "MD 37763", 6.0),
+                dishwasher(4061275230406L, "MEDION", "MD 37763", null));
+
+        assertThat(products).extracting(ProductSummary::gtin, ProductSummary::variantGtins).containsExactly(
+                tuple("3700764733707", List.of("3700764731116", "3700764737569")),
+                tuple("3700764734926", null),
+                tuple("4061275230390", List.of("4061275230406")));
+    }
+
+    @Test
+    void aProductWithoutCapacityStaysAloneWhenItsModelHasSeveralCapacitiesOrNone() {
         // Beta, 2026-11-29: both yellow iPhone 15 Plus are model A3094 without storage, and only one is 128 GB.
         List<ProductSummary> products = group(
                 phone(3700764737187L, "CROSSCALL", "CORE-X5", 64.0),
                 phone(3700764737569L, "CROSSCALL", "CORE X5 ", null),
+                phone(3700764731116L, "CROSSCALL", "CORE-X5", 128.0),
                 phone(195949041020L, "APPLE", "A3094", null),
                 phone(195949041099L, "APPLE", "A3094", null),
                 dishwasher(4061275230406L, "MEDION", "MD 37763", null),
                 dishwasher(4061275230390L, "MEDION", "MD 37763", null));
 
         assertThat(products).extracting(ProductSummary::gtin).containsExactly("3700764737187", "3700764737569",
-                "0195949041020", "0195949041099", "4061275230406", "4061275230390");
+                "3700764731116", "0195949041020", "0195949041099", "4061275230406", "4061275230390");
         assertThat(products).extracting(ProductSummary::variantGtins).containsOnlyNulls();
     }
 
@@ -99,6 +118,25 @@ class ModelVariantsTest {
         assertThat(counter.models()).isEqualTo(2);
         assertThat(counter.has(grey.key())).isTrue();
         assertThat(counter.has(null)).isFalse();
+    }
+
+    @Test
+    void theCounterCountsAProductWithoutCapacityAsGroupWould() {
+        ModelVariants.Counter counter = new ModelVariants.Counter();
+        ModelVariants.Line unsized = line(phone(3700764733707L, "CROSSCALL", "CORE-X5", null));
+        ModelVariants.Line large = line(phone(3700764731116L, "CROSSCALL", "CORE-X5", 128.0));
+        ModelVariants.Line small = line(phone(3700764737187L, "CROSSCALL", "CORE-X5", 64.0));
+
+        // Alone at first, then one model with the 128 GB, then three once a 64 GB makes its storage unknown.
+        assertThat(counter.add(unsized)).isTrue();
+        assertThat(counter.has(unsized.key())).isFalse();
+        assertThat(counter.add(large)).isFalse();
+        assertThat(counter.models()).isEqualTo(1);
+        assertThat(counter.has(unsized.key())).isTrue();
+        assertThat(counter.add(small)).isTrue();
+        assertThat(counter.models()).isEqualTo(3);
+        assertThat(counter.has(unsized.key())).isFalse();
+        assertThat(counter.models()).isEqualTo(ModelVariants.group(List.of(unsized, large, small)).size());
     }
 
     @Test

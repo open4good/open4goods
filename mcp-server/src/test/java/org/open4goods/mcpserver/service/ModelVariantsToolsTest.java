@@ -123,6 +123,49 @@ class ModelVariantsToolsTest {
         server.verify();
     }
 
+    @Test
+    void anAlternativeWithoutStorageJoinsTheOnlyStorageOfItsModel() {
+        // Beta, 2026-11-30 (GOU-3207): the iPhone 15 Plus and one CORE-X5 come without storage from beta's index, so
+        // no band applies, and the CORE-X5 was listed twice.
+        long iphone = 195949041020L;
+        server.expect(once(), requestTo(Matchers.startsWith(FRONT + "/products/" + iphone + "?")))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(card(iphone, "APPLE", "A3094", null, 9.7, 847.0), MediaType.APPLICATION_JSON));
+        expectPage(0, page(phone(3700764731116L, "CORE-X5", 128.0, 20.0, 636.4),
+                phone(3700764733707L, "CORE-X5", null, 20.0, 650.0),
+                phone(3700764733752L, "CORE-Z5", 128.0, 19.0, 700.0)));
+
+        BetterAlternativesResult result = alternatives.find(String.valueOf(iphone), null, 5, null, "claude");
+
+        assertThat(result.alternatives()).extracting(item -> item.product().gtin(),
+                item -> item.product().capacity(), item -> item.product().variantGtins()).containsExactly(
+                        tuple("3700764731116", "128 Go", List.of("3700764733707")),
+                        tuple("3700764733752", "128 Go", null));
+        assertThat(result.note()).contains("Capacité non comparée");
+        server.verify();
+    }
+
+    @Test
+    void aSecondStorageSplitsAModelFromItsUnsizedVariantAndTheLimitStillHolds() {
+        long iphone = 195949041020L;
+        server.expect(once(), requestTo(Matchers.startsWith(FRONT + "/products/" + iphone + "?")))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(card(iphone, "APPLE", "A3094", null, 9.7, 847.0), MediaType.APPLICATION_JSON));
+        expectPage(0, page(phone(3700764731116L, "CORE-X5", 128.0, 20.0, 636.4),
+                phone(3700764733707L, "CORE-X5", null, 20.0, 650.0),
+                phone(3700764737187L, "CORE-X5", 64.0, 20.0, 500.0),
+                phone(3700764733752L, "CORE-Z5", 128.0, 19.0, 700.0)));
+
+        BetterAlternativesResult result = alternatives.find(String.valueOf(iphone), null, 2, null, "claude");
+
+        // Which storage the unsized CORE-X5 has is unknown: it stands alone, and the limit cuts the list at 2.
+        assertThat(result.alternatives()).extracting(item -> item.product().gtin(),
+                item -> item.product().variantGtins()).containsExactly(
+                        tuple("3700764731116", null),
+                        tuple("3700764733707", null));
+        server.verify();
+    }
+
     private void expectPage(int page, String body) {
         server.expect(once(), requestTo(Matchers.startsWith(CARDS)))
                 .andExpect(method(HttpMethod.POST))
@@ -134,19 +177,24 @@ class ModelVariantsToolsTest {
         return new SearchQuery(null, "smartphones", null, null, null, sortBy, limit, null, null, null, null);
     }
 
-    private static String phone(long gtin, String model, double storage, double score, double newPrice) {
+    private static String phone(long gtin, String model, Double storage, double score, double newPrice) {
         return card(gtin, "CROSSCALL", model, storage, score, newPrice);
     }
 
-    /** A rated smartphone card with its storage and one new offer, as {@code POST /products/cards} gives it. */
-    private static String card(long gtin, String brand, String model, double storage, double score, double newPrice) {
+    /**
+     * A rated smartphone card with its storage ({@code null}: none) and one new offer, as {@code POST /products/cards}
+     * gives it.
+     */
+    private static String card(long gtin, String brand, String model, Double storage, double score, double newPrice) {
         String offer = "{\"datasourceName\":\"boulanger.com\",\"condition\":\"NEW\",\"affiliationToken\":\"fake-token-"
                 + gtin + "\",\"url\":\"/contrib/fake-token-" + gtin + "\",\"price\":" + newPrice
                 + ",\"currency\":\"EUR\"}";
         return "{\"gtin\":" + gtin + ",\"fullSlug\":\"/smartphones/" + gtin + "\",\"base\":{\"gtin\":" + gtin
                 + ",\"vertical\":\"smartphones\"},\"identity\":{\"brand\":\"" + brand + "\",\"model\":\"" + model
-                + "\"},\"attributes\":{\"indexedAttributes\":{\"STORAGE_CAPACITY\":{\"name\":\"STORAGE_CAPACITY\","
-                + "\"value\":\"" + (int) storage + "\",\"numericValue\":" + storage + "}}},\"scores\":{\"scores\":"
+                + "\"},\"attributes\":{\"indexedAttributes\":{" + (storage == null ? ""
+                        : "\"STORAGE_CAPACITY\":{\"name\":\"STORAGE_CAPACITY\",\"value\":\"" + storage.intValue()
+                                + "\",\"numericValue\":" + storage + "}")
+                + "}},\"scores\":{\"scores\":"
                 + "{\"ECOSCORE\":{\"id\":\"ECOSCORE\",\"value\":" + score + "}},\"impactScore\":{\"status\":\"RATED\","
                 + "\"methodologyVersion\":2,\"currentMethodologyVersion\":2}},\"offers\":{\"offersCount\":1,"
                 + "\"bestPrice\":" + offer + ",\"bestNewOffer\":" + offer + ",\"offersByCondition\":{\"NEW\":[" + offer

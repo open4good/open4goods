@@ -159,8 +159,10 @@ public class BetterAlternativesService {
                 break;
             }
         }
-        // The variants of a model are one alternative: the first in the ImpactScore order stands for them.
+        // The variants of a model are one alternative: the first in the ImpactScore order stands for them. A second
+        // capacity may split a model from its unsized variants, hence the cut.
         List<BetterAlternative> alternatives = ModelVariants.group(kept).stream()
+                .limit(size)
                 .map(summary -> new BetterAlternative(summary, gains.get(summary.gtin())))
                 .toList();
         boolean partial = !exhausted && alternatives.size() < size;
