@@ -29,7 +29,7 @@
               <div class="nudge-toggle-card__body">
                 <div class="nudge-toggle-card__icon-rail">
                   <div class="nudge-toggle-card__icon-shell">
-                    <v-icon :icon="getSubsetIcon(subset)" size="24" />
+                    <v-icon icon="mdi-sprout" size="24" />
                   </div>
                 </div>
 
@@ -74,9 +74,6 @@ const isSelected = (subsetId?: string | null) =>
 
 const isDisabled = (subsetId?: string | null) =>
   Boolean(props.isZeroResults) && !isSelected(subsetId)
-
-const getSubsetIcon = (subset: VerticalSubsetDto) =>
-  subset.mdiIcon ?? 'mdi-sprout'
 
 const toggle = (subsetId: string) => {
   if (isDisabled(subsetId)) {

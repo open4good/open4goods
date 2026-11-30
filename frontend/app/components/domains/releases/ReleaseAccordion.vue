@@ -128,8 +128,9 @@ const expanded = ref<string[]>([])
 watch(
   () => props.releases,
   list => {
-    if (list.length > 0) {
-      expanded.value = [list[0]?.slug]
+    const firstSlug = list[0]?.slug
+    if (firstSlug) {
+      expanded.value = [firstSlug]
     }
   },
   { immediate: true }

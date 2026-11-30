@@ -1,6 +1,14 @@
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 
 const messages: Record<string, string> = {
   'pwa.install.title': 'Install Nudger',
@@ -80,6 +88,8 @@ const ClientOnlyStub = defineComponent({
   },
 })
 
+// Renders only the slots VAlert really has (Vuetify 4: no `actions` slot), so
+// a button placed in an unknown slot disappears here as it does in the app.
 const VAlertStub = defineComponent({
   name: 'VAlertStub',
   props: {
@@ -99,9 +109,6 @@ const VAlertStub = defineComponent({
             : null,
           slots.default
             ? h('div', { class: 'v-alert-stub__content' }, slots.default())
-            : null,
-          slots.actions
-            ? h('div', { class: 'v-alert-stub__actions' }, slots.actions())
             : null,
         ]
       )
@@ -196,16 +203,12 @@ describe('PwaInstallPrompt', () => {
     offlineReady.value = true
     await nextTick()
 
-    expect(wrapper.find('[data-test="pwa-offline-ready"]').exists()).toBe(
-      false
-    )
+    expect(wrapper.find('[data-test="pwa-offline-ready"]').exists()).toBe(false)
 
     vi.advanceTimersByTime(2000)
     await nextTick()
 
-    expect(wrapper.find('[data-test="pwa-offline-ready"]').exists()).toBe(
-      true
-    )
+    expect(wrapper.find('[data-test="pwa-offline-ready"]').exists()).toBe(true)
   })
 
   it('shows the offline-ready toast at most once per session', async () => {
@@ -216,9 +219,7 @@ describe('PwaInstallPrompt', () => {
     vi.advanceTimersByTime(2000)
     await nextTick()
 
-    expect(wrapper.find('[data-test="pwa-offline-ready"]').exists()).toBe(
-      false
-    )
+    expect(wrapper.find('[data-test="pwa-offline-ready"]').exists()).toBe(false)
   })
 
   it('renders the offline-ready toast as a non-blocking snackbar, not an overlay', async () => {

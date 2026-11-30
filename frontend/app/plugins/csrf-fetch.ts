@@ -34,3 +34,10 @@ export default defineNuxtPlugin(nuxtApp => {
   globalThis.$fetch = csrfFetch
   nuxtApp.$fetch = csrfFetch
 })
+
+declare module '#app' {
+  interface NuxtApp {
+    /** Replaced above by the CSRF-aware fetch; read as `useNuxtApp().$fetch`. */
+    $fetch: typeof globalThis.$fetch
+  }
+}

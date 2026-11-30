@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
+import type { VBtn } from 'vuetify/components'
 
 import QuestionTrackingView from './QuestionTrackingView.vue'
 
@@ -50,7 +51,11 @@ describe('QuestionTrackingView', () => {
       publishedPath: '/tv/questions/q',
     })
     expect(
-      wrapper.findComponent('[data-test="tracking-published-link"]').props('to')
+      wrapper
+        .findComponent<typeof VBtn>(
+          '[data-test="tracking-published-link"]'
+        )
+        .props('to')
     ).toBe('/tv/questions/q')
   })
 

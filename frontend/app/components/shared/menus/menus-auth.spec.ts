@@ -531,7 +531,7 @@ describe('Shared menu authentication controls', () => {
     fetchMock.mockResolvedValue({ success: true })
 
     const wrapper = await mountSuspended(TheHeroMenu, heroMountOptions)
-    useNuxtApp().$fetch = fetchMock
+    useNuxtApp().$fetch = fetchMock as unknown as typeof $fetch
 
     const clearItem = wrapper.get('[data-testid="hero-clear-cache"]')
     await clearItem.trigger('click')
@@ -551,7 +551,7 @@ describe('Shared menu authentication controls', () => {
     fetchMock.mockResolvedValue({ success: true })
 
     const wrapper = await mountSuspended(TheMobileMenu, mobileMountOptions)
-    useNuxtApp().$fetch = fetchMock
+    useNuxtApp().$fetch = fetchMock as unknown as typeof $fetch
     const clearCacheItem = wrapper.get('[data-testid="mobile-clear-cache"]')
 
     await clearCacheItem.trigger('click')

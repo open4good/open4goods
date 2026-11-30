@@ -15,7 +15,7 @@
           <p class="pwa-prompts__description">
             {{ installDescription }}
           </p>
-          <template #actions>
+          <div class="pwa-prompts__actions">
             <v-btn
               color="primary"
               size="small"
@@ -34,7 +34,7 @@
             >
               {{ installDismissLabel }}
             </v-btn>
-          </template>
+          </div>
         </v-alert>
       </Transition>
 
@@ -52,7 +52,7 @@
           <p class="pwa-prompts__description">
             {{ updateDescription }}
           </p>
-          <template #actions>
+          <div class="pwa-prompts__actions">
             <v-btn
               color="warning"
               size="small"
@@ -61,7 +61,7 @@
             >
               {{ updateCta }}
             </v-btn>
-          </template>
+          </div>
         </v-alert>
       </Transition>
 
@@ -211,6 +211,12 @@ const handleUpdate = async () => {
 .pwa-prompts__description
   margin-bottom: 0
   font-size: 0.95rem
+
+.pwa-prompts__actions
+  display: flex
+  flex-wrap: wrap
+  gap: 8px
+  margin-top: 12px
 
 .pwa-prompts__snackbar-title
   font-weight: 600

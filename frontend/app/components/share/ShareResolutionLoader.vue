@@ -51,11 +51,11 @@
 import { computed } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ShareResolutionStatus } from '~~/shared/api-client'
+import type { ShareResolutionResponseDtoStatusEnum } from '~~/shared/api-client'
 
 const props = defineProps({
   status: {
-    type: String as PropType<ShareResolutionStatus | null>,
+    type: String as PropType<ShareResolutionResponseDtoStatusEnum | null>,
     default: null,
   },
   message: {

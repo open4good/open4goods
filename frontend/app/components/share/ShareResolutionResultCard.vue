@@ -17,14 +17,14 @@
         <ImpactScore
           v-if="candidate.impactScore != null"
           :score="candidate.impactScore"
-          size="large"
+          size="lg"
           show-value
           flat
         />
         <ImpactScore
           v-else-if="candidate.ecoScore != null"
           :score="candidate.ecoScore"
-          size="large"
+          size="lg"
           show-value
           flat
         />

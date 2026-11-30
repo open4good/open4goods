@@ -38,9 +38,6 @@
 
                 <div class="nudge-toggle-card__content">
                   <p class="nudge-toggle-card__title">{{ score.title }}</p>
-                  <p v-if="score.caption" class="nudge-toggle-card__caption">
-                    {{ score.caption }}
-                  </p>
                 </div>
               </div>
             </v-card>
