@@ -43,94 +43,140 @@ import {
 export interface AttributeConfigDto {
   /**
    * Unique key identifying the attribute.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   key?: string
   /**
    * Icon associated with the attribute.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   icon?: string
   /**
    * Localised unit displayed for this attribute.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   unit?: string
   /**
    * Localised suffix appended to the attribute value for compact rendering.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   suffix?: string
   /**
    * Localised display name for this attribute.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   name?: string
   /**
    * Type of filtering applied for this attribute.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   filteringType?: AttributeConfigDtoFilteringTypeEnum
   /**
    * Identifiers of the Icecat features mapped to this attribute.
+   * @type {Set<number>}
+   * @memberof AttributeConfigDto
    */
   icecatFeaturesIds?: Set<number>
   /**
    * Cross-referential mappings to Icecat, EPREL, ETIM and Wikidata.
+   * @type {AttributeReferentials}
+   * @memberof AttributeConfigDto
    */
   referentials?: AttributeReferentials
   /**
    * Indicates whether this attribute is exposed as a score.
+   * @type {boolean}
+   * @memberof AttributeConfigDto
    */
   asScore?: boolean
   /**
    * Localised label used when the attribute is rendered as a score.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   scoreTitle?: string
   /**
    * Localised description of what the score represents.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   scoreDescription?: string
   /**
    * Localised explanation of why this score is important.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   scoreUtility?: string
   /**
    * Composite scores in which this attribute participates.
+   * @type {Set<string>}
+   * @memberof AttributeConfigDto
    */
   participateInScores?: Set<string>
   /**
    * Lifecycle stages (ACV) represented by this score.
+   * @type {Set<string>}
+   * @memberof AttributeConfigDto
    */
   participateInACV?: Set<AttributeConfigDtoParticipateInACVEnum>
   /**
    * Comparison rule applied for user-facing explanations.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   userBetterIs?: AttributeConfigDtoUserBetterIsEnum
   /**
    * Comparison rule applied for impact scoring.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   impactBetterIs?: AttributeConfigDtoImpactBetterIsEnum
   /**
    * Scoring configuration used for this attribute.
+   * @type {ScoreScoringConfigDto}
+   * @memberof AttributeConfigDto
    */
   scoring?: ScoreScoringConfigDto
   /**
    * Ordering applied when displaying attribute values.
+   * @type {string}
+   * @memberof AttributeConfigDto
    */
   attributeValuesOrdering?: AttributeConfigDtoAttributeValuesOrderingEnum
   /**
    * When true, the attribute values ordering is reversed.
+   * @type {boolean}
+   * @memberof AttributeConfigDto
    */
   attributeValuesReverseOrder?: boolean
   /**
    * Attribute synonyms keyed by datasource name.
+   * @type {{ [key: string]: Set<string>; }}
+   * @memberof AttributeConfigDto
    */
   synonyms?: { [key: string]: Set<string> }
   /**
    * Custom parser configuration used to normalize attribute values.
+   * @type {AttributeParserConfig}
+   * @memberof AttributeConfigDto
    */
   parser?: AttributeParserConfig
   /**
    * Mapping used to convert textual values to numerics when relevant.
+   * @type {{ [key: string]: number; }}
+   * @memberof AttributeConfigDto
    */
   numericMapping?: { [key: string]: number }
   /**
    * Static replacements applied to attribute values.
+   * @type {{ [key: string]: string; }}
+   * @memberof AttributeConfigDto
    */
   mappings?: { [key: string]: string }
 }

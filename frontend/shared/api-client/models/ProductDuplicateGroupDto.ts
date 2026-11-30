@@ -21,18 +21,26 @@ import { mapValues } from '../runtime'
 export interface ProductDuplicateGroupDto {
   /**
    * Whether this page is the master page of its group
+   * @type {boolean}
+   * @memberof ProductDuplicateGroupDto
    */
   master?: boolean
   /**
    * GTIN of the master page
+   * @type {string}
+   * @memberof ProductDuplicateGroupDto
    */
   masterGtin?: string
   /**
    * Canonical path of the master page, built like fullSlug: the rel=canonical of the other pages of the group
+   * @type {string}
+   * @memberof ProductDuplicateGroupDto
    */
   masterFullSlug?: string
   /**
    * GTINs of the other pages of the group, by increasing value
+   * @type {Array<string>}
+   * @memberof ProductDuplicateGroupDto
    */
   alternativeGtins?: Array<string>
 }

@@ -29,10 +29,14 @@ import {
 export interface AssistantConfigDto {
   /**
    * Identifier of the assistant configuration.
+   * @type {string}
+   * @memberof AssistantConfigDto
    */
   id?: string
   /**
    * Nudge tool configuration used by the assistant.
+   * @type {NudgeToolConfigDto}
+   * @memberof AssistantConfigDto
    */
   config?: NudgeToolConfigDto
 }

@@ -21,28 +21,40 @@ import { mapValues } from '../runtime'
 export interface ProblemDetail {
   /**
    *
+   * @type {string}
+   * @memberof ProblemDetail
    */
   type?: string
   /**
    *
+   * @type {string}
+   * @memberof ProblemDetail
    */
   title?: string
   /**
    *
+   * @type {number}
+   * @memberof ProblemDetail
    */
   status?: number
   /**
    *
+   * @type {string}
+   * @memberof ProblemDetail
    */
   detail?: string
   /**
    *
+   * @type {string}
+   * @memberof ProblemDetail
    */
   instance?: string
   /**
    *
+   * @type {{ [key: string]: any; }}
+   * @memberof ProblemDetail
    */
-  properties?: { [key: string]: any | null }
+  properties?: { [key: string]: any }
 }
 
 /**

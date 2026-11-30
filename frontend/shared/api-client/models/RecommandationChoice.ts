@@ -21,18 +21,26 @@ import { mapValues } from '../runtime'
 export interface RecommandationChoice {
   /**
    *
+   * @type {string}
+   * @memberof RecommandationChoice
    */
   name?: string
   /**
    *
+   * @type {string}
+   * @memberof RecommandationChoice
    */
   queryFragment?: string
   /**
    *
+   * @type {boolean}
+   * @memberof RecommandationChoice
    */
   defaultChoice?: boolean
   /**
    *
+   * @type {number}
+   * @memberof RecommandationChoice
    */
   divid?: number
 }

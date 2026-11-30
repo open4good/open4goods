@@ -21,10 +21,14 @@ import { mapValues } from '../runtime'
 export interface UploadedLabel {
   /**
    *
+   * @type {number}
+   * @memberof UploadedLabel
    */
   orderNumber?: number
   /**
    *
+   * @type {string}
+   * @memberof UploadedLabel
    */
   value?: string
 }

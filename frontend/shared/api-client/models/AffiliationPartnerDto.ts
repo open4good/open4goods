@@ -21,30 +21,44 @@ import { mapValues } from '../runtime'
 export interface AffiliationPartnerDto {
   /**
    * Stable identifier of the partner.
+   * @type {string}
+   * @memberof AffiliationPartnerDto
    */
   id?: string
   /**
    * Human readable partner name.
+   * @type {string}
+   * @memberof AffiliationPartnerDto
    */
   name?: string
   /**
    * Landing page URL used for affiliation redirection.
+   * @type {string}
+   * @memberof AffiliationPartnerDto
    */
   affiliationLink?: string
   /**
    * Public portal URL of the partner.
+   * @type {string}
+   * @memberof AffiliationPartnerDto
    */
   portalUrl?: string
   /**
    * Computed logo URL served by the front API.
+   * @type {string}
+   * @memberof AffiliationPartnerDto
    */
   logoUrl?: string
   /**
    * Computed favicon URL served by the front API.
+   * @type {string}
+   * @memberof AffiliationPartnerDto
    */
   faviconUrl?: string
   /**
    * ISO 3166-1 alpha-2 country codes where the partner operates.
+   * @type {Array<string>}
+   * @memberof AffiliationPartnerDto
    */
   countryCodes?: Array<string>
 }

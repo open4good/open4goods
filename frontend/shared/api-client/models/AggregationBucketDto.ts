@@ -21,18 +21,26 @@ import { mapValues } from '../runtime'
 export interface AggregationBucketDto {
   /**
    * Bucket identifier. For numeric histograms this is the lower bound.
+   * @type {string}
+   * @memberof AggregationBucketDto
    */
   key?: string
   /**
    * Upper bound when the bucket represents a numeric range.
+   * @type {number}
+   * @memberof AggregationBucketDto
    */
   to?: number
   /**
    * Number of matching products contained in the bucket.
+   * @type {number}
+   * @memberof AggregationBucketDto
    */
   count?: number
   /**
    * Whether this bucket corresponds to documents missing the aggregated field.
+   * @type {boolean}
+   * @memberof AggregationBucketDto
    */
   missing?: boolean
 }

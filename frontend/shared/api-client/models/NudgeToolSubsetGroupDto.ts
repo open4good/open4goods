@@ -21,26 +21,38 @@ import { mapValues } from '../runtime'
 export interface NudgeToolSubsetGroupDto {
   /**
    * Identifier of the subset group used to cluster subsets.
+   * @type {string}
+   * @memberof NudgeToolSubsetGroupDto
    */
   id?: string
   /**
    * Localised title displayed for the group.
+   * @type {string}
+   * @memberof NudgeToolSubsetGroupDto
    */
   title?: string
   /**
    * Optional description shown under the group title.
+   * @type {string}
+   * @memberof NudgeToolSubsetGroupDto
    */
   description?: string
   /**
    * Material Design icon decorating the group header.
+   * @type {string}
+   * @memberof NudgeToolSubsetGroupDto
    */
   mdiIcon?: string
   /**
    * Layout hint for the frontend (e.g. grid, list).
+   * @type {string}
+   * @memberof NudgeToolSubsetGroupDto
    */
   layout?: string
   /**
    * Custom call-to-action label for the group step.
+   * @type {string}
+   * @memberof NudgeToolSubsetGroupDto
    */
   ctaLabel?: string
 }

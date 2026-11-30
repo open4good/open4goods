@@ -36,10 +36,14 @@ import {
 export interface PageDtoProductDto {
   /**
    * Pagination metadata
+   * @type {PageMetaDto}
+   * @memberof PageDtoProductDto
    */
   page?: PageMetaDto
   /**
    * Current page content, to be localised using the domainLanguage query parameter when supported.
+   * @type {Array<ProductDto>}
+   * @memberof PageDtoProductDto
    */
   data?: Array<ProductDto>
 }

@@ -21,22 +21,32 @@ import { mapValues } from '../runtime'
 export interface FeedbackIssueDto {
   /**
    * Identifiant technique de l'issue (valeur GitHub).
+   * @type {string}
+   * @memberof FeedbackIssueDto
    */
   id?: string
   /**
    * Numéro séquentiel de l'issue sur GitHub.
+   * @type {number}
+   * @memberof FeedbackIssueDto
    */
   number?: number
   /**
    * Titre de l'issue.
+   * @type {string}
+   * @memberof FeedbackIssueDto
    */
   title?: string
   /**
    * Lien public vers l'issue GitHub.
+   * @type {string}
+   * @memberof FeedbackIssueDto
    */
   url?: string
   /**
    * Nombre total de votes enregistrés pour cette issue.
+   * @type {number}
+   * @memberof FeedbackIssueDto
    */
   votes?: number
 }

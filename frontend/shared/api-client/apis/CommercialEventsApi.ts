@@ -13,16 +13,10 @@
  */
 
 import * as runtime from '../runtime'
-import {
-  type CommercialEvent,
-  CommercialEventFromJSON,
-  CommercialEventToJSON,
-} from '../models/CommercialEvent'
+import type { CommercialEvent } from '../models/index'
+import { CommercialEventFromJSON, CommercialEventToJSON } from '../models/index'
 
 export interface CommercialEventsRequest {
-  /**
-   * Language driving localisation of textual fields.
-   */
   domainLanguage: CommercialEventsDomainLanguageEnum
 }
 
@@ -31,11 +25,13 @@ export interface CommercialEventsRequest {
  */
 export class CommercialEventsApi extends runtime.BaseAPI {
   /**
-   * Creates request options for commercialEvents without sending the request
+   * Return configured commercial events for the requested domain language.
+   * List commercial events
    */
-  async commercialEventsRequestOpts(
-    requestParameters: CommercialEventsRequest
-  ): Promise<runtime.RequestOpts> {
+  async commercialEventsRaw(
+    requestParameters: CommercialEventsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<CommercialEvent>>> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -58,11 +54,7 @@ export class CommercialEventsApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -75,25 +67,15 @@ export class CommercialEventsApi extends runtime.BaseAPI {
 
     let urlPath = `/commercial-events`
 
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Return configured commercial events for the requested domain language.
-   * List commercial events
-   */
-  async commercialEventsRaw(
-    requestParameters: CommercialEventsRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<Array<CommercialEvent>>> {
-    const requestOptions =
-      await this.commercialEventsRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
+    )
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       jsonValue.map(CommercialEventFromJSON)

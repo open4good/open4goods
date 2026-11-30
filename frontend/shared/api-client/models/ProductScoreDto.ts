@@ -36,66 +36,98 @@ import {
 export interface ProductScoreDto {
   /**
    * Score id
+   * @type {string}
+   * @memberof ProductScoreDto
    */
   id?: string
   /**
    * Score name
+   * @type {string}
+   * @memberof ProductScoreDto
    */
   name?: string
   /**
    * Score description
+   * @type {string}
+   * @memberof ProductScoreDto
    */
   description?: string
   /**
    * Whether the score is virtual
+   * @type {boolean}
+   * @memberof ProductScoreDto
    */
   virtual?: boolean
   /**
    * Raw score value
+   * @type {number}
+   * @memberof ProductScoreDto
    */
   value?: number | null
   /**
    * Absolute cardinality information
+   * @type {ProductCardinalityDto}
+   * @memberof ProductScoreDto
    */
   absolute?: ProductCardinalityDto
   /**
    * Relative cardinality information
+   * @type {ProductCardinalityDto}
+   * @memberof ProductScoreDto
    */
   relativ?: ProductCardinalityDto
   /**
    * Additional metadata
+   * @type {{ [key: string]: string; }}
+   * @memberof ProductScoreDto
    */
   metadatas?: { [key: string]: string }
   /**
    * Ranking of the product for this score
+   * @type {number}
+   * @memberof ProductScoreDto
    */
   ranking?: number | null
   /**
    * Details for the product with the lowest score
+   * @type {ProductReferenceDto}
+   * @memberof ProductScoreDto
    */
   lowestScore?: ProductReferenceDto
   /**
    * Details for the product with the highest score
+   * @type {ProductReferenceDto}
+   * @memberof ProductScoreDto
    */
   highestScore?: ProductReferenceDto
   /**
    * Percentage representation of the score on a 0-100 scale
+   * @type {number}
+   * @memberof ProductScoreDto
    */
   percent?: number | null
   /**
    * Score scaled on 0-20
+   * @type {number}
+   * @memberof ProductScoreDto
    */
   on20?: number | null
   /**
    * Absolute value formatted as text
+   * @type {string}
+   * @memberof ProductScoreDto
    */
   absoluteValue?: string | null
   /**
    * Relative value formatted as text
+   * @type {string}
+   * @memberof ProductScoreDto
    */
   relativeValue?: string | null
   /**
    * Letter grade representation
+   * @type {string}
+   * @memberof ProductScoreDto
    */
   letter?: string | null
 }
@@ -125,12 +157,7 @@ export function ProductScoreDtoFromJSONTyped(
     name: json['name'] == null ? undefined : json['name'],
     description: json['description'] == null ? undefined : json['description'],
     virtual: json['virtual'] == null ? undefined : json['virtual'],
-    value:
-      json['value'] === undefined
-        ? undefined
-        : json['value'] === null
-          ? null
-          : json['value'],
+    value: json['value'] == null ? undefined : json['value'],
     absolute:
       json['absolute'] == null
         ? undefined
@@ -140,12 +167,7 @@ export function ProductScoreDtoFromJSONTyped(
         ? undefined
         : ProductCardinalityDtoFromJSON(json['relativ']),
     metadatas: json['metadatas'] == null ? undefined : json['metadatas'],
-    ranking:
-      json['ranking'] === undefined
-        ? undefined
-        : json['ranking'] === null
-          ? null
-          : json['ranking'],
+    ranking: json['ranking'] == null ? undefined : json['ranking'],
     lowestScore:
       json['lowestScore'] == null
         ? undefined
@@ -154,36 +176,13 @@ export function ProductScoreDtoFromJSONTyped(
       json['highestScore'] == null
         ? undefined
         : ProductReferenceDtoFromJSON(json['highestScore']),
-    percent:
-      json['percent'] === undefined
-        ? undefined
-        : json['percent'] === null
-          ? null
-          : json['percent'],
-    on20:
-      json['on20'] === undefined
-        ? undefined
-        : json['on20'] === null
-          ? null
-          : json['on20'],
+    percent: json['percent'] == null ? undefined : json['percent'],
+    on20: json['on20'] == null ? undefined : json['on20'],
     absoluteValue:
-      json['absoluteValue'] === undefined
-        ? undefined
-        : json['absoluteValue'] === null
-          ? null
-          : json['absoluteValue'],
+      json['absoluteValue'] == null ? undefined : json['absoluteValue'],
     relativeValue:
-      json['relativeValue'] === undefined
-        ? undefined
-        : json['relativeValue'] === null
-          ? null
-          : json['relativeValue'],
-    letter:
-      json['letter'] === undefined
-        ? undefined
-        : json['letter'] === null
-          ? null
-          : json['letter'],
+      json['relativeValue'] == null ? undefined : json['relativeValue'],
+    letter: json['letter'] == null ? undefined : json['letter'],
   }
 }
 

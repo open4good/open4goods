@@ -21,14 +21,20 @@ import { mapValues } from '../runtime'
 export interface BarcodeAggregationProperties {
   /**
    *
+   * @type {number}
+   * @memberof BarcodeAggregationProperties
    */
   qrCodeSize?: number
   /**
    *
+   * @type {number}
+   * @memberof BarcodeAggregationProperties
    */
   gtinSize?: number
   /**
    *
+   * @type {number}
+   * @memberof BarcodeAggregationProperties
    */
   datamatrixSize?: number
 }

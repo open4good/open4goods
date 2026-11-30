@@ -29,6 +29,8 @@ import {
 export interface SortRequestDto {
   /**
    * Sort options applied in order of appearance
+   * @type {Array<SortOption>}
+   * @memberof SortRequestDto
    */
   sorts?: Array<SortOption>
 }

@@ -43,23 +43,33 @@ import {
 export interface ProductSearchRequestDto {
   /**
    * Sort criteria applied to the result set.
+   * @type {SortRequestDto}
+   * @memberof ProductSearchRequestDto
    */
   sort?: SortRequestDto
   /**
    * Aggregations computed alongside the result set.
+   * @type {AggregationRequestDto}
+   * @memberof ProductSearchRequestDto
    */
   aggs?: AggregationRequestDto
   /**
    * Filter clauses restricting the result set.
+   * @type {FilterRequestDto}
+   * @memberof ProductSearchRequestDto
    */
   filters?: FilterRequestDto
   /**
    * Deprecated compatibility field. Accepted but ignored; search is always lexical.
+   * @type {boolean}
+   * @memberof ProductSearchRequestDto
    * @deprecated
    */
   semanticSearch?: boolean
   /**
    * Deprecated compatibility field. Accepted but ignored; search is always lexical.
+   * @type {string}
+   * @memberof ProductSearchRequestDto
    * @deprecated
    */
   searchType?: string

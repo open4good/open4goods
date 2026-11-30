@@ -21,18 +21,26 @@ import { mapValues } from '../runtime'
 export interface VerticalStatsDto {
   /**
    * Total number of products in this vertical (including excluded).
+   * @type {number}
+   * @memberof VerticalStatsDto
    */
   totalProducts?: number
   /**
    * Number of excluded products in this vertical.
+   * @type {number}
+   * @memberof VerticalStatsDto
    */
   excludedProducts?: number
   /**
    * Number of valid products (active, with offers) in this vertical.
+   * @type {number}
+   * @memberof VerticalStatsDto
    */
   validProducts?: number
   /**
    * Number of rated products (having an ECOSCORE) in this vertical.
+   * @type {number}
+   * @memberof VerticalStatsDto
    */
   ratedProducts?: number
 }

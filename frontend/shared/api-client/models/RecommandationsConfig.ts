@@ -29,6 +29,8 @@ import {
 export interface RecommandationsConfig {
   /**
    *
+   * @type {Array<RecommandationCriteria>}
+   * @memberof RecommandationsConfig
    */
   recommandations: Array<RecommandationCriteria>
 }

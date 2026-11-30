@@ -12,13 +12,7 @@
  * Do not edit the class manually.
  */
 
-import {
-  mapValues,
-  parseDate,
-  parseDateTime,
-  serializeDate,
-  serializeDateTime,
-} from '../runtime'
+import { mapValues } from '../runtime'
 import type { ShareCandidateDto } from './ShareCandidateDto'
 import {
   ShareCandidateDtoFromJSON,
@@ -42,34 +36,50 @@ import {
 export interface ShareResolutionResponseDto {
   /**
    * Token assigned to the resolution request
+   * @type {string}
+   * @memberof ShareResolutionResponseDto
    */
   token?: string
   /**
    * Current status of the resolution
+   * @type {string}
+   * @memberof ShareResolutionResponseDto
    */
   status?: ShareResolutionResponseDtoStatusEnum
   /**
    * Original URL provided by the user
+   * @type {string}
+   * @memberof ShareResolutionResponseDto
    */
   originUrl?: string
   /**
    * Timestamp when the resolution started
+   * @type {Date}
+   * @memberof ShareResolutionResponseDto
    */
   startedAt?: Date
   /**
    * Timestamp when the resolution completed
+   * @type {Date}
+   * @memberof ShareResolutionResponseDto
    */
   resolvedAt?: Date | null
   /**
    * Best-effort extraction result
+   * @type {ShareExtractionDto}
+   * @memberof ShareResolutionResponseDto
    */
   extracted?: ShareExtractionDto
   /**
    * List of matching candidates
+   * @type {Array<ShareCandidateDto>}
+   * @memberof ShareResolutionResponseDto
    */
   candidates?: Array<ShareCandidateDto>
   /**
    * Optional diagnostic message
+   * @type {string}
+   * @memberof ShareResolutionResponseDto
    */
   message?: string | null
 }
@@ -117,13 +127,9 @@ export function ShareResolutionResponseDtoFromJSONTyped(
     status: json['status'] == null ? undefined : json['status'],
     originUrl: json['originUrl'] == null ? undefined : json['originUrl'],
     startedAt:
-      json['startedAt'] == null ? undefined : parseDateTime(json['startedAt']),
+      json['startedAt'] == null ? undefined : new Date(json['startedAt']),
     resolvedAt:
-      json['resolvedAt'] === undefined
-        ? undefined
-        : json['resolvedAt'] === null
-          ? null
-          : parseDateTime(json['resolvedAt']),
+      json['resolvedAt'] == null ? undefined : new Date(json['resolvedAt']),
     extracted:
       json['extracted'] == null
         ? undefined
@@ -132,12 +138,7 @@ export function ShareResolutionResponseDtoFromJSONTyped(
       json['candidates'] == null
         ? undefined
         : (json['candidates'] as Array<any>).map(ShareCandidateDtoFromJSON),
-    message:
-      json['message'] === undefined
-        ? undefined
-        : json['message'] === null
-          ? null
-          : json['message'],
+    message: json['message'] == null ? undefined : json['message'],
   }
 }
 
@@ -162,11 +163,11 @@ export function ShareResolutionResponseDtoToJSONTyped(
     startedAt:
       value['startedAt'] == null
         ? value['startedAt']
-        : serializeDateTime(value['startedAt']),
+        : value['startedAt'].toISOString(),
     resolvedAt:
       value['resolvedAt'] == null
         ? value['resolvedAt']
-        : serializeDateTime(value['resolvedAt']),
+        : value['resolvedAt'].toISOString(),
     extracted: ShareExtractionDtoToJSON(value['extracted']),
     candidates:
       value['candidates'] == null

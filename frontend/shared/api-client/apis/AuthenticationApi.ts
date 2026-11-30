@@ -13,33 +13,25 @@
  */
 
 import * as runtime from '../runtime'
+import type {
+  AuthTokensDto,
+  LoginRequest,
+  LogoutResponse,
+} from '../models/index'
 import {
-  type AuthTokensDto,
   AuthTokensDtoFromJSON,
   AuthTokensDtoToJSON,
-} from '../models/AuthTokensDto'
-import {
-  type GoogleSsoLoginRequest,
-  GoogleSsoLoginRequestFromJSON,
-  GoogleSsoLoginRequestToJSON,
-} from '../models/GoogleSsoLoginRequest'
-import {
-  type LogoutResponse,
+  LoginRequestFromJSON,
+  LoginRequestToJSON,
   LogoutResponseFromJSON,
   LogoutResponseToJSON,
-} from '../models/LogoutResponse'
+} from '../models/index'
 
-export interface LoginWithGoogleRequest {
-  /**
-   *
-   */
-  googleSsoLoginRequest: GoogleSsoLoginRequest
+export interface LoginOperationRequest {
+  loginRequest: LoginRequest
 }
 
 export interface RefreshRequest {
-  /**
-   *
-   */
   refreshToken: string
 }
 
@@ -48,15 +40,17 @@ export interface RefreshRequest {
  */
 export class AuthenticationApi extends runtime.BaseAPI {
   /**
-   * Creates request options for loginWithGoogle without sending the request
+   * Validate credentials against XWiki and return JWT tokens as cookies.
+   * Login with XWiki credentials
    */
-  async loginWithGoogleRequestOpts(
-    requestParameters: LoginWithGoogleRequest
-  ): Promise<runtime.RequestOpts> {
-    if (requestParameters['googleSsoLoginRequest'] == null) {
+  async loginRaw(
+    requestParameters: LoginOperationRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+    if (requestParameters['loginRequest'] == null) {
       throw new runtime.RequiredError(
-        'googleSsoLoginRequest',
-        'Required parameter "googleSsoLoginRequest" was null or undefined when calling loginWithGoogle().'
+        'loginRequest',
+        'Required parameter "loginRequest" was null or undefined when calling login().'
       )
     }
 
@@ -73,11 +67,7 @@ export class AuthenticationApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -88,55 +78,45 @@ export class AuthenticationApi extends runtime.BaseAPI {
       }
     }
 
-    let urlPath = `/auth/google`
+    let urlPath = `/auth/login`
 
-    return {
-      path: urlPath,
-      method: 'POST',
-      headers: headerParameters,
-      query: queryParameters,
-      body: GoogleSsoLoginRequestToJSON(
-        requestParameters['googleSsoLoginRequest']
-      ),
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'POST',
+        headers: headerParameters,
+        query: queryParameters,
+        body: LoginRequestToJSON(requestParameters['loginRequest']),
+      },
+      initOverrides
+    )
+
+    if (this.isJsonMime(response.headers.get('content-type'))) {
+      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
+    } else {
+      return new runtime.TextApiResponse(response) as any
     }
   }
 
   /**
-   * Verify a Google ID token forwarded by the BFF (signature, issuer, audience, expiry, nonce and verified email) and issue JWT tokens as cookies when the resolved email is present in the environment role allowlist. Disabled by default.
-   * Login with Google SSO
+   * Validate credentials against XWiki and return JWT tokens as cookies.
+   * Login with XWiki credentials
    */
-  async loginWithGoogleRaw(
-    requestParameters: LoginWithGoogleRequest,
+  async login(
+    requestParameters: LoginOperationRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<AuthTokensDto>> {
-    const requestOptions =
-      await this.loginWithGoogleRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
-
-    return new runtime.JSONApiResponse(response, jsonValue =>
-      AuthTokensDtoFromJSON(jsonValue)
-    )
-  }
-
-  /**
-   * Verify a Google ID token forwarded by the BFF (signature, issuer, audience, expiry, nonce and verified email) and issue JWT tokens as cookies when the resolved email is present in the environment role allowlist. Disabled by default.
-   * Login with Google SSO
-   */
-  async loginWithGoogle(
-    requestParameters: LoginWithGoogleRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<AuthTokensDto> {
-    const response = await this.loginWithGoogleRaw(
-      requestParameters,
-      initOverrides
-    )
+  ): Promise<{ [key: string]: any }> {
+    const response = await this.loginRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for logout without sending the request
+   * Expire the access and refresh token cookies so the session becomes invalid.
+   * Logout user
    */
-  async logoutRequestOpts(): Promise<runtime.RequestOpts> {
+  async logoutRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
     const queryParameters: any = {}
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -148,11 +128,7 @@ export class AuthenticationApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -165,27 +141,21 @@ export class AuthenticationApi extends runtime.BaseAPI {
 
     let urlPath = `/auth/logout`
 
-    return {
-      path: urlPath,
-      method: 'POST',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Expire the access and refresh token cookies so the session becomes invalid.
-   * Logout user
-   */
-  async logoutRaw(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<LogoutResponse>> {
-    const requestOptions = await this.logoutRequestOpts()
-    const response = await this.request(requestOptions, initOverrides)
-
-    return new runtime.JSONApiResponse(response, jsonValue =>
-      LogoutResponseFromJSON(jsonValue)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'POST',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
     )
+
+    if (this.isJsonMime(response.headers.get('content-type'))) {
+      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
+    } else {
+      return new runtime.TextApiResponse(response) as any
+    }
   }
 
   /**
@@ -194,17 +164,19 @@ export class AuthenticationApi extends runtime.BaseAPI {
    */
   async logout(
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<LogoutResponse> {
+  ): Promise<{ [key: string]: any }> {
     const response = await this.logoutRaw(initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for refresh without sending the request
+   * Issue a new access token using the refresh token cookie.
+   * Refresh access token
    */
-  async refreshRequestOpts(
-    requestParameters: RefreshRequest
-  ): Promise<runtime.RequestOpts> {
+  async refreshRaw(
+    requestParameters: RefreshRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
     if (requestParameters['refreshToken'] == null) {
       throw new runtime.RequiredError(
         'refreshToken',
@@ -223,11 +195,7 @@ export class AuthenticationApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -240,28 +208,21 @@ export class AuthenticationApi extends runtime.BaseAPI {
 
     let urlPath = `/auth/refresh`
 
-    return {
-      path: urlPath,
-      method: 'POST',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Issue a new access token using the refresh token cookie.
-   * Refresh access token
-   */
-  async refreshRaw(
-    requestParameters: RefreshRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<AuthTokensDto>> {
-    const requestOptions = await this.refreshRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
-
-    return new runtime.JSONApiResponse(response, jsonValue =>
-      AuthTokensDtoFromJSON(jsonValue)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'POST',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
     )
+
+    if (this.isJsonMime(response.headers.get('content-type'))) {
+      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
+    } else {
+      return new runtime.TextApiResponse(response) as any
+    }
   }
 
   /**
@@ -271,7 +232,7 @@ export class AuthenticationApi extends runtime.BaseAPI {
   async refresh(
     requestParameters: RefreshRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<AuthTokensDto> {
+  ): Promise<{ [key: string]: any }> {
     const response = await this.refreshRaw(requestParameters, initOverrides)
     return await response.value()
   }

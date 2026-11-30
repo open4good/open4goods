@@ -21,14 +21,20 @@ import { mapValues } from '../runtime'
 export interface VerticalSubCategoryReadMoreDto {
   /**
    * Localized title for the read-more section.
+   * @type {string}
+   * @memberof VerticalSubCategoryReadMoreDto
    */
   title?: string
   /**
    * Localized short markdown text visible before expansion.
+   * @type {string}
+   * @memberof VerticalSubCategoryReadMoreDto
    */
   shortText?: string
   /**
    * Localized long markdown text revealed after expansion.
+   * @type {string}
+   * @memberof VerticalSubCategoryReadMoreDto
    */
   longText?: string
 }

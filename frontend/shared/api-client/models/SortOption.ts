@@ -21,10 +21,14 @@ import { mapValues } from '../runtime'
 export interface SortOption {
   /**
    * Field mapping used for sorting
+   * @type {string}
+   * @memberof SortOption
    */
   field?: string
   /**
    * Sort order
+   * @type {string}
+   * @memberof SortOption
    */
   order?: SortOptionOrderEnum
 }

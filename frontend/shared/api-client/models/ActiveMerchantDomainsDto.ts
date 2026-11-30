@@ -12,13 +12,7 @@
  * Do not edit the class manually.
  */
 
-import {
-  mapValues,
-  parseDate,
-  parseDateTime,
-  serializeDate,
-  serializeDateTime,
-} from '../runtime'
+import { mapValues } from '../runtime'
 /**
  * Distinct merchant domains (normalised, affiliation networks excluded) having at least one offer that is not expired under the offer freshness rule. Computed hourly, out of user requests.
  * @export
@@ -27,14 +21,20 @@ import {
 export interface ActiveMerchantDomainsDto {
   /**
    * Number of distinct merchant domains with at least one active offer.
+   * @type {number}
+   * @memberof ActiveMerchantDomainsDto
    */
   count?: number
   /**
    * When the count was computed.
+   * @type {Date}
+   * @memberof ActiveMerchantDomainsDto
    */
   computedAt?: Date
   /**
    * True only when every counted merchant is known to deliver in France; false when the delivery country of at least one of them is unknown.
+   * @type {boolean}
+   * @memberof ActiveMerchantDomainsDto
    */
   franceOnly?: boolean
 }
@@ -64,9 +64,7 @@ export function ActiveMerchantDomainsDtoFromJSONTyped(
   return {
     count: json['count'] == null ? undefined : json['count'],
     computedAt:
-      json['computedAt'] == null
-        ? undefined
-        : parseDateTime(json['computedAt']),
+      json['computedAt'] == null ? undefined : new Date(json['computedAt']),
     franceOnly: json['franceOnly'] == null ? undefined : json['franceOnly'],
   }
 }
@@ -90,7 +88,7 @@ export function ActiveMerchantDomainsDtoToJSONTyped(
     computedAt:
       value['computedAt'] == null
         ? value['computedAt']
-        : serializeDateTime(value['computedAt']),
+        : value['computedAt'].toISOString(),
     franceOnly: value['franceOnly'],
   }
 }

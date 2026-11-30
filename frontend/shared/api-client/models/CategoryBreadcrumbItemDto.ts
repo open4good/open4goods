@@ -21,10 +21,14 @@ import { mapValues } from '../runtime'
 export interface CategoryBreadcrumbItemDto {
   /**
    * Localised label of the taxonomy node displayed in the breadcrumb.
+   * @type {string}
+   * @memberof CategoryBreadcrumbItemDto
    */
   title?: string
   /**
    * Localised URL path for the taxonomy node, resolved against the domain language.
+   * @type {string}
+   * @memberof CategoryBreadcrumbItemDto
    */
   link?: string
 }

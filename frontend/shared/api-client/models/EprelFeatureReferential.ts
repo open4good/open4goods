@@ -21,14 +21,20 @@ import { mapValues } from '../runtime'
 export interface EprelFeatureReferential {
   /**
    *
+   * @type {string}
+   * @memberof EprelFeatureReferential
    */
   featureName?: string
   /**
    *
+   * @type {string}
+   * @memberof EprelFeatureReferential
    */
   productGroup?: string
   /**
    *
+   * @type {string}
+   * @memberof EprelFeatureReferential
    */
   name?: string
 }

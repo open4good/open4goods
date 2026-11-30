@@ -21,26 +21,38 @@ import { mapValues } from '../runtime'
 export interface FeedbackSubmissionRequestDto {
   /**
    * Category of the feedback to submit.
+   * @type {string}
+   * @memberof FeedbackSubmissionRequestDto
    */
   type: FeedbackSubmissionRequestDtoTypeEnum
   /**
    * Short title summarising the feedback.
+   * @type {string}
+   * @memberof FeedbackSubmissionRequestDto
    */
   title: string
   /**
    * Detailed message explaining the bug or idea.
+   * @type {string}
+   * @memberof FeedbackSubmissionRequestDto
    */
   message: string
   /**
    * URL depuis laquelle l'utilisateur a soumis le feedback.
+   * @type {string}
+   * @memberof FeedbackSubmissionRequestDto
    */
   url?: string | null
   /**
    * Nom affiché pour l'auteur du feedback.
+   * @type {string}
+   * @memberof FeedbackSubmissionRequestDto
    */
   author?: string | null
   /**
    * Jeton retourné par le widget hCaptcha.
+   * @type {string}
+   * @memberof FeedbackSubmissionRequestDto
    */
   hCaptchaResponse: string
 }
@@ -64,12 +76,7 @@ export function instanceOfFeedbackSubmissionRequestDto(
   if (!('type' in value) || value['type'] === undefined) return false
   if (!('title' in value) || value['title'] === undefined) return false
   if (!('message' in value) || value['message'] === undefined) return false
-  if (
-    (!('hCaptchaResponse' in (value as Record<string, any>)) &&
-      !('h-captcha-response' in (value as Record<string, any>))) ||
-    ((value as Record<string, any>)['hCaptchaResponse'] === undefined &&
-      (value as Record<string, any>)['h-captcha-response'] === undefined)
-  )
+  if (!('hCaptchaResponse' in value) || value['hCaptchaResponse'] === undefined)
     return false
   return true
 }
@@ -91,18 +98,8 @@ export function FeedbackSubmissionRequestDtoFromJSONTyped(
     type: json['type'],
     title: json['title'],
     message: json['message'],
-    url:
-      json['url'] === undefined
-        ? undefined
-        : json['url'] === null
-          ? null
-          : json['url'],
-    author:
-      json['author'] === undefined
-        ? undefined
-        : json['author'] === null
-          ? null
-          : json['author'],
+    url: json['url'] == null ? undefined : json['url'],
+    author: json['author'] == null ? undefined : json['author'],
     hCaptchaResponse: json['h-captcha-response'],
   }
 }

@@ -16,18 +16,13 @@ import { mapValues } from '../runtime'
 import type { ImpactScoreAuditCriterionDto } from './ImpactScoreAuditCriterionDto'
 import {
   ImpactScoreAuditCriterionDtoFromJSON,
-  ImpactScoreAuditCriterionDtoFromJSONTyped,
   ImpactScoreAuditCriterionDtoToJSON,
-  ImpactScoreAuditCriterionDtoToJSONTyped,
 } from './ImpactScoreAuditCriterionDto'
 import type { ImpactScoreAuditSourceDto } from './ImpactScoreAuditSourceDto'
 import {
   ImpactScoreAuditSourceDtoFromJSON,
-  ImpactScoreAuditSourceDtoFromJSONTyped,
   ImpactScoreAuditSourceDtoToJSON,
-  ImpactScoreAuditSourceDtoToJSONTyped,
 } from './ImpactScoreAuditSourceDto'
-
 /**
  *
  * @export
@@ -36,30 +31,44 @@ import {
 export interface ImpactScoreAuditDto {
   /**
    * What the score means for a buyer
+   * @type {string | null}
+   * @memberof ImpactScoreAuditDto
    */
   whatItMeansForUsers?: string | null
   /**
    * True when the audit states the score is not an absolute footprint
+   * @type {boolean | null}
+   * @memberof ImpactScoreAuditDto
    */
   notAnAbsoluteFootprint?: boolean | null
   /**
    * What a full life-cycle analysis would cover that the score does not
+   * @type {string | null}
+   * @memberof ImpactScoreAuditDto
    */
   whatIsMissingVsFullLca?: string | null
   /**
    * Why a relative score is still useful
+   * @type {string | null}
+   * @memberof ImpactScoreAuditDto
    */
   whyRelativeIsStillUseful?: string | null
   /**
    * Mitigations of the limits of a relative score
+   * @type {Array<string>}
+   * @memberof ImpactScoreAuditDto
    */
   mitigations?: Array<string>
   /**
    * Criteria reasoned by the audit, with their justifications
+   * @type {Array<ImpactScoreAuditCriterionDto>}
+   * @memberof ImpactScoreAuditDto
    */
   criteria?: Array<ImpactScoreAuditCriterionDto>
   /**
    * Sources cited by the audit
+   * @type {Array<ImpactScoreAuditSourceDto>}
+   * @memberof ImpactScoreAuditDto
    */
   sources?: Array<ImpactScoreAuditSourceDto>
 }
@@ -85,43 +94,19 @@ export function ImpactScoreAuditDtoFromJSONTyped(
     return json
   }
   return {
-    whatItMeansForUsers:
-      json['whatItMeansForUsers'] === undefined
-        ? undefined
-        : json['whatItMeansForUsers'] === null
-          ? null
-          : json['whatItMeansForUsers'],
-    notAnAbsoluteFootprint:
-      json['notAnAbsoluteFootprint'] === undefined
-        ? undefined
-        : json['notAnAbsoluteFootprint'] === null
-          ? null
-          : json['notAnAbsoluteFootprint'],
-    whatIsMissingVsFullLca:
-      json['whatIsMissingVsFullLca'] === undefined
-        ? undefined
-        : json['whatIsMissingVsFullLca'] === null
-          ? null
-          : json['whatIsMissingVsFullLca'],
-    whyRelativeIsStillUseful:
-      json['whyRelativeIsStillUseful'] === undefined
-        ? undefined
-        : json['whyRelativeIsStillUseful'] === null
-          ? null
-          : json['whyRelativeIsStillUseful'],
+    whatItMeansForUsers: json['whatItMeansForUsers'] == null ? undefined : json['whatItMeansForUsers'],
+    notAnAbsoluteFootprint: json['notAnAbsoluteFootprint'] == null ? undefined : json['notAnAbsoluteFootprint'],
+    whatIsMissingVsFullLca: json['whatIsMissingVsFullLca'] == null ? undefined : json['whatIsMissingVsFullLca'],
+    whyRelativeIsStillUseful: json['whyRelativeIsStillUseful'] == null ? undefined : json['whyRelativeIsStillUseful'],
     mitigations: json['mitigations'] == null ? undefined : json['mitigations'],
     criteria:
       json['criteria'] == null
         ? undefined
-        : (json['criteria'] as Array<any>).map(
-            ImpactScoreAuditCriterionDtoFromJSON
-          ),
+        : (json['criteria'] as Array<any>).map(ImpactScoreAuditCriterionDtoFromJSON),
     sources:
       json['sources'] == null
         ? undefined
-        : (json['sources'] as Array<any>).map(
-            ImpactScoreAuditSourceDtoFromJSON
-          ),
+        : (json['sources'] as Array<any>).map(ImpactScoreAuditSourceDtoFromJSON),
   }
 }
 
@@ -146,9 +131,7 @@ export function ImpactScoreAuditDtoToJSONTyped(
     criteria:
       value['criteria'] == null
         ? undefined
-        : (value['criteria'] as Array<any>).map(
-            ImpactScoreAuditCriterionDtoToJSON
-          ),
+        : (value['criteria'] as Array<any>).map(ImpactScoreAuditCriterionDtoToJSON),
     sources:
       value['sources'] == null
         ? undefined

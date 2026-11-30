@@ -21,18 +21,26 @@ import { mapValues } from '../runtime'
 export interface Member {
   /**
    * Full name of the team member.
+   * @type {string}
+   * @memberof Member
    */
   name?: string
   /**
    * LinkedIn profile URL of the member.
+   * @type {string}
+   * @memberof Member
    */
   linkedInUrl?: string
   /**
    * Relative URL for the member portrait.
+   * @type {string}
+   * @memberof Member
    */
   imageUrl?: string
   /**
    * XWiki bloc identifier providing the member biography.
+   * @type {string}
+   * @memberof Member
    */
   blocId?: string
 }

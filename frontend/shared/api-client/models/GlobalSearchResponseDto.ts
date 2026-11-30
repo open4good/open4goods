@@ -50,24 +50,29 @@ import {
 export interface GlobalSearchResponseDto {
   /**
    * Vertical groups produced by the primary search pass
+   * @type {Array<GlobalSearchVerticalGroupDto>}
+   * @memberof GlobalSearchResponseDto
    */
   verticalGroups?: Array<GlobalSearchVerticalGroupDto>
   /**
    * Lexical results that have no vertical assigned
+   * @type {Array<GlobalSearchResultDto>}
+   * @memberof GlobalSearchResponseDto
    */
   missingVerticalResults?: Array<GlobalSearchResultDto>
   /**
    * Pagination metadata for missing-vertical results
+   * @type {GlobalSearchPageMetaDto}
+   * @memberof GlobalSearchResponseDto
    */
   missingVerticalPage?: GlobalSearchPageMetaDto
+  accessoryResults?: Array<GlobalSearchResultDto>
   /**
    * Category suggestion if a strict match is found
+   * @type {SearchSuggestCategoryDto}
+   * @memberof GlobalSearchResponseDto
    */
   verticalCta?: SearchSuggestCategoryDto
-  /**
-   * Accessories and spare parts without a vertical, set apart from the missing-vertical results (at most 8, same shape). Empty when the query itself names an accessory.
-   */
-  accessoryResults?: Array<GlobalSearchResultDto>
 }
 
 /**
@@ -105,6 +110,7 @@ export function GlobalSearchResponseDtoFromJSONTyped(
         : (json['missingVerticalResults'] as Array<any>).map(
             GlobalSearchResultDtoFromJSON
           ),
+    accessoryResults: json['accessoryResults'] == null ? undefined : (json['accessoryResults'] as Array<any>).map(GlobalSearchResultDtoFromJSON),
     missingVerticalPage:
       json['missingVerticalPage'] == null
         ? undefined
@@ -113,12 +119,6 @@ export function GlobalSearchResponseDtoFromJSONTyped(
       json['verticalCta'] == null
         ? undefined
         : SearchSuggestCategoryDtoFromJSON(json['verticalCta']),
-    accessoryResults:
-      json['accessoryResults'] == null
-        ? undefined
-        : (json['accessoryResults'] as Array<any>).map(
-            GlobalSearchResultDtoFromJSON
-          ),
   }
 }
 
@@ -153,11 +153,5 @@ export function GlobalSearchResponseDtoToJSONTyped(
       value['missingVerticalPage']
     ),
     verticalCta: SearchSuggestCategoryDtoToJSON(value['verticalCta']),
-    accessoryResults:
-      value['accessoryResults'] == null
-        ? undefined
-        : (value['accessoryResults'] as Array<any>).map(
-            GlobalSearchResultDtoToJSON
-          ),
   }
 }

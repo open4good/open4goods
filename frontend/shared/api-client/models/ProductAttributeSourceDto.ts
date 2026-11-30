@@ -29,14 +29,20 @@ import {
 export interface ProductAttributeSourceDto {
   /**
    * Resolved best value for the attribute
+   * @type {string}
+   * @memberof ProductAttributeSourceDto
    */
   bestValue?: string
   /**
    * Datasource contributions used to compute the best value
+   * @type {Set<ProductSourcedAttributeDto>}
+   * @memberof ProductAttributeSourceDto
    */
   sources?: Set<ProductSourcedAttributeDto>
   /**
    * Flag indicating whether conflicting datasource values exist
+   * @type {boolean}
+   * @memberof ProductAttributeSourceDto
    */
   conflicts?: boolean
 }

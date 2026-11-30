@@ -29,10 +29,14 @@ import {
 export interface AttributesConfigDto {
   /**
    * Attribute configurations defined for the vertical.
+   * @type {Array<AttributeConfigDto>}
+   * @memberof AttributesConfigDto
    */
   configs?: Array<AttributeConfigDto>
   /**
    * Attribute values considered as featured for highlighting.
+   * @type {Set<string>}
+   * @memberof AttributesConfigDto
    */
   featuredValues?: Set<string>
 }

@@ -21,58 +21,86 @@ import { mapValues } from '../runtime'
 export interface ProductAggregatedPriceDto {
   /**
    * Datasource providing the offer
+   * @type {string}
+   * @memberof ProductAggregatedPriceDto
    */
   datasourceName?: string
   /**
    * URL pointing to the datasource favicon
+   * @type {string}
+   * @memberof ProductAggregatedPriceDto
    */
   favicon?: string
   /**
    * Displayed offer title
+   * @type {string}
+   * @memberof ProductAggregatedPriceDto
    */
   offerName?: string
   /**
    * Target URL of the offer
+   * @type {string}
+   * @memberof ProductAggregatedPriceDto
    */
   url?: string
   /**
    * Compensation paid when the offer is converted
+   * @type {number}
+   * @memberof ProductAggregatedPriceDto
    */
   compensation?: number
   /**
    * Condition of the product for this offer
+   * @type {string}
+   * @memberof ProductAggregatedPriceDto
    */
   condition?: ProductAggregatedPriceDtoConditionEnum
   /**
    * Affiliation token when available
+   * @type {string}
+   * @memberof ProductAggregatedPriceDto
    */
   affiliationToken?: string
   /**
    * Price value
+   * @type {number}
+   * @memberof ProductAggregatedPriceDto
    */
   price?: number
   /**
    * Currency of the price
+   * @type {string}
+   * @memberof ProductAggregatedPriceDto
    */
   currency?: ProductAggregatedPriceDtoCurrencyEnum
   /**
    * Timestamp of the price in epoch milliseconds
+   * @type {number}
+   * @memberof ProductAggregatedPriceDto
    */
   timeStamp?: number
   /**
    * Human friendly representation of the price
+   * @type {string}
+   * @memberof ProductAggregatedPriceDto
    */
   shortPrice?: string | null
   /**
    * Available stock quantity reported by the merchant
+   * @type {number}
+   * @memberof ProductAggregatedPriceDto
    */
   quantityInStock?: number | null
   /**
    * Shipping cost reported by the merchant, in the offer currency
+   * @type {number}
+   * @memberof ProductAggregatedPriceDto
    */
   shippingCost?: number | null
   /**
    * Shipping delay reported by the merchant, in days
+   * @type {number}
+   * @memberof ProductAggregatedPriceDto
    */
   shippingTimeDays?: number | null
 }
@@ -134,30 +162,13 @@ export function ProductAggregatedPriceDtoFromJSONTyped(
     price: json['price'] == null ? undefined : json['price'],
     currency: json['currency'] == null ? undefined : json['currency'],
     timeStamp: json['timeStamp'] == null ? undefined : json['timeStamp'],
-    shortPrice:
-      json['shortPrice'] === undefined
-        ? undefined
-        : json['shortPrice'] === null
-          ? null
-          : json['shortPrice'],
+    shortPrice: json['shortPrice'] == null ? undefined : json['shortPrice'],
     quantityInStock:
-      json['quantityInStock'] === undefined
-        ? undefined
-        : json['quantityInStock'] === null
-          ? null
-          : json['quantityInStock'],
+      json['quantityInStock'] == null ? undefined : json['quantityInStock'],
     shippingCost:
-      json['shippingCost'] === undefined
-        ? undefined
-        : json['shippingCost'] === null
-          ? null
-          : json['shippingCost'],
+      json['shippingCost'] == null ? undefined : json['shippingCost'],
     shippingTimeDays:
-      json['shippingTimeDays'] === undefined
-        ? undefined
-        : json['shippingTimeDays'] === null
-          ? null
-          : json['shippingTimeDays'],
+      json['shippingTimeDays'] == null ? undefined : json['shippingTimeDays'],
   }
 }
 

@@ -29,34 +29,50 @@ import {
 export interface VerticalSubsetDto {
   /**
    * Identifier of the subset.
+   * @type {string}
+   * @memberof VerticalSubsetDto
    */
   id?: string
   /**
    * Group identifier allowing subsets to be clustered together.
+   * @type {string}
+   * @memberof VerticalSubsetDto
    */
   group?: string
   /**
    * Criteria defining the subset membership.
+   * @type {Array<SubsetCriteria>}
+   * @memberof VerticalSubsetDto
    */
   criterias?: Array<SubsetCriteria>
   /**
    * Image illustrating the subset.
+   * @type {string}
+   * @memberof VerticalSubsetDto
    */
   image?: string
   /**
    * Localised URL pointing to the subset page.
+   * @type {string}
+   * @memberof VerticalSubsetDto
    */
   url?: string
   /**
    * Localised caption displayed when listing subsets.
+   * @type {string}
+   * @memberof VerticalSubsetDto
    */
   caption?: string
   /**
    * Localised title displayed for the subset.
+   * @type {string}
+   * @memberof VerticalSubsetDto
    */
   title?: string
   /**
    * Localised description detailing the subset purpose.
+   * @type {string}
+   * @memberof VerticalSubsetDto
    */
   description?: string
 }

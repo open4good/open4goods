@@ -57,191 +57,279 @@ import {
 export interface ProductEprelDto {
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   eprelRegistrationNumber?: string
   /**
    *
-   */
-  withdrawnAt?: number
-  /**
-   *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   productGroup?: string
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   implementingAct?: string
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   trademarkId?: number
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   supplierOrTrademark?: string
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   modelIdentifier?: string
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   versionId?: number
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   versionNumber?: number
   /**
    *
+   * @type {boolean}
+   * @memberof ProductEprelDto
    */
   lastVersion?: boolean
   /**
    *
+   * @type {boolean}
+   * @memberof ProductEprelDto
    */
   allowEprelLabelGeneration?: boolean
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   productModelCoreId?: number
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   registrantNature?: string
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   constructedEUID?: string
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   energyLabelId?: number
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   status?: string
   /**
    *
+   * @type {boolean}
+   * @memberof ProductEprelDto
    */
   skipScaleValidation?: boolean
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   energyClass?: string
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   energyClassImage?: string
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   formType?: string
   /**
    *
+   * @type {boolean}
+   * @memberof ProductEprelDto
    */
   visibleToUkMsa?: boolean
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   exportDateTs?: number
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   importedOn?: number
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   orgVerificationStatus?: string
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   trademarkVerificationStatus?: string
   /**
    *
+   * @type {boolean}
+   * @memberof ProductEprelDto
    */
   blocked?: boolean
   /**
    *
+   * @type {Array<UploadedLabel>}
+   * @memberof ProductEprelDto
    */
   uploadedLabels?: Array<UploadedLabel>
   /**
    *
+   * @type {ContactDetails}
+   * @memberof ProductEprelDto
    */
   contactDetails?: ContactDetails
   /**
    *
+   * @type {Array<PlacementCountry>}
+   * @memberof ProductEprelDto
    */
   placementCountries?: Array<PlacementCountry>
   /**
    *
+   * @type {Organisation}
+   * @memberof ProductEprelDto
    */
   organisation?: Organisation
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   numericGtin?: number
   /**
    *
+   * @type {Array<string>}
+   * @memberof ProductEprelDto
    */
   eprelCategories?: Array<string>
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    * @deprecated
    */
   eprelCategory?: string
   /**
    *
+   * @type {{ [key: string]: any; }}
+   * @memberof ProductEprelDto
    */
-  categorySpecificAttributes?: { [key: string]: any | null }
+  categorySpecificAttributes?: { [key: string]: any }
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   onMarketStartDate?: number
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   onMarketStartDateTS?: number
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   onMarketEndDate?: number
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   onMarketEndDateTS?: number
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   onMarketFirstStartDate?: number
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   onMarketFirstStartDateTS?: number
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   firstPublicationDate?: number
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   firstPublicationDateTS?: number
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   publishedOnDate?: number
   /**
    *
+   * @type {number}
+   * @memberof ProductEprelDto
    */
   publishedOnDateTS?: number
   /**
    *
+   * @type {string}
+   * @memberof ProductEprelDto
    */
   gtinIdentifier?: string
   /**
    *
+   * @type {AdditionalDetails}
+   * @memberof ProductEprelDto
    */
   additionalDetails?: AdditionalDetails
   /**
    *
+   * @type {any}
+   * @memberof ProductEprelDto
    */
   category?: any | null
 }
@@ -271,7 +359,6 @@ export function ProductEprelDtoFromJSONTyped(
       json['eprelRegistrationNumber'] == null
         ? undefined
         : json['eprelRegistrationNumber'],
-    withdrawnAt: json['withdrawnAt'] == null ? undefined : json['withdrawnAt'],
     productGroup:
       json['productGroup'] == null ? undefined : json['productGroup'],
     implementingAct:
@@ -387,12 +474,7 @@ export function ProductEprelDtoFromJSONTyped(
       json['additionalDetails'] == null
         ? undefined
         : AdditionalDetailsFromJSON(json['additionalDetails']),
-    category:
-      json['category'] === undefined
-        ? undefined
-        : json['category'] === null
-          ? null
-          : json['category'],
+    category: json['category'] == null ? undefined : json['category'],
   }
 }
 
@@ -410,7 +492,6 @@ export function ProductEprelDtoToJSONTyped(
 
   return {
     eprelRegistrationNumber: value['eprelRegistrationNumber'],
-    withdrawnAt: value['withdrawnAt'],
     productGroup: value['productGroup'],
     implementingAct: value['implementingAct'],
     trademarkId: value['trademarkId'],

@@ -21,38 +21,56 @@ import { mapValues } from '../runtime'
 export interface ScoreNormalizationParamsDto {
   /**
    * Sigma factor used by SIGMA normalization.
+   * @type {number}
+   * @memberof ScoreNormalizationParamsDto
    */
   sigmaK?: number
   /**
    * Fixed minimum bound used by MINMAX_FIXED normalization.
+   * @type {number}
+   * @memberof ScoreNormalizationParamsDto
    */
   fixedMin?: number
   /**
    * Fixed maximum bound used by MINMAX_FIXED normalization.
+   * @type {number}
+   * @memberof ScoreNormalizationParamsDto
    */
   fixedMax?: number
   /**
    * Lower quantile used by MINMAX_QUANTILE normalization.
+   * @type {number}
+   * @memberof ScoreNormalizationParamsDto
    */
   quantileLow?: number
   /**
    * Upper quantile used by MINMAX_QUANTILE normalization.
+   * @type {number}
+   * @memberof ScoreNormalizationParamsDto
    */
   quantileHigh?: number
   /**
    * Mapping table used by FIXED_MAPPING normalization.
+   * @type {{ [key: string]: number; }}
+   * @memberof ScoreNormalizationParamsDto
    */
   mapping?: { [key: string]: number }
   /**
    * Constant value used by CONSTANT normalization.
+   * @type {number}
+   * @memberof ScoreNormalizationParamsDto
    */
   constantValue?: number
   /**
    * Threshold used by BINARY normalization.
+   * @type {number}
+   * @memberof ScoreNormalizationParamsDto
    */
   threshold?: number
   /**
    * When true, BINARY normalization passes when value >= threshold.
+   * @type {boolean}
+   * @memberof ScoreNormalizationParamsDto
    */
   greaterIsPass?: boolean
 }

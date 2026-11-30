@@ -21,10 +21,14 @@ import { mapValues } from '../runtime'
 export interface ImpactScorePositionLabelDto {
   /**
    * Label key, resolved by the client (i18n)
+   * @type {string}
+   * @memberof ImpactScorePositionLabelDto
    */
   level?: string
   /**
    * Lowest share of rated products, between 0 and 1, the product must rank better than
+   * @type {number}
+   * @memberof ImpactScorePositionLabelDto
    */
   minBetterThan?: number
 }

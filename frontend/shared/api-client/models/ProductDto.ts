@@ -92,54 +92,80 @@ import {
 export interface ProductDto {
   /**
    * Product GTIN, it is the unique identifier
+   * @type {number}
+   * @memberof ProductDto
    */
   gtin?: number
   /**
    * Canonical product URL previously exposed as names.url
+   * @type {string}
+   * @memberof ProductDto
    */
   slug?: string
   /**
    * Fully qualified slug composed of the vertical home URL and the product slug
+   * @type {string}
+   * @memberof ProductDto
    */
   fullSlug?: string
   /**
    * Basic product metadata
+   * @type {ProductBaseDto}
+   * @memberof ProductDto
    */
   base?: ProductBaseDto
   /**
    * Identity facet exposing brand, model and alternate identifiers
+   * @type {ProductIdentityDto}
+   * @memberof ProductDto
    */
   identity?: ProductIdentityDto
   /**
    * Localised textual information resolved using the domainLanguage query parameter when available.
+   * @type {ProductNamesDto}
+   * @memberof ProductDto
    */
   names?: ProductNamesDto
   /**
    * Structured attributes aggregated from all datasources
+   * @type {ProductAttributesDto}
+   * @memberof ProductDto
    */
   attributes?: ProductAttributesDto
   /**
    * Associated media resources
+   * @type {ProductResourcesDto}
+   * @memberof ProductDto
    */
   resources?: ProductResourcesDto
   /**
    * Datasource related information
+   * @type {ProductDatasourcesDto}
+   * @memberof ProductDto
    */
   datasources?: ProductDatasourcesDto
   /**
    * Score and ranking related information
+   * @type {ProductScoresDto}
+   * @memberof ProductDto
    */
   scores?: ProductScoresDto
   /**
    * EPREL product information when available
+   * @type {ProductEprelDto}
+   * @memberof ProductDto
    */
   eprel?: ProductEprelDto
   /**
    * Product offers and pricing information
+   * @type {ProductOffersDto}
+   * @memberof ProductDto
    */
   offers?: ProductOffersDto
   /**
    * Lifecycle timeline combining price history and EPREL milestones
+   * @type {ProductTimelineDto}
+   * @memberof ProductDto
    */
   timeline?: ProductTimelineDto
 }

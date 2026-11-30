@@ -43,56 +43,82 @@ import {
 export interface ProductOffersDto {
   /**
    * Number of offers aggregated for this product
+   * @type {number}
+   * @memberof ProductOffersDto
    */
   offersCount?: number
   /**
    * Whether the catalogue exposes occasion offers for this product
+   * @type {boolean}
+   * @memberof ProductOffersDto
    */
   hasOccasions?: boolean
   /**
    * Best price across all conditions
+   * @type {ProductAggregatedPriceDto}
+   * @memberof ProductOffersDto
    */
   bestPrice?: ProductAggregatedPriceDto
   /**
    * Best price for new offers
+   * @type {ProductAggregatedPriceDto}
+   * @memberof ProductOffersDto
    */
   bestNewOffer?: ProductAggregatedPriceDto
   /**
    * Best price for occasion offers
+   * @type {ProductAggregatedPriceDto}
+   * @memberof ProductOffersDto
    */
   bestOccasionOffer?: ProductAggregatedPriceDto
   /**
    * Aggregated offers grouped by product condition
+   * @type {{ [key: string]: Array<ProductAggregatedPriceDto>; }}
+   * @memberof ProductOffersDto
    */
   offersByCondition?: { [key: string]: Array<ProductAggregatedPriceDto> }
   /**
    * Price history for brand new products
+   * @type {ProductPriceHistoryDto}
+   * @memberof ProductOffersDto
    */
   newHistory?: ProductPriceHistoryDto
   /**
    * Price history for second hand products
+   * @type {ProductPriceHistoryDto}
+   * @memberof ProductOffersDto
    */
   occasionHistory?: ProductPriceHistoryDto
   /**
    * Trend computed from brand new offers
+   * @type {ProductPriceTrendDto}
+   * @memberof ProductOffersDto
    */
   newTrend?: ProductPriceTrendDto
   /**
    * Trend computed from occasion offers
+   * @type {ProductPriceTrendDto}
+   * @memberof ProductOffersDto
    */
   occasionTrend?: ProductPriceTrendDto
   /**
    * Link to an Amazon search by EAN, through /contrib/ so the click is recorded. Only set when the product has no offer and a valid GTIN. Not an offer: no price, never counted in offersCount.
+   * @type {string}
+   * @memberof ProductOffersDto
    */
-  amazonSearchLink?: string | null
+  amazonSearchLink?: string
   /**
    * When a brand new offer was last seen (epoch millis), even if no offer is current. Dates the last known price of a product without offer: the price history only records price changes.
+   * @type {number}
+   * @memberof ProductOffersDto
    */
-  newLastOfferSeen?: number | null
+  newLastOfferSeen?: number
   /**
    * When an occasion offer was last seen (epoch millis), even if no offer is current.
+   * @type {number}
+   * @memberof ProductOffersDto
    */
-  occasionLastOfferSeen?: number | null
+  occasionLastOfferSeen?: number
 }
 
 /**
@@ -132,13 +158,7 @@ export function ProductOffersDtoFromJSONTyped(
         ? undefined
         : ProductAggregatedPriceDtoFromJSON(json['bestOccasionOffer']),
     offersByCondition:
-      json['offersByCondition'] == null
-        ? undefined
-        : mapValues(json['offersByCondition'], (v0: any) =>
-            v0 == null
-              ? v0
-              : (v0 as Array<any>).map(ProductAggregatedPriceDtoFromJSON)
-          ),
+      json['offersByCondition'] == null ? undefined : json['offersByCondition'],
     newHistory:
       json['newHistory'] == null
         ? undefined
@@ -156,23 +176,13 @@ export function ProductOffersDtoFromJSONTyped(
         ? undefined
         : ProductPriceTrendDtoFromJSON(json['occasionTrend']),
     amazonSearchLink:
-      json['amazonSearchLink'] === undefined
-        ? undefined
-        : json['amazonSearchLink'] === null
-          ? null
-          : json['amazonSearchLink'],
+      json['amazonSearchLink'] == null ? undefined : json['amazonSearchLink'],
     newLastOfferSeen:
-      json['newLastOfferSeen'] === undefined
-        ? undefined
-        : json['newLastOfferSeen'] === null
-          ? null
-          : json['newLastOfferSeen'],
+      json['newLastOfferSeen'] == null ? undefined : json['newLastOfferSeen'],
     occasionLastOfferSeen:
-      json['occasionLastOfferSeen'] === undefined
+      json['occasionLastOfferSeen'] == null
         ? undefined
-        : json['occasionLastOfferSeen'] === null
-          ? null
-          : json['occasionLastOfferSeen'],
+        : json['occasionLastOfferSeen'],
   }
 }
 
@@ -196,14 +206,7 @@ export function ProductOffersDtoToJSONTyped(
     bestOccasionOffer: ProductAggregatedPriceDtoToJSON(
       value['bestOccasionOffer']
     ),
-    offersByCondition:
-      value['offersByCondition'] == null
-        ? undefined
-        : mapValues(value['offersByCondition'], (v0: any) =>
-            v0 == null
-              ? v0
-              : (v0 as Array<any>).map(ProductAggregatedPriceDtoToJSON)
-          ),
+    offersByCondition: value['offersByCondition'],
     newHistory: ProductPriceHistoryDtoToJSON(value['newHistory']),
     occasionHistory: ProductPriceHistoryDtoToJSON(value['occasionHistory']),
     newTrend: ProductPriceTrendDtoToJSON(value['newTrend']),

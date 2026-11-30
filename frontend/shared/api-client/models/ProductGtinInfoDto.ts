@@ -21,18 +21,26 @@ import { mapValues } from '../runtime'
 export interface ProductGtinInfoDto {
   /**
    * UPC type derived from the GTIN
+   * @type {string}
+   * @memberof ProductGtinInfoDto
    */
   upcType?: ProductGtinInfoDtoUpcTypeEnum
   /**
    * Manufacturer country code inferred from the GTIN prefix
+   * @type {string}
+   * @memberof ProductGtinInfoDto
    */
   countryCode?: string
   /**
    * Manufacturer country name localised with the requested domainLanguage
+   * @type {string}
+   * @memberof ProductGtinInfoDto
    */
   countryName?: string
   /**
    * URL of the country flag icon matching the manufacturer country
+   * @type {string}
+   * @memberof ProductGtinInfoDto
    */
   countryFlagUrl?: string
 }

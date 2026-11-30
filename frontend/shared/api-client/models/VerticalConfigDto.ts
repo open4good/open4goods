@@ -43,78 +43,116 @@ import {
 export interface VerticalConfigDto {
   /**
    * Unique identifier of the vertical configuration.
+   * @type {string}
+   * @memberof VerticalConfigDto
    */
   id?: string
   /**
    * Indicates whether the vertical is exposed to end-users.
+   * @type {boolean}
+   * @memberof VerticalConfigDto
    */
   enabled?: boolean
   /**
    * Marks the category as popular when true.
+   * @type {boolean}
+   * @memberof VerticalConfigDto
    */
   popular?: boolean
   /**
    * Google taxonomy identifier associated with this vertical.
+   * @type {number}
+   * @memberof VerticalConfigDto
    */
   googleTaxonomyId?: number
   /**
    * Icecat taxonomy identifier associated with this vertical.
+   * @type {number}
+   * @memberof VerticalConfigDto
    */
   icecatTaxonomyId?: number
   /**
    * Display order used to render the category list.
+   * @type {number}
+   * @memberof VerticalConfigDto
    */
   order?: number
   /**
    * Average daily usage used for cost estimation, in hours.
+   * @type {number}
+   * @memberof VerticalConfigDto
    */
   averageHoursPerDay?: number
   /**
    * Material Design icon name representing the vertical.
+   * @type {string}
+   * @memberof VerticalConfigDto
    */
   mdiIcon?: string
   /**
    * Thumbnail image representing the vertical.
+   * @type {string}
+   * @memberof VerticalConfigDto
    */
   imageSmall?: string
   /**
    * Medium image for the vertical
+   * @type {string}
+   * @memberof VerticalConfigDto
    */
   imageMedium?: string
   /**
    * Large image for the vertical
+   * @type {string}
+   * @memberof VerticalConfigDto
    */
   imageLarge?: string
   /**
    * Localised home title for the vertical.
+   * @type {string}
+   * @memberof VerticalConfigDto
    */
   verticalHomeTitle?: string
   /**
    * Localised home description for the vertical.
+   * @type {string}
+   * @memberof VerticalConfigDto
    */
   verticalHomeDescription?: string
   /**
    * Localised home URL slug for the vertical.
+   * @type {string}
+   * @memberof VerticalConfigDto
    */
   verticalHomeUrl?: string
   /**
    * Buying-guide slugs discovered under guides/{vertical-id}.
+   * @type {Array<string>}
+   * @memberof VerticalConfigDto
    */
   guides?: Array<string>
   /**
    * Popular attributes resolved to their full configuration metadata.
+   * @type {Array<AttributeConfigDto>}
+   * @memberof VerticalConfigDto
    */
   popularAttributes?: Array<AttributeConfigDto>
   /**
    * Identifiers of composite scores aggregating score attributes for the vertical.
+   * @type {Set<string>}
+   * @memberof VerticalConfigDto
    */
   aggregatedScores?: Set<string>
   /**
    * Configuration supporting the guided nudge tool for this vertical.
+   * @type {NudgeToolConfigDto}
+   * @memberof VerticalConfigDto
    */
   nudgeToolConfig?: NudgeToolConfigDto
   /**
    * Search-intent landing pages configured under this vertical.
+   * @type {Array<VerticalSubCategoryDto>}
+   * @memberof VerticalConfigDto
    */
   subCategories?: Array<VerticalSubCategoryDto>
 }

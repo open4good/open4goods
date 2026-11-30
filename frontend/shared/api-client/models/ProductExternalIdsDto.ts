@@ -21,18 +21,26 @@ import { mapValues } from '../runtime'
 export interface ProductExternalIdsDto {
   /**
    * Amazon Standard Identification Number
+   * @type {string}
+   * @memberof ProductExternalIdsDto
    */
   asin?: string
   /**
    * Icecat identifier
+   * @type {string}
+   * @memberof ProductExternalIdsDto
    */
   icecat?: string
   /**
    * Known manufacturer part numbers
+   * @type {Set<string>}
+   * @memberof ProductExternalIdsDto
    */
   mpn?: Set<string>
   /**
    * Known stock keeping units
+   * @type {Set<string>}
+   * @memberof ProductExternalIdsDto
    */
   sku?: Set<string>
 }

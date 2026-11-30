@@ -43,60 +43,88 @@ import {
 export interface ProductBaseDto {
   /**
    * Product GTIN as stored in the catalogue
+   * @type {number}
+   * @memberof ProductBaseDto
    */
   gtin?: number
   /**
    * Creation timestamp expressed in epoch milliseconds
+   * @type {number}
+   * @memberof ProductBaseDto
    */
   creationDate?: number
   /**
    * Last modification timestamp expressed in epoch milliseconds
+   * @type {number}
+   * @memberof ProductBaseDto
    */
   lastChange?: number
   /**
    * Associated vertical identifier
+   * @type {string}
+   * @memberof ProductBaseDto
    */
   vertical?: string
   /**
    * External identifiers assigned to the product
+   * @type {ProductExternalIdsDto}
+   * @memberof ProductBaseDto
    */
   externalIds?: ProductExternalIdsDto
   /**
    * Google taxonomy identifier
+   * @type {number}
+   * @memberof ProductBaseDto
    */
   googleTaxonomyId?: number
   /**
    * Whether the product is excluded from vertical representation
+   * @type {boolean}
+   * @memberof ProductBaseDto
    */
   excluded?: boolean
   /**
    * Reasons explaining why the product is excluded
+   * @type {Set<string>}
+   * @memberof ProductBaseDto
    */
   excludedCauses?: Set<string>
   /**
    * Information inferred from the GTIN itself
+   * @type {ProductGtinInfoDto}
+   * @memberof ProductBaseDto
    */
   gtinInfo?: ProductGtinInfoDto
   /**
    * Absolute URL of the preferred cover image when available
+   * @type {string}
+   * @memberof ProductBaseDto
    */
   coverImagePath?: string | null
   /**
    * Best human readable name derived from brand/model or offer data
+   * @type {string}
+   * @memberof ProductBaseDto
    */
   bestName?: string
   /**
    * Value of the ECOSCORE when available
+   * @type {number}
+   * @memberof ProductBaseDto
    */
   ecoscoreValue?: number | null
   /**
    * Whether the product page may be indexed by search engines: the product has a fresh offer or an ImpactScore of the vertical's current methodology, the rule of the product sitemap. Otherwise the page is served noindex, follow.
+   * @type {boolean}
+   * @memberof ProductBaseDto
    */
   indexable?: boolean
   /**
    * Pages of the same product under several GTINs and their master page, when the vertical enables the canonical to the master page. A page that is not the master points its rel=canonical to masterFullSlug and is not noindex, whatever indexable says. Absent otherwise, so that a vertical without masterCanonical serves the same page as before.
+   * @type {ProductDuplicateGroupDto}
+   * @memberof ProductBaseDto
    */
-  duplicateGroup?: ProductDuplicateGroupDto
+  duplicateGroup?: ProductDuplicateGroupDto | null
 }
 
 /**
@@ -141,18 +169,10 @@ export function ProductBaseDtoFromJSONTyped(
         ? undefined
         : ProductGtinInfoDtoFromJSON(json['gtinInfo']),
     coverImagePath:
-      json['coverImagePath'] === undefined
-        ? undefined
-        : json['coverImagePath'] === null
-          ? null
-          : json['coverImagePath'],
+      json['coverImagePath'] == null ? undefined : json['coverImagePath'],
     bestName: json['bestName'] == null ? undefined : json['bestName'],
     ecoscoreValue:
-      json['ecoscoreValue'] === undefined
-        ? undefined
-        : json['ecoscoreValue'] === null
-          ? null
-          : json['ecoscoreValue'],
+      json['ecoscoreValue'] == null ? undefined : json['ecoscoreValue'],
     indexable: json['indexable'] == null ? undefined : json['indexable'],
     duplicateGroup:
       json['duplicateGroup'] == null

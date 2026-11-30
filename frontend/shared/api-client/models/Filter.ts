@@ -21,30 +21,44 @@ import { mapValues } from '../runtime'
 export interface Filter {
   /**
    * Field mapping targeted by the filter.
+   * @type {string}
+   * @memberof Filter
    */
   field?: string
   /**
    * Filtering strategy to apply.
+   * @type {string}
+   * @memberof Filter
    */
   operator?: FilterOperatorEnum
   /**
    * Exact values accepted when the operator is <code>term</code>. Multiple values are combined with OR semantics.
+   * @type {Array<string>}
+   * @memberof Filter
    */
   terms?: Array<string>
   /**
    * Lower bound used when the operator is <code>range</code>. Inclusive unless <code>minExclusive</code> is true.
+   * @type {number}
+   * @memberof Filter
    */
   min?: number
   /**
    * Upper bound used when the operator is <code>range</code>. Inclusive unless <code>maxExclusive</code> is true.
+   * @type {number}
+   * @memberof Filter
    */
   max?: number
   /**
    * When true, the <code>range</code> lower bound is exclusive: the field must be strictly greater than min. Omitted or false keeps it inclusive.
+   * @type {boolean}
+   * @memberof Filter
    */
   minExclusive?: boolean
   /**
    * When true, the <code>range</code> upper bound is exclusive: the field must be strictly lower than max. Omitted or false keeps it inclusive.
+   * @type {boolean}
+   * @memberof Filter
    */
   maxExclusive?: boolean
 }

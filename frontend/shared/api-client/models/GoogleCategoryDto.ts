@@ -29,38 +29,56 @@ import {
 export interface GoogleCategoryDto {
   /**
    * Google taxonomy identifier of the category.
+   * @type {number}
+   * @memberof GoogleCategoryDto
    */
   googleCategoryId?: number
   /**
    * Localised display label for the category.
+   * @type {string}
+   * @memberof GoogleCategoryDto
    */
   title?: string
   /**
    * Slug corresponding to the current category segment.
+   * @type {string}
+   * @memberof GoogleCategoryDto
    */
   slug?: string
   /**
    * Hierarchical path made of slug segments separated by '/' starting from the root.
+   * @type {string}
+   * @memberof GoogleCategoryDto
    */
   path?: string
   /**
    * Indicates whether the node has no children in the Google taxonomy tree.
+   * @type {boolean}
+   * @memberof GoogleCategoryDto
    */
   leaf?: boolean
   /**
    * True when a vertical configuration is directly associated with the node.
+   * @type {boolean}
+   * @memberof GoogleCategoryDto
    */
   hasVertical?: boolean
   /**
    * True when the node or one of its descendants exposes a vertical configuration.
+   * @type {boolean}
+   * @memberof GoogleCategoryDto
    */
   hasVerticals?: boolean
   /**
    * Summary description of the associated vertical when present.
+   * @type {VerticalConfigDto}
+   * @memberof GoogleCategoryDto
    */
   vertical?: VerticalConfigDto
   /**
    * Direct children of the category limited to the requested depth.
+   * @type {Array<GoogleCategoryDto>}
+   * @memberof GoogleCategoryDto
    */
   children?: Array<GoogleCategoryDto>
 }

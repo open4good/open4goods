@@ -12,13 +12,7 @@
  * Do not edit the class manually.
  */
 
-import {
-  mapValues,
-  parseDate,
-  parseDateTime,
-  serializeDate,
-  serializeDateTime,
-} from '../runtime'
+import { mapValues } from '../runtime'
 /**
  * Commercial event highlighted on the eco-nudger calendar.
  * @export
@@ -27,14 +21,20 @@ import {
 export interface CommercialEvent {
   /**
    * Localised event label.
+   * @type {string}
+   * @memberof CommercialEvent
    */
   label?: string
   /**
    * Inclusive event start date.
+   * @type {Date}
+   * @memberof CommercialEvent
    */
   startDate?: Date
   /**
    * Inclusive event end date.
+   * @type {Date}
+   * @memberof CommercialEvent
    */
   endDate?: Date
 }
@@ -62,8 +62,8 @@ export function CommercialEventFromJSONTyped(
   return {
     label: json['label'] == null ? undefined : json['label'],
     startDate:
-      json['startDate'] == null ? undefined : parseDate(json['startDate']),
-    endDate: json['endDate'] == null ? undefined : parseDate(json['endDate']),
+      json['startDate'] == null ? undefined : new Date(json['startDate']),
+    endDate: json['endDate'] == null ? undefined : new Date(json['endDate']),
   }
 }
 
@@ -84,10 +84,10 @@ export function CommercialEventToJSONTyped(
     startDate:
       value['startDate'] == null
         ? value['startDate']
-        : serializeDate(value['startDate']),
+        : value['startDate'].toISOString().substring(0, 10),
     endDate:
       value['endDate'] == null
         ? value['endDate']
-        : serializeDate(value['endDate']),
+        : value['endDate'].toISOString().substring(0, 10),
   }
 }

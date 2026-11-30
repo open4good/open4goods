@@ -21,6 +21,8 @@ import { mapValues } from '../runtime'
 export interface ContactResponseDto {
   /**
    * Indicates whether the submission has been processed successfully.
+   * @type {boolean}
+   * @memberof ContactResponseDto
    */
   success?: boolean
 }

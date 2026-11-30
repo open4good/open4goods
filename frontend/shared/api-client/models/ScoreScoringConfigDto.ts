@@ -36,22 +36,32 @@ import {
 export interface ScoreScoringConfigDto {
   /**
    * Scale configuration for this score.
+   * @type {ScoreScaleDto}
+   * @memberof ScoreScoringConfigDto
    */
   scale?: ScoreScaleDto
   /**
    * Normalization configuration for this score.
+   * @type {ScoreNormalizationConfigDto}
+   * @memberof ScoreScoringConfigDto
    */
   normalization?: ScoreNormalizationConfigDto
   /**
    * Value transform applied before normalization.
+   * @type {string}
+   * @memberof ScoreScoringConfigDto
    */
   transform?: ScoreScoringConfigDtoTransformEnum
   /**
    * Policy used when a value is missing.
+   * @type {string}
+   * @memberof ScoreScoringConfigDto
    */
   missingValuePolicy?: ScoreScoringConfigDtoMissingValuePolicyEnum
   /**
    * Policy used when distribution is degenerate.
+   * @type {string}
+   * @memberof ScoreScoringConfigDto
    */
   degenerateDistributionPolicy?: ScoreScoringConfigDtoDegenerateDistributionPolicyEnum
 }

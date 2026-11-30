@@ -43,14 +43,20 @@ import {
 export interface NudgeToolConfigDto {
   /**
    * List of scores highlighted by the nudge tool.
+   * @type {Array<NudgeToolScoreDto>}
+   * @memberof NudgeToolConfigDto
    */
   scores?: Array<NudgeToolScoreDto>
   /**
    * Subsets reused by the nudge tool.
+   * @type {Array<VerticalSubsetDto>}
+   * @memberof NudgeToolConfigDto
    */
   subsets?: Array<VerticalSubsetDto>
   /**
    * Group metadata to organise subset screens.
+   * @type {Array<NudgeToolSubsetGroupDto>}
+   * @memberof NudgeToolConfigDto
    */
   subsetGroups?: Array<NudgeToolSubsetGroupDto>
 }

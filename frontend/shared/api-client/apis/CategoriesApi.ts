@@ -13,72 +13,41 @@
  */
 
 import * as runtime from '../runtime'
+import type {
+  CategoryNavigationDto,
+  ImpactScoreStatsDto,
+  VerticalConfigDto,
+  VerticalConfigFullDto,
+} from '../models/index'
 import {
-  type CategoryNavigationDto,
   CategoryNavigationDtoFromJSON,
   CategoryNavigationDtoToJSON,
-} from '../models/CategoryNavigationDto'
-import {
-  type ImpactScoreStatsDto,
   ImpactScoreStatsDtoFromJSON,
   ImpactScoreStatsDtoToJSON,
-} from '../models/ImpactScoreStatsDto'
-import {
-  type VerticalConfigDto,
   VerticalConfigDtoFromJSON,
   VerticalConfigDtoToJSON,
-} from '../models/VerticalConfigDto'
-import {
-  type VerticalConfigFullDto,
   VerticalConfigFullDtoFromJSON,
   VerticalConfigFullDtoToJSON,
-} from '../models/VerticalConfigFullDto'
+} from '../models/index'
 
 export interface Categories1Request {
-  /**
-   * Language driving localisation of textual fields (future use).
-   */
   domainLanguage: Categories1DomainLanguageEnum
-  /**
-   * When true, disabled verticals are excluded.
-   */
   onlyEnabled?: boolean
 }
 
 export interface CategoryRequest {
-  /**
-   * Identifier of the vertical to retrieve.
-   */
   categoryId: string
-  /**
-   * Language driving localisation of textual fields (future use).
-   */
   domainLanguage: CategoryDomainLanguageEnum
 }
 
 export interface ImpactScoreStatsRequest {
-  /**
-   * Identifier of the vertical.
-   */
   categoryId: string
-  /**
-   * Language driving localisation of textual fields (future use).
-   */
   domainLanguage: ImpactScoreStatsDomainLanguageEnum
 }
 
 export interface NavigationRequest {
-  /**
-   * Language driving localisation of textual fields.
-   */
   domainLanguage: NavigationDomainLanguageEnum
-  /**
-   * Google taxonomy identifier of the category to retrieve.
-   */
   googleCategoryId?: number
-  /**
-   * Slug path identifying the category when the googleCategoryId is not provided.
-   */
   path?: string
 }
 
@@ -87,11 +56,13 @@ export interface NavigationRequest {
  */
 export class CategoriesApi extends runtime.BaseAPI {
   /**
-   * Creates request options for categories1 without sending the request
+   * Return vertical configurations. The enabled flag is exposed but not filtered server-side.
+   * List categories
    */
-  async categories1RequestOpts(
-    requestParameters: Categories1Request
-  ): Promise<runtime.RequestOpts> {
+  async categories1Raw(
+    requestParameters: Categories1Request,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<VerticalConfigDto>>> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -118,11 +89,7 @@ export class CategoriesApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -135,24 +102,15 @@ export class CategoriesApi extends runtime.BaseAPI {
 
     let urlPath = `/category`
 
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Return vertical configurations. The enabled flag is exposed but not filtered server-side.
-   * List categories
-   */
-  async categories1Raw(
-    requestParameters: Categories1Request,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<Array<VerticalConfigDto>>> {
-    const requestOptions = await this.categories1RequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
+    )
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       jsonValue.map(VerticalConfigDtoFromJSON)
@@ -172,11 +130,13 @@ export class CategoriesApi extends runtime.BaseAPI {
   }
 
   /**
-   * Creates request options for category without sending the request
+   * Return the detailed vertical configuration identified by its id.
+   * Get category details
    */
-  async categoryRequestOpts(
-    requestParameters: CategoryRequest
-  ): Promise<runtime.RequestOpts> {
+  async categoryRaw(
+    requestParameters: CategoryRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
     if (requestParameters['categoryId'] == null) {
       throw new runtime.RequiredError(
         'categoryId',
@@ -206,11 +166,7 @@ export class CategoriesApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -223,32 +179,25 @@ export class CategoriesApi extends runtime.BaseAPI {
 
     let urlPath = `/category/{categoryId}`
     urlPath = urlPath.replace(
-      '{categoryId}',
+      `{${'categoryId'}}`,
       encodeURIComponent(String(requestParameters['categoryId']))
     )
 
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Return the detailed vertical configuration identified by its id.
-   * Get category details
-   */
-  async categoryRaw(
-    requestParameters: CategoryRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<VerticalConfigFullDto>> {
-    const requestOptions = await this.categoryRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
-
-    return new runtime.JSONApiResponse(response, jsonValue =>
-      VerticalConfigFullDtoFromJSON(jsonValue)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
     )
+
+    if (this.isJsonMime(response.headers.get('content-type'))) {
+      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
+    } else {
+      return new runtime.TextApiResponse(response) as any
+    }
   }
 
   /**
@@ -258,17 +207,19 @@ export class CategoriesApi extends runtime.BaseAPI {
   async category(
     requestParameters: CategoryRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<VerticalConfigFullDto> {
+  ): Promise<{ [key: string]: any }> {
     const response = await this.categoryRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Creates request options for impactScoreStats without sending the request
+   * Return, for the vertical's current methodology, the rated and not rated counts, the real coverage per criterion and the distribution of the scores. Computed from the batch's assessment of each product and cached; a figure that is not measured is null or empty.
+   * Get the measured ImpactScore figures of a category
    */
-  async impactScoreStatsRequestOpts(
-    requestParameters: ImpactScoreStatsRequest
-  ): Promise<runtime.RequestOpts> {
+  async impactScoreStatsRaw(
+    requestParameters: ImpactScoreStatsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ImpactScoreStatsDto>> {
     if (requestParameters['categoryId'] == null) {
       throw new runtime.RequiredError(
         'categoryId',
@@ -291,19 +242,6 @@ export class CategoriesApi extends runtime.BaseAPI {
 
     const headerParameters: runtime.HTTPHeaders = {}
 
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters['Authorization'] =
-        'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
-    }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
       const tokenString = await token('bearerAuth', [])
@@ -315,29 +253,19 @@ export class CategoriesApi extends runtime.BaseAPI {
 
     let urlPath = `/category/{categoryId}/impact-score-stats`
     urlPath = urlPath.replace(
-      '{categoryId}',
+      `{${'categoryId'}}`,
       encodeURIComponent(String(requestParameters['categoryId']))
     )
 
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Return, for the vertical\'s current methodology, the rated and not rated counts, the real coverage per criterion and the distribution of the scores. Computed from the batch\'s assessment of each product and cached; a figure that is not measured is null or empty.
-   * Get the measured ImpactScore figures of a category
-   */
-  async impactScoreStatsRaw(
-    requestParameters: ImpactScoreStatsRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<ImpactScoreStatsDto>> {
-    const requestOptions =
-      await this.impactScoreStatsRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
+    )
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       ImpactScoreStatsDtoFromJSON(jsonValue)
@@ -345,7 +273,7 @@ export class CategoriesApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return, for the vertical\'s current methodology, the rated and not rated counts, the real coverage per criterion and the distribution of the scores. Computed from the batch\'s assessment of each product and cached; a figure that is not measured is null or empty.
+   * Return, for the vertical's current methodology, the rated and not rated counts, the real coverage per criterion and the distribution of the scores.
    * Get the measured ImpactScore figures of a category
    */
   async impactScoreStats(
@@ -360,11 +288,13 @@ export class CategoriesApi extends runtime.BaseAPI {
   }
 
   /**
-   * Creates request options for navigation without sending the request
+   * Return the Google taxonomy navigation data required to display deep category navigation.
+   * Get category navigation
    */
-  async navigationRequestOpts(
-    requestParameters: NavigationRequest
-  ): Promise<runtime.RequestOpts> {
+  async navigationRaw(
+    requestParameters: NavigationRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -396,11 +326,7 @@ export class CategoriesApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -413,28 +339,21 @@ export class CategoriesApi extends runtime.BaseAPI {
 
     let urlPath = `/category/navigation`
 
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Return the Google taxonomy navigation data required to display deep category navigation.
-   * Get category navigation
-   */
-  async navigationRaw(
-    requestParameters: NavigationRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<CategoryNavigationDto>> {
-    const requestOptions = await this.navigationRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
-
-    return new runtime.JSONApiResponse(response, jsonValue =>
-      CategoryNavigationDtoFromJSON(jsonValue)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
     )
+
+    if (this.isJsonMime(response.headers.get('content-type'))) {
+      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
+    } else {
+      return new runtime.TextApiResponse(response) as any
+    }
   }
 
   /**
@@ -444,7 +363,7 @@ export class CategoriesApi extends runtime.BaseAPI {
   async navigation(
     requestParameters: NavigationRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<CategoryNavigationDto> {
+  ): Promise<{ [key: string]: any }> {
     const response = await this.navigationRaw(requestParameters, initOverrides)
     return await response.value()
   }

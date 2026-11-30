@@ -21,14 +21,20 @@ import { mapValues } from '../runtime'
 export interface FeatureGroupDto {
   /**
    * Identifier of the Icecat feature group mapped to this entry.
+   * @type {number}
+   * @memberof FeatureGroupDto
    */
   icecatCategoryFeatureGroupId?: number
   /**
    * Localised display name of the feature group.
+   * @type {string}
+   * @memberof FeatureGroupDto
    */
   name?: string
   /**
    * Identifiers of the Icecat features that belong to this group.
+   * @type {Array<number>}
+   * @memberof FeatureGroupDto
    */
   featuresId?: Array<number>
 }

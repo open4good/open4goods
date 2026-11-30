@@ -13,48 +13,19 @@
  */
 
 import * as runtime from '../runtime'
-import {
-  type ProblemDetail,
-  ProblemDetailFromJSON,
-  ProblemDetailToJSON,
-} from '../models/ProblemDetail'
+import type { ProblemDetail } from '../models/index'
+import { ProblemDetailFromJSON, ProblemDetailToJSON } from '../models/index'
 
 export interface RedirectGetRequest {
-  /**
-   * Affiliation token obtained from the product catalogue.
-   */
   token: string
-  /**
-   * Language driving localisation of textual fields (future use).
-   */
   domainLanguage: RedirectGetDomainLanguageEnum
-  /**
-   * Path of the page the click comes from (path only: starts with '/', no query nor fragment, at most 200 characters). Any other value is ignored.
-   */
-  xAffiliationOrigin?: string
-  /**
-   * Path of the article or guide the offer was reached from, or MCP agent channel '/mcp/<client>' (same rules as X-Affiliation-Origin, and starts with '/blog/', '/guides/' or '/mcp/'). Any other value is ignored; it never blocks the redirect.
-   */
-  xAffiliationContent?: string
+  userAgent?: string
 }
 
 export interface RedirectPostRequest {
-  /**
-   * Affiliation token obtained from the product catalogue.
-   */
   token: string
-  /**
-   * Language driving localisation of textual fields (future use).
-   */
   domainLanguage: RedirectPostDomainLanguageEnum
-  /**
-   * Path of the page the click comes from (path only: starts with '/', no query nor fragment, at most 200 characters). Any other value is ignored.
-   */
-  xAffiliationOrigin?: string
-  /**
-   * Path of the article or guide the offer was reached from, or MCP agent channel '/mcp/<client>' (same rules as X-Affiliation-Origin, and starts with '/blog/', '/guides/' or '/mcp/'). Any other value is ignored; it never blocks the redirect.
-   */
-  xAffiliationContent?: string
+  userAgent?: string
 }
 
 /**
@@ -62,11 +33,13 @@ export interface RedirectPostRequest {
  */
 export class AffiliationApi extends runtime.BaseAPI {
   /**
-   * Creates request options for redirectGet without sending the request
+   * Decode an affiliation token, persist tracking metadata and redirect the client.
+   * Resolve affiliation token (GET)
    */
-  async redirectGetRequestOpts(
-    requestParameters: RedirectGetRequest
-  ): Promise<runtime.RequestOpts> {
+  async redirectGetRaw(
+    requestParameters: RedirectGetRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<void>> {
     if (requestParameters['token'] == null) {
       throw new runtime.RequiredError(
         'token',
@@ -93,16 +66,8 @@ export class AffiliationApi extends runtime.BaseAPI {
 
     const headerParameters: runtime.HTTPHeaders = {}
 
-    if (requestParameters['xAffiliationOrigin'] != null) {
-      headerParameters['X-Affiliation-Origin'] = String(
-        requestParameters['xAffiliationOrigin']
-      )
-    }
-
-    if (requestParameters['xAffiliationContent'] != null) {
-      headerParameters['X-Affiliation-Content'] = String(
-        requestParameters['xAffiliationContent']
-      )
+    if (requestParameters['userAgent'] != null) {
+      headerParameters['User-Agent'] = String(requestParameters['userAgent'])
     }
 
     if (
@@ -112,11 +77,7 @@ export class AffiliationApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -129,30 +90,21 @@ export class AffiliationApi extends runtime.BaseAPI {
 
     let urlPath = `/affiliations/redirect`
 
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Decode an affiliation token, record the click (network, merchant, product GTIN, originating path, article or guide path and target host; no IP, no user agent) and redirect the client with a non-cacheable 302.
-   * Resolve affiliation token (GET)
-   */
-  async redirectGetRaw(
-    requestParameters: RedirectGetRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<void>> {
-    const requestOptions = await this.redirectGetRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
+    )
 
     return new runtime.VoidApiResponse(response)
   }
 
   /**
-   * Decode an affiliation token, record the click (network, merchant, product GTIN, originating path, article or guide path and target host; no IP, no user agent) and redirect the client with a non-cacheable 302.
+   * Decode an affiliation token, persist tracking metadata and redirect the client.
    * Resolve affiliation token (GET)
    */
   async redirectGet(
@@ -163,11 +115,13 @@ export class AffiliationApi extends runtime.BaseAPI {
   }
 
   /**
-   * Creates request options for redirectPost without sending the request
+   * Decode an affiliation token, persist tracking metadata and redirect the client.
+   * Resolve affiliation token (POST)
    */
-  async redirectPostRequestOpts(
-    requestParameters: RedirectPostRequest
-  ): Promise<runtime.RequestOpts> {
+  async redirectPostRaw(
+    requestParameters: RedirectPostRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<void>> {
     if (requestParameters['token'] == null) {
       throw new runtime.RequiredError(
         'token',
@@ -194,16 +148,8 @@ export class AffiliationApi extends runtime.BaseAPI {
 
     const headerParameters: runtime.HTTPHeaders = {}
 
-    if (requestParameters['xAffiliationOrigin'] != null) {
-      headerParameters['X-Affiliation-Origin'] = String(
-        requestParameters['xAffiliationOrigin']
-      )
-    }
-
-    if (requestParameters['xAffiliationContent'] != null) {
-      headerParameters['X-Affiliation-Content'] = String(
-        requestParameters['xAffiliationContent']
-      )
+    if (requestParameters['userAgent'] != null) {
+      headerParameters['User-Agent'] = String(requestParameters['userAgent'])
     }
 
     if (
@@ -213,11 +159,7 @@ export class AffiliationApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -230,30 +172,21 @@ export class AffiliationApi extends runtime.BaseAPI {
 
     let urlPath = `/affiliations/redirect`
 
-    return {
-      path: urlPath,
-      method: 'POST',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Decode an affiliation token, record the click (network, merchant, product GTIN, originating path, article or guide path and target host; no IP, no user agent) and redirect the client with a non-cacheable 302.
-   * Resolve affiliation token (POST)
-   */
-  async redirectPostRaw(
-    requestParameters: RedirectPostRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<void>> {
-    const requestOptions = await this.redirectPostRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'POST',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
+    )
 
     return new runtime.VoidApiResponse(response)
   }
 
   /**
-   * Decode an affiliation token, record the click (network, merchant, product GTIN, originating path, article or guide path and target host; no IP, no user agent) and redirect the client with a non-cacheable 302.
+   * Decode an affiliation token, persist tracking metadata and redirect the client.
    * Resolve affiliation token (POST)
    */
   async redirectPost(

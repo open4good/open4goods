@@ -21,6 +21,8 @@ import { mapValues } from '../runtime'
 export interface LogoutResponse {
   /**
    * Indicates whether the logout request succeeded.
+   * @type {boolean}
+   * @memberof LogoutResponse
    */
   success?: boolean
 }

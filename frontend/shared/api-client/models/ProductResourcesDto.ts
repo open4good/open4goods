@@ -43,22 +43,32 @@ import {
 export interface ProductResourcesDto {
   /**
    * Images grouped and ranked by relevance
+   * @type {Array<ProductImageDto>}
+   * @memberof ProductResourcesDto
    */
   images?: Array<ProductImageDto>
   /**
    * Video resources extracted from datasources
+   * @type {Array<ProductVideoDto>}
+   * @memberof ProductResourcesDto
    */
   videos?: Array<ProductVideoDto>
   /**
    * PDF resources extracted from datasources
+   * @type {Array<ProductPdfDto>}
+   * @memberof ProductResourcesDto
    */
   pdfs?: Array<ProductPdfDto>
   /**
    * Absolute URL of the preferred cover image when available
+   * @type {string}
+   * @memberof ProductResourcesDto
    */
   coverImagePath?: string
   /**
    * External cover automatically computed from resources
+   * @type {string}
+   * @memberof ProductResourcesDto
    */
   externalCover?: string
 }

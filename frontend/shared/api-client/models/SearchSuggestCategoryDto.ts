@@ -21,18 +21,26 @@ import { mapValues } from '../runtime'
 export interface SearchSuggestCategoryDto {
   /**
    * Identifier of the matched vertical.
+   * @type {string}
+   * @memberof SearchSuggestCategoryDto
    */
   verticalId?: string
   /**
    * Absolute URL to the small vertical illustration used in suggestion cards.
+   * @type {string}
+   * @memberof SearchSuggestCategoryDto
    */
   imageSmall?: string
   /**
    * Localised title of the vertical home page.
+   * @type {string}
+   * @memberof SearchSuggestCategoryDto
    */
   verticalHomeTitle?: string
   /**
    * Localised URL slug leading to the vertical home page.
+   * @type {string}
+   * @memberof SearchSuggestCategoryDto
    */
   verticalHomeUrl?: string
 }

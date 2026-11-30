@@ -36,22 +36,32 @@ import {
 export interface ProductTimelineEventDto {
   /**
    * Epoch milliseconds describing when the event occurred
+   * @type {number}
+   * @memberof ProductTimelineEventDto
    */
   timestamp?: number
   /**
    * Type of lifecycle event
+   * @type {ProductTimelineEventType}
+   * @memberof ProductTimelineEventDto
    */
   type?: ProductTimelineEventType
   /**
    * Source system where the event originates
+   * @type {ProductTimelineEventSource}
+   * @memberof ProductTimelineEventDto
    */
   source?: ProductTimelineEventSource
   /**
    * Product condition associated with the event when relevant
+   * @type {string}
+   * @memberof ProductTimelineEventDto
    */
   condition?: ProductTimelineEventDtoConditionEnum
   /**
    * Recorded price when the event originates from price history
+   * @type {number}
+   * @memberof ProductTimelineEventDto
    */
   price?: number
 }

@@ -15,16 +15,10 @@
 import * as runtime from '../runtime'
 
 export interface GetFaviconRequest {
-  /**
-   *
-   */
   url: string
 }
 
 export interface HasFaviconRequest {
-  /**
-   *
-   */
   url: string
 }
 
@@ -33,9 +27,10 @@ export interface HasFaviconRequest {
  */
 export class FaviconControllerApi extends runtime.BaseAPI {
   /**
-   * Creates request options for clearCache without sending the request
    */
-  async clearCacheRequestOpts(): Promise<runtime.RequestOpts> {
+  async clearCacheRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<string>> {
     const queryParameters: any = {}
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -47,11 +42,7 @@ export class FaviconControllerApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -64,21 +55,15 @@ export class FaviconControllerApi extends runtime.BaseAPI {
 
     let urlPath = `/favicon/cache`
 
-    return {
-      path: urlPath,
-      method: 'DELETE',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   */
-  async clearCacheRaw(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<string>> {
-    const requestOptions = await this.clearCacheRequestOpts()
-    const response = await this.request(requestOptions, initOverrides)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'DELETE',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
+    )
 
     if (this.isJsonMime(response.headers.get('content-type'))) {
       return new runtime.JSONApiResponse<string>(response)
@@ -97,11 +82,11 @@ export class FaviconControllerApi extends runtime.BaseAPI {
   }
 
   /**
-   * Creates request options for getFavicon without sending the request
    */
-  async getFaviconRequestOpts(
-    requestParameters: GetFaviconRequest
-  ): Promise<runtime.RequestOpts> {
+  async getFaviconRaw(
+    requestParameters: GetFaviconRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<string>> {
     if (requestParameters['url'] == null) {
       throw new runtime.RequiredError(
         'url',
@@ -124,11 +109,7 @@ export class FaviconControllerApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -141,22 +122,15 @@ export class FaviconControllerApi extends runtime.BaseAPI {
 
     let urlPath = `/favicon`
 
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   */
-  async getFaviconRaw(
-    requestParameters: GetFaviconRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<string>> {
-    const requestOptions = await this.getFaviconRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
+    )
 
     if (this.isJsonMime(response.headers.get('content-type'))) {
       return new runtime.JSONApiResponse<string>(response)
@@ -176,11 +150,11 @@ export class FaviconControllerApi extends runtime.BaseAPI {
   }
 
   /**
-   * Creates request options for hasFavicon without sending the request
    */
-  async hasFaviconRequestOpts(
-    requestParameters: HasFaviconRequest
-  ): Promise<runtime.RequestOpts> {
+  async hasFaviconRaw(
+    requestParameters: HasFaviconRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<boolean>> {
     if (requestParameters['url'] == null) {
       throw new runtime.RequiredError(
         'url',
@@ -203,11 +177,7 @@ export class FaviconControllerApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -220,22 +190,15 @@ export class FaviconControllerApi extends runtime.BaseAPI {
 
     let urlPath = `/favicon/exists`
 
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   */
-  async hasFaviconRaw(
-    requestParameters: HasFaviconRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<boolean>> {
-    const requestOptions = await this.hasFaviconRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
+    )
 
     if (this.isJsonMime(response.headers.get('content-type'))) {
       return new runtime.JSONApiResponse<boolean>(response)

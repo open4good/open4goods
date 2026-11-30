@@ -21,14 +21,20 @@ import { mapValues } from '../runtime'
 export interface ProductFactualSummaryDto {
   /**
    * Plain text of 80 to 150 words, one sentence per fact, in the requested language
+   * @type {string}
+   * @memberof ProductFactualSummaryDto
    */
   text?: string
   /**
    * Number of product facts in the text (the usage advice is not a fact), at least 4
+   * @type {number}
+   * @memberof ProductFactualSummaryDto
    */
   factsCount?: number
   /**
    * Fingerprint of the sentence templates used, to tell text versions apart in measures
+   * @type {string}
+   * @memberof ProductFactualSummaryDto
    */
   templateVersion?: string
 }

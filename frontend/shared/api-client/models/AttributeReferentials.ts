@@ -50,22 +50,32 @@ import {
 export interface AttributeReferentials {
   /**
    *
+   * @type {Array<IcecatFeatureReferential>}
+   * @memberof AttributeReferentials
    */
   icecat?: Array<IcecatFeatureReferential>
   /**
    *
+   * @type {Array<EprelFeatureReferential>}
+   * @memberof AttributeReferentials
    */
   eprel?: Array<EprelFeatureReferential>
   /**
    *
+   * @type {Array<EtimFeatureReferential>}
+   * @memberof AttributeReferentials
    */
   etim?: Array<EtimFeatureReferential>
   /**
    *
+   * @type {Array<WikidataPropertyReferential>}
+   * @memberof AttributeReferentials
    */
   wikidata?: Array<WikidataPropertyReferential>
   /**
    *
+   * @type {boolean}
+   * @memberof AttributeReferentials
    */
   empty?: boolean
 }

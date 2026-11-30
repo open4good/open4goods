@@ -13,62 +13,52 @@
  */
 
 import * as runtime from '../runtime'
+import type {
+  FeedbackErrorResponseDto,
+  FeedbackIssueDto,
+  FeedbackRemainingVotesDto,
+  FeedbackSubmissionRequestDto,
+  FeedbackSubmissionResponseDto,
+  FeedbackVoteEligibilityDto,
+  FeedbackVoteResponseDto,
+} from '../models/index'
 import {
-  type FeedbackErrorResponseDto,
   FeedbackErrorResponseDtoFromJSON,
   FeedbackErrorResponseDtoToJSON,
-} from '../models/FeedbackErrorResponseDto'
-import {
-  type FeedbackIssueDto,
   FeedbackIssueDtoFromJSON,
   FeedbackIssueDtoToJSON,
-} from '../models/FeedbackIssueDto'
-import {
-  type FeedbackSubmissionRequestDto,
+  FeedbackRemainingVotesDtoFromJSON,
+  FeedbackRemainingVotesDtoToJSON,
   FeedbackSubmissionRequestDtoFromJSON,
   FeedbackSubmissionRequestDtoToJSON,
-} from '../models/FeedbackSubmissionRequestDto'
-import {
-  type FeedbackSubmissionResponseDto,
   FeedbackSubmissionResponseDtoFromJSON,
   FeedbackSubmissionResponseDtoToJSON,
-} from '../models/FeedbackSubmissionResponseDto'
-import {
-  type FeedbackVoteResponseDto,
+  FeedbackVoteEligibilityDtoFromJSON,
+  FeedbackVoteEligibilityDtoToJSON,
   FeedbackVoteResponseDtoFromJSON,
   FeedbackVoteResponseDtoToJSON,
-} from '../models/FeedbackVoteResponseDto'
+} from '../models/index'
+
+export interface CanVoteRequest {
+  domainLanguage: CanVoteDomainLanguageEnum
+}
 
 export interface ListIssuesRequest {
-  /**
-   * Language driving localisation of textual fields (future use).
-   */
   domainLanguage: ListIssuesDomainLanguageEnum
-  /**
-   * Optional filter on feedback type.
-   */
   type?: ListIssuesTypeEnum
 }
 
+export interface RemainingVotesRequest {
+  domainLanguage: RemainingVotesDomainLanguageEnum
+}
+
 export interface SubmitFeedbackRequest {
-  /**
-   * Language driving localisation of textual fields (future use).
-   */
   domainLanguage: SubmitFeedbackDomainLanguageEnum
-  /**
-   * Feedback payload to submit.
-   */
   feedbackSubmissionRequestDto: FeedbackSubmissionRequestDto
 }
 
 export interface VoteRequest {
-  /**
-   * GitHub issue number to vote for.
-   */
   issueId: string
-  /**
-   * Language driving localisation of textual fields (future use).
-   */
   domainLanguage: VoteDomainLanguageEnum
 }
 
@@ -77,11 +67,85 @@ export interface VoteRequest {
  */
 export class FeedbackApi extends runtime.BaseAPI {
   /**
-   * Creates request options for listIssues without sending the request
+   * Indicate whether the caller may still vote today.
+   * Check voting eligibility
    */
-  async listIssuesRequestOpts(
-    requestParameters: ListIssuesRequest
-  ): Promise<runtime.RequestOpts> {
+  async canVoteRaw(
+    requestParameters: CanVoteRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+    if (requestParameters['domainLanguage'] == null) {
+      throw new runtime.RequiredError(
+        'domainLanguage',
+        'Required parameter "domainLanguage" was null or undefined when calling canVote().'
+      )
+    }
+
+    const queryParameters: any = {}
+
+    if (requestParameters['domainLanguage'] != null) {
+      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {}
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters['Authorization'] =
+        'Basic ' +
+        btoa(this.configuration.username + ':' + this.configuration.password)
+    }
+    if (this.configuration && this.configuration.accessToken) {
+      const token = this.configuration.accessToken
+      const tokenString = await token('bearerAuth', [])
+
+      if (tokenString) {
+        headerParameters['Authorization'] = `Bearer ${tokenString}`
+      }
+    }
+
+    let urlPath = `/feedback/votes/can`
+
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
+    )
+
+    if (this.isJsonMime(response.headers.get('content-type'))) {
+      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
+    } else {
+      return new runtime.TextApiResponse(response) as any
+    }
+  }
+
+  /**
+   * Indicate whether the caller may still vote today.
+   * Check voting eligibility
+   */
+  async canVote(
+    requestParameters: CanVoteRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<{ [key: string]: any }> {
+    const response = await this.canVoteRaw(requestParameters, initOverrides)
+    return await response.value()
+  }
+
+  /**
+   * Return GitHub issues labelled for feedback along with their vote counts.
+   * List feedback issues
+   */
+  async listIssuesRaw(
+    requestParameters: ListIssuesRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<FeedbackIssueDto>>> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -108,11 +172,7 @@ export class FeedbackApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -125,24 +185,15 @@ export class FeedbackApi extends runtime.BaseAPI {
 
     let urlPath = `/feedback/issues`
 
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Return GitHub issues labelled for feedback along with their vote counts.
-   * List feedback issues
-   */
-  async listIssuesRaw(
-    requestParameters: ListIssuesRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<Array<FeedbackIssueDto>>> {
-    const requestOptions = await this.listIssuesRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
+    )
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       jsonValue.map(FeedbackIssueDtoFromJSON)
@@ -162,11 +213,88 @@ export class FeedbackApi extends runtime.BaseAPI {
   }
 
   /**
-   * Creates request options for submitFeedback without sending the request
+   * Return the number of votes still available for the caller today.
+   * Get remaining votes
    */
-  async submitFeedbackRequestOpts(
-    requestParameters: SubmitFeedbackRequest
-  ): Promise<runtime.RequestOpts> {
+  async remainingVotesRaw(
+    requestParameters: RemainingVotesRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+    if (requestParameters['domainLanguage'] == null) {
+      throw new runtime.RequiredError(
+        'domainLanguage',
+        'Required parameter "domainLanguage" was null or undefined when calling remainingVotes().'
+      )
+    }
+
+    const queryParameters: any = {}
+
+    if (requestParameters['domainLanguage'] != null) {
+      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {}
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters['Authorization'] =
+        'Basic ' +
+        btoa(this.configuration.username + ':' + this.configuration.password)
+    }
+    if (this.configuration && this.configuration.accessToken) {
+      const token = this.configuration.accessToken
+      const tokenString = await token('bearerAuth', [])
+
+      if (tokenString) {
+        headerParameters['Authorization'] = `Bearer ${tokenString}`
+      }
+    }
+
+    let urlPath = `/feedback/votes/remaining`
+
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
+    )
+
+    if (this.isJsonMime(response.headers.get('content-type'))) {
+      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
+    } else {
+      return new runtime.TextApiResponse(response) as any
+    }
+  }
+
+  /**
+   * Return the number of votes still available for the caller today.
+   * Get remaining votes
+   */
+  async remainingVotes(
+    requestParameters: RemainingVotesRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<{ [key: string]: any }> {
+    const response = await this.remainingVotesRaw(
+      requestParameters,
+      initOverrides
+    )
+    return await response.value()
+  }
+
+  /**
+   * Verify hCaptcha token then create a GitHub issue representing the feedback.
+   * Submit a feedback entry
+   */
+  async submitFeedbackRaw(
+    requestParameters: SubmitFeedbackRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -198,11 +326,7 @@ export class FeedbackApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -215,32 +339,24 @@ export class FeedbackApi extends runtime.BaseAPI {
 
     let urlPath = `/feedback`
 
-    return {
-      path: urlPath,
-      method: 'POST',
-      headers: headerParameters,
-      query: queryParameters,
-      body: FeedbackSubmissionRequestDtoToJSON(
-        requestParameters['feedbackSubmissionRequestDto']
-      ),
-    }
-  }
-
-  /**
-   * Verify hCaptcha token then create a GitHub issue representing the feedback.
-   * Submit a feedback entry
-   */
-  async submitFeedbackRaw(
-    requestParameters: SubmitFeedbackRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<FeedbackSubmissionResponseDto>> {
-    const requestOptions =
-      await this.submitFeedbackRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
-
-    return new runtime.JSONApiResponse(response, jsonValue =>
-      FeedbackSubmissionResponseDtoFromJSON(jsonValue)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'POST',
+        headers: headerParameters,
+        query: queryParameters,
+        body: FeedbackSubmissionRequestDtoToJSON(
+          requestParameters['feedbackSubmissionRequestDto']
+        ),
+      },
+      initOverrides
     )
+
+    if (this.isJsonMime(response.headers.get('content-type'))) {
+      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
+    } else {
+      return new runtime.TextApiResponse(response) as any
+    }
   }
 
   /**
@@ -250,7 +366,7 @@ export class FeedbackApi extends runtime.BaseAPI {
   async submitFeedback(
     requestParameters: SubmitFeedbackRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<FeedbackSubmissionResponseDto> {
+  ): Promise<{ [key: string]: any }> {
     const response = await this.submitFeedbackRaw(
       requestParameters,
       initOverrides
@@ -259,11 +375,13 @@ export class FeedbackApi extends runtime.BaseAPI {
   }
 
   /**
-   * Creates request options for vote without sending the request
+   * Register a vote for the provided GitHub issue if quotas allow it.
+   * Vote on a feedback issue
    */
-  async voteRequestOpts(
-    requestParameters: VoteRequest
-  ): Promise<runtime.RequestOpts> {
+  async voteRaw(
+    requestParameters: VoteRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
     if (requestParameters['issueId'] == null) {
       throw new runtime.RequiredError(
         'issueId',
@@ -297,11 +415,7 @@ export class FeedbackApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -314,28 +428,21 @@ export class FeedbackApi extends runtime.BaseAPI {
 
     let urlPath = `/feedback/vote`
 
-    return {
-      path: urlPath,
-      method: 'POST',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Register a vote for the provided GitHub issue if quotas allow it.
-   * Vote on a feedback issue
-   */
-  async voteRaw(
-    requestParameters: VoteRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<FeedbackVoteResponseDto>> {
-    const requestOptions = await this.voteRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
-
-    return new runtime.JSONApiResponse(response, jsonValue =>
-      FeedbackVoteResponseDtoFromJSON(jsonValue)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'POST',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
     )
+
+    if (this.isJsonMime(response.headers.get('content-type'))) {
+      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
+    } else {
+      return new runtime.TextApiResponse(response) as any
+    }
   }
 
   /**
@@ -345,12 +452,21 @@ export class FeedbackApi extends runtime.BaseAPI {
   async vote(
     requestParameters: VoteRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<FeedbackVoteResponseDto> {
+  ): Promise<{ [key: string]: any }> {
     const response = await this.voteRaw(requestParameters, initOverrides)
     return await response.value()
   }
 }
 
+/**
+ * @export
+ */
+export const CanVoteDomainLanguageEnum = {
+  Fr: 'fr',
+  En: 'en',
+} as const
+export type CanVoteDomainLanguageEnum =
+  (typeof CanVoteDomainLanguageEnum)[keyof typeof CanVoteDomainLanguageEnum]
 /**
  * @export
  */
@@ -369,6 +485,15 @@ export const ListIssuesTypeEnum = {
 } as const
 export type ListIssuesTypeEnum =
   (typeof ListIssuesTypeEnum)[keyof typeof ListIssuesTypeEnum]
+/**
+ * @export
+ */
+export const RemainingVotesDomainLanguageEnum = {
+  Fr: 'fr',
+  En: 'en',
+} as const
+export type RemainingVotesDomainLanguageEnum =
+  (typeof RemainingVotesDomainLanguageEnum)[keyof typeof RemainingVotesDomainLanguageEnum]
 /**
  * @export
  */

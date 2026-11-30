@@ -29,18 +29,26 @@ import {
 export interface ProductAttributeDto {
   /**
    * Attribute name
+   * @type {string}
+   * @memberof ProductAttributeDto
    */
   name?: string
   /**
    * Attribute value
+   * @type {string}
+   * @memberof ProductAttributeDto
    */
   value?: string
   /**
    * Icecat taxonomy identifiers associated to the attribute
+   * @type {Set<number>}
+   * @memberof ProductAttributeDto
    */
   icecatTaxonomyIds?: Set<number>
   /**
    * Sourcing metadata for this attribute, including contributing datasources
+   * @type {ProductAttributeSourceDto}
+   * @memberof ProductAttributeDto
    */
   sourcing?: ProductAttributeSourceDto
 }

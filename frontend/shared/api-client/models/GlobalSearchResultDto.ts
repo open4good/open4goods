@@ -29,10 +29,14 @@ import {
 export interface GlobalSearchResultDto {
   /**
    * Full product payload returned by the search result
+   * @type {ProductDto}
+   * @memberof GlobalSearchResultDto
    */
   product?: ProductDto
   /**
    * Pertinence score returned by Elasticsearch
+   * @type {number}
+   * @memberof GlobalSearchResultDto
    */
   score?: number
 }

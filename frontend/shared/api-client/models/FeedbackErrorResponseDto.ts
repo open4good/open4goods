@@ -21,6 +21,8 @@ import { mapValues } from '../runtime'
 export interface FeedbackErrorResponseDto {
   /**
    * Message décrivant la raison de l'erreur.
+   * @type {string}
+   * @memberof FeedbackErrorResponseDto
    */
   message?: string
 }

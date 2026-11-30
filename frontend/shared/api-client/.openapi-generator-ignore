@@ -21,6 +21,3 @@
 #docs/*.md
 # Then explicitly reverse the ignore rule for a single file:
 #!docs/README.md
-
-# Markdown model docs added by generator 7.28; not used by the app
-docs/**

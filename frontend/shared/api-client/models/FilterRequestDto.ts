@@ -36,10 +36,14 @@ import {
 export interface FilterRequestDto {
   /**
    * Collection of filter clauses. When omitted no additional filtering is applied.
+   * @type {Array<Filter>}
+   * @memberof FilterRequestDto
    */
   filters?: Array<Filter>
   /**
    * Collection of filter groups combined with AND. Each group can mix mandatory (must) and optional (should) clauses.
+   * @type {Array<FilterGroup>}
+   * @memberof FilterRequestDto
    */
   filterGroups?: Array<FilterGroup>
 }

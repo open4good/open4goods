@@ -4,7 +4,7 @@ import type { ProductDto } from '~~/shared/api-client'
 type ProductTrend = NonNullable<ProductDto['offers']>['newTrend']
 
 /**
- * The trend of the shown offer, or `null` when front-api compared the price
+ * The trend of the shown offer, or `undefined` when front-api compared the price
  * with another merchant's (GOU-3044). A best price of 1,000 EUR at fnac.com
  * would otherwise read "drop of 50 EUR" while the best price rose from 399 EUR
  * because darty left. A trend without `lastPriceDatasourceName` is hidden too:
@@ -15,9 +15,9 @@ export const resolveShownTrend = (
   shownMerchant: string | null | undefined
 ): ProductTrend => {
   if (!trend?.lastPriceDatasourceName || !shownMerchant) {
-    return null
+    return undefined
   }
-  return trend.lastPriceDatasourceName === shownMerchant ? trend : null
+  return trend.lastPriceDatasourceName === shownMerchant ? trend : undefined
 }
 
 export const useProductPriceTrend = () => {
@@ -78,7 +78,7 @@ export const useProductPriceTrend = () => {
     }
   }
 
-  const formatTrendPeriod = (period?: number) => {
+  const formatTrendPeriod = (period?: number | null) => {
     if (!period || period <= 0) {
       return null
     }

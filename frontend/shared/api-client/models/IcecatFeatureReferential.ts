@@ -21,14 +21,20 @@ import { mapValues } from '../runtime'
 export interface IcecatFeatureReferential {
   /**
    *
+   * @type {number}
+   * @memberof IcecatFeatureReferential
    */
   featureId?: number
   /**
    *
+   * @type {string}
+   * @memberof IcecatFeatureReferential
    */
   name?: string
   /**
    *
+   * @type {string}
+   * @memberof IcecatFeatureReferential
    */
   unit?: string
 }

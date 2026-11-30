@@ -21,110 +21,164 @@ import { mapValues } from '../runtime'
 export interface ProductPdfDto {
   /**
    * Resource URL
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   url?: string
   /**
    * Detected MIME type
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   mimeType?: string
   /**
    * Last update timestamp in epoch milliseconds
+   * @type {number}
+   * @memberof ProductPdfDto
    */
   timeStamp?: number
   /**
    * Cache key used by the media pipeline
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   cacheKey?: string
   /**
    * Whether the resource has been evicted from the catalogue
+   * @type {boolean}
+   * @memberof ProductPdfDto
    */
   evicted?: boolean
   /**
    * Whether the resource has been processed
+   * @type {boolean}
+   * @memberof ProductPdfDto
    */
   processed?: boolean
   /**
    * Status assigned by the ingestion pipeline
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   status?: ProductPdfDtoStatusEnum | null
   /**
    * Size in bytes when known
+   * @type {number}
+   * @memberof ProductPdfDto
    */
   fileSize?: number
   /**
    * File name extracted from the URL
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   fileName?: string
   /**
    * File extension
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   extension?: string
   /**
    * MD5 checksum when available
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   md5?: string
   /**
    * Resource type
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   resourceType?: ProductPdfDtoResourceTypeEnum
   /**
    * Group identifier used to cluster similar resources
+   * @type {number}
+   * @memberof ProductPdfDto
    */
   group?: number | null
   /**
    * Datasource providing the resource
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   datasourceName?: string
   /**
    * Tags describing the resource
+   * @type {Set<string>}
+   * @memberof ProductPdfDto
    */
   tags?: Set<string>
   /**
    * Hard tags describing the resource nature
+   * @type {Set<string>}
+   * @memberof ProductPdfDto
    */
   hardTags?: Set<ProductPdfDtoHardTagsEnum>
   /**
    * Title extracted from the PDF metadata
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   metadataTitle?: string
   /**
    * Title extracted from the PDF content
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   extractedTitle?: string
   /**
    * Number of pages contained in the document
+   * @type {number}
+   * @memberof ProductPdfDto
    */
   numberOfPages?: number
   /**
    * Author declared in the metadata
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   author?: string
   /**
    * Subject declared in the metadata
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   subject?: string
   /**
    * Keywords declared in the metadata
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   keywords?: string
   /**
    * Creation timestamp in epoch milliseconds
+   * @type {number}
+   * @memberof ProductPdfDto
    */
   creationDate?: number
   /**
    * Last modification timestamp in epoch milliseconds
+   * @type {number}
+   * @memberof ProductPdfDto
    */
   modificationDate?: number
   /**
    * Producer declared in the metadata
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   producer?: string
   /**
    * Detected language
+   * @type {string}
+   * @memberof ProductPdfDto
    */
   language?: string
   /**
    * Confidence score associated with the detected language
+   * @type {number}
+   * @memberof ProductPdfDto
    */
   languageConfidence?: number
 }
@@ -204,24 +258,14 @@ export function ProductPdfDtoFromJSONTyped(
     cacheKey: json['cacheKey'] == null ? undefined : json['cacheKey'],
     evicted: json['evicted'] == null ? undefined : json['evicted'],
     processed: json['processed'] == null ? undefined : json['processed'],
-    status:
-      json['status'] === undefined
-        ? undefined
-        : json['status'] === null
-          ? null
-          : json['status'],
+    status: json['status'] == null ? undefined : json['status'],
     fileSize: json['fileSize'] == null ? undefined : json['fileSize'],
     fileName: json['fileName'] == null ? undefined : json['fileName'],
     extension: json['extension'] == null ? undefined : json['extension'],
     md5: json['md5'] == null ? undefined : json['md5'],
     resourceType:
       json['resourceType'] == null ? undefined : json['resourceType'],
-    group:
-      json['group'] === undefined
-        ? undefined
-        : json['group'] === null
-          ? null
-          : json['group'],
+    group: json['group'] == null ? undefined : json['group'],
     datasourceName:
       json['datasourceName'] == null ? undefined : json['datasourceName'],
     tags: json['tags'] == null ? undefined : new Set(json['tags']),

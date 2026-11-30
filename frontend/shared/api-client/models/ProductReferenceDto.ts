@@ -13,14 +13,6 @@
  */
 
 import { mapValues } from '../runtime'
-import type { ProductScoresDto } from './ProductScoresDto'
-import {
-  ProductScoresDtoFromJSON,
-  ProductScoresDtoFromJSONTyped,
-  ProductScoresDtoToJSON,
-  ProductScoresDtoToJSONTyped,
-} from './ProductScoresDto'
-
 /**
  *
  * @export
@@ -29,28 +21,40 @@ import {
 export interface ProductReferenceDto {
   /**
    * GTIN identifier of the referenced product
+   * @type {number}
+   * @memberof ProductReferenceDto
    */
   id?: number
   /**
    * Fully qualified slug pointing to the product page
+   * @type {string}
+   * @memberof ProductReferenceDto
    */
   fullSlug?: string | null
   /**
    * Best resolved product name
+   * @type {string}
+   * @memberof ProductReferenceDto
    */
   bestName?: string | null
   /**
    * Brand associated with the product
+   * @type {string}
+   * @memberof ProductReferenceDto
    */
   brand?: string | null
   /**
    * Model identifier exposed by the datasource
+   * @type {string}
+   * @memberof ProductReferenceDto
    */
   model?: string | null
   /**
-   * Score and ranking related information
+   *
+   * @type {any}
+   * @memberof ProductReferenceDto
    */
-  scores?: ProductScoresDto
+  scores?: any | null
 }
 
 /**
@@ -75,34 +79,11 @@ export function ProductReferenceDtoFromJSONTyped(
   }
   return {
     id: json['id'] == null ? undefined : json['id'],
-    fullSlug:
-      json['fullSlug'] === undefined
-        ? undefined
-        : json['fullSlug'] === null
-          ? null
-          : json['fullSlug'],
-    bestName:
-      json['bestName'] === undefined
-        ? undefined
-        : json['bestName'] === null
-          ? null
-          : json['bestName'],
-    brand:
-      json['brand'] === undefined
-        ? undefined
-        : json['brand'] === null
-          ? null
-          : json['brand'],
-    model:
-      json['model'] === undefined
-        ? undefined
-        : json['model'] === null
-          ? null
-          : json['model'],
-    scores:
-      json['scores'] == null
-        ? undefined
-        : ProductScoresDtoFromJSON(json['scores']),
+    fullSlug: json['fullSlug'] == null ? undefined : json['fullSlug'],
+    bestName: json['bestName'] == null ? undefined : json['bestName'],
+    brand: json['brand'] == null ? undefined : json['brand'],
+    model: json['model'] == null ? undefined : json['model'],
+    scores: json['scores'] == null ? undefined : json['scores'],
   }
 }
 
@@ -124,6 +105,6 @@ export function ProductReferenceDtoToJSONTyped(
     bestName: value['bestName'],
     brand: value['brand'],
     model: value['model'],
-    scores: ProductScoresDtoToJSON(value['scores']),
+    scores: value['scores'],
   }
 }

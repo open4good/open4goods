@@ -59,7 +59,7 @@ export interface QuestionEditorDetailDto {
    */
   grillAnswers?: Array<GrillAnswerDto> | null
   /**
-   * Article JSON awaiting validation, absent until generated.
+   * Article JSON awaiting validation.
    */
   article?: any | null
   /**

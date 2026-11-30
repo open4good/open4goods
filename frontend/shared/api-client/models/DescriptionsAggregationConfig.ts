@@ -21,10 +21,14 @@ import { mapValues } from '../runtime'
 export interface DescriptionsAggregationConfig {
   /**
    *
+   * @type {number}
+   * @memberof DescriptionsAggregationConfig
    */
   descriptionsTruncationLength?: number
   /**
    *
+   * @type {string}
+   * @memberof DescriptionsAggregationConfig
    */
   descriptionsTruncationSuffix?: string
 }

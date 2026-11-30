@@ -13,25 +13,16 @@
  */
 
 import * as runtime from '../runtime'
+import type { IpQuotaCategory, IpQuotaStatusDto } from '../models/index'
 import {
-  type IpQuotaCategory,
   IpQuotaCategoryFromJSON,
   IpQuotaCategoryToJSON,
-} from '../models/IpQuotaCategory'
-import {
-  type IpQuotaStatusDto,
   IpQuotaStatusDtoFromJSON,
   IpQuotaStatusDtoToJSON,
-} from '../models/IpQuotaStatusDto'
+} from '../models/index'
 
 export interface GetQuotaStatusRequest {
-  /**
-   * Quota category identifier.
-   */
   category: IpQuotaCategory
-  /**
-   * Language driving localisation of textual fields (future use).
-   */
   domainLanguage: GetQuotaStatusDomainLanguageEnum
 }
 
@@ -40,11 +31,13 @@ export interface GetQuotaStatusRequest {
  */
 export class QuotaApi extends runtime.BaseAPI {
   /**
-   * Creates request options for getQuotaStatus without sending the request
+   * Return the quota usage and remaining tokens for the requested category.
+   * Get IP quota status
    */
-  async getQuotaStatusRequestOpts(
-    requestParameters: GetQuotaStatusRequest
-  ): Promise<runtime.RequestOpts> {
+  async getQuotaStatusRaw(
+    requestParameters: GetQuotaStatusRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
     if (requestParameters['category'] == null) {
       throw new runtime.RequiredError(
         'category',
@@ -74,11 +67,7 @@ export class QuotaApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
+        btoa(this.configuration.username + ':' + this.configuration.password)
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -91,33 +80,25 @@ export class QuotaApi extends runtime.BaseAPI {
 
     let urlPath = `/quota/{category}`
     urlPath = urlPath.replace(
-      '{category}',
+      `{${'category'}}`,
       encodeURIComponent(String(requestParameters['category']))
     )
 
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Return the quota usage and remaining tokens for the requested category.
-   * Get IP quota status
-   */
-  async getQuotaStatusRaw(
-    requestParameters: GetQuotaStatusRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<IpQuotaStatusDto>> {
-    const requestOptions =
-      await this.getQuotaStatusRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
-
-    return new runtime.JSONApiResponse(response, jsonValue =>
-      IpQuotaStatusDtoFromJSON(jsonValue)
+    const response = await this.request(
+      {
+        path: urlPath,
+        method: 'GET',
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides
     )
+
+    if (this.isJsonMime(response.headers.get('content-type'))) {
+      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
+    } else {
+      return new runtime.TextApiResponse(response) as any
+    }
   }
 
   /**
@@ -127,7 +108,7 @@ export class QuotaApi extends runtime.BaseAPI {
   async getQuotaStatus(
     requestParameters: GetQuotaStatusRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<IpQuotaStatusDto> {
+  ): Promise<{ [key: string]: any }> {
     const response = await this.getQuotaStatusRaw(
       requestParameters,
       initOverrides

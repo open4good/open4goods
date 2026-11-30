@@ -29,26 +29,38 @@ import {
 export interface AggregationResponseDto {
   /**
    * Aggregation name mirroring the request payload.
+   * @type {string}
+   * @memberof AggregationResponseDto
    */
   name?: string
   /**
    * Aggregated field
+   * @type {string}
+   * @memberof AggregationResponseDto
    */
   field?: string
   /**
    * Aggregation type
+   * @type {string}
+   * @memberof AggregationResponseDto
    */
   type?: AggregationResponseDtoTypeEnum
   /**
    * Buckets yielded by the aggregation
+   * @type {Array<AggregationBucketDto>}
+   * @memberof AggregationResponseDto
    */
   buckets?: Array<AggregationBucketDto>
   /**
    * Minimum observed value when applicable
+   * @type {number}
+   * @memberof AggregationResponseDto
    */
   min?: number
   /**
    * Maximum observed value when applicable
+   * @type {number}
+   * @memberof AggregationResponseDto
    */
   max?: number
 }

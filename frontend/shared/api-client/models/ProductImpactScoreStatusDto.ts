@@ -21,54 +21,80 @@ import { mapValues } from '../runtime'
 export interface ProductImpactScoreStatusDto {
   /**
    * RATED when the product holds an ImpactScore of the vertical's current methodology, NOT_RATED otherwise
+   * @type {string}
+   * @memberof ProductImpactScoreStatusDto
    */
   status?: ProductImpactScoreStatusDtoStatusEnum
   /**
    * Why the product is not rated: LOW_COVERAGE (not enough criteria filled in), NO_REAL_CRITERIA (none filled in), OUTDATED_METHOD (score of another methodology version), NOT_SCORED (never assessed)
+   * @type {string}
+   * @memberof ProductImpactScoreStatusDto
    */
   notRatedReason?: ProductImpactScoreStatusDtoNotRatedReasonEnum | null
   /**
    * Methodology version of the last assessment; null when never assessed with a recorded version (legacy score, treated as version 1)
+   * @type {number}
+   * @memberof ProductImpactScoreStatusDto
    */
   methodologyVersion?: number | null
   /**
    * Fingerprint of the ImpactScore matrix of the last assessment
+   * @type {string}
+   * @memberof ProductImpactScoreStatusDto
    */
   methodologyRevision?: string | null
   /**
    * Instant of the last assessment, epoch milliseconds
+   * @type {number}
+   * @memberof ProductImpactScoreStatusDto
    */
   scoredAt?: number | null
   /**
    * Current methodology version of the vertical
+   * @type {number}
+   * @memberof ProductImpactScoreStatusDto
    */
   currentMethodologyVersion?: number
   /**
    * Weight of the criteria filled in over the weight of the matrix, between 0 and 1
+   * @type {number}
+   * @memberof ProductImpactScoreStatusDto
    */
   realWeightCoverage?: number | null
   /**
    * Criteria of the matrix filled in
+   * @type {number}
+   * @memberof ProductImpactScoreStatusDto
    */
   realCriteriaCount?: number | null
   /**
    * Criteria of the matrix
+   * @type {number}
+   * @memberof ProductImpactScoreStatusDto
    */
   totalCriteriaCount?: number | null
   /**
-   * Position among the products rated by the vertical's last scoring run, 1 = best. Tied products share a position: 1 plus the number of rated products strictly better. Null when not rated, and for a rated product that the last run did not rank (no offer at that run: it keeps its score, not its rank)
+   * Position among rated products, 1 = best; null when not rated
+   * @type {number}
+   * @memberof ProductImpactScoreStatusDto
    */
   position?: number | null
   /**
-   * Number of products rated by the vertical's last scoring run, the population of position; null when position is null. Counted at that run, so it may differ from ratedCount of /category/{id}/impact-score-stats, which counts the rated products with a fresh offer now
+   * Number of rated products of the vertical; null when not rated
+   * @type {number}
+   * @memberof ProductImpactScoreStatusDto
    */
   ratedCount?: number | null
   /**
-   * Whole percent of the other rated products strictly worse than this product (ties are not counted), rounded down so that it agrees with level; null when position is null or the product is alone
+   * Share of rated products ranked below this product, percent 0-100; null when not rated or alone
+   * @type {number}
+   * @memberof ProductImpactScoreStatusDto
    */
   betterThanPercent?: number | null
   /**
    * Position label key (for example excellent) from the vertical's position labels; null in methodology version 1, when not rated, or when the vertical has fewer rated products than its minRatedForPositionLabel (100 by default)
+   * @type {string}
+   * @memberof ProductImpactScoreStatusDto
    */
   level?: string | null
 }
@@ -120,75 +146,35 @@ export function ProductImpactScoreStatusDtoFromJSONTyped(
   return {
     status: json['status'] == null ? undefined : json['status'],
     notRatedReason:
-      json['notRatedReason'] === undefined
-        ? undefined
-        : json['notRatedReason'] === null
-          ? null
-          : json['notRatedReason'],
+      json['notRatedReason'] == null ? undefined : json['notRatedReason'],
     methodologyVersion:
-      json['methodologyVersion'] === undefined
+      json['methodologyVersion'] == null
         ? undefined
-        : json['methodologyVersion'] === null
-          ? null
-          : json['methodologyVersion'],
+        : json['methodologyVersion'],
     methodologyRevision:
-      json['methodologyRevision'] === undefined
+      json['methodologyRevision'] == null
         ? undefined
-        : json['methodologyRevision'] === null
-          ? null
-          : json['methodologyRevision'],
-    scoredAt:
-      json['scoredAt'] === undefined
-        ? undefined
-        : json['scoredAt'] === null
-          ? null
-          : json['scoredAt'],
+        : json['methodologyRevision'],
+    scoredAt: json['scoredAt'] == null ? undefined : json['scoredAt'],
     currentMethodologyVersion:
       json['currentMethodologyVersion'] == null
         ? undefined
         : json['currentMethodologyVersion'],
     realWeightCoverage:
-      json['realWeightCoverage'] === undefined
+      json['realWeightCoverage'] == null
         ? undefined
-        : json['realWeightCoverage'] === null
-          ? null
-          : json['realWeightCoverage'],
+        : json['realWeightCoverage'],
     realCriteriaCount:
-      json['realCriteriaCount'] === undefined
-        ? undefined
-        : json['realCriteriaCount'] === null
-          ? null
-          : json['realCriteriaCount'],
+      json['realCriteriaCount'] == null ? undefined : json['realCriteriaCount'],
     totalCriteriaCount:
-      json['totalCriteriaCount'] === undefined
+      json['totalCriteriaCount'] == null
         ? undefined
-        : json['totalCriteriaCount'] === null
-          ? null
-          : json['totalCriteriaCount'],
-    position:
-      json['position'] === undefined
-        ? undefined
-        : json['position'] === null
-          ? null
-          : json['position'],
-    ratedCount:
-      json['ratedCount'] === undefined
-        ? undefined
-        : json['ratedCount'] === null
-          ? null
-          : json['ratedCount'],
+        : json['totalCriteriaCount'],
+    position: json['position'] == null ? undefined : json['position'],
+    ratedCount: json['ratedCount'] == null ? undefined : json['ratedCount'],
     betterThanPercent:
-      json['betterThanPercent'] === undefined
-        ? undefined
-        : json['betterThanPercent'] === null
-          ? null
-          : json['betterThanPercent'],
-    level:
-      json['level'] === undefined
-        ? undefined
-        : json['level'] === null
-          ? null
-          : json['level'],
+      json['betterThanPercent'] == null ? undefined : json['betterThanPercent'],
+    level: json['level'] == null ? undefined : json['level'],
   }
 }
 

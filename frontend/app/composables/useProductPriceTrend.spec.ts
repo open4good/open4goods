@@ -53,13 +53,13 @@ describe('resolveShownTrend', () => {
   })
 
   it('hides a trend compared with another merchant', () => {
-    expect(resolveShownTrend(fnacDrop, 'darty.com')).toBeNull()
+    expect(resolveShownTrend(fnacDrop, 'darty.com')).toBeUndefined()
   })
 
   it('hides a trend whose merchant is unknown', () => {
     const { lastPriceDatasourceName: _, ...withoutMerchant } = fnacDrop
-    expect(resolveShownTrend(withoutMerchant, 'fnac.com')).toBeNull()
-    expect(resolveShownTrend(fnacDrop, undefined)).toBeNull()
+    expect(resolveShownTrend(withoutMerchant, 'fnac.com')).toBeUndefined()
+    expect(resolveShownTrend(fnacDrop, undefined)).toBeUndefined()
   })
 })
 

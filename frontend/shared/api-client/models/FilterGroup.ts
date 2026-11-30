@@ -29,10 +29,14 @@ import {
 export interface FilterGroup {
   /**
    * Filters that must all match within the group to be eligible for selection.
+   * @type {Array<Filter>}
+   * @memberof FilterGroup
    */
   must?: Array<Filter>
   /**
    * Filters evaluated with OR semantics within the group. This field also accepts the legacy 'filters' key for backward compatibility.
+   * @type {Array<Filter>}
+   * @memberof FilterGroup
    */
   should?: Array<Filter>
 }
