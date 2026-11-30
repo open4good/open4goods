@@ -97,6 +97,16 @@ To compile **all modules**:
 mvn --offline clean install
 ```
 
+The integration tests (`*IT`, Testcontainers, Docker required) only run with
+the `it` profile, which binds the failsafe goals. In a PR, the job
+"Integration tests" of `PR gate` runs them when the PR changes a module that
+has some or one of its dependencies
+([docs/operations/ci-workflows-status.md](docs/operations/ci-workflows-status.md)).
+
+```bash
+mvn -Pit verify -pl services/product-repository -am -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false
+```
+
 Run the canonical lint suite before handoff:
 
 ```bash

@@ -255,8 +255,10 @@ Journal des modifications du schéma :
 Un CSV zippé par verticale activée de `verticals/`, `impact-{vertical}.zip`, produit dans le même passage que GTIN et
 ISBN (une seule lecture de l'index, un produit va dans chaque jeu dont il relève) et listé dans `manifest.json` avec
 l'identifiant `impact-{vertical}`. La liste des verticales et des critères vient de `VerticalsConfigService` et de
-`availableImpactScoreCriterias` : une nouvelle verticale donne un nouveau jeu, sans liste en dur. `DATA_QUALITY` est
-exclu ; une verticale sans autre critère n'a pas de jeu.
+`availableImpactScoreCriterias`, complété en V2 par les critères de `v2.criteriasPonderation` qu'il ne couvre pas
+(ajoutés en fin, un critère dérivé par ses sources, GOU-3109) : une nouvelle verticale donne un nouveau jeu, sans liste
+en dur. `DATA_QUALITY` est exclu ; une verticale sans autre critère n'a pas de jeu. Une colonne publiée n'est jamais
+retirée ni renommée.
 
 - **Critères bruts uniquement** (décision du 15/11) : valeur de `attributes.indexed.{CRITERE}` telle quelle, jamais de
   score agrégé, sous-score, percentile ni rang. Valeur absente : cellule vide, jamais de défaut.

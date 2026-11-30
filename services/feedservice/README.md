@@ -39,6 +39,17 @@ New logs and exceptions follow the same rule; tests capture the logs with a URL
 carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
 `AwinFeedServiceTest`, `EffiliationFeedServiceTest`).
 
+## Interrupted imports
+
+A feed holds the api deployment marker (`FeedIndexingActivityListener`, wired to
+`BatchRunningMarker` in the api) from its entry in the queue to the end of its
+import, so a deployment defers the api restart instead of cutting the import
+(GOU-3118). If the api stops anyway, `FeedIndexingService.destroy()` logs
+`Feed import interrupted by the api shutdown` in the main log and in the feed
+log, and the number of queued feeds left. An `Error` (`OutOfMemoryError`...)
+during an import is logged as a `Critical exception` in the feed log, the run
+ends with its `Done` line and the worker keeps importing the next feeds.
+
 ## Build & Test
 
 ```bash
