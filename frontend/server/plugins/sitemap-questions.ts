@@ -14,7 +14,7 @@ const MAX_PAGES = 500
  * front-api index, not in the build, so the list is read at request time. A failing or disabled feature
  * yields an empty sitemap, never an error.
  */
-export default (nitroApp: import('nitro/app').NitroApp) => {
+export default (nitroApp: import('nitropack/types').NitroApp) => {
   nitroApp.hooks.hook('sitemap:sources', async ctx => {
     if (
       ctx.sitemapName !== QUESTIONS_SITEMAP_KEY &&

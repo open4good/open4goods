@@ -18,7 +18,7 @@ const BLOG_POSTS_SITEMAP_FILENAME = `${BLOG_POSTS_SITEMAP_KEY}.xml`
  *
  * Content is French-only today (content/blog/fr/**), so only the 'fr' domain gets entries.
  */
-export default (nitroApp: import('nitro/app').NitroApp) => {
+export default (nitroApp: import('nitropack/types').NitroApp) => {
   nitroApp.hooks.hook('sitemap:sources', async ctx => {
     // @nuxtjs/sitemap passes the sitemap key ('blog-posts', '.xml' stripped from the route);
     // the filename form is kept for parity with sitemap-main-pages.ts.
@@ -31,7 +31,9 @@ export default (nitroApp: import('nitro/app').NitroApp) => {
 
     const headers = ctx.event?.node?.req?.headers
     const forwardedHost = headers?.['x-forwarded-host']
-    const host = (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) ?? headers?.host
+    const host =
+      (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) ??
+      headers?.host
     const hostname = (Array.isArray(host) ? host[0] : host) ?? 'nudger.fr'
     const { domainLanguage } = getDomainLanguageFromHostname(hostname)
 

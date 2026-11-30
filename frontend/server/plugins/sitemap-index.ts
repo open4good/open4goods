@@ -33,7 +33,7 @@ const getSafeRequestUrl = (event: RequestOriginEvent | undefined) => {
   return host ? new URL(`${protocol}://${host}`) : getFallbackRequestUrl()
 }
 
-export default (nitroApp: import('nitro/app').NitroApp) => {
+export default (nitroApp: import('nitropack/types').NitroApp) => {
   nitroApp.hooks.hook('sitemap:index-resolved', async ctx => {
     let requestURL = getSafeRequestUrl(ctx.event)
 

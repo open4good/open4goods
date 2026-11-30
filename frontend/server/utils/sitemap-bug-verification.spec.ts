@@ -17,7 +17,6 @@ describe('sitemap-local-files bug verification', () => {
         fr: ['/tmp/test.xml'],
       },
     }
-    // @ts-expect-error - Partial config
     const urls = getPublicSitemapUrlsForDomainLanguage(
       'fr',
       'https://nudger.fr',

@@ -1,15 +1,18 @@
-import { cachedEventHandler } from 'nitropack/runtime/internal/cache'
+import { cachedEventHandler } from 'nitropack/runtime'
 import { getQuery } from 'h3'
 import type { H3Event } from 'h3'
 import type { CategoryNavigationDto } from '~~/shared/api-client'
 import { useCategoriesService } from '~~/shared/api-client/services/categories.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import {
+  resolveDomainLanguage,
+  type DomainLanguage,
+} from '~~/shared/utils/domain-language'
 
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
 
 type NavigationCacheContext = {
-  domainLanguage: string
+  domainLanguage: DomainLanguage
   googleCategoryId?: number
   path?: string
 }

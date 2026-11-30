@@ -1,14 +1,17 @@
-import { cachedEventHandler } from 'nitropack/runtime/internal/cache'
+import { cachedEventHandler } from 'nitropack/runtime'
 import type { H3Event } from 'h3'
 import { useAssistantConfigsService } from '~~/shared/api-client/services/assistant-configs.services'
 import type { AssistantConfigDto } from '~~/shared/api-client'
 import { AssistantConfigDtoToJSON } from '~~/shared/api-client'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import {
+  resolveDomainLanguage,
+  type DomainLanguage,
+} from '~~/shared/utils/domain-language'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
 
 type AssistantConfigsCacheContext = {
-  domainLanguage: string
+  domainLanguage: DomainLanguage
 }
 
 declare module 'h3' {
