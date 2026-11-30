@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test'
+
+/**
+ * No page is wider than a phone screen (GOU-3117). On /blog the pagination (8 buttons of 48 px
+ * plus margins) made the document 425 px wide on a 390 px screen; the fixed header then stretched
+ * to the widened layout viewport and looked like the culprit.
+ */
+const PAGES = [
+  '/',
+  '/blog',
+  '/blog/classe-energetique-a-a-g-etiquette-ou-impact-score',
+  '/frigos',
+  '/frigos/quel-volume-de-frigo-selon-le-nombre-de-personnes',
+  '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir',
+]
+
+const WIDTHS = [390, 360]
+
+for (const width of WIDTHS) {
+  test.describe(`${width} px mobile screen`, () => {
+    test.use({
+      viewport: { width, height: 844 },
+      screen: { width, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    })
+
+    for (const path of PAGES) {
+      test(`${path} is not wider than the screen`, async ({ page }) => {
+        const response = await page.goto(path)
+        expect(response?.status()).toBe(200)
+        await page.waitForLoadState('networkidle')
+
+        const { scrollWidth, clientWidth, widest } = await page.evaluate(() => {
+          const root = document.documentElement
+          const overflowing = [...document.querySelectorAll('body *')]
+            .map(element => ({
+              element,
+              right: element.getBoundingClientRect().right,
+            }))
+            .filter(({ right }) => right > root.clientWidth + 0.5)
+            .sort((a, b) => b.right - a.right)
+            .slice(0, 3)
+            .map(
+              ({ element, right }) =>
+                `${element.tagName.toLowerCase()}.${[...element.classList].join('.')} (right ${Math.round(right)})`
+            )
+          return {
+            scrollWidth: root.scrollWidth,
+            clientWidth: root.clientWidth,
+            widest: overflowing,
+          }
+        })
+
+        expect(
+          scrollWidth,
+          `document wider than the screen, rightmost elements: ${widest.join(', ')}`
+        ).toBeLessThanOrEqual(clientWidth)
+      })
+    }
+  })
+}
