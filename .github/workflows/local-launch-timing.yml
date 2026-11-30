@@ -1,0 +1,68 @@
+name: Local launch timing
+
+# Weekly measure of the README "Running Locally (Offline Mode)" path, from a fresh clone
+# to the first HTTP answer of front-api and of the Nuxt dev server
+# (scripts/dev/measure-local-launch.sh). Cold Maven and pnpm caches on purpose: the
+# measure is the time of a new contributor.
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+  # Validates a change of the measure itself (workflow_dispatch only works once the file is on main).
+  pull_request:
+    paths:
+      - scripts/dev/measure-local-launch.sh
+      - .github/workflows/local-launch-timing.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-launch-timing
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      # No version: pnpm/action-setup reads packageManager from frontend/package.json, like corepack would.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          package_json_file: frontend/package.json
+
+      - name: Measure local launch
+        env:
+          REPO: ${{ github.server_url }}/${{ github.repository }}.git
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: scripts/dev/measure-local-launch.sh --repo "${REPO}" --ref "${REF}" --out local-launch-report
+
+      - name: Publish summary
+        if: always()
+        run: |
+          if [[ -f local-launch-report/local-launch-timing.md ]]; then
+            cat local-launch-report/local-launch-timing.md >> "${GITHUB_STEP_SUMMARY}"
+          else
+            echo "## Local launch: no report (script did not start)" >> "${GITHUB_STEP_SUMMARY}"
+          fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: local-launch-timing
+          path: local-launch-report/
+          if-no-files-found: warn
+          retention-days: 90
