@@ -19,21 +19,26 @@ import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.opendata.model.ColumnManifest;
 
 /**
- * Columns and rows of the impact dataset of one vertical (GOU-2250): the raw values of the criteria listed by
- * {@code availableImpactScoreCriterias} of the ImpactScore (from {@code impactscores/{vertical}.yml}, available for 5
- * verticals out of 7), not the vertical YAML, without any aggregated score, normalised sub-score, percentile or rank.
- * A published criterion is a criterion that enters the score: {@code MINAVAILABILITYSPAREPARTSYEARS} (dishwasher) and
- * {@code OVEN_ENERGY_EFFICIENCY_INDEX} (oven) are not in their ImpactScore, so they stay unpublished until a later
- * batch decides otherwise. A missing value stays empty: no default and no imputation.
+ * Columns and rows of the impact dataset of one vertical (GOU-2250): the raw values of the criteria of the ImpactScore
+ * (from {@code impactscores/{vertical}.yml}), not the vertical YAML, without any aggregated score, normalised
+ * sub-score, percentile or rank. A published criterion is a criterion that enters the score: the criteria listed by
+ * {@code availableImpactScoreCriterias}, then, when the V2 methodology is active, the criteria of
+ * {@code v2.criteriasPonderation} that list does not cover (GOU-3109), a derived criterion being published through its
+ * sources. A column once published is never removed nor renamed: the V1 columns stay first, the V2 ones are appended.
+ * A missing value stays empty: no default and no imputation.
  */
 final class ImpactDataset {
 
     /** Criterion that measures the data, not the product: never published. */
     static final String EXCLUDED_CRITERION = "DATA_QUALITY";
+
+    /** Prefix of the brand scores of the V2 matrix, which rate the brand and are not product attributes. */
+    private static final String BRAND_SCORE_PREFIX = "BRAND_";
 
     static final String[] COMMON_HEADER = {"gtin", "brand", "model", "name", "vertical", "nudger_url",
             "eprel_registration_number", "offers_count", "last_updated"};
@@ -93,19 +98,40 @@ final class ImpactDataset {
 
     /**
      * @param config vertical configuration
-     * @return criteria of the vertical, in YAML order, without duplicates and without {@value #EXCLUDED_CRITERION}
+     * @return criteria of the vertical without duplicates and without {@value #EXCLUDED_CRITERION}: the
+     *         {@code availableImpactScoreCriterias} in YAML order, then, in V2, the criteria of the active matrix they
+     *         miss, in alphabetical order. A derived V2 criterion is replaced by its sources (its value is computed at
+     *         scoring time, never indexed); {@code BRAND_*} and composite scores are not product attributes.
      */
     static List<String> criteriaOf(VerticalConfig config) {
-        List<String> declared = config.getAvailableImpactScoreCriterias();
-        if (declared == null) {
-            return List.of();
+        Set<String> criteria = new LinkedHashSet<>();
+        if (config.getAvailableImpactScoreCriterias() != null) {
+            config.getAvailableImpactScoreCriterias().forEach(key -> addCriterion(criteria, key));
         }
-        return declared.stream()
-                .filter(StringUtils::isNotBlank)
-                .map(String::trim)
-                .filter(key -> !EXCLUDED_CRITERION.equals(key))
-                .distinct()
-                .toList();
+        ImpactScoreConfig impactScore = config.getImpactScoreConfig();
+        if (impactScore != null && impactScore.isV2Active()) {
+            // Sorted: the matrix is a map, the column order must not depend on its implementation
+            for (String key : new TreeSet<>(impactScore.activeCriteriasPonderation().keySet())) {
+                if (key.startsWith(BRAND_SCORE_PREFIX)
+                        || (config.getCompositeScores() != null && config.getCompositeScores().contains(key))) {
+                    continue;
+                }
+                AttributeConfig attribute = config.getAttributesConfig() == null ? null
+                        : config.getAttributesConfig().getAttributeConfigByKey(key);
+                if (attribute != null && attribute.isDerivedScore()) {
+                    attribute.getScoreSources().forEach(source -> addCriterion(criteria, source));
+                } else {
+                    addCriterion(criteria, key);
+                }
+            }
+        }
+        return List.copyOf(criteria);
+    }
+
+    private static void addCriterion(Set<String> criteria, String key) {
+        if (StringUtils.isNotBlank(key) && !EXCLUDED_CRITERION.equals(key.trim())) {
+            criteria.add(key.trim());
+        }
     }
 
     String vertical() {

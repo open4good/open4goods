@@ -11,6 +11,7 @@ import {
   type Page,
 } from '@playwright/test'
 import { evaluateChecks, type PageObservation } from './checks.ts'
+import { navigate, networkIdleNote } from './navigation.ts'
 import { renderMarkdown, slugify, urlPassed, type UrlReport } from './report.ts'
 
 const WIDGET_SELECTORS: Record<string, string> = {
@@ -24,7 +25,6 @@ const WIDGET_SELECTORS: Record<string, string> = {
     '.tv-size-calculator, [data-content-widget="tv-size-calculator"]',
 }
 const EMPTY_TEXT_RE = /aucun produit à afficher/i
-const NAV_TIMEOUT = 60_000
 /** BETA_BASIC_AUTH (user:password) is only sent to this origin. */
 const BETA_ORIGIN = 'https://beta.nudger.fr'
 
@@ -128,8 +128,9 @@ const reviewUrl = async (
   const shots: string[] = []
   const pageErrors: string[] = []
   const consoleErrors: string[] = []
+  const notes: string[] = []
 
-  const open = async (page: Page) => {
+  const open = async (page: Page, context: string) => {
     page.on('pageerror', e => pageErrors.push(e.message))
     page.on('console', m => {
       if (
@@ -139,13 +140,9 @@ const reviewUrl = async (
         consoleErrors.push(m.text())
       }
     })
-    const response = await page.goto(url, {
-      waitUntil: 'networkidle',
-      timeout: NAV_TIMEOUT,
-    })
-    // Let hydration settle (late 404 swaps happen after networkidle).
-    await page.waitForTimeout(1500)
-    return response?.status() ?? null
+    const { status, networkIdle } = await navigate(page, url)
+    if (!networkIdle) notes.push(networkIdleNote(context))
+    return status
   }
 
   const httpCredentials = betaCredentials()
@@ -157,7 +154,7 @@ const reviewUrl = async (
   })
   try {
     const page = await desktop.newPage()
-    await open(page)
+    await open(page, 'desktop')
     if (screenshots) {
       const file = `${slug}-desktop.png`
       await page.screenshot({ path: join(outDir, file), fullPage: true })
@@ -172,7 +169,7 @@ const reviewUrl = async (
   const mobile = await browser.newContext({ ...iphone, httpCredentials })
   try {
     const page = await mobile.newPage()
-    const status = await open(page)
+    const status = await open(page, 'mobile')
     const viewportWidth = page.viewportSize()?.width ?? iphone.viewport.width
     const dom = await page.evaluate(collectDom, {
       widgets: WIDGET_SELECTORS,
@@ -222,6 +219,7 @@ const reviewUrl = async (
       h1: dom.h1,
       screenshots: shots,
       checks: evaluateChecks(obs),
+      notes,
     }
   } finally {
     await mobile.close()
