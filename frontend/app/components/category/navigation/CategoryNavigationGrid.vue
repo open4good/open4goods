@@ -150,13 +150,13 @@
 </template>
 
 <script setup lang="ts">
-import type { CategoryNavigationDtoChildCategoriesInner } from '~~/shared/api-client'
+import type { GoogleCategoryDto } from '~~/shared/api-client'
 import { useI18n } from 'vue-i18n'
 import { normalizeCategoryPath } from '~/utils/normalizeCategoryPath'
 
 withDefaults(
   defineProps<{
-    categories: CategoryNavigationDtoChildCategoriesInner[]
+    categories: GoogleCategoryDto[]
     isFiltering?: boolean
   }>(),
   {
@@ -178,10 +178,8 @@ const ariaLabel = (title?: string) =>
 const normalizedCategoryPath = (path?: string | null) =>
   normalizeCategoryPath(path)
 
-const childrenPreview = (category: CategoryNavigationDtoChildCategoriesInner) =>
-  (
-    category.children as CategoryNavigationDtoChildCategoriesInner[] | undefined
-  )?.slice(0, 4) ?? []
+const childrenPreview = (category: GoogleCategoryDto) =>
+  (category.children as GoogleCategoryDto[] | undefined)?.slice(0, 4) ?? []
 
 defineExpose({
   ariaLabel,

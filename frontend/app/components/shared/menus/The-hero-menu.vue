@@ -692,7 +692,7 @@ import {
 import { useCategoryNavigation } from '~/composables/categories/useCategoryNavigation'
 import type {
   CategoryNavigationDto,
-  CategoryNavigationDtoChildCategoriesInner,
+  GoogleCategoryDto,
 } from '~~/shared/api-client'
 import {
   MIN_SEARCH_QUERY_LENGTH,
@@ -1024,7 +1024,7 @@ interface ProductsMenuTaxonomyGroup {
 }
 
 const normalizeNavigationCategoryTitle = (
-  category: CategoryNavigationDtoChildCategoriesInner | undefined,
+  category: GoogleCategoryDto | undefined,
   fallback: string
 ) =>
   category?.vertical?.verticalHomeTitle?.trim() ||
@@ -1032,15 +1032,15 @@ const normalizeNavigationCategoryTitle = (
   fallback
 
 const flattenNavigationChildren = (
-  categories: CategoryNavigationDtoChildCategoriesInner[] | undefined
-): CategoryNavigationDtoChildCategoriesInner[] => {
+  categories: GoogleCategoryDto[] | undefined
+): GoogleCategoryDto[] => {
   if (!categories?.length) {
     return []
   }
 
   return categories.flatMap(category => {
     const children = Array.isArray(category.children)
-      ? (category.children as CategoryNavigationDtoChildCategoriesInner[])
+      ? (category.children as GoogleCategoryDto[])
       : []
 
     return [category, ...flattenNavigationChildren(children)]
