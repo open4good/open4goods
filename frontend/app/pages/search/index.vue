@@ -313,7 +313,7 @@
               </div>
 
               <CategoryResultsToolbar
-                :is-desktop="mdAndUp"
+                desktop-breakpoint="md"
                 :results-count="rightColumnResultsCount"
                 :view-mode="viewMode"
                 :sort-items="sortItems"

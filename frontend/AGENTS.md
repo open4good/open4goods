@@ -127,6 +127,10 @@ paragraph, ancestors included).
 - `tests/ci/mobile-overflow.spec.ts` (GOU-3117) opens the home page, `/blog`, an article, a
   category and the guides at 390 and 360 px (mobile profile) and fails when
   `documentElement.scrollWidth` exceeds `clientWidth`; the message names the rightmost elements.
+- `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
+  desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
+  sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
+  filters column and the view toggle.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`).
 - front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
   `tests/ci/fixtures/`; any other route answers 404 and is logged as `unstubbed`. The Nuxt server
@@ -162,6 +166,7 @@ paragraph, ancestors included).
 - `server/plugins/html-cache-control.ts` sets `Cache-Control` on every rendered page: public (`s-maxage`) for anonymous visitors, `private, no-store` with an auth cookie, a dark theme cookie, a `Set-Cookie` or a page opt-out, `no-store` for errors and renders where an internal call failed (GOU-2700). See `docs/operations/html-edge-cache.md`.
 - Anything that varies per visitor in the SSR of a public page must render client-side (`onMounted`, `<ClientOnly>`), or be covered by that policy and the Cloudflare rule. A page whose whole HTML is per visitor declares `definePageMeta({ htmlCache: false })`.
 - Server-side device detection reads `CF-Device-Type` first (`shared/utils/ssr-device.ts`), the device class of the edge cache key.
+- That detection is a guess: a desktop User-Agent can come from a narrow window (iPad in desktop mode, small window). A control shown only on desktop or only on mobile stays visible or hidden through a CSS media query on the `useDisplay()` threshold (Vuetify `lg` is 1145 px: `d-lg-none`, `d-none d-lg-flex`), not through a `v-if` on the guessed device alone, otherwise the page jumps at hydration (GOU-3204, CLS 0.21 on `/televiseurs`). Do not leave a `<ClientOnly>` in a grid or flex container with a gap: its empty server placeholder takes a slot.
 
 ## Backend API authentication and caching guidelines
 
