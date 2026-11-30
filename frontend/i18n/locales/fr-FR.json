@@ -15,9 +15,6 @@
       "description": "Répartition des produits référencés par marque dans cette catégorie."
     },
     "article": {
-      "productWidget": {
-        "title": "Les produits les mieux notés"
-      },
       "draftBanner": "Brouillon : ce guide n'est pas publié. Il n'est visible que sur la bêta, pour relecture.",
       "eyebrow": "Guide d'achat",
       "progressAria": "Progression de lecture de l'article",
@@ -52,6 +49,9 @@
       "draftBanner": "Brouillon : cet article n'est pas publié. Il n'est visible que sur la bêta, pour relecture.",
       "empty": "Le contenu de cet article sera disponible bientôt.",
       "featuredImageAlt": "Image mise en avant pour {title}",
+      "productWidget": {
+        "title": "Les produits les mieux notés"
+      },
       "progressAria": "Progression de lecture de l'article",
       "readingTime": "Env. {minutes} min de lecture",
       "toc": "Sommaire",

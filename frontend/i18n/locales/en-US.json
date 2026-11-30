@@ -15,9 +15,6 @@
       "description": "Distribution of referenced products by brand in this category."
     },
     "article": {
-      "productWidget": {
-        "title": "Top-rated products"
-      },
       "draftBanner": "Draft: this guide is not published. It is only visible on beta, for review.",
       "eyebrow": "Buying guide",
       "progressAria": "Article reading progress",
@@ -52,6 +49,9 @@
       "draftBanner": "Draft: this article is not published. It is only visible on beta, for review.",
       "empty": "The content of this article will be available soon.",
       "featuredImageAlt": "Featured image for {title}",
+      "productWidget": {
+        "title": "Top-rated products"
+      },
       "progressAria": "Article reading progress",
       "readingTime": "Approx. {minutes} min read",
       "toc": "Contents",
