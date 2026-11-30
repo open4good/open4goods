@@ -22,13 +22,19 @@ public class AttributeTitleExtractionConfig {
 
 	/**
 	 * Words that discard a match when they are the word just before it, compared without case or accent ("RAM" in
-	 * "RAM 6 Go", "SD" in "SD 1 To"). A word also listed in {@link #ignoredWordsAfter} that directly follows an earlier
-	 * match qualifies that one only: in "6 Go RAM 128 Go", 128 votes.
+	 * "RAM 6 Go", "SD" in "SD 1 To"). A word also listed in {@link #ignoredWordsAfter} that sits between two matches
+	 * qualifies the smaller one only: in "6 Go RAM 128 Go" and "512Go RAM 12 Go", the larger value votes.
 	 */
 	private List<String> ignoredWordsBefore = new ArrayList<>();
 
 	/** Words that discard a match when they are the word just after it ("RAM" in "8 Go RAM"). */
 	private List<String> ignoredWordsAfter = new ArrayList<>();
+
+	/**
+	 * Words skipped, like the separators, between a match and an ignored word, compared without case or accent:
+	 * with "DE", "12 Go de RAM" is "12 Go RAM". The apostrophe of "d'" is a separator, so "D" covers it.
+	 */
+	private List<String> linkingWords = new ArrayList<>();
 
 	/** Value of a title that votes when several matches are read from it. */
 	private TitleValueSelection selection = TitleValueSelection.LARGEST;
@@ -66,6 +72,14 @@ public class AttributeTitleExtractionConfig {
 
 	public void setIgnoredWordsAfter(List<String> ignoredWordsAfter) {
 		this.ignoredWordsAfter = ignoredWordsAfter == null ? new ArrayList<>() : ignoredWordsAfter;
+	}
+
+	public List<String> getLinkingWords() {
+		return linkingWords;
+	}
+
+	public void setLinkingWords(List<String> linkingWords) {
+		this.linkingWords = linkingWords == null ? new ArrayList<>() : linkingWords;
 	}
 
 	public TitleValueSelection getSelection() {

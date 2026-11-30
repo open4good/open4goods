@@ -495,10 +495,12 @@ avec `cm: 0.3937`). `DIAGONALE_POUCES` les utilise (1 à 120 pouces) : un identi
 Un attribut `NUMERIC` qu'aucune source ne donne (aucune valeur lue, ou toutes hors bornes) peut être lu dans les
 titres d'offres (`offerNames`) si son YAML a un bloc `titleExtraction` (GOU-3033) : `patterns` (expressions
 insensibles à la casse, groupe nommé `value`, groupe `unit` facultatif), `ignoredWordsBefore`, `ignoredWordsAfter`,
-`selection` (`LARGEST` par défaut, ou `FIRST`) et `minVotes`. Chaque titre distinct (sans tenir compte de la casse)
-vote pour une valeur, lue par le parser de l'attribut (`unitFactors`, bornes) : "1 To" donne 1024 comme dans une
-source. Un mot ignoré juste avant ou juste après un motif l'écarte ("RAM 6 Go", "8 Go RAM", "SD 1 To") ; dans
-"6 Go RAM 128 Go", RAM qualifie 6 et 128 vote. La valeur retenue doit avoir la majorité stricte des titres qui ont
+`linkingWords`, `selection` (`LARGEST` par défaut, ou `FIRST`) et `minVotes`. Chaque titre distinct (sans tenir compte
+de la casse) vote pour une valeur, lue par le parser de l'attribut (`unitFactors`, bornes) : "1 To" donne 1024 comme
+dans une source. Un mot ignoré juste avant ou juste après un motif l'écarte ("RAM 6 Go", "8 Go RAM", "SD 1 To"), les
+séparateurs et les `linkingWords` (DE, D, OF) entre eux étant sautés ("6 Go de RAM"). Un mot des deux listes placé
+entre deux valeurs qualifie la plus petite, la plus grande vote : 128 dans "6 Go RAM 128 Go", 512 dans
+"512Go RAM 12 Go" et "12 Go de RAM + 512 Go" (GOU-3206). La valeur retenue doit avoir la majorité stricte des titres qui ont
 voté, sinon l'attribut reste absent. Sa source unique s'appelle `offerNames` (`dataSourcename`), avec le texte lu
 dans le premier titre qui l'a donnée. `STORAGE_CAPACITY` (smartphones) l'utilise, avec des bornes de 2 à 4096 Go et
 les To convertis en Go.

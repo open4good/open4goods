@@ -604,6 +604,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		}
 		Set<String> ignoredBefore = foldWords(conf.getIgnoredWordsBefore());
 		Set<String> ignoredAfter = foldWords(conf.getIgnoredWordsAfter());
+		Set<String> linking = foldWords(conf.getLinkingWords());
 
 		Set<String> seenTitles = new HashSet<>();
 		Map<String, Integer> votes = new HashMap<>();
@@ -614,7 +615,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 					|| !seenTitles.add(StringUtils.normalizeSpace(title).toLowerCase(Locale.ROOT))) {
 				continue;
 			}
-			String[] vote = titleVote(title, conf, ignoredBefore, ignoredAfter, attrConf, vConf);
+			String[] vote = titleVote(title, conf, ignoredBefore, ignoredAfter, linking, attrConf, vConf);
 			if (vote != null) {
 				voters++;
 				votes.merge(vote[0], 1, Integer::sum);
@@ -646,23 +647,19 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	 *         accepted
 	 */
 	private String[] titleVote(String title, AttributeTitleExtractionConfig conf, Set<String> ignoredBefore,
-			Set<String> ignoredAfter, AttributeConfig attrConf, VerticalConfig vConf) {
+			Set<String> ignoredAfter, Set<String> linking, AttributeConfig attrConf, VerticalConfig vConf) {
 		String[] vote = null;
 		BigDecimal voteNumber = null;
 		for (String expression : conf.getPatterns()) {
 			List<MatchResult> matches = TITLE_PATTERNS.computeIfAbsent(expression,
 					e -> Pattern.compile(e, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)).matcher(title).results()
 					.toList();
-			for (MatchResult match : matches) {
-				if (isQualifiedByIgnoredWord(title, match, matches, ignoredBefore, ignoredAfter)) {
-					continue;
-				}
-				String unit = match.namedGroups().containsKey("unit") ? match.group("unit") : null;
-				String raw = unit == null ? match.group("value") : match.group("value") + " " + unit;
-				BigDecimal number;
-				try {
-					number = new BigDecimal(parseValue(raw, attrConf, vConf)).stripTrailingZeros();
-				} catch (ValidationException | NumberFormatException e) {
+			List<BigDecimal> numbers = matches.stream().map(match -> titleNumber(match, attrConf, vConf)).toList();
+			for (int i = 0; i < matches.size(); i++) {
+				MatchResult match = matches.get(i);
+				BigDecimal number = numbers.get(i);
+				if (number == null
+						|| isQualifiedByIgnoredWord(title, i, matches, numbers, ignoredBefore, ignoredAfter, linking)) {
 					continue;
 				}
 				if (vote == null || TitleValueSelection.LARGEST.equals(conf.getSelection())
@@ -678,31 +675,92 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		return vote;
 	}
 
+	/** @return the value of a title match read by the parser of the attribute, or {@code null} when it rejects it */
+	private BigDecimal titleNumber(MatchResult match, AttributeConfig attrConf, VerticalConfig vConf) {
+		String unit = match.namedGroups().containsKey("unit") ? match.group("unit") : null;
+		String raw = unit == null ? match.group("value") : match.group("value") + " " + unit;
+		try {
+			return new BigDecimal(parseValue(raw, attrConf, vConf)).stripTrailingZeros();
+		} catch (ValidationException | NumberFormatException e) {
+			return null;
+		}
+	}
+
 	/**
-	 * Tells whether a match is qualified by an ignored word: the word just after it is in {@code ignoredAfter}, or
-	 * the word just before it is in {@code ignoredBefore} and does not already qualify an earlier match, which it
-	 * would follow with only separators between them ("6 Go RAM 128 Go").
+	 * Tells whether a match is qualified by an ignored word, the linking words ({@code DE}, {@code OF}) and the
+	 * separators between them being skipped: the word just before it is in {@code ignoredBefore} ("RAM 6 Go",
+	 * "SD 1 To"), or the word just after it is in {@code ignoredAfter} ("8 Go de RAM").
+	 *
+	 * <p>A word in both lists that sits between two matches ("12 Go de RAM + 512 Go", "512Go RAM 12 Go") qualifies the
+	 * smaller value only, the larger one is kept. A neighbour that the parser rejects is taken as the one qualified.
 	 */
-	private static boolean isQualifiedByIgnoredWord(String title, MatchResult match, List<MatchResult> matches,
-			Set<String> ignoredBefore, Set<String> ignoredAfter) {
-		Matcher after = TITLE_WORD_PATTERN.matcher(title).region(match.end(), title.length());
-		if (after.find() && ignoredAfter.contains(foldWord(after.group()))) {
-			return true;
+	private static boolean isQualifiedByIgnoredWord(String title, int index, List<MatchResult> matches,
+			List<BigDecimal> numbers, Set<String> ignoredBefore, Set<String> ignoredAfter, Set<String> linking) {
+		MatchResult match = matches.get(index);
+		MatchResult after = wordAfter(title, match.end(), linking);
+		if (after != null && ignoredAfter.contains(foldWord(after.group()))) {
+			Integer next = neighbourMatch(title, after, matches, linking, false);
+			if (next == null || !ignoredBefore.contains(foldWord(after.group()))
+					|| isSmaller(numbers.get(index), numbers.get(next))) {
+				return true;
+			}
 		}
-		Matcher words = TITLE_WORD_PATTERN.matcher(title).region(0, match.start());
-		MatchResult before = null;
-		while (words.find()) {
-			before = words.toMatchResult();
-		}
+		MatchResult before = wordBefore(title, match.start(), linking);
 		if (before == null || !ignoredBefore.contains(foldWord(before.group()))) {
 			return false;
 		}
-		if (!ignoredAfter.contains(foldWord(before.group()))) {
-			return true;
+		Integer previous = ignoredAfter.contains(foldWord(before.group()))
+				? neighbourMatch(title, before, matches, linking, true)
+				: null;
+		return previous == null || isSmaller(numbers.get(index), numbers.get(previous));
+	}
+
+	/** @return whether {@code number} is the smaller of the two, a rejected neighbour being never the larger */
+	private static boolean isSmaller(BigDecimal number, BigDecimal neighbour) {
+		return neighbour != null && number.compareTo(neighbour) < 0;
+	}
+
+	/**
+	 * @return the index of the match just before ({@code before}) or just after the given word, with only linking
+	 *         words and separators between them, or {@code null}
+	 */
+	private static Integer neighbourMatch(String title, MatchResult word, List<MatchResult> matches,
+			Set<String> linking, boolean before) {
+		for (int i = 0; i < matches.size(); i++) {
+			MatchResult other = matches.get(i);
+			boolean adjacent = before
+					? other.end() <= word.start() && wordAfter(title, other.end(), linking) != null
+							&& wordAfter(title, other.end(), linking).start() == word.start()
+					: other.start() >= word.end() && wordBefore(title, other.start(), linking) != null
+							&& wordBefore(title, other.start(), linking).start() == word.start();
+			if (adjacent) {
+				return i;
+			}
 		}
-		int wordStart = before.start();
-		return matches.stream().noneMatch(earlier -> earlier.end() <= wordStart
-				&& !TITLE_WORD_PATTERN.matcher(title.substring(earlier.end(), wordStart)).find());
+		return null;
+	}
+
+	/** @return the first word from {@code from} that is not a linking word, or {@code null} */
+	private static MatchResult wordAfter(String title, int from, Set<String> linking) {
+		Matcher words = TITLE_WORD_PATTERN.matcher(title).region(from, title.length());
+		while (words.find()) {
+			if (!linking.contains(foldWord(words.group()))) {
+				return words.toMatchResult();
+			}
+		}
+		return null;
+	}
+
+	/** @return the last word before {@code to} that is not a linking word, or {@code null} */
+	private static MatchResult wordBefore(String title, int to, Set<String> linking) {
+		Matcher words = TITLE_WORD_PATTERN.matcher(title).region(0, to);
+		MatchResult last = null;
+		while (words.find()) {
+			if (!linking.contains(foldWord(words.group()))) {
+				last = words.toMatchResult();
+			}
+		}
+		return last;
 	}
 
 	/** Upper case, without accents. */

@@ -45,22 +45,31 @@ parser:
     - "TO"
     - "TB"
 
+# "1000 Go" is a terabyte written in Go (GOU-3206), indexed like "1 To".
+mappings:
+  "1000": "1024"
 
 # Read from the offer titles only when no datasource gave a value that could be indexed (GOU-3033): EPREL and
 # Back Market give no storage for the iPhone 15, while its titles say "iPhone 15 128 Go - Jaune - Debloque".
 # Each distinct title votes with the largest capacity it holds, read by the parser above ("6Go/128Go" gives 128,
-# "12 Go / 1 To" gives 1024); the RAM and a memory card (SD) do not vote. The value
+# "12 Go / 1 To" gives 1024, "6GB128GB" gives 128); the RAM and a memory card (SD) do not vote. The value
 # needs a strict majority of the titles that voted, otherwise the attribute stays absent. The indexed source is
 # named "offerNames".
 titleExtraction:
   patterns:
-    - "(?<![\\p{L}\\d.,])(?<value>\\d{1,4})[\\s\u00a0\u202f]?(?<unit>GO|GB|TO|TB)(?!\\p{L})"
-  # "RAM 6 Go", "SD 1 To" and "8 Go RAM" do not vote; in "6 Go RAM 128 Go", RAM qualifies 6 and 128 votes.
+    - "(?:(?<![\\p{L}\\d.,])|(?<=\\d(?:GO|GB|TO|TB)))(?<value>\\d{1,4})[\\s\u00a0\u202f]?(?<unit>GO|GB|TO|TB)(?!\\p{L})"
+  # "RAM 6 Go", "SD 1 To" and "8 Go de RAM" do not vote. Between two values, RAM qualifies the smaller one and the
+  # larger votes: 128 in "6 Go RAM 128 Go", 512 in "512Go RAM 12 Go" and "12 Go de RAM + 512 Go" (GOU-3206).
   ignoredWordsBefore:
     - "RAM"
     - "SD"
     - "MICROSD"
   ignoredWordsAfter:
     - "RAM"
+  # Skipped between a value and RAM, like the separators "+", "/" and "-": "6 Go de RAM", "8 Go d'RAM", "8 GB of RAM".
+  linkingWords:
+    - "DE"
+    - "D"
+    - "OF"
   selection: LARGEST
   minVotes: 1
