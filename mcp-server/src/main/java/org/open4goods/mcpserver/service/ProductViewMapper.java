@@ -431,34 +431,34 @@ public class ProductViewMapper {
         boolean used = OCCASION.equals(condition);
         Price shown = shownPrice(offers, condition);
         return prices(used ? offers.occasionTrend() : offers.newTrend(),
-                used ? offers.occasionHistory() : offers.newHistory(), shown == null ? null : shown.datasourceName());
+                used ? offers.occasionHistory() : offers.newHistory(),
+                used ? offers.occasionMerchantHistory() : offers.newMerchantHistory(),
+                shown == null ? null : shown.datasourceName());
     }
 
     /**
-     * @param trend    trend of one condition
-     * @param history  history of the same condition
-     * @param merchant merchant of the shown offer of that condition, {@code null} when none
+     * @param trend           trend of one condition
+     * @param history         best price history of the same condition
+     * @param merchantHistory history of each merchant of the same condition (GOU-3211), possibly {@code null}
+     * @param merchant        merchant of the shown offer of that condition, {@code null} when none
      * @return the price facts, {@code null} when front-api has none
      */
-    PriceTrendView prices(PriceTrend trend, PriceHistory history, String merchant) {
+    PriceTrendView prices(PriceTrend trend, PriceHistory history, List<PriceHistoryEntry> merchantHistory,
+            String merchant) {
         if (trend == null && history == null) {
             return null;
         }
         Double lowest = trend != null && trend.historicalLowestPrice() != null ? trend.historicalLowestPrice()
                 : history != null && history.lowest() != null ? history.lowest().price() : null;
         LocalDate lowestDate = history != null && history.lowest() != null ? date(history.lowest().timestamp()) : null;
-        List<PriceHistoryEntry> entries = history == null || history.entries() == null ? List.of()
-                : history.entries().stream()
-                        .filter(Objects::nonNull)
-                        .filter(entry -> entry.price() != null && Double.isFinite(entry.price()))
-                        .toList();
+        List<PriceHistoryEntry> entries = finite(history == null ? null : history.entries());
         LocalDate since = entries.stream()
                 .map(PriceHistoryEntry::timestamp)
                 .filter(Objects::nonNull)
                 .min(Long::compare)
                 .map(ProductViewMapper::date)
                 .orElse(null);
-        UsualPrice usual = usualPrice(entries, merchant, usualPriceMerchantOnly);
+        UsualPrice usual = usualPrice(finite(merchantHistory), entries, merchant, usualPriceMerchantOnly);
         return new PriceTrendView(
                 trend == null ? null : round2(trend.actualPrice()),
                 trend == null ? null : trendLabel(trend.trend()),
@@ -482,9 +482,57 @@ public class ProductViewMapper {
     }
 
     /**
-     * The usual price of a history: the median of the shown offer's merchant, when it has at least
-     * {@link #MIN_HISTORY_POINTS} records, capped by the median of all records. Without those records, none
-     * (GOU-3205); with {@code merchantOnly} off, the median of all records, the rule before GOU-3205.
+     * @param entries history entries, possibly {@code null}
+     * @return the entries with a finite price, possibly empty
+     */
+    private static List<PriceHistoryEntry> finite(List<PriceHistoryEntry> entries) {
+        return entries == null ? List.of()
+                : entries.stream()
+                        .filter(Objects::nonNull)
+                        .filter(entry -> entry.price() != null && Double.isFinite(entry.price()))
+                        .toList();
+    }
+
+    /**
+     * The usual price of the shown offer's merchant (GOU-3215): the median of its own records in the merchant
+     * history, when it has at least {@link #MIN_HISTORY_POINTS} there, whether it holds the best price or not.
+     * Otherwise the rule on the best price history, {@link #bestPriceUsualPrice}: while the merchant history is still
+     * short (it starts with GOU-3211), and for a product without vertical, which has none.
+     *
+     * <p>Not capped: the merchant history records every price of every merchant with an offer, so the median of all
+     * its records is a mix of merchants, and the reasons of the cap on the best price history no longer hold. The
+     * merchant's records are its own prices, not only the days it held the best price: its median is its regular
+     * price, never another merchant's promotion nor a marketplace placeholder.
+     *
+     * <p>The site's price verdict applies the same rule ({@code calculateUsualPrice} in
+     * {@code frontend/app/utils/_product-verdict.ts}); both are tested on the cases of
+     * {@code frontend/app/utils/_usual-price-cases.json}. Change both together.
+     *
+     * @param merchantEntries merchant history records with a finite price
+     * @param entries         best price history records with a finite price
+     * @param merchant        merchant of the shown offer, {@code null} when none
+     * @param merchantOnly    {@code mcp.usual-price-merchant-only}, for the best price history rule
+     * @return the usual price, never {@code null} itself
+     */
+    static UsualPrice usualPrice(List<PriceHistoryEntry> merchantEntries, List<PriceHistoryEntry> entries,
+            String merchant, boolean merchantOnly) {
+        if (merchant != null) {
+            Double own = median(merchantEntries.stream()
+                    .filter(entry -> merchant.equals(entry.datasourceName()))
+                    .map(PriceHistoryEntry::price)
+                    .toList());
+            if (own != null) {
+                return new UsualPrice(own, merchant);
+            }
+        }
+        return bestPriceUsualPrice(entries, merchant, merchantOnly);
+    }
+
+    /**
+     * The usual price read in the best price history, when the merchant history lacks 3 records of the shown
+     * merchant: the median of the shown offer's merchant, when it has at least {@link #MIN_HISTORY_POINTS} records,
+     * capped by the median of all records. Without those records, none (GOU-3205); with {@code merchantOnly} off, the
+     * median of all records, the rule before GOU-3205.
      *
      * <p>The history records the best price of each day, whatever its merchant. On a day without the cheap merchant,
      * a marketplace seller's placeholder price enters it (rueducommerce.fr at 1,031 EUR, fnac.com at 1,000 EUR), and
@@ -502,15 +550,12 @@ public class ProductViewMapper {
      * most merchants never reach 3 records, and the median of all records they would fall back on is the polluted
      * one above (339.99 EUR at e.leclerc called 62 % below a usual 902.45 EUR). No figure beats a wrong one.
      *
-     * <p>The site's price verdict applies the same rule ({@code calculateUsualPrice} in
-     * {@code frontend/app/utils/_product-verdict.ts}): change both together.
-     *
      * @param entries      history records with a finite price
      * @param merchant     merchant of the shown offer, {@code null} when none
      * @param merchantOnly {@code mcp.usual-price-merchant-only}: no usual price without 3 records of the merchant
      * @return the usual price, never {@code null} itself
      */
-    static UsualPrice usualPrice(List<PriceHistoryEntry> entries, String merchant, boolean merchantOnly) {
+    static UsualPrice bestPriceUsualPrice(List<PriceHistoryEntry> entries, String merchant, boolean merchantOnly) {
         Double all = median(entries.stream().map(PriceHistoryEntry::price).toList());
         UsualPrice fallback = new UsualPrice(merchantOnly ? null : all, null);
         if (all == null || merchant == null) {

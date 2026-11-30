@@ -1,0 +1,166 @@
+{
+  "description": "Usual price cases shared by the site (calculateUsualPrice, _product-verdict.spec.ts) and the MCP server (ProductViewMapper.usualPrice, ProductViewMapperTest): both must give the same usual price (GOU-3215). history is the best price history, merchantHistory the history of each merchant, each entry [price, merchant or null]. usualMerchant is the merchant whose median gives the usual price, null for the median of all records (MCP only).",
+  "cases": [
+    {
+      "name": "a merchant shown without being the cheapest gets its own median from the merchant history",
+      "merchant": "boulanger.com",
+      "merchantOnly": true,
+      "history": [
+        [399.0, "darty.com"],
+        [409.0, "darty.com"],
+        [429.0, "darty.com"]
+      ],
+      "merchantHistory": [
+        [999.0, "fnac.com"],
+        [449.0, "boulanger.com"],
+        [399.0, "darty.com"],
+        [459.0, "boulanger.com"],
+        [409.0, "darty.com"],
+        [439.0, "boulanger.com"],
+        [429.0, "darty.com"]
+      ],
+      "usualPrice": 449.0,
+      "usualMerchant": "boulanger.com"
+    },
+    {
+      "name": "the merchant history gives a usual price where the best price history has no merchant",
+      "merchant": "e.leclerc",
+      "merchantOnly": true,
+      "history": [
+        [1031.34, null],
+        [902.45, null],
+        [499.99, null],
+        [1086.59, null],
+        [339.99, null]
+      ],
+      "merchantHistory": [
+        [379.99, "e.leclerc"],
+        [1031.34, "rueducommerce.fr"],
+        [349.99, "e.leclerc"],
+        [1031.34, "rueducommerce.fr"],
+        [339.99, "e.leclerc"],
+        [339.99, "e.leclerc"]
+      ],
+      "usualPrice": 344.99,
+      "usualMerchant": "e.leclerc"
+    },
+    {
+      "name": "the merchant history median is not capped by the median of a mix of merchants",
+      "merchant": "fnac.com",
+      "merchantOnly": true,
+      "history": [
+        [399.0, "darty.com"],
+        [1000.0, "fnac.com"],
+        [399.0, "darty.com"]
+      ],
+      "merchantHistory": [
+        [1000.0, "fnac.com"],
+        [399.0, "darty.com"],
+        [1000.0, "fnac.com"],
+        [399.0, "darty.com"],
+        [999.0, "fnac.com"],
+        [399.0, "darty.com"],
+        [399.0, "darty.com"]
+      ],
+      "usualPrice": 1000.0,
+      "usualMerchant": "fnac.com"
+    },
+    {
+      "name": "fewer than 3 records in the merchant history fall back on the capped best price history rule",
+      "merchant": "e.leclerc",
+      "merchantOnly": true,
+      "history": [
+        [370.0, "e.leclerc"],
+        [1031.0, "rueducommerce.fr"],
+        [380.0, "e.leclerc"],
+        [1000.0, "fnac.com"],
+        [1000.0, "fnac.com"],
+        [390.0, "e.leclerc"],
+        [1031.0, "rueducommerce.fr"]
+      ],
+      "merchantHistory": [
+        [389.0, "e.leclerc"],
+        [1031.0, "rueducommerce.fr"],
+        [395.0, "e.leclerc"]
+      ],
+      "usualPrice": 380.0,
+      "usualMerchant": "e.leclerc"
+    },
+    {
+      "name": "the best price history rule keeps its cap for an always expensive merchant",
+      "merchant": "fnac.com",
+      "merchantOnly": true,
+      "history": [
+        [380.0, "e.leclerc"],
+        [1000.0, "fnac.com"],
+        [370.0, "e.leclerc"],
+        [1000.0, "fnac.com"],
+        [390.0, "e.leclerc"],
+        [1000.0, "fnac.com"],
+        [385.0, "e.leclerc"]
+      ],
+      "merchantHistory": [],
+      "usualPrice": 390.0,
+      "usualMerchant": null
+    },
+    {
+      "name": "without 3 records of the merchant anywhere, no usual price",
+      "merchant": "e.leclerc",
+      "merchantOnly": true,
+      "history": [
+        [370.0, "e.leclerc"],
+        [1031.0, "rueducommerce.fr"],
+        [380.0, "e.leclerc"],
+        [1000.0, "fnac.com"],
+        [1000.0, "fnac.com"]
+      ],
+      "merchantHistory": [[389.0, "e.leclerc"]],
+      "usualPrice": null,
+      "usualMerchant": null
+    },
+    {
+      "name": "with merchantOnly off, the median of all best price records",
+      "merchant": "e.leclerc",
+      "merchantOnly": false,
+      "history": [
+        [370.0, "e.leclerc"],
+        [1031.0, "rueducommerce.fr"],
+        [380.0, "e.leclerc"],
+        [1000.0, "fnac.com"],
+        [1000.0, "fnac.com"]
+      ],
+      "merchantHistory": [[389.0, "e.leclerc"]],
+      "usualPrice": 1000.0,
+      "usualMerchant": null
+    },
+    {
+      "name": "without shown merchant, the merchant history is not read",
+      "merchant": null,
+      "merchantOnly": true,
+      "history": [
+        [400.0, "darty.com"],
+        [500.0, "darty.com"],
+        [600.0, "darty.com"]
+      ],
+      "merchantHistory": [
+        [400.0, "darty.com"],
+        [500.0, "darty.com"],
+        [600.0, "darty.com"]
+      ],
+      "usualPrice": null,
+      "usualMerchant": null
+    },
+    {
+      "name": "with merchantOnly off and fewer than 3 records, no usual price",
+      "merchant": "darty.com",
+      "merchantOnly": false,
+      "history": [
+        [400.0, "darty.com"],
+        [500.0, null]
+      ],
+      "merchantHistory": [],
+      "usualPrice": null,
+      "usualMerchant": null
+    }
+  ]
+}

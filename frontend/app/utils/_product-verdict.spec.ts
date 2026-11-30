@@ -7,6 +7,7 @@ import {
   getReliabilityVerdict,
   isDataQualityBelowCategoryAverage,
 } from './_product-verdict'
+import usualPriceCases from './_usual-price-cases.json'
 
 const withDataQuality = (
   value: number,
@@ -144,6 +145,49 @@ describe('price verdict usual price', () => {
     expect(verdict.medianPrice).toBeNull()
     // Former rule, behind usualPriceMerchantOnly=false.
     expect(getPriceVerdict(product, false).deviationPercent).toBe(-62)
+  })
+
+  // GOU-3215: the cases ProductViewMapperTest (mcp-server) also runs.
+  it.each(usualPriceCases.cases)('$name', useCase => {
+    const toEntries = (records: Array<Array<number | string | null>>) =>
+      records.map(([price, datasourceName], index) => ({
+        timestamp: index * day,
+        price: price as number,
+        datasourceName: (datasourceName as string | null) ?? undefined,
+      }))
+    const usual = calculateUsualPrice(
+      toEntries(useCase.history),
+      useCase.merchant,
+      useCase.merchantOnly,
+      toEntries(useCase.merchantHistory)
+    )
+    if (useCase.usualPrice === null) {
+      expect(usual).toBeNull()
+    } else {
+      expect(usual).toBeCloseTo(useCase.usualPrice, 9)
+    }
+  })
+
+  it("rates a merchant's price on its merchant history", () => {
+    // boulanger.com never held the best price: newHistory has none of its
+    // records, newMerchantHistory has three.
+    const product = {
+      offers: {
+        bestNewOffer: { price: 449, datasourceName: 'boulanger.com' },
+        newHistory: { entries: history([[399, 'amazon.fr']]) },
+        newMerchantHistory: history([
+          [479, 'boulanger.com'],
+          [399, 'amazon.fr'],
+          [469, 'boulanger.com'],
+          [469, 'boulanger.com'],
+        ]),
+      },
+    } as ProductDto
+
+    const verdict = getPriceVerdict(product)
+    expect(verdict.medianPrice).toBe(469)
+    expect(verdict.deviationPercent).toBe(-4)
+    expect(verdict.level).toBe('fair')
   })
 
   it('has no verdict without history', () => {

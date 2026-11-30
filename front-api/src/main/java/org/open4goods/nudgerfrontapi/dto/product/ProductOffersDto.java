@@ -27,6 +27,14 @@ public record ProductOffersDto(
         ProductPriceHistoryDto newHistory,
         @Schema(description = "Price history for second hand products", nullable = true)
         ProductPriceHistoryDto occasionHistory,
+        @Schema(description = "Price history of each merchant for brand new products (GOU-3211), whether it held the "
+                + "best price or not, limited to the merchants with a current brand new offer. Each entry names its "
+                + "merchant. Read the usual price of the shown offer's merchant here; newHistory stays the best "
+                + "price (trend, lowest price, chart).", nullable = true)
+        List<ProductPriceHistoryEntryDto> newMerchantHistory,
+        @Schema(description = "Price history of each merchant for second hand products (GOU-3211), as "
+                + "newMerchantHistory.", nullable = true)
+        List<ProductPriceHistoryEntryDto> occasionMerchantHistory,
         @Schema(description = "Trend computed from brand new offers", nullable = true)
         ProductPriceTrendDto newTrend,
         @Schema(description = "Trend computed from occasion offers", nullable = true)

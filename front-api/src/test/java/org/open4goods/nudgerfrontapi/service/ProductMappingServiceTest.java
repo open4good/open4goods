@@ -800,6 +800,44 @@ class ProductMappingServiceTest {
                 .doesNotContain("datasourceName");
     }
 
+    /**
+     * GOU-3211: the price history of each merchant is exposed per condition, limited to the merchants with a fresh
+     * offer of that condition (rakuten's offer is stale, cdiscount.com sells occasion only); the best price history
+     * is unchanged.
+     */
+    @Test
+    void merchantPriceHistoryKeepsTheMerchantsWithAFreshOfferOfTheCondition() throws Exception {
+        long gtin = 6941764466838L;
+        long now = System.currentTimeMillis();
+        AggregatedPrice fnac = OfferFreshnessServiceTest.offer("fnac.com", 1000.0, ProductCondition.NEW, now);
+        AggregatedPrice darty = OfferFreshnessServiceTest.offer("darty.com", 399.0, ProductCondition.NEW, now);
+        AggregatedPrice rakuten = OfferFreshnessServiceTest.offer("rakuten", 350.0, ProductCondition.NEW,
+                now - Duration.ofDays(28).toMillis());
+        AggregatedPrice cdiscount = OfferFreshnessServiceTest.offer("cdiscount.com", 299.0, ProductCondition.OCCASION,
+                now);
+        Product product = productWithOffers(gtin, fnac, darty, rakuten, cdiscount);
+        product.getPrice().setNewPricehistory(List.of(new PriceHistory(now - Duration.ofDays(3).toMillis(), 399.0,
+                "darty.com")));
+        product.getPrice().setNewMerchantPricehistory(List.of(
+                new PriceHistory(now - Duration.ofDays(20).toMillis(), 999.0, "fnac.com"),
+                new PriceHistory(now - Duration.ofDays(15).toMillis(), 350.0, "rakuten"),
+                new PriceHistory(now - Duration.ofDays(10).toMillis(), 429.0, "darty.com"),
+                new PriceHistory(now - Duration.ofDays(3).toMillis(), 399.0, "darty.com"),
+                new PriceHistory(now - Duration.ofDays(1).toMillis(), 1000.0, "fnac.com"),
+                new PriceHistory(now - Duration.ofDays(1).toMillis(), 299.0, "cdiscount.com")));
+
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        when(affiliationService.encryptAffiliationLink(anyString(), anyString(), anyString())).thenReturn("token");
+
+        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+
+        assertThat(dto.offers().newMerchantHistory())
+                .extracting(entry -> entry.datasourceName() + "@" + entry.price())
+                .containsExactly("fnac.com@999.0", "darty.com@429.0", "darty.com@399.0", "fnac.com@1000.0");
+        assertThat(dto.offers().occasionMerchantHistory()).isNull();
+        assertThat(dto.offers().newHistory().entries()).extracting(entry -> entry.price()).containsExactly(399.0);
+    }
+
     @Test
     void staleOffersAreNotMappedNorTurnedIntoContribLinks() throws Exception {
         long gtin = 9782070360024L;
