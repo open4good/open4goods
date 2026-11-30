@@ -1,7 +1,7 @@
 import { getQuery, setResponseHeader } from 'h3'
 
-import type { DocsDoc } from '~/composables/useDocsContent'
 import { isContentDraftsFlagEnabled } from '~~/shared/utils/content-drafts'
+import type { DocsDoc } from '~~/shared/utils/docs-collection'
 
 import {
   findDocsContentByPath,
