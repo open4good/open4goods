@@ -79,7 +79,7 @@ describe('useCategoryNavigation composable', () => {
 
     const caches = new Map<string, { payload: unknown; expiresAt: number }>()
 
-    vi.doMock('nitropack/runtime/internal/cache', () => ({
+    vi.doMock('nitropack/runtime', () => ({
       cachedEventHandler: (
         handler: (event: unknown) => unknown | Promise<unknown>,
         options?: {
@@ -144,7 +144,7 @@ describe('useCategoryNavigation composable', () => {
     expect(getNavigationMock).toHaveBeenCalledTimes(1)
 
     vi.doUnmock('~~/shared/api-client/services/categories.services')
-    vi.doUnmock('nitropack/runtime/internal/cache')
+    vi.doUnmock('nitropack/runtime')
     vi.doUnmock('h3')
     vi.resetModules()
 

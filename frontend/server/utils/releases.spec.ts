@@ -1,27 +1,37 @@
 import os from 'node:os'
 import path from 'node:path'
 import { promises as fs } from 'node:fs'
-import type { ChildProcess } from 'node:child_process'
+import type {
+  ChildProcess,
+  ExecException,
+  ExecFileOptions,
+} from 'node:child_process'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const execFileMock = vi.fn<
-  Parameters<(typeof import('node:child_process'))['execFile']>,
-  ChildProcess
->()
+// The callback overload used by `execFile` in releases.ts.
+type ExecFileWithCallback = (
+  file: string,
+  args: readonly string[] | null | undefined,
+  options: ExecFileOptions | null | undefined,
+  callback:
+    | ((error: ExecException | null, stdout: string, stderr: string) => void)
+    | null
+    | undefined
+) => ChildProcess
+
+const execFileMock = vi.fn<ExecFileWithCallback>()
 
 vi.mock('node:child_process', async importOriginal => {
   const actual = await importOriginal<typeof import('node:child_process')>()
 
   return {
     ...actual,
-    execFile: (
-      ...args: Parameters<(typeof import('node:child_process'))['execFile']>
-    ) => execFileMock(...args),
+    execFile: (...args: Parameters<ExecFileWithCallback>) =>
+      execFileMock(...args),
     default: {
       ...actual,
-      execFile: (
-        ...args: Parameters<(typeof import('node:child_process'))['execFile']>
-      ) => execFileMock(...args),
+      execFile: (...args: Parameters<ExecFileWithCallback>) =>
+        execFileMock(...args),
     },
   }
 })

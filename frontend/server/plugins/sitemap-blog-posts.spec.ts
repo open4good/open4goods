@@ -49,7 +49,7 @@ describe('sitemap-blog-posts plugin', () => {
   const runPlugin = () => {
     const nitroApp = {
       hooks: { hook: mockHook },
-    } as unknown as { hooks: { hook: Mock } }
+    } as unknown as Parameters<typeof sitemapPlugin>[0]
     sitemapPlugin(nitroApp)
     return mockHook.mock.calls[0]?.[1]
   }

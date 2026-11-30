@@ -1,15 +1,18 @@
-import { cachedEventHandler } from 'nitropack/runtime/internal/cache'
+import { cachedEventHandler } from 'nitropack/runtime'
 import { createError } from 'h3'
 import type { H3Event } from 'h3'
 import type { CommercialEvent } from '~~/shared/api-client'
 import { useCommercialEventsService } from '~~/shared/api-client/services/commercial-events.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import {
+  resolveDomainLanguage,
+  type DomainLanguage,
+} from '~~/shared/utils/domain-language'
 
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
 
 type CommercialEventsCacheContext = {
-  domainLanguage: string
+  domainLanguage: DomainLanguage
 }
 
 declare module 'h3' {

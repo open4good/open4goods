@@ -17,9 +17,8 @@ const normaliseSourcesSet = (
   const { sources } = sourcing
   if (sources instanceof Set) {
     ;(
-      sourcing as ProductAttributeSourceDto & {
-        sources?:
-          ProductAttributeSourceDto['sources'] | ProductSourcedAttributeDto[]
+      sourcing as Omit<ProductAttributeSourceDto, 'sources'> & {
+        sources?: ProductSourcedAttributeDto[]
       }
     ).sources = Array.from(sources)
   }

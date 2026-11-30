@@ -37,7 +37,7 @@ vi.mock('h3', async importOriginal => {
   }
 })
 
-vi.mock('nitropack/runtime/internal/cache', () => ({
+vi.mock('nitropack/runtime', () => ({
   cachedEventHandler: (
     handler: (event: unknown) => unknown | Promise<unknown>,
     options?: {

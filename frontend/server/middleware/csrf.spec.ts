@@ -1,3 +1,4 @@
+import type { H3Event } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 type MiddlewareHandler = (typeof import('./csrf'))['default']
@@ -19,11 +20,12 @@ vi.mock('~~/server/utils/csrf', () => ({
   shouldValidateCsrf: shouldValidateCsrfMock,
 }))
 
-const buildEvent = (path: string, method = 'GET'): MockEvent => ({
-  path,
-  method,
-  context: {},
-})
+const buildEvent = (path: string, method = 'GET'): H3Event =>
+  ({
+    path,
+    method,
+    context: {},
+  }) satisfies MockEvent as unknown as H3Event
 
 describe('server/middleware/csrf', () => {
   let handler: MiddlewareHandler

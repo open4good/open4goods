@@ -8,10 +8,6 @@ const isSupportedDomainLanguage = (
   language?: string | null
 ): language is 'en' | 'fr' => language === 'en' || language === 'fr'
 
-type ShareResolutionParams = {
-  token?: string
-}
-
 type ShareResolutionQuery = {
   domainLanguage?: string | null
 }
@@ -19,7 +15,7 @@ type ShareResolutionQuery = {
 export default defineEventHandler(async event => {
   setDomainLanguageCacheHeaders(event, 'private, max-age=0, no-store')
 
-  const { token } = getRouterParams<ShareResolutionParams>(event)
+  const token = getRouterParam(event, 'token')
   const { domainLanguage: queryLanguage } =
     getQuery<ShareResolutionQuery>(event)
 

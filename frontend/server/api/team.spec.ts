@@ -29,7 +29,7 @@ vi.mock('#app/nuxt', () => ({
 }))
 
 describe('GET /api/team Nitro endpoint', () => {
-  const fetchMock = vi.fn<Parameters<typeof fetch>, Promise<Response>>()
+  const fetchMock = vi.fn<typeof fetch>()
   let handler: TeamRouteHandler
 
   beforeEach(async () => {

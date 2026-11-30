@@ -4,6 +4,7 @@ import { createI18n } from 'vue-i18n'
 import { defineComponent, h } from 'vue'
 import ProductAttributeSourcingLabel from '~~/app/components/product/attributes/ProductAttributeSourcingLabel.vue'
 import type { ProductDto } from '~~/shared/api-client'
+import type { DomainLanguage } from '~~/shared/utils/domain-language'
 
 type ProductRouteHandler = (typeof import('./[gtin]'))['default']
 
@@ -12,7 +13,7 @@ const useProductServiceMock = vi.hoisted(() =>
   vi.fn(() => ({ getProductByGtin: getProductByGtinMock }))
 )
 const resolveDomainLanguageMock = vi.hoisted(() =>
-  vi.fn(() => ({ domainLanguage: 'en' as const }))
+  vi.fn((): { domainLanguage: DomainLanguage } => ({ domainLanguage: 'en' }))
 )
 const extractBackendErrorDetailsMock = vi.hoisted(() => vi.fn())
 const logBackendErrorMock = vi.hoisted(() => vi.fn())
@@ -337,8 +338,8 @@ describe('server/api/products/[gtin]', () => {
 
     const tableRows = wrapper.findAll('.v-table-stub tbody tr')
     expect(tableRows).toHaveLength(2)
-    expect(tableRows[0].text()).toContain('icecat.biz')
-    expect(tableRows[1].text()).toContain('eprel')
+    expect(tableRows[0]?.text()).toContain('icecat.biz')
+    expect(tableRows[1]?.text()).toContain('eprel')
   })
 
   it('throws a 400 error when the GTIN parameter is missing', async () => {

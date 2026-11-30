@@ -1,4 +1,4 @@
-import { cachedEventHandler } from 'nitropack/runtime/internal/cache'
+import { cachedEventHandler } from 'nitropack/runtime'
 import type { H3Event } from 'h3'
 import type { ProductDto } from '~~/shared/api-client'
 import { StatsApi } from '~~/shared/api-client'

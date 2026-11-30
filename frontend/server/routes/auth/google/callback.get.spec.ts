@@ -64,8 +64,12 @@ describe('GET /auth/google/callback', () => {
 
   beforeEach(async () => {
     vi.resetModules()
-    getQueryMock.mockReset().mockReturnValue({ state: 'state-abc', code: 'auth-code' })
-    getCookieMock.mockReset().mockReturnValue(serializePendingState(VALID_PENDING))
+    getQueryMock
+      .mockReset()
+      .mockReturnValue({ state: 'state-abc', code: 'auth-code' })
+    getCookieMock
+      .mockReset()
+      .mockReturnValue(serializePendingState(VALID_PENDING))
     deleteCookieMock.mockReset()
     setCookieMock.mockReset()
     sendRedirectMock.mockReset()
@@ -101,7 +105,9 @@ describe('GET /auth/google/callback', () => {
 
   it('returns 500 when the client secret is not configured', async () => {
     runtimeConfig.googleOauthClientSecret = ''
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {})
 
     await expect(handler(fakeEvent)).rejects.toMatchObject({
       statusCode: 500,
@@ -154,7 +160,9 @@ describe('GET /auth/google/callback', () => {
   })
 
   it('does not leak the client secret when the token endpoint rejects the request', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {})
     const fetchError = new FetchError('Request failed')
     Object.assign(fetchError, {
       response: { status: 400 },
@@ -176,9 +184,12 @@ describe('GET /auth/google/callback', () => {
 
     expect(caught).toMatchObject({ statusCode: 401 })
     expect(JSON.stringify(caught)).not.toContain('client-secret-xyz')
-    expect(consoleErrorSpy.mock.calls.flat().map(arg => JSON.stringify(arg)).join(' ')).not.toContain(
-      'client-secret-xyz'
-    )
+    expect(
+      consoleErrorSpy.mock.calls
+        .flat()
+        .map(arg => JSON.stringify(arg))
+        .join(' ')
+    ).not.toContain('client-secret-xyz')
 
     consoleErrorSpy.mockRestore()
   })
@@ -201,7 +212,7 @@ describe('GET /auth/google/callback', () => {
         body: expect.stringContaining('client_secret=client-secret-xyz'),
       })
     )
-    const firstCallBody = fetchMock.mock.calls[0][1].body as string
+    const firstCallBody = fetchMock.mock.calls[0]![1].body as string
     expect(firstCallBody).toContain('code_verifier=verifier-123')
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
@@ -224,16 +235,15 @@ describe('GET /auth/google/callback', () => {
       'refresh-456',
       expect.objectContaining({ httpOnly: true })
     )
-    expect(sendRedirectMock).toHaveBeenCalledWith(
-      fakeEvent,
-      '/account',
-      302
-    )
+    expect(sendRedirectMock).toHaveBeenCalledWith(fakeEvent, '/account', 302)
   })
 
   it('falls back to / when the pending redirect is an open redirect', async () => {
     getCookieMock.mockReturnValue(
-      serializePendingState({ ...VALID_PENDING, redirect: 'https://evil.example' })
+      serializePendingState({
+        ...VALID_PENDING,
+        redirect: 'https://evil.example',
+      })
     )
     fetchMock
       .mockResolvedValueOnce({ id_token: 'google-id-token' })

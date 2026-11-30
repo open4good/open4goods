@@ -1,13 +1,16 @@
-import { cachedEventHandler } from 'nitropack/runtime/internal/cache'
+import { cachedEventHandler } from 'nitropack/runtime'
 import type { H3Event } from 'h3'
 import type { CategoriesStatsDto } from '~~/shared/api-client'
 import { useStatsService } from '~~/shared/api-client/services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import {
+  resolveDomainLanguage,
+  type DomainLanguage,
+} from '~~/shared/utils/domain-language'
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 
 type CategoriesStatsCacheContext = {
-  domainLanguage: string
+  domainLanguage: DomainLanguage
 }
 
 declare module 'h3' {

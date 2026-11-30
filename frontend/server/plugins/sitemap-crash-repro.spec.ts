@@ -53,7 +53,7 @@ describe('sitemap-index plugin', () => {
       hooks: {
         hook: mockHook,
       },
-    } as unknown as { hooks: { hook: Mock } }
+    } as unknown as Parameters<typeof sitemapPlugin>[0]
     sitemapPlugin(nitroApp)
     // Return the registered async callback
     return mockHook.mock.calls[0]?.[1]
