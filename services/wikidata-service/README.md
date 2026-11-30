@@ -19,7 +19,8 @@ Elasticsearch, and exposes services for product enrichment.
 wikidata:
   user-agent: "myapp/1.0 (https://myapp.example; contact@myapp.example) Spring-RestClient"
   politeness-delay-ms: 300
-  refresh-in-days: 30
+  refresh-in-days: 30                 # plus a stable per-product offset below the period (GOU-3238)
+  miss-refresh-in-days: 7             # same offset; a product not found waits 7 to 14 days
   connect-timeout-ms: 5000
   read-timeout-ms: 15000              # whole response; WDQS itself gives up after 60 s with a 502
   circuit-breaker-failure-threshold: 20   # consecutive failed products before skipping; 0 disables

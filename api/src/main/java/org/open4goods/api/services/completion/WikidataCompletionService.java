@@ -48,7 +48,9 @@ import com.google.common.collect.Sets;
  * applies without special-casing.
  *
  * <p>A product found is refreshed after {@code wikidata.refresh-in-days}; a product not found is
- * searched again after {@code wikidata.miss-refresh-in-days} ({@link #MISS_CODE}, GOU-2099).
+ * searched again after {@code wikidata.miss-refresh-in-days} ({@link #MISS_CODE}, GOU-2099). Each window is lengthened
+ * by a stable per-product offset, lower than the period, so that a vertical is not searched again in one batch
+ * (GOU-3238).
  *
  * <p>When Wikidata cannot answer, the product is left untouched and searched again at the next batch. After
  * {@code wikidata.circuit-breaker-failure-threshold} consecutive failures, products are skipped without any HTTP
@@ -94,19 +96,55 @@ public class WikidataCompletionService extends AbstractCompletionService {
         return DATASOURCE_NAME;
     }
 
+    /**
+     * A product is due when it was never searched, or when its last search is older than its refresh window: the
+     * configured period plus a per-product offset ({@link #spreadWindowMs}).
+     */
     @Override
     public boolean shouldProcess(VerticalConfig vertical, Product data) {
         long now = System.currentTimeMillis();
         Long lastMiss = data.getDatasourceCodes().get(MISS_CODE);
-        if (lastMiss != null && now - lastMiss < Duration.ofDays(wikidataProperties.getMissRefreshInDays()).toMillis()) {
+        if (lastMiss != null && now - lastMiss < spreadWindowMs(wikidataProperties.getMissRefreshInDays(), data)) {
             return false;
         }
         Long lastProcessed = data.getDatasourceCodes().get(getDatasourceName());
         if (lastProcessed == null) {
             return true;
         }
-        long refreshMs = Duration.ofDays(wikidataProperties.getRefreshInDays()).toMillis();
-        return now - lastProcessed >= refreshMs;
+        return now - lastProcessed >= spreadWindowMs(wikidataProperties.getRefreshInDays(), data);
+    }
+
+    /**
+     * Refresh window of a product: {@code days}, plus a stable offset in {@code [0, days)} drawn from its GTIN.
+     *
+     * <p>Without the offset, every product of a vertical searched in the same batch came due again in the same
+     * batch: on the beta, smartphones searched 13 084 products on 20/11 and 11 018 on 28/11, for a completion of
+     * 26 123 s and 21 395 s instead of a few hundred (GOU-3238). The offset spreads them over the next
+     * {@code days} batches, and keeps them apart afterwards since each product keeps its own window.
+     *
+     * @param days configured period, in days
+     * @param data the product
+     * @return the window, in milliseconds
+     */
+    static long spreadWindowMs(int days, Product data) {
+        long periodMs = Duration.ofDays(Math.max(0, days)).toMillis();
+        if (periodMs == 0 || data.getId() == null) {
+            return periodMs;
+        }
+        return periodMs + Math.floorMod(mix(data.getId()), periodMs);
+    }
+
+    /**
+     * Finaliser of MurmurHash3 (fmix64): consecutive GTINs of a brand get unrelated offsets.
+     */
+    private static long mix(long value) {
+        long h = value;
+        h ^= h >>> 33;
+        h *= 0xff51afd7ed558ccdL;
+        h ^= h >>> 33;
+        h *= 0xc4ceb9fe1a85ec53L;
+        h ^= h >>> 33;
+        return h;
     }
 
     @Override

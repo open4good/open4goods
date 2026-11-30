@@ -10,7 +10,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -75,7 +79,8 @@ class WikidataCompletionServiceTest {
 
 	@Test
 	void productNotFoundIsSearchedAgainAfterTheMissWindow() {
-		product.getDatasourceCodes().put(WikidataCompletionService.MISS_CODE, System.currentTimeMillis() - 8 * DAY_MS);
+		// Window of 7 days plus an offset under 7 days (GOU-3238)
+		product.getDatasourceCodes().put(WikidataCompletionService.MISS_CODE, System.currentTimeMillis() - 14 * DAY_MS);
 
 		assertThat(service.shouldProcess(vertical, product)).isTrue();
 	}
@@ -88,9 +93,70 @@ class WikidataCompletionServiceTest {
 		assertThat(service.shouldProcess(vertical, product)).isFalse();
 
 		product.getDatasourceCodes().put(WikidataCompletionService.DATASOURCE_NAME,
-				System.currentTimeMillis() - 31 * DAY_MS);
+				System.currentTimeMillis() - 60 * DAY_MS);
 
 		assertThat(service.shouldProcess(vertical, product)).isTrue();
+	}
+
+	@Test
+	void refreshWindowIsThePeriodPlusAStableOffsetBelowIt() {
+		for (long gtin = 3_760_000_000_000L; gtin < 3_760_000_001_000L; gtin++) {
+			Product other = new Product(gtin);
+			long window = WikidataCompletionService.spreadWindowMs(7, other);
+
+			assertThat(window).isBetween(7 * DAY_MS, 14 * DAY_MS - 1)
+					.isEqualTo(WikidataCompletionService.spreadWindowMs(7, new Product(gtin)));
+		}
+		assertThat(WikidataCompletionService.spreadWindowMs(0, product)).isZero();
+	}
+
+	/**
+	 * The defect of GOU-3238: products of a vertical searched in the same batch (consecutive GTINs, as for a brand)
+	 * all came due again in the same batch. They now come due spread over the following batches.
+	 */
+	@Test
+	void productsSearchedTogetherAreSearchedAgainOverSeveralBatches() {
+		long searchedAt = System.currentTimeMillis();
+		int count = 13_000;
+		List<Product> cohort = new ArrayList<>();
+		for (int i = 0; i < count; i++) {
+			Product other = new Product(3_760_000_000_000L + i);
+			other.getDatasourceCodes().put(WikidataCompletionService.MISS_CODE, searchedAt);
+			cohort.add(other);
+		}
+
+		Set<Product> searched = new HashSet<>();
+		int maxPerBatch = 0;
+		for (int day = 1; day <= 14; day++) {
+			long batchTime = searchedAt + day * DAY_MS;
+			int due = 0;
+			for (Product other : cohort) {
+				if (!searched.contains(other) && isDue(other, batchTime)) {
+					searched.add(other);
+					due++;
+				}
+			}
+			if (day < 7) {
+				assertThat(due).as("batch of day %d", day).isZero();
+			}
+			maxPerBatch = Math.max(maxPerBatch, due);
+		}
+
+		assertThat(searched).hasSize(count);
+		// 1/7 of the cohort per batch, with some room for the hash: never the whole cohort at once
+		assertThat(maxPerBatch).isLessThan(count / 5);
+	}
+
+	private boolean isDue(Product other, long batchTime) {
+		long lastMiss = other.getDatasourceCodes().get(WikidataCompletionService.MISS_CODE);
+		// shouldProcess reads the clock: shift the miss date instead of the clock
+		other.getDatasourceCodes().put(WikidataCompletionService.MISS_CODE,
+				lastMiss - (batchTime - System.currentTimeMillis()));
+		try {
+			return service.shouldProcess(vertical, other);
+		} finally {
+			other.getDatasourceCodes().put(WikidataCompletionService.MISS_CODE, lastMiss);
+		}
 	}
 
 	@Test
