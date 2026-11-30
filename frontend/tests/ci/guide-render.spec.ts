@@ -44,6 +44,30 @@ const waitForHydration = async (page: Page) => {
   })
 }
 
+/** Height of the fixed application bar, and offset applied by router.options (GOU-3111). */
+const APP_BAR_HEIGHT_PX = 64
+const SECTION_SCROLL_OFFSET_PX = 96
+
+/**
+ * An anchor must bring its heading just below the fixed application bar, not under it. The poll
+ * waits for the final position: a smooth scroll or a late layout shift passes through other values.
+ */
+const expectHeadingBelowAppBar = async (page: Page, anchor: string) => {
+  const heading = page.locator(`[id="${decodeURIComponent(anchor.slice(1))}"]`)
+  await expect
+    .poll(
+      async () =>
+        Math.abs(
+          (await heading.evaluate(el => el.getBoundingClientRect().top)) -
+            SECTION_SCROLL_OFFSET_PX
+        ),
+      { message: `distance of ${anchor} from ${SECTION_SCROLL_OFFSET_PX} px` }
+    )
+    .toBeLessThanOrEqual(2)
+  const top = await heading.evaluate(el => el.getBoundingClientRect().top)
+  expect(top).toBeGreaterThanOrEqual(APP_BAR_HEIGHT_PX)
+}
+
 const expectGuide = async (page: Page, title: string) => {
   await expect(page.locator('.error-page')).toHaveCount(0)
   await expect(page.locator('h1')).toHaveText(title)
@@ -98,6 +122,25 @@ for (const guide of GUIDES) {
         })
         .toBe(`${guide.path}${anchor}`)
       await expectGuide(page, guide.title)
+      await expectHeadingBelowAppBar(page, anchor!)
+    })
+
+    test('keeps the heading of an anchor below the app bar on a direct load', async ({
+      page,
+    }) => {
+      await page.goto(guide.path)
+      await waitForHydration(page)
+      const anchor = await page
+        .locator('.buying-guide__content h2 a[href^="#"]')
+        .last()
+        .getAttribute('href')
+
+      await page.goto('about:blank')
+      await page.goto(`${guide.path}${anchor}`)
+      await waitForHydration(page)
+
+      await expectGuide(page, guide.title)
+      await expectHeadingBelowAppBar(page, anchor!)
     })
 
     test.describe('without JavaScript', () => {

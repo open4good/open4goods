@@ -175,6 +175,7 @@ import {
   type GuideContext,
 } from '~/composables/useGuideContext'
 import type { DocsDoc } from '~/composables/useDocsContent'
+import { SECTION_SCROLL_OFFSET_PX } from '~/constants/scroll'
 
 type TocItem = {
   id: string
@@ -285,7 +286,10 @@ const navigateToSection = (sectionId: string) => {
   }
 
   window.scrollTo({
-    top: target.getBoundingClientRect().top + window.scrollY - 96,
+    top:
+      target.getBoundingClientRect().top +
+      window.scrollY -
+      SECTION_SCROLL_OFFSET_PX,
     behavior: 'smooth',
   })
 }
@@ -296,7 +300,7 @@ const updateReadingProgress = () => {
   }
 
   const rect = contentRoot.value.getBoundingClientRect()
-  const start = window.scrollY + rect.top - 96
+  const start = window.scrollY + rect.top - SECTION_SCROLL_OFFSET_PX
   const end = start + contentRoot.value.offsetHeight - window.innerHeight
   const scrolled = window.scrollY - start
   const progress = end <= start ? 100 : (scrolled / (end - start)) * 100
@@ -353,7 +357,7 @@ const setupScrollSpy = async () => {
         }
       },
       {
-        rootMargin: '-96px 0px -65% 0px',
+        rootMargin: `-${SECTION_SCROLL_OFFSET_PX}px 0px -65% 0px`,
         threshold: 0.01,
       }
     )
