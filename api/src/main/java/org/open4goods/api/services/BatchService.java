@@ -896,7 +896,7 @@ public class BatchService {
 			}
 			ProductDuplicateGroups.Report report = ProductDuplicateGroups.assign(cohort, vertical,
 					System.currentTimeMillis(), Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION));
-			logger.info("Duplicate groups of vertical {} (canonical to the master {}) : {} groups, {} pages, {} pages "
+			timings.info("Duplicate groups of vertical {} (canonical to the master {}) : {} groups, {} pages, {} pages "
 					+ "canonicalised, {} groups without indexable page, {} master changes, {} pending challengers",
 					vertical.getId(), ProductDuplicateGroups.isEnabled(vertical, null) ? "enabled" : "disabled",
 					report.groups(), report.groupedPages(), report.canonicalisedPages(), report.groupsWithoutMaster(),

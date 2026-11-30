@@ -56,7 +56,10 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   new vertical, and the readers ignore a group of another vertical. The batch
   log line `Duplicate groups of vertical ...` gives the counts per vertical
   (groups, pages, canonicalised pages, groups without master, master changes,
-  pending challengers).
+  pending challengers). It is written in INFO on the `timings` logger
+  (`org.open4goods.api.services.BatchService.timings`, next to `Batch of
+  vertical ...`), so it shows in beta and production where `org.open4goods`
+  is at `warn`.
 - **Index mapping**: `duplicateGroup` is declared in `product-mappings.json`
   (`key`, `vertical`, `masterGtin`, `gtins` keyword; `masterId`,
   `challengerId` long; `masterUrl` not indexed).
