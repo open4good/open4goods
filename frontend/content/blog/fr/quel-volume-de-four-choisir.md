@@ -1,105 +1,87 @@
 ---
-title: "Quel volume de four choisir ? 60 L, 70 L ou plus selon le foyer"
-description: "Volume utile, foyer, usage : quel four choisir ? Repères par nombre de personnes et fours les mieux notés."
+title: "Quel volume de four choisir ? 60 à 70 L suffisent pour 1 à 4 personnes"
+description: "Quel volume de four pour 1, 2, 3 ou 4 personnes ? Repères par foyer et répartition des volumes du catalogue Nudger au 30/11/2026."
 author: "l'équipe Nudger"
 language: fr
 tags:
   - "fours"
 date: 2026-03-19T03:49:32Z
-updatedAt: 2026-10-26T09:00:00Z
-draft: false
+updatedAt: 2026-11-30T00:00:00Z
+draft: true
 published: true
 image: /images/blog/quel-volume-de-four-choisir/Articles-60-.png
 ---
 
-Quand on choisit un four, on pense souvent aux [fonctions](https://nudger.fr/blog/quel-systeme-choisir-entre-four-pyrolyse-et-catalyse) (pyrolyse, chaleur tournante, vapeur...) ou à la classe énergétique. Pourtant, un critère est souvent sous-estimé : **le volume du four**. Trop petit, vous serez vite limité. Trop grand, vous risquez de consommer plus d'énergie que nécessaire. Alors, **quel volume de four choisir selon votre usage, votre foyer et votre cuisine ?** Voici comment faire le bon choix, sans surconsommer.
+Pour un foyer de 1 à 4 personnes, un four de 60 à 70 litres suffit. Au 30/11/2026, 59 % des fours du catalogue Nudger dont le volume est connu font déjà 70 à 80 litres : le volume se choisit moins par manque de place que pour ne pas payer et chauffer trop grand.
 
+## À retenir
 
-## Cet article en bref
+- 60 à 70 L suffisent de 1 à 4 personnes ; au-delà de 80 L, il faut un vrai besoin (batch cooking, grandes tablées).
+- Médiane du catalogue : 71 L ; 12 % des fours dépassent 80 L.
+- Un four trop grand chauffe un volume vide à chaque cuisson.
+- Mesurez la niche avant d'acheter : un encastrable se choisit aussi à sa largeur.
 
-Le volume d'un four correspond à sa capacité intérieure, exprimée en litres. Il influence directement votre confort d'utilisation, votre capacité à cuisiner pour plusieurs personnes et votre consommation d'énergie.
+## Quel volume selon la taille du foyer ?
 
-En pratique :
+Voici les volumes que nous conseillons selon le nombre de personnes à table. Ils valent pour un usage quotidien, pas pour un repas de fête par an.
 
-- **moins de 50 L** → petits espaces ou usage occasionnel
-- **50 à 70 L** → usage classique pour 2 à 4 personnes
-- **70 L et plus** → familles nombreuses ou cuisine intensive
+| Foyer | Volume conseillé | Usage |
+|---|---|---|
+| 1 à 2 personnes | 40 à 60 L | plats du quotidien |
+| 3 à 4 personnes | 60 à 70 L | un plat et un accompagnement |
+| 5 personnes et plus | 70 L et plus | deux plats en même temps |
+| Batch cooking | 70 à 80 L | plusieurs niveaux |
 
-Mais le **bon volume** est celui qui correspond à vos besoins réels. Un four trop grand consommera inutilement plus d'énergie à chaque utilisation.
+Lecture : à partir de 3 personnes, 60 à 70 L couvrent un plat de four et son accompagnement sans surdimensionner l'appareil. Ces repères sont notre estimation, pas une mesure.
 
+## Que proposent les fours du marché ?
 
-## 📏 Qu'est-ce que le volume d'un four exactement ?
+Nous avons compté les fours dont le volume est renseigné (3 068 sur 11 073 fiches du catalogue Nudger au 30/11/2026, index products-moustik).
 
-Le volume d'un four correspond à l'espace intérieur disponible pour la cuisson. Il est exprimé en litres (L) et peut varier généralement de **30 à plus de 80 litres**. Plus le volume est important, plus vous pouvez cuire plusieurs plats en même temps, utiliser de grands moules et préparer des repas pour plusieurs personnes.
+| Volume | Part des fours |
+|---|---|
+| Moins de 50 L | 8 % |
+| 50 à 60 L | 5 % |
+| 60 à 70 L | 16 % |
+| 70 à 80 L | 59 % |
+| 80 L et plus | 12 % |
 
-Mais cette capacité a un revers : un volume plus grand signifie aussi **plus d'énergie nécessaire pour chauffer l'espace**.
+Lecture : le volume standard est 70 à 80 L, la médiane est de 71 L. Un petit four de moins de 60 L reste rare : 13 % des fours seulement. Les volumes manquants (8 005 fiches sur 11 073) peuvent fausser cette répartition, nous ne savons pas dans quel sens.
 
+## Pourquoi un four trop grand coûte plus cher à l'usage ?
 
-## 👨 Choisir selon la taille de votre foyer
+Chauffer plus de volume demande plus d'électricité, même quand le plat est petit. Le préchauffage est aussi plus long. Pour un plat pour deux, vous payez la chaleur d'une cavité faite pour six.
 
-Le critère le plus simple pour choisir le bon volume reste votre quotidien. Pour une personne seule ou un couple, un four de **40 à 60 litres** est largement suffisant (voir la [catégorie fours](https://nudger.fr/fours)). Il permet de cuisiner confortablement sans surdimensionner l'appareil.
+Un four plus grand peut en revanche se rentabiliser si vous cuisinez plusieurs plats à la fois : un seul cycle pour deux niveaux consomme moins que deux cuissons.
 
-Pour un foyer de 3 à 4 personnes, un volume de **60 à 70 litres** offre un bon équilibre entre capacité et consommation, comme sur le [Bosch HBG578EB3](https://nudger.fr/fours/4242005465088-four-bosch-hbg578eb3) ou le [Siemens HB573ABR0](https://nudger.fr/fours/4242003799352-fours-siemens-hb573abr0).
+## Et si vous cuisinez beaucoup ?
 
-Au-delà, pour une famille nombreuse ou si vous cuisinez beaucoup (batch cooking, repas en grande quantité), un four de **70 litres ou plus** devient pertinent, par exemple le [Neff B64VS71N0](https://nudger.fr/fours/4242004270263-four-neff-b64vs71n0), l'un des mieux notés.
+Un four trop petit devient vite frustrant : moules qui ne rentrent pas, deux fournées au lieu d'une. Si vous recevez ou préparez vos repas pour la semaine, visez 70 à 80 L, soit le volume le plus courant du marché.
 
-👉 L'idée est simple : **adapter le four à votre réalité, pas à un usage occasionnel exceptionnel**.
+## Quel impact écologique pour le volume ?
 
-Les fours les mieux notés par l'Impact Score, avec une offre en ligne :
+Un four électrique pèse en moyenne 273 kg de CO₂e sur son cycle de vie ([source : Impact CO2](https://impactco2.fr/outils/electromenager/fourelectrique)). Un four plus grand demande plus de matériaux à la fabrication et plus d'énergie à l'usage. Choisir le bon volume réduit donc les deux.
+
+Avant l'achat, regardez aussi la [pyrolyse ou la catalyse](https://nudger.fr/blog/quel-systeme-choisir-entre-four-pyrolyse-et-catalyse), qui change l'entretien, et la classe énergétique. Toutes les offres sont dans la [catégorie fours](https://nudger.fr/fours).
+
+## Quels fours regarder en premier ?
+
+Le widget ci-dessous montre les fours avec offre active, triés par Impact Score.
 
 ::guide-product-grid{vertical="oven" top="3"}
 ::
 
+**Notre choix** : le four en tête du widget ci-dessus (relevé au 30/11/2026), classé selon l'Impact Score et les offres actives, jamais selon un partenariat. Nous sommes rémunérés à l'affiliation quand vous achetez via ces liens.
 
-## ⚡ Pourquoi un four trop grand peut poser problème ?
-
-On pourrait être tenté de choisir un grand four au cas où. Mais dans les faits, un four surdimensionné présente plusieurs inconvénients.
-
-D'abord, il consomme plus d'énergie. Chauffer un volume plus important demande plus d'électricité, même si vous ne remplissez qu'une petite partie de l'espace. Ensuite, le préchauffage est plus long, ce qui augmente encore la consommation.
-
-Enfin, un grand four peut être moins efficace pour les petites cuissons : la chaleur se répartit différemment et vous utilisez un appareil puissant pour un besoin limité.
-
-Ainsi, un four trop grand, c'est **plus de consommation pour peu de bénéfices au quotidien**.
-
-
-## 🍲 Et si vous cuisinez beaucoup ?
-
-À l'inverse, un four trop petit peut vite devenir frustrant. Si vous aimez cuisiner, recevoir ou préparer plusieurs plats à l'avance, un volume plus important peut être un vrai atout. Il permet de cuire plusieurs niveaux en même temps, d'optimiser l'utilisation de l'énergie (un seul cycle pour plusieurs plats) et de gagner du temps en cuisine.
-
-Dans ce cas, un four plus grand peut même être **plus efficace globalement**, à condition d'être bien utilisé.
-
-
-## 🌍 L'impact environnemental du volume du four
-
-On oublie souvent que le volume influence directement l'impact environnemental.
-
-Un four électrique représente en moyenne **273 kg de CO₂e sur son cycle de vie** ([source : Impact CO2](https://impactco2.fr/outils/electromenager/fourelectrique)). Une partie de cet impact est liée à sa fabrication, mais aussi à son usage.
-
-Un four plus grand consomme plus d'énergie à chaque cuisson, nécessite plus de matériaux à la fabrication et peut inciter à des usages moins optimisés.
-
-👉 Choisir un volume adapté, c'est donc aussi **réduire son empreinte carbone sur le long terme**.
-
-
-## 🔎 Les bons réflexes pour bien choisir
-
-Au moment de l'achat, posez-vous simplement les bonnes questions :
-
-- Combien de personnes composent votre foyer ?
-- Cuisinez-vous quotidiennement ou occasionnellement ?
-- Préparez-vous plusieurs plats en même temps ?
-- Avez-vous vraiment besoin d'un grand volume ou est-ce une sécurité inutile ?
-
-En parallèle, pensez à regarder la classe énergétique, la qualité d'isolation, les fonctions de cuisson (chaleur tournante, mode éco) et la réparabilité du produit.
-
-Des outils comme **Nudger** vous permettent aussi de prendre en compte les pratiques globales des marques (via les critères ESG) pour aller au-delà du simple produit.
-
-
-
-## ❓ Questions fréquentes
+## Questions fréquentes
 
 ### Quel volume de four pour 2 personnes ?
 
 Un four de 40 à 60 litres est généralement suffisant pour un couple, avec un bon compromis entre capacité et consommation.
+
+### Quel volume de four pour 3 personnes ?
+
+Un four de 60 à 70 litres suffit pour 3 personnes : il couvre un plat de four et son accompagnement.
 
 ### Quel volume de four pour une famille ?
 
@@ -116,3 +98,5 @@ Non. Dans la plupart des cas, cela entraîne une surconsommation inutile. Mieux 
 ### Le volume du four a-t-il un impact écologique ?
 
 Oui. Un four plus grand consomme plus d'énergie et nécessite plus de matériaux à la fabrication, ce qui augmente son impact environnemental.
+
+Écrit par l'équipe Nudger, avec l'aide d'une IA, à partir des données Nudger au 30/11/2026.
