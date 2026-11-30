@@ -25,6 +25,7 @@
 - `pnpm generate`
 - `pnpm lint`, `pnpm lint:fix`
 - `pnpm test`
+- `pnpm typecheck` - `vue-tsc -b` over the Nuxt 4 project references of `tsconfig.json`: `app`, `server`, `shared` and `node` (`nuxt.config.ts`), all generated in `.nuxt/` by `nuxt prepare`. Extra compiler options and the ambient declarations of `types/` are set in `nuxt.config.ts` (`typescript.tsConfig`, `nodeTsConfig`), not in `tsconfig.json`. **Not blocking yet**: about 800 known errors, debt tracked by GOU-3178 (CI gate planned in lot 5). Do not add new errors in the files you touch. `typescript.typeCheck` stays `false` until then, otherwise `nuxt build` fails on that debt.
 
 ## Project Structure Highlights
 
