@@ -472,6 +472,30 @@ public class ProductRepository {
                 return iterator.stream().onClose(iterator::close)
                                 .map(SearchHit::getContent);
         }
+
+        /**
+         * Export the products a datasource contributes to ({@code term} on {@link Product#getSources() sources}), restricted
+         * to the given source fields. The reference projection reads this way the products a disappeared record was
+         * projected onto (GOU-3308).
+         *
+         * @param source        datasource name, as in the keys of {@code datasourceCodes}
+         * @param includeFields source fields to fetch (all fields when null or empty)
+         * @param pageSize      the page size to use when streaming products
+         * @return stream of (partial) products whose {@code sources} contain {@code source}; close it
+         */
+        public Stream<Product> exportAllWithSource(String source, String[] includeFields, int pageSize) {
+                NativeQueryBuilder queryBuilder = new NativeQueryBuilder()
+                                .withQuery(new CriteriaQuery(new Criteria("sources").is(source)));
+                if (includeFields != null && includeFields.length > 0) {
+                        queryBuilder = queryBuilder.withSourceFilter(customSourceFilter(includeFields, null));
+                }
+                NativeQuery query = queryBuilder.withPageable(PageRequest.of(0, pageSize)).build();
+
+                var iterator = elasticsearchOperations.searchForStream(query, Product.class, CURRENT_INDEX);
+                return iterator.stream().onClose(iterator::close)
+                                .map(SearchHit::getContent);
+        }
+
         /**
          * Export all aggregated data, restricted to the given source fields, through a point in time read by
          * {@code search_after} with a page that adapts to the 100 MB response buffer of the client (GOU-2956): a page

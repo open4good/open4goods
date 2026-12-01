@@ -180,8 +180,7 @@ api
 ├─ services/reference/ReferenceMatcher             GTIN exact, puis marque (BrandService) + modèle,
 │                                                  logique extraite d'EprelCompletionService.selectUniqueResult
 ├─ services/reference/ReferenceDatasetScheduler    une tâche par source déclarée, via ThreadPoolTaskScheduler
-└─ controller/ReferenceDatasetController           POST /reference-datasets/{id}/import
-                                                   POST /reference-datasets/{id}/project[?dryRun=true]
+└─ controller/ReferenceDatasetController           POST /reference-datasets/{id}/project[?dryRun=true]
                                                    GET  /reference-datasets (statut, derniers rapports)
 ```
 
@@ -410,8 +409,14 @@ Il porte `ReferenceDatasetProvider` (`read(Path, ReferenceImportReport)`), `Refe
 garde `min-rows-ratio` levée avant toute écriture, l'écriture atomique, le rapport d'import et
 `reference-datasets.<id>.*` (`enabled` à `false` par défaut ; `CREATE` refusé au démarrage sur
 une source activée tant que P0-11 n'est pas livré). Les codes passent par
-`BarcodeValidationService` (`ReferenceGtinService`). Restent : providers, `sourceAttributions`,
-`ReferenceMatcher`, projection, planificateur et contrôleur dans `api`.
+`BarcodeValidationService` (`ReferenceGtinService`). Providers (GOU-3306, GOU-3307),
+`sourceAttributions` (GOU-3302) et `ReferenceMatcher` (GOU-3303, GOU-3342) ont suivi.
+
+**Projection livrée (GOU-3308)** : `ReferenceProjectionService`, `ReferenceDatasetScheduler` et
+`ReferenceDatasetController` dans `api` ([api/AGENTS.md](../../../api/AGENTS.md), section
+"Projection des sources de référence"). `ENRICH_EXISTING` seul ; le fragment synthétique ne porte
+que les attributs de l'enregistrement (P0-10). Pas de `POST /reference-datasets/{id}/import` :
+la lecture fait partie de chaque passage de projection.
 
 ### P0-6 Bloc `recalls` sur `Product` (pour 03 et 04)
 

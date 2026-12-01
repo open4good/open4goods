@@ -254,6 +254,41 @@ curl -H "Authorization: $O4G_INTERNAL_API_KEY" https://api.nudger.fr/batch/purge
 curl -X POST -H "Authorization: $O4G_INTERNAL_API_KEY" "https://api.nudger.fr/batch/purge-datasource?datasource=rakuten.com&scope=OFFERS&dryRun=false"
 ```
 
+## Projection des sources de référence (GOU-3308)
+
+`services/reference/ReferenceProjectionService` projette sur les produits existants les enregistrements des sources
+de `services/reference-datasets` (P0-5, P0-10 ; contrat :
+[docs/datasources/integration/README.md](../docs/datasources/integration/README.md) section 3.2). Un passage :
+
+- télécharge les fichiers du provider dans `<root-folder>/.work/reference-datasets/<id>/`, lit la source en flux et
+  la compare à l'instantané `<root-folder>/reference-datasets/<id>.json` ; `min-rows-ratio` arrête le passage avant
+  toute écriture. Un enregistrement inchangé déjà projeté n'est ni lu ni écrit ;
+- rattache les autres par `ReferenceMatcher.matchGtin` (`multiGetForAggregation` par lots de 500), puis, avec
+  `match: GTIN_THEN_BRAND_MODEL`, les enregistrements sans GTIN par `matchBrandModel` sur les produits de leur
+  verticale. Un produit déjà rattaché à un autre enregistrement actif de la source est refusé (ambigu) ;
+- construit un `DataFragment` synthétique (`datasourceName = <id>`, `referentielData = true`, GTIN du produit et
+  attributs de l'enregistrement, rien d'autre : ni prix, ni catégorie, ni nom), l'agrège par la chaîne standard,
+  écrit `sourceAttributions.<id>` et la clé `<id>` de `datasourceCodes` (donc `sources`) ;
+- retire, pour un enregistrement disparu ou `ENDED`, les données de la source du produit qui le porte
+  (`exportAllWithSource`, puis `removeDatasourceData` et `onProduct`) ;
+- met en file d'indexation complète par pages de 500, après avoir repris l'état d'offre temps réel plus récent que la
+  lecture (règle de `BatchOfferMerger` sans offre de batch, GOU-1709). Même fenêtre restante que le batch : à lancer
+  hors du batch de 13 h (crons 04:30 et 04:45).
+
+Refus : `projection` autre que `ENRICH_EXISTING` (P0-11) et liste `project` sans `attributes` arrêtent le passage
+avant toute lecture. Un produit inconnu laisse l'enregistrement `PENDING`, retenté au passage suivant. Rapport par
+passage (`ReferenceProjectionReport`) : compteurs d'import, inchangés, rattachés par GTIN et par marque/modèle,
+ambigus, conflits de catégorie, en attente (total et par verticale), verticale incohérente (rattaché par GTIN alors
+qu'un seul côté, source ou produit, a une verticale : projeté et compté), terminés, produits retirés, produits
+modifiés, durée ; une ligne `WARN` par passage.
+
+Passages un par un, sur un seul thread (deux sources enrichissent les mêmes produits). `ReferenceDatasetScheduler`
+planifie les sources `enabled` qui ont un `cron`. Endpoints (clé admin, comme `BatchController`) :
+`POST /reference-datasets/{id}/project?dryRun=true` (202 ; `dryRun=false` exige une source activée, 400 sinon ; 409
+si un passage de la source est déjà en file ou en cours) et `GET /reference-datasets` (réglages, état, 5 derniers
+rapports en mémoire). Configuration : bloc `reference-datasets` de `application.yml`, les deux sources à
+`enabled: false`. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`.
+
 ## Reprises de l'index produits par lots (backfill)
 
 GOU-2266. Le paquet `services/backfill` réécrit quelques champs de beaucoup de produits sans relire ni réécrire les
