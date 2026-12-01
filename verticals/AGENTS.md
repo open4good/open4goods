@@ -67,6 +67,11 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   read by the parser of the attribute; the value needs a strict majority of the titles that voted.
   The indexed source is named `offerNames`. Rules and options: `api/AGENTS.md`. `STORAGE_CAPACITY`
   uses it, stored in Go (`1 To` gives 1024, plausible range 2 to 4096).
+- `valueDerivation` in `attributes/{KEY}.yml` gives a fixed value (`OUI`) to an attribute that no datasource
+  gives, from other signals: raw values of listed attributes (key or raw name), merchant categories, and offer
+  titles found in at least `minTitles` distinct titles (GOU-3349). `excludedPatterns` remove a text before the
+  other patterns are tried. No signal, no value: the opposite value is never deduced. Rules: `api/AGENTS.md`.
+  `OVEN_STEAM_COOKING` uses it; steam is no longer an `OVEN_ENERGY_TYPE` token.
 
 ## Text values: mappings and tokenMatch
 

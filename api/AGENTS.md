@@ -561,6 +561,16 @@ voté, sinon l'attribut reste absent. Sa source unique s'appelle `offerNames` (`
 dans le premier titre qui l'a donnée. `STORAGE_CAPACITY` (smartphones) l'utilise, avec des bornes de 2 à 4096 Go et
 les To convertis en Go.
 
+Un attribut qu'aucune source ne donne, ni ses titres (`titleExtraction`), peut prendre une valeur fixe dérivée d'autres
+signaux si son YAML a un bloc `valueDerivation` (GOU-3349, `AttributeValueDerivation`) : `value` (la valeur donnée,
+`OUI`), `attributes` (clés de configuration ou noms bruts) lus avec `attributePatterns` sur la valeur brute de chaque
+datasource, même si le parser de leur propre attribut la rejette ; `categoryPatterns` sur la catégorie marchande de
+chaque datasource ; `titlePatterns` sur les titres d'offres, qui comptent seulement à partir de `minTitles` titres
+distincts (2 par défaut, comparés sans casse). Les expressions sont insensibles à la casse et essayées sur le texte sans
+accents ; le texte trouvé par une `excludedPatterns` est retiré avant ("nettoyage vapeur" n'est pas une cuisson). Une
+source par signal : la datasource de l'attribut ou de la catégorie (nom `CATEGORY`), ou `offerNames`. Sans signal,
+l'attribut reste absent : la valeur contraire n'est jamais déduite. `OVEN_STEAM_COOKING` (fours) l'utilise.
+
 ### Slug produit figé
 
 `NamesAggregationService` (GOU-1708) ne génère le slug (`names.url`, base du `fullSlug` de front-api) que s'il
