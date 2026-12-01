@@ -280,12 +280,14 @@ class VerticalYamlValidationTest {
      * criterion to V2 criterion. Several V1 criteria replaced by the same V2 criterion add their weights: tv
      * functional unit (GOU-1884), the HDR watts go to the SDR class; the SDR watts weight is split in two by
      * {@link #V2_SPLIT_CRITERIA}. Decision 1 of 2026-11-29 (GOU-3095): the dishwasher and washing-machine energy block
-     * is the EU energy efficiency index, in place of the kWh per 100 cycles.
+     * is the EU energy efficiency index, in place of the kWh per 100 cycles. GOU-3309: the dishwasher repairability goes
+     * through the derived criterion, as for tv and washing-machine.
      */
     private static final Map<String, Map<String, String>> V2_REPLACED_CRITERIA = Map.of(
         "tv", Map.of("REPAIRABILITY_INDEX", "REPAIRABILITY_OR_DURABILITY_INDEX",
             "POWER_CONSUMPTION_HDR", "CLASSE_ENERGY_SDR"),
-        "dishwasher", Map.of("ENERGY_CONSUMPTION_100_CYCLES", "ENERGY_EFFICIENCY_INDEX"),
+        "dishwasher", Map.of("REPAIRABILITY_INDEX", "REPAIRABILITY_OR_DURABILITY_INDEX",
+            "ENERGY_CONSUMPTION_100_CYCLES", "ENERGY_EFFICIENCY_INDEX"),
         "washing-machine", Map.of("REPAIRABILITY_INDEX", "REPAIRABILITY_OR_DURABILITY_INDEX",
             "POWER_CONSUMPTION_TYPICAL", "ENERGY_EFFICIENCY_INDEX"),
         "smartphones", Map.of("REPAIRABILITY_INDEX", "EU_REPAIRABILITY_INDEX"));
@@ -637,10 +639,13 @@ class VerticalYamlValidationTest {
         return table;
     }
 
-    /** GOU-2041: the derived criterion reads the durability index first, never from merchant data itself. */
+    /**
+     * GOU-2041: the derived criterion reads the durability index first, never from merchant data itself; GOU-3309
+     * extends it to the dishwasher V2.
+     */
     @Test
     void repairabilityOrDurabilityCriterionReadsDurabilityFirst() {
-        for (String id : List.of("tv", "washing-machine")) {
+        for (String id : List.of("tv", "washing-machine", "dishwasher")) {
             VerticalConfig vertical = verticalsConfigService.getConfigById(id);
             AttributeConfig derived = vertical.getAttributesConfig()
                 .getAttributeConfigByKey("REPAIRABILITY_OR_DURABILITY_INDEX");
@@ -651,6 +656,9 @@ class VerticalYamlValidationTest {
             assertThat(derived.getScoring().getNormalization().getMethod().name()).isEqualTo("MINMAX_FIXED");
             assertThat(derived.getScoring().getNormalization().getParams().getFixedMin()).isEqualTo(0.0);
             assertThat(derived.getScoring().getNormalization().getParams().getFixedMax()).isEqualTo(10.0);
+            assertThat(vertical.getImpactScoreConfig().getV2().getCriteriasPonderation())
+                .as("V2 matrix of %s", id).containsKey("REPAIRABILITY_OR_DURABILITY_INDEX")
+                .doesNotContainKey("REPAIRABILITY_INDEX");
             assertThat(vertical.getImpactScoreConfig().getCriteriasPonderation())
                 .as("V1 matrix of %s unchanged", id).containsKey("REPAIRABILITY_INDEX")
                 .doesNotContainKey("REPAIRABILITY_OR_DURABILITY_INDEX");

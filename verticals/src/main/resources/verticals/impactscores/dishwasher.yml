@@ -16,6 +16,9 @@ criteriasPonderation:
 # dishwasher of the same place settings) takes, with its weight, the place of ENERGY_CONSUMPTION_100_CYCLES, which
 # favoured compact dishwashers. No fallback on the kWh: a dishwasher without EEI (2010 label) is rated only if its
 # other criteria reach minRealWeightCoverage (none of the 17 of the 2026-11-13 export does).
+# GOU-3309: REPAIRABILITY_INDEX is replaced, with its weight, by REPAIRABILITY_OR_DURABILITY_INDEX (DURABILITY_INDEX
+# when filled in, else REPAIRABILITY_INDEX, fixed 0-10 scale), as for tv and washing-machine (GOU-2041), when the
+# data.gouv repairability index is projected (fr-indice-reparabilite, plan 02).
 methodologyVersion: 2
 v2:
   criteriasPonderation:
@@ -24,7 +27,7 @@ v2:
     POWER_CONSUMPTION_STANDBY: 0.0113636
     WARRANTY: 0.1136364
     NOISE_LEVEL: 0.0568182
-    REPAIRABILITY_INDEX: 0.1363636
+    REPAIRABILITY_OR_DURABILITY_INDEX: 0.1363636
     WEIGHT: 0.0340909
     POWER_CONSUMPTION_OFF: 0.0113636
     CLASSE_ENERGY: 0.0681818

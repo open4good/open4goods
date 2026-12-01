@@ -680,6 +680,8 @@ attributesConfig:
     - key: "YEAR"
     - key: "COLOR"
     - key: "REPAIRABILITY_INDEX"
+    - key: "DURABILITY_INDEX"
+    - key: "REPAIRABILITY_OR_DURABILITY_INDEX"
     - key: "POWERDELAYSTART"
     - key: "DRYINGPERFORMANCEINDEXV2"
     - key: "CLEANINGPERFORMANCEINDEXV2"

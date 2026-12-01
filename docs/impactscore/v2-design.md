@@ -303,12 +303,15 @@ The French durability index replaced the repairability index (TV on
 Two criteria, one always missing, would lower every product's C. The V2
 matrices of `tv` and `washing-machine` therefore weight a single derived
 criterion, `REPAIRABILITY_OR_DURABILITY_INDEX`, with the former weight of
-`REPAIRABILITY_INDEX`:
+`REPAIRABILITY_INDEX`. The `dishwasher` V2 follows (GOU-3309), with the
+activation of the data.gouv repairability index (`fr-indice-reparabilite`):
+the fixed 0-10 scale reads the legal score as is.
 
 | Vertical | V2 weight | V1 |
 |---|---|---|
 | `tv` | 0.1686747 (GOU-1884 renormalisation) | `REPAIRABILITY_INDEX` 0.14, unchanged |
 | `washing-machine` | 0.1363636 | `REPAIRABILITY_INDEX` 0.12, unchanged |
+| `dishwasher` | 0.1363636 (GOU-3309) | `REPAIRABILITY_INDEX` 0.12, unchanged |
 
 - **Mechanism.** An attribute declaring `scoreSources` (ordered keys) is a
   derived score: `Attribute2ScoreAggregationService` never reads its own

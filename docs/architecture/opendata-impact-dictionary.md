@@ -63,6 +63,8 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 | `classe_energy_source` | - | Origine de la valeur de Classe énergétique | Sources de l'attribut `CLASSE_ENERGY` |
 | `energy_efficiency_index` | - | Indice d'efficacité énergétique (EEI de l'étiquette UE, en %) | Attribut `ENERGY_EFFICIENCY_INDEX` (EPREL, Icecat, marchands) |
 | `energy_efficiency_index_source` | - | Origine de la valeur de Indice d'efficacité énergétique | Sources de l'attribut `ENERGY_EFFICIENCY_INDEX` |
+| `durability_index` | - | Indice de durabilité | Attribut `DURABILITY_INDEX` (EPREL, Icecat, marchands) |
+| `durability_index_source` | - | Origine de la valeur de Indice de durabilité | Sources de l'attribut `DURABILITY_INDEX` |
 
 ## freezer (`impact-freezer.zip`)
 
