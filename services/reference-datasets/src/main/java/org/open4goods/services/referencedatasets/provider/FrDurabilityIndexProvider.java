@@ -8,6 +8,7 @@ import org.open4goods.commons.services.BarcodeValidationService;
 import org.open4goods.services.referencedatasets.model.ReferenceImportReport;
 import org.open4goods.services.referencedatasets.service.ReferenceGtinService;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -45,6 +46,7 @@ public class FrDurabilityIndexProvider extends AbstractDataGouvConsolidationProv
      * @param remoteFileCachingService downloads the consolidated files
      * @param barcodeValidationService shared GTIN filter
      */
+    @Autowired
     public FrDurabilityIndexProvider(RemoteFileCachingService remoteFileCachingService,
             BarcodeValidationService barcodeValidationService) {
         this(remoteFileCachingService, new ReferenceGtinService(barcodeValidationService));

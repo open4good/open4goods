@@ -1,0 +1,593 @@
+package org.open4goods.api.services.reference;
+
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.apache.commons.lang3.StringUtils;
+import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.services.AggregationFacadeService;
+import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
+import org.open4goods.api.services.reference.ReferenceProjectionReport.Outcome;
+import org.open4goods.brand.service.BrandService;
+import org.open4goods.commons.services.BarcodeValidationService;
+import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.commons.exceptions.AggregationSkipException;
+import org.open4goods.model.product.Product;
+import org.open4goods.model.product.SourceAttribution;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
+import org.open4goods.services.productrepository.services.ProductRepository.OfferState;
+import org.open4goods.services.referencedatasets.config.yml.MatchMode;
+import org.open4goods.services.referencedatasets.config.yml.ProjectionMode;
+import org.open4goods.services.referencedatasets.config.yml.ProjectionPart;
+import org.open4goods.services.referencedatasets.config.yml.ReferenceDatasetsProperties;
+import org.open4goods.services.referencedatasets.config.yml.ReferenceSourceProperties;
+import org.open4goods.services.referencedatasets.model.EntryState;
+import org.open4goods.services.referencedatasets.model.RecordState;
+import org.open4goods.services.referencedatasets.model.ReferenceImportReport;
+import org.open4goods.services.referencedatasets.model.ReferenceRecord;
+import org.open4goods.services.referencedatasets.model.ReferenceSnapshot;
+import org.open4goods.services.referencedatasets.model.ReferenceSnapshotDiff;
+import org.open4goods.services.referencedatasets.model.SnapshotEntry;
+import org.open4goods.services.referencedatasets.provider.ReferenceDatasetProvider;
+import org.open4goods.services.referencedatasets.service.ReferenceRowCountException;
+import org.open4goods.services.referencedatasets.service.ReferenceSnapshotService;
+import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+/**
+ * Projects the records of the reference sources onto existing products (P0-5, P0-10, GOU-3308;
+ * {@code docs/datasources/integration/README.md} section 3.2).
+ * <p>
+ * A pass reads the source as a stream and diffs it against its state snapshot: an unchanged record already projected
+ * is neither read nor written. The others are matched ({@link ReferenceMatcher}: GTIN by lots of {@value #BATCH_SIZE},
+ * then brand and model for the records without GTIN when the source says {@code GTIN_THEN_BRAND_MODEL}), turned into a
+ * synthetic {@link DataFragment} restricted to the {@code project} whitelist, aggregated by the standard chain and
+ * queued for indexation with their {@link SourceAttribution}. A record that disappeared or ended removes the data of
+ * the source from its product.
+ * <p>
+ * Only {@link ProjectionMode#ENRICH_EXISTING} runs: an unknown product leaves the record pending, tried again at the
+ * next pass. Only {@link ProjectionPart#ATTRIBUTES} can be written: the fragment never carries a price, a category or
+ * a name, whatever the source. Passes run one at a time, on a single thread: two sources may enrich the same product.
+ */
+@Service
+public class ReferenceProjectionService {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(ReferenceProjectionService.class);
+
+	/** Records per product lookup, and products per indexation page. */
+	public static final int BATCH_SIZE = 500;
+
+	/** Reports kept per source. */
+	static final int MAX_REPORTS = 5;
+
+	/** Fields read to build a brand and model catalogue ({@link ReferenceMatcher#catalogue}). */
+	static final String[] CATALOGUE_FIELDS = { "id", "vertical", "attributes.referentielAttributes", "akaModels",
+			"akaBrands", "eprelDatas.supplierOrTrademark" };
+
+	/** Fields read to find the products of a disappeared record. */
+	static final String[] ATTRIBUTION_FIELDS = { "id", "sourceAttributions" };
+
+	/** State of the passes of a source. */
+	public enum RunState {
+		IDLE, QUEUED, RUNNING
+	}
+
+	/**
+	 * Settings, state and last reports of a source, newest report first.
+	 *
+	 * @param id          source identifier
+	 * @param enabled     whether the source runs (scheduled, or manually without dry run)
+	 * @param cron        schedule, {@code null} for manual runs only
+	 * @param projection  projection mode
+	 * @param project     whitelist of product parts
+	 * @param state       state of its passes
+	 * @param lastReports last reports, newest first
+	 */
+	public record SourceStatus(String id, boolean enabled, String cron, ProjectionMode projection,
+			List<ProjectionPart> project, RunState state, List<ReferenceProjectionReport> lastReports) {
+	}
+
+	private final Map<String, ReferenceDatasetProvider> providers = new LinkedHashMap<>();
+	private final ReferenceDatasetsProperties properties;
+	private final ReferenceSnapshotService snapshots;
+	private final ProductRepository repository;
+	private final StandardAggregator aggregator;
+	private final BarcodeValidationService barcodeValidationService;
+	private final Function<String, UnaryOperator<String>> brandResolvers;
+	private final RemoteFileCachingService remoteFileCachingService;
+	private final Path workFolder;
+	private final ReferenceMatcher matcher = new ReferenceMatcher();
+	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
+		Thread thread = new Thread(r, "reference-projection");
+		thread.setDaemon(true);
+		return thread;
+	});
+	private final Map<String, RunState> states = new ConcurrentHashMap<>();
+	private final Map<String, Deque<ReferenceProjectionReport>> reports = new ConcurrentHashMap<>();
+
+	@Autowired
+	public ReferenceProjectionService(List<ReferenceDatasetProvider> providers, ReferenceDatasetsProperties properties,
+			ProductRepository repository, AggregationFacadeService aggregationFacadeService,
+			BarcodeValidationService barcodeValidationService, BrandService brandService,
+			VerticalsConfigService verticalsConfigService, RemoteFileCachingService remoteFileCachingService,
+			ApiProperties apiProperties) {
+		this(providers, properties, new ReferenceSnapshotService(Path.of(apiProperties.getRootFolder(), "reference-datasets")),
+				repository, aggregationFacadeService.getStandardAggregator(), barcodeValidationService,
+				vertical -> ReferenceMatcher.brandResolver(brandService, brandAliases(verticalsConfigService, vertical)),
+				remoteFileCachingService, Path.of(apiProperties.getRootFolder(), ".work", "reference-datasets"));
+	}
+
+	ReferenceProjectionService(List<ReferenceDatasetProvider> providers, ReferenceDatasetsProperties properties,
+			ReferenceSnapshotService snapshots, ProductRepository repository, StandardAggregator aggregator,
+			BarcodeValidationService barcodeValidationService, Function<String, UnaryOperator<String>> brandResolvers,
+			RemoteFileCachingService remoteFileCachingService, Path workFolder) {
+		providers.forEach(provider -> this.providers.put(provider.id(), provider));
+		this.properties = properties;
+		this.snapshots = snapshots;
+		this.repository = repository;
+		this.aggregator = aggregator;
+		this.barcodeValidationService = barcodeValidationService;
+		this.brandResolvers = brandResolvers;
+		this.remoteFileCachingService = remoteFileCachingService;
+		this.workFolder = workFolder;
+	}
+
+	private static Map<String, String> brandAliases(VerticalsConfigService verticalsConfigService, String vertical) {
+		VerticalConfig config = verticalsConfigService.getConfigById(vertical);
+		return config == null ? null : config.getBrandsAlias();
+	}
+
+	/**
+	 * @param sourceId source identifier
+	 * @return whether a provider reads this source
+	 */
+	public boolean hasProvider(String sourceId) {
+		return providers.containsKey(sourceId);
+	}
+
+	/**
+	 * @return settings, state and last reports of every source with a provider
+	 */
+	public List<SourceStatus> statuses() {
+		return providers.keySet().stream().map(id -> {
+			ReferenceSourceProperties source = properties.source(id);
+			Deque<ReferenceProjectionReport> last = reports.getOrDefault(id, new ArrayDeque<>());
+			List<ReferenceProjectionReport> copy;
+			synchronized (last) {
+				copy = List.copyOf(last);
+			}
+			return new SourceStatus(id, source.isEnabled(), source.getCron(), source.getProjection(),
+					List.copyOf(source.getProject()), states.getOrDefault(id, RunState.IDLE), copy);
+		}).toList();
+	}
+
+	/**
+	 * Queues a pass of a source on the projection thread.
+	 *
+	 * @param sourceId source identifier, with a provider
+	 * @param dryRun   when {@code true}, matches and counts without writing products nor the snapshot
+	 * @return {@code false} when a pass of this source is already queued or running
+	 */
+	public boolean submit(String sourceId, boolean dryRun) {
+		if (!hasProvider(sourceId)) {
+			throw new IllegalArgumentException("No provider for reference source " + sourceId);
+		}
+		if (states.putIfAbsent(sourceId, RunState.QUEUED) != null) {
+			LOGGER.warn("Reference projection of {} already queued or running: not queued again", sourceId);
+			return false;
+		}
+		executor.submit(() -> {
+			states.put(sourceId, RunState.RUNNING);
+			try {
+				project(sourceId, dryRun);
+			} finally {
+				states.remove(sourceId);
+			}
+		});
+		return true;
+	}
+
+	/**
+	 * Runs one pass, in the calling thread, and keeps its report.
+	 *
+	 * @param sourceId source identifier, with a provider
+	 * @param dryRun   when {@code true}, matches and counts without writing products nor the snapshot
+	 * @return the report of the pass
+	 */
+	ReferenceProjectionReport project(String sourceId, boolean dryRun) {
+		ReferenceImportReport importReport = new ReferenceImportReport(sourceId);
+		ReferenceProjectionReport report = new ReferenceProjectionReport(sourceId, dryRun, importReport);
+		try {
+			ReferenceSourceProperties source = properties.source(sourceId);
+			String refusal = refusal(source);
+			if (refusal != null) {
+				importReport.abort(refusal);
+			} else {
+				run(providers.get(sourceId), source, dryRun, report);
+			}
+		} catch (ReferenceRowCountException e) {
+			LOGGER.error("{}", e.getMessage());
+		} catch (Exception e) {
+			LOGGER.error("Reference projection of {} failed", sourceId, e);
+			report.fail(e.getClass().getSimpleName() + ": " + e.getMessage());
+		}
+		importReport.finish();
+		LOGGER.warn("{}", report);
+		Deque<ReferenceProjectionReport> last = reports.computeIfAbsent(sourceId, k -> new ArrayDeque<>());
+		synchronized (last) {
+			last.addFirst(report);
+			while (last.size() > MAX_REPORTS) {
+				last.removeLast();
+			}
+		}
+		return report;
+	}
+
+	/** Why a source cannot be projected, {@code null} when it can. */
+	private static String refusal(ReferenceSourceProperties source) {
+		if (source.getProjection() != ProjectionMode.ENRICH_EXISTING) {
+			return "projection " + source.getProjection() + " is refused until the P0-11 prerequisites are delivered"
+					+ " (GOU-3296, CTO decision of 2026-12-01): only ENRICH_EXISTING runs";
+		}
+		if (!source.allows(ProjectionPart.ATTRIBUTES)) {
+			return "the project whitelist " + source.getProject() + " allows nothing this projection writes"
+					+ " (only attributes, P0-10)";
+		}
+		return null;
+	}
+
+	private void run(ReferenceDatasetProvider provider, ReferenceSourceProperties source, boolean dryRun,
+			ReferenceProjectionReport report) throws IOException, ReferenceRowCountException {
+		String sourceId = provider.id();
+		ReferenceImportReport importReport = report.getImport();
+		ReferenceSnapshot previous = snapshots.load(sourceId).orElse(null);
+		Map<String, SnapshotEntry> before = previous == null ? Map.of() : previous.entries();
+		Map<String, ReferenceRecord> toRead = new HashMap<>();
+		ReferenceSnapshotDiff diff;
+		try (Stream<ReferenceRecord> records = provider.read(download(provider), importReport)) {
+			// Keeps only what the diff will ask to project: an unchanged record already projected is never kept.
+			diff = snapshots.diff(sourceId, records.peek(record -> {
+				SnapshotEntry entry = before.get(record.sourceRecordId());
+				if (entry == null || entry.state() == EntryState.PENDING
+						|| !entry.contentHash().equals(snapshots.contentHash(record))) {
+					toRead.putIfAbsent(record.sourceRecordId(), record);
+				}
+			}), source.getMinRowsRatio(), importReport);
+		}
+		report.unchanged(diff.unchanged().size());
+
+		Map<String, EntryState> outcomes = new HashMap<>();
+		Set<String> retracted = new HashSet<>(diff.removed());
+		List<ReferenceRecord> active = new ArrayList<>();
+		for (String id : diff.toProject()) {
+			ReferenceRecord record = toRead.get(id);
+			if (record.state() == RecordState.ENDED) {
+				retracted.add(id);
+				outcomes.put(id, EntryState.ENDED);
+				report.ended();
+			} else {
+				active.add(record);
+			}
+		}
+		Pass pass = new Pass(sourceId, diff, dryRun, report, outcomes);
+		retract(pass, retracted);
+		project(pass, active, source.getMatch());
+		if (!dryRun) {
+			snapshots.save(snapshots.next(previous, diff, outcomes));
+		}
+	}
+
+	/** Downloads the files of the source into its work folder, emptied first. */
+	private Path download(ReferenceDatasetProvider provider) throws IOException {
+		Path folder = workFolder.resolve(provider.id());
+		if (Files.isDirectory(folder)) {
+			try (Stream<Path> files = Files.list(folder)) {
+				for (Path file : files.toList()) {
+					Files.deleteIfExists(file);
+				}
+			}
+		}
+		Files.createDirectories(folder);
+		List<URI> urls = provider.resolveDownloadUrls();
+		for (int i = 0; i < urls.size(); i++) {
+			File file = remoteFileCachingService.downloadToTmpFile(urls.get(i).toString(), provider.id() + "-" + i);
+			Files.move(file.toPath(), folder.resolve(provider.id() + "-" + i + ".csv"), StandardCopyOption.REPLACE_EXISTING);
+		}
+		return folder;
+	}
+
+	/** Products touched by a pass, with the {@code lastChange} they were read with. */
+	private static final class Pass {
+		final String sourceId;
+		final ReferenceSnapshotDiff diff;
+		final boolean dryRun;
+		final ReferenceProjectionReport report;
+		final Map<String, EntryState> outcomes;
+		final Set<Long> projected = new HashSet<>();
+		final Map<Long, Product> page = new LinkedHashMap<>();
+		final Map<Long, Long> readVersions = new HashMap<>();
+
+		Pass(String sourceId, ReferenceSnapshotDiff diff, boolean dryRun, ReferenceProjectionReport report,
+				Map<String, EntryState> outcomes) {
+			this.sourceId = sourceId;
+			this.diff = diff;
+			this.dryRun = dryRun;
+			this.report = report;
+			this.outcomes = outcomes;
+		}
+	}
+
+	/** Removes the data of the source from the products of disappeared or ended records. */
+	private void retract(Pass pass, Set<String> recordIds) {
+		if (recordIds.isEmpty()) {
+			return;
+		}
+		Set<Long> ids;
+		try (Stream<Product> products = repository.exportAllWithSource(pass.sourceId, ATTRIBUTION_FIELDS, BATCH_SIZE)) {
+			ids = products.filter(product -> {
+				SourceAttribution attribution = product.getSourceAttributions() == null ? null
+						: product.getSourceAttributions().get(pass.sourceId);
+				return attribution != null && recordIds.contains(attribution.sourceRecordId());
+			}).map(Product::getId).collect(Collectors.toSet());
+		}
+		for (List<Long> lot : partition(ids)) {
+			for (Product product : repository.multiGetForAggregation(lot).found().values()) {
+				pass.readVersions.put(product.getId(), product.getLastChange());
+				product.removeDatasourceData(pass.sourceId);
+				try {
+					aggregator.onProduct(product);
+				} catch (AggregationSkipException e) {
+					LOGGER.warn("Aggregation skipped while retracting {} from {}: {}", pass.sourceId, product.getId(),
+							e.getMessage());
+				}
+				pass.report.retracted();
+				pass.projected.add(product.getId());
+				queue(pass, product);
+			}
+		}
+		flush(pass);
+	}
+
+	private void project(Pass pass, List<ReferenceRecord> records, MatchMode matchMode) {
+		List<ReferenceRecord> withoutGtin = new ArrayList<>();
+		for (List<ReferenceRecord> lot : partition(records)) {
+			Map<ReferenceRecord, Set<Long>> ids = new LinkedHashMap<>();
+			lot.forEach(record -> ids.put(record, productIds(record)));
+			AggregationLookup lookup = repository.multiGetForAggregation(
+					ids.values().stream().flatMap(Set::stream).collect(Collectors.toSet()));
+			ids.forEach((record, productIds) -> {
+				if (productIds.isEmpty()) {
+					withoutGtin.add(record);
+				} else {
+					project(pass, record, matchGtin(record, productIds, lookup));
+				}
+			});
+			flush(pass);
+		}
+		if (matchMode == MatchMode.GTIN_THEN_BRAND_MODEL) {
+			projectByBrandModel(pass, withoutGtin);
+		} else {
+			withoutGtin.forEach(record -> project(pass, record, ReferenceMatch.noMatch()));
+		}
+		flush(pass);
+	}
+
+	private Set<Long> productIds(ReferenceRecord record) {
+		Set<Long> ids = new HashSet<>();
+		for (String gtin : record.gtins()) {
+			Long id = barcodeValidationService.toProductId(gtin);
+			if (id != null) {
+				ids.add(id);
+			}
+		}
+		return ids;
+	}
+
+	/** The product found under a GTIN of the record; several products, or a failed lookup, are ambiguous. */
+	private ReferenceMatch<Product> matchGtin(ReferenceRecord record, Set<Long> productIds, AggregationLookup lookup) {
+		if (productIds.stream().anyMatch(lookup.failedIds()::contains)) {
+			return ReferenceMatch.noMatch();
+		}
+		ReferenceMatchRequest request = request(record);
+		List<ReferenceMatch<Product>> found = productIds.stream().map(lookup.found()::get).filter(Objects::nonNull)
+				.map(product -> matcher.matchGtin(request, product)).toList();
+		List<ReferenceMatch<Product>> matched = found.stream().filter(ReferenceMatch::isMatched).toList();
+		if (matched.size() > 1) {
+			return ReferenceMatch.ambiguous();
+		}
+		if (matched.size() == 1) {
+			return matched.getFirst();
+		}
+		return found.stream().filter(m -> m.status() == ReferenceMatchStatus.CATEGORY_CONFLICT).findFirst()
+				.orElse(ReferenceMatch.noMatch());
+	}
+
+	private void projectByBrandModel(Pass pass, List<ReferenceRecord> records) {
+		Map<String, List<ReferenceRecord>> byVertical = new LinkedHashMap<>();
+		for (ReferenceRecord record : records) {
+			if (StringUtils.isBlank(record.category()) || record.models().isEmpty()) {
+				project(pass, record, ReferenceMatch.noMatch());
+			} else {
+				byVertical.computeIfAbsent(record.category(), k -> new ArrayList<>()).add(record);
+			}
+		}
+		byVertical.forEach((vertical, verticalRecords) -> {
+			ReferenceMatcher.VerticalCatalogue catalogue;
+			try (Stream<Product> products = repository.exportAllInVerticals(List.of(vertical), CATALOGUE_FIELDS, BATCH_SIZE)) {
+				catalogue = matcher.catalogue(vertical, products.toList(), brandResolvers.apply(vertical));
+			}
+			Map<ReferenceRecord, ReferenceMatch<Product>> matches = new LinkedHashMap<>();
+			verticalRecords.forEach(record -> matches.put(record, matcher.matchBrandModel(request(record), catalogue)));
+			Set<Long> matchedIds = matches.values().stream().filter(ReferenceMatch::isMatched)
+					.map(match -> match.candidate().getId()).collect(Collectors.toSet());
+			Map<Long, Product> full = new HashMap<>();
+			for (List<Long> lot : partition(matchedIds)) {
+				full.putAll(repository.multiGetForAggregation(lot).found());
+			}
+			matches.forEach((record, match) -> {
+				if (match.isMatched()) {
+					Product product = full.get(match.candidate().getId());
+					match = product == null ? ReferenceMatch.noMatch() : new ReferenceMatch<>(match.status(), product);
+				}
+				project(pass, record, match);
+			});
+		});
+	}
+
+	private static ReferenceMatchRequest request(ReferenceRecord record) {
+		return new ReferenceMatchRequest(record.gtins(), record.brand(), record.models(), record.category());
+	}
+
+	/** Records the outcome of one record and, when attached, projects it onto its product. */
+	private void project(Pass pass, ReferenceRecord record, ReferenceMatch<Product> match) {
+		String id = record.sourceRecordId();
+		Outcome outcome = switch (match.status()) {
+			case MATCHED_GTIN -> Outcome.MATCHED_GTIN;
+			case MATCHED_BRAND_MODEL -> Outcome.MATCHED_BRAND_MODEL;
+			case AMBIGUOUS -> Outcome.AMBIGUOUS;
+			case CATEGORY_CONFLICT -> Outcome.CATEGORY_CONFLICT;
+			case NO_MATCH -> Outcome.PENDING;
+		};
+		Product product = match.isMatched() ? pass.page.getOrDefault(match.candidate().getId(), match.candidate()) : null;
+		if (product != null && isTaken(pass, product, id)) {
+			outcome = Outcome.AMBIGUOUS;
+			product = null;
+		}
+		pass.report.count(record.category(), outcome);
+		if (product == null) {
+			pass.outcomes.put(id, EntryState.PENDING);
+			return;
+		}
+		if (outcome == Outcome.MATCHED_GTIN && StringUtils.isBlank(record.category()) != StringUtils.isBlank(product.getVertical())) {
+			pass.report.inconsistentVertical();
+		}
+		pass.readVersions.putIfAbsent(product.getId(), product.getLastChange());
+		DataFragment fragment = fragment(pass.sourceId, product, record);
+		try {
+			aggregator.onDatafragment(fragment, product);
+		} catch (AggregationSkipException e) {
+			LOGGER.warn("Aggregation skipped while projecting {} onto {}: {}", id, product.getId(), e.getMessage());
+			pass.outcomes.put(id, EntryState.PENDING);
+			return;
+		}
+		String contentHash = pass.diff.current().get(id).contentHash();
+		// The key makes the product list the source (Product.sources), which the retraction searches.
+		product.getDatasourceCodes().put(pass.sourceId, (long) contentHash.hashCode());
+		product.getSourceAttributions().put(pass.sourceId, new SourceAttribution(id, record.recordUrl(),
+				record.sourceUpdatedAt() == null ? null : record.sourceUpdatedAt().toEpochMilli(),
+				System.currentTimeMillis(), contentHash));
+		pass.projected.add(product.getId());
+		pass.outcomes.put(id, EntryState.PROJECTED);
+		queue(pass, product);
+	}
+
+	/**
+	 * A product already projected in this pass, or carrying another record of the source that is still active, is
+	 * not overwritten: two records claim it.
+	 */
+	private static boolean isTaken(Pass pass, Product product, String recordId) {
+		if (pass.projected.contains(product.getId()) && !pass.page.containsKey(product.getId())) {
+			return true;
+		}
+		SourceAttribution current = product.getSourceAttributions() == null ? null
+				: product.getSourceAttributions().get(pass.sourceId);
+		if (current == null || recordId.equals(current.sourceRecordId())) {
+			return false;
+		}
+		ReferenceSnapshotDiff.CurrentRecord other = pass.diff.current().get(current.sourceRecordId());
+		return other != null && other.state() == RecordState.ACTIVE;
+	}
+
+	/**
+	 * The synthetic fragment of a record: GTIN of the product, the attributes of the record, and nothing else. The
+	 * whitelist allows attributes only (P0-10): no price, category, name, brand or resource ever reaches the product.
+	 */
+	static DataFragment fragment(String sourceId, Product product, ReferenceRecord record) {
+		DataFragment fragment = new DataFragment();
+		fragment.setDatasourceName(sourceId);
+		fragment.setDatasourceConfigName(sourceId);
+		fragment.setReferentielData(true);
+		long now = System.currentTimeMillis();
+		fragment.setLastIndexationDate(now);
+		fragment.setCreationDate(now);
+		fragment.addReferentielAttribute(ReferentielKey.GTIN, String.valueOf(product.getId()));
+		record.attributes().forEach((name, value) -> fragment.addAttribute(name, value,
+				SourcedAttribute.UNDETERMINED_LANGUAGE, null));
+		return fragment;
+	}
+
+	private void queue(Pass pass, Product product) {
+		if (pass.page.put(product.getId(), product) == null) {
+			pass.report.modified();
+		}
+		if (pass.page.size() >= BATCH_SIZE) {
+			flush(pass);
+		}
+	}
+
+	/**
+	 * Queues the page for full indexation, after taking the newer realtime offer state of each product (read with
+	 * the {@code lastChange} it had when loaded): the projection never adds an offer, so the realtime one wins
+	 * ({@code BatchOfferMerger} rule without batch offers, GOU-1709).
+	 */
+	private void flush(Pass pass) {
+		if (pass.page.isEmpty()) {
+			return;
+		}
+		Collection<Product> products = new ArrayList<>(pass.page.values());
+		pass.page.clear();
+		if (pass.dryRun) {
+			return;
+		}
+		Map<Long, OfferState> newer = repository.newerOfferStates(products,
+				product -> pass.readVersions.getOrDefault(product.getId(), product.getLastChange()));
+		for (Product product : products) {
+			OfferState state = newer.get(product.getId());
+			if (state != null) {
+				product.setPrice(state.price());
+				product.setOffersCount(state.offersCount());
+				product.setLastChange(Math.max(product.getLastChange(), state.lastChange()));
+			}
+		}
+		repository.addToFullindexationQueue(products);
+	}
+
+	private static <T> List<List<T>> partition(Collection<T> items) {
+		List<T> all = new ArrayList<>(items);
+		List<List<T>> lots = new ArrayList<>();
+		for (int i = 0; i < all.size(); i += BATCH_SIZE) {
+			lots.add(all.subList(i, Math.min(all.size(), i + BATCH_SIZE)));
+		}
+		return lots;
+	}
+}
