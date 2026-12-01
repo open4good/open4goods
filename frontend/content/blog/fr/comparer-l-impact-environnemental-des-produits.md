@@ -16,7 +16,7 @@ Vous avez envie d'agir à votre échelle pour **limiter votre impact sur la plan
 
 Pour ce faire, nous vous permettons de **comparer l'impact environnemental** des produits électroniques ou électroménagers pour repérer le mieux classé de sa catégorie à l'Impact Score. On vous en dit plus !
 
-![](pexels-karolina-grabowska-4968391.jpg)
+![Une personne tient une carte bancaire devant un ordinateur portable pour un achat en ligne](pexels-karolina-grabowska-4968391.jpg)
 
 ## Comparer avant d'acheter
 
