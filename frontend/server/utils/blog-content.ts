@@ -43,6 +43,13 @@ function productWidgetPlugin(md: MarkdownIt): void {
       render: (meta: unknown) =>
         renderTvSizeCalculatorMarker(meta as BlogTvSizeCalculator),
     },
+    {
+      // `::nudger-assistant` (GOU-3262) renders the `[assistant]` marker TheArticle.vue splits on.
+      rule: 'nudger_assistant',
+      pattern: /^::nudger-assistant(?:\{\})?\s*$/,
+      parse: () => ({}),
+      render: () => '[assistant]',
+    },
   ]
   for (const { rule, pattern, parse, render } of directives) {
     md.block.ruler.before(
@@ -107,9 +114,14 @@ function headingAnchorAndFigurePlugin(md: MarkdownIt): void {
     const tokens = state.tokens
     for (let i = 0; i < tokens.length; i++) {
       const token = tokens[i]!
-      if (token.type === 'heading_open' && (token.tag === 'h2' || token.tag === 'h3')) {
+      if (
+        token.type === 'heading_open' &&
+        (token.tag === 'h2' || token.tag === 'h3')
+      ) {
         const text = (tokens[i + 1]?.children ?? [])
-          .filter(child => child.type === 'text' || child.type === 'code_inline')
+          .filter(
+            child => child.type === 'text' || child.type === 'code_inline'
+          )
           .map(child => child.content)
           .join('')
         if (!text.trim()) {
@@ -143,7 +155,8 @@ function headingAnchorAndFigurePlugin(md: MarkdownIt): void {
   })
   const defaultImage =
     md.renderer.rules.image ??
-    ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
+    ((tokens, idx, options, _env, self) =>
+      self.renderToken(tokens, idx, options))
   md.renderer.rules.image = (tokens, idx, options, env, self) => {
     const html = defaultImage(tokens, idx, options, env, self)
     const caption = tokens[idx]?.meta?.caption as string | undefined
@@ -212,8 +225,8 @@ const resolveRelativeSrc = (src: string, slug: string): string =>
  * database) rather than its parsed AST -- the AST is shaped for <ContentRenderer>, not for producing
  * a plain HTML string. The only component a post can hold is the product widget directive, handled
  * by productWidgetPlugin above, so MDC's renderer is not needed. Never read content/ from disk: the deployed .output bundle
- * ships without it. A stray `[assistant]` marker (see quelle-taille-de-tv-choisir-pour-son-salon.md)
- * is unwrapped from the `<p>` markdown-it puts around it, so TheArticle.vue's
+ * ships without it. The `::nudger-assistant` directive renders the `[assistant]` marker; the former
+ * bare `[assistant]` paragraph, still accepted, is unwrapped from the `<p>` markdown-it puts around it, so TheArticle.vue's
  * `content.split('[assistant]')` still finds a clean split point.
  */
 function renderBody(raw: string, slug: string): string {
@@ -286,9 +299,20 @@ export async function toBlogPostDto(doc: BlogContentDoc): Promise<BlogPostDto> {
 }
 
 /**
+ * The former `[assistant]` marker: plain text, or the `<span>` MDC parses `[assistant]` into.
+ */
+const isAssistantMarker = (node: BlogMinimarkNode): boolean =>
+  node === '[assistant]' ||
+  (Array.isArray(node) &&
+    node[0] === 'span' &&
+    node.length === 3 &&
+    node[2] === 'assistant')
+
+/**
  * Applies to the parsed body what renderBody applies to the HTML string: relative image paths are
- * resolved under /images/blog/{slug}/ and the `[assistant]` paragraph becomes a `nudger-assistant`
- * element, rendered in its place by the blog component map.
+ * resolved under /images/blog/{slug}/ and the former `[assistant]` paragraph becomes a `nudger-assistant`
+ * element, as the `::nudger-assistant` directive already is, rendered in its place by the blog
+ * component map.
  */
 function prepareDocumentNode(
   node: BlogMinimarkNode,
@@ -298,7 +322,7 @@ function prepareDocumentNode(
     return node
   }
   const [tag, props, ...children] = node
-  if (tag === 'p' && children.length === 1 && children[0] === '[assistant]') {
+  if (tag === 'p' && children.length === 1 && isAssistantMarker(children[0]!)) {
     return ['nudger-assistant', {}]
   }
   const nextProps =

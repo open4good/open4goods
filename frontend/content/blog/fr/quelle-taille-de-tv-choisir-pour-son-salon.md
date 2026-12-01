@@ -179,4 +179,5 @@ Pour profiter pleinement d'un match, l'immersion est essentielle. Optez pour une
 Pensez aussi à la **fluidité de l'image** (100 Hz ou plus) pour une expérience optimale.
 
 
- [assistant]
+::nudger-assistant
+::

@@ -304,6 +304,27 @@ markers (and on `[assistant]`) and renders `GuideProductGrid` in their place
 (`shared/utils/blog-product-widget.ts`). The rest of the body is unchanged and
 still sanitized by DOMPurify.
 
+## Assistant in blog articles
+
+`::nudger-assistant` (alone on its line, closing `::` optional) places the
+nudge assistant of the article's category at that point. The former bare
+`[assistant]` paragraph is still accepted until the markdown-it chain is
+removed (GOU-3266). markdown-it renders both as the `[assistant]` marker;
+with `NUXT_PUBLIC_BLOG_MDC_RENDERER` both become a `nudger-assistant` element
+(MDC parses `[assistant]` as a `<span>`, see `prepareDocumentNode` in
+`server/utils/blog-content.ts`).
+
+## Raw HTML and images in blog articles
+
+MDC renders raw HTML, where markdown-it (`html: false`) printed it as text. The
+frontend PR check (`pnpm content:html`, `scripts/check-blog-html.mjs`) fails
+when an article of `content/blog/**`, draft included, holds outside code: an
+HTML tag or comment, a `script`, `iframe`, `object` or `embed` component, an
+`on*=` attribute in an MDC attribute block, or an external image
+(`![](https://...)`). Body images live in `public/images/blog/<slug>/` and are
+referenced by filename (`![](photo.jpg)`). Autolinks (`<https://...>`) are
+allowed.
+
 ## Blog cover
 
 A post's `image` (shown on its card, at the top of the article and as its
