@@ -26,6 +26,7 @@ import org.open4goods.model.price.DatasourceOfferActivityReport;
 import org.open4goods.nudgerfrontapi.config.properties.AffiliationPartnersProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MerchantDomainsProperties;
 import org.open4goods.nudgerfrontapi.model.stats.ActiveMerchantDomains;
+import org.open4goods.nudgerfrontapi.utils.FaviconUrls;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,6 +75,7 @@ public class MerchantDomainsService {
     private final OfferFreshnessService offerFreshnessService;
     private final Clock clock;
     private final AtomicReference<ActiveMerchantDomains> current = new AtomicReference<>();
+    private final AtomicReference<CachedResolver> cachedResolver = new AtomicReference<>();
 
     @Autowired
     public MerchantDomainsService(RestClient.Builder restClientBuilder,
@@ -233,7 +235,11 @@ public class MerchantDomainsService {
      * @return a function giving the merchant domain of a datasource name; its domain is null when unresolved
      */
     public Function<String, MerchantDomain> domainResolver() {
-        Map<String, AffiliationPartner> partnersByName = partnersByName(affiliationPartnerService.getPartners());
+        return domainResolver(affiliationPartnerService.getPartners());
+    }
+
+    private Function<String, MerchantDomain> domainResolver(List<AffiliationPartner> partners) {
+        Map<String, AffiliationPartner> partnersByName = partnersByName(partners);
         Map<String, String> configuredDomains = configuredDomains();
         return name -> {
             if (!StringUtils.hasText(name)) {
@@ -242,6 +248,35 @@ public class MerchantDomainsService {
             String domain = resolveDomain(name, partnersByName.get(key(name)), configuredDomains);
             return new MerchantDomain(domain, domain != null && isExcludedDomain(domain));
         };
+    }
+
+    /**
+     * Favicon proxy URL of a datasource, built from its merchant domain (GOU-3377). A datasource name such as
+     * {@code Boulanger} is not a URL: without a configured domain or a partner portal URL it has no favicon. Offer
+     * URLs are not used (affiliation links) and an affiliation network domain is not a merchant favicon.
+     *
+     * @param datasourceName datasource name of an offer or a description
+     * @return {@code /api/favicon?url=https://<domain>}, or null when the merchant domain is unknown
+     */
+    public String faviconUrl(String datasourceName) {
+        MerchantDomain domain = resolver().apply(datasourceName);
+        return domain.domain() == null || domain.network() ? null : FaviconUrls.forUrl(domain.domain());
+    }
+
+    /**
+     * @return the resolver of the current partners snapshot, rebuilt only when the partners are refreshed
+     */
+    private Function<String, MerchantDomain> resolver() {
+        List<AffiliationPartner> partners = affiliationPartnerService.getPartners();
+        CachedResolver cached = cachedResolver.get();
+        if (cached == null || cached.partners() != partners) {
+            cached = new CachedResolver(partners, domainResolver(partners));
+            cachedResolver.set(cached);
+        }
+        return cached.resolver();
+    }
+
+    private record CachedResolver(List<AffiliationPartner> partners, Function<String, MerchantDomain> resolver) {
     }
 
     /**

@@ -1,6 +1,5 @@
 package org.open4goods.nudgerfrontapi.service;
 
-import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -129,7 +128,6 @@ public class ProductMappingService {
     private static final String PDFS_PATH = "/pdfs/";
     private static final String VIDEOS_PATH = "/videos/";
     private static final String ICON_PATH = "/icon/";
-    private static final String FAVICON_ENDPOINT = "/api/favicon?url=";
     private static final String IMAGE_WEBP_MEDIATYPE = "image/webp";
     private static final String PRODUCT_REFERENCE_CACHE_PREFIX = "product-ref";
     /** Not rated: the product's ImpactScore belongs to another methodology version than the vertical's current one. */
@@ -151,6 +149,7 @@ public class ProductMappingService {
     private final OfferFreshnessService offerFreshnessService;
     private final AmazonSearchLinkService amazonSearchLinkService;
     private final DatasourceAttributionService datasourceAttributionService;
+    private final MerchantDomainsService merchantDomainsService;
 
     public ProductMappingService(ProductRepository repository,
             ApiProperties apiProperties,
@@ -165,7 +164,8 @@ public class ProductMappingService {
             AmazonSearchLinkService amazonSearchLinkService,
             DatasourceAttributionService datasourceAttributionService,
             ProductFactualSummaryService productFactualSummaryService,
-            ProductDuplicateGroupService productDuplicateGroupService) {
+            ProductDuplicateGroupService productDuplicateGroupService,
+            MerchantDomainsService merchantDomainsService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -180,6 +180,7 @@ public class ProductMappingService {
         this.offerFreshnessService = offerFreshnessService;
         this.amazonSearchLinkService = amazonSearchLinkService;
         this.datasourceAttributionService = datasourceAttributionService;
+        this.merchantDomainsService = merchantDomainsService;
         if (this.referenceCache == null) {
             logger.warn("Cache {} is not configured; product reference caching disabled.",
                     CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
@@ -909,7 +910,7 @@ public class ProductMappingService {
 
         Map<String, String> favicons = new LinkedHashMap<>();
         for (String datasource : product.getDescriptionsByDatasource().keySet()) {
-             String url = buildSourceFavicon(datasource);
+             String url = merchantDomainsService.faviconUrl(datasource);
              if (StringUtils.hasText(url)) {
                  favicons.put(datasource, url);
              }
@@ -1560,7 +1561,7 @@ public class ProductMappingService {
         }
         return new ProductAggregatedPriceDto(
                 price.getDatasourceName(),
-                buildSourceFavicon(price.getDatasourceName()),
+                merchantDomainsService.faviconUrl(price.getDatasourceName()),
                 price.getOfferName(),
                 url,
                 price.getCompensation(),
@@ -1573,56 +1574,6 @@ public class ProductMappingService {
                 price.getQuantityInStock(),
                 price.getShippingCost(),
                 price.getShippingTime());
-    }
-
-    /**
-     * Build the favicon proxy URL for the provided source URL.
-     */
-    private String buildSourceFavicon(String sourceUrl) {
-        if (!StringUtils.hasText(sourceUrl)) {
-            return null;
-        }
-        String root = safeCall(() -> extractRootUrl(sourceUrl));
-        if (!StringUtils.hasText(root)) {
-            return null;
-        }
-        return FAVICON_ENDPOINT + root;
-    }
-
-    /**
-     * Extract the canonical root URL (scheme, host and optional port) from a full
-     * URL.
-     */
-    private String extractRootUrl(String url) {
-
-        String normUrl = url;
-        if (!normUrl.startsWith("http")) {
-            normUrl = "https://" + normUrl;
-        }
-        URI uri = URI.create(normUrl);
-        String scheme = uri.getScheme();
-        String host = uri.getHost();
-        if (!StringUtils.hasText(scheme) || !StringUtils.hasText(host)) {
-            return null;
-        }
-        StringBuilder builder = new StringBuilder();
-        builder.append(scheme).append("://").append(host);
-        int port = uri.getPort();
-        if (port > 0 && port != defaultPortForScheme(scheme)) {
-            builder.append(':').append(port);
-        }
-        return builder.toString();
-    }
-
-    private int defaultPortForScheme(String scheme) {
-        if (!StringUtils.hasText(scheme)) {
-            return -1;
-        }
-        return switch (scheme.toLowerCase(Locale.ROOT)) {
-            case "http" -> 80;
-            case "https" -> 443;
-            default -> -1;
-        };
     }
 
     /**

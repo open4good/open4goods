@@ -58,6 +58,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
+import org.open4goods.nudgerfrontapi.config.properties.MerchantDomainsProperties;
 import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.PriceTrendState;
@@ -95,6 +96,7 @@ class ProductMappingServiceTest {
     private DatasourceAttributionService datasourceAttributionService;
     private MasterCanonicalProperties masterCanonicalProperties;
     private CommercialNameProperties commercialNameProperties;
+    private AffiliationPartnerService affiliationPartnerService;
 
     @BeforeEach
     void setUp() {
@@ -114,6 +116,7 @@ class ProductMappingServiceTest {
         datasourceAttributionService = new DatasourceAttributionService(mock(RestClient.class));
         masterCanonicalProperties = new MasterCanonicalProperties();
         commercialNameProperties = new CommercialNameProperties();
+        affiliationPartnerService = mock(AffiliationPartnerService.class);
         service = newService(datasourceAttributionService);
     }
 
@@ -125,7 +128,9 @@ class ProductMappingServiceTest {
                 new AmazonSearchLinkService(new AmazonSearchLinkProperties(), affiliationService), attributionService,
                 new ProductFactualSummaryService(offerFreshnessService, repository,
                         new FactualSummaryProperties()),
-                new ProductDuplicateGroupService(masterCanonicalProperties));
+                new ProductDuplicateGroupService(masterCanonicalProperties),
+                new MerchantDomainsService(mock(RestClient.class), new MerchantDomainsProperties(),
+                        affiliationPartnerService, offerFreshnessService, java.time.Clock.systemUTC()));
     }
 
     @Test
@@ -777,6 +782,38 @@ class ProductMappingServiceTest {
         assertThat(dto.offers().bestPrice().quantityInStock()).isEqualTo(8);
         assertThat(dto.offers().bestPrice().shippingCost()).isEqualTo(4.99);
         assertThat(dto.offers().bestPrice().shippingTimeDays()).isEqualTo(3);
+    }
+
+    /**
+     * GOU-3377: the offer favicon comes from the merchant domain, not from the datasource name ("Boulanger" gave
+     * {@code /api/favicon?url=https://Boulanger}, answered 400) nor from the offer URL (an awin1.com affiliation link).
+     */
+    @Test
+    void offerFaviconIsBuiltFromTheMerchantDomain() throws Exception {
+        long gtin = 4242005475841L;
+        long now = System.currentTimeMillis();
+        AggregatedPrice boulanger = OfferFreshnessServiceTest.offer("Boulanger", 999.0, ProductCondition.NEW, now);
+        boulanger.setUrl("https://www.awin1.com/pclick.php?p=1&a=2&m=3");
+        AggregatedPrice villatech = OfferFreshnessServiceTest.offer("Villatech", 1099.0, ProductCondition.NEW, now);
+        AggregatedPrice darty = OfferFreshnessServiceTest.offer("darty.com", 1049.0, ProductCondition.NEW, now);
+        darty.setUrl("https://www.awin1.com/pclick.php?p=4&a=2&m=7735");
+        Product product = productWithOffers(gtin, boulanger, villatech, darty);
+        org.open4goods.model.affiliation.AffiliationPartner partner = new org.open4goods.model.affiliation.AffiliationPartner();
+        partner.setName("Boulanger");
+        partner.setPortalUrl("https://www.boulanger.com");
+        when(affiliationPartnerService.getPartners()).thenReturn(List.of(partner));
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        when(affiliationService.encryptAffiliationLink(anyString(), anyString(), eq(product.gtin())))
+                .thenReturn("token");
+
+        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+
+        Map<String, String> favicons = new HashMap<>();
+        dto.offers().offersByCondition().values().stream().flatMap(List::stream)
+                .forEach(offer -> favicons.put(offer.datasourceName(), offer.favicon()));
+        assertThat(favicons).containsEntry("Boulanger", "/api/favicon?url=https://boulanger.com")
+                .containsEntry("Villatech", null)
+                .containsEntry("darty.com", "/api/favicon?url=https://darty.com");
     }
 
     /**
