@@ -7,7 +7,7 @@ tags:
   - 'lave-vaisselles'
 date: 2026-04-24T03:48:45Z
 updatedAt: 2026-12-01T09:00:00Z
-draft: true
+draft: false
 published: true
 image: /images/blog/quelle-taille-de-lave-vaisselle-pour-2-3-ou-4-personnes/Articles-12-.png
 ---
