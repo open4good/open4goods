@@ -237,7 +237,7 @@ final class ImpactDataset {
      * @return description of its {@code _source} column (GOU-3369): what {@link #sourcesOf} writes
      */
     static String sourceDescription(String label) {
-        return "Sources qui confirment la valeur publiée de " + label + ", par ordre alphabétique, séparées par « | » ;"
+        return "Sources qui confirment la valeur publiée de " + label + ", par ordre alphabétique, séparées par une barre verticale ;"
                 + " la fiche produit liste aussi les sources contraires";
     }
 
