@@ -11,6 +11,8 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ApiProperties;
@@ -65,6 +67,15 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private static final int MIN_COMPACT_MODEL_CONTAINMENT_LENGTH = 7;
 	/** Evidence score of an equal model (normalized or compact), see {@link #getModelEvidenceScore}. */
 	private static final int EQUAL_MODEL_SCORE = 3;
+	/** Separators of the parts of a split-system EPREL model ({@code INDOOR / OUTDOOR}, {@code A+B}). */
+	private static final Pattern SPLIT_PART_SEPARATOR = Pattern.compile("[/+]");
+	/** Indoor unit named in a normalized offer title (French, Italian, Spanish, English, German). */
+	private static final Pattern INDOOR_UNIT = Pattern.compile(
+			"\\b(unites? interieures?|unita interna|unidad interior|indoor units?|innengerat|innenteil)\\b");
+	/** Outdoor unit named in a normalized offer title, unless negated ("sans unité extérieure" of a monoblock). */
+	private static final Pattern OUTDOOR_UNIT = Pattern.compile(
+			"(?<!\\b(sans|without|senza|sin|ohne|no) )\\b(unites? exterieures?|unita esterna|unidad exterior|outdoor units?"
+					+ "|aussengerat|groupe exterieur)\\b");
 
 	private final EprelSearchService eprelSearchService;
 	private final ApiProperties apiProperties;
@@ -270,6 +281,13 @@ public class EprelCompletionService extends AbstractCompletionService {
             results = withoutConflict;
         }
 
+        if (apiProperties.getEprelMatching().isSplitSystemReferences()) {
+            results = narrowSplitSystems(results, product, modelCandidates);
+            if (results.isEmpty()) {
+                return Optional.empty();
+            }
+        }
+
         if (results.size() == 1) {
             EprelProduct onlyResult = results.getFirst();
             if (hasCompatibleBrand(brand, onlyResult, modelCandidates, vertical)
@@ -314,6 +332,12 @@ public class EprelCompletionService extends AbstractCompletionService {
                         results.size(), product.brand(), product.model());
                 return Optional.of(bestMatches.getFirst());
             }
+            if (isUnresolvedSplitTie(bestMatches, modelCandidates))
+            {
+                logger.warn("Rejecting {} tied EPREL split-system records for {}: no part equals a product reference",
+                        bestMatches.size(), product);
+                return Optional.empty();
+            }
             if (hasSiblingDrift(bestMatches) && !bestMatches.stream().anyMatch(candidate -> hasSameGtin(product.gtin(), candidate)))
             {
                 logger.warn("Rejecting {} EPREL model-label matches for {} because sibling variants remain ambiguous",
@@ -346,6 +370,12 @@ public class EprelCompletionService extends AbstractCompletionService {
         List<EprelProduct> highestScoreMatches = eligible.stream()
                 .filter(candidate -> getModelEvidenceScore(candidate, modelCandidates) == highestScore)
                 .toList();
+        if (isUnresolvedSplitTie(highestScoreMatches, modelCandidates))
+        {
+            logger.warn("Rejecting deterministic EPREL {} selection for {}: tied split-system records, no part equals a"
+                    + " product reference", reason, product);
+            return Optional.empty();
+        }
         if (highestScoreMatches.size() > 1
                 && hasSiblingDrift(highestScoreMatches)
                 && !highestScoreMatches.stream().anyMatch(candidate -> hasSameGtin(product.gtin(), candidate)))
@@ -435,6 +465,162 @@ public class EprelCompletionService extends AbstractCompletionService {
                 sibling.getEprelRegistrationNumber(), sibling.getModelIdentifier(), product,
                 selected.getEprelRegistrationNumber(), selected.getModelIdentifier());
         return Optional.of(sibling);
+    }
+
+    /**
+     * Narrows the split-system records part by part (GOU-3279).
+     *
+     * <p>EPREL registers a split air conditioner as a system whose model names its units:
+     * {@code RAS-10J2AVSG-E1+RAS-B10N4KVRG-E}, {@code MSZ-HR25VF / MUZ-HR25VF}. A product reference that equals a
+     * part of a candidate (or names it as a whole phrase, such as {@code HAORI RAS-B10N4KVRG-E}) is a known part,
+     * and the record of the product must hold every known part: the Toshiba Haori naming its outdoor and indoor
+     * units leaves the Shorai Edge record sharing the same outdoor unit, the {@code MSZ-HR25VF} product leaves the
+     * {@code MSZ-HR25VFK} variant. Records outside the {@code split-system-groups} are kept as they are.
+     *
+     * <p>An indoor or outdoor unit sold alone, named by the offer titles, has no record of its own: EPREL registers
+     * the system. Its system records are removed.
+     *
+     * @param results EPREL candidates
+     * @param product product being completed
+     * @param modelCandidates product model labels
+     * @return the candidates left, empty when no record can be the product
+     */
+    private List<EprelProduct> narrowSplitSystems(List<EprelProduct> results, Product product,
+            List<String> modelCandidates)
+    {
+        List<EprelProduct> systems = results.stream().filter(this::isInSplitSystemGroup).toList();
+        if (systems.isEmpty())
+        {
+            return results;
+        }
+        if (isUnitSoldAlone(product))
+        {
+            logger.warn("Leaving {} EPREL system records for {}: its titles name an indoor or outdoor unit sold alone",
+                    systems.size(), product);
+            return results.stream().filter(candidate -> !isInSplitSystemGroup(candidate)).toList();
+        }
+        Set<String> knownParts = knownSplitParts(systems, modelCandidates);
+        if (knownParts.isEmpty())
+        {
+            return results;
+        }
+        List<EprelProduct> kept = results.stream()
+                .filter(candidate -> !isInSplitSystemGroup(candidate)
+                        || compactSplitParts(candidate).containsAll(knownParts))
+                .toList();
+        if (kept.size() < results.size())
+        {
+            logger.info("Split-system parts {} of {} kept {} of {} EPREL records", knownParts, product, kept.size(),
+                    results.size());
+        }
+        return kept;
+    }
+
+    /**
+     * Tells whether tied candidates are different split systems that no product reference tells apart: none of
+     * their parts equals a product reference (GOU-3279). Such a tie is rejected rather than broken by freshness.
+     */
+    private boolean isUnresolvedSplitTie(List<EprelProduct> tied, List<String> modelCandidates)
+    {
+        if (!apiProperties.getEprelMatching().isSplitSystemReferences() || tied.size() < 2)
+        {
+            return false;
+        }
+        List<EprelProduct> systems = tied.stream()
+                .filter(this::isInSplitSystemGroup)
+                .filter(candidate -> splitParts(candidate).size() > 1)
+                .toList();
+        long distinctSystems = systems.stream()
+                .map(candidate -> ProductModelCandidateHelper.compactModel(candidate.getModelIdentifier()))
+                .distinct()
+                .count();
+        return distinctSystems > 1 && knownSplitParts(systems, modelCandidates).isEmpty();
+    }
+
+    private boolean isInSplitSystemGroup(EprelProduct candidate)
+    {
+        List<String> groups = apiProperties.getEprelMatching().getSplitSystemGroups();
+        return candidate != null && groups != null && groups.contains(candidate.getProductGroup());
+    }
+
+    /** Normalized parts of an EPREL model split on {@code /} and {@code +}. */
+    private List<String> splitParts(EprelProduct candidate)
+    {
+        String model = candidate == null ? null : candidate.getModelIdentifier();
+        if (model == null)
+        {
+            return List.of();
+        }
+        return SPLIT_PART_SEPARATOR.splitAsStream(model)
+                .map(ProductModelCandidateHelper::normalizePhrase)
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    private Set<String> compactSplitParts(EprelProduct candidate)
+    {
+        return splitParts(candidate).stream().map(part -> part.replace(" ", "")).collect(Collectors.toSet());
+    }
+
+    /**
+     * Parts of the records (compact form) that a product model label equals, or names as a whole phrase when the
+     * part has at least 7 compact characters.
+     */
+    private Set<String> knownSplitParts(List<EprelProduct> systems, List<String> modelCandidates)
+    {
+        Set<String> known = new HashSet<>();
+        for (EprelProduct system : systems)
+        {
+            for (String part : splitParts(system))
+            {
+                String compactPart = part.replace(" ", "");
+                for (String modelCandidate : modelCandidates)
+                {
+                    String normalizedCandidate = ProductModelCandidateHelper.normalizePhrase(modelCandidate);
+                    if (normalizedCandidate == null)
+                    {
+                        continue;
+                    }
+                    if (compactPart.equals(normalizedCandidate.replace(" ", ""))
+                            || (compactPart.length() >= MIN_COMPACT_MODEL_CONTAINMENT_LENGTH
+                                    && containsWholePhrase(normalizedCandidate, part)))
+                    {
+                        known.add(compactPart);
+                        break;
+                    }
+                }
+            }
+        }
+        return known;
+    }
+
+    /**
+     * Tells whether the offer titles describe an indoor or outdoor unit sold alone: a title names one kind of unit
+     * and no title names both (a set).
+     */
+    private boolean isUnitSoldAlone(Product product)
+    {
+        if (product.getOfferNames() == null)
+        {
+            return false;
+        }
+        boolean oneUnit = false;
+        for (String title : product.getOfferNames())
+        {
+            String normalized = ProductModelCandidateHelper.normalizePhrase(title);
+            if (normalized == null)
+            {
+                continue;
+            }
+            boolean indoor = INDOOR_UNIT.matcher(normalized).find();
+            boolean outdoor = OUTDOOR_UNIT.matcher(normalized).find();
+            if (indoor && outdoor)
+            {
+                return false;
+            }
+            oneUnit |= indoor || outdoor;
+        }
+        return oneUnit;
     }
 
     private boolean hasSiblingDrift(List<EprelProduct> candidates)

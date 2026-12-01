@@ -593,9 +593,11 @@ ou le dossier de `logging.file.name`, sinon `/opt/open4goods/logs` s'il existe (
 Rétention : 10 Mo par fichier, 10 archives `.gz` au plus, 100 Mo au total. `nohup-api.log` ne garde qu'un
 redémarrage, ce fichier survit aux redémarrages.
 Appariement EPREL : les règles de précision de GOU-3278 (seuil de 7 caractères sur le mot entier, `promoteModel`
-sur preuve forte seulement, variante sœur nommée par tous les titres) et l'équivalence de marque sur modèle égal de
-GOU-3280 (alias, groupes industriels, marques de vendeur) ont chacune leur interrupteur sous `eprel-matching`
-(ADR 0001). Tout levier d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
+sur preuve forte seulement, variante sœur nommée par tous les titres), l'équivalence de marque sur modèle égal de
+GOU-3280 (alias, groupes industriels, marques de vendeur) et les systèmes split de GOU-3279 (toutes les parties
+connues du produit dans la fiche, ex æquo sans partie identique rejeté, unité vendue seule non rattachée ; groupes
+dans `split-system-groups`) ont chacune leur interrupteur sous `eprel-matching` (ADR 0001). Tout levier
+d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).
 Une complétion qui ne trouve rien a sa propre fenêtre : `api.eprelMissRefreshDays` (7 jours, ou recherche immédiate
 si le GTIN ou les modèles changent) pour EPREL, `wikidata.miss-refresh-in-days` (7 jours) pour Wikidata.

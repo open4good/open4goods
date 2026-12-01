@@ -588,6 +588,68 @@ class EprelCompletionServiceTest {
     }
 
     @Test
+    void processProductRejectsTiedSplitSystemsWithoutAnEqualPart()
+    {
+        vertical.setEprelGroupNames(List.of("airconditioners"));
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Daikin");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "FTXF25E5V");
+        EprelProduct first = airConditioner("first", "Daikin", "FTXF25E5V1B / RXF25E5V1B");
+        EprelProduct second = airConditioner("second", "Daikin", "FTXF25E5V1B9 / RXF25E5V1B9");
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(first, second));
+        when(eprelSearchService.filterByBrand(anyList(), anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getExternalIds().getEprel()).isNull();
+
+        matchingProperties.setSplitSystemReferences(false);
+        service.processProduct(vertical, product);
+
+        assertThat(product.getExternalIds().getEprel()).isNotNull();
+    }
+
+    @Test
+    void processProductMatchesMonoblockWithoutOutdoorUnit()
+    {
+        vertical.setEprelGroupNames(List.of("airconditioners"));
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Olimpia Splendid");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "UNICO PRO 12 HP");
+        product.getOfferNames().add("Olimpia Splendid Unico Pro 12 HP climatiseur sans unité extérieure");
+        EprelProduct monoblock = airConditioner("monoblock", "Olimpia Splendid", "UNICO PRO 12 HP");
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(monoblock));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getExternalIds().getEprel()).isEqualTo("monoblock");
+    }
+
+    @Test
+    void processProductLeavesSystemRecordOfAnOutdoorUnitSoldAlone()
+    {
+        vertical.setEprelGroupNames(List.of("airconditioners"));
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Mitsubishi Electric");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "PUZ-SM100YKA");
+        product.getOfferNames().add("Mitsubishi Electric unité extérieure PUZ-SM100YKA");
+        EprelProduct system = airConditioner("system", "Mitsubishi Electric", "PEAD-SM100JA / PUZ-SM100YKA");
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(system));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getExternalIds().getEprel()).isNull();
+    }
+
+    private static EprelProduct airConditioner(String number, String supplier, String model)
+    {
+        EprelProduct record = new EprelProduct();
+        record.setEprelRegistrationNumber(number);
+        record.setModelIdentifier(model);
+        record.setSupplierOrTrademark(supplier);
+        record.setProductGroup("airconditioners");
+        record.setLastVersion(true);
+        return record;
+    }
+
+    @Test
     void eprelAttributesAreLanguageNeutralAndCarryNoIcecatIdentifier() throws Exception {
         EprelProduct eprelProduct = new EprelProduct();
         eprelProduct.setCategorySpecificAttributes(new java.util.LinkedHashMap<>(

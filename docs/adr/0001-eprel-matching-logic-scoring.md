@@ -97,3 +97,21 @@ The tables default to `EprelMatchingProperties` and can be overridden in `applic
 the guard. `EprelMatchingRegressionTest` replays the 70 controlled matches unchanged and 18 D1 cases of the annex
 (`brand-equivalence-cases.json`): 15 get their number, 3 without equal model stay rejected.
 
+## Amendment (GOU-3279, 01/12/2026)
+
+EPREL registers a split air conditioner as a system whose model names its units (`INDOOR / OUTDOOR`, `A+B`,
+multi-split `X / A + B`). Scoring the whole model left two wrong matches and two doubtful ones in the controlled set.
+Switch `split-system-references` (default `true`), for the records of the groups listed in `split-system-groups`
+(default `airconditioners`), applied before the score:
+
+| Rule | Effect |
+|------|--------|
+| Every known part | A product reference (model, alternate model, MPN) that equals a part of a candidate, or names it as a whole phrase (part of at least 7 compact characters), is a known part. The selected record must hold every known part; none left: rejected. Toshiba Haori (`RAS-10J2AVSG-E1`, alternate `RAS-B10N4KVRG-E`) gets 1446850 instead of the Shorai Edge record 2067425; `MSZ-HR25VF` gets 75439 instead of the `MSZ-HR25VFK` variant 1020856. |
+| Tie without equal part | Tied split records of different systems, none with a part equal to a product reference, are rejected instead of being picked by version or freshness. |
+| Unit sold alone | When an offer title names an indoor or an outdoor unit (FR, IT, ES, EN, DE) and no title names both, the system records are left: EPREL has no record for a unit alone. A negated outdoor unit ("sans unité extérieure" of a monoblock) does not count. Saunier Duval `SDH20-025NWO` and Olimpia Splendid `OS-SENEH09EI` are no longer matched. |
+
+Replay of the 70 controlled matches: the 4 cases above change as intended, and one correct match moves to a more
+exact record: the Mitsubishi dual split `MXZ-2HA40VF` (alternate `MSZ-HR25VF`) gets 19917
+(`MXZ-2HA40VF / MSZ-HR25VF + MSZ-HR25VF`, class A++) instead of 1396425 (`MXZ-2HA40VF2 / MSZ-HR25VF + MSZ-HR25VF`, the revised outdoor
+unit, class A++). No other case changes. Within the records holding every known part, the score and the version
+order still decide (Haier `AS25S2SF1FA-BH` keeps 734350 among the outdoor revisions).
