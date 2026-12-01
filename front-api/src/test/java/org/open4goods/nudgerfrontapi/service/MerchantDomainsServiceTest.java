@@ -84,6 +84,33 @@ class MerchantDomainsServiceTest {
         assertThat(MerchantDomainsService.normalizeDomain(value)).isNull();
     }
 
+    /**
+     * GOU-3377: "Boulanger" is a datasource name, not a domain; its favicon comes from its partner portal URL, and
+     * an affiliation network is never shown as a merchant favicon.
+     */
+    @Test
+    void faviconUrlIsBuiltFromTheMerchantDomainOnly() {
+        given(partnerService.getPartners()).willReturn(List.of());
+
+        assertThat(service.faviconUrl("Boulanger")).isNull();
+        assertThat(service.faviconUrl("Villatech")).isNull();
+        assertThat(service.faviconUrl(null)).isNull();
+        assertThat(service.faviconUrl("awin1.com")).isNull();
+        assertThat(service.faviconUrl("www.darty.com")).isEqualTo("/api/favicon?url=https://darty.com");
+        assertThat(service.faviconUrl("Carrefour - marketplace")).isEqualTo("/api/favicon?url=https://carrefour.fr");
+    }
+
+    @Test
+    void faviconUrlFollowsTheRefreshedPartners() {
+        AffiliationPartner boulanger = new AffiliationPartner();
+        boulanger.setName("Boulanger");
+        boulanger.setPortalUrl("https://www.boulanger.com/");
+        given(partnerService.getPartners()).willReturn(List.of(), List.of(boulanger));
+
+        assertThat(service.faviconUrl("Boulanger")).isNull();
+        assertThat(service.faviconUrl("Boulanger")).isEqualTo("/api/favicon?url=https://boulanger.com");
+    }
+
     @Test
     void domainResolverAppliesTheSameRulesAsTheCount() {
         given(partnerService.getPartners()).willReturn(List.of());

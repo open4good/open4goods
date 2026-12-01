@@ -10,6 +10,7 @@ import org.open4goods.model.affiliation.AffiliationPartner;
 import org.open4goods.model.constants.UrlConstants;
 import org.open4goods.nudgerfrontapi.config.properties.AffiliationPartnersProperties;
 import org.open4goods.nudgerfrontapi.dto.partner.AffiliationPartnerDto;
+import org.open4goods.nudgerfrontapi.utils.FaviconUrls;
 import org.open4goods.services.contribution.model.ContributionVote;
 import org.open4goods.services.contribution.service.ContributionService;
 import org.slf4j.Logger;
@@ -39,7 +40,6 @@ public class AffiliationPartnerService {
     private final AffiliationPartnersProperties properties;
     private final AtomicReference<List<AffiliationPartner>> partners = new AtomicReference<>(List.of());
     private static final String LOGO_ENDPOINT = "/api/logo/";
-    private static final String FAVICON_ENDPOINT = "/api/favicon?url=";
 
     private final AffiliationService affiliationService;
 
@@ -107,7 +107,7 @@ public class AffiliationPartnerService {
      */
     private AffiliationPartnerDto mapToDto(AffiliationPartner partner) {
         String logoUrl = buildAssetUrl(LOGO_ENDPOINT, partner.getName());
-        String faviconUrl = buildAssetUrl(FAVICON_ENDPOINT, partner.getName());
+        String faviconUrl = FaviconUrls.forUrl(partner.getPortalUrl());
         List<String> countryCodes = partner.getCountryCodes() == null
                 ? List.of()
                 : partner.getCountryCodes().stream()
