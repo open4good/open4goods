@@ -78,6 +78,7 @@ describe('ProductHeroPricing', () => {
           },
           hero: {
             bestPriceTitle: 'Best price',
+            buyBox: { atMerchant: 'at {merchant}' },
             viewSingleOffer: 'View the offer',
             viewOffersCount: 'View the {count} offers',
             offersCountLabel: '{count} offers',
@@ -372,9 +373,7 @@ describe('ProductHeroPricing', () => {
       },
     })
 
-    const alternatives = wrapper.findAll(
-      '.product-buy-box__offer'
-    )
+    const alternatives = wrapper.findAll('.product-buy-box__offer')
 
     expect(alternatives).toHaveLength(1)
     expect(alternatives[0]?.text()).toContain('MegaStore')
@@ -420,9 +419,7 @@ describe('ProductHeroPricing', () => {
       },
     })
 
-    expect(
-      wrapper.find('.product-buy-box__offers').exists()
-    ).toBe(false)
+    expect(wrapper.find('.product-buy-box__offers').exists()).toBe(false)
 
     await wrapper.unmount()
   })
