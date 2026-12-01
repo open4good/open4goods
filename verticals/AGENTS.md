@@ -103,9 +103,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 ## Canonical to the master page of duplicate pages
 
 - `masterCanonical.enabled` (vertical root, `false` in `_default.yml`) points the pages of the same product under
-  several GTINs to one master page: canonical, sitemap (GOU-2733). The batch computes the groups in every vertical
-  whatever the flag; `smartphones` is never concerned. A vertical is turned on by a separate PR, after the beta
-  check. Rule: `docs/architecture/duplicate-product-pages.md`.
+  several GTINs to one master page: canonical, sitemap, product lists (GOU-2733, GOU-3326). The batch computes the
+  groups in every vertical whatever the flag; `smartphones` is never concerned. A vertical is turned on by a separate
+  PR, after the beta check. Rule: `docs/architecture/duplicate-product-pages.md`.
 
 ## Build and test this module only
 

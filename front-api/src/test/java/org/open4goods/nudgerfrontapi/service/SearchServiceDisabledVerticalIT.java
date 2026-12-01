@@ -19,6 +19,7 @@ import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
+import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.model.localization.DomainLanguage;
@@ -102,7 +103,8 @@ class SearchServiceDisabledVerticalIT {
                 .thenReturn(mock(ProductDto.class));
         searchService = new SearchService(new ProductRepository(operations), verticalsConfigService,
                 productMappingService, mock(ApiProperties.class),
-                new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties());
+                new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
+                new MasterCanonicalProperties());
     }
 
     @Test
