@@ -53,6 +53,14 @@ final class ImpactDataset {
 
     private static final String SOURCE_SEPARATOR = " | ";
 
+    /** Description of {@code offers_count} in the manifest (GOU-3369). */
+    static final String OFFERS_COUNT_DESCRIPTION = "Nombre d'offres marchandes à la génération (instantané du samedi) ;"
+            + " 0 pour un produit connu sans offre en cours ; peut baisser avant la publication suivante";
+
+    /** Description of {@code last_updated} in the manifest (GOU-3369). */
+    static final String LAST_UPDATED_DESCRIPTION = "Date de dernière modification du produit, ISO 8601 UTC (égale au"
+            + " lastChange de la fiche) ; pas de date par source";
+
     private final String vertical;
     private final VerticalConfig verticalConfig;
     private final String siteBaseUrl;
@@ -71,7 +79,11 @@ final class ImpactDataset {
         List<String> columns = new ArrayList<>(Arrays.asList(COMMON_HEADER));
         List<ColumnManifest> docs = new ArrayList<>();
         for (String name : COMMON_HEADER) {
-            docs.add(new ColumnManifest(name, 0));
+            docs.add(switch (name) {
+                case "offers_count" -> new ColumnManifest(name, 0, null, OFFERS_COUNT_DESCRIPTION, null);
+                case "last_updated" -> new ColumnManifest(name, 0, null, LAST_UPDATED_DESCRIPTION, null);
+                default -> new ColumnManifest(name, 0);
+            });
         }
         Set<String> used = new LinkedHashSet<>(columns);
         this.valueColumns = new int[criteria.size()];
@@ -90,7 +102,7 @@ final class ImpactDataset {
             columns.add(sourceName);
             docs.add(new ColumnManifest(valueName, 0, unit.isEmpty() ? null : unit, label, "Valeur brute de l'attribut " + criterion
                     + " (EPREL, Icecat, marchands : source la plus fiable)"));
-            docs.add(new ColumnManifest(sourceName, 0, null, "Origine de la valeur de " + label, "Sources de l'attribut " + criterion));
+            docs.add(new ColumnManifest(sourceName, 0, null, sourceDescription(label), "Sources de l'attribut " + criterion));
         }
         this.header = columns.toArray(new String[0]);
         this.columnDocs = List.copyOf(docs);
@@ -218,6 +230,15 @@ final class ImpactDataset {
             }
         }
         return String.join(SOURCE_SEPARATOR, matching);
+    }
+
+    /**
+     * @param label label of the criterion
+     * @return description of its {@code _source} column (GOU-3369): what {@link #sourcesOf} writes
+     */
+    static String sourceDescription(String label) {
+        return "Sources qui confirment la valeur publiée de " + label + ", par ordre alphabétique, séparées par « | » ;"
+                + " la fiche produit liste aussi les sources contraires";
     }
 
     /**
