@@ -1,8 +1,16 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import MarkdownIt from 'markdown-it'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  blogDocumentToc,
+  type BlogDocumentBody,
+} from '~~/shared/utils/blog-document'
+import { applyBlogHeadingAnchors } from '~~/shared/utils/blog-heading-anchors'
+import { extractBlogToc } from '~~/shared/utils/blog-toc'
 
 import {
   blogDocToSitemapUrl,
@@ -559,6 +567,152 @@ describe('blog content image coverage', () => {
           true
         )
       }
+    }
+  )
+})
+
+/**
+ * GOU-3388: the MDC chain (flag on) gives the headings the ids of the markdown-it chain (flag off),
+ * the production one: `/blog/<slug>#<id>` links are indexed and shared. The body is parsed as the
+ * build parses it: @nuxtjs/mdc and minimark of the installed @nuxt/content, remark-emoji added as
+ * its markdown transformer does, then the `content:file:afterParse` pass of nuxt.config.ts.
+ */
+describe('heading anchors of both chains', () => {
+  const contentDir = resolve(process.cwd(), 'content/blog/fr')
+  const contentModules = resolve(
+    realpathSync(resolve(process.cwd(), 'node_modules/@nuxt/content')),
+    '../..'
+  )
+  const mdcModules = resolve(
+    realpathSync(resolve(contentModules, '@nuxtjs/mdc')),
+    '../..'
+  )
+  const load = (path: string) => import(pathToFileURL(path).href)
+
+  const parseWithMdc = async (rawbody: string): Promise<BlogDocumentBody> => {
+    const { parseMarkdown } = await load(
+      resolve(contentModules, '@nuxtjs/mdc/dist/runtime/parser/index.js')
+    )
+    const { fromHast } = await load(
+      resolve(contentModules, 'minimark/dist/hast.mjs')
+    )
+    const { default: remarkEmoji } = await load(
+      resolve(mdcModules, 'remark-emoji/index.js')
+    )
+    const parsed = await parseMarkdown(rawbody, {
+      remark: { plugins: { 'remark-emoji': { instance: remarkEmoji } } },
+    })
+    return { ...fromHast(parsed.body), toc: parsed.toc }
+  }
+
+  const headingIds = (body: BlogDocumentBody): string[] => {
+    const ids: string[] = []
+    const visit = (node: unknown) => {
+      if (!Array.isArray(node)) {
+        return
+      }
+      const [tag, props, ...children] = node as [
+        string,
+        Record<string, unknown>,
+        ...unknown[],
+      ]
+      if (/^h[23]$/.test(tag)) {
+        ids.push(String(props?.id ?? ''))
+      }
+      children.forEach(visit)
+    }
+    body.value.forEach(visit)
+    return ids
+  }
+
+  const bothChains = async (fileName: string, rawbody: string) => {
+    const slug = fileName.replace(/\.md$/, '')
+    const html =
+      (await toBlogPostDto(doc({ path: `/blog/fr/${slug}`, rawbody }))).body ??
+      ''
+    const parsed = await parseWithMdc(rawbody)
+    applyBlogHeadingAnchors(parsed)
+    const { document } = toBlogArticleDocumentDto(
+      doc({ path: `/blog/fr/${slug}`, rawbody, body: parsed })
+    )
+    return {
+      off: {
+        ids: [...html.matchAll(/<h[23](?: id="([^"]*)")?>/g)].map(
+          m => m[1] ?? ''
+        ),
+        toc: extractBlogToc(html),
+      },
+      on: {
+        ids: headingIds(document.body),
+        toc: blogDocumentToc(document.body),
+      },
+    }
+  }
+
+  const tricky = [
+    '---',
+    'title: x',
+    '---',
+    "## La résolution d'écran",
+    '### 1. Pour les investisseurs',
+    '## 📺 Une TV 55 pouces, c’est trop grand ?',
+    '### Le `mode` _éco_ et la [consommation](https://example.org)',
+    '## Choix',
+    '### Choix',
+    '## Choix',
+    '#### Détail sans ancre',
+  ].join('\n\n')
+
+  it('parses with the real MDC slugger, which differs from the markdown-it chain', async () => {
+    const ids = headingIds(await parseWithMdc(tricky))
+
+    expect(ids).toContain('_1-pour-les-investisseurs')
+    expect(ids).toContain('la-résolution-décran')
+  })
+
+  it('gives accented, apostrophe, leading-digit, emoji and duplicate headings the same ids', async () => {
+    const { off, on } = await bothChains('tricky.md', tricky)
+
+    expect(off.ids).toEqual([
+      'la-resolution-d-ecran',
+      '1-pour-les-investisseurs',
+      'une-tv-55-pouces-c-est-trop-grand',
+      'le-mode-eco-et-la-consommation',
+      'choix',
+      'choix-2',
+      'choix-3',
+    ])
+    expect(on.ids).toEqual(off.ids)
+    expect(on.toc).toEqual(off.toc)
+  })
+
+  it('removes the MDC id of the headings the markdown-it chain leaves without one', async () => {
+    const parsed = await parseWithMdc(tricky)
+    applyBlogHeadingAnchors(parsed)
+
+    expect(JSON.stringify(parsed.value)).toContain(
+      '["h4",{},"Détail sans ancre"]'
+    )
+  })
+
+  // Drafts may use blocks only the MDC chain renders: markdown-it prints `::bar-chart` followed by
+  // its `---` front matter as a setext heading.
+  const published = readdirSync(contentDir).filter(
+    name =>
+      name.endsWith('.md') &&
+      !/^draft:\s*true\s*$/m.test(
+        readFileSync(resolve(contentDir, name), 'utf-8')
+      )
+  )
+
+  it.each(published)(
+    '%s has the same anchors in both chains',
+    async fileName => {
+      const rawbody = readFileSync(resolve(contentDir, fileName), 'utf-8')
+      const { off, on } = await bothChains(fileName, rawbody)
+
+      expect(on.ids).toEqual(off.ids)
+      expect(on.toc).toEqual(off.toc)
     }
   )
 })

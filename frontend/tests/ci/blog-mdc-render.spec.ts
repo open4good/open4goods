@@ -185,4 +185,45 @@ test.describe('without JavaScript, both chains', () => {
       )
     }
   })
+  // GOU-3388: `/blog/<slug>#<id>` links are indexed and shared, the MDC chain keeps the HTML
+  // chain's heading ids, in the body and in the table of contents it serves.
+  test('give the headings and the table of contents the same anchors', async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const anchors = async (origin: string, path: string) => {
+      await page.goto(`${origin}${path}`)
+      const headings = await page
+        .locator('.article-body')
+        .first()
+        .locator('h2, h3')
+        .evaluateAll(headings =>
+          headings.map(h => `${h.tagName.toLowerCase()} #${h.id}`)
+        )
+      // Ids of the widget headings come from Vue useId() (`…-v-0-1-4`) and follow the component
+      // tree: nobody links to them.
+      return headings.map(anchor => anchor.replace(/-v-\d+(-\d+)*$/, '-v-*'))
+    }
+    type TocLink = { id: string; depth: number; children?: TocLink[] }
+    const flatten = (links: TocLink[] = []): TocLink[] =>
+      links.flatMap(link => [link, ...flatten(link.children)])
+    for (const path of HEAD_ARTICLES) {
+      const off = await anchors(baseURL!, path)
+      expect(off.length, path).toBeGreaterThan(0)
+      expect(await anchors(MDC_URL, path), path).toEqual(off)
+
+      const response = await request.get(
+        `${MDC_URL}/api/blog/documents/${path.split('/').pop()}`
+      )
+      expect(response.status(), path).toBe(200)
+      const { document } = await response.json()
+      expect(
+        flatten(document.body.toc?.links)
+          .filter(link => link.depth === 2)
+          .map(link => `h2 #${link.id}`),
+        `${path} toc`
+      ).toEqual(off.filter(anchor => anchor.startsWith('h2 ')))
+    }
+  })
 })
