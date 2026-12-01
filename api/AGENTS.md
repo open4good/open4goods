@@ -286,7 +286,8 @@ Passages un par un, sur un seul thread (deux sources enrichissent les mêmes pro
 planifie les sources `enabled` qui ont un `cron`. Endpoints (clé admin, comme `BatchController`) :
 `POST /reference-datasets/{id}/project?dryRun=true` (202 ; `dryRun=false` exige une source activée, 400 sinon ; 409
 si un passage de la source est déjà en file ou en cours) et `GET /reference-datasets` (réglages, état, 5 derniers
-rapports en mémoire). Configuration : bloc `reference-datasets` de `application.yml`, les deux sources à
+rapports en mémoire ; en bêta, lisible sans la clé par le workflow `referenceDatasetsSnapshot.yml`,
+voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les deux sources à
 `enabled: false` ; `application-beta.yml` les active en bêta seulement (GOU-3309, `ReferenceDatasetsProfilesTest`),
 la prod attend sa propre PR après le contrôle en bêta. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`.
 
