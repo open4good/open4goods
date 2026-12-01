@@ -247,12 +247,46 @@ data:
 | `data`         | Required. `label` and `value` (number, 0 or more) per bar, in display order. Bars scale on the largest value. |
 | `title`        | Caption above the chart and of the table.                                                                     |
 | `unit`         | Appended to each value (`59 %`) and to the value column header.                                               |
-| `source`       | Shown under the chart: `Source : ...`.                                                                          |
+| `source`       | Shown under the chart: `Source : ...`.                                                                        |
 | `date`         | `YYYY-MM-DD` (quoted) is shown as `30/11/2026`; any other text as written.                                    |
 | `label-header` | Header of the label column of the table (default `Libellé`).                                                  |
 
 An entry without a label or with a missing, negative or non-numeric value is dropped (a missing
 value is not drawn as zero); without any valid entry, nothing is rendered. Example: draft
+`content/blog/fr/demonstration-blocs-mdc.md` (beta only).
+
+### Images and figures (`img`, `::figure`)
+
+`ContentProseImg.vue` (`img` entry) and `ContentFigure.vue` (`figure` entry, GOU-3379), registered
+in `createContentComponents()` for the guides and the blog articles rendered by MDC
+(`blogMdcRenderer`). The `content:file:afterParse` hook of `nuxt.config.ts`
+(`config/content-image-dimensions.ts`) reads the size of every local body image with sharp at
+build time and writes `width` and `height` into the parsed body: the space is reserved before the
+image loads (no layout shift). Local PNG, JPEG, WebP and AVIF images go through IPX in AVIF and
+WebP, `loading="lazy"`; other images (SVG, GIF) are rendered as written.
+
+```md
+![Un four encastré sous un plan de travail](four.jpg)
+
+![](separateur.png){decorative}
+
+::figure{src="four.jpg" alt="Un four encastré" caption="Un four de 71 L" credit="Nudger, CC BY-SA 4.0"}
+::
+```
+
+| Field        | Notes                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------- |
+| `src`        | Required. Blog: filename in `public/images/blog/<slug>/`; guides: path from `public/`. |
+| `alt`        | Required, describes the image. Empty only with `decorative`.                           |
+| `caption`    | Shown under the image.                                                                 |
+| `credit`     | Author and licence, shown as `Crédit : ...`.                                           |
+| `decorative` | Bare attribute: empty alt, the image adds nothing to the text.                         |
+
+markdown-it, the blog renderer while `blogMdcRenderer` is off, prints `::figure` and
+`{decorative}` as text: use them in a published article only once MDC renders the blog. A titled
+image (`![alt](src "Légende")`) keeps its markdown-it `<figure>`; MDC renders it without caption.
+In dev, IPX only reads `app/public/`, so blog images (`public/`) do not load through it;
+production reads `.output/public`, which merges both. Example: draft
 `content/blog/fr/demonstration-blocs-mdc.md` (beta only).
 
 Inside `BuyingGuideRenderer`, `BrandShareChart` and `GuideProductGrid` can omit

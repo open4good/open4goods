@@ -194,6 +194,7 @@ describe('blog-content', () => {
             ['p', {}, ['img', { src: 'salon.jpg', alt: 'Salon' }]],
             ['p', {}, ['img', { src: '/images/a.png', alt: '' }]],
             ['p', {}, ['img', { src: 'https://cdn.example/b.png', alt: '' }]],
+            ['figure', { src: 'four.jpg', alt: 'Four', caption: 'Un four' }],
           ],
           toc: { links: [{ id: 'un', depth: 2, text: 'Un' }] },
         },
@@ -219,6 +220,14 @@ describe('blog-content', () => {
           ],
           ['p', {}, ['img', { src: '/images/a.png', alt: '' }]],
           ['p', {}, ['img', { src: 'https://cdn.example/b.png', alt: '' }]],
+          [
+            'figure',
+            {
+              src: '/images/blog/taille-tv/four.jpg',
+              alt: 'Four',
+              caption: 'Un four',
+            },
+          ],
         ],
         toc: { links: [{ id: 'un', depth: 2, text: 'Un' }] },
       })

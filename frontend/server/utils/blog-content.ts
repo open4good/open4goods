@@ -309,8 +309,8 @@ const isAssistantMarker = (node: BlogMinimarkNode): boolean =>
     node[2] === 'assistant')
 
 /**
- * Applies to the parsed body what renderBody applies to the HTML string: relative image paths are
- * resolved under /images/blog/{slug}/ and the former `[assistant]` paragraph becomes a `nudger-assistant`
+ * Applies to the parsed body what renderBody applies to the HTML string: relative image paths
+ * (images and `::figure` blocks) are resolved under /images/blog/{slug}/ and the former `[assistant]` paragraph becomes a `nudger-assistant`
  * element, as the `::nudger-assistant` directive already is, rendered in its place by the blog
  * component map.
  */
@@ -326,7 +326,7 @@ function prepareDocumentNode(
     return ['nudger-assistant', {}]
   }
   const nextProps =
-    tag === 'img' && typeof props?.src === 'string'
+    (tag === 'img' || tag === 'figure') && typeof props?.src === 'string'
       ? { ...props, src: resolveRelativeSrc(props.src, slug) }
       : props
   return [

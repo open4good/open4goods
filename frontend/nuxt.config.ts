@@ -27,6 +27,7 @@ import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
 import { vuetifyPalettes } from './config/theme/palettes'
 import { stripHeavyChunkPreloads } from './config/manifest-preload'
 import { createStyleChunkResolver } from './config/style-chunks'
+import { addImageDimensions } from './config/content-image-dimensions'
 
 /** Hostname of the resource root, or none when the variable is unset or not a valid URL. */
 const resourceHostnames = (value?: string): string[] => {
@@ -731,6 +732,19 @@ export default defineNuxtConfig({
   hooks: {
     // ECharts and the PDF reader are loaded on demand: never preload them in the SSR head (GOU-2711).
     'build:manifest': stripHeavyChunkPreloads,
+    // Width and height of the local body images, read with sharp at build time: no layout shift
+    // when they load (GOU-3379, config/content-image-dimensions.ts).
+    async 'content:file:afterParse'({ content, collection }) {
+      const body = content.body as { value?: unknown } | undefined
+      if (!Array.isArray(body?.value)) {
+        return
+      }
+      const slug =
+        collection.name === 'blog'
+          ? String(content.path ?? '').split('/').filter(Boolean).pop()
+          : undefined
+      await addImageDimensions(body.value, slug)
+    },
     'pages:extend'(pages) {
       const normalizePath = (file?: string) => file?.split('\\').join('/')
 

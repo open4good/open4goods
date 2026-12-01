@@ -3901,6 +3901,9 @@
     "empty": "No criteria available yet."
   },
   "docs": {
+    "figure": {
+      "credit": "Credit: {credit}"
+    },
     "barChart": {
       "caption": "Chart data",
       "labelHeader": "Label",
