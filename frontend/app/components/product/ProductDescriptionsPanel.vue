@@ -46,6 +46,7 @@
           size="small"
           color="primary"
           class="mt-2"
+          data-test="product-descriptions-toggle"
           @click="toggle(source)"
         >
           {{
@@ -62,6 +63,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import DOMPurify from 'isomorphic-dompurify'
 import type { ProductDto } from '~~/shared/api-client'
 
 /**
@@ -89,17 +91,23 @@ const sources = computed(() => Object.keys(descriptions.value))
 const activeTab = ref<string | null>(sources.value[0] ?? null)
 const expanded = ref<Record<string, boolean>>({})
 
-const stripHtmlTags = (html: string): string => html.replace(/<[^>]*>/g, '')
+/** Merchant HTML is untrusted: every rendering goes through DOMPurify. */
+const sanitizeDescription = (html: string): string =>
+  DOMPurify.sanitize(html, { ADD_ATTR: ['target', 'rel'] })
+
+/** Text of the description with every tag removed, entities kept escaped. */
+const toPlainText = (html: string): string =>
+  DOMPurify.sanitize(html, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] })
 
 const shouldShowToggle = (description: string): boolean =>
-  stripHtmlTags(description).length > DESCRIPTION_MAX_CHARS
+  toPlainText(description).length > DESCRIPTION_MAX_CHARS
 
 const displayDescription = (source: string): string => {
   const description = descriptions.value[source] ?? ''
   if (expanded.value[source] || !shouldShowToggle(description)) {
-    return description
+    return sanitizeDescription(description)
   }
-  return `${stripHtmlTags(description).substring(0, DESCRIPTION_MAX_CHARS).trim()}...`
+  return `${toPlainText(description).substring(0, DESCRIPTION_MAX_CHARS).trim()}...`
 }
 
 const toggle = (source: string) => {
