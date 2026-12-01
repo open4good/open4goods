@@ -439,6 +439,38 @@ describe('blog content without product widget', () => {
   )
 })
 
+/**
+ * GOU-3387: a published post must not show an MDC directive (`::name` or its closing `::`) as text
+ * in the flag-off chain, the production one: a directive used before markdown-it knows it, or a
+ * rule lost in a merge, is printed raw. Drafts may use blocks only the MDC chain renders.
+ */
+describe('blog directives in the markdown-it chain', () => {
+  const contentDir = resolve(process.cwd(), 'content/blog/fr')
+  const published = readdirSync(contentDir).filter(
+    name =>
+      name.endsWith('.md') &&
+      !/^draft:\s*true\s*$/m.test(
+        readFileSync(resolve(contentDir, name), 'utf-8')
+      )
+  )
+
+  it('found published posts with directives', () => {
+    expect(
+      published.filter(name =>
+        /^::[a-z]/m.test(readFileSync(resolve(contentDir, name), 'utf-8'))
+      ).length
+    ).toBeGreaterThan(0)
+  })
+
+  it.each(published)('%s renders no directive as text', async fileName => {
+    const rawbody = readFileSync(resolve(contentDir, fileName), 'utf-8')
+    const slug = fileName.replace(/\.md$/, '')
+    const dto = await toBlogPostDto(doc({ path: `/blog/fr/${slug}`, rawbody }))
+
+    expect(dto.body).not.toMatch(/::[a-z]|(?:^|[>\n])::\s*(?:[<\n]|$)/)
+  })
+})
+
 describe('resolveRelativeImageSrc', () => {
   it('rewrites a bare filename to the slug image folder', () => {
     const html = '<p><img src="tv-planet-bad.jpeg" alt=""></p>'
