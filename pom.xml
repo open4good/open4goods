@@ -107,6 +107,7 @@
         <module>services/contribution</module>
         <module>services/eprel-service</module>
         <module>services/wikidata-service</module>
+        <module>services/reference-datasets</module>
 
 
 

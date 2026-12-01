@@ -378,6 +378,16 @@ Détail :
 
 Livré avec le plan 01 comme première implémentation, puis réutilisé par tous les modes R et R+.
 
+**Socle livré (GOU-3301)** : module `services/reference-datasets`, sans dépendance vers `api`.
+Il porte `ReferenceDatasetProvider` (`read(Path, ReferenceImportReport)`), `ReferenceRecord`
+(avec `category`, catégorie de la source ou verticale cible), l'instantané d'état
+`<dossier>/<id>.json` et son diff (nouveau, modifié, en attente retenté, inchangé, disparu), la
+garde `min-rows-ratio` levée avant toute écriture, l'écriture atomique, le rapport d'import et
+`reference-datasets.<id>.*` (`enabled` à `false` par défaut ; `CREATE` refusé au démarrage sur
+une source activée tant que P0-11 n'est pas livré). Les codes passent par
+`BarcodeValidationService` (`ReferenceGtinService`). Restent : providers, `sourceAttributions`,
+`ReferenceMatcher`, projection, planificateur et contrôleur dans `api`.
+
 ### P0-6 Bloc `recalls` sur `Product` (pour 03 et 04)
 
 Les rappels ne sont pas des attributs. Ils ont un cycle de vie (actif jusqu'à la date de fin)

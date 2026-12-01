@@ -339,6 +339,19 @@ name a cache file, or log a URL, from the URL itself; see the
 
 ---
 
+### reference-datasets
+
+**Purpose**: Streams the open reference datasets with a GTIN or an ISBN and keeps one state
+snapshot per source (ADR 0021). See [reference-datasets/AGENTS.md](reference-datasets/AGENTS.md).
+
+**Key Responsibilities**:
+- `ReferenceDatasetProvider` contract and the neutral `ReferenceRecord`
+- State snapshot on disk, diff (new, changed, retried, removed) and `min-rows-ratio` guard
+- `ReferenceImportReport` counters and `reference-datasets.<id>.*` settings
+- Never depends on `api`: the projection onto products lives there
+
+---
+
 ### wikidata-service
 
 **Purpose**: Fetches and caches Wikidata entities to enrich products with multilingual names,
