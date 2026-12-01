@@ -60,6 +60,16 @@ describe('getStaticFullPage', () => {
     expect(html).not.toContain('immatriculation')
   })
 
+  it('describes the return-visit marker in the data-privacy page (GOU-3245)', () => {
+    const html =
+      getStaticFullPage('webpages:default:data-privacy:WebHome', 'fr')
+        ?.htmlContent ?? ''
+    expect(html).toContain('3.5 Mesure des visites récurrentes')
+    expect(html).toContain('nudger_derniere_visite')
+    expect(html).toContain('Réinitialiser le stockage local')
+    expect(html).toContain('Do Not Track')
+  })
+
   it('returns the real data-privacy page with its metadata', () => {
     const result = getStaticFullPage(
       'webpages:default:data-privacy:WebHome',
