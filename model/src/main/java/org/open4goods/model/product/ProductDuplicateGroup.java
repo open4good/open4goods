@@ -7,7 +7,7 @@ import java.util.Map;
 
 /**
  * Group of product pages that are the same product under several GTINs, as the last batch computed it (SEO lot I.7,
- * GOU-2733). Every member of the group holds the same state.
+ * GOU-2733). Every member of the group holds the same state, except {@link #isCanonicalised()}.
  *
  * <p>The group is the L1 group of {@link ProductDuplicateGroups#groupKey}: same vertical, same normalised brand and
  * same base model. Only groups of at least two pages are stored. The master page is the one that keeps its own
@@ -39,6 +39,14 @@ public class ProductDuplicateGroup {
 
 	/** GTINs of every member, master included, by increasing id. */
 	private List<String> gtins = new ArrayList<>();
+
+	/**
+	 * Whether this member is not the master of a group that has one (GOU-3326). Written whatever the vertical's
+	 * {@code masterCanonical} flag, so that a reader that only sees the index (the product lists of front-api) can
+	 * leave such a page out once the vertical enables the canonical to the master page: Elasticsearch cannot compare
+	 * {@link #masterId} with the document id.
+	 */
+	private boolean canonicalised;
 
 	public String getKey() {
 		return key;
@@ -94,5 +102,13 @@ public class ProductDuplicateGroup {
 
 	public void setGtins(List<String> gtins) {
 		this.gtins = gtins == null ? new ArrayList<>() : gtins;
+	}
+
+	public boolean isCanonicalised() {
+		return canonicalised;
+	}
+
+	public void setCanonicalised(boolean canonicalised) {
+		this.canonicalised = canonicalised;
 	}
 }

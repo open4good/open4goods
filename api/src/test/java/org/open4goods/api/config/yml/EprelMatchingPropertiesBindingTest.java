@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,7 +18,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 /**
- * Shows that each EPREL matching rule of GOU-3278 and GOU-3281 is on by default and is turned off by its switch under
+ * Shows that each EPREL matching rule of GOU-3278, GOU-3279 and GOU-3281 is on by default and is turned off by its switch under
  * {@code eprel-matching} in {@code application.yml}, without a revert.
  */
 class EprelMatchingPropertiesBindingTest {
@@ -32,6 +33,11 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isShortWordEvidenceGuard()).isTrue();
             assertThat(matching.isPromoteModelOnStrongEvidenceOnly()).isTrue();
             assertThat(matching.isPreferTitledSibling()).isTrue();
+            assertThat(matching.isBrandEquivalenceOnEqualModel()).isTrue();
+            assertThat(matching.getBrandGroups()).contains(List.of("AEG", "Electrolux"));
+            assertThat(matching.getPlaceholderBrands()).contains("SUPERMERCHANT*", "OEM");
+            assertThat(matching.isSplitSystemReferences()).isTrue();
+            assertThat(matching.getSplitSystemGroups()).containsExactly("airconditioners");
             assertThat(matching.isSameBrandNumericModel()).isTrue();
             assertThat(matching.isEmbeddedReferenceModel()).isTrue();
         }
@@ -45,6 +51,11 @@ class EprelMatchingPropertiesBindingTest {
                   short-word-evidence-guard: false
                   promote-model-on-strong-evidence-only: false
                   prefer-titled-sibling: false
+                  brand-equivalence-on-equal-model: false
+                  brand-groups:
+                    - [Miele, Imperial]
+                  placeholder-brands: []
+                  split-system-references: false
                   same-brand-numeric-model: false
                   embedded-reference-model: false
                 """)) {
@@ -52,6 +63,10 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isShortWordEvidenceGuard()).isFalse();
             assertThat(matching.isPromoteModelOnStrongEvidenceOnly()).isFalse();
             assertThat(matching.isPreferTitledSibling()).isFalse();
+            assertThat(matching.isBrandEquivalenceOnEqualModel()).isFalse();
+            assertThat(matching.getBrandGroups()).containsExactly(List.of("Miele", "Imperial"));
+            assertThat(matching.getPlaceholderBrands()).isEmpty();
+            assertThat(matching.isSplitSystemReferences()).isFalse();
             assertThat(matching.isSameBrandNumericModel()).isFalse();
             assertThat(matching.isEmbeddedReferenceModel()).isFalse();
         }

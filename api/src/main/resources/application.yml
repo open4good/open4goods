@@ -134,6 +134,14 @@ eprel-matching:
   promote-model-on-strong-evidence-only: true
   # A longer sibling EPREL model named by the offer titles replaces a model match (rejected if several).
   prefer-titled-sibling: true
+  # On an equal model, an equivalent brand (alias, industrial group, placeholder catalogue brand) is accepted
+  # (GOU-3280). The tables (brand-groups, placeholder-brands) default to EprelMatchingProperties.
+  brand-equivalence-on-equal-model: true
+  # Split systems (INDOOR / OUTDOOR): every product reference equal to a part must be in the record, a tie without
+  # such a part is rejected, a unit sold alone is not matched to the system record.
+  split-system-references: true
+  split-system-groups:
+    - airconditioners
   # A purely numeric model or MPN (5 digits or more) is searched as an exact EPREL model, same brand only.
   same-brand-numeric-model: true
   # The EPREL model embedded in a prefixed reference (A01_EU01_117901 gives EU01_117901) is a candidate.

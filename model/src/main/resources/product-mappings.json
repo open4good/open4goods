@@ -117,6 +117,10 @@
         "sources": {
             "type": "keyword"
         },
+        "sourceAttributions": {
+            "type": "object",
+            "dynamic": false
+        },
         "attributes": {
             "properties": {
                 "indexed": {
@@ -250,6 +254,9 @@
                 },
                 "gtins": {
                     "type": "keyword"
+                },
+                "canonicalised": {
+                    "type": "boolean"
                 }
             }
         },

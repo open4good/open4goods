@@ -208,6 +208,23 @@ class ProductDuplicateGroupsTest {
 			assertThat(group.getChallengerId()).isNull();
 			assertThat(group.getGtins()).containsExactly("8000000000001", "8000000000009");
 		}
+		assertThat(a.getDuplicateGroup().isCanonicalised()).isTrue();
+		assertThat(b.getDuplicateGroup().isCanonicalised()).isFalse();
+	}
+
+	@Test
+	void theNonMasterFlagIsWrittenWhateverTheVerticalFlag() {
+		// GOU-3326: the product lists read it from the index and apply the flag themselves
+		VerticalConfig vertical = vertical("dishwasher", false);
+		Product a = offered(page(7_676_716_856_748L, "Zhongshan", "QLK-T18"), 1);
+		Product b = offered(page(7_676_716_858_490L, "Zhongshan", "QLK-T18"), 1);
+
+		ProductDuplicateGroups.assign(List.of(a, b), vertical, NOW, MAX_AGE);
+
+		assertThat(a.getDuplicateGroup().getMasterId()).isEqualTo(a.getId());
+		assertThat(a.getDuplicateGroup().isCanonicalised()).isFalse();
+		assertThat(b.getDuplicateGroup().isCanonicalised()).isTrue();
+		assertThat(ProductDuplicateGroups.isCanonicalisedDuplicate(b, vertical, null)).isFalse();
 	}
 
 	@Test
@@ -224,6 +241,8 @@ class ProductDuplicateGroupsTest {
 		assertThat(ProductDuplicateGroups.activeGroup(a)).isNull();
 		assertThat(ProductDuplicateGroups.isCanonicalisedDuplicate(a, vertical, null)).isFalse();
 		assertThat(ProductDuplicateGroups.isCanonicalisedDuplicate(b, vertical, null)).isFalse();
+		assertThat(a.getDuplicateGroup().isCanonicalised()).isFalse();
+		assertThat(b.getDuplicateGroup().isCanonicalised()).isFalse();
 	}
 
 	@Test

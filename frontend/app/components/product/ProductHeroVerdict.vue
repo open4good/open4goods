@@ -1,0 +1,321 @@
+<template>
+  <section
+    class="product-hero-verdict"
+    data-test="product-hero-verdict"
+    :aria-labelledby="titleId"
+  >
+    <h2 :id="titleId" class="product-hero-verdict__eyebrow">
+      {{ t('product.hero.verdict.title') }}
+    </h2>
+    <p v-if="sentence" class="product-hero-verdict__sentence">
+      {{ sentence }}
+    </p>
+    <ul class="product-hero-verdict__facts" role="list">
+      <li class="product-hero-verdict__fact">
+        <ImpactScore
+          v-if="impactScore != null && !notRated"
+          :score="impactScore"
+          variant="badge"
+          :v2="impactStatus"
+          :show-methodology="false"
+        />
+        <span
+          v-else
+          class="product-hero-verdict__chip product-hero-verdict__chip--unrated"
+        >
+          {{ t('product.hero.verdict.notRatedBadge') }}
+        </span>
+        <span class="product-hero-verdict__fact-text">
+          <strong>{{ t('product.hero.verdict.impactLabel') }}</strong>
+          <span>{{ impactDetail }}</span>
+        </span>
+      </li>
+      <li v-if="energyClass" class="product-hero-verdict__fact">
+        <ProductEnergyClassArrow :energy-class="energyClass" />
+        <span class="product-hero-verdict__fact-text">
+          <strong>{{ t('product.hero.verdict.energyLabel') }}</strong>
+          <span v-if="energyConsumptionLabel">{{
+            energyConsumptionLabel
+          }}</span>
+        </span>
+      </li>
+      <li v-if="priceDeltaLabel" class="product-hero-verdict__fact">
+        <span
+          class="product-hero-verdict__chip"
+          :class="`product-hero-verdict__chip--${priceTone}`"
+        >
+          {{ priceDeltaLabel }}
+        </span>
+        <span class="product-hero-verdict__fact-text">
+          <strong>{{ t('product.hero.verdict.priceLabel') }}</strong>
+          <span>{{ priceDetail }}</span>
+        </span>
+      </li>
+    </ul>
+    <button
+      type="button"
+      class="product-hero-verdict__link"
+      @click="emit('navigate', 'impact')"
+    >
+      {{ t('product.hero.verdict.methodLink') }}
+    </button>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, useId } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { ProductDto } from '~~/shared/api-client'
+import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
+import ProductEnergyClassArrow from '~/components/product/ProductEnergyClassArrow.vue'
+import { useProductVerdict } from '~/composables/useProductVerdict'
+import {
+  isImpactScoreNotRated,
+  resolveBetterThanPercent,
+  resolveImpactScoreV2,
+  resolveNotRatedReasonKey,
+} from '~/utils/_impact-score-v2'
+import { resolveAttributeRawValueByKey } from '~/utils/_product-attributes'
+import { resolveEnergyClass } from '~/utils/_product-energy-class'
+import { formatPrice } from '~/utils/_product-pricing'
+
+/**
+ * Nudger verdict of the product hero (fiche produit v3): one sentence on the
+ * price and the impact, then the three facts behind it (Impact Score, energy
+ * class, price against the usual price). It replaces the verdict chips and
+ * the separate Impact Score card: each fact is shown once.
+ */
+const props = defineProps<{
+  product: ProductDto
+  /** Score on 20 shown on the page (ImpactScore of the product). */
+  impactScore: number | null
+  /** Plural name of the vertical ("réfrigérateurs"). */
+  verticalPluralName?: string
+}>()
+
+const emit = defineEmits<{
+  (e: 'navigate', section: 'impact' | 'price'): void
+}>()
+
+const { t, n } = useI18n()
+const titleId = useId()
+
+const { impactVerdict, priceVerdict } = useProductVerdict(
+  computed(() => props.product)
+)
+
+const impactStatus = computed(() => resolveImpactScoreV2(props.product.scores))
+const notRated = computed(
+  () =>
+    props.impactScore == null || isImpactScoreNotRated(impactStatus.value)
+)
+
+/** `v2.<position>` or `v1.<level>`: the wording family of the impact phrase. */
+const impactPhraseKey = computed(() => {
+  if (notRated.value) return 'unrated'
+  const level = impactVerdict.value?.level
+  if (!level || level === 'insufficient') {
+    return impactStatus.value ? 'unrated' : 'v1.insufficient'
+  }
+  return impactStatus.value ? `v2.${level}` : `v1.${level}`
+})
+
+const priceLevel = computed(() => {
+  const level = priceVerdict.value?.level
+  return level && level !== 'insufficient' ? level : null
+})
+
+const sentence = computed(() => {
+  const impact = t(`product.hero.verdict.impact.${impactPhraseKey.value}`)
+  if (!priceLevel.value) {
+    return t('product.hero.verdict.sentenceImpactOnly', {
+      impact: t(`product.hero.verdict.impactLead.${impactPhraseKey.value}`),
+    })
+  }
+  return t('product.hero.verdict.sentence', {
+    price: t(`product.hero.verdict.price.${priceLevel.value}`),
+    impact,
+  })
+})
+
+const impactDetail = computed(() => {
+  if (notRated.value) {
+    // Same reason as ImpactScoreNotRated: too few criteria, or recalculating.
+    const status = impactStatus.value
+    if (status && isImpactScoreNotRated(status)) {
+      return resolveNotRatedReasonKey(status) === 'coverage'
+        ? t('components.impactScore.v2.notRatedCoverage', {
+            count: status.realCriteriaCount ?? 0,
+            total: status.totalCriteriaCount ?? 0,
+          })
+        : t('components.impactScore.v2.notRatedRecalculating')
+    }
+    return t('product.hero.verdict.notRatedDetail')
+  }
+  const items =
+    props.verticalPluralName?.trim() ||
+    t('components.impactScore.v2.productsFallback')
+  const status = impactStatus.value
+  if (status) {
+    const percent = resolveBetterThanPercent(status)
+    return percent != null
+      ? t('product.hero.verdict.betterThan', { percent, items })
+      : t(`components.impactScore.v2.positionLevels.${impactVerdict.value?.level}`)
+  }
+  const ranking = props.product.scores?.scores?.ECOSCORE?.ranking
+  const count = props.product.scores?.scores?.ECOSCORE?.absolute?.count
+  if (typeof ranking === 'number' && typeof count === 'number' && count > 1) {
+    const percent = Math.max(
+      0,
+      Math.min(Math.round((ranking / (count - 1)) * 100), 100)
+    )
+    return t('product.hero.verdict.betterThan', { percent, items })
+  }
+  return t(`product.verdict.levels.${impactVerdict.value?.level ?? 'unrated'}`)
+})
+
+const energyClass = computed(() => resolveEnergyClass(props.product))
+
+const energyConsumptionLabel = computed(() => {
+  const raw = resolveAttributeRawValueByKey(
+    props.product,
+    'ENERGY_CONSUMPTION_ANNUAL'
+  )
+  const value =
+    typeof raw === 'number' ? raw : Number.parseFloat(String(raw ?? ''))
+  if (!Number.isFinite(value) || value <= 0) {
+    return null
+  }
+  return t('product.hero.verdict.energyPerYear', {
+    value: n(value, { maximumFractionDigits: 0 }),
+  })
+})
+
+const priceDeltaLabel = computed(() => {
+  const deviation = priceVerdict.value?.deviationPercent
+  if (!priceLevel.value || typeof deviation !== 'number') {
+    return null
+  }
+  const sign = deviation > 0 ? '+' : deviation < 0 ? '−' : ''
+  return `${sign}${n(Math.abs(deviation))} %`
+})
+
+const priceTone = computed(() => {
+  if (priceLevel.value === 'good') return 'high'
+  if (priceLevel.value === 'poor') return 'mid'
+  return 'neutral'
+})
+
+const priceDetail = computed(() => {
+  const median = priceVerdict.value?.medianPrice
+  if (typeof median !== 'number') {
+    return ''
+  }
+  const currency =
+    props.product.offers?.bestPrice?.currency ??
+    props.product.offers?.bestNewOffer?.currency ??
+    'EUR'
+  return t('product.hero.verdict.vsUsual', {
+    price: formatPrice(median, n, currency),
+  })
+})
+</script>
+
+<style scoped>
+.product-hero-verdict {
+  padding: 1rem 1.1rem;
+  border-radius: 16px;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+}
+
+.product-hero-verdict__eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(var(--v-theme-text-neutral-strong));
+}
+
+.product-hero-verdict__sentence {
+  margin: 0.25rem 0 0.85rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: rgba(var(--v-theme-on-surface), 0.92);
+}
+
+.product-hero-verdict__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product-hero-verdict__fact {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.product-hero-verdict__fact-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  color: rgba(var(--v-theme-on-surface), 0.74);
+}
+
+.product-hero-verdict__fact-text strong {
+  font-size: 0.88rem;
+  color: rgba(var(--v-theme-on-surface), 0.92);
+}
+
+.product-hero-verdict__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 4.25rem;
+  padding: 0.65rem 0.7rem;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 1.05rem;
+  line-height: 1;
+  white-space: nowrap;
+  background: rgb(var(--v-theme-impact-tone-unrated-bg));
+  color: rgb(var(--v-theme-impact-tone-unrated-text));
+}
+
+.product-hero-verdict__chip--high {
+  background: rgb(var(--v-theme-impact-tone-high-bg));
+  color: rgb(var(--v-theme-impact-tone-high-text));
+}
+
+.product-hero-verdict__chip--mid {
+  background: rgb(var(--v-theme-impact-tone-mid-bg));
+  color: rgb(var(--v-theme-impact-tone-mid-text));
+}
+
+.product-hero-verdict__chip--unrated {
+  font-size: 0.85rem;
+}
+
+.product-hero-verdict__link {
+  margin-top: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: rgb(var(--v-theme-text-neutral-strong));
+  text-decoration: underline;
+  cursor: pointer;
+}
+</style>

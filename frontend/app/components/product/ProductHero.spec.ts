@@ -77,6 +77,27 @@ const stubs = {
       return () => h('div', { class: 'impact-score-stub' }, 'impact')
     },
   }),
+  ProductHeroVerdict: defineComponent({
+    name: 'ProductHeroVerdictStub',
+    props: {
+      impactScore: { type: Number, default: null },
+      verticalPluralName: { type: String, default: '' },
+    },
+    setup(props) {
+      return () =>
+        h('div', {
+          class: 'verdict-stub',
+          'data-score': String(props.impactScore),
+          'data-items': props.verticalPluralName,
+        })
+    },
+  }),
+  ProductHeroAlternative: defineComponent({
+    name: 'ProductHeroAlternativeStub',
+    setup() {
+      return () => h('div', { class: 'alternative-stub' })
+    },
+  }),
   ProductHeroGallery: defineComponent({
     name: 'ProductHeroGalleryStub',
     setup() {
@@ -212,15 +233,15 @@ describe('ProductHero', () => {
     expect(wrapper.get('.product-hero__title').text()).toContain(
       'Television ORBIT 43 pouces lcd'
     )
-    expect(wrapper.find('.product-hero__panel--pricing').exists()).toBe(true)
-    expect(wrapper.find('.product-hero__details-section').exists()).toBe(true)
+    expect(wrapper.find('.product-hero__buy').exists()).toBe(true)
+    expect(wrapper.find('.product-hero__decision').exists()).toBe(true)
 
     expect(
       wrapper.findComponent({ name: 'ProductHeroBackgroundStub' }).exists()
     ).toBe(false)
 
     // Default product has no images, so gallery should be hidden
-    expect(wrapper.find('.product-hero__gallery-section').exists()).toBe(false)
+    expect(wrapper.find('.product-hero__media').exists()).toBe(false)
 
     await wrapper.unmount()
   })
@@ -292,11 +313,11 @@ describe('ProductHero', () => {
       },
     })
 
-    expect(wrapper.find('.product-hero__gallery-section').exists()).toBe(true)
+    expect(wrapper.find('.product-hero__media').exists()).toBe(true)
     await wrapper.unmount()
   })
 
-  it('forwards the vertical home url to the impact score banner', async () => {
+  it('hands the impact score to the verdict, shown once', async () => {
     const wrapper = await mountSuspended(ProductHero, {
       props: {
         product: baseProduct,
@@ -304,14 +325,22 @@ describe('ProductHero', () => {
         popularAttributes: [],
         hasCategory: true,
         impactScore: 14,
-        verticalHomeUrl: 'climatiseurs',
+        verticalPluralName: 'climatiseurs',
       },
       global: { plugins: [createI18nInstance()], stubs },
     })
 
-    expect(
-      wrapper.get('.impact-score-stub').attributes('vertical-home-url')
-    ).toBe('climatiseurs')
+    const verdict = wrapper.get('.verdict-stub')
+    expect(verdict.attributes('data-score')).toBe('14')
+    expect(verdict.attributes('data-items')).toBe('climatiseurs')
+    expect(wrapper.findAll('.impact-score-stub')).toHaveLength(0)
+    await wrapper.unmount()
+  })
+
+  it('shows no alternative card without a category to compare in', async () => {
+    const wrapper = await mountComponent()
+
+    expect(wrapper.find('.alternative-stub').exists()).toBe(false)
     await wrapper.unmount()
   })
 })

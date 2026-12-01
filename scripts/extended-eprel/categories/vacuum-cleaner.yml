@@ -1,0 +1,124 @@
+# Fiche de collecte Extended EPREL : aspirateurs (POC GOU-3273).
+# Reprise du document `qualification-vacuum-cleaner` de GOU-3273, section 2 (30/11/2026).
+# Conventions : voir categories/laptop.yml.
+id: vacuum-cleaner
+name: Aspirateurs
+source: GOU-3273, document qualification-vacuum-cleaner, section 2 (30/11/2026)
+
+unitGroups:
+  years: &years {"an": "1", "ans": "1", "annee": "1", "annees": "1", "year": "1", "years": "1", "yr": "1", "yrs": "1",
+                 "mois": "1/12", "month": "1/12", "months": "1/12"}
+
+parameters:
+  - key: REPAIRABILITY_INDEX
+    level: G
+    type: number
+    unit: /10
+    units: {"/10": "1", "sur10": "1", "": "1"}
+    definition: note sur 10 de l'indice de reparabilite francais
+    sources: [tableau de notation du fabricant, distributeur francais]
+    scopes: [SKU]
+  - key: WARRANTY
+    level: D
+    type: number
+    unit: annees
+    units: *years
+    definition: duree de la garantie commerciale du fabricant, garantie du moteur exclue
+    sources: [fiche du fabricant, distributeur francais]
+    scopes: [SKU]
+  - key: MOTOR_WARRANTY_YEARS
+    level: D
+    type: number
+    unit: annees
+    units: *years
+    definition: duree de la garantie specifique du moteur, si elle est declaree
+    sources: [fiche du fabricant]
+    scopes: [SKU]
+  - key: MINAVAILABILITYSPAREPARTSYEARS
+    level: D
+    type: number
+    unit: annees
+    units: *years
+    definition: duree declaree de disponibilite des pieces detachees
+    sources: [documentation de l'indice de reparabilite francais, fiche du fabricant]
+    scopes: [SKU, FAMILY]
+  - key: BATTERY_USER_REPLACEABLE
+    level: D
+    type: boolean
+    definition: batterie remplacable par l'utilisateur sans outil special (appareils sans fil et robots)
+    sources: [manuel, indice de reparabilite francais]
+    scopes: [SKU, FAMILY]
+  - key: NOISE_LEVEL
+    level: D
+    type: number
+    unit: dB(A)
+    units: {"db(a)": "1", "dba": "1", "db": "1"}
+    definition: puissance acoustique declaree (IEC 60704-2-1) ; une pression acoustique est rejetee
+    sources: [fiche technique du fabricant]
+    scopes: [SKU]
+  - key: RATED_INPUT_POWER_W
+    level: D
+    type: number
+    unit: W
+    units: {"w": "1", "kw": "1000"}
+    definition: puissance d'entree nominale (aspirateurs filaires)
+    sources: [fiche technique, plaque signaletique]
+    scopes: [SKU]
+  - key: BATTERY_CAPACITY_WH
+    level: D
+    type: number
+    unit: Wh
+    units: {"wh": "1"}
+    definition: capacite de la batterie en wattheures, seulement si elle est ecrite en Wh
+    sources: [fiche technique]
+    scopes: [SKU]
+  - key: BATTERY_CHARGE_MAH
+    level: I
+    type: number
+    unit: mAh
+    units: {"mah": "1", "ah": "1000"}
+    definition: charge de la batterie en mAh, pour le calcul des Wh par le code
+    sources: [fiche technique]
+    scopes: [SKU]
+  - key: BATTERY_VOLTAGE_V
+    level: I
+    type: number
+    unit: V
+    units: {"v": "1"}
+    definition: tension nominale de la batterie, pour le calcul des Wh par le code
+    sources: [fiche technique]
+    scopes: [SKU]
+  - key: WEIGHT
+    level: D
+    type: number
+    unit: kg
+    units: {"kg": "1", "g": "0.001", "lb": "0.45359237", "lbs": "0.45359237"}
+    definition: poids de l'appareil seul
+    sources: [fiche technique]
+    scopes: [SKU]
+  - key: PCF_TOTAL_KGCO2E
+    level: D
+    type: number
+    unit: kg CO2e
+    units: {"kgco2e": "1", "kgco2eq": "1", "kgco2": "1", "kgeqco2": "1", "tco2e": "1000", "tco2eq": "1000"}
+    definition: empreinte carbone declaree par le fabricant, seulement si une fiche PCF ou EPD existe
+    sources: [fiche PCF ou EPD du fabricant]
+    scopes: [SKU]
+  - key: PRODUCT_TYPE
+    level: I
+    type: text
+    definition: type d'aspirateur (traineau avec sac, traineau sans sac, balai, a main, robot, balai laveur)
+    sources: [fiche du fabricant]
+    scopes: [SKU]
+
+derived:
+  # Calcul fait par le code : Wh = mAh x V / 1000, seulement si BATTERY_CAPACITY_WH manque.
+  - key: BATTERY_CAPACITY_WH
+    rule: mah_volt_to_wh
+    inputs: [BATTERY_CHARGE_MAH, BATTERY_VOLTAGE_V]
+
+ignored:
+  - autonomie annoncee
+  - puissance d'aspiration en AW ou en Pa
+  - mentions "silencieux" et "longue duree"
+  - valeurs de l'ancien label energie annule (kWh/an, classes d'efficacite de depoussierage)

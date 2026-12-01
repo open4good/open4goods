@@ -15,6 +15,8 @@ import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.util.ProductModelCandidateHelper.ModelCandidateSource;
 
+import tools.jackson.databind.json.JsonMapper;
+
 class ProductTest
 {
 
@@ -86,6 +88,39 @@ class ProductTest
 
                 assertFalse(product.removeDatasourceData("rakuten.com"));
                 assertFalse(product.removeDatasourceData(" "));
+        }
+
+        @Test
+        void removeDatasourceDataRemovesTheRecordAttribution()
+        {
+                Product product = new Product(3L);
+                product.getSourceAttributions().put("fr-indice-durabilite", attribution("3600000000001"));
+                product.getSourceAttributions().put("fr-indice-reparabilite", attribution("3600000000001"));
+
+                assertTrue(product.removeDatasourceData("fr-indice-durabilite"));
+
+                assertEquals(Set.of("fr-indice-reparabilite"), product.getSourceAttributions().keySet());
+                assertFalse(product.removeDatasourceData("fr-indice-durabilite"));
+        }
+
+        @Test
+        void sourceAttributionsSurviveAJsonRoundTrip()
+        {
+                Product product = new Product(4L);
+                product.getSourceAttributions().put("fr-indice-durabilite", attribution("3600000000001"));
+                product.getSourceAttributions().put("fr-indice-reparabilite",
+                                new SourceAttribution("42", null, null, 1_764_547_200_000L, "h2"));
+                JsonMapper mapper = JsonMapper.builder().build();
+
+                Product read = mapper.readValue(mapper.writeValueAsString(product), Product.class);
+
+                assertEquals(product.getSourceAttributions(), read.getSourceAttributions());
+        }
+
+        private static SourceAttribution attribution(String recordId)
+        {
+                return new SourceAttribution(recordId, "https://www.data.gouv.fr/fr/datasets/indice/#" + recordId,
+                                1_764_460_800_000L, 1_764_547_200_000L, "h1");
         }
 
         private SourcedAttribute source(String datasource, String value)

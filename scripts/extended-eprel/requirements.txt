@@ -1,0 +1,4 @@
+# Extended EPREL collect (POC GOU-3274). Versions checked on PyPI on 2026-11-30.
+jsonschema==4.26.0
+PyYAML==6.0.4
+pypdf==7.2.0

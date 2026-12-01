@@ -372,14 +372,14 @@ nudgeToolConfig:
         en: "standard-capacity"
         fr: "capacite-scandard"
       caption:
-        en: "10 - 14 settings"
-        fr: "10 - 14 couverts"
+        en: "10 - 13 settings"
+        fr: "10 - 13 couverts"
       title:
         en: "Standard Capacity"
         fr: "Capacité Standard"
       description:
-        en: "Dishwashers with 10 to 14 place settings."
-        fr: "Lave-vaisselles de 10 à 14 couverts."
+        en: "Dishwashers with 10 to 13 place settings."
+        fr: "Lave-vaisselles de 10 à 13 couverts."
 
     - id: "capacity_large"
       group: "capacity"
@@ -542,14 +542,14 @@ subsets:
     en: "standard-capacity"
     fr: "capacite-scandard"
   caption:
-    en: "10 - 14 settings"
-    fr: "10 - 14 couverts"
+    en: "10 - 13 settings"
+    fr: "10 - 13 couverts"
   title:
     en: "Standard Capacity"
     fr: "Capacité Standard"
   description:
-    en: "Dishwashers with 10 to 14 place settings."
-    fr: "Lave-vaisselles de 10 à 14 couverts."
+    en: "Dishwashers with 10 to 13 place settings."
+    fr: "Lave-vaisselles de 10 à 13 couverts."
 
 - id: "capacity_large"
   group: "capacity"

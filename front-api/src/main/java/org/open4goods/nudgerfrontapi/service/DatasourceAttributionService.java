@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.open4goods.model.constants.UrlConstants;
+import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.nudgerfrontapi.config.properties.AffiliationPartnersProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductSourceDto;
 import org.slf4j.Logger;
@@ -40,6 +41,10 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * {@code null}, whatever its file holds: a merchant (for instance {@code amazon.fr.yml}, whose {@code portalUrl} is an
  * affiliation link) or a source without file never gets a link (GOU-2302). Nothing is guessed nor taken from the
  * affiliation partners, and only absolute {@code http(s)} URLs are kept.
+ * </p>
+ * <p>
+ * A credited source also gets the record the product was enriched from ({@code Product.sourceAttributions}, P0-5,
+ * GOU-3302): its URL and dates. The same rule applies: a source that is not credited never exposes them.
  * </p>
  */
 @Service
@@ -118,30 +123,57 @@ public class DatasourceAttributionService {
      * @return one description per distinct non-blank name; the licence fields are null when not stated
      */
     public List<ProductSourceDto> describe(Collection<String> datasourceNames) {
+        return describe(datasourceNames, Map.of());
+    }
+
+    /**
+     * Describes the given sources, sorted by name (case insensitive), with the record each one enriched the product
+     * from (P0-5, GOU-3302).
+     *
+     * @param datasourceNames the source names, as in {@code Product.datasourceCodes}; may be null
+     * @param attributions    {@code Product.sourceAttributions}, by source name; may be null
+     * @return one description per distinct non-blank name; the licence and record fields are null when not stated
+     */
+    public List<ProductSourceDto> describe(Collection<String> datasourceNames,
+            Map<String, SourceAttribution> attributions) {
         if (datasourceNames == null || datasourceNames.isEmpty()) {
             return List.of();
         }
         Map<String, DatasourceConfig> current = configs.get();
+        Map<String, SourceAttribution> attributionsByKey = new HashMap<>();
+        if (attributions != null) {
+            attributions.forEach((name, attribution) -> {
+                if (StringUtils.hasText(name) && attribution != null) {
+                    attributionsByKey.putIfAbsent(key(name), attribution);
+                }
+            });
+        }
         return datasourceNames.stream()
                 .filter(StringUtils::hasText)
                 .distinct()
                 .sorted(BY_NAME)
-                .map(name -> describe(name, current.get(key(name))))
+                .map(name -> describe(name, current.get(key(name)), attributionsByKey.get(key(name))))
                 .toList();
     }
 
     /**
-     * @param name   source name
-     * @param config its datasource configuration, or null when the api does not know it
+     * @param name        source name
+     * @param config      its datasource configuration, or null when the api does not know it
+     * @param attribution the record the product was enriched from, or null
      * @return the description; every field but the name is null unless the configuration declares a licence or an
      *         attribution, so that no merchant link is ever exposed
      */
-    private static ProductSourceDto describe(String name, DatasourceConfig config) {
+    private static ProductSourceDto describe(String name, DatasourceConfig config, SourceAttribution attribution) {
         if (config == null || !config.declaresAttribution()) {
             return new ProductSourceDto(name, null, null, null, null);
         }
+        if (attribution == null) {
+            return new ProductSourceDto(name, config.portalUrl(), config.license(), config.licenseUrl(),
+                    config.attribution());
+        }
         return new ProductSourceDto(name, config.portalUrl(), config.license(), config.licenseUrl(),
-                config.attribution());
+                config.attribution(), httpUrl(attribution.recordUrl()), attribution.sourceUpdatedAt(),
+                attribution.retrievedAt());
     }
 
     /**

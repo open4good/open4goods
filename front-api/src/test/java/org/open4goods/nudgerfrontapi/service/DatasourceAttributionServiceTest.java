@@ -7,7 +7,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.constants.UrlConstants;
+import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.nudgerfrontapi.dto.product.ProductSourceDto;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -110,6 +113,40 @@ class DatasourceAttributionServiceTest {
                         new ProductSourceDto("icecat.biz", null, null, null, null),
                         new ProductSourceDto("open-prices", "https://prices.openfoodfacts.org/", null,
                                 "https://opendatacommons.org/licenses/odbl/1-0/", "Open Food Facts contributors"));
+    }
+
+    /**
+     * The record of a credited source gives its link and dates (GOU-3302); a source that is not credited exposes
+     * none of them, and only an absolute http(s) record URL is kept.
+     */
+    @Test
+    void describesTheRecordOfTheCreditedSourcesOnly() {
+        server.expect(requestTo("http://api.test/datasources"))
+                .andRespond(withSuccess(CONFIGS, MediaType.APPLICATION_JSON));
+        service.refresh();
+        Map<String, SourceAttribution> attributions = new HashMap<>();
+        attributions.put("Data-Gouv", new SourceAttribution("3600000000001",
+                "https://www.data.gouv.fr/fr/datasets/indice/#3600000000001", 1_764_460_800_000L, 1_764_547_200_000L,
+                "h1"));
+        attributions.put("open-prices", new SourceAttribution("p", "javascript:alert(1)", null, 5L, "h2"));
+        attributions.put("amazon.fr", new SourceAttribution("a", "https://www.amazon.fr/dp/a", 1L, 2L, "h3"));
+        attributions.put("darty.com", null);
+
+        assertThat(service.describe(List.of("amazon.fr", "darty.com", "data-gouv", "open-prices"), attributions))
+                .containsExactly(
+                        new ProductSourceDto("amazon.fr", null, null, null, null),
+                        new ProductSourceDto("darty.com", null, null, null, null),
+                        new ProductSourceDto("data-gouv", "https://www.data.gouv.fr/", "Licence Ouverte 2.0",
+                                "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+                                "Producteurs, via data.gouv.fr",
+                                "https://www.data.gouv.fr/fr/datasets/indice/#3600000000001", 1_764_460_800_000L,
+                                1_764_547_200_000L),
+                        new ProductSourceDto("open-prices", "https://prices.openfoodfacts.org/", null,
+                                "https://opendatacommons.org/licenses/odbl/1-0/", "Open Food Facts contributors",
+                                null, null, 5L));
+        assertThat(service.describe(List.of("data-gouv"), null)).containsExactly(
+                new ProductSourceDto("data-gouv", "https://www.data.gouv.fr/", "Licence Ouverte 2.0",
+                        "https://www.etalab.gouv.fr/licence-ouverte-open-licence/", "Producteurs, via data.gouv.fr"));
     }
 
     @Test
