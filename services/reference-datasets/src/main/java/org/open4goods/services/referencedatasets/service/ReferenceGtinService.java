@@ -47,19 +47,42 @@ public class ReferenceGtinService {
             }
             String code = raw.trim();
             BarcodeValidationService.Verdict verdict = barcodeValidationService.verdict(code);
-            SimpleEntry<BarcodeType, String> sanitized = barcodeValidationService.sanitize(code);
-            if (verdict == BarcodeValidationService.Verdict.INVALID || sanitized == null
-                    || !StringUtils.isNumeric(sanitized.getValue())) {
+            String gtin = accepted(code, verdict);
+            if (gtin == null) {
                 report.reject(ReferenceImportReport.REJECTED_INVALID_GTIN);
                 continue;
             }
             if (verdict == BarcodeValidationService.Verdict.RESTRICTED) {
                 report.restrictedGtin();
             }
-            if (gtins.add(sanitized.getValue())) {
+            if (gtins.add(gtin)) {
                 report.validGtin();
             }
         }
         return gtins;
+    }
+
+    /**
+     * Same filter as {@link #normalize}, for one code and without counting: lets a provider key
+     * its lines by GTIN while reading, before {@link #normalize} counts the kept record.
+     *
+     * @param raw code as published by the source
+     * @return the sanitised 13-digit code, {@code null} when blank or invalid
+     */
+    public String accepted(String raw) {
+        if (StringUtils.isBlank(raw)) {
+            return null;
+        }
+        String code = raw.trim();
+        return accepted(code, barcodeValidationService.verdict(code));
+    }
+
+    private String accepted(String code, BarcodeValidationService.Verdict verdict) {
+        SimpleEntry<BarcodeType, String> sanitized = barcodeValidationService.sanitize(code);
+        if (verdict == BarcodeValidationService.Verdict.INVALID || sanitized == null
+                || !StringUtils.isNumeric(sanitized.getValue())) {
+            return null;
+        }
+        return sanitized.getValue();
     }
 }

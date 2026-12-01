@@ -235,6 +235,9 @@ class FrDurabilityIndexProviderTest {
         assertThat(AbstractDataGouvConsolidationProvider.cleanModel("10017726_ED50QT01FHD-RE")).isEqualTo("ED50QT01FHD-RE");
         assertThat(AbstractDataGouvConsolidationProvider.cleanModel("ES_NFA814TWA")).isEqualTo("ES_NFA814TWA");
         assertThat(AbstractDataGouvConsolidationProvider.cleanModel("K-55A65/P")).isEqualTo("K-55A65/P");
+        assertThat(AbstractDataGouvConsolidationProvider.cleanModel("LLV44W code 8012095")).isEqualTo("LLV44W");
+        assertThat(AbstractDataGouvConsolidationProvider.cleanModel("Lave_Linge_Top_LT610-L2b_code modele 8011220"))
+                .isEqualTo("Lave_Linge_Top_LT610-L2b");
         assertThat(AbstractDataGouvConsolidationProvider.cleanCell(" Lave-linge ŕ  hublot\t")).isEqualTo("Lave-linge à hublot");
         assertThat(AbstractDataGouvConsolidationProvider.cleanCell("\t ")).isNull();
         assertThat(AbstractDataGouvConsolidationProvider.brandKey("Miele & Cie. KG"))
