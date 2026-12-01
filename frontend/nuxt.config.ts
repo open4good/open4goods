@@ -708,6 +708,10 @@ export default defineNuxtConfig({
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.
       usualPriceMerchantOnly: false,
+      // Blog article body rendered by <ContentRenderer> from the `blog` collection document (MDC chain,
+      // GOU-3260) instead of the markdown-it HTML string. Off by default; NUXT_PUBLIC_BLOG_MDC_RENDERER=true
+      // on beta until the switch in production (GOU-3265).
+      blogMdcRenderer: false,
       staticServer: process.env.STATIC_SERVER || 'https://static.nudger.fr',
       plausible: {
         domain: PLAUSIBLE_DOMAIN,

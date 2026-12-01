@@ -1,0 +1,188 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * Blog articles with the MDC chain (GOU-3260): the same build runs twice, flag off on the default
+ * server and NUXT_PUBLIC_BLOG_MDC_RENDERER=true on CI_APP_MDC_PORT (playwright.ci.config.ts).
+ * Checks what GOU-3078 checks on the guides (no 404 after hydration, no hydration message, body
+ * readable without JavaScript), the widgets, and an unchanged <head> between both chains.
+ */
+const MDC_URL = `http://127.0.0.1:${process.env.CI_APP_MDC_PORT ?? 4109}`
+
+const TV_SIZE = '/blog/quelle-taille-de-tv-choisir-pour-son-salon'
+const WASHING_MACHINE = '/blog/comment-bien-choisir-sa-machine-a-laver'
+
+// Widgets and calculator, a long article with links, no description, a leading `#` heading.
+const HEAD_ARTICLES = [
+  TV_SIZE,
+  WASHING_MACHINE,
+  '/blog/classe-energetique-a-a-g-etiquette-ou-impact-score',
+  '/blog/nudger-v1-0-c-est-parti',
+  '/blog/realiser-des-achats-responsables-en-ligne',
+]
+
+const HYDRATION_MESSAGE = /hydration/i
+const SEO_HEAD_TAGS =
+  /<title>[\s\S]*?<\/title>|<meta [^>]*>|<link [^>]*rel="(?:canonical|alternate)"[^>]*>|<script[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/g
+
+/** Title, meta, canonical, alternates and JSON-LD of the server-rendered page, origin removed. */
+const seoHead = async (
+  request: {
+    get: (url: string) => Promise<{ status(): number; text(): Promise<string> }>
+  },
+  origin: string,
+  path: string
+) => {
+  const response = await request.get(`${origin}${path}`)
+  expect(response.status(), `${origin}${path}`).toBe(200)
+  const head = /<head>([\s\S]*?)<\/head>/.exec(await response.text())?.[1] ?? ''
+  return (head.match(SEO_HEAD_TAGS) ?? []).map(tag =>
+    tag.replaceAll(origin, 'ORIGIN')
+  )
+}
+
+const waitForHydration = async (page: Page) => {
+  await page.waitForLoadState('networkidle')
+  await page.waitForFunction(() => {
+    const root = document.querySelector('#__nuxt') as
+      (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } }) | null
+    return root?.__vue_app__?.$nuxt?.isHydrating === false
+  })
+}
+
+const expectArticleBody = async (page: Page) => {
+  await expect(page.locator('.error-page')).toHaveCount(0)
+  await expect(page.locator('[data-test="article-title"]')).toHaveCount(1)
+  await expect(
+    page.locator('[data-test="article-body"] p').first()
+  ).toBeVisible()
+  // Every link of the body keeps its text (the guides' component map lost it before GOU-3260).
+  const links = page.locator('[data-test="article-body"] a.docs-content-link')
+  for (const text of await links.allInnerTexts()) {
+    expect(text.trim(), 'link text').not.toBe('')
+  }
+}
+
+test('keeps the <head> and JSON-LD of the HTML chain', async ({
+  request,
+  baseURL,
+}) => {
+  for (const path of HEAD_ARTICLES) {
+    expect(await seoHead(request, MDC_URL, path), path).toEqual(
+      await seoHead(request, baseURL!, path)
+    )
+  }
+})
+
+test.describe('with the MDC chain', () => {
+  test.use({ baseURL: MDC_URL })
+
+  for (const path of [TV_SIZE, WASHING_MACHINE]) {
+    test(`${path} renders and hydrates without error`, async ({ page }) => {
+      const errors: string[] = []
+      page.on('pageerror', error => errors.push(error.message))
+      page.on('console', message => {
+        if (HYDRATION_MESSAGE.test(message.text())) {
+          errors.push(`${message.type()}: ${message.text()}`)
+        }
+      })
+
+      const response = await page.goto(path)
+      expect(response?.status()).toBe(200)
+      await waitForHydration(page)
+
+      await expectArticleBody(page)
+      // The stub serves TV products only: elsewhere the widgets hide themselves once hydrated.
+      if (path === TV_SIZE) {
+        await expect(
+          page.locator('[data-test="article-product-widget"]')
+        ).toHaveCount(3)
+      }
+      expect(errors, 'page errors and hydration messages').toEqual([])
+    })
+  }
+
+  test('renders the TV size calculator in place of its directive', async ({
+    page,
+  }) => {
+    await page.goto(TV_SIZE)
+    await waitForHydration(page)
+    await expect(
+      page.locator(
+        '[data-test="article-body"] [data-test="tv-size-calculator"]'
+      )
+    ).toBeVisible()
+    await expect(page.locator('[data-test="article-body"]')).not.toContainText(
+      '[assistant]'
+    )
+  })
+
+  test('loads another article through /api/blog/documents in in-app navigation', async ({
+    page,
+  }) => {
+    await page.goto(TV_SIZE)
+    await waitForHydration(page)
+
+    const document = page.waitForResponse(response =>
+      response.url().includes('/api/blog/documents/')
+    )
+    await page.evaluate(path => {
+      const root = document.querySelector('#__nuxt') as Element & {
+        __vue_app__: { $nuxt: { $router: { push: (to: string) => unknown } } }
+      }
+      return root.__vue_app__.$nuxt.$router.push(path)
+    }, WASHING_MACHINE)
+
+    expect((await document).status()).toBe(200)
+    await expect(page).toHaveURL(new RegExp(`${WASHING_MACHINE}$`))
+    await page.waitForLoadState('networkidle')
+    await expectArticleBody(page)
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('renders its body', async ({ page }) => {
+      const response = await page.goto(TV_SIZE)
+      expect(response?.status()).toBe(200)
+
+      const firstParagraph = page
+        .locator('[data-test="article-body"] p')
+        .first()
+      await expect(firstParagraph).toBeVisible()
+      const effectiveOpacity = await firstParagraph.evaluate(element => {
+        let opacity = 1
+        for (
+          let node: Element | null = element;
+          node;
+          node = node.parentElement
+        ) {
+          opacity *= Number(getComputedStyle(node).opacity)
+        }
+        return opacity
+      })
+      expect(
+        effectiveOpacity,
+        'opacity of the first paragraph and its ancestors'
+      ).toBe(1)
+    })
+  })
+})
+
+test.describe('without JavaScript, both chains', () => {
+  test.use({ javaScriptEnabled: false })
+
+  // Real MDC parse: `[assistant]` is an inline span there, which once leaked as visible text.
+  test('render the same body text', async ({ page, baseURL }) => {
+    const bodyText = async (origin: string, path: string) => {
+      await page.goto(`${origin}${path}`)
+      return (await page.locator('.article-body').first().innerText())
+        .replace(/\s+/g, ' ')
+        .trim()
+    }
+    for (const path of HEAD_ARTICLES) {
+      expect(await bodyText(MDC_URL, path), path).toBe(
+        await bodyText(baseURL!, path)
+      )
+    }
+  })
+})
