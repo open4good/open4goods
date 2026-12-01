@@ -153,7 +153,20 @@ Défauts relevés :
 4. **Catégorie** : libellé réparé (`ŕ` vers `à`), puis table de correspondance vers la verticale
    (`Lave-vaisselle` vers `dishwasher`, `Lave-linge*` vers `washing-machine`, `Smartphone` vers
    `smartphones`, le reste vers aucune).
-5. **Projection** : le GTIN fait foi. Si le produit trouvé appartient à une autre verticale que
+5. **Mis en œuvre (GOU-3307, fichier du 2026-12-01, 4 822 lignes)** : `FrRepairabilityIndexProvider`.
+   Une ligne à GTIN valide est gardée quelle que soit sa catégorie (portables et aspirateurs sans
+   verticale, pour `ENRICH_EXISTING`) ; la clé de dédoublonnage est le GTIN normalisé (un UPC-A
+   `199642183643` devient `0199642183643`). `date_calcul` est comparée au jour (35 lignes publient
+   `2026-05-26 00:00:00`). Distributeurs exclus de la marque et perdants à date égale : TD SYNNEX,
+   BOULANGER, FNAC DARTY (et sa raison sociale), Cdiscount, BTLEC EST, INGRAM MICRO. Essentielb et
+   Listo restent des marques (repli marque/modèle des lave-vaisselle). Le suffixe `code 80xxxxx`
+   (et `_code modele 80xxxxx`) est retiré de `nom_modele`. Motifs du rapport : `CUSTOMS_CODE` (SH4,
+   Dell), `INVALID_GTIN` (code numérique refusé hors verticale cible : Nilfisk, Cdiscount),
+   `NO_GTIN_OUTSIDE_VERTICALS` (référence commerciale hors verticale cible). Le payload garde
+   `id_unique`, `date_calcul`, `datagouv_dataset_id`, `datagouv_resource_id` et
+   `datagouv_organization_or_owner` ; les lignes perdantes ne sont pas reprises (pas
+   d'`otherPublishers`) : elles restent dans le fichier mis en cache.
+6. **Projection** : le GTIN fait foi. Si le produit trouvé appartient à une autre verticale que
    celle de la catégorie, la valeur est projetée et le cas est compté dans le rapport
    ("verticale incohérente").
 

@@ -35,6 +35,15 @@ class ReferenceGtinServiceTest {
     }
 
     @Test
+    void acceptedAppliesTheSameFilterWithoutCounting() {
+        assertThat(service.accepted(" 036000291452 ")).isEqualTo("0036000291452");
+        assertThat(service.accepted("2000000000008")).isEqualTo("2000000000008");
+        assertThat(service.accepted("4006381333932")).isNull();
+        assertThat(service.accepted("128471251")).as("Nilfisk article number").isNull();
+        assertThat(service.accepted("")).isNull();
+    }
+
+    @Test
     void nullInputGivesNoCode() {
         assertThat(service.normalize(null, new ReferenceImportReport("x"))).isEmpty();
         assertThat(service.normalize(List.of(), new ReferenceImportReport("x"))).isEmpty();

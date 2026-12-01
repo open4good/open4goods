@@ -111,8 +111,12 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
     private static final Pattern NUMERIC_CODE = Pattern.compile("\\d{8,14}");
     /** Article number before the model: {@code 10019426_HI32T01HD-EL}, {@code 31021068 - THASN276TM7-S}. */
     private static final Pattern NUMERIC_PREFIX = Pattern.compile("^(\\d+_|\\d{6,} - )");
-    /** Article number or code after the model: {@code WEG 885 WCS - 12738480}, {@code MTWE71484WFR_869991643680}. */
-    private static final Pattern NUMERIC_SUFFIX = Pattern.compile("( - \\d{6,}|_\\d{6,})$");
+    /**
+     * Article number or code after the model: {@code WEG 885 WCS - 12738480},
+     * {@code MTWE71484WFR_869991643680}, {@code LLV44W code 8012095}, {@code LT610-L2b_code modele 8011220}.
+     */
+    private static final Pattern NUMERIC_SUFFIX = Pattern.compile("( - \\d{6,}|_\\d{6,}|[ _]code( modele)? \\d{6,})$",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern FR_SUFFIX = Pattern.compile("_FR$", Pattern.CASE_INSENSITIVE);
     private static final Pattern YEARS = Pattern.compile("(>|<)?\\s*(\\d+)");
     private static final Pattern NON_ALPHANUMERIC = Pattern.compile("[^A-Z0-9]+");
@@ -179,7 +183,8 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
      * @param schemaName name of the schema, e.g. {@code etalab/indice-durabilite-televiseur}, used
      *                   to find the resource again when its identifier changed
      * @param vertical   target vertical of the lines of this dataset, used for the page fallback of
-     *                   {@link #recordUrl}
+     *                   {@link #recordUrl}; {@code null} when the file holds several categories and
+     *                   the subclass overrides that fallback
      */
     public record DataGouvDataset(String datasetId, String resourceId, String schemaName, String vertical) {
 
@@ -356,22 +361,49 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
                 Map<String, String> row = cleanRow(lines.next());
                 report.lineRead();
                 String vertical = vertical(row.get(COL_CATEGORIE));
+                String key = retainKey(row, vertical, report);
+                if (key == null) {
+                    continue;
+                }
                 if (vertical == null) {
-                    report.reject(REJECTED_UNKNOWN_CATEGORY);
-                    continue;
+                    row.remove(COL_CATEGORIE);
+                } else {
+                    row.put(COL_CATEGORIE, vertical);
                 }
-                String modelId = row.get(COL_ID_MODELE);
-                if (modelId == null) {
-                    report.reject(REJECTED_MISSING_MODEL_ID);
-                    continue;
-                }
-                row.put(COL_CATEGORIE, vertical);
-                kept.merge(vertical + '|' + modelId, row, (previous, current) -> {
+                kept.merge(key, row, (previous, current) -> {
                     report.duplicateArbitrated();
                     return isMoreRecent(current, previous) ? current : previous;
                 });
             }
         }
+    }
+
+    /**
+     * Key under which a line is deduplicated, the most recent line of a key being kept
+     * ({@link #isMoreRecent}). By default, a line needs a target vertical and an {@code id_modele},
+     * and is keyed by both.
+     *
+     * @param row      cleaned line
+     * @param vertical target vertical of its {@code categorie_produit}, {@code null} when none
+     * @param report   counters of the run, where a rejected line is counted with its reason
+     * @return the key, {@code null} to reject the line
+     */
+    protected String retainKey(Map<String, String> row, String vertical, ReferenceImportReport report) {
+        if (vertical == null) {
+            report.reject(REJECTED_UNKNOWN_CATEGORY);
+            return null;
+        }
+        String modelId = row.get(COL_ID_MODELE);
+        if (modelId == null) {
+            report.reject(REJECTED_MISSING_MODEL_ID);
+            return null;
+        }
+        return vertical + '|' + modelId;
+    }
+
+    /** @return the GTIN form of {@code code}, {@code null} when it is none; nothing is counted */
+    protected String acceptedGtin(String code) {
+        return gtinService.accepted(code);
     }
 
     private String vertical(String category) {
@@ -381,13 +413,34 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
         return tables().verticals().get(brandKey(category));
     }
 
-    /** ISO dates compare as text; a missing date is older than any date. */
-    private static boolean isMoreRecent(Map<String, String> candidate, Map<String, String> current) {
-        int byComputation = StringUtils.compare(candidate.get(COL_DATE_CALCUL), current.get(COL_DATE_CALCUL), false);
+    /**
+     * Whether {@code candidate} replaces {@code current} under the same key: the most recent
+     * {@code date_calcul} (day precision), then the most recent {@code last_modified}.
+     *
+     * @param candidate line read last
+     * @param current   line kept so far
+     * @return {@code true} to keep {@code candidate}
+     */
+    protected boolean isMoreRecent(Map<String, String> candidate, Map<String, String> current) {
+        int byComputation = compareComputationDates(candidate, current);
         if (byComputation != 0) {
             return byComputation > 0;
         }
-        return StringUtils.compare(candidate.get(COL_LAST_MODIFIED), current.get(COL_LAST_MODIFIED), false) > 0;
+        return compareLastModified(candidate, current) > 0;
+    }
+
+    /**
+     * ISO dates compare as text, cut to the day: some producers publish {@code 2026-05-26 00:00:00}.
+     * A missing date is older than any date.
+     */
+    protected static int compareComputationDates(Map<String, String> a, Map<String, String> b) {
+        return StringUtils.compare(StringUtils.left(a.get(COL_DATE_CALCUL), 10),
+                StringUtils.left(b.get(COL_DATE_CALCUL), 10), false);
+    }
+
+    /** ISO timestamps compare as text; a missing one is older than any. */
+    protected static int compareLastModified(Map<String, String> a, Map<String, String> b) {
+        return StringUtils.compare(a.get(COL_LAST_MODIFIED), b.get(COL_LAST_MODIFIED), false);
     }
 
     private ReferenceRecord toRecord(Map<String, String> row, ReferenceImportReport report) {
@@ -430,13 +483,13 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
      *         page of the consolidated dataset of the line's vertical
      */
     protected String recordUrl(Map<String, String> row) {
-        String url = row.get(COL_URL_NOTATION);
-        if (url != null && (url.startsWith("https://") || url.startsWith("http://"))) {
+        String url = httpUrl(row.get(COL_URL_NOTATION));
+        if (url != null) {
             return url;
         }
-        String producerDataset = row.get(COL_DATASET_ID);
-        if (producerDataset != null && producerDataset.matches("[0-9a-f]{24}")) {
-            return "https://www.data.gouv.fr/datasets/" + producerDataset;
+        String producerPage = producerDatasetPage(row);
+        if (producerPage != null) {
+            return producerPage;
         }
         String vertical = row.get(COL_CATEGORIE);
         return datasets().stream()
@@ -444,6 +497,19 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No dataset for vertical " + vertical))
                 .pageUrl();
+    }
+
+    /** @return {@code value} when it is an HTTP(S) URL, else {@code null} */
+    protected static String httpUrl(String value) {
+        return value != null && (value.startsWith("https://") || value.startsWith("http://")) ? value : null;
+    }
+
+    /** @return the data.gouv page of the producer's dataset of the line, {@code null} when unknown */
+    protected static String producerDatasetPage(Map<String, String> row) {
+        String producerDataset = row.get(COL_DATASET_ID);
+        return producerDataset != null && producerDataset.matches("[0-9a-f]{24}")
+                ? "https://www.data.gouv.fr/datasets/" + producerDataset
+                : null;
     }
 
     private static Instant sourceUpdatedAt(String lastModified) {
@@ -468,12 +534,18 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
         if (producer == null) {
             return null;
         }
-        Tables lookup = tables();
-        String key = brandKey(producer);
-        if (lookup.retailers().contains(key)) {
+        if (isRetailer(producer)) {
             return null;
         }
-        return lookup.brandAliases().getOrDefault(key, producer);
+        return tables().brandAliases().getOrDefault(brandKey(producer), producer);
+    }
+
+    /**
+     * @param producer cleaned {@code nom_metteur_sur_le_marche}
+     * @return whether the producer is a retailer of the common or source table
+     */
+    protected boolean isRetailer(String producer) {
+        return producer != null && tables().retailers().contains(brandKey(producer));
     }
 
     /**
