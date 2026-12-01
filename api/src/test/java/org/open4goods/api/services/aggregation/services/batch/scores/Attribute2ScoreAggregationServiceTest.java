@@ -160,6 +160,46 @@ class Attribute2ScoreAggregationServiceTest {
                 .containsEntry(Attribute2ScoreAggregationService.SCORE_SOURCE_METADATA, "eprel");
     }
 
+    @Test
+    void scoreRecordsTheSourceUpdateOfTheAttributedRecord() {
+        VerticalConfig verticalConfig = buildVerticalConfig(false);
+        Product product = productWithAttribute(1L, "REPAIR", "8.0");
+        org.open4goods.model.attribute.SourcedAttribute official = new org.open4goods.model.attribute.SourcedAttribute();
+        official.setDataSourcename("fr-indice-reparabilite");
+        official.setValue("8.0");
+        org.open4goods.model.attribute.SourcedAttribute other = new org.open4goods.model.attribute.SourcedAttribute();
+        other.setDataSourcename("rakuten.com");
+        other.setValue("3.0");
+        product.getAttributes().getIndexed().get("REPAIR").setSource(new java.util.HashSet<>(List.of(official, other)));
+        product.getSourceAttributions().put("fr-indice-reparabilite", new org.open4goods.model.product.SourceAttribution(
+                "42", "https://www.data.gouv.fr/fr/datasets/indice/", 1_764_460_800_000L, 1_764_547_200_000L, "h"));
+        // Attributed, but its value lost: its date must not be reported.
+        product.getSourceAttributions().put("rakuten.com", new org.open4goods.model.product.SourceAttribution(
+                "r", null, 1_764_633_600_000L, 1_764_633_600_000L, "h"));
+
+        aggregate(List.of(product), verticalConfig);
+
+        assertThat(product.getScores().get("REPAIR").getMetadatas())
+                .containsEntry(Attribute2ScoreAggregationService.SCORE_SOURCE_METADATA, "fr-indice-reparabilite")
+                .containsEntry(Attribute2ScoreAggregationService.SCORE_SOURCE_UPDATED_AT_METADATA,
+                        "2025-11-30T00:00:00Z");
+    }
+
+    @Test
+    void scoreHasNoSourceUpdateWithoutAttribution() {
+        VerticalConfig verticalConfig = buildVerticalConfig(false);
+        Product product = productWithAttribute(1L, "REPAIR", "8.0");
+        org.open4goods.model.attribute.SourcedAttribute eprel = new org.open4goods.model.attribute.SourcedAttribute();
+        eprel.setDataSourcename("eprel");
+        eprel.setValue("8.0");
+        product.getAttributes().getIndexed().get("REPAIR").setSource(new java.util.HashSet<>(List.of(eprel)));
+
+        aggregate(List.of(product), verticalConfig);
+
+        assertThat(product.getScores().get("REPAIR").getMetadatas())
+                .doesNotContainKey(Attribute2ScoreAggregationService.SCORE_SOURCE_UPDATED_AT_METADATA);
+    }
+
     private void aggregate(List<Product> products, VerticalConfig verticalConfig) {
         service.init(products);
         products.forEach(product -> service.onProduct(product, verticalConfig));

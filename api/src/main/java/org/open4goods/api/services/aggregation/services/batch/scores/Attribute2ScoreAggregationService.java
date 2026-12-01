@@ -1,5 +1,6 @@
 package org.open4goods.api.services.aggregation.services.batch.scores;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -10,6 +11,7 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
@@ -45,6 +47,11 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
          * combines; for a criterion read from a value table, the key of the table's source attribute. Comma
          * separated. */
         public static final String SCORE_SOURCE_METADATA = "source";
+
+        /** Metadata of an attribute score: the last update, as stated by the source, of the record the retained value
+         * comes from ({@code Product.sourceAttributions}, P0-5, GOU-3302). ISO-8601 instant; the most recent one when
+         * several attributed sources hold the value; absent when none of them is attributed or dated. */
+        public static final String SCORE_SOURCE_UPDATED_AT_METADATA = "sourceUpdatedAt";
 
         private final Map<Long, Map<String, Double>> absoluteValuesOverrides = new HashMap<>();
 
@@ -100,6 +107,10 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 						List<String> valueSources = aga.sourcesOfValue(aga.getValue());
 						if (!valueSources.isEmpty()) {
 							s.getMetadatas().put(SCORE_SOURCE_METADATA, String.join(",", valueSources));
+						}
+						String sourceUpdatedAt = sourceUpdatedAt(data, valueSources);
+						if (sourceUpdatedAt != null) {
+							s.getMetadatas().put(SCORE_SOURCE_UPDATED_AT_METADATA, sourceUpdatedAt);
 						}
 						// Saving in product
 						data.getScores().put(s.getName(), s);
@@ -311,6 +322,28 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 		} catch (ValidationException e) {
 			return null;
 		}
+	}
+
+	/**
+	 * The last update of the records the retained value comes from, as stated by their source (GOU-3302).
+	 *
+	 * @param data         the scored product
+	 * @param valueSources the datasources holding the retained value
+	 * @return the most recent {@code sourceUpdatedAt} of their attributions, ISO-8601, or {@code null} when none is
+	 *         attributed or dated
+	 */
+	static String sourceUpdatedAt(Product data, List<String> valueSources) {
+		Map<String, SourceAttribution> attributions = data.getSourceAttributions();
+		if (attributions == null || attributions.isEmpty() || valueSources.isEmpty()) {
+			return null;
+		}
+		return attributions.entrySet().stream()
+				.filter(e -> e.getValue() != null && e.getValue().sourceUpdatedAt() != null)
+				.filter(e -> valueSources.stream().anyMatch(source -> source.equalsIgnoreCase(e.getKey())))
+				.map(e -> e.getValue().sourceUpdatedAt())
+				.max(Long::compare)
+				.map(epochMillis -> Instant.ofEpochMilli(epochMillis).toString())
+				.orElse(null);
 	}
 
 	/**

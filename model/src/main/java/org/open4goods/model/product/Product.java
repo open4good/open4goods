@@ -182,6 +182,13 @@ public class Product implements Standardisable {
 	private Set<String> sources = new TreeSet<>();
 
 	/**
+	 * The record each reference source enriched this product from (link, dates, content hash), keyed by datasource
+	 * name (P0-5, GOU-3302). Written by the reference projection only; {@link #datasourceCodes} keeps its technical
+	 * role. Kept in {@code _source} only: the mapping declares it {@code "dynamic": false}.
+	 */
+	private Map<String, SourceAttribution> sourceAttributions = new HashMap<>();
+
+	/**
 	 * The media resources for this data
 	 */
 	private Set<Resource> resources = new HashSet<>();
@@ -416,8 +423,9 @@ public class Product implements Standardisable {
 
 	/**
 	 * Removes all data coming from the given datasource. This includes datasource
-	 * bookkeeping, brand aliases, category markers, descriptions and attribute
-	 * sources. Datasource-specific payloads (such as EPREL external ids and cached
+	 * bookkeeping, the record attribution ({@link #sourceAttributions}), brand
+	 * aliases, category markers, descriptions and attribute sources.
+	 * Datasource-specific payloads (such as EPREL external ids and cached
 	 * product data) are also cleared when the datasource matches. Offers are not
 	 * touched: see {@code DatasourcePurgeService} in the api module.
 	 *
@@ -443,6 +451,9 @@ public class Product implements Standardisable {
 		changed |= removeDatasourceFromProductAttributes(attributes.getAll(), datasourceName);
 
 		changed |= datasourceCodes.remove(datasourceName) != null;
+		if (sourceAttributions != null) {
+			changed |= sourceAttributions.remove(datasourceName) != null;
+		}
 
 		if (descriptionsByDatasource != null) {
 			changed |= descriptionsByDatasource.remove(datasourceName) != null;
@@ -1507,6 +1518,14 @@ public class Product implements Standardisable {
 
 	public void setSources(Set<String> sources) {
 		this.sources = sources;
+	}
+
+	public Map<String, SourceAttribution> getSourceAttributions() {
+		return sourceAttributions;
+	}
+
+	public void setSourceAttributions(Map<String, SourceAttribution> sourceAttributions) {
+		this.sourceAttributions = sourceAttributions;
 	}
 
 	public Map<String, Long> getDatasourceCodes() {
