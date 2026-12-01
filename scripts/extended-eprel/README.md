@@ -38,7 +38,7 @@ l'aveugle).
 ```
 
 ```bash
-export EXTENDED_EPREL_CLAUDE_CODE_OAUTH_TOKEN=...   # ou CLAUDE_CODE_OAUTH_TOKEN, ou ANTHROPIC_API_KEY
+export EXTENDED_EPREL_CLAUDE_CODE_OAUTH_TOKEN=...   # ou CLAUDE_CODE_OAUTH_TOKEN, ou ANTHROPIC_API_KEY (choix : GOU-3292)
 ~/extended-eprel/venv/bin/python scripts/extended-eprel/collect.py \
   --sheet scripts/extended-eprel/categories/laptop.yml \
   --sample ~/extended-eprel/samples/laptop-trial.jsonl \
@@ -61,7 +61,8 @@ Commande lancée (voir `collect.build_command`) :
 
 ```text
 claude -p --model <modèle> --output-format stream-json --verbose --json-schema <schéma de la fiche>
-  --tools WebSearch,WebFetch --allowedTools WebSearch WebFetch --disallowedTools mcp__*
+  --tools WebSearch,WebFetch --allowedTools WebSearch WebFetch
+  --disallowedTools mcp__* "WebFetch(domain:localhost)" "WebFetch(domain:127.*.*.*)" ... "WebFetch(domain:<cet hôte>)"
   --strict-mcp-config --setting-sources "" --safe-mode --permission-mode dontAsk
   --no-session-persistence --max-turns 40
 ```
@@ -69,6 +70,14 @@ claude -p --model <modèle> --output-format stream-json --verbose --json-schema 
 - `--tools` fixe les outils **disponibles** (`--allowedTools` ne fait que les pré-approuver) ; `dontAsk` refuse
   tout ce qui n'est pas pré-approuvé ; `--strict-mcp-config` sans `--mcp-config` et `--disallowedTools mcp__*`
   : aucun MCP ; `--setting-sources ""` et `--safe-mode` : ni réglages, ni CLAUDE.md, ni hooks, ni plugins.
+- **Lectures locales refusées** (défense en profondeur) : `WebFetch` lit les pages depuis l'hôte, qui sert la bêta.
+  Des règles `WebFetch(domain:...)` refusent `localhost`, `*.localhost`, `*.local`, `*.internal`, `*.lan`,
+  `*.home.arpa`, `0.0.0.0`, `127.*.*.*`, `10.*.*.*`, `172.16-31.*.*`, `192.168.*.*`, `169.254.*.*`, `::1` et les
+  noms de l'hôte (`collect.WEBFETCH_DENIED_HOSTS`). Le CLI compare le nom d'hôte de l'URL tel qu'écrit (casse
+  ignorée, `*.` pour tout sous-domaine, `*` ailleurs pour un seul label) et un refus l'emporte sur `--allowedTools`.
+  Après le run, chaque URL passée à `WebFetch` est résolue et contrôlée comme au contrôle d'extrait : une destination
+  non publique **annule** le run (`sandbox_violation`), même si le CLI l'a refusée, car l'agent a suivi une
+  instruction de la page.
 - Environnement `env -i` : `HOME` (un répertoire **vide et neuf** par run), `PATH`, `DISABLE_AUTOUPDATER=1` et
   le seul identifiant Anthropic (`CLAUDE_CODE_OAUTH_TOKEN` ou `ANTHROPIC_API_KEY`). Répertoire de travail vide.
   L'agent n'a ni shell ni lecture de fichier : il ne peut pas lire cet identifiant.
@@ -87,12 +96,24 @@ lit la version rendue par Playwright (les tableaux de caractéristiques sont sou
 réponse 401, 403 ou 429 n'est jamais contournée. Chaque page est gardée en instantané (`snapshots/<hash>.txt` et
 `.json` : URL, statut, méthode, date, sha256 du texte).
 
+**Destinations publiques seulement.** Les URL citées viennent d'un agent qui lit des pages non fiables : une page
+piégée peut lui faire citer `http://127.0.0.1:9200/...` ou `http://169.254.169.254/...`. Avant toute requête,
+`DestinationGuard` exige `http` ou `https`, le port 80 ou 443, et un hôte dont **toutes** les adresses sont globales
+(ni privée, ni loopback, ni link-local, ni partagée `100.64/10`, ni réservée, multicast ou non spécifiée, y compris
+l'IPv4 contenue dans une IPv6 : mappée, 6to4, Teredo, NAT64). Le contrôle porte sur l'URL, sur **chaque
+redirection** (`HTTPRedirectHandler`), sur l'adresse réellement connectée (parade au rebinding DNS côté HTTP) et,
+côté Playwright, sur chaque requête de la page (document, sous-ressources, cadres, chaque saut de redirection, par
+`context.route`) ; service workers et WebSockets sont coupés ; aucun proxy n'est utilisé. Une destination refusée
+n'est jamais demandée, rien n'est gardé dans `snapshots/` et ses valeurs sont rejetées (`fetch_refused`). La CLI n'a
+aucune option pour relâcher ce contrôle ; seuls les tests passent une garde qui admet leur serveur `127.0.0.1`.
+
 Normalisation de la comparaison : casse, accents, espaces (dont insécables), guillemets et tirets typographiques,
 balisage Markdown ou de tableau (`| * _ # > ~`) et deux-points ne comptent pas. Une valeur est **gardée** si tous
 les contrôles passent, sinon **rejetée** avec l'un de ces motifs :
 
 | Motif | Cause |
 |---|---|
+| `fetch_refused` | destination non publique (adresse privée, loopback, link-local...) ou port autre que 80 et 443 |
 | `fetch_blocked` | HTTP 401, 403 ou 429 |
 | `fetch_failed` | autre erreur HTTP ou réseau, contenu non lisible |
 | `page_empty` | page sans texte, même rendue |
@@ -136,6 +157,14 @@ et modèles utilisés, outils disponibles et appelés, valeurs proposées, gard�
   par le script et de donner à l'agent les URL seulement (il ne fait plus que chercher et choisir).
 - Une valeur booléenne n'est pas vérifiable dans l'extrait (" n'est pas remplaçable " donne `false`) : seule sa
   présence sur la page l'est. Le jeu de référence QA mesure la justesse.
+- **Risque résiduel des lectures locales.** Côté agent, les règles du CLI portent sur le nom écrit dans l'URL :
+  une IP non listée (`100.64.0.1`, `fd00::1`, IPv6 mappée), une autre écriture (`2130706433`, `0x7f.1`) ou un nom
+  public qui résout vers une adresse privée passent, et `WebFetch` résout lui-même le nom (rebinding DNS possible
+  entre sa résolution et le contrôle d'après-run). Le contrôle d'après-run annule le run et ses valeurs, mais la
+  lecture a déjà eu lieu : sa réponse a pu atteindre le modèle, puis une autre URL. Côté script, le chemin
+  Playwright contrôle le nom avant chaque requête mais ne voit pas l'adresse connectée (rebinding possible entre les
+  deux). Parades possibles avant la collecte complète : exécuter les runs dans un espace réseau sans accès aux
+  services locaux, ou ne plus laisser l'agent lire les pages (le script lit, l'agent choisit les URL).
 - Le coût relevé est celui que calcule le CLI ; avec l'abonnement, il sert à projeter le coût sur une clé API.
 
 ## Passage à l'agent-runner (document `integration`)
@@ -143,7 +172,8 @@ et modèles utilisés, outils disponibles et appelés, valeurs proposées, gard�
 L'`agent-runner` (`docs/architecture/agent-runner-api.md`) exécute déjà Claude Code avec `--bare`, `--tools
 WebSearch,WebFetch`, `dontAsk`, `--strict-mcp-config`, `--json-schema` et un environnement vide. Pour y passer :
 
-1. **Clé API dédiée** (`ANTHROPIC_API_KEY`, `--bare` n'accepte pas l'OAuth), liée à GOU-3064.
+1. **Clé API dédiée** (`ANTHROPIC_API_KEY`, `--bare` n'accepte pas l'OAuth), liée à GOU-3064 ; l'identifiant
+   du POC est choisi dans GOU-3292.
 2. **Preuve de confinement** : il lit `--output-format json` (le résultat seul). Il faudrait lire `stream-json
    --verbose`, ou au moins renvoyer les outils de l'`init` et les appels d'outils, pour garder la règle
    `sandbox_violation`.

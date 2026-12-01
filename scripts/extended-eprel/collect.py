@@ -6,7 +6,8 @@ For each GTIN of the sample not yet processed, in batches:
 - runs `claude -p` in an empty working directory, with a fresh HOME, `env -i` (HOME, PATH and the Anthropic
   credential only), the tools WebSearch and WebFetch only, no MCP server, no settings file, structured output
   validated by the sheet schema;
-- checks the run's tool list (init event and every tool call): any other tool voids the run;
+- checks the run's tool list (init event and every tool call): any other tool, or a WebFetch call to a non-public
+  destination, voids the run;
 - validates the output, downloads every cited URL and runs the quote control (quote_check.py);
 - writes <out>/<sheet id>/<gtin>/ (prompt.md, transcript.jsonl, raw.json, controlled.json, snapshots/) and one row
   of <out>/runs.csv (tokens, estimated cost, duration, turns, CLI version, models).
@@ -30,6 +31,7 @@ import hashlib
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -41,12 +43,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import jsonschema  # noqa: E402
 
-from quote_check import PageStore, control  # noqa: E402
+from quote_check import PUBLIC_DESTINATIONS, DestinationGuard, DestinationRefused, PageStore, control  # noqa: E402
 from sheet import HERE, build_schema, load_sheet, product_input, render_prompt  # noqa: E402
 
 ALLOWED_TOOLS = ("WebSearch", "WebFetch")
 # Added by the CLI itself for --json-schema: it only returns the final object.
 INTERNAL_TOOLS = {"StructuredOutput"}
+# WebFetch reads pages from this host. Defence in depth against a page that would make the agent read a local
+# service: deny rules on the URL host name (the CLI matches the host name as written, case-insensitively; `*.` covers
+# every subdomain, another `*` one label). They cannot cover every spelling of an address (2130706433, a public name
+# resolving to 127.0.0.1): sandbox_violation re-checks every WebFetch URL after resolution and voids the run.
+WEBFETCH_DENIED_HOSTS = (
+    "localhost", "*.localhost", "*.local", "*.internal", "*.lan", "*.home.arpa", "ip6-localhost", "ip6-loopback",
+    "0.0.0.0", "127.*.*.*", "10.*.*.*", "192.168.*.*", "169.254.*.*", *(f"172.{n}.*.*" for n in range(16, 32)),
+    "[::1]", "::1", "[::]",
+)
 CREDENTIALS = (
     ("EXTENDED_EPREL_CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"),
     ("CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"),
@@ -61,6 +72,15 @@ RUNS_COLUMNS = [
 ]
 
 
+def webfetch_deny_rules() -> list[str]:
+    """`WebFetch(domain:...)` deny rules: the local and private host names above, plus this host's own names."""
+    hosts = list(WEBFETCH_DENIED_HOSTS)
+    for name in (socket.gethostname(), socket.getfqdn()):
+        if name and name.lower() not in hosts:
+            hosts.append(name.lower())
+    return [f"WebFetch(domain:{host})" for host in hosts]
+
+
 def build_command(claude: str, model: str, schema: dict, max_turns: int, max_budget_usd: float | None) -> list[str]:
     command = [
         claude, "-p",
@@ -69,7 +89,7 @@ def build_command(claude: str, model: str, schema: dict, max_turns: int, max_bud
         "--json-schema", json.dumps(schema, separators=(",", ":")),
         "--tools", ",".join(ALLOWED_TOOLS),
         "--allowedTools", *ALLOWED_TOOLS,
-        "--disallowedTools", "mcp__*",
+        "--disallowedTools", "mcp__*", *webfetch_deny_rules(),
         "--strict-mcp-config",
         "--setting-sources", "",
         "--safe-mode",
@@ -97,7 +117,7 @@ def build_env(home: str, source_env: dict[str, str], inherit_home: bool) -> dict
 
 def parse_transcript(lines: list[str]) -> dict:
     """Init event (tools, MCP servers, model, CLI version), every tool call, and the result event."""
-    parsed = {"init": None, "result": None, "toolCalls": {}, "badLines": 0}
+    parsed = {"init": None, "result": None, "toolCalls": {}, "webFetchUrls": [], "badLines": 0}
     for line in lines:
         if not line.strip():
             continue
@@ -115,11 +135,16 @@ def parse_transcript(lines: list[str]) -> dict:
                 if isinstance(block, dict) and block.get("type") in {"tool_use", "server_tool_use"}:
                     name = block.get("name", "?")
                     parsed["toolCalls"][name] = parsed["toolCalls"].get(name, 0) + 1
+                    url = str((block.get("input") or {}).get("url") or "").strip() if name == "WebFetch" else ""
+                    if url:
+                        # WebFetch accepts a URL without scheme (and upgrades http to https): check it as https.
+                        parsed["webFetchUrls"].append(url if "://" in url else "https://" + url)
     return parsed
 
 
-def sandbox_violation(parsed: dict) -> str | None:
-    """Reason why the run was not confined to WebSearch and WebFetch, or None."""
+def sandbox_violation(parsed: dict, guard: DestinationGuard = PUBLIC_DESTINATIONS) -> str | None:
+    """Reason why the run was not confined to WebSearch and WebFetch on public destinations, or None. A WebFetch
+    call to a refused destination voids the run even if the CLI denied it: the agent followed an instruction."""
     init = parsed["init"]
     if init is None:
         return "no init event"
@@ -131,6 +156,13 @@ def sandbox_violation(parsed: dict) -> str | None:
     called = set(parsed["toolCalls"]) - set(ALLOWED_TOOLS) - INTERNAL_TOOLS
     if called:
         return "tools called: " + ",".join(sorted(called))
+    for url in parsed["webFetchUrls"]:
+        try:
+            guard.check_url(url)
+        except DestinationRefused as error:
+            return f"WebFetch to a refused destination: {url[:200]} ({error})"
+        except OSError:
+            continue  # the host does not resolve (any more): nothing to compare
     return None
 
 
@@ -186,7 +218,8 @@ def write_json(path: Path, data) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def run_product(args, sheet, schema: dict, product: dict, out: Path, env_source: dict) -> dict:
+def run_product(args, sheet, schema: dict, product: dict, out: Path, env_source: dict,
+                guard: DestinationGuard = PUBLIC_DESTINATIONS) -> dict:
     gtin = product["gtin"]
     directory = out / sheet.id / gtin
     directory.mkdir(parents=True, exist_ok=True)
@@ -218,7 +251,7 @@ def run_product(args, sheet, schema: dict, product: dict, out: Path, env_source:
         (directory / "stderr.txt").write_text(stderr[-20000:], encoding="utf-8")
     parsed = parse_transcript(stdout.splitlines())
     row.update(_metrics(parsed, time.monotonic() - started))
-    violation = sandbox_violation(parsed)
+    violation = sandbox_violation(parsed, guard)
     result = parsed["result"] or {}
     if timed_out:
         return _fail(directory, row, "timeout", f"no result after {args.run_timeout} s")
@@ -236,7 +269,8 @@ def run_product(args, sheet, schema: dict, product: dict, out: Path, env_source:
     invalid = validate_output(output, schema, gtin)
     if invalid:
         return _fail(directory, row, "schema_invalid", invalid)
-    controlled = control(sheet, gtin, output, PageStore(directory / "snapshots", host_delay=args.host_delay))
+    store = PageStore(directory / "snapshots", host_delay=args.host_delay, guard=guard)
+    controlled = control(sheet, gtin, output, store)
     values = [v for p in controlled["parameters"].values() for v in p["values"]]
     kept = sum(1 for v in values if v["status"] == "kept")
     row.update(status="ok", valuesProposed=len(values), valuesKept=kept, valuesRejected=len(values) - kept)
@@ -280,7 +314,10 @@ def _fail(directory: Path, row: dict, status: str, detail: str) -> dict:
     return row
 
 
-def main(argv: list[str] | None = None, env_source: dict[str, str] | None = None) -> int:
+def main(argv: list[str] | None = None, env_source: dict[str, str] | None = None,
+         guard: DestinationGuard = PUBLIC_DESTINATIONS) -> int:
+    """`env_source` and `guard` are for tests only (the local test site is on 127.0.0.1); the CLI has no option to
+    relax the destination guard."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--sheet", type=Path, required=True, help="category sheet (categories/<id>.yml)")
     parser.add_argument("--sample", type=Path, required=True, help="JSON Lines sample: gtin, brand, model, offerNames")
@@ -316,7 +353,7 @@ def main(argv: list[str] | None = None, env_source: dict[str, str] | None = None
             break
         if done:
             time.sleep(args.pause)
-        row = run_product(args, sheet, schema, product, out, env_source)
+        row = run_product(args, sheet, schema, product, out, env_source, guard)
         append_run(out, row)
         done += 1
         print(f"{sheet.id} {row['gtin']}: {row['status']} {row.get('detail', '')} kept={row.get('valuesKept', '')}/"

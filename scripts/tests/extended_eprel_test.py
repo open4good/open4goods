@@ -8,10 +8,12 @@ import csv
 import io
 import json
 import os
+import socket
 import sys
 import tempfile
 import threading
 import unittest
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -57,6 +59,29 @@ def empty_output(target_sheet: sheets.Sheet, gtin: str = GTIN) -> dict:
 
 
 PAGE_TEXT = quote_check.html_to_text(PAGE_HTML)
+# Test sites listen on 127.0.0.1 with a random port: this guard lets them through, other non-public addresses stay
+# refused (tests only, never the CLI).
+LOCAL_SITES = quote_check.DestinationGuard(
+    address_allowed=lambda address: address == "127.0.0.1" or quote_check.public_address(address), ports=None)
+
+
+def has_playwright() -> bool:
+    try:
+        import playwright.sync_api  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def local_guard(names: dict[str, list[str]]) -> quote_check.DestinationGuard:
+    """Guard of a test: 127.0.0.1 plays a public address, `names` is the DNS (other names do not resolve)."""
+    def resolver(host):
+        if host == "127.0.0.1":
+            return ["127.0.0.1"]
+        if host not in names:
+            raise OSError(f"{host} does not resolve")
+        return names[host]
+    return quote_check.DestinationGuard(resolver=resolver, address_allowed=lambda a: a == "127.0.0.1", ports=None)
 
 
 class NormalizationTest(unittest.TestCase):
@@ -116,6 +141,7 @@ class QuoteControlTest(unittest.TestCase):
         self.assertEqual(self.check(value(unit="oz"))[0], "unit_not_admitted")
         self.assertEqual(self.check(value(scope="FAMILY"))[0], "scope_not_admitted")
         self.assertEqual(self.check(value(), status="blocked")[0], "fetch_blocked")
+        self.assertEqual(self.check(value(), status="refused")[0], "fetch_refused")
         self.assertEqual(self.check(value(), status="empty")[0], "page_empty")
 
     def test_boolean_and_text_values(self):
@@ -169,6 +195,119 @@ class QuoteControlTest(unittest.TestCase):
 
         controlled = quote_check.control(VACUUM, GTIN, output, Store())
         self.assertEqual(controlled["derived"]["BATTERY_CAPACITY_WH"]["value"], "54")
+
+
+class RecordingSite(BaseHTTPRequestHandler):
+    """Records every request; /redirect sends to the Location given in the query, /page has text and an image."""
+    requests: list[str] = []
+
+    def do_GET(self):  # noqa: N802 (http.server API)
+        RecordingSite.requests.append(self.path)
+        if self.path.startswith("/redirect?to="):
+            self.send_response(302)
+            self.send_header("Location", urllib.parse.unquote(self.path.split("=", 1)[1]))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        port = self.server.server_address[1]
+        data = (PAGE_HTML.replace("</body>", f'<img src="http://internal.test:{port}/leak"></body>')
+                if self.path == "/page" else "x").encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+class DestinationGuardTest(unittest.TestCase):
+    def setUp(self):
+        RecordingSite.requests = []
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), RecordingSite)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.port = self.server.server_address[1]
+        self.base = f"http://127.0.0.1:{self.port}"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def test_only_global_unicast_addresses_are_public(self):
+        for address in ("10.1.2.3", "172.16.0.1", "192.168.1.1", "127.0.0.1", "169.254.169.254", "100.64.0.1",
+                        "0.0.0.0", "224.0.0.1", "239.1.1.1", "255.255.255.255", "::1", "::", "fe80::1%eth0",
+                        "fc00::1", "::ffff:127.0.0.1", "::ffff:10.0.0.1", "2002:7f00:1::", "64:ff9b::a00:1"):
+            self.assertFalse(quote_check.public_address(address), address)
+        for address in ("93.184.215.14", "2606:4700::6810:84e5", "::ffff:93.184.215.14"):
+            self.assertTrue(quote_check.public_address(address), address)
+
+    def test_private_literal_names_resolving_to_loopback_and_other_ports_are_refused(self):
+        guard = quote_check.DestinationGuard(resolver=lambda host: {"rebind.example": ["127.0.0.1"],
+                                                                     "shop.example": ["93.184.215.14"]}[host])
+        for url, reason in (("http://10.1.2.3/x", "non-public address 10.1.2.3"),
+                            ("http://169.254.169.254/latest/meta-data/", "non-public address 169.254.169.254"),
+                            ("http://[::1]/", "non-public address ::1"),
+                            ("https://rebind.example/spec", "non-public address 127.0.0.1"),
+                            ("https://shop.example:9200/", "port 9200"),
+                            ("file:///etc/passwd", "scheme 'file'")):
+            with self.assertRaises(quote_check.DestinationRefused, msg=url) as refused:
+                guard.check_url(url)
+            self.assertEqual(str(refused.exception), reason)
+        guard.check_url("https://shop.example/p")
+        guard.check_url("http://shop.example:443/p")
+        # The real resolver: a decimal spelling of 127.0.0.1 is refused too.
+        with self.assertRaises(quote_check.DestinationRefused):
+            quote_check.PUBLIC_DESTINATIONS.check_url("http://2130706433/")
+
+    def test_http_fetch_never_requests_a_refused_destination(self):
+        snapshot = quote_check.http_fetch(f"{self.base}/page")  # the real guard: 127.0.0.1 is not public
+        self.assertEqual((snapshot.status, snapshot.text), ("refused", ""))
+        self.assertIn("destination refused: port", snapshot.error)  # random test port, then 127.0.0.1
+        self.assertEqual(quote_check.http_fetch("http://127.0.0.1/page").status, "refused")
+        self.assertEqual(RecordingSite.requests, [])
+
+    def test_a_redirect_to_a_private_address_is_refused(self):
+        guard = local_guard({"internal.test": ["10.0.0.5"]})
+        self.assertEqual(quote_check.http_fetch(f"{self.base}/page", guard).status, "ok")
+        target = urllib.parse.quote(f"http://internal.test:{self.port}/secret", safe="")
+        snapshot = quote_check.http_fetch(f"{self.base}/redirect?to={target}", guard)
+        self.assertEqual((snapshot.status, snapshot.text), ("refused", ""))
+        self.assertIn("non-public address 10.0.0.5", snapshot.error)
+        self.assertEqual(RecordingSite.requests, ["/page", f"/redirect?to={target}"])
+
+    def test_the_connected_address_is_checked_dns_rebinding(self):
+        # The name passes check_url (the resolver says public) but the connection reaches 127.0.0.1.
+        guard = quote_check.DestinationGuard(resolver=lambda host: ["93.184.215.14"],
+                                             address_allowed=lambda a: a == "93.184.215.14", ports=None)
+        snapshot = quote_check.http_fetch(f"http://localhost:{self.port}/page", guard)
+        self.assertEqual(snapshot.status, "refused")
+        self.assertEqual(RecordingSite.requests, [])
+
+    def test_refused_values_are_counted_and_the_page_is_not_kept(self):
+        output = empty_output(LAPTOP)
+        output["parameters"]["WEIGHT"] = {"values": [value(url="http://127.0.0.1:9200/_search")], "notFound": False}
+        with tempfile.TemporaryDirectory() as directory:
+            controlled = quote_check.control(LAPTOP, GTIN, output, quote_check.PageStore(Path(directory), host_delay=0))
+            self.assertEqual(controlled["rejections"], {"fetch_refused": 1})
+            self.assertEqual(list(Path(directory).glob("*.txt")), [])
+        self.assertEqual(RecordingSite.requests, [])
+
+    @unittest.skipUnless(has_playwright(), "Playwright is not installed")
+    def test_playwright_routes_every_request_and_redirect_through_the_guard(self):
+        guard = local_guard({"internal.test": ["10.0.0.5"]})
+        rendered = quote_check.playwright_fetch(f"{self.base}/page", guard)
+        self.assertEqual(rendered.status, "ok")
+        self.assertIn("1,8 kg", quote_check.normalize(rendered.text))
+        target = urllib.parse.quote(f"http://internal.test:{self.port}/secret", safe="")
+        refused = quote_check.playwright_fetch(f"{self.base}/redirect?to={target}", guard)
+        self.assertEqual((refused.status, refused.text), ("refused", ""))
+        public = urllib.parse.quote(f"{self.base}/page", safe="")
+        followed = quote_check.playwright_fetch(f"{self.base}/redirect?to={public}", guard)
+        self.assertEqual((followed.status, followed.final_url), ("ok", f"{self.base}/page"))
+        self.assertNotIn("/leak", RecordingSite.requests)  # sub-resource on a private address: never requested
+        self.assertNotIn("/secret", RecordingSite.requests)
+        self.assertEqual(quote_check.playwright_fetch(f"{self.base}/page").status, "refused")  # real guard
 
 
 class SchemaAndPromptTest(unittest.TestCase):
@@ -240,8 +379,9 @@ json.dump({{"argv": sys.argv[1:], "env": sorted(k for k in os.environ if k != "L
           open({record!r}, "w"))
 print(json.dumps({{"type": "system", "subtype": "init", "tools": spec["tools"], "mcp_servers": [],
                   "model": "claude-test", "claude_code_version": "9.9.9"}}))
-for name in spec["calls"]:
-    print(json.dumps({{"type": "assistant", "message": {{"content": [{{"type": "tool_use", "name": name}}]}}}}))
+for name, tool_input in spec["calls"]:
+    print(json.dumps({{"type": "assistant", "message": {{"content": [{{"type": "tool_use", "name": name,
+                                                                     "input": tool_input}}]}}}}))
 print(json.dumps({{"type": "result", "subtype": "success", "is_error": False, "num_turns": 4, "duration_ms": 1200,
                   "duration_api_ms": 1000, "total_cost_usd": 0.42, "structured_output": spec["output"],
                   "usage": {{"input_tokens": 10, "output_tokens": 20, "cache_read_input_tokens": 30,
@@ -270,6 +410,7 @@ class LauncherTest(unittest.TestCase):
 
     def fake_claude(self, tools, calls, output) -> tuple[Path, Path]:
         spec, record, script = self.dir / "spec.json", self.dir / "record.json", self.dir / "claude"
+        calls = [call if isinstance(call, list) else [call, {}] for call in calls]
         spec.write_text(json.dumps({"tools": tools, "calls": calls, "output": output}), encoding="utf-8")
         script.write_text(FAKE_CLAUDE.format(spec=str(spec), record=str(record)), encoding="utf-8")
         script.chmod(0o755)
@@ -294,7 +435,7 @@ class LauncherTest(unittest.TestCase):
         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
             code = collect.main(["--sheet", str(TOOL_DIR / "categories" / "laptop.yml"), "--sample", str(self.sample),
                                  "--out", str(self.out), "--claude", str(claude), "--pause", "0",
-                                 "--host-delay", "0", "--model", "claude-test"], env_source=env)
+                                 "--host-delay", "0", "--model", "claude-test"], env_source=env, guard=LOCAL_SITES)
         return code, stdout.getvalue()
 
     def test_end_to_end_run_controls_quotes_and_records_costs(self):
@@ -306,6 +447,10 @@ class LauncherTest(unittest.TestCase):
         argv = call["argv"]
         self.assertEqual(argv[argv.index("--tools") + 1], "WebSearch,WebFetch")
         self.assertIn("--strict-mcp-config", argv)
+        denied = argv[argv.index("--disallowedTools") + 1:argv.index("--strict-mcp-config")]
+        for rule in ("mcp__*", "WebFetch(domain:localhost)", "WebFetch(domain:127.*.*.*)", "WebFetch(domain:10.*.*.*)",
+                     "WebFetch(domain:169.254.*.*)", f"WebFetch(domain:{socket.gethostname().lower()})"):
+            self.assertIn(rule, denied)
         self.assertNotIn("--mcp-config", argv)
         self.assertEqual(argv[argv.index("--permission-mode") + 1], "dontAsk")
         self.assertEqual(call["env"], ["CLAUDE_CODE_OAUTH_TOKEN", "DISABLE_AUTOUPDATER", "HOME", "PATH"])
@@ -348,6 +493,30 @@ class LauncherTest(unittest.TestCase):
         self.run_collect(claude)
         failed = json.loads((self.out / "laptop" / GTIN / "failed.json").read_text(encoding="utf-8"))
         self.assertEqual((failed["status"], failed["detail"]), ("sandbox_violation", "tools called: Read"))
+
+    def test_a_webfetch_to_a_non_public_destination_voids_the_run(self):
+        def parsed(*urls):
+            return collect.parse_transcript([json.dumps(event) for event in (
+                {"type": "system", "subtype": "init", "tools": ["WebFetch", "WebSearch"], "mcp_servers": []},
+                *({"type": "assistant", "message": {"content": [
+                    {"type": "tool_use", "name": "WebFetch", "input": {"url": url, "prompt": "p"}}]}} for url in urls))])
+
+        guard = quote_check.DestinationGuard(resolver=lambda host: {"shop.example": ["93.184.215.14"],
+                                                                     "es.example": ["10.0.0.9"]}[host])
+        self.assertIsNone(collect.sandbox_violation(parsed("https://shop.example/p"), guard))
+        self.assertIn("non-public address 10.0.0.9",
+                      collect.sandbox_violation(parsed("https://shop.example/p", "http://es.example/_search"), guard))
+        self.assertIn("127.0.0.1", collect.sandbox_violation(parsed("http://127.0.0.1:9200/"), guard))
+        self.assertIn("port 9200", collect.sandbox_violation(parsed("https://shop.example:9200/"), guard))
+        self.assertIn("10.0.0.9", collect.sandbox_violation(parsed("es.example/_search"), guard))  # no scheme
+
+        claude, _ = self.fake_claude(["StructuredOutput", "WebFetch", "WebSearch"],
+                                     [["WebFetch", {"url": "http://169.254.169.254/latest/meta-data/"}]],
+                                     self.output())
+        self.run_collect(claude)
+        failed = json.loads((self.out / "laptop" / GTIN / "failed.json").read_text(encoding="utf-8"))
+        self.assertEqual(failed["status"], "sandbox_violation")
+        self.assertFalse((self.out / "laptop" / GTIN / "controlled.json").exists())
 
     def test_artefacts_must_stay_outside_the_repository(self):
         with self.assertRaises(SystemExit):

@@ -8,14 +8,23 @@ former UrlFetchingService did), keeps a snapshot (text, sha256, date) and keeps 
 - the unit is admitted by the sheet and the value parses (numbers);
 - the scope is admitted by the sheet.
 Otherwise the value is rejected with a motif. No 403/429 bypass: a refused page rejects its values.
+
+The cited URLs come from an agent that reads untrusted pages: every request (URL, each redirect, the address actually
+connected, every Playwright sub-request) must reach a public address on port 80 or 443 (DestinationGuard), otherwise
+nothing is requested and the values are rejected (fetch_refused).
 """
 
 from __future__ import annotations
 
+import functools
+import contextlib
 import hashlib
+import http.client
 import io
+import ipaddress
 import json
 import re
+import socket
 import time
 import unicodedata
 import urllib.error
@@ -36,7 +45,12 @@ MIN_PAGE_CHARS = 200
 MIN_QUOTE_CHARS = 8
 HOST_DELAY_SECONDS = 1.0
 
+MAX_REDIRECTS = 10
+REDIRECT_CODES = {301, 302, 303, 307, 308}
+ALLOWED_PORTS = frozenset({80, 443})
+
 MOTIFS = (
+    "fetch_refused",  # destination not public (private, loopback, link-local... address) or port other than 80/443
     "fetch_blocked",  # HTTP 401, 403 or 429: no bypass
     "fetch_failed",  # other HTTP error, network error, unsupported content
     "page_empty",  # no text, even after the Playwright fallback
@@ -121,6 +135,147 @@ def gtin_digits(text: str) -> str:
     return re.sub(r"[^0-9]", "", text).lstrip("0")
 
 
+class DestinationRefused(Exception):
+    """The URL, a redirect or the connected address is not a public HTTP(S) destination. Not an OSError, so that
+    urllib does not wrap it into a URLError."""
+
+
+# IPv6 prefixes that carry an IPv4 address in their last 32 bits (NAT64): the embedded address is checked too.
+_NAT64 = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("64:ff9b:1::/48"))
+
+
+def public_address(address: str) -> bool:
+    """True if `address` is a global unicast address: not private, loopback, link-local, shared (100.64/10),
+    reserved, multicast or unspecified, and no IPv4 address embedded in an IPv6 one (mapped, 6to4, Teredo, NAT64)
+    is either."""
+    ip = ipaddress.ip_address(address.split("%", 1)[0])
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped  # ::ffff:0:0/96 itself is not global (Python 3.12): judge the IPv4 address
+    candidates = [ip]
+    if ip.version == 6:
+        candidates += [embedded for embedded in (ip.sixtofour, ip.teredo and ip.teredo[1]) if embedded]
+        if any(ip in network for network in _NAT64):
+            candidates.append(ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF))
+    return all(candidate.is_global and not (candidate.is_multicast or candidate.is_reserved
+                                            or candidate.is_unspecified) for candidate in candidates)
+
+
+def resolve(host: str) -> list[str]:
+    """Every address of `host` (IP literals included); OSError if it does not resolve."""
+    return sorted({info[4][0] for info in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)})
+
+
+class DestinationGuard:
+    """Refuses a URL whose scheme is not http(s), whose port is not 80 or 443, or whose host resolves to at least one
+    non-public address. Resolver, address rule and ports are injectable for tests only (the CLI has no option)."""
+
+    def __init__(self, resolver=resolve, address_allowed=public_address, ports=ALLOWED_PORTS) -> None:
+        self.resolver = resolver
+        self.address_allowed = address_allowed
+        self.ports = ports
+
+    def check_url(self, url: str) -> None:
+        """Raises DestinationRefused for a refused destination, OSError if the host does not resolve."""
+        parts = urllib.parse.urlsplit(url)
+        if parts.scheme not in {"http", "https"}:
+            raise DestinationRefused(f"scheme {parts.scheme!r}")
+        try:
+            port = parts.port
+        except ValueError as error:
+            raise DestinationRefused("invalid port") from error
+        if self.ports is not None and port is not None and port not in self.ports:
+            raise DestinationRefused(f"port {port}")
+        if not parts.hostname:
+            raise DestinationRefused("no host")
+        try:
+            addresses = [str(ipaddress.ip_address(parts.hostname.split("%", 1)[0]))]  # IP literal: no resolution
+        except ValueError:
+            addresses = self.resolver(parts.hostname)
+        if not addresses:
+            raise OSError(f"{parts.hostname} has no address")
+        for address in addresses:
+            self.check_address(address)
+
+    def check_address(self, address: str) -> None:
+        try:
+            allowed = self.address_allowed(address)
+        except ValueError:
+            allowed = False
+        if not allowed:
+            raise DestinationRefused(f"non-public address {address}")
+
+
+PUBLIC_DESTINATIONS = DestinationGuard()
+
+
+class _GuardedHTTPConnection(http.client.HTTPConnection):
+    """Checks the address actually connected before sending the request: a host that resolved to a public address
+    for check_url and to a private one for the connection (DNS rebinding) is refused."""
+
+    def __init__(self, *args, guard: DestinationGuard, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.guard = guard
+
+    def connect(self) -> None:
+        super().connect()
+        _check_peer(self)
+
+
+class _GuardedHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, *args, guard: DestinationGuard, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.guard = guard
+
+    def connect(self) -> None:
+        super().connect()
+        _check_peer(self)
+
+
+def _check_peer(connection) -> None:
+    try:
+        connection.guard.check_address(connection.sock.getpeername()[0])
+    except DestinationRefused:
+        connection.close()
+        raise
+
+
+class _GuardedHTTPHandler(urllib.request.HTTPHandler):
+    def __init__(self, guard: DestinationGuard) -> None:
+        super().__init__()
+        self.guard = guard
+
+    def http_open(self, req):
+        return self.do_open(functools.partial(_GuardedHTTPConnection, guard=self.guard), req)
+
+
+class _GuardedHTTPSHandler(urllib.request.HTTPSHandler):
+    def __init__(self, guard: DestinationGuard) -> None:
+        super().__init__()
+        self.guard = guard
+
+    def https_open(self, req):
+        return self.do_open(functools.partial(_GuardedHTTPSConnection, guard=self.guard), req, context=self._context)
+
+
+class _GuardedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    max_redirections = MAX_REDIRECTS
+
+    def __init__(self, guard: DestinationGuard) -> None:
+        super().__init__()
+        self.guard = guard
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        self.guard.check_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def guarded_opener(guard: DestinationGuard) -> urllib.request.OpenerDirector:
+    """urllib opener without proxy (a proxy would hide the destination) whose URL, redirects and connected
+    addresses go through `guard`."""
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), _GuardedHTTPHandler(guard),
+                                       _GuardedHTTPSHandler(guard), _GuardedRedirectHandler(guard))
+
+
 class _TextExtractor(HTMLParser):
     """Visible text of an HTML page, plus the JSON-LD blocks (GTIN and reference often live there)."""
 
@@ -175,7 +330,7 @@ def pdf_to_text(content: bytes) -> str:
 @dataclass
 class Snapshot:
     url: str
-    status: str  # ok, blocked, failed, empty
+    status: str  # ok, refused, blocked, failed, empty
     method: str = "http"
     http_status: int | None = None
     final_url: str | None = None
@@ -192,19 +347,31 @@ class Snapshot:
                 "sha256": self.sha256, "chars": len(self.text), "file": file_name, "error": self.error}
 
 
-def http_fetch(url: str) -> Snapshot:
+def _refused(snapshot: Snapshot, error: DestinationRefused) -> Snapshot:
+    snapshot.status = "refused"
+    snapshot.error = f"destination refused: {error}"[:300]
+    return snapshot
+
+
+def http_fetch(url: str, guard: DestinationGuard = PUBLIC_DESTINATIONS) -> Snapshot:
     snapshot = Snapshot(url=url, status="failed", fetched_at=_now())
-    if urllib.parse.urlsplit(url).scheme not in {"http", "https"}:
-        snapshot.error = "unsupported scheme"
+    try:
+        guard.check_url(url)
+    except DestinationRefused as error:
+        return _refused(snapshot, error)
+    except OSError as error:
+        snapshot.error = f"{type(error).__name__}: {error}"[:300]
         return snapshot
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8"})
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310 (http/https only)
+        with guarded_opener(guard).open(request, timeout=TIMEOUT_SECONDS) as response:
             content = response.read(MAX_BYTES + 1)
             snapshot.http_status = response.status
             snapshot.final_url = response.geturl()
             snapshot.content_type = response.headers.get_content_type()
             charset = response.headers.get_content_charset() or "utf-8"
+    except DestinationRefused as error:
+        return _refused(snapshot, error)
     except urllib.error.HTTPError as error:
         snapshot.http_status = error.code
         snapshot.status = "blocked" if error.code in {401, 403, 429} else "failed"
@@ -234,21 +401,72 @@ def http_fetch(url: str) -> Snapshot:
     return snapshot
 
 
-def playwright_fetch(url: str) -> Snapshot | None:
-    """Rendered text of a page with a headless Chromium; None if Playwright is not installed."""
+def playwright_fetch(url: str, guard: DestinationGuard = PUBLIC_DESTINATIONS) -> Snapshot | None:
+    """Rendered text of a page with a headless Chromium; None if Playwright is not installed.
+
+    Every request of the page (document, sub-resources, iframes) goes through a route that checks it with `guard`
+    and follows its redirects itself: Chromium does not route the hops of a redirect, so each hop is fetched by
+    route.fetch(max_redirects=0) after its own check. Service workers and WebSockets are blocked."""
     try:
+        from playwright.sync_api import Error as PlaywrightError
         from playwright.sync_api import sync_playwright
     except ImportError:
         return None
     snapshot = Snapshot(url=url, status="failed", method="playwright", fetched_at=_now())
     try:
+        guard.check_url(url)
+    except DestinationRefused as error:
+        return _refused(snapshot, error)
+    except OSError as error:
+        snapshot.error = f"{type(error).__name__}: {error}"[:300]
+        return snapshot
+    document = {"refused": None, "finalUrl": url}
+
+    def route_request(route) -> None:
+        target = route.request.url
+        try:
+            # A service worker request has no frame (and is blocked anyway): request.frame raises.
+            is_document = route.request.is_navigation_request() and route.request.frame.parent_frame is None
+            for _ in range(MAX_REDIRECTS + 1):
+                try:
+                    guard.check_url(target)
+                except (DestinationRefused, OSError) as error:
+                    if is_document and isinstance(error, DestinationRefused):
+                        document["refused"] = DestinationRefused(f"{target}: {error}")
+                    route.abort("blockedbyclient")
+                    return
+                response = route.fetch(url=target, max_redirects=0, timeout=TIMEOUT_SECONDS * 1000)
+                location = response.headers.get("location")
+                if response.status in REDIRECT_CODES and location:
+                    target = urllib.parse.urljoin(target, location)
+                    continue
+                if is_document:
+                    document["finalUrl"] = target
+                route.fulfill(response=response)
+                return
+            route.abort("blockedbyclient")
+        except PlaywrightError:
+            with contextlib.suppress(PlaywrightError):
+                route.abort("failed")
+
+    try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
             try:
-                page = browser.new_page(user_agent=USER_AGENT, locale="fr-FR")
-                response = page.goto(url, wait_until="networkidle", timeout=TIMEOUT_SECONDS * 1500)
+                context = browser.new_context(user_agent=USER_AGENT, locale="fr-FR", service_workers="block")
+                context.route("**/*", route_request)
+                context.route_web_socket(re.compile(".*"), lambda web_socket: None)  # never connected to a server
+                page = context.new_page()
+                try:
+                    response = page.goto(url, wait_until="networkidle", timeout=TIMEOUT_SECONDS * 1500)
+                except PlaywrightError:
+                    if document["refused"] is not None:
+                        return _refused(snapshot, document["refused"])
+                    raise
+                if document["refused"] is not None:
+                    return _refused(snapshot, document["refused"])
                 snapshot.http_status = response.status if response else None
-                snapshot.final_url = page.url
+                snapshot.final_url = document["finalUrl"]
                 snapshot.content_type = "text/html"
                 if snapshot.http_status in {401, 403, 429}:
                     snapshot.status = "blocked"
@@ -266,13 +484,14 @@ def playwright_fetch(url: str) -> Snapshot | None:
 
 class PageStore:
     """Downloads each cited URL once, politely (one request per host per HOST_DELAY_SECONDS), and writes the
-    snapshots: <dir>/<sha256(url)[:16]>.txt and .json (-rendered for the Playwright version)."""
+    snapshots: <dir>/<sha256(url)[:16]>.txt and .json (-rendered for the Playwright version). `fetch` and `fallback`
+    replace the HTTP and Playwright downloads in tests; by default both go through `guard`."""
 
-    def __init__(self, directory: Path, fetch=http_fetch, fallback=playwright_fetch,
-                 host_delay: float = HOST_DELAY_SECONDS) -> None:
+    def __init__(self, directory: Path, fetch=None, fallback=playwright_fetch,
+                 host_delay: float = HOST_DELAY_SECONDS, guard: DestinationGuard = PUBLIC_DESTINATIONS) -> None:
         self.directory = Path(directory)
-        self.fetch = fetch
-        self.fallback = fallback
+        self.fetch = fetch or functools.partial(http_fetch, guard=guard)
+        self.fallback = functools.partial(playwright_fetch, guard=guard) if fallback is playwright_fetch else fallback
         self.host_delay = host_delay
         self.pages: dict[str, Snapshot] = {}
         self.rendered_pages: dict[str, Snapshot | None] = {}
@@ -326,6 +545,8 @@ class PageStore:
 
 def check_value(parameter: Parameter, item: dict, gtin: str, page: Snapshot) -> tuple[str | None, dict | None]:
     """(motif, normalised value) for one value proposed by the agent: motif None means the value is kept."""
+    if page.status == "refused":
+        return "fetch_refused", None
     if page.status == "blocked":
         return "fetch_blocked", None
     if page.status == "failed":
