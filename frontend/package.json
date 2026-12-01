@@ -14,6 +14,7 @@
     "lint:forbidden": "node scripts/lint-forbidden.js",
     "content:readability": "node scripts/content-readability.mjs",
     "content:widgets": "node scripts/check-guide-widgets.mjs",
+    "content:html": "node scripts/check-blog-html.mjs",
     "blog:cover": "node scripts/blog-cover/generate-blog-cover.mjs",
     "lint:fix": "eslint . --fix && prettier --write .",
     "format": "prettier --write .",

@@ -138,6 +138,35 @@ describe('blog-content', () => {
       expect(dto.body).not.toContain('<p>[assistant]</p>')
     })
 
+    it('renders the ::nudger-assistant directive as the bare [assistant] marker', async () => {
+      for (const directive of [
+        '::nudger-assistant\n::',
+        '::nudger-assistant',
+      ]) {
+        const dto = await toBlogPostDto(
+          doc({
+            rawbody: `---\ntitle: x\n---\nBefore\n\n${directive}\n\nAfter`,
+          })
+        )
+
+        expect(dto.body).toBe('<p>Before</p>\n[assistant]\n<p>After</p>\n')
+      }
+    })
+
+    it('renders the assistant of the migrated TV size article once', async () => {
+      const rawbody = readFileSync(
+        resolve(
+          process.cwd(),
+          'content/blog/fr/quelle-taille-de-tv-choisir-pour-son-salon.md'
+        ),
+        'utf8'
+      )
+      const dto = await toBlogPostDto(doc({ rawbody }))
+
+      expect(dto.body!.split('[assistant]')).toHaveLength(2)
+      expect(dto.body).not.toContain('nudger-assistant')
+    })
+
     it('rewrites relative inline image references in the rendered body', async () => {
       const dto = await toBlogPostDto(
         doc({
@@ -160,6 +189,8 @@ describe('blog-content', () => {
           value: [
             ['p', {}, 'Hello'],
             ['p', {}, '[assistant]'],
+            ['p', {}, ['span', {}, 'assistant']],
+            ['nudger-assistant', {}],
             ['p', {}, ['img', { src: 'salon.jpg', alt: 'Salon' }]],
             ['p', {}, ['img', { src: '/images/a.png', alt: '' }]],
             ['p', {}, ['img', { src: 'https://cdn.example/b.png', alt: '' }]],
@@ -178,6 +209,8 @@ describe('blog-content', () => {
         type: 'minimark',
         value: [
           ['p', {}, 'Hello'],
+          ['nudger-assistant', {}],
+          ['nudger-assistant', {}],
           ['nudger-assistant', {}],
           [
             'p',
