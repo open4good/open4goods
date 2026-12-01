@@ -640,6 +640,20 @@ attributesConfig:
 # No CHARGEUR: merchants file real phones sold without charger under charger categories.
 excludingTokensFromCategoriesMatching:
   - BATTERIE EXTERNE
+  # Outside Regulation 2023/1669, which covers smartphones and tablets only (GOU-3285, analysis GOU-3271): basic and
+  # feature phones, basic phones for seniors, landline, cordless and VoIP phones. Senior smartphones stay: the
+  # Cdiscount category "SMARTPHONE SENIOR - TELEPHONE PORTABLE SENIOR" holds both, so no senior token.
+  - TELEPHONE PORTABLE BASIQUE
+  - TELEPHONE PORTABLE POUR SENIOR
+  - BUTTON PHONES
+  - TELEPHONE FIXE
+  - TELEPHONIE FIXE
+  - TELEPHONES FILAIRES
+  - TELEPHONE FILAIRE
+  - TELEPHONES-FIXES
+  - TELEPHONE SANS FIL
+  - HOME & OFFICE PHONES
+  - VOIP
 
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.

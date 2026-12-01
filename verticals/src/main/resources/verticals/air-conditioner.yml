@@ -132,6 +132,21 @@ i18n:
     verticalHomeDescription: "Compare air conditioners by electricity use, efficiency, and environmental impact. Nudger helps you choose a model that fits your room while keeping running costs and energy use (kWh/year, energy label) in view."
     productMetaOpenGraphType: "product"
 
+# Merged with the _default.yml tokens (GOU-3285, analysis GOU-3271): evaporative air coolers are not air
+# conditioners (Regulation 626/2011), nor are the purifiers, hoods and hair dryers filed under a matched category.
+# No VENTILATEUR, FIXE or POMPE A CHALEUR token: matched categories contain them ("CLIMATISEUR ET VENTILATEUR",
+# "CLIMATISEUR FIXE"). Indoor or outdoor units sold alone and VRF units have no category of their own: they are
+# read in the titles, which the category vote does not see.
+excludingTokensFromCategoriesMatching:
+  - RAFRAICHISSEUR
+  - PURIFICATEUR
+  - HOTTE
+  - SECHE-CHEVEUX
+  - HAIR DRYERS
+  - COIFFURE
+  - SECHE-SERVIETTE
+  - RADIATEUR
+
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:

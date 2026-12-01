@@ -734,6 +734,25 @@ excludingTokensFromCategoriesMatching:
   - MICROWAVE
   - FRITEUSE
   - AIRFRYER
+  # Outside the ovens of Regulation 65/2014 as sold to households (GOU-3285, analysis GOU-3271): mini-ovens and
+  # countertop ovens, pizza ovens, outdoor ovens and barbecues, wood stoves, professional cooking. Their categories
+  # stay matched, so that an EPREL-registered product keeps the vertical (GOU-1700).
+  - MINI-FOUR
+  - MINI FOUR
+  - FOUR A PIZZA
+  - FOURS A PIZZA
+  - FOUR D'EXTERIEUR
+  - FOUR A BOIS
+  - BARBECUE
+  - ROTISSOIRE
+  - GRILLE-PAIN
+  - GRILLES-PAIN
+  - POELE A BOIS
+  - POELES A BOIS
+  - CHEMINEE
+  - CUISINIERE A BOIS
+  - CUISSON CHR
+  - MATERIEL PROFESSIONNEL DE CUISINE
 
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.

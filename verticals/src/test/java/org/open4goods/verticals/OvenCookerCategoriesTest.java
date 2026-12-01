@@ -87,8 +87,10 @@ class OvenCookerCategoriesTest {
         miniOven.put("Cdiscount FR", "ELECTROMENAGER | ELECTROMENAGER > PETIT APPAREIL DE CUISSON > MINI-FOUR - ROTISSOIRE"
                 + " | PETIT APPAREIL DE CUISSON | MINI-FOUR - ROTISSOIRE");
         miniOven.put("Carrefour", "CUISINE > MINI-FOUR ET MICRO-ONDES > MINI FOURS");
-        assertThat(service.getVerticalForCategories(miniOven)).isNotNull();
+        // Mini-ovens are outside the vertical (GOU-3285)
+        assertThat(service.getVerticalForCategories(miniOven)).isNull();
         // EPREL-confirmed ovens stay protected (GOU-1700)
+        assertThat(service.getVerticalForCategories(miniOven, "ovens")).isNotNull();
         miniOven.put("Other", "FOUR MICRO-ONDES");
         assertThat(service.getVerticalForCategories(miniOven, "ovens")).isNotNull();
     }
