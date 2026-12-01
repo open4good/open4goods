@@ -202,7 +202,7 @@ For detailed module-specific conventions, see:
 - **Front API**: [front-api/AGENTS.md](front-api/AGENTS.md) - SpringDoc / OpenAPI
 - **Agent runner**: [agent-runner/AGENTS.md](agent-runner/AGENTS.md) - Agent CLI runner, no Nudger secret (ADR 0023)
 - **MCP server**: [mcp-server/AGENTS.md](mcp-server/AGENTS.md) - Public MCP tools for AI assistants (ADR 0022)
-- **Services**: [services/AGENTS.md](services/AGENTS.md) - Service modules (19)
+- **Services**: [services/AGENTS.md](services/AGENTS.md) - Service modules (20)
 - **Core Modules**: [admin](admin/AGENTS.md), [api](api/AGENTS.md), [commons](commons/AGENTS.md), [model](model/AGENTS.md), [verticals](verticals/AGENTS.md)
 - **UI (legacy)**: [ui/AGENTS.md](ui/AGENTS.md) - static.nudger.fr resources, sitemaps and open data redirect only
 
