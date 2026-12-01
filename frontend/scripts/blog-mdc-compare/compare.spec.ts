@@ -57,6 +57,22 @@ describe('compareSnapshots', () => {
     ).toEqual(['empty-widget:bloquant'])
   })
 
+  it('expects an MDC block printed raw by the flag-off chain only', () => {
+    expect(
+      kinds(
+        {
+          ...base,
+          text: 'Mesurez le recul. ::nudger-assistant ::',
+          headings: [
+            ...base.headings,
+            { level: 2, id: '', text: '::bar-chart' },
+          ],
+        },
+        { ...base, text: 'Mesurez le recul.' }
+      )
+    ).toEqual(['text:attendu'])
+  })
+
   it('reports a widget empty on both sides as expected', () => {
     const empty = { ...base, widgets: [{ name: 'product-grid', empty: true }] }
     expect(kinds(empty, structuredClone(empty))).toEqual([
