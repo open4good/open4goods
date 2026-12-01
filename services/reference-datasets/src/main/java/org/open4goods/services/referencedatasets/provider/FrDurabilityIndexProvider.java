@@ -31,9 +31,9 @@ public class FrDurabilityIndexProvider extends AbstractDataGouvConsolidationProv
     public static final String MIN_SPARE_PARTS_YEARS = "MINAVAILABILITYSPAREPARTSYEARS";
 
     static final DataGouvDataset TV = new DataGouvDataset("677ce460c58a7cc3d7ea9708",
-            "3df7e799-cba8-4f74-b33c-6d9db9b6361e", "etalab/indice-durabilite-televiseur");
+            "3df7e799-cba8-4f74-b33c-6d9db9b6361e", "etalab/indice-durabilite-televiseur", "tv");
     static final DataGouvDataset WASHING_MACHINE = new DataGouvDataset("67f62e8693c5c74265692d64",
-            "53b4d56e-5e23-4e52-9527-9921ef1934d0", "etalab/indice-durabilite-lave-linge");
+            "53b4d56e-5e23-4e52-9527-9921ef1934d0", "etalab/indice-durabilite-lave-linge", "washing-machine");
 
     /** Score column to attribute key. */
     private static final Map<String, String> SCORES = Map.of(

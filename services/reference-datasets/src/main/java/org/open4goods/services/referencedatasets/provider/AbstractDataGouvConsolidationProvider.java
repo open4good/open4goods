@@ -158,8 +158,10 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
      *                   schéma", stable since data.gouv updates it in place
      * @param schemaName name of the schema, e.g. {@code etalab/indice-durabilite-televiseur}, used
      *                   to find the resource again when its identifier changed
+     * @param vertical   target vertical of the lines of this dataset, used for the page fallback of
+     *                   {@link #recordUrl}
      */
-    public record DataGouvDataset(String datasetId, String resourceId, String schemaName) {
+    public record DataGouvDataset(String datasetId, String resourceId, String schemaName, String vertical) {
 
         /** @return the stable download URL of the resource */
         public URI stableUrl() {
@@ -402,7 +404,7 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
 
     /**
      * @return {@code url_tableau_detail_notation}, else the page of the producer's dataset, else the
-     *         page of the consolidated dataset
+     *         page of the consolidated dataset of the line's vertical
      */
     protected String recordUrl(Map<String, String> row) {
         String url = row.get(COL_URL_NOTATION);
@@ -413,7 +415,12 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
         if (producerDataset != null && producerDataset.matches("[0-9a-f]{24}")) {
             return "https://www.data.gouv.fr/datasets/" + producerDataset;
         }
-        return datasets().getFirst().pageUrl();
+        String vertical = row.get(COL_CATEGORIE);
+        return datasets().stream()
+                .filter(dataset -> dataset.vertical().equals(vertical))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No dataset for vertical " + vertical))
+                .pageUrl();
     }
 
     private static Instant sourceUpdatedAt(String lastModified) {

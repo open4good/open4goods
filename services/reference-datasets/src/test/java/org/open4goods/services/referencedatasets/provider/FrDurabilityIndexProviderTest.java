@@ -136,6 +136,17 @@ class FrDurabilityIndexProviderTest {
     }
 
     @Test
+    void missingProducerDatasetFallsBackToThePageOfTheLineDataset() throws IOException {
+        Path file = tmp.resolve("lave-linge.csv");
+        String csv = Files.readString(FIXTURE.resolve("lave-linge.csv"), StandardCharsets.UTF_8)
+                .replace(",67d44a4bfe528e76730a4916,", ",,");
+        Files.writeString(file, csv, StandardCharsets.UTF_8);
+
+        assertThat(readByModelId(file, report()).get("8059019021669").recordUrl())
+                .isEqualTo("https://www.data.gouv.fr/datasets/67f62e8693c5c74265692d64");
+    }
+
+    @Test
     void sparePartsMinimumIsMissingWhenNoDurationOrAnUpperBoundOnly() throws IOException {
         Map<String, ReferenceRecord> records = readByModelId(FIXTURE, report());
 
