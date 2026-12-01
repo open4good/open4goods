@@ -374,7 +374,15 @@ public class EprelSearchService
         return searchByModelPrefix(modelPrefix, null);
     }
 
-    private List<EprelProduct> searchByModelPrefix(String modelPrefix, Collection<String> eprelCategories)
+    /**
+     * Finds products whose model identifier starts with the provided prefix (case insensitive), restricted to the
+     * given EPREL categories.
+     *
+     * @param modelPrefix prefix to use for the search
+     * @param eprelCategories optional EPREL product-group names to restrict the search
+     * @return matching products, at most {@code eprel.maxSearchResults}
+     */
+    public List<EprelProduct> searchByModelPrefix(String modelPrefix, Collection<String> eprelCategories)
     {
         String normalized = normalize(modelPrefix);
         if (normalized == null)

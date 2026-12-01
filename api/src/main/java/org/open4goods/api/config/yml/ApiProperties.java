@@ -368,6 +368,11 @@ public class ApiProperties {
 	@Min(1)
 	private int eprelMissRefreshDays = 7;
 
+	/**
+	 * Switches of the EPREL matching precision rules (GOU-3278).
+	 */
+	private EprelMatchingProperties eprelMatching = new EprelMatchingProperties();
+
 	public List<Integer> getAllowedImagesSizeSuffixes() {
 		return allowedImagesSizeSuffixes;
 	}
@@ -510,6 +515,14 @@ public class ApiProperties {
 
 	public void setEprelMissRefreshDays(int eprelMissRefreshDays) {
 		this.eprelMissRefreshDays = eprelMissRefreshDays;
+	}
+
+	public EprelMatchingProperties getEprelMatching() {
+		return eprelMatching;
+	}
+
+	public void setEprelMatching(EprelMatchingProperties eprelMatching) {
+		this.eprelMatching = eprelMatching;
 	}
 
 	public Integer getAggregatedDataElasticBuffer() {

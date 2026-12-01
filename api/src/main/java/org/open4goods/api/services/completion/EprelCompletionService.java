@@ -62,6 +62,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 
 	private static final long DAY_MS = 24L * 3600 * 1000;
 	private static final int MIN_COMPACT_MODEL_CONTAINMENT_LENGTH = 7;
+	/** Evidence score of an equal model (normalized or compact), see {@link #getModelEvidenceScore}. */
+	private static final int EQUAL_MODEL_SCORE = 3;
 
 	private final EprelSearchService eprelSearchService;
 	private final ApiProperties apiProperties;
@@ -164,6 +166,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 			return;
 		}
 		Optional<EprelProduct> selected = selectUniqueResult(results, data, models, vertical);
+		if (selected.isPresent() && !hasSameGtin(data.gtin(), selected.get())
+				&& apiProperties.getEprelMatching().isPreferTitledSibling()) {
+			selected = preferTitledSibling(selected.get(), data, models, vertical);
+		}
 		if (selected.isEmpty()) {
 			logger.warn("No safe unique EPREL result ({} candidates) when completing {}", results.size(), data);
 			data.removeDatasourceData(getDatasourceName());
@@ -173,11 +179,18 @@ public class EprelCompletionService extends AbstractCompletionService {
 		{
 			logger.info("Completing product {} with EPREL datas", data);
 
+			boolean strongEvidence = hasSameGtin(data.gtin(), selected.get())
+					|| getModelEvidenceScore(selected.get(), models) >= EQUAL_MODEL_SCORE;
 			EprelProduct eprelData = resolveLatestVersion(selected.get(), vertical);
 
 			data.setEprelDatas(eprelData);
 			data.getExternalIds().setEprel(eprelData.getEprelRegistrationNumber());
-			data.promoteModel(eprelData.getModelIdentifier(), ModelCandidateSource.EPREL);
+			if (strongEvidence || !apiProperties.getEprelMatching().isPromoteModelOnStrongEvidenceOnly()) {
+				data.promoteModel(eprelData.getModelIdentifier(), ModelCandidateSource.EPREL);
+			} else {
+				logger.info("Keeping model of {}: EPREL model {} only weakly matches its model candidates", data,
+						eprelData.getModelIdentifier());
+			}
 
 			// Set attributes
 
@@ -343,6 +356,83 @@ public class EprelCompletionService extends AbstractCompletionService {
         logger.info("Deterministically selected EPREL result {} for {} from {} {} candidates",
                 selected.getEprelRegistrationNumber(), product, eligible.size(), reason);
         return Optional.of(selected);
+    }
+
+    /**
+     * Replaces a model match by a longer sibling EPREL model that the offer titles name (GOU-3278).
+     *
+     * <p>A catalogue model can be truncated: the titles of {@code BLADE10} all read "Doogee Blade 10 Ultra Energy",
+     * and EPREL registers both {@code Blade10} and {@code Blade10 Ultra Energy}. The siblings are the EPREL models
+     * of the vertical groups that start with the selected model followed by more words, with a compatible brand.
+     * A sibling is named by the titles when every offer title naming the selected model names the sibling too,
+     * compared in compact form: some offers titled "WIC 3C33 PFE UK" do not make a {@code WIC 3C33 PFE} product
+     * the UK variant. One named sibling (or several records of the same model) replaces the selection; named
+     * siblings contained in a longer named sibling are ignored. Two different named siblings make the match
+     * ambiguous: it is rejected. Without catalogue brand or title naming the selected model, the selection is
+     * kept.
+     *
+     * @param selected selected EPREL candidate
+     * @param product product being completed
+     * @param modelCandidates product model labels
+     * @param vertical vertical giving the EPREL groups
+     * @return the selection, the titled sibling, or empty when the titles name several siblings
+     */
+    private Optional<EprelProduct> preferTitledSibling(EprelProduct selected, Product product,
+            List<String> modelCandidates, VerticalConfig vertical)
+    {
+        String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
+        String selectedModel = ProductModelCandidateHelper.normalizePhrase(selected.getModelIdentifier());
+        if (StringUtils.isBlank(brand) || selectedModel == null || product.getOfferNames() == null
+                || product.getOfferNames().isEmpty())
+        {
+            return Optional.of(selected);
+        }
+        String compactSelected = ProductModelCandidateHelper.compactModel(selected.getModelIdentifier());
+        List<String> compactTitles = product.getOfferNames().stream()
+                .map(ProductModelCandidateHelper::compactModel)
+                .filter(title -> title != null && title.contains(compactSelected))
+                .toList();
+        if (compactTitles.isEmpty())
+        {
+            return Optional.of(selected);
+        }
+        List<EprelProduct> titledSiblings = eprelSearchService
+                .searchByModelPrefix(selected.getModelIdentifier(), vertical.getEprelGroupNames()).stream()
+                .filter(candidate -> {
+                    String model = ProductModelCandidateHelper.normalizePhrase(candidate.getModelIdentifier());
+                    return model != null && model.startsWith(selectedModel + " ");
+                })
+                .filter(candidate -> hasCompatibleBrand(brand, candidate))
+                .filter(candidate -> {
+                    String compact = ProductModelCandidateHelper.compactModel(candidate.getModelIdentifier());
+                    return compactTitles.stream().allMatch(title -> title.contains(compact));
+                })
+                .toList();
+        if (titledSiblings.isEmpty())
+        {
+            return Optional.of(selected);
+        }
+        Set<String> namedModels = new HashSet<>();
+        titledSiblings.forEach(candidate -> namedModels.add(
+                ProductModelCandidateHelper.compactModel(candidate.getModelIdentifier())));
+        namedModels.removeIf(model -> namedModels.stream()
+                .anyMatch(other -> other.length() > model.length() && other.contains(model)));
+        if (namedModels.size() > 1)
+        {
+            logger.warn("Rejecting EPREL result {} for {}: its titles name several longer sibling models {}",
+                    selected.getEprelRegistrationNumber(), product, namedModels);
+            return Optional.empty();
+        }
+        String namedModel = namedModels.iterator().next();
+        EprelProduct sibling = titledSiblings.stream()
+                .filter(candidate -> namedModel.equals(
+                        ProductModelCandidateHelper.compactModel(candidate.getModelIdentifier())))
+                .max((left, right) -> compareDeterministicCandidate(left, right, modelCandidates, vertical))
+                .orElseThrow();
+        logger.info("Preferring EPREL sibling {} ({}) named by the titles of {} over {} ({})",
+                sibling.getEprelRegistrationNumber(), sibling.getModelIdentifier(), product,
+                selected.getEprelRegistrationNumber(), selected.getModelIdentifier());
+        return Optional.of(sibling);
     }
 
     private boolean hasSiblingDrift(List<EprelProduct> candidates)
@@ -592,7 +682,9 @@ public class EprelCompletionService extends AbstractCompletionService {
             {
                 maxScore = Math.max(maxScore, 2);
             }
-            else if (containsWholePhrase(normalizedEprelModel, normalizedCandidate)
+            else if ((containsWholePhrase(normalizedEprelModel, normalizedCandidate)
+                            && (compactCandidate.length() >= MIN_COMPACT_MODEL_CONTAINMENT_LENGTH
+                                    || !apiProperties.getEprelMatching().isShortWordEvidenceGuard()))
                     || (compactCandidate.length() >= MIN_COMPACT_MODEL_CONTAINMENT_LENGTH
                             && compactEprelModel.contains(compactCandidate)))
             {

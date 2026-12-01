@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.config.yml.EprelMatchingProperties;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
 import org.open4goods.model.attribute.ReferentielKey;
@@ -39,6 +40,8 @@ class EprelCompletionServiceTest {
     private VerticalConfig vertical;
     private Product product;
 
+    private final EprelMatchingProperties matchingProperties = new EprelMatchingProperties();
+
     @BeforeEach
     void setUp() {
         VerticalsConfigService verticalConfigService = Mockito.mock(VerticalsConfigService.class);
@@ -52,6 +55,7 @@ class EprelCompletionServiceTest {
         when(apiProperties.aggLogLevel()).thenReturn(Level.INFO);
         when(apiProperties.getEprelRefreshDays()).thenReturn(1);
         when(apiProperties.getEprelMissRefreshDays()).thenReturn(7);
+        when(apiProperties.getEprelMatching()).thenReturn(matchingProperties);
         when(aggregationFacadeService.getStandardAggregator()).thenReturn(aggregator);
 
         service = new EprelCompletionService(verticalConfigService, productRepository, apiProperties,
@@ -137,6 +141,7 @@ class EprelCompletionServiceTest {
 
     @Test
     void processProductUsesModelLabelFilterWhenBrandStillMatchesMultipleResults() {
+        matchingProperties.setShortWordEvidenceGuard(false);
         product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Indesit");
         product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "IM 760");
         product.getAkaModels().add("IM 760 MY TIME IT machine a laver charge avant");
@@ -520,6 +525,7 @@ class EprelCompletionServiceTest {
     @Test
     void processProductMatchesSingleResultWithShorterCandidateModel()
     {
+        matchingProperties.setShortWordEvidenceGuard(false);
         product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Indesit");
         product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "IM 760");
 
@@ -536,6 +542,28 @@ class EprelCompletionServiceTest {
 
         assertThat(product.getEprelDatas()).isEqualTo(matching);
         assertThat(product.getExternalIds().getEprel()).isEqualTo("matching-shorter");
+    }
+
+    @Test
+    void processProductRejectsShortModelOnlyContainedAsWholeWord()
+    {
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Indesit");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "IM 760");
+
+        EprelProduct matching = new EprelProduct();
+        matching.setEprelRegistrationNumber("matching-shorter");
+        matching.setModelIdentifier("IM 760 MY TIME IT");
+        matching.setLastVersion(true);
+        matching.setSupplierOrTrademark("INDESIT");
+
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection()))
+                .thenReturn(List.of(matching));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getEprelDatas()).isNull();
+        assertThat(product.getExternalIds().getEprel()).isNull();
+        assertThat(product.model()).isEqualTo("IM 760");
     }
 
     @Test
