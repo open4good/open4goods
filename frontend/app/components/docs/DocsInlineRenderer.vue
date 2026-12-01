@@ -30,9 +30,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h } from 'vue'
+import { computed } from 'vue'
 
-import DocsContentLink from '~/components/docs/DocsContentLink.vue'
+import { SafeDocsContentLink } from '~/components/docs/content-components'
 import {
   normalizeBasePath,
   normalizeDocsLocale,
@@ -89,15 +89,7 @@ const {
 
 const resolvedComponents = computed(() => ({
   ...(props.mdcComponents ?? {}),
-  ...(props.safeLinks
-    ? {
-        a: (contentProps: { href?: string; target?: string; rel?: string }) =>
-          h(DocsContentLink, {
-            ...contentProps,
-            safeLinks: true,
-          }),
-      }
-    : {}),
+  ...(props.safeLinks ? { a: SafeDocsContentLink } : {}),
 }))
 </script>
 
