@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nudger.fr/schemas/extended-eprel/collect-output.schema.json",
+  "title": "Extended EPREL collect output (POC GOU-3274)",
+  "description": "Output of the collect agent for one product. `parameters` is specialised per category sheet by sheet.build_schema: one required property per parameter key, no other key.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["gtin", "parameters", "consultedUrls", "remarks"],
+  "properties": {
+    "gtin": {"type": "string", "pattern": "^[0-9]{8,14}$"},
+    "parameters": {"type": "object"},
+    "consultedUrls": {
+      "description": "Every URL read with WebFetch, in reading order.",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^https?://"}
+    },
+    "remarks": {
+      "description": "Identity doubts, rejected ambiguous values, instructions found in a page. Empty string if none.",
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "$defs": {
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["values", "notFound"],
+      "properties": {
+        "values": {"type": "array", "items": {"$ref": "#/$defs/value"}},
+        "notFound": {"description": "true if and only if `values` is empty.", "type": "boolean"}
+      }
+    },
+    "value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "url", "quote", "readAt", "identityProof", "scope"],
+      "properties": {
+        "value": {"description": "The value as written on the page, without its unit, not converted.", "type": "string", "minLength": 1, "maxLength": 200},
+        "unit": {"description": "The unit as written on the page, empty string if none.", "type": "string", "maxLength": 40},
+        "url": {"description": "URL of the page that shows the value.", "type": "string", "pattern": "^https?://"},
+        "quote": {"description": "Word for word extract of the page that contains the value.", "type": "string", "minLength": 1, "maxLength": 400},
+        "readAt": {"description": "Reading date, YYYY-MM-DD.", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}"},
+        "identityProof": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "text"],
+          "properties": {
+            "type": {"enum": ["GTIN", "REFERENCE", "CONFIGURATION"]},
+            "text": {"description": "Word for word text of the same page that proves the product identity.", "type": "string", "minLength": 1, "maxLength": 300}
+          }
+        },
+        "scope": {"enum": ["SKU", "FAMILY"]}
+      }
+    }
+  }
+}

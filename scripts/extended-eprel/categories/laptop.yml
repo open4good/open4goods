@@ -1,0 +1,145 @@
+# Fiche de collecte Extended EPREL : ordinateurs portables (POC GOU-3273).
+# Reprise du document `qualification-laptop` de GOU-3273, section 2 (30/11/2026).
+# level : G (grille commune ou tiers), D (fait declare), I (identite et estimation, non note).
+# Les parametres X ne sont pas collectes : ils sont seulement listes dans `ignored` pour que l'agent les ecarte.
+# units : unite ecrite sur la page (forme normalisee par le code, voir sheet.normalize_unit) -> facteur vers `unit`.
+# scopes : portees admises (SKU = configuration exacte, FAMILY = toute la gamme si la page le dit).
+id: laptop
+name: Ordinateurs portables
+source: GOU-3273, document qualification-laptop, section 2 (30/11/2026)
+
+unitGroups:
+  years: &years {"an": "1", "ans": "1", "annee": "1", "annees": "1", "year": "1", "years": "1", "yr": "1", "yrs": "1",
+                 "mois": "1/12", "month": "1/12", "months": "1/12"}
+  kilograms: &kilograms {"kg": "1", "g": "0.001", "lb": "0.45359237", "lbs": "0.45359237"}
+
+parameters:
+  - key: REPAIRABILITY_INDEX
+    level: G
+    type: number
+    unit: /10
+    units: {"/10": "1", "sur10": "1", "": "1"}
+    definition: note sur 10 de l'indice de reparabilite francais
+    sources: [tableau de notation du fabricant, fiche produit d'un distributeur francais (Fnac, Darty, Boulanger, LDLC)]
+    scopes: [SKU]
+  - key: ENERGY_STAR_TEC
+    level: G
+    type: number
+    unit: kWh/an
+    units: {"kwh": "1", "kwh/an": "1", "kwh/year": "1", "kwh/yr": "1"}
+    definition: consommation electrique typique (TEC) de la fiche ENERGY STAR
+    sources: [base ENERGY STAR (energystar.gov, data.energystar.gov), fiche technique du fabricant citant ENERGY STAR]
+    scopes: [SKU]
+    notes: la configuration ENERGY STAR doit correspondre a celle du produit (processeur, memoire, ecran)
+  - key: EPEAT_TIER
+    level: G
+    type: text
+    definition: niveau EPEAT (Bronze, Silver, Gold), avec la mention Climate+ si le registre l'indique
+    sources: [registre EPEAT (epeat.net)]
+    scopes: [SKU, FAMILY]
+  - key: TCO_CERTIFIED
+    level: G
+    type: text
+    definition: generation TCO Certified (par exemple "Generation 9") ; absent si le produit n'est pas certifie
+    sources: [base TCO Certified (tcocertified.com/product-finder)]
+    scopes: [SKU, FAMILY]
+  - key: WARRANTY
+    level: D
+    type: number
+    unit: annees
+    units: *years
+    definition: duree de la garantie commerciale du fabricant, hors garantie legale
+    sources: [fiche du fabricant, distributeur francais]
+    scopes: [SKU]
+  - key: MINAVAILABILITYSPAREPARTSYEARS
+    level: D
+    type: number
+    unit: annees
+    units: *years
+    definition: duree declaree de disponibilite des pieces detachees
+    sources: [documentation de l'indice de reparabilite francais, fiche du fabricant]
+    scopes: [SKU, FAMILY]
+  - key: MINAVAILABILITYSOFTWAREUPDATESYEARS
+    level: D
+    type: number
+    unit: annees
+    units: *years
+    definition: duree garantie des mises a jour (BIOS, pilotes, securite)
+    sources: [politique de support du fabricant, datee]
+    scopes: [SKU, FAMILY]
+  - key: BATTERY_USER_REPLACEABLE
+    level: D
+    type: boolean
+    definition: batterie remplacable par l'utilisateur sans outil special (definition du manuel de service)
+    sources: [manuel de service du fabricant, indice de reparabilite francais (sous-critere demontabilite)]
+    scopes: [SKU, FAMILY]
+  - key: PCF_TOTAL_KGCO2E
+    level: D
+    type: number
+    unit: kg CO2e
+    units: &co2 {"kgco2e": "1", "kgco2eq": "1", "kgco2": "1", "kgcoe": "1", "kgeqco2": "1", "tco2e": "1000", "tco2eq": "1000"}
+    definition: empreinte carbone totale declaree par le fabricant (Product Carbon Footprint)
+    sources: [fiche PCF du fabricant (PDF)]
+    scopes: [SKU]
+    notes: la configuration de la fiche PCF doit etre lue (identityProof de type CONFIGURATION si pas de reference exacte)
+  - key: PCF_MANUFACTURING_SHARE
+    level: D
+    type: number
+    unit: "%"
+    units: {"%": "1"}
+    definition: part de la fabrication dans l'empreinte totale, en pourcentage
+    sources: [fiche PCF du fabricant (PDF)]
+    scopes: [SKU]
+  - key: WEIGHT
+    level: D
+    type: number
+    unit: kg
+    units: *kilograms
+    definition: poids de l'ordinateur seul
+    sources: [fiche technique du fabricant]
+    scopes: [SKU]
+  - key: BATTERY_CAPACITY_WH
+    level: D
+    type: number
+    unit: Wh
+    units: {"wh": "1"}
+    definition: capacite de la batterie en wattheures
+    sources: [fiche technique du fabricant]
+    scopes: [SKU]
+  - key: DIAGONALE_POUCES
+    level: I
+    type: number
+    unit: pouces
+    units: {"pouces": "1", "pouce": "1", "inch": "1", "inches": "1", "in": "1", "\"": "1", "cm": "1/2.54"}
+    definition: diagonale de l'ecran
+    sources: [fiche technique du fabricant]
+    scopes: [SKU]
+  - key: RAM_CAPACITY
+    level: I
+    type: number
+    unit: Go
+    units: {"go": "1", "gb": "1"}
+    definition: memoire vive installee
+    sources: [fiche technique du fabricant]
+    scopes: [SKU]
+  - key: STORAGE_CAPACITY
+    level: I
+    type: number
+    unit: Go
+    units: {"go": "1", "gb": "1", "to": "1000", "tb": "1000"}
+    definition: capacite de stockage installee
+    sources: [fiche technique du fabricant]
+    scopes: [SKU]
+  - key: CPU_MODEL
+    level: I
+    type: text
+    definition: modele exact du processeur
+    sources: [fiche technique du fabricant]
+    scopes: [SKU]
+
+ignored:
+  - autonomie annoncee
+  - consommation "typique" hors ENERGY STAR
+  - pourcentage de plastique recycle sans perimetre
+  - mentions "eco-concu" et assimilees
+  - note de durabilite d'un magasin
