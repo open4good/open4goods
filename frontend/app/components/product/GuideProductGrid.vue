@@ -54,12 +54,16 @@ import { useGuideContext } from '~/composables/useGuideContext'
 import { useAnalytics } from '~/composables/useAnalytics'
 import { useCategories } from '~/composables/categories/useCategories'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
+import { buildCategoryHash } from '~/utils/_category-filter-state'
 import { buildFilterRequestFromCriteria } from '~/utils/_subset-to-filters'
 
 const props = withDefaults(
   defineProps<{
     vertical?: string
-    /** Sub-category id (ex. `tv_55_inches`): same products as its category page. */
+    /**
+     * Sub-category id (ex. `tv_55_inches`) or vertical subset id (ex. `capacity_small`):
+     * same products as its category page, or the category page with the subset activated.
+     */
     subcategory?: string
     top?: string | number
     sort?: string
@@ -146,23 +150,37 @@ const categoryHome = (verticalHomeUrl?: string) =>
   verticalHomeUrl?.replace(/^\/+|\/+$/g, '') ?? ''
 
 // Same source as CategoryPage.vue: the category detail served by front-api.
+// The id is a sub-category (its own page) or, failing that, a vertical subset
+// (`capacity_small`...): the category page with that subset activated (GOU-3343).
 const resolveSubcategory = async (): Promise<SubcategoryResolution> => {
   try {
     const category = await fetchCategoryById(normalizedVertical.value)
+    const home = categoryHome(category.verticalHomeUrl)
     const subCategory = category.subCategories?.find(
       candidate => candidate.id === normalizedSubcategory.value
     )
     const slug = subCategory?.slug?.trim()
-    if (!subCategory || !slug) {
+    if (subCategory && slug) {
+      return {
+        filters:
+          buildFilterRequestFromCriteria(subCategory.activatedFilters ?? [])
+            .filters ?? [],
+        url: `/${home ? `${home}/` : ''}${slug.replace(/^\/+/, '')}`,
+      }
+    }
+
+    const subset = category.subsets?.find(
+      candidate => candidate.id === normalizedSubcategory.value
+    )
+    const subsetFilters =
+      buildFilterRequestFromCriteria(subset?.criterias ?? []).filters ?? []
+    if (!subset?.id || !subsetFilters.length || !home) {
       return null
     }
 
-    const home = categoryHome(category.verticalHomeUrl)
     return {
-      filters:
-        buildFilterRequestFromCriteria(subCategory.activatedFilters ?? [])
-          .filters ?? [],
-      url: `/${home ? `${home}/` : ''}${slug.replace(/^\/+/, '')}`,
+      filters: subsetFilters,
+      url: `/${home}${buildCategoryHash({ activeSubsets: [subset.id] })}`,
     }
   } catch (error) {
     console.error('Failed to load guide product grid subcategory', error)

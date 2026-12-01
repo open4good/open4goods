@@ -8,7 +8,8 @@ on:
 
 jobs:
   content-readability:
-    # Report only (GOU-3086): never fails on thresholds; `--strict` is not enabled.
+    # The readability report never fails on thresholds (GOU-3086, `--strict` not enabled);
+    # the widget check fails on an unknown vertical or subcategory (GOU-3343).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -23,6 +24,9 @@ jobs:
       - name: Readability report (step summary and JSON artifact)
         working-directory: frontend
         run: node scripts/content-readability.mjs --json "$RUNNER_TEMP/content-readability.json"
+      - name: Blog product widgets reference known verticals and subcategories
+        working-directory: frontend
+        run: node scripts/check-guide-widgets.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: content-readability

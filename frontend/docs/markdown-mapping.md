@@ -175,9 +175,17 @@ overridden), and a "Voir tout" link to the sub-category page is rendered. An
 unknown sub-category (or one missing from the vertical) renders nothing and logs
 a `console.warn` server-side. Without `subcategory` nothing changes.
 
+When no sub-category has that id, `subcategory` may also be the id of a vertical
+subset (`subsets` of the category, e.g. `capacity_small`): the grid applies the
+subset `criterias` and "Voir tout" opens the category page with that subset
+activated (`#state-...` hash, as the nudge tool does).
+
 Sub-category ids: `id` field of
 `verticals/src/main/resources/categories/{vertical}/*.yml` (e.g. `dishwasher_45`,
-`tv_55_inches`).
+`tv_55_inches`). Subset ids: top-level `subsets[].id` of
+`verticals/src/main/resources/verticals/{vertical}.yml`. The frontend PR check
+(`pnpm content:widgets`, `scripts/check-guide-widgets.mjs`) fails when a blog
+widget, draft included, names an unknown vertical or subcategory.
 
 Plausible: a click on a product or on "Voir tout" sends `product-widget-click`
 with props `page` (path of the page), `vertical`, `subcategory` (empty without
