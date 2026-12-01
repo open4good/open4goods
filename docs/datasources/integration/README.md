@@ -734,11 +734,10 @@ réparabilité 4,9 k, RappelConso environ 14 k, Safety Gate environ 23 k, Open P
 3. **Le budget de champs.** `product-settings.json` limite l'index produits à 1 500 champs, et
    `attributes.indexed` est dynamique : chaque attribut configuré en consomme plusieurs.
 4. **`eprel-products` existe déjà et grossit.** La prod importe tous les groupes EPREL (pas de
-   `groups-to-index`) et ne supprime jamais une fiche. Nos verticales n'utilisent que 15
+   `groups-to-index`) et ne supprime jamais une fiche. Nos verticales n'utilisent que 14
    groupes : `ovens`, `smartphonestablets20231669`, `airconditioners`, `dishwashers2019`,
    `dishwashers`, `washingmachines2019`, `washingmachines`, `washerdriers2019`, `washerdriers`,
-   `refrigeratingappliances`, `refrigeratingappliances2019`,
-   `professionalrefrigeratedstoragecabinets`, `televisions`, `Televisions`,
+   `refrigeratingappliances`, `refrigeratingappliances2019`, `televisions`, `Televisions`,
    `electronicdisplays`. Restreindre l'import à ces groupes est un levier direct.
 
 ### 9.2 Mesures (Ops, lecture seule, prod)
@@ -757,7 +756,8 @@ GET eprel-products/_search
 
 Attendu : le classement des index par taille, la taille moyenne d'un document produit
 (`pri.store.size` / `docs.count`), la marge de champs restante, la part d'`eprel-products`
-hors des 15 groupes de la section 9.1.
+hors des 14 groupes de la section 9.1 (`professionalrefrigeratedstoragecabinets` retiré de
+`refrigerator` par GOU-3313).
 
 B. Identifiants (P0-9) :
 
