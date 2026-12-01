@@ -75,9 +75,9 @@ Dans ce scénario, les deux systèmes consomment à peu près autant, avec un l�
 - **Vous cuisinez peu ou vous avez un budget serré** : un four à catalyse suffit. Les parois absorbent les graisses pendant la cuisson ; la porte et la sole restent à nettoyer à la main.
 - **Dans tous les cas** : la fabrication pèse plus lourd que l'usage dans l'impact d'un four. Le geste le plus utile reste de garder son appareil longtemps, et de choisir la bonne taille, voir les fours sur la page [fours](/fours).
 
-Pour comparer tous les systèmes de nettoyage sur la même page, voici les fours les mieux notés par l'Impact Score, tous modes confondus, avec une offre en ligne (la page [fours](/fours) permet de filtrer par mode de nettoyage) :
+Pour comparer, voici les fours à catalyse les mieux notés par l'Impact Score, avec une offre en ligne (la page [fours](/fours) permet de filtrer par mode de nettoyage) :
 
-::guide-product-grid{vertical="oven" top="3"}
+::guide-product-grid{vertical="oven" subcategory="oven_catalysis" top="3"}
 ::
 
 ## FAQ
