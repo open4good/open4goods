@@ -24,6 +24,7 @@
     "test:coverage": "vitest run --coverage.enabled true --coverage.reporter=lcov --coverage.reportsDirectory=artifacts/coverage",
     "typecheck": "nuxt typecheck",
     "content:review": "node scripts/content-review/cli.ts",
+    "blog:mdc-compare": "node scripts/blog-mdc-compare/cli.ts",
     "test:visual": "playwright test",
     "test:hydration": "playwright test tests/visual/hydration-smoke.spec.ts",
     "test:ci:browser": "playwright test -c playwright.ci.config.ts",
