@@ -69,13 +69,22 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private static final int EQUAL_MODEL_SCORE = 3;
 	/** Separators of the parts of a split-system EPREL model ({@code INDOOR / OUTDOOR}, {@code A+B}). */
 	private static final Pattern SPLIT_PART_SEPARATOR = Pattern.compile("[/+]");
-	/** Indoor unit named in a normalized offer title (French, Italian, Spanish, English, German). */
-	private static final Pattern INDOOR_UNIT = Pattern.compile(
-			"\\b(unites? interieures?|unita interna|unidad interior|indoor units?|innengerat|innenteil)\\b");
-	/** Outdoor unit named in a normalized offer title, unless negated ("sans unité extérieure" of a monoblock). */
-	private static final Pattern OUTDOOR_UNIT = Pattern.compile(
-			"(?<!\\b(sans|without|senza|sin|ohne|no) )\\b(unites? exterieures?|unita esterna|unidad exterior|outdoor units?"
-					+ "|aussengerat|groupe exterieur)\\b");
+	/**
+	 * A unit is the product only when named in the singular, not negated ("sans unité extérieure" of a monoblock), not
+	 * the target of the product ("pour unité intérieure") and not excluded ("unité intérieure non incl"): plurals name
+	 * the units of a kit ("+ 3 unités intérieures") or the capacity of an outdoor unit ("pour 2 unités").
+	 */
+	private static final String UNIT_NOT_THE_PRODUCT_BEFORE =
+			"(?<!\\b(sans|without|senza|sin|ohne|no|pour|per|para|for|fur) )";
+	private static final String UNIT_NOT_INCLUDED_AFTER = "(?! (non|not|no|nicht) (incl|enthalten))";
+	/** Indoor unit sold as the product, named in a normalized offer title (French, Italian, Spanish, English, German). */
+	private static final Pattern INDOOR_UNIT = Pattern.compile(UNIT_NOT_THE_PRODUCT_BEFORE
+			+ "\\b(unite interieure|unita interna|unidad interior|indoor unit|innengerat|innenteil)\\b"
+			+ UNIT_NOT_INCLUDED_AFTER);
+	/** Outdoor unit sold as the product, named in a normalized offer title. */
+	private static final Pattern OUTDOOR_UNIT = Pattern.compile(UNIT_NOT_THE_PRODUCT_BEFORE
+			+ "\\b(unite exterieure|unita esterna|unidad exterior|outdoor unit|aussengerat|groupe exterieur)\\b"
+			+ UNIT_NOT_INCLUDED_AFTER);
 
 	private final EprelSearchService eprelSearchService;
 	private final ApiProperties apiProperties;
@@ -493,7 +502,7 @@ public class EprelCompletionService extends AbstractCompletionService {
         {
             return results;
         }
-        if (isUnitSoldAlone(product))
+        if (isUnitSoldAlone(product.getOfferNames()))
         {
             logger.warn("Leaving {} EPREL system records for {}: its titles name an indoor or outdoor unit sold alone",
                     systems.size(), product);
@@ -596,16 +605,19 @@ public class EprelCompletionService extends AbstractCompletionService {
 
     /**
      * Tells whether the offer titles describe an indoor or outdoor unit sold alone: a title names one kind of unit
-     * and no title names both (a set).
+     * as the product ({@link #INDOOR_UNIT}, {@link #OUTDOOR_UNIT}) and no title names both (a set).
+     *
+     * @param offerNames offer titles of the product, may be {@code null}
+     * @return true when the product is a unit sold alone
      */
-    private boolean isUnitSoldAlone(Product product)
+    static boolean isUnitSoldAlone(Collection<String> offerNames)
     {
-        if (product.getOfferNames() == null)
+        if (offerNames == null)
         {
             return false;
         }
         boolean oneUnit = false;
-        for (String title : product.getOfferNames())
+        for (String title : offerNames)
         {
             String normalized = ProductModelCandidateHelper.normalizePhrase(title);
             if (normalized == null)
