@@ -42,6 +42,9 @@
       <v-alert type="info" variant="tonal" data-testid="impact-no-score">
         {{ t('opendata.impact.noScore') }}
       </v-alert>
+      <p class="mt-4" data-testid="impact-all-products">
+        {{ t('opendata.impact.allProducts') }}
+      </p>
     </v-container>
 
     <section class="impact-hub__list" aria-labelledby="impact-hub-list-heading">

@@ -31,7 +31,7 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T">
 import { computed, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 
@@ -39,16 +39,20 @@ type BreakpointKey = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 
 const props = withDefaults(
   defineProps<{
-    items: unknown[]
+    items: T[]
     ariaLabel: string
     breakpoints?: Partial<Record<BreakpointKey, number>>
-    itemKey?: (item: unknown, index: number) => string | number
+    itemKey?: (item: T, index: number) => string | number
   }>(),
   {
     breakpoints: () => ({ xs: 1, sm: 1, md: 2, lg: 3, xl: 3 }),
-    itemKey: (_item: unknown, index: number) => index,
+    itemKey: (_item: T, index: number) => index,
   }
 )
+
+defineSlots<{
+  item(props: { item: T; index: number }): unknown
+}>()
 
 const display = useDisplay()
 
@@ -81,7 +85,7 @@ const itemsPerSlide = computed(() => {
 
 const slides = computed(() => {
   const chunkSize = itemsPerSlide.value
-  const groups: unknown[][] = []
+  const groups: T[][] = []
 
   props.items.forEach((item, index) => {
     const groupIndex = Math.floor(index / chunkSize)

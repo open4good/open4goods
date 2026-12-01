@@ -1,7 +1,7 @@
 ---
 title: "Comprendre la différence entre compensation écologique et compensation carbone"
 description: "Vous vous demandez quelle est la différence entre compensation écologique et compensation carbone ? Nudger vous dit tout !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Compensation environnementale"

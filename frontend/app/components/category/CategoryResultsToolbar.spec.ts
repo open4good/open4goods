@@ -177,10 +177,10 @@ const CategoryResultsCountStub = defineComponent({
 })
 
 describe('CategoryResultsToolbar', () => {
-  const mountComponent = () =>
+  const mountComponent = (slots: Record<string, () => unknown> = {}) =>
     mount(CategoryResultsToolbar, {
+      slots,
       props: {
-        isDesktop: false,
         resultsCount: 12,
         viewMode: 'cards',
         sortItems: [
@@ -230,7 +230,6 @@ describe('CategoryResultsToolbar', () => {
     await wrapper.find('.v-select-stub').trigger('click')
     expect(wrapper.emitted('update:sortField')?.[0]).toEqual(['offersCount'])
 
-    await wrapper.setProps({ isDesktop: true })
     const toggleButtons = wrapper.findAllComponents(VBtnToggleStub)
     const viewToggle = toggleButtons.find(
       toggle =>
@@ -245,6 +244,47 @@ describe('CategoryResultsToolbar', () => {
     )
     sortToggle?.vm.$emit('update:modelValue', 'asc')
     expect(wrapper.emitted('update:sortOrder')?.[0]).toEqual(['asc'])
+  })
+
+  it('renders the mobile and desktop controls alike, the breakpoint shows one (GOU-3204)', async () => {
+    const wrapper = mountComponent()
+    const classesOf = (selector: string) =>
+      wrapper
+        .find(selector)
+        .classes()
+        .filter(name => name.startsWith('d-'))
+
+    expect(classesOf('[data-testid="results-toolbar-filter-button"]')).toEqual([
+      'd-lg-none',
+    ])
+    expect(classesOf('[data-testid="results-toolbar-view-toggle"]')).toEqual([
+      'd-none',
+      'd-lg-inline-flex',
+    ])
+    expect(classesOf('.category-results-toolbar__section--right')).toEqual([
+      'd-none',
+      'd-lg-flex',
+    ])
+
+    await wrapper.setProps({ desktopBreakpoint: 'md' })
+
+    expect(classesOf('[data-testid="results-toolbar-filter-button"]')).toEqual([
+      'd-md-none',
+    ])
+    expect(classesOf('[data-testid="results-toolbar-view-toggle"]')).toEqual([
+      'd-none',
+      'd-md-inline-flex',
+    ])
+  })
+
+  it('keeps the right section on mobile when it holds the active filters', () => {
+    const wrapper = mountComponent({
+      activeFilters: () => h('span', { class: 'active-filters-stub' }),
+    })
+    const section = wrapper.find('.category-results-toolbar__section--right')
+
+    expect(section.classes()).not.toContain('d-none')
+    expect(section.find('.active-filters-stub').exists()).toBe(true)
   })
 
   it('links the sort control to the ranking and listing page (GOU-1995)', async () => {

@@ -177,6 +177,12 @@ public class AttributeConfig {
 	private AttributeTitleExtractionConfig titleExtraction;
 
 	/**
+	 * Derivation of a value from other attributes, merchant categories and offer titles when no datasource gave it
+	 * ({@code null}: never derived).
+	 */
+	private AttributeValueDerivationConfig valueDerivation;
+
+	/**
 	 * If set, text attributes will be converted to numerics using this table conversion
 	 */
 	private Map<String,Double> numericMapping = new HashMap<>();
@@ -605,6 +611,14 @@ public class AttributeConfig {
 
 	public void setTitleExtraction(AttributeTitleExtractionConfig titleExtraction) {
 		this.titleExtraction = titleExtraction;
+	}
+
+	public AttributeValueDerivationConfig getValueDerivation() {
+		return valueDerivation;
+	}
+
+	public void setValueDerivation(AttributeValueDerivationConfig valueDerivation) {
+		this.valueDerivation = valueDerivation;
 	}
 
 	public Map<String, String> getMappings() {

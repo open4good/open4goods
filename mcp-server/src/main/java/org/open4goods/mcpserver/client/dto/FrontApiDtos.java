@@ -91,12 +91,15 @@ public final class FrontApiDtos {
 
     /**
      * Offers facet, already filtered for freshness by front-api. A product card ({@code POST /products/cards}) has
-     * no {@code hasOccasions} nor histories.
+     * no {@code hasOccasions} nor histories. {@code newMerchantHistory} and {@code occasionMerchantHistory} hold the
+     * prices of each merchant with a current offer, best price or not (GOU-3211); {@code null} before front-api
+     * exposes them, or for a product without vertical.
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Offers(Integer offersCount, Boolean hasOccasions, Price bestPrice, Price bestNewOffer,
             Price bestOccasionOffer, Map<String, List<Price>> offersByCondition, PriceHistory newHistory,
-            PriceHistory occasionHistory, PriceTrend newTrend, PriceTrend occasionTrend) {
+            PriceHistory occasionHistory, PriceTrend newTrend, PriceTrend occasionTrend,
+            List<PriceHistoryEntry> newMerchantHistory, List<PriceHistoryEntry> occasionMerchantHistory) {
     }
 
     /**
@@ -119,7 +122,7 @@ public final class FrontApiDtos {
 
     /**
      * One point of a price history: the best price and the datasource (merchant) of its offer, {@code null} for a
-     * point recorded before GOU-3000.
+     * point recorded before GOU-3000. In a merchant history, the price of that merchant.
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record PriceHistoryEntry(Long timestamp, Double price, String datasourceName) {

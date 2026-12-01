@@ -31,9 +31,9 @@ const VIconStub = defineComponent({
 const createI18nPlugin = () =>
   createI18n({
     legacy: false,
-    locale: 'en',
+    locale: 'fr-FR',
     messages: {
-      en: {
+      'fr-FR': {
         'category.filters.competition.title': 'Competition',
         'category.filters.competition.low': 'Low',
         'category.filters.competition.medium': 'Medium',
@@ -86,7 +86,7 @@ describe('CategoryFilterCompetition', () => {
 
   it('emits the matching range when a band is clicked', async () => {
     const wrapper = mountComponent(coherentAggregation)
-    await wrapper.findAll('.v-chip-stub')[0].trigger('click')
+    await wrapper.findAll('.v-chip-stub')[0]!.trigger('click')
     expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual({
       field: 'offersCount',
       operator: 'range',
@@ -97,7 +97,7 @@ describe('CategoryFilterCompetition', () => {
 
   it('emits the open-ended high band range', async () => {
     const wrapper = mountComponent(coherentAggregation)
-    await wrapper.findAll('.v-chip-stub')[2].trigger('click')
+    await wrapper.findAll('.v-chip-stub')[2]!.trigger('click')
     expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual({
       field: 'offersCount',
       operator: 'range',
@@ -113,7 +113,7 @@ describe('CategoryFilterCompetition', () => {
       min: 1,
       max: 2,
     })
-    await wrapper.findAll('.v-chip-stub')[0].trigger('click')
+    await wrapper.findAll('.v-chip-stub')[0]!.trigger('click')
     expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toBeNull()
   })
 

@@ -1,5 +1,7 @@
 # Valeurs fondamentales
 
+> Ce document décrit la marque. Pour la voix des contenus (blog, guides : qui parle, à qui, structure, signature "l'équipe Nudger"), voir la [ligne éditoriale](editorial-line.md).
+
 **Nudger** se définit avant tout comme un **comparateur engagé pour le bien commun**. Il vise à aider les consommateurs à " consommer moins, consommer mieux ". Ses valeurs clés incluent notamment :
 
 - **Engagement environnemental et social**

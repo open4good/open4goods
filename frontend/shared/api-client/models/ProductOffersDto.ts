@@ -27,6 +27,13 @@ import {
   ProductAggregatedPriceDtoToJSON,
   ProductAggregatedPriceDtoToJSONTyped,
 } from './ProductAggregatedPriceDto'
+import type { ProductPriceHistoryEntryDto } from './ProductPriceHistoryEntryDto'
+import {
+  ProductPriceHistoryEntryDtoFromJSON,
+  ProductPriceHistoryEntryDtoFromJSONTyped,
+  ProductPriceHistoryEntryDtoToJSON,
+  ProductPriceHistoryEntryDtoToJSONTyped,
+} from './ProductPriceHistoryEntryDto'
 import type { ProductPriceTrendDto } from './ProductPriceTrendDto'
 import {
   ProductPriceTrendDtoFromJSON,
@@ -73,6 +80,14 @@ export interface ProductOffersDto {
    * Price history for second hand products
    */
   occasionHistory?: ProductPriceHistoryDto
+  /**
+   * Price history of each merchant for brand new products (GOU-3211), whether it held the best price or not, limited to the merchants with a current brand new offer. Each entry names its merchant. Read the usual price of the shown offer's merchant here; newHistory stays the best price (trend, lowest price, chart).
+   */
+  newMerchantHistory?: Array<ProductPriceHistoryEntryDto> | null
+  /**
+   * Price history of each merchant for second hand products (GOU-3211), as newMerchantHistory.
+   */
+  occasionMerchantHistory?: Array<ProductPriceHistoryEntryDto> | null
   /**
    * Trend computed from brand new offers
    */
@@ -147,6 +162,22 @@ export function ProductOffersDtoFromJSONTyped(
       json['occasionHistory'] == null
         ? undefined
         : ProductPriceHistoryDtoFromJSON(json['occasionHistory']),
+    newMerchantHistory:
+      json['newMerchantHistory'] === undefined
+        ? undefined
+        : json['newMerchantHistory'] === null
+          ? null
+          : (json['newMerchantHistory'] as Array<any>).map(
+              ProductPriceHistoryEntryDtoFromJSON
+            ),
+    occasionMerchantHistory:
+      json['occasionMerchantHistory'] === undefined
+        ? undefined
+        : json['occasionMerchantHistory'] === null
+          ? null
+          : (json['occasionMerchantHistory'] as Array<any>).map(
+              ProductPriceHistoryEntryDtoFromJSON
+            ),
     newTrend:
       json['newTrend'] == null
         ? undefined
@@ -206,6 +237,18 @@ export function ProductOffersDtoToJSONTyped(
           ),
     newHistory: ProductPriceHistoryDtoToJSON(value['newHistory']),
     occasionHistory: ProductPriceHistoryDtoToJSON(value['occasionHistory']),
+    newMerchantHistory:
+      value['newMerchantHistory'] == null
+        ? undefined
+        : (value['newMerchantHistory'] as Array<any>).map(
+            ProductPriceHistoryEntryDtoToJSON
+          ),
+    occasionMerchantHistory:
+      value['occasionMerchantHistory'] == null
+        ? undefined
+        : (value['occasionMerchantHistory'] as Array<any>).map(
+            ProductPriceHistoryEntryDtoToJSON
+          ),
     newTrend: ProductPriceTrendDtoToJSON(value['newTrend']),
     occasionTrend: ProductPriceTrendDtoToJSON(value['occasionTrend']),
     amazonSearchLink: value['amazonSearchLink'],

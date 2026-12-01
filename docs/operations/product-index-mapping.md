@@ -26,7 +26,7 @@ that proxy and never wrote this mapping.
 A new field of `product-mappings.json` therefore reaches the production index
 when the `api` restarts, not when `ui` restarts.
 
-### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`)
+### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`)
 
 The root of the mapping is `strict`: a document carrying a field the index
 mapping does not know yet is **rejected**. When a release adds a field that
@@ -39,7 +39,9 @@ the batch writes (for example `impactScoreMeta`, ImpactScore V2 design 1.3):
 3. Check the mapping, read only, with the Ops account:
    `GET products-moustik/_mapping/field/impactScoreMeta.*` must list the new
    properties (`GET products-moustik/_mapping/field/nature` for the
-   `nature` keyword, `.../_mapping/field/sources` for the `sources` keyword).
+   `nature` keyword, `.../_mapping/field/sources` for the `sources` keyword,
+   `.../_mapping/field/sourceAttributions` for the `sourceAttributions`
+   object).
 4. Only then let the batch run. On beta first, then production.
 
 If step 2 fails, the batch rejects every product it scores until the next
@@ -88,3 +90,11 @@ repository on each full write. Existing products get it when the batch
 rewrites them, which covers the verticals only: the other products have no
 `sources` (so no "datasource" filter hit, empty `sources` column in the open
 data export) until a feed or a purge rewrites them.
+
+`sourceAttributions` (GOU-3302) is an object with `"dynamic": false` and no
+sub-field: it is kept in `_source` and read back, never searched. It reaches
+the existing index by the same additive `PUT _mapping` (no reindexing); until
+then a product carrying it would be rejected by the strict root. Only the
+reference projection writes it, so no product carries it before that
+projection runs. `ProductRepositorySourceAttributionsIT` checks both on a real
+Elasticsearch.

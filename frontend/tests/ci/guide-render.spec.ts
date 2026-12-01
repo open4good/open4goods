@@ -143,6 +143,21 @@ for (const guide of GUIDES) {
       await expectHeadingBelowAppBar(page, anchor!)
     })
 
+    test('renders the text of every body link', async ({ page }) => {
+      await page.goto(guide.path)
+      await waitForHydration(page)
+
+      // A link that loses its default slot still renders, empty (GOU-3372).
+      const links = page.locator('.buying-guide__content a.docs-content-link')
+      expect(await links.count(), 'body links').toBeGreaterThan(0)
+      const emptyLinks = await links.evaluateAll(elements =>
+        elements
+          .filter(element => !element.textContent?.trim())
+          .map(element => element.getAttribute('href'))
+      )
+      expect(emptyLinks, 'body links without text').toEqual([])
+    })
+
     test.describe('without JavaScript', () => {
       test.use({ javaScriptEnabled: false })
 

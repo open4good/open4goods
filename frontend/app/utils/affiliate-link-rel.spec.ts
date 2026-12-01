@@ -16,7 +16,7 @@ describe('affiliate link rel', () => {
   })
 
   it('is applied by every product component linking to /contrib/', () => {
-    // ProductHeroPricing only feeds ProductHeroPricingPanel, which renders the links.
+    // ProductHeroPricing only feeds ProductBuyBox, which renders the links.
     const components = readdirSync(productDir).filter(
       f =>
         f.endsWith('.vue') &&

@@ -8,7 +8,6 @@ import {
   mdiMessageDraw,
   mdiSourceBranch,
 } from '@mdi/js'
-import type { ComposerTranslation } from 'vue-i18n'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 export interface CommunityLink {
@@ -34,7 +33,7 @@ export interface UseCommunityMenuResult {
 }
 
 export const useCommunityMenu = (
-  t: ComposerTranslation,
+  t: (key: string) => string,
   currentLocale: ComputedRef<string>
 ): UseCommunityMenuResult => {
   const linkedinUrl = computed(() => String(t('siteIdentity.links.linkedin')))

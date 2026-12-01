@@ -46,7 +46,9 @@ public class WikidataLookupService {
      * an API call. Stale or absent entries are fetched, parsed, and saved.
      *
      * @param qId the Wikidata Q-identifier, e.g. {@code Q12345}
-     * @return the entity, or empty when the Q-id does not exist in Wikidata or the call fails
+     * @return the entity, or empty when the Q-id does not exist in Wikidata
+     * @throws org.open4goods.services.wikidataservice.client.WikidataUnavailableException when Wikidata could not
+     *         answer
      */
     public Optional<WikidataEntity> fetchByQid(String qId) {
         if (qId == null || qId.isBlank()) {

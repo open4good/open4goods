@@ -1,7 +1,7 @@
 ---
 title: "Le lien entre consommation énergétique et impact environnemental"
 description: "Découvrez dans ce nouvel article de Nudger plus d'infos sur le lien entre consommation énergétique et impact environnemental."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

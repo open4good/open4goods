@@ -120,7 +120,10 @@ Un déploiement bêta ou une release prod ne coupe plus un batch complet de l'ap
   JAR (`journalctl -u nudger-api-deferred-restart.service`). Un déploiement suivant (merge ou release) la
   trouve en attente et n'en lance pas une seconde ;
 - garde-fous : processus mort, marqueur de plus de 20 h ou 20 h d'attente →
-  redémarrage quand même, avec une ligne `WARNING` ;
+  redémarrage quand même, avec une ligne `WARNING`. L'âge se lit sur le mtime :
+  l'api réécrit le marqueur (`started=` compris) à chaque entrée d'un détenteur
+  et à chaque sortie qui en laisse un autre actif, donc un lot qui rejoint le
+  passage open data de la veille reste protégé (GOU-3328) ;
 - un dispatch avec `restart_api_now` coché (bêta ou release prod) redémarre
   l'api tout de suite (le batch est perdu). Une release sur push de tag diffère
   toujours. `serviceSecrets.yml` n'est pas concerné.
@@ -174,6 +177,22 @@ python3 scripts/check_beta_product_pages.py --base-url https://nudger.fr --delay
    `gh workflow run frontend-ci.yml --ref main` (frontend).
 2. Suivre le run jusqu'à son résultat (`gh run watch`) et reporter un échec
    sur l'issue.
+
+## Release notes de la prod : PR `release-notes/<version>` (GOU-3341)
+
+`main` n'accepte plus de push direct (merge queue, ruleset GOU-3132). La
+dernière étape de `releaseDeployProd.yml`, en `continue-on-error`, pousse les
+notes de la version sur `release-notes/<version>` et ouvre une PR vers `main` :
+son échec ne bloque jamais le déploiement. Le frontend liste les notes
+présentes sur `main` (`frontend/server/utils/releases.ts`) : merge cette PR
+avant la release suivante. Ouverte avec `GITHUB_TOKEN`, elle ne lance aucun
+workflow : ferme-la puis rouvre-la pour lancer `PR gate`, puis ajoute-la à la
+merge queue.
+
+Relancer une release taguée sur le même SHA :
+`gh workflow run releaseDeployProd.yml --ref main -f ref=refs/tags/<tag>`. La
+forme `refs/tags/` garde les notes et la GitHub Release de ce tag ; le build
+fait le checkout de ce ref, pas de `main`.
 
 ## Contrôles de PR : `PR gate` (GOU-3081)
 

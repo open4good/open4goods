@@ -1,4 +1,9 @@
-import { TeamApi, TeamDomainLanguageEnum } from '..'
+import {
+  instanceOfTeamProperties,
+  TeamApi,
+  TeamDomainLanguageEnum,
+  TeamPropertiesFromJSON,
+} from '..'
 import type { TeamProperties } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
@@ -33,7 +38,15 @@ export const useTeamService = (domainLanguage: DomainLanguage) => {
         : TeamDomainLanguageEnum.En
 
     try {
-      return await resolveApi().team({ domainLanguage: language })
+      // The generated client types this response as a plain map although
+      // front-api documents TeamProperties: check its shape before mapping it.
+      const payload = await resolveApi().team({ domainLanguage: language })
+
+      if (!instanceOfTeamProperties(payload)) {
+        throw new Error('Unexpected team roster payload from front-api.')
+      }
+
+      return TeamPropertiesFromJSON(payload)
     } catch (error) {
       console.error('Error fetching team roster:', error)
       throw error

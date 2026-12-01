@@ -1,7 +1,7 @@
 ---
 title: "L'empreinte carbone des réfrigérateurs"
 description: "Nudger vous parle plus en détail dans cet article de l'impact environnemental des réfrigérateurs. "
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

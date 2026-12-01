@@ -34,6 +34,9 @@
       <v-alert type="info" variant="tonal" data-testid="impact-no-score">
         {{ t('opendata.impact.noScore') }}
       </v-alert>
+      <p class="mt-4" data-testid="impact-all-products">
+        {{ t('opendata.impact.allProducts') }}
+      </p>
       <div class="d-flex flex-wrap ga-3 mt-4">
         <v-btn
           v-if="categoryHref"
@@ -56,6 +59,26 @@
       :columns="columns"
       show-source
     />
+
+    <section
+      class="impact-page__column-notes"
+      aria-labelledby="impact-column-notes-heading"
+      data-testid="impact-column-notes"
+    >
+      <v-container max-width="lg">
+        <h2 id="impact-column-notes-heading">
+          {{ t('opendata.impact.category.columnNotes.title') }}
+        </h2>
+        <dl>
+          <dt><code>offers_count</code></dt>
+          <dd>{{ t('opendata.impact.category.columnNotes.offersCount') }}</dd>
+          <dt><code>last_updated</code></dt>
+          <dd>{{ t('opendata.impact.category.columnNotes.lastUpdated') }}</dd>
+          <dt><code>*_source</code></dt>
+          <dd>{{ t('opendata.impact.category.columnNotes.sources') }}</dd>
+        </dl>
+      </v-container>
+    </section>
 
     <OpendataSampleTable
       :headers="dataset?.headers ?? []"
@@ -245,4 +268,8 @@ useHead(() => ({
 .impact-page
   display: flex
   flex-direction: column
+
+.impact-page__column-notes
+  dd
+    margin: 0 0 0.75rem
 </style>

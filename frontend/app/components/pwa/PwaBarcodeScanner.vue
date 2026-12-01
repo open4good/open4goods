@@ -61,7 +61,16 @@ const statusMessage = ref('')
 const device = useDevice()
 
 let mediaStream: MediaStream | null = null
-let detector: BarcodeDetector | null = null
+// Barcode Detection API, not yet in TypeScript's DOM lib: only what is used here.
+type DetectedBarcode = { rawValue: string }
+type NativeBarcodeDetector = {
+  detect(source: HTMLVideoElement): Promise<DetectedBarcode[]>
+}
+type NativeBarcodeDetectorConstructor = new (options: {
+  formats: string[]
+}) => NativeBarcodeDetector
+
+let detector: NativeBarcodeDetector | null = null
 let detectionFrame: number | null = null
 let fallbackLoader: Promise<void> | null = null
 
@@ -131,7 +140,9 @@ const startNativeScanner = async () => {
 
   try {
     const detectorCtor = (
-      window as typeof window & { BarcodeDetector: typeof BarcodeDetector }
+      window as typeof window & {
+        BarcodeDetector: NativeBarcodeDetectorConstructor
+      }
     ).BarcodeDetector
     detector = new detectorCtor({
       formats: ['ean_13', 'ean_8', 'code_128', 'upc_a'],
@@ -162,8 +173,12 @@ const startNativeScanner = async () => {
   }
 }
 
+// A function, not an inline check: TypeScript would otherwise keep
+// `fallbackComponent.value` narrowed to null inside the import callback below.
+const isFallbackLoaded = () => fallbackComponent.value !== null
+
 const loadFallbackScanner = async () => {
-  if (fallbackComponent.value || fallbackLoader) {
+  if (isFallbackLoaded() || fallbackLoader) {
     return fallbackLoader
   }
 

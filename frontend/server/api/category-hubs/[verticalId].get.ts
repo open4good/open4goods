@@ -41,8 +41,8 @@ export default defineEventHandler(
       decodeURIComponent(verticalId),
       domainLanguage,
       {
-        includeUnpublished:
-          categoryHubsPreview === true || categoryHubsPreview === 'true',
+        // Typed as boolean, but an environment override may arrive as a string.
+        includeUnpublished: String(categoryHubsPreview) === 'true',
       }
     )
     if (!doc) {

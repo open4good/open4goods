@@ -15,7 +15,7 @@
           v-model="internalSearch"
           :label="label"
           :placeholder="currentPlaceholder"
-          :aria-label="ariaLabel"
+          :aria-label="ariaLabel || label"
           :loading="loading"
           :elevation="getFieldElevation(isHovering)"
           :prepend-inner-icon="mdiMagnify"
@@ -113,7 +113,7 @@
                   rounded="lg"
                   size="52"
                 >
-                  <v-img :src="item.image" :alt="''" cover />
+                  <v-img :src="item.image ?? undefined" :alt="''" cover />
                 </v-avatar>
               </template>
               <v-list-item-title class="search-suggest-field__title">
@@ -152,7 +152,7 @@
                   rounded="lg"
                   size="44"
                 >
-                  <v-img :src="item.image" :alt="''" cover />
+                  <v-img :src="item.image ?? undefined" :alt="''" cover />
                 </v-avatar>
               </template>
               <v-list-item-title class="search-suggest-field__product-title">
@@ -277,7 +277,7 @@ import type {
   SearchSuggestCategoryDto,
   SearchSuggestProductDto,
   SearchSuggestResponseDto,
-} from '~/shared/api-client'
+} from '~~/shared/api-client'
 import { useAnalytics } from '~/composables/useAnalytics'
 import type {
   CategorySuggestionItem,
@@ -307,7 +307,9 @@ const props = withDefaults(
     modelValue: string
     label: string
     placeholder: string | string[]
-    ariaLabel: string
+    // Optional so that `aria-label` stays a plain attribute for vue-tsc; the
+    // visible label names the field when it is missing.
+    ariaLabel?: string
     minChars?: number
     enableScan?: boolean
     enableSuggest?: boolean
@@ -321,6 +323,7 @@ const props = withDefaults(
     analyticsContext?: string
   }>(),
   {
+    ariaLabel: undefined,
     minChars: 2,
     enableScan: true,
     enableSuggest: true,
@@ -548,17 +551,13 @@ const initializeSpeechRecognition = () => {
     return
   }
 
+  // Both constructors are missing from browsers without the Web Speech API.
+  const speechGlobal = globalThis as typeof globalThis & {
+    SpeechRecognition?: new () => SpeechRecognition
+    webkitSpeechRecognition?: new () => SpeechRecognition
+  }
   const SpeechRecognitionConstructor =
-    (
-      globalThis as typeof globalThis & {
-        webkitSpeechRecognition?: typeof SpeechRecognition
-      }
-    ).SpeechRecognition ||
-    (
-      globalThis as typeof globalThis & {
-        webkitSpeechRecognition?: typeof SpeechRecognition
-      }
-    ).webkitSpeechRecognition
+    speechGlobal.SpeechRecognition || speechGlobal.webkitSpeechRecognition
 
   if (!SpeechRecognitionConstructor) {
     voiceError.value = t('search.suggestions.voice.unsupported')
@@ -938,7 +937,7 @@ const handleEnterKey = (event: KeyboardEvent) => {
   if (menu.value && highlightedIndex.value >= 0) {
     const total = suggestionItems.value.length
     if (highlightedIndex.value < total) {
-      handleSelection(suggestionItems.value[highlightedIndex.value])
+      handleSelection(suggestionItems.value[highlightedIndex.value] ?? null)
       return
     }
   }

@@ -175,9 +175,17 @@ overridden), and a "Voir tout" link to the sub-category page is rendered. An
 unknown sub-category (or one missing from the vertical) renders nothing and logs
 a `console.warn` server-side. Without `subcategory` nothing changes.
 
+When no sub-category has that id, `subcategory` may also be the id of a vertical
+subset (`subsets` of the category, e.g. `capacity_small`): the grid applies the
+subset `criterias` and "Voir tout" opens the category page with that subset
+activated (`#state-...` hash, as the nudge tool does).
+
 Sub-category ids: `id` field of
 `verticals/src/main/resources/categories/{vertical}/*.yml` (e.g. `dishwasher_45`,
-`tv_55_inches`).
+`tv_55_inches`). Subset ids: top-level `subsets[].id` of
+`verticals/src/main/resources/verticals/{vertical}.yml`. The frontend PR check
+(`pnpm content:widgets`, `scripts/check-guide-widgets.mjs`) fails when a blog
+widget, draft included, names an unknown vertical or subcategory.
 
 Plausible: a click on a product or on "Voir tout" sends `product-widget-click`
 with props `page` (path of the page), `vertical`, `subcategory` (empty without
@@ -205,6 +213,48 @@ In a guide Markdown file:
 ::
 ```
 
+### Bar chart (`::bar-chart`)
+
+`ContentBarChart.vue` (GOU-3264), registered in `createContentComponents()`
+(`app/components/docs/content-components.ts`) for the guides and the blog articles rendered by
+MDC (`blogMdcRenderer`): bars drawn in SVG during SSR, readable without JavaScript, and the same data
+in a table for screen readers (the SVG is `aria-hidden`). No image. The data goes in the YAML
+block of the component:
+
+```md
+::bar-chart
+---
+
+title: Part des fours par volume
+unit: '%'
+label-header: Volume
+source: Catalogue Nudger, 3 068 fours dont le volume est connu
+date: '2026-11-30'
+data:
+
+- label: 60 à 70 L
+  value: 16
+- label: 70 à 80 L
+  value: 59
+
+---
+
+::
+```
+
+| Field          | Notes                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| `data`         | Required. `label` and `value` (number, 0 or more) per bar, in display order. Bars scale on the largest value. |
+| `title`        | Caption above the chart and of the table.                                                                     |
+| `unit`         | Appended to each value (`59 %`) and to the value column header.                                               |
+| `source`       | Shown under the chart: `Source : ...`.                                                                          |
+| `date`         | `YYYY-MM-DD` (quoted) is shown as `30/11/2026`; any other text as written.                                    |
+| `label-header` | Header of the label column of the table (default `Libellé`).                                                  |
+
+An entry without a label or with a missing, negative or non-numeric value is dropped (a missing
+value is not drawn as zero); without any valid entry, nothing is rendered. Example: draft
+`content/blog/fr/demonstration-blocs-mdc.md` (beta only).
+
 Inside `BuyingGuideRenderer`, `BrandShareChart` and `GuideProductGrid` can omit
 `vertical`; they receive the category `verticalId` from guide context. Keep
 passing `vertical` for standalone docs pages where no guide context exists.
@@ -220,6 +270,7 @@ A blog post with `draft: true` is reviewed on beta before it is published:
 | ------------------------------------------ | -------------- | ----------------------------------------------------------- |
 | `/blog/<slug>`                             | 404            | rendered, with a "Brouillon" banner and `noindex, nofollow` |
 | `/api/blog/articles/<slug>`                | 404            | `draft: true`, `Cache-Control: private, no-store`           |
+| `/api/blog/documents/<slug>` (GOU-3260)    | 404            | `draft: true`, `Cache-Control: private, no-store`           |
 | `/blog`, tags, home carousel, RSS, sitemap | not listed     | not listed                                                  |
 
 The flag is the server-only runtime config `blogShowDrafts`, set by
@@ -294,6 +345,27 @@ validated values only; `TheArticle.vue` splits the sanitized body on these
 markers (and on `[assistant]`) and renders `GuideProductGrid` in their place
 (`shared/utils/blog-product-widget.ts`). The rest of the body is unchanged and
 still sanitized by DOMPurify.
+
+## Assistant in blog articles
+
+`::nudger-assistant` (alone on its line, closing `::` optional) places the
+nudge assistant of the article's category at that point. The former bare
+`[assistant]` paragraph is still accepted until the markdown-it chain is
+removed (GOU-3266). markdown-it renders both as the `[assistant]` marker;
+with `NUXT_PUBLIC_BLOG_MDC_RENDERER` both become a `nudger-assistant` element
+(MDC parses `[assistant]` as a `<span>`, see `prepareDocumentNode` in
+`server/utils/blog-content.ts`).
+
+## Raw HTML and images in blog articles
+
+MDC renders raw HTML, where markdown-it (`html: false`) printed it as text. The
+frontend PR check (`pnpm content:html`, `scripts/check-blog-html.mjs`) fails
+when an article of `content/blog/**`, draft included, holds outside code: an
+HTML tag or comment, a `script`, `iframe`, `object` or `embed` component, an
+`on*=` attribute in an MDC attribute block, or an external image
+(`![](https://...)`). Body images live in `public/images/blog/<slug>/` and are
+referenced by filename (`![](photo.jpg)`). Autolinks (`<https://...>`) are
+allowed.
 
 ## Blog cover
 

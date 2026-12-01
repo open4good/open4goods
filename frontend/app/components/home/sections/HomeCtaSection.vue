@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, toRefs } from 'vue'
-import SearchSuggestField, {
-  type CategorySuggestionItem,
-  type ProductSuggestionItem,
-} from '~/components/search/SearchSuggestField.vue'
+import SearchSuggestField from '~/components/search/SearchSuggestField.vue'
+import type {
+  CategorySuggestionItem,
+  ProductSuggestionItem,
+} from '~/types/search-suggest'
 import NudgerCard from '~/components/shared/cards/NudgerCard.vue'
 
 type Emits = {
@@ -37,9 +38,12 @@ const isVisible = computed(() => Boolean(props.reveal))
 
 const resolveSearchString = (key: string) => (te(key) ? String(t(key)) : '')
 
+// A plain `string` key keeps `tm` from instantiating the whole message schema.
+const searchPlaceholdersKey: string = 'home.hero.search.placeholders'
+
 const resolveSearchPlaceholder = () => {
-  if (te('home.hero.search.placeholders')) {
-    const value = tm('home.hero.search.placeholders')
+  if (te(searchPlaceholdersKey)) {
+    const value = tm(searchPlaceholdersKey)
     if (Array.isArray(value)) {
       return value.map(entry => String(entry))
     }

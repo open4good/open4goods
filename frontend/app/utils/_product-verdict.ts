@@ -69,61 +69,104 @@ export const calculateMedianPrice = (
 /** Fewest price records for a usual price, as `ProductViewMapper.MIN_HISTORY_POINTS`. */
 const MIN_HISTORY_POINTS = 3
 
-/**
- * The usual price of a history: the median of the shown offer's merchant, when
- * it has at least {@link MIN_HISTORY_POINTS} records and that median does not
- * exceed the median of all records; otherwise the median of all records.
- *
- * Same rule as `ProductViewMapper.usualPrice` (mcp-server), which explains it:
- * a marketplace seller's placeholder price on a day without the cheap merchant
- * pulls the median of all records up, and the cap keeps an always expensive
- * merchant flagged high. Change both together.
- */
-export const calculateUsualPrice = (
-  entries: ProductPriceHistoryEntryDto[] | undefined,
-  merchant: string | null | undefined
-): number | null => {
-  const all = calculateMedianPrice(entries)
-  if (all === null || !merchant) {
-    return all
-  }
-  const own = (entries ?? []).filter(
-    entry =>
-      entry.datasourceName === merchant &&
-      typeof entry.price === 'number' &&
-      Number.isFinite(entry.price)
+const finitePrices = (
+  entries: ProductPriceHistoryEntryDto[] | null | undefined
+): ProductPriceHistoryEntryDto[] =>
+  (entries ?? []).filter(
+    entry => typeof entry?.price === 'number' && Number.isFinite(entry.price)
   )
+
+/**
+ * The usual price read in the best price history, when the merchant history
+ * lacks 3 records of the shown merchant: the median of the shown offer's
+ * merchant, when it has at least {@link MIN_HISTORY_POINTS} records, capped
+ * by the median of all records. Without those records, none (GOU-3205); with
+ * `merchantOnly` off, the median of all records.
+ *
+ * Same rule as `ProductViewMapper.bestPriceUsualPrice` (mcp-server), which
+ * explains it: a marketplace seller's placeholder price on a day without the
+ * cheap merchant pulls the median of all records up, and the cap keeps an
+ * always expensive merchant flagged high.
+ */
+const bestPriceUsualPrice = (
+  entries: ProductPriceHistoryEntryDto[],
+  merchant: string | null | undefined,
+  merchantOnly: boolean
+): number | null => {
+  const all =
+    entries.length >= MIN_HISTORY_POINTS ? calculateMedianPrice(entries) : null
+  const fallback = merchantOnly ? null : all
+  if (all === null || !merchant) {
+    return fallback
+  }
+  const own = entries.filter(entry => entry.datasourceName === merchant)
   if (own.length < MIN_HISTORY_POINTS) {
-    return all
+    return fallback
   }
   const ownMedian = calculateMedianPrice(own)
   return ownMedian !== null && ownMedian <= all ? ownMedian : all
 }
 
-export const getPriceVerdict = (product: ProductDto): PriceVerdict => {
+/**
+ * The usual price of the shown offer's merchant (GOU-3215): the median of its
+ * own records in the merchant history (`newMerchantHistory`), when it has at
+ * least {@link MIN_HISTORY_POINTS} there, whether it holds the best price or
+ * not. Not capped: the merchant history mixes every merchant's prices.
+ * Otherwise the rule on the best price history (`newHistory`), while the
+ * merchant history is still short and for a product without vertical.
+ *
+ * Same rule as `ProductViewMapper.usualPrice` (mcp-server), which explains
+ * it; both are tested on `_usual-price-cases.json`. Change both together.
+ *
+ * @param merchantOnly `runtimeConfig.public.usualPriceMerchantOnly`, for the
+ * best price history rule
+ */
+export const calculateUsualPrice = (
+  entries: ProductPriceHistoryEntryDto[] | undefined,
+  merchant: string | null | undefined,
+  merchantOnly = true,
+  merchantEntries?: ProductPriceHistoryEntryDto[] | null
+): number | null => {
+  if (merchant) {
+    const own = finitePrices(merchantEntries).filter(
+      entry => entry.datasourceName === merchant
+    )
+    if (own.length >= MIN_HISTORY_POINTS) {
+      return calculateMedianPrice(own)
+    }
+  }
+  return bestPriceUsualPrice(finitePrices(entries), merchant, merchantOnly)
+}
+
+/**
+ * @param merchantOnly `runtimeConfig.public.usualPriceMerchantOnly`: no verdict
+ * without a usual price of the shown merchant (GOU-3205)
+ */
+export const getPriceVerdict = (
+  product: ProductDto,
+  merchantOnly = true
+): PriceVerdict => {
   const shownOffer =
     product.offers?.bestNewOffer?.price != null
       ? product.offers.bestNewOffer
       : product.offers?.bestPrice
   const currentPrice = shownOffer?.price ?? null
   const historyEntries = product.offers?.newHistory?.entries
-  const medianPrice =
-    calculateUsualPrice(historyEntries, shownOffer?.datasourceName) ??
-    product.offers?.newHistory?.average ??
-    null
+  const usualPrice = calculateUsualPrice(
+    historyEntries,
+    shownOffer?.datasourceName,
+    merchantOnly,
+    product.offers?.newMerchantHistory
+  )
+  // front-api's average is the mean of all records: never a usual price of
+  // the merchant, and only read with 3 records.
+  const average =
+    finitePrices(historyEntries).length >= MIN_HISTORY_POINTS
+      ? (product.offers?.newHistory?.average ?? null)
+      : null
+  const medianPrice = merchantOnly ? usualPrice : (usualPrice ?? average)
 
-  const validHistoryCount = (historyEntries ?? [])
-    .map(e => e.price)
-    .filter(
-      (p): p is number => typeof p === 'number' && Number.isFinite(p)
-    ).length
-
-  if (
-    currentPrice === null ||
-    medianPrice === null ||
-    medianPrice === 0 ||
-    validHistoryCount < 3
-  ) {
+  if (currentPrice === null || medianPrice === null || medianPrice === 0) {
     return {
       level: 'insufficient',
       deviationPercent: null,

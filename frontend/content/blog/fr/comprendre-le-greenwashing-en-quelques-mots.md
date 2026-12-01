@@ -1,7 +1,7 @@
 ---
 title: "Comprendre le greenwashing en quelques mots"
 description: "Vous avez déjà entendu ce terme, mais ne savez pas ce qu'il signifie ? Nudger décrypte pour vous le concept de greenwashing."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

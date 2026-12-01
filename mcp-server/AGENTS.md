@@ -97,10 +97,17 @@ Agents repeat these figures as facts (ADR 0022, amendment "what agents repeat as
   `compare_products` and `explain_impact_score` share the criteria ids.
 - Prices keep their cents (`round2`). The high price mark is the usual price of the history
   (`ProductViewMapper.usualPrice`, GOU-3000), never front-api's `average`, which a short-lived expensive offer pulls
-  up: the median of the shown offer's merchant when it has 3 entries and that median does not exceed the median of
-  all entries, else the median of all entries. Never another merchant's median: a merchant records a price only
-  while it holds the best one, so its entries may all be promotions. Never uncapped: an always expensive merchant
-  (a 1,000 EUR marketplace placeholder) would call its own price usual. `medianMerchant` and `lastVariationMerchant`
+  up. Since GOU-3215, the median of the shown offer's merchant in front-api's merchant history
+  (`newMerchantHistory`, `occasionMerchantHistory`) when it has 3 entries there, not capped: that history mixes every
+  merchant's prices, best or not, so the median of all its entries means nothing. Otherwise, in the best price
+  history (`bestPriceUsualPrice`): the median of the shown offer's merchant when it has 3 entries and that median
+  does not exceed the median of all entries, else the median of all entries. None when the shown merchant has fewer than 3 entries (GOU-3205): the
+  median of all entries is then mostly marketplace placeholders, and no figure beats a wrong one; `price_advice`
+  then gives `PRIX_BAS` or `DONNEES_INSUFFISANTES` only. `mcp.usual-price-merchant-only: false` restores the median
+  of all entries, as the site's `usualPriceMerchantOnly`. Never another merchant's median: in the best price history, a
+  merchant records a price only while it holds the best one, so its entries may all be promotions. Never uncapped
+  there: an always expensive merchant (a 1,000 EUR marketplace placeholder) would call its own price usual. The site
+  applies the same rule; both tests run the cases of `frontend/app/utils/_usual-price-cases.json`. `medianMerchant` and `lastVariationMerchant`
   name the merchants behind `medianPrice` and `lastVariation`.
 - The best offer and the offer lists follow `ProductViewMapper.OFFER_ORDER`: front-api returns equal
   prices in no stable order.

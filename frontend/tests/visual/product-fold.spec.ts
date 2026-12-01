@@ -33,9 +33,9 @@ test.describe('product page fold', () => {
     await page.waitForLoadState('networkidle')
     await dismissDevErrorOverlay(page)
 
-    // The bold mobile reorder (WP5.4) puts the price/CTA block ahead of the
-    // gallery specifically so it is visible without scrolling.
-    const priceActions = page.locator('.product-hero__price-actions').first()
+    // Fiche produit v3: on phones the buy box comes right after the title and
+    // the gallery, so its button is visible without scrolling.
+    const priceActions = page.locator('[data-test="product-buy-cta"]').first()
     await expect(priceActions).toBeVisible()
     const box = await priceActions.boundingBox()
     expect(box).not.toBeNull()

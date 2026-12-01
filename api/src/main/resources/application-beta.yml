@@ -5,3 +5,12 @@ api:
   # until its own PR, after the beta check. Other values stay the application.yml defaults.
   price-expiry-sweep:
     enabled: true
+
+# GOU-3309: the two data.gouv reference sources (plans 01 and 02) are projected in beta first. Prod keeps the
+# application.yml default (false) until its own PR, after the beta check. Cron, projection, match and project stay the
+# application.yml values.
+reference-datasets:
+  fr-indice-durabilite:
+    enabled: true
+  fr-indice-reparabilite:
+    enabled: true

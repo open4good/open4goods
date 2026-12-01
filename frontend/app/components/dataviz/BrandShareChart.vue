@@ -53,8 +53,10 @@ const resolvedTitle = computed(
   () => props.title?.trim() || t('buyingGuide.brandShare.defaultTitle')
 )
 
-// Client-side fetch so the chartData ref transitions null -> value, which is
-// what DatavizChart watches to (re)render its ECharts canvas.
+// Fetched during SSR (GOU-3370): with `server: false` the server rendered the
+// empty state while the client hydrated the loading state, a hydration
+// mismatch. The payload now carries the buckets, both sides render the canvas
+// and DatavizChart draws it at mount.
 const { data, pending } = await useAsyncData<AggregationResponseDto | null>(
   () => `brand-share:${normalizedVertical.value}:${topCount.value}`,
   async () => {
@@ -94,7 +96,6 @@ const { data, pending } = await useAsyncData<AggregationResponseDto | null>(
     }
   },
   {
-    server: false,
     watch: [normalizedVertical, topCount],
   }
 )

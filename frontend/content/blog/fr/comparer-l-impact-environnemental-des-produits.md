@@ -1,7 +1,7 @@
 ---
 title: "Comparer l'impact environnemental des produits"
 description: "Vous vous demandez comment comparer l'impact environnemental de vos produits électroniques ? Nudger vous invite à découvrir son système de comparaison dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

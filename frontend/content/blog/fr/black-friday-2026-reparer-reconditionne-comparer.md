@@ -1,7 +1,7 @@
 ---
 title: "Black Friday 2026 : avant d'acheter, réparer, reconditionné ou comparer"
 description: "Avant le Black Friday du 27 novembre, trois questions à se poser : peut-on réparer, acheter reconditionné, et sinon comparer la réparabilité ? Barème du Bonus réparation 2026 et données Nudger."
-author: Nudger
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Pouvoir d'achat"

@@ -2,12 +2,12 @@ import {
   FeedbackApi,
   FeedbackSubmissionRequestDtoTypeEnum,
   ListIssuesDomainLanguageEnum,
-  ListIssuesTypeEnum,
   SubmitFeedbackDomainLanguageEnum,
   VoteDomainLanguageEnum,
 } from '..'
 import type {
   FeedbackSubmissionRequestDto,
+  ListIssuesTypeEnum,
   FeedbackVoteResponseDto,
   FeedbackIssueDto,
   FeedbackSubmissionResponseDto,

@@ -14,8 +14,8 @@ import type { ProductImpactScoreStatusDto } from '~~/shared/api-client'
 
 const i18n = createI18n({
   legacy: false,
-  locale: 'en',
-  messages: { en: enUS as Record<string, unknown> },
+  locale: 'fr-FR',
+  messages: { 'fr-FR': enUS },
 })
 
 const global = {
@@ -77,7 +77,7 @@ describe('ImpactScore V2 rendering', () => {
     expect(text).not.toContain('Excellent')
     expect(text).toContain('97% of the products rated by Nudger')
     expect(text).toContain('11 of 13 criteria filled in')
-    expect(text).toContain('computed on Nov 8, 2026')
+    expect(text).toContain('computed on 8 nov. 2026')
     expect(text).toContain('method v2')
     expect(text).toContain('How is this score calculated?')
     expect(wrapper.findAll('v-icon-stub')).toHaveLength(0)
@@ -114,12 +114,16 @@ describe('ImpactScore V2 rendering', () => {
       props: { score: 14.2, v2: rated, verticalPluralName: 'téléviseurs' },
       global,
     })
-    expect(named.text()).toContain('of the products rated by Nudger in the téléviseurs category')
+    expect(named.text()).toContain(
+      'of the products rated by Nudger in the téléviseurs category'
+    )
     const fallback = mount(ImpactScore, {
       props: { score: 14.2, v2: rated },
       global,
     })
-    expect(fallback.text()).toContain('of the products rated by Nudger in the products category')
+    expect(fallback.text()).toContain(
+      'of the products rated by Nudger in the products category'
+    )
   })
 
   it('keeps the V1 rendering without v2 block', () => {

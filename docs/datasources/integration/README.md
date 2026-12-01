@@ -35,9 +35,10 @@ lang: fr
 | Élément | État |
 |---|---|
 | Plan 05 (EPREL smartphones) | avancé par le programme ImpactScore : hypothèse `productGroup` infirmée (GOU-2042), champs EPREL mappés dont les cycles de batterie x100 (GOU-1891, #3596), table Apple (#3606). Appariement au 2026-11-12 : 939 smartphones sur 14 589 (6,4 %), Apple 27 sur 1 689, Samsung 382 sur 3 668 ; mesure complète après le batch du 2026-11-17 (GOU-2048). Restent : règle Samsung `/DS`, filtre `deviceType`, attribution (P0-4), colonnes d'export. |
+| Lot 1 (GOU-3296) | en cours : plans 01 et 02, P0-5, P0-10 minimal (`project: [attributes]`), `ENRICH_EXISTING` pour 01 et 02 ; les deux sources activées en bêta et la matrice V2 lave-vaisselle passée à `REPAIRABILITY_OR_DURABILITY_INDEX` (GOU-3309). |
 | Plan 01 (indice de durabilité) | lecture marchande seulement : attribut `DURABILITY_INDEX` (GOU-1892), critère V2 `REPAIRABILITY_OR_DURABILITY_INDEX` (GOU-2041). L'import du fichier data.gouv n'est pas commencé. |
 | P0-1 | livré (GOU-2296) : `BatchService.clean()` supprimé ; `POST /batch/tweak` et `cleanAiData()` supprimés ensuite. |
-| P0-4 | livré (GOU-2301, GOU-2302) : champ `sources`, licence des datasources, source des scores, licence et attribution affichées sur la fiche produit. Rien n'est affiché tant qu'aucune source ne déclare `license` ou `attribution` dans son YAML, ce qui est le cas aujourd'hui : l'affichage apparaîtra avec les sources de référence (EPREL, RappelConso...) qui les déclareront. `sourceAttributions` (lien et date de l'enregistrement) reporté à P0-5. |
+| P0-4 | livré (GOU-2301, GOU-2302) : champ `sources`, licence des datasources, source des scores, licence et attribution affichées sur la fiche produit. Rien n'est affiché tant qu'aucune source ne déclare `license` ou `attribution` dans son YAML, ce qui est le cas aujourd'hui : l'affichage apparaîtra avec les sources de référence (EPREL, RappelConso...) qui les déclareront. `sourceAttributions` (lien et date de l'enregistrement) livré avec P0-5 (GOU-3302), vide tant que la projection ne l'écrit pas. |
 | P0-2, P0-3, P0-5 à P0-11 | aucun prérequis livré. P0-9 confirmé en exécutant le code (section 4). |
 | Plans 02 à 04, 06 à 15 | non démarrés ; 09 et 10 en attente (Q2). |
 
@@ -179,8 +180,7 @@ api
 ├─ services/reference/ReferenceMatcher             GTIN exact, puis marque (BrandService) + modèle,
 │                                                  logique extraite d'EprelCompletionService.selectUniqueResult
 ├─ services/reference/ReferenceDatasetScheduler    une tâche par source déclarée, via ThreadPoolTaskScheduler
-└─ controller/ReferenceDatasetController           POST /reference-datasets/{id}/import
-                                                   POST /reference-datasets/{id}/project[?dryRun=true]
+└─ controller/ReferenceDatasetController           POST /reference-datasets/{id}/project[?dryRun=true]
                                                    GET  /reference-datasets (statut, derniers rapports)
 ```
 
@@ -222,6 +222,21 @@ Garde-fous de `ReferenceMatcher` :
 - La recherche marque + modèle ne vaut que dans une verticale. Hors verticale (rappels, labels),
   on apparie au GTIN seul.
 
+État (GOU-3303, GOU-3342) : `org.open4goods.api.services.reference.ReferenceMatcher` porte trois
+appariements, au résultat typé (`MATCHED_GTIN`, `MATCHED_BRAND_MODEL`, `AMBIGUOUS`, `NO_MATCH`,
+`CATEGORY_CONFLICT`) ; seuls les deux `MATCHED_*` rattachent.
+
+- `matchGtin(ReferenceMatchRequest, Product)` : GTIN exact, `CATEGORY_CONFLICT` si la verticale de
+  la source (`ReferenceMatchRequest.vertical`) et celle du produit sont connues et diffèrent. Sans
+  verticale de source : GTIN seul.
+- `catalogue(verticalId, produits, résolveur)` puis `matchBrandModel` : recherche inverse pour un
+  enregistrement sans GTIN, parmi les produits de la verticale. Le même résolveur de marque
+  s'applique aux deux côtés : `ReferenceMatcher.brandResolver(BrandService, alias de la verticale)`,
+  la résolution de l'agrégation. Le modèle est comparé par `modelEvidenceScore`, avec la garde des
+  mots courts. Plusieurs produits au meilleur score, dont les variantes sœurs nommées à égalité :
+  `AMBIGUOUS`.
+- `selectUnique` : la sélection d'EPREL, extraite sans changement de comportement.
+
 Contrat de `ReferenceDatasetProvider` : il doit accepter des milliers d'URL (Safety Gate :
 1 123 rapports hebdomadaires pour l'historique) et des appels d'API pendant `read` (Safety Gate :
 une fiche JSON par alerte). Le cache par URL de `RemoteFileCachingService` suffit.
@@ -250,7 +265,8 @@ reference-datasets:
   fr-indice-durabilite:
     enabled: true
     cron: "0 30 4 * * *"          # après la consolidation data.gouv du matin
-    projection: CREATE            # défaut décidé le 2026-11-09 (Q1) ; ENRICH_EXISTING par source
+    projection: ENRICH_EXISTING   # défaut global CREATE (décision du 2026-11-09, Q1) ; ENRICH_EXISTING pour fr-indice-durabilite et fr-indice-reparabilite (GOU-3296)
+    project: [attributes]         # P0-10, version minimale du lot 1
     min-rows-ratio: 0.8           # arrête le passage, avant toute écriture, s'il perd plus de 20 % des lignes
     match: GTIN_THEN_BRAND_MODEL  # ou GTIN_ONLY
     max-created-per-run: 5000     # plafond de créations par passage (P0-11)
@@ -345,14 +361,16 @@ Détail :
   apparaîtra quand les YAML des sources de référence (EPREL, RappelConso...) déclareront
   `license`/`attribution`. `icecat.biz.miss` rejoint `Product.TECHNICAL_DATASOURCE_CODES`. Le lien
   vers l'enregistrement et sa date attendent `sourceAttributions` (P0-5).
-- **`sourceAttributions` est reporté à P0-5** : la projection est la seule à l'écrire, et il n'y a pas de
-  champ sans écrivain. La description ci-dessous reste la cible.
-- **Produit** (à créer, P0-5) : `Map<String, SourceAttribution> Product.sourceAttributions`, indexé par
-  identifiant de source.
+- **Livré par GOU-3302 (P0-5, partie "Produit")** : `sourceAttributions` est le modèle, le mapping et
+  l'affichage ; la projection (issue H de GOU-3296) est la seule à l'écrire. Rien n'apparaît avant.
+- **Produit** (livré, GOU-3302) : `Map<String, SourceAttribution> Product.sourceAttributions`, indexé par
+  identifiant de source. Les dates sont en millisecondes epoch (`Long`), comme `lastChange` et
+  `impactScoreMeta.scoredAt` : un `Instant` sans `@Field` serait écrit en objet complexe par Spring Data
+  Elasticsearch. `removeDatasourceData(id)` retire aussi l'attribution.
 
   ```java
   public record SourceAttribution(String sourceRecordId, String recordUrl,
-          Instant sourceUpdatedAt, Instant retrievedAt, String contentHash) {}
+          Long sourceUpdatedAt, Long retrievedAt, String contentHash) {}
   ```
 
   L'index produits est en **`"dynamic": "strict"`** à la racine de
@@ -360,16 +378,22 @@ Détail :
   document. `sourceAttributions` (et `recalls`, `labels`) doivent donc être déclarés dans le
   mapping, par exemple en objet `"dynamic": false` pour ne pas indexer leur contenu, avec les
   seuls sous-champs filtrables mappés explicitement (`recalls.active`, `recalls.source`).
-  À confirmer sur l'index réel avec `GET products-moustik/_mapping` avant le premier
-  déploiement.
+  `sourceAttributions` est déclaré ainsi (objet `"dynamic": false`, aucun sous-champ). Constaté le
+  2026-12-01 : absent du mapping de `products-moustik` ; il y arrive par la mise à jour additive
+  du mapping au démarrage de l'api, sans réindexation
+  ([product-index-mapping.md](../../operations/product-index-mapping.md)).
+  `ProductRepositorySourceAttributionsIT` le vérifie sur un vrai Elasticsearch.
 - **Source** (`DataSourceProperties`, livré) : `license`, `licenseUrl`, `attribution`
   (texte affiché, par exemple "Producteurs, via data.gouv.fr").
 - **Scores** : `Attribute2ScoreAggregationService` recopie la source gagnante de l'attribut dans
-  `Score.metadatas` (`source` livré ; `sourceUpdatedAt` reporté à P0-5 avec `sourceAttributions`).
+  `Score.metadatas` (`source` livré ; `sourceUpdatedAt`, date ISO-8601 de l'enregistrement de la source
+  gagnante, livré par GOU-3302 quand l'attribution existe).
 - **Front** : front-api expose déjà `ProductDatasourcesDto` et `ProductSourcedAttributeDto`
   (`ProductMappingService`). On y ajoute l'attribution. L'infobulle existante par attribut
   montre la licence et le lien ; la fiche produit liste les sources : nom, lien vers
-  l'enregistrement, date de mise à jour, licence.
+  l'enregistrement, date de mise à jour, licence. Livré par GOU-3302 :
+  `ProductSourceDto.recordUrl`, `sourceUpdatedAt` et `retrievedAt` (millisecondes epoch), exposés
+  pour les seules sources créditées.
 - **Recherche** : le champ `sources` (`keyword`) ci-dessus.
 - **Export ouvert** : une colonne `sources` (identifiants séparés par `|`) dans `GTIN_HEADER`
   et `ISBN_HEADER`, alimentée par le même champ.
@@ -377,6 +401,22 @@ Détail :
 ### P0-5 Module `services/reference-datasets` et projection (section 3.2)
 
 Livré avec le plan 01 comme première implémentation, puis réutilisé par tous les modes R et R+.
+
+**Socle livré (GOU-3301)** : module `services/reference-datasets`, sans dépendance vers `api`.
+Il porte `ReferenceDatasetProvider` (`read(Path, ReferenceImportReport)`), `ReferenceRecord`
+(avec `category`, catégorie de la source ou verticale cible), l'instantané d'état
+`<dossier>/<id>.json` et son diff (nouveau, modifié, en attente retenté, inchangé, disparu), la
+garde `min-rows-ratio` levée avant toute écriture, l'écriture atomique, le rapport d'import et
+`reference-datasets.<id>.*` (`enabled` à `false` par défaut ; `CREATE` refusé au démarrage sur
+une source activée tant que P0-11 n'est pas livré). Les codes passent par
+`BarcodeValidationService` (`ReferenceGtinService`). Providers (GOU-3306, GOU-3307),
+`sourceAttributions` (GOU-3302) et `ReferenceMatcher` (GOU-3303, GOU-3342) ont suivi.
+
+**Projection livrée (GOU-3308)** : `ReferenceProjectionService`, `ReferenceDatasetScheduler` et
+`ReferenceDatasetController` dans `api` ([api/AGENTS.md](../../../api/AGENTS.md), section
+"Projection des sources de référence"). `ENRICH_EXISTING` seul ; le fragment synthétique ne porte
+que les attributs de l'enregistrement (P0-10). Pas de `POST /reference-datasets/{id}/import` :
+la lecture fait partie de chaque passage de projection.
 
 ### P0-6 Bloc `recalls` sur `Product` (pour 03 et 04)
 
@@ -486,6 +526,8 @@ Avant d'activer le rejet, la mesure de la section 9 dit quoi faire des produits 
 dans ces classes (garder, exclure, purger).
 
 ### P0-10 Liste blanche de projection par source
+
+Lot 1 (GOU-3296) : version minimale, `project: [attributes]` seulement, pour les plans 01 et 02.
 
 Ce que chaque source a le droit d'écrire sur `Product` se déclare dans
 `reference-datasets.<id>.project` : `attributes`, `names`, `brand`, `resources`, `recalls`,
@@ -712,11 +754,10 @@ réparabilité 4,9 k, RappelConso environ 14 k, Safety Gate environ 23 k, Open P
 3. **Le budget de champs.** `product-settings.json` limite l'index produits à 1 500 champs, et
    `attributes.indexed` est dynamique : chaque attribut configuré en consomme plusieurs.
 4. **`eprel-products` existe déjà et grossit.** La prod importe tous les groupes EPREL (pas de
-   `groups-to-index`) et ne supprime jamais une fiche. Nos verticales n'utilisent que 15
+   `groups-to-index`) et ne supprime jamais une fiche. Nos verticales n'utilisent que 14
    groupes : `ovens`, `smartphonestablets20231669`, `airconditioners`, `dishwashers2019`,
    `dishwashers`, `washingmachines2019`, `washingmachines`, `washerdriers2019`, `washerdriers`,
-   `refrigeratingappliances`, `refrigeratingappliances2019`,
-   `professionalrefrigeratedstoragecabinets`, `televisions`, `Televisions`,
+   `refrigeratingappliances`, `refrigeratingappliances2019`, `televisions`, `Televisions`,
    `electronicdisplays`. Restreindre l'import à ces groupes est un levier direct.
 
 ### 9.2 Mesures (Ops, lecture seule, prod)
@@ -735,7 +776,8 @@ GET eprel-products/_search
 
 Attendu : le classement des index par taille, la taille moyenne d'un document produit
 (`pri.store.size` / `docs.count`), la marge de champs restante, la part d'`eprel-products`
-hors des 15 groupes de la section 9.1.
+hors des 14 groupes de la section 9.1 (`professionalrefrigeratedstoragecabinets` retiré de
+`refrigerator` par GOU-3313).
 
 B. Identifiants (P0-9) :
 

@@ -1,7 +1,7 @@
 ---
 title: "Comment prolonger la durée de vie de vos appareils électroniques ?"
 description: "Vous vous demandez comment prolonger la durée de vie de vos appareils électroniques ? Réponse dans ce nouvel article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

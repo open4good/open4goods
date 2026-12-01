@@ -9,7 +9,7 @@ import { useHeaderSeo } from './composables/useHeaderSeo'
 import { useHeaderA11y } from './composables/useHeaderA11y'
 import { useHeaderLayout } from './composables/useHeaderLayout'
 import { useThemeAsset } from '~/composables/useThemedAsset'
-import type { ThemeAssetKey } from '~/config/theme/assets'
+import type { ThemeAssetKey } from '~~/config/theme/assets'
 
 /**
  * Unified Page Header Component

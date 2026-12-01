@@ -1,14 +1,18 @@
 <template>
   <div class="product-page">
-    <ClientOnly>
-      <ProductStickyPriceBanner
-        :open="isStickyBannerOpen"
-        :product="product ?? undefined"
-        :offers-count-label="bannerOffersCountLabel"
-        :impact-score="impactScoreOutOf20"
-        @scroll-to-offers="scrollToSection(sectionIds.price)"
-      />
-    </ClientOnly>
+    <ProductMobileBuyBar
+      :price-label="bestOfferLink.priceLabel.value"
+      :href="bestOfferLink.href.value"
+      :merchant-name="bestOfferLink.merchantName.value"
+      :condition-label="
+        bestOfferLink.isUsed.value
+          ? $t('product.hero.offerConditions.occasion')
+          : null
+      "
+      :offers-count="bestOfferLink.offersCount.value"
+      :visible="isBuyBoxPassed"
+      @buy="bestOfferLink.track('product-mobile-buy-bar')"
+    />
 
     <v-container fluid class="product-page__container">
       <v-alert
@@ -25,12 +29,6 @@
         v-else-if="pending"
         class="product-page__layout product-page__skeleton"
       >
-        <aside class="product-page__nav">
-          <v-skeleton-loader
-            type="list-item-three-line,list-item-three-line,list-item-three-line"
-            class="rounded-xl product-page__skeleton-nav"
-          />
-        </aside>
         <main class="product-page__content">
           <div class="product-page__skeleton-hero-grid mb-8">
             <v-skeleton-loader
@@ -54,21 +52,7 @@
       <div
         v-else-if="product"
         class="product-page__layout"
-        :class="{ 'product-page__layout--nav-collapsed': navCollapsed }"
       >
-        <aside class="product-page__nav">
-          <ProductSummaryNavigation
-            :sections="navigableSections"
-            :admin-sections="adminNavigableSections"
-            :admin-title="$t('product.navigation.adminPanel.title')"
-            :admin-helper="$t('product.navigation.adminPanel.helper')"
-            :active-section="activeSection"
-            :aria-label="$t('product.navigation.label')"
-            @navigate="scrollToSection"
-            @collapse-change="handleNavCollapseChange"
-          />
-        </aside>
-
         <main class="product-page__content">
           <section
             :id="sectionIds.hero"
@@ -79,11 +63,9 @@
               <ProductHero
                 :product="product"
                 :breadcrumbs="productBreadcrumbs"
-                :vertical-home-url="verticalHomeUrl"
+                :vertical-id="categoryDetail?.id ?? ''"
                 :vertical-plural-name="normalizedVerticalTitle"
                 :impact-score="impactScoreOutOf20"
-                :impact-score-min="impactScoreMin"
-                :impact-score-max="impactScoreMax"
                 :popular-attributes="heroPopularAttributes"
                 :has-category="!!categoryDetail"
                 :hide-pricing-panel="hideHeroPricingPanel"
@@ -105,7 +87,25 @@
               class="mt-4"
               @click:alerts="scrollToSection(sectionIds.vigilance)"
             />
+            <ProductDescriptionsPanel :product="product" class="mt-4" />
           </section>
+
+          <ProductSectionBar
+            class="product-page__section-bar"
+            :sections="navigableSections"
+            :admin-sections="adminNavigableSections"
+            :active-section="activeSection"
+            :label="$t('product.navigation.label')"
+            :price-label="
+              bestOfferLink.isUsed.value && bestOfferLink.priceLabel.value
+                ? `${bestOfferLink.priceLabel.value} · ${$t('product.hero.offerConditions.occasion')}`
+                : bestOfferLink.priceLabel.value
+            "
+            :buy-href="bestOfferLink.href.value"
+            :show-buy="isHeroPassed"
+            @navigate="scrollToSection"
+            @buy="bestOfferLink.track('product-section-bar')"
+          />
 
           <section
             v-if="categoryDetail"
@@ -299,8 +299,8 @@ import type {
 } from '~~/shared/api-client'
 import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import { normalizeTimestamp } from '~/utils/date-parsing'
-import { PRODUCT_COMPACT_NAVIGATION_MEDIA_QUERY } from '~/constants/product-navigation'
 import { isDataQualityBelowCategoryAverage } from '~/utils/_product-verdict'
+import { hasConflictingAttributes } from '~/utils/_product-conflicts'
 import { resolveImpactScoreV2 } from '~/utils/_impact-score-v2'
 import type { ScoreView } from '~/components/product/impact/impact-types'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
@@ -317,7 +317,10 @@ import {
   resolveMasterCanonicalPath,
 } from '~/utils/seo/product-canonical'
 
-import ProductSummaryNavigation from '~/components/product/ProductSummaryNavigation.vue'
+import ProductSectionBar from '~/components/product/ProductSectionBar.vue'
+import ProductMobileBuyBar from '~/components/product/ProductMobileBuyBar.vue'
+import ProductDescriptionsPanel from '~/components/product/ProductDescriptionsPanel.vue'
+import { useBestOfferLink } from '~/composables/useBestOfferLink'
 import ProductHero from '~/components/product/ProductHero.vue'
 import ProductFactualSummary from '~/components/product/ProductFactualSummary.vue'
 import ProductAlternativeGtins from '~/components/product/ProductAlternativeGtins.vue'
@@ -346,9 +349,6 @@ const ProductPriceSection = defineAsyncComponent({
   loader: () => import('~/components/product/ProductPriceSection.vue'),
   hydrate: hydrateOnVisible({ rootMargin: '200px' }),
 })
-const ProductStickyPriceBanner = defineAsyncComponent(
-  () => import('~/components/product/ProductStickyPriceBanner.vue')
-)
 const ProductAttributesSection = defineAsyncComponent(
   () => import('~/components/product/ProductAttributesSection.vue')
 )
@@ -392,7 +392,6 @@ const { t, locale } = useI18n()
 const { isLoggedIn } = useAuth()
 const { y: scrollY } = useWindowScroll()
 
-const isStickyBannerOpen = ref(false)
 
 const heroSectionRef = ref<HTMLElement | null>(null)
 
@@ -418,24 +417,28 @@ const PRODUCT_COMPONENTS = [
 
 const impactSectionRef = ref<HTMLElement | null>(null)
 
-const bannerOffersCountLabel = computed(() => {
-  const count = product.value?.offers?.offersCount ?? 0
-  if (count <= 0) return undefined
-  return t('product.banner.offersCount', { count })
-})
-
-// Show banner when we've scrolled past the hero section.
+// Section bar price and mobile buy bar (fiche produit v3): shown once the hero,
+// or on phones its buy box, has scrolled under the 64px site header.
 // Throttled to ~60fps to avoid layout reads (getBoundingClientRect) every scroll tick.
-const updateStickyBannerVisibility = useThrottleFn(() => {
-  if (!heroSectionRef.value) {
-    isStickyBannerOpen.value = false
+const SITE_HEADER_HEIGHT = 64
+const isHeroPassed = ref(false)
+const isBuyBoxPassed = ref(false)
+
+const updateBuyBarsVisibility = useThrottleFn(() => {
+  if (!import.meta.client || !heroSectionRef.value) {
+    isHeroPassed.value = false
+    isBuyBoxPassed.value = false
     return
   }
-  const rect = heroSectionRef.value.getBoundingClientRect()
-  isStickyBannerOpen.value = rect.bottom <= 80
+  isHeroPassed.value =
+    heroSectionRef.value.getBoundingClientRect().bottom <= SITE_HEADER_HEIGHT
+  const buyBox = heroSectionRef.value.querySelector('.product-hero__buy')
+  isBuyBoxPassed.value = buyBox
+    ? buyBox.getBoundingClientRect().bottom <= SITE_HEADER_HEIGHT
+    : isHeroPassed.value
 }, 16)
 
-watch(scrollY, updateStickyBannerVisibility, { immediate: true })
+watch(scrollY, updateBuyBarsVisibility, { immediate: true })
 
 const props = defineProps<{
   productRoute: ProductRouteMatch
@@ -1786,11 +1789,7 @@ const showVigilanceSection = computed(() => {
   }
 
   // Check Conflicts
-  const allAttributes = product.value.attributes?.allAttributes ?? {}
-  const hasConflicts = Object.values(allAttributes).some(
-    attr => attr.sourcing?.conflicts === true
-  )
-  if (hasConflicts) return true
+  if (hasConflictingAttributes(product.value)) return true
 
   // Check Data Quality
   if (isDataQualityBelowCategoryAverage(product.value)) return true
@@ -1999,16 +1998,7 @@ const sections = computed<NavigableSection[]>(() => [
 const navigableSections = computed(() => primarySections.value)
 const adminNavigableSections = computed(() => adminSections.value)
 
-// The navigation layout (sticky sidebar or horizontal bar) is driven by CSS media
-// queries only, so the server HTML never depends on the viewport. Binding a
-// layout class to `useDisplay` (0px wide during SSR and hydration) rendered the
-// horizontal bar first on desktop and shifted the page (CLS).
-// The collapsed grid only applies from the `lg` breakpoint (see the styles).
-const navCollapsed = ref(false)
-
-const handleNavCollapseChange = (collapsed: boolean) => {
-  navCollapsed.value = collapsed
-}
+const bestOfferLink = useBestOfferLink(product)
 
 const activeSection = ref<string>(sectionIds.hero)
 
@@ -2157,10 +2147,8 @@ const scrollToSection = async (sectionId: string) => {
 
   activeSection.value = targetId
 
-  const offset = window.matchMedia?.(PRODUCT_COMPACT_NAVIGATION_MEDIA_QUERY)
-    .matches
-    ? 96
-    : 120
+  // Site header + sticky section bar + breathing room.
+  const offset = SITE_HEADER_HEIGHT + 68
   const top = element.getBoundingClientRect().top + window.scrollY - offset
   window.scrollTo({ top, behavior: 'smooth' })
 }
@@ -2597,65 +2585,23 @@ useHead(() => {
   padding-inline: clamp(1rem, 5vw, 6rem);
 }
 
-.product-page::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(var(--v-theme-hero-overlay-strong), 0.95) 0%,
-      rgba(var(--v-theme-hero-overlay-strong), 0) 60%
-    ),
-    linear-gradient(
-      0deg,
-      rgba(var(--v-theme-hero-overlay-strong), 0.9) 0%,
-      rgba(var(--v-theme-hero-overlay-strong), 0) 55%
-    ),
-    linear-gradient(
-      135deg,
-      rgba(var(--v-theme-hero-gradient-start), 0.18),
-      rgba(var(--v-theme-hero-gradient-end), 0.2)
-    );
-}
-
-.product-page > *:not(.product-sticky-banner) {
-  position: relative;
-  z-index: 1;
-}
-
 .product-page__layout {
-  display: grid;
-  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
-  gap: 2rem;
-}
-
-@media (min-width: 1280px) {
-  .product-page__layout--nav-collapsed {
-    grid-template-columns: minmax(40px, 40px) minmax(0, 1fr);
-    gap: 1rem;
-  }
-
-  .product-page__layout--nav-collapsed .product-page__nav {
-    width: 40px;
-  }
-}
-
-.product-page__nav {
-  position: sticky;
-  top: 108px; /* 64px header + 44px banner */
-  align-self: start;
-  height: fit-content;
+  display: block;
 }
 
 .product-page__content {
   display: flex;
   flex-direction: column;
   gap: 3rem;
-  max-width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
   min-width: 0;
+}
+
+/* Sticky under the site header; rounded since it stays within the content. */
+.product-page__section-bar {
+  border-radius: 12px;
+  border-inline: 1px solid rgba(var(--v-theme-on-surface), 0.1);
 }
 
 .product-page__skeleton-hero-grid {
@@ -2672,7 +2618,7 @@ useHead(() => {
 }
 
 .product-page__section {
-  scroll-margin-top: 108px; /* Match sticky nav + banner */
+  scroll-margin-top: 132px; /* Site header + sticky section bar */
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2758,6 +2704,13 @@ useHead(() => {
   line-height: 1.1;
 }
 
+/* Room for the mobile buy bar, fixed at the bottom below 960px. */
+@media (max-width: 959px) {
+  .product-page {
+    padding-bottom: 5.5rem;
+  }
+}
+
 .product-page__fab {
   position: fixed;
   right: 1.5rem;
@@ -2770,25 +2723,6 @@ useHead(() => {
   margin-inline-start: 0.5rem;
 }
 
-/* PRODUCT_COMPACT_NAVIGATION_MEDIA_QUERY (~/constants/product-navigation). */
-@media (max-width: 1279.98px) {
-  .product-page__layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .product-page__nav {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    transform: none;
-    align-self: stretch;
-  }
-
-  .product-page__section {
-    scroll-margin-top: 140px;
-  }
-}
-
 @media (max-width: 960px) {
   .product-page__fab {
     right: 1rem;
@@ -2798,7 +2732,7 @@ useHead(() => {
 
 @media (max-width: 768px) {
   .product-page {
-    padding-block: 1rem;
+    padding-top: 1rem;
   }
 
   .product-page__content {
@@ -2806,7 +2740,7 @@ useHead(() => {
   }
 
   .product-page__section {
-    scroll-margin-top: 80px;
+    scroll-margin-top: 124px;
   }
 }
 

@@ -26,9 +26,11 @@
       <ResponsiveCarousel
         class="impact-score-methodology__carousel"
         :items="verticalCapsules"
-        :aria-label="
-          t('impactScorePage.sections.methodology.verticalCarouselAria')
-        "
+        v-bind="{
+          ariaLabel: t(
+            'impactScorePage.sections.methodology.verticalCarouselAria'
+          ),
+        }"
         :breakpoints="{ xs: 1, sm: 2, md: 3, lg: 3, xl: 3 }"
       >
         <template #item="{ item }">

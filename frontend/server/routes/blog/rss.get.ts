@@ -43,9 +43,14 @@ export default defineEventHandler(async event => {
         `      <title>${escapeXml(doc.title)}</title>`,
         `      <link>${escapeXml(link)}</link>`,
         `      <guid isPermaLink="true">${escapeXml(link)}</guid>`,
-        doc.description ? `      <description>${escapeXml(doc.description)}</description>` : undefined,
+        doc.description
+          ? `      <description>${escapeXml(doc.description)}</description>`
+          : undefined,
         pubDate ? `      <pubDate>${pubDate}</pubDate>` : undefined,
-        doc.author ? `      <author>${escapeXml(doc.author)}</author>` : undefined,
+        // RSS 2.0 <author> expects an e-mail address; a byline goes to dc:creator.
+        doc.author
+          ? `      <dc:creator>${escapeXml(doc.author)}</dc:creator>`
+          : undefined,
         categories || undefined,
         '    </item>',
       ]
@@ -56,7 +61,7 @@ export default defineEventHandler(async event => {
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<rss version="2.0">',
+    '<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">',
     '  <channel>',
     '    <title>Nudger - Blog</title>',
     `    <link>${escapeXml(`${origin}/blog`)}</link>`,

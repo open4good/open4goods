@@ -92,10 +92,10 @@ describe('ImpactScoreMethodology', () => {
 
     const cards = wrapper.findAll('.impact-score-methodology__card')
     expect(cards).toHaveLength(2)
-    expect(cards[0].text()).toContain('Lave-linge')
-    expect(cards[1].text()).toContain('Téléviseurs')
+    expect(cards[0]!.text()).toContain('Lave-linge')
+    expect(cards[1]!.text()).toContain('Téléviseurs')
     expect(
-      cards[0].find('.impact-score-methodology__card-cta').attributes('to')
+      cards[0]!.find('.impact-score-methodology__card-cta').attributes('to')
     ).toBe('/lave-linge')
   })
 

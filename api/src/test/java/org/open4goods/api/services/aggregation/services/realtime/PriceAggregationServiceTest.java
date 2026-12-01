@@ -465,6 +465,50 @@ class PriceAggregationServiceTest {
         assertThat(product.getPrice().getLastOfferSeen()).containsEntry(ProductCondition.NEW, expired);
     }
 
+    /**
+     * GOU-3211: on a product of a vertical, fnac.com changes its price while darty.com stays the cheapest. The merchant
+     * history records fnac.com's prices; the best price history keeps darty.com's only.
+     */
+    @Test
+    void merchantHistoryRecordsTheOffersThatAreNotTheBestOne() {
+        long now = System.currentTimeMillis();
+        long yesterday = now - Duration.ofDays(1).toMillis();
+        Product product = new Product(6941764466838L);
+        product.setVertical("smartphone");
+        PriceHistory darty = new PriceHistory(yesterday, 399.0, "darty.com");
+        product.getPrice().setNewPricehistory(new ArrayList<>(List.of(darty)));
+        product.getPrice().setNewMerchantPricehistory(new ArrayList<>(List.of(darty,
+                new PriceHistory(yesterday, 649.0, "fnac.com"))));
+        product.getPrice().getOffers().add(aggregated("darty.com", "https://example.com/darty", 399.0, now));
+        product.getPrice().getOffers().add(aggregated("fnac.com", "https://example.com/fnac", 629.0, now));
+
+        new PriceAggregationService(LOGGER).refreshPrices(product, now);
+
+        assertThat(product.getPrice().getNewPricehistory()).containsExactly(darty);
+        assertThat(product.getPrice().getNewMerchantPricehistory()).containsExactly(darty,
+                new PriceHistory(yesterday, 649.0, "fnac.com"), new PriceHistory(now, 629.0, "fnac.com"));
+        assertThat(product.getPrice().getOccasionMerchantPricehistory()).isEmpty();
+    }
+
+    /** GOU-3211: a product without vertical (a book) gets no merchant history, and keeps the one it has. */
+    @Test
+    void productWithoutVerticalGetsNoMerchantHistory() {
+        long now = System.currentTimeMillis();
+        PriceHistory kept = new PriceHistory(now - Duration.ofDays(1).toMillis(), 19.9, "fnac.com");
+        Product book = new Product(9782070368228L);
+        book.getPrice().getOffers().add(aggregated("fnac.com", "https://example.com/fnac", 18.9, now));
+        Product formerlyInAVertical = new Product(9782070368229L);
+        formerlyInAVertical.getPrice().setNewMerchantPricehistory(new ArrayList<>(List.of(kept)));
+        formerlyInAVertical.getPrice().getOffers().add(aggregated("fnac.com", "https://example.com/fnac", 18.9, now));
+
+        new PriceAggregationService(LOGGER).refreshPrices(book, now);
+        new PriceAggregationService(LOGGER).refreshPrices(formerlyInAVertical, now);
+
+        assertThat(book.getPrice().getNewMerchantPricehistory()).isEmpty();
+        assertThat(book.getPrice().getNewPricehistory()).hasSize(1);
+        assertThat(formerlyInAVertical.getPrice().getNewMerchantPricehistory()).containsExactly(kept);
+    }
+
     /** A product whose stored best offer has expired, with a fresh more expensive offer and a fresh occasion. */
     private static Product mixedOffersProduct(long now, long expired) {
         Product product = new Product(123L);

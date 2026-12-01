@@ -5,7 +5,13 @@ import type { FieldMetadataDto } from '~~/shared/api-client'
 
 import CategoryFilterTerms from './CategoryFilterTerms.vue'
 
-const mountTerms = (locale: 'fr' | 'en') =>
+// The app ships fr-FR only: each case feeds its own labels to that locale.
+const conditionLabels = {
+  fr: { new: 'Neuf', used: 'Occasion' },
+  en: { new: 'New', used: 'Used' },
+}
+
+const mountTerms = (labels: keyof typeof conditionLabels) =>
   mount(CategoryFilterTerms, {
     props: {
       field: {
@@ -23,16 +29,11 @@ const mountTerms = (locale: 'fr' | 'en') =>
       plugins: [
         createI18n({
           legacy: false,
-          locale,
+          locale: 'fr-FR',
           messages: {
-            fr: {
+            'fr-FR': {
               category: {
-                filters: { condition: { new: 'Neuf', used: 'Occasion' } },
-              },
-            },
-            en: {
-              category: {
-                filters: { condition: { new: 'New', used: 'Used' } },
+                filters: { condition: conditionLabels[labels] },
               },
             },
           },
@@ -57,7 +58,7 @@ describe('CategoryFilterTerms condition labels', () => {
     expect(text).not.toContain('NEW')
   })
 
-  it('shows New / Used in English', () => {
+  it('shows the New / Used labels of the messages', () => {
     const text = mountTerms('en').text()
     expect(text).toContain('New')
     expect(text).toContain('Used')
@@ -66,7 +67,9 @@ describe('CategoryFilterTerms condition labels', () => {
 })
 
 describe('CategoryFilterTerms boolean labels', () => {
-  const mountBool = (locale: 'fr' | 'en') =>
+  const booleanTrueLabels = { fr: 'Oui', en: 'Yes' }
+
+  const mountBool = (labels: keyof typeof booleanTrueLabels) =>
     mount(CategoryFilterTerms, {
       props: {
         field: {
@@ -79,10 +82,13 @@ describe('CategoryFilterTerms boolean labels', () => {
         plugins: [
           createI18n({
             legacy: false,
-            locale,
+            locale: 'fr-FR',
             messages: {
-              fr: { category: { filters: { booleanTrue: 'Oui' } } },
-              en: { category: { filters: { booleanTrue: 'Yes' } } },
+              'fr-FR': {
+                category: {
+                  filters: { booleanTrue: booleanTrueLabels[labels] },
+                },
+              },
             },
           }),
         ],
@@ -103,7 +109,7 @@ describe('CategoryFilterTerms boolean labels', () => {
     expect(text).not.toContain('TRUE')
   })
 
-  it('shows Yes in English', () => {
+  it('shows the TRUE label of the messages', () => {
     expect(mountBool('en').text()).toContain('Yes')
   })
 })

@@ -264,6 +264,62 @@ are kept, as in the aggregation) and lists them: check whether they are real pro
 2026-11-29 only the plain-accent `Boulanger - Référentiel produits` of `tv` (0 product) and `Darty Pro - Cashback`
 in `oven` and `dishwasher` (5 accessories) went; the other dead keys classify 447 real products.
 
+### Products outside the perimeter of a vertical (GOU-3285)
+
+A product that its regulation does not cover leaves the vertical through excluding tokens of the vertical YAML,
+not by removing its categories from `matchingCategories`: a removed category no longer makes the vertical a
+candidate, so an EPREL-registered product filed only under it would lose the vertical too. Tokens added from the
+analysis GOU-3271 (cause A):
+
+- `oven`: mini-ovens, pizza and outdoor ovens, barbecues, rotisseries, toasters, wood stoves, professional cooking;
+- `air-conditioner`: evaporative air coolers, and purifiers, hoods, hair dryers, towel and radiator heaters filed
+  under a matched category;
+- `refrigerator`: commercial refrigeration (CHR, beverage and back-bar coolers, display cabinets; the EPREL group
+  `refrigeratingappliancesdirectsalesfunction` is not loaded, GOU-3277), cool boxes and vehicle fridges, furniture.
+  Mini-bars stay;
+- `smartphones`: basic phones, basic phones for seniors, landline, cordless and VoIP phones. Senior smartphones stay.
+
+Each token is one vote against: a product filed in the vertical by more merchants than those filing it outside
+keeps it. Darty FR files real Samsung smartphones under `TELEPHONE PORTABLE BASIQUE` and Joom under
+`BUTTON PHONES`; they stay when two other merchants file them as smartphones, and are lost on a one-for, one-against
+tie. Tests: `VerticalPerimeterExclusionTest`.
+
+**Title rule (GOU-3313).** Some products have no category of their own: air conditioner indoor or outdoor units sold
+alone, VRF units (DRV in French) and covers are filed as air conditioners, cool boxes, 12 V and beauty fridges as
+mini-bars. Only their titles say it. `VerticalsConfigService.getVerticalForProduct`, called by the aggregation, takes
+the vertical of the categories and drops it when strictly more than half of the distinct offer names (normalised as
+the categories: upper case, no accent) contain one of its `excludingPatternsFromTitles` and none of its
+`keepingPatternsFromTitles` (Java regular expressions, merged with `_default.yml`, empty by default). A product whose
+EPREL group belongs to the vertical is never excluded (GOU-1700): an indoor unit registered in EPREL, such as the Daikin
+FTXM35A, stays. A majority and not one title: one merchant writing "unite interieure" in the title of a complete
+air conditioner does not remove it, and the decision is stable since offer names accumulate (the 50 most recent).
+
+No volume threshold: the volume attribute is aggregated after the vertical, and Regulation 2019/2016 excludes mobile
+refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) whatever their volume.
+
+- `air-conditioner` excludes `UNITE INTERIEURE|EXTERIEURE`, `DRV|VRF|VRV`, `BACHE`, `HOUSSE`, and keeps the titles of a
+  set (`ENSEMBLE`, `KIT`, `SET`, "unite exterieure ... et unite interieure", "1 unite interieure + 2 unites",
+  "unite exterieure et interieure") and of a monobloc "sans unite exterieure";
+- `refrigerator` excludes `GLACIERE` (unless "pour/de chambre": a table-top fridge some merchants call a glaciere),
+  `COSMETIQUE` (unless the title gives a volume of 20 L or more: a mini-bar listing cosmetics among its uses),
+  `SKINCARE`, `12 V`, `12/24 V`, `12 VOLTS` and `VOITURE`. Mini-bars stay. The EPREL group
+  `professionalrefrigeratedstoragecabinets` is no longer loaded: professional storage cabinets fall under Regulation
+  2015/1095, and their EPREL confirmation would cancel the commercial refrigeration tokens above (0 indexed product).
+
+Replay of 2026-12-01 on the `products-moustik` products of both verticals whose offer names hold one of these words
+(1,820 products; the others cannot match a pattern): 175 of 334 air conditioners and 975 of 1,358 refrigerators (vertical
+of the categories) leave. The air conditioners are units sold alone (wall, ducted, cassette, outdoor multi-split),
+Airwell DRV units, covers, a remote control and heat pump units; the refrigerators are cool boxes, vehicle, 12 V and
+gas fridges, 4 to 15 L beauty fridges, and a few accessories. Sets, the monobloc and mini-bars stay; EPREL keeps 11 air conditioners
+and 10 refrigerators of the export whose titles match. Tests: `VerticalTitleExclusionTest`. To replay, export the products with
+their `offerNames` (format of the [category vote replay](#beforeafter-replay-gou-2317), plus an `offerNames` array)
+and run
+
+```bash
+mvn --offline -pl verticals -am test -Dtest=TitleExclusionReplayTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dtitles.replay.input=/abs/path/export.json -Dtitles.replay.output=/abs/path/report.md
+```
+
 ## Contributing new verticals
 
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).

@@ -95,6 +95,32 @@ Props:
 
 - `token`, `placement`, `source`, `url`
 
+### Product page placements (fiche produit v3, 2026-12)
+
+`placement` of `affiliate-click` and `product-redirect` on the product page:
+
+- `product-hero`: the buy box button and its offer rows (unchanged name, so the
+  before/after comparison with November 2026 holds).
+- `product-section-bar`: the "Voir l'offre" button of the sticky section bar
+  (desktop, once the hero is scrolled past).
+- `product-mobile-buy-bar`: the button of the buy bar fixed at the bottom of
+  phone screens (once the buy box is scrolled past).
+- `product-hero-amazon-search`, `offers-table`, `price-row`,
+  `price-row-alternative`, `price-history-cta`: unchanged.
+
+### `hero-alternative-click`
+
+Click on the "Mieux noté, moins cher, même usage" card of the product hero. It
+opens the Nudger page of the other product, so it is not an affiliate click.
+
+Props:
+
+- `from` (GTIN of the product of the page)
+- `to` (GTIN of the alternative)
+
+A Plausible goal named `hero-alternative-click` must exist for it to show in the
+dashboard.
+
 ### `tab-click`
 
 Tracks UI tab selection.

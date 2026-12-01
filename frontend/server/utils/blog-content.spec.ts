@@ -9,6 +9,7 @@ import {
   findBlogDocBySlug,
   listBlogDocs,
   resolveRelativeImageSrc,
+  toBlogArticleDocumentDto,
   toBlogPostDto,
   toBlogTagDtos,
   type BlogContentDoc,
@@ -44,26 +45,31 @@ describe('blog-content', () => {
 
   describe('listBlogDocs', () => {
     it('drops drafts and unpublished posts, sorted newest first', async () => {
-      const all = vi.fn().mockResolvedValue([
-        doc({ path: '/blog/fr/oldest', date: '2025-01-01T00:00:00Z' }),
-        doc({ path: '/blog/fr/draft', draft: true }),
-        doc({ path: '/blog/fr/unpublished', published: false }),
-        doc({ path: '/blog/fr/newest', date: '2026-06-01T00:00:00Z' }),
-      ])
+      const all = vi
+        .fn()
+        .mockResolvedValue([
+          doc({ path: '/blog/fr/oldest', date: '2025-01-01T00:00:00Z' }),
+          doc({ path: '/blog/fr/draft', draft: true }),
+          doc({ path: '/blog/fr/unpublished', published: false }),
+          doc({ path: '/blog/fr/newest', date: '2026-06-01T00:00:00Z' }),
+        ])
       queryCollectionMock.mockReturnValue({ all })
 
       const result = await listBlogDocs(fakeEvent)
 
-      expect(result.map(d => d.path)).toEqual(['/blog/fr/newest', '/blog/fr/oldest'])
+      expect(result.map(d => d.path)).toEqual([
+        '/blog/fr/newest',
+        '/blog/fr/oldest',
+      ])
       expect(queryCollectionMock).toHaveBeenCalledWith(fakeEvent, 'blog')
     })
   })
 
   describe('findBlogDocBySlug', () => {
     it('matches on the last path segment regardless of language prefix depth', async () => {
-      const all = vi.fn().mockResolvedValue([
-        doc({ path: '/blog/fr/a-quoi-sert-l-esg' }),
-      ])
+      const all = vi
+        .fn()
+        .mockResolvedValue([doc({ path: '/blog/fr/a-quoi-sert-l-esg' })])
       queryCollectionMock.mockReturnValue({ all })
 
       const found = await findBlogDocBySlug(fakeEvent, 'a-quoi-sert-l-esg')
@@ -75,10 +81,12 @@ describe('blog-content', () => {
 
     const draftAndUnpublished = () =>
       queryCollectionMock.mockReturnValue({
-        all: vi.fn().mockResolvedValue([
-          doc({ path: '/blog/fr/en-relecture', draft: true }),
-          doc({ path: '/blog/fr/retire', draft: true, published: false }),
-        ]),
+        all: vi
+          .fn()
+          .mockResolvedValue([
+            doc({ path: '/blog/fr/en-relecture', draft: true }),
+            doc({ path: '/blog/fr/retire', draft: true, published: false }),
+          ]),
       })
 
     it('does not find a draft by default (prod: 404)', async () => {
@@ -90,9 +98,13 @@ describe('blog-content', () => {
     it('finds a draft with includeDrafts (beta review), never an unpublished post', async () => {
       draftAndUnpublished()
 
-      const found = await findBlogDocBySlug(fakeEvent, 'en-relecture', { includeDrafts: true })
+      const found = await findBlogDocBySlug(fakeEvent, 'en-relecture', {
+        includeDrafts: true,
+      })
       expect(found?.draft).toBe(true)
-      expect(await findBlogDocBySlug(fakeEvent, 'retire', { includeDrafts: true })).toBeNull()
+      expect(
+        await findBlogDocBySlug(fakeEvent, 'retire', { includeDrafts: true })
+      ).toBeNull()
     })
 
     it('keeps drafts out of listBlogDocs', async () => {
@@ -105,7 +117,10 @@ describe('blog-content', () => {
   describe('toBlogPostDto', () => {
     it('maps dates to epoch ms and slug to the url field', async () => {
       const dto = await toBlogPostDto(
-        doc({ path: '/blog/fr/hello-world', rawbody: '---\ntitle: x\n---\nHello **world**' })
+        doc({
+          path: '/blog/fr/hello-world',
+          rawbody: '---\ntitle: x\n---\nHello **world**',
+        })
       )
 
       expect(dto.url).toBe('hello-world')
@@ -123,6 +138,35 @@ describe('blog-content', () => {
       expect(dto.body).not.toContain('<p>[assistant]</p>')
     })
 
+    it('renders the ::nudger-assistant directive as the bare [assistant] marker', async () => {
+      for (const directive of [
+        '::nudger-assistant\n::',
+        '::nudger-assistant',
+      ]) {
+        const dto = await toBlogPostDto(
+          doc({
+            rawbody: `---\ntitle: x\n---\nBefore\n\n${directive}\n\nAfter`,
+          })
+        )
+
+        expect(dto.body).toBe('<p>Before</p>\n[assistant]\n<p>After</p>\n')
+      }
+    })
+
+    it('renders the assistant of the migrated TV size article once', async () => {
+      const rawbody = readFileSync(
+        resolve(
+          process.cwd(),
+          'content/blog/fr/quelle-taille-de-tv-choisir-pour-son-salon.md'
+        ),
+        'utf8'
+      )
+      const dto = await toBlogPostDto(doc({ rawbody }))
+
+      expect(dto.body!.split('[assistant]')).toHaveLength(2)
+      expect(dto.body).not.toContain('nudger-assistant')
+    })
+
     it('rewrites relative inline image references in the rendered body', async () => {
       const dto = await toBlogPostDto(
         doc({
@@ -135,12 +179,68 @@ describe('blog-content', () => {
     })
   })
 
+  describe('toBlogArticleDocumentDto', () => {
+    it('keeps the metadata of toBlogPostDto and serves the parsed body', async () => {
+      const source = doc({
+        path: '/blog/fr/taille-tv',
+        rawbody: '---\ntitle: x\n---\nHello',
+        body: {
+          type: 'minimark',
+          value: [
+            ['p', {}, 'Hello'],
+            ['p', {}, '[assistant]'],
+            ['p', {}, ['span', {}, 'assistant']],
+            ['nudger-assistant', {}],
+            ['p', {}, ['img', { src: 'salon.jpg', alt: 'Salon' }]],
+            ['p', {}, ['img', { src: '/images/a.png', alt: '' }]],
+            ['p', {}, ['img', { src: 'https://cdn.example/b.png', alt: '' }]],
+          ],
+          toc: { links: [{ id: 'un', depth: 2, text: 'Un' }] },
+        },
+      })
+
+      const { body: _html, ...meta } = await toBlogPostDto(source)
+      const dto = toBlogArticleDocumentDto(source)
+      const { document, ...documentMeta } = dto
+
+      expect(documentMeta).toEqual(meta)
+      expect('body' in dto).toBe(false)
+      expect(document.body).toEqual({
+        type: 'minimark',
+        value: [
+          ['p', {}, 'Hello'],
+          ['nudger-assistant', {}],
+          ['nudger-assistant', {}],
+          ['nudger-assistant', {}],
+          [
+            'p',
+            {},
+            ['img', { src: '/images/blog/taille-tv/salon.jpg', alt: 'Salon' }],
+          ],
+          ['p', {}, ['img', { src: '/images/a.png', alt: '' }]],
+          ['p', {}, ['img', { src: 'https://cdn.example/b.png', alt: '' }]],
+        ],
+        toc: { links: [{ id: 'un', depth: 2, text: 'Un' }] },
+      })
+    })
+
+    it('serves an empty body when the document has none', () => {
+      expect(toBlogArticleDocumentDto(doc({})).document.body).toEqual({
+        type: 'minimark',
+        value: [],
+      })
+    })
+  })
+
   describe('heading anchors and figures', () => {
     const render = async (md: string) =>
-      (await toBlogPostDto(doc({ rawbody: `---\ntitle: x\n---\n${md}` }))).body
+      (await toBlogPostDto(doc({ rawbody: `---\ntitle: x\n---\n${md}` })))
+        .body ?? ''
 
     it('gives H2/H3 an accent-free slug id and leaves other headings alone', async () => {
-      const body = await render('## Qu\'est-ce que l\'énergie ?\n\n### Été à Zürich\n\n#### Four')
+      const body = await render(
+        "## Qu'est-ce que l'énergie ?\n\n### Été à Zürich\n\n#### Four"
+      )
       expect(body).toContain('<h2 id="qu-est-ce-que-l-energie">')
       expect(body).toContain('<h3 id="ete-a-zurich">')
       expect(body).toContain('<h4>')
@@ -177,7 +277,8 @@ describe('blog-content', () => {
 
   describe('product widget directive', () => {
     const render = async (body: string) =>
-      (await toBlogPostDto(doc({ rawbody: `---\ntitle: x\n---\n${body}` }))).body
+      (await toBlogPostDto(doc({ rawbody: `---\ntitle: x\n---\n${body}` })))
+        .body ?? ''
 
     it('renders the directive and its closing line as a validated marker', async () => {
       const body = await render(
@@ -214,7 +315,7 @@ describe('blog-content', () => {
         })
       )
 
-      const markers = dto.body.match(/data-product-widget="[^"]*"/g)
+      const markers = dto.body?.match(/data-product-widget="[^"]*"/g)
       expect(markers).toEqual([
         'data-product-widget="tv|tv_43_inches|3"',
         'data-product-widget="tv|tv_55_inches|3"',
@@ -259,7 +360,10 @@ describe('blog-content', () => {
   describe('blogDocToSitemapUrl', () => {
     it('builds a /blog/<slug> loc regardless of the path prefix depth', () => {
       const url = blogDocToSitemapUrl(
-        doc({ path: '/blog/fr/a-quoi-sert-l-esg', updatedAt: '2026-03-01T00:00:00Z' })
+        doc({
+          path: '/blog/fr/a-quoi-sert-l-esg',
+          updatedAt: '2026-03-01T00:00:00Z',
+        })
       )
       expect(url).toEqual({
         loc: '/blog/a-quoi-sert-l-esg',
@@ -268,7 +372,9 @@ describe('blog-content', () => {
     })
 
     it('falls back to date when updatedAt is absent', () => {
-      const url = blogDocToSitemapUrl(doc({ updatedAt: null, date: '2026-01-05T00:00:00Z' }))
+      const url = blogDocToSitemapUrl(
+        doc({ updatedAt: null, date: '2026-01-05T00:00:00Z' })
+      )
       expect(url.lastmod).toBe('2026-01-05T00:00:00Z')
     })
   })
@@ -304,25 +410,32 @@ describe('blog content without product widget', () => {
       )
   )
 
-  it.each(files)('%s renders as plain markdown-it, apart from heading ids', async fileName => {
-    const rawbody = readFileSync(resolve(contentDir, fileName), 'utf-8')
-    const slug = fileName.replace(/\.md$/, '')
-    const dto = await toBlogPostDto(doc({ path: `/blog/fr/${slug}`, rawbody }))
-    const expected = resolveRelativeImageSrc(
-      plain
-        .render(rawbody.replace(/^---\n[\s\S]*?\n---\n/, ''))
-        .replace('<p>[assistant]</p>', '[assistant]'),
-      slug
-    )
+  it.each(files)(
+    '%s renders as plain markdown-it, apart from heading ids',
+    async fileName => {
+      const rawbody = readFileSync(resolve(contentDir, fileName), 'utf-8')
+      const slug = fileName.replace(/\.md$/, '')
+      const dto = await toBlogPostDto(
+        doc({ path: `/blog/fr/${slug}`, rawbody })
+      )
+      const expected = resolveRelativeImageSrc(
+        plain
+          .render(rawbody.replace(/^---\n[\s\S]*?\n---\n/, ''))
+          .replace('<p>[assistant]</p>', '[assistant]'),
+        slug
+      )
 
-    expect(dto.body.replace(/(<h[23]) id="[^"]*"/g, '$1')).toBe(expected)
-  })
+      expect(dto.body?.replace(/(<h[23]) id="[^"]*"/g, '$1')).toBe(expected)
+    }
+  )
 })
 
 describe('resolveRelativeImageSrc', () => {
   it('rewrites a bare filename to the slug image folder', () => {
     const html = '<p><img src="tv-planet-bad.jpeg" alt=""></p>'
-    expect(resolveRelativeImageSrc(html, 'impact-ecologique-des-televiseurs')).toBe(
+    expect(
+      resolveRelativeImageSrc(html, 'impact-ecologique-des-televiseurs')
+    ).toBe(
       '<p><img src="/images/blog/impact-ecologique-des-televiseurs/tv-planet-bad.jpeg" alt=""></p>'
     )
   })
@@ -370,7 +483,8 @@ describe('blog content image coverage', () => {
   const extractInlineImageRefs = (rawbody: string): string[] => {
     const refs: string[] = []
     for (const match of rawbody.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)) {
-      refs.push(match[1])
+      // The capture group is not optional: it is always set on a match.
+      refs.push(match[1]!)
     }
     return refs
   }
@@ -388,7 +502,7 @@ describe('blog content image coverage', () => {
       const frontMatterImageMatch = rawbody.match(/^image:\s*(\S+)\s*$/m)
       const inlineRefs = extractInlineImageRefs(rawbody)
       const refs = frontMatterImageMatch
-        ? [frontMatterImageMatch[1], ...inlineRefs]
+        ? [frontMatterImageMatch[1]!, ...inlineRefs]
         : inlineRefs
 
       for (const ref of refs) {

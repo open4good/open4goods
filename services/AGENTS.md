@@ -339,6 +339,19 @@ name a cache file, or log a URL, from the URL itself; see the
 
 ---
 
+### reference-datasets
+
+**Purpose**: Streams the open reference datasets with a GTIN or an ISBN and keeps one state
+snapshot per source (ADR 0021). See [reference-datasets/AGENTS.md](reference-datasets/AGENTS.md).
+
+**Key Responsibilities**:
+- `ReferenceDatasetProvider` contract and the neutral `ReferenceRecord`
+- State snapshot on disk, diff (new, changed, retried, removed) and `min-rows-ratio` guard
+- `ReferenceImportReport` counters and `reference-datasets.<id>.*` settings
+- Never depends on `api`: the projection onto products lives there
+
+---
+
 ### wikidata-service
 
 **Purpose**: Fetches and caches Wikidata entities to enrich products with multilingual names,
@@ -359,13 +372,19 @@ wikidata:
   user-agent: "myapp/1.0 (https://myapp.example; contact@myapp.example) Spring-RestClient"
   politeness-delay-ms: 300
   refresh-in-days: 30
+  sparql-max-concurrent-queries: 4   # SPARQL queries in flight, all threads; WDQS accepts 5 per client
+  connect-timeout-ms: 5000
+  read-timeout-ms: 15000              # whole response; WDQS itself gives up after 60 s with a 502
+  circuit-breaker-failure-threshold: 20   # consecutive failed products before skipping; 0 disables
+  circuit-breaker-open-duration-ms: 600000
   brand-model-fallback-enabled: true
   languages: [en, fr, de, es, it]
 ```
 
 **Security Guidelines**:
 - Always set a contact-bearing User-Agent; clients without one can be blocked by Wikimedia
-- Respect HTTP 429 / Retry-After; do not hammer the SPARQL endpoint (60 s/min quota)
+- Respect HTTP 429 / Retry-After; do not hammer the SPARQL endpoint (60 s/min quota, 5 parallel queries per
+  client: `RestWikidataApiClient` caps them with `sparql-max-concurrent-queries`, GOU-3242)
 - No API key required; Wikidata is openly accessible
 
 ---

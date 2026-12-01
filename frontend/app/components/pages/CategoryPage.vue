@@ -44,6 +44,9 @@
       <div
         v-if="!isSubCategoryPage && (hasFastFilters || isDesktop)"
         class="category-page__fast-filters mb-6"
+        :class="{
+          'category-page__fast-filters--desktop-only': !hasFastFilters,
+        }"
       >
         <div class="category-page__fast-filters-row">
           <v-tooltip v-if="isDesktop" :text="filtersToggleLabel">
@@ -79,7 +82,7 @@
           </v-tooltip>
           <span
             v-if="isDesktop"
-            class="text-button font-weight-bold text-medium-emphasis cursor-pointer text-no-wrap"
+            class="category-page__fast-filters-label text-button font-weight-bold text-medium-emphasis cursor-pointer text-no-wrap"
             role="button"
             tabindex="0"
             @click="onToggleFiltersVisibility"
@@ -99,8 +102,8 @@
         </div>
 
         <CategoryActiveFilters
-          v-if="hasActiveFilters && !isDesktop"
-          class="category-page__active-filters"
+          v-if="hasActiveFilters"
+          class="category-page__active-filters d-lg-none"
           :filters="manualFilters"
           :subset-clauses="activeSubsetClauses"
           :field-metadata="filterFieldMap"
@@ -110,74 +113,85 @@
         />
       </div>
 
-      <div ref="layoutRef" class="category-page__layout" :style="layoutStyle">
-        <template v-if="!isDesktop">
-          <ClientOnly>
-            <v-navigation-drawer
-              v-model="filtersDrawer"
-              :width="360"
-              location="start"
-              class="category-page__filters-drawer"
-              temporary
+      <!--
+        The mobile drawer sits outside the layout grid: the empty placeholder
+        <ClientOnly> renders on the server would be a grid row and push the
+        results down until hydration (GOU-3204).
+      -->
+      <template v-if="!isDesktop">
+        <ClientOnly>
+          <v-navigation-drawer
+            v-model="filtersDrawer"
+            :width="360"
+            location="start"
+            class="category-page__filters-drawer"
+            temporary
+          >
+            <CategoryFiltersSidebar
+              :filter-options="filterOptions"
+              :aggregations="currentAggregations"
+              :baseline-aggregations="baselineAggregations"
+              :filters="manualFilters"
+              :impact-expanded="impactExpanded"
+              :technical-expanded="technicalExpanded"
+              :show-mobile-actions="true"
+              :has-documentation="hasDocumentation"
+              :wiki-pages="category?.wikiPages ?? []"
+              :guide-slugs="category?.guides ?? []"
+              :vertical-home-url="category?.verticalHomeUrl"
+              :show-admin-panel="showAdminFilters"
+              :admin-filter-fields="adminFilterFields"
+              :active-filters-count="activeFiltersCount"
+              :show-header="true"
+              :show-filter-search="true"
+              :filter-search-term="filterSearchTerm"
+              @update:filters="onFiltersChange"
+              @update:filter-search-term="filterSearchTerm = $event"
+              @update:impact-expanded="
+                (value: boolean) => (impactExpanded = value)
+              "
+              @update:technical-expanded="
+                (value: boolean) => (technicalExpanded = value)
+              "
+              @apply-mobile="applyMobileFilters"
+              @clear-mobile="clearAllFilters"
             >
-              <CategoryFiltersSidebar
-                :filter-options="filterOptions"
-                :aggregations="currentAggregations"
-                :baseline-aggregations="baselineAggregations"
-                :filters="manualFilters"
-                :impact-expanded="impactExpanded"
-                :technical-expanded="technicalExpanded"
-                :show-mobile-actions="true"
-                :has-documentation="hasDocumentation"
-                :wiki-pages="category?.wikiPages ?? []"
-                :guide-slugs="category?.guides ?? []"
-                :vertical-home-url="category?.verticalHomeUrl"
-                :show-admin-panel="showAdminFilters"
-                :admin-filter-fields="adminFilterFields"
-                :active-filters-count="activeFiltersCount"
-                :show-header="true"
-                :show-filter-search="true"
-                :filter-search-term="filterSearchTerm"
-                @update:filters="onFiltersChange"
-                @update:filter-search-term="filterSearchTerm = $event"
-                @update:impact-expanded="
-                  (value: boolean) => (impactExpanded = value)
-                "
-                @update:technical-expanded="
-                  (value: boolean) => (technicalExpanded = value)
-                "
-                @apply-mobile="applyMobileFilters"
-                @clear-mobile="clearAllFilters"
-              >
-                <template #extra>
-                  <div class="category-page__filters-cta">
-                    <CategoryEcoscoreCard
-                      :vertical-home-url="category?.verticalHomeUrl"
-                      :category-name="categoryDisplayName"
-                    />
-                    <CtaCard
-                      class="category-page__assistant-cta"
-                      icon="mdi-robot-outline"
-                      :title="$t('category.filters.assistant.title')"
-                      :subtitle="$t('category.filters.assistant.description')"
-                      :aria-label="$t('category.filters.assistant.ariaLabel')"
-                      clickable
-                      @click="isNudgeWizardOpen = true"
-                    />
-                    <CategoryRelatedSubcategoriesCard
-                      v-if="isSubCategoryPage"
-                      :subcategories="relatedSubCategories"
-                      :active-subcategory-id="activeSubCategory?.id"
-                      :active-subcategory-slug="activeSubCategory?.slug"
-                      :parent-url="category?.verticalHomeUrl"
-                    />
-                  </div>
-                </template>
-              </CategoryFiltersSidebar>
-            </v-navigation-drawer>
-          </ClientOnly>
-        </template>
-        <template v-else>
+              <template #extra>
+                <div class="category-page__filters-cta">
+                  <CategoryEcoscoreCard
+                    :vertical-home-url="category?.verticalHomeUrl"
+                    :category-name="categoryDisplayName"
+                  />
+                  <CtaCard
+                    class="category-page__assistant-cta"
+                    icon="mdi-robot-outline"
+                    :title="$t('category.filters.assistant.title')"
+                    :subtitle="$t('category.filters.assistant.description')"
+                    :aria-label="$t('category.filters.assistant.ariaLabel')"
+                    clickable
+                    @click="isNudgeWizardOpen = true"
+                  />
+                  <CategoryRelatedSubcategoriesCard
+                    v-if="isSubCategoryPage"
+                    :subcategories="relatedSubCategories"
+                    :active-subcategory-id="activeSubCategory?.id"
+                    :active-subcategory-slug="activeSubCategory?.slug"
+                    :parent-url="category?.verticalHomeUrl"
+                  />
+                </div>
+              </template>
+            </CategoryFiltersSidebar>
+          </v-navigation-drawer>
+        </ClientOnly>
+      </template>
+
+      <div
+        ref="layoutRef"
+        class="category-page__layout"
+        :class="{ 'category-page__layout--desktop': isDesktop }"
+        :style="layoutStyle"
+      >
+        <template v-if="isDesktop">
           <aside
             ref="filtersSidebarRef"
             class="category-page__filters-surface"
@@ -272,7 +286,6 @@
           <meta itemprop="numberOfItems" :content="String(resultsCount)" />
 
           <CategoryResultsToolbar
-            :is-desktop="isDesktop"
             :results-count="resultsCount"
             :view-mode="viewMode"
             :sort-items="sortItems"
@@ -1222,9 +1235,11 @@ const layoutStyle = computed(() => {
   const activeWidth = isFiltersColumnVisible.value ? width : 0
   const resizerHitbox = isFiltersColumnVisible.value ? RESIZER_COLUMN_WIDTH : 0
 
+  // The columns themselves come from the stylesheet, behind the `lg` media
+  // query: a desktop render served to a narrow screen keeps one column
+  // (GOU-3204).
   return {
-    gridTemplateColumns: `${activeWidth}px minmax(0, 1fr)`,
-    columnGap: isFiltersColumnVisible.value ? '1rem' : '0',
+    '--filters-column-gap': isFiltersColumnVisible.value ? '1rem' : '0',
     '--filters-panel-width': `${width}px`,
     '--filters-active-width': `${activeWidth}px`,
     '--filters-resizer-hitbox': `${resizerHitbox}px`,
@@ -3040,11 +3055,24 @@ const clearAllFilters = () => {
     flex-direction: column
     gap: 1.5rem
 
-@media (min-width: 1280px)
-  .category-page__layout
-    grid-template-columns: minmax(260px, 300px) minmax(0, 1fr)
-    column-gap: 1.5rem
+// Desktop and mobile controls follow the viewport, not `isDesktop` alone: the
+// server guesses the device from the User-Agent, so a desktop render can reach
+// a narrow window (iPad in desktop mode, small browser window) and must look
+// like the mobile page until hydration switches the markup (GOU-3204).
+// 1145px is Vuetify's `lg` threshold, the one `useDisplay().lgAndUp` uses.
+@media (min-width: 1145px)
+  .category-page__layout--desktop
+    grid-template-columns: var(--filters-active-width) minmax(0, 1fr)
+    column-gap: var(--filters-column-gap)
 
+@media (max-width: 1144.98px)
+  .category-page__fast-filters--desktop-only,
+  .category-page__fast-filters-toggle,
+  .category-page__fast-filters-label,
+  .category-page__filters-surface
+    display: none
+
+@media (min-width: 1280px)
   .category-page__filters-surface
     max-height: calc(100vh - 152px)
 

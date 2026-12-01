@@ -217,9 +217,9 @@ describe('CategoryProductCardGrid', () => {
     vuetify = createVuetify()
     i18n = createI18n({
       legacy: false,
-      locale: 'en-US',
+      locale: 'fr-FR',
       messages: {
-        'en-US': {
+        'fr-FR': {
           category: {
             products: {
               untitledProduct: 'Untitled product',
@@ -344,8 +344,6 @@ describe('CategoryProductCardGrid', () => {
         scores: {
           ECOSCORE: {
             value: 12,
-            label: 'C',
-            color: '#ffcc00',
           },
         },
       },

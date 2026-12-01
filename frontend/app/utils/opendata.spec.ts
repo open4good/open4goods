@@ -7,6 +7,7 @@ import {
   formatContentSize,
   formatFillRate,
   isDatasetStale,
+  OPENDATA_SAME_AS,
 } from './opendata'
 
 const NOW = new Date('2026-11-26T12:00:00Z')
@@ -90,7 +91,7 @@ describe('opendata utils', () => {
     expect(jsonLd.distribution[0]?.contentUrl).toBe(
       'https://data.nudger.fr/gtin-open-data.zip'
     )
-    expect(jsonLd.sameAs.length).toBeGreaterThan(2)
+    expect(jsonLd.sameAs).toEqual([...OPENDATA_SAME_AS])
     expect(jsonLd.variableMeasured?.[0]?.name).toBe('gtin')
   })
 
@@ -109,5 +110,26 @@ describe('opendata utils', () => {
     expect(jsonLd).not.toHaveProperty('identifier')
     expect(jsonLd).not.toHaveProperty('variableMeasured')
     expect(jsonLd.distribution).toEqual([])
+  })
+
+  it('declares no mirror nor DOI for an impact dataset (GOU-3234)', () => {
+    const jsonLd = buildDatasetJsonLd({
+      name: 'Impact lave-vaisselle',
+      description: 'desc',
+      pageUrl: 'https://nudger.fr/opendata/impact/dishwasher',
+      inLanguage: 'fr-FR',
+      organizationName: 'Nudger',
+      organizationUrl: 'https://nudger.fr',
+      spatialCoverage: 'France',
+      datasets: [
+        {
+          id: 'impact-dishwasher',
+          downloadUrl: 'https://data.nudger.fr/impact-dishwasher.zip',
+        },
+      ],
+    })
+    expect(jsonLd).not.toHaveProperty('sameAs')
+    expect(jsonLd).not.toHaveProperty('identifier')
+    expect(JSON.stringify(jsonLd)).not.toContain('zenodo')
   })
 })

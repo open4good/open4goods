@@ -179,7 +179,7 @@ const normalizedCategoryPath = (path?: string | null) =>
   normalizeCategoryPath(path)
 
 const childrenPreview = (category: GoogleCategoryDto) =>
-  (category.children as GoogleCategoryDto[] | undefined)?.slice(0, 4) ?? []
+  category.children?.slice(0, 4) ?? []
 
 defineExpose({
   ariaLabel,

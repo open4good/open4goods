@@ -21,7 +21,7 @@ type ParallaxLayerInput =
 type ParallaxLayer = {
   src: string
   speed: number
-  blendMode?: string
+  blendMode?: CSSProperties['mixBlendMode']
 }
 
 const props = withDefaults(
@@ -213,7 +213,10 @@ const resolveLayer = (value: ParallaxLayerInput): ParallaxLayer | null => {
   return {
     src,
     speed: typeof value.speed === 'number' ? value.speed : props.parallaxAmount,
-    blendMode: blendMode?.length ? blendMode : undefined,
+    // Free-form input: the browser ignores an unknown blend mode.
+    blendMode: blendMode?.length
+      ? (blendMode as CSSProperties['mixBlendMode'])
+      : undefined,
   }
 }
 

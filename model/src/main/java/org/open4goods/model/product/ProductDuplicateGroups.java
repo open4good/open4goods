@@ -321,7 +321,8 @@ public final class ProductDuplicateGroups {
 			}
 			List<String> gtins = members.stream().map(Product::gtin).toList();
 			for (Product member : members) {
-				member.setDuplicateGroup(group(entry.getKey(), vertical.getId(), master, election.challengerId(), gtins));
+				member.setDuplicateGroup(
+						group(entry.getKey(), vertical.getId(), master, election.challengerId(), gtins, member));
 			}
 		}
 		return new Report(groups, groupedPages, canonicalised, withoutMaster, masterChanges, pending);
@@ -427,7 +428,7 @@ public final class ProductDuplicateGroups {
 	}
 
 	private static ProductDuplicateGroup group(String key, String vertical, Product master, Long challengerId,
-			List<String> gtins) {
+			List<String> gtins, Product member) {
 		ProductDuplicateGroup group = new ProductDuplicateGroup();
 		group.setKey(key);
 		group.setVertical(vertical);
@@ -439,6 +440,7 @@ public final class ProductDuplicateGroups {
 					: new HashMap<>(master.getNames().getUrl());
 			group.setMasterUrl(url);
 			group.setChallengerId(challengerId);
+			group.setCanonicalised(!Objects.equals(master.getId(), member.getId()));
 		}
 		group.setGtins(new ArrayList<>(gtins));
 		return group;

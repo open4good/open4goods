@@ -126,6 +126,39 @@ genAiPauseDurationMs: 100
 score-cleanup:
   enabled: true
 
+# EPREL matching precision rules (GOU-3278); set a switch to false to turn its rule off without a revert.
+eprel-matching:
+  # A whole-word containment (evidence score 1) needs a product model of at least 7 compact characters.
+  short-word-evidence-guard: true
+  # The EPREL model replaces the product model only on a GTIN match or an equal model.
+  promote-model-on-strong-evidence-only: true
+  # A longer sibling EPREL model named by the offer titles replaces a model match (rejected if several).
+  prefer-titled-sibling: true
+  # On an equal model, an equivalent brand (alias, industrial group, placeholder catalogue brand) is accepted
+  # (GOU-3280). The tables (brand-groups, placeholder-brands) default to EprelMatchingProperties.
+  brand-equivalence-on-equal-model: true
+  # Split systems (INDOOR / OUTDOOR): every product reference equal to a part must be in the record, a tie without
+  # such a part is rejected, a unit sold alone is not matched to the system record.
+  split-system-references: true
+  split-system-groups:
+    - airconditioners
+
+# Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
+# Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.
+reference-datasets:
+  fr-indice-durabilite:
+    enabled: false
+    cron: "0 30 4 * * *"
+    projection: ENRICH_EXISTING
+    match: GTIN_THEN_BRAND_MODEL
+    project: [attributes]
+  fr-indice-reparabilite:
+    enabled: false
+    cron: "0 45 4 * * *"
+    projection: ENRICH_EXISTING
+    match: GTIN_THEN_BRAND_MODEL
+    project: [attributes]
+
 remote-file-caching:
   connection-timeout: 30000
   read-timeout: 30000
@@ -197,9 +230,9 @@ metriks:
 ###############################################
 open-data-config:
   generation-enabled: ${OPEN_DATA_GENERATION_ENABLED:true}
-  # Sunday 01:30 Europe/Paris, outside the batch window (from 12:30 server time) and the release window. "-" disables
-  # the schedule; POST /opendata/generate stays available.
-  generation-cron: ${OPEN_DATA_GENERATION_CRON:0 30 1 * * SUN}
+  # Saturday 20:00 Europe/Paris (GOU-3237): a pass of ~17 h ends on Sunday around 13:00, outside the release train
+  # (Monday to Friday). "-" disables the schedule; POST /opendata/generate stays available.
+  generation-cron: ${OPEN_DATA_GENERATION_CRON:0 0 20 * * SAT}
   generation-zone: Europe/Paris
   # Startup catch-up of a pass lost to a restart (GOU-2929): after the delay, a pass starts if the published manifest
   # is older than max-age (or absent) and none runs.
@@ -216,6 +249,8 @@ open-data-config:
   page-pause: 50ms
   # One INFO progress line per pass at most every 5 minutes: products read, expected total, %, rate, elapsed time.
   progress-log-interval: 5m
+  # One WARN line when a pass (reads and publication) lasts longer, with elapsed time and progress; never stops it.
+  expected-max-duration: PT20H
   # Free space required before a pass, as a multiple of the published zips (GOU-823).
   min-free-space-ratio: 1.5
   # A dataset with fewer rows than 90 % of the published manifest or of the index count is refused.

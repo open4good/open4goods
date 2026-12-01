@@ -225,6 +225,7 @@ import { fr, enUS } from 'date-fns/locale'
 import DOMPurify from 'isomorphic-dompurify'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import { capitalizeFirstLetter } from '~/utils/_product-title'
+import { collectConflictingAttributes } from '~/utils/_product-conflicts'
 import type {
   AttributeConfigDto,
   ProductAttributeDto,
@@ -252,7 +253,7 @@ const props = defineProps({
   },
 })
 
-const { t, locale } = useI18n()
+const { t, n, locale } = useI18n()
 const product = toRef(props, 'product')
 
 const attributeConfigNameByKey = computed(() => {
@@ -343,12 +344,9 @@ const legalSupportDuration = computed(() => {
 })
 
 // --- Conflicting Attributes Logic ---
-const conflictingAttributes = computed(() => {
-  const allAttributes = product.value.attributes?.allAttributes ?? {}
-  return Object.values(allAttributes).filter(
-    attr => attr.sourcing?.conflicts === true
-  )
-})
+const conflictingAttributes = computed(() =>
+  collectConflictingAttributes(product.value)
+)
 
 // Matches raw enum-style attribute keys such as "COLOUR" or "NOISE_LEVEL"
 // that sometimes leak through as-is, whether from a missing config entry or
@@ -405,9 +403,13 @@ const dataQualityScoreValueNum = computed(() => {
   return (dataQualityScore.value?.value ?? 0) * 4
 })
 
+// Locale decimal separator ("8,0" in French), one decimal.
+const formatOn20 = (value: number) =>
+  n(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
 const dataQualityScoreValue = computed(() => {
   // Convert 0-5 scale to 0-20
-  return dataQualityScoreValueNum.value.toFixed(1)
+  return formatOn20(dataQualityScoreValueNum.value)
 })
 
 const dataQualityAvgNum = computed(() => {
@@ -420,7 +422,7 @@ const dataQualityAvgNum = computed(() => {
 
 const dataQualityAvg = computed(() => {
   // Convert 0-5 scale to 0-20
-  return dataQualityAvgNum.value.toFixed(1)
+  return formatOn20(dataQualityAvgNum.value)
 })
 
 const isLowDataQuality = computed(() => {

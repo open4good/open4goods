@@ -63,8 +63,13 @@ final class CategoryVoteReplay {
 	 *
 	 * @param categoriesByDatasources category by datasource name, in the order of the export
 	 * @param eprelGroup              EPREL product group, or null
+	 * @param offerNames              offer names, or null; read by the title replay only (GOU-3313)
 	 */
-	record ExportedProduct(Map<String, String> categoriesByDatasources, String eprelGroup) {
+	record ExportedProduct(Map<String, String> categoriesByDatasources, String eprelGroup, List<String> offerNames) {
+
+		ExportedProduct(Map<String, String> categoriesByDatasources, String eprelGroup) {
+			this(categoriesByDatasources, eprelGroup, null);
+		}
 	}
 
 	/** Populations of {@code verticals/README.md} where the vote may differ from the historical rule. */

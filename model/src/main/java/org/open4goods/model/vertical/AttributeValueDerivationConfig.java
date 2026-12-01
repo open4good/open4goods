@@ -1,0 +1,36 @@
+package org.open4goods.model.vertical;
+
+import java.util.List;
+
+/**
+ * Derivation of a fixed value of an attribute (a yes/no attribute set to {@code OUI}) from signals spread over the
+ * product, used only when no datasource gave a value that could be indexed (GOU-3349).
+ *
+ * <p>The value is given when one of the signals is found: a raw value of one of the {@code attributes} matched by an
+ * attribute pattern, a merchant category matched by a category pattern, or at least {@code minTitles} distinct offer
+ * titles matched by a title pattern. The patterns are regular expressions, case-insensitive, tried on the text without
+ * accents: write them without accents. The text matched by an excluded pattern is removed before ("NETTOYAGE VAPEUR"
+ * is not a steam cooking). Without a signal the attribute stays absent: the opposite value is never deduced.
+ *
+ * @param value             value given by a signal, as indexed ({@code OUI})
+ * @param attributes        attributes read, by key of their configuration ({@code OVEN_COOKING_MODES}) or by raw
+ *                          name ({@code THEME}); the raw value of each datasource is tried, so a value that the parser
+ *                          of its own attribute rejects still counts
+ * @param attributePatterns patterns tried on the raw values of the {@code attributes}
+ * @param categoryPatterns  patterns tried on the merchant category of each datasource
+ * @param titlePatterns     patterns tried on each distinct offer title
+ * @param minTitles         minimum number of distinct titles (compared without case) matched, 2 by default
+ * @param excludedPatterns  patterns whose matches are removed from every text before the other patterns are tried
+ */
+public record AttributeValueDerivationConfig(String value, List<String> attributes, List<String> attributePatterns,
+		List<String> categoryPatterns, List<String> titlePatterns, Integer minTitles, List<String> excludedPatterns) {
+
+	public AttributeValueDerivationConfig {
+		attributes = attributes == null ? List.of() : attributes;
+		attributePatterns = attributePatterns == null ? List.of() : attributePatterns;
+		categoryPatterns = categoryPatterns == null ? List.of() : categoryPatterns;
+		titlePatterns = titlePatterns == null ? List.of() : titlePatterns;
+		minTitles = minTitles == null ? 2 : minTitles;
+		excludedPatterns = excludedPatterns == null ? List.of() : excludedPatterns;
+	}
+}

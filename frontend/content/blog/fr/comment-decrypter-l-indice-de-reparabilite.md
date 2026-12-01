@@ -1,7 +1,7 @@
 ---
 title: "Comment décrypter l'indice de réparabilité ?"
 description: "Vous vous demandez comment décrypter l'indice de réparabilité ? Nudger vous dit tout dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

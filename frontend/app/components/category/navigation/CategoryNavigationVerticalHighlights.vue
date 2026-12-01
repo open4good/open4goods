@@ -117,15 +117,10 @@ import { useI18n } from 'vue-i18n'
 import CategoryNavigationSubcategoryChips from '~/components/category/navigation/CategoryNavigationSubcategoryChips.vue'
 import type { DocsDoc } from '~/composables/useDocsContent'
 
-const { verticals, guidesMap } = withDefaults(
-  defineProps<{
-    verticals: GoogleCategoryDto[]
-    guidesMap?: Map<string, DocsDoc[]>
-  }>(),
-  {
-    guidesMap: () => new Map(),
-  }
-)
+const { verticals, guidesMap = new Map<string, DocsDoc[]>() } = defineProps<{
+  verticals: GoogleCategoryDto[]
+  guidesMap?: Map<string, DocsDoc[]>
+}>()
 
 const { t } = useI18n()
 

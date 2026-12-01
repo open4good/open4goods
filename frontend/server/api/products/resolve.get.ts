@@ -149,8 +149,9 @@ export default defineEventHandler(
       })
 
       const exactMatches = candidates.filter(item => item.isExact)
+      const [exactMatch] = exactMatches
 
-      if (exactMatches.length !== 1) {
+      if (exactMatches.length !== 1 || !exactMatch) {
         return {
           product: null,
           resolvedBy: null,
@@ -160,7 +161,7 @@ export default defineEventHandler(
       }
 
       return {
-        product: normaliseProductDto(exactMatches[0].product),
+        product: normaliseProductDto(exactMatch.product),
         resolvedBy: 'brand-model',
         confidence: 'high',
       }

@@ -28,6 +28,7 @@
 - `pnpm generate`
 - `pnpm lint`, `pnpm lint:fix`
 - `pnpm test`
+- `pnpm typecheck` - `vue-tsc -b` over the Nuxt 4 project references of `tsconfig.json`: `app`, `server`, `shared` and `node` (`nuxt.config.ts`), all generated in `.nuxt/` by `nuxt prepare`. Extra compiler options and the ambient declarations of `types/` are set in `nuxt.config.ts` (`typescript.tsConfig`, `nodeTsConfig`), not in `tsconfig.json`. **Not blocking yet**: about 800 known errors, debt tracked by GOU-3178 (CI gate planned in lot 5). Do not add new errors in the files you touch. `typescript.typeCheck` stays `false` until then, otherwise `nuxt build` fails on that debt.
 
 ## Project Structure Highlights
 
@@ -126,6 +127,10 @@ paragraph, ancestors included).
 - `tests/ci/mobile-overflow.spec.ts` (GOU-3117) opens the home page, `/blog`, an article, a
   category and the guides at 390 and 360 px (mobile profile) and fails when
   `documentElement.scrollWidth` exceeds `clientWidth`; the message names the rightmost elements.
+- `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
+  desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
+  sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
+  filters column and the view toggle.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`).
 - front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
   `tests/ci/fixtures/`; any other route answers 404 and is logged as `unstubbed`. The Nuxt server
@@ -161,6 +166,7 @@ paragraph, ancestors included).
 - `server/plugins/html-cache-control.ts` sets `Cache-Control` on every rendered page: public (`s-maxage`) for anonymous visitors, `private, no-store` with an auth cookie, a dark theme cookie, a `Set-Cookie` or a page opt-out, `no-store` for errors and renders where an internal call failed (GOU-2700). See `docs/operations/html-edge-cache.md`.
 - Anything that varies per visitor in the SSR of a public page must render client-side (`onMounted`, `<ClientOnly>`), or be covered by that policy and the Cloudflare rule. A page whose whole HTML is per visitor declares `definePageMeta({ htmlCache: false })`.
 - Server-side device detection reads `CF-Device-Type` first (`shared/utils/ssr-device.ts`), the device class of the edge cache key.
+- That detection is a guess: a desktop User-Agent can come from a narrow window (iPad in desktop mode, small window). A control shown only on desktop or only on mobile stays visible or hidden through a CSS media query on the `useDisplay()` threshold (Vuetify `lg` is 1145 px: `d-lg-none`, `d-none d-lg-flex`), not through a `v-if` on the guessed device alone, otherwise the page jumps at hydration (GOU-3204, CLS 0.21 on `/televiseurs`). Do not leave a `<ClientOnly>` in a grid or flex container with a gap: its empty server placeholder takes a slot.
 
 ## Backend API authentication and caching guidelines
 
@@ -226,11 +232,21 @@ Every downstream call should be wrapped in a thin service that:
 - Prefer incremental changes aligned with existing code style and project architecture.
 - Ask for clarification before introducing new patterns or deviating from these guardrails.
 
+## Price verdict (GOU-3000, GOU-3205)
+
+- `getPriceVerdict` (`app/utils/_product-verdict.ts`) compares the shown price with the usual price of `calculateUsualPrice`: the median of the shown offer's merchant in `offers.newMerchantHistory` (each merchant's prices, best or not) when it has 3 records there, uncapped (GOU-3215); otherwise, in `offers.newHistory` (best price), the median of the shown offer's merchant when it has 3 records, capped by the median of all records. Same cases as the MCP server in `app/utils/_usual-price-cases.json`. Without those records, no verdict ("Données insuffisantes", the price card is hidden): the median of all records is mostly marketplace placeholders. This rule sits behind `runtimeConfig.public.usualPriceMerchantOnly`, off by default (`NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true` on beta only): it hides about 99.9 % of the verdicts until the history records each merchant's prices. Off, the usual price falls back on the median of all records, then on front-api's average (#3914). Same rule as `ProductViewMapper.usualPrice` and `mcp.usual-price-merchant-only` on the MCP server (on by default): change both together.
+
 ## Visitor questions funnel (ADR 0023, GOU-2818)
 
 - Pages `/questions` (hub and form) and `/questions/suivi/{token}` (tracking), "Poser ma question" button on category and product pages. All of it sits behind `runtimeConfig.public.questionsEnabled` (`NUXT_PUBLIC_QUESTIONS_ENABLED=true`, beta only; same switch as `front.questions.enabled` on front-api: both must be enabled together, otherwise the front shows pages the API refuses). When `questionsEnabled` is false, the questions sitemap lists no URL. Routes `server/api/questions/**` proxy the generated `QuestionsApi` and forward the client IP.
 - The tracking token is a credential: the tracking page is `noindex`, `no-store`, `Referrer-Policy: no-referrer`, disallowed in `robots.txt`, and `plugins/plausible-question-token.client.ts` rewrites it to `:token` in Plausible events. Never put it in another URL, log or event property.
 - Plausible events: `question-submit`, `question-grill-shown`, `question-grill-answered`, `question-published-view` (`useQuestionsAnalytics`).
+
+## Plausible return-visit marker (GOU-3241)
+
+- `plugins/plausible-return-visit.client.ts` adds `retour_28j` (`oui` when the last visit is 1 to 28 days old, `non` otherwise) to the first pageview of the day, by completing the body of the automatic pageview (`@nuxtjs/plausible` 3.0.2 does not pass `customProperties`; a manual `trackPageview` would double it). Logic and tests: `utils/return-visit.ts`.
+- localStorage keeps only `nudger_derniere_visite` = `AAAA-MM-JJ` (local date), written only when a pageview is really sent. When `plausible-guard.client.ts` disables Plausible, the key is neither read nor written. Storage errors give no property, never an exception.
+- The privacy policy (XWiki page `webpages:default:data-privacy:WebHome`) describes this marker: update it if the key or the window changes.
 
 ## Content review script (GOU-3085)
 

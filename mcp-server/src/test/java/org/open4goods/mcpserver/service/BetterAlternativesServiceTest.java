@@ -66,7 +66,7 @@ class BetterAlternativesServiceTest {
         FrontApiClient client = new FrontApiClient(builder.build(), properties);
         LinkService links = new LinkService(properties);
         service = new BetterAlternativesService(client, new CategoryCatalogService(client, links),
-                new ProductViewMapper(links), links, properties);
+                new ProductViewMapper(links, properties), links, properties);
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?")))
                 .andRespond(withSuccess(fixture("categories-alternatives.json"), MediaType.APPLICATION_JSON));
         // Never a category detail nor a filter list: the product, then pages of cards.

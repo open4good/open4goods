@@ -5,9 +5,9 @@ import { createI18n } from 'vue-i18n'
 
 const i18n = createI18n({
   legacy: false,
-  locale: 'en',
+  locale: 'fr-FR',
   messages: {
-    en: {
+    'fr-FR': {
       'components.impactScore.tooltip': 'Score: {value} / {max}',
       'components.impactScore.svgAriaLabel': 'Score {score} out of 20',
       'product.verdict.levels.excellent': 'Excellent',
@@ -24,7 +24,7 @@ const i18n = createI18n({
     },
   },
   datetimeFormats: {
-    en: {
+    'fr-FR': {
       short: {
         year: 'numeric',
         month: 'short',
@@ -72,7 +72,7 @@ describe('ImpactScore', () => {
       global: globalOptions,
     })
 
-    expect(wrapper.text()).toContain('2.5/ 20')
+    expect(wrapper.text()).toContain('2,5/ 20')
   })
 
   it('applies xs size variant correctly', () => {
@@ -246,5 +246,51 @@ describe('ImpactScore', () => {
 
     expect(wrapper.text()).toContain('Weak')
     expect(wrapper.text()).not.toContain('Not rated')
+  })
+
+  it('renders only the footer columns that have content in banner mode', () => {
+    const wrapper = mount(ImpactScore, {
+      props: { score: 12, banner: true, category: 'réfrigérateurs' },
+      global: {
+        ...globalOptions,
+        stubs: {
+          ...globalOptions.stubs,
+          NuxtLink: { template: '<a><slot /></a>' },
+        },
+      },
+    })
+
+    expect(wrapper.find('.impact-score-panel__footer').exists()).toBe(true)
+    expect(wrapper.find('.impact-score-panel__footer-category').text()).toBe(
+      'réfrigérateurs'
+    )
+    expect(wrapper.find('.impact-score-panel__footer-center').exists()).toBe(
+      false
+    )
+    expect(wrapper.find('.impact-score-panel__footer-right').exists()).toBe(
+      false
+    )
+    expect(wrapper.findAll('.impact-score-panel__separator')).toHaveLength(0)
+  })
+
+  it('keeps the brand, model and date footer columns when given', () => {
+    const wrapper = mount(ImpactScore, {
+      props: {
+        score: 12,
+        banner: true,
+        brand: 'BOSCH',
+        model: 'KIN86VFE0',
+        date: '2026-11-27T00:00:00Z',
+      },
+      global: globalOptions,
+    })
+
+    expect(wrapper.find('.impact-score-panel__footer-center').text()).toContain(
+      'BOSCH'
+    )
+    expect(wrapper.find('.impact-score-panel__footer-right').exists()).toBe(
+      true
+    )
+    expect(wrapper.findAll('.impact-score-panel__separator')).toHaveLength(2)
   })
 })

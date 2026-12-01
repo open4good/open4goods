@@ -1,7 +1,7 @@
 ---
 title: "Qu'est-ce que l'indice de durabilité ? "
 description: "Vous vous demandez qu'est-ce que l'indice de durabilité ? Nudger vous dit tout dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

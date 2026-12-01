@@ -1,7 +1,7 @@
 ---
 title: "Mesurer l'impact environnemental d'un produit : comment faire ?"
 description: "Vous vous demandez comment mesurer l'impact environnemental d'un produit ? Découvrez différentes approches dans cet article. "
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

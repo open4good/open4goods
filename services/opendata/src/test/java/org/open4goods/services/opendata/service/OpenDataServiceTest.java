@@ -435,6 +435,20 @@ class OpenDataServiceTest {
     }
 
     @Test
+    void endOfPassSummaryShouldListEveryStep() throws Exception {
+        OpenDataPublisher publisher = Mockito.mock(OpenDataPublisher.class);
+        when(publisher.isEnabled()).thenReturn(true);
+        when(publisher.publish(any(), any(), any())).thenReturn(true);
+        OpenDataService publishing = new OpenDataService(productRepository, openDataConfig, meterRegistry, publisher, verticalsConfigService);
+        exportReturns(buildProduct("9781234567890", BarcodeType.ISBN_13), buildProduct("1234567890123", BarcodeType.GTIN_13));
+
+        assertThat(publishing.generateOpendata()).isTrue();
+
+        assertThat(publishing.durationWatch().summary())
+                .matches("Open data generation succeeded in \\S+ \\(main pass \\S+, publication \\S+\\)");
+    }
+
+    @Test
     void passHooksShouldWrapASuccessfulPassAndAFailedOne() {
         java.util.List<String> events = new java.util.ArrayList<>();
         service.setPassHooks(() -> events.add("start"), () -> events.add("end"));
@@ -574,6 +588,19 @@ class OpenDataServiceTest {
                     assertThat(column.unit()).isEqualTo("Year(s)");
                     assertThat(column.description()).isEqualTo("Durée de garantie");
                 });
+        // Definitions of the common and source columns (GOU-3369)
+        assertThat(ovenManifest.columns()).filteredOn(column -> column.name().equals("warranty_source"))
+                .singleElement().satisfies(column -> assertThat(column.description())
+                        .startsWith("Sources qui confirment la valeur publiée de Durée de garantie, par ordre alphabétique")
+                        .endsWith("la fiche produit liste aussi les sources contraires"));
+        assertThat(ovenManifest.columns()).filteredOn(column -> column.name().equals("offers_count"))
+                .singleElement().satisfies(column -> assertThat(column.description())
+                        .contains("instantané du samedi", "0 pour un produit connu sans offre en cours"));
+        assertThat(ovenManifest.columns()).filteredOn(column -> column.name().equals("last_updated"))
+                .singleElement().satisfies(column -> assertThat(column.description())
+                        .contains("lastChange", "pas de date par source"));
+        assertThat(ovenManifest.columns()).filteredOn(column -> column.name().equals("gtin"))
+                .singleElement().satisfies(column -> assertThat(column.description()).isNull());
 
         OpenDataManifest all = manifestStore.readAll(openDataConfig.manifestFile()).orElseThrow();
         assertThat(all.datasets()).extracting(DatasetManifest::id)

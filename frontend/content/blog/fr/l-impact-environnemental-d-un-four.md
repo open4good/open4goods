@@ -1,7 +1,7 @@
 ---
 title: "L'impact environnemental d'un four "
 description: "Vous vous demandez quel est l'impact environnemental d'un four ? On se penche pour vous sur la question !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

@@ -75,10 +75,18 @@ navigation: true
 The docs browser components call:
 
 ```
-GET /api/docs/search?locale=en&basePath=/docs/en&query=impact
+GET /api/docs/search?locale=en&basePath=/docs&query=impact
 ```
 
-Results are built from the in-memory MiniSearch index on the server.
+The route lists the docs under `<basePath>/<locale>/` with
+`queryCollection(event, 'docs')` (`listDocsSearchSections` in
+`server/utils/docs-content.ts`), with the visibility rule of `listDocs`, and
+builds an in-memory MiniSearch index per host, locale and base path. An unknown
+locale falls back to `en`; an empty query returns `[]`. The pure helpers of the
+collection (path normalisation, visibility, sorting, plain-text extraction) live
+in `shared/utils/docs-collection.ts`, shared by the route and `useDocsContent`:
+a Nitro route must not import the composable, whose one-argument
+`queryCollection('docs')` only works in the app (GOU-3209).
 
 ### Content endpoint
 

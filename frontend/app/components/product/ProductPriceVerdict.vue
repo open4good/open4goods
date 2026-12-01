@@ -80,7 +80,11 @@ const props = defineProps({
 
 const { t, n } = useI18n()
 
-const verdict = computed(() => getPriceVerdict(props.product))
+const usualPriceMerchantOnly =
+  useRuntimeConfig().public.usualPriceMerchantOnly !== false
+const verdict = computed(() =>
+  getPriceVerdict(props.product, usualPriceMerchantOnly)
+)
 
 const verdictIcon = computed(() => {
   if (!verdict.value) return mdiTagOutline

@@ -1,7 +1,7 @@
 ---
 title: "Comment interpréter la classe énergétique d'un appareil électrique ou électronique ?"
 description: "Vous vous demandez comment interpréter la classe énergétique d'un appareil électronique ? Ne manquez pas cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

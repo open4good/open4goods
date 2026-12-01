@@ -1,7 +1,7 @@
 ---
 title: "Limiter l'impact environnemental de ses achats de Noël"
 description: "Envie d'estimer s'il est possible de limiter l'impact environnemental de vos achats de Noël ? Réponse dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

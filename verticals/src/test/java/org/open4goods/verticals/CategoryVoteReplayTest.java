@@ -69,9 +69,10 @@ class CategoryVoteReplayTest {
 		assertThat(report.unclassified()).isZero();
 		assertThat(report.eprelConfirmedLosses()).isEmpty();
 
-		// The six false positives that had a vertical lose it, all in population (a); G.Skill had none already
+		// The five false positives that had a vertical lose it, all in population (a); G.Skill had none already, nor has
+		// Zalman since its refrigerator row carries an excluding token (GOU-3285)
 		assertThat(report.differences()).extracting(ProductResult::id).containsExactlyInAnyOrder("3700755601091",
-				"4718466015754", "4710483940316", "4710483944697", "5056547202259", "8800263650385");
+				"4718466015754", "4710483940316", "4710483944697", "5056547202259");
 		assertThat(report.differences()).allSatisfy(result -> {
 			assertThat(result.vote()).isNull();
 			assertThat(result.populations()).containsExactly(Population.A);
@@ -81,17 +82,17 @@ class CategoryVoteReplayTest {
 				"smartphones", "tv");
 		assertCounts(report, "smartphones", 4, 2, 2, 0);
 		assertCounts(report, "tv", 3, 2, 1, 0);
-		assertCounts(report, "refrigerator", 2, 0, 2, 0);
+		assertCounts(report, "refrigerator", 1, 0, 1, 0);
 		assertCounts(report, "dishwasher", 1, 0, 1, 0);
-		assertCounts(report, CategoryVoteReplay.NO_VERTICAL, 1, 7, 0, 6);
-		assertThat(report.byVertical().get(CategoryVoteReplay.NO_VERTICAL).population(Population.A)).isEqualTo(6);
+		assertCounts(report, CategoryVoteReplay.NO_VERTICAL, 2, 7, 0, 5);
+		assertThat(report.byVertical().get(CategoryVoteReplay.NO_VERTICAL).population(Population.A)).isEqualTo(5);
 
 		String markdown = CategoryVoteReplay.toMarkdown(report, "sample");
-		assertThat(markdown).contains("Products: 11. Unreadable: 0. Differences: 6 (unclassified: 0). "
+		assertThat(markdown).contains("Products: 11. Unreadable: 0. Differences: 5 (unclassified: 0). "
 				+ "EPREL-confirmed products losing their historical vertical: 0.")
 				.contains("| smartphones | 4 | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 0 |")
 				.contains("| smartphones | (none) | 2 | 2 | 0 | 0 | 0 | 0 |")
-				.contains("| 8800263650385 | refrigerator | (none) | (a) |");
+				.contains("| 4710483944697 | refrigerator | (none) | (a) |");
 	}
 
 	/** One product per population of the README, built from real {@code matchingCategories} entries. */

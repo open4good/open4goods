@@ -16,7 +16,7 @@ lang: fr
 | Champ | Valeur |
 |---|---|
 | Identifiant | `fr-indice-durabilite` |
-| Mode | R (référentiel compact), appariement `GTIN_THEN_BRAND_MODEL` |
+| Mode | R (référentiel compact), lecture en flux et instantané d'état (pas d'index `ref-<id>`), appariement `GTIN_THEN_BRAND_MODEL`, `projection: ENRICH_EXISTING` (décision du CTO, GOU-3296 : évite P0-11, enrichit les fiches existantes sans création) |
 | Priorité | P1, première implémentation du socle (P0-5) |
 | Effort | M : 4 à 6 jours, socle compris ; 1 à 2 jours pour une source R suivante |
 | Verticales | `tv`, `washing-machine` |
@@ -61,6 +61,10 @@ C'est une donnée réglementaire, affichée en magasin et absente de la plupart 
 | URL du fichier | nom horodaté qui change chaque jour (par exemple `.../20261107-115732/consolidation-etalab-indice-durabilite-televiseur-v-0.1.1-20261107.csv`) ; l'identifiant de ressource, lui, est stable (mise à jour en place) | vérifié |
 | Licence | `lov2` sur le jeu consolidé | vérifié (champ d'attribution seulement) |
 
+Ressources "Consolidation de la dernière version à date du schéma" (vérifiées le 2026-12-01) :
+TV `3df7e799-cba8-4f74-b33c-6d9db9b6361e`, lave-linge `53b4d56e-5e23-4e52-9527-9921ef1934d0`. La
+colonne `categorie_produit` (`Téléviseur`, `Lave-linge`) donne la verticale de chaque ligne.
+
 Résolution de l'URL : URL stable `https://www.data.gouv.fr/api/1/datasets/r/{resourceId}` de
 la ressource "Consolidation de la dernière version à date du schéma". Repli si la ressource
 disparaît : `GET https://www.data.gouv.fr/api/1/datasets/{id}/`, puis choix par `schema.name` et
@@ -91,7 +95,9 @@ Règles :
 1. Si `id_modele` est un GTIN valide : `gtins = {id_modele}`, et `nom_modele` est ajouté aux
    `models`.
 2. Sinon : `gtins = {}`, `models = {id_modele, nom_modele}`, nettoyés : espaces multiples,
-   préfixe numérique suivi de `_`, suffixe `_FR`.
+   préfixe numérique suivi de `_`, suffixe `_FR`. Un `id_modele` numérique à somme fausse n'est
+   pas une référence : seul `nom_modele` est gardé. Mis en œuvre (GOU-3306) : numéro d'article
+   avant (`31021068 - `) ou après (` - 12738480`, `_869991643680`) le modèle, retiré aussi.
 3. Marque : `nom_metteur_sur_le_marche` contient souvent une raison sociale ("Sony France.
    succursale de Sony. Europe B.V.", "Panasonic Marketing Europe GmbH", "HAIER FRANCE"). On
    passe par `BrandService.resolve`, complété par une table d'alias propre à la source dans le
@@ -112,37 +118,37 @@ Nouveaux attributs dans `verticals/src/main/resources/attributes/` :
 | Clé | Colonne | Type | Score |
 |---|---|---|---|
 | `DURABILITY_INDEX` | `note_id` | NUMERIC, valeur 0-10 | `asScore: true`, `participateInScores: [DURABILITY]` |
-| `DURABILITY_INDEX_REPAIRABILITY` | `note_reparabilite` | NUMERIC 0-10 | `participateInScores: [REPARABILITY]` |
-| `DURABILITY_INDEX_RELIABILITY` | `note_fiabilite` | NUMERIC 0-10 | non |
-| `USAGE_COUNTER_ACCESSIBILITY` | `accessibilite_compteur_usage` | NUMERIC 0-2 | non |
-| `MINAVAILABILITYSPAREPARTSYEARS` (existant) | **minimum** des `nb_annees_disponibilite_piece_detachee_*` renseignés (durée garantie pour toutes les pièces listées) | NUMERIC | existant |
+| `DURABILITY_INDEX_REPAIRABILITY` | `note_reparabilite` | NUMERIC 0-10 | affichage seul (aucun score) |
+| `DURABILITY_INDEX_RELIABILITY` | `note_fiabilite` | NUMERIC 0-10 | affichage seul (aucun score) |
+| `USAGE_COUNTER_ACCESSIBILITY` | `accessibilite_compteur_usage` | NUMERIC 0-2 | reporté (non créé dans ce lot) |
+| `MINAVAILABILITYSPAREPARTSYEARS` (existant) | **minimum** des `nb_annees_disponibilite_piece_detachee_*` renseignés (durée garantie pour toutes les pièces listées) ; `>11` compte 11, "Non disponible" est ignoré, une classe `<7` rend le minimum inconnu (non émis : 351 lignes TV, 15 lave-linge le 2026-11-29) | NUMERIC | existant |
 
 Normalisation des scores : `scoring.scale` (`ScoreScaleConfig`, défaut 0-5) est l'échelle de
 **sortie** du score, commune à tous les attributs. Pour `DURABILITY_INDEX` et ses sous-notes,
 on garde `scale: {min: 0, max: 5}` et on déclare
-`normalization: {method: MINMAX_FIXED, params: {fixedMin: 0.0, fixedMax: 10.0}}`, comme
+`normalization: {method: MINMAX_FIXED, params: {fixedMin: 0.0, fixedMax: 10.0}}` (déjà en place), comme
 `CLASSE_ENERGY.yml`. `MINMAX_OBSERVED` étirerait des notes tassées (TV de 2,3 à 9,1) sur toute
 l'échelle et ferait varier le score d'un même produit selon le catalogue.
 
 Les colonnes de critères (`note_A_*`, `note_B_*`) et le détail des pièces restent dans
-`ref-fr-indice-durabilite`, consultables pour une page de détail future. On ne les projette pas
+le fichier mis en cache (lecture en flux), consultables pour une page de détail future. On ne les projette pas
 en attributs : cela ferait 150 attributs peu lisibles.
 
 Synonymes : le provider émet directement les noms normalisés (majuscules, sans accent) :
 `synonyms: { fr-indice-durabilite: ["NOTE_ID"] }`, et ainsi de suite. La normalisation
 corrigée par P0-2 les rend robustes.
 
-Priorité (P0-3) : `preferredSources: [fr-indice-durabilite]` sur les quatre attributs. Une
+Priorité (P0-3) : `preferredSources: [fr-indice-durabilite]` sur les attributs créés. Une
 valeur marchande (`rakuten.com`) ne peut plus l'emporter.
 
 Verticales :
 
-- `tv.yml` et `washing-machine.yml` : ajouter `- key: DURABILITY_INDEX` (et les trois autres) à
+- `tv.yml` et `washing-machine.yml` : ajouter `- key: DURABILITY_INDEX` (et les deux sous-notes en affichage seul) à
   `attributesConfig.configs`, à `availableImpactScoreCriterias` et à `commonAttributes`.
 - `washing-machine.yml` : garder `REPAIRABILITY_INDEX` pour les modèles antérieurs à
   avril 2025. Arbitré (GOU-2041) : les matrices V2 TV et lave-linge pondèrent un seul critère,
   `REPAIRABILITY_OR_DURABILITY_INDEX`, qui lit `DURABILITY_INDEX` puis `REPAIRABILITY_INDEX`
-  (`docs/impactscore/v2-design.md`, 2.7).
+  (`docs/impactscore/v2-design.md`, 2.7). Le lave-vaisselle V2 passe par ce critère à l'activation.
 - `REPAIRABILITY_INDEX.yml` normalise en `MINMAX_OBSERVED` une valeur sur 10 : même défaut,
   traité dans le plan 02.
 
@@ -160,8 +166,9 @@ Champs `Product` : aucun nouveau, hors `sourceAttributions` (P0-4).
    - `sourceRecordId = datagouv_resource_id + ":" + id_modele`, `recordUrl` =
      `url_tableau_detail_notation` (vide sur 376 lignes lave-linge : repli sur la page du jeu
      data.gouv), `sourceUpdatedAt` = `last_modified`.
-2. **Import** : `ReferenceIndexService` écrit `ref-fr-indice-durabilite-<horodatage>`, vérifie
-   `min-rows-ratio` et bascule l'alias. Le rapport donne les lignes lues, les GTIN valides et les
+2. **Lecture en flux** : pas d'index `ref-<id>` (amendement du 2026-11-15 d'ADR 0021). Le fichier
+   mis en cache est lu en flux, comparé à l'instantané d'état, et `min-rows-ratio` arrête le
+   passage avant toute écriture. Le rapport donne les lignes lues, les GTIN valides et les
    modèles disparus.
 3. **Projection** : `ReferenceProjectionService`, par lots de 500 GTIN (`multiGetForAggregation`),
    puis passe marque/modèle sur la verticale cible. Elle construit le `DataFragment` synthétique,
@@ -178,9 +185,9 @@ Champs `Product` : aucun nouveau, hors `sourceAttributions` (P0-4).
 
 ## 6. Planification et volumétrie
 
-- Cron `0 30 4 * * *`, après la consolidation de la veille. La donnée change peu : un import
-  quotidien suffit, et un import inchangé est idempotent grâce au hash.
-- Import : 2 800 lignes, en quelques secondes. Projection : environ 6 `multiGet` pour les GTIN,
+- Cron `0 30 4 * * *`, après la consolidation de la veille. La donnée change peu : un passage
+  quotidien suffit, et un passage inchangé est idempotent grâce au hash.
+- Lecture : 2 800 lignes, en quelques secondes. Projection : environ 6 `multiGet` pour les GTIN,
   plus la passe marque/modèle (de l'ordre de 1 500 recherches ES sur deux verticales).
 
 ## 7. Sourcing transparent
@@ -198,8 +205,8 @@ Champs `Product` : aucun nouveau, hors `sourceAttributions` (P0-4).
   GTIN valide, GTIN à somme fausse, référence commerciale, doublon de modèle, marque en raison
   sociale, `url_tableau_detail_notation` vide.
 - Test unitaire de `ReferenceMatcher` : GTIN exact, marque + modèle unique, ambiguïté rejetée.
-- Test d'intégration (Testcontainers ES) : import, bascule d'alias, projection sur trois
-  produits, puis retrait d'un enregistrement disparu.
+- Test d'intégration (Testcontainers ES) : lecture en flux, instantané d'état, projection
+  `ENRICH_EXISTING` sur trois produits (aucune création), puis retrait d'un enregistrement disparu.
 - Critères en beta :
   - au moins 70 % des 1 304 GTIN lave-linge rattachés à un produit existant (seuil à ajuster
     après une première mesure) ;
@@ -213,7 +220,7 @@ Champs `Product` : aucun nouveau, hors `sourceAttributions` (P0-4).
 3. P0-4 `SourceAttribution`, champs d'attribution dans `DataSourceProperties`, DTO front-api
    (M).
 4. P0-5 module `services/reference-datasets` : `ReferenceDatasetProvider`, `ReferenceRecord`,
-   `ReferenceIndexService` (M).
+   instantané d'état, sans `ReferenceIndexService` (M).
 5. P0-5 côté api : `ReferenceProjectionService`, `ReferenceMatcher` extrait d'EPREL,
    scheduler, `ReferenceDatasetController` (M).
 6. `FrDurabilityIndexProvider` et ses tests (S).
@@ -226,7 +233,7 @@ Champs `Product` : aucun nouveau, hors `sourceAttributions` (P0-4).
   moitié de la source est perdue. L'extraction de `ReferenceMatcher` hors d'EPREL est le vrai
   coût, et il profite aussi aux plans 04 et 14.
 - **Qualité producteur** : 20 organisations publient pour les TV, 19 pour les lave-linge. Des
-  valeurs aberrantes sont possibles (`note_id` va de 2,3 à 9,1 pour les TV). Le rapport d'import
+  valeurs aberrantes sont possibles (`note_id` va de 2,3 à 9,1 pour les TV). Le rapport de passage
   journalise les notes hors de [0, 10].
 - **Indice de réparabilité pour les modèles plus anciens** : faut-il afficher les deux indices
   côte à côte, ou masquer `REPAIRABILITY_INDEX` dès qu'un `DURABILITY_INDEX` existe ? Proposition :

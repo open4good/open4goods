@@ -1,7 +1,7 @@
 ---
 title: "Peut-on concilier responsabilité et achats sur le net ?"
 description: "Pas facile au premier abord de parvenir à concilier responsabilité et achats sur le net. Mais est-ce seulement possible ? Réponse dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

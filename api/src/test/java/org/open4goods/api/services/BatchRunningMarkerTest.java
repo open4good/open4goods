@@ -13,6 +13,9 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -224,5 +227,50 @@ class BatchRunningMarkerTest {
 		assertThat(file).exists();
 		marker.end();
 		assertThat(file).doesNotExist();
+	}
+
+	/**
+	 * Open data pass at 22:08, then the batch 15 h later: the deployment judges the marker stale after 20 h by its mtime,
+	 * so each entry and each non-final exit rewrites it (GOU-3328).
+	 */
+	@Test
+	void eachEntryAndNonFinalExitRefreshesTheMarker() throws Exception {
+		Path file = dir.resolve("api-batch.marker");
+		BatchRunningMarker marker = new BatchRunningMarker(file.toString());
+		Instant old = Instant.now().minus(15, ChronoUnit.HOURS);
+
+		marker.begin(); // open data pass
+		age(file, old);
+
+		marker.begin(); // batch, 15 h later
+		assertRefreshedAfter(file, old);
+
+		marker.begin(); // feed import
+		age(file, old);
+
+		marker.end(); // feed import ends, the batch and the open data pass still run
+		assertRefreshedAfter(file, old);
+
+		age(file, old);
+		marker.end(); // open data pass ends, the batch still runs
+		assertRefreshedAfter(file, old);
+
+		marker.end(); // batch ends
+		assertThat(file).doesNotExist();
+		assertThat(dir.resolve("api-batch.marker.tmp")).doesNotExist();
+	}
+
+	private static void age(Path file, Instant instant) throws Exception {
+		Files.writeString(file, "pid=1\nstarted=" + instant + "\n");
+		Files.setLastModifiedTime(file, FileTime.from(instant));
+	}
+
+	private static void assertRefreshedAfter(Path file, Instant old) throws Exception {
+		Instant limit = old.plus(1, ChronoUnit.HOURS);
+		assertThat(Files.getLastModifiedTime(file).toInstant()).isAfter(limit);
+		List<String> lines = Files.readAllLines(file);
+		assertThat(lines).contains("pid=" + ProcessHandle.current().pid());
+		assertThat(lines).filteredOn(line -> line.startsWith("started=")).singleElement()
+				.satisfies(line -> assertThat(Instant.parse(line.substring("started=".length()))).isAfter(limit));
 	}
 }

@@ -1,0 +1,87 @@
+package org.open4goods.api.config.yml;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.Banner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+
+/**
+ * Shows that each EPREL matching rule of GOU-3278 and GOU-3279 is on by default and is turned off by its switch under
+ * {@code eprel-matching} in {@code application.yml}, without a revert.
+ */
+class EprelMatchingPropertiesBindingTest {
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void everyRuleIsOnWithoutConfiguration() throws IOException {
+        try (ConfigurableApplicationContext context = start("admin-key: test-admin-key\n")) {
+            EprelMatchingProperties matching = context.getBean(ApiProperties.class).getEprelMatching();
+            assertThat(matching.isShortWordEvidenceGuard()).isTrue();
+            assertThat(matching.isPromoteModelOnStrongEvidenceOnly()).isTrue();
+            assertThat(matching.isPreferTitledSibling()).isTrue();
+            assertThat(matching.isBrandEquivalenceOnEqualModel()).isTrue();
+            assertThat(matching.getBrandGroups()).contains(List.of("AEG", "Electrolux"));
+            assertThat(matching.getPlaceholderBrands()).contains("SUPERMERCHANT*", "OEM");
+            assertThat(matching.isSplitSystemReferences()).isTrue();
+            assertThat(matching.getSplitSystemGroups()).containsExactly("airconditioners");
+        }
+    }
+
+    @Test
+    void eachSwitchTurnsItsRuleOff() throws IOException {
+        try (ConfigurableApplicationContext context = start("""
+                admin-key: test-admin-key
+                eprel-matching:
+                  short-word-evidence-guard: false
+                  promote-model-on-strong-evidence-only: false
+                  prefer-titled-sibling: false
+                  brand-equivalence-on-equal-model: false
+                  brand-groups:
+                    - [Miele, Imperial]
+                  placeholder-brands: []
+                  split-system-references: false
+                """)) {
+            EprelMatchingProperties matching = context.getBean(ApiProperties.class).getEprelMatching();
+            assertThat(matching.isShortWordEvidenceGuard()).isFalse();
+            assertThat(matching.isPromoteModelOnStrongEvidenceOnly()).isFalse();
+            assertThat(matching.isPreferTitledSibling()).isFalse();
+            assertThat(matching.isBrandEquivalenceOnEqualModel()).isFalse();
+            assertThat(matching.getBrandGroups()).containsExactly(List.of("Miele", "Imperial"));
+            assertThat(matching.getPlaceholderBrands()).isEmpty();
+            assertThat(matching.isSplitSystemReferences()).isFalse();
+        }
+    }
+
+    /**
+     * Starts a non-web Spring Boot application holding only {@link ApiProperties}, with the given YAML as
+     * configuration file.
+     */
+    private ConfigurableApplicationContext start(String yaml) throws IOException {
+        Path config = Files.writeString(tempDir.resolve("application.yml"), yaml);
+        SpringApplication application = new SpringApplication(BindingConfig.class);
+        application.setWebApplicationType(WebApplicationType.NONE);
+        application.setBannerMode(Banner.Mode.OFF);
+        application.setLogStartupInfo(false);
+        return application.run("--spring.config.location=file:" + config);
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableConfigurationProperties
+    @Import(ApiProperties.class)
+    static class BindingConfig {
+    }
+}

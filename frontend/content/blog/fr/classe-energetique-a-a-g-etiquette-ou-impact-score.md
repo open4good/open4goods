@@ -1,7 +1,7 @@
 ---
 title: "Classe énergétique A à G : l'étiquette suffit-elle à bien choisir ?"
 description: "Pour un réfrigérateur, la classe énergétique prédit presque l'Impact Score. Pour un lave-linge, beaucoup moins. Données Nudger au 19/11/2026 sur plus de 4 900 appareils."
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

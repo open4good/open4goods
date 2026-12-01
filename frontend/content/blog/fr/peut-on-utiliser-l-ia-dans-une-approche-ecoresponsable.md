@@ -1,7 +1,7 @@
 ---
 title: "Peut-on utiliser l'IA dans une approche écoresponsable ?"
 description: "On dit souvent que l'IA a un impact environnemental. Alors, peut-on l'utiliser dans le cadre d'un projet écoresponsable ? Enquête !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "ESG"

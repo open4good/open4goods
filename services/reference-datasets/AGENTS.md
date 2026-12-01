@@ -1,0 +1,60 @@
+# Reference datasets
+
+> **Service Guide**: See [/services/AGENTS.md](../AGENTS.md#reference-datasets) for detailed guidance.
+
+**Purpose**: Reads the open reference datasets that carry a GTIN or an ISBN (data.gouv indices,
+RappelConso, Safety Gate...) as a stream and keeps one state snapshot per source on disk
+([ADR 0021](../../docs/adr/0021-reference-datasets-and-projection.md), amendment of 2026-11-15;
+[integration README](../../docs/datasources/integration/README.md) section 3).
+
+## Boundaries
+
+- Package `org.open4goods.services.referencedatasets`. Never depend on `api` (ADR 0007): the
+  projection onto `Product` (`ReferenceProjectionService`, `ReferenceMatcher`, scheduler,
+  controller) lives in `api`.
+- No Elasticsearch index of its own: an index `ref-<id>` is created only when a source plan
+  justifies it.
+- Codes are validated by the shared `BarcodeValidationService` through `ReferenceGtinService`;
+  a provider never filters codes itself.
+
+## Contract
+
+| Type | Role |
+|---|---|
+| `provider.ReferenceDatasetProvider` | one implementation per source: `id()`, `resolveDownloadUrls()`, `read(Path, ReferenceImportReport)` |
+| `model.ReferenceRecord`, `RecordState` | neutral record (identifier, GTINs, brand, models, category, attributes, payload, URL, date, `ACTIVE`/`ENDED`) |
+| `service.ReferenceSnapshotService` | snapshot `<folder>/<id>.json` (hash and `PROJECTED`/`PENDING`/`ENDED` state per record, row count), diff, `min-rows-ratio` guard before any write, atomic save |
+| `model.ReferenceImportReport` | lines read, rejections by reason, valid and restricted GTINs, arbitrated duplicates, removed records, abort reason |
+| `config.yml.ReferenceDatasetsProperties` | `reference-datasets.<id>.*`, validated at start |
+
+## Providers
+
+| Provider | Source | Notes |
+|---|---|---|
+| `provider.AbstractDataGouvConsolidationProvider` | base of the data.gouv consolidated indices (plans 01, 02) | stable URL `api/1/datasets/r/{resourceId}`, fallback on the dataset API by schema and title; `download(Path)` through `RemoteFileCachingService`; `CsvMapper`; cell cleaning (tabs, spaces, `ŕ`), latest line per key (default: vertical and `id_modele`; hooks `retainKey`, `isMoreRecent`), producer aliases and own-brand retailers; scores outside [0, 10] counted, not emitted |
+| `provider.FrDurabilityIndexProvider` | `fr-indice-durabilite`, TV and washing machine files, vertical from `categorie_produit` | `DURABILITY_INDEX`, `_REPAIRABILITY`, `_RELIABILITY`, `MINAVAILABILITYSPAREPARTSYEARS` (minimum of the durations; none when a `<N` class is published) |
+| `provider.FrRepairabilityIndexProvider` | `fr-indice-reparabilite`, one file, every category | lines keyed by GTIN across categories (laptops, vacuums kept without vertical); duplicates: latest `date_calcul`, then producer over retailer, then `last_modified`; without GTIN, kept only for `dishwasher`, `washing-machine`, `smartphones`, else counted (`CUSTOMS_CODE`, `INVALID_GTIN`, `NO_GTIN_OUTSIDE_VERTICALS`); `REPAIRABILITY_INDEX` (`note_ir`), `MINAVAILABILITYSPAREPARTSYEARS` (minimum); `recordUrl`: scoring table, documentation, producer dataset, consolidated dataset |
+
+`ReferenceSnapshotService` and `ReferenceGtinService` are plain classes: the application that
+runs the projection creates them (snapshot folder under its root folder).
+
+## Configuration
+
+```yaml
+reference-datasets:
+  fr-indice-durabilite:          # kebab-case, never contains "openfoodfacts"
+    enabled: false               # default
+    cron: "0 30 4 * * *"         # none: manual runs only
+    projection: ENRICH_EXISTING  # default CREATE, refused on an enabled source until P0-11
+    min-rows-ratio: 0.8          # default; 0 disables the guard
+    match: GTIN_ONLY             # default; or GTIN_THEN_BRAND_MODEL
+    project: [attributes]        # P0-10 whitelist; empty or NONE writes nothing; no price, no category
+    max-created-per-run: 5000    # default
+```
+
+## Build and test
+
+```bash
+mvn --offline -pl services/reference-datasets -am install
+mvn --offline -pl services/reference-datasets test
+```

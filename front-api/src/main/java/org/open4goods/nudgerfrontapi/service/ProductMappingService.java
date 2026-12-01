@@ -1,6 +1,5 @@
 package org.open4goods.nudgerfrontapi.service;
 
-import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -129,7 +128,6 @@ public class ProductMappingService {
     private static final String PDFS_PATH = "/pdfs/";
     private static final String VIDEOS_PATH = "/videos/";
     private static final String ICON_PATH = "/icon/";
-    private static final String FAVICON_ENDPOINT = "/api/favicon?url=";
     private static final String IMAGE_WEBP_MEDIATYPE = "image/webp";
     private static final String PRODUCT_REFERENCE_CACHE_PREFIX = "product-ref";
     /** Not rated: the product's ImpactScore belongs to another methodology version than the vertical's current one. */
@@ -151,6 +149,7 @@ public class ProductMappingService {
     private final OfferFreshnessService offerFreshnessService;
     private final AmazonSearchLinkService amazonSearchLinkService;
     private final DatasourceAttributionService datasourceAttributionService;
+    private final MerchantDomainsService merchantDomainsService;
 
     public ProductMappingService(ProductRepository repository,
             ApiProperties apiProperties,
@@ -165,7 +164,8 @@ public class ProductMappingService {
             AmazonSearchLinkService amazonSearchLinkService,
             DatasourceAttributionService datasourceAttributionService,
             ProductFactualSummaryService productFactualSummaryService,
-            ProductDuplicateGroupService productDuplicateGroupService) {
+            ProductDuplicateGroupService productDuplicateGroupService,
+            MerchantDomainsService merchantDomainsService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -180,6 +180,7 @@ public class ProductMappingService {
         this.offerFreshnessService = offerFreshnessService;
         this.amazonSearchLinkService = amazonSearchLinkService;
         this.datasourceAttributionService = datasourceAttributionService;
+        this.merchantDomainsService = merchantDomainsService;
         if (this.referenceCache == null) {
             logger.warn("Cache {} is not configured; product reference caching disabled.",
                     CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
@@ -877,7 +878,8 @@ public class ProductMappingService {
     /**
      * Map datasource statistics associated with the product, and describe its sources (portal URL, licence and
      * attribution, GOU-2302). The sources are the keys of {@code datasourceCodes} without the technical completion
-     * keys, read here rather than from {@code Product.sources}, which is only written on full indexation.
+     * keys, read here rather than from {@code Product.sources}, which is only written on full indexation, plus the
+     * keys of {@code sourceAttributions}, whose record link and dates they carry (GOU-3302).
      */
     private ProductDatasourcesDto mapDatasources(Product product) {
         Map<String, Long> datasourceCodes = new LinkedHashMap<>();
@@ -889,8 +891,16 @@ public class ProductMappingService {
             });
         }
 
+        // A source attributed by the reference projection is listed even if it left no datasource code (GOU-3302).
+        Set<String> sourceNames = new LinkedHashSet<>(datasourceCodes.keySet());
+        if (product.getSourceAttributions() != null) {
+            product.getSourceAttributions().keySet().stream()
+                    .filter(name -> !Product.TECHNICAL_DATASOURCE_CODES.contains(name))
+                    .forEach(sourceNames::add);
+        }
+
         return new ProductDatasourcesDto(datasourceCodes, product.getDescriptionsByDatasource(), resolveFavicons(product),
-                datasourceAttributionService.describe(datasourceCodes.keySet()));
+                datasourceAttributionService.describe(sourceNames, product.getSourceAttributions()));
     }
 
     private Map<String, String> resolveFavicons(Product product) {
@@ -900,7 +910,7 @@ public class ProductMappingService {
 
         Map<String, String> favicons = new LinkedHashMap<>();
         for (String datasource : product.getDescriptionsByDatasource().keySet()) {
-             String url = buildSourceFavicon(datasource);
+             String url = merchantDomainsService.faviconUrl(datasource);
              if (StringUtils.hasText(url)) {
                  favicons.put(datasource, url);
              }
@@ -1062,6 +1072,8 @@ public class ProductMappingService {
         Map<ProductCondition, List<ProductAggregatedPriceDto>> offersByCondition = Collections.emptyMap();
         ProductPriceHistoryDto newHistory = null;
         ProductPriceHistoryDto occasionHistory = null;
+        List<ProductPriceHistoryEntryDto> newMerchantHistory = null;
+        List<ProductPriceHistoryEntryDto> occasionMerchantHistory = null;
         ProductPriceTrendDto newTrend = null;
         ProductPriceTrendDto occasionTrend = null;
 
@@ -1078,6 +1090,8 @@ public class ProductMappingService {
                                     () -> new EnumMap<>(ProductCondition.class)));
             newHistory = mapPriceHistory(aggregatedPrices.getNewPricehistory());
             occasionHistory = mapPriceHistory(aggregatedPrices.getOccasionPricehistory());
+            newMerchantHistory = mapMerchantPriceHistory(aggregatedPrices, ProductCondition.NEW);
+            occasionMerchantHistory = mapMerchantPriceHistory(aggregatedPrices, ProductCondition.OCCASION);
             newTrend = mapPriceTrend(computePriceTrend(aggregatedPrices.getNewPricehistory(),
                     aggregatedPrices.bestNewOffer(), aggregatedPrices.getTrends(), ProductCondition.NEW));
             occasionTrend = mapPriceTrend(computePriceTrend(aggregatedPrices.getOccasionPricehistory(),
@@ -1101,6 +1115,8 @@ public class ProductMappingService {
                 offersByCondition,
                 newHistory,
                 occasionHistory,
+                newMerchantHistory,
+                occasionMerchantHistory,
                 newTrend,
                 occasionTrend,
                 amazonSearchLink,
@@ -1545,7 +1561,7 @@ public class ProductMappingService {
         }
         return new ProductAggregatedPriceDto(
                 price.getDatasourceName(),
-                buildSourceFavicon(price.getDatasourceName()),
+                merchantDomainsService.faviconUrl(price.getDatasourceName()),
                 price.getOfferName(),
                 url,
                 price.getCompensation(),
@@ -1558,56 +1574,6 @@ public class ProductMappingService {
                 price.getQuantityInStock(),
                 price.getShippingCost(),
                 price.getShippingTime());
-    }
-
-    /**
-     * Build the favicon proxy URL for the provided source URL.
-     */
-    private String buildSourceFavicon(String sourceUrl) {
-        if (!StringUtils.hasText(sourceUrl)) {
-            return null;
-        }
-        String root = safeCall(() -> extractRootUrl(sourceUrl));
-        if (!StringUtils.hasText(root)) {
-            return null;
-        }
-        return FAVICON_ENDPOINT + root;
-    }
-
-    /**
-     * Extract the canonical root URL (scheme, host and optional port) from a full
-     * URL.
-     */
-    private String extractRootUrl(String url) {
-
-        String normUrl = url;
-        if (!normUrl.startsWith("http")) {
-            normUrl = "https://" + normUrl;
-        }
-        URI uri = URI.create(normUrl);
-        String scheme = uri.getScheme();
-        String host = uri.getHost();
-        if (!StringUtils.hasText(scheme) || !StringUtils.hasText(host)) {
-            return null;
-        }
-        StringBuilder builder = new StringBuilder();
-        builder.append(scheme).append("://").append(host);
-        int port = uri.getPort();
-        if (port > 0 && port != defaultPortForScheme(scheme)) {
-            builder.append(':').append(port);
-        }
-        return builder.toString();
-    }
-
-    private int defaultPortForScheme(String scheme) {
-        if (!StringUtils.hasText(scheme)) {
-            return -1;
-        }
-        return switch (scheme.toLowerCase(Locale.ROOT)) {
-            case "http" -> 80;
-            case "https" -> 443;
-            default -> -1;
-        };
     }
 
     /**
@@ -1633,6 +1599,33 @@ public class ProductMappingService {
                 mapPriceHistoryEntry(lowest),
                 mapPriceHistoryEntry(highest),
                 average);
+    }
+
+    /**
+     * Map the price history of each merchant of a condition (GOU-3211), keeping the merchants that have a fresh
+     * offer of that condition: a usual price is only read for a shown offer, and each merchant keeps up to 60
+     * entries.
+     *
+     * @param prices    fresh prices of the product
+     * @param condition condition of the history
+     * @return the entries in time order, {@code null} when none
+     */
+    private List<ProductPriceHistoryEntryDto> mapMerchantPriceHistory(AggregatedPrices prices,
+            ProductCondition condition) {
+        List<PriceHistory> history = prices.getMerchantHistory(condition);
+        if (history == null || history.isEmpty() || prices.getOffers() == null) {
+            return null;
+        }
+        Set<String> merchants = prices.getOffers().stream()
+                .filter(offer -> offer.getProductState() == condition)
+                .map(AggregatedPrice::getDatasourceName)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        List<ProductPriceHistoryEntryDto> entries = history.stream()
+                .filter(entry -> entry != null && merchants.contains(entry.datasourceName()))
+                .map(this::mapPriceHistoryEntry)
+                .toList();
+        return entries.isEmpty() ? null : entries;
     }
 
     /**

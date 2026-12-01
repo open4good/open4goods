@@ -1,5 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { createSSRApp, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { createI18n } from 'vue-i18n'
 import ProductSourcesSection from './ProductSourcesSection.vue'
 import type { ProductSourceDto } from '~~/shared/api-client'
@@ -14,6 +16,9 @@ const i18n = createI18n({
           title: 'Data sources',
           subtitle: 'Where the information comes from.',
           license: 'License: {license}',
+          updatedAt: 'Updated on {date}',
+          record: 'View the record',
+          recordAriaLabel: 'View the record of the source {source}',
         },
       },
     },
@@ -54,6 +59,73 @@ describe('ProductSourcesSection', () => {
     expect(license.get('a').attributes('href')).toBe(
       'https://www.etalab.gouv.fr/licence-ouverte-open-licence/'
     )
+  })
+
+  it('shows the update date and the link of the record (GOU-3302)', () => {
+    const wrapper = mountSection([
+      {
+        name: 'fr-indice-durabilite',
+        license: 'Licence Ouverte 2.0',
+        recordUrl: 'https://www.data.gouv.fr/fr/datasets/indice/#3600',
+        sourceUpdatedAt: Date.UTC(2025, 10, 30, 23, 30),
+        retrievedAt: Date.UTC(2025, 11, 1),
+      },
+    ])
+
+    const item = wrapper.get('[data-testid="product-source"]')
+    expect(item.get('.product-sources__name').text()).toBe(
+      'fr-indice-durabilite'
+    )
+    expect(item.get('.product-sources__license').text()).toBe(
+      'License: Licence Ouverte 2.0'
+    )
+    // UTC: the server render and the browser show the same day.
+    expect(item.get('.product-sources__updated-at').text()).toBe(
+      'Updated on November 30, 2025'
+    )
+    const link = item.get('a.product-sources__record-link')
+    expect(link.text()).toBe('View the record')
+    expect(link.attributes('href')).toBe(
+      'https://www.data.gouv.fr/fr/datasets/indice/#3600'
+    )
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.attributes('rel')).toBe('nofollow noopener noreferrer')
+    expect(link.attributes('aria-label')).toBe(
+      'View the record of the source fr-indice-durabilite'
+    )
+  })
+
+  it('renders the record date and link on the server (SSR)', async () => {
+    const app = createSSRApp({
+      render: () =>
+        h(ProductSourcesSection, {
+          sources: [
+            {
+              name: 'fr-indice-durabilite',
+              license: 'Licence Ouverte 2.0',
+              recordUrl: 'https://www.data.gouv.fr/fr/datasets/indice/#3600',
+              sourceUpdatedAt: Date.UTC(2025, 10, 30),
+            },
+          ],
+        }),
+    })
+    app.use(i18n)
+
+    const html = await renderToString(app)
+
+    expect(html).toContain('Updated on November 30, 2025')
+    expect(html).toContain(
+      'href="https://www.data.gouv.fr/fr/datasets/indice/#3600"'
+    )
+    expect(html).toContain('View the record')
+  })
+
+  it('shows no record line without record', () => {
+    const wrapper = mountSection([
+      { name: 'fr-indice-durabilite', license: 'Licence Ouverte 2.0' },
+    ])
+
+    expect(wrapper.find('.product-sources__record').exists()).toBe(false)
   })
 
   it('lists only the sources declaring a licence or an attribution', () => {

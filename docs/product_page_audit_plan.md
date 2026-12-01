@@ -388,6 +388,33 @@ CTA - desktop and mobile. This WP changes layout: screenshot before/after.
   screenshot review (attach to PR): no overlap in score card, verdict reads
   neutral, merchant name full, CTA prominent, mobile fold shows price.
 
+**Status (2026-12-01): superseded by the fiche produit v3.** The owner judged
+the 4-column top of page cluttered and not converting (desktop hero clicks: 6.8 %
+of product page visitors in November 2026, against 14.6 % on mobile). The v3
+replaces WP5 as a whole:
+
+- Two columns: gallery (sticky on desktop) and the decision column. Below 960px
+  the column dissolves (`display: contents`) and CSS `order` puts title, gallery,
+  buy box, verdict: the buy box button stays in the first screen down to 360x740.
+- `ProductHeroVerdict`: one sentence on price and impact, then the Impact Score
+  (`ImpactScore` `variant="badge"`), the EU energy arrow
+  (`ProductEnergyClassArrow`) and the price against the usual price. It
+  replaces `ProductVerdictPanel` and the separate score card.
+- `ProductBuyBox` (rendered by `ProductHeroPricing`, which keeps the data and the
+  tracking): best price, one explicit "Voir l'offre chez {merchant}" button,
+  two compact offer rows, the affiliate disclosure.
+- `ProductHeroAlternative`: a better rated, cheaper, same-use product, under one
+  written rule (`app/utils/_hero-alternative.ts`): strictly higher score, best new
+  offer no dearer, size in the band of the MCP `find_better_alternatives` tool,
+  equal and known installation type, criteria at least as complete, not a
+  variant of the same model. Without one of these facts there is no card.
+  Fridges show none until `INSTALLATION_TYPE` is filled for them.
+- `ProductSectionBar` (sticky tabs, with the best price once the hero is passed)
+  and `ProductMobileBuyBar` replace `ProductSummaryNavigation` and
+  `ProductStickyPriceBanner`. Placements: see `frontend/docs/analytics-events.md`.
+- The merchant descriptions moved from the hero to `ProductDescriptionsPanel`,
+  still server-rendered under the hero.
+
 ---
 
 ### WP6 - Consistency system pass (U4, U7, U8, U9, U10, U11, U6-rest)

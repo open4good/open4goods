@@ -1,0 +1,2 @@
+# Optional Playwright fallback of the quote control (rendered pages). Then: python -m playwright install chromium-headless-shell
+playwright==1.65.2

@@ -103,12 +103,14 @@ describe('ParallaxWidget', () => {
 
     await nextTick()
 
-    const layers = wrapper.findAll('.parallax-widget__layer')
+    const layers = wrapper.findAll<HTMLElement>('.parallax-widget__layer')
     expect(layers).toHaveLength(2)
-    expect(layers[0].element.style.backgroundImage).toContain('layers/back.svg')
-    expect(layers[0].element.style.transform).toBe('translate3d(0, -150px, 0)')
-    expect(layers[0].element.style.mixBlendMode).toBe('screen')
-    expect(layers[1].element.style.transform).toBe('translate3d(0, -60px, 0)')
+    expect(layers[0]!.element.style.backgroundImage).toContain(
+      'layers/back.svg'
+    )
+    expect(layers[0]!.element.style.transform).toBe('translate3d(0, -150px, 0)')
+    expect(layers[0]!.element.style.mixBlendMode).toBe('screen')
+    expect(layers[1]!.element.style.transform).toBe('translate3d(0, -60px, 0)')
   })
   it('reverses parallax direction when reverse is enabled', async () => {
     scrollY.value = 300
@@ -121,7 +123,7 @@ describe('ParallaxWidget', () => {
 
     await nextTick()
 
-    const layer = wrapper.get('.parallax-widget__layer')
+    const layer = wrapper.get<HTMLElement>('.parallax-widget__layer')
     expect(layer.element.style.transform).toBe('translate3d(0, 150px, 0)')
   })
 
@@ -136,7 +138,7 @@ describe('ParallaxWidget', () => {
 
     await nextTick()
 
-    const layer = wrapper.get('.parallax-widget__layer')
+    const layer = wrapper.get<HTMLElement>('.parallax-widget__layer')
     expect(layer.element.style.transform).toBe('translate3d(0, 0px, 0)')
   })
 
@@ -152,7 +154,7 @@ describe('ParallaxWidget', () => {
 
     await nextTick()
 
-    const layer = wrapper.get('.parallax-widget__layer')
+    const layer = wrapper.get<HTMLElement>('.parallax-widget__layer')
     expect(layer.element.style.transform).toBe('translate3d(0, 0px, 0)')
   })
 
@@ -171,7 +173,7 @@ describe('ParallaxWidget', () => {
 
     await nextTick()
 
-    const layer = wrapper.get('.parallax-widget__layer')
+    const layer = wrapper.get<HTMLElement>('.parallax-widget__layer')
     expect(layer.element.style.transform).toBe('translate3d(0, -100px, 0)')
 
     innerHeightSpy.mockRestore()
@@ -190,9 +192,9 @@ describe('ParallaxWidget', () => {
 
     await nextTick()
 
-    const layers = wrapper.findAll('.parallax-widget__layer')
+    const layers = wrapper.findAll<HTMLElement>('.parallax-widget__layer')
     // Should only have 1 valid layer
     expect(layers).toHaveLength(1)
-    expect(layers[0].element.style.backgroundImage).toContain('/valid.svg')
+    expect(layers[0]!.element.style.backgroundImage).toContain('/valid.svg')
   })
 })

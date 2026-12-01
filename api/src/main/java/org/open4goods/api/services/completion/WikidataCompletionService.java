@@ -3,6 +3,9 @@ package org.open4goods.api.services.completion;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.LongAdder;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ApiProperties;
@@ -20,6 +23,7 @@ import org.open4goods.model.resource.ResourceTag;
 import org.open4goods.model.util.ProductModelCandidateHelper;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.wikidataservice.client.WikidataUnavailableException;
 import org.open4goods.services.wikidataservice.config.WikidataServiceProperties;
 import org.open4goods.services.wikidataservice.model.WikidataEntity;
 import org.open4goods.services.wikidataservice.service.WikidataLookupService;
@@ -45,7 +49,17 @@ import com.google.common.collect.Sets;
  * applies without special-casing.
  *
  * <p>A product found is refreshed after {@code wikidata.refresh-in-days}; a product not found is
- * searched again after {@code wikidata.miss-refresh-in-days} ({@link #MISS_CODE}, GOU-2099).
+ * searched again after {@code wikidata.miss-refresh-in-days} ({@link #MISS_CODE}, GOU-2099). Each window is lengthened
+ * by a stable per-product offset, lower than the period, so that a vertical is not searched again in one batch
+ * (GOU-3238).
+ *
+ * <p>When Wikidata cannot answer, the product is left untouched and searched again at the next batch. After
+ * {@code wikidata.circuit-breaker-failure-threshold} consecutive failures, products are skipped without any HTTP
+ * call for {@code wikidata.circuit-breaker-open-duration-ms}; the first product after that delay probes Wikidata
+ * again, and a new failure reopens the breaker (GOU-3232).
+ *
+ * <p>Each processed product counts in one {@link Outcomes} counter, by the way it was resolved; the completion
+ * line of the batch timings shows them per vertical, to measure the yield of the brand+model fallback (GOU-3242).
  */
 public class WikidataCompletionService extends AbstractCompletionService {
 
@@ -60,6 +74,57 @@ public class WikidataCompletionService extends AbstractCompletionService {
     private final WikidataLookupService lookupService;
     private final WikidataServiceProperties wikidataProperties;
     private final StandardAggregator aggregator;
+
+    private final AtomicInteger consecutiveFailures = new AtomicInteger();
+    /** End of the open period of the circuit breaker, in epoch milliseconds; 0 when closed. */
+    private final AtomicLong circuitOpenUntil = new AtomicLong();
+
+    private final LongAdder refreshedByQid = new LongAdder();
+    private final LongAdder foundByGtin = new LongAdder();
+    private final LongAdder foundByBrandModel = new LongAdder();
+    private final LongAdder notFound = new LongAdder();
+    private final LongAdder failed = new LongAdder();
+    private final LongAdder failedInBrandModel = new LongAdder();
+    private final LongAdder skippedCircuitOpen = new LongAdder();
+
+    /**
+     * Counts of processed products by outcome, since the service started (GOU-3242).
+     *
+     * @param refreshedByQid     products already linked to a Q-id, refreshed
+     * @param foundByGtin        products found by the GTIN SPARQL query
+     * @param foundByBrandModel  products found by the brand+model fallback
+     * @param notFound           products found by none of them
+     * @param failed             products for which Wikidata could not answer
+     * @param failedInBrandModel of {@code failed}, those that failed in the brand+model fallback
+     * @param skippedCircuitOpen products skipped because the circuit breaker was open
+     */
+    public record Outcomes(long refreshedByQid, long foundByGtin, long foundByBrandModel, long notFound, long failed,
+            long failedInBrandModel, long skippedCircuitOpen) {
+
+        /**
+         * @param before counts taken earlier
+         * @return the counts added since {@code before}
+         */
+        public Outcomes minus(Outcomes before) {
+            return new Outcomes(refreshedByQid - before.refreshedByQid, foundByGtin - before.foundByGtin,
+                    foundByBrandModel - before.foundByBrandModel, notFound - before.notFound,
+                    failed - before.failed, failedInBrandModel - before.failedInBrandModel,
+                    skippedCircuitOpen - before.skippedCircuitOpen);
+        }
+
+        /**
+         * @return e.g. {@code refreshed by Q-id 12, found by GTIN 3, found by brand+model 1, not found 840, failed 7
+         *         (5 in brand+model), skipped circuit open 0}
+         */
+        public String summary() {
+            return "refreshed by Q-id %d, found by GTIN %d, found by brand+model %d, not found %d, failed %d (%d in "
+                    .formatted(refreshedByQid, foundByGtin, foundByBrandModel, notFound, failed, failedInBrandModel)
+                    + "brand+model), skipped circuit open %d".formatted(skippedCircuitOpen);
+        }
+    }
+
+    /** Stage of the search, to tell which one found the entity or failed. */
+    private enum Stage { QID, GTIN, BRAND_MODEL }
 
     public WikidataCompletionService(
             ProductRepository dataRepository,
@@ -77,36 +142,105 @@ public class WikidataCompletionService extends AbstractCompletionService {
         this.aggregator = aggregationFacadeService.getStandardAggregator();
     }
 
+    /**
+     * @return the outcome counts since the service started; subtract an earlier snapshot to get those of a pass
+     */
+    public Outcomes outcomes() {
+        return new Outcomes(refreshedByQid.sum(), foundByGtin.sum(), foundByBrandModel.sum(), notFound.sum(),
+                failed.sum(), failedInBrandModel.sum(), skippedCircuitOpen.sum());
+    }
+
     @Override
     public String getDatasourceName() {
         return DATASOURCE_NAME;
     }
 
+    /**
+     * A product is due when it was never searched, or when its last search is older than its refresh window: the
+     * configured period plus a per-product offset ({@link #spreadWindowMs}).
+     */
     @Override
     public boolean shouldProcess(VerticalConfig vertical, Product data) {
         long now = System.currentTimeMillis();
         Long lastMiss = data.getDatasourceCodes().get(MISS_CODE);
-        if (lastMiss != null && now - lastMiss < Duration.ofDays(wikidataProperties.getMissRefreshInDays()).toMillis()) {
+        if (lastMiss != null && now - lastMiss < spreadWindowMs(wikidataProperties.getMissRefreshInDays(), data)) {
             return false;
         }
         Long lastProcessed = data.getDatasourceCodes().get(getDatasourceName());
         if (lastProcessed == null) {
             return true;
         }
-        long refreshMs = Duration.ofDays(wikidataProperties.getRefreshInDays()).toMillis();
-        return now - lastProcessed >= refreshMs;
+        return now - lastProcessed >= spreadWindowMs(wikidataProperties.getRefreshInDays(), data);
+    }
+
+    /**
+     * Refresh window of a product: {@code days}, plus a stable offset in {@code [0, days)} drawn from its GTIN.
+     *
+     * <p>Without the offset, every product of a vertical searched in the same batch came due again in the same
+     * batch: on the beta, smartphones searched 13 084 products on 20/11 and 11 018 on 28/11, for a completion of
+     * 26 123 s and 21 395 s instead of a few hundred (GOU-3238). The offset spreads them over the next
+     * {@code days} batches, and keeps them apart afterwards since each product keeps its own window.
+     *
+     * @param days configured period, in days
+     * @param data the product
+     * @return the window, in milliseconds
+     */
+    static long spreadWindowMs(int days, Product data) {
+        long periodMs = Duration.ofDays(Math.max(0, days)).toMillis();
+        if (periodMs == 0 || data.getId() == null) {
+            return periodMs;
+        }
+        return periodMs + Math.floorMod(mix(data.getId()), periodMs);
+    }
+
+    /**
+     * Finaliser of MurmurHash3 (fmix64): consecutive GTINs of a brand get unrelated offsets.
+     */
+    private static long mix(long value) {
+        long h = value;
+        h ^= h >>> 33;
+        h *= 0xff51afd7ed558ccdL;
+        h ^= h >>> 33;
+        h *= 0xc4ceb9fe1a85ec53L;
+        h ^= h >>> 33;
+        return h;
     }
 
     @Override
     public void processProduct(VerticalConfig vertical, Product data) {
+        if (isCircuitOpen()) {
+            LOGGER.debug("Wikidata circuit breaker open, skipping {}", data.getId());
+            skippedCircuitOpen.increment();
+            return;
+        }
         LOGGER.info("Wikidata completion for {}", data.getId());
 
-        Optional<WikidataEntity> entityOpt = resolve(data);
+        Stage[] stage = { Stage.QID };
+        Optional<WikidataEntity> entityOpt;
+        try {
+            entityOpt = resolve(data, stage);
+        } catch (WikidataUnavailableException e) {
+            LOGGER.info("Wikidata unavailable for {}, searched again at the next batch: {}", data.getId(),
+                    e.getMessage());
+            failed.increment();
+            if (stage[0] == Stage.BRAND_MODEL) {
+                failedInBrandModel.increment();
+            }
+            recordFailure();
+            return;
+        }
+        consecutiveFailures.set(0);
 
         if (entityOpt.isEmpty()) {
             LOGGER.info("No Wikidata entity found for {}", data.getId());
+            notFound.increment();
             data.getDatasourceCodes().put(MISS_CODE, System.currentTimeMillis());
             return;
+        }
+        switch (stage[0]) {
+            case QID -> refreshedByQid.increment();
+            case GTIN -> foundByGtin.increment();
+            case BRAND_MODEL -> foundByBrandModel.increment();
         }
         data.getDatasourceCodes().remove(MISS_CODE);
 
@@ -125,14 +259,49 @@ public class WikidataCompletionService extends AbstractCompletionService {
         politeSleep();
     }
 
-    private Optional<WikidataEntity> resolve(Product data) {
+    private boolean isCircuitOpen() {
+        long openUntil = circuitOpenUntil.get();
+        if (openUntil == 0) {
+            return false;
+        }
+        if (System.currentTimeMillis() < openUntil) {
+            return true;
+        }
+        if (circuitOpenUntil.compareAndSet(openUntil, 0)) {
+            // Half-open: a single new failure reopens the breaker.
+            consecutiveFailures.set(Math.max(0, wikidataProperties.getCircuitBreakerFailureThreshold() - 1));
+            LOGGER.warn("Wikidata circuit breaker closed, completion resumes");
+        }
+        return false;
+    }
+
+    private void recordFailure() {
+        int threshold = wikidataProperties.getCircuitBreakerFailureThreshold();
+        if (threshold <= 0) {
+            return;
+        }
+        int failures = consecutiveFailures.incrementAndGet();
+        long openDurationMs = wikidataProperties.getCircuitBreakerOpenDurationMs();
+        if (failures >= threshold
+                && circuitOpenUntil.compareAndSet(0, System.currentTimeMillis() + openDurationMs)) {
+            LOGGER.warn("Wikidata circuit breaker opened after {} consecutive failures, products skipped for {} ms",
+                    failures, openDurationMs);
+        }
+    }
+
+    /**
+     * @param stage set to the stage running, so that the caller knows which one found the entity or failed
+     */
+    private Optional<WikidataEntity> resolve(Product data, Stage[] stage) {
         String knownQid = data.getExternalIds().getWikidata();
         if (!StringUtils.isBlank(knownQid)) {
             LOGGER.debug("Refreshing Wikidata Q-id {} for product {}", knownQid, data.getId());
+            stage[0] = Stage.QID;
             return lookupService.fetchByQid(knownQid);
         }
 
         LOGGER.debug("Searching Wikidata by GTIN {} for product {}", data.gtin(), data.getId());
+        stage[0] = Stage.GTIN;
         Optional<WikidataEntity> byGtin = searchService.searchByGtin(data.gtin());
         if (byGtin.isPresent()) {
             return byGtin;
@@ -142,6 +311,7 @@ public class WikidataCompletionService extends AbstractCompletionService {
             List<String> candidates = modelCandidates(data);
             if (!candidates.isEmpty()) {
                 LOGGER.debug("Searching Wikidata by brand+model for product {}", data.getId());
+                stage[0] = Stage.BRAND_MODEL;
                 return searchService.searchByBrandModel(data.brand(), candidates);
             }
         }

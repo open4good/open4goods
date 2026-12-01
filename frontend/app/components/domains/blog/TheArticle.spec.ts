@@ -149,6 +149,24 @@ describe('TheArticle.vue', () => {
     expect(categories).toHaveLength(baseArticle.category.length)
   })
 
+  test('marks the team byline as an Organization and a named byline as a Person', async () => {
+    const team = await mountComponent({ author: "l'équipe Nudger" })
+    const teamAuthor = team.get(
+      '[data-test="article-author"] [itemprop="author"]'
+    )
+    expect(teamAuthor.attributes('itemtype')).toBe(
+      'https://schema.org/Organization'
+    )
+    expect(teamAuthor.text()).toBe("l'équipe Nudger")
+
+    const person = await mountComponent({ author: 'Thomas' })
+    expect(
+      person
+        .get('[data-test="article-author"] [itemprop="author"]')
+        .attributes('itemtype')
+    ).toBe('https://schema.org/Person')
+  })
+
   test('falls back to informational message when body is missing', async () => {
     const wrapper = await mountComponent({ body: '' })
 

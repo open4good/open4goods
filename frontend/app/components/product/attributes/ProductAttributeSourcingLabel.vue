@@ -111,6 +111,33 @@
                           }}
                         </template>
                       </span>
+                      <span
+                        v-if="row.updatedAt || row.details?.recordUrl"
+                        class="product-attribute-sourcing__source-record"
+                      >
+                        <template v-if="row.updatedAt">
+                          {{
+                            t('product.attributes.sourcing.updatedAt', {
+                              date: row.updatedAt,
+                            })
+                          }}
+                        </template>
+                        <a
+                          v-if="row.details?.recordUrl"
+                          :href="row.details.recordUrl"
+                          target="_blank"
+                          rel="nofollow noopener noreferrer"
+                          :aria-label="
+                            t('product.attributes.sourcing.recordAriaLabel', {
+                              source: formatSourceName(
+                                row.source.datasourceName
+                              ),
+                            })
+                          "
+                        >
+                          {{ t('product.attributes.sourcing.record') }}
+                        </a>
+                      </span>
                     </td>
                     <td>{{ formatSourceValue(row.source.value) }}</td>
                   </tr>
@@ -147,6 +174,7 @@ import { mdiInformation } from '@mdi/js'
 import { usePluralizedTranslation } from '~/composables/usePluralizedTranslation'
 import {
   declaresAttribution,
+  formatSourceDate,
   useProductSources,
 } from '~/composables/useProductSources'
 import type {
@@ -175,7 +203,7 @@ const props = defineProps({
   },
 })
 
-const { t, n } = useI18n()
+const { t, n, locale } = useI18n()
 const { translatePlural } = usePluralizedTranslation()
 // Licence and portal of each source, provided by the product page (GOU-2302).
 const resolveProductSource = useProductSources()
@@ -297,13 +325,19 @@ const hasSources = computed(() => normalizedSources.value.length > 0)
 type SourceRow = {
   source: ProductSourcedAttributeDto
   details: ProductSourceDto | undefined
+  /** Last update of the source record (GOU-3302), formatted. */
+  updatedAt: string | null
 }
 
 const sourceRows = computed<SourceRow[]>(() =>
-  normalizedSources.value.map(source => ({
-    source,
-    details: attributedSource(source.datasourceName),
-  }))
+  normalizedSources.value.map(source => {
+    const details = attributedSource(source.datasourceName)
+    return {
+      source,
+      details,
+      updatedAt: formatSourceDate(details?.sourceUpdatedAt, locale.value),
+    }
+  })
 )
 
 // Links are only clickable when the tooltip stays open under the pointer.
@@ -311,6 +345,7 @@ const hasSourceLinks = computed(() =>
   sourceRows.value.some(
     row =>
       Boolean(row.details?.portalUrl) ||
+      Boolean(row.details?.recordUrl) ||
       Boolean(row.details?.license && row.details.licenseUrl)
   )
 )
@@ -499,6 +534,18 @@ const sourceKey = (source: ProductSourcedAttributeDto) => {
 
 .product-attribute-sourcing__source-license a {
   color: inherit;
+}
+
+.product-attribute-sourcing__source-record {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+}
+
+.product-attribute-sourcing__source-record a {
+  color: rgb(var(--v-theme-primary));
 }
 
 .product-attribute-sourcing__sources tbody tr:nth-child(odd) {

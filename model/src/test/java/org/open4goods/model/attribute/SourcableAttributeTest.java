@@ -66,6 +66,26 @@ class SourcableAttributeTest {
                 assertThat(SourcableAttribute.trustedSourcePriority("icecat.biz")).isEqualTo(1);
         }
 
+        @Test
+        void flagsDivergentRepairabilityIndexesAsConflicting() {
+                // Product 8806095815572 (GOU-3248): the aggregated attribute holds both sources.
+                IndexedAttribute attribute = new IndexedAttribute("REPAIRABILITY_INDEX", "3.2");
+                attribute.getSource().add(sourced("L’INDICE DE REPARABILITE", "3.2", "icecat.biz"));
+                attribute.getSource().add(sourced("REPAIRABILITY INDEX", "8.5", "rakuten.com"));
+
+                assertThat(attribute.hasConflicts()).isTrue();
+                assertThat(attribute.bestValue()).isEqualTo("3.2");
+        }
+
+        @Test
+        void agreeingSourcesAreNotConflicting() {
+                IndexedAttribute attribute = new IndexedAttribute("REPAIRABILITY_INDEX", "8.5");
+                attribute.getSource().add(sourced("L’INDICE DE REPARABILITE", "8.5", "icecat.biz"));
+                attribute.getSource().add(sourced("REPAIRABILITY INDEX", "8.5", "rakuten.com"));
+
+                assertThat(attribute.hasConflicts()).isFalse();
+        }
+
         private ProductAttribute buildAttribute(String name, SourcedAttribute... sourcedAttributes) {
                 ProductAttribute attribute = new ProductAttribute();
                 attribute.setName(name);

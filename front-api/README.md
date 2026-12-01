@@ -265,6 +265,13 @@ absent for entries recorded before GOU-3000). The trend (`newTrend`,
 the history has one, else with the previous best price, and names the merchant
 of the compared price (`lastPriceDatasourceName`): a marketplace seller still at
 1,000 EUR is stable when a cheaper merchant leaves, not up by 601 EUR.
+
+`offers.newMerchantHistory` / `offers.occasionMerchantHistory` (GOU-3211) list
+the prices of each merchant, best price or not (`price.newMerchantPricehistory`
+of the api), limited to the merchants with a fresh offer of the condition:
+`null` without any, and for a product without vertical. The site and the MCP
+server read the usual price of the shown offer's merchant there (GOU-3215);
+`newHistory` stays the best price (trend, lowest price, chart).
 The `PRICE_LAST_SEEN_*` timeline events use the same date once the offers are
 dropped.
 
@@ -437,7 +444,8 @@ networks, merchants without an active offer and duplicate domains.
 ## Source attribution
 
 `datasources.sources` of a product (GOU-2302) lists each source once: `name`,
-`portalUrl`, `license`, `licenseUrl` and `attribution`, sorted by name. The
+`portalUrl`, `license`, `licenseUrl`, `attribution`, `recordUrl`,
+`sourceUpdatedAt` and `retrievedAt`, sorted by name. The
 attribute sourcing (`ProductSourcedAttributeDto.datasourceName`) references it
 by name; the frontend sourcing tooltip and the "Sources" block of the product
 page read it.
@@ -465,6 +473,13 @@ page read it.
 - **When**: at startup then hourly, never in a user request. On failure the
   previous snapshot is kept; until the first success the sources are listed
   without licence.
+- **Record** (GOU-3302): a credited source also gets `recordUrl`,
+  `sourceUpdatedAt` and `retrievedAt` (epoch milliseconds) from
+  `Product.sourceAttributions`, the record the reference projection enriched the
+  product from; `null` without attribution, and never for a source that is not
+  credited. A source holding an attribution is listed even without a
+  `datasourceCodes` key. The product page shows the update date and a link to
+  the record next to the licence.
 
 ## Google CSS dry run
 

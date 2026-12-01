@@ -53,9 +53,9 @@
         <v-tooltip
           v-else
           :model-value="true"
-          open-on-hover="false"
-          open-on-focus="false"
-          open-on-click="false"
+          :open-on-hover="false"
+          :open-on-focus="false"
+          :open-on-click="false"
           persistent
           location="bottom end"
           class="pwa-offline-indicator__tooltip-wrapper"

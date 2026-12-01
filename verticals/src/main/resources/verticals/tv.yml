@@ -95,6 +95,8 @@ popularAttributes:
 
 # Attributes that are common to the category, used to guide the LLM extraction on data completion
 commonAttributes:
+  - DURABILITY_INDEX_REPAIRABILITY
+  - DURABILITY_INDEX_RELIABILITY
   - FREQUENCY_RATE
   - VOICE_AVAILABLE
   - HDMI_PORTS_QUANTITY
@@ -34773,6 +34775,8 @@ attributesConfig:
     - key: "MINGUARANTEEDSUPPORTYEARS"
     - key: "MINAVAILABILITYSOFTWAREUPDATESYEARS"
     - key: "DURABILITY_INDEX"
+    - key: "DURABILITY_INDEX_REPAIRABILITY"
+    - key: "DURABILITY_INDEX_RELIABILITY"
     - key: "REPAIRABILITY_OR_DURABILITY_INDEX"
     - key: "DIAGONALE_POUCES"
     - key: "DISPLAY_TECHNOLOGY"

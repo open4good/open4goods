@@ -11,6 +11,7 @@ import {
 } from '~~/shared/utils/blog-product-widget'
 import { BLOG_TOC_MIN_HEADINGS, extractBlogToc } from '~~/shared/utils/blog-toc'
 import { useAuth } from '~/composables/useAuth'
+import { isOrganizationAuthor } from '~/utils/blog-author'
 import { buildBlogArticleJsonLd } from '~/utils/blog-jsonld'
 import { buildCanonicalUrl } from '~/utils/seo/canonical'
 
@@ -66,7 +67,7 @@ const assistantCategoryId = computed(() => {
     // Given the prompt "l'assistant qui correspond là au taille de téléviseur",
     // if the article is about TV size, the category might be 'tv' or 'televisions'.
     // Let's iterate to find a known vertical ID or just use the first one.
-    return cats[0].toLowerCase()
+    return cats[0]?.toLowerCase() ?? null
   }
   return null
 })
@@ -84,7 +85,7 @@ const assistantId = computed(() => {
   return null
 })
 
-const buildDateInfo = (timestamp?: number) => {
+const buildDateInfo = (timestamp?: number | null) => {
   if (!timestamp) {
     return null
   }
@@ -296,6 +297,12 @@ const toTrimmedString = (value: unknown): string | undefined => {
   return trimmed.length > 0 ? trimmed : undefined
 }
 
+const authorItemType = computed(() =>
+  isOrganizationAuthor(article.value.author)
+    ? 'https://schema.org/Organization'
+    : 'https://schema.org/Person'
+)
+
 const structuredData = computed(() => {
   if (!canonicalUrl.value || !requestUrl) {
     return null
@@ -456,11 +463,7 @@ useHead(() => ({
           data-test="article-author"
         >
           <v-icon icon="mdi-account" size="small" aria-hidden="true" />
-          <span
-            itemprop="author"
-            itemscope
-            itemtype="https://schema.org/Person"
-          >
+          <span itemprop="author" itemscope :itemtype="authorItemType">
             <span itemprop="name">{{ article.author }}</span>
           </span>
         </li>

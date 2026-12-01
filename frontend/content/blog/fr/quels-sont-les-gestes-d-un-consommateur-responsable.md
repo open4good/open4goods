@@ -1,7 +1,7 @@
 ---
 title: "Quels sont les gestes d'un consommateur responsable ?"
 description: "Vous vous demandez quels gestes peuvent être appliqués au quotidien pour s'inscrire comme un consommateur responsable ? Petit tour d'horizon de bonnes pratiques dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

@@ -28,6 +28,8 @@ const V2_LEVEL_COLORS = {
 export function useProductVerdict(
   productRef: Ref<ProductDto | null | undefined>
 ) {
+  const usualPriceMerchantOnly =
+    useRuntimeConfig().public.usualPriceMerchantOnly !== false
   const impactVerdict = computed<VerdictDimension | null>(() => {
     const product = productRef.value
     if (!product) return null
@@ -82,7 +84,7 @@ export function useProductVerdict(
   const priceVerdict = computed<PriceVerdict | null>(() => {
     const product = productRef.value
     if (!product) return null
-    return getPriceVerdict(product)
+    return getPriceVerdict(product, usualPriceMerchantOnly)
   })
 
   const reliabilityVerdict = computed<VerdictDimension | null>(() => {

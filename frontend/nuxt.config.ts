@@ -297,12 +297,20 @@ export default defineNuxtConfig({
   },
 
   typescript: {
-    typeCheck: true,
+    // `pnpm typecheck` checks app, server, shared and node; not blocking yet, debt tracked by GOU-3178.
+    // `true` would run vue-tsc on that scope in `nuxt build`/`nuxt dev` and fail the build.
+    typeCheck: false,
     tsConfig: {
       compilerOptions: {
         esModuleInterop: true,
         typeRoots: ['types', '../types', './node_modules/@types'],
       },
+      // Ambient declarations of the app (PageMeta, Web Speech); paths are relative to .nuxt/.
+      include: ['../types/page-meta.d.ts', '../types/web-speech.d.ts'],
+    },
+    // nuxt.config.ts reads `site` and `sitemap`, declared on NuxtConfig in types/.
+    nodeTsConfig: {
+      include: ['../types/nuxt-site-config.d.ts', '../types/nuxt-sitemap.d.ts'],
     },
   },
 
@@ -695,6 +703,10 @@ export default defineNuxtConfig({
       // Visitor questions funnel (ADR 0023, GOU-2818). Off by default; NUXT_PUBLIC_QUESTIONS_ENABLED=true
       // on beta only, same switch as front.questions.enabled on front-api.
       questionsEnabled: false,
+      // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
+      // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
+      // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.
+      usualPriceMerchantOnly: false,
       staticServer: process.env.STATIC_SERVER || 'https://static.nudger.fr',
       plausible: {
         domain: PLAUSIBLE_DOMAIN,

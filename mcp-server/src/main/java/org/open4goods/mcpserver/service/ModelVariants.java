@@ -3,6 +3,7 @@ package org.open4goods.mcpserver.service;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,9 +24,11 @@ import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
  * <p>Two products are variants of one model when they have the same category, the same brand and model once
  * normalized ({@link #normalized}: case, accents, spaces and punctuation ignored, so {@code CORE-X5} and
  * {@code CORE X5 } match) and, in a category with a capacity ({@link #CAPACITY_KEYS}), the same capacity: a 128 GB and a
- * 256 GB phone stay two lines, two colours of one capacity are one. A product without brand or model, or without
- * capacity in a category that has one, is never grouped: on beta, Apple's model {@code A3094} is every iPhone 15 Plus,
- * whatever its storage.</p>
+ * 256 GB phone stay two lines, two colours of one capacity are one. A product without brand or model is never grouped.
+ * A product without capacity in a category that has one joins its model when the list holds that model in one capacity
+ * only: on beta, a CORE-X5 whose storage no source gives was listed next to the 128 GB one (GOU-3207). When the list
+ * holds the model in several capacities, or in none, it stays alone: on beta, Apple's model {@code A3094} is every
+ * iPhone 15 Plus, whatever its storage, and nothing tells which one it is.</p>
  *
  * <p>The list keeps its order: the first product of a group in that order stands for the group, and lists the GTINs
  * of the others in {@link ProductSummary#variantGtins()}, in the same order. Only the products of the list are grouped:
@@ -50,7 +53,7 @@ final class ModelVariants {
      * A product line of a list, with the key of its model.
      *
      * @param summary the line as shown
-     * @param key     the model key, {@code null} when the product is never grouped (no brand, model or capacity)
+     * @param key     the model key, {@code null} when the product is never grouped (no brand or model)
      */
     record Line(ProductSummary summary, @Nullable Key key) {
     }
@@ -59,9 +62,38 @@ final class ModelVariants {
      * @param category category identifier, possibly {@code null}
      * @param brand    normalized brand
      * @param model    normalized model
-     * @param capacity capacity as a plain number, {@code null} when the category has none
+     * @param capacity capacity as a plain number, {@code null} when the category has none or the product does not
+     *                 fill it in
      */
     record Key(@Nullable String category, String brand, String model, @Nullable String capacity) {
+
+        /**
+         * @return whether the category has a capacity that the product does not fill in
+         */
+        boolean unsized() {
+            return capacity == null && category != null && CAPACITY_KEYS.containsKey(category);
+        }
+
+        /**
+         * @return the key of the model whatever its capacity
+         */
+        Key anySize() {
+            return capacity == null ? this : new Key(category, brand, model, null);
+        }
+
+        /**
+         * @param sizes capacities of the model in the list
+         * @return the key this product groups under: an unsized product takes the only capacity of its model,
+         *         {@code null} when there are several or none
+         */
+        @Nullable Key in(Map<Key, Set<String>> sizes) {
+            if (!unsized()) {
+                return this;
+            }
+            Set<String> known = sizes.get(this);
+            return known == null || known.size() != 1 ? null
+                    : new Key(category, brand, model, known.iterator().next());
+        }
     }
 
     /**
@@ -75,8 +107,8 @@ final class ModelVariants {
 
     /**
      * @param product front-api product
-     * @return the key of its model, {@code null} without brand or model, or without capacity in a category that has
-     *         one
+     * @return the key of its model, {@code null} without brand or model; its capacity is {@code null} when the
+     *         product does not fill it in ({@link Key#unsized()})
      */
     static @Nullable Key key(Product product) {
         String brand = product.identity() == null ? null : normalized(product.identity().brand());
@@ -85,11 +117,7 @@ final class ModelVariants {
             return null;
         }
         String category = EcoProductService.vertical(product);
-        String capacity = capacity(product, category);
-        if (capacity == null && category != null && CAPACITY_KEYS.containsKey(category)) {
-            return null;
-        }
-        return new Key(category, brand, model, capacity);
+        return new Key(category, brand, model, capacity(product, category));
     }
 
     /**
@@ -99,10 +127,13 @@ final class ModelVariants {
      * @return one product per model, the first of each group in that order, with the GTINs of the others
      */
     static List<ProductSummary> group(List<Line> lines) {
+        Map<Key, Set<String>> sizes = new HashMap<>();
+        lines.forEach(line -> sized(line.key(), sizes));
         Map<Object, List<Line>> groups = new LinkedHashMap<>();
         for (Line line : lines) {
+            Key key = line.key() == null ? null : line.key().in(sizes);
             // A line without key is a group of its own: the line itself is a unique key.
-            groups.computeIfAbsent(line.key() == null ? line : line.key(), ignored -> new ArrayList<>()).add(line);
+            groups.computeIfAbsent(key == null ? line : key, ignored -> new ArrayList<>()).add(line);
         }
         List<ProductSummary> products = new ArrayList<>(groups.size());
         for (List<Line> group : groups.values()) {
@@ -116,38 +147,68 @@ final class ModelVariants {
     }
 
     /**
-     * Counts the models of a list as it grows, so that a reader stops once it holds enough distinct models.
+     * Counts the models of a list as it grows, as {@link #group} would group it, so that a reader stops once it holds
+     * enough distinct models. A second capacity of a model may split its unsized lines from it: the count then grows
+     * by more than one, and the reader cuts the grouped list to its size.
      */
     static final class Counter {
 
         private final Set<Key> keys = new HashSet<>();
-        private int models;
+        private final Map<Key, Set<String>> sizes = new HashMap<>();
+        private final Map<Key, Integer> unsized = new HashMap<>();
+        private int alone;
 
         /**
          * @param line line added to the list
-         * @return whether it starts a new model
+         * @return whether the list holds more models with it
          */
         boolean add(Line line) {
-            if (line.key() == null || keys.add(line.key())) {
-                models++;
-                return true;
+            int before = models();
+            Key key = line.key();
+            if (key == null) {
+                alone++;
             }
-            return false;
+            else if (key.unsized()) {
+                unsized.merge(key, 1, Integer::sum);
+            }
+            else {
+                keys.add(key);
+                sized(key, sizes);
+            }
+            return models() > before;
         }
 
         /**
          * @param key model key, possibly {@code null}
-         * @return whether a line of this model was already added
+         * @return whether a line with this key would join a model already added
          */
         boolean has(@Nullable Key key) {
-            return key != null && keys.contains(key);
+            Key grouped = key == null ? null : key.in(sizes);
+            return grouped != null && keys.contains(grouped);
         }
 
         /**
          * @return the number of distinct models added
          */
         int models() {
+            // An unsized line is a model of its own unless its model has exactly one capacity.
+            int models = alone + keys.size();
+            for (Map.Entry<Key, Integer> entry : unsized.entrySet()) {
+                Set<String> known = sizes.get(entry.getKey());
+                if (known == null || known.size() != 1) {
+                    models += entry.getValue();
+                }
+            }
             return models;
+        }
+    }
+
+    /**
+     * Records the capacity of a sized key under the key of its model.
+     */
+    private static void sized(@Nullable Key key, Map<Key, Set<String>> sizes) {
+        if (key != null && key.capacity() != null) {
+            sizes.computeIfAbsent(key.anySize(), ignored -> new HashSet<>()).add(key.capacity());
         }
     }
 

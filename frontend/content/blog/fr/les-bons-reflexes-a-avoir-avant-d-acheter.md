@@ -1,7 +1,7 @@
 ---
 title: "Les bons réflexes à avoir avant d'acheter"
 description: "Nudger vous parle plus en détail dans cet article des bons réflexes à avoir avant d'acheter et des questions à se poser !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

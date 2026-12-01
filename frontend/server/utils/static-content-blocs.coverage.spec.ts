@@ -21,7 +21,7 @@ function configuredBlocIds(): string[] {
   const yaml = readFileSync(APPLICATION_YML_PATH, 'utf-8')
   const ids: string[] = []
   for (const match of yaml.matchAll(/bloc-id:\s*'([^']+)'/g)) {
-    ids.push(match[1])
+    ids.push(match[1]!)
   }
   return ids
 }
@@ -40,14 +40,19 @@ describe('static content bloc coverage (front-api application.yml)', () => {
     expect(configured.length).toBeGreaterThan(0)
   })
 
-  it.each(configured)('has static content for configured bloc id %s', (blocId) => {
-    expect(getStaticContentBloc(blocId, 'fr')).not.toBeNull()
-  })
+  it.each(configured)(
+    'has static content for configured bloc id %s',
+    blocId => {
+      expect(getStaticContentBloc(blocId, 'fr')).not.toBeNull()
+    }
+  )
 
-  it.each(configured.filter((id) => id.startsWith('pages:team:')))(
+  it.each(configured.filter(id => id.startsWith('pages:team:')))(
     'has static content for the team -title variant of %s',
-    (blocId) => {
-      expect(getStaticContentBloc(teamTitleVariant(blocId), 'fr')).not.toBeNull()
+    blocId => {
+      expect(
+        getStaticContentBloc(teamTitleVariant(blocId), 'fr')
+      ).not.toBeNull()
     }
   )
 })

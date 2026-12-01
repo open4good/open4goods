@@ -39,6 +39,7 @@ import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.GtinInfo;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductTexts;
@@ -57,6 +58,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
+import org.open4goods.nudgerfrontapi.config.properties.MerchantDomainsProperties;
 import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.PriceTrendState;
@@ -94,6 +96,7 @@ class ProductMappingServiceTest {
     private DatasourceAttributionService datasourceAttributionService;
     private MasterCanonicalProperties masterCanonicalProperties;
     private CommercialNameProperties commercialNameProperties;
+    private AffiliationPartnerService affiliationPartnerService;
 
     @BeforeEach
     void setUp() {
@@ -113,6 +116,7 @@ class ProductMappingServiceTest {
         datasourceAttributionService = new DatasourceAttributionService(mock(RestClient.class));
         masterCanonicalProperties = new MasterCanonicalProperties();
         commercialNameProperties = new CommercialNameProperties();
+        affiliationPartnerService = mock(AffiliationPartnerService.class);
         service = newService(datasourceAttributionService);
     }
 
@@ -124,7 +128,9 @@ class ProductMappingServiceTest {
                 new AmazonSearchLinkService(new AmazonSearchLinkProperties(), affiliationService), attributionService,
                 new ProductFactualSummaryService(offerFreshnessService, repository,
                         new FactualSummaryProperties()),
-                new ProductDuplicateGroupService(masterCanonicalProperties));
+                new ProductDuplicateGroupService(masterCanonicalProperties),
+                new MerchantDomainsService(mock(RestClient.class), new MerchantDomainsProperties(),
+                        affiliationPartnerService, offerFreshnessService, java.time.Clock.systemUTC()));
     }
 
     @Test
@@ -242,6 +248,15 @@ class ProductMappingServiceTest {
         product.getDatasourceCodes().put("icecat.biz", 10L);
         product.getDatasourceCodes().put("fr-indice-durabilite", 20L);
         product.getDatasourceCodes().put(Product.ICECAT_MISS_CODE, 30L);
+        // GOU-3302: the record of a credited source is exposed, never the one of a source that is not credited.
+        product.getSourceAttributions().put("fr-indice-durabilite", new SourceAttribution("3600000000001",
+                "https://www.data.gouv.fr/fr/datasets/indice-de-durabilite/#3600000000001", 1_764_460_800_000L,
+                1_764_547_200_000L, "h1"));
+        product.getSourceAttributions().put("icecat.biz",
+                new SourceAttribution("1", "https://icecat.biz/p/1", 1L, 2L, "h2"));
+        // Attributed without datasource code: still listed.
+        product.getSourceAttributions().put("fr-indice-reparabilite",
+                new SourceAttribution("42", null, null, 3L, "h3"));
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
         ProductDto dto = newService(attributionService)
@@ -250,7 +265,10 @@ class ProductMappingServiceTest {
         assertThat(dto.datasources().sources()).containsExactly(
                 new ProductSourceDto("fr-indice-durabilite", "https://www.data.gouv.fr/fr/datasets/indice-de-durabilite/",
                         "Licence Ouverte 2.0", "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
-                        "Producteurs, via data.gouv.fr"),
+                        "Producteurs, via data.gouv.fr",
+                        "https://www.data.gouv.fr/fr/datasets/indice-de-durabilite/#3600000000001",
+                        1_764_460_800_000L, 1_764_547_200_000L),
+                new ProductSourceDto("fr-indice-reparabilite", null, null, null, null),
                 new ProductSourceDto("icecat.biz", null, null, null, null));
     }
 
@@ -767,6 +785,38 @@ class ProductMappingServiceTest {
     }
 
     /**
+     * GOU-3377: the offer favicon comes from the merchant domain, not from the datasource name ("Boulanger" gave
+     * {@code /api/favicon?url=https://Boulanger}, answered 400) nor from the offer URL (an awin1.com affiliation link).
+     */
+    @Test
+    void offerFaviconIsBuiltFromTheMerchantDomain() throws Exception {
+        long gtin = 4242005475841L;
+        long now = System.currentTimeMillis();
+        AggregatedPrice boulanger = OfferFreshnessServiceTest.offer("Boulanger", 999.0, ProductCondition.NEW, now);
+        boulanger.setUrl("https://www.awin1.com/pclick.php?p=1&a=2&m=3");
+        AggregatedPrice villatech = OfferFreshnessServiceTest.offer("Villatech", 1099.0, ProductCondition.NEW, now);
+        AggregatedPrice darty = OfferFreshnessServiceTest.offer("darty.com", 1049.0, ProductCondition.NEW, now);
+        darty.setUrl("https://www.awin1.com/pclick.php?p=4&a=2&m=7735");
+        Product product = productWithOffers(gtin, boulanger, villatech, darty);
+        org.open4goods.model.affiliation.AffiliationPartner partner = new org.open4goods.model.affiliation.AffiliationPartner();
+        partner.setName("Boulanger");
+        partner.setPortalUrl("https://www.boulanger.com");
+        when(affiliationPartnerService.getPartners()).thenReturn(List.of(partner));
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        when(affiliationService.encryptAffiliationLink(anyString(), anyString(), eq(product.gtin())))
+                .thenReturn("token");
+
+        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+
+        Map<String, String> favicons = new HashMap<>();
+        dto.offers().offersByCondition().values().stream().flatMap(List::stream)
+                .forEach(offer -> favicons.put(offer.datasourceName(), offer.favicon()));
+        assertThat(favicons).containsEntry("Boulanger", "/api/favicon?url=https://boulanger.com")
+                .containsEntry("Villatech", null)
+                .containsEntry("darty.com", "/api/favicon?url=https://darty.com");
+    }
+
+    /**
      * Realme GT 7 (6941764466838), GOU-3000: fnac.com still lists it at 1,000 EUR after darty.com's 399 EUR offer
      * left. The trend compares fnac.com with its own previous price (stable), not with darty.com's (+601 EUR), and
      * names the merchant of the compared price; the history entries keep their merchant. Merchants of the entries are
@@ -798,6 +848,44 @@ class ProductMappingServiceTest {
         // An entry recorded before GOU-3000 has no merchant, left out of the JSON rather than written null.
         assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(dto.offers().newHistory().entries().getFirst()))
                 .doesNotContain("datasourceName");
+    }
+
+    /**
+     * GOU-3211: the price history of each merchant is exposed per condition, limited to the merchants with a fresh
+     * offer of that condition (rakuten's offer is stale, cdiscount.com sells occasion only); the best price history
+     * is unchanged.
+     */
+    @Test
+    void merchantPriceHistoryKeepsTheMerchantsWithAFreshOfferOfTheCondition() throws Exception {
+        long gtin = 6941764466838L;
+        long now = System.currentTimeMillis();
+        AggregatedPrice fnac = OfferFreshnessServiceTest.offer("fnac.com", 1000.0, ProductCondition.NEW, now);
+        AggregatedPrice darty = OfferFreshnessServiceTest.offer("darty.com", 399.0, ProductCondition.NEW, now);
+        AggregatedPrice rakuten = OfferFreshnessServiceTest.offer("rakuten", 350.0, ProductCondition.NEW,
+                now - Duration.ofDays(28).toMillis());
+        AggregatedPrice cdiscount = OfferFreshnessServiceTest.offer("cdiscount.com", 299.0, ProductCondition.OCCASION,
+                now);
+        Product product = productWithOffers(gtin, fnac, darty, rakuten, cdiscount);
+        product.getPrice().setNewPricehistory(List.of(new PriceHistory(now - Duration.ofDays(3).toMillis(), 399.0,
+                "darty.com")));
+        product.getPrice().setNewMerchantPricehistory(List.of(
+                new PriceHistory(now - Duration.ofDays(20).toMillis(), 999.0, "fnac.com"),
+                new PriceHistory(now - Duration.ofDays(15).toMillis(), 350.0, "rakuten"),
+                new PriceHistory(now - Duration.ofDays(10).toMillis(), 429.0, "darty.com"),
+                new PriceHistory(now - Duration.ofDays(3).toMillis(), 399.0, "darty.com"),
+                new PriceHistory(now - Duration.ofDays(1).toMillis(), 1000.0, "fnac.com"),
+                new PriceHistory(now - Duration.ofDays(1).toMillis(), 299.0, "cdiscount.com")));
+
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        when(affiliationService.encryptAffiliationLink(anyString(), anyString(), anyString())).thenReturn("token");
+
+        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+
+        assertThat(dto.offers().newMerchantHistory())
+                .extracting(entry -> entry.datasourceName() + "@" + entry.price())
+                .containsExactly("fnac.com@999.0", "darty.com@429.0", "darty.com@399.0", "fnac.com@1000.0");
+        assertThat(dto.offers().occasionMerchantHistory()).isNull();
+        assertThat(dto.offers().newHistory().entries()).extracting(entry -> entry.price()).containsExactly(399.0);
     }
 
     @Test

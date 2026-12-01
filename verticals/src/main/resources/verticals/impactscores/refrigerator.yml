@@ -379,7 +379,7 @@ v2:
     NOISE_LEVEL: 0.1176471
     WEIGHT: 0.0941176
     CLASSE_ENERGY: 0.6470588
-  minRealWeightCoverage: 0.5
+  minRealWeightCoverage: 0.7
   eprelRequired: false
   minRatedForPositionLabel: 100
   positionLabels:

@@ -1,7 +1,7 @@
 ---
 title: "Comment réduire l'empreinte carbone de ses appareils électroménagers ?"
 description: "Vous vous demandez comment réduire l'empreinte carbone de vos appareils électroménagers ? Nudger vous dit tout dans cet article !"
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Consommation responsable"

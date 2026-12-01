@@ -89,7 +89,9 @@ describe('GET /auth/google', () => {
 
   it('returns 500 when the client secret is not configured', () => {
     runtimeConfig.googleOauthClientSecret = ''
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {})
 
     expect.assertions(4)
     try {
@@ -111,7 +113,7 @@ describe('GET /auth/google', () => {
 
     expect(setCookieMock).toHaveBeenCalledTimes(1)
     const [, cookieName, cookieValue, cookieOptions] =
-      setCookieMock.mock.calls[0]
+      setCookieMock.mock.calls[0]!
     expect(cookieName).toBe(GOOGLE_SSO_PENDING_COOKIE)
     expect(cookieOptions).toMatchObject({ httpOnly: true, path: '/' })
 
@@ -119,7 +121,7 @@ describe('GET /auth/google', () => {
     expect(pending.redirect).toBe('/')
 
     expect(sendRedirectMock).toHaveBeenCalledTimes(1)
-    const [, redirectUrl, statusCode] = sendRedirectMock.mock.calls[0]
+    const [, redirectUrl, statusCode] = sendRedirectMock.mock.calls[0]!
     expect(statusCode).toBe(302)
     const url = new URL(redirectUrl)
     expect(url.origin + url.pathname).toBe(
@@ -136,7 +138,7 @@ describe('GET /auth/google', () => {
 
     await handler(fakeEvent)
 
-    const cookieValue = setCookieMock.mock.calls[0][2]
+    const cookieValue = setCookieMock.mock.calls[0]![2]
     expect(JSON.parse(cookieValue).redirect).toBe('/account')
   })
 
@@ -145,7 +147,7 @@ describe('GET /auth/google', () => {
 
     await handler(fakeEvent)
 
-    const cookieValue = setCookieMock.mock.calls[0][2]
+    const cookieValue = setCookieMock.mock.calls[0]![2]
     expect(JSON.parse(cookieValue).redirect).toBe('/')
   })
 })

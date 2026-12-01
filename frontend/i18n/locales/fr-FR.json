@@ -2001,6 +2001,7 @@
     "impact": {
       "verticalLabel": "Catégorie : {vertical}",
       "noScore": "Le score agrégé, les sous-scores, les percentiles et les rangs ne sont pas publiés : la méthode de calcul est en cours d'audit. Les fichiers contiennent uniquement les critères bruts, avec leur couverture et leur source, pour que chacun puisse les vérifier.",
+      "allProducts": "Chaque fichier contient tous les produits connus de la catégorie, y compris ceux sans offre en cours : pour eux, offers_count vaut 0. Un fichier compte donc plus de lignes que la liste des produits affichée sur le site.",
       "hub": {
         "eyebrow": "Open data",
         "title": "Jeux de données impact par catégorie",
@@ -2025,7 +2026,13 @@
         "categoryLink": "Voir la page de la catégorie {vertical}",
         "hubLink": "Tous les jeux de données impact",
         "notFound": "Ce jeu de données n'existe pas.",
-        "summaryTitle": "Chiffres du fichier publié"
+        "summaryTitle": "Chiffres du fichier publié",
+        "columnNotes": {
+          "title": "Colonnes communes et sources",
+          "offersCount": "Nombre d'offres à la génération (instantané du samedi). Il vaut 0 pour un produit sans offre en cours et peut baisser avant la publication suivante.",
+          "lastUpdated": "Date de dernière modification du produit, égale au lastChange de la fiche produit. Il n'y a pas de date par source.",
+          "sources": "Sources qui confirment la valeur publiée, par ordre alphabétique, séparées par une barre verticale. La fiche produit liste aussi les sources contraires."
+        }
       },
       "verticals": {
         "air-conditioner": "Climatiseurs",
@@ -2384,14 +2391,7 @@
       "guides": "Guides d'achat"
     },
     "verdict": {
-      "title": "Verdict Nudger",
       "summary": "Notre évaluation en trois dimensions.",
-      "vsMedian": "vs médian",
-      "dimensions": {
-        "impact": "Impact Score",
-        "price": "Position prix",
-        "reliability": "Fiabilité données"
-      },
       "levels": {
         "excellent": "Excellent",
         "good": "Bon",
@@ -2496,12 +2496,6 @@
           }
         }
       }
-    },
-    "banner": {
-      "message": "Soutenez une plateforme éthique !",
-      "cta": "Achetez avec Nudger",
-      "ariaLabel": "Bannière fixe pour promouvoir un achat responsable",
-      "offersCount": "{count} offre | {count} offres"
     },
     "start_impact_text": "Envie de soutenir un projet à impact ?",
     "start_impact_subtext": "Faites vos achats via Nudger ! Ça marche aussi en allant directement chez",
@@ -2632,7 +2626,10 @@
           "noConflicts": "Aucun conflit détecté"
         },
         "tooltipAriaLabel": "Afficher les détails de sourcing",
-        "license": "Licence : {license}"
+        "license": "Licence : {license}",
+        "updatedAt": "Mis à jour le {date}",
+        "record": "Voir l'enregistrement",
+        "recordAriaLabel": "Voir l'enregistrement de la source {source}"
       },
       "audit": {
         "title": "Audit des attributs indexés",
@@ -2680,7 +2677,10 @@
     "sources": {
       "title": "Sources des données",
       "subtitle": "Les informations de cette fiche proviennent de ces sources. Leur licence et leur mention d'attribution sont indiquées quand elles les précisent.",
-      "license": "Licence : {license}"
+      "license": "Licence : {license}",
+      "updatedAt": "Mis à jour le {date}",
+      "record": "Voir l'enregistrement",
+      "recordAriaLabel": "Voir l'enregistrement de la source {source}"
     },
     "hero": {
       "aiSummary": {
@@ -2701,7 +2701,8 @@
       },
       "description": {
         "showMore": "Afficher plus",
-        "showLess": "Afficher moins"
+        "showLess": "Afficher moins",
+        "title": "Description"
       },
       "moreCharacteristics": "Plus de caractéristiques",
       "gtin": "Code Baarre (GTIN)",
@@ -2718,12 +2719,7 @@
       "offerConditionsToggleAria": "Sélectionner le type d'offre à afficher",
       "offersCount": "Nombre d'offres",
       "offersCountLabel": "{count} offre | {count} offres",
-      "noOffers": {
-        "new": "Pas d'offres neuves pour l'instant !",
-        "occasion": "Pas d'offres d'occasion pour l'instant !"
-      },
       "noOffersUnified": "Aucune offre disponible pour le moment",
-      "moreOffersBadge": "+{count} autre offre en bas de page | +{count} autres offres en bas de page",
       "alternativeOffers": {
         "label": "Autres offres",
         "placeholder": "Choisir une autre offre",
@@ -2745,9 +2741,73 @@
       "thumbnailLabel": "Sélectionner {type} {index} sur {total} : {label}",
       "videoBadge": "Vidéo",
       "viewOffersCount": "Voir les {count} offres",
-      "viewOffersNew": "Une offre neuve | {count} offres neuves",
-      "viewOffersOccasion": "Voir l'offre d'occasion | Voir les {count} offres d'occasion",
-      "viewSingleOffer": "Voir l'offre - {price}"
+      "energyClassAria": "Classe énergie {label}",
+      "verdict": {
+        "title": "Verdict Nudger",
+        "sentence": "{price}, {impact}.",
+        "sentenceImpactOnly": "{impact}.",
+        "impactLabel": "Impact Score",
+        "energyLabel": "Classe énergie",
+        "priceLabel": "Prix",
+        "betterThan": "mieux que {percent} % des {items}",
+        "notRatedBadge": "Non noté",
+        "notRatedDetail": "pas encore noté dans sa catégorie",
+        "energyPerYear": "{value} kWh/an",
+        "vsUsual": "vs prix habituel {price}",
+        "methodLink": "Comment Nudger arrive à ce verdict",
+        "price": {
+          "good": "Bon prix",
+          "fair": "Prix dans la moyenne",
+          "poor": "Prix au-dessus de l'habituel"
+        },
+        "impact": {
+          "unrated": "pas encore d'Impact Score",
+          "v2": {
+            "excellent": "impact parmi les mieux classés",
+            "good": "impact au-dessus de la médiane",
+            "fair": "impact sous la médiane",
+            "poor": "impact parmi les moins bien classés"
+          },
+          "v1": {
+            "excellent": "impact excellent",
+            "good": "bon impact",
+            "fair": "impact correct",
+            "poor": "impact moyen",
+            "insufficient": "impact faible"
+          }
+        },
+        "impactLead": {
+          "unrated": "Pas encore d'Impact Score",
+          "v2": {
+            "excellent": "Impact parmi les mieux classés",
+            "good": "Impact au-dessus de la médiane",
+            "fair": "Impact sous la médiane",
+            "poor": "Impact parmi les moins bien classés"
+          },
+          "v1": {
+            "excellent": "Impact excellent",
+            "good": "Bon impact",
+            "fair": "Impact correct",
+            "poor": "Impact moyen",
+            "insufficient": "Impact faible"
+          }
+        }
+      },
+      "buyBox": {
+        "atMerchant": "chez {merchant}",
+        "cta": "Voir l'offre chez {merchant}",
+        "ctaFallback": "Voir l'offre",
+        "compareOffers": "Voir l'offre et l'historique des prix | Comparer les {count} offres et l'historique des prix",
+        "disclosure": "Liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+      },
+      "alternative": {
+        "title": "Mieux noté, moins cher, même usage",
+        "saving": "{amount} de moins",
+        "gain": "+{points} pt d'Impact Score",
+        "link": "Voir ce modèle",
+        "linkAria": "Voir le modèle {name}",
+        "sameUse": "Même usage"
+      }
     },
     "impact": {
       "subtitle": "Comprendre l'impact {designation} pour mieux choisir.",
@@ -3195,6 +3255,9 @@
     },
     "alternativeGtins": {
       "label": "Aussi référencé sous les EAN : {gtins}."
+    },
+    "sectionBar": {
+      "cta": "Voir l'offre"
     }
   },
   "siteIdentity": {
@@ -3745,6 +3808,15 @@
     "empty": "Aucun critère disponible pour le moment."
   },
   "docs": {
+    "barChart": {
+      "caption": "Données du graphique",
+      "labelHeader": "Libellé",
+      "valueHeader": "Valeur",
+      "valueHeaderWithUnit": "Valeur ({unit})",
+      "source": "Source : {source}",
+      "sourceWithDate": "Source : {source}, relevé du {date}",
+      "date": "Relevé du {date}"
+    },
     "labels": {
       "documentation": "Documentation",
       "loading": "Chargement de la documentation",

@@ -1,7 +1,7 @@
 ---
 title: "L'impact environnemental des téléphones portables"
 description: "Nudger se penche dans ce nouvel article sur la question de l'impact environnemental de nos téléphones portables. "
-author: o4g
+author: "l'équipe Nudger"
 language: fr
 tags:
   - "Impact environnemental"

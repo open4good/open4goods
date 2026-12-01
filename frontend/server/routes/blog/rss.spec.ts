@@ -29,7 +29,7 @@ describe('blog RSS feed', () => {
         path: '/blog/fr/a-quoi-sert-l-esg',
         title: 'À quoi sert l’ESG ?',
         description: 'Une description',
-        author: 'o4g',
+        author: "l'équipe Nudger",
         tags: ['ESG'],
         date: '2026-08-06T03:37:30Z',
       },
@@ -38,8 +38,14 @@ describe('blog RSS feed', () => {
     const handler = (await import('./rss.get')).default
     const xml = await handler({} as Parameters<typeof handler>[0])
 
-    expect(xml).toContain('<rss version="2.0">')
-    expect(xml).toContain('<link>https://nudger.fr/blog/a-quoi-sert-l-esg</link>')
+    expect(xml).toContain(
+      '<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+    )
+    expect(xml).toContain('<dc:creator>l&apos;équipe Nudger</dc:creator>')
+    expect(xml).not.toContain('<author>')
+    expect(xml).toContain(
+      '<link>https://nudger.fr/blog/a-quoi-sert-l-esg</link>'
+    )
     expect(xml).toContain('<category>ESG</category>')
     expect(xml).toContain('<title>À quoi sert l’ESG ?</title>')
     expect(setResponseHeaderMock).toHaveBeenCalledWith(
@@ -51,7 +57,14 @@ describe('blog RSS feed', () => {
 
   it('omits optional item fields that are absent instead of emitting empty tags', async () => {
     listBlogDocsMock.mockResolvedValue([
-      { path: '/blog/fr/no-extras', title: 'No extras', description: '', author: '', tags: [], date: null },
+      {
+        path: '/blog/fr/no-extras',
+        title: 'No extras',
+        description: '',
+        author: '',
+        tags: [],
+        date: null,
+      },
     ])
 
     const handler = (await import('./rss.get')).default
@@ -59,6 +72,6 @@ describe('blog RSS feed', () => {
 
     expect(xml).not.toContain('<description></description>')
     expect(xml).not.toContain('<pubDate>')
-    expect(xml).not.toContain('<author></author>')
+    expect(xml).not.toContain('<dc:creator>')
   })
 })
