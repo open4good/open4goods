@@ -67,6 +67,9 @@ import org.slf4j.Logger;
  *       in the product's {@code indexed} map for downstream scoring.</li>
  *   <li>Reads a numeric attribute that no datasource gave from the offer titles,
  *       when its configuration has a {@code titleExtraction} block.</li>
+ *   <li>Derives the value of an attribute that no datasource gave from other
+ *       attributes, merchant categories and offer titles, when its configuration
+ *       has a {@code valueDerivation} block.</li>
  *   <li>Merges descriptions from all datasources into the product.</li>
  * </ul>
  *
@@ -302,6 +305,18 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 					dedicatedLogger.info("{} of {} read from offer titles: {}", attrConfig.getKey(), data.getId(),
 							fromTitles.getValue());
 					indexed.put(attrConfig.getKey(), fromTitles);
+				}
+			}
+			// Or derived from other attributes, merchant categories and offer titles (GOU-3349)
+			for (AttributeConfig attrConfig : attributesConfig.getConfigs()) {
+				if (attrConfig.getValueDerivation() == null || indexed.containsKey(attrConfig.getKey())) {
+					continue;
+				}
+				IndexedAttribute derived = AttributeValueDerivation.derive(data, attrConfig, attributesConfig);
+				if (derived != null) {
+					dedicatedLogger.info("{} of {} derived: {} from {}", attrConfig.getKey(), data.getId(),
+							derived.getValue(), derived.getSource());
+					indexed.put(attrConfig.getKey(), derived);
 				}
 			}
 		}
