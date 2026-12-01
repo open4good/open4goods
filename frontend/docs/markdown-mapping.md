@@ -309,12 +309,12 @@ blog (`createContentComponents()`). Server-rendered, no JavaScript needed; fixed
 | Chiffre clé | `::key-figure{value="78 kWh" label="..." source="ADEME" date="..."}` | `KeyFigure.vue`: big value, label, "Source : ..."; no value, nothing rendered |
 | Notre choix | `::our-pick` + text                                                  | `OurPick.vue`: framed text titled "Notre choix", affiliation disclosure added |
 
+<!-- prettier-ignore -->
 ```md
 ::key-takeaways
-
 - 60 à 70 L conviennent à la plupart des foyers.
 - Mesurez la niche avant d'acheter.
-  ::
+::
 ```
 
 Blog articles rendered by the markdown-it chain (`blogMdcRenderer` off) get the plain Markdown
