@@ -124,7 +124,7 @@ export const compareSnapshots = (
     diffs.push({
       kind: 'text',
       severity: 'bloquant',
-      detail: `at ${d.index}: off «${d.off}» / on «${d.on}»`,
+      detail: `at ${d.index}: off "${d.off}" / on "${d.on}"`,
       reason: 'the reader and search engines see a different text',
     })
   }

@@ -36,7 +36,7 @@ export const renderReport = (
     `- date : ${meta.date}`,
     `- articles : ${articles.length} (identique ${count('identique')}, cosmétique ${count('cosmétique')}, attendu ${count('attendu')}, bloquant ${count('bloquant')}, erreur ${count('erreur')})`,
     '',
-    'Verdict = écart le plus grave de l’article. Bloquant : texte, titres ou ancres, liens, images, widgets ou statut différents, ou widget vidé par la chaîne MDC. Attendu : même état des deux côtés, dû à l’environnement. Cosmétique : pixels seulement.',
+    "Verdict = écart le plus grave de l'article. Bloquant : texte, titres ou ancres, liens, images, widgets ou statut différents, ou widget vidé par la chaîne MDC. Attendu : même état des deux côtés, dû à l'environnement. Cosmétique : pixels seulement.",
     '',
   ]
   for (const a of articles) {
