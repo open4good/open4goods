@@ -223,6 +223,11 @@ Garde-fous de `ReferenceMatcher` :
 - La recherche marque + modèle ne vaut que dans une verticale. Hors verticale (rappels, labels),
   on apparie au GTIN seul.
 
+État (GOU-3303) : `org.open4goods.api.services.reference.ReferenceMatcher.selectUnique` porte la
+sélection d'EPREL, extraite sans changement de comportement (résultat typé `MATCHED_GTIN`,
+`MATCHED_BRAND_MODEL`, `AMBIGUOUS`, `NO_MATCH`). L'appariement GTIN avec contrôle de catégorie et
+la recherche inverse marque + modèle arrivent dans une seconde PR.
+
 Contrat de `ReferenceDatasetProvider` : il doit accepter des milliers d'URL (Safety Gate :
 1 123 rapports hebdomadaires pour l'historique) et des appels d'API pendant `read` (Safety Gate :
 une fiche JSON par alerte). Le cache par URL de `RemoteFileCachingService` suffit.
