@@ -16,9 +16,10 @@ import org.slf4j.Logger;
  * Maps incoming product categories to a vertical.
  *
  * <p>The vertical association is a deterministic function of the product's
- * accumulated categories: it is resolved through
- * {@link VerticalsConfigService#getVerticalForCategories(Map, String)}, by a vote
- * between datasources when {@code categoryVoteEnabled} is on (GOU-2256). Keeping it
+ * accumulated categories and offer names: it is resolved through
+ * {@link VerticalsConfigService#getVerticalForProduct(Map, java.util.Collection, String)},
+ * by a vote between datasources when {@code categoryVoteEnabled} is on (GOU-2256),
+ * then by a majority of the offer names against the vertical (GOU-3313). Keeping it
  * stable matters for SEO — an unstable vertical changes the canonical product URL
  * and triggers 301 redirects. The product EPREL group never assigns a vertical,
  * but it protects a vertical it confirms from category noise (GOU-1700).
@@ -27,7 +28,8 @@ import org.slf4j.Logger;
  * <ol>
  *   <li>Refresh the product's flat {@code datasourceCategories} set from its
  *       {@code categoriesByDatasources} map.</li>
- *   <li>Resolve the best-matching vertical from those categories.</li>
+ *   <li>Resolve the best-matching vertical from those categories, and drop it
+ *       when most offer names match its {@code excludingPatternsFromTitles}.</li>
  *   <li>When a vertical matches, set it and propagate its Google taxonomy ID.</li>
  *   <li>Otherwise keep the current vertical when the product EPREL group belongs
  *       to it, and clear both in every other case. Generated names are left
@@ -79,13 +81,17 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 	 * Resolves or clears the product's vertical based on its accumulated
 	 * categories.
 	 *
-	 * <p>The vertical is set when {@link VerticalsConfigService#getVerticalForCategories(Map, String)}
+	 * <p>The vertical is set when {@link VerticalsConfigService#getVerticalForProduct(Map, java.util.Collection, String)}
 	 * returns a match, and cleared only when it does not (no categories, no matching
 	 * category, or an excluding token; with the vote, no vertical with more votes for
-	 * than against, or an EPREL group that belongs to a vertical no category matches).
-	 * It is never unset on the basis of transient
-	 * data such as offer names, so a correctly-categorized product keeps a stable
-	 * vertical (and therefore a stable URL) across re-aggregations.
+	 * than against, or an EPREL group that belongs to a vertical no category matches;
+	 * more than half of the distinct offer names matching an excluding title pattern,
+	 * GOU-3313). The offer names read are those accumulated on the product (the most
+	 * recent ones are kept): a single new title cannot flip the majority, so a
+	 * correctly-categorized product keeps a stable vertical (and therefore a stable
+	 * URL) across re-aggregations. In {@link #onDataFragment} the title of the
+	 * incoming fragment is added after this service runs, so it counts from the next
+	 * aggregation.
 	 *
 	 * <p>A product whose EPREL group belongs to its current vertical keeps it: an
 	 * excluding token found in another datasource category (a marketplace row
@@ -104,9 +110,10 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 		data.getDatasourceCategories().clear();
 		data.getDatasourceCategories().addAll(data.getCategoriesByDatasources().values());
 
-		// Resolve the vertical deterministically from the accumulated categories
+		// Resolve the vertical deterministically from the accumulated categories and offer names
 		String eprelGroup = data.getEprelDatas() == null ? null : data.getEprelDatas().getProductGroup();
-		VerticalConfig vertical = verticalService.getVerticalForCategories(data.getCategoriesByDatasources(), eprelGroup);
+		VerticalConfig vertical = verticalService.getVerticalForProduct(data.getCategoriesByDatasources(),
+				data.getOfferNames(), eprelGroup);
 
 		if (vertical != null) {
 			if (data.getVertical() != null && !vertical.getId().equals(data.getVertical())) {

@@ -474,6 +474,11 @@ verticale gagne si ses voix pour dépassent strictement ses voix contre, et le g
 choix ouverts et populations touchées : [verticals/README.md](../verticals/README.md). La `nature` est calculée
 après, sans changement.
 
+Puis les titres (GOU-3313) : `VerticalsConfigService.getVerticalForProduct` retire la verticale des catégories quand plus
+de la moitié des `offerNames` distincts (normalisés comme les catégories) contiennent un `excludingPatternsFromTitles`
+de la verticale sans `keepingPatternsFromTitles`, sauf si le groupe EPREL la confirme. Le titre d'un fragment entrant
+est ajouté par `NamesAggregationService`, après ce service : il compte à l'agrégation suivante.
+
 Après la verticale, `onProduct` calcule `nature` (`ProductNature`, GOU-2233) avec
 `VerticalsConfigService.getNatureForCategories`, à partir des `datasourceCategories` normalisées. Clés de
 `verticals/_default.yml` : `natureNeutralCategoryFragments`, fragments retirés de chaque catégorie avant la recherche ;

@@ -136,7 +136,7 @@ i18n:
 # conditioners (Regulation 626/2011), nor are the purifiers, hoods and hair dryers filed under a matched category.
 # No VENTILATEUR, FIXE or POMPE A CHALEUR token: matched categories contain them ("CLIMATISEUR ET VENTILATEUR",
 # "CLIMATISEUR FIXE"). Indoor or outdoor units sold alone and VRF units have no category of their own: they are
-# read in the titles, which the category vote does not see.
+# read in the titles (excludingPatternsFromTitles below).
 excludingTokensFromCategoriesMatching:
   - RAFRAICHISSEUR
   - PURIFICATEUR
@@ -146,6 +146,24 @@ excludingTokensFromCategoriesMatching:
   - COIFFURE
   - SECHE-SERVIETTE
   - RADIATEUR
+
+# Title rule (GOU-3313): the vertical is dropped when more than half of the distinct offer names (upper case, no accent)
+# contain one of these Java regular expressions and none of the keeping ones, unless the EPREL group is airconditioners
+# (an indoor unit registered in EPREL, such as Daikin FTXM35A, stays). Out: indoor or outdoor units sold alone, VRF/VRV
+# (DRV in French) units, covers. A split set names both units ("UNITE EXTERIEURE ET INTERIEURE", "1 UNITE INTERIEURE
+# + 2 UNITES") and stays, as does a monobloc "sans unite exterieure". Replay of 2026-12-01: verticals/README.md.
+excludingPatternsFromTitles:
+  - '\bUNITE (INTERIEURE|EXTERIEURE)\b'
+  - '\b(DRV|VRF|VRV)\b'
+  - '\bBACHE\b'
+  - '\bHOUSSE\b'
+keepingPatternsFromTitles:
+  - '\bENSEMBLE\b'
+  - '\bKIT\b'
+  - '\bSET\b'
+  - 'SANS UNITE EXTERIEURE'
+  - '\bUNITE (INTERIEURE|EXTERIEURE)\b.*(\bET|\+) ?(\d+ )?UNITES?\b'
+  - '\bUNITE (INTERIEURE|EXTERIEURE) ?(ET|/|\+) ?(INTERIEURE|EXTERIEURE)\b'
 
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
