@@ -126,6 +126,15 @@ genAiPauseDurationMs: 100
 score-cleanup:
   enabled: true
 
+# EPREL matching precision rules (GOU-3278); set a switch to false to turn its rule off without a revert.
+eprel-matching:
+  # A whole-word containment (evidence score 1) needs a product model of at least 7 compact characters.
+  short-word-evidence-guard: true
+  # The EPREL model replaces the product model only on a GTIN match or an equal model.
+  promote-model-on-strong-evidence-only: true
+  # A longer sibling EPREL model named by the offer titles replaces a model match (rejected if several).
+  prefer-titled-sibling: true
+
 remote-file-caching:
   connection-timeout: 30000
   read-timeout: 30000

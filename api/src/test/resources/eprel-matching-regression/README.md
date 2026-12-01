@@ -1,0 +1,36 @@
+# EPREL matching regression set (GOU-3278)
+
+Frozen data of `EprelMatchingRegressionTest`: the 70 model matches controlled by hand in the annex
+`analyse-echantillons` of GOU-3271 (the first 10 model matches of each vertical: smartphones, oven, washing-machine,
+tv, dishwasher, refrigerator, air-conditioner). Verdicts: 63 correct, 4 wrong, 3 doubtful.
+
+## `cases.json`, one case per line
+
+| Field | Content |
+|---|---|
+| `vertical`, `pick` | vertical and pick number of the annex |
+| `verdict`, `note` | control of the annex (`correct`, `faux`, `douteux`) and its comment |
+| `observed` | EPREL number attached in `products-moustik` on 30/11/2026 |
+| `expected` | number expected with the switches of `application.yml` (`null`: rejected) |
+| `pendingLever` | lever of the GOU-3271 analysis expected to fix a wrong match; until then the case keeps `observed` |
+| `product` | catalogue input: GTIN, brand, model, alternate models, MPN, SKU, offer titles |
+| `searchTier`, `candidates` | search strategy and EPREL numbers it returned |
+
+## Extraction (01/12/2026, read-only access)
+
+- **Product**: `products-moustik` on 01/12/2026. `promoteModel` had already replaced the MODEL of 69 products by the
+  EPREL model and moved the catalogue model to `akaModels`. The catalogue model is restored from `akaModels`: the
+  longest alternate model equal to, contained in or containing the EPREL model in compact form (36 cases), else
+  the current MODEL. Three exceptions reproduce the production match: Blackview (smartphones #3) and Samsung
+  (smartphones #4) keep their current MODEL; Valberg (dishwasher #8) drops `WAD929C` from `akaModels`, since that
+  reference names the record 2411709 only and the production match was made on `14S44`.
+- **Candidates**: the model candidates of the search come from `EprelCompletionService` itself (sanitised, in
+  search order). The exact strategy was replayed on `eprel-products` for every candidate that looks like a
+  reference (marketplace SKUs, UUIDs and seller identifiers left out). The other strategies (space-insensitive,
+  prefix, best match, contains) were replayed on a pool of records gathered by prefix queries on the stems of the
+  product and EPREL models, since the read-only access offers no regexp or wildcard query.
+- **Records**: `eprel-records.json` holds the pool (170 records of the vertical groups), reduced to the fields read
+  by the matching. The frozen search service answers the prefix (sibling) and model core (version) lookups from it.
+
+`frozenDataReproduceTheProductionMatchWithEverySwitchOff` checks that the frozen data give the production number of
+all 70 cases with every switch off.
