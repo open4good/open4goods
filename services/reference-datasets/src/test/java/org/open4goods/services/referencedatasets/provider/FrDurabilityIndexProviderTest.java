@@ -13,7 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.commons.services.BarcodeValidationService;
 import org.open4goods.services.referencedatasets.model.ReferenceImportReport;
 import org.open4goods.services.referencedatasets.model.ReferenceRecord;
+import org.open4goods.services.referencedatasets.service.ReferenceGtinService;
 
 /**
  * Reads 23 lines taken from the consolidated files of 2026-11-29 (13 TV, 10 washing machines),
@@ -236,6 +239,67 @@ class FrDurabilityIndexProviderTest {
         assertThat(AbstractDataGouvConsolidationProvider.cleanCell("\t ")).isNull();
         assertThat(AbstractDataGouvConsolidationProvider.brandKey("Miele & Cie. KG"))
                 .isEqualTo(AbstractDataGouvConsolidationProvider.brandKey("MIELE CIE KG"));
+    }
+
+    @Test
+    void tablesMayReadFieldsSetInTheSubclassConstructor() throws IOException {
+        FieldBackedProvider subclass = new FieldBackedProvider(Map.of("Lave-linge", "laundry"), "SHARP");
+        ReferenceImportReport report = new ReferenceImportReport(subclass.id());
+
+        Map<String, ReferenceRecord> records;
+        try (Stream<ReferenceRecord> stream = subclass.read(FIXTURE.resolve("lave-linge.csv"), report)) {
+            records = stream.collect(Collectors.toMap(ReferenceRecord::sourceRecordId, Function.identity()));
+        }
+
+        assertThat(records).hasSize(7);
+        assertThat(records.values()).allSatisfy(r -> assertThat(r.category()).isEqualTo("laundry"));
+        // SHARP is a retailer of this subclass only: no usable brand
+        assertThat(records.get("ES_NFA814TWA").brand()).isNull();
+        assertThat(records.get("869991643680").brand()).isEqualTo("INDESIT");
+        assertThat(report.getRejected()).doesNotContainKey(AbstractDataGouvConsolidationProvider.REJECTED_UNKNOWN_CATEGORY);
+    }
+
+    /** Subclass whose tables come from its own constructor, as a repairability provider may. */
+    private static final class FieldBackedProvider extends AbstractDataGouvConsolidationProvider {
+
+        private final Map<String, String> categories;
+        private final Set<String> retailers;
+
+        FieldBackedProvider(Map<String, String> categories, String retailer) {
+            super(null, new ReferenceGtinService(new BarcodeValidationService()));
+            this.categories = categories;
+            this.retailers = Set.of(retailer);
+        }
+
+        @Override
+        public String id() {
+            return "field-backed";
+        }
+
+        @Override
+        protected List<DataGouvDataset> datasets() {
+            return List.of(FrDurabilityIndexProvider.WASHING_MACHINE);
+        }
+
+        @Override
+        protected Map<String, String> categories() {
+            return categories;
+        }
+
+        @Override
+        protected Set<String> retailers() {
+            return retailers;
+        }
+
+        @Override
+        protected String sourceRecordId(Map<String, String> row, String gtin) {
+            return row.get(COL_ID_MODELE);
+        }
+
+        @Override
+        protected Map<String, String> attributes(Map<String, String> row, ReferenceImportReport report) {
+            return Map.of();
+        }
     }
 
     private ReferenceImportReport report() {

@@ -67,6 +67,9 @@ The owner decided on 2026-11-15 to replace point 1 and to make point 5 precise.
   the run before any write.
 - Records without a usable identifier (brand and model only) are loaded in memory at each run
   and matched against the products of the vertical, as completion services do.
+- A provider that keeps one line per key (the most recent line per vertical and model, as the
+  data.gouv consolidations do) still reads its file as a stream; only its deduplication index
+  stays in memory, bounded by the number of models, not of lines (decision of 2026-12-01, GOU-3306).
 - A dedicated Elasticsearch index `ref-<id>` is created only when a source must be searched at
   scale, as EPREL is (`eprel-products`, brand and model lookups over a large catalogue). The
   source plan states why; the index then follows the original point 1 (versioned index, alias

@@ -52,7 +52,7 @@ import tools.jackson.dataformat.csv.CsvSchema;
  * keeps the most recent line per model, validates the GTIN through {@link ReferenceGtinService}
  * and resolves the producer with a table of brand aliases and own-brand retailers. A subclass
  * declares its datasets, its category table, its record identifier and its attributes; the
- * tables it returns are read by this constructor, so they must be constants.
+ * tables are read once, at first use, so they may depend on the subclass's own fields.
  */
 public abstract class AbstractDataGouvConsolidationProvider implements ReferenceDatasetProvider {
 
@@ -125,9 +125,8 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
             .connectTimeout(Duration.ofSeconds(20))
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
-    private final Map<String, String> brandAliases;
-    private final Set<String> retailers;
-    private final Map<String, String> verticals;
+    /** Normalised lookup tables, built at first use: the constructor calls no overridable method. */
+    private volatile Tables tables;
 
     /**
      * @param remoteFileCachingService downloads the consolidated files
@@ -137,17 +136,38 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
             ReferenceGtinService gtinService) {
         this.remoteFileCachingService = remoteFileCachingService;
         this.gtinService = Objects.requireNonNull(gtinService, "gtinService");
-        Map<String, String> aliases = new HashMap<>();
-        COMMON_BRAND_ALIASES.forEach((raw, brand) -> aliases.put(brandKey(raw), brand));
-        brandAliases().forEach((raw, brand) -> aliases.put(brandKey(raw), brand));
-        this.brandAliases = Map.copyOf(aliases);
-        Set<String> retailerKeys = new LinkedHashSet<>();
-        COMMON_RETAILERS.forEach(raw -> retailerKeys.add(brandKey(raw)));
-        retailers().forEach(raw -> retailerKeys.add(brandKey(raw)));
-        this.retailers = Set.copyOf(retailerKeys);
-        Map<String, String> verticalKeys = new HashMap<>();
-        categories().forEach((category, vertical) -> verticalKeys.put(brandKey(category), vertical));
-        this.verticals = Map.copyOf(verticalKeys);
+    }
+
+    /**
+     * Brand aliases, retailers and verticals, keyed by {@link #brandKey}.
+     *
+     * @param brandAliases common and source producer names to their brand
+     * @param retailers    common and source own-brand retailers
+     * @param verticals    {@code categorie_produit} to target vertical
+     */
+    private record Tables(Map<String, String> brandAliases, Set<String> retailers, Map<String, String> verticals) {
+    }
+
+    /**
+     * Builds the tables from {@link #brandAliases()}, {@link #retailers()} and {@link #categories()}
+     * at first use and keeps them. Two threads may both build them on first use; the result is the
+     * same.
+     */
+    private Tables tables() {
+        Tables current = tables;
+        if (current == null) {
+            Map<String, String> aliases = new HashMap<>();
+            COMMON_BRAND_ALIASES.forEach((raw, brand) -> aliases.put(brandKey(raw), brand));
+            brandAliases().forEach((raw, brand) -> aliases.put(brandKey(raw), brand));
+            Set<String> retailerKeys = new LinkedHashSet<>();
+            COMMON_RETAILERS.forEach(raw -> retailerKeys.add(brandKey(raw)));
+            retailers().forEach(raw -> retailerKeys.add(brandKey(raw)));
+            Map<String, String> verticalKeys = new HashMap<>();
+            categories().forEach((category, vertical) -> verticalKeys.put(brandKey(category), vertical));
+            current = new Tables(Map.copyOf(aliases), Set.copyOf(retailerKeys), Map.copyOf(verticalKeys));
+            tables = current;
+        }
+        return current;
     }
 
     /**
@@ -303,9 +323,12 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
     }
 
     /**
-     * Reads one consolidated file, or every {@code .csv} of a directory. All lines are read first
-     * to keep, per vertical and model, the most recent one ({@code date_calcul}, then
-     * {@code last_modified}); records are then built lazily, which fills the GTIN counters.
+     * Reads one consolidated file, or every {@code .csv} of a directory. The files are read as a
+     * stream, line by line; to keep, per vertical and model, the most recent line
+     * ({@code date_calcul}, then {@code last_modified}), the kept line of each key stays in memory
+     * until the end of the files, so this index is bounded by the number of models, not of lines
+     * (ADR 0021, amendment of 2026-11-15). Records are then built lazily, which fills the GTIN
+     * counters.
      */
     @Override
     public Stream<ReferenceRecord> read(Path source, ReferenceImportReport report) throws IOException {
@@ -355,7 +378,7 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
         if (category == null) {
             return null;
         }
-        return verticals.get(brandKey(category));
+        return tables().verticals().get(brandKey(category));
     }
 
     /** ISO dates compare as text; a missing date is older than any date. */
@@ -445,11 +468,12 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
         if (producer == null) {
             return null;
         }
+        Tables lookup = tables();
         String key = brandKey(producer);
-        if (retailers.contains(key)) {
+        if (lookup.retailers().contains(key)) {
             return null;
         }
-        return brandAliases.getOrDefault(key, producer);
+        return lookup.brandAliases().getOrDefault(key, producer);
     }
 
     /**
