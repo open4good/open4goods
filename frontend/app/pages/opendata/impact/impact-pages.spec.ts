@@ -108,6 +108,9 @@ describe('/opendata/impact hub', () => {
     expect(wrapper.find('[data-testid="impact-no-score"]').text()).toContain(
       'score agrégé'
     )
+    expect(wrapper.find('[data-testid="impact-all-products"]').text()).toBe(
+      frFR.opendata.impact.allProducts
+    )
 
     const jsonLd = JSON.parse(state.head?.().script?.[0]?.innerHTML ?? '{}')
     expect(jsonLd['@type']).toBe('Dataset')
@@ -149,6 +152,20 @@ describe('/opendata/impact/[vertical] page', () => {
     expect(text).toContain(
       'curl -C - -L -O https://data.nudger.fr/impact-dishwasher.zip'
     )
+    // Products without offer and common columns (GOU-3369)
+    expect(text).toContain(frFR.opendata.impact.allProducts)
+    const notes = wrapper.find('[data-testid="impact-column-notes"]').text()
+    const { columnNotes } = frFR.opendata.impact.category
+    for (const column of ['offers_count', 'last_updated', '*_source']) {
+      expect(notes).toContain(column)
+    }
+    for (const note of [
+      columnNotes.offersCount,
+      columnNotes.lastUpdated,
+      columnNotes.sources,
+    ]) {
+      expect(notes).toContain(note)
+    }
 
     const jsonLd = JSON.parse(state.head?.().script?.[0]?.innerHTML ?? '{}')
     expect(jsonLd.dateModified).toBe('2026-11-22T02:55:00Z')
