@@ -15,12 +15,12 @@ image: /images/blog/four-a-vapeur-ou-a-chaleur-tournante/Articles-59-.png
 
 Pour la plupart des foyers, la chaleur tournante suffit : elle cuit tout, vite, sur plusieurs niveaux. Un four à vapeur ne vaut le surcoût que si vous cuisinez souvent du poisson, des légumes ou du pain.
 
-## À retenir
-
+::key-takeaways
 - Chaleur tournante : un ventilateur brasse l'air chaud, cuisson homogène, pour tous les plats.
 - Vapeur : cuisson autour de 100 °C, aliments moelleux, mal adaptée au croustillant.
 - Four combiné (tournante + vapeur) : les deux dans un appareil, plus cher et plus complexe.
 - Un four électrique pèse en moyenne 273 kg CO2e sur son cycle de vie, dont 218 kg à la fabrication : le plus utile est d'acheter un seul four, durable.
+::
 
 ## Quelles différences à l'usage ?
 

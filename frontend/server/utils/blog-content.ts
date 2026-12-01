@@ -22,6 +22,7 @@ import {
   type BlogProductWidget,
   type BlogTvSizeCalculator,
 } from '~~/shared/utils/blog-product-widget'
+import frFR from '~~/i18n/locales/fr-FR.json'
 
 /**
  * Block rule for the `::guide-product-grid{…}` directive (same syntax as the guides, see
@@ -95,6 +96,88 @@ function productWidgetPlugin(md: MarkdownIt): void {
   }
 }
 
+const labels = frFR.docs.blocks
+const CONTENT_BLOCK_OPEN = /^::(key-takeaways|our-pick)\s*$/
+const KEY_FIGURE_DIRECTIVE = /^::key-figure\{([^}]*)\}\s*$/
+
+/**
+ * HTML chain of the text blocks rendered by KeyTakeaways, OurPick and KeyFigure with the MDC chain
+ * (GOU-3263). The posts converted to them keep the plain Markdown they had before: `::key-takeaways`
+ * becomes a `## À retenir` heading (anchor and table of contents included), `::our-pick` a bold
+ * "Notre choix" paragraph followed by the affiliation disclosure, `::key-figure{…}` a paragraph.
+ * The closing `::` of an open block is dropped. Removed with markdown-it (plan GOU-3068, PR 7).
+ */
+function contentBlocksPlugin(md: MarkdownIt): void {
+  md.block.ruler.before(
+    'paragraph',
+    'content_blocks',
+    (state, startLine, _endLine, silent) => {
+      if (state.sCount[startLine]! - state.blkIndent >= 4) {
+        return false
+      }
+      const lineText = (line: number) =>
+        state.src.slice(
+          state.bMarks[line]! + state.tShift[line]!,
+          state.eMarks[line]
+        )
+      const env = state.env as { openContentBlocks?: string[] }
+      const open = (env.openContentBlocks ??= [])
+      const line = lineText(startLine)
+      const block = CONTENT_BLOCK_OPEN.exec(line)?.[1]
+      const figure = KEY_FIGURE_DIRECTIVE.exec(line)?.[1]
+      const closing = /^::\s*$/.test(line) && open.length > 0
+      if (!block && figure === undefined && !closing) {
+        return false
+      }
+      if (silent) {
+        return true
+      }
+      const push = (tag: 'h2' | 'p', content: string) => {
+        const type = tag === 'h2' ? 'heading' : 'paragraph'
+        state.push(`${type}_open`, tag, 1).map = [startLine, startLine + 1]
+        const inline = state.push('inline', '', 0)
+        inline.content = content
+        inline.map = [startLine, startLine + 1]
+        inline.children = []
+        state.push(`${type}_close`, tag, -1)
+      }
+      const escape = (text: string) => text.replace(/[\\`*_[\]<>]/g, '\\$&')
+      let nextLine = startLine + 1
+      if (block === 'key-takeaways') {
+        open.push(block)
+        push('h2', escape(labels.keyTakeaways.title))
+      } else if (block === 'our-pick') {
+        open.push(block)
+        push('p', `**${escape(labels.ourPick.title)}**`)
+      } else if (figure !== undefined) {
+        const attrs: Record<string, string> = {}
+        for (const [, key, value] of figure.matchAll(/([a-z]+)="([^"]*)"/g)) {
+          attrs[key!] = value!
+        }
+        const source = [attrs.source, attrs.date].filter(Boolean).join(', ')
+        const parts = [
+          `**${escape(attrs.value ?? '')}**`,
+          escape(attrs.label ?? ''),
+          source
+            ? `(${escape(labels.keyFigure.source.replace('{source}', source))})`
+            : '',
+        ]
+        if (attrs.value) {
+          push('p', parts.filter(Boolean).join(' '))
+        }
+        if (nextLine < state.lineMax && /^::\s*$/.test(lineText(nextLine))) {
+          nextLine += 1
+        }
+      } else if (open.pop() === 'our-pick') {
+        push('p', escape(labels.ourPick.affiliation))
+      }
+      state.line = nextLine
+      return true
+    },
+    { alt: ['paragraph', 'reference', 'blockquote', 'list'] }
+  )
+}
+
 /**
  * Adds a stable `id` to every H2/H3 (slug of its text, unique within the article: `-2`, `-3`… on
  * duplicates; same ids as the MDC chain, shared/utils/blog-heading-anchors.ts) and turns a
@@ -155,6 +238,7 @@ function headingAnchorAndFigurePlugin(md: MarkdownIt): void {
 
 const markdown = new MarkdownIt({ html: false, linkify: true })
   .use(productWidgetPlugin)
+  .use(contentBlocksPlugin)
   .use(headingAnchorAndFigurePlugin)
 
 export interface BlogContentDoc {

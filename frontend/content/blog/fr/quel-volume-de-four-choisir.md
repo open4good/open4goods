@@ -14,12 +14,12 @@ image: /images/blog/quel-volume-de-four-choisir/Articles-60-.png
 
 Pour la plupart des foyers, un four de 60 à 70 litres suffit ; 40 à 60 litres suffisent pour 1 à 2 personnes. Au 30/11/2026, 59 % des fours du catalogue Nudger dont le volume est connu font déjà 70 à 80 litres : le volume se choisit moins par manque de place que pour ne pas payer et chauffer trop grand.
 
-## À retenir
-
+::key-takeaways
 - 60 à 70 L conviennent à la plupart des foyers ; 40 à 60 L suffisent pour 1 à 2 personnes.
 - Médiane du catalogue : 71 L ; 12 % des fours dépassent 80 L.
 - Un four trop grand chauffe un volume vide à chaque cuisson.
 - Mesurez la niche avant d'acheter : un encastrable se choisit aussi à sa largeur.
+::
 
 ## Quel volume selon la taille du foyer ?
 
@@ -71,7 +71,9 @@ Le widget ci-dessous montre les fours avec offre active, triés par Impact Score
 ::guide-product-grid{vertical="oven" top="3"}
 ::
 
-**Notre choix** : le four en tête du widget ci-dessus (relevé au 30/11/2026), classé selon l'Impact Score et les offres actives, jamais selon un partenariat. Nous sommes rémunérés à l'affiliation quand vous achetez via ces liens.
+::our-pick
+Le four en tête du widget ci-dessus (relevé au 30/11/2026), classé selon l'Impact Score et les offres actives, jamais selon un partenariat.
+::
 
 ## Questions fréquentes
 
