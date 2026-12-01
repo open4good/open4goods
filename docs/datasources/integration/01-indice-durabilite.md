@@ -61,6 +61,10 @@ C'est une donnée réglementaire, affichée en magasin et absente de la plupart 
 | URL du fichier | nom horodaté qui change chaque jour (par exemple `.../20261107-115732/consolidation-etalab-indice-durabilite-televiseur-v-0.1.1-20261107.csv`) ; l'identifiant de ressource, lui, est stable (mise à jour en place) | vérifié |
 | Licence | `lov2` sur le jeu consolidé | vérifié (champ d'attribution seulement) |
 
+Ressources "Consolidation de la dernière version à date du schéma" (vérifiées le 2026-12-01) :
+TV `3df7e799-cba8-4f74-b33c-6d9db9b6361e`, lave-linge `53b4d56e-5e23-4e52-9527-9921ef1934d0`. La
+colonne `categorie_produit` (`Téléviseur`, `Lave-linge`) donne la verticale de chaque ligne.
+
 Résolution de l'URL : URL stable `https://www.data.gouv.fr/api/1/datasets/r/{resourceId}` de
 la ressource "Consolidation de la dernière version à date du schéma". Repli si la ressource
 disparaît : `GET https://www.data.gouv.fr/api/1/datasets/{id}/`, puis choix par `schema.name` et
@@ -91,7 +95,9 @@ Règles :
 1. Si `id_modele` est un GTIN valide : `gtins = {id_modele}`, et `nom_modele` est ajouté aux
    `models`.
 2. Sinon : `gtins = {}`, `models = {id_modele, nom_modele}`, nettoyés : espaces multiples,
-   préfixe numérique suivi de `_`, suffixe `_FR`.
+   préfixe numérique suivi de `_`, suffixe `_FR`. Un `id_modele` numérique à somme fausse n'est
+   pas une référence : seul `nom_modele` est gardé. Mis en œuvre (GOU-3306) : numéro d'article
+   avant (`31021068 - `) ou après (` - 12738480`, `_869991643680`) le modèle, retiré aussi.
 3. Marque : `nom_metteur_sur_le_marche` contient souvent une raison sociale ("Sony France.
    succursale de Sony. Europe B.V.", "Panasonic Marketing Europe GmbH", "HAIER FRANCE"). On
    passe par `BrandService.resolve`, complété par une table d'alias propre à la source dans le
@@ -115,7 +121,7 @@ Nouveaux attributs dans `verticals/src/main/resources/attributes/` :
 | `DURABILITY_INDEX_REPAIRABILITY` | `note_reparabilite` | NUMERIC 0-10 | affichage seul (aucun score) |
 | `DURABILITY_INDEX_RELIABILITY` | `note_fiabilite` | NUMERIC 0-10 | affichage seul (aucun score) |
 | `USAGE_COUNTER_ACCESSIBILITY` | `accessibilite_compteur_usage` | NUMERIC 0-2 | reporté (non créé dans ce lot) |
-| `MINAVAILABILITYSPAREPARTSYEARS` (existant) | **minimum** des `nb_annees_disponibilite_piece_detachee_*` renseignés (durée garantie pour toutes les pièces listées) | NUMERIC | existant |
+| `MINAVAILABILITYSPAREPARTSYEARS` (existant) | **minimum** des `nb_annees_disponibilite_piece_detachee_*` renseignés (durée garantie pour toutes les pièces listées) ; `>11` compte 11, "Non disponible" est ignoré, une classe `<7` rend le minimum inconnu (non émis : 351 lignes TV, 15 lave-linge le 2026-11-29) | NUMERIC | existant |
 
 Normalisation des scores : `scoring.scale` (`ScoreScaleConfig`, défaut 0-5) est l'échelle de
 **sortie** du score, commune à tous les attributs. Pour `DURABILITY_INDEX` et ses sous-notes,
