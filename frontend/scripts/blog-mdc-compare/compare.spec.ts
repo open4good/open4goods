@@ -73,6 +73,15 @@ describe('compareSnapshots', () => {
     ).toEqual(['text:attendu'])
   })
 
+  it('still blocks on a text change after an MDC block printed raw', () => {
+    expect(
+      kinds(
+        { ...base, text: 'A ::nudger-assistant :: B C' },
+        { ...base, text: 'A B D' }
+      )
+    ).toEqual(['text:bloquant'])
+  })
+
   it('reports a widget empty on both sides as expected', () => {
     const empty = { ...base, widgets: [{ name: 'product-grid', empty: true }] }
     expect(kinds(empty, structuredClone(empty))).toEqual([
