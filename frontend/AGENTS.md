@@ -278,3 +278,25 @@ Output: `<slug>-desktop.png`, `<slug>-mobile.png`, `<slug>-mobile-table-N.png`, 
   is sent as `httpCredentials` only to `https://beta.nudger.fr` and never printed in logs or reports.
 - Mobile overflow compares `scrollWidth` to the profile width (390 px), not `innerWidth`, which grows with the content
   on a mobile profile. The cited element is the rightmost one within `scrollWidth` (clipped carousels are ignored).
+
+## Blog MDC flag comparison (GOU-3261)
+
+Manual tool for the switch of the blog body to the MDC chain (plan GOU-3068): renders every article of
+`content/blog/fr/` with `NUXT_PUBLIC_BLOG_MDC_RENDERER` off and on, desktop 1280 px and mobile 375 px, and compares
+the body (`.article-body`): visible text, H2/H3 outline and anchors, links, images (src, alt, displayed), widgets
+(count, empty) and pixels. `quelle-taille-de-tv-choisir-pour-son-salon` (about 41 % of the blog impressions) comes first.
+
+```bash
+pnpm build && pnpm exec playwright install chromium
+pnpm blog:mdc-compare [--only <slug>]... [--out <dir>] [--concurrency 4] [--threshold 0.001]
+pnpm blog:mdc-compare --off <url> --on <url>   # two servers already running (beta, prod)
+```
+
+- Without `--off/--on`, it starts `tests/ci/stub-front-api.mjs` and `.output/server/index.mjs` twice (flag off / on,
+  drafts shown) on free ports of 127.0.0.1:4100-4109, and stops them at the end. Product grids stay empty locally.
+- Output (`blog-mdc-compare-output/`, git-ignored): `report.md`, `report.json`, and `<slug>-<viewport>-{off,on,diff}.png`
+  only for a viewport with a difference. Exit code 1 if an article has a blocking difference.
+- Severity: **bloquant** (status, text, outline, anchors, links, images, widgets, widget emptied or image not displayed
+  with the flag on), **attendu** (same state on both sides, `/_ipx/` image, heading self-link), **cosmétique** (pixels
+  only). Rules: `scripts/blog-mdc-compare/compare.ts` (unit-tested).
+- CI: workflow `Blog MDC comparison` (`workflow_dispatch`), report and screenshots as the `blog-mdc-compare` artifact.
