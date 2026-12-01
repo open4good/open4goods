@@ -1,5 +1,6 @@
 import { defineComponent, h, type FunctionalComponent } from 'vue'
 
+import ContentBarChart from '~/components/content/ContentBarChart.vue'
 import DocsContentLink from '~/components/docs/DocsContentLink.vue'
 import ProductCardEmbed from '~/components/product/ProductCardEmbed.vue'
 import ProductEmbed from '~/components/product/ProductEmbed.vue'
@@ -42,6 +43,7 @@ export function createContentComponents() {
     ProductEmbed,
     BrandShareChart,
     GuideProductGrid,
+    'bar-chart': ContentBarChart,
     h1: MarkdownH1,
     a: SafeDocsContentLink,
   }

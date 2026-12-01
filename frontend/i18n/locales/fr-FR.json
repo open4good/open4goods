@@ -3808,6 +3808,15 @@
     "empty": "Aucun critère disponible pour le moment."
   },
   "docs": {
+    "barChart": {
+      "caption": "Données du graphique",
+      "labelHeader": "Libellé",
+      "valueHeader": "Valeur",
+      "valueHeaderWithUnit": "Valeur ({unit})",
+      "source": "Source : {source}",
+      "sourceWithDate": "Source : {source}, relevé du {date}",
+      "date": "Relevé du {date}"
+    },
     "labels": {
       "documentation": "Documentation",
       "loading": "Chargement de la documentation",

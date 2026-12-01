@@ -213,6 +213,48 @@ In a guide Markdown file:
 ::
 ```
 
+### Bar chart (`::bar-chart`)
+
+`ContentBarChart.vue` (GOU-3264), registered in `createContentComponents()`
+(`app/components/docs/content-components.ts`) for the guides and the blog articles rendered by
+MDC (`blogMdcRenderer`): bars drawn in SVG during SSR, readable without JavaScript, and the same data
+in a table for screen readers (the SVG is `aria-hidden`). No image. The data goes in the YAML
+block of the component:
+
+```md
+::bar-chart
+---
+
+title: Part des fours par volume
+unit: '%'
+label-header: Volume
+source: Catalogue Nudger, 3 068 fours dont le volume est connu
+date: '2026-11-30'
+data:
+
+- label: 60 à 70 L
+  value: 16
+- label: 70 à 80 L
+  value: 59
+
+---
+
+::
+```
+
+| Field          | Notes                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| `data`         | Required. `label` and `value` (number, 0 or more) per bar, in display order. Bars scale on the largest value. |
+| `title`        | Caption above the chart and of the table.                                                                     |
+| `unit`         | Appended to each value (`59 %`) and to the value column header.                                               |
+| `source`       | Shown under the chart: `Source : ...`.                                                                          |
+| `date`         | `YYYY-MM-DD` (quoted) is shown as `30/11/2026`; any other text as written.                                    |
+| `label-header` | Header of the label column of the table (default `Libellé`).                                                  |
+
+An entry without a label or with a missing, negative or non-numeric value is dropped (a missing
+value is not drawn as zero); without any valid entry, nothing is rendered. Example: draft
+`content/blog/fr/demonstration-blocs-mdc.md` (beta only).
+
 Inside `BuyingGuideRenderer`, `BrandShareChart` and `GuideProductGrid` can omit
 `vertical`; they receive the category `verticalId` from guide context. Keep
 passing `vertical` for standalone docs pages where no guide context exists.

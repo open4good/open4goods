@@ -3901,6 +3901,15 @@
     "empty": "No criteria available yet."
   },
   "docs": {
+    "barChart": {
+      "caption": "Chart data",
+      "labelHeader": "Label",
+      "valueHeader": "Value",
+      "valueHeaderWithUnit": "Value ({unit})",
+      "source": "Source: {source}",
+      "sourceWithDate": "Source: {source}, as of {date}",
+      "date": "As of {date}"
+    },
     "labels": {
       "documentation": "Documentation",
       "loading": "Loading documentation",

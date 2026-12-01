@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 
+import ContentBarChart from '~/components/content/ContentBarChart.vue'
 import {
   SafeDocsContentLink,
   createContentComponents,
@@ -38,5 +39,9 @@ describe('content components', () => {
 
   it('shares the safe link with the docs renderers', () => {
     expect(createContentComponents().a).toBe(SafeDocsContentLink)
+  })
+
+  it('renders the bar charts of the blog and the guides (GOU-3264)', () => {
+    expect(createContentComponents()['bar-chart']).toBe(ContentBarChart)
   })
 })
