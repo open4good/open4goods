@@ -4,11 +4,9 @@ import MDCRenderer from '@nuxtjs/mdc/runtime/components/MDCRenderer.vue'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 
-import KeyFigure from './KeyFigure.vue'
-import KeyTakeaways from './KeyTakeaways.vue'
-import OurPick from './OurPick.vue'
+import { createContentComponents } from '~/components/docs/content-components'
 
-/** Parses MDC source and renders it as <ContentRenderer> does (MDCRenderer), with the three blocks registered. */
+/** Parses MDC source and renders it as <ContentRenderer> does (MDCRenderer), with the component map of the guides and the blog. */
 const renderMarkdown = async (source: string) => {
   const { body } = await parseMarkdown(source)
   return mountSuspended(
@@ -16,7 +14,7 @@ const renderMarkdown = async (source: string) => {
       setup: () => () =>
         h(MDCRenderer, {
           body,
-          components: { KeyTakeaways, KeyFigure, OurPick },
+          components: createContentComponents(),
         }),
     })
   )
