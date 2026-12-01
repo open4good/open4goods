@@ -21,50 +21,34 @@ import { mapValues } from '../runtime'
 export interface ProductSourceDto {
   /**
    * Datasource name, as used by datasourceCodes and by the attribute sourcing datasourceName
-   * @type {string}
-   * @memberof ProductSourceDto
    */
   name?: string
   /**
    * Portal URL of the source, absent when unknown
-   * @type {string}
-   * @memberof ProductSourceDto
    */
   portalUrl?: string | null
   /**
    * Licence under which the data of the source is reused, absent when the source does not state one
-   * @type {string}
-   * @memberof ProductSourceDto
    */
   license?: string | null
   /**
    * URL of the licence text, absent when the source does not state one
-   * @type {string}
-   * @memberof ProductSourceDto
    */
   licenseUrl?: string | null
   /**
    * Text crediting the source, absent when the source does not state one
-   * @type {string}
-   * @memberof ProductSourceDto
    */
   attribution?: string | null
   /**
    * URL of the record of the source this product was enriched from, absent when unknown
-   * @type {string}
-   * @memberof ProductSourceDto
    */
   recordUrl?: string | null
   /**
    * Last update of that record as stated by the source, epoch milliseconds, absent when the source does not state it
-   * @type {number}
-   * @memberof ProductSourceDto
    */
   sourceUpdatedAt?: number | null
   /**
    * When Nudger read that record, epoch milliseconds, absent without record
-   * @type {number}
-   * @memberof ProductSourceDto
    */
   retrievedAt?: number | null
 }
@@ -91,14 +75,48 @@ export function ProductSourceDtoFromJSONTyped(
   }
   return {
     name: json['name'] == null ? undefined : json['name'],
-    portalUrl: json['portalUrl'] == null ? undefined : json['portalUrl'],
-    license: json['license'] == null ? undefined : json['license'],
-    licenseUrl: json['licenseUrl'] == null ? undefined : json['licenseUrl'],
-    attribution: json['attribution'] == null ? undefined : json['attribution'],
-    recordUrl: json['recordUrl'] == null ? undefined : json['recordUrl'],
+    portalUrl:
+      json['portalUrl'] === undefined
+        ? undefined
+        : json['portalUrl'] === null
+          ? null
+          : json['portalUrl'],
+    license:
+      json['license'] === undefined
+        ? undefined
+        : json['license'] === null
+          ? null
+          : json['license'],
+    licenseUrl:
+      json['licenseUrl'] === undefined
+        ? undefined
+        : json['licenseUrl'] === null
+          ? null
+          : json['licenseUrl'],
+    attribution:
+      json['attribution'] === undefined
+        ? undefined
+        : json['attribution'] === null
+          ? null
+          : json['attribution'],
+    recordUrl:
+      json['recordUrl'] === undefined
+        ? undefined
+        : json['recordUrl'] === null
+          ? null
+          : json['recordUrl'],
     sourceUpdatedAt:
-      json['sourceUpdatedAt'] == null ? undefined : json['sourceUpdatedAt'],
-    retrievedAt: json['retrievedAt'] == null ? undefined : json['retrievedAt'],
+      json['sourceUpdatedAt'] === undefined
+        ? undefined
+        : json['sourceUpdatedAt'] === null
+          ? null
+          : json['sourceUpdatedAt'],
+    retrievedAt:
+      json['retrievedAt'] === undefined
+        ? undefined
+        : json['retrievedAt'] === null
+          ? null
+          : json['retrievedAt'],
   }
 }
 
