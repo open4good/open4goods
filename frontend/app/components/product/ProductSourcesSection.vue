@@ -45,6 +45,27 @@
             {{ t('product.sources.license', { license: source.license }) }}
           </template>
         </p>
+
+        <p
+          v-if="source.updatedAt || source.recordUrl"
+          class="product-sources__record"
+        >
+          <span v-if="source.updatedAt" class="product-sources__updated-at">
+            {{ t('product.sources.updatedAt', { date: source.updatedAt }) }}
+          </span>
+          <a
+            v-if="source.recordUrl"
+            :href="source.recordUrl"
+            target="_blank"
+            rel="nofollow noopener noreferrer"
+            class="product-sources__record-link"
+            :aria-label="
+              t('product.sources.recordAriaLabel', { source: source.name })
+            "
+          >
+            {{ t('product.sources.record') }}
+          </a>
+        </p>
       </li>
     </ul>
   </section>
@@ -54,7 +75,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProductSectionHeader from '~/components/product/ProductSectionHeader.vue'
-import { attributedProductSources } from '~/composables/useProductSources'
+import {
+  attributedProductSources,
+  formatSourceDate,
+} from '~/composables/useProductSources'
 import type { ProductSourceDto } from '~~/shared/api-client'
 
 type DisplayedSource = {
@@ -63,6 +87,8 @@ type DisplayedSource = {
   license: string | null
   licenseUrl: string | null
   attribution: string | null
+  recordUrl: string | null
+  updatedAt: string | null
 }
 
 const props = withDefaults(
@@ -80,7 +106,7 @@ const props = withDefaults(
   }
 )
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const text = (value: string | null | undefined) => {
   const trimmed = typeof value === 'string' ? value.trim() : ''
@@ -102,6 +128,9 @@ const displayedSources = computed<DisplayedSource[]>(() =>
         license: text(source.license),
         licenseUrl: text(source.licenseUrl),
         attribution: text(source.attribution),
+        // Record the product was enriched from (GOU-3302).
+        recordUrl: text(source.recordUrl),
+        updatedAt: formatSourceDate(source.sourceUpdatedAt, locale.value),
       },
     ]
   })
@@ -145,7 +174,8 @@ a.product-sources__name {
 }
 
 .product-sources__attribution,
-.product-sources__license {
+.product-sources__license,
+.product-sources__record {
   margin: 0;
   font-size: 0.85rem;
   color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
@@ -153,5 +183,15 @@ a.product-sources__name {
 
 .product-sources__license a {
   color: inherit;
+}
+
+.product-sources__record {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.product-sources__record-link {
+  color: rgb(var(--v-theme-primary));
 }
 </style>

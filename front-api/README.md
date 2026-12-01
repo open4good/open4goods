@@ -444,7 +444,8 @@ networks, merchants without an active offer and duplicate domains.
 ## Source attribution
 
 `datasources.sources` of a product (GOU-2302) lists each source once: `name`,
-`portalUrl`, `license`, `licenseUrl` and `attribution`, sorted by name. The
+`portalUrl`, `license`, `licenseUrl`, `attribution`, `recordUrl`,
+`sourceUpdatedAt` and `retrievedAt`, sorted by name. The
 attribute sourcing (`ProductSourcedAttributeDto.datasourceName`) references it
 by name; the frontend sourcing tooltip and the "Sources" block of the product
 page read it.
@@ -472,6 +473,13 @@ page read it.
 - **When**: at startup then hourly, never in a user request. On failure the
   previous snapshot is kept; until the first success the sources are listed
   without licence.
+- **Record** (GOU-3302): a credited source also gets `recordUrl`,
+  `sourceUpdatedAt` and `retrievedAt` (epoch milliseconds) from
+  `Product.sourceAttributions`, the record the reference projection enriched the
+  product from; `null` without attribution, and never for a source that is not
+  credited. A source holding an attribution is listed even without a
+  `datasourceCodes` key. The product page shows the update date and a link to
+  the record next to the licence.
 
 ## Google CSS dry run
 

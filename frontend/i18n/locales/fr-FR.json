@@ -2632,7 +2632,10 @@
           "noConflicts": "Aucun conflit détecté"
         },
         "tooltipAriaLabel": "Afficher les détails de sourcing",
-        "license": "Licence : {license}"
+        "license": "Licence : {license}",
+        "updatedAt": "Mis à jour le {date}",
+        "record": "Voir l'enregistrement",
+        "recordAriaLabel": "Voir l'enregistrement de la source {source}"
       },
       "audit": {
         "title": "Audit des attributs indexés",
@@ -2680,7 +2683,10 @@
     "sources": {
       "title": "Sources des données",
       "subtitle": "Les informations de cette fiche proviennent de ces sources. Leur licence et leur mention d'attribution sont indiquées quand elles les précisent.",
-      "license": "Licence : {license}"
+      "license": "Licence : {license}",
+      "updatedAt": "Mis à jour le {date}",
+      "record": "Voir l'enregistrement",
+      "recordAriaLabel": "Voir l'enregistrement de la source {source}"
     },
     "hero": {
       "aiSummary": {

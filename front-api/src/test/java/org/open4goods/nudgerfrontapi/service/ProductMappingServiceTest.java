@@ -39,6 +39,7 @@ import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.GtinInfo;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductTexts;
@@ -242,6 +243,15 @@ class ProductMappingServiceTest {
         product.getDatasourceCodes().put("icecat.biz", 10L);
         product.getDatasourceCodes().put("fr-indice-durabilite", 20L);
         product.getDatasourceCodes().put(Product.ICECAT_MISS_CODE, 30L);
+        // GOU-3302: the record of a credited source is exposed, never the one of a source that is not credited.
+        product.getSourceAttributions().put("fr-indice-durabilite", new SourceAttribution("3600000000001",
+                "https://www.data.gouv.fr/fr/datasets/indice-de-durabilite/#3600000000001", 1_764_460_800_000L,
+                1_764_547_200_000L, "h1"));
+        product.getSourceAttributions().put("icecat.biz",
+                new SourceAttribution("1", "https://icecat.biz/p/1", 1L, 2L, "h2"));
+        // Attributed without datasource code: still listed.
+        product.getSourceAttributions().put("fr-indice-reparabilite",
+                new SourceAttribution("42", null, null, 3L, "h3"));
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
         ProductDto dto = newService(attributionService)
@@ -250,7 +260,10 @@ class ProductMappingServiceTest {
         assertThat(dto.datasources().sources()).containsExactly(
                 new ProductSourceDto("fr-indice-durabilite", "https://www.data.gouv.fr/fr/datasets/indice-de-durabilite/",
                         "Licence Ouverte 2.0", "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
-                        "Producteurs, via data.gouv.fr"),
+                        "Producteurs, via data.gouv.fr",
+                        "https://www.data.gouv.fr/fr/datasets/indice-de-durabilite/#3600000000001",
+                        1_764_460_800_000L, 1_764_547_200_000L),
+                new ProductSourceDto("fr-indice-reparabilite", null, null, null, null),
                 new ProductSourceDto("icecat.biz", null, null, null, null));
     }
 
