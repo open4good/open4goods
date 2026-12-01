@@ -3,6 +3,11 @@ import MarkdownIt from 'markdown-it'
 import { queryCollection } from '@nuxt/content/server'
 
 import type { BlogPostDto, BlogTagDto } from '~~/shared/api-client'
+import type {
+  BlogArticleDocument,
+  BlogDocumentBody,
+  BlogMinimarkNode,
+} from '~~/shared/utils/blog-document'
 import {
   PRODUCT_WIDGET_DIRECTIVE,
   parseProductWidgetAttributes,
@@ -165,6 +170,8 @@ export interface BlogContentDoc {
   published: boolean
   image?: string
   rawbody: string
+  /** Parsed body (minimark), rendered by <ContentRenderer> behind `blogMdcRenderer`. */
+  body?: BlogDocumentBody
 }
 
 export const slugFromPath = (path: string): string =>
@@ -189,18 +196,15 @@ const toEpochMs = (value: string | null): number | null => {
 export function resolveRelativeImageSrc(html: string, slug: string): string {
   return html.replace(
     /(<img[^>]*\ssrc=")([^"]+)(")/g,
-    (match, prefix: string, src: string, suffix: string) => {
-      if (
-        src.startsWith('/') ||
-        src.startsWith('#') ||
-        /^[a-z][a-z0-9+.-]*:/i.test(src)
-      ) {
-        return match
-      }
-      return `${prefix}/images/blog/${slug}/${src}${suffix}`
-    }
+    (_match, prefix: string, src: string, suffix: string) =>
+      `${prefix}${resolveRelativeSrc(src, slug)}${suffix}`
   )
 }
+
+const resolveRelativeSrc = (src: string, slug: string): string =>
+  src.startsWith('/') || src.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(src)
+    ? src
+    : `/images/blog/${slug}/${src}`
 
 /**
  * Renders a post's Markdown body to the sanitizer-ready HTML string BlogPostDto.body has always
@@ -265,19 +269,69 @@ export async function findBlogDocBySlug(
   return docs.find(doc => slugFromPath(doc.path) === slug) ?? null
 }
 
+const toBlogPostMeta = (doc: BlogContentDoc): Omit<BlogPostDto, 'body'> => ({
+  url: slugFromPath(doc.path),
+  title: doc.title,
+  author: doc.author,
+  summary: doc.description,
+  category: doc.tags,
+  image: doc.image,
+  createdMs: toEpochMs(doc.date) ?? undefined,
+  modifiedMs: toEpochMs(doc.updatedAt) ?? undefined,
+})
+
 export async function toBlogPostDto(doc: BlogContentDoc): Promise<BlogPostDto> {
-  const slug = slugFromPath(doc.path)
-  return {
-    url: slug,
-    title: doc.title,
-    author: doc.author,
-    summary: doc.description,
-    body: renderBody(doc.rawbody, slug),
-    category: doc.tags,
-    image: doc.image,
-    createdMs: toEpochMs(doc.date) ?? undefined,
-    modifiedMs: toEpochMs(doc.updatedAt) ?? undefined,
+  const meta = toBlogPostMeta(doc)
+  return { ...meta, body: renderBody(doc.rawbody, meta.url!) }
+}
+
+/**
+ * Applies to the parsed body what renderBody applies to the HTML string: relative image paths are
+ * resolved under /images/blog/{slug}/ and the `[assistant]` paragraph becomes a `nudger-assistant`
+ * element, rendered in its place by the blog component map.
+ */
+function prepareDocumentNode(
+  node: BlogMinimarkNode,
+  slug: string
+): BlogMinimarkNode {
+  if (typeof node === 'string' || !Array.isArray(node)) {
+    return node
   }
+  const [tag, props, ...children] = node
+  if (tag === 'p' && children.length === 1 && children[0] === '[assistant]') {
+    return ['nudger-assistant', {}]
+  }
+  const nextProps =
+    tag === 'img' && typeof props?.src === 'string'
+      ? { ...props, src: resolveRelativeSrc(props.src, slug) }
+      : props
+  return [
+    tag,
+    nextProps,
+    ...children.map(child => prepareDocumentNode(child, slug)),
+  ]
+}
+
+/**
+ * The post with its parsed body instead of the HTML string (`runtimeConfig.public.blogMdcRenderer`,
+ * GOU-3260): same metadata as toBlogPostDto, `document.body` rendered by <ContentRenderer>.
+ */
+export type BlogArticleDocumentDto = Omit<BlogArticleDto, 'body'> & {
+  document: BlogArticleDocument
+}
+
+export function toBlogArticleDocumentDto(
+  doc: BlogContentDoc
+): BlogArticleDocumentDto {
+  const meta = toBlogPostMeta(doc)
+  const body: BlogDocumentBody = {
+    type: 'minimark',
+    value: (doc.body?.value ?? []).map(node =>
+      prepareDocumentNode(node, meta.url!)
+    ),
+    ...(doc.body?.toc ? { toc: doc.body.toc } : {}),
+  }
+  return { ...meta, document: { body } }
 }
 
 export interface BlogSitemapUrl {

@@ -9,6 +9,7 @@ import {
   findBlogDocBySlug,
   listBlogDocs,
   resolveRelativeImageSrc,
+  toBlogArticleDocumentDto,
   toBlogPostDto,
   toBlogTagDtos,
   type BlogContentDoc,
@@ -146,6 +147,55 @@ describe('blog-content', () => {
       )
 
       expect(dto.body).toContain('/images/blog/some-post/cover.png')
+    })
+  })
+
+  describe('toBlogArticleDocumentDto', () => {
+    it('keeps the metadata of toBlogPostDto and serves the parsed body', async () => {
+      const source = doc({
+        path: '/blog/fr/taille-tv',
+        rawbody: '---\ntitle: x\n---\nHello',
+        body: {
+          type: 'minimark',
+          value: [
+            ['p', {}, 'Hello'],
+            ['p', {}, '[assistant]'],
+            ['p', {}, ['img', { src: 'salon.jpg', alt: 'Salon' }]],
+            ['p', {}, ['img', { src: '/images/a.png', alt: '' }]],
+            ['p', {}, ['img', { src: 'https://cdn.example/b.png', alt: '' }]],
+          ],
+          toc: { links: [{ id: 'un', depth: 2, text: 'Un' }] },
+        },
+      })
+
+      const { body: _html, ...meta } = await toBlogPostDto(source)
+      const dto = toBlogArticleDocumentDto(source)
+      const { document, ...documentMeta } = dto
+
+      expect(documentMeta).toEqual(meta)
+      expect('body' in dto).toBe(false)
+      expect(document.body).toEqual({
+        type: 'minimark',
+        value: [
+          ['p', {}, 'Hello'],
+          ['nudger-assistant', {}],
+          [
+            'p',
+            {},
+            ['img', { src: '/images/blog/taille-tv/salon.jpg', alt: 'Salon' }],
+          ],
+          ['p', {}, ['img', { src: '/images/a.png', alt: '' }]],
+          ['p', {}, ['img', { src: 'https://cdn.example/b.png', alt: '' }]],
+        ],
+        toc: { links: [{ id: 'un', depth: 2, text: 'Un' }] },
+      })
+    })
+
+    it('serves an empty body when the document has none', () => {
+      expect(toBlogArticleDocumentDto(doc({})).document.body).toEqual({
+        type: 'minimark',
+        value: [],
+      })
     })
   })
 
