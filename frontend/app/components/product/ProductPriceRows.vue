@@ -155,6 +155,7 @@ import type {
 } from '~~/shared/api-client'
 import {
   formatBestPrice,
+  formatPrice,
   resolveOfferHref,
   AFFILIATE_LINK_REFERRER_POLICY,
   AFFILIATE_LINK_REL,
@@ -165,7 +166,7 @@ const props = defineProps<{
   variant?: 'default' | 'compact'
 }>()
 
-const { t, n, locale } = useI18n()
+const { t, n } = useI18n()
 const {
   extractTokenFromLink,
   isClientContribLink,
@@ -180,64 +181,21 @@ const resolveUrl = (offer: ProductAggregatedPriceDto | undefined) => {
   return resolveOfferHref(offer, affiliationContentPath.value)
 }
 
-const NBSP = '\u00A0'
-const currencySymbolCache = new Map<string, string>()
-
-const resolveCurrencySymbol = (currency?: string | null): string | null => {
-  if (!currency) return null
-  const upperCaseCurrency = currency.toUpperCase()
-  if (currencySymbolCache.has(upperCaseCurrency))
-    return currencySymbolCache.get(upperCaseCurrency) ?? null
-
-  try {
-    const formatter = new Intl.NumberFormat(locale.value, {
-      style: 'currency',
-      currency: upperCaseCurrency,
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-      currencyDisplay: 'symbol',
-    })
-    const symbol =
-      formatter.formatToParts(0).find(part => part.type === 'currency')
-        ?.value ?? upperCaseCurrency
-    currencySymbolCache.set(upperCaseCurrency, symbol)
-    return symbol
-  } catch {
-    currencySymbolCache.set(upperCaseCurrency, upperCaseCurrency)
-    return upperCaseCurrency
-  }
-}
-
+// Always format the numeric price with the shared formatter, like the hero
+// and the price section. The backend `shortPrice` string is built with the
+// server locale (dot decimal, trailing zero dropped, e.g. "1280.5"): it only
+// serves as a last resort when no numeric price is available.
 const formatOfferPrice = (
   offer: ProductAggregatedPriceDto | undefined
 ): string | null => {
   if (!offer) return null
-  const currency = offer.currency
-  const shortPrice = offer.shortPrice?.trim()
-
-  if (shortPrice) {
-    if (!currency) return shortPrice
-    const symbol = resolveCurrencySymbol(currency)
-    if (!symbol) return shortPrice
-
-    const normalised = shortPrice.replace(/\s+/g, ' ').trim()
-    const containsSymbol =
-      normalised.includes(symbol) ||
-      normalised.toUpperCase().includes(currency.toUpperCase())
-    return containsSymbol ? normalised : `${normalised}${NBSP}${symbol}`
-  }
-
   const price = offer.price
-  if (price == null) return null
 
-  if (currency) {
-    try {
-      return n(price, { style: 'currency', currency })
-    } catch {
-      return `${n(price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`.trim()
-    }
+  if (typeof price === 'number' && Number.isFinite(price)) {
+    return formatPrice(price, n, offer.currency ?? undefined)
   }
-  return n(price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+  return offer.shortPrice?.trim() || null
 }
 
 const {

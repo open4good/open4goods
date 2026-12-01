@@ -85,15 +85,32 @@
               size="18"
             />
           </v-btn>
-          <span class="impact-details__indicator">
-            {{ item.label }}
-            <v-icon
-              v-if="item.virtual"
-              :icon="mdiFlaskOutline"
-              size="16"
-              class="ml-2 text-disabled"
-              :title="$t('product.impact.showVirtualScores')"
-            />
+          <span class="impact-details__label-body">
+            <span class="impact-details__indicator">
+              {{ item.label }}
+              <v-icon
+                v-if="item.virtual"
+                :icon="mdiFlaskOutline"
+                size="16"
+                class="ml-2 text-disabled"
+                :title="$t('product.impact.showVirtualScores')"
+              />
+            </span>
+            <!-- Value stacked under the label on phones, where the value
+                 column is hidden to avoid a horizontal scroll. -->
+            <span
+              v-if="hasAttributeValue(item)"
+              class="impact-details__label-value"
+              @click.stop
+            >
+              <ProductAttributeSourcingLabel
+                v-if="item.attributeSourcing"
+                :sourcing="item.attributeSourcing"
+                :value="item.attributeValue"
+                :name="item.label"
+              />
+              <span v-else>{{ item.attributeValue }}</span>
+            </span>
           </span>
         </div>
       </template>
@@ -135,7 +152,8 @@
             size="small"
             class="font-weight-bold"
           >
-            {{ item.scoreOn20.toFixed(1) }} / 20
+            {{ formatScoreOn20(item.scoreOn20) }}
+            <span class="impact-details__score-max">/ 20</span>
           </v-chip>
           <span
             v-else-if="item.notFilled"
@@ -180,6 +198,7 @@ import {
   mdiCircleOutline,
   mdiFlaskOutline,
 } from '@mdi/js'
+import type { DataTableHeader } from 'vuetify'
 import ProductAttributeSourcingLabel from '~/components/product/attributes/ProductAttributeSourcingLabel.vue'
 import ProductImpactSubscoreCard from './ProductImpactSubscoreCard.vue'
 import type { ScoreView } from './impact-types'
@@ -256,7 +275,17 @@ const resolveCoefficientValue = (
   return Math.min(Math.max(numeric, 0), 1)
 }
 
-const { t } = useI18n()
+const { t, n } = useI18n()
+
+// Locale decimal separator ("11,0" in French), like the score of the hero.
+const formatScoreOn20 = (value: number) =>
+  n(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+const hasAttributeValue = (item: TableRow) =>
+  item.rowType !== 'aggregate' &&
+  Boolean(item.attributeValue) &&
+  item.attributeValue !== '—'
+
 const expandedGroups = ref<Set<string>>(new Set())
 const expandedSubscores = ref<string[]>([])
 const showVirtualScores = ref(false)
@@ -301,7 +330,7 @@ const groupedScores = computed(() =>
   buildImpactScoreGroups(displayScores.value, t)
 )
 
-const headers = computed(() => [
+const headers = computed<DataTableHeader<TableRow>[]>(() => [
   {
     key: 'scoreOn20',
     title: t('product.impact.tableHeaders.scoreOn20'),
@@ -317,6 +346,9 @@ const headers = computed(() => [
     key: 'attributeValue',
     title: t('product.impact.tableHeaders.attributeValue'),
     sortable: false,
+    // Hidden on phones, where the value is stacked under the label.
+    headerProps: { class: 'impact-details__col-value' },
+    cellProps: { class: 'impact-details__col-value' },
   },
 ])
 
@@ -705,5 +737,60 @@ watch(
   margin: 0;
   color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
   font-size: 0.95rem;
+}
+
+.impact-details__label-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.impact-details__label-value {
+  display: none;
+}
+
+/* The chip content is a flex box, which drops the space before the span. */
+.impact-details__score-max {
+  margin-inline-start: 0.25em;
+}
+
+/* Phones (360-390px): the three columns needed about 420px. The value column
+ * is hidden and its value stacked under the label, the score drops its "/ 20"
+ * (the column header says it) and the cells get tighter, so the table fits
+ * without a horizontal scroll. */
+@media (max-width: 599.98px) {
+  .impact-details {
+    padding: 1rem 0.75rem;
+  }
+
+  .impact-details__table :deep(.v-data-table__th),
+  .impact-details__table :deep(.v-data-table__td) {
+    padding: 0 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .impact-details__table :deep(.impact-details__col-value) {
+    display: none;
+  }
+
+  .impact-details__label-value {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  }
+
+  .impact-details__label--child {
+    padding-left: 0.5rem;
+  }
+
+  .impact-details__toggle {
+    width: 32px;
+    height: 32px;
+  }
+
+  .impact-details__score-max {
+    display: none;
+  }
 }
 </style>

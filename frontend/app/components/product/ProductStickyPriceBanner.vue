@@ -39,7 +39,7 @@
             variant="tonal"
             :prepend-icon="mdiLeaf"
           >
-            {{ impactScore }}/20
+            {{ formattedImpactScore }}/20
           </v-chip>
 
           <div class="product-sticky-banner__prices">
@@ -71,7 +71,7 @@ import { useI18n } from 'vue-i18n'
 import { mdiLeaf } from '@mdi/js'
 import type { ProductDto } from '~~/shared/api-client'
 
-const { t } = useI18n()
+const { t, n } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -94,6 +94,16 @@ const props = withDefaults(
     product: undefined,
     impactScore: null,
   }
+)
+
+// Locale decimal separator ("8,6/20"), like the score of the hero.
+const formattedImpactScore = computed(() =>
+  props.impactScore == null
+    ? ''
+    : n(props.impactScore, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 1,
+      })
 )
 
 const impactScoreColor = computed(() => {
@@ -121,7 +131,9 @@ defineEmits<{
   backdrop-filter: blur(16px);
   color: rgb(var(--v-theme-text-neutral-strong));
   box-shadow: 0 8px 32px rgba(15, 23, 42, 0.12);
-  display: flex;
+  /* No `display` here: the banner is desktop-only through `d-none d-md-flex`.
+   * Vuetify 4 puts those utilities in a cascade layer without !important, so
+   * an unlayered scoped `display: flex` would show it on mobile. */
   align-items: center;
   border-bottom: 1px solid rgba(var(--v-theme-border-primary-strong), 0.15);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);

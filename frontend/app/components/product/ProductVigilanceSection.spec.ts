@@ -210,7 +210,7 @@ describe('ProductVigilanceSection', () => {
     const description = wrapper.find(
       '.product-vigilance__card--quality .product-vigilance__card-description'
     )
-    expect(description.html()).toContain('<strong>8.0</strong>')
+    expect(description.html()).toContain('<strong>8,0</strong>')
   })
 
   it('humanizes a raw attribute key instead of showing it verbatim when no name or config is available', async () => {

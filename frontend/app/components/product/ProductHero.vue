@@ -106,9 +106,7 @@
                     :vertical-plural-name="verticalPluralName"
                     size="lg"
                     :banner="true"
-                    :brand="productBrandName"
-                    :model="productModelName"
-                    :category="productVerticalName"
+                    :category="verticalPluralName"
                     :ranking="impactScoreV2 ? null : ecoscoreRanking"
                     :count="impactScoreV2 ? null : ecoscoreCount"
                     :v2="impactScoreV2"
@@ -468,9 +466,6 @@ const handleCloseInlineGallery = () => {
   showInlineGallery.value = false
 }
 
-const productVerticalName = computed(() =>
-  normalizeString(props.product.names?.seoName)
-)
 const productBrandName = computed(() =>
   normalizeString(props.product.identity?.brand)
 )

@@ -314,4 +314,27 @@ describe('ProductHero', () => {
     ).toBe('climatiseurs')
     await wrapper.unmount()
   })
+
+  it('does not repeat the product name of the h1 in the impact score banner', async () => {
+    const wrapper = await mountSuspended(ProductHero, {
+      props: {
+        product: {
+          ...baseProduct,
+          names: { seoName: 'Orbit X1' },
+        },
+        breadcrumbs: [{ title: 'Category' }],
+        popularAttributes: [],
+        hasCategory: true,
+        impactScore: 14,
+        verticalPluralName: 'climatiseurs',
+      },
+      global: { plugins: [createI18nInstance()], stubs },
+    })
+
+    const banner = wrapper.get('.impact-score-stub')
+    expect(banner.attributes('brand')).toBeUndefined()
+    expect(banner.attributes('model')).toBeUndefined()
+    expect(banner.attributes('category')).toBe('climatiseurs')
+    await wrapper.unmount()
+  })
 })

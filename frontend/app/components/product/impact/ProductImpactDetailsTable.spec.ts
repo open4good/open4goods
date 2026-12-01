@@ -65,6 +65,7 @@ const VDataTableStub = defineComponent({
         { class: 'v-data-table-stub' },
         items.value.map(item =>
           h('div', { class: `row row-${item.rowType ?? 'unknown'}` }, [
+            slots['item.scoreOn20']?.({ item }),
             slots['item.label']?.({ item }),
             slots['item.attributeValue']?.({ item }),
             slots['item.lifecycle']?.({ item }),
@@ -292,5 +293,78 @@ describe('ProductImpactDetailsTable', () => {
     expect(virtualRow).toBeDefined()
     expect(realRow?.virtual).toBeFalsy()
     expect(virtualRow?.virtual).toBe(true)
+  })
+
+  it('formats the score with the locale and stacks the value under the label for phones', async () => {
+    const scores: ScoreView[] = [
+      {
+        id: 'ENERGY_CLASS',
+        label: 'Energy class',
+        on20: 7,
+        relativeValue: null,
+        attributeValue: 'E',
+        participateInScores: [],
+      },
+    ]
+
+    const wrapper = mountComponent(scores)
+    await nextTick()
+
+    const subscoreRow = wrapper.get('.row-subscore')
+    expect(subscoreRow.get('.v-chip-stub').text()).toBe('7.0 / 20')
+    expect(subscoreRow.get('.impact-details__label-value').text()).toBe('E')
+    // Aggregate rows have no value of their own.
+    expect(
+      wrapper
+        .get('.row-aggregate')
+        .find('.impact-details__label-value')
+        .exists()
+    ).toBe(false)
+
+    const headers = (
+      wrapper.findComponent({ name: 'VDataTableStub' }).props('headers') as {
+        key: string
+        headerProps?: { class?: string }
+        cellProps?: { class?: string }
+      }[]
+    ).find(header => header.key === 'attributeValue')
+    expect(headers?.headerProps?.class).toBe('impact-details__col-value')
+    expect(headers?.cellProps?.class).toBe('impact-details__col-value')
+  })
+
+  it('uses the French decimal comma for the score', async () => {
+    const frI18n = createI18n({
+      legacy: false,
+      locale: 'fr-FR',
+      missingWarn: false,
+      fallbackWarn: false,
+      messages: { 'fr-FR': {} },
+    })
+    const wrapper = mount(ProductImpactDetailsTable, {
+      props: {
+        scores: [
+          {
+            id: 'WARRANTY',
+            label: 'Garantie',
+            on20: 11,
+            relativeValue: null,
+            participateInScores: [],
+          },
+        ],
+      },
+      global: {
+        plugins: [frI18n],
+        stubs: {
+          'v-data-table': VDataTableStub,
+          'v-btn': VBtnStub,
+          'v-icon': VIconStub,
+          'v-chip': VChipStub,
+          ProductAttributeSourcingLabel: ProductAttributeSourcingLabelStub,
+        },
+      },
+    })
+    await nextTick()
+
+    expect(wrapper.get('.row-subscore .v-chip-stub').text()).toBe('11,0 / 20')
   })
 })

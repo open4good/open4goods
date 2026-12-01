@@ -178,24 +178,26 @@
         </NuxtLink>
       </div>
 
-      <div class="impact-score-panel__separator" />
-
-      <!-- Center: Brand - Model -->
-      <div class="impact-score-panel__footer-center">
-        <div v-if="brand" class="impact-score-panel__footer-brand">
-          {{ brand }}
+      <!-- Center: Brand - Model, only when given -->
+      <template v-if="brand || model">
+        <div class="impact-score-panel__separator" />
+        <div class="impact-score-panel__footer-center">
+          <div v-if="brand" class="impact-score-panel__footer-brand">
+            {{ brand }}
+          </div>
+          <div v-if="model" class="impact-score-panel__footer-model">
+            {{ model }}
+          </div>
         </div>
-        <div v-if="model" class="impact-score-panel__footer-model">
-          {{ model }}
+      </template>
+
+      <!-- Right: Generation Date, only when given -->
+      <template v-if="formattedDate">
+        <div class="impact-score-panel__separator" />
+        <div class="impact-score-panel__footer-right">
+          <span>{{ formattedDate }}</span>
         </div>
-      </div>
-
-      <div class="impact-score-panel__separator" />
-
-      <!-- Right: Generation Date -->
-      <div class="impact-score-panel__footer-right">
-        <span v-if="formattedDate">{{ formattedDate }}</span>
-      </div>
+      </template>
     </div>
   </div>
 </template>
@@ -553,11 +555,6 @@ const formattedDate = computed(() => {
 .impact-score-panel__context-link {
   color: rgb(var(--v-theme-primary));
   text-decoration: underline;
-}
-
-.impact-score-panel--banner {
-  /* Ensure padding encompasses footer or reset special padding if needed */
-  padding-bottom: 0; /* Footer is at bottom */
 }
 
 .impact-score-panel--flat {
