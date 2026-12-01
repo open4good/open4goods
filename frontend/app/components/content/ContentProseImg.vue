@@ -5,8 +5,8 @@
     :src="src"
     :width="width"
     :height="height"
-    format="avif,webp"
-    sizes="100vw md:768px"
+    format="webp"
+    sizes="xs:100vw md:768px"
     :alt="altText"
     loading="lazy"
     decoding="async"
@@ -29,8 +29,10 @@
  * Image of a blog article or a buying guide (`img` entry of createContentComponents, GOU-3379),
  * also drawn by <ContentFigure>. `width` and `height` are read from the file at build time
  * (config/content-image-dimensions.ts): the space is reserved before the image loads. Local raster
- * images go through IPX in AVIF and WebP; other ones are rendered as written. `decorative`
- * (`![](a.png){decorative}`) forces an empty alt.
+ * images go through IPX in WebP only: IPX encodes AVIF in 2 to 4 s per variant on the SSR server
+ * (GOU-3395). `xs:100vw` gives 320w and 640w variants for mobile; `100vw` without a screen key would
+ * give 1w and 2w. Other images are rendered as written. `decorative` (`![](a.png){decorative}`)
+ * forces an empty alt.
  */
 const props = defineProps<{
   src?: string
