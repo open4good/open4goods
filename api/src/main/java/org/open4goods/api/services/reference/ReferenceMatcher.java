@@ -1,14 +1,19 @@
 package org.open4goods.api.services.reference;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 import org.apache.commons.lang3.StringUtils;
+import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.util.ProductModelCandidateHelper;
 import org.slf4j.Logger;
@@ -19,10 +24,18 @@ import org.slf4j.LoggerFactory;
  * on a page, so an ambiguous case is rejected rather than guessed (P0-5,
  * {@code docs/datasources/integration/README.md} section 3.2).
  *
- * <p>{@link #selectUnique} chooses among the candidates of a search made for one product: GTIN, then brand, then
+ * <ul>
+ * <li>{@link #matchGtin}: the product found under a GTIN of the record, refused when the category of the source
+ * contradicts the vertical of the product ({@code 8698902064415} is a Finlux washing machine at ENERGY STAR and a
+ * Daewoo TV here). Outside a vertical, the GTIN alone attaches the record.</li>
+ * <li>{@link #matchBrandModel}: reverse search for a record without GTIN, among the products of its vertical
+ * ({@link #catalogue}). The brands of both sides go through the same resolution; one product only must carry the
+ * best model evidence.</li>
+ * <li>{@link #selectUnique}: choice among the candidates of a search made for one product: GTIN, then brand, then
  * model label contained in a whole catalogue label. It is the selection of {@code EprelCompletionService}, extracted
  * unchanged (GOU-3303). What is specific to a source (brand equivalences, preferences between records, rule
- * switches) comes with its {@link CandidateView}.
+ * switches) comes with its {@link CandidateView}.</li>
+ * </ul>
  */
 public class ReferenceMatcher {
 
@@ -104,6 +117,146 @@ public class ReferenceMatcher {
 		int score(T candidate, List<String> modelCandidates) {
 			return modelEvidenceScore(model.apply(candidate), modelCandidates, shortWordEvidenceGuard);
 		}
+	}
+
+	/**
+	 * Products of one vertical, indexed by resolved brand for {@link #matchBrandModel}. Build it once per pass with
+	 * {@link #catalogue}.
+	 *
+	 * @param verticalId    vertical of the products
+	 * @param brandResolver resolution applied to the brand of the products and to the brand of the records
+	 * @param byBrand       products with a catalogue brand, by resolved and normalized brand
+	 */
+	public record VerticalCatalogue(String verticalId, UnaryOperator<String> brandResolver,
+			Map<String, List<CatalogueEntry>> byBrand) {
+	}
+
+	/**
+	 * A product of a {@link VerticalCatalogue} with its model labels.
+	 *
+	 * @param product the product
+	 * @param labels  its model and model candidates ({@link ProductModelCandidateHelper#expandedCandidates})
+	 */
+	public record CatalogueEntry(Product product, List<String> labels) {
+	}
+
+	/**
+	 * The brand resolution of the aggregation: {@link BrandService#resolve(String, Map)} with the brand aliases of the
+	 * vertical. A catalogue brand is already canonical, and resolving it again returns it unchanged; applied to both
+	 * sides, it makes "LG Electronics" and "LG" one brand whenever the brand referential knows the synonym.
+	 *
+	 * @param brandService   the brand service
+	 * @param verticalAliases brand aliases of the vertical ({@code VerticalConfig#getBrandsAlias()}), {@code null}
+	 *                        allowed
+	 * @return the resolver to give to {@link #catalogue}
+	 */
+	public static UnaryOperator<String> brandResolver(BrandService brandService, Map<String, String> verticalAliases) {
+		return brand -> brandService.resolve(brand, verticalAliases).getBrandName();
+	}
+
+	/**
+	 * Checks a product found under a GTIN of the record.
+	 *
+	 * @param request the record
+	 * @param product the product found under one of its GTINs, {@code null} when none
+	 * @return {@link ReferenceMatchStatus#MATCHED_GTIN}, {@link ReferenceMatchStatus#CATEGORY_CONFLICT} (with the
+	 *         product, not attached) when the vertical of the record and the vertical of the product are both known and
+	 *         differ, or {@link ReferenceMatchStatus#NO_MATCH} when the product does not carry a GTIN of the record
+	 */
+	public ReferenceMatch<Product> matchGtin(ReferenceMatchRequest request, Product product) {
+		Long productGtin = product == null ? null : numericGtin(product.gtin());
+		if (productGtin == null || request.gtins().stream().map(ReferenceMatcher::numericGtin)
+				.noneMatch(productGtin::equals)) {
+			return ReferenceMatch.noMatch();
+		}
+		if (StringUtils.isNotBlank(request.vertical()) && StringUtils.isNotBlank(product.getVertical())
+				&& !request.vertical().equals(product.getVertical())) {
+			LOGGER.info("Rejecting GTIN match of {}: source category {} contradicts vertical {}", product.gtin(),
+					request.vertical(), product.getVertical());
+			return new ReferenceMatch<>(ReferenceMatchStatus.CATEGORY_CONFLICT, product);
+		}
+		return new ReferenceMatch<>(ReferenceMatchStatus.MATCHED_GTIN, product);
+	}
+
+	/**
+	 * Indexes the products of a vertical for {@link #matchBrandModel}. Products of another vertical, products without
+	 * model label and products without a catalogue brand (blank, or borrowed from an EPREL match only, GOU-3106) are
+	 * left out.
+	 *
+	 * @param verticalId    the vertical
+	 * @param products      its products
+	 * @param brandResolver brand resolution, applied here to the product brands and by {@link #matchBrandModel} to the
+	 *                      record brands; {@link #brandResolver(BrandService, Map)} in production
+	 * @return the catalogue
+	 */
+	public VerticalCatalogue catalogue(String verticalId, Collection<Product> products,
+			UnaryOperator<String> brandResolver) {
+		Map<String, List<CatalogueEntry>> byBrand = new HashMap<>();
+		for (Product product : products) {
+			if (product == null || !Objects.equals(verticalId, product.getVertical())
+					|| product.isBrandOnlyFromEprel()) {
+				continue;
+			}
+			String brand = resolvedBrand(product.brand(), brandResolver);
+			List<String> labels = ProductModelCandidateHelper.expandedCandidates(product);
+			if (brand != null && !labels.isEmpty()) {
+				byBrand.computeIfAbsent(brand, key -> new ArrayList<>()).add(new CatalogueEntry(product, labels));
+			}
+		}
+		return new VerticalCatalogue(verticalId, brandResolver, byBrand);
+	}
+
+	/**
+	 * Reverse search for a record without GTIN: the products of its vertical whose resolved brand equals the
+	 * record's, resolved by the same {@link VerticalCatalogue#brandResolver()}, and whose model or model candidates
+	 * name a model of the record ({@link #modelEvidenceScore}, with the short-word guard). The best model evidence
+	 * must be carried by one product only: several products for one model, or sibling variants named equally
+	 * ("WAN" for "WAN 280" and "WAN 281"), are {@link ReferenceMatchStatus#AMBIGUOUS}.
+	 *
+	 * @param request   the record
+	 * @param catalogue products of the record's vertical
+	 * @return {@link ReferenceMatchStatus#MATCHED_BRAND_MODEL}, {@link ReferenceMatchStatus#AMBIGUOUS}, or
+	 *         {@link ReferenceMatchStatus#NO_MATCH}, also when the record has no vertical, another vertical than the
+	 *         catalogue, no brand or no model
+	 */
+	public ReferenceMatch<Product> matchBrandModel(ReferenceMatchRequest request, VerticalCatalogue catalogue) {
+		if (StringUtils.isBlank(request.vertical()) || catalogue == null
+				|| !request.vertical().equals(catalogue.verticalId()) || request.models().isEmpty()) {
+			return ReferenceMatch.noMatch();
+		}
+		String brand = resolvedBrand(request.brand(), catalogue.brandResolver());
+		if (brand == null) {
+			return ReferenceMatch.noMatch();
+		}
+		int highestScore = 0;
+		List<Product> best = new ArrayList<>();
+		for (CatalogueEntry entry : catalogue.byBrand().getOrDefault(brand, List.of())) {
+			int score = request.models().stream().mapToInt(model -> modelEvidenceScore(model, entry.labels(), true))
+					.max().orElse(0);
+			if (score > highestScore) {
+				highestScore = score;
+				best.clear();
+			}
+			if (score > 0 && score == highestScore) {
+				best.add(entry.product());
+			}
+		}
+		if (best.isEmpty()) {
+			return ReferenceMatch.noMatch();
+		}
+		if (best.size() > 1) {
+			LOGGER.info("Rejecting brand and model match of {} {}: {} products of {} remain", request.brand(),
+					request.models(), best.size(), catalogue.verticalId());
+			return ReferenceMatch.ambiguous();
+		}
+		return new ReferenceMatch<>(ReferenceMatchStatus.MATCHED_BRAND_MODEL, best.getFirst());
+	}
+
+	private static String resolvedBrand(String brand, UnaryOperator<String> brandResolver) {
+		if (StringUtils.isBlank(brand)) {
+			return null;
+		}
+		return ProductModelCandidateHelper.normalizePhrase(brandResolver.apply(brand));
 	}
 
 	/**
