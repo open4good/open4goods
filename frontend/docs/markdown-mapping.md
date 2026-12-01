@@ -339,11 +339,14 @@ release of the `verticals` module.
 
 ## Table of contents in blog articles
 
-`server/utils/blog-content.ts` gives every H2/H3 a stable `id` (slug of its text). When a post has
-at least 3 H2 (`BLOG_TOC_MIN_HEADINGS`), `TheArticle.vue` renders a table of contents built from
-them by `extractBlogToc` (`shared/utils/blog-toc.ts`), server-side: a sticky rail on the left from
-`md` up, a collapsed "Sommaire" panel on mobile. A reading progress bar sits on top of every post.
-No front matter is needed: write `##` titles.
+`server/utils/blog-content.ts` gives every H2/H3 a stable `id`: slug of its text without accents,
+apostrophes or emoji, `-2`, `-3`... on duplicates (`slugifyHeading`,
+`shared/utils/blog-heading-anchors.ts`). These ids are public URLs (`/blog/<slug>#<id>`), indexed
+and shared: do not change the slug. When a post has at least 3 H2 (`BLOG_TOC_MIN_HEADINGS`),
+`TheArticle.vue` renders a table of contents built from them by `extractBlogToc`
+(`shared/utils/blog-toc.ts`), server-side: a sticky rail on the left from `md` up, a collapsed
+"Sommaire" panel on mobile. A reading progress bar sits on top of every post. No front matter is
+needed: write `##` titles.
 
 ## Product widgets in blog articles
 
@@ -422,8 +425,13 @@ instead of the markdown-it HTML string (GOU-3373):
   HTML chain (`toBlogProductWidget`, `toBlogTvSizeCalculator`).
 - Reading time, table of contents and fallback description come from the document
   (`blogDocumentText`, `blogDocumentToc` in `shared/utils/blog-document.ts`).
-- Flag off: the HTML chain above is unchanged. Both chains give the same `<head>` (checked by
-  `tests/ci/blog-mdc-render.spec.ts`).
+- Heading ids and `toc` links are those of the HTML chain (GOU-3388): the `content:file:afterParse`
+  hook of `nuxt.config.ts` replaces MDC's slugs (accents kept, `_` before a leading digit) with
+  `applyBlogHeadingAnchors`, which shares `slugifyHeading` with markdown-it. H4 and below get no
+  id, as in the HTML chain. `server/utils/blog-content.spec.ts` parses every published post with
+  the MDC parser of the build and checks both chains give the same anchors.
+- Flag off: the HTML chain above is unchanged. Both chains give the same `<head>` and heading
+  anchors (checked by `tests/ci/blog-mdc-render.spec.ts`).
 
 ## Blog cover
 

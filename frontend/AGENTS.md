@@ -133,10 +133,10 @@ paragraph, ancestors included).
   filters column and the view toggle.
 - `tests/ci/blog-mdc-render.spec.ts` (GOU-3373) starts the same build a second time with
   `NUXT_PUBLIC_BLOG_MDC_RENDERER=true` (port 4109, `CI_APP_MDC_PORT`). It fails when title, meta,
-  canonical, alternates or JSON-LD differ between both chains on 5 articles, on a 404 or a
-  `Hydration` message, when the product widgets or the TV size calculator are missing, when an
-  in-app navigation does not load the article through `/api/blog/documents`, and on a body hidden
-  without JavaScript.
+  canonical, alternates, JSON-LD or the H2/H3 anchors (body and served `toc`, GOU-3388) differ
+  between both chains on 5 articles, on a 404 or a `Hydration` message, when the product widgets
+  or the TV size calculator are missing, when an in-app navigation does not load the article
+  through `/api/blog/documents`, and on a body hidden without JavaScript.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`).
 - front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
   `tests/ci/fixtures/`; any other route answers 404 and is logged as `unstubbed`. The Nuxt server

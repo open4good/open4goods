@@ -28,6 +28,8 @@ import { vuetifyPalettes } from './config/theme/palettes'
 import { stripHeavyChunkPreloads } from './config/manifest-preload'
 import { createStyleChunkResolver } from './config/style-chunks'
 import { addImageDimensions } from './config/content-image-dimensions'
+import { applyBlogHeadingAnchors } from './shared/utils/blog-heading-anchors'
+import type { BlogDocumentBody } from './shared/utils/blog-document'
 
 /** Hostname of the resource root, or none when the variable is unset or not a valid URL. */
 const resourceHostnames = (value?: string): string[] => {
@@ -747,6 +749,10 @@ export default defineNuxtConfig({
         collection.name === 'blog'
           ? String(content.path ?? '').split('/').filter(Boolean).pop()
           : undefined
+      if (collection.name === 'blog') {
+        // Heading ids and toc of the markdown-it chain, not MDC's slugs (GOU-3388).
+        applyBlogHeadingAnchors(body as BlogDocumentBody)
+      }
       await addImageDimensions(body.value, slug)
     },
     'pages:extend'(pages) {
