@@ -14,6 +14,7 @@ import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.config.yml.EprelMatchingProperties;
 import org.open4goods.commons.services.AbstractCompletionService;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
@@ -271,7 +272,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 
         if (results.size() == 1) {
             EprelProduct onlyResult = results.getFirst();
-            if (hasCompatibleBrand(brand, onlyResult) && hasModelEvidence(onlyResult, modelCandidates)) {
+            if (hasCompatibleBrand(brand, onlyResult, modelCandidates, vertical)
+                    && hasModelEvidence(onlyResult, modelCandidates)) {
                 return Optional.of(onlyResult);
             }
             logger.warn("Rejecting single EPREL result {} for {}: missing brand or model evidence",
@@ -332,7 +334,7 @@ public class EprelCompletionService extends AbstractCompletionService {
             return Optional.empty();
         }
         List<EprelProduct> eligible = candidates.stream()
-                .filter(candidate -> hasCompatibleBrand(brand, candidate))
+                .filter(candidate -> hasCompatibleBrand(brand, candidate, modelCandidates, vertical))
                 .filter(candidate -> hasModelEvidence(candidate, modelCandidates) || hasSameGtin(product.gtin(), candidate))
                 .sorted((left, right) -> compareDeterministicCandidate(right, left, modelCandidates, vertical))
                 .toList();
@@ -617,6 +619,98 @@ public class EprelCompletionService extends AbstractCompletionService {
             return false;
         }
         return numericValue(productGtin) != null && !hasSameGtin(productGtin, candidate);
+    }
+
+    /**
+     * Checks whether the catalogue brand is compatible with the EPREL supplier, or equivalent to it on an equal
+     * model (GOU-3280).
+     *
+     * <p>EPREL registers a product under the brand printed on it ({@code AEG}, {@code Balay}, {@code Rosieres}),
+     * while the catalogue brand is often the one of its group, rewritten by the vertical {@code brandsAlias}
+     * ({@code Electrolux}, {@code Bosch}, {@code Candy}), or the one of a marketplace seller. Such a brand is
+     * accepted only when the EPREL model equals a product model (evidence score 3): an identical reference, not
+     * the brand, proves the product. See {@link #isEquivalentBrand}.
+     *
+     * @param brand catalogue brand
+     * @param candidate EPREL candidate
+     * @param modelCandidates product model labels
+     * @param vertical vertical giving the brand aliases
+     * @return true when the brands are compatible, or equivalent with an equal model
+     */
+    private boolean hasCompatibleBrand(String brand, EprelProduct candidate, List<String> modelCandidates,
+            VerticalConfig vertical) {
+        if (hasCompatibleBrand(brand, candidate)) {
+            return true;
+        }
+        if (!apiProperties.getEprelMatching().isBrandEquivalenceOnEqualModel()
+                || getModelEvidenceScore(candidate, modelCandidates) < EQUAL_MODEL_SCORE
+                || !isEquivalentBrand(brand, candidate.getSupplierOrTrademark(), vertical)) {
+            return false;
+        }
+        logger.info("EPREL supplier {} of {} accepted for brand {} on an equal model",
+                candidate.getSupplierOrTrademark(), candidate.getEprelRegistrationNumber(), brand);
+        return true;
+    }
+
+    /**
+     * Checks whether a catalogue brand and an EPREL supplier name the same manufacturer (GOU-3280): equal in compact
+     * form ({@code De'Longhi} / {@code DELONGHI}), equal once the vertical {@code brandsAlias} applied
+     * ({@code AEG} → {@code Electrolux}), in the same {@code eprel-matching.brand-groups} entry (a supplier such as
+     * {@code HOTPOINT/ARISTON} counts each of its brands), or a catalogue brand listed in
+     * {@code eprel-matching.placeholder-brands}.
+     *
+     * @param brand catalogue brand
+     * @param supplier EPREL supplier or trademark
+     * @param vertical vertical giving the brand aliases
+     * @return true when both name the same manufacturer
+     */
+    boolean isEquivalentBrand(String brand, String supplier, VerticalConfig vertical) {
+        String compactBrand = ProductModelCandidateHelper.compactModel(brand);
+        if (compactBrand == null || StringUtils.isBlank(supplier)) {
+            return false;
+        }
+        EprelMatchingProperties matching = apiProperties.getEprelMatching();
+        if (matching.getPlaceholderBrands().stream().anyMatch(placeholder -> matchesBrandPattern(compactBrand, placeholder))) {
+            return true;
+        }
+        Map<String, String> aliases = vertical == null ? Map.of() : vertical.getBrandsAlias();
+        Set<String> brandKeys = brandKeys(brand, aliases);
+        Set<String> supplierKeys = brandKeys(supplier, aliases);
+        if (supplierKeys.stream().anyMatch(brandKeys::contains)) {
+            return true;
+        }
+        return matching.getBrandGroups().stream()
+                .map(group -> group.stream().map(ProductModelCandidateHelper::compactModel)
+                        .filter(Objects::nonNull).toList())
+                .anyMatch(group -> brandKeys.stream().anyMatch(group::contains)
+                        && supplierKeys.stream().anyMatch(group::contains));
+    }
+
+    /**
+     * Compact forms of a brand: the brand, each brand of a composite name ({@code HOTPOINT/ARISTON}), and their
+     * canonical brand through the vertical aliases.
+     */
+    private static Set<String> brandKeys(String brand, Map<String, String> aliases) {
+        Set<String> keys = new HashSet<>();
+        List<String> names = new ArrayList<>();
+        names.add(brand);
+        names.addAll(List.of(brand.split("/")));
+        for (String name : names) {
+            String trimmed = name.trim();
+            Optional.ofNullable(ProductModelCandidateHelper.compactModel(trimmed)).ifPresent(keys::add);
+            String canonical = aliases == null ? null : aliases.get(trimmed.toUpperCase());
+            Optional.ofNullable(ProductModelCandidateHelper.compactModel(canonical)).ifPresent(keys::add);
+        }
+        return keys;
+    }
+
+    private static boolean matchesBrandPattern(String compactBrand, String pattern) {
+        boolean prefix = pattern.endsWith("*");
+        String compactPattern = ProductModelCandidateHelper.compactModel(prefix ? pattern.substring(0, pattern.length() - 1) : pattern);
+        if (compactPattern == null) {
+            return false;
+        }
+        return prefix ? compactBrand.startsWith(compactPattern) : compactBrand.equals(compactPattern);
     }
 
     /**

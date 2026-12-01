@@ -134,6 +134,9 @@ eprel-matching:
   promote-model-on-strong-evidence-only: true
   # A longer sibling EPREL model named by the offer titles replaces a model match (rejected if several).
   prefer-titled-sibling: true
+  # On an equal model, an equivalent brand (alias, industrial group, placeholder catalogue brand) is accepted
+  # (GOU-3280). The tables (brand-groups, placeholder-brands) default to EprelMatchingProperties.
+  brand-equivalence-on-equal-model: true
 
 remote-file-caching:
   connection-timeout: 30000
