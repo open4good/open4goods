@@ -1,0 +1,28 @@
+# DURABILITY_INDEX_RELIABILITY - sub-note of the French durability index (0 to 10), display only.
+# Emitted under its own key by fr-indice-durabilite (no per-source synonym needed).
+# No participateInScores, no asScore: it never enters a score (GOU-3296, plan 01 section 4).
+key: "DURABILITY_INDEX_RELIABILITY"
+preferredSources:
+  - "fr-indice-durabilite"
+userBetterIs: "GREATER"
+impactBetterIs: "GREATER"
+faIcon: "mdi-shield-check"
+name:
+  default: "Durability index: reliability"
+  fr: "Indice de durabilité : fiabilité"
+filteringType: "NUMERIC"
+suffix:
+  default: "/10"
+synonyms:
+  all:
+  - "DURABILITY_INDEX_RELIABILITY"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+  deleteTokens:
+  - "/10"
+  - "/ 10"
+  - "SUR 10"

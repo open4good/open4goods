@@ -13,6 +13,8 @@
 # ============================================================================
 
 key: "DURABILITY_INDEX"
+preferredSources:
+  - "fr-indice-durabilite"
 userBetterIs: "GREATER"
 impactBetterIs: "GREATER"
 faIcon: "mdi-shield-check"

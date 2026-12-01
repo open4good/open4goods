@@ -1,4 +1,8 @@
 key: "REPAIRABILITY_INDEX"
+preferredSources:
+  - "fr-indice-reparabilite"
+  - "eprel"
+  - "icecat.biz"
 userBetterIs: "GREATER"
 impactBetterIs: "GREATER"
 faIcon: "mdi-tools"
