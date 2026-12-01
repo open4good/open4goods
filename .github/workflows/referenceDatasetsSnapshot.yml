@@ -1,0 +1,83 @@
+name: 📸 Reference datasets snapshot
+run-name: 📸 Reference datasets snapshot ${{ inputs.env }} by @${{ github.actor }}
+
+# Read only: GET /reference-datasets of the api (settings, state and last 5 reports of each reference source, kept in
+# memory until the api restarts) with the environment's admin key, saved as a JSON artifact (GOU-3356). No POST, no
+# SSH, no restart, no deploy concurrency group. Procedure: docs/operations/reference-datasets-snapshot.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "GitHub Environment whose api is read"
+        required: true
+        default: beta
+        type: choice
+        options: [beta]
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.env }}
+    timeout-minutes: 5
+    env:
+      TARGET_ENV: ${{ inputs.env }}
+
+    steps:
+      - name: 📥 GET /reference-datasets
+        id: read
+        shell: bash
+        env:
+          # api `admin-key` (docs/operations/prod-service-secrets.md); masked by GitHub, only sent on stdin to curl.
+          O4G_INTERNAL_API_KEY: ${{ secrets.O4G_INTERNAL_API_KEY }}
+        run: |
+          set -euo pipefail
+          case "${TARGET_ENV}" in
+            beta) api_url=https://beta.api.nudger.fr ;;
+            *) echo "::error::Unsupported environment ${TARGET_ENV}"; exit 1 ;;
+          esac
+          if [ -z "${O4G_INTERNAL_API_KEY}" ]; then
+            echo "::error::Secret O4G_INTERNAL_API_KEY is missing from environment ${TARGET_ENV}"
+            exit 1
+          fi
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          file="reference-datasets-${stamp}.json"
+          # The header is read from stdin (printf is a builtin): the key is in no command line nor log.
+          status=$(printf 'Authorization: %s\n' "${O4G_INTERNAL_API_KEY}" \
+            | curl -sS --max-time 60 -H @- -o "${file}" -w '%{http_code}' "${api_url}/reference-datasets") \
+            || { echo "::error::GET ${api_url}/reference-datasets failed (curl, HTTP ${status:-none})"; exit 1; }
+          if [ "${status}" != 200 ]; then
+            echo "::error::GET ${api_url}/reference-datasets answered HTTP ${status}, expected 200"
+            exit 1
+          fi
+          if ! jq -e 'type == "array"' "${file}" > /dev/null; then
+            echo "::error::GET ${api_url}/reference-datasets did not answer a JSON array"
+            exit 1
+          fi
+          if ! jq -e 'length > 0' "${file}" > /dev/null; then
+            echo "::error::GET ${api_url}/reference-datasets answered no source"
+            exit 1
+          fi
+          echo "file=${file}" >> "${GITHUB_OUTPUT}"
+          echo "name=reference-datasets-${TARGET_ENV}-${stamp}" >> "${GITHUB_OUTPUT}"
+          {
+            echo "### Reference datasets (${TARGET_ENV}, ${stamp})"
+            echo
+            echo "| Source | enabled | state | Reports | Last report: dryRun, finishedAt, error |"
+            echo "| --- | --- | --- | --- | --- |"
+            jq -r '.[] | "| \(.id) | \(.enabled) | \(.state) | \(.lastReports | length) | "
+              + (if (.lastReports | length) > 0
+                 then (.lastReports[0] | "\(.dryRun), \(.finishedAt // "running"), \(.error // "none" | gsub("[|\r\n]"; " "))")
+                 else "none" end) + " |"' "${file}"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: 📦 Upload the JSON
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ steps.read.outputs.name }}
+          path: ${{ steps.read.outputs.file }}
+          retention-days: 30
+          if-no-files-found: error
