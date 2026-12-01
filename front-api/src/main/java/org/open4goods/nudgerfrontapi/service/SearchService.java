@@ -26,6 +26,7 @@ import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AggregationConfiguration;
 import org.open4goods.model.vertical.AttributeConfig;
@@ -33,6 +34,7 @@ import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
+import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.dto.PageDto;
 import org.open4goods.nudgerfrontapi.dto.PageMetaDto;
 import org.open4goods.nudgerfrontapi.dto.product.FieldMetadataDto;
@@ -164,6 +166,8 @@ public class SearchService {
 	private static final String SORT_FIELD_BRAND = "attributes.referentielAttributes.BRAND";
 	private static final String SORT_FIELD_MODEL = "attributes.referentielAttributes.MODEL";
 	private static final String SORT_FIELD_ECOSCORE = "scores.ECOSCORE.value";
+	private static final String DUPLICATE_GROUP_VERTICAL_FIELD = "duplicateGroup.vertical";
+	private static final String DUPLICATE_GROUP_CANONICALISED_FIELD = "duplicateGroup.canonicalised";
     private static final String VALUE_TYPE_NUMERIC = "numeric";
     private static final String VALUE_TYPE_TEXT = "text";
     private static final String NUMERIC_VALUE_SUFFIX = ".numericValue";
@@ -176,17 +180,20 @@ public class SearchService {
 	private final ApiProperties apiProperties;
 	private final OfferFreshnessService offerFreshnessService;
 	private final GlobalSearchRelevance globalSearchRelevance;
+	private final MasterCanonicalProperties masterCanonicalProperties;
 	private volatile List<VerticalSuggestionEntry> verticalSuggestions = List.of();
 
 	public SearchService(ProductRepository repository, VerticalsConfigService verticalsConfigService,
 			@Lazy ProductMappingService productMappingService, ApiProperties apiProperties,
-			OfferFreshnessService offerFreshnessService, GlobalSearchProperties globalSearchProperties) {
+			OfferFreshnessService offerFreshnessService, GlobalSearchProperties globalSearchProperties,
+			MasterCanonicalProperties masterCanonicalProperties) {
 		this.repository = repository;
 		this.verticalsConfigService = verticalsConfigService;
 		this.productMappingService = productMappingService;
 		this.apiProperties = apiProperties;
 		this.offerFreshnessService = offerFreshnessService;
 		this.globalSearchRelevance = new GlobalSearchRelevance(globalSearchProperties, offerFreshnessService);
+		this.masterCanonicalProperties = masterCanonicalProperties;
 	}
 
 	@PostConstruct
@@ -829,6 +836,10 @@ public class SearchService {
 				excludeDisabledVerticals(b);
 			}
 			b.mustNot(singleStaleOffer);
+			if (!mustNotHaveVertical) {
+				canonicalisedDuplicatesQuery(canonicalisingVerticals(verticalId),
+						StringUtils.hasText(query) ? gtinDocumentId(query) : null).ifPresent(b::mustNot);
+			}
 
 			if (StringUtils.hasText(query)) {
 				Query text = Query.of(m -> m.multiMatch(mm -> {
@@ -1117,6 +1128,7 @@ public class SearchService {
 				b.filter(f -> f.term(t -> t.field(EXCLUDED_FIELD).value(false)));
 				b.filter(f -> f.exists(e -> e.field("vertical")));
 				excludeDisabledVerticals(b);
+				canonicalisedDuplicatesQuery(canonicalisingVerticals(null), null).ifPresent(b::mustNot);
 				b.must(m -> m.matchPhrasePrefix(mq -> mq.field("offerNames").query(sanitizedQuery)));
 				return b;
 			}));
@@ -1677,6 +1689,60 @@ public class SearchService {
 		if (!disabled.isEmpty()) {
 			b.mustNot(m -> m.terms(t -> t.field("vertical").terms(v -> v.value(disabled))));
 		}
+	}
+
+	/**
+	 * Verticals whose duplicate pages point their canonical to the master page, by the same rule as the product page
+	 * ({@link ProductDuplicateGroups#isEnabled}, with {@code front.master-canonical.enabled-verticals}).
+	 *
+	 * @param verticalId vertical the query is scoped to, {@code null} or blank for a query on every vertical
+	 * @return that vertical when it enables the canonical to the master page, or every such vertical without scope
+	 */
+	List<String> canonicalisingVerticals(String verticalId) {
+		Set<String> extraEnabled = masterCanonicalProperties == null ? null
+				: masterCanonicalProperties.getEnabledVerticals();
+		if (StringUtils.hasText(verticalId)) {
+			return ProductDuplicateGroups.isEnabled(verticalsConfigService.getConfigById(verticalId), extraEnabled)
+					? List.of(verticalId)
+					: List.of();
+		}
+		return verticalsConfigService.getConfigsWithoutDefault().stream()
+				.filter(config -> ProductDuplicateGroups.isEnabled(config, extraEnabled))
+				.map(VerticalConfig::getId)
+				.toList();
+	}
+
+	/**
+	 * Duplicate pages to keep out of a product list (GOU-3326): a grouped page that is not the master of its group
+	 * points its canonical to the master page ({@link ProductDuplicateGroups#isCanonicalisedDuplicate}), so the list
+	 * shows the master page only. The batch writes {@code duplicateGroup.canonicalised} because Elasticsearch cannot
+	 * compare the master id with the document id. As for the product page, the group only counts in the vertical it
+	 * was computed in, a vertical that enables the canonical to the master page. A page whose GTIN is the whole query
+	 * stays: the visitor looked for that very product.
+	 *
+	 * <p>The clause sits in the base query, so the total, the facets and the counters follow it.</p>
+	 *
+	 * @param verticalIds verticals that enable the canonical to the master page ({@link #canonicalisingVerticals})
+	 * @param gtinId      document id of the GTIN typed as the whole query, {@code null} otherwise
+	 * @return the query matching the pages to exclude, empty when no vertical enables it
+	 */
+	static Optional<Query> canonicalisedDuplicatesQuery(Collection<String> verticalIds, String gtinId) {
+		if (verticalIds == null || verticalIds.isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.of(Query.of(q -> q.bool(b -> {
+			b.filter(f -> f.term(t -> t.field(DUPLICATE_GROUP_CANONICALISED_FIELD).value(true)));
+			for (String verticalId : verticalIds) {
+				b.should(s -> s.bool(v -> v
+						.filter(f -> f.term(t -> t.field("vertical").value(verticalId)))
+						.filter(f -> f.term(t -> t.field(DUPLICATE_GROUP_VERTICAL_FIELD).value(verticalId)))));
+			}
+			b.minimumShouldMatch("1");
+			if (gtinId != null) {
+				b.mustNot(m -> m.ids(i -> i.values(gtinId)));
+			}
+			return b;
+		})));
 	}
 
 	private boolean isVerticalEnabled(String verticalId) {

@@ -15,6 +15,7 @@ import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
+import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.FieldMetadataDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto.ProductDtoFilterFields;
@@ -50,7 +51,8 @@ class SearchServiceAggregationBoundTest {
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
         searchService = new SearchService(mock(ProductRepository.class), verticalsConfigService,
                 mock(ProductMappingService.class), mock(ApiProperties.class),
-                new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties());
+                new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
+                new MasterCanonicalProperties());
     }
 
     @Test

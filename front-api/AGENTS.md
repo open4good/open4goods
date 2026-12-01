@@ -108,7 +108,8 @@ README "Commercial name of technical models".
 `base.duplicateGroup` (GOU-2733) is mapped by `ProductDuplicateGroupService` from the group the batch stores on
 the product, only when the vertical YAML sets `masterCanonical.enabled` or `front.master-canonical.enabled-verticals`
 (`MasterCanonicalProperties`, empty by default, beta check) lists it; never for `smartphones`. `masterFullSlug`
-follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. See
+follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. By the same rule, `SearchService` leaves the
+non-master pages (`duplicateGroup.canonicalised`) out of every product list (GOU-3326). See
 `docs/architecture/duplicate-product-pages.md`.
 
 Global search relevance is configured via `front.global-search.*` mapped by

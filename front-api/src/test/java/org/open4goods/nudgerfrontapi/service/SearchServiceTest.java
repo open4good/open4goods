@@ -34,10 +34,12 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.MasterCanonicalConfig;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
+import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationBucketDto;
@@ -72,7 +74,8 @@ class SearchServiceTest {
     @BeforeEach
     void setUp() {
         searchService = new SearchService(repository, verticalsConfigService, productMappingService, apiProperties,
-                new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties());
+                new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
+                new MasterCanonicalProperties());
     }
 
     @Test
@@ -638,7 +641,8 @@ class SearchServiceTest {
         OfferFreshnessService freshness = new OfferFreshnessService(new OfferFreshnessProperties(),
                 Clock.fixed(Instant.ofEpochMilli(ProductRepository.VALID_UNTIL_DURATION + 1_000L), ZoneOffset.UTC));
         SearchService withAccessoryTerms = new SearchService(repository, verticalsConfigService, productMappingService,
-                apiProperties, freshness, GlobalSearchRelevanceTest.properties(List.of("filtre", "diffuseur")));
+                apiProperties, freshness, GlobalSearchRelevanceTest.properties(List.of("filtre", "diffuseur")),
+                new MasterCanonicalProperties());
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
@@ -683,7 +687,7 @@ class SearchServiceTest {
     void search_excludesProductsWhoseOnlyIndexedOfferIsStale_withTheConfiguredMaxAge() {
         OfferFreshnessService freshness = freshness(Duration.ofDays(3));
         SearchService service = new SearchService(repository, verticalsConfigService, productMappingService,
-                apiProperties, freshness, new GlobalSearchProperties());
+                apiProperties, freshness, new GlobalSearchProperties(), new MasterCanonicalProperties());
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
@@ -704,7 +708,7 @@ class SearchServiceTest {
     void suggest_excludesProductsWhoseOnlyIndexedOfferIsStale() {
         OfferFreshnessService freshness = freshness(Duration.ofDays(2));
         SearchService service = new SearchService(repository, verticalsConfigService, productMappingService,
-                apiProperties, freshness, new GlobalSearchProperties());
+                apiProperties, freshness, new GlobalSearchProperties(), new MasterCanonicalProperties());
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
@@ -1043,7 +1047,7 @@ class SearchServiceTest {
     private SearchService serviceWithAccessoryTerms() {
         return new SearchService(repository, verticalsConfigService, productMappingService, apiProperties,
                 new OfferFreshnessService(new OfferFreshnessProperties()),
-                GlobalSearchRelevanceTest.properties(List.of("filtre", "diffuseur")));
+                GlobalSearchRelevanceTest.properties(List.of("filtre", "diffuseur")), new MasterCanonicalProperties());
     }
 
     /**
@@ -1211,5 +1215,101 @@ class SearchServiceTest {
 
         assertThat(merged.filters()).containsExactly(new FilterRequestDto.Filter(WEIGHT_FIELD,
                 FilterRequestDto.FilterOperator.range, null, 9.0, 9.5, null, null));
+    }
+
+    // GOU-3326: the duplicate pages canonicalised to their master page leave the product lists
+
+    @Test
+    void canonicalisingVerticals_followTheFlagOfTheScopedVertical() {
+        when(verticalsConfigService.getConfigById("dishwasher")).thenReturn(masterCanonical("dishwasher", true));
+        when(verticalsConfigService.getConfigById("oven")).thenReturn(masterCanonical("oven", false));
+        when(verticalsConfigService.getConfigById("smartphones")).thenReturn(masterCanonical("smartphones", true));
+
+        assertThat(searchService.canonicalisingVerticals("dishwasher")).containsExactly("dishwasher");
+        assertThat(searchService.canonicalisingVerticals("oven")).isEmpty();
+        assertThat(searchService.canonicalisingVerticals("smartphones")).isEmpty();
+    }
+
+    @Test
+    void canonicalisingVerticals_withoutScopeListEveryEnabledVertical_withTheEnvironmentList() {
+        MasterCanonicalProperties properties = new MasterCanonicalProperties();
+        properties.setEnabledVerticals(new LinkedHashSet<>(List.of("oven")));
+        SearchService service = new SearchService(repository, verticalsConfigService, productMappingService,
+                apiProperties, new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
+                properties);
+        when(verticalsConfigService.getConfigsWithoutDefault()).thenReturn(List.of(
+                masterCanonical("dishwasher", true), masterCanonical("oven", false),
+                masterCanonical("washing-machine", false), masterCanonical("smartphones", true)));
+
+        assertThat(service.canonicalisingVerticals(null)).containsExactly("dishwasher", "oven");
+    }
+
+    @Test
+    void canonicalisedDuplicatesQuery_isEmptyWithoutEnabledVertical() {
+        assertThat(SearchService.canonicalisedDuplicatesQuery(List.of(), null)).isEmpty();
+        assertThat(SearchService.canonicalisedDuplicatesQuery(null, null)).isEmpty();
+    }
+
+    @Test
+    void canonicalisedDuplicatesQuery_matchesNonMasterPagesOfAGroupOfTheirOwnVertical() {
+        Query query = SearchService.canonicalisedDuplicatesQuery(List.of("dishwasher", "oven"), null).orElseThrow();
+
+        assertThat(query.toString()).isEqualTo("Query: {\"bool\":{\"filter\":[{\"term\":{\"duplicateGroup.canonicalised\""
+                + ":{\"value\":true}}}],\"minimum_should_match\":\"1\",\"should\":["
+                + "{\"bool\":{\"filter\":[{\"term\":{\"vertical\":{\"value\":\"dishwasher\"}}},"
+                + "{\"term\":{\"duplicateGroup.vertical\":{\"value\":\"dishwasher\"}}}]}},"
+                + "{\"bool\":{\"filter\":[{\"term\":{\"vertical\":{\"value\":\"oven\"}}},"
+                + "{\"term\":{\"duplicateGroup.vertical\":{\"value\":\"oven\"}}}]}}]}}");
+    }
+
+    @Test
+    void canonicalisedDuplicatesQuery_keepsThePageOfTheGtinTypedAsQuery() {
+        Query query = SearchService.canonicalisedDuplicatesQuery(List.of("dishwasher"), "7676716858490")
+                .orElseThrow();
+
+        assertThat(query.bool().mustNot()).extracting(Query::toString)
+                .containsExactly("Query: {\"ids\":{\"values\":[\"7676716858490\"]}}");
+    }
+
+    @Test
+    void search_inACategoryWithMasterCanonicalExcludesTheCanonicalisedDuplicates() {
+        when(verticalsConfigService.getConfigById("dishwasher")).thenReturn(masterCanonical("dishwasher", true));
+
+        Query esQuery = capturedCategoryQuery("dishwasher");
+
+        assertThat(esQuery.bool().mustNot()).extracting(Query::toString).contains(SearchService
+                .canonicalisedDuplicatesQuery(List.of("dishwasher"), null).orElseThrow().toString());
+    }
+
+    @Test
+    void search_inACategoryWithoutMasterCanonicalKeepsEveryPage() {
+        when(verticalsConfigService.getConfigById("oven")).thenReturn(masterCanonical("oven", false));
+
+        Query esQuery = capturedCategoryQuery("oven");
+
+        assertThat(esQuery.toString()).doesNotContain("duplicateGroup");
+    }
+
+    private Query capturedCategoryQuery(String verticalId) {
+        SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
+                java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
+        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+
+        searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), verticalId, null, null, null);
+
+        ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
+                .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
+        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        return ((NativeQuery) queryCaptor.getValue()).getQuery();
+    }
+
+    private static VerticalConfig masterCanonical(String id, boolean enabled) {
+        VerticalConfig config = new VerticalConfig();
+        config.setId(id);
+        config.setEnabled(true);
+        MasterCanonicalConfig masterCanonical = new MasterCanonicalConfig();
+        masterCanonical.setEnabled(enabled);
+        config.setMasterCanonical(masterCanonical);
+        return config;
     }
 }
