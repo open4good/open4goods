@@ -29,7 +29,7 @@ Une fois le modèle idéal trouvé, vous pouvez encore une fois utiliser Nudger 
 
 Ainsi, Nudger vous accompagne tout au long de votre parcours d'achat et vous aide non seulement à trouver le produit idéal, mais également à l'acquérir au meilleur prix.
 
-![](1732785152023-630.png)
+![Capture d'une fiche produit de Nudger : Impact Score de 12 sur 20 et offres d'occasion de darty.com et fnac.com](1732785152023-630.png)
 
 
 Vous souhaitez essayer dès maintenant ? Découvrez notre comparateur des prix de l'occasion en ligne et débutez vos achats !

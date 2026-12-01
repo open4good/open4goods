@@ -401,6 +401,12 @@ HTML tag or comment, a `script`, `iframe`, `object` or `embed` component, an
 referenced by filename (`![](photo.jpg)`). Autolinks (`<https://...>`) are
 allowed.
 
+`pnpm content:images` (`scripts/check-content-images.mjs`, frontend PR check,
+GOU-3379) covers `content/blog/**` and the guides. It fails on a body image or
+`::figure` without alt (unless `{decorative}`), an external image, a missing
+file, an image wider than 1 200 px or heavier than 300 KB, and a `::bar-chart`
+without a valid entry, `source` or `date`.
+
 ## Blog cover
 
 A post's `image` (shown on its card, at the top of the article and as its
