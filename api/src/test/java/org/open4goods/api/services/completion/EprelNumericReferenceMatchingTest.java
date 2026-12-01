@@ -132,6 +132,24 @@ class EprelNumericReferenceMatchingTest {
 		assertThat(ProductModelCandidateHelper.isPersistableModelCandidate("QLED 50 TV")).isFalse();
 	}
 
+	/**
+	 * Side effect of {@code \bTV}: other glued models with a digit become candidates too ({@code SMARTTV} stays
+	 * rejected, it has no digit). They attach only on an exact EPREL model, so none of the frozen records answers.
+	 */
+	@Test
+	void otherGluedTvModelsAreCandidatesWithoutMatch() {
+		assertThat(ProductModelCandidateHelper.isPersistableModelCandidate("4KTV")).isTrue();
+		assertThat(ProductModelCandidateHelper.isPersistableModelCandidate("SMARTTV")).isFalse();
+
+		for (String model : List.of("4KTV", "SMARTTV")) {
+			Product salora = product("8720085001779", "SALORA", model, List.of(), List.of(model), List.of());
+
+			Product product = complete(salora, "electronicdisplays", new EprelMatchingProperties());
+
+			assertThat(product.getExternalIds().getEprel()).as(model).isNull();
+		}
+	}
+
 	@Test
 	void cecotecPrefixedReferenceGivesTheEmbeddedEprelModel() {
 		Product cecotec = product("8447420865826", "CECOTEC", "A01_EU01_117901", List.of("1400RPM"),
