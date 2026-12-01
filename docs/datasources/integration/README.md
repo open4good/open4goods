@@ -375,8 +375,9 @@ Détail :
 - **Front** : front-api expose déjà `ProductDatasourcesDto` et `ProductSourcedAttributeDto`
   (`ProductMappingService`). On y ajoute l'attribution. L'infobulle existante par attribut
   montre la licence et le lien ; la fiche produit liste les sources : nom, lien vers
-  l'enregistrement, date de mise à jour, licence. Le lien et la date de l'enregistrement
-  (`sourceAttributions`) suivent dans la seconde PR de GOU-3302.
+  l'enregistrement, date de mise à jour, licence. Livré par GOU-3302 :
+  `ProductSourceDto.recordUrl`, `sourceUpdatedAt` et `retrievedAt` (millisecondes epoch), exposés
+  pour les seules sources créditées.
 - **Recherche** : le champ `sources` (`keyword`) ci-dessus.
 - **Export ouvert** : une colonne `sources` (identifiants séparés par `|`) dans `GTIN_HEADER`
   et `ISBN_HEADER`, alimentée par le même champ.
