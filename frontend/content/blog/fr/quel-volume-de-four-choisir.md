@@ -16,7 +16,7 @@ Pour la plupart des foyers, un four de 60 à 70 litres suffit ; 40 à 60 litres 
 
 ## À retenir
 
-- 60 à 70 L suffisent de 1 à 4 personnes ; au-delà de 80 L, il faut un vrai besoin (batch cooking, grandes tablées).
+- 60 à 70 L conviennent à la plupart des foyers ; 40 à 60 L suffisent pour 1 à 2 personnes.
 - Médiane du catalogue : 71 L ; 12 % des fours dépassent 80 L.
 - Un four trop grand chauffe un volume vide à chaque cuisson.
 - Mesurez la niche avant d'acheter : un encastrable se choisit aussi à sa largeur.
