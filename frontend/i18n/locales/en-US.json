@@ -196,9 +196,7 @@
         ],
         "partnerLinkLabel": "{formattedCount} partner | {formattedCount} partners",
         "partnerLinkFallback": "our partners",
-        "placeholders": [
-          "Search a product (e.g. television, smartphone...)"
-        ]
+        "placeholders": ["Search a product (e.g. television, smartphone...)"]
       },
       "highlights": [
         {
@@ -2740,7 +2738,10 @@
           "noConflicts": "No conflicts detected"
         },
         "tooltipAriaLabel": "View sourcing details",
-        "license": "License: {license}"
+        "license": "License: {license}",
+        "updatedAt": "Updated on {date}",
+        "record": "View the record",
+        "recordAriaLabel": "View the record of the source {source}"
       },
       "audit": {
         "title": "Attribute sourcing audit",
@@ -2788,7 +2789,10 @@
     "sources": {
       "title": "Data sources",
       "subtitle": "The information on this page comes from these sources. Their license and credit line are shown when they state them.",
-      "license": "License: {license}"
+      "license": "License: {license}",
+      "updatedAt": "Updated on {date}",
+      "record": "View the record",
+      "recordAriaLabel": "View the record of the source {source}"
     },
     "hero": {
       "aiSummary": {

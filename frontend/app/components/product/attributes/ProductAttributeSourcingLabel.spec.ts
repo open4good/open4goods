@@ -125,6 +125,9 @@ const i18n = createI18n({
             },
             tooltipAriaLabel: 'Show sourcing details',
             license: 'License: {license}',
+            updatedAt: 'Updated on {date}',
+            record: 'View the record',
+            recordAriaLabel: 'View the record of the source {source}',
           },
         },
       },
@@ -399,6 +402,43 @@ describe('ProductAttributeSourcingLabel', () => {
         rows[0].find('.product-attribute-sourcing__source-license').exists()
       ).toBe(false)
       expect(rows[1].find('a').exists()).toBe(false)
+    })
+
+    it('shows the date and the link of the record of a credited source (GOU-3302)', () => {
+      const wrapper = mountComponent(sourcing, '7.9', {}, [
+        {
+          name: 'fr-indice-durabilite',
+          license: 'Licence Ouverte 2.0',
+          recordUrl: 'https://www.data.gouv.fr/fr/datasets/indice/#3600',
+          sourceUpdatedAt: Date.UTC(2025, 10, 30),
+          retrievedAt: Date.UTC(2025, 11, 1),
+        },
+        {
+          name: 'rakuten.com',
+          recordUrl: 'https://www.rakuten.com/p/1',
+          sourceUpdatedAt: Date.UTC(2025, 10, 30),
+        },
+      ])
+
+      const rows = wrapper.findAll('.v-table-stub tbody tr')
+      const record = rows[0].get('.product-attribute-sourcing__source-record')
+      expect(record.text()).toContain('Updated on November 30, 2025')
+      const link = record.get('a')
+      expect(link.text()).toBe('View the record')
+      expect(link.attributes('href')).toBe(
+        'https://www.data.gouv.fr/fr/datasets/indice/#3600'
+      )
+      expect(link.attributes('rel')).toBe('nofollow noopener noreferrer')
+      expect(link.attributes('aria-label')).toBe(
+        'View the record of the source fr-indice-durabilite'
+      )
+      // A source that is not credited shows no record.
+      expect(
+        rows[1].find('.product-attribute-sourcing__source-record').exists()
+      ).toBe(false)
+      expect(
+        wrapper.find('.v-tooltip-stub').attributes('data-interactive')
+      ).toBe('true')
     })
 
     it('keeps the plain source names outside a product page', () => {

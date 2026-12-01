@@ -45,6 +45,24 @@ export const attributedProductSources = (
   )
 
 /**
+ * Format the date of a source record (epoch milliseconds, GOU-3302) as a long
+ * date. UTC, so that the server render and the hydrated page show the same
+ * day. `null` when the date is missing: nothing is guessed.
+ */
+export const formatSourceDate = (
+  epochMillis: number | null | undefined,
+  locale: string
+): string | null => {
+  if (typeof epochMillis !== 'number' || !Number.isFinite(epochMillis)) {
+    return null
+  }
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(epochMillis))
+}
+
+/**
  * Index the sources by normalised name; sources without a name are skipped.
  */
 export const indexProductSources = (
