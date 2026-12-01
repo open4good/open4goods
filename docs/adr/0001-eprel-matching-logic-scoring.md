@@ -73,3 +73,27 @@ their wrong number until the `modelParts` lever. Every later matching lever repl
 Products already matched keep the EPREL model that `promoteModel` wrote: Valberg's MODEL is now
 `966565 SBI 14S44 D SAD929C`, an equal model of 306722. The rules apply to the next matches, they do not restore
 a catalogue model already replaced.
+
+## Amendment (GOU-3280, 01/12/2026)
+
+Cause D1 of the GOU-3271 analysis: the record is found, then rejected because the EPREL supplier is not the catalogue
+brand. EPREL registers the brand printed on the product (`AEG`, `Balay`, `Gaggenau`, `Fagor`, `Rosieres`), while the
+vertical `brandsAlias` rewrites the catalogue brand to its group (`Electrolux`, `Bosch`, `Brandt`, `Candy`), or the
+catalogue brand is a marketplace seller or a placeholder (`SUPERMERCHANTPL`, `OEM`).
+
+Switch `brand-equivalence-on-equal-model` (default `true`): when the strict brand check fails, the candidate is
+accepted only if its model is equal to a product model (score 3) and the brands are equivalent:
+
+- equal in compact form (`De'Longhi` / `DELONGHI`, `SmartTech` / `SMART TECH`);
+- equal once the vertical `brandsAlias` applied (`AEG` → `Electrolux`);
+- in the same entry of `eprel-matching.brand-groups` (AEG/Electrolux; Bosch, Siemens, Balay, Gaggenau, Neff;
+  Whirlpool, Hotpoint, Ariston, Indesit; Candy, Hoover, Rosieres; Brandt, Fagor, De Dietrich, Sauter;
+  Smart Tech/Smartek), a composite supplier such as `HOTPOINT/ARISTON` counting each of its brands;
+- a catalogue brand listed in `eprel-matching.placeholder-brands` (`SUPERMERCHANT*`, `NON RENSEIGNE`, `OEM`).
+
+The tables default to `EprelMatchingProperties` and can be overridden in `application.yml`. The longer sibling search
+(`prefer-titled-sibling`) keeps the strict brand check. A record that only contains the product model
+(`L6TB62K 913123504` for `L6TB62K`, `g05 (XT2523-3)` for `XT2523-3`) stays rejected: the identical reference is
+the guard. `EprelMatchingRegressionTest` replays the 70 controlled matches unchanged and 18 D1 cases of the annex
+(`brand-equivalence-cases.json`): 15 get their number, 3 without equal model stay rejected.
+

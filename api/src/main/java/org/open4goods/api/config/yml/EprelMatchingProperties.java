@@ -1,5 +1,8 @@
 package org.open4goods.api.config.yml;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Switches of the EPREL matching rules of {@code EprelCompletionService} (GOU-3278), bound under
  * {@code eprel-matching} in {@code application.yml}. Each precision rule can be turned off without a revert; the
@@ -27,6 +30,33 @@ public class EprelMatchingProperties {
 	 */
 	private boolean preferTitledSibling = true;
 
+	/**
+	 * When true, a catalogue brand other than the EPREL supplier is accepted on an equal model (evidence score 3)
+	 * when both brands are equivalent (GOU-3280): equal once spaces, apostrophes and case are removed
+	 * ({@code De'Longhi} / {@code DELONGHI}), the same brand through the vertical {@code brandsAlias} ({@code AEG} →
+	 * {@code Electrolux}), members of one {@link #brandGroups brand group}, or a catalogue brand that is a
+	 * {@link #placeholderBrands placeholder} (marketplace seller, "OEM").
+	 */
+	private boolean brandEquivalenceOnEqualModel = true;
+
+	/**
+	 * Brands registered in EPREL under one another (industrial groups and alias), compared in compact form. A
+	 * supplier made of several brands ({@code HOTPOINT/ARISTON}) belongs to the group of each of them.
+	 */
+	private List<List<String>> brandGroups = new ArrayList<>(List.of(
+			List.of("AEG", "Electrolux"),
+			List.of("Bosch", "Siemens", "Balay", "Gaggenau", "Neff"),
+			List.of("Whirlpool", "Hotpoint", "Ariston", "Indesit"),
+			List.of("Candy", "Hoover", "Rosieres"),
+			List.of("Brandt", "Fagor", "De Dietrich", "Sauter"),
+			List.of("Smart Tech", "Smartek")));
+
+	/**
+	 * Catalogue brands that name no manufacturer (marketplace sellers, placeholders), compared in compact form; a
+	 * trailing {@code *} matches a prefix ({@code SUPERMERCHANT*} covers {@code SUPERMERCHANTPL}).
+	 */
+	private List<String> placeholderBrands = new ArrayList<>(List.of("SUPERMERCHANT*", "NON RENSEIGNE", "OEM"));
+
 	public boolean isShortWordEvidenceGuard() {
 		return shortWordEvidenceGuard;
 	}
@@ -49,5 +79,29 @@ public class EprelMatchingProperties {
 
 	public void setPreferTitledSibling(boolean preferTitledSibling) {
 		this.preferTitledSibling = preferTitledSibling;
+	}
+
+	public boolean isBrandEquivalenceOnEqualModel() {
+		return brandEquivalenceOnEqualModel;
+	}
+
+	public void setBrandEquivalenceOnEqualModel(boolean brandEquivalenceOnEqualModel) {
+		this.brandEquivalenceOnEqualModel = brandEquivalenceOnEqualModel;
+	}
+
+	public List<List<String>> getBrandGroups() {
+		return brandGroups;
+	}
+
+	public void setBrandGroups(List<List<String>> brandGroups) {
+		this.brandGroups = brandGroups == null ? new ArrayList<>() : brandGroups;
+	}
+
+	public List<String> getPlaceholderBrands() {
+		return placeholderBrands;
+	}
+
+	public void setPlaceholderBrands(List<String> placeholderBrands) {
+		this.placeholderBrands = placeholderBrands == null ? new ArrayList<>() : placeholderBrands;
 	}
 }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -32,6 +33,9 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isShortWordEvidenceGuard()).isTrue();
             assertThat(matching.isPromoteModelOnStrongEvidenceOnly()).isTrue();
             assertThat(matching.isPreferTitledSibling()).isTrue();
+            assertThat(matching.isBrandEquivalenceOnEqualModel()).isTrue();
+            assertThat(matching.getBrandGroups()).contains(List.of("AEG", "Electrolux"));
+            assertThat(matching.getPlaceholderBrands()).contains("SUPERMERCHANT*", "OEM");
         }
     }
 
@@ -43,11 +47,18 @@ class EprelMatchingPropertiesBindingTest {
                   short-word-evidence-guard: false
                   promote-model-on-strong-evidence-only: false
                   prefer-titled-sibling: false
+                  brand-equivalence-on-equal-model: false
+                  brand-groups:
+                    - [Miele, Imperial]
+                  placeholder-brands: []
                 """)) {
             EprelMatchingProperties matching = context.getBean(ApiProperties.class).getEprelMatching();
             assertThat(matching.isShortWordEvidenceGuard()).isFalse();
             assertThat(matching.isPromoteModelOnStrongEvidenceOnly()).isFalse();
             assertThat(matching.isPreferTitledSibling()).isFalse();
+            assertThat(matching.isBrandEquivalenceOnEqualModel()).isFalse();
+            assertThat(matching.getBrandGroups()).containsExactly(List.of("Miele", "Imperial"));
+            assertThat(matching.getPlaceholderBrands()).isEmpty();
         }
     }
 

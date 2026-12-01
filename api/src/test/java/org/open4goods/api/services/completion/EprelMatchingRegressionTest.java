@@ -66,6 +66,7 @@ class EprelMatchingRegressionTest {
 			.build();
 
 	private static List<RegressionCase> cases;
+	private static List<RegressionCase> brandEquivalenceCases;
 	private static Map<String, EprelProduct> records;
 	private static VerticalsConfigService verticals;
 
@@ -98,6 +99,10 @@ class EprelMatchingRegressionTest {
 				InputStream recordsStream = EprelMatchingRegressionTest.class
 						.getResourceAsStream(DATA + "eprel-records.json")) {
 			cases = List.of(MAPPER.readValue(casesStream, RegressionCase[].class));
+			try (InputStream brandStream = EprelMatchingRegressionTest.class
+					.getResourceAsStream(DATA + "brand-equivalence-cases.json")) {
+				brandEquivalenceCases = List.of(MAPPER.readValue(brandStream, RegressionCase[].class));
+			}
 			records = new LinkedHashMap<>();
 			for (EprelProduct record : MAPPER.readValue(recordsStream, EprelProduct[].class)) {
 				records.put(record.getEprelRegistrationNumber(), record);
@@ -112,6 +117,13 @@ class EprelMatchingRegressionTest {
 			load();
 		}
 		return cases.stream();
+	}
+
+	static Stream<RegressionCase> brandEquivalenceCases() throws IOException {
+		if (brandEquivalenceCases == null) {
+			load();
+		}
+		return brandEquivalenceCases.stream();
 	}
 
 	@Test
@@ -133,6 +145,7 @@ class EprelMatchingRegressionTest {
 			p.setShortWordEvidenceGuard(false);
 			p.setPromoteModelOnStrongEvidenceOnly(false);
 			p.setPreferTitledSibling(false);
+			p.setBrandEquivalenceOnEqualModel(false);
 		}));
 
 		assertThat(product.getExternalIds().getEprel()).isEqualTo(regressionCase.observed());
@@ -162,14 +175,22 @@ class EprelMatchingRegressionTest {
 				p -> {
 					p.setPromoteModelOnStrongEvidenceOnly(false);
 					p.setPreferTitledSibling(false);
+					p.setBrandEquivalenceOnEqualModel(false);
 				},
 				p -> {
 					p.setShortWordEvidenceGuard(false);
 					p.setPreferTitledSibling(false);
+					p.setBrandEquivalenceOnEqualModel(false);
 				},
 				p -> {
 					p.setShortWordEvidenceGuard(false);
 					p.setPromoteModelOnStrongEvidenceOnly(false);
+					p.setBrandEquivalenceOnEqualModel(false);
+				},
+				p -> {
+					p.setShortWordEvidenceGuard(false);
+					p.setPromoteModelOnStrongEvidenceOnly(false);
+					p.setPreferTitledSibling(false);
 				});
 		for (Consumer<EprelMatchingProperties> singleSwitch : singleSwitches) {
 			assertThat(complete(regressionCase, properties(singleSwitch)).getExternalIds().getEprel())
@@ -218,6 +239,41 @@ class EprelMatchingRegressionTest {
 		Product product = complete(whirlpool, new EprelMatchingProperties());
 
 		assertThat(product.getExternalIds().getEprel()).isEqualTo("298607");
+	}
+
+	/**
+	 * D1 cases of the GOU-3271 annex (brand rejected although the record is found, GOU-3280): an equivalent brand
+	 * gives the right record on an equal model; a record that only contains the model stays rejected.
+	 */
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("brandEquivalenceCases")
+	void equivalentBrandGivesTheRecordOnAnEqualModel(RegressionCase regressionCase) {
+		Product product = complete(regressionCase, new EprelMatchingProperties());
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo(regressionCase.expected());
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("brandEquivalenceCases")
+	void brandEquivalenceSwitchOffReproducesTheProductionRejection(RegressionCase regressionCase) {
+		Product product = complete(regressionCase, properties(p -> p.setBrandEquivalenceOnEqualModel(false)));
+
+		assertThat(product.getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void unrelatedBrandStaysRejectedOnAnEqualModel() {
+		RegressionCase bosch = brandEquivalenceCases.stream()
+				.filter(c -> c.vertical().equals("dishwasher") && c.pick() == 34)
+				.findFirst()
+				.orElseThrow();
+		FrozenProduct frozen = bosch.product();
+		RegressionCase samsung = new RegressionCase(bosch.vertical(), bosch.pick(), bosch.verdict(), null, null, null,
+				bosch.note(), new FrozenProduct(frozen.gtin(), "SAMSUNG", frozen.model(), frozen.akaModels(),
+						frozen.mpn(), frozen.sku(), frozen.offerNames()),
+				bosch.searchTier(), bosch.candidates());
+
+		assertThat(complete(samsung, new EprelMatchingProperties()).getExternalIds().getEprel()).isNull();
 	}
 
 	private static RegressionCase byPick(String vertical, int pick) {

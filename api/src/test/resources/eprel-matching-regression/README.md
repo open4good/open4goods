@@ -34,3 +34,11 @@ tv, dishwasher, refrigerator, air-conditioner). Verdicts: 63 correct, 4 wrong, 3
 
 `frozenDataReproduceTheProductionMatchWithEverySwitchOff` checks that the frozen data give the production number of
 all 70 cases with every switch off.
+
+## `brand-equivalence-cases.json` (GOU-3280)
+
+18 D1 cases of the annex (record found, brand rejected), same fields, `verdict` = `D1`, `observed` = `null` (rejected
+in production). Extracted on 01/12/2026 from `products-moustik` (MODEL, alternate models, MPN; offer titles and
+SKUs reduced to a few entries) and `eprel-products` (records added to `eprel-records.json`). Candidates: the
+records the strategy named in the annex returns (exact term, compact regexp, prefix, contains).
+
