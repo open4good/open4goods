@@ -180,6 +180,46 @@ describe('ProductPriceRows', () => {
     ])
   })
 
+  it('formats prices with the French locale, not the backend shortPrice', async () => {
+    const product: ProductDto = {
+      ...baseProduct,
+      offers: {
+        ...baseProduct.offers,
+        bestNewOffer: {
+          price: 1280.5,
+          currency: 'EUR',
+          shortPrice: '1280.5',
+        },
+        bestOccasionOffer: {
+          price: 705.8,
+          currency: 'EUR',
+          shortPrice: '705.8',
+        },
+      },
+    }
+
+    const wrapper = await mountComponent(product)
+    const amounts = wrapper
+      .findAll('.product-price-rows__amount')
+      .map(amount => amount.text().replace(/\s/g, ' '))
+
+    expect(amounts).toEqual(['1 280,50 €', '705,80 €'])
+  })
+
+  it('falls back to shortPrice when the offer has no numeric price', async () => {
+    const product: ProductDto = {
+      ...baseProduct,
+      offers: {
+        ...baseProduct.offers,
+        bestNewOffer: { currency: 'EUR', shortPrice: '330 €' },
+      },
+    }
+
+    const wrapper = await mountComponent(product)
+
+    expect(wrapper.find('.product-price-rows__amount').text()).toBe('330 €')
+  })
+
   it('omits the merchant name when the API does not expose one', async () => {
     const product: ProductDto = {
       ...baseProduct,

@@ -596,4 +596,50 @@ describe('ProductHeroPricing', () => {
 
     await wrapper.unmount()
   })
+
+  it('renders the merchant name whole and breaks it between words only', async () => {
+    const wrapper = await createWrapper({
+      offersCount: 1,
+      bestPrice: {
+        price: 1280.53,
+        currency: 'EUR',
+        datasourceName: 'Carrefour - marketplace',
+        url: 'https://carrefour.example',
+        condition: 'NEW',
+        offerName: 'Carrefour offer',
+      },
+      bestNewOffer: {
+        price: 1280.53,
+        currency: 'EUR',
+        datasourceName: 'Carrefour - marketplace',
+        url: 'https://carrefour.example',
+        condition: 'NEW',
+        offerName: 'Carrefour offer',
+      },
+    })
+
+    expect(
+      wrapper.get('.product-hero__pricing-panel-merchant-name').text()
+    ).toBe('Carrefour - marketplace')
+
+    // Layout is not computed in jsdom: guard the CSS that keeps words whole.
+    // `overflow-wrap: anywhere` let the big price squeeze the name to a few
+    // pixels and break it letter by letter at 1440px.
+    const source = (await import('./ProductHeroPricingPanel.vue?raw'))
+      .default as string
+    const rule = (selector: string) =>
+      source.match(new RegExp(`\\n\\${selector} \\{([^}]*)\\}`))?.[1] ?? ''
+    expect(rule('.product-hero__pricing-panel-merchant-name')).toContain(
+      'overflow-wrap: break-word'
+    )
+    expect(source).not.toContain('overflow-wrap: anywhere')
+    expect(rule('.product-hero__pricing-panel-main')).toContain(
+      'flex-wrap: wrap'
+    )
+    expect(rule('.product-hero__pricing-panel-merchant')).not.toContain(
+      'min-width: 0'
+    )
+
+    await wrapper.unmount()
+  })
 })

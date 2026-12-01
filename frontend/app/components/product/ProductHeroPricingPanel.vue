@@ -550,12 +550,15 @@ const onOfferSelected = (item: OfferOption) => {
   width: 100%;
 }
 
+/* The price wraps under the merchant when the merchant's longest word does
+ * not fit next to it (288px panel at 1280-1440px), instead of squeezing the
+ * name to a few pixels. */
 .product-hero__pricing-panel-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: nowrap;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
   padding: 0.5rem 0;
   border-radius: 0;
   width: 100%;
@@ -581,18 +584,25 @@ const onOfferSelected = (item: OfferOption) => {
   transform: translateY(-1px);
 }
 
+/* No `min-width: 0`: the automatic minimum (the name's longest word plus the
+ * favicon) is the floor that triggers the wrap above. */
 .product-hero__pricing-panel-merchant {
   display: inline-flex;
+  flex: 1 1 0;
+  max-width: 100%;
   align-items: center;
   gap: 0.65rem;
   font-weight: 600;
   color: rgb(var(--v-theme-text-neutral-strong));
-  min-width: 0;
 }
 
+/* `break-word`, unlike `anywhere`, keeps whole words in the min-content
+ * size: the name breaks between words, and inside a word only when that word
+ * alone is wider than the panel. */
 .product-hero__pricing-panel-merchant-name {
+  min-width: 0;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   line-height: 1.2;
 }
 

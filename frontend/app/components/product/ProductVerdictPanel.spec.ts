@@ -105,4 +105,42 @@ describe('ProductVerdictPanel', () => {
     expect(tip).toBeDefined()
     expect(tip).not.toContain('criteria')
   })
+
+  it('formats the price tooltip like the prices of the page', () => {
+    const frI18n = createI18n({
+      legacy: false,
+      locale: 'fr-FR',
+      missingWarn: false,
+      fallbackWarn: false,
+      messages: { 'fr-FR': {} },
+    })
+    const wrapper = mount(ProductVerdictPanel, {
+      props: {
+        product: {
+          offers: {
+            bestNewOffer: {
+              price: 1280.53,
+              currency: 'EUR',
+              datasourceName: 'Carrefour - marketplace',
+            },
+          },
+        } as never,
+      },
+      global: {
+        plugins: [frI18n],
+        stubs: {
+          'v-icon': true,
+          ProductVerdictDimensionChip: {
+            props: ['title', 'tooltip'],
+            template: '<div class="chip" :data-tip="tooltip">{{ title }}</div>',
+          },
+        },
+      },
+    })
+
+    const tips = wrapper
+      .findAll('.chip')
+      .map(chip => chip.attributes('data-tip'))
+    expect(tips.map(tip => tip?.replace(/\s/g, ' '))).toContain('1 280,53 €')
+  })
 })

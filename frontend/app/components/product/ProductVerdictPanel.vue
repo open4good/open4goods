@@ -65,6 +65,7 @@ import {
   resolveCriteriaCount,
   resolveImpactScoreV2,
 } from '../../utils/_impact-score-v2'
+import { formatPrice } from '../../utils/_product-pricing'
 import ProductVerdictDimensionChip from './ProductVerdictDimensionChip.vue'
 
 const props = defineProps<{
@@ -75,7 +76,7 @@ defineEmits<{
   (e: 'navigate', section: 'impact' | 'price' | 'reliability'): void
 }>()
 
-const { t } = useI18n()
+const { t, n } = useI18n()
 const { impactVerdict, priceVerdict, reliabilityVerdict, hasVerdict } =
   useProductVerdict(computed(() => props.product))
 
@@ -91,7 +92,8 @@ const impactTooltip = computed(() => {
   if (!impactVerdict.value || impactVerdict.value.score === null) {
     return t(impactVerdict.value?.labelKey ?? 'product.verdict.levels.unrated')
   }
-  return `${impactVerdict.value.score}/${impactVerdict.value.scoreOutOf} - ${t(impactVerdict.value.labelKey)}`
+  const score = n(impactVerdict.value.score, { maximumFractionDigits: 1 })
+  return `${score}/${impactVerdict.value.scoreOutOf} - ${t(impactVerdict.value.labelKey)}`
 })
 
 // Price label & tooltip helper
@@ -110,17 +112,19 @@ const priceTooltip = computed(() => {
     return t('product.verdict.priceLevels.insufficient')
   }
 
-  const current = priceVerdict.value.currentPrice.toFixed(2)
+  // Same formatter as the prices of the page ("1 280,53 €").
+  const currency = props.product.offers?.bestPrice?.currency || 'EUR'
+  const current = formatPrice(priceVerdict.value.currentPrice, n, currency)
   if (
     priceVerdict.value.deviationPercent === null ||
     priceVerdict.value.medianPrice === null
   ) {
-    return `${current} €`
+    return current
   }
 
-  const median = priceVerdict.value.medianPrice.toFixed(2)
+  const median = formatPrice(priceVerdict.value.medianPrice, n, currency)
   const key = `product.verdict.priceLevels.${priceVerdict.value.level}`
-  return `${t(key)} (${current} € vs ${median} € ${t('product.verdict.vsMedian')})`
+  return `${t(key)} (${current} vs ${median} ${t('product.verdict.vsMedian')})`
 })
 
 // Reliability label & tooltip helper
