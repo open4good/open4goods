@@ -3808,6 +3808,9 @@
     "empty": "Aucun critère disponible pour le moment."
   },
   "docs": {
+    "figure": {
+      "credit": "Crédit : {credit}"
+    },
     "barChart": {
       "caption": "Données du graphique",
       "labelHeader": "Libellé",
