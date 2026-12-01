@@ -223,10 +223,20 @@ Garde-fous de `ReferenceMatcher` :
 - La recherche marque + modèle ne vaut que dans une verticale. Hors verticale (rappels, labels),
   on apparie au GTIN seul.
 
-État (GOU-3303) : `org.open4goods.api.services.reference.ReferenceMatcher.selectUnique` porte la
-sélection d'EPREL, extraite sans changement de comportement (résultat typé `MATCHED_GTIN`,
-`MATCHED_BRAND_MODEL`, `AMBIGUOUS`, `NO_MATCH`). L'appariement GTIN avec contrôle de catégorie et
-la recherche inverse marque + modèle arrivent dans une seconde PR.
+État (GOU-3303, GOU-3342) : `org.open4goods.api.services.reference.ReferenceMatcher` porte trois
+appariements, au résultat typé (`MATCHED_GTIN`, `MATCHED_BRAND_MODEL`, `AMBIGUOUS`, `NO_MATCH`,
+`CATEGORY_CONFLICT`) ; seuls les deux `MATCHED_*` rattachent.
+
+- `matchGtin(ReferenceMatchRequest, Product)` : GTIN exact, `CATEGORY_CONFLICT` si la verticale de
+  la source (`ReferenceMatchRequest.vertical`) et celle du produit sont connues et diffèrent. Sans
+  verticale de source : GTIN seul.
+- `catalogue(verticalId, produits, résolveur)` puis `matchBrandModel` : recherche inverse pour un
+  enregistrement sans GTIN, parmi les produits de la verticale. Le même résolveur de marque
+  s'applique aux deux côtés : `ReferenceMatcher.brandResolver(BrandService, alias de la verticale)`,
+  la résolution de l'agrégation. Le modèle est comparé par `modelEvidenceScore`, avec la garde des
+  mots courts. Plusieurs produits au meilleur score, dont les variantes sœurs nommées à égalité :
+  `AMBIGUOUS`.
+- `selectUnique` : la sélection d'EPREL, extraite sans changement de comportement.
 
 Contrat de `ReferenceDatasetProvider` : il doit accepter des milliers d'URL (Safety Gate :
 1 123 rapports hebdomadaires pour l'historique) et des appels d'API pendant `read` (Safety Gate :

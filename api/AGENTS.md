@@ -605,6 +605,10 @@ contenu dans un libellé entier, variantes sœurs rejetées (`AMBIGUOUS`). Ce qu
 fiches, interrupteur `short-word-evidence-guard`, réduction des systèmes split et rejet de leurs ex æquo
 (`narrowing`, `unresolvedTie`, sous `split-system-references`) ; `preferTitledSibling` reste hors du matcher. Les journaux de
 sélection sortent sous le logger `ReferenceMatcher`, préfixés `EPREL` et avec le numéro d'enregistrement.
+Le même matcher rattache les enregistrements des sources de référence (GOU-3342) : `matchGtin` (GTIN exact, rejet
+`CATEGORY_CONFLICT` si la verticale de la source contredit celle du produit) et `matchBrandModel` sur un `catalogue` de
+verticale, marque résolue des deux côtés par `brandResolver` (`BrandService` et alias de la verticale). Contrat :
+[docs/datasources/integration/README.md](../docs/datasources/integration/README.md) section 3.2.
 Une complétion qui ne trouve rien a sa propre fenêtre : `api.eprelMissRefreshDays` (7 jours, ou recherche immédiate
 si le GTIN ou les modèles changent) pour EPREL, `wikidata.miss-refresh-in-days` (7 jours) pour Wikidata.
 Les deux fenêtres Wikidata (`miss-refresh-in-days`, `refresh-in-days`) sont allongées d'un décalage stable par produit,
