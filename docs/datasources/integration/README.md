@@ -35,6 +35,7 @@ lang: fr
 | Élément | État |
 |---|---|
 | Plan 05 (EPREL smartphones) | avancé par le programme ImpactScore : hypothèse `productGroup` infirmée (GOU-2042), champs EPREL mappés dont les cycles de batterie x100 (GOU-1891, #3596), table Apple (#3606). Appariement au 2026-11-12 : 939 smartphones sur 14 589 (6,4 %), Apple 27 sur 1 689, Samsung 382 sur 3 668 ; mesure complète après le batch du 2026-11-17 (GOU-2048). Restent : règle Samsung `/DS`, filtre `deviceType`, attribution (P0-4), colonnes d'export. |
+| Lot 1 (GOU-3296) | en cours : plans 01 et 02, P0-5, P0-10 minimal (`project: [attributes]`), `ENRICH_EXISTING` pour 01 et 02. |
 | Plan 01 (indice de durabilité) | lecture marchande seulement : attribut `DURABILITY_INDEX` (GOU-1892), critère V2 `REPAIRABILITY_OR_DURABILITY_INDEX` (GOU-2041). L'import du fichier data.gouv n'est pas commencé. |
 | P0-1 | livré (GOU-2296) : `BatchService.clean()` supprimé ; `POST /batch/tweak` et `cleanAiData()` supprimés ensuite. |
 | P0-4 | livré (GOU-2301, GOU-2302) : champ `sources`, licence des datasources, source des scores, licence et attribution affichées sur la fiche produit. Rien n'est affiché tant qu'aucune source ne déclare `license` ou `attribution` dans son YAML, ce qui est le cas aujourd'hui : l'affichage apparaîtra avec les sources de référence (EPREL, RappelConso...) qui les déclareront. `sourceAttributions` (lien et date de l'enregistrement) reporté à P0-5. |
@@ -250,7 +251,8 @@ reference-datasets:
   fr-indice-durabilite:
     enabled: true
     cron: "0 30 4 * * *"          # après la consolidation data.gouv du matin
-    projection: CREATE            # défaut décidé le 2026-11-09 (Q1) ; ENRICH_EXISTING par source
+    projection: ENRICH_EXISTING   # défaut global CREATE (décision du 2026-11-09, Q1) ; ENRICH_EXISTING pour fr-indice-durabilite et fr-indice-reparabilite (GOU-3296)
+    project: [attributes]         # P0-10, version minimale du lot 1
     min-rows-ratio: 0.8           # arrête le passage, avant toute écriture, s'il perd plus de 20 % des lignes
     match: GTIN_THEN_BRAND_MODEL  # ou GTIN_ONLY
     max-created-per-run: 5000     # plafond de créations par passage (P0-11)
@@ -486,6 +488,8 @@ Avant d'activer le rejet, la mesure de la section 9 dit quoi faire des produits 
 dans ces classes (garder, exclure, purger).
 
 ### P0-10 Liste blanche de projection par source
+
+Lot 1 (GOU-3296) : version minimale, `project: [attributes]` seulement, pour les plans 01 et 02.
 
 Ce que chaque source a le droit d'écrire sur `Product` se déclare dans
 `reference-datasets.<id>.project` : `attributes`, `names`, `brand`, `resources`, `recalls`,
