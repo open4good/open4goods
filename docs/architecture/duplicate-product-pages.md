@@ -33,9 +33,9 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   batches in a row** (`challengerId` holds the first win). The master changes
   at once when it left the group or is no longer indexable.
 - **Single index rule**, in order: a grouped page that is not the master gets
-  the canonical to its master, leaves the sitemap, no `noindex`; otherwise D2
-  applies. A group without indexable page has no master and stays entirely
-  under D2.
+  the canonical to its master, leaves the sitemap and the product lists, no
+  `noindex`; otherwise D2 applies. A group without indexable page has no master
+  and stays entirely under D2.
 
 ## Flag
 
@@ -64,7 +64,11 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   is at `warn`.
 - **Index mapping**: `duplicateGroup` is declared in `product-mappings.json`
   (`key`, `vertical`, `masterGtin`, `gtins` keyword; `masterId`,
-  `challengerId` long; `masterUrl` not indexed).
+  `challengerId` long; `masterUrl` not indexed; `canonicalised` boolean).
+  `canonicalised` is the only member-specific field: `true` on a page that is
+  not the master of a group that has one, written whatever the flag
+  (GOU-3326), because Elasticsearch cannot compare `masterId` with the
+  document id.
 - **ui sitemap** (`SitemapGenerationService`): leaves out the canonicalised
   pages of an enabled vertical before applying D2. `logs/stats-sitemap.log`
   counts them per vertical.
@@ -73,6 +77,14 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   vertical and with a master. `masterFullSlug` follows `ProductCanonicalUrl`
   (`fullSlugOfSlugs` on the stored slugs of the master), the rule shared with
   the sitemap. `base.indexable` keeps its D2 meaning.
+- **front-api product lists** (`SearchService`, GOU-3326): the category page,
+  the search with or without vertical, the global search and the suggest leave
+  out the pages with `duplicateGroup.canonicalised` whose group was computed in
+  their own vertical, for the verticals that enable the canonical (same rule as
+  `base.duplicateGroup`, `front.master-canonical.enabled-verticals` included).
+  The clause is in the base query, so the total and the facets follow it. A
+  page whose GTIN is typed as the whole query stays listed. The page itself
+  stays served at its URL.
 - **frontend** (`app/utils/seo/product-canonical.ts`, `product-robots.ts`,
   `ProductPage.vue`): the `<link rel="canonical">` and `og:url` of a non
   master page point to `masterFullSlug`, without `noindex`, in the server HTML.

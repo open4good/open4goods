@@ -49,6 +49,24 @@ export interface ProductSourceDto {
    * @memberof ProductSourceDto
    */
   attribution?: string | null
+  /**
+   * URL of the record of the source this product was enriched from, absent when unknown
+   * @type {string}
+   * @memberof ProductSourceDto
+   */
+  recordUrl?: string | null
+  /**
+   * Last update of that record as stated by the source, epoch milliseconds, absent when the source does not state it
+   * @type {number}
+   * @memberof ProductSourceDto
+   */
+  sourceUpdatedAt?: number | null
+  /**
+   * When Nudger read that record, epoch milliseconds, absent without record
+   * @type {number}
+   * @memberof ProductSourceDto
+   */
+  retrievedAt?: number | null
 }
 
 /**
@@ -77,6 +95,10 @@ export function ProductSourceDtoFromJSONTyped(
     license: json['license'] == null ? undefined : json['license'],
     licenseUrl: json['licenseUrl'] == null ? undefined : json['licenseUrl'],
     attribution: json['attribution'] == null ? undefined : json['attribution'],
+    recordUrl: json['recordUrl'] == null ? undefined : json['recordUrl'],
+    sourceUpdatedAt:
+      json['sourceUpdatedAt'] == null ? undefined : json['sourceUpdatedAt'],
+    retrievedAt: json['retrievedAt'] == null ? undefined : json['retrievedAt'],
   }
 }
 
@@ -98,5 +120,8 @@ export function ProductSourceDtoToJSONTyped(
     license: value['license'],
     licenseUrl: value['licenseUrl'],
     attribution: value['attribution'],
+    recordUrl: value['recordUrl'],
+    sourceUpdatedAt: value['sourceUpdatedAt'],
+    retrievedAt: value['retrievedAt'],
   }
 }

@@ -14,121 +14,69 @@
         placement="product-hero-amazon-search"
       />
     </div>
-
-    <v-tabs
-      v-else-if="useTabbedLayout"
-      v-model="activeTab"
-      density="comfortable"
-      color="primary"
-      align-tabs="center"
-      grow
-      class="product-hero__pricing-tabs"
-      :aria-label="t('product.hero.offerConditionsToggleAria')"
-    >
-      <v-tab
-        v-for="panel in visiblePanels"
-        :key="panel.condition"
-        :value="panel.condition"
+    <template v-else>
+      <!-- New and used offers: tabs on every width, from the server render
+           on, so the layout never depends on the viewport (CLS). -->
+      <v-tabs
+        v-if="visiblePanels.length > 1"
+        v-model="activeTab"
+        density="compact"
+        color="primary"
+        grow
+        class="product-hero__pricing-tabs"
+        :aria-label="t('product.hero.offerConditionsToggleAria')"
       >
-        <v-icon
-          :icon="panel.condition === 'new' ? mdiTagOutline : mdiRecycleVariant"
-          size="18"
-          class="me-1"
-        />
-        {{ panel.conditionLabel }}
-        <v-chip
-          v-if="panel.offersCount > 0"
-          size="x-small"
-          variant="tonal"
-          class="ms-2"
+        <v-tab
+          v-for="panel in visiblePanels"
+          :key="panel.condition"
+          :value="panel.condition"
         >
-          {{ panel.offersCount }}
-        </v-chip>
-      </v-tab>
-    </v-tabs>
-
-    <v-window
-      v-if="useTabbedLayout && visiblePanels.length > 0"
-      v-model="activeTab"
-      class="product-hero__pricing-window"
-    >
-      <v-window-item
-        v-for="panel in visiblePanels"
-        :key="panel.condition"
-        :value="panel.condition"
-      >
-        <ProductHeroPricingPanel
+          <v-icon
+            :icon="
+              panel.condition === 'new' ? mdiTagOutline : mdiRecycleVariant
+            "
+            size="18"
+            class="me-1"
+          />
+          {{ panel.conditionLabel }}
+        </v-tab>
+      </v-tabs>
+      <template v-for="panel in visiblePanels" :key="panel.condition">
+        <ProductBuyBox
+          v-show="panel.condition === activeTab"
           :condition="panel.condition"
           :condition-label="panel.conditionLabel"
-          :offers-count-label="panel.offersCountLabel"
           :price-title="panel.priceTitle"
           :price-label="panel.priceLabel"
           :price-currency="panel.priceCurrency"
-          :empty-state-label="panel.emptyStateLabel"
-          :has-offer="panel.hasOffer"
+          :offers-count="panel.offersCount"
+          :offers-count-label="panel.offersCountLabel"
           :merchant="panel.merchant"
-          :offer-name="panel.offerName"
-          :show-merchant-name="true"
           :offers-list="panel.offersList"
           :offers-list-label="panel.offersListLabel"
-          :more-offers-label="panel.moreOffersLabel"
           :trend-label="panel.trendLabel"
           :trend-tooltip="panel.trendTooltip"
           :trend-tone-class="panel.trendToneClass"
           :trend-icon="panel.trendIcon"
-          :view-offers-label="panel.viewOffersLabel"
-          :view-offers-href="panel.viewOffersHref"
-          :hide-header="true"
           @merchant-click="handleMerchantClick"
           @trend-click="scrollToSelector('#price-history')"
-          @view-offers="handleViewOffers(panel)"
+          @view-offers="scrollToSelector('#prix', 136)"
         />
-      </v-window-item>
-    </v-window>
-
-    <div v-else class="product-hero__pricing-stack">
-      <ProductHeroPricingPanel
-        v-for="panel in visiblePanels"
-        :key="panel.condition"
-        :condition="panel.condition"
-        :condition-label="panel.conditionLabel"
-        :offers-count-label="panel.offersCountLabel"
-        :price-title="panel.priceTitle"
-        :price-label="panel.priceLabel"
-        :price-currency="panel.priceCurrency"
-        :empty-state-label="panel.emptyStateLabel"
-        :has-offer="panel.hasOffer"
-        :merchant="panel.merchant"
-        :offer-name="panel.offerName"
-        :show-merchant-name="true"
-        :offers-list="panel.offersList"
-        :offers-list-label="panel.offersListLabel"
-        :more-offers-label="panel.moreOffersLabel"
-        :trend-label="panel.trendLabel"
-        :trend-tooltip="panel.trendTooltip"
-        :trend-tone-class="panel.trendToneClass"
-        :trend-icon="panel.trendIcon"
-        :view-offers-label="panel.viewOffersLabel"
-        :view-offers-href="panel.viewOffersHref"
-        @merchant-click="handleMerchantClick"
-        @trend-click="scrollToSelector('#price-history')"
-        @view-offers="handleViewOffers(panel)"
-      />
-    </div>
+      </template>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch, type PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useDisplay } from 'vuetify'
 import { mdiBasketOffOutline, mdiTagOutline, mdiRecycleVariant } from '@mdi/js'
 import { useAnalytics } from '~/composables/useAnalytics'
 import { useProductPriceTrend } from '~/composables/useProductPriceTrend'
 import { resolveOfferHref } from '~/utils/_product-pricing'
 import { useAffiliationContentPath } from '~/composables/useAffiliationContentPath'
 import type { ProductDto } from '~~/shared/api-client'
-import ProductHeroPricingPanel from '~/components/product/ProductHeroPricingPanel.vue'
+import ProductBuyBox from '~/components/product/ProductBuyBox.vue'
 import ProductAmazonSearchLink from '~/components/product/ProductAmazonSearchLink.vue'
 
 type OfferCondition = 'occasion' | 'new'
@@ -143,7 +91,6 @@ const props = defineProps({
 })
 
 const { n, t, locale } = useI18n()
-const display = useDisplay()
 const {
   trackProductRedirect,
   trackAffiliateClick,
@@ -275,9 +222,6 @@ const offersListByCondition = computed<Record<OfferCondition, OfferOption[]>>(
   })
 )
 
-const offersCount = computed(() => props.product.offers?.offersCount ?? 0)
-
-const isSingleOffer = computed(() => offersCount.value === 1)
 
 const productGtin = computed(
   () => props.product.gtin ?? props.product.base?.gtin
@@ -406,7 +350,6 @@ type ConditionPanel = {
   priceLabel: string
   priceCurrency: string | null
   hasOffer: boolean
-  emptyStateLabel: string
   merchant: {
     name: string
     url: string | null
@@ -416,25 +359,12 @@ type ConditionPanel = {
   offerName: string | null
   offersList: OfferOption[]
   offersListLabel: string
-  moreOffersLabel: string | null
   trendLabel: string | null
   trendTooltip: string | null
   trendToneClass: string
   trendIcon: string | null
-  viewOffersLabel: string
-  viewOffersHref: string | null
 }
 
-const handleViewOffers = (panel: ConditionPanel) => {
-  if (panel.viewOffersHref && panel.merchant) {
-    handleMerchantClick({
-      name: panel.merchant.name,
-      url: panel.viewOffersHref,
-    })
-  } else {
-    scrollToSelector('#prix', 136)
-  }
-}
 
 const conditionPanels = computed<ConditionPanel[]>(() => {
   const offers = props.product.offers
@@ -457,17 +387,6 @@ const conditionPanels = computed<ConditionPanel[]>(() => {
     const offersList = offersListByCondition.value[condition]
     const merchant = createMerchant(offer)
 
-    let viewOffersLabel = ''
-    if (count <= 1) {
-      viewOffersLabel = t('product.hero.viewSingleOffer', {
-        price: priceCurrency ? `${priceLabel} ${priceCurrency}` : priceLabel,
-      })
-    } else if (condition === 'new') {
-      viewOffersLabel = t('product.hero.viewOffersNew', count)
-    } else {
-      viewOffersLabel = t('product.hero.viewOffersOccasion', count)
-    }
-
     return {
       condition,
       conditionLabel: t(`product.hero.offerConditions.${condition}`),
@@ -482,21 +401,14 @@ const conditionPanels = computed<ConditionPanel[]>(() => {
       priceLabel,
       priceCurrency,
       hasOffer: typeof offer?.price === 'number',
-      emptyStateLabel: t(`product.hero.noOffers.${condition}`),
       merchant,
       offerName: offer?.offerName ?? null,
       offersList,
       offersListLabel: t('product.hero.alternativeOffers.label'),
-      moreOffersLabel:
-        count - offersList.length - 1 > 0
-          ? t('product.hero.moreOffersBadge', count - offersList.length - 1)
-          : null,
       trendLabel,
       trendTooltip,
       trendToneClass: `product-hero__price-trend--${trendTone}`,
       trendIcon,
-      viewOffersLabel,
-      viewOffersHref: isSingleOffer.value ? (merchant?.url ?? null) : null,
     }
   })
 })
@@ -511,9 +423,6 @@ const visiblePanels = computed<ConditionPanel[]>(() => {
   return panels.filter(panel => panel.hasOffer)
 })
 
-const useTabbedLayout = computed(
-  () => display.mdAndDown.value && visiblePanels.value.length > 1
-)
 
 const activeTab = ref<OfferCondition>(
   visiblePanels.value[0]?.condition ?? 'new'
@@ -524,7 +433,7 @@ watch(visiblePanels, panels => {
     panels.length > 0 &&
     !panels.some(panel => panel.condition === activeTab.value)
   ) {
-    activeTab.value = panels[0].condition
+    activeTab.value = panels[0]?.condition ?? 'new'
   }
 })
 </script>

@@ -27,6 +27,14 @@ RappelConso, Safety Gate...) as a stream and keeps one state snapshot per source
 | `model.ReferenceImportReport` | lines read, rejections by reason, valid and restricted GTINs, arbitrated duplicates, removed records, abort reason |
 | `config.yml.ReferenceDatasetsProperties` | `reference-datasets.<id>.*`, validated at start |
 
+## Providers
+
+| Provider | Source | Notes |
+|---|---|---|
+| `provider.AbstractDataGouvConsolidationProvider` | base of the data.gouv consolidated indices (plans 01, 02) | stable URL `api/1/datasets/r/{resourceId}`, fallback on the dataset API by schema and title; `download(Path)` through `RemoteFileCachingService`; `CsvMapper`; cell cleaning (tabs, spaces, `ŕ`), latest line per key (default: vertical and `id_modele`; hooks `retainKey`, `isMoreRecent`), producer aliases and own-brand retailers; scores outside [0, 10] counted, not emitted |
+| `provider.FrDurabilityIndexProvider` | `fr-indice-durabilite`, TV and washing machine files, vertical from `categorie_produit` | `DURABILITY_INDEX`, `_REPAIRABILITY`, `_RELIABILITY`, `MINAVAILABILITYSPAREPARTSYEARS` (minimum of the durations; none when a `<N` class is published) |
+| `provider.FrRepairabilityIndexProvider` | `fr-indice-reparabilite`, one file, every category | lines keyed by GTIN across categories (laptops, vacuums kept without vertical); duplicates: latest `date_calcul`, then producer over retailer, then `last_modified`; without GTIN, kept only for `dishwasher`, `washing-machine`, `smartphones`, else counted (`CUSTOMS_CODE`, `INVALID_GTIN`, `NO_GTIN_OUTSIDE_VERTICALS`); `REPAIRABILITY_INDEX` (`note_ir`), `MINAVAILABILITYSPAREPARTSYEARS` (minimum); `recordUrl`: scoring table, documentation, producer dataset, consolidated dataset |
+
 `ReferenceSnapshotService` and `ReferenceGtinService` are plain classes: the application that
 runs the projection creates them (snapshot folder under its root folder).
 

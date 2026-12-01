@@ -877,7 +877,8 @@ public class ProductMappingService {
     /**
      * Map datasource statistics associated with the product, and describe its sources (portal URL, licence and
      * attribution, GOU-2302). The sources are the keys of {@code datasourceCodes} without the technical completion
-     * keys, read here rather than from {@code Product.sources}, which is only written on full indexation.
+     * keys, read here rather than from {@code Product.sources}, which is only written on full indexation, plus the
+     * keys of {@code sourceAttributions}, whose record link and dates they carry (GOU-3302).
      */
     private ProductDatasourcesDto mapDatasources(Product product) {
         Map<String, Long> datasourceCodes = new LinkedHashMap<>();
@@ -889,8 +890,16 @@ public class ProductMappingService {
             });
         }
 
+        // A source attributed by the reference projection is listed even if it left no datasource code (GOU-3302).
+        Set<String> sourceNames = new LinkedHashSet<>(datasourceCodes.keySet());
+        if (product.getSourceAttributions() != null) {
+            product.getSourceAttributions().keySet().stream()
+                    .filter(name -> !Product.TECHNICAL_DATASOURCE_CODES.contains(name))
+                    .forEach(sourceNames::add);
+        }
+
         return new ProductDatasourcesDto(datasourceCodes, product.getDescriptionsByDatasource(), resolveFavicons(product),
-                datasourceAttributionService.describe(datasourceCodes.keySet()));
+                datasourceAttributionService.describe(sourceNames, product.getSourceAttributions()));
     }
 
     private Map<String, String> resolveFavicons(Product product) {

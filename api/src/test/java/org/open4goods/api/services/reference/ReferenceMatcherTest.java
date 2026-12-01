@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BiPredicate;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -87,6 +88,38 @@ class ReferenceMatcherTest {
 	}
 
 	@Test
+	void theNarrowingOfTheViewAppliesBeforeTheModelStepAndRejectsWhenNothingIsLeft() {
+		SourceRecord kept = new SourceRecord("a-kept", null, "ACME", "AB12345 / CD67890");
+		SourceRecord dropped = new SourceRecord("z-dropped", null, "ACME", "AB12345 / EF13579");
+		List<SourceRecord> records = List.of(kept, dropped);
+
+		ReferenceMatch<SourceRecord> narrowed = matcher.selectUnique(product, List.of("AB12345"), records,
+				view((p, candidates, models) -> candidates.stream().filter(c -> !c.id().equals("z-dropped")).toList(),
+						(tied, models) -> false));
+		ReferenceMatch<SourceRecord> emptied = matcher.selectUnique(product, List.of("AB12345"), records,
+				view((p, candidates, models) -> List.of(), (tied, models) -> false));
+
+		assertThat(narrowed.status()).isEqualTo(ReferenceMatchStatus.MATCHED_BRAND_MODEL);
+		assertThat(narrowed.candidate()).isEqualTo(kept);
+		assertThat(emptied.status()).isEqualTo(ReferenceMatchStatus.NO_MATCH);
+	}
+
+	@Test
+	void anUnresolvedTieIsAmbiguousInsteadOfBrokenByThePreference() {
+		List<SourceRecord> records = List.of(new SourceRecord("x", null, "ACME", "AB12345 / CD67890"),
+				new SourceRecord("y", null, "ACME", "AB12345 / EF13579"));
+
+		ReferenceMatch<SourceRecord> broken = matcher.selectUnique(product, List.of("AB12345"), records,
+				view((p, candidates, models) -> candidates, (tied, models) -> false));
+		ReferenceMatch<SourceRecord> unresolved = matcher.selectUnique(product, List.of("AB12345"), records,
+				view((p, candidates, models) -> candidates, (tied, models) -> tied.size() > 1));
+
+		assertThat(broken.status()).isEqualTo(ReferenceMatchStatus.MATCHED_BRAND_MODEL);
+		assertThat(unresolved.status()).isEqualTo(ReferenceMatchStatus.AMBIGUOUS);
+		assertThat(unresolved.candidate()).isNull();
+	}
+
+	@Test
 	void modelEvidenceScoresEqualContainedAndContainingModels() {
 		assertThat(ReferenceMatcher.modelEvidenceScore("WAN 280", List.of("wan-280"), true)).isEqualTo(3);
 		assertThat(ReferenceMatcher.modelEvidenceScore("WAN 280", List.of("WAN 280 FR"), true)).isEqualTo(2);
@@ -104,5 +137,12 @@ class ReferenceMatcherTest {
 				candidate -> candidate.gtin() == null ? List.of() : List.of(candidate.gtin()), SourceRecord::model,
 				(candidates, brand) -> candidates, compatibleBrand, Comparator.comparing(SourceRecord::id),
 				shortWordEvidenceGuard);
+	}
+
+	private static CandidateView<SourceRecord> view(ReferenceMatcher.CandidateNarrowing<SourceRecord> narrowing,
+			BiPredicate<List<SourceRecord>, List<String>> unresolvedTie) {
+		return new CandidateView<>("TEST", SourceRecord::id, candidate -> List.of(), SourceRecord::model,
+				(candidates, brand) -> candidates, sameBrand(), Comparator.comparing(SourceRecord::id), true,
+				narrowing, unresolvedTie);
 	}
 }

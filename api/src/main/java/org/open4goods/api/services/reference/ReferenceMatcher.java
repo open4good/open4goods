@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 
 import org.apache.commons.lang3.StringUtils;
@@ -51,6 +52,23 @@ public class ReferenceMatcher {
 	}
 
 	/**
+	 * Narrows the candidates of a product with a rule of the source, before the brand and model steps.
+	 *
+	 * @param <T> candidate type
+	 */
+	@FunctionalInterface
+	public interface CandidateNarrowing<T> {
+
+		/**
+		 * @param product         product being completed
+		 * @param candidates      candidates left after the GTIN step
+		 * @param modelCandidates product model labels
+		 * @return the candidates kept, empty when none can be the product
+		 */
+		List<T> narrow(Product product, List<T> candidates, List<String> modelCandidates);
+	}
+
+	/**
 	 * How {@link #selectUnique} reads a candidate type. Build it for the vertical of the selection: the brand
 	 * compatibility and the preference can depend on it.
 	 *
@@ -64,10 +82,24 @@ public class ReferenceMatcher {
 	 * @param preference             orders candidates of equal model evidence, the preferred one greatest
 	 * @param shortWordEvidenceGuard requires {@value #MIN_COMPACT_MODEL_CONTAINMENT_LENGTH} compact characters for
 	 *                               a catalogue label found as a whole word in a candidate model (score 1)
+	 * @param narrowing              narrows the candidates without GTIN match; none left is
+	 *                               {@link ReferenceMatchStatus#NO_MATCH} (EPREL split systems, GOU-3279)
+	 * @param unresolvedTie          whether candidates tied on model evidence are records that no product label
+	 *                               tells apart; such a tie is {@link ReferenceMatchStatus#AMBIGUOUS} rather than
+	 *                               broken by the preference (EPREL split systems, GOU-3279)
 	 */
 	public record CandidateView<T>(String source, Function<T, String> id, Function<T, Collection<String>> gtins,
 			Function<T, String> model, BiFunction<List<T>, String, List<T>> brandFilter,
-			BrandCompatibility<T> compatibleBrand, Comparator<T> preference, boolean shortWordEvidenceGuard) {
+			BrandCompatibility<T> compatibleBrand, Comparator<T> preference, boolean shortWordEvidenceGuard,
+			CandidateNarrowing<T> narrowing, BiPredicate<List<T>, List<String>> unresolvedTie) {
+
+		/** A view without narrowing nor unresolved tie. */
+		public CandidateView(String source, Function<T, String> id, Function<T, Collection<String>> gtins,
+				Function<T, String> model, BiFunction<List<T>, String, List<T>> brandFilter,
+				BrandCompatibility<T> compatibleBrand, Comparator<T> preference, boolean shortWordEvidenceGuard) {
+			this(source, id, gtins, model, brandFilter, compatibleBrand, preference, shortWordEvidenceGuard,
+					(product, candidates, modelCandidates) -> candidates, (tied, modelCandidates) -> false);
+		}
 
 		int score(T candidate, List<String> modelCandidates) {
 			return modelEvidenceScore(model.apply(candidate), modelCandidates, shortWordEvidenceGuard);
@@ -79,8 +111,9 @@ public class ReferenceMatcher {
 	 *
 	 * <p>GTIN matches are authoritative. Otherwise, multiple candidates are first narrowed by brand, then by a
 	 * whole-label model containment check. This avoids accepting a broad prefix/wildcard hit unless the catalogue has a
-	 * longer model label that uniquely names the variant. Sibling variants ("WAN 280", "WAN 281") left equal are
-	 * rejected; other ties go to the greatest model evidence, then to the greatest {@link CandidateView#preference()}.
+	 * longer model label that uniquely names the variant. The {@link CandidateView#narrowing()} of the source applies
+	 * first. Sibling variants ("WAN 280", "WAN 281") and {@link CandidateView#unresolvedTie() unresolved ties} left
+	 * equal are rejected; other ties go to the greatest model evidence, then to the greatest {@link CandidateView#preference()}.
 	 *
 	 * <p>Without a catalogue brand, a candidate naming another GTIN is rejected (GOU-3106): a model label such as
 	 * "iPhone 15 128 GB" is also registered by resellers under their own GTIN. A brand only borrowed from a previous
@@ -120,6 +153,11 @@ public class ReferenceMatcher {
 			results = withoutConflict;
 		}
 
+		results = view.narrowing().narrow(product, results, modelCandidates);
+		if (results.isEmpty()) {
+			return ReferenceMatch.noMatch();
+		}
+
 		if (results.size() == 1) {
 			T onlyResult = results.getFirst();
 			if (view.compatibleBrand().test(brand, onlyResult, modelCandidates)
@@ -156,6 +194,11 @@ public class ReferenceMatcher {
 						product.model());
 				return new ReferenceMatch<>(ReferenceMatchStatus.MATCHED_BRAND_MODEL, bestMatches.getFirst());
 			}
+			if (view.unresolvedTie().test(bestMatches, modelCandidates)) {
+				LOGGER.warn("Rejecting {} tied {} records {} for {}: no product reference tells them apart",
+						bestMatches.size(), view.source(), ids(bestMatches, view), product);
+				return ReferenceMatch.ambiguous();
+			}
 			if (hasSiblingDrift(bestMatches, view)
 					&& bestMatches.stream().noneMatch(candidate -> hasSameGtin(productGtin, candidate, view))) {
 				LOGGER.warn("Rejecting {} {} model-label matches {} for {} because sibling variants remain ambiguous",
@@ -188,6 +231,11 @@ public class ReferenceMatcher {
 		int highestScore = view.score(eligible.getFirst(), modelCandidates);
 		List<T> highestScoreMatches = eligible.stream()
 				.filter(candidate -> view.score(candidate, modelCandidates) == highestScore).toList();
+		if (view.unresolvedTie().test(highestScoreMatches, modelCandidates)) {
+			LOGGER.warn("Rejecting deterministic {} {} selection {} for {}: tied records that no product reference"
+					+ " tells apart", view.source(), reason, ids(highestScoreMatches, view), product);
+			return ReferenceMatch.ambiguous();
+		}
 		if (highestScoreMatches.size() > 1 && hasSiblingDrift(highestScoreMatches, view)
 				&& highestScoreMatches.stream().noneMatch(candidate -> hasSameGtin(productGtin, candidate, view))) {
 			LOGGER.warn("Rejecting deterministic {} {} selection {} for {} because sibling variants remain ambiguous",

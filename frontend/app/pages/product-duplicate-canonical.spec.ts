@@ -3,9 +3,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 
 const messages: Record<string, unknown> = {
-  'product.banner.message': 'Banner message',
-  'product.banner.cta': 'Banner CTA',
-  'product.banner.ariaLabel': 'Banner Aria',
   'product.navigation.overview': 'Overview',
   'product.navigation.impact': 'Impact',
   'product.navigation.ai': 'AI Review',
@@ -63,6 +60,7 @@ vi.mock('vuetify', async importOriginal => ({
 // Mocks
 mockNuxtImport('useI18n', () => () => ({
   t: (key: string) => translate(key),
+  n: (value: number) => String(value),
   locale: { value: 'fr-FR' },
 }))
 
@@ -111,7 +109,7 @@ const mountProductPage = async () => {
     global: {
       stubs: {
         TopBanner: simpleStub('TopBanner-stub'),
-        ProductSummaryNavigation: simpleStub('ProductSummaryNavigation-stub'),
+        ProductSectionBar: simpleStub('ProductSectionBar-stub'),
         ProductHero: simpleStub('ProductHero-stub'),
         ProductImpactSection: simpleStub('ProductImpactSection-stub'),
         ProductPriceSection: simpleStub('ProductPriceSection-stub'),

@@ -1,5 +1,23 @@
 <template>
+  <!-- Compact pill (product hero verdict): score and tone only. The tone
+       follows the V2 position level when there is one, never fixed score
+       thresholds, and its text colour passes 4.5:1 on its fill. -->
+  <span
+    v-if="normalizedVariant === 'badge'"
+    class="impact-score-badge"
+    :class="`impact-score-badge--${badgeTone}`"
+    role="img"
+    :aria-label="ariaLabel"
+  >
+    <span class="impact-score-badge__value">{{
+      isUnrated ? '–' : formattedScoreValue
+    }}</span>
+    <span v-if="!isUnrated" class="impact-score-badge__max"
+      >/{{ rangeMax }}</span
+    >
+  </span>
   <div
+    v-else
     class="impact-score-panel"
     :class="[
       `impact-score-panel--${normalizedSize}`,
@@ -178,24 +196,26 @@
         </NuxtLink>
       </div>
 
-      <div class="impact-score-panel__separator" />
-
-      <!-- Center: Brand - Model -->
-      <div class="impact-score-panel__footer-center">
-        <div v-if="brand" class="impact-score-panel__footer-brand">
-          {{ brand }}
+      <!-- Center: Brand - Model, only when given -->
+      <template v-if="brand || model">
+        <div class="impact-score-panel__separator" />
+        <div class="impact-score-panel__footer-center">
+          <div v-if="brand" class="impact-score-panel__footer-brand">
+            {{ brand }}
+          </div>
+          <div v-if="model" class="impact-score-panel__footer-model">
+            {{ model }}
+          </div>
         </div>
-        <div v-if="model" class="impact-score-panel__footer-model">
-          {{ model }}
+      </template>
+
+      <!-- Right: Generation Date, only when given -->
+      <template v-if="formattedDate">
+        <div class="impact-score-panel__separator" />
+        <div class="impact-score-panel__footer-right">
+          <span>{{ formattedDate }}</span>
         </div>
-      </div>
-
-      <div class="impact-score-panel__separator" />
-
-      <!-- Right: Generation Date -->
-      <div class="impact-score-panel__footer-right">
-        <span v-if="formattedDate">{{ formattedDate }}</span>
-      </div>
+      </template>
     </div>
   </div>
 </template>
@@ -234,7 +254,7 @@ const props = defineProps({
     default: 'md',
   },
   variant: {
-    type: String as PropType<'default' | 'corner'>,
+    type: String as PropType<'default' | 'corner' | 'badge'>,
     default: 'default',
   },
   showMethodology: {
@@ -456,8 +476,20 @@ const normalizedSize = computed(() => {
 })
 
 const normalizedVariant = computed(() =>
-  props.variant === 'corner' ? 'corner' : 'default'
+  props.variant === 'corner' || props.variant === 'badge'
+    ? props.variant
+    : 'default'
 )
+
+// Tone of the badge variant: the V2 position level when the vertical is in
+// method V2, else the third of the 0-20 scale.
+const badgeTone = computed(() => {
+  if (isUnrated.value) return 'unrated'
+  if (v2Level.value === 'excellent' || v2Level.value === 'good') return 'high'
+  if (v2Level.value === 'fair') return 'mid'
+  if (v2Level.value === 'poor') return 'low'
+  return accentStep.value
+})
 
 const formattedScoreValue = computed(() =>
   n(displayScore.value, {
@@ -492,6 +524,44 @@ const formattedDate = computed(() => {
 </script>
 
 <style scoped>
+.impact-score-badge {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1px;
+  min-width: 4.25rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  background: rgb(var(--v-theme-impact-tone-unrated-bg));
+  color: rgb(var(--v-theme-impact-tone-unrated-text));
+}
+
+.impact-score-badge__value {
+  font-size: 1.5rem;
+}
+
+.impact-score-badge__max {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.impact-score-badge--high {
+  background: rgb(var(--v-theme-impact-tone-high-bg));
+  color: rgb(var(--v-theme-impact-tone-high-text));
+}
+
+.impact-score-badge--mid {
+  background: rgb(var(--v-theme-impact-tone-mid-bg));
+  color: rgb(var(--v-theme-impact-tone-mid-text));
+}
+
+.impact-score-badge--low {
+  background: rgb(var(--v-theme-impact-tone-low-bg));
+  color: rgb(var(--v-theme-impact-tone-low-text));
+}
 /* Impact Score Panel */
 .impact-score-panel {
   position: relative;
@@ -553,11 +623,6 @@ const formattedDate = computed(() => {
 .impact-score-panel__context-link {
   color: rgb(var(--v-theme-primary));
   text-decoration: underline;
-}
-
-.impact-score-panel--banner {
-  /* Ensure padding encompasses footer or reset special padding if needed */
-  padding-bottom: 0; /* Footer is at bottom */
 }
 
 .impact-score-panel--flat {

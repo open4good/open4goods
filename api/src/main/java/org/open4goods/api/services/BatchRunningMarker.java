@@ -19,6 +19,9 @@ import org.slf4j.LoggerFactory;
  * exists and names a live process, the api restart waits for the end of the batch instead of killing it. The file
  * holds {@code pid=<pid>} and {@code started=<ISO-8601 instant>}; it is written at the start of the batch or pass and
  * deleted at its end, failure included. A holder started while another one runs keeps the file until the last one ends.
+ * Each entry of a holder, and each exit that leaves another holder running, rewrites the file: {@code started=} and the
+ * file mtime give the last entry or exit of a holder, not the start of the first one. The deployment declares a marker
+ * stale after 20 h by its mtime, so a batch joining an open data pass started the day before stays protected (GOU-3328).
  * A single instance, shared by {@code BatchService}, the open data pass and the feed indexing queue, owns the file.
  * Each feed holds it from its entry in the queue to the end of its import ({@link #feedIndexingActivity()}).
  *
@@ -40,11 +43,42 @@ public class BatchRunningMarker {
 	}
 
 	/**
-	 * Writes the marker, unless a batch already holds it.
+	 * Writes the marker, or refreshes it when another holder already runs.
 	 */
 	public synchronized void begin() {
 		running++;
-		if (file == null || running > 1) {
+		write(running == 1);
+	}
+
+	/**
+	 * Deletes the marker once the last running batch ends, refreshes it while another holder runs.
+	 */
+	public synchronized void end() {
+		if (running > 0) {
+			running--;
+		}
+		if (running > 0) {
+			write(false);
+			return;
+		}
+		if (file == null) {
+			return;
+		}
+		try {
+			Files.deleteIfExists(file);
+			logger.warn("Batch, open data or feed import running marker removed: {}", file);
+		} catch (IOException | RuntimeException e) {
+			logger.error("Cannot delete the batch running marker {}: deployments will wait until it is stale", file, e);
+		}
+	}
+
+	/**
+	 * Writes the marker atomically with the current instant, which also refreshes its mtime.
+	 *
+	 * @param first {@code true} for the first holder, logged as a warning; a refresh is only logged at debug level
+	 */
+	private void write(boolean first) {
+		if (file == null) {
 			return;
 		}
 		String content = "pid=" + ProcessHandle.current().pid() + "\nstarted=" + Instant.now() + "\n";
@@ -56,28 +90,14 @@ public class BatchRunningMarker {
 			Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
 			Files.writeString(tmp, content, StandardCharsets.UTF_8);
 			Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-			logger.warn("Batch, open data or feed import running marker written: {}", file);
+			if (first) {
+				logger.warn("Batch, open data or feed import running marker written: {}", file);
+			} else {
+				logger.debug("Batch, open data or feed import running marker refreshed ({} holders): {}", running, file);
+			}
 		} catch (IOException | RuntimeException e) {
 			logger.error("Cannot write the batch running marker {}: a deployment may restart the api during this batch, open data pass or feed import",
 					file, e);
-		}
-	}
-
-	/**
-	 * Deletes the marker once the last running batch ends.
-	 */
-	public synchronized void end() {
-		if (running > 0) {
-			running--;
-		}
-		if (file == null || running > 0) {
-			return;
-		}
-		try {
-			Files.deleteIfExists(file);
-			logger.warn("Batch, open data or feed import running marker removed: {}", file);
-		} catch (IOException | RuntimeException e) {
-			logger.error("Cannot delete the batch running marker {}: deployments will wait until it is stale", file, e);
 		}
 	}
 

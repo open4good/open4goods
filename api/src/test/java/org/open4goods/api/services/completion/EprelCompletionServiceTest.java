@@ -672,6 +672,160 @@ class EprelCompletionServiceTest {
     }
 
     @Test
+    void processProductRejectsTiedSplitSystemsWithoutAnEqualPart()
+    {
+        vertical.setEprelGroupNames(List.of("airconditioners"));
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Daikin");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "FTXF25E5V");
+        EprelProduct first = airConditioner("first", "Daikin", "FTXF25E5V1B / RXF25E5V1B");
+        EprelProduct second = airConditioner("second", "Daikin", "FTXF25E5V1B9 / RXF25E5V1B9");
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(first, second));
+        when(eprelSearchService.filterByBrand(anyList(), anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getExternalIds().getEprel()).isNull();
+
+        matchingProperties.setSplitSystemReferences(false);
+        service.processProduct(vertical, product);
+
+        assertThat(product.getExternalIds().getEprel()).isNotNull();
+    }
+
+    @Test
+    void processProductMatchesMonoblockWithoutOutdoorUnit()
+    {
+        vertical.setEprelGroupNames(List.of("airconditioners"));
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Olimpia Splendid");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "UNICO PRO 12 HP");
+        product.getOfferNames().add("Olimpia Splendid Unico Pro 12 HP climatiseur sans unité extérieure");
+        EprelProduct monoblock = airConditioner("monoblock", "Olimpia Splendid", "UNICO PRO 12 HP");
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(monoblock));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getExternalIds().getEprel()).isEqualTo("monoblock");
+    }
+
+    @Test
+    void processProductLeavesSystemRecordOfAnOutdoorUnitSoldAlone()
+    {
+        vertical.setEprelGroupNames(List.of("airconditioners"));
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Mitsubishi Electric");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "PUZ-SM100YKA");
+        product.getOfferNames().add("Mitsubishi Electric unité extérieure PUZ-SM100YKA");
+        EprelProduct system = airConditioner("system", "Mitsubishi Electric", "PEAD-SM100JA / PUZ-SM100YKA");
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(system));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getExternalIds().getEprel()).isNull();
+    }
+
+    /*
+     * Offer titles frozen from products-moustik, air-conditioner, 01/12/2026 (GOU-3279 review): only a unit named in
+     * the singular is the product; plural units belong to a kit or give the capacity of an outdoor unit.
+     */
+
+    @Test
+    void daikinTriSplitWithThreeIndoorUnitsIsAKit()
+    {
+        // 761062322546
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Daikin - Climatisation tri split bluevolution 3MXM68 + trois unités intérieures 2000W Perfera R32",
+                "Daikin – Climatisation Tri Split Réversible 3mxm68 – 3 Unités Intérieures Perfera 2000w – Efficacité Énergétique A+++ – Wifi Intégré",
+                "Daikin - Climatisation Tri Split Bluevolution 3mxm68 + Trois Unités Intérieures 2000w Perfera R32")))
+                .isFalse();
+    }
+
+    @Test
+    void boschQuadriSplitWithFourIndoorUnitsIsAKit()
+    {
+        // 761062321075
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Bosch - Climatisation quadri split 8200W réversible + 4 unités intérieures 2000W R32",
+                "Bosch - Climatisation Quadri Split 8200w Réversible + 4 Unités Intérieures 2000w R32",
+                "Bosch – Climatiseur Réversible Quadri Split 8200w – 4 Unités Intérieures 2000w – Gaz R32 Écologique – Refroidissement A++ – Chauffage A+")))
+                .isFalse();
+    }
+
+    @Test
+    void daikinBiSplitWithTwoIndoorUnitsIsAKit()
+    {
+        // 761062322591
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Daikin – Climatisation Bi Split Réversible 2mxm50 – 2 Unités Intérieures Perfera 3500w Et 1500w – Efficacité Énergétique A+++ – Wifi Intégré",
+                "Daikin - Climatisation Bi Split Bluevolution 2mxm50 + 2 Unités Intérieures Perfera 3500w Et 1500w R32",
+                "Daikin - Climatisation Bi split bluevolution 2MXM50 + 2 unités intérieures Perfera 3500w et 1500W R32")))
+                .isFalse();
+    }
+
+    @Test
+    void mitsubishiDualSplitOutdoorUnitMxz2f53vfIsSoldAlone()
+    {
+        // 8851492932124, EPREL 88200
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Climatiseur Mitsubishi Electric Mxz-2f53vf R-32 Inverter Silencieux",
+                "MITSUBISHI MITSUBISHI Unité Extérieure Climatiseur Moteur Multisplit Dual Split 2 Unités Intérieures",
+                "Mitsubishi Mitsubishi Unité Extérieure Climatiseur Moteur Multisplit Dual Split 2 Unités Intérieures")))
+                .isTrue();
+    }
+
+    @Test
+    void mitsubishiDualSplitOutdoorUnitMxz2f42vfIsSoldAlone()
+    {
+        // 8851492359129, EPREL 88198
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Mitsubishi Electric MXZ2F42VF climatiseur blanc Inverter",
+                "Mitsubishi MXZ2F42VF",
+                "MITSUBISHI MITSUBISHI Unité Extérieure Climatiseur Moteur Multisplit Dual Split 2 Unités Intérieures",
+                "Mitsubishi Electric Mitkit2-42efs912wf Climatiseur Split-système Système De Partage Argent, Blanc",
+                "Unité Externe pour Air Conditionné Mitsubishi Electric MXZ2F42VF Blanc")))
+                .isTrue();
+    }
+
+    @Test
+    void atlanticOutdoorUnitWithIndoorUnitNotIncludedIsSoldAlone()
+    {
+        // 3416088926144
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Groupe Extérieur Mural De Climatisation 2.6kw R32 Réversible Monosplit (unité Intérieure Non Incl) Mono 230v Kazendo Atlantic",
+                "Groupe extérieur mural de climatisation 2.6kW R32 réversible monosplit (unité intérieure non incl) mono 230V Kazendo ATLANTIC")))
+                .isTrue();
+    }
+
+    @Test
+    void toshibaOutdoorUnitForAnIndoorUnitIsSoldAlone()
+    {
+        // 8855169034517
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Toshiba - Unité extérieure de climatisation 12KW Inverter di R410A mono 230V pour unité intérieure (non incl)",
+                "Toshiba - Unité Extérieure De Climatisation 12kw Inverter Di R410a Mono 230v Pour Unité Intérieure (non Incl)")))
+                .isTrue();
+    }
+
+    @Test
+    void indoorAndOutdoorUnitsNamedTogetherAreASet()
+    {
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Climatiseur split unité intérieure + unité extérieure 2,5 kW"))).isFalse();
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Climatiseur mobile sans unité extérieure"))).isFalse();
+        assertThat(EprelCompletionService.isUnitSoldAlone(null)).isFalse();
+    }
+
+    private static EprelProduct airConditioner(String number, String supplier, String model)
+    {
+        EprelProduct record = new EprelProduct();
+        record.setEprelRegistrationNumber(number);
+        record.setModelIdentifier(model);
+        record.setSupplierOrTrademark(supplier);
+        record.setProductGroup("airconditioners");
+        record.setLastVersion(true);
+        return record;
+    }
+
+    @Test
     void eprelAttributesAreLanguageNeutralAndCarryNoIcecatIdentifier() throws Exception {
         EprelProduct eprelProduct = new EprelProduct();
         eprelProduct.setCategorySpecificAttributes(new java.util.LinkedHashMap<>(

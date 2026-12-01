@@ -196,9 +196,7 @@
         ],
         "partnerLinkLabel": "{formattedCount} partner | {formattedCount} partners",
         "partnerLinkFallback": "our partners",
-        "placeholders": [
-          "Search a product (e.g. television, smartphone...)"
-        ]
+        "placeholders": ["Search a product (e.g. television, smartphone...)"]
       },
       "highlights": [
         {
@@ -2511,14 +2509,7 @@
       "guides": "Buying guides"
     },
     "verdict": {
-      "title": "Nudger Verdict",
       "summary": "Our evaluation across three dimensions.",
-      "vsMedian": "vs median",
-      "dimensions": {
-        "impact": "Impact Score",
-        "price": "Price Position",
-        "reliability": "Data Reliability"
-      },
       "levels": {
         "excellent": "Excellent",
         "good": "Good",
@@ -2613,12 +2604,6 @@
           }
         }
       }
-    },
-    "banner": {
-      "message": "Support an ethical platform!",
-      "cta": "Shop with Nudger",
-      "ariaLabel": "Sticky banner promoting responsible shopping",
-      "offersCount": "{count} offer | {count} offers"
     },
     "start_impact_text": "Enjoying this?",
     "start_impact_subtext": "Support an independent, open, and impactful web by shopping through Nudger! It also works via our partner merchants",
@@ -2740,7 +2725,10 @@
           "noConflicts": "No conflicts detected"
         },
         "tooltipAriaLabel": "View sourcing details",
-        "license": "License: {license}"
+        "license": "License: {license}",
+        "updatedAt": "Updated on {date}",
+        "record": "View the record",
+        "recordAriaLabel": "View the record of the source {source}"
       },
       "audit": {
         "title": "Attribute sourcing audit",
@@ -2788,7 +2776,10 @@
     "sources": {
       "title": "Data sources",
       "subtitle": "The information on this page comes from these sources. Their license and credit line are shown when they state them.",
-      "license": "License: {license}"
+      "license": "License: {license}",
+      "updatedAt": "Updated on {date}",
+      "record": "View the record",
+      "recordAriaLabel": "View the record of the source {source}"
     },
     "hero": {
       "aiSummary": {
@@ -2809,7 +2800,8 @@
       },
       "description": {
         "showMore": "Show more",
-        "showLess": "Show less"
+        "showLess": "Show less",
+        "title": "Description"
       },
       "moreCharacteristics": "More characteristics",
       "gtin": "GTIN code",
@@ -2826,12 +2818,7 @@
       "offerConditionsToggleAria": "Choose which offer condition to highlight",
       "offersCount": "Number of offers",
       "offersCountLabel": "{count} offers",
-      "noOffers": {
-        "new": "No new offers yet!",
-        "occasion": "No second-hand offers yet!"
-      },
       "noOffersUnified": "No offers available right now",
-      "moreOffersBadge": "+{count} more offer below | +{count} more offers below",
       "alternativeOffers": {
         "label": "Other offers",
         "placeholder": "Select another offer",
@@ -2853,9 +2840,73 @@
       "thumbnailLabel": "Select {type} {index} of {total}: {label}",
       "videoBadge": "Video",
       "viewOffersCount": "View the {count} offers",
-      "viewOffersNew": "One new offer | View the {count} new offers",
-      "viewOffersOccasion": "View the second-hand offer | View the {count} second-hand offers",
-      "viewSingleOffer": "View the offer - {price}"
+      "energyClassAria": "Energy class {label}",
+      "verdict": {
+        "title": "Nudger verdict",
+        "sentence": "{price}, {impact}.",
+        "sentenceImpactOnly": "{impact}.",
+        "impactLabel": "Impact Score",
+        "energyLabel": "Energy class",
+        "priceLabel": "Price",
+        "betterThan": "better than {percent}% of {items}",
+        "notRatedBadge": "Not rated",
+        "notRatedDetail": "not rated in its category yet",
+        "energyPerYear": "{value} kWh/year",
+        "vsUsual": "vs usual price {price}",
+        "methodLink": "How Nudger reaches this verdict",
+        "price": {
+          "good": "Good price",
+          "fair": "Average price",
+          "poor": "Above the usual price"
+        },
+        "impact": {
+          "unrated": "no Impact Score yet",
+          "v2": {
+            "excellent": "impact among the best rated",
+            "good": "impact above the median",
+            "fair": "impact below the median",
+            "poor": "impact among the lowest rated"
+          },
+          "v1": {
+            "excellent": "excellent impact",
+            "good": "good impact",
+            "fair": "fair impact",
+            "poor": "average impact",
+            "insufficient": "weak impact"
+          }
+        },
+        "impactLead": {
+          "unrated": "No Impact Score yet",
+          "v2": {
+            "excellent": "Impact among the best rated",
+            "good": "Impact above the median",
+            "fair": "Impact below the median",
+            "poor": "Impact among the lowest rated"
+          },
+          "v1": {
+            "excellent": "Excellent impact",
+            "good": "Good impact",
+            "fair": "Fair impact",
+            "poor": "Average impact",
+            "insufficient": "Weak impact"
+          }
+        }
+      },
+      "buyBox": {
+        "atMerchant": "at {merchant}",
+        "cta": "See the offer at {merchant}",
+        "ctaFallback": "See the offer",
+        "compareOffers": "See the offer and the price history | Compare the {count} offers and the price history",
+        "disclosure": "Affiliate links: Nudger may earn a commission, with no effect on rankings."
+      },
+      "alternative": {
+        "title": "Better rated, cheaper, same use",
+        "saving": "{amount} less",
+        "gain": "+{points} Impact Score pts",
+        "link": "See this model",
+        "linkAria": "See the model {name}",
+        "sameUse": "Same use"
+      }
     },
     "eprel": {
       "detailsTitle": "European Registry for Energy Labelling",
@@ -3296,6 +3347,9 @@
     },
     "alternativeGtins": {
       "label": "Also listed under the EANs: {gtins}."
+    },
+    "sectionBar": {
+      "cta": "See the offer"
     }
   },
   "siteIdentity": {

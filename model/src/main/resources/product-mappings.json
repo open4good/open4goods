@@ -254,6 +254,9 @@
                 },
                 "gtins": {
                     "type": "keyword"
+                },
+                "canonicalised": {
+                    "type": "boolean"
                 }
             }
         },

@@ -78,6 +78,7 @@ describe('ProductHeroPricing', () => {
           },
           hero: {
             bestPriceTitle: 'Best price',
+            buyBox: { atMerchant: 'at {merchant}' },
             viewSingleOffer: 'View the offer',
             viewOffersCount: 'View the {count} offers',
             offersCountLabel: '{count} offers',
@@ -280,7 +281,7 @@ describe('ProductHeroPricing', () => {
       },
     })
 
-    const panels = wrapper.findAll('.product-hero__pricing-panel')
+    const panels = wrapper.findAll('.product-buy-box')
     expect(panels).toHaveLength(2)
     expect(panels[0]?.text()).toContain('Second-hand')
     expect(panels[0]?.text()).toContain('649')
@@ -319,7 +320,7 @@ describe('ProductHeroPricing', () => {
       },
     })
 
-    const panels = wrapper.findAll('.product-hero__pricing-panel')
+    const panels = wrapper.findAll('.product-buy-box')
     expect(panels).toHaveLength(1)
     expect(panels[0]?.text()).toContain('649')
     expect(panels[0]?.text()).toContain('Second-hand')
@@ -372,9 +373,7 @@ describe('ProductHeroPricing', () => {
       },
     })
 
-    const alternatives = wrapper.findAll(
-      '.product-hero__pricing-panel-alternative'
-    )
+    const alternatives = wrapper.findAll('.product-buy-box__offer')
 
     expect(alternatives).toHaveLength(1)
     expect(alternatives[0]?.text()).toContain('MegaStore')
@@ -420,9 +419,7 @@ describe('ProductHeroPricing', () => {
       },
     })
 
-    expect(
-      wrapper.find('.product-hero__pricing-panel-alternatives').exists()
-    ).toBe(false)
+    expect(wrapper.find('.product-buy-box__offers').exists()).toBe(false)
 
     await wrapper.unmount()
   })
@@ -433,7 +430,7 @@ describe('ProductHeroPricing', () => {
     })
 
     expect(wrapper.find('.product-hero__pricing-empty').exists()).toBe(true)
-    expect(wrapper.findAll('.product-hero__pricing-panel')).toHaveLength(0)
+    expect(wrapper.findAll('.product-buy-box')).toHaveLength(0)
 
     await wrapper.unmount()
   })
@@ -485,7 +482,7 @@ describe('ProductHeroPricing', () => {
       },
     })
 
-    expect(wrapper.findAll('.product-hero__pricing-panel')).toHaveLength(1)
+    expect(wrapper.findAll('.product-buy-box')).toHaveLength(1)
     expect(wrapper.find('.product-amazon-search').exists()).toBe(false)
 
     await wrapper.unmount()
@@ -556,7 +553,7 @@ describe('ProductHeroPricing', () => {
       },
     })
 
-    const link = wrapper.find('.product-hero__pricing-panel-main--link')
+    const link = wrapper.find('[data-test="product-buy-cta"]')
     expect(link.attributes('href')).toBe('/contrib/tok-abc')
     expect(link.attributes('rel')).toBe(AFFILIATE_LINK_REL)
     expect(link.attributes('rel')).not.toContain('noreferrer')
@@ -593,6 +590,44 @@ describe('ProductHeroPricing', () => {
 
     expect(wrapper.text()).not.toContain('Responsible choice')
     expect(wrapper.text()).not.toContain('Meilleur choix responsable')
+
+    await wrapper.unmount()
+  })
+
+  it('renders the merchant name whole and breaks it between words only', async () => {
+    const wrapper = await createWrapper({
+      offersCount: 1,
+      bestPrice: {
+        price: 1280.53,
+        currency: 'EUR',
+        datasourceName: 'Carrefour - marketplace',
+        url: 'https://carrefour.example',
+        condition: 'NEW',
+        offerName: 'Carrefour offer',
+      },
+      bestNewOffer: {
+        price: 1280.53,
+        currency: 'EUR',
+        datasourceName: 'Carrefour - marketplace',
+        url: 'https://carrefour.example',
+        condition: 'NEW',
+        offerName: 'Carrefour offer',
+      },
+    })
+
+    expect(wrapper.get('.product-buy-box__merchant').text()).toContain(
+      'Carrefour - marketplace'
+    )
+
+    // Layout is not computed in jsdom: guard the CSS that keeps words whole.
+    // `overflow-wrap: anywhere` broke the name letter by letter at 1440px.
+    const source = (await import('./ProductBuyBox.vue?raw')).default as string
+    const rule = (selector: string) =>
+      source.match(new RegExp(`\\n\\${selector} \\{([^}]*)\\}`))?.[1] ?? ''
+    expect(rule('.product-buy-box__merchant')).toContain(
+      'overflow-wrap: break-word'
+    )
+    expect(source).not.toContain('overflow-wrap: anywhere')
 
     await wrapper.unmount()
   })
