@@ -407,6 +407,24 @@ GOU-3379) covers `content/blog/**` and the guides. It fails on a body image or
 file, an image wider than 1 200 px or heavier than 300 KB, and a `::bar-chart`
 without a valid entry, `source` or `date`.
 
+## Blog body rendered by MDC (flag)
+
+`runtimeConfig.public.blogMdcRenderer` (`NUXT_PUBLIC_BLOG_MDC_RENDERER=true`, beta only until the
+switch in production, GOU-3265) renders the article body from its `blog` collection document
+instead of the markdown-it HTML string (GOU-3373):
+
+- `useBlog.fetchArticle` reads `/api/blog/documents/<slug>` (GOU-3260) instead of
+  `/api/blog/articles/<slug>`: same fields, `document` (parsed body) instead of `body`.
+- `BlogArticleBody.vue` renders it with `<ContentRenderer>` and the component map of the guides
+  (`createContentComponents()`). `::guide-product-grid`, `::tv-size-calculator` and the
+  assistant (`::nudger-assistant` or the former `[assistant]` paragraph, both a
+  `nudger-assistant` element in the document) go through the same validation and options as the
+  HTML chain (`toBlogProductWidget`, `toBlogTvSizeCalculator`).
+- Reading time, table of contents and fallback description come from the document
+  (`blogDocumentText`, `blogDocumentToc` in `shared/utils/blog-document.ts`).
+- Flag off: the HTML chain above is unchanged. Both chains give the same `<head>` (checked by
+  `tests/ci/blog-mdc-render.spec.ts`).
+
 ## Blog cover
 
 A post's `image` (shown on its card, at the top of the article and as its

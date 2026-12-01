@@ -10,11 +10,17 @@ import {
   type BlogBodyPart,
 } from '~~/shared/utils/blog-product-widget'
 import { BLOG_TOC_MIN_HEADINGS, extractBlogToc } from '~~/shared/utils/blog-toc'
+import {
+  blogDocumentText,
+  blogDocumentToc,
+  type BlogArticleDocument,
+} from '~~/shared/utils/blog-document'
 import { useAuth } from '~/composables/useAuth'
 import { isOrganizationAuthor } from '~/utils/blog-author'
 import { buildBlogArticleJsonLd } from '~/utils/blog-jsonld'
 import { buildCanonicalUrl } from '~/utils/seo/canonical'
 
+import BlogArticleBody from '~/components/domains/blog/BlogArticleBody.vue'
 import ContentDraftBanner from '~/components/shared/ui/ContentDraftBanner.vue'
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
 import GuideProductGrid from '~/components/product/GuideProductGrid.vue'
@@ -28,6 +34,11 @@ interface BlogArticle extends BlogPostDto {
   content?: string
   /** Set by /api/blog/articles/{slug} only when a draft is served for review (beta). */
   draft?: boolean
+  /**
+   * Parsed body served by /api/blog/documents/{slug} instead of `body` when
+   * `runtimeConfig.public.blogMdcRenderer` is on (GOU-3260): rendered by <ContentRenderer>.
+   */
+  document?: BlogArticleDocument
 }
 
 const props = defineProps<{
@@ -115,11 +126,14 @@ const updatedDate = computed(() => {
 const rawBody = computed(
   () => article.value.body ?? article.value.content ?? ''
 )
+const documentBody = computed(() => article.value.document?.body ?? null)
 const plainBody = computed(() =>
-  rawBody.value
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+  documentBody.value
+    ? blogDocumentText(documentBody.value)
+    : rawBody.value
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
 )
 
 const sanitizedBody = computed(() => {
@@ -127,18 +141,24 @@ const sanitizedBody = computed(() => {
   return sanitizedHtml.value
 })
 
-const hasBody = computed(() => sanitizedBody.value.trim().length > 0)
+const hasBody = computed(() =>
+  documentBody.value
+    ? documentBody.value.value.length > 0
+    : sanitizedBody.value.trim().length > 0
+)
 
 // `[assistant]` and product widget markers (see shared/utils/blog-product-widget.ts) split the
 // body; the components render in their place, server-side.
 const bodyParts = computed<BlogBodyPart[]>(() =>
-  splitBlogBody(sanitizedBody.value)
+  documentBody.value ? [] : splitBlogBody(sanitizedBody.value)
 )
 
 // Table of contents from the body H2, computed from the HTML string so the
 // server renders it: only for a long article.
 const tocSections = computed(() => {
-  const entries = extractBlogToc(sanitizedBody.value)
+  const entries = documentBody.value
+    ? blogDocumentToc(documentBody.value)
+    : extractBlogToc(sanitizedBody.value)
   return entries.length >= BLOG_TOC_MIN_HEADINGS ? entries : []
 })
 const hasToc = computed(() => tocSections.value.length > 0)
@@ -568,6 +588,18 @@ useHead(() => ({
         aria-label="Article content"
         role="region"
       >
+        <div
+          v-if="article.document"
+          class="article-content docs-prose"
+          data-test="article-body"
+        >
+          <BlogArticleBody
+            :document="article.document"
+            :assistant-id="assistantId"
+            :assistant-category-id="assistantCategoryId"
+            :show-assistant="showAssistant"
+          />
+        </div>
         <template v-for="(part, index) in bodyParts" :key="index">
           <!-- eslint-disable vue/no-v-html -->
           <div
@@ -745,7 +777,8 @@ useHead(() => ({
   border-radius: 12px
   margin: 1.5rem 0
 
-.article-product-widget
+// Rendered by TheArticle or, with the MDC chain, by BlogArticleBody (GOU-3260).
+.article-body :deep(.article-product-widget)
   min-width: 0
   max-width: 100%
 
