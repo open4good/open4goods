@@ -17,7 +17,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 /**
- * Shows that each EPREL matching rule of GOU-3278 is on by default and is turned off by its switch under
+ * Shows that each EPREL matching rule of GOU-3278 and GOU-3281 is on by default and is turned off by its switch under
  * {@code eprel-matching} in {@code application.yml}, without a revert.
  */
 class EprelMatchingPropertiesBindingTest {
@@ -32,6 +32,8 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isShortWordEvidenceGuard()).isTrue();
             assertThat(matching.isPromoteModelOnStrongEvidenceOnly()).isTrue();
             assertThat(matching.isPreferTitledSibling()).isTrue();
+            assertThat(matching.isSameBrandNumericModel()).isTrue();
+            assertThat(matching.isEmbeddedReferenceModel()).isTrue();
         }
     }
 
@@ -43,11 +45,15 @@ class EprelMatchingPropertiesBindingTest {
                   short-word-evidence-guard: false
                   promote-model-on-strong-evidence-only: false
                   prefer-titled-sibling: false
+                  same-brand-numeric-model: false
+                  embedded-reference-model: false
                 """)) {
             EprelMatchingProperties matching = context.getBean(ApiProperties.class).getEprelMatching();
             assertThat(matching.isShortWordEvidenceGuard()).isFalse();
             assertThat(matching.isPromoteModelOnStrongEvidenceOnly()).isFalse();
             assertThat(matching.isPreferTitledSibling()).isFalse();
+            assertThat(matching.isSameBrandNumericModel()).isFalse();
+            assertThat(matching.isEmbeddedReferenceModel()).isFalse();
         }
     }
 

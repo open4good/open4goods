@@ -593,7 +593,8 @@ ou le dossier de `logging.file.name`, sinon `/opt/open4goods/logs` s'il existe (
 Rétention : 10 Mo par fichier, 10 archives `.gz` au plus, 100 Mo au total. `nohup-api.log` ne garde qu'un
 redémarrage, ce fichier survit aux redémarrages.
 Appariement EPREL : les règles de précision de GOU-3278 (seuil de 7 caractères sur le mot entier, `promoteModel`
-sur preuve forte seulement, variante sœur nommée par tous les titres) ont chacune leur interrupteur sous
+sur preuve forte seulement, variante sœur nommée par tous les titres) et de GOU-3281 (référence numérique d'au moins
+5 chiffres à marque identique, modèle EPREL contenu dans `A01_EU01_117901`) ont chacune leur interrupteur sous
 `eprel-matching` (ADR 0001). Tout levier d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).
 Une complétion qui ne trouve rien a sa propre fenêtre : `api.eprelMissRefreshDays` (7 jours, ou recherche immédiate

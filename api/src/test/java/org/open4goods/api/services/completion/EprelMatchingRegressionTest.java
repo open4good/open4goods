@@ -129,11 +129,7 @@ class EprelMatchingRegressionTest {
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("cases")
 	void frozenDataReproduceTheProductionMatchWithEverySwitchOff(RegressionCase regressionCase) {
-		Product product = complete(regressionCase, properties(p -> {
-			p.setShortWordEvidenceGuard(false);
-			p.setPromoteModelOnStrongEvidenceOnly(false);
-			p.setPreferTitledSibling(false);
-		}));
+		Product product = complete(regressionCase, allOffExcept(-1));
 
 		assertThat(product.getExternalIds().getEprel()).isEqualTo(regressionCase.observed());
 	}
@@ -158,21 +154,9 @@ class EprelMatchingRegressionTest {
 		if (!"correct".equals(regressionCase.verdict())) {
 			return;
 		}
-		List<Consumer<EprelMatchingProperties>> singleSwitches = List.of(
-				p -> {
-					p.setPromoteModelOnStrongEvidenceOnly(false);
-					p.setPreferTitledSibling(false);
-				},
-				p -> {
-					p.setShortWordEvidenceGuard(false);
-					p.setPreferTitledSibling(false);
-				},
-				p -> {
-					p.setShortWordEvidenceGuard(false);
-					p.setPromoteModelOnStrongEvidenceOnly(false);
-				});
-		for (Consumer<EprelMatchingProperties> singleSwitch : singleSwitches) {
-			assertThat(complete(regressionCase, properties(singleSwitch)).getExternalIds().getEprel())
+		for (int kept = 0; kept < SWITCHES.size(); kept++) {
+			assertThat(complete(regressionCase, allOffExcept(kept)).getExternalIds().getEprel())
+					.as("switch %d alone", kept)
 					.isEqualTo(regressionCase.observed());
 		}
 	}
@@ -227,9 +211,22 @@ class EprelMatchingRegressionTest {
 				.orElseThrow();
 	}
 
-	private static EprelMatchingProperties properties(Consumer<EprelMatchingProperties> customizer) {
+	/** Turns each matching switch off, in the order of {@code application.yml}. */
+	private static final List<Consumer<EprelMatchingProperties>> SWITCHES = List.of(
+			p -> p.setShortWordEvidenceGuard(false),
+			p -> p.setPromoteModelOnStrongEvidenceOnly(false),
+			p -> p.setPreferTitledSibling(false),
+			p -> p.setSameBrandNumericModel(false),
+			p -> p.setEmbeddedReferenceModel(false));
+
+	/** Every switch off but the one at index {@code kept} (-1: every switch off). */
+	private static EprelMatchingProperties allOffExcept(int kept) {
 		EprelMatchingProperties properties = new EprelMatchingProperties();
-		customizer.accept(properties);
+		for (int i = 0; i < SWITCHES.size(); i++) {
+			if (i != kept) {
+				SWITCHES.get(i).accept(properties);
+			}
+		}
 		return properties;
 	}
 
@@ -302,6 +299,13 @@ class EprelMatchingRegressionTest {
 			String prefix = modelPrefix.trim().toLowerCase(Locale.ROOT);
 			return inGroups(eprelCategories)
 					.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).startsWith(prefix))
+					.toList();
+		}
+
+		@Override
+		public List<EprelProduct> searchByExactModel(String model, Collection<String> eprelCategories) {
+			return inGroups(eprelCategories)
+					.filter(r -> r.getModelIdentifier().equalsIgnoreCase(model.trim()))
 					.toList();
 		}
 

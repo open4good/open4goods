@@ -134,6 +134,10 @@ eprel-matching:
   promote-model-on-strong-evidence-only: true
   # A longer sibling EPREL model named by the offer titles replaces a model match (rejected if several).
   prefer-titled-sibling: true
+  # A purely numeric model or MPN (5 digits or more) is searched as an exact EPREL model, same brand only.
+  same-brand-numeric-model: true
+  # The EPREL model embedded in a prefixed reference (A01_EU01_117901 gives EU01_117901) is a candidate.
+  embedded-reference-model: true
 
 remote-file-caching:
   connection-timeout: 30000
