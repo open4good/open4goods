@@ -11,6 +11,7 @@ const SOURCES = [
   '../../app/components/domains/blog/TheArticle.vue',
   '../../app/components/docs/BuyingGuideRenderer.vue',
   '../../app/pages/blog/[slug].vue',
+  '../../app/components/content/ContentBarChart.vue',
 ]
 
 const collectKeys = (relativePath: string): string[] => {
