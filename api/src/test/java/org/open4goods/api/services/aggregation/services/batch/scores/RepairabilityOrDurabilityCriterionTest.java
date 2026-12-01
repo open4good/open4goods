@@ -32,7 +32,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
- * GOU-2041: the V2 criterion "repairability or durability" of the tv and washing-machine matrices takes
+ * GOU-2041: the V2 criterion "repairability or durability" of the tv, washing-machine and dishwasher (GOU-3309) matrices takes
  * {@code DURABILITY_INDEX} when it is filled in, else {@code REPAIRABILITY_INDEX}, on a fixed 0-10 scale, and is
  * absent, its weight redistributed, without any of them. Runs the real scoring chain, in production order, on the
  * real configurations and on one real product per vertical.
@@ -55,7 +55,7 @@ class RepairabilityOrDurabilityCriterionTest {
     static Stream<VerticalConfig> verticals() throws Exception {
         VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
-        return Stream.of("tv", "washing-machine").map(id -> {
+        return Stream.of("tv", "washing-machine", "dishwasher").map(id -> {
             VerticalConfig vertical = service.getConfigById(id);
             assertThat(vertical).as("vertical %s", id).isNotNull();
             return vertical;
