@@ -18,7 +18,7 @@ lang: fr
 | Champ | Valeur |
 |---|---|
 | Identifiant | `fr-indice-reparabilite` |
-| Mode | R (référentiel compact), appariement `GTIN_THEN_BRAND_MODEL` limité aux verticales cibles |
+| Mode | R (référentiel compact), lecture en flux et instantané d'état (pas d'index `ref-<id>`), appariement `GTIN_THEN_BRAND_MODEL` limité aux verticales cibles, `projection: ENRICH_EXISTING` (décision du CTO, GOU-3296 : évite P0-11 ; portables et aspirateurs : enrichissement des fiches existantes, sans création) |
 | Priorité | P1, à livrer juste après 01 (coût marginal faible). Le gain sur les verticales se concentre sur le lave-vaisselle |
 | Effort | S : 1 à 1,5 jour une fois 01 livré, plus 0,5 jour pour la normalisation du score (section 4.3) |
 | Verticales | `dishwasher` (580 GTIN), `washing-machine` (92), `smartphones` (6) |
@@ -138,10 +138,10 @@ Défauts relevés :
 1. **GTIN** : `id_modele` passé à `BarcodeValidationService.toProductId`. On rejette un identifiant
    nul ou inférieur à 10^7 (moins de 8 chiffres significatifs). `gtins = {id_modele}`, et
    `nom_modele` est ajouté aux `models`.
-2. **Dédoublonnage par GTIN**, à l'import : on garde la ligne au `date_calcul` le plus récent. À
+2. **Dédoublonnage par GTIN**, à la lecture : on garde la ligne au `date_calcul` le plus récent. À
    égalité, une ligne dont le metteur n'est pas dans la liste d'exclusion des distributeurs (règle
    3) passe avant celle d'un distributeur, puis on départage par `last_modified`. Les autres lignes
-   restent dans `ref-fr-indice-reparabilite` (payload `otherPublishers`) pour l'audit.
+   restent dans le fichier mis en cache (payload `otherPublishers`) pour l'audit.
 3. **Sans GTIN** (201 lignes, dont 59 non numériques) : `models = {id_modele, nom_modele}`
    nettoyés (suffixe `code 80xxxxx`, préfixe `31020197 - `, suffixe `_869993370420`). La marque
    vient du metteur, sauf pour une liste d'exclusion de distributeurs propre au provider (repérés
@@ -149,7 +149,7 @@ Défauts relevés :
    marque/modèle ne vise que `dishwasher`, `washing-machine` et `smartphones` : 7 Crosscall,
    3 lave-linge Sharp et 19 lave-vaisselle (11 Hisense, 8 Essentielb et Listo, marques de
    distributeur). Les codes Nilfisk, Dell et Cdiscount sont écartés et comptés dans le rapport
-   d'import.
+   de passage.
 4. **Catégorie** : libellé réparé (`ŕ` vers `à`), puis table de correspondance vers la verticale
    (`Lave-vaisselle` vers `dishwasher`, `Lave-linge*` vers `washing-machine`, `Smartphone` vers
    `smartphones`, le reste vers aucune).
@@ -164,7 +164,7 @@ Défauts relevés :
 | Clé | Colonne | Changement |
 |---|---|---|
 | `REPAIRABILITY_INDEX` (existant) | `note_ir` | `preferredSources: [fr-indice-reparabilite]` (P0-3) |
-| `MINAVAILABILITYSPAREPARTSYEARS` (existant) | même règle que 01 sur `nb_annees_disponibilite_piece_detachee_*` (900 lignes renseignées) | aucun |
+| `MINAVAILABILITYSPAREPARTSYEARS` (existant) | **minimum** des `nb_annees_disponibilite_piece_detachee_*` renseignés, même règle que 01 (900 lignes renseignées) | aucun |
 
 Le provider émet le nom `REPAIRABILITY_INDEX`, déjà présent sans accent dans `synonyms.all` de
 `REPAIRABILITY_INDEX.yml`. L'appariement ne dépend donc pas de P0-2. P0-2 doit pourtant partir
@@ -172,7 +172,7 @@ avec P0-3 : une fois les synonymes accentués normalisés, les valeurs marchande
 réparabilité" commenceront à être reconnues, et sans priorité de source elles gagneront aux voix.
 
 Les critères `note_c1` à `note_c5`, les sous-critères et le détail des pièces restent dans
-`ref-fr-indice-reparabilite`, comme dans 01. `note_c4` (prix des pièces) est un candidat naturel
+le fichier mis en cache, comme dans 01. `note_c4` (prix des pièces) est un candidat naturel
 pour une page de détail future.
 
 Aucun nouveau champ `Product` hors `sourceAttributions` (P0-4). Aucun changement de
@@ -260,8 +260,9 @@ sortirait sur 0-10 alors que tous les autres sont sur 0-5. Il faut plutôt `scal
      (650 lignes), sinon la page du jeu producteur `https://www.data.gouv.fr/datasets/{datagouv_dataset_id}`,
      toujours disponible. Les deux premières sont vides sur 4 020 lignes (82 %).
    - `sourceUpdatedAt` : `last_modified`.
-3. **Import** : `ReferenceIndexService` écrit `ref-fr-indice-reparabilite-<horodatage>`, vérifie
-   `min-rows-ratio` et bascule l'alias. Le rapport compte les lignes lues, les GTIN valides, les
+3. **Lecture en flux** : pas d'index `ref-<id>` (amendement du 2026-11-15 d'ADR 0021). Lecture du
+   fichier mis en cache, diff contre l'instantané d'état, `min-rows-ratio` vérifié avant toute
+   écriture. Le rapport compte les lignes lues, les GTIN valides, les
    doublons arbitrés, les codes écartés par motif et les GTIN disparus.
 4. **Projection** : `ReferenceProjectionService`, 6 `multiGetForAggregation` de 500 GTIN, puis la
    passe marque/modèle de `ReferenceMatcher` sur les trois verticales cibles (une soixantaine
@@ -289,7 +290,7 @@ sortirait sur 0-10 alors que tous les autres sont sur 0-5. Il faut plutôt `scal
 
 - Cron `0 45 4 * * *`, après celui de 01 : la consolidation de la veille est publiée vers
   11 h 57 UTC.
-- Import : 4 896 lignes, 4,2 Mo, quelques secondes. Projection : 6 `multiGet` et une soixantaine
+- Lecture : 4 896 lignes, 4,2 Mo, quelques secondes. Projection : 6 `multiGet` et une soixantaine
   de recherches marque/modèle.
 - La donnée bouge peu : 88 lignes modifiées en novembre, 160 en octobre (`last_modified`). La
   projection est idempotente grâce au hash.
@@ -373,9 +374,8 @@ sortirait sur 0-10 alors que tous les autres sont sur 0-5. Il faut plutôt `scal
   et `search_after`, en comptant `dataSourcename` côté client. Pour le recouvrement avec la
   source : une requête `ids` sur les 2 822 GTIN (par lots de 1 000), avec les mêmes agrégations
   `vertical`, un filtre `offersCount > 0` et un filtre `exists` sur l'attribut.
-- **Disponibilité des pièces** : 01 projette le maximum des `nb_annees_disponibilite_piece_detachee_*`
-  dans `MINAVAILABILITYSPAREPARTSYEARS`. Le nom de l'attribut et la lecture prudente plaident pour
-  le minimum sur les pièces listées. À trancher une fois pour les deux plans.
+- **Disponibilité des pièces** : décidé (GOU-3296) : `MINAVAILABILITYSPAREPARTSYEARS` prend le
+  minimum des durées renseignées, dans 01 comme dans 02.
 - **Questions au propriétaire** :
   1. Normalisation du score (4.3) : changer `REPAIRABILITY_INDEX.yml` maintenant, ce qui déplace
      l'ImpactScore V1 de cinq verticales, ou seulement dans le bloc `v2` ?
