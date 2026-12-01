@@ -12,9 +12,13 @@ cette réponse sans que personne ne détienne la clé et la garde en artefact.
 - Environnement GitHub `beta`, secret `O4G_INTERNAL_API_KEY` (= `admin-key` de l'api, voir
   [prod-service-secrets.md](prod-service-secrets.md)), envoyé brut dans l'en-tête `Authorization`, comme dans
   [opendata-generation.md](opendata-generation.md).
-- Appel HTTPS direct de `https://beta.api.nudger.fr/reference-datasets` : ni SSH, ni checkout.
+- Appel sur l'hôte de l'environnement, par SSH (secrets `REMOTE_BETA_HOST`, `REMOTE_BETA_USER`, `SSH_PRIVATE_KEY`,
+  les mêmes que les déploiements), de `http://127.0.0.1:8081/reference-datasets` : la boucle locale évite Caddy. Le
+  vhost public `beta.api.nudger.fr` est derrière le `basic_auth` de Caddy, qui lit l'en-tête `Authorization` et répond
+  `401` avant l'api (GOU-3358). La clé en paramètre d'URL est écartée : elle finirait dans les logs d'accès de Caddy.
 - Lecture seule : un seul `GET`, aucun `POST`, aucun redémarrage, pas de groupe de concurrence de déploiement.
-- La clé passe à `curl` par l'entrée standard (`-H @-`), jamais en argument ni en log, et GitHub masque le secret.
+- La clé passe par l'entrée standard de `ssh` jusqu'au `curl` distant (`-H @-`), jamais en argument, en URL ni en
+  log, et GitHub masque le secret.
 - Échec explicite si le secret manque, si la réponse n'est pas HTTP 200, si elle n'est pas un tableau JSON ou si elle
   est vide.
 - Artefact `reference-datasets-<env>-<horodatage UTC>` (rétention 30 jours) contenant
