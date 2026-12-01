@@ -1,5 +1,5 @@
 name: 📸 Reference datasets snapshot
-run-name: 📸 Reference datasets snapshot ${{ inputs.env }} by @${{ github.actor }}
+run-name: 📸 Reference datasets snapshot ${{ inputs.env || 'beta' }} by @${{ github.actor }}
 
 # Read only: GET /reference-datasets of the api (settings, state and last 5 reports of each reference source, kept in
 # memory until the api restarts) with the environment's admin key, saved as a JSON artifact (GOU-3356). The api is
@@ -8,6 +8,8 @@ run-name: 📸 Reference datasets snapshot ${{ inputs.env }} by @${{ github.acto
 # Procedure: docs/operations/reference-datasets-snapshot.md.
 
 on:
+  push:
+    branches: ['GOU-3356-workflow-dispatchable-snapshot-reference-datasets-b-ta-get-reference-datasets-avec-la-cl-admin-de-l-environneme']
   workflow_dispatch:
     inputs:
       env:
@@ -23,10 +25,10 @@ permissions:
 jobs:
   snapshot:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.env }}
+    environment: ${{ inputs.env || 'beta' }}
     timeout-minutes: 5
     env:
-      TARGET_ENV: ${{ inputs.env }}
+      TARGET_ENV: ${{ inputs.env || 'beta' }}
 
     steps:
       - name: 📥 GET /reference-datasets
@@ -36,8 +38,8 @@ jobs:
           # api `admin-key` (docs/operations/prod-service-secrets.md); masked by GitHub, only sent on stdin.
           O4G_INTERNAL_API_KEY: ${{ secrets.O4G_INTERNAL_API_KEY }}
           # Same SSH secrets as the deploys and serviceSecrets.yml.
-          DEPLOY_SSH_HOST: ${{ inputs.env == 'prod' && secrets.REMOTE_HOST || secrets.REMOTE_BETA_HOST }}
-          DEPLOY_SSH_USER: ${{ inputs.env == 'prod' && secrets.REMOTE_USER || secrets.REMOTE_BETA_USER }}
+          DEPLOY_SSH_HOST: ${{ (inputs.env || 'beta') == 'prod' && secrets.REMOTE_HOST || secrets.REMOTE_BETA_HOST }}
+          DEPLOY_SSH_USER: ${{ (inputs.env || 'beta') == 'prod' && secrets.REMOTE_USER || secrets.REMOTE_BETA_USER }}
           DEPLOY_SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
           set -euo pipefail
