@@ -3,7 +3,9 @@ package org.open4goods.api.services.completion;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +22,7 @@ import org.open4goods.api.config.yml.EprelMatchingProperties;
 import org.open4goods.commons.services.AbstractCompletionService;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
+import org.open4goods.api.services.reference.ReferenceMatcher;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.SourcedAttribute;
@@ -39,7 +42,7 @@ import org.slf4j.Logger;
  * Enriches catalogue products with EPREL (EU energy label) data.
  *
  * <p>Search flow per product: {@link EprelSearchService#search} runs the tiered
- * GTIN → model strategy; {@link #selectUniqueResult} then narrows candidates
+ * GTIN → model strategy; {@link ReferenceMatcher#selectUnique} then narrows candidates
  * conservatively (GTIN → brand → model-label containment) to guard against false
  * positives. A wrong EPREL match would corrupt energy-class and category attributes,
  * so the selection deliberately rejects ambiguous results rather than guessing.
@@ -64,9 +67,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	public static final String EPREL_SEARCH_SIGNATURE_CODE = Product.EPREL_SEARCH_SIGNATURE_CODE;
 
 	private static final long DAY_MS = 24L * 3600 * 1000;
-	private static final int MIN_COMPACT_MODEL_CONTAINMENT_LENGTH = 7;
 	/** Evidence score of an equal model (normalized or compact), see {@link #getModelEvidenceScore}. */
-	private static final int EQUAL_MODEL_SCORE = 3;
+	private static final int EQUAL_MODEL_SCORE = ReferenceMatcher.EQUAL_MODEL_SCORE;
 	/** Separators of the parts of a split-system EPREL model ({@code INDOOR / OUTDOOR}, {@code A+B}). */
 	private static final Pattern SPLIT_PART_SEPARATOR = Pattern.compile("[/+]");
 	/**
@@ -89,6 +91,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private final EprelSearchService eprelSearchService;
 	private final ApiProperties apiProperties;
 	private final StandardAggregator aggregator;
+	private final ReferenceMatcher referenceMatcher = new ReferenceMatcher();
 
 	public EprelCompletionService(VerticalsConfigService verticalConfigService, ProductRepository dataRepository, ApiProperties apiProperties, EprelSearchService eprelSearchService, AggregationFacadeService aggregationFacade) {
 
@@ -186,7 +189,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 			markCompletionAttempt(data);
 			return;
 		}
-		Optional<EprelProduct> selected = selectUniqueResult(results, data, models, vertical);
+		Optional<EprelProduct> selected = Optional.ofNullable(
+				referenceMatcher.selectUnique(data, models, results, candidateView(vertical)).candidate());
 		if (selected.isPresent() && !hasSameGtin(data.gtin(), selected.get())
 				&& apiProperties.getEprelMatching().isPreferTitledSibling()) {
 			selected = preferTitledSibling(selected.get(), data, models, vertical);
@@ -236,6 +240,31 @@ public class EprelCompletionService extends AbstractCompletionService {
 	}
 
 	/**
+	 * Reads EPREL records for {@link ReferenceMatcher#selectUnique}: registration number in the log messages, GTIN
+	 * numeric or published, {@link EprelSearchService#filterByBrand} as brand filter, the brand compatibility of
+	 * {@link #hasCompatibleBrand(String, EprelProduct, List, VerticalConfig)} (equivalent brands on an equal model,
+	 * GOU-3280), {@link #candidatePreference} among records of equal model evidence, the
+	 * {@code eprel-matching.short-word-evidence-guard} switch (GOU-3278), and the split-system narrowing and tie
+	 * rejection under {@code eprel-matching.split-system-references} (GOU-3279).
+	 *
+	 * @param vertical vertical giving the EPREL groups and the brand aliases
+	 * @return the candidate view
+	 */
+	private ReferenceMatcher.CandidateView<EprelProduct> candidateView(VerticalConfig vertical) {
+		return new ReferenceMatcher.CandidateView<>("EPREL", EprelProduct::getEprelRegistrationNumber,
+				candidate -> Arrays.asList(
+						candidate.getNumericGtin() == null ? null : String.valueOf(candidate.getNumericGtin()),
+						candidate.getGtinIdentifier()),
+				EprelProduct::getModelIdentifier, eprelSearchService::filterByBrand,
+				(brand, candidate, modelCandidates) -> hasCompatibleBrand(brand, candidate, modelCandidates, vertical),
+				candidatePreference(vertical), apiProperties.getEprelMatching().isShortWordEvidenceGuard(),
+				(product, candidates, modelCandidates) -> apiProperties.getEprelMatching().isSplitSystemReferences()
+						? narrowSplitSystems(candidates, product, modelCandidates)
+						: candidates,
+				this::isUnresolvedSplitTie);
+	}
+
+	/**
 	 * Records a completion attempt, including safe negative outcomes, so the
 	 * configured refresh window prevents the same product from being queried on
 	 * every batch run.
@@ -245,159 +274,6 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private void markCompletionAttempt(Product data) {
 		data.getDatasourceCodes().put(getDatasourceName(), System.currentTimeMillis());
 	}
-
-    /**
-     * Selects exactly one EPREL candidate with conservative evidence.
-     *
-     * <p>GTIN matches are authoritative. Otherwise, multiple candidates are first
-     * narrowed by brand, then by a whole-label model containment check. This avoids
-     * accepting a broad prefix/wildcard EPREL hit unless the catalogue has a longer
-     * model label that uniquely names the EPREL variant.
-     *
-     * <p>Without a catalogue brand, a candidate naming another GTIN is rejected (GOU-3106):
-     * a model label such as "iPhone 15 128 GB" is also registered by resellers under their
-     * own GTIN. A brand only borrowed from a previous EPREL match
-     * ({@link Product#isBrandOnlyFromEprel()}) is not a catalogue brand.
-     *
-     * @param results raw EPREL search results
-     * @param product product being completed
-     * @param modelCandidates product model and alternate model labels
-     * @return selected candidate, or empty when selection is ambiguous
-     */
-    private Optional<EprelProduct> selectUniqueResult(List<EprelProduct> results, Product product,
-            List<String> modelCandidates, VerticalConfig vertical) {
-        List<EprelProduct> gtinMatches = results.stream()
-                .filter(candidate -> hasSameGtin(product.gtin(), candidate))
-                .toList();
-        if (gtinMatches.size() == 1) {
-            return Optional.of(gtinMatches.getFirst());
-        }
-        if (gtinMatches.size() > 1) {
-            logger.info("EPREL GTIN matched {} candidates for {}", gtinMatches.size(), product);
-            return selectDeterministicBest(gtinMatches, modelCandidates, vertical, product, product.brand(), "GTIN");
-        }
-
-        String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
-        if (StringUtils.isBlank(brand)) {
-            List<EprelProduct> withoutConflict = results.stream()
-                    .filter(candidate -> !hasConflictingGtin(product.gtin(), candidate))
-                    .toList();
-            if (withoutConflict.isEmpty()) {
-                logger.warn("Rejecting {} EPREL results for {}: no catalogue brand and only other GTINs",
-                        results.size(), product);
-                return Optional.empty();
-            }
-            results = withoutConflict;
-        }
-
-        if (apiProperties.getEprelMatching().isSplitSystemReferences()) {
-            results = narrowSplitSystems(results, product, modelCandidates);
-            if (results.isEmpty()) {
-                return Optional.empty();
-            }
-        }
-
-        if (results.size() == 1) {
-            EprelProduct onlyResult = results.getFirst();
-            if (hasCompatibleBrand(brand, onlyResult, modelCandidates, vertical)
-                    && hasModelEvidence(onlyResult, modelCandidates)) {
-                return Optional.of(onlyResult);
-            }
-            logger.warn("Rejecting single EPREL result {} for {}: missing brand or model evidence",
-                    onlyResult.getEprelRegistrationNumber(), product);
-            return Optional.empty();
-        }
-
-        List<EprelProduct> narrowed = eprelSearchService.filterByBrand(results, brand);
-        if (narrowed.size() == 1) {
-            logger.info("Brand filter reduced {} EPREL results to 1 for {}-{}", results.size(), product.brand(),
-                    product.model());
-            return Optional.of(narrowed.getFirst());
-        }
-
-        List<EprelProduct> modelMatches = narrowed.stream()
-                .filter(candidate -> hasModelEvidence(candidate, modelCandidates))
-                .toList();
-        if (modelMatches.size() == 1)
-        {
-            logger.info("Model label filter reduced {} EPREL results to 1 for {}-{}", results.size(), product.brand(),
-                    product.model());
-            return Optional.of(modelMatches.getFirst());
-        }
-        if (modelMatches.size() > 1)
-        {
-            int highestScore = modelMatches.stream()
-                    .mapToInt(c -> getModelEvidenceScore(c, modelCandidates))
-                    .max()
-                    .orElse(0);
-
-            List<EprelProduct> bestMatches = modelMatches.stream()
-                    .filter(c -> getModelEvidenceScore(c, modelCandidates) == highestScore)
-                    .toList();
-
-            if (bestMatches.size() == 1)
-            {
-                logger.info("Model label filter (best score) reduced {} EPREL results to 1 for {}-{}",
-                        results.size(), product.brand(), product.model());
-                return Optional.of(bestMatches.getFirst());
-            }
-            if (isUnresolvedSplitTie(bestMatches, modelCandidates))
-            {
-                logger.warn("Rejecting {} tied EPREL split-system records for {}: no part equals a product reference",
-                        bestMatches.size(), product);
-                return Optional.empty();
-            }
-            if (hasSiblingDrift(bestMatches) && !bestMatches.stream().anyMatch(candidate -> hasSameGtin(product.gtin(), candidate)))
-            {
-                logger.warn("Rejecting {} EPREL model-label matches for {} because sibling variants remain ambiguous",
-                        bestMatches.size(), product);
-                return Optional.empty();
-            }
-            return selectDeterministicBest(bestMatches, modelCandidates, vertical, product, brand, "model label");
-        }
-        return selectDeterministicBest(narrowed.isEmpty() ? results : narrowed, modelCandidates, vertical, product,
-                brand, "fallback");
-    }
-
-    private Optional<EprelProduct> selectDeterministicBest(List<EprelProduct> candidates,
-            List<String> modelCandidates, VerticalConfig vertical, Product product, String brand, String reason)
-    {
-        if (candidates == null || candidates.isEmpty())
-        {
-            return Optional.empty();
-        }
-        List<EprelProduct> eligible = candidates.stream()
-                .filter(candidate -> hasCompatibleBrand(brand, candidate, modelCandidates, vertical))
-                .filter(candidate -> hasModelEvidence(candidate, modelCandidates) || hasSameGtin(product.gtin(), candidate))
-                .sorted((left, right) -> compareDeterministicCandidate(right, left, modelCandidates, vertical))
-                .toList();
-        if (eligible.isEmpty())
-        {
-            return Optional.empty();
-        }
-        int highestScore = getModelEvidenceScore(eligible.getFirst(), modelCandidates);
-        List<EprelProduct> highestScoreMatches = eligible.stream()
-                .filter(candidate -> getModelEvidenceScore(candidate, modelCandidates) == highestScore)
-                .toList();
-        if (isUnresolvedSplitTie(highestScoreMatches, modelCandidates))
-        {
-            logger.warn("Rejecting deterministic EPREL {} selection for {}: tied split-system records, no part equals a"
-                    + " product reference", reason, product);
-            return Optional.empty();
-        }
-        if (highestScoreMatches.size() > 1
-                && hasSiblingDrift(highestScoreMatches)
-                && !highestScoreMatches.stream().anyMatch(candidate -> hasSameGtin(product.gtin(), candidate)))
-        {
-            logger.warn("Rejecting deterministic EPREL {} selection for {} because sibling variants remain ambiguous",
-                    reason, product);
-            return Optional.empty();
-        }
-        EprelProduct selected = eligible.getFirst();
-        logger.info("Deterministically selected EPREL result {} for {} from {} {} candidates",
-                selected.getEprelRegistrationNumber(), product, eligible.size(), reason);
-        return Optional.of(selected);
-    }
 
     /**
      * Replaces a model match by a longer sibling EPREL model that the offer titles name (GOU-3278).
@@ -591,7 +467,7 @@ public class EprelCompletionService extends AbstractCompletionService {
                         continue;
                     }
                     if (compactPart.equals(normalizedCandidate.replace(" ", ""))
-                            || (compactPart.length() >= MIN_COMPACT_MODEL_CONTAINMENT_LENGTH
+                            || (compactPart.length() >= ReferenceMatcher.MIN_COMPACT_MODEL_CONTAINMENT_LENGTH
                                     && containsWholePhrase(normalizedCandidate, part)))
                     {
                         known.add(compactPart);
@@ -635,22 +511,9 @@ public class EprelCompletionService extends AbstractCompletionService {
         return oneUnit;
     }
 
-    private boolean hasSiblingDrift(List<EprelProduct> candidates)
-    {
-        for (int i = 0; i < candidates.size(); i++)
-        {
-            for (int j = i + 1; j < candidates.size(); j++)
-            {
-                if (ProductModelCandidateHelper.isSiblingDrift(candidates.get(i).getModelIdentifier(),
-                        candidates.get(j).getModelIdentifier()))
-                {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
+    /**
+     * Orders EPREL candidates by model evidence, then by {@link #candidatePreference}; the preferred one greatest.
+     */
     private int compareDeterministicCandidate(EprelProduct left, EprelProduct right,
             List<String> modelCandidates, VerticalConfig vertical)
     {
@@ -660,32 +523,46 @@ public class EprelCompletionService extends AbstractCompletionService {
         {
             return comparison;
         }
-        comparison = Boolean.compare(Boolean.TRUE.equals(left.getLastVersion()), Boolean.TRUE.equals(right.getLastVersion()));
-        if (comparison != 0)
-        {
-            return comparison;
-        }
-        comparison = nullSafeCompare(left.getVersionNumber(), right.getVersionNumber());
-        if (comparison != 0)
-        {
-            return comparison;
-        }
-        comparison = nullSafeCompare(left.getVersionId(), right.getVersionId());
-        if (comparison != 0)
-        {
-            return comparison;
-        }
-        comparison = nullSafeCompare(left.getProductModelCoreId(), right.getProductModelCoreId());
-        if (comparison != 0)
-        {
-            return comparison;
-        }
-        comparison = Long.compare(candidateFreshness(left), candidateFreshness(right));
-        if (comparison != 0)
-        {
-            return comparison;
-        }
-        return Integer.compare(categoryPreference(right, vertical), categoryPreference(left, vertical));
+        return candidatePreference(vertical).compare(left, right);
+    }
+
+    /**
+     * Orders EPREL candidates of equal model evidence, the preferred one greatest: the latest version, the greatest
+     * version number, version id and model core id, the freshest, then the EPREL group listed first by the vertical.
+     *
+     * @param vertical vertical giving the EPREL groups
+     * @return the preference
+     */
+    private Comparator<EprelProduct> candidatePreference(VerticalConfig vertical)
+    {
+        return (left, right) -> {
+            int comparison = Boolean.compare(Boolean.TRUE.equals(left.getLastVersion()), Boolean.TRUE.equals(right.getLastVersion()));
+            if (comparison != 0)
+            {
+                return comparison;
+            }
+            comparison = nullSafeCompare(left.getVersionNumber(), right.getVersionNumber());
+            if (comparison != 0)
+            {
+                return comparison;
+            }
+            comparison = nullSafeCompare(left.getVersionId(), right.getVersionId());
+            if (comparison != 0)
+            {
+                return comparison;
+            }
+            comparison = nullSafeCompare(left.getProductModelCoreId(), right.getProductModelCoreId());
+            if (comparison != 0)
+            {
+                return comparison;
+            }
+            comparison = Long.compare(candidateFreshness(left), candidateFreshness(right));
+            if (comparison != 0)
+            {
+                return comparison;
+            }
+            return Integer.compare(categoryPreference(right, vertical), categoryPreference(left, vertical));
+        };
     }
 
     private int categoryPreference(EprelProduct candidate, VerticalConfig vertical)
@@ -806,20 +683,6 @@ public class EprelCompletionService extends AbstractCompletionService {
     }
 
     /**
-     * Checks whether an EPREL candidate publishes a GTIN other than the product's.
-     *
-     * @param productGtin product GTIN
-     * @param candidate EPREL candidate
-     * @return true when the candidate has a known GTIN and it differs; false when it publishes none
-     */
-    private boolean hasConflictingGtin(String productGtin, EprelProduct candidate) {
-        if (candidate == null || (candidate.getNumericGtin() == null && numericValue(candidate.getGtinIdentifier()) == null)) {
-            return false;
-        }
-        return numericValue(productGtin) != null && !hasSameGtin(productGtin, candidate);
-    }
-
-    /**
      * Checks whether the catalogue brand is compatible with the EPREL supplier, or equivalent to it on an equal
      * model (GOU-3280).
      *
@@ -933,57 +796,17 @@ public class EprelCompletionService extends AbstractCompletionService {
     }
 
     /**
-     * Checks whether an EPREL model is explicitly named by one product model label.
+     * Scores how explicitly the product model labels name an EPREL model, see
+     * {@link ReferenceMatcher#modelEvidenceScore}.
      *
      * @param candidate EPREL candidate
      * @param modelCandidates product model labels
-     * @return true when model identifiers match exactly or by safe containment
+     * @return the score, 0 without evidence
      */
-    private boolean hasModelEvidence(EprelProduct candidate, List<String> modelCandidates)
-    {
-        return getModelEvidenceScore(candidate, modelCandidates) > 0;
-    }
-
     private int getModelEvidenceScore(EprelProduct candidate, List<String> modelCandidates)
     {
-        String eprelModel = candidate == null ? null : candidate.getModelIdentifier();
-        String normalizedEprelModel = ProductModelCandidateHelper.normalizePhrase(eprelModel);
-        String compactEprelModel = ProductModelCandidateHelper.compactModel(eprelModel);
-        if (normalizedEprelModel == null || compactEprelModel == null)
-        {
-            return 0;
-        }
-
-        int maxScore = 0;
-        for (String modelCandidate : modelCandidates)
-        {
-            String normalizedCandidate = ProductModelCandidateHelper.normalizePhrase(modelCandidate);
-            String compactCandidate = ProductModelCandidateHelper.compactModel(modelCandidate);
-            if (normalizedCandidate == null || compactCandidate == null)
-            {
-                continue;
-            }
-            if (normalizedEprelModel.equals(normalizedCandidate)
-                    || compactEprelModel.equals(compactCandidate))
-            {
-                maxScore = Math.max(maxScore, 3);
-            }
-            else if (containsWholePhrase(normalizedCandidate, normalizedEprelModel)
-                    || (compactEprelModel.length() >= MIN_COMPACT_MODEL_CONTAINMENT_LENGTH
-                            && compactCandidate.contains(compactEprelModel)))
-            {
-                maxScore = Math.max(maxScore, 2);
-            }
-            else if ((containsWholePhrase(normalizedEprelModel, normalizedCandidate)
-                            && (compactCandidate.length() >= MIN_COMPACT_MODEL_CONTAINMENT_LENGTH
-                                    || !apiProperties.getEprelMatching().isShortWordEvidenceGuard()))
-                    || (compactCandidate.length() >= MIN_COMPACT_MODEL_CONTAINMENT_LENGTH
-                            && compactEprelModel.contains(compactCandidate)))
-            {
-                maxScore = Math.max(maxScore, 1);
-            }
-        }
-        return maxScore;
+        return ReferenceMatcher.modelEvidenceScore(candidate == null ? null : candidate.getModelIdentifier(),
+                modelCandidates, apiProperties.getEprelMatching().isShortWordEvidenceGuard());
     }
 
     private boolean containsWholePhrase(String container, String contained) {

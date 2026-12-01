@@ -208,6 +208,90 @@ class EprelCompletionServiceTest {
         assertThat(product.getExternalIds().getEprel()).isEqualTo("new");
     }
 
+    /** Several records share the product GTIN: the latest version wins (non-regression, GOU-3303). */
+    @Test
+    void processProductPicksTheLatestOfSeveralGtinMatches()
+    {
+        EprelProduct older = gtinRecord("older", false, 1L);
+        EprelProduct latest = gtinRecord("latest", true, 2L);
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(older, latest));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getEprelDatas()).isEqualTo(latest);
+    }
+
+    /** Two sibling variants named equally by the catalogue are rejected (non-regression, GOU-3303). */
+    @Test
+    void processProductRejectsSiblingVariantsWithoutGtin()
+    {
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Bosch");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "WAN");
+        EprelProduct first = brandModelRecord("280", "BOSCH", "WAN 280");
+        EprelProduct second = brandModelRecord("281", "BOSCH", "WAN 281");
+        List<EprelProduct> results = List.of(first, second);
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(results);
+        when(eprelSearchService.filterByBrand(results, "Bosch")).thenReturn(results);
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getEprelDatas()).isNull();
+    }
+
+    /** The exact model label beats a record that only contains it (non-regression, GOU-3303). */
+    @Test
+    void processProductPrefersTheExactModelOverALongerRecord()
+    {
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Indesit");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "IM 760");
+        EprelProduct longer = brandModelRecord("longer", "INDESIT", "IM 760 MY TIME IT");
+        EprelProduct exact = brandModelRecord("exact", "INDESIT", "IM 760");
+        List<EprelProduct> results = List.of(longer, exact);
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(results);
+        when(eprelSearchService.filterByBrand(results, "Indesit")).thenReturn(results);
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getEprelDatas()).isEqualTo(exact);
+    }
+
+    /** A brand that names no record keeps them all; none carries model evidence, so nothing is attached. */
+    @Test
+    void processProductRejectsSeveralRecordsWithoutModelEvidence()
+    {
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Indesit");
+        EprelProduct first = brandModelRecord("first", "INDESIT", "XWE 81483");
+        EprelProduct second = brandModelRecord("second", "INDESIT", "BWE 71253");
+        List<EprelProduct> results = List.of(first, second);
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(results);
+        when(eprelSearchService.filterByBrand(results, "Indesit")).thenReturn(results);
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getEprelDatas()).isNull();
+    }
+
+    private static EprelProduct gtinRecord(String registration, boolean lastVersion, Long versionId)
+    {
+        EprelProduct record = new EprelProduct();
+        record.setEprelRegistrationNumber(registration);
+        record.setModelIdentifier("MODEL-A1");
+        record.setNumericGtin(123L);
+        record.setLastVersion(lastVersion);
+        record.setVersionId(versionId);
+        return record;
+    }
+
+    private static EprelProduct brandModelRecord(String registration, String supplier, String model)
+    {
+        EprelProduct record = new EprelProduct();
+        record.setEprelRegistrationNumber(registration);
+        record.setSupplierOrTrademark(supplier);
+        record.setModelIdentifier(model);
+        record.setLastVersion(true);
+        return record;
+    }
+
     @Test
     void shouldProcessReturnsTrueWhenNeverProcessed()
     {

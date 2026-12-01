@@ -599,6 +599,12 @@ connues du produit dans la fiche, ex æquo sans partie identique rejeté, unité
 dans `split-system-groups`) ont chacune leur interrupteur sous `eprel-matching` (ADR 0001). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).
+La sélection elle-même est `services/reference/ReferenceMatcher.selectUnique` (GOU-3303) : GTIN, marque, modèle
+contenu dans un libellé entier, variantes sœurs rejetées (`AMBIGUOUS`). Ce qui est propre à EPREL reste dans
+`EprelCompletionService` et passe par sa `CandidateView` : compatibilité et équivalence de marque, préférence entre
+fiches, interrupteur `short-word-evidence-guard`, réduction des systèmes split et rejet de leurs ex æquo
+(`narrowing`, `unresolvedTie`, sous `split-system-references`) ; `preferTitledSibling` reste hors du matcher. Les journaux de
+sélection sortent sous le logger `ReferenceMatcher`, préfixés `EPREL` et avec le numéro d'enregistrement.
 Une complétion qui ne trouve rien a sa propre fenêtre : `api.eprelMissRefreshDays` (7 jours, ou recherche immédiate
 si le GTIN ou les modèles changent) pour EPREL, `wikidata.miss-refresh-in-days` (7 jours) pour Wikidata.
 Les deux fenêtres Wikidata (`miss-refresh-in-days`, `refresh-in-days`) sont allongées d'un décalage stable par produit,
