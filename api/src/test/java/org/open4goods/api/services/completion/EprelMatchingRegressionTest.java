@@ -55,7 +55,7 @@ import tools.jackson.databind.json.JsonMapper;
  * <li>with the switches of {@code application.yml}, every case gives its expected outcome: the 63 correct and the
  * 3 doubtful matches keep their number, the wrong ones get the right record or are rejected, and a wrong match a
  * later lever must fix ({@code pendingLever}) keeps its observed number until then;</li>
- * <li>each switch alone changes no correct match.</li>
+ * <li>each switch alone changes no correct match, but for a documented more exact record ({@code revisedBy}).</li>
  * </ul>
  */
 class EprelMatchingRegressionTest {
@@ -82,10 +82,11 @@ class EprelMatchingRegressionTest {
 	 * @param observed    EPREL number attached in production on 30/11/2026
 	 * @param expected    EPREL number expected once the levers apply, {@code null} for a rejection
 	 * @param pendingLever lever expected to fix a wrong match (its outcome stays {@code observed} until then)
+	 * @param revisedBy   issue and reason when a correct match gets a more exact record ({@code expected})
 	 * @param candidates  EPREL numbers returned by the search, in order
 	 */
 	record RegressionCase(String vertical, int pick, String verdict, String observed, String expected,
-			String pendingLever, String note, FrozenProduct product, String searchTier, List<String> candidates) {
+			String pendingLever, String revisedBy, String note, FrozenProduct product, String searchTier, List<String> candidates) {
 
 		@Override
 		public String toString() {
@@ -132,8 +133,10 @@ class EprelMatchingRegressionTest {
 		assertThat(cases).filteredOn(c -> "correct".equals(c.verdict())).hasSize(63);
 		assertThat(cases).filteredOn(c -> "faux".equals(c.verdict())).hasSize(4);
 		assertThat(cases).filteredOn(c -> "douteux".equals(c.verdict())).hasSize(3);
-		assertThat(cases).filteredOn(c -> "correct".equals(c.verdict()))
+		assertThat(cases).filteredOn(c -> "correct".equals(c.verdict()) && c.revisedBy() == null)
+				.hasSize(62)
 				.allSatisfy(c -> assertThat(c.expected()).isEqualTo(c.observed()));
+		assertThat(cases).filteredOn(c -> c.revisedBy() != null).extracting(RegressionCase::pick).containsExactly(3);
 		assertThat(cases).allSatisfy(c -> assertThat(c.candidates())
 				.allSatisfy(number -> assertThat(records).containsKey(number)));
 	}
@@ -146,6 +149,7 @@ class EprelMatchingRegressionTest {
 			p.setPromoteModelOnStrongEvidenceOnly(false);
 			p.setPreferTitledSibling(false);
 			p.setBrandEquivalenceOnEqualModel(false);
+			p.setSplitSystemReferences(false);
 		}));
 
 		assertThat(product.getExternalIds().getEprel()).isEqualTo(regressionCase.observed());
@@ -171,30 +175,23 @@ class EprelMatchingRegressionTest {
 		if (!"correct".equals(regressionCase.verdict())) {
 			return;
 		}
-		List<Consumer<EprelMatchingProperties>> singleSwitches = List.of(
-				p -> {
-					p.setPromoteModelOnStrongEvidenceOnly(false);
-					p.setPreferTitledSibling(false);
-					p.setBrandEquivalenceOnEqualModel(false);
-				},
-				p -> {
-					p.setShortWordEvidenceGuard(false);
-					p.setPreferTitledSibling(false);
-					p.setBrandEquivalenceOnEqualModel(false);
-				},
-				p -> {
-					p.setShortWordEvidenceGuard(false);
-					p.setPromoteModelOnStrongEvidenceOnly(false);
-					p.setBrandEquivalenceOnEqualModel(false);
-				},
-				p -> {
-					p.setShortWordEvidenceGuard(false);
-					p.setPromoteModelOnStrongEvidenceOnly(false);
-					p.setPreferTitledSibling(false);
-				});
-		for (Consumer<EprelMatchingProperties> singleSwitch : singleSwitches) {
-			assertThat(complete(regressionCase, properties(singleSwitch)).getExternalIds().getEprel())
-					.isEqualTo(regressionCase.observed());
+		List<Consumer<EprelMatchingProperties>> onlySwitches = List.of(
+				p -> p.setShortWordEvidenceGuard(true),
+				p -> p.setPromoteModelOnStrongEvidenceOnly(true),
+				p -> p.setPreferTitledSibling(true),
+				p -> p.setBrandEquivalenceOnEqualModel(true),
+				p -> p.setSplitSystemReferences(true));
+		for (Consumer<EprelMatchingProperties> onlySwitch : onlySwitches) {
+			EprelMatchingProperties properties = properties(p -> {
+				p.setShortWordEvidenceGuard(false);
+				p.setPromoteModelOnStrongEvidenceOnly(false);
+				p.setPreferTitledSibling(false);
+				p.setBrandEquivalenceOnEqualModel(false);
+				p.setSplitSystemReferences(false);
+			});
+			onlySwitch.accept(properties);
+			assertThat(complete(regressionCase, properties).getExternalIds().getEprel())
+					.isIn(regressionCase.observed(), regressionCase.expected());
 		}
 	}
 
@@ -269,11 +266,50 @@ class EprelMatchingRegressionTest {
 				.orElseThrow();
 		FrozenProduct frozen = bosch.product();
 		RegressionCase samsung = new RegressionCase(bosch.vertical(), bosch.pick(), bosch.verdict(), null, null, null,
-				bosch.note(), new FrozenProduct(frozen.gtin(), "SAMSUNG", frozen.model(), frozen.akaModels(),
+				null, bosch.note(), new FrozenProduct(frozen.gtin(), "SAMSUNG", frozen.model(), frozen.akaModels(),
 						frozen.mpn(), frozen.sku(), frozen.offerNames()),
 				bosch.searchTier(), bosch.candidates());
 
 		assertThat(complete(samsung, new EprelMatchingProperties()).getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void toshibaHaoriTakesTheRecordHoldingBothItsUnits() {
+		RegressionCase toshiba = byPick("air-conditioner", 9);
+
+		Product product = complete(toshiba, new EprelMatchingProperties());
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("1446850");
+		assertThat(product.model()).isEqualTo("RAS-10J2AVSG-E1");
+	}
+
+	@Test
+	void mitsubishiTakesTheExactSplitRecordOverTheVfkVariant() {
+		RegressionCase mitsubishi = byPick("air-conditioner", 15);
+
+		Product product = complete(mitsubishi, new EprelMatchingProperties());
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("75439");
+		assertThat(product.getEprelDatas().getModelIdentifier()).isEqualTo("MSZ-HR25VF / MUZ-HR25VF");
+	}
+
+	@Test
+	void unitsSoldAloneAreNotMatchedToTheSystemRecord() {
+		for (RegressionCase unit : List.of(byPick("air-conditioner", 2), byPick("air-conditioner", 6))) {
+			Product product = complete(unit, new EprelMatchingProperties());
+
+			assertThat(product.getExternalIds().getEprel()).as(unit.toString()).isNull();
+			assertThat(product.model()).isEqualTo(unit.product().model());
+		}
+	}
+
+	@Test
+	void dualSplitTakesTheRecordNamingItsOutdoorUnit() {
+		RegressionCase mitsubishi = byPick("air-conditioner", 3);
+
+		Product product = complete(mitsubishi, new EprelMatchingProperties());
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("19917");
 	}
 
 	private static RegressionCase byPick(String vertical, int pick) {

@@ -137,6 +137,11 @@ eprel-matching:
   # On an equal model, an equivalent brand (alias, industrial group, placeholder catalogue brand) is accepted
   # (GOU-3280). The tables (brand-groups, placeholder-brands) default to EprelMatchingProperties.
   brand-equivalence-on-equal-model: true
+  # Split systems (INDOOR / OUTDOOR): every product reference equal to a part must be in the record, a tie without
+  # such a part is rejected, a unit sold alone is not matched to the system record.
+  split-system-references: true
+  split-system-groups:
+    - airconditioners
 
 remote-file-caching:
   connection-timeout: 30000

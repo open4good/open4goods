@@ -57,6 +57,17 @@ public class EprelMatchingProperties {
 	 */
 	private List<String> placeholderBrands = new ArrayList<>(List.of("SUPERMERCHANT*", "NON RENSEIGNE", "OEM"));
 
+	/**
+	 * When true, the records of a split system ({@code INDOOR / OUTDOOR}, {@code A+B}) in the
+	 * {@link #splitSystemGroups} are matched part by part (GOU-3279): every product reference equal to a part of a
+	 * candidate must be a part of the selected record; without such a part, two tied split records are rejected
+	 * instead of picked; an indoor or outdoor unit sold alone (offer titles) is not matched to a system record.
+	 */
+	private boolean splitSystemReferences = true;
+
+	/** EPREL product groups whose records describe split systems, read by {@link #splitSystemReferences}. */
+	private List<String> splitSystemGroups = new ArrayList<>(List.of("airconditioners"));
+
 	public boolean isShortWordEvidenceGuard() {
 		return shortWordEvidenceGuard;
 	}
@@ -103,5 +114,21 @@ public class EprelMatchingProperties {
 
 	public void setPlaceholderBrands(List<String> placeholderBrands) {
 		this.placeholderBrands = placeholderBrands == null ? new ArrayList<>() : placeholderBrands;
+	}
+
+	public boolean isSplitSystemReferences() {
+		return splitSystemReferences;
+	}
+
+	public void setSplitSystemReferences(boolean splitSystemReferences) {
+		this.splitSystemReferences = splitSystemReferences;
+	}
+
+	public List<String> getSplitSystemGroups() {
+		return splitSystemGroups;
+	}
+
+	public void setSplitSystemGroups(List<String> splitSystemGroups) {
+		this.splitSystemGroups = splitSystemGroups;
 	}
 }

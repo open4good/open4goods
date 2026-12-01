@@ -1,4 +1,4 @@
-# EPREL matching regression set (GOU-3278)
+# EPREL matching regression set (GOU-3278, GOU-3279)
 
 Frozen data of `EprelMatchingRegressionTest`: the 70 model matches controlled by hand in the annex
 `analyse-echantillons` of GOU-3271 (the first 10 model matches of each vertical: smartphones, oven, washing-machine,
@@ -13,6 +13,7 @@ tv, dishwasher, refrigerator, air-conditioner). Verdicts: 63 correct, 4 wrong, 3
 | `observed` | EPREL number attached in `products-moustik` on 30/11/2026 |
 | `expected` | number expected with the switches of `application.yml` (`null`: rejected) |
 | `pendingLever` | lever of the GOU-3271 analysis expected to fix a wrong match; until then the case keeps `observed` |
+| `revisedBy` | issue and reason when a correct match gets a more exact record (`expected` differs from `observed`) |
 | `product` | catalogue input: GTIN, brand, model, alternate models, MPN, SKU, offer titles |
 | `searchTier`, `candidates` | search strategy and EPREL numbers it returned |
 
