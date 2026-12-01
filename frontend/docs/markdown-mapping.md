@@ -228,6 +228,7 @@ A blog post with `draft: true` is reviewed on beta before it is published:
 | ------------------------------------------ | -------------- | ----------------------------------------------------------- |
 | `/blog/<slug>`                             | 404            | rendered, with a "Brouillon" banner and `noindex, nofollow` |
 | `/api/blog/articles/<slug>`                | 404            | `draft: true`, `Cache-Control: private, no-store`           |
+| `/api/blog/documents/<slug>` (GOU-3260)    | 404            | `draft: true`, `Cache-Control: private, no-store`           |
 | `/blog`, tags, home carousel, RSS, sitemap | not listed     | not listed                                                  |
 
 The flag is the server-only runtime config `blogShowDrafts`, set by
