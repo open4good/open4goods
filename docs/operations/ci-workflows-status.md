@@ -185,20 +185,25 @@ dernière étape de `releaseDeployProd.yml`, en `continue-on-error`, pousse les
 notes de la version sur `release-notes/<version>` et ouvre une PR vers `main` :
 son échec ne bloque jamais le déploiement. Le frontend liste les notes
 présentes sur `main` (`frontend/server/utils/releases.ts`) : merge cette PR
-avant la release suivante. Ouverte avec `GITHUB_TOKEN`, elle ne lance aucun
-workflow : ferme-la puis rouvre-la pour lancer `PR gate`, puis ajoute-la à la
-merge queue.
+avant la release suivante. Ouverte et poussée avec `GITHUB_TOKEN`, elle ne
+lance aucun workflow `pull_request` : la même étape dispatche `PR gate` sur
+`release-notes/<version>` (`gh workflow run pr-gate.yml`, permission
+`actions: write`, GOU-3449). Son check se pose sur la tête de la branche ;
+une fois vert, ajoute la PR à la merge queue (l'auto-merge est désactivé sur le
+dépôt). À la main : `gh workflow run pr-gate.yml --ref release-notes/<version>`.
 
 Relancer une release taguée sur le même SHA :
-`gh workflow run releaseDeployProd.yml --ref main -f ref=refs/tags/<tag>`. La
-forme `refs/tags/` garde les notes et la GitHub Release de ce tag ; le build
-fait le checkout de ce ref, pas de `main`.
+`gh workflow run releaseDeployProd.yml --ref main -f ref=<tag>`. Un `ref` qui
+nomme un tag existant (`v1.2.3` ou `refs/tags/v1.2.3`, GOU-3449) garde les
+notes et la GitHub Release de ce tag ; le build fait le checkout de ce ref, pas
+de `main`.
 
 ## Contrôles de PR : `PR gate` (GOU-3081)
 
 Un seul workflow, `.github/workflows/pr-gate.yml`, tourne sur **toute** PR vers
 `main`, sans filtre de chemins au déclenchement, et sur chaque groupe de la
-merge queue (`merge_group`, GOU-3133). Son job final, nommé
+merge queue (`merge_group`, GOU-3133), et à la demande (`workflow_dispatch`,
+GOU-3449) sur une branche dont la PR n'a pas lancé de workflow. Son job final, nommé
 **`PR gate`**, est le check requis de la protection de `main` : ne renomme ni
 le workflow ni ce job.
 
@@ -206,7 +211,8 @@ le workflow ni ce job.
    PR, comparé à son premier parent, le haut de `main`) et en déduit les
    sorties ci-dessous. En `merge_group`, il compare `merge_group.base_sha` à
    `merge_group.head_sha` : un groupe peut empiler plusieurs PR au-dessus de
-   sa base.
+   sa base. En `workflow_dispatch`, il compare la tête de la branche à sa base
+   de merge avec `main` (API `compare`).
 2. Il appelle sous condition les workflows réutilisables (`workflow_call`),
    qui n'ont plus de déclencheur `pull_request` (aucun check en double) :
 

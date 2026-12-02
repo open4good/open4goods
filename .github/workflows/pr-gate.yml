@@ -5,11 +5,14 @@ name: PR gate
 # Keep the name of the `gate` job: branch protection requires the check "PR gate".
 # merge_group (GOU-3133): the merge queue runs the same gate on its temporary branch
 # gh-readonly-queue/main/...; the called workflows read no pull_request field.
+# workflow_dispatch (GOU-3449): a PR opened or pushed with GITHUB_TOKEN starts no pull_request run, so the release
+# workflow dispatches this gate on release-notes/<version>; its "PR gate" check lands on the head SHA of the PR.
 on:
   pull_request:
     branches: [main]
   merge_group:
     types: [checks_requested]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,6 +36,7 @@ jobs:
     steps:
       # pull_request: the PR merge commit, its first parent is the tip of main.
       # merge_group: the head of the queue group, possibly several commits above its base.
+      # workflow_dispatch: the head of the dispatched branch, compared to its merge base with main.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 2
@@ -42,12 +46,18 @@ jobs:
         env:
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           # Paths of the former pull_request filters of each called workflow.
           # In a case pattern, * also matches "/".
           if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
             git fetch --no-tags --depth=1 origin "$MERGE_GROUP_BASE_SHA"
             git diff --name-only --no-renames "$MERGE_GROUP_BASE_SHA" "$MERGE_GROUP_HEAD_SHA" > "$RUNNER_TEMP/changed.txt"
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            # Merge base from the API: the shallow checkout does not hold the history down to it.
+            base=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .merge_base_commit.sha)
+            git fetch --no-tags --depth=1 origin "$base"
+            git diff --name-only --no-renames "$base" HEAD > "$RUNNER_TEMP/changed.txt"
           else
             git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
           fi
