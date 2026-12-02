@@ -247,12 +247,46 @@ data:
 | `data`         | Required. `label` and `value` (number, 0 or more) per bar, in display order. Bars scale on the largest value. |
 | `title`        | Caption above the chart and of the table.                                                                     |
 | `unit`         | Appended to each value (`59 %`) and to the value column header.                                               |
-| `source`       | Shown under the chart: `Source : ...`.                                                                          |
+| `source`       | Shown under the chart: `Source : ...`.                                                                        |
 | `date`         | `YYYY-MM-DD` (quoted) is shown as `30/11/2026`; any other text as written.                                    |
 | `label-header` | Header of the label column of the table (default `Libellé`).                                                  |
 
 An entry without a label or with a missing, negative or non-numeric value is dropped (a missing
 value is not drawn as zero); without any valid entry, nothing is rendered. Example: draft
+`content/blog/fr/demonstration-blocs-mdc.md` (beta only).
+
+### Images and figures (`img`, `::figure`)
+
+`ContentProseImg.vue` (`img` entry) and `ContentFigure.vue` (`figure` entry, GOU-3379), registered
+in `createContentComponents()` for the guides and the blog articles rendered by MDC
+(`blogMdcRenderer`). The `content:file:afterParse` hook of `nuxt.config.ts`
+(`config/content-image-dimensions.ts`) reads the size of every local body image with sharp at
+build time and writes `width` and `height` into the parsed body: the space is reserved before the
+image loads (no layout shift). Local PNG, JPEG, WebP and AVIF images go through IPX in AVIF and
+WebP, `loading="lazy"`; other images (SVG, GIF) are rendered as written.
+
+```md
+![Un four encastré sous un plan de travail](four.jpg)
+
+![](separateur.png){decorative}
+
+::figure{src="four.jpg" alt="Un four encastré" caption="Un four de 71 L" credit="Nudger, CC BY-SA 4.0"}
+::
+```
+
+| Field        | Notes                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------- |
+| `src`        | Required. Blog: filename in `public/images/blog/<slug>/`; guides: path from `public/`. |
+| `alt`        | Required, describes the image. Empty only with `decorative`.                           |
+| `caption`    | Shown under the image.                                                                 |
+| `credit`     | Author and licence, shown as `Crédit : ...`.                                           |
+| `decorative` | Bare attribute: empty alt, the image adds nothing to the text.                         |
+
+markdown-it, the blog renderer while `blogMdcRenderer` is off, prints `::figure` and
+`{decorative}` as text: use them in a published article only once MDC renders the blog. A titled
+image (`![alt](src "Légende")`) keeps its markdown-it `<figure>`; MDC renders it without caption.
+In dev, IPX only reads `app/public/`, so blog images (`public/`) do not load through it;
+production reads `.output/public`, which merges both. Example: draft
 `content/blog/fr/demonstration-blocs-mdc.md` (beta only).
 
 Inside `BuyingGuideRenderer`, `BrandShareChart` and `GuideProductGrid` can omit
@@ -305,11 +339,14 @@ release of the `verticals` module.
 
 ## Table of contents in blog articles
 
-`server/utils/blog-content.ts` gives every H2/H3 a stable `id` (slug of its text). When a post has
-at least 3 H2 (`BLOG_TOC_MIN_HEADINGS`), `TheArticle.vue` renders a table of contents built from
-them by `extractBlogToc` (`shared/utils/blog-toc.ts`), server-side: a sticky rail on the left from
-`md` up, a collapsed "Sommaire" panel on mobile. A reading progress bar sits on top of every post.
-No front matter is needed: write `##` titles.
+`server/utils/blog-content.ts` gives every H2/H3 a stable `id`: slug of its text without accents,
+apostrophes or emoji, `-2`, `-3`... on duplicates (`slugifyHeading`,
+`shared/utils/blog-heading-anchors.ts`). These ids are public URLs (`/blog/<slug>#<id>`), indexed
+and shared: do not change the slug. When a post has at least 3 H2 (`BLOG_TOC_MIN_HEADINGS`),
+`TheArticle.vue` renders a table of contents built from them by `extractBlogToc`
+(`shared/utils/blog-toc.ts`), server-side: a sticky rail on the left from `md` up, a collapsed
+"Sommaire" panel on mobile. A reading progress bar sits on top of every post. No front matter is
+needed: write `##` titles.
 
 ## Product widgets in blog articles
 
@@ -366,6 +403,35 @@ HTML tag or comment, a `script`, `iframe`, `object` or `embed` component, an
 (`![](https://...)`). Body images live in `public/images/blog/<slug>/` and are
 referenced by filename (`![](photo.jpg)`). Autolinks (`<https://...>`) are
 allowed.
+
+`pnpm content:images` (`scripts/check-content-images.mjs`, frontend PR check,
+GOU-3379) covers `content/blog/**` and the guides. It fails on a body image or
+`::figure` without alt (unless `{decorative}`), an external image, a missing
+file, an image wider than 1 200 px or heavier than 300 KB, and a `::bar-chart`
+without a valid entry, `source` or `date`.
+
+## Blog body rendered by MDC (flag)
+
+`runtimeConfig.public.blogMdcRenderer` (`NUXT_PUBLIC_BLOG_MDC_RENDERER=true`, beta only until the
+switch in production, GOU-3265) renders the article body from its `blog` collection document
+instead of the markdown-it HTML string (GOU-3373):
+
+- `useBlog.fetchArticle` reads `/api/blog/documents/<slug>` (GOU-3260) instead of
+  `/api/blog/articles/<slug>`: same fields, `document` (parsed body) instead of `body`.
+- `BlogArticleBody.vue` renders it with `<ContentRenderer>` and the component map of the guides
+  (`createContentComponents()`). `::guide-product-grid`, `::tv-size-calculator` and the
+  assistant (`::nudger-assistant` or the former `[assistant]` paragraph, both a
+  `nudger-assistant` element in the document) go through the same validation and options as the
+  HTML chain (`toBlogProductWidget`, `toBlogTvSizeCalculator`).
+- Reading time, table of contents and fallback description come from the document
+  (`blogDocumentText`, `blogDocumentToc` in `shared/utils/blog-document.ts`).
+- Heading ids and `toc` links are those of the HTML chain (GOU-3388): the `content:file:afterParse`
+  hook of `nuxt.config.ts` replaces MDC's slugs (accents kept, `_` before a leading digit) with
+  `applyBlogHeadingAnchors`, which shares `slugifyHeading` with markdown-it. H4 and below get no
+  id, as in the HTML chain. `server/utils/blog-content.spec.ts` parses every published post with
+  the MDC parser of the build and checks both chains give the same anchors.
+- Flag off: the HTML chain above is unchanged. Both chains give the same `<head>` and heading
+  anchors (checked by `tests/ci/blog-mdc-render.spec.ts`).
 
 ## Blog cover
 

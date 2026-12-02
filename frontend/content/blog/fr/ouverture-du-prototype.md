@@ -12,7 +12,7 @@ published: true
 image: /images/blog/ouverture-du-prototype/nudger-first-blog.png
 ---
 
-![](nudger-first-blog.png)
+![Nudger.fr, votre comparateur d'achat, bon pour la planète : newsletter des Nudgers du vendredi 26 janvier](nudger-first-blog.png)
 
 
 

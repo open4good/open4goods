@@ -16,21 +16,21 @@ image: /images/blog/v-0-0-1-premiere-iteration/yuka.png
 | --- |
 **~ C'est nouveau sur [nudger.fr](http://nudger.fr/) ! **
 
-**V0.1.1 -  ![](noto-emoji-1f517.png) [Release note](https://github.com/open4good/open4goods/releases/tag/v0.1.1)**
+**V0.1.1 -  ![🔗](noto-emoji-1f517.png) [Release note](https://github.com/open4good/open4goods/releases/tag/v0.1.1)**
 
-**Nous avons intégré la base de données utilisée par Yuka **(openfactsfood) dans Nudger ! Plus pour tester notre système que pour une réelle expérience utilisateur, vous ne les retrouverez pas dans les résultats de recherche. Pour l'instant, pas de souci technique ! ![](noto-emoji-1f60e.png)
-
-
-**~ **
-
-
-**Déploiement d'une nouvelle catégorie d'articles sur le site** : les cafetières ![](noto-emoji-2615.png).** Le déploiement progressif des catégories d'articles va se faire dans les prochaines semaines/mois. **Nous commençons cette série avec le domaine des cafetières pour nous assurer que vous puissiez bien démarrer la journée ! Servant principalement à tester notre process interne, cette nouvelle page sera affinée prochainement avec des filtres spécialement dédiés pour faciliter votre recherche. Avec les TV, ces deux verticales vont être améliorées et affinées au fil des développements.
+**Nous avons intégré la base de données utilisée par Yuka **(openfactsfood) dans Nudger ! Plus pour tester notre système que pour une réelle expérience utilisateur, vous ne les retrouverez pas dans les résultats de recherche. Pour l'instant, pas de souci technique ! ![😎](noto-emoji-1f60e.png)
 
 
 **~ **
 
 
-**Mise en place de l'outil de feedback** ![](noto-emoji-1f4e3.png) : pour rester au plus près de l'utilisateur et pour simplifier nos phases de tests, **nous avons déployé un outil de feedback**, vous permettant de remonter vos idées et les bugs que vous rencontrez directement depuis le site [nudger.fr](https://nudger.fr) (en haut à droite sur la page d'accueil). Le top pour nous : cela arrive directement dans nos backlogs, prêt pour analyse & codage !
+**Déploiement d'une nouvelle catégorie d'articles sur le site** : les cafetières ![☕](noto-emoji-2615.png).** Le déploiement progressif des catégories d'articles va se faire dans les prochaines semaines/mois. **Nous commençons cette série avec le domaine des cafetières pour nous assurer que vous puissiez bien démarrer la journée ! Servant principalement à tester notre process interne, cette nouvelle page sera affinée prochainement avec des filtres spécialement dédiés pour faciliter votre recherche. Avec les TV, ces deux verticales vont être améliorées et affinées au fil des développements.
+
+
+**~ **
+
+
+**Mise en place de l'outil de feedback** ![📣](noto-emoji-1f4e3.png) : pour rester au plus près de l'utilisateur et pour simplifier nos phases de tests, **nous avons déployé un outil de feedback**, vous permettant de remonter vos idées et les bugs que vous rencontrez directement depuis le site [nudger.fr](https://nudger.fr) (en haut à droite sur la page d'accueil). Le top pour nous : cela arrive directement dans nos backlogs, prêt pour analyse & codage !
 
 
 **~ **
@@ -45,7 +45,7 @@ image: /images/blog/v-0-0-1-premiere-iteration/yuka.png
 **Et aussi, côté technique :**
 
 
-Détection générique des schémas CSV : Simplification de l'ingestion massive de nos catalogues CSV avec le **développement d'un détecteur de schéma CSB**. Une piste de composant à open sourcer indépendamment ? Les possibilités sont nombreuses pour les Nudgers ! ![](noto-emoji-1f642.png)
+Détection générique des schémas CSV : Simplification de l'ingestion massive de nos catalogues CSV avec le **développement d'un détecteur de schéma CSB**. Une piste de composant à open sourcer indépendamment ? Les possibilités sont nombreuses pour les Nudgers ! ![🙂](noto-emoji-1f642.png)
 
 
 **~ **
@@ -67,7 +67,7 @@ Comment pouvez-vous nous aider ?
 
 - **Si vous avez des achats à réaliser sur Amazon,  passez par **[**ce lien**](https://www.amazon.fr/b?_encoding=UTF8&tag=nudger-21) (aussi disponible sur la page d'accueil de [nudger.fr](https://nudger.fr), en haut à droite dans la rubrique “Un coup de main Amazon !”). Idéalement, si vous avez des paniers en cours : videz votre panier, cliquez sur le lien & reconstituez votre panier via la barre de recherche Amazon.
 
-Nous vous remercions par avance pour ce Nudge ! ![](noto-emoji-1f333.png)
+Nous vous remercions par avance pour ce Nudge ! ![🌳](noto-emoji-1f333.png)
 )))
 
 | ((( |
@@ -81,7 +81,7 @@ Toute l'équipe Nudger est mobilisée autour de plusieurs priorités :
 - Correction de bugs
 - Du développement back, sur les attributs et l'internationalisation
 - Continuer les rencontres, les échanges avec des acteurs intéressés par la démarche Nudger afin de challenger/approfondir notre business model
-- **Continuer la rédaction du business plan afin de lever des fonds ! ![](noto-emoji-1f3c6.png)**
+- **Continuer la rédaction du business plan afin de lever des fonds ! ![🏆](noto-emoji-1f3c6.png)**
 - Elaborer et améliorer nos premières verticales (contenus, attributs...)
 - Continuer l'alimentation du catalogue produit avec les  différentes données disponibles, pour devenir toujours plus pertinent
 

@@ -16,7 +16,7 @@ image: /images/blog/impact-ecologique-des-televiseurs/1716413022905-815.png
 
 Les téléviseurs, omniprésents dans nos foyers, ont un impact écologique considérable. Passons en revue les différents aspects de cet impact, de la fabrication à la fin de vie, en passant par la consommation énergétique. Nous aborderons également comment Nudger peut aider à réduire cet impact grâce à ses outils et à sa philosophie de consommation responsable.
 
-![](tv-planet-bad.jpeg)
+![Illustration : un téléviseur monstrueux dévore la planète](tv-planet-bad.jpeg)
 
 ### Fabrication et extraction des matières premières
 
@@ -40,7 +40,7 @@ Le recyclage des téléviseurs pose un défi environnemental majeur. De nombreux
 
 Un paradoxe intéressant se pose avec les téléviseurs modernes : bien que les nouvelles technologies offrent des gains d'efficacité, ces avantages sont souvent compensés par l'augmentation de la taille des écrans. Par exemple, un écran LED de grande taille consomme plus d'énergie qu'un écran plus petit, annulant les bénéfices des technologies plus efficientes. Ce phénomène souligne l'importance de repenser nos habitudes de consommation pour privilégier des produits qui sont non seulement technologiquement avancés, mais aussi écologiquement responsables​.
 
-![](taille-ecran-augmente.jpeg)
+![Illustration : des téléviseurs de plus en plus grands devant une courbe qui monte](taille-ecran-augmente.jpeg)
 
 
 

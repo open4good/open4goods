@@ -9,6 +9,10 @@ import type {
   BlogMinimarkNode,
 } from '~~/shared/utils/blog-document'
 import {
+  ANCHORED_HEADING_TAGS,
+  createHeadingIdAllocator,
+} from '~~/shared/utils/blog-heading-anchors'
+import {
   PRODUCT_WIDGET_DIRECTIVE,
   parseProductWidgetAttributes,
   renderProductWidgetMarker,
@@ -91,32 +95,21 @@ function productWidgetPlugin(md: MarkdownIt): void {
   }
 }
 
-/** Lowercase, accent-free, hyphenated slug of a heading text ("Qu'est-ce que l'IA ?" -> "qu-est-ce-que-l-ia"). */
-export function slugifyHeading(text: string): string {
-  return (
-    text
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'section'
-  )
-}
-
 /**
  * Adds a stable `id` to every H2/H3 (slug of its text, unique within the article: `-2`, `-3`… on
- * duplicates) and turns a paragraph holding only a titled image (`![alt](src "Légende")`) into
+ * duplicates; same ids as the MDC chain, shared/utils/blog-heading-anchors.ts) and turns a
+ * paragraph holding only a titled image (`![alt](src "Légende")`) into
  * `<figure><img><figcaption>Légende</figcaption></figure>`. An image without title is unchanged.
  */
 function headingAnchorAndFigurePlugin(md: MarkdownIt): void {
   md.core.ruler.push('blog_anchors_and_figures', state => {
-    const used = new Set<string>()
+    const nextId = createHeadingIdAllocator()
     const tokens = state.tokens
     for (let i = 0; i < tokens.length; i++) {
       const token = tokens[i]!
       if (
         token.type === 'heading_open' &&
-        (token.tag === 'h2' || token.tag === 'h3')
+        ANCHORED_HEADING_TAGS.has(token.tag)
       ) {
         const text = (tokens[i + 1]?.children ?? [])
           .filter(
@@ -124,16 +117,10 @@ function headingAnchorAndFigurePlugin(md: MarkdownIt): void {
           )
           .map(child => child.content)
           .join('')
-        if (!text.trim()) {
-          continue
+        const id = nextId(text)
+        if (id) {
+          token.attrSet('id', id)
         }
-        const base = slugifyHeading(text)
-        let id = base
-        for (let n = 2; used.has(id); n++) {
-          id = `${base}-${n}`
-        }
-        used.add(id)
-        token.attrSet('id', id)
       } else if (token.type === 'paragraph_open') {
         const inline = tokens[i + 1]
         const close = tokens[i + 2]
@@ -308,8 +295,8 @@ const isAssistantMarker = (node: BlogMinimarkNode): boolean =>
     node[2] === 'assistant')
 
 /**
- * Applies to the parsed body what renderBody applies to the HTML string: relative image paths are
- * resolved under /images/blog/{slug}/ and the former `[assistant]` paragraph becomes a `nudger-assistant`
+ * Applies to the parsed body what renderBody applies to the HTML string: relative image paths
+ * (images and `::figure` blocks) are resolved under /images/blog/{slug}/ and the former `[assistant]` paragraph becomes a `nudger-assistant`
  * element, as the `::nudger-assistant` directive already is, rendered in its place by the blog
  * component map.
  */
@@ -325,7 +312,7 @@ function prepareDocumentNode(
     return ['nudger-assistant', {}]
   }
   const nextProps =
-    tag === 'img' && typeof props?.src === 'string'
+    (tag === 'img' || tag === 'figure') && typeof props?.src === 'string'
       ? { ...props, src: resolveRelativeSrc(props.src, slug) }
       : props
   return [

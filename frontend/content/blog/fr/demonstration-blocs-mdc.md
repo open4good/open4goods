@@ -41,3 +41,10 @@ data:
 ---
 
 ::
+
+## Figure
+
+Une image avec sa légende et son crédit. Ses dimensions sont lues au build : la place est réservée avant le chargement, sans décalage de la page.
+
+::figure{src="/images/blog/black-friday-tv-reperer-fausses-promotions/historique-prix-tv.png" alt="Courbe du prix le plus bas relevé d'une TV 77 pouces, du 29 juin au 13 novembre 2026" caption="Historique du prix le plus bas relevé d'une TV 77 pouces" credit="Nudger, relevés du 29/06 au 13/11/2026"}
+::

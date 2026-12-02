@@ -45,8 +45,11 @@ function listFiles(dir, extension) {
   })
 }
 
-/** Errors of one Markdown source, as `file:line message` strings. */
-export function checkSource(source, file) {
+/**
+ * Lines of a Markdown source outside fenced code, 1-based `number`, with `prose` its text without
+ * inline code. Shared with scripts/check-content-images.mjs.
+ */
+export function proseLines(source) {
   let fence = null
   return source.split('\n').flatMap((text, index) => {
     const opening = FENCE.exec(text)
@@ -64,11 +67,17 @@ export function checkSource(source, file) {
       fence = opening[1]
       return []
     }
-    const line = text.replace(INLINE_CODE, '')
-    return RULES.filter(({ pattern }) => pattern.test(line)).map(
-      ({ message }) => `${file}:${index + 1} ${message}: ${text.trim()}`
-    )
+    return [{ number: index + 1, text, prose: text.replace(INLINE_CODE, '') }]
   })
+}
+
+/** Errors of one Markdown source, as `file:line message` strings. */
+export function checkSource(source, file) {
+  return proseLines(source).flatMap(({ number, text, prose }) =>
+    RULES.filter(({ pattern }) => pattern.test(prose)).map(
+      ({ message }) => `${file}:${number} ${message}: ${text.trim()}`
+    )
+  )
 }
 
 function main() {

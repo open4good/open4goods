@@ -27,6 +27,9 @@ import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
 import { vuetifyPalettes } from './config/theme/palettes'
 import { stripHeavyChunkPreloads } from './config/manifest-preload'
 import { createStyleChunkResolver } from './config/style-chunks'
+import { addImageDimensions } from './config/content-image-dimensions'
+import { applyBlogHeadingAnchors } from './shared/utils/blog-heading-anchors'
+import type { BlogDocumentBody } from './shared/utils/blog-document'
 
 /** Hostname of the resource root, or none when the variable is unset or not a valid URL. */
 const resourceHostnames = (value?: string): string[] => {
@@ -707,6 +710,10 @@ export default defineNuxtConfig({
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.
       usualPriceMerchantOnly: false,
+      // Blog article body rendered by <ContentRenderer> from the `blog` collection document (MDC chain,
+      // GOU-3260) instead of the markdown-it HTML string. Off by default; NUXT_PUBLIC_BLOG_MDC_RENDERER=true
+      // on beta until the switch in production (GOU-3265).
+      blogMdcRenderer: false,
       staticServer: process.env.STATIC_SERVER || 'https://static.nudger.fr',
       plausible: {
         domain: PLAUSIBLE_DOMAIN,
@@ -731,6 +738,23 @@ export default defineNuxtConfig({
   hooks: {
     // ECharts and the PDF reader are loaded on demand: never preload them in the SSR head (GOU-2711).
     'build:manifest': stripHeavyChunkPreloads,
+    // Width and height of the local body images, read with sharp at build time: no layout shift
+    // when they load (GOU-3379, config/content-image-dimensions.ts).
+    async 'content:file:afterParse'({ content, collection }) {
+      const body = content.body as { value?: unknown } | undefined
+      if (!Array.isArray(body?.value)) {
+        return
+      }
+      const slug =
+        collection.name === 'blog'
+          ? String(content.path ?? '').split('/').filter(Boolean).pop()
+          : undefined
+      if (collection.name === 'blog') {
+        // Heading ids and toc of the markdown-it chain, not MDC's slugs (GOU-3388).
+        applyBlogHeadingAnchors(body as BlogDocumentBody)
+      }
+      await addImageDimensions(body.value, slug)
+    },
     'pages:extend'(pages) {
       const normalizePath = (file?: string) => file?.split('\\').join('/')
 
