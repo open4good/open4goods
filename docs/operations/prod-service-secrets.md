@@ -144,6 +144,13 @@ before anything is written.
 | `API_VERTEX_API_JSON`             | api: tree `gen-ai-config.google-api-json` (service account JSON)                                                                                                              | Vertex Gemini (`vertexnudgerclient`), `AiProvidersConfiguration` |
 | `API_VERTEX_BATCH_JSON`           | api: tree `vertex.batch.credentials-json` (service account JSON)                                                                                                              | Vertex batch (`VertexBatchConfig`)                             |
 | `API_OPENAI_API_KEY`              | api: tree `spring.ai.openai.api-key`                                                                                                                                          | Spring AI OpenAI                                               |
+
+Google service accounts (project `nudger-fr`, replacing the suspended
+`nudger-1711055953849`, GOU-3153): `API_GOOGLE_API_JSON` targets
+`nudger-gsc-metriks`, `API_VERTEX_API_JSON` targets `nudger-vertex-rt` and
+`API_VERTEX_BATCH_JSON` targets `nudger-vertex-batch`. The keys are **still to
+be issued** (campaign pending, GOU-3153); until then these three secrets hold
+no valid key.
 | `API_AWIN_ACCESS_TOKEN`           | api: tree `affiliation-config.awin-access-token`                                                                                                                              | Awin feeds                                                     |
 | `API_AWIN_DATAFEED_KEY`           | api: tree `affiliation-config.awin-datafeed-key` (key of the catalog URL `feed.providers.awin.catalog-url`)                                                                   | Awin catalog (`${affiliation-config.awin-datafeed-key:}`)       |
 | `API_KWANKO_TOKEN`                | api: tree `affiliation-config.kwanko-token`                                                                                                                                   | Kwanko feeds, Metriks affiliation report (GOU-1379)            |
