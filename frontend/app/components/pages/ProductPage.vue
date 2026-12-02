@@ -65,7 +65,7 @@
                 :breadcrumbs="productBreadcrumbs"
                 :vertical-id="categoryDetail?.id ?? ''"
                 :vertical-plural-name="normalizedVerticalTitle"
-                :impact-score="impactScoreOutOf20"
+                :impact-score="impactScoreOutOf20 ?? undefined"
                 :popular-attributes="heroPopularAttributes"
                 :has-category="!!categoryDetail"
                 :hide-pricing-panel="hideHeroPricingPanel"
@@ -119,7 +119,7 @@
               :product-name="productTitle"
               :product-brand="productBrand"
               :product-model="productModel"
-              :product-image="resolvedProductImageSource"
+              :product-image="resolvedProductImageSource ?? undefined"
               :vertical-home-url="verticalHomeUrl"
               :vertical-title="normalizedVerticalTitle"
               :subtitle-params="impactSubtitleParams"
@@ -825,7 +825,9 @@ const modelVariations = computed(() => {
     candidates.push(identity.model)
   }
 
-  const akaModels = identity?.akaModels
+  // Typed as a Set by the generated client, but the payload reaches the page
+  // as JSON through the Nuxt server route, hence an array.
+  const akaModels = identity?.akaModels as Set<string> | string[] | undefined
   if (akaModels instanceof Set) {
     candidates.push(...Array.from(akaModels))
   } else if (Array.isArray(akaModels)) {
@@ -1419,10 +1421,6 @@ const resolveIndexedAttributeValue = (
     return String(attribute.numericValue)
   }
 
-  if (typeof attribute.booleanValue === 'boolean') {
-    return attribute.booleanValue ? 'true' : 'false'
-  }
-
   return null
 }
 
@@ -1599,22 +1597,20 @@ const radarData = computed<RadarDataset>(() => {
   const worstValues = axesDetails.map(entry => entry.worstValue ?? null)
 
   const transformValuesIfNeeded = (values: (number | null)[]) => {
-    return values.map((val, index) => {
-      const axisId = axesDetails[index].id
-
-      return transformRadarValue(
-        val,
+    return axesDetails.map((axis, index) =>
+      transformRadarValue(
+        values[index] ?? null,
         {
-          axisId,
-          productValue: productValues[index],
-          bestValue: bestValues[index],
-          worstValue: worstValues[index],
-          scaleMin: axesDetails[index].min ?? undefined,
-          scaleMax: axesDetails[index].max ?? undefined,
+          axisId: axis.id,
+          productValue: axis.productValue,
+          bestValue: axis.bestValue ?? null,
+          worstValue: axis.worstValue ?? null,
+          scaleMin: axis.min ?? undefined,
+          scaleMax: axis.max ?? undefined,
         },
         attributeConfigMap.value
       )
-    })
+    )
   }
 
   const productPlottedValues = transformValuesIfNeeded(productValues)
@@ -1855,7 +1851,7 @@ const impactSubsections = computed(() => {
 })
 
 const attributesSubsections = computed(() => {
-  const entries = [
+  const entries: Array<{ id: string; label: string }> = [
     {
       id: subSectionIds.attributesMain,
       label: t('product.navigation.submenus.attributes.summary'),
@@ -2537,6 +2533,8 @@ useSeoMeta({
   ogTitle: () => productSeoMeta.value.ogTitle,
   ogDescription: () => productSeoMeta.value.ogDescription,
   ogUrl: () => seoCanonicalUrl.value,
+  // @ts-expect-error `product` is a valid Open Graph type (product pages) that
+  // the unhead `ogType` union does not list.
   ogType: 'product',
   ogImage: () => ogImageUrl.value,
   ogImageAlt: () => ogImageAlt.value,
@@ -2557,7 +2555,7 @@ useHead(() => ({
 }))
 
 useHead(() => {
-  const scripts = [] as { type: string; key: string; children: string }[]
+  const scripts = [] as { type: string; key: string; innerHTML: string }[]
 
   if (productJsonLdGraph.value) {
     scripts.push({
