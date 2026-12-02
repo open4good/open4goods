@@ -188,9 +188,13 @@ présentes sur `main` (`frontend/server/utils/releases.ts`) : merge cette PR
 avant la release suivante. Ouverte et poussée avec `GITHUB_TOKEN`, elle ne
 lance aucun workflow `pull_request` : la même étape dispatche `PR gate` sur
 `release-notes/<version>` (`gh workflow run pr-gate.yml`, permission
-`actions: write`, GOU-3449). Son check se pose sur la tête de la branche ;
-une fois vert, ajoute la PR à la merge queue (l'auto-merge est désactivé sur le
-dépôt). À la main : `gh workflow run pr-gate.yml --ref release-notes/<version>`.
+`actions: write`, GOU-3449). GitHub ne rattache pas à la PR le check d'un run
+`workflow_dispatch` (preuve : PR jetable #4009) : le job `report-status` de
+`PR gate`, limité à `release-notes/*`, pose donc le résultat du job `gate` en
+statut de commit `PR gate` sur la tête (`GITHUB_TOKEN`, `statuses: write`), que
+la PR reprend. Une fois vert, la PR se merge par la routine de release ou par un
+relecteur (l'auto-merge est désactivé sur le dépôt). À la main :
+`gh workflow run pr-gate.yml --ref release-notes/<version>`.
 
 Relancer une release taguée sur le même SHA :
 `gh workflow run releaseDeployProd.yml --ref main -f ref=<tag>`. Un `ref` qui
@@ -231,6 +235,9 @@ Une modification de `pr-gate.yml` lance tous les workflows.
 3. Job `PR gate` (`if: always()`) : rouge si un job est `failure` ou
    `cancelled`, ou `skipped` alors que ses chemins ont changé ; un job sauté
    faute de chemins concernés compte comme passé.
+4. Job `report-status` (`workflow_dispatch` sur `release-notes/*` seulement) :
+   pose le statut de commit `PR gate` (`success` si le job `gate` a réussi,
+   sinon `failure`), car le check d'un run dispatché n'entre pas dans la PR.
 
 ### Tests d'intégration : `integration-tests.yml` (GOU-3082)
 
