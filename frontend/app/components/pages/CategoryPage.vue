@@ -201,7 +201,7 @@
             }"
             role="complementary"
             :aria-label="$t('category.products.openFilters')"
-            :aria-hidden="(!isFiltersColumnVisible).toString()"
+            :aria-hidden="!isFiltersColumnVisible"
             :inert="!isFiltersColumnVisible"
             :style="filtersStyle"
           >
@@ -1029,7 +1029,7 @@ const toAbsoluteUrl = (value?: string | null) => {
 type StructuredDataScript = {
   key: string
   type: string
-  children: string
+  innerHTML: string
 }
 
 const verticalId = computed(() => category.value?.id ?? null)
@@ -1148,8 +1148,8 @@ const filtersVisibilityCookie = useCookie<string | null>(
     sameSite: 'lax',
     path: '/',
     // Raw `true` / `false`, as read by the server (no JSON encoding).
-    encode: value => value,
-    decode: value => value,
+    encode: value => value ?? '',
+    decode: value => value ?? null,
   }
 )
 
@@ -1676,7 +1676,13 @@ type SortMenuItem =
       type: 'divider'
     }
 
-const PRIMARY_SORT_STRATEGY = [
+type PrimarySortStrategy = {
+  key: string
+  candidates: readonly string[]
+  matcher?: RegExp
+}
+
+const PRIMARY_SORT_STRATEGY: readonly PrimarySortStrategy[] = [
   {
     key: 'relevance',
     candidates: ['_score', 'relevance', 'scores.RELEVANCE.value'],
@@ -1698,7 +1704,7 @@ const PRIMARY_SORT_STRATEGY = [
     candidates: ['createdAt', 'updatedAt', 'releaseDate', 'dateCreated'],
     matcher: /(created|updated|release|novel|new|date)/i,
   },
-] as const
+]
 
 type SortFieldEntry = {
   mapping: string
@@ -1798,12 +1804,10 @@ const advancedSortItems = computed<SortFieldItem[]>(() => {
 })
 
 const defaultSortField = computed<string | null>(() => {
-  if (primarySortItems.value.length > 0) {
-    return primarySortItems.value[0].value
-  }
+  const firstItem = primarySortItems.value[0] ?? advancedSortItems.value[0]
 
-  if (advancedSortItems.value.length > 0) {
-    return advancedSortItems.value[0].value
+  if (firstItem) {
+    return firstItem.value
   }
 
   return hasSortOptions.value ? null : ECOSCORE_RELATIVE_FIELD
