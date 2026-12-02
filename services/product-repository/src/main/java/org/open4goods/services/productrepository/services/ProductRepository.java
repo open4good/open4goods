@@ -2013,6 +2013,52 @@ public class ProductRepository {
 	}
 
 	/**
+	 * Products without vertical holding one of the {@code matchingCategories} of the vertical, whatever its datasource
+	 * (GOU-3413). The batch of a hidden vertical adds them to its products so that its classification sees the stock
+	 * indexed before the vertical existed: an unchanged offer only gets a partial update, which never replays the
+	 * taxonomy. Products of another vertical are left to the batch of that vertical.
+	 *
+	 * <p>Scroll of {@value #CATEGORY_MATCH_SCROLL_PAGE_SIZE} products per request, kept alive
+	 * {@link #CATEGORY_MATCH_SCROLL_KEEP_ALIVE} between two requests. Close the stream to release the scroll.
+	 *
+	 * @param v the vertical
+	 * @return the products, streamed; empty when the vertical has no matching category
+	 */
+	public Stream<Product> getUnclassifiedProductsMatchingCategories(VerticalConfig v) {
+		co.elastic.clients.elasticsearch._types.query_dsl.Query query = unclassifiedMatchingCategoriesQuery(v);
+		if (query == null) {
+			return Stream.empty();
+		}
+		NativeQuery nativeQuery = new NativeQueryBuilder().withQuery(query)
+				.withPageable(PageRequest.of(0, CATEGORY_MATCH_SCROLL_PAGE_SIZE))
+				.withScrollTime(CATEGORY_MATCH_SCROLL_KEEP_ALIVE)
+				.build();
+		var iterator = getElasticsearchOperations().searchForStream(nativeQuery, Product.class, CURRENT_INDEX);
+		return iterator.stream().onClose(iterator::close).map(SearchHit::getContent);
+	}
+
+	/**
+	 * @param v the vertical
+	 * @return products without vertical whose {@code datasourceCategories} hold one of the matching categories of
+	 *         the vertical, or {@code null} when it has none
+	 */
+	static co.elastic.clients.elasticsearch._types.query_dsl.Query unclassifiedMatchingCategoriesQuery(VerticalConfig v) {
+		List<co.elastic.clients.elasticsearch._types.FieldValue> categories = v.getMatchingCategories().values().stream()
+				.filter(Objects::nonNull)
+				.flatMap(Collection::stream)
+				.filter(Objects::nonNull)
+				.distinct()
+				.map(co.elastic.clients.elasticsearch._types.FieldValue::of)
+				.toList();
+		if (categories.isEmpty()) {
+			return null;
+		}
+		return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+				.filter(f -> f.terms(t -> t.field("datasourceCategories").terms(terms -> terms.value(categories))))
+				.mustNot(m -> m.exists(e -> e.field("vertical")))));
+	}
+
+	/**
 	 * Painless script clearing the scores of a product outside the batched verticals (GOU-2133), as
 	 * {@code BatchService.clearObsoleteScores} does for a product leaving its vertical: no score, an empty ranking,
 	 * no ImpactScore assessment metadata. A product that got one of {@code params.verticals} since it was read is
