@@ -289,7 +289,8 @@ si un passage de la source est déjà en file ou en cours) et `GET /reference-da
 rapports en mémoire ; en bêta, lisible sans la clé par le workflow `referenceDatasetsSnapshot.yml`,
 voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les deux sources à
 `enabled: false` ; `application-beta.yml` les active en bêta seulement (GOU-3309, `ReferenceDatasetsProfilesTest`),
-la prod attend sa propre PR après le contrôle en bêta. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`.
+la prod attend sa propre PR après le contrôle en bêta. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`
+(projection, retrait, puis réécriture par le batch de la verticale avec la chaîne standard complète, GOU-3419).
 
 ## Reprises de l'index produits par lots (backfill)
 
