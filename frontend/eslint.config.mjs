@@ -7,6 +7,22 @@
 
 const nuxtConfigModule = await import('@nuxt/eslint-config').catch(() => null)
 
+const apiServicesRestriction = {
+  regex: '^~~/shared/api-client/services/(?!auth\\.services(?:$|/))',
+  allowTypeImports: true,
+  message:
+    'Use the Nuxt server route + composable pattern instead of importing generated backend services directly into client code.',
+}
+
+// ofetch's $fetch skips the csrf-fetch plugin: unsafe /api calls then lack the
+// x-csrf-token header and get a 403 (GOU-3398).
+const ofetchFetchRestriction = {
+  name: 'ofetch',
+  importNames: ['$fetch'],
+  message:
+    "Use Nuxt's global $fetch (CSRF-aware, set by plugins/csrf-fetch.ts) instead of importing $fetch from 'ofetch'.",
+}
+
 const sharedOverrides = [
   {
     rules: {
@@ -70,16 +86,19 @@ const sharedOverrides = [
       'no-restricted-imports': [
         'error',
         {
-          patterns: [
-            {
-              regex:
-                '^~~/shared/api-client/services/(?!auth\\.services(?:$|/))',
-              allowTypeImports: true,
-              message:
-                'Use the Nuxt server route + composable pattern instead of importing generated backend services directly into client code.',
-            },
-          ],
+          paths: [ofetchFetchRestriction],
+          patterns: [apiServicesRestriction],
         },
+      ],
+    },
+  },
+  {
+    // The CSRF-aware fetch is built on ofetch's $fetch.
+    files: ['app/utils/_csrf-fetch.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [apiServicesRestriction] },
       ],
     },
   },

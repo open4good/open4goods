@@ -55,9 +55,7 @@
             {{ t('share.errors.title') }}
           </p>
           <p class="share-callback__alert-body">
-            {{
-              resolution?.message ?? errorMessage ?? t('share.errors.generic')
-            }}
+            {{ resolution?.message ?? t('share.errors.generic') }}
           </p>
           <v-btn color="primary" variant="text" @click="restart">
             {{ t('share.actions.retry') }}
@@ -231,10 +229,15 @@ watch(
         props: { originUrl: resolution.value?.originUrl },
       })
     }
+  }
+)
 
-    if (newStatus === 'ERROR') {
+watch(
+  () => isErrored.value,
+  errored => {
+    if (errored) {
       trackEvent('share-resolution-error', {
-        props: { originUrl: resolution.value?.originUrl },
+        props: { originUrl: resolution.value?.originUrl ?? sharedUrl.value },
       })
     }
   }
