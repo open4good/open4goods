@@ -21,32 +21,22 @@ import { mapValues } from '../runtime'
 export interface SubsetCriteria {
   /**
    *
-   * @type {string}
-   * @memberof SubsetCriteria
    */
   field?: string
   /**
    *
-   * @type {string}
-   * @memberof SubsetCriteria
    */
   operator?: SubsetCriteriaOperatorEnum
   /**
    *
-   * @type {string}
-   * @memberof SubsetCriteria
    */
   value?: string
   /**
    *
-   * @type {number}
-   * @memberof SubsetCriteria
    */
   fromPercent?: number
   /**
    *
-   * @type {number}
-   * @memberof SubsetCriteria
    */
   toPercent?: number
 }

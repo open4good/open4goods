@@ -29,14 +29,10 @@ import {
 export interface RecommandationCriteria {
   /**
    *
-   * @type {Array<RecommandationChoice>}
-   * @memberof RecommandationCriteria
    */
   choices?: Array<RecommandationChoice>
   /**
    *
-   * @type {string}
-   * @memberof RecommandationCriteria
    */
   panelType?: string
 }

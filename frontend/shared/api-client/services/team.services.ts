@@ -38,11 +38,16 @@ export const useTeamService = (domainLanguage: DomainLanguage) => {
         : TeamDomainLanguageEnum.En
 
     try {
-      // The generated client types this response as a plain map although
-      // front-api documents TeamProperties: check its shape before mapping it.
-      const payload = await resolveApi().team({ domainLanguage: language })
+      // team() maps the body without checking it: read the raw body and check
+      // its shape first, so a malformed roster fails with an explicit error.
+      const response = await resolveApi().teamRaw({ domainLanguage: language })
+      const payload: unknown = await response.raw.json()
 
-      if (!instanceOfTeamProperties(payload)) {
+      if (
+        payload === null ||
+        typeof payload !== 'object' ||
+        !instanceOfTeamProperties(payload)
+      ) {
         throw new Error('Unexpected team roster payload from front-api.')
       }
 

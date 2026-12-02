@@ -16,8 +16,8 @@
 - **Node**: >= 20.x, **Package manager**: `pnpm@10.12.1`.
 - Generated OpenAPI client lives under `shared/api-client/` and must stay in sync with `front-api`.
   - `pnpm generate:api` reads the production spec (`https://front-api.nudger.fr/v3/api-docs/front`): a new
-    front-api contract is consumed after the release train that ships it. Format the output with
-    `pnpm exec prettier --write shared/api-client`; never edit generated files by hand.
+    front-api contract is consumed after the release train that ships it. The script formats the
+    output with prettier (`pnpm format:api`); never edit generated files by hand.
   - Doc: [docs/backend-services.md](Doc-services-usage)
 
 ## Everyday Commands (use `--offline` flag by default)

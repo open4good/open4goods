@@ -21,20 +21,14 @@ import { mapValues } from '../runtime'
 export interface ResourcesAggregationConfig {
   /**
    *
-   * @type {boolean}
-   * @memberof ResourcesAggregationConfig
    */
   overrideResources?: boolean
   /**
    *
-   * @type {Set<string>}
-   * @memberof ResourcesAggregationConfig
    */
   md5Exclusions?: Set<string>
   /**
    *
-   * @type {number}
-   * @memberof ResourcesAggregationConfig
    */
   minPixelsEvictionSize?: number
 }

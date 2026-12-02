@@ -173,7 +173,7 @@ project/
 - `.releaserc.json` - Semantic Release setup
 - `renovate.json` - Renovate bot configuration
 - `package.json` - scripts and dependencies
-- `openapitools.json` - OpenAPI generator CLI configuration (pinned generator version)
+- `openapitools.json` - pinned OpenAPI generator version used by `generate:api`
 - `.husky/` - Git hooks executed on commit
 
 ## Route internationalisation
@@ -384,10 +384,15 @@ const cart = useCartStore();
   ```bash
   pnpm --offline generate:api
   ```
-- `generate:api` reads the production spec (`https://front-api.nudger.fr/v3/api-docs/front`):
+- The spec is read from production front-api (`https://front-api.nudger.fr/v3/api-docs/front`):
   a new front-api contract is consumed once the release train has shipped it. `generate:api-local`
-  reads a local front-api (`http://localhost:8086`).
-- Generated files under `shared/api-client/`, formatted with `pnpm exec prettier --write shared/api-client`
+  reads a local front-api on port 8086. Both scripts first delete `apis/` and `models/`, so a DTO
+  removed from front-api disappears from the client.
+- Both scripts end with `pnpm format:api` (prettier on `shared/api-client/`). Never edit the
+  generated files by hand, regenerate: a second run must leave no diff.
+- The generator version is pinned in `openapitools.json`. `config/openapi-templates/runtime.mustache`
+  is the official template of that version plus `public override cause`: on a version upgrade,
+  copy the new template from the generator jar and reapply that change.
 - Example usage:
   ```ts
   import { DefaultApi } from '~~/shared/api-client'

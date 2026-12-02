@@ -13,13 +13,6 @@
  */
 
 import { mapValues } from '../runtime'
-import type { BlogPostDto } from './BlogPostDto'
-import {
-  BlogPostDtoFromJSON,
-  BlogPostDtoFromJSONTyped,
-  BlogPostDtoToJSON,
-  BlogPostDtoToJSONTyped,
-} from './BlogPostDto'
 import type { RecommandationsConfig } from './RecommandationsConfig'
 import {
   RecommandationsConfigFromJSON,
@@ -134,296 +127,194 @@ import {
 export interface VerticalConfigFullDto {
   /**
    * Unique identifier of the vertical configuration.
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   id?: string
   /**
    * Indicates whether the vertical is exposed to end-users.
-   * @type {boolean}
-   * @memberof VerticalConfigFullDto
    */
   enabled?: boolean
   /**
    * Marks the category as popular when true.
-   * @type {boolean}
-   * @memberof VerticalConfigFullDto
    */
   popular?: boolean
   /**
    * Google taxonomy identifier associated with this vertical.
-   * @type {number}
-   * @memberof VerticalConfigFullDto
    */
   googleTaxonomyId?: number
   /**
    * Icecat taxonomy identifier associated with this vertical.
-   * @type {number}
-   * @memberof VerticalConfigFullDto
    */
   icecatTaxonomyId?: number
   /**
    * Display order used to render the category list.
-   * @type {number}
-   * @memberof VerticalConfigFullDto
    */
   order?: number
   /**
    * Average daily usage used for cost estimation, in hours.
-   * @type {number}
-   * @memberof VerticalConfigFullDto
    */
   averageHoursPerDay?: number
   /**
    * Material Design icon name representing the vertical.
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   mdiIcon?: string
   /**
    * Thumbnail image representing the vertical.
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   imageSmall?: string
   /**
    * Medium image for the vertical
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   imageMedium?: string
   /**
    * Large image for the vertical
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   imageLarge?: string
   /**
    * Localised home title for the vertical.
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   verticalHomeTitle?: string
   /**
    * Localised home description for the vertical.
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   verticalHomeDescription?: string
   /**
    * Localised home URL slug for the vertical.
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   verticalHomeUrl?: string
   /**
    * Localised meta title for the vertical landing page.
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   verticalMetaTitle?: string
   /**
    * Localised meta description for the vertical landing page.
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   verticalMetaDescription?: string
   /**
    * Localised Open Graph title for the vertical landing page.
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   verticalMetaOpenGraphTitle?: string
   /**
    * Localised Open Graph description for the vertical landing page.
-   * @type {string}
-   * @memberof VerticalConfigFullDto
    */
   verticalMetaOpenGraphDescription?: string
   /**
    * Breadcrumb derived from the Google taxonomy hierarchy for this vertical.
-   * @type {Array<CategoryBreadcrumbItemDto>}
-   * @memberof VerticalConfigFullDto
    */
   breadCrumb?: Array<CategoryBreadcrumbItemDto>
   /**
-   * Most recent blog posts tagged with the vertical identifier.
-   * @type {Array<BlogPostDto>}
-   * @memberof VerticalConfigFullDto
-   */
-  relatedPosts?: Array<BlogPostDto>
-  /**
    * Localised wiki pages associated with the vertical.
-   * @type {Array<WikiPageConfig>}
-   * @memberof VerticalConfigFullDto
    */
   wikiPages?: Array<WikiPageConfig>
   /**
    * Buying-guide slugs discovered under guides/{vertical-id}.
-   * @type {Array<string>}
-   * @memberof VerticalConfigFullDto
    */
   guides?: Array<string>
   /**
    * Localised AI generation configuration for the vertical.
-   * @type {AiPromptsConfig}
-   * @memberof VerticalConfigFullDto
    */
   aiConfigs?: AiPromptsConfig
   /**
    * Eco filters enabled for this vertical.
-   * @type {Array<string>}
-   * @memberof VerticalConfigFullDto
    */
   ecoFilters?: Array<string>
   /**
    * Technical filters enabled for this vertical.
-   * @type {Array<string>}
-   * @memberof VerticalConfigFullDto
    */
   technicalFilters?: Array<string>
   /**
    * Global technical filters applied across datasources.
-   * @type {Array<string>}
-   * @memberof VerticalConfigFullDto
    */
   globalTechnicalFilters?: Array<string>
   /**
    * Mapping of datasource categories to this vertical.
-   * @type {{ [key: string]: Set<string>; }}
-   * @memberof VerticalConfigFullDto
    */
   matchingCategories?: { [key: string]: Set<string> }
   /**
    * Tokens that exclude a product from matching this vertical.
-   * @type {Set<string>}
-   * @memberof VerticalConfigFullDto
    */
   excludingTokensFromCategoriesMatching?: Set<string>
   /**
    * Datasources ignored when computing category matches.
-   * @type {Set<string>}
-   * @memberof VerticalConfigFullDto
    */
   generationExcludedFromCategoriesMatching?: Set<string>
   /**
    * Attributes ignored when computing attribute suggestions.
-   * @type {Set<string>}
-   * @memberof VerticalConfigFullDto
    */
   generationExcludedFromAttributesMatching?: Set<string>
   /**
    * Attributes required for the product to belong to this vertical.
-   * @type {Set<string>}
-   * @memberof VerticalConfigFullDto
    */
   requiredAttributes?: Set<string>
   /**
    * Regenerate URL friendly names even if already generated.
-   * @type {boolean}
-   * @memberof VerticalConfigFullDto
    */
   forceNameGeneration?: boolean
   /**
    * Mappings of brand aliases to canonical brand names.
-   * @type {{ [key: string]: string; }}
-   * @memberof VerticalConfigFullDto
    */
   brandsAlias?: { [key: string]: string }
   /**
    * Brands excluded from this vertical.
-   * @type {Set<string>}
-   * @memberof VerticalConfigFullDto
    */
   brandsExclusion?: Set<string>
   /**
    * Configuration for media aggregation.
-   * @type {ResourcesAggregationConfig}
-   * @memberof VerticalConfigFullDto
    */
   resourcesConfig?: ResourcesAggregationConfig
   /**
    * Configuration for attribute aggregation and filters.
-   * @type {AttributesConfigDto}
-   * @memberof VerticalConfigFullDto
    */
   attributesConfig?: AttributesConfigDto
   /**
    * Popular attributes resolved to their full configuration metadata.
-   * @type {Array<AttributeConfigDto>}
-   * @memberof VerticalConfigFullDto
    */
   popularAttributes?: Array<AttributeConfigDto>
   /**
    * Identifiers of impact score criteria available for this vertical.
-   * @type {Array<string>}
-   * @memberof VerticalConfigFullDto
    */
   availableImpactScoreCriterias?: Array<string>
   /**
    * Identifiers of composite scores aggregating score attributes for the vertical.
-   * @type {Set<string>}
-   * @memberof VerticalConfigFullDto
    */
   aggregatedScores?: Set<string>
   /**
    * Impact score configuration balancing each criterion, with localised texts.
-   * @type {ImpactScoreConfigDto}
-   * @memberof VerticalConfigFullDto
    */
   impactScoreConfig?: ImpactScoreConfigDto
   /**
    * Search-intent landing pages configured under this vertical.
-   * @type {Array<VerticalSubCategoryDto>}
-   * @memberof VerticalConfigFullDto
    */
   subCategories?: Array<VerticalSubCategoryDto>
   /**
    * Custom subsets defined for this vertical with localised labels.
-   * @type {Array<VerticalSubsetDto>}
-   * @memberof VerticalConfigFullDto
    */
   subsets?: Array<VerticalSubsetDto>
   /**
    * Configuration supporting the guided nudge tool for this vertical.
-   * @type {NudgeToolConfigDto}
-   * @memberof VerticalConfigFullDto
    */
   nudgeToolConfig?: NudgeToolConfigDto
   /**
    * Subset dedicated to brand exploration with localised labels.
-   * @type {VerticalSubsetDto}
-   * @memberof VerticalConfigFullDto
    */
   brandsSubset?: VerticalSubsetDto
   /**
    * Barcode aggregation configuration.
-   * @type {BarcodeAggregationProperties}
-   * @memberof VerticalConfigFullDto
    */
   barcodeConfig?: BarcodeAggregationProperties
   /**
    * Recommendation engine configuration.
-   * @type {RecommandationsConfig}
-   * @memberof VerticalConfigFullDto
    */
   recommandationsConfig?: RecommandationsConfig
   /**
    * Description aggregation configuration.
-   * @type {DescriptionsAggregationConfig}
-   * @memberof VerticalConfigFullDto
    */
   descriptionsAggregationConfig?: DescriptionsAggregationConfig
   /**
    * Scoring aggregation configuration.
-   * @type {ScoringAggregationConfig}
-   * @memberof VerticalConfigFullDto
    */
   scoringAggregationConfig?: ScoringAggregationConfig
   /**
    * Feature groups ordering attributes for UI rendering with localised labels.
-   * @type {Array<FeatureGroupDto>}
-   * @memberof VerticalConfigFullDto
    */
   featureGroups?: Array<FeatureGroupDto>
 }
@@ -495,10 +386,6 @@ export function VerticalConfigFullDtoFromJSONTyped(
         : (json['breadCrumb'] as Array<any>).map(
             CategoryBreadcrumbItemDtoFromJSON
           ),
-    relatedPosts:
-      json['relatedPosts'] == null
-        ? undefined
-        : (json['relatedPosts'] as Array<any>).map(BlogPostDtoFromJSON),
     wikiPages:
       json['wikiPages'] == null
         ? undefined
@@ -650,10 +537,6 @@ export function VerticalConfigFullDtoToJSONTyped(
         : (value['breadCrumb'] as Array<any>).map(
             CategoryBreadcrumbItemDtoToJSON
           ),
-    relatedPosts:
-      value['relatedPosts'] == null
-        ? undefined
-        : (value['relatedPosts'] as Array<any>).map(BlogPostDtoToJSON),
     wikiPages:
       value['wikiPages'] == null
         ? undefined

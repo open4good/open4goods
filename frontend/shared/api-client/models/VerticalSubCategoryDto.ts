@@ -43,74 +43,50 @@ import {
 export interface VerticalSubCategoryDto {
   /**
    * Stable identifier of the sub-category.
-   * @type {string}
-   * @memberof VerticalSubCategoryDto
    */
   id?: string
   /**
    * Localised URL segment below the parent category.
-   * @type {string}
-   * @memberof VerticalSubCategoryDto
    */
   slug?: string
   /**
    * Localised H1 title displayed on the sub-category page.
-   * @type {string}
-   * @memberof VerticalSubCategoryDto
    */
   h1Title?: string
   /**
    * Localised description displayed on the sub-category page.
-   * @type {string}
-   * @memberof VerticalSubCategoryDto
    */
   description?: string
   /**
    * Optional localized markdown information block displayed in the hero.
-   * @type {VerticalSubCategoryHeroBlockDto}
-   * @memberof VerticalSubCategoryDto
    */
   heroBlock?: VerticalSubCategoryHeroBlockDto
   /**
    * Optional expandable markdown copy displayed below the listing.
-   * @type {VerticalSubCategoryReadMoreDto}
-   * @memberof VerticalSubCategoryDto
    */
   readMore?: VerticalSubCategoryReadMoreDto
   /**
    * Localized SEO meta title.
-   * @type {string}
-   * @memberof VerticalSubCategoryDto
    */
   metaTitle?: string
   /**
    * Localized SEO meta description.
-   * @type {string}
-   * @memberof VerticalSubCategoryDto
    */
   metaDescription?: string
   /**
    * Localized Open Graph title.
-   * @type {string}
-   * @memberof VerticalSubCategoryDto
    */
   metaOpenGraphTitle?: string
   /**
    * Localized Open Graph description.
-   * @type {string}
-   * @memberof VerticalSubCategoryDto
    */
   metaOpenGraphDescription?: string
   /**
    * Optional image overriding the parent category image.
-   * @type {string}
-   * @memberof VerticalSubCategoryDto
    */
   image?: string
   /**
    * Criteria always applied to the product listing on this sub-category page.
-   * @type {Array<SubsetCriteria>}
-   * @memberof VerticalSubCategoryDto
    */
   activatedFilters?: Array<SubsetCriteria>
 }

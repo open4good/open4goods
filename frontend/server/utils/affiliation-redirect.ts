@@ -352,7 +352,6 @@ export const resolveAffiliationRedirect = async (
   try {
     return await useAffiliationService(domainLanguage).resolveRedirect({
       token,
-      userAgent,
       method,
       origin: resolveAffiliationOrigin(event),
       content: resolveAffiliationContent(event),

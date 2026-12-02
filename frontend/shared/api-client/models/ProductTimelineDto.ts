@@ -29,8 +29,6 @@ import {
 export interface ProductTimelineDto {
   /**
    * Chronologically sorted lifecycle events
-   * @type {Array<ProductTimelineEventDto>}
-   * @memberof ProductTimelineDto
    */
   events?: Array<ProductTimelineEventDto>
 }

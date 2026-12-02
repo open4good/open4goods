@@ -13,10 +13,16 @@
  */
 
 import * as runtime from '../runtime'
-import type { TeamProperties } from '../models/index'
-import { TeamPropertiesFromJSON, TeamPropertiesToJSON } from '../models/index'
+import {
+  type TeamProperties,
+  TeamPropertiesFromJSON,
+  TeamPropertiesToJSON,
+} from '../models/TeamProperties'
 
 export interface TeamRequest {
+  /**
+   * Language driving localisation of textual fields (future use).
+   */
   domainLanguage: TeamDomainLanguageEnum
 }
 
@@ -25,13 +31,11 @@ export interface TeamRequest {
  */
 export class TeamApi extends runtime.BaseAPI {
   /**
-   * Return the configured list of core team members and contributors.
-   * Get eco-nudger team roster
+   * Creates request options for team without sending the request
    */
-  async teamRaw(
-    requestParameters: TeamRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+  async teamRequestOpts(
+    requestParameters: TeamRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -54,7 +58,11 @@ export class TeamApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -67,21 +75,28 @@ export class TeamApi extends runtime.BaseAPI {
 
     let urlPath = `/team`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
     }
+  }
+
+  /**
+   * Return the configured list of core team members and contributors.
+   * Get eco-nudger team roster
+   */
+  async teamRaw(
+    requestParameters: TeamRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<TeamProperties>> {
+    const requestOptions = await this.teamRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      TeamPropertiesFromJSON(jsonValue)
+    )
   }
 
   /**
@@ -91,7 +106,7 @@ export class TeamApi extends runtime.BaseAPI {
   async team(
     requestParameters: TeamRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
+  ): Promise<TeamProperties> {
     const response = await this.teamRaw(requestParameters, initOverrides)
     return await response.value()
   }

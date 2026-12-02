@@ -29,32 +29,22 @@ import {
 export interface FieldMetadataDto {
   /**
    * Path of the field in the product document acting as its identifier.
-   * @type {string}
-   * @memberof FieldMetadataDto
    */
   mapping?: string
   /**
    * Localised display name for the field when available.
-   * @type {string}
-   * @memberof FieldMetadataDto
    */
   title?: string | null
   /**
    * Localised description for the field when available.
-   * @type {string}
-   * @memberof FieldMetadataDto
    */
   description?: string | null
   /**
    * Type of values accepted by the field.
-   * @type {string}
-   * @memberof FieldMetadataDto
    */
   valueType?: FieldMetadataDtoValueTypeEnum
   /**
    * Preferred aggregation behaviour when available.
-   * @type {AggregationMetadata}
-   * @memberof FieldMetadataDto
    */
   aggregationConfiguration?: AggregationMetadata
 }
@@ -91,8 +81,18 @@ export function FieldMetadataDtoFromJSONTyped(
   }
   return {
     mapping: json['mapping'] == null ? undefined : json['mapping'],
-    title: json['title'] == null ? undefined : json['title'],
-    description: json['description'] == null ? undefined : json['description'],
+    title:
+      json['title'] === undefined
+        ? undefined
+        : json['title'] === null
+          ? null
+          : json['title'],
+    description:
+      json['description'] === undefined
+        ? undefined
+        : json['description'] === null
+          ? null
+          : json['description'],
     valueType: json['valueType'] == null ? undefined : json['valueType'],
     aggregationConfiguration:
       json['aggregationConfiguration'] == null

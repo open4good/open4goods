@@ -115,7 +115,6 @@ describe('useAffiliationService.resolveRedirect', () => {
     const affiliationService = useAffiliationService('en')
     const response = await affiliationService.resolveRedirect({
       token: 'token-123',
-      userAgent: 'Mozilla/5.0',
       method: 'GET',
     })
 
@@ -128,7 +127,6 @@ describe('useAffiliationService.resolveRedirect', () => {
       {
         token: 'token-123',
         domainLanguage: 'en',
-        userAgent: 'Mozilla/5.0',
       },
       expect.any(Function)
     )
@@ -168,7 +166,6 @@ describe('useAffiliationService.resolveRedirect', () => {
       {
         token: 'token-456',
         domainLanguage: 'fr',
-        userAgent: undefined,
       },
       expect.any(Function)
     )

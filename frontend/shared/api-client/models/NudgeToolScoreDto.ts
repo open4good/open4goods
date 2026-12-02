@@ -21,50 +21,34 @@ import { mapValues } from '../runtime'
 export interface NudgeToolScoreDto {
   /**
    * Identifier of the score used by the nudge tool.
-   * @type {string}
-   * @memberof NudgeToolScoreDto
    */
   scoreName?: string
   /**
    * Minimum value required to feature the score.
-   * @type {number}
-   * @memberof NudgeToolScoreDto
    */
   scoreMinValue?: number
   /**
    * Minimum percentile ranking required (0-100).
-   * @type {number}
-   * @memberof NudgeToolScoreDto
    */
   fromPercent?: number
   /**
    * Maximum percentile ranking required (0-100).
-   * @type {number}
-   * @memberof NudgeToolScoreDto
    */
   toPercent?: number
   /**
    * Material Design icon representing the score.
-   * @type {string}
-   * @memberof NudgeToolScoreDto
    */
   mdiIcon?: string
   /**
    * Whether the score should be disabled in the UI.
-   * @type {boolean}
-   * @memberof NudgeToolScoreDto
    */
   disabled?: boolean
   /**
    * Localised title of the nudge.
-   * @type {string}
-   * @memberof NudgeToolScoreDto
    */
   title?: string
   /**
    * Localised description for the nudge.
-   * @type {string}
-   * @memberof NudgeToolScoreDto
    */
   description?: string
 }

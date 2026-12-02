@@ -21,14 +21,10 @@ import { mapValues } from '../runtime'
 export interface AggregationMetadata {
   /**
    * Preferred number of buckets when building histogram aggregations.
-   * @type {number}
-   * @memberof AggregationMetadata
    */
   buckets?: number | null
   /**
    * Preferred interval size for numeric range aggregations.
-   * @type {number}
-   * @memberof AggregationMetadata
    */
   interval?: number | null
 }
@@ -54,8 +50,18 @@ export function AggregationMetadataFromJSONTyped(
     return json
   }
   return {
-    buckets: json['buckets'] == null ? undefined : json['buckets'],
-    interval: json['interval'] == null ? undefined : json['interval'],
+    buckets:
+      json['buckets'] === undefined
+        ? undefined
+        : json['buckets'] === null
+          ? null
+          : json['buckets'],
+    interval:
+      json['interval'] === undefined
+        ? undefined
+        : json['interval'] === null
+          ? null
+          : json['interval'],
   }
 }
 

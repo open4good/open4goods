@@ -13,32 +13,53 @@
  */
 
 import * as runtime from '../runtime'
-import type { OpenDataDatasetDto, OpenDataOverviewDto } from '../models/index'
 import {
+  type OpenDataDatasetDto,
   OpenDataDatasetDtoFromJSON,
   OpenDataDatasetDtoToJSON,
+} from '../models/OpenDataDatasetDto'
+import {
+  type OpenDataOverviewDto,
   OpenDataOverviewDtoFromJSON,
   OpenDataOverviewDtoToJSON,
-} from '../models/index'
+} from '../models/OpenDataOverviewDto'
 
 export interface GtinRequest {
+  /**
+   * Language driving localisation of textual fields.
+   */
   domainLanguage: GtinDomainLanguageEnum
 }
 
-export interface IsbnRequest {
-  domainLanguage: IsbnDomainLanguageEnum
-}
-
-export interface ImpactDatasetsRequest {
-  domainLanguage: ImpactDatasetsDomainLanguageEnum
-}
-
 export interface ImpactDatasetRequest {
+  /**
+   * Vertical identifier, without the impact- prefix.
+   */
   vertical: string
+  /**
+   * Language driving localisation of textual fields.
+   */
   domainLanguage: ImpactDatasetDomainLanguageEnum
 }
 
+export interface ImpactDatasetsRequest {
+  /**
+   * Language driving localisation of textual fields.
+   */
+  domainLanguage: ImpactDatasetsDomainLanguageEnum
+}
+
+export interface IsbnRequest {
+  /**
+   * Language driving localisation of textual fields.
+   */
+  domainLanguage: IsbnDomainLanguageEnum
+}
+
 export interface OverviewRequest {
+  /**
+   * Language driving localisation of textual fields.
+   */
   domainLanguage: OverviewDomainLanguageEnum
 }
 
@@ -47,13 +68,11 @@ export interface OverviewRequest {
  */
 export class OpenDataApi extends runtime.BaseAPI {
   /**
-   * Return metadata describing the GTIN OpenData export.
-   * Get GTIN dataset metadata
+   * Creates request options for gtin without sending the request
    */
-  async gtinRaw(
-    requestParameters: GtinRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+  async gtinRequestOpts(
+    requestParameters: GtinRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -76,7 +95,11 @@ export class OpenDataApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -89,21 +112,28 @@ export class OpenDataApi extends runtime.BaseAPI {
 
     let urlPath = `/opendata/gtin`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
     }
+  }
+
+  /**
+   * Return metadata describing the GTIN OpenData export.
+   * Get GTIN dataset metadata
+   */
+  async gtinRaw(
+    requestParameters: GtinRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<OpenDataDatasetDto>> {
+    const requestOptions = await this.gtinRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      OpenDataDatasetDtoFromJSON(jsonValue)
+    )
   }
 
   /**
@@ -113,23 +143,28 @@ export class OpenDataApi extends runtime.BaseAPI {
   async gtin(
     requestParameters: GtinRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
+  ): Promise<OpenDataDatasetDto> {
     const response = await this.gtinRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Return metadata describing the ISBN OpenData export.
-   * Get ISBN dataset metadata
+   * Creates request options for impactDataset without sending the request
    */
-  async isbnRaw(
-    requestParameters: IsbnRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+  async impactDatasetRequestOpts(
+    requestParameters: ImpactDatasetRequest
+  ): Promise<runtime.RequestOpts> {
+    if (requestParameters['vertical'] == null) {
+      throw new runtime.RequiredError(
+        'vertical',
+        'Required parameter "vertical" was null or undefined when calling impactDataset().'
+      )
+    }
+
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling isbn().'
+        'Required parameter "domainLanguage" was null or undefined when calling impactDataset().'
       )
     }
 
@@ -148,7 +183,11 @@ export class OpenDataApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -159,45 +198,58 @@ export class OpenDataApi extends runtime.BaseAPI {
       }
     }
 
-    let urlPath = `/opendata/isbn`
-
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
+    let urlPath = `/opendata/impact/{vertical}`
+    urlPath = urlPath.replace(
+      '{vertical}',
+      encodeURIComponent(String(requestParameters['vertical']))
     )
 
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
     }
   }
 
   /**
-   * Return metadata describing the ISBN OpenData export.
-   * Get ISBN dataset metadata
+   * Return the impact dataset of one vertical, read from the published manifest.
+   * Get an impact dataset
    */
-  async isbn(
-    requestParameters: IsbnRequest,
+  async impactDatasetRaw(
+    requestParameters: ImpactDatasetRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
-    const response = await this.isbnRaw(requestParameters, initOverrides)
+  ): Promise<runtime.ApiResponse<OpenDataDatasetDto>> {
+    const requestOptions =
+      await this.impactDatasetRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      OpenDataDatasetDtoFromJSON(jsonValue)
+    )
+  }
+
+  /**
+   * Return the impact dataset of one vertical, read from the published manifest.
+   * Get an impact dataset
+   */
+  async impactDataset(
+    requestParameters: ImpactDatasetRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<OpenDataDatasetDto> {
+    const response = await this.impactDatasetRaw(
+      requestParameters,
+      initOverrides
+    )
     return await response.value()
   }
 
   /**
-   * Return the impact datasets (one per vertical) listed in the published manifest.
-   * List impact datasets
+   * Creates request options for impactDatasets without sending the request
    */
-  async impactDatasetsRaw(
-    requestParameters: ImpactDatasetsRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<Array<OpenDataDatasetDto>>> {
+  async impactDatasetsRequestOpts(
+    requestParameters: ImpactDatasetsRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -220,7 +272,11 @@ export class OpenDataApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -233,25 +289,33 @@ export class OpenDataApi extends runtime.BaseAPI {
 
     let urlPath = `/opendata/impact`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<Array<OpenDataDatasetDto>>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
     }
   }
 
   /**
-   * Return the impact datasets (one per vertical) listed in the published manifest.
+   * Return the impact datasets (one per vertical) listed in the published manifest. Empty while the manifest is not configured or not readable.
+   * List impact datasets
+   */
+  async impactDatasetsRaw(
+    requestParameters: ImpactDatasetsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<OpenDataDatasetDto>>> {
+    const requestOptions =
+      await this.impactDatasetsRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      jsonValue.map(OpenDataDatasetDtoFromJSON)
+    )
+  }
+
+  /**
+   * Return the impact datasets (one per vertical) listed in the published manifest. Empty while the manifest is not configured or not readable.
    * List impact datasets
    */
   async impactDatasets(
@@ -266,24 +330,15 @@ export class OpenDataApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return the impact dataset of one vertical.
-   * Get an impact dataset
+   * Creates request options for isbn without sending the request
    */
-  async impactDatasetRaw(
-    requestParameters: ImpactDatasetRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+  async isbnRequestOpts(
+    requestParameters: IsbnRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling impactDataset().'
-      )
-    }
-
-    if (requestParameters['vertical'] == null) {
-      throw new runtime.RequiredError(
-        'vertical',
-        'Required parameter "vertical" was null or undefined when calling impactDataset().'
+        'Required parameter "domainLanguage" was null or undefined when calling isbn().'
       )
     }
 
@@ -302,7 +357,11 @@ export class OpenDataApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -313,52 +372,50 @@ export class OpenDataApi extends runtime.BaseAPI {
       }
     }
 
-    let urlPath = `/opendata/impact/{vertical}`
-    urlPath = urlPath.replace(
-      `{${'vertical'}}`,
-      encodeURIComponent(String(requestParameters['vertical']))
-    )
+    let urlPath = `/opendata/isbn`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
     }
   }
 
   /**
-   * Return the impact dataset of one vertical.
-   * Get an impact dataset
+   * Return metadata describing the ISBN OpenData export.
+   * Get ISBN dataset metadata
    */
-  async impactDataset(
-    requestParameters: ImpactDatasetRequest,
+  async isbnRaw(
+    requestParameters: IsbnRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
-    const response = await this.impactDatasetRaw(
-      requestParameters,
-      initOverrides
+  ): Promise<runtime.ApiResponse<OpenDataDatasetDto>> {
+    const requestOptions = await this.isbnRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      OpenDataDatasetDtoFromJSON(jsonValue)
     )
+  }
+
+  /**
+   * Return metadata describing the ISBN OpenData export.
+   * Get ISBN dataset metadata
+   */
+  async isbn(
+    requestParameters: IsbnRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<OpenDataDatasetDto> {
+    const response = await this.isbnRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Return aggregated metadata about the available GTIN and ISBN datasets.
-   * Get OpenData overview
+   * Creates request options for overview without sending the request
    */
-  async overviewRaw(
-    requestParameters: OverviewRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+  async overviewRequestOpts(
+    requestParameters: OverviewRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -381,7 +438,11 @@ export class OpenDataApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -394,21 +455,28 @@ export class OpenDataApi extends runtime.BaseAPI {
 
     let urlPath = `/opendata`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
     }
+  }
+
+  /**
+   * Return aggregated metadata about the available GTIN and ISBN datasets.
+   * Get OpenData overview
+   */
+  async overviewRaw(
+    requestParameters: OverviewRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<OpenDataOverviewDto>> {
+    const requestOptions = await this.overviewRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      OpenDataOverviewDtoFromJSON(jsonValue)
+    )
   }
 
   /**
@@ -418,7 +486,7 @@ export class OpenDataApi extends runtime.BaseAPI {
   async overview(
     requestParameters: OverviewRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
+  ): Promise<OpenDataOverviewDto> {
     const response = await this.overviewRaw(requestParameters, initOverrides)
     return await response.value()
   }
@@ -433,6 +501,24 @@ export const GtinDomainLanguageEnum = {
 } as const
 export type GtinDomainLanguageEnum =
   (typeof GtinDomainLanguageEnum)[keyof typeof GtinDomainLanguageEnum]
+/**
+ * @export
+ */
+export const ImpactDatasetDomainLanguageEnum = {
+  Fr: 'fr',
+  En: 'en',
+} as const
+export type ImpactDatasetDomainLanguageEnum =
+  (typeof ImpactDatasetDomainLanguageEnum)[keyof typeof ImpactDatasetDomainLanguageEnum]
+/**
+ * @export
+ */
+export const ImpactDatasetsDomainLanguageEnum = {
+  Fr: 'fr',
+  En: 'en',
+} as const
+export type ImpactDatasetsDomainLanguageEnum =
+  (typeof ImpactDatasetsDomainLanguageEnum)[keyof typeof ImpactDatasetsDomainLanguageEnum]
 /**
  * @export
  */
@@ -451,15 +537,3 @@ export const OverviewDomainLanguageEnum = {
 } as const
 export type OverviewDomainLanguageEnum =
   (typeof OverviewDomainLanguageEnum)[keyof typeof OverviewDomainLanguageEnum]
-export const ImpactDatasetsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type ImpactDatasetsDomainLanguageEnum =
-  (typeof ImpactDatasetsDomainLanguageEnum)[keyof typeof ImpactDatasetsDomainLanguageEnum]
-export const ImpactDatasetDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type ImpactDatasetDomainLanguageEnum =
-  (typeof ImpactDatasetDomainLanguageEnum)[keyof typeof ImpactDatasetDomainLanguageEnum]

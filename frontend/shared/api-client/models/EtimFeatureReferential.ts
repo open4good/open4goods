@@ -21,20 +21,14 @@ import { mapValues } from '../runtime'
 export interface EtimFeatureReferential {
   /**
    *
-   * @type {string}
-   * @memberof EtimFeatureReferential
    */
   featureId?: string
   /**
    *
-   * @type {string}
-   * @memberof EtimFeatureReferential
    */
   name?: string
   /**
    *
-   * @type {string}
-   * @memberof EtimFeatureReferential
    */
   unit?: string
 }

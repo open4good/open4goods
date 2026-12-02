@@ -21,104 +21,70 @@ import { mapValues } from '../runtime'
 export interface Organisation {
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   organisationTitle?: string
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   organisationName?: string
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   eprelSuggestedOrgIdentifier?: string
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   modelTransferActive?: string
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   firstName?: string
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   lastName?: string
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   website?: string
   /**
    *
-   * @type {number}
-   * @memberof Organisation
    */
   closeDate?: number
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   closeStatus?: string
   /**
    *
-   * @type {boolean}
-   * @memberof Organisation
    */
   isClosed?: boolean
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   guid?: string
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   personType?: string
   /**
    *
-   * @type {Array<string>}
-   * @memberof Organisation
    */
   supplierTypes?: Array<string>
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   identityTypeReference?: string
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   businessRegisterId?: string
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   organisationIdentifier?: string
   /**
    *
-   * @type {string}
-   * @memberof Organisation
    */
   blocked?: string
 }

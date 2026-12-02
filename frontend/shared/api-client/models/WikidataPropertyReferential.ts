@@ -21,14 +21,10 @@ import { mapValues } from '../runtime'
 export interface WikidataPropertyReferential {
   /**
    *
-   * @type {string}
-   * @memberof WikidataPropertyReferential
    */
   pid?: string
   /**
    *
-   * @type {string}
-   * @memberof WikidataPropertyReferential
    */
   name?: string
 }

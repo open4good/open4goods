@@ -165,7 +165,6 @@ describe('resolveAffiliationRedirect', () => {
     expect(resolveRedirectMock).toHaveBeenCalledWith({
       token: 'token-abc',
       method: 'GET',
-      userAgent: BROWSER_UA,
     })
     expect(response).toEqual({
       statusCode: 301,
@@ -199,7 +198,6 @@ describe('resolveAffiliationRedirect', () => {
     expect(resolveRedirectMock).toHaveBeenCalledWith({
       token: 'token-xyz',
       method: 'POST',
-      userAgent: BROWSER_UA,
     })
     expect(response).toEqual({
       statusCode: 301,
@@ -233,7 +231,6 @@ describe('resolveAffiliationRedirect', () => {
     expect(resolveRedirectMock).toHaveBeenCalledWith({
       token: 'token-manual',
       method: 'GET',
-      userAgent: BROWSER_UA,
     })
     expect(response.statusCode).toBe(301)
     expect(response.location).toBe('https://example.test/manual')

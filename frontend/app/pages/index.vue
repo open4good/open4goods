@@ -6,9 +6,9 @@ import { useDisplay } from 'vuetify'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 import type {
   AffiliationPartnerDto,
-  BlogPostDto,
   CategoriesStatsDto,
 } from '~~/shared/api-client'
+import type { BlogPost } from '~~/shared/utils/blog-post'
 
 import HomeSolutionSection from '~/components/home/sections/HomeSolutionSection.vue'
 import HomeBlogSection from '~/components/home/sections/HomeBlogSection.vue'
@@ -84,7 +84,7 @@ const shouldRenderMobileLanding = computed(
   () => !isHydrated.value || isMobileLayout.value
 )
 
-type HomeBlogItem = BlogPostDto & { formattedDate?: string; slug?: string }
+type HomeBlogItem = BlogPost & { formattedDate?: string; slug?: string }
 type EnrichedBlogItem = HomeBlogItem & { link: string; hasImage: boolean }
 
 const { categories: rawCategories, fetchCategories } = useCategories()
@@ -504,7 +504,7 @@ const blogListItems = computed<HomeBlogItem[]>(() => {
   })
 })
 
-const extractBlogSlug = (article: BlogPostDto): string | null => {
+const extractBlogSlug = (article: BlogPost): string | null => {
   const pickSlugSegment = (value: unknown): string | null => {
     if (typeof value !== 'string') {
       return null
@@ -549,7 +549,7 @@ const extractBlogSlug = (article: BlogPostDto): string | null => {
   )
 }
 
-const resolveBlogArticleLink = (article: BlogPostDto) => {
+const resolveBlogArticleLink = (article: BlogPost) => {
   const slug = extractBlogSlug(article)
 
   if (!slug) {

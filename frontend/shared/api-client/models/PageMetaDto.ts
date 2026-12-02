@@ -21,26 +21,18 @@ import { mapValues } from '../runtime'
 export interface PageMetaDto {
   /**
    * Zero-based page index
-   * @type {number}
-   * @memberof PageMetaDto
    */
   number?: number
   /**
    * Requested page size
-   * @type {number}
-   * @memberof PageMetaDto
    */
   size?: number
   /**
    * Total number of elements
-   * @type {number}
-   * @memberof PageMetaDto
    */
   totalElements?: number
   /**
    * Total number of pages
-   * @type {number}
-   * @memberof PageMetaDto
    */
   totalPages?: number
 }

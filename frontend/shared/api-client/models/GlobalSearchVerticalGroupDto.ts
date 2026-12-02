@@ -29,14 +29,10 @@ import {
 export interface GlobalSearchVerticalGroupDto {
   /**
    * Identifier of the vertical associated with the group
-   * @type {string}
-   * @memberof GlobalSearchVerticalGroupDto
    */
   verticalId?: string
   /**
    * Ordered results belonging to the vertical
-   * @type {Array<GlobalSearchResultDto>}
-   * @memberof GlobalSearchVerticalGroupDto
    */
   results?: Array<GlobalSearchResultDto>
 }

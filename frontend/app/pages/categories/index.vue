@@ -71,7 +71,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   CategoryNavigationDto,
-  CategoryNavigationDtoChildCategoriesInner,
+  GoogleCategoryDto,
 } from '~~/shared/api-client'
 
 import CategoryNavigationGrid from '~/components/category/navigation/CategoryNavigationGrid.vue'
@@ -240,9 +240,7 @@ const normalizeSearchValue = (value?: string | number | null) =>
     .toLowerCase()
     .trim()
 
-const childrenSearchLabels = (
-  category: CategoryNavigationDtoChildCategoriesInner
-) =>
+const childrenSearchLabels = (category: GoogleCategoryDto) =>
   (category.children ?? [])
     .map(child => child.title)
     .filter((title): title is string => Boolean(title))

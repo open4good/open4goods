@@ -104,7 +104,13 @@ export function ProductCardOffersDtoFromJSONTyped(
         ? undefined
         : ProductCardOfferDtoFromJSON(json['bestOccasionOffer']),
     offersByCondition:
-      json['offersByCondition'] == null ? undefined : json['offersByCondition'],
+      json['offersByCondition'] == null
+        ? undefined
+        : mapValues(json['offersByCondition'], (v0: any) =>
+            v0 == null
+              ? v0
+              : (v0 as Array<any>).map(ProductCardOfferDtoFromJSON)
+          ),
     newTrend:
       json['newTrend'] == null
         ? undefined
@@ -133,7 +139,12 @@ export function ProductCardOffersDtoToJSONTyped(
     bestPrice: ProductCardOfferDtoToJSON(value['bestPrice']),
     bestNewOffer: ProductCardOfferDtoToJSON(value['bestNewOffer']),
     bestOccasionOffer: ProductCardOfferDtoToJSON(value['bestOccasionOffer']),
-    offersByCondition: value['offersByCondition'],
+    offersByCondition:
+      value['offersByCondition'] == null
+        ? undefined
+        : mapValues(value['offersByCondition'], (v0: any) =>
+            v0 == null ? v0 : (v0 as Array<any>).map(ProductCardOfferDtoToJSON)
+          ),
     newTrend: ProductPriceTrendDtoToJSON(value['newTrend']),
     occasionTrend: ProductPriceTrendDtoToJSON(value['occasionTrend']),
   }

@@ -12,7 +12,13 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime'
+import {
+  mapValues,
+  parseDate,
+  parseDateTime,
+  serializeDate,
+  serializeDateTime,
+} from '../runtime'
 /**
  *
  * @export
@@ -21,44 +27,30 @@ import { mapValues } from '../runtime'
 export interface GoogleIndexationMetricsDto {
   /**
    * Whether Google indexation dispatch is enabled
-   * @type {boolean}
-   * @memberof GoogleIndexationMetricsDto
    */
   enabled?: boolean
   /**
    * Number of URLs currently stored in the queue
-   * @type {number}
-   * @memberof GoogleIndexationMetricsDto
    */
   queuedCount?: number
   /**
    * Number of URLs pending processing
-   * @type {number}
-   * @memberof GoogleIndexationMetricsDto
    */
   pendingCount?: number
   /**
    * Number of URLs that failed during the last attempts
-   * @type {number}
-   * @memberof GoogleIndexationMetricsDto
    */
   failedCount?: number
   /**
    * Timestamp of the last successful dispatch
-   * @type {Date}
-   * @memberof GoogleIndexationMetricsDto
    */
   lastSuccessAt?: Date
   /**
    * Timestamp of the last failed dispatch
-   * @type {Date}
-   * @memberof GoogleIndexationMetricsDto
    */
   lastFailureAt?: Date
   /**
    * Last failure message, if any
-   * @type {string}
-   * @memberof GoogleIndexationMetricsDto
    */
   lastFailureMessage?: string
 }
@@ -94,11 +86,11 @@ export function GoogleIndexationMetricsDtoFromJSONTyped(
     lastSuccessAt:
       json['lastSuccessAt'] == null
         ? undefined
-        : new Date(json['lastSuccessAt']),
+        : parseDateTime(json['lastSuccessAt']),
     lastFailureAt:
       json['lastFailureAt'] == null
         ? undefined
-        : new Date(json['lastFailureAt']),
+        : parseDateTime(json['lastFailureAt']),
     lastFailureMessage:
       json['lastFailureMessage'] == null
         ? undefined
@@ -128,11 +120,11 @@ export function GoogleIndexationMetricsDtoToJSONTyped(
     lastSuccessAt:
       value['lastSuccessAt'] == null
         ? value['lastSuccessAt']
-        : value['lastSuccessAt'].toISOString(),
+        : serializeDateTime(value['lastSuccessAt']),
     lastFailureAt:
       value['lastFailureAt'] == null
         ? value['lastFailureAt']
-        : value['lastFailureAt'].toISOString(),
+        : serializeDateTime(value['lastFailureAt']),
     lastFailureMessage: value['lastFailureMessage'],
   }
 }

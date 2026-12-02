@@ -29,32 +29,22 @@ import {
 export interface IpQuotaStatusDto {
   /**
    * Category associated with the quota.
-   * @type {IpQuotaCategory}
-   * @memberof IpQuotaStatusDto
    */
   category?: IpQuotaCategory
   /**
    * Maximum number of actions allowed per quota window.
-   * @type {number}
-   * @memberof IpQuotaStatusDto
    */
   limit?: number
   /**
    * Number of actions already performed within the window.
-   * @type {number}
-   * @memberof IpQuotaStatusDto
    */
   used?: number
   /**
    * Number of actions remaining within the window.
-   * @type {number}
-   * @memberof IpQuotaStatusDto
    */
   remaining?: number
   /**
    * Quota window duration in seconds.
-   * @type {number}
-   * @memberof IpQuotaStatusDto
    */
   windowSeconds?: number | null
 }
@@ -88,7 +78,11 @@ export function IpQuotaStatusDtoFromJSONTyped(
     used: json['used'] == null ? undefined : json['used'],
     remaining: json['remaining'] == null ? undefined : json['remaining'],
     windowSeconds:
-      json['windowSeconds'] == null ? undefined : json['windowSeconds'],
+      json['windowSeconds'] === undefined
+        ? undefined
+        : json['windowSeconds'] === null
+          ? null
+          : json['windowSeconds'],
   }
 }
 

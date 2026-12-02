@@ -2,7 +2,7 @@ import type { H3Event } from 'h3'
 import MarkdownIt from 'markdown-it'
 import { queryCollection } from '@nuxt/content/server'
 
-import type { BlogPostDto, BlogTagDto } from '~~/shared/api-client'
+import type { BlogPost, BlogTag } from '~~/shared/utils/blog-post'
 import type {
   BlogArticleDocument,
   BlogDocumentBody,
@@ -207,7 +207,7 @@ const resolveRelativeSrc = (src: string, slug: string): string =>
     : `/images/blog/${slug}/${src}`
 
 /**
- * Renders a post's Markdown body to the sanitizer-ready HTML string BlogPostDto.body has always
+ * Renders a post's Markdown body to the sanitizer-ready HTML string BlogPost.body has always
  * carried. Rendered from the collection's `rawbody` (the source file as stored in the content
  * database) rather than its parsed AST -- the AST is shaped for <ContentRenderer>, not for producing
  * a plain HTML string. The only component a post can hold is the product widget directive, handled
@@ -225,10 +225,9 @@ function renderBody(raw: string, slug: string): string {
 }
 
 /**
- * BlogPostDto plus `draft`, set only when a draft is served for review (see findBlogDocBySlug).
- * The generated BlogPostDto mirrors front-api and has no such field.
+ * BlogPost plus `draft`, set only when a draft is served for review (see findBlogDocBySlug).
  */
-export type BlogArticleDto = BlogPostDto & { draft?: boolean }
+export type BlogArticleDto = BlogPost & { draft?: boolean }
 
 async function queryBlogDocs(
   event: H3Event,
@@ -269,7 +268,7 @@ export async function findBlogDocBySlug(
   return docs.find(doc => slugFromPath(doc.path) === slug) ?? null
 }
 
-const toBlogPostMeta = (doc: BlogContentDoc): Omit<BlogPostDto, 'body'> => ({
+const toBlogPostMeta = (doc: BlogContentDoc): Omit<BlogPost, 'body'> => ({
   url: slugFromPath(doc.path),
   title: doc.title,
   author: doc.author,
@@ -280,7 +279,7 @@ const toBlogPostMeta = (doc: BlogContentDoc): Omit<BlogPostDto, 'body'> => ({
   modifiedMs: toEpochMs(doc.updatedAt) ?? undefined,
 })
 
-export async function toBlogPostDto(doc: BlogContentDoc): Promise<BlogPostDto> {
+export async function toBlogPostDto(doc: BlogContentDoc): Promise<BlogPost> {
   const meta = toBlogPostMeta(doc)
   return { ...meta, body: renderBody(doc.rawbody, meta.url!) }
 }
@@ -362,7 +361,7 @@ export function blogDocToSitemapUrl(doc: BlogContentDoc): BlogSitemapUrl {
   }
 }
 
-export function toBlogTagDtos(docs: BlogContentDoc[]): BlogTagDto[] {
+export function toBlogTagDtos(docs: BlogContentDoc[]): BlogTag[] {
   const counts = new Map<string, number>()
   for (const doc of docs) {
     for (const tag of doc.tags) {

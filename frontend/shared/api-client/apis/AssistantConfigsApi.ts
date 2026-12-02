@@ -13,20 +13,32 @@
  */
 
 import * as runtime from '../runtime'
-import type { AssistantConfigDto, NudgeToolConfigDto } from '../models/index'
 import {
+  type AssistantConfigDto,
   AssistantConfigDtoFromJSON,
   AssistantConfigDtoToJSON,
+} from '../models/AssistantConfigDto'
+import {
+  type NudgeToolConfigDto,
   NudgeToolConfigDtoFromJSON,
   NudgeToolConfigDtoToJSON,
-} from '../models/index'
+} from '../models/NudgeToolConfigDto'
 
 export interface AssistantConfigRequest {
+  /**
+   * Identifier of the assistant to retrieve.
+   */
   assistantId: string
+  /**
+   * Language driving localisation of textual fields.
+   */
   domainLanguage: AssistantConfigDomainLanguageEnum
 }
 
 export interface AssistantConfigsRequest {
+  /**
+   * Language driving localisation of textual fields.
+   */
   domainLanguage: AssistantConfigsDomainLanguageEnum
 }
 
@@ -35,13 +47,11 @@ export interface AssistantConfigsRequest {
  */
 export class AssistantConfigsApi extends runtime.BaseAPI {
   /**
-   * Return the assistant configuration identified by its id.
-   * Get assistant configuration
+   * Creates request options for assistantConfig without sending the request
    */
-  async assistantConfigRaw(
-    requestParameters: AssistantConfigRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+  async assistantConfigRequestOpts(
+    requestParameters: AssistantConfigRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['assistantId'] == null) {
       throw new runtime.RequiredError(
         'assistantId',
@@ -71,7 +81,11 @@ export class AssistantConfigsApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -84,25 +98,33 @@ export class AssistantConfigsApi extends runtime.BaseAPI {
 
     let urlPath = `/assistant-configs/{assistantId}`
     urlPath = urlPath.replace(
-      `{${'assistantId'}}`,
+      '{assistantId}',
       encodeURIComponent(String(requestParameters['assistantId']))
     )
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
     }
+  }
+
+  /**
+   * Return the assistant configuration identified by its id.
+   * Get assistant configuration
+   */
+  async assistantConfigRaw(
+    requestParameters: AssistantConfigRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<NudgeToolConfigDto>> {
+    const requestOptions =
+      await this.assistantConfigRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      NudgeToolConfigDtoFromJSON(jsonValue)
+    )
   }
 
   /**
@@ -112,7 +134,7 @@ export class AssistantConfigsApi extends runtime.BaseAPI {
   async assistantConfig(
     requestParameters: AssistantConfigRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
+  ): Promise<NudgeToolConfigDto> {
     const response = await this.assistantConfigRaw(
       requestParameters,
       initOverrides
@@ -121,13 +143,11 @@ export class AssistantConfigsApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return YAML-based assistant configurations available for the nudge tool wizard.
-   * List assistant configurations
+   * Creates request options for assistantConfigs without sending the request
    */
-  async assistantConfigsRaw(
-    requestParameters: AssistantConfigsRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<Array<AssistantConfigDto>>> {
+  async assistantConfigsRequestOpts(
+    requestParameters: AssistantConfigsRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -150,7 +170,11 @@ export class AssistantConfigsApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -163,15 +187,25 @@ export class AssistantConfigsApi extends runtime.BaseAPI {
 
     let urlPath = `/assistant-configs`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Return YAML-based assistant configurations available for the nudge tool wizard.
+   * List assistant configurations
+   */
+  async assistantConfigsRaw(
+    requestParameters: AssistantConfigsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<AssistantConfigDto>>> {
+    const requestOptions =
+      await this.assistantConfigsRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       jsonValue.map(AssistantConfigDtoFromJSON)

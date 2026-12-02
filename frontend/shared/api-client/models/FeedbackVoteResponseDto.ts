@@ -21,14 +21,10 @@ import { mapValues } from '../runtime'
 export interface FeedbackVoteResponseDto {
   /**
    * Nombre de votes restants pour l'adresse IP courante.
-   * @type {number}
-   * @memberof FeedbackVoteResponseDto
    */
   remainingVotes?: number
   /**
    * Nombre total de votes enregistrés pour l'issue.
-   * @type {number}
-   * @memberof FeedbackVoteResponseDto
    */
   totalVotes?: number
 }

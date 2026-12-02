@@ -21,62 +21,42 @@ import { mapValues } from '../runtime'
 export interface SearchSuggestProductDto {
   /**
    * Model extracted from referential attributes.
-   * @type {string}
-   * @memberof SearchSuggestProductDto
    */
   model?: string
   /**
    * Brand extracted from referential attributes.
-   * @type {string}
-   * @memberof SearchSuggestProductDto
    */
   brand?: string
   /**
    * GTIN associated with the product when available.
-   * @type {string}
-   * @memberof SearchSuggestProductDto
    */
   gtin?: string
   /**
    * Absolute path to the cover image of the product if any.
-   * @type {string}
-   * @memberof SearchSuggestProductDto
    */
   coverImagePath?: string
   /**
    * Identifier of the vertical owning the product.
-   * @type {string}
-   * @memberof SearchSuggestProductDto
    */
   verticalId?: string
   /**
    * Eco-score value computed for the product when available.
-   * @type {number}
-   * @memberof SearchSuggestProductDto
    */
   ecoscoreValue?: number
   /**
    * Best price available for the product when indexed.
-   * @type {number}
-   * @memberof SearchSuggestProductDto
    */
   bestPrice?: number
   /**
    * Currency associated with the best price when available.
-   * @type {string}
-   * @memberof SearchSuggestProductDto
    */
   bestPriceCurrency?: SearchSuggestProductDtoBestPriceCurrencyEnum
   /**
    * Native Elasticsearch score associated with the hit.
-   * @type {number}
-   * @memberof SearchSuggestProductDto
    */
   score?: number
   /**
    * Canonical display name of the product.
-   * @type {string}
-   * @memberof SearchSuggestProductDto
    */
   displayName?: string
 }

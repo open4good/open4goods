@@ -36,14 +36,10 @@ import {
 export interface ProductSearchResponseDto {
   /**
    * Paginated products matching the search criteria
-   * @type {PageDtoProductDto}
-   * @memberof ProductSearchResponseDto
    */
   products?: PageDtoProductDto
   /**
    * Aggregation buckets computed for the current query
-   * @type {Array<AggregationResponseDto>}
-   * @memberof ProductSearchResponseDto
    */
   aggregations?: Array<AggregationResponseDto>
 }

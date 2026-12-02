@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useHead, useRequestURL, useSeoMeta } from '#imports'
 import { useLocalePath } from '#i18n'
-import type { BlogPostDto } from '~~/shared/api-client'
+import type { BlogPost } from '~~/shared/utils/blog-post'
 import { _sanitizeHtml } from '~~/shared/utils/sanitizer'
 import {
   splitBlogBody,
@@ -27,7 +27,7 @@ import GuideProductGrid from '~/components/product/GuideProductGrid.vue'
 import TvSizeCalculator from '~/components/content/TvSizeCalculator.vue'
 import NudgeToolAssistantWizard from '~/components/nudge-tool/NudgeToolAssistantWizard.vue'
 
-interface BlogArticle extends BlogPostDto {
+interface BlogArticle extends BlogPost {
   /**
    * Legacy field kept for backward compatibility with earlier API payloads
    */

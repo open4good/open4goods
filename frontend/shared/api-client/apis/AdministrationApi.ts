@@ -19,12 +19,9 @@ import * as runtime from '../runtime'
  */
 export class AdministrationApi extends runtime.BaseAPI {
   /**
-   * Clear the content of all caches configured for the frontend API.
-   * Reset every Spring cache
+   * Creates request options for resetCache without sending the request
    */
-  async resetCacheRaw(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<void>> {
+  async resetCacheRequestOpts(): Promise<runtime.RequestOpts> {
     const queryParameters: any = {}
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -36,7 +33,11 @@ export class AdministrationApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -49,15 +50,23 @@ export class AdministrationApi extends runtime.BaseAPI {
 
     let urlPath = `/admin/cache/reset`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'POST',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'POST',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Clear the content of all caches configured for the frontend API.
+   * Reset every Spring cache
+   */
+  async resetCacheRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<void>> {
+    const requestOptions = await this.resetCacheRequestOpts()
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.VoidApiResponse(response)
   }

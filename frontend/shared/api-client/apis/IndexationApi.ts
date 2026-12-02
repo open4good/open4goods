@@ -13,13 +13,16 @@
  */
 
 import * as runtime from '../runtime'
-import type { GoogleIndexationMetricsDto } from '../models/index'
 import {
+  type GoogleIndexationMetricsDto,
   GoogleIndexationMetricsDtoFromJSON,
   GoogleIndexationMetricsDtoToJSON,
-} from '../models/index'
+} from '../models/GoogleIndexationMetricsDto'
 
 export interface MetricsRequest {
+  /**
+   * Language driving localisation of textual fields (future use).
+   */
   domainLanguage: MetricsDomainLanguageEnum
 }
 
@@ -28,13 +31,11 @@ export interface MetricsRequest {
  */
 export class IndexationApi extends runtime.BaseAPI {
   /**
-   * Expose queue metrics and recent dispatch status for Google Indexation.
-   * Get Google Indexation metrics
+   * Creates request options for metrics without sending the request
    */
-  async metricsRaw(
-    requestParameters: MetricsRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<GoogleIndexationMetricsDto>> {
+  async metricsRequestOpts(
+    requestParameters: MetricsRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -57,7 +58,11 @@ export class IndexationApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -70,15 +75,24 @@ export class IndexationApi extends runtime.BaseAPI {
 
     let urlPath = `/api/indexation/metrics`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Expose queue metrics and recent dispatch status for Google Indexation.
+   * Get Google Indexation metrics
+   */
+  async metricsRaw(
+    requestParameters: MetricsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<GoogleIndexationMetricsDto>> {
+    const requestOptions = await this.metricsRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       GoogleIndexationMetricsDtoFromJSON(jsonValue)

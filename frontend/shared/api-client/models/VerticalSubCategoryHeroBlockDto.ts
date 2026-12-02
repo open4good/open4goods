@@ -21,20 +21,14 @@ import { mapValues } from '../runtime'
 export interface VerticalSubCategoryHeroBlockDto {
   /**
    * Localized title displayed in the hero information card.
-   * @type {string}
-   * @memberof VerticalSubCategoryHeroBlockDto
    */
   title?: string
   /**
    * Localized markdown body displayed in the hero information card.
-   * @type {string}
-   * @memberof VerticalSubCategoryHeroBlockDto
    */
   body?: string
   /**
    * Material Design icon displayed in the hero information card.
-   * @type {string}
-   * @memberof VerticalSubCategoryHeroBlockDto
    */
   mdiIcon?: string
 }
