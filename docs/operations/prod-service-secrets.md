@@ -144,13 +144,6 @@ before anything is written.
 | `API_VERTEX_API_JSON`             | api: tree `gen-ai-config.google-api-json` (service account JSON)                                                                                                              | Vertex Gemini (`vertexnudgerclient`), `AiProvidersConfiguration` |
 | `API_VERTEX_BATCH_JSON`           | api: tree `vertex.batch.credentials-json` (service account JSON)                                                                                                              | Vertex batch (`VertexBatchConfig`)                             |
 | `API_OPENAI_API_KEY`              | api: tree `spring.ai.openai.api-key`                                                                                                                                          | Spring AI OpenAI                                               |
-
-Google service accounts (project `nudger-fr`, replacing the suspended
-`nudger-1711055953849`, GOU-3153): `API_GOOGLE_API_JSON` targets
-`nudger-gsc-metriks`, `API_VERTEX_API_JSON` targets `nudger-vertex-rt` and
-`API_VERTEX_BATCH_JSON` targets `nudger-vertex-batch`. The keys are **still to
-be issued** (campaign pending, GOU-3153); until then these three secrets hold
-no valid key.
 | `API_AWIN_ACCESS_TOKEN`           | api: tree `affiliation-config.awin-access-token`                                                                                                                              | Awin feeds                                                     |
 | `API_AWIN_DATAFEED_KEY`           | api: tree `affiliation-config.awin-datafeed-key` (key of the catalog URL `feed.providers.awin.catalog-url`)                                                                   | Awin catalog (`${affiliation-config.awin-datafeed-key:}`)       |
 | `API_KWANKO_TOKEN`                | api: tree `affiliation-config.kwanko-token`                                                                                                                                   | Kwanko feeds, Metriks affiliation report (GOU-1379)            |
@@ -174,6 +167,13 @@ no valid key.
 | `IMPACTSCORE_METHODOLOGY_OVERRIDES` (GitHub Environment **variable**, not a secret) | api, ui, front-api: tree `impactscore.methodology-version-overrides`                                                                              | ImpactScore methodology version forced per vertical (`tv:2`), read by `VerticalsConfigService` ([ImpactScore V2 design](../impactscore/v2-design.md), 5.2) |
 | `OPEN_DATA_PUBLIC_BASE_URL`, `OPEN_DATA_REDIRECT_BASE_URL` (GitHub Environment **variables**, not secrets) | front-api: tree `open-data-config.public-base-url`; ui: tree `open-data-config.redirect-base-url` | `downloadUrl` of `/api/opendata/*` and 301 of the ui zip URLs to data.nudger.fr (`OpenDataConfig`, GOU-2247); prod only, full `https://` URL |
 | `INFRA_GOOGLE_CLIENT_ID`, `INFRA_GOOGLE_CLIENT_SECRET` (source) | infra: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` in `/etc/open4goods/infra.env` (beta)                                                         | Google OAuth client of Plausible's Search Console integration (`infraSecrets.yml` `target=plausible-google` only) |
+
+Google service accounts (project `nudger-fr`, replacing the suspended
+`nudger-1711055953849`, GOU-3153): `API_GOOGLE_API_JSON` targets
+`nudger-gsc-metriks`, `API_VERTEX_API_JSON` targets `nudger-vertex-rt` and
+`API_VERTEX_BATCH_JSON` targets `nudger-vertex-batch`. The keys are **still to
+be issued** (campaign pending, GOU-3153); until then these three secrets hold
+no valid key.
 
 Not rendered, on purpose:
 
