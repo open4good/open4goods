@@ -355,8 +355,8 @@ const observeThumbnailElements = () => {
   updateThumbnailOverflow()
 }
 
-const handleImageError = (event: Event) => {
-  if (!import.meta.client) return
+const handleImageError = (event: string | Event) => {
+  if (!import.meta.client || typeof event === 'string') return
   const target = event.target as HTMLImageElement | null
   if (!target || target.dataset.fallbackApplied === 'true') return
   target.dataset.fallbackApplied = 'true'

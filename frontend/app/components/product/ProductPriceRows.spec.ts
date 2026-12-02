@@ -51,7 +51,7 @@ const i18nMessages = {
 
 describe('ProductPriceRows', () => {
   const baseProduct: ProductDto = {
-    id: '123',
+    gtin: 123,
     offers: {
       offersCount: 1,
       bestPrice: {
@@ -154,14 +154,13 @@ describe('ProductPriceRows', () => {
         bestNewOffer: {
           price: 90,
           currency: 'EUR',
-          merchantName: 'Boutique',
           datasourceName: 'boutique.example',
           favicon: 'https://boutique.example/favicon.ico',
         },
         bestOccasionOffer: {
           price: 70,
           currency: 'EUR',
-          merchantName: 'Seconde Main',
+          datasourceName: 'Seconde Main',
           favicon: 'https://seconde.example/favicon.ico',
         },
       },
@@ -244,7 +243,7 @@ describe('ProductPriceRows', () => {
         bestNewOffer: {
           price: 90,
           currency: 'EUR',
-          merchantName: 'Test Merchant',
+          datasourceName: 'Test Merchant',
           url: 'https://merchant.example/offer',
           affiliationToken: 'tok-123',
         },

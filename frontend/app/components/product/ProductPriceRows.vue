@@ -242,9 +242,9 @@ const getAlternatives = (
     .filter(o => o.url !== bestOfferUrl)
     .map((o, index) => ({
       id: deterministicId(o.url, index),
-      merchantName: o.datasourceName ?? o.merchantName ?? 'Unknown',
+      merchantName: o.datasourceName ?? 'Unknown',
       priceLabel: formatOfferPrice(o) || 'N/A',
-      favicon: o.favicon ?? o.merchantFavicon,
+      favicon: o.favicon,
       url: resolveUrl(o), // Apply same URL resolution logic
       offer: o,
     }))
@@ -257,7 +257,7 @@ type Badge = {
   appearance: 'new' | 'occasion' | 'default'
   trendIcon?: string
   trendColor?: string
-  trendDescription?: string
+  trendDescription?: string | null
   favicon?: string
   merchantName?: string
   url?: string
@@ -295,8 +295,8 @@ const offerBadges = computed<Badge[]>(() => {
           newTrend,
           newOffer.currency ?? 'EUR'
         ),
-        favicon: newOffer.favicon ?? newOffer.merchantFavicon,
-        merchantName: newOffer.datasourceName ?? newOffer.merchantName,
+        favicon: newOffer.favicon,
+        merchantName: newOffer.datasourceName,
         url,
         offer: newOffer,
         hasAlternatives:
@@ -322,9 +322,8 @@ const offerBadges = computed<Badge[]>(() => {
           occasionTrend,
           occasionOffer.currency ?? 'EUR'
         ),
-        favicon: occasionOffer.favicon ?? occasionOffer.merchantFavicon,
-        merchantName:
-          occasionOffer.datasourceName ?? occasionOffer.merchantName,
+        favicon: occasionOffer.favicon,
+        merchantName: occasionOffer.datasourceName,
         url,
         offer: occasionOffer,
         hasAlternatives:
@@ -360,9 +359,8 @@ const offerBadges = computed<Badge[]>(() => {
         label: t('category.products.pricing.bestOfferLabel'),
         price: formatted,
         appearance: 'default',
-        favicon: fallbackOffer?.favicon ?? fallbackOffer?.merchantFavicon,
-        merchantName:
-          fallbackOffer?.datasourceName ?? fallbackOffer?.merchantName,
+        favicon: fallbackOffer?.favicon,
+        merchantName: fallbackOffer?.datasourceName,
         url,
         offer: fallbackOffer,
         hasAlternatives: false,
@@ -393,7 +391,7 @@ const trackOfferClick = (
   }
 
   const token = extractTokenFromLink(link)
-  const merchantName = offer?.datasourceName ?? offer?.merchantName ?? null
+  const merchantName = offer?.datasourceName ?? null
 
   trackProductRedirect({
     token,

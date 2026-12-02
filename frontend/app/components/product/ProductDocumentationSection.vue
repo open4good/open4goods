@@ -465,7 +465,8 @@ const fallbackDocumentTitle = computed(() =>
 const resolvePdfTitle = (pdf: ProductPdfDto) => {
   const candidates = [pdf.extractedTitle, pdf.metadataTitle, pdf.fileName]
   const resolved = candidates.find(
-    (value): value is string => typeof value === 'string' && value.trim().length
+    (value): value is string =>
+      typeof value === 'string' && value.trim().length > 0
   )
   return resolved?.trim() ?? fallbackDocumentTitle.value
 }
@@ -494,7 +495,7 @@ const formatPageCount = (count?: number | null) => {
   }
 
   if (te('product.docs.pageCount')) {
-    return t('product.docs.pageCount', total, { count: total })
+    return t('product.docs.pageCount', { count: total }, total)
   }
 
   return `${total} page${total === 1 ? '' : 's'}`
@@ -526,7 +527,7 @@ const formatLanguage = (pdf: ProductPdfDto) => {
   let canonical: string | null = null
 
   try {
-    ;[canonical] = Intl.getCanonicalLocales(code)
+    canonical = Intl.getCanonicalLocales(code)[0] ?? null
   } catch {
     canonical = null
   }
