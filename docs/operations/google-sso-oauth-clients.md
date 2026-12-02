@@ -149,7 +149,7 @@ matches a login, and every Google login of that user gets a 401.
 
 Register all of the following on the Google Cloud Console (project
 `nudger-fr`, no. 928293707432) for the "Web" OAuth client `nudger-sso-web`
-(client ID `928293707432-…`, created on 02/12, with the 8 URIs below):
+(client ID `928293707432-...`, created on 02/12, with the 8 URIs below):
 
 - `http://localhost:3000/auth/google/callback` (local dev, default Nuxt port)
 - `http://127.0.0.1:4100/auth/google/callback` (agents' dev port range)
@@ -161,7 +161,7 @@ Register all of the following on the Google Cloud Console (project
 - `https://api.nudger.fr/login/oauth2/code/google` (api, prod, GOU-1393)
 
 History: the former project `nudger-1711055953849` was suspended by Google on
-29/11 (credentials leak, GOU-3153); its client `93360794577-…` answers
+29/11 (credentials leak, GOU-3153); its client `93360794577-...` answers
 `disabled_client`. Reference: `runbook` document of GOU-3153.
 
 The admin (Spring Boot Admin, `sbadmin`) reuses this client since GOU-1091:
