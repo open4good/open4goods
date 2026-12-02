@@ -29,26 +29,18 @@ import {
 export interface ProductPriceHistoryDto {
   /**
    * Full history entries sorted chronologically
-   * @type {Array<ProductPriceHistoryEntryDto>}
-   * @memberof ProductPriceHistoryDto
    */
   entries?: Array<ProductPriceHistoryEntryDto>
   /**
    * Lowest recorded price in history
-   * @type {ProductPriceHistoryEntryDto}
-   * @memberof ProductPriceHistoryDto
    */
   lowest?: ProductPriceHistoryEntryDto
   /**
    * Highest recorded price in history
-   * @type {ProductPriceHistoryEntryDto}
-   * @memberof ProductPriceHistoryDto
    */
   highest?: ProductPriceHistoryEntryDto
   /**
    * Average price over the recorded history
-   * @type {number}
-   * @memberof ProductPriceHistoryDto
    */
   average?: number | null
 }
@@ -90,7 +82,12 @@ export function ProductPriceHistoryDtoFromJSONTyped(
       json['highest'] == null
         ? undefined
         : ProductPriceHistoryEntryDtoFromJSON(json['highest']),
-    average: json['average'] == null ? undefined : json['average'],
+    average:
+      json['average'] === undefined
+        ? undefined
+        : json['average'] === null
+          ? null
+          : json['average'],
   }
 }
 

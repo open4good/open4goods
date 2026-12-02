@@ -16,6 +16,9 @@ logs
 # Content review output (GOU-3085)
 content-review-output/
 
+# Blog MDC flag comparison output (GOU-3261)
+blog-mdc-compare-output/
+
 # Misc
 .DS_Store
 .fleet
@@ -42,7 +45,6 @@ node_modules/
 ./frontend\components\shared\dev\generations
 
 # Generated TextContent CSS
-/openapitools.json
 /lighthouse-report-final.json
 /lighthouse-report-v2.json
 /lighthouse-report-v3.json

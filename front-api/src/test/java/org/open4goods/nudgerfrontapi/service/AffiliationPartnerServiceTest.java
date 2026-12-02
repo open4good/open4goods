@@ -12,7 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.open4goods.model.affiliation.AffiliationPartner;
 import org.open4goods.nudgerfrontapi.config.properties.AffiliationPartnersProperties;
+import org.open4goods.nudgerfrontapi.dto.partner.AffiliationPartnerDto;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -86,5 +88,23 @@ class AffiliationPartnerServiceTest {
         String result = invoke("/favicon?url=", "Moyenne & Co");
         assertNotNull(result);
         assertEquals("/favicon?url=Moyenne+%26+Co", result);
+    }
+
+    /** GOU-3377: the partner favicon comes from its portal URL, never from its name ("Leroy Merlin"). */
+    @Test
+    void shouldBuildFaviconFromPortalUrl() throws Exception {
+        Method mapToDto = AffiliationPartnerService.class.getDeclaredMethod("mapToDto", AffiliationPartner.class);
+        mapToDto.setAccessible(true);
+        AffiliationPartner partner = new AffiliationPartner();
+        partner.setName("Leroy Merlin");
+        partner.setAffiliationLink("https://www.awin1.com/cread.php?awinmid=1");
+        partner.setPortalUrl("https://www.leroymerlin.fr/maison/");
+
+        AffiliationPartnerDto dto = (AffiliationPartnerDto) mapToDto.invoke(service, partner);
+        assertEquals("/api/favicon?url=https://www.leroymerlin.fr", dto.faviconUrl());
+
+        partner.setPortalUrl(null);
+        dto = (AffiliationPartnerDto) mapToDto.invoke(service, partner);
+        assertNull(dto.faviconUrl());
     }
 }

@@ -21,128 +21,86 @@ import { mapValues } from '../runtime'
 export interface ContactDetails {
   /**
    *
-   * @type {number}
-   * @memberof ContactDetails
    */
   id?: number
   /**
    *
-   * @type {number}
-   * @memberof ContactDetails
    */
   countOfPublishedVersionsUsing?: number
   /**
    *
-   * @type {number}
-   * @memberof ContactDetails
    */
   orderNumber?: number
   /**
    *
-   * @type {number}
-   * @memberof ContactDetails
    */
   contactByReferenceId?: number
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   contactReference?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   serviceName?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   phone?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   email?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   webSiteURL?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   street?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   streetNumber?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   postalCode?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   city?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   province?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   municipality?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   country?: string
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   addressBloc?: string
   /**
    *
-   * @type {boolean}
-   * @memberof ContactDetails
    */
   defaultContact?: boolean
   /**
    *
-   * @type {number}
-   * @memberof ContactDetails
    */
   countOfModelsUsed?: number
   /**
    *
-   * @type {number}
-   * @memberof ContactDetails
    */
   countOfPublishedModelsUsed?: number
   /**
    *
-   * @type {string}
-   * @memberof ContactDetails
    */
   status?: string
 }

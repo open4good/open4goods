@@ -4,7 +4,7 @@ import { $fetch } from 'ofetch'
 import type {
   ShareResolutionRequestDto,
   ShareResolutionResponseDto,
-  ShareResolutionStatus,
+  ShareResolutionResponseDtoStatusEnum,
 } from '~~/shared/api-client'
 import type { DomainLanguage } from '~~/shared/utils/domain-language'
 
@@ -126,7 +126,7 @@ export const useShareResolution = (options: UseShareResolutionOptions = {}) => {
     }
   }
 
-  const status = computed<ShareResolutionStatus | null>(
+  const status = computed<ShareResolutionResponseDtoStatusEnum | null>(
     () => resolution.value?.status ?? null
   )
   const isPending = computed(() => status.value === 'PENDING')

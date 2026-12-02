@@ -147,6 +147,22 @@ eprel-matching:
   # The EPREL model embedded in a prefixed reference (A01_EU01_117901 gives EU01_117901) is a candidate.
   embedded-reference-model: true
 
+# Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
+# Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.
+reference-datasets:
+  fr-indice-durabilite:
+    enabled: false
+    cron: "0 30 4 * * *"
+    projection: ENRICH_EXISTING
+    match: GTIN_THEN_BRAND_MODEL
+    project: [attributes]
+  fr-indice-reparabilite:
+    enabled: false
+    cron: "0 45 4 * * *"
+    projection: ENRICH_EXISTING
+    match: GTIN_THEN_BRAND_MODEL
+    project: [attributes]
+
 remote-file-caching:
   connection-timeout: 30000
   read-timeout: 30000

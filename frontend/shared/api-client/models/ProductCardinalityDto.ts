@@ -21,44 +21,30 @@ import { mapValues } from '../runtime'
 export interface ProductCardinalityDto {
   /**
    * Minimal value encountered
-   * @type {number}
-   * @memberof ProductCardinalityDto
    */
   min?: number
   /**
    * Maximal value encountered
-   * @type {number}
-   * @memberof ProductCardinalityDto
    */
   max?: number
   /**
    * Average value across the population
-   * @type {number}
-   * @memberof ProductCardinalityDto
    */
   avg?: number
   /**
    * Number of elements composing the population
-   * @type {number}
-   * @memberof ProductCardinalityDto
    */
   count?: number
   /**
    * Sum of the values
-   * @type {number}
-   * @memberof ProductCardinalityDto
    */
   sum?: number
   /**
    * Standard deviation of the distribution
-   * @type {number}
-   * @memberof ProductCardinalityDto
    */
   stdDev?: number
   /**
    * Current value
-   * @type {number}
-   * @memberof ProductCardinalityDto
    */
   value?: number
 }

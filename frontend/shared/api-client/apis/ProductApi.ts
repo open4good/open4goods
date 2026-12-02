@@ -13,92 +13,187 @@
  */
 
 import * as runtime from '../runtime'
-import type {
-  GlobalSearchRequestDto,
-  GlobalSearchResponseDto,
-  ProblemDetail,
-  ProductCardSearchResponseDto,
-  ProductDto,
-  ProductFieldOptionsResponse,
-  ProductSearchRequestDto,
-  ProductSearchResponseDto,
-  SearchSuggestResponseDto,
-} from '../models/index'
 import {
+  type GlobalSearchRequestDto,
   GlobalSearchRequestDtoFromJSON,
   GlobalSearchRequestDtoToJSON,
+} from '../models/GlobalSearchRequestDto'
+import {
+  type GlobalSearchResponseDto,
   GlobalSearchResponseDtoFromJSON,
   GlobalSearchResponseDtoToJSON,
+} from '../models/GlobalSearchResponseDto'
+import {
+  type ProblemDetail,
   ProblemDetailFromJSON,
   ProblemDetailToJSON,
+} from '../models/ProblemDetail'
+import {
+  type ProductCardSearchResponseDto,
   ProductCardSearchResponseDtoFromJSON,
   ProductCardSearchResponseDtoToJSON,
+} from '../models/ProductCardSearchResponseDto'
+import {
+  type ProductDto,
   ProductDtoFromJSON,
   ProductDtoToJSON,
+} from '../models/ProductDto'
+import {
+  type ProductFieldOptionsResponse,
   ProductFieldOptionsResponseFromJSON,
   ProductFieldOptionsResponseToJSON,
+} from '../models/ProductFieldOptionsResponse'
+import {
+  type ProductSearchRequestDto,
   ProductSearchRequestDtoFromJSON,
   ProductSearchRequestDtoToJSON,
+} from '../models/ProductSearchRequestDto'
+import {
+  type ProductSearchResponseDto,
   ProductSearchResponseDtoFromJSON,
   ProductSearchResponseDtoToJSON,
+} from '../models/ProductSearchResponseDto'
+import {
+  type SearchSuggestResponseDto,
   SearchSuggestResponseDtoFromJSON,
   SearchSuggestResponseDtoToJSON,
-} from '../models/index'
+} from '../models/SearchSuggestResponseDto'
 
 export interface ComponentsRequest {
+  /**
+   * Language used to localise component labels in future responses.
+   */
   domainLanguage: ComponentsDomainLanguageEnum
 }
 
 export interface FilterableFieldsRequest {
+  /**
+   * Language used to localise field labels in future responses.
+   */
   domainLanguage: FilterableFieldsDomainLanguageEnum
 }
 
 export interface FilterableFieldsForVerticalRequest {
+  /**
+   * Identifier of the vertical whose filterable fields are requested.
+   */
   verticalId: string
+  /**
+   * Language used to localise field labels in future responses.
+   */
   domainLanguage: FilterableFieldsForVerticalDomainLanguageEnum
 }
 
 export interface GlobalSearchRequest {
+  /**
+   * Language hint used to resolve locale specific data.
+   */
   domainLanguage: GlobalSearchDomainLanguageEnum
+  /**
+   * Global search payload containing the query.
+   */
   globalSearchRequestDto: GlobalSearchRequestDto
 }
 
 export interface ProductRequest {
+  /**
+   * Global Trade Item Number (8–14 digit numeric code)
+   */
   gtin: number
+  /**
+   * Language driving localisation of textual fields (future use).
+   */
   domainLanguage: ProductDomainLanguageEnum
+  /**
+   * Components to include in the response (repeatable parameter)
+   */
   include?: Array<ProductIncludeEnum>
 }
 
 export interface ProductCardsRequest {
+  /**
+   * Language driving localisation of textual fields.
+   */
   domainLanguage: ProductCardsDomainLanguageEnum
+  /**
+   * Zero-based page index
+   */
   pageNumber?: number
+  /**
+   * Page size, capped server-side to 100. (pageNumber + 1) * pageSize must not exceed 10000 (400 otherwise).
+   */
   pageSize?: number
+  /**
+   * Optional vertical identifier used to scope the search.
+   */
   verticalId?: string
+  /**
+   * Optional free text search applied on offer names.
+   */
   query?: string
+  /**
+   * Optional JSON payload carrying sort, aggregation and filter definitions.
+   */
   productSearchRequestDto?: ProductSearchRequestDto
 }
 
 export interface ProductsRequest {
+  /**
+   * Language driving localisation of textual fields (future use).
+   */
   domainLanguage: ProductsDomainLanguageEnum
+  /**
+   * Components to include (can be coma separated)
+   */
   include?: Array<ProductsIncludeEnum>
+  /**
+   * Zero-based page index
+   */
   pageNumber?: number
+  /**
+   * Page size, capped server-side to 100. (pageNumber + 1) * pageSize must not exceed 10000 (400 otherwise).
+   */
   pageSize?: number
+  /**
+   * Optional vertical identifier used to scope the search.
+   */
   verticalId?: string
+  /**
+   * Optional free text search applied on offer names.
+   */
   query?: string
+  /**
+   * Optional JSON payload carrying sort, aggregation and filter definitions.
+   */
   productSearchRequestDto?: ProductSearchRequestDto
 }
 
 export interface SortableFieldsRequest {
+  /**
+   * Language used to localise field labels in future responses.
+   */
   domainLanguage: SortableFieldsDomainLanguageEnum
 }
 
 export interface SortableFieldsForVerticalRequest {
+  /**
+   * Identifier of the vertical whose sortable fields are requested.
+   */
   verticalId: string
+  /**
+   * Language used to localise field labels in future responses.
+   */
   domainLanguage: SortableFieldsForVerticalDomainLanguageEnum
 }
 
 export interface SuggestRequest {
+  /**
+   * Free-text fragment typed by the user.
+   */
   query: string
+  /**
+   * Language hint to resolve localised category metadata.
+   */
   domainLanguage: SuggestDomainLanguageEnum
 }
 
@@ -107,13 +202,11 @@ export interface SuggestRequest {
  */
 export class ProductApi extends runtime.BaseAPI {
   /**
-   * Return the list of components that can be included in product responses.
-   * Get available components
+   * Creates request options for components without sending the request
    */
-  async componentsRaw(
-    requestParameters: ComponentsRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<Array<string>>> {
+  async componentsRequestOpts(
+    requestParameters: ComponentsRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -136,7 +229,11 @@ export class ProductApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -149,15 +246,24 @@ export class ProductApi extends runtime.BaseAPI {
 
     let urlPath = `/products/fields/components`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Return the list of components that can be included in product responses.
+   * Get available components
+   */
+  async componentsRaw(
+    requestParameters: ComponentsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<string>>> {
+    const requestOptions = await this.componentsRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse<any>(response)
   }
@@ -175,13 +281,11 @@ export class ProductApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return the list of fields accepted by the filters parameter.
-   * Get filterable fields
+   * Creates request options for filterableFields without sending the request
    */
-  async filterableFieldsRaw(
-    requestParameters: FilterableFieldsRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<Array<string>>> {
+  async filterableFieldsRequestOpts(
+    requestParameters: FilterableFieldsRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -204,7 +308,11 @@ export class ProductApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -217,15 +325,25 @@ export class ProductApi extends runtime.BaseAPI {
 
     let urlPath = `/products/fields/filters`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Return the list of fields accepted by the filters parameter.
+   * Get filterable fields
+   */
+  async filterableFieldsRaw(
+    requestParameters: FilterableFieldsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<string>>> {
+    const requestOptions =
+      await this.filterableFieldsRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse<any>(response)
   }
@@ -246,13 +364,11 @@ export class ProductApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return the field metadata accepted by the filters parameter, grouped by scope and enriched with vertical specific filters.
-   * Get filterable fields for a vertical
+   * Creates request options for filterableFieldsForVertical without sending the request
    */
-  async filterableFieldsForVerticalRaw(
-    requestParameters: FilterableFieldsForVerticalRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<ProductFieldOptionsResponse>> {
+  async filterableFieldsForVerticalRequestOpts(
+    requestParameters: FilterableFieldsForVerticalRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['verticalId'] == null) {
       throw new runtime.RequiredError(
         'verticalId',
@@ -282,7 +398,11 @@ export class ProductApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -295,19 +415,29 @@ export class ProductApi extends runtime.BaseAPI {
 
     let urlPath = `/products/fields/filters/{verticalId}`
     urlPath = urlPath.replace(
-      `{${'verticalId'}}`,
+      '{verticalId}',
       encodeURIComponent(String(requestParameters['verticalId']))
     )
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Return the field metadata accepted by the filters parameter, grouped by scope and enriched with vertical specific filters.
+   * Get filterable fields for a vertical
+   */
+  async filterableFieldsForVerticalRaw(
+    requestParameters: FilterableFieldsForVerticalRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ProductFieldOptionsResponse>> {
+    const requestOptions =
+      await this.filterableFieldsForVerticalRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       ProductFieldOptionsResponseFromJSON(jsonValue)
@@ -330,13 +460,11 @@ export class ProductApi extends runtime.BaseAPI {
   }
 
   /**
-   * Runs a lexical Elasticsearch search with optional filters and sorting.
-   * Execute a global search
+   * Creates request options for globalSearch without sending the request
    */
-  async globalSearchRaw(
-    requestParameters: GlobalSearchRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<GlobalSearchResponseDto>> {
+  async globalSearchRequestOpts(
+    requestParameters: GlobalSearchRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -368,7 +496,11 @@ export class ProductApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -381,18 +513,27 @@ export class ProductApi extends runtime.BaseAPI {
 
     let urlPath = `/products/search`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'POST',
-        headers: headerParameters,
-        query: queryParameters,
-        body: GlobalSearchRequestDtoToJSON(
-          requestParameters['globalSearchRequestDto']
-        ),
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'POST',
+      headers: headerParameters,
+      query: queryParameters,
+      body: GlobalSearchRequestDtoToJSON(
+        requestParameters['globalSearchRequestDto']
+      ),
+    }
+  }
+
+  /**
+   * Runs a lexical Elasticsearch search with optional filters and sorting. Results are ranked by text relevance, exact expression and number of offers. Unless the query names an accessory, accessories are demoted in the vertical groups and returned apart in accessoryResults; missing-vertical results only hold products with a fresh offer, an image and a readable title.
+   * Execute a global search
+   */
+  async globalSearchRaw(
+    requestParameters: GlobalSearchRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<GlobalSearchResponseDto>> {
+    const requestOptions = await this.globalSearchRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       GlobalSearchResponseDtoFromJSON(jsonValue)
@@ -400,7 +541,7 @@ export class ProductApi extends runtime.BaseAPI {
   }
 
   /**
-   * Runs a lexical Elasticsearch search with optional filters and sorting.
+   * Runs a lexical Elasticsearch search with optional filters and sorting. Results are ranked by text relevance, exact expression and number of offers. Unless the query names an accessory, accessories are demoted in the vertical groups and returned apart in accessoryResults; missing-vertical results only hold products with a fresh offer, an image and a readable title.
    * Execute a global search
    */
   async globalSearch(
@@ -415,13 +556,11 @@ export class ProductApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return high-level product information, aggregated scores, datasource favicons and offers.
-   * Get product view
+   * Creates request options for product without sending the request
    */
-  async productRaw(
-    requestParameters: ProductRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<ProductDto>> {
+  async productRequestOpts(
+    requestParameters: ProductRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['gtin'] == null) {
       throw new runtime.RequiredError(
         'gtin',
@@ -455,7 +594,11 @@ export class ProductApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -468,19 +611,28 @@ export class ProductApi extends runtime.BaseAPI {
 
     let urlPath = `/products/{gtin}`
     urlPath = urlPath.replace(
-      `{${'gtin'}}`,
+      '{gtin}',
       encodeURIComponent(String(requestParameters['gtin']))
     )
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Return high-level product information, aggregated scores, datasource favicons and offers.
+   * Get product view
+   */
+  async productRaw(
+    requestParameters: ProductRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ProductDto>> {
+    const requestOptions = await this.productRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       ProductDtoFromJSON(jsonValue)
@@ -500,13 +652,11 @@ export class ProductApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return paginated lightweight product cards for listings (category grids, guides, alternatives). Same search contract as POST /products, without the include parameter: a card carries identity, card and display names, the indexed attributes of the vertical popular attributes, technical and eco filters and active sort, the cover image, the ECOSCORE value and ImpactScore status, best offers, offers per condition and price trends. Absent values are omitted.
-   * List product cards
+   * Creates request options for productCards without sending the request
    */
-  async productCardsRaw(
-    requestParameters: ProductCardsRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<ProductCardSearchResponseDto>> {
+  async productCardsRequestOpts(
+    requestParameters: ProductCardsRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -547,7 +697,11 @@ export class ProductApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -560,18 +714,27 @@ export class ProductApi extends runtime.BaseAPI {
 
     let urlPath = `/products/cards`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'POST',
-        headers: headerParameters,
-        query: queryParameters,
-        body: ProductSearchRequestDtoToJSON(
-          requestParameters['productSearchRequestDto']
-        ),
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'POST',
+      headers: headerParameters,
+      query: queryParameters,
+      body: ProductSearchRequestDtoToJSON(
+        requestParameters['productSearchRequestDto']
+      ),
+    }
+  }
+
+  /**
+   * Return paginated lightweight product cards for listings (category grids, guides, alternatives). Same search contract as POST /products, without the include parameter: a card carries identity, card and display names, the indexed attributes of the vertical popular attributes, technical and eco filters and active sort, the cover image, the ECOSCORE value and ImpactScore status, best offers, offers per condition and price trends. Absent values are omitted.
+   * List product cards
+   */
+  async productCardsRaw(
+    requestParameters: ProductCardsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ProductCardSearchResponseDto>> {
+    const requestOptions = await this.productCardsRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       ProductCardSearchResponseDtoFromJSON(jsonValue)
@@ -594,13 +757,11 @@ export class ProductApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return paginated products.
-   * List products
+   * Creates request options for products without sending the request
    */
-  async productsRaw(
-    requestParameters: ProductsRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<ProductSearchResponseDto>> {
+  async productsRequestOpts(
+    requestParameters: ProductsRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -645,7 +806,11 @@ export class ProductApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -658,18 +823,27 @@ export class ProductApi extends runtime.BaseAPI {
 
     let urlPath = `/products`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'POST',
-        headers: headerParameters,
-        query: queryParameters,
-        body: ProductSearchRequestDtoToJSON(
-          requestParameters['productSearchRequestDto']
-        ),
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'POST',
+      headers: headerParameters,
+      query: queryParameters,
+      body: ProductSearchRequestDtoToJSON(
+        requestParameters['productSearchRequestDto']
+      ),
+    }
+  }
+
+  /**
+   * Return paginated products.
+   * List products
+   */
+  async productsRaw(
+    requestParameters: ProductsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ProductSearchResponseDto>> {
+    const requestOptions = await this.productsRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       ProductSearchResponseDtoFromJSON(jsonValue)
@@ -689,13 +863,11 @@ export class ProductApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return the list of fields accepted by the sort parameter.
-   * Get sortable fields
+   * Creates request options for sortableFields without sending the request
    */
-  async sortableFieldsRaw(
-    requestParameters: SortableFieldsRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<Array<string>>> {
+  async sortableFieldsRequestOpts(
+    requestParameters: SortableFieldsRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -718,7 +890,11 @@ export class ProductApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -731,15 +907,25 @@ export class ProductApi extends runtime.BaseAPI {
 
     let urlPath = `/products/fields/sortable`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Return the list of fields accepted by the sort parameter.
+   * Get sortable fields
+   */
+  async sortableFieldsRaw(
+    requestParameters: SortableFieldsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<string>>> {
+    const requestOptions =
+      await this.sortableFieldsRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse<any>(response)
   }
@@ -760,13 +946,11 @@ export class ProductApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return the field metadata accepted by the sort parameter, grouped by scope and enriched with vertical specific filters.
-   * Get sortable fields for a vertical
+   * Creates request options for sortableFieldsForVertical without sending the request
    */
-  async sortableFieldsForVerticalRaw(
-    requestParameters: SortableFieldsForVerticalRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<ProductFieldOptionsResponse>> {
+  async sortableFieldsForVerticalRequestOpts(
+    requestParameters: SortableFieldsForVerticalRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['verticalId'] == null) {
       throw new runtime.RequiredError(
         'verticalId',
@@ -796,7 +980,11 @@ export class ProductApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -809,19 +997,29 @@ export class ProductApi extends runtime.BaseAPI {
 
     let urlPath = `/products/fields/sortable/{verticalId}`
     urlPath = urlPath.replace(
-      `{${'verticalId'}}`,
+      '{verticalId}',
       encodeURIComponent(String(requestParameters['verticalId']))
     )
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Return the field metadata accepted by the sort parameter, grouped by scope and enriched with vertical specific filters.
+   * Get sortable fields for a vertical
+   */
+  async sortableFieldsForVerticalRaw(
+    requestParameters: SortableFieldsForVerticalRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ProductFieldOptionsResponse>> {
+    const requestOptions =
+      await this.sortableFieldsForVerticalRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       ProductFieldOptionsResponseFromJSON(jsonValue)
@@ -844,13 +1042,11 @@ export class ProductApi extends runtime.BaseAPI {
   }
 
   /**
-   * Returns category matches resolved from an in-memory index and product hits fetched from Elasticsearch.
-   * Retrieve search suggestions
+   * Creates request options for suggest without sending the request
    */
-  async suggestRaw(
-    requestParameters: SuggestRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<SearchSuggestResponseDto>> {
+  async suggestRequestOpts(
+    requestParameters: SuggestRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['query'] == null) {
       throw new runtime.RequiredError(
         'query',
@@ -884,7 +1080,11 @@ export class ProductApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -897,15 +1097,24 @@ export class ProductApi extends runtime.BaseAPI {
 
     let urlPath = `/products/suggest`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Returns category matches resolved from an in-memory index and product hits fetched from Elasticsearch.
+   * Retrieve search suggestions
+   */
+  async suggestRaw(
+    requestParameters: SuggestRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<SearchSuggestResponseDto>> {
+    const requestOptions = await this.suggestRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
 
     return new runtime.JSONApiResponse(response, jsonValue =>
       SearchSuggestResponseDtoFromJSON(jsonValue)

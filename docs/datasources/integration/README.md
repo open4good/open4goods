@@ -35,7 +35,7 @@ lang: fr
 | Élément | État |
 |---|---|
 | Plan 05 (EPREL smartphones) | avancé par le programme ImpactScore : hypothèse `productGroup` infirmée (GOU-2042), champs EPREL mappés dont les cycles de batterie x100 (GOU-1891, #3596), table Apple (#3606). Appariement au 2026-11-12 : 939 smartphones sur 14 589 (6,4 %), Apple 27 sur 1 689, Samsung 382 sur 3 668 ; mesure complète après le batch du 2026-11-17 (GOU-2048). Restent : règle Samsung `/DS`, filtre `deviceType`, attribution (P0-4), colonnes d'export. |
-| Lot 1 (GOU-3296) | en cours : plans 01 et 02, P0-5, P0-10 minimal (`project: [attributes]`), `ENRICH_EXISTING` pour 01 et 02. |
+| Lot 1 (GOU-3296) | en cours : plans 01 et 02, P0-5, P0-10 minimal (`project: [attributes]`), `ENRICH_EXISTING` pour 01 et 02 ; les deux sources activées en bêta et la matrice V2 lave-vaisselle passée à `REPAIRABILITY_OR_DURABILITY_INDEX` (GOU-3309). |
 | Plan 01 (indice de durabilité) | lecture marchande seulement : attribut `DURABILITY_INDEX` (GOU-1892), critère V2 `REPAIRABILITY_OR_DURABILITY_INDEX` (GOU-2041). L'import du fichier data.gouv n'est pas commencé. |
 | P0-1 | livré (GOU-2296) : `BatchService.clean()` supprimé ; `POST /batch/tweak` et `cleanAiData()` supprimés ensuite. |
 | P0-4 | livré (GOU-2301, GOU-2302) : champ `sources`, licence des datasources, source des scores, licence et attribution affichées sur la fiche produit. Rien n'est affiché tant qu'aucune source ne déclare `license` ou `attribution` dans son YAML, ce qui est le cas aujourd'hui : l'affichage apparaîtra avec les sources de référence (EPREL, RappelConso...) qui les déclareront. `sourceAttributions` (lien et date de l'enregistrement) livré avec P0-5 (GOU-3302), vide tant que la projection ne l'écrit pas. |
@@ -180,8 +180,7 @@ api
 ├─ services/reference/ReferenceMatcher             GTIN exact, puis marque (BrandService) + modèle,
 │                                                  logique extraite d'EprelCompletionService.selectUniqueResult
 ├─ services/reference/ReferenceDatasetScheduler    une tâche par source déclarée, via ThreadPoolTaskScheduler
-└─ controller/ReferenceDatasetController           POST /reference-datasets/{id}/import
-                                                   POST /reference-datasets/{id}/project[?dryRun=true]
+└─ controller/ReferenceDatasetController           POST /reference-datasets/{id}/project[?dryRun=true]
                                                    GET  /reference-datasets (statut, derniers rapports)
 ```
 
@@ -223,10 +222,20 @@ Garde-fous de `ReferenceMatcher` :
 - La recherche marque + modèle ne vaut que dans une verticale. Hors verticale (rappels, labels),
   on apparie au GTIN seul.
 
-État (GOU-3303) : `org.open4goods.api.services.reference.ReferenceMatcher.selectUnique` porte la
-sélection d'EPREL, extraite sans changement de comportement (résultat typé `MATCHED_GTIN`,
-`MATCHED_BRAND_MODEL`, `AMBIGUOUS`, `NO_MATCH`). L'appariement GTIN avec contrôle de catégorie et
-la recherche inverse marque + modèle arrivent dans une seconde PR.
+État (GOU-3303, GOU-3342) : `org.open4goods.api.services.reference.ReferenceMatcher` porte trois
+appariements, au résultat typé (`MATCHED_GTIN`, `MATCHED_BRAND_MODEL`, `AMBIGUOUS`, `NO_MATCH`,
+`CATEGORY_CONFLICT`) ; seuls les deux `MATCHED_*` rattachent.
+
+- `matchGtin(ReferenceMatchRequest, Product)` : GTIN exact, `CATEGORY_CONFLICT` si la verticale de
+  la source (`ReferenceMatchRequest.vertical`) et celle du produit sont connues et diffèrent. Sans
+  verticale de source : GTIN seul.
+- `catalogue(verticalId, produits, résolveur)` puis `matchBrandModel` : recherche inverse pour un
+  enregistrement sans GTIN, parmi les produits de la verticale. Le même résolveur de marque
+  s'applique aux deux côtés : `ReferenceMatcher.brandResolver(BrandService, alias de la verticale)`,
+  la résolution de l'agrégation. Le modèle est comparé par `modelEvidenceScore`, avec la garde des
+  mots courts. Plusieurs produits au meilleur score, dont les variantes sœurs nommées à égalité :
+  `AMBIGUOUS`.
+- `selectUnique` : la sélection d'EPREL, extraite sans changement de comportement.
 
 Contrat de `ReferenceDatasetProvider` : il doit accepter des milliers d'URL (Safety Gate :
 1 123 rapports hebdomadaires pour l'historique) et des appels d'API pendant `read` (Safety Gate :
@@ -400,8 +409,14 @@ Il porte `ReferenceDatasetProvider` (`read(Path, ReferenceImportReport)`), `Refe
 garde `min-rows-ratio` levée avant toute écriture, l'écriture atomique, le rapport d'import et
 `reference-datasets.<id>.*` (`enabled` à `false` par défaut ; `CREATE` refusé au démarrage sur
 une source activée tant que P0-11 n'est pas livré). Les codes passent par
-`BarcodeValidationService` (`ReferenceGtinService`). Restent : providers, `sourceAttributions`,
-`ReferenceMatcher`, projection, planificateur et contrôleur dans `api`.
+`BarcodeValidationService` (`ReferenceGtinService`). Providers (GOU-3306, GOU-3307),
+`sourceAttributions` (GOU-3302) et `ReferenceMatcher` (GOU-3303, GOU-3342) ont suivi.
+
+**Projection livrée (GOU-3308)** : `ReferenceProjectionService`, `ReferenceDatasetScheduler` et
+`ReferenceDatasetController` dans `api` ([api/AGENTS.md](../../../api/AGENTS.md), section
+"Projection des sources de référence"). `ENRICH_EXISTING` seul ; le fragment synthétique ne porte
+que les attributs de l'enregistrement (P0-10). Pas de `POST /reference-datasets/{id}/import` :
+la lecture fait partie de chaque passage de projection.
 
 ### P0-6 Bloc `recalls` sur `Product` (pour 03 et 04)
 
@@ -739,11 +754,10 @@ réparabilité 4,9 k, RappelConso environ 14 k, Safety Gate environ 23 k, Open P
 3. **Le budget de champs.** `product-settings.json` limite l'index produits à 1 500 champs, et
    `attributes.indexed` est dynamique : chaque attribut configuré en consomme plusieurs.
 4. **`eprel-products` existe déjà et grossit.** La prod importe tous les groupes EPREL (pas de
-   `groups-to-index`) et ne supprime jamais une fiche. Nos verticales n'utilisent que 15
+   `groups-to-index`) et ne supprime jamais une fiche. Nos verticales n'utilisent que 14
    groupes : `ovens`, `smartphonestablets20231669`, `airconditioners`, `dishwashers2019`,
    `dishwashers`, `washingmachines2019`, `washingmachines`, `washerdriers2019`, `washerdriers`,
-   `refrigeratingappliances`, `refrigeratingappliances2019`,
-   `professionalrefrigeratedstoragecabinets`, `televisions`, `Televisions`,
+   `refrigeratingappliances`, `refrigeratingappliances2019`, `televisions`, `Televisions`,
    `electronicdisplays`. Restreindre l'import à ces groupes est un levier direct.
 
 ### 9.2 Mesures (Ops, lecture seule, prod)
@@ -762,7 +776,8 @@ GET eprel-products/_search
 
 Attendu : le classement des index par taille, la taille moyenne d'un document produit
 (`pri.store.size` / `docs.count`), la marge de champs restante, la part d'`eprel-products`
-hors des 15 groupes de la section 9.1.
+hors des 14 groupes de la section 9.1 (`professionalrefrigeratedstoragecabinets` retiré de
+`refrigerator` par GOU-3313).
 
 B. Identifiants (P0-9) :
 

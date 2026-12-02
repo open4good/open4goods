@@ -28,8 +28,8 @@ public record AffiliationPartnerDto(
                 example = "https://cdn.open4goods.org/logo/Leroy Merlin", format = "uri")
         String logoUrl,
 
-        @Schema(description = "Computed favicon URL served by the front API.",
-                example = "https://cdn.open4goods.org/favicon?url=Leroy Merlin", format = "uri")
+        @Schema(description = "Favicon proxy URL built from the partner portal domain; null when no valid domain is known.",
+                example = "/api/favicon?url=https://www.leroymerlin.fr", format = "uri")
         String faviconUrl,
 
         @Schema(description = "ISO 3166-1 alpha-2 country codes where the partner operates.",

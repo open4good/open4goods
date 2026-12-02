@@ -45,17 +45,6 @@ export interface ApproveQuestionRequest {
   domainLanguage: ApproveQuestionDomainLanguageEnum
 }
 
-export interface RetryQuestionRequest {
-  /**
-   * Request id
-   */
-  id: string
-  /**
-   * Language driving localisation of textual fields (French only for now).
-   */
-  domainLanguage: RetryQuestionDomainLanguageEnum
-}
-
 export interface GetQuestionForReviewRequest {
   /**
    * Request id
@@ -83,7 +72,7 @@ export interface ListPendingQuestionsRequest {
   /**
    * Workflow status to list, awaiting_review by default
    */
-  status?: string
+  status?: ListPendingQuestionsStatusEnum
 }
 
 export interface RegenerateQuestionRequest {
@@ -114,6 +103,17 @@ export interface RejectQuestionRequest {
    *
    */
   questionRejectRequestDto: QuestionRejectRequestDto
+}
+
+export interface RetryQuestionRequest {
+  /**
+   * Request id
+   */
+  id: string
+  /**
+   * Language driving localisation of textual fields (French only for now).
+   */
+  domainLanguage: RetryQuestionDomainLanguageEnum
 }
 
 /**
@@ -408,102 +408,6 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
   }
 
   /**
-   * Creates request options for retryQuestion without sending the request
-   */
-  async retryQuestionRequestOpts(
-    requestParameters: RetryQuestionRequest
-  ): Promise<runtime.RequestOpts> {
-    if (requestParameters['id'] == null) {
-      throw new runtime.RequiredError(
-        'id',
-        'Required parameter "id" was null or undefined when calling retryQuestion().'
-      )
-    }
-
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling retryQuestion().'
-      )
-    }
-
-    const queryParameters: any = {}
-
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {}
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters['Authorization'] =
-        'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
-    }
-    if (this.configuration && this.configuration.accessToken) {
-      const token = this.configuration.accessToken
-      const tokenString = await token('bearerAuth', [])
-
-      if (tokenString) {
-        headerParameters['Authorization'] = `Bearer ${tokenString}`
-      }
-    }
-
-    let urlPath = `/questions/editor/{id}/retry`
-    urlPath = urlPath.replace(
-      '{id}',
-      encodeURIComponent(String(requestParameters['id']))
-    )
-
-    return {
-      path: urlPath,
-      method: 'POST',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Publishes the page, notifies the visitor once by email when an address was given, then deletes it.
-   * Put a failed request back in the queue
-   */
-  async retryQuestionRaw(
-    requestParameters: RetryQuestionRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<QuestionEditorDetailDto>> {
-    const requestOptions =
-      await this.retryQuestionRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
-
-    return new runtime.JSONApiResponse(response, jsonValue =>
-      QuestionEditorDetailDtoFromJSON(jsonValue)
-    )
-  }
-
-  /**
-   * Publishes the page, notifies the visitor once by email when an address was given, then deletes it.
-   * Put a failed request back in the queue
-   */
-  async retryQuestion(
-    requestParameters: RetryQuestionRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<QuestionEditorDetailDto> {
-    const response = await this.retryQuestionRaw(
-      requestParameters,
-      initOverrides
-    )
-    return await response.value()
-  }
-
-  /**
    * Creates request options for regenerateQuestion without sending the request
    */
   async regenerateQuestionRequestOpts(
@@ -718,6 +622,102 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
     )
     return await response.value()
   }
+
+  /**
+   * Creates request options for retryQuestion without sending the request
+   */
+  async retryQuestionRequestOpts(
+    requestParameters: RetryQuestionRequest
+  ): Promise<runtime.RequestOpts> {
+    if (requestParameters['id'] == null) {
+      throw new runtime.RequiredError(
+        'id',
+        'Required parameter "id" was null or undefined when calling retryQuestion().'
+      )
+    }
+
+    if (requestParameters['domainLanguage'] == null) {
+      throw new runtime.RequiredError(
+        'domainLanguage',
+        'Required parameter "domainLanguage" was null or undefined when calling retryQuestion().'
+      )
+    }
+
+    const queryParameters: any = {}
+
+    if (requestParameters['domainLanguage'] != null) {
+      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {}
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters['Authorization'] =
+        'Basic ' +
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
+    }
+    if (this.configuration && this.configuration.accessToken) {
+      const token = this.configuration.accessToken
+      const tokenString = await token('bearerAuth', [])
+
+      if (tokenString) {
+        headerParameters['Authorization'] = `Bearer ${tokenString}`
+      }
+    }
+
+    let urlPath = `/questions/editor/{id}/retry`
+    urlPath = urlPath.replace(
+      '{id}',
+      encodeURIComponent(String(requestParameters['id']))
+    )
+
+    return {
+      path: urlPath,
+      method: 'POST',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Clears the failure reason and the attempts counter, then queues the request again.
+   * Put a failed request back in the queue
+   */
+  async retryQuestionRaw(
+    requestParameters: RetryQuestionRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<QuestionEditorDetailDto>> {
+    const requestOptions =
+      await this.retryQuestionRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      QuestionEditorDetailDtoFromJSON(jsonValue)
+    )
+  }
+
+  /**
+   * Clears the failure reason and the attempts counter, then queues the request again.
+   * Put a failed request back in the queue
+   */
+  async retryQuestion(
+    requestParameters: RetryQuestionRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<QuestionEditorDetailDto> {
+    const response = await this.retryQuestionRaw(
+      requestParameters,
+      initOverrides
+    )
+    return await response.value()
+  }
 }
 
 /**
@@ -747,6 +747,22 @@ export const ListPendingQuestionsDomainLanguageEnum = {
 } as const
 export type ListPendingQuestionsDomainLanguageEnum =
   (typeof ListPendingQuestionsDomainLanguageEnum)[keyof typeof ListPendingQuestionsDomainLanguageEnum]
+/**
+ * @export
+ */
+export const ListPendingQuestionsStatusEnum = {
+  AwaitingReview: 'awaiting_review',
+  Failed: 'failed',
+  Submitted: 'submitted',
+  GrillReady: 'grill_ready',
+  GrillAnswered: 'grill_answered',
+  Generating: 'generating',
+  Published: 'published',
+  Rejected: 'rejected',
+  Expired: 'expired',
+} as const
+export type ListPendingQuestionsStatusEnum =
+  (typeof ListPendingQuestionsStatusEnum)[keyof typeof ListPendingQuestionsStatusEnum]
 /**
  * @export
  */

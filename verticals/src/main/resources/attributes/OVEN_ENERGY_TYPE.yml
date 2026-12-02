@@ -22,7 +22,6 @@ parser:
     - "ELECTRIQUE"
     - "INDUCTION"
     - "GAZ"
-    - "VAPEUR"
     - "MICRO-ONDES"
     - "VITRO"
     - "BOIS"

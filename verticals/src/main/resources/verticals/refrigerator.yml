@@ -20,7 +20,6 @@ referentials:
   eprel:
     - group: "refrigeratingappliances"
     - group: "refrigeratingappliances2019"
-    - group: "professionalrefrigeratedstoragecabinets"
 
 parsers:
   # Unit inference range of the weight parser, kept equal to bounds.WEIGHT.
@@ -49,7 +48,6 @@ icecatTaxonomyId: -1
 eprelGroupNames:
   - refrigeratingappliances
   - refrigeratingappliances2019
-  - professionalrefrigeratedstoragecabinets
 
 # Absolute path to the vertical image (should be hosted on nudger to avoid recaching failures).
 verticalImage: https://nudger.fr/images/verticals/refrigerator.png
@@ -4889,6 +4887,19 @@ excludingTokensFromCategoriesMatching:
   - PORTE-SAVON
   - COFFRE DE CHANTIER
   - MACHINES A GLACONS
+
+# Title rule (GOU-3313): the vertical is dropped when more than half of the distinct offer names (upper case, no accent)
+# contain one of these Java regular expressions, unless the EPREL group belongs to the vertical. Regulation 2019/2016
+# excludes mobile refrigerating appliances (extra-low voltage or fuel, even with a mains adapter), whatever their volume:
+# cool boxes, 12 V and vehicle fridges, thermoelectric beauty fridges. Mini-bars stay: a "glaciere" sold for a bedroom
+# ("pour chambre", "de chambre") and a fridge of 20 L or more that lists cosmetics among its uses are kept.
+# Replay of 2026-12-01: verticals/README.md.
+excludingPatternsFromTitles:
+  - '^(?!.*\b(POUR|DE) CHAMBRE\b).*\bGLACIERE\b'
+  - '^(?!.*\b([2-9]\d|\d{3,}) ?(L|LITRES?)\b).*\bCOSMETIQUE'
+  - '\bSKINCARE\b'
+  - '\b12 ?(/ ?24 ?)?V(OLTS?)?\b'
+  - '\bVOITURE\b'
 
 ####################################################################################
 # Product classification from categories (samples, will be overridden post-generation)

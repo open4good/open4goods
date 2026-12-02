@@ -275,4 +275,76 @@ describe('TheArticle.vue', () => {
       false
     )
   })
+
+  describe('with the parsed document (MDC chain, GOU-3260)', () => {
+    const html =
+      '<h2 id="un">Un</h2>\n<p>Hello <strong>world</strong>!</p>\n<h2 id="deux">Deux</h2>\n<div data-product-widget="tv|tv_55_inches|3"></div>\n<h2 id="trois">Trois</h2>\n<p>Voir <a href="/blog/autre">cet article</a>.</p>\n'
+    const document = {
+      body: {
+        type: 'minimark',
+        value: [
+          ['h2', { id: 'un' }, 'Un'],
+          ['p', {}, 'Hello ', ['strong', {}, 'world'], '!'],
+          ['h2', { id: 'deux' }, 'Deux'],
+          [
+            'guide-product-grid',
+            { vertical: 'tv', subcategory: 'tv_55_inches', top: '3' },
+          ],
+          ['guide-product-grid', { vertical: 'Not valid!' }],
+          ['h2', { id: 'trois' }, 'Trois'],
+          [
+            'p',
+            {},
+            'Voir ',
+            ['a', { href: '/blog/autre' }, 'cet article'],
+            '.',
+          ],
+        ],
+        toc: {
+          links: [
+            { id: 'un', depth: 2, text: 'Un' },
+            { id: 'deux', depth: 2, text: 'Deux' },
+            { id: 'trois', depth: 2, text: 'Trois' },
+          ],
+        },
+      },
+    }
+
+    test('renders the body, its widgets and its table of contents from the document', async () => {
+      const wrapper = await mountComponent({ body: undefined, document })
+
+      const body = wrapper.get('[data-test="article-body"]')
+      expect(body.get('h2#un').text()).toBe('Un')
+      expect(body.text()).toContain('Hello world!')
+      expect(body.get('a[href="/blog/autre"]').text()).toBe('cet article')
+      const widgets = body.findAll('.guide-product-grid-stub')
+      expect(widgets).toHaveLength(1)
+      expect(widgets[0]!.attributes()).toMatchObject({
+        'data-vertical': 'tv',
+        'data-subcategory': 'tv_55_inches',
+        'data-top': '3',
+        'data-offers': 'true',
+        'data-see-all': 'true',
+      })
+      expect(
+        wrapper
+          .get('[data-test="article-toc-rail"]')
+          .findAll('button')
+          .map(button => button.text())
+      ).toEqual(['Un', 'Deux', 'Trois'])
+      expect(wrapper.find('[data-test="article-reading-time"]').exists()).toBe(
+        true
+      )
+    })
+
+    test('derives the description fallback as the HTML chain does', async () => {
+      await mountComponent({ summary: '', body: html })
+      const fromHtml = seoMetaSpy.mock.calls.at(-1)?.[0].description.value
+      await mountComponent({ summary: '', body: undefined, document })
+      const fromDocument = seoMetaSpy.mock.calls.at(-1)?.[0].description.value
+
+      expect(fromHtml).toBe('Un Hello world ! Deux Trois Voir cet article .')
+      expect(fromDocument).toBe(fromHtml)
+    })
+  })
 })

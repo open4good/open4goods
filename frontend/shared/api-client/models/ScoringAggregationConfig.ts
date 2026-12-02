@@ -21,14 +21,10 @@ import { mapValues } from '../runtime'
 export interface ScoringAggregationConfig {
   /**
    *
-   * @type {{ [key: string]: number; }}
-   * @memberof ScoringAggregationConfig
    */
   globalScore?: { [key: string]: number }
   /**
    *
-   * @type {{ [key: string]: { [key: string]: number; }; }}
-   * @memberof ScoringAggregationConfig
    */
   scores?: { [key: string]: { [key: string]: number } }
 }

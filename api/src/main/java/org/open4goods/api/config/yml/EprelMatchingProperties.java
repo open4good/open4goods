@@ -62,7 +62,10 @@ public class EprelMatchingProperties {
 			List.of("Whirlpool", "Hotpoint", "Ariston", "Indesit"),
 			List.of("Candy", "Hoover", "Rosieres"),
 			List.of("Brandt", "Fagor", "De Dietrich", "Sauter"),
-			List.of("Smart Tech", "Smartek")));
+			List.of("Smart Tech", "Smartek"),
+			List.of("Linarie", "LeCepage"),
+			List.of("Koenig", "H.Koenig", "Les Petits Champs", "Maison Cavist"),
+			List.of("Climadiff", "Avintage")));
 
 	/**
 	 * Catalogue brands that name no manufacturer (marketplace sellers, placeholders), compared in compact form; a

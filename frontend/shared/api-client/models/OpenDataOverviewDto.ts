@@ -21,20 +21,14 @@ import { mapValues } from '../runtime'
 export interface OpenDataOverviewDto {
   /**
    * Rows of the GTIN and ISBN files (sum of the manifest rows), formatted using the requested locale; null when unknown.
-   * @type {string}
-   * @memberof OpenDataOverviewDto
    */
   totalProductCount?: string | null
   /**
    * Number of GTIN and ISBN datasets listed in the manifest, formatted using the requested locale; null when unknown.
-   * @type {string}
-   * @memberof OpenDataOverviewDto
    */
   datasetCount?: string | null
   /**
    * Size of the GTIN and ISBN zips combined (sum of the manifest bytes), formatted using the requested locale; null when unknown.
-   * @type {string}
-   * @memberof OpenDataOverviewDto
    */
   totalDatasetSize?: string | null
 }
@@ -61,11 +55,23 @@ export function OpenDataOverviewDtoFromJSONTyped(
   }
   return {
     totalProductCount:
-      json['totalProductCount'] == null ? undefined : json['totalProductCount'],
+      json['totalProductCount'] === undefined
+        ? undefined
+        : json['totalProductCount'] === null
+          ? null
+          : json['totalProductCount'],
     datasetCount:
-      json['datasetCount'] == null ? undefined : json['datasetCount'],
+      json['datasetCount'] === undefined
+        ? undefined
+        : json['datasetCount'] === null
+          ? null
+          : json['datasetCount'],
     totalDatasetSize:
-      json['totalDatasetSize'] == null ? undefined : json['totalDatasetSize'],
+      json['totalDatasetSize'] === undefined
+        ? undefined
+        : json['totalDatasetSize'] === null
+          ? null
+          : json['totalDatasetSize'],
   }
 }
 

@@ -21,32 +21,22 @@ import { mapValues } from '../runtime'
 export interface ProductSourcedAttributeDto {
   /**
    * Datasource providing the attribute
-   * @type {string}
-   * @memberof ProductSourcedAttributeDto
    */
   datasourceName?: string
   /**
    * Attribute value
-   * @type {string}
-   * @memberof ProductSourcedAttributeDto
    */
   value?: string
   /**
    * Attribute language when provided
-   * @type {string}
-   * @memberof ProductSourcedAttributeDto
    */
   language?: string | null
   /**
    * Icecat taxonomy identifier for the attribute
-   * @type {number}
-   * @memberof ProductSourcedAttributeDto
    */
   icecatTaxonomyId?: number | null
   /**
    * Attribute label provided by the datasource
-   * @type {string}
-   * @memberof ProductSourcedAttributeDto
    */
   name?: string | null
 }
@@ -77,10 +67,24 @@ export function ProductSourcedAttributeDtoFromJSONTyped(
     datasourceName:
       json['datasourceName'] == null ? undefined : json['datasourceName'],
     value: json['value'] == null ? undefined : json['value'],
-    language: json['language'] == null ? undefined : json['language'],
+    language:
+      json['language'] === undefined
+        ? undefined
+        : json['language'] === null
+          ? null
+          : json['language'],
     icecatTaxonomyId:
-      json['icecatTaxonomyId'] == null ? undefined : json['icecatTaxonomyId'],
-    name: json['name'] == null ? undefined : json['name'],
+      json['icecatTaxonomyId'] === undefined
+        ? undefined
+        : json['icecatTaxonomyId'] === null
+          ? null
+          : json['icecatTaxonomyId'],
+    name:
+      json['name'] === undefined
+        ? undefined
+        : json['name'] === null
+          ? null
+          : json['name'],
   }
 }
 

@@ -21,56 +21,38 @@ import { mapValues } from '../runtime'
 export interface ContactRequestDto {
   /**
    * Full name of the person submitting the form.
-   * @type {string}
-   * @memberof ContactRequestDto
    */
   name: string
   /**
    * Email address of the sender.
-   * @type {string}
-   * @memberof ContactRequestDto
    */
   email: string
   /**
    * Message written by the sender.
-   * @type {string}
-   * @memberof ContactRequestDto
    */
   message: string
   /**
    * Token returned by the hCaptcha widget.
-   * @type {string}
-   * @memberof ContactRequestDto
    */
   hCaptchaResponse: string
   /**
    * Identifier of the mail template to use for composing the email.
-   * @type {string}
-   * @memberof ContactRequestDto
    */
   templateId?: string
   /**
    * Optional subject override when the template is not available.
-   * @type {string}
-   * @memberof ContactRequestDto
    */
   subject?: string
   /**
    * Frontend route from which the request originates.
-   * @type {string}
-   * @memberof ContactRequestDto
    */
   sourceRoute?: string
   /**
    * Component or page identifier initiating the request.
-   * @type {string}
-   * @memberof ContactRequestDto
    */
   sourceComponent?: string
   /**
    * Human readable page title that initiated the request.
-   * @type {string}
-   * @memberof ContactRequestDto
    */
   sourcePage?: string
 }
@@ -84,7 +66,12 @@ export function instanceOfContactRequestDto(
   if (!('name' in value) || value['name'] === undefined) return false
   if (!('email' in value) || value['email'] === undefined) return false
   if (!('message' in value) || value['message'] === undefined) return false
-  if (!('hCaptchaResponse' in value) || value['hCaptchaResponse'] === undefined)
+  if (
+    (!('hCaptchaResponse' in (value as Record<string, any>)) &&
+      !('h-captcha-response' in (value as Record<string, any>))) ||
+    ((value as Record<string, any>)['hCaptchaResponse'] === undefined &&
+      (value as Record<string, any>)['h-captcha-response'] === undefined)
+  )
     return false
   return true
 }

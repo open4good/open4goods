@@ -21,14 +21,10 @@ import { mapValues } from '../runtime'
 export interface ScoreScaleDto {
   /**
    * Minimum value for the normalized score scale.
-   * @type {number}
-   * @memberof ScoreScaleDto
    */
   min?: number
   /**
    * Maximum value for the normalized score scale.
-   * @type {number}
-   * @memberof ScoreScaleDto
    */
   max?: number
 }

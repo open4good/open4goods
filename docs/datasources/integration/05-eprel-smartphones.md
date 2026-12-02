@@ -330,7 +330,7 @@ Champs `Product` : aucun nouveau, hors `sourceAttributions` (P0-4). `eprelDatas`
     pas une PR. Liste à mettre (union des `eprelGroupNames` des verticales) : `televisions`,
     `electronicdisplays`, `ovens`, `washingmachines2019`, `washingmachines`, `washerdriers2019`,
     `dishwashers2019`, `dishwashers`, `refrigeratingappliances`, `refrigeratingappliances2019`,
-    `professionalrefrigeratedstoragecabinets`, `airconditioners`, `smartphonestablets20231669`.
+    `airconditioners`, `smartphonestablets20231669`.
     Ou laisser la liste vide, comme en prod.
 
 ## 6. Planification et volumétrie

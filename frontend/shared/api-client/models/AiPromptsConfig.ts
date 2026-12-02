@@ -29,20 +29,14 @@ import {
 export interface AiPromptsConfig {
   /**
    *
-   * @type {boolean}
-   * @memberof AiPromptsConfig
    */
   override?: boolean
   /**
    *
-   * @type {string}
-   * @memberof AiPromptsConfig
    */
   rootPrompt?: string
   /**
    *
-   * @type {Array<LegacyPromptConfig>}
-   * @memberof AiPromptsConfig
    */
   prompts?: Array<LegacyPromptConfig>
 }

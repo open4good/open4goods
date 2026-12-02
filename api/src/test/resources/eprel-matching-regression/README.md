@@ -43,3 +43,6 @@ in production). Extracted on 01/12/2026 from `products-moustik` (MODEL, alternat
 SKUs reduced to a few entries) and `eprel-products` (records added to `eprel-records.json`). Candidates: the
 records the strategy named in the annex returns (exact term, compact regexp, prefix, contains).
 
+GOU-3422 adds 3 `wine-cooler` cases (picks 1 to 3, numbered in this file, not in the annex), one per brand group
+proven on 02/12/2026 in `products-moustik` and `eprel-products`: Linarie / LeCepage, Koenig / Les Petits Champs,
+Climadiff / Avintage.

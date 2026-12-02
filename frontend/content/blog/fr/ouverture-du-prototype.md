@@ -12,7 +12,7 @@ published: true
 image: /images/blog/ouverture-du-prototype/nudger-first-blog.png
 ---
 
-![](https://lh7-us.googleusercontent.com/fQa_Ut18ltA4P1DgKrp16iJZaB9zen2mmsWaE67_C5V4cMEwIVZWkR7Du8ORLTp9wI9qBytAj2TJCkfVqHFjpzaLZi_EMPl4zK_plaQ_v66XbVyFX3vUW3AUrnWKC1HtN1RUf12-YsEb47a7Bxrfnbs)
+![Nudger.fr, votre comparateur d'achat, bon pour la planète : newsletter des Nudgers du vendredi 26 janvier](nudger-first-blog.png)
 
 
 
@@ -48,8 +48,6 @@ Toute l'équipe Nudger est mobilisée autour de plusieurs priorités :
 
 Le nudge (" coup de coude " ou " coup de pouce " en français), vise à inciter des individus ou l'ensemble d'un groupe humain à changer tels comportements ou à faire certains choix sans les mettre sous contrainte, obligation ni menace de sanction.
 
-
-![](https://lh7-us.googleusercontent.com/CDYFMBwz10o8f0t043AxOCCKBpo7ssbWCORDc8xeRP4Nna-2wOFi8Wj03KHrzKVcIh26di_rpg5McUwv_DrTVLz74hXyYIGkGCjAWBUxQG1de7dZabLXGVPugUbncEPBus4QchL0pPMCAWHrPc0tGHk)
 
 
 ---

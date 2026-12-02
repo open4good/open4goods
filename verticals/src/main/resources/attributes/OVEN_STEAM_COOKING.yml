@@ -1,0 +1,73 @@
+# OVEN_STEAM_COOKING — Steam cooking (Cuisson vapeur), OUI/NON (GOU-3349): steam, combi steam or steam-assisted oven.
+# Read from Icecat, else derived (valueDerivation). Steam cleaning is not steam cooking.
+key: "OVEN_STEAM_COOKING"
+userBetterIs: "GREATER"
+impactBetterIs: "GREATER"
+faIcon: "mdi-pot-steam"
+name:
+  default: "Steam cooking"
+  fr: "Cuisson vapeur"
+filteringType: "TEXT"
+asScore: false
+synonyms:
+  all:
+    - "CUISSON VAPEUR"
+    - "MODE CUISSON VAPEUR"
+    - "FONCTION VAPEUR"
+    - "STEAM COOKING"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: true
+  # Icecat MODE CUISSON VAPEUR: "Manual steam", "Steam assisted" or "Not supported"
+  tokenMatch:
+    - "OUI"
+    - "NON"
+    - "STEAM"
+mappings:
+  "TRUE": "OUI"
+  "FALSE": "NON"
+  "Y": "OUI"
+  "N": "NON"
+  "YES": "OUI"
+  "NO": "NON"
+  "NOT SUPPORTED": "NON"
+  "STEAM": "OUI"
+# Only when no datasource gives a value; no signal, no value (NON is never deduced). Patterns: no accents, any case.
+valueDerivation:
+  value: "OUI"
+  # ENERGIE = VAPEUR (no longer an OVEN_ENERGY_TYPE), THEME "Four Vapeur", "Combi steam", Whirlpool "Steamsense"
+  attributes:
+    - "OVEN_COOKING_MODES"
+    - "OVEN_ENERGY_TYPE"
+    - "TYPE_DE_PRODUIT"
+    - "THEME"
+    - "METHODE DE CUISSON AU FOUR"
+    - "TECHNOLOGIES WHIRLPOOL (CUISSON)"
+  attributePatterns:
+    - "\\bVAPEUR\\b"
+    - "STEAM"
+  # "... > FOUR ENCASTRABLE > FOUR VAPEUR", "... > FOUR MIXTE VAPEUR"
+  categoryPatterns:
+    - "\\bFOURS? (MIXTES? |COMBINES? )?(A )?VAPEUR\\b"
+    - "\\bCOMBI[- ]?VAPEUR\\b"
+  # Strict expressions, in two distinct titles: one merchant sells a Moulinex Delicio as "Four Mixte Vapeur"
+  titlePatterns:
+    - "\\bFOURS? (ENCASTRABLES? |MIXTES? |COMBINES? )?(A )?VAPEUR\\b"
+    - "\\bCOMPACTS? VAPEUR\\b"
+    - "\\bVAPEUR COMPACTS?\\b"
+    - "\\bCOMBINES? (COMPACTS? )?(A )?VAPEUR\\b"
+    - "\\bCOMBI[- ]?VAPEUR\\b"
+    - "\\b(FONCTIONS?|CUISSONS?|AJOUTS?) (DE |A LA |A |PAR )?VAPEUR\\b"
+    - "\\bSTEAM ?\\+"
+    - "\\b(STEAM ?BAKE|STEAM ?CRISP|MULTI ?STEAM|STEAM ?PRO|STEAMIFY|STEAM ?ADD|FULL ?STEAM|STEAM ?BOOST|STEAM ?COOKING|COMBI ?STEAM)"
+  minTitles: 2
+  # Steam cleaning
+  excludedPatterns:
+    - "\\bNETTOYAGES? (A LA |A |PAR (LA )?)?VAPEUR\\b"
+    - "\\bVAPOR ?CLEAN"
+    - "\\bSTEAM ?SHINE"
+    - "\\bSTEAM ?CLEAN"
+    - "\\bSIMPLY ?STEAM"

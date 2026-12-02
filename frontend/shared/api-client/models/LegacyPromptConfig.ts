@@ -21,14 +21,10 @@ import { mapValues } from '../runtime'
 export interface LegacyPromptConfig {
   /**
    *
-   * @type {string}
-   * @memberof LegacyPromptConfig
    */
   key?: string
   /**
    *
-   * @type {string}
-   * @memberof LegacyPromptConfig
    */
   prompt?: string
 }

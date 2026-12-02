@@ -1,6 +1,6 @@
 import { getQuery, getRequestHeader } from 'h3'
 
-import type { PageDto } from '~~/shared/api-client'
+import type { BlogPostPage } from '~~/shared/utils/blog-post'
 import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
 
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
@@ -9,10 +9,10 @@ import { listBlogDocs, toBlogPostDto } from '../../utils/blog-content'
 /**
  * Blog articles API endpoint, served from the `blog` Nuxt Content collection
  * (frontend/content/blog) instead of XWiki via front-api's PostsController.
- * Response shape (PageDto<BlogPostDto>) is unchanged so useBlog.ts and every
+ * Response shape (BlogPostPage) is unchanged so useBlog.ts and every
  * downstream component keep working without modification.
  */
-export default defineEventHandler(async (event): Promise<PageDto> => {
+export default defineEventHandler(async (event): Promise<BlogPostPage> => {
   setDomainLanguageCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
 
   // Resolved for parity with the other blog routes and future domainLanguage-driven

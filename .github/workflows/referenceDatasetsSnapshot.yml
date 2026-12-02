@@ -1,0 +1,101 @@
+name: 📸 Reference datasets snapshot
+run-name: 📸 Reference datasets snapshot ${{ inputs.env }} by @${{ github.actor }}
+
+# Read only: GET /reference-datasets of the api (settings, state and last 5 reports of each reference source, kept in
+# memory until the api restarts) with the environment's admin key, saved as a JSON artifact (GOU-3356). The api is
+# called on its host through SSH, on the loopback: the public vhost is behind Caddy's basic auth, which takes the
+# Authorization header (GOU-3358). No POST, no restart, no deploy concurrency group.
+# Procedure: docs/operations/reference-datasets-snapshot.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "GitHub Environment whose api is read"
+        required: true
+        default: beta
+        type: choice
+        options: [beta]
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.env }}
+    timeout-minutes: 5
+    env:
+      TARGET_ENV: ${{ inputs.env }}
+
+    steps:
+      - name: 📥 GET /reference-datasets
+        id: read
+        shell: bash
+        env:
+          # api `admin-key` (docs/operations/prod-service-secrets.md); masked by GitHub, only sent on stdin.
+          O4G_INTERNAL_API_KEY: ${{ secrets.O4G_INTERNAL_API_KEY }}
+          # Same SSH secrets as the deploys and serviceSecrets.yml.
+          DEPLOY_SSH_HOST: ${{ inputs.env == 'prod' && secrets.REMOTE_HOST || secrets.REMOTE_BETA_HOST }}
+          DEPLOY_SSH_USER: ${{ inputs.env == 'prod' && secrets.REMOTE_USER || secrets.REMOTE_BETA_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          case "${TARGET_ENV}" in
+            beta) ;;
+            *) echo "::error::Unsupported environment ${TARGET_ENV}"; exit 1 ;;
+          esac
+          for name in O4G_INTERNAL_API_KEY DEPLOY_SSH_HOST DEPLOY_SSH_USER DEPLOY_SSH_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret for ${name} is missing from environment ${TARGET_ENV}"
+              exit 1
+            fi
+          done
+          url=http://127.0.0.1:8081/reference-datasets
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "${ssh_dir}"' EXIT
+          (umask 077 && printf '%s\n' "${DEPLOY_SSH_KEY}" > "${ssh_dir}/id")
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          file="reference-datasets-${stamp}.json"
+          # The header goes through ssh's stdin to the remote curl (printf is a builtin): the key is in no command line,
+          # URL nor log, and the loopback call skips Caddy. The remote curl appends the HTTP status as a last line.
+          printf 'Authorization: %s\n' "${O4G_INTERNAL_API_KEY}" \
+            | ssh -i "${ssh_dir}/id" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+                -o UserKnownHostsFile="${ssh_dir}/known_hosts" -o ConnectTimeout=20 \
+                "${DEPLOY_SSH_USER}@${DEPLOY_SSH_HOST}" \
+                "curl -sS --max-time 60 -H @- -w '\n%{http_code}' '${url}'" > "${ssh_dir}/raw" \
+            || { echo "::error::GET ${url} on the ${TARGET_ENV} host failed (ssh or curl)"; exit 1; }
+          status=$(tail -n 1 "${ssh_dir}/raw")
+          head -n -1 "${ssh_dir}/raw" > "${file}"
+          if [ "${status}" != 200 ]; then
+            echo "::error::GET ${url} answered HTTP ${status}, expected 200"
+            exit 1
+          fi
+          if ! jq -e 'type == "array"' "${file}" > /dev/null; then
+            echo "::error::GET ${url} did not answer a JSON array"
+            exit 1
+          fi
+          if ! jq -e 'length > 0' "${file}" > /dev/null; then
+            echo "::error::GET ${url} answered no source"
+            exit 1
+          fi
+          echo "file=${file}" >> "${GITHUB_OUTPUT}"
+          echo "name=reference-datasets-${TARGET_ENV}-${stamp}" >> "${GITHUB_OUTPUT}"
+          {
+            echo "### Reference datasets (${TARGET_ENV}, ${stamp})"
+            echo
+            echo "| Source | enabled | state | Reports | Last report: dryRun, finishedAt, error |"
+            echo "| --- | --- | --- | --- | --- |"
+            jq -r '.[] | "| \(.id) | \(.enabled) | \(.state) | \(.lastReports | length) | "
+              + (if (.lastReports | length) > 0
+                 then (.lastReports[0] | "\(.dryRun), \(.finishedAt // "running"), \(.error // "none" | gsub("[|\r\n]"; " "))")
+                 else "none" end) + " |"' "${file}"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: 📦 Upload the JSON
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ steps.read.outputs.name }}
+          path: ${{ steps.read.outputs.file }}
+          retention-days: 30
+          if-no-files-found: error

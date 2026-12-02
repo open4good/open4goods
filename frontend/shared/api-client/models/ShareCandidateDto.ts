@@ -29,44 +29,30 @@ import {
 export interface ShareCandidateDto {
   /**
    * Identifier of the product (GTIN or slug)
-   * @type {string}
-   * @memberof ShareCandidateDto
    */
   productId?: string
   /**
    * Candidate display name
-   * @type {string}
-   * @memberof ShareCandidateDto
    */
   name?: string
   /**
    * Preferred image for the candidate
-   * @type {string}
-   * @memberof ShareCandidateDto
    */
   image?: string
   /**
    * Eco score when available
-   * @type {number}
-   * @memberof ShareCandidateDto
    */
   ecoScore?: number
   /**
    * Environmental impact score when available
-   * @type {number}
-   * @memberof ShareCandidateDto
    */
   impactScore?: number
   /**
    * Best indexed price without triggering live scraping
-   * @type {ProductAggregatedPriceDto}
-   * @memberof ShareCandidateDto
    */
   bestPrice?: ProductAggregatedPriceDto
   /**
    * Confidence score associated to the match
-   * @type {number}
-   * @memberof ShareCandidateDto
    */
   confidence?: number
 }

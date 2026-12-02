@@ -3,6 +3,7 @@ import { useNuxtApp } from '#imports'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GuideProductGrid from './GuideProductGrid.vue'
+import { deserializeCategoryHashState } from '~/utils/_category-filter-state'
 
 const trackEventMock = vi.hoisted(() => vi.fn())
 const fetchCategoryByIdMock = vi.hoisted(() => vi.fn())
@@ -102,6 +103,24 @@ describe('GuideProductGrid', () => {
           ],
         },
       ],
+      subsets: [
+        {
+          id: 'capacity_standard',
+          group: 'capacity',
+          criterias: [
+            {
+              field: 'attributes.indexed.PLACE_SETTINGS.numericValue',
+              operator: 'GREATER_THAN_OR_EQUAL',
+              value: '10',
+            },
+            {
+              field: 'attributes.indexed.PLACE_SETTINGS.numericValue',
+              operator: 'LOWER_THAN',
+              value: '14',
+            },
+          ],
+        },
+      ],
     }
     beforeEach(() => {
       fetchCategoryByIdMock.mockResolvedValue(subCategoryCategory)
@@ -132,6 +151,41 @@ describe('GuideProductGrid', () => {
       ])
       expect(body.sort.sorts[0].order).toBe('desc')
       expect(wrapper.exists()).toBe(true)
+    })
+
+    it('resolves a vertical subset id to its criteria (GOU-3343)', async () => {
+      fetchMock.mockResolvedValue({
+        products: { data: [{ gtin: 1, identity: {} }] },
+      })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        props: {
+          vertical: 'dishwasher-subset',
+          subcategory: 'capacity_standard',
+        },
+      })
+      await flushPromises()
+
+      const searches = fetchMock.mock.calls.filter(
+        c => c[0] === '/api/products/cards'
+      )
+      expect(searches).toHaveLength(1)
+      expect(searches[0]![1].body.filters.filters).toEqual([
+        {
+          field: 'attributes.indexed.PLACE_SETTINGS.numericValue',
+          operator: 'range',
+          min: 10,
+          max: 14,
+          maxExclusive: true,
+        },
+        { field: 'offersCount', operator: 'range', min: 1 },
+      ])
+      const href = wrapper
+        .find('a[data-widget-target="see-all"]')
+        .attributes('href')
+      expect(href).toMatch(/^\/lave-vaisselle#state-/)
+      expect(
+        deserializeCategoryHashState(href!.split('#')[1])?.activeSubsets
+      ).toEqual(['capacity_standard'])
     })
 
     it('renders nothing and warns for an unknown subcategory', async () => {

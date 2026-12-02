@@ -29,26 +29,18 @@ import {
 export interface ProductClassifiedAttributeGroupDto {
   /**
    * Localized display name of the feature group
-   * @type {string}
-   * @memberof ProductClassifiedAttributeGroupDto
    */
   name?: string
   /**
    * All attributes associated with the feature group
-   * @type {Array<ProductAttributeDto>}
-   * @memberof ProductClassifiedAttributeGroupDto
    */
   attributes?: Array<ProductAttributeDto>
   /**
    * Attributes flagged as features in the Icecat taxonomy
-   * @type {Array<ProductAttributeDto>}
-   * @memberof ProductClassifiedAttributeGroupDto
    */
   features?: Array<ProductAttributeDto>
   /**
    * Attributes flagged as unfeatures in the Icecat taxonomy
-   * @type {Array<ProductAttributeDto>}
-   * @memberof ProductClassifiedAttributeGroupDto
    */
   unFeatures?: Array<ProductAttributeDto>
 }

@@ -178,6 +178,22 @@ python3 scripts/check_beta_product_pages.py --base-url https://nudger.fr --delay
 2. Suivre le run jusqu'à son résultat (`gh run watch`) et reporter un échec
    sur l'issue.
 
+## Release notes de la prod : PR `release-notes/<version>` (GOU-3341)
+
+`main` n'accepte plus de push direct (merge queue, ruleset GOU-3132). La
+dernière étape de `releaseDeployProd.yml`, en `continue-on-error`, pousse les
+notes de la version sur `release-notes/<version>` et ouvre une PR vers `main` :
+son échec ne bloque jamais le déploiement. Le frontend liste les notes
+présentes sur `main` (`frontend/server/utils/releases.ts`) : merge cette PR
+avant la release suivante. Ouverte avec `GITHUB_TOKEN`, elle ne lance aucun
+workflow : ferme-la puis rouvre-la pour lancer `PR gate`, puis ajoute-la à la
+merge queue.
+
+Relancer une release taguée sur le même SHA :
+`gh workflow run releaseDeployProd.yml --ref main -f ref=refs/tags/<tag>`. La
+forme `refs/tags/` garde les notes et la GitHub Release de ce tag ; le build
+fait le checkout de ce ref, pas de `main`.
+
 ## Contrôles de PR : `PR gate` (GOU-3081)
 
 Un seul workflow, `.github/workflows/pr-gate.yml`, tourne sur **toute** PR vers

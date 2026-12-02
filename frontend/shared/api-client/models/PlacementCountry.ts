@@ -21,14 +21,10 @@ import { mapValues } from '../runtime'
 export interface PlacementCountry {
   /**
    *
-   * @type {number}
-   * @memberof PlacementCountry
    */
   orderNumber?: number
   /**
    *
-   * @type {string}
-   * @memberof PlacementCountry
    */
   country?: string
 }

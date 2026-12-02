@@ -156,6 +156,24 @@ public class VerticalConfig {
 	private Set<String> excludingTokensFromCategoriesMatching = new HashSet<String>();
 
 	/**
+	 * Java regular expressions searched in the offer names of a product, upper-cased and
+	 * without accents (GOU-3313). The vertical given by the categories is dropped when
+	 * more than half of the distinct titles contain one of them and none of the
+	 * {@link #keepingPatternsFromTitles}, unless the product EPREL group belongs to the
+	 * vertical. Merged with {@code _default.yml}; empty means no title rule.
+	 */
+	@JsonMerge
+	private Set<String> excludingPatternsFromTitles = new HashSet<String>();
+
+	/**
+	 * Java regular expressions that keep a title out of the
+	 * {@link #excludingPatternsFromTitles} count (GOU-3313): an air conditioner set
+	 * naming its indoor and outdoor units. Merged with {@code _default.yml}.
+	 */
+	@JsonMerge
+	private Set<String> keepingPatternsFromTitles = new HashSet<String>();
+
+	/**
 	 * Tokens that mark a product as a spare part when one of its normalised
 	 * merchant categories contains one of them (GOU-2233). Read from
 	 * {@code _default.yml}, for products without vertical.
@@ -1100,6 +1118,22 @@ public class VerticalConfig {
 
 	public void setExcludingTokensFromCategoriesMatching(Set<String> excludingTokens) {
 		this.excludingTokensFromCategoriesMatching = excludingTokens;
+	}
+
+	public Set<String> getExcludingPatternsFromTitles() {
+		return excludingPatternsFromTitles;
+	}
+
+	public void setExcludingPatternsFromTitles(Set<String> excludingPatternsFromTitles) {
+		this.excludingPatternsFromTitles = excludingPatternsFromTitles;
+	}
+
+	public Set<String> getKeepingPatternsFromTitles() {
+		return keepingPatternsFromTitles;
+	}
+
+	public void setKeepingPatternsFromTitles(Set<String> keepingPatternsFromTitles) {
+		this.keepingPatternsFromTitles = keepingPatternsFromTitles;
 	}
 
 	public Set<String> getSparePartCategoryMarkers() {

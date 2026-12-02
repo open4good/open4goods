@@ -43,26 +43,18 @@ import {
 export interface ProductScoresDto {
   /**
    * All scores keyed by their identifier
-   * @type {{ [key: string]: ProductScoreDto; }}
-   * @memberof ProductScoresDto
    */
   scores?: { [key: string]: ProductScoreDto }
   /**
    * Ecoscore when available
-   * @type {ProductScoreDto}
-   * @memberof ProductScoresDto
    */
   ecoscore?: ProductScoreDto
   /**
    * Ecoscore derived rankings
-   * @type {ProductRankingDto}
-   * @memberof ProductScoresDto
    */
   ranking?: ProductRankingDto
   /**
    * ImpactScore status under the vertical's current methodology; null for a product without vertical. When the product's score belongs to another methodology version, ecoscore, scores.ECOSCORE and ranking are not exposed.
-   * @type {ProductImpactScoreStatusDto}
-   * @memberof ProductScoresDto
    */
   impactScore?: ProductImpactScoreStatusDto
 }

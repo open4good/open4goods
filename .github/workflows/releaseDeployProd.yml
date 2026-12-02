@@ -25,6 +25,8 @@ on:
 
 permissions:
   contents: write
+  # Release notes PR to main (GOU-3341).
+  pull-requests: write
 
 jobs:
   release:
@@ -182,6 +184,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          # Explicit: a workflow_dispatch with ref=refs/tags/<tag> runs on main, whose github.ref is not the tag.
+          toTag: ${{ steps.meta.outputs.version }}
           fetchReleaseInformation: true
           outputFile: RELEASE-NOTES.md
           configurationJson: |
@@ -404,39 +408,6 @@ jobs:
         with:
           name: reports-${{ steps.meta.outputs.safe_version }}
           path: frontend/app/public/reports
-
-      ############################################
-      # ✅ main: release notes only
-      ############################################
-      - name: 📝 Commit release notes to default branch (only)
-        if: env.MODE != 'test'
-        shell: bash
-        env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          SAFE_VERSION: ${{ steps.meta.outputs.safe_version }}
-          VERSION_DISPLAY: ${{ steps.meta.outputs.version }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch origin --prune
-
-          MAIN_DIR="$(mktemp -d)"
-          git worktree add "${MAIN_DIR}" "origin/${DEFAULT_BRANCH}"
-
-          mkdir -p "${MAIN_DIR}/frontend/app/public/reports/releases"
-          cp "frontend/app/public/reports/releases/${SAFE_VERSION}.md" "${MAIN_DIR}/frontend/app/public/reports/releases/${SAFE_VERSION}.md"
-          cp "frontend/app/public/reports/releases/latest.md" "${MAIN_DIR}/frontend/app/public/reports/releases/latest.md"
-
-          git -C "${MAIN_DIR}" add -f "frontend/app/public/reports/releases/${SAFE_VERSION}.md" "frontend/app/public/reports/releases/latest.md"
-          if git -C "${MAIN_DIR}" diff --cached --quiet; then
-            echo "Release notes already up to date on ${DEFAULT_BRANCH}."
-          else
-            git -C "${MAIN_DIR}" commit -m "chore: add release notes for ${VERSION_DISPLAY}"
-            git -C "${MAIN_DIR}" push origin "HEAD:${DEFAULT_BRANCH}"
-          fi
-
-          git worktree remove "${MAIN_DIR}" --force
 
       ############################################
       # ✅ tag: publish full reports to a dedicated branch reports/<tag>
@@ -771,6 +742,7 @@ jobs:
         if: env.MODE != 'test' && steps.meta.outputs.is_tag == 'true'
         uses: mikepenz/action-gh-release@5c3d16ffbdc3e0fbfe2c8a69a448798f5d9b30c2 # v2
         with:
+          tag_name: ${{ steps.meta.outputs.version }}
           body_path: ${{ github.workspace }}/RELEASE-NOTES.md
           files: |
             LICENSE
@@ -779,3 +751,58 @@ jobs:
             ui/target/ui-0.0.1-SNAPSHOT.jar
             target/site/taglist/taglist.xml
             reports-${{ steps.meta.outputs.safe_version }}.tgz
+
+      ############################################
+      # 📝 Release notes to main, through a PR (GOU-3341)
+      ############################################
+      - name: 📝 Open the release notes PR to the default branch
+        # main only takes changes through the merge queue (ruleset GOU-3132): the notes go to release-notes/<version>
+        # and a PR. Last step and continue-on-error: the deployment above never waits for it. The frontend lists the
+        # notes committed on main (frontend/server/utils/releases.ts), so the PR is merged before the next release.
+        if: env.MODE != 'test'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SAFE_VERSION: ${{ steps.meta.outputs.safe_version }}
+          VERSION_DISPLAY: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin --prune
+
+          NOTES_BRANCH="release-notes/${SAFE_VERSION}"
+          NOTES_DIR="$(mktemp -d)"
+          git worktree add -B "${NOTES_BRANCH}" "${NOTES_DIR}" "origin/${DEFAULT_BRANCH}"
+
+          RELEASES="frontend/app/public/reports/releases"
+          mkdir -p "${NOTES_DIR}/${RELEASES}"
+          cp "${RELEASES}/${SAFE_VERSION}.md" "${RELEASES}/latest.md" "${NOTES_DIR}/${RELEASES}/"
+
+          git -C "${NOTES_DIR}" add -f "${RELEASES}/${SAFE_VERSION}.md" "${RELEASES}/latest.md"
+          if git -C "${NOTES_DIR}" diff --cached --quiet; then
+            echo "Release notes already up to date on ${DEFAULT_BRANCH}."
+            git worktree remove "${NOTES_DIR}" --force
+            exit 0
+          fi
+
+          git -C "${NOTES_DIR}" commit -m "chore: add release notes for ${VERSION_DISPLAY}"
+          # Branch owned by this step: a rerun rebuilds it on the current main.
+          git -C "${NOTES_DIR}" push --force origin "HEAD:refs/heads/${NOTES_BRANCH}"
+          git worktree remove "${NOTES_DIR}" --force
+
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          PR_URL="$(gh pr list --head "${NOTES_BRANCH}" --base "${DEFAULT_BRANCH}" --state open --json url --jq '.[0].url // empty')"
+          if [ -z "${PR_URL}" ]; then
+            # A PR opened with GITHUB_TOKEN starts no workflow: whoever merges it closes and reopens it (or pushes to
+            # it) so that "PR gate" runs, then adds it to the merge queue.
+            PR_URL="$(gh pr create --base "${DEFAULT_BRANCH}" --head "${NOTES_BRANCH}" \
+              --title "chore: add release notes for ${VERSION_DISPLAY}" \
+              --body "Release notes of ${VERSION_DISPLAY}, generated by the release run ${RUN_URL} (GOU-3341).
+
+          Opened with GITHUB_TOKEN, so no workflow ran: close and reopen this PR to start \`PR gate\`, then add it to the merge queue.")"
+          fi
+          echo "Release notes PR: ${PR_URL}"
+          echo "📝 Release notes PR: ${PR_URL}" >> "${GITHUB_STEP_SUMMARY}"

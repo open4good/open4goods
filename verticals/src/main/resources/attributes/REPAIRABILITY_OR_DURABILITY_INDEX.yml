@@ -7,8 +7,8 @@
 # REPAIRABILITY_INDEX (first parseable source, never an average), on the same
 # fixed 0-10 scale, so that 7/10 gives the same score whatever the source.
 # It is never read from merchant data (no synonym) and is computed only while
-# a matrix weights it: the V2 matrices of tv and washing-machine. V1 keeps
-# REPAIRABILITY_INDEX (MINMAX_OBSERVED).
+# a matrix weights it: the V2 matrices of tv, washing-machine and dishwasher
+# (GOU-3309). V1 keeps REPAIRABILITY_INDEX (MINMAX_OBSERVED).
 # ============================================================================
 
 key: "REPAIRABILITY_OR_DURABILITY_INDEX"

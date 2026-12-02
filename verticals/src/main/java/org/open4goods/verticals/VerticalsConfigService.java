@@ -21,6 +21,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.attribute.AttributeType;
@@ -94,6 +95,9 @@ public class VerticalsConfigService {
 	// The cache of categories to verticalconfig association. datasource (or all) ->
 	// category -> VerticalConfig
 	private final Map<String, Map<String, VerticalConfig>> categoriesToVertical = new ConcurrentHashMap<>();
+
+	/** Compiled {@code excludingPatternsFromTitles} and {@code keepingPatternsFromTitles}, by expression. */
+	private final Map<String, Pattern> titlePatterns = new ConcurrentHashMap<>();
 
 	private Map<String, VerticalConfig> byUrl = new HashMap<>();
 
@@ -794,6 +798,10 @@ public class VerticalsConfigService {
 				mergeStringList(defaults.getCompositeScores(), config.getCompositeScores()));
 		config.setExcludingTokensFromCategoriesMatching(mergeStringSet(defaults.getExcludingTokensFromCategoriesMatching(),
 				config.getExcludingTokensFromCategoriesMatching()));
+		config.setExcludingPatternsFromTitles(mergeStringSet(defaults.getExcludingPatternsFromTitles(),
+				config.getExcludingPatternsFromTitles()));
+		config.setKeepingPatternsFromTitles(mergeStringSet(defaults.getKeepingPatternsFromTitles(),
+				config.getKeepingPatternsFromTitles()));
 		config.setGenerationExcludedFromCategoriesMatching(mergeStringSet(defaults.getGenerationExcludedFromCategoriesMatching(),
 				config.getGenerationExcludedFromCategoriesMatching()));
 		config.setGenerationExcludedFromAttributesMatching(mergeStringSet(defaults.getGenerationExcludedFromAttributesMatching(),
@@ -975,6 +983,7 @@ public class VerticalsConfigService {
 				&& attributeConfig.getNumericMapping().isEmpty()
 				&& attributeConfig.getMappings().isEmpty()
 				&& attributeConfig.getTitleExtraction() == null
+				&& attributeConfig.getValueDerivation() == null
 				&& (attributeConfig.getFaIcon() == null || "fa-wrench".equals(attributeConfig.getFaIcon()))
 				&& AttributeComparisonRule.GREATER.equals(attributeConfig.getUserBetterIs())
 				&& AttributeComparisonRule.GREATER.equals(attributeConfig.getImpactBetterIs())
@@ -1098,6 +1107,100 @@ public class VerticalsConfigService {
 		}
 
 		return vc;
+	}
+
+	/**
+	 * Resolves the vertical of a product from its categories, then from its offer
+	 * names (GOU-3313).
+	 *
+	 * <p>The vertical given by {@link #getVerticalForCategories(Map, String)} is
+	 * dropped when {@link #isExcludedByTitles(VerticalConfig, Collection)} says so,
+	 * unless the product EPREL group belongs to it: EPREL confirms the appliance, as
+	 * for the excluding tokens (GOU-1700). Some products outside the perimeter of a
+	 * vertical have no category of their own, only their titles say what they are:
+	 * an air conditioner indoor unit sold alone, a cool box filed as a mini-bar.
+	 *
+	 * @param categoriesByDatasource product categories keyed by datasource, may be null
+	 * @param offerNames             offer names of the product, may be null
+	 * @param eprelProductGroup      EPREL product group of the product, or null
+	 * @return the matching vertical, or null
+	 */
+	public VerticalConfig getVerticalForProduct(Map<String, String> categoriesByDatasource,
+			Collection<String> offerNames, String eprelProductGroup) {
+		if (categoriesByDatasource == null) {
+			return null;
+		}
+		VerticalConfig vertical = getVerticalForCategories(categoriesByDatasource, eprelProductGroup);
+		if (vertical != null && !isConfirmedByEprel(vertical, eprelProductGroup)
+				&& isExcludedByTitles(vertical, offerNames)) {
+			logger.debug("Vertical {} dropped: most offer names match its excludingPatternsFromTitles",
+					vertical.getId());
+			return null;
+		}
+		return vertical;
+	}
+
+	/**
+	 * Tells whether the offer names of a product take it out of a vertical
+	 * (GOU-3313), without looking at EPREL.
+	 *
+	 * <p>Each offer name is normalised as a category
+	 * ({@link IdHelper#getCategoryName(String)}: upper case, no accent, single
+	 * spaces) and counted once. A title is "excluding" when one of the
+	 * {@code excludingPatternsFromTitles} of the vertical is found in it and none of
+	 * its {@code keepingPatternsFromTitles}. The product is excluded when strictly
+	 * more than half of its distinct titles are excluding: one merchant writing
+	 * "unité intérieure" in the title of a complete air conditioner does not remove
+	 * it. Offer names accumulate (the most recent ones are kept), so the decision
+	 * stays stable from one aggregation to the next.
+	 *
+	 * @param vertical   the vertical, not null
+	 * @param offerNames offer names of the product, may be null
+	 * @return true when the vertical has excluding patterns and most titles match
+	 *         them; false without patterns or titles
+	 */
+	public boolean isExcludedByTitles(VerticalConfig vertical, Collection<String> offerNames) {
+		Set<String> excluding = vertical.getExcludingPatternsFromTitles();
+		if (excluding == null || excluding.isEmpty() || offerNames == null || offerNames.isEmpty()) {
+			return false;
+		}
+
+		Set<String> titles = new LinkedHashSet<>();
+		for (String offerName : offerNames) {
+			String title = IdHelper.getCategoryName(offerName);
+			if (title != null) {
+				titles.add(title);
+			}
+		}
+		if (titles.isEmpty()) {
+			return false;
+		}
+
+		int excludingTitles = 0;
+		for (String title : titles) {
+			if (findsAny(title, excluding) && !findsAny(title, vertical.getKeepingPatternsFromTitles())) {
+				excludingTitles++;
+			}
+		}
+		return 2 * excludingTitles > titles.size();
+	}
+
+	/**
+	 * @param title       the normalised title
+	 * @param expressions Java regular expressions, may be null; blank ones are ignored
+	 * @return true when one of the expressions is found in the title
+	 */
+	private boolean findsAny(String title, Set<String> expressions) {
+		if (expressions == null) {
+			return false;
+		}
+		for (String expression : expressions) {
+			if (StringUtils.isNotBlank(expression)
+					&& titlePatterns.computeIfAbsent(expression, Pattern::compile).matcher(title).find()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

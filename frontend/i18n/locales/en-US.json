@@ -2126,6 +2126,7 @@
     "impact": {
       "verticalLabel": "Category: {vertical}",
       "noScore": "The aggregated score, sub-scores, percentiles and ranks are not published: the calculation method is under audit. The files contain only the raw criteria, with their coverage and source, so that anyone can check them.",
+      "allProducts": "Each file contains all the known products of the category, including those without a current offer: for them, offers_count is 0. A file therefore has more rows than the product list shown on the site.",
       "hub": {
         "eyebrow": "Open data",
         "title": "Impact datasets by category",
@@ -2150,7 +2151,13 @@
         "categoryLink": "See the {vertical} category page",
         "hubLink": "All impact datasets",
         "notFound": "This dataset does not exist.",
-        "summaryTitle": "Figures of the published file"
+        "summaryTitle": "Figures of the published file",
+        "columnNotes": {
+          "title": "Common columns and sources",
+          "offersCount": "Number of offers at generation time (Saturday snapshot). It is 0 for a product without a current offer and can drop before the next publication.",
+          "lastUpdated": "Date of the last change of the product, equal to the lastChange of the product page. There is no date per source.",
+          "sources": "Sources that confirm the published value, in alphabetical order, separated by a vertical bar. The product page also lists the conflicting sources."
+        }
       },
       "verticals": {
         "air-conditioner": "Air conditioners",
@@ -3894,6 +3901,18 @@
     "empty": "No criteria available yet."
   },
   "docs": {
+    "figure": {
+      "credit": "Credit: {credit}"
+    },
+    "barChart": {
+      "caption": "Chart data",
+      "labelHeader": "Label",
+      "valueHeader": "Value",
+      "valueHeaderWithUnit": "Value ({unit})",
+      "source": "Source: {source}",
+      "sourceWithDate": "Source: {source}, as of {date}",
+      "date": "As of {date}"
+    },
     "labels": {
       "documentation": "Documentation",
       "loading": "Loading documentation",

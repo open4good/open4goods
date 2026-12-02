@@ -153,23 +153,11 @@
 </template>
 
 <script setup lang="ts">
-import {
-  computed,
-  defineComponent,
-  h,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-} from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
-import DocsContentLink from '~/components/docs/DocsContentLink.vue'
+import { createContentComponents } from '~/components/docs/content-components'
 import ContentDraftBanner from '~/components/shared/ui/ContentDraftBanner.vue'
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
-import ProductCardEmbed from '~/components/product/ProductCardEmbed.vue'
-import ProductEmbed from '~/components/product/ProductEmbed.vue'
-import BrandShareChart from '~/components/dataviz/BrandShareChart.vue'
-import GuideProductGrid from '~/components/product/GuideProductGrid.vue'
 import {
   provideGuideContext,
   type GuideContext,
@@ -388,32 +376,7 @@ onBeforeUnmount(() => {
   }
 })
 
-// The page already renders the guide title as its single <h1>: the Markdown
-// body's own leading <h1> is dropped, any later one becomes an <h2>.
-let h1RenderCount = 0
-
-const MarkdownH1 = defineComponent({
-  name: 'BuyingGuideMarkdownH1',
-  setup(_, { attrs, slots }) {
-    const isDuplicateTitle = h1RenderCount === 0
-    h1RenderCount += 1
-
-    return () => (isDuplicateTitle ? null : h('h2', attrs, slots.default?.()))
-  },
-})
-
-const resolvedComponents = computed(() => ({
-  ProductCardEmbed,
-  ProductEmbed,
-  BrandShareChart,
-  GuideProductGrid,
-  h1: MarkdownH1,
-  a: (contentProps: { href?: string; target?: string; rel?: string }) =>
-    h(DocsContentLink, {
-      ...contentProps,
-      safeLinks: true,
-    }),
-}))
+const resolvedComponents = createContentComponents()
 
 const collectPlainText = (value: unknown): string => {
   if (!value) {

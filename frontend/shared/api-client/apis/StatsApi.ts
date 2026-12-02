@@ -13,68 +13,40 @@
  */
 
 import * as runtime from '../runtime'
-import type {
-  CategoriesScoreStatsDto,
-  CategoriesScoresStatsDto,
-  CategoriesStatsDto,
-  DatavizChartQueryRequestDto,
-  DatavizChartQueryResponseDto,
-  DatavizHeroStatsDto,
-  ProductDto,
-  VerticalDatavizPlanDto,
-} from '../models/index'
 import {
-  CategoriesScoreStatsDtoFromJSON,
-  CategoriesScoreStatsDtoToJSON,
-  CategoriesScoresStatsDtoFromJSON,
-  CategoriesScoresStatsDtoToJSON,
+  type CategoriesStatsDto,
   CategoriesStatsDtoFromJSON,
   CategoriesStatsDtoToJSON,
-  DatavizChartQueryRequestDtoFromJSON,
-  DatavizChartQueryRequestDtoToJSON,
-  DatavizChartQueryResponseDtoFromJSON,
-  DatavizChartQueryResponseDtoToJSON,
-  DatavizHeroStatsDtoFromJSON,
-  DatavizHeroStatsDtoToJSON,
+} from '../models/CategoriesStatsDto'
+import {
+  type ProductDto,
   ProductDtoFromJSON,
   ProductDtoToJSON,
-  VerticalDatavizPlanDtoFromJSON,
-  VerticalDatavizPlanDtoToJSON,
-} from '../models/index'
+} from '../models/ProductDto'
 
 export interface CategoriesRequest {
+  /**
+   * Language driving localisation of textual fields (future use).
+   */
   domainLanguage: CategoriesDomainLanguageEnum
 }
 
-export interface CategoriesScoreRequest {
-  scoreName: string
-  domainLanguage: CategoriesScoreDomainLanguageEnum
-}
-
-export interface CategoriesScoresRequest {
-  domainLanguage: CategoriesScoresDomainLanguageEnum
-}
-
-export interface ChartQueryRequest {
-  verticalId: string
-  domainLanguage: ChartQueryDomainLanguageEnum
-  datavizChartQueryRequestDto: DatavizChartQueryRequestDto
-}
-
-export interface DatavizHeroRequest {
-  verticalId: string
-  domainLanguage: DatavizHeroDomainLanguageEnum
-}
-
-export interface DatavizPlanRequest {
-  verticalId: string
-  domainLanguage: DatavizPlanDomainLanguageEnum
-}
-
 export interface RandomRequest {
+  /**
+   * Language driving localisation of textual fields.
+   */
   domainLanguage: RandomDomainLanguageEnum
+  /**
+   * Number of products to return (max 10).
+   */
   num?: number
+  /**
+   * Minimum number of offers required for a product to be included.
+   */
   minOffersCount?: number
+  /**
+   * Optional vertical filter.
+   */
   verticalId?: string
 }
 
@@ -83,13 +55,11 @@ export interface RandomRequest {
  */
 export class StatsApi extends runtime.BaseAPI {
   /**
-   * Return aggregated statistics about vertical category mappings, affiliation partners and available OpenData items.
-   * Get categories statistics
+   * Creates request options for categories without sending the request
    */
-  async categoriesRaw(
-    requestParameters: CategoriesRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+  async categoriesRequestOpts(
+    requestParameters: CategoriesRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -112,7 +82,11 @@ export class StatsApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -125,21 +99,28 @@ export class StatsApi extends runtime.BaseAPI {
 
     let urlPath = `/stats/categories`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
     }
+  }
+
+  /**
+   * Return aggregated statistics about vertical category mappings, affiliation partners and available OpenData items.
+   * Get categories statistics
+   */
+  async categoriesRaw(
+    requestParameters: CategoriesRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<CategoriesStatsDto>> {
+    const requestOptions = await this.categoriesRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      CategoriesStatsDtoFromJSON(jsonValue)
+    )
   }
 
   /**
@@ -149,441 +130,17 @@ export class StatsApi extends runtime.BaseAPI {
   async categories(
     requestParameters: CategoriesRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
+  ): Promise<CategoriesStatsDto> {
     const response = await this.categoriesRaw(requestParameters, initOverrides)
     return await response.value()
   }
 
   /**
-   * Return per-category score cardinalities for a single impact score criteria.
-   * Get category score cardinalities for a score
+   * Creates request options for random without sending the request
    */
-  async categoriesScoreRaw(
-    requestParameters: CategoriesScoreRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
-    if (requestParameters['scoreName'] == null) {
-      throw new runtime.RequiredError(
-        'scoreName',
-        'Required parameter "scoreName" was null or undefined when calling categoriesScore().'
-      )
-    }
-
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling categoriesScore().'
-      )
-    }
-
-    const queryParameters: any = {}
-
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {}
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters['Authorization'] =
-        'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
-    }
-    if (this.configuration && this.configuration.accessToken) {
-      const token = this.configuration.accessToken
-      const tokenString = await token('bearerAuth', [])
-
-      if (tokenString) {
-        headerParameters['Authorization'] = `Bearer ${tokenString}`
-      }
-    }
-
-    let urlPath = `/stats/categories/scores/{scoreName}`
-    urlPath = urlPath.replace(
-      `{${'scoreName'}}`,
-      encodeURIComponent(String(requestParameters['scoreName']))
-    )
-
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
-    }
-  }
-
-  /**
-   * Return per-category score cardinalities for a single impact score criteria.
-   * Get category score cardinalities for a score
-   */
-  async categoriesScore(
-    requestParameters: CategoriesScoreRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
-    const response = await this.categoriesScoreRaw(
-      requestParameters,
-      initOverrides
-    )
-    return await response.value()
-  }
-
-  /**
-   * Return per-category score cardinalities for each available impact score criteria.
-   * Get categories score cardinalities
-   */
-  async categoriesScoresRaw(
-    requestParameters: CategoriesScoresRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling categoriesScores().'
-      )
-    }
-
-    const queryParameters: any = {}
-
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {}
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters['Authorization'] =
-        'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
-    }
-    if (this.configuration && this.configuration.accessToken) {
-      const token = this.configuration.accessToken
-      const tokenString = await token('bearerAuth', [])
-
-      if (tokenString) {
-        headerParameters['Authorization'] = `Bearer ${tokenString}`
-      }
-    }
-
-    let urlPath = `/stats/categories/scores`
-
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
-    }
-  }
-
-  /**
-   * Return per-category score cardinalities for each available impact score criteria.
-   * Get categories score cardinalities
-   */
-  async categoriesScores(
-    requestParameters: CategoriesScoresRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
-    const response = await this.categoriesScoresRaw(
-      requestParameters,
-      initOverrides
-    )
-    return await response.value()
-  }
-
-  /**
-   * Execute an Elasticsearch aggregation query for a specific chart preset and return labels/values arrays ready for the frontend charting library.
-   * Execute a chart aggregation query
-   */
-  async chartQueryRaw(
-    requestParameters: ChartQueryRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
-    if (requestParameters['verticalId'] == null) {
-      throw new runtime.RequiredError(
-        'verticalId',
-        'Required parameter "verticalId" was null or undefined when calling chartQuery().'
-      )
-    }
-
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling chartQuery().'
-      )
-    }
-
-    if (requestParameters['datavizChartQueryRequestDto'] == null) {
-      throw new runtime.RequiredError(
-        'datavizChartQueryRequestDto',
-        'Required parameter "datavizChartQueryRequestDto" was null or undefined when calling chartQuery().'
-      )
-    }
-
-    const queryParameters: any = {}
-
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {}
-
-    headerParameters['Content-Type'] = 'application/json'
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters['Authorization'] =
-        'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
-    }
-    if (this.configuration && this.configuration.accessToken) {
-      const token = this.configuration.accessToken
-      const tokenString = await token('bearerAuth', [])
-
-      if (tokenString) {
-        headerParameters['Authorization'] = `Bearer ${tokenString}`
-      }
-    }
-
-    let urlPath = `/stats/verticals/{verticalId}/charts/query`
-    urlPath = urlPath.replace(
-      `{${'verticalId'}}`,
-      encodeURIComponent(String(requestParameters['verticalId']))
-    )
-
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'POST',
-        headers: headerParameters,
-        query: queryParameters,
-        body: DatavizChartQueryRequestDtoToJSON(
-          requestParameters['datavizChartQueryRequestDto']
-        ),
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
-    }
-  }
-
-  /**
-   * Execute an Elasticsearch aggregation query for a specific chart preset and return labels/values arrays ready for the frontend charting library.
-   * Execute a chart aggregation query
-   */
-  async chartQuery(
-    requestParameters: ChartQueryRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
-    const response = await this.chartQueryRaw(requestParameters, initOverrides)
-    return await response.value()
-  }
-
-  /**
-   * Return headline KPIs (total products, average price, top brand, etc.) displayed in the hero section of the dataviz page.
-   * Get dataviz hero KPI statistics
-   */
-  async datavizHeroRaw(
-    requestParameters: DatavizHeroRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
-    if (requestParameters['verticalId'] == null) {
-      throw new runtime.RequiredError(
-        'verticalId',
-        'Required parameter "verticalId" was null or undefined when calling datavizHero().'
-      )
-    }
-
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling datavizHero().'
-      )
-    }
-
-    const queryParameters: any = {}
-
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {}
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters['Authorization'] =
-        'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
-    }
-    if (this.configuration && this.configuration.accessToken) {
-      const token = this.configuration.accessToken
-      const tokenString = await token('bearerAuth', [])
-
-      if (tokenString) {
-        headerParameters['Authorization'] = `Bearer ${tokenString}`
-      }
-    }
-
-    let urlPath = `/stats/verticals/{verticalId}/dataviz/hero`
-    urlPath = urlPath.replace(
-      `{${'verticalId'}}`,
-      encodeURIComponent(String(requestParameters['verticalId']))
-    )
-
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
-    }
-  }
-
-  /**
-   * Return headline KPIs (total products, average price, top brand, etc.) displayed in the hero section of the dataviz page.
-   * Get dataviz hero KPI statistics
-   */
-  async datavizHero(
-    requestParameters: DatavizHeroRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
-    const response = await this.datavizHeroRaw(requestParameters, initOverrides)
-    return await response.value()
-  }
-
-  /**
-   * Return the default filters and chart presets used by the frontend dataviz gallery for a vertical.
-   * Get dataviz presets for a vertical
-   */
-  async datavizPlanRaw(
-    requestParameters: DatavizPlanRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
-    if (requestParameters['verticalId'] == null) {
-      throw new runtime.RequiredError(
-        'verticalId',
-        'Required parameter "verticalId" was null or undefined when calling datavizPlan().'
-      )
-    }
-
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling datavizPlan().'
-      )
-    }
-
-    const queryParameters: any = {}
-
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {}
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters['Authorization'] =
-        'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
-    }
-    if (this.configuration && this.configuration.accessToken) {
-      const token = this.configuration.accessToken
-      const tokenString = await token('bearerAuth', [])
-
-      if (tokenString) {
-        headerParameters['Authorization'] = `Bearer ${tokenString}`
-      }
-    }
-
-    let urlPath = `/stats/verticals/{verticalId}/dataviz/plan`
-    urlPath = urlPath.replace(
-      `{${'verticalId'}}`,
-      encodeURIComponent(String(requestParameters['verticalId']))
-    )
-
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
-    }
-  }
-
-  /**
-   * Return the default filters and chart presets used by the frontend dataviz gallery for a vertical.
-   * Get dataviz presets for a vertical
-   */
-  async datavizPlan(
-    requestParameters: DatavizPlanRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
-    const response = await this.datavizPlanRaw(requestParameters, initOverrides)
-    return await response.value()
-  }
-
-  /**
-   * Return a list of random products.
-   * Get random products
-   */
-  async randomRaw(
-    requestParameters: RandomRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<{ [key: string]: any }>> {
+  async randomRequestOpts(
+    requestParameters: RandomRequest
+  ): Promise<runtime.RequestOpts> {
     if (requestParameters['domainLanguage'] == null) {
       throw new runtime.RequiredError(
         'domainLanguage',
@@ -618,7 +175,11 @@ export class StatsApi extends runtime.BaseAPI {
     ) {
       headerParameters['Authorization'] =
         'Basic ' +
-        btoa(this.configuration.username + ':' + this.configuration.password)
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
     }
     if (this.configuration && this.configuration.accessToken) {
       const token = this.configuration.accessToken
@@ -631,21 +192,28 @@ export class StatsApi extends runtime.BaseAPI {
 
     let urlPath = `/stats/random`
 
-    const response = await this.request(
-      {
-        path: urlPath,
-        method: 'GET',
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides
-    )
-
-    if (this.isJsonMime(response.headers.get('content-type'))) {
-      return new runtime.JSONApiResponse<{ [key: string]: any }>(response)
-    } else {
-      return new runtime.TextApiResponse(response) as any
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
     }
+  }
+
+  /**
+   * Return a list of random products.
+   * Get random products
+   */
+  async randomRaw(
+    requestParameters: RandomRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ProductDto>> {
+    const requestOptions = await this.randomRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      ProductDtoFromJSON(jsonValue)
+    )
   }
 
   /**
@@ -655,7 +223,7 @@ export class StatsApi extends runtime.BaseAPI {
   async random(
     requestParameters: RandomRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<{ [key: string]: any }> {
+  ): Promise<ProductDto> {
     const response = await this.randomRaw(requestParameters, initOverrides)
     return await response.value()
   }
@@ -670,51 +238,6 @@ export const CategoriesDomainLanguageEnum = {
 } as const
 export type CategoriesDomainLanguageEnum =
   (typeof CategoriesDomainLanguageEnum)[keyof typeof CategoriesDomainLanguageEnum]
-/**
- * @export
- */
-export const CategoriesScoreDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type CategoriesScoreDomainLanguageEnum =
-  (typeof CategoriesScoreDomainLanguageEnum)[keyof typeof CategoriesScoreDomainLanguageEnum]
-/**
- * @export
- */
-export const CategoriesScoresDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type CategoriesScoresDomainLanguageEnum =
-  (typeof CategoriesScoresDomainLanguageEnum)[keyof typeof CategoriesScoresDomainLanguageEnum]
-/**
- * @export
- */
-export const ChartQueryDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type ChartQueryDomainLanguageEnum =
-  (typeof ChartQueryDomainLanguageEnum)[keyof typeof ChartQueryDomainLanguageEnum]
-/**
- * @export
- */
-export const DatavizHeroDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type DatavizHeroDomainLanguageEnum =
-  (typeof DatavizHeroDomainLanguageEnum)[keyof typeof DatavizHeroDomainLanguageEnum]
-/**
- * @export
- */
-export const DatavizPlanDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type DatavizPlanDomainLanguageEnum =
-  (typeof DatavizPlanDomainLanguageEnum)[keyof typeof DatavizPlanDomainLanguageEnum]
 /**
  * @export
  */

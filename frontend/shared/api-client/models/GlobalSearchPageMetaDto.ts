@@ -21,26 +21,18 @@ import { mapValues } from '../runtime'
 export interface GlobalSearchPageMetaDto {
   /**
    * Zero-based page index
-   * @type {number}
-   * @memberof GlobalSearchPageMetaDto
    */
   number?: number
   /**
    * Requested page size
-   * @type {number}
-   * @memberof GlobalSearchPageMetaDto
    */
   size?: number
   /**
    * Total number of elements
-   * @type {number}
-   * @memberof GlobalSearchPageMetaDto
    */
   totalElements?: number
   /**
    * Total number of pages
-   * @type {number}
-   * @memberof GlobalSearchPageMetaDto
    */
   totalPages?: number
 }

@@ -254,6 +254,43 @@ curl -H "Authorization: $O4G_INTERNAL_API_KEY" https://api.nudger.fr/batch/purge
 curl -X POST -H "Authorization: $O4G_INTERNAL_API_KEY" "https://api.nudger.fr/batch/purge-datasource?datasource=rakuten.com&scope=OFFERS&dryRun=false"
 ```
 
+## Projection des sources de référence (GOU-3308)
+
+`services/reference/ReferenceProjectionService` projette sur les produits existants les enregistrements des sources
+de `services/reference-datasets` (P0-5, P0-10 ; contrat :
+[docs/datasources/integration/README.md](../docs/datasources/integration/README.md) section 3.2). Un passage :
+
+- télécharge les fichiers du provider dans `<root-folder>/.work/reference-datasets/<id>/`, lit la source en flux et
+  la compare à l'instantané `<root-folder>/reference-datasets/<id>.json` ; `min-rows-ratio` arrête le passage avant
+  toute écriture. Un enregistrement inchangé déjà projeté n'est ni lu ni écrit ;
+- rattache les autres par `ReferenceMatcher.matchGtin` (`multiGetForAggregation` par lots de 500), puis, avec
+  `match: GTIN_THEN_BRAND_MODEL`, les enregistrements sans GTIN par `matchBrandModel` sur les produits de leur
+  verticale. Un produit déjà rattaché à un autre enregistrement actif de la source est refusé (ambigu) ;
+- construit un `DataFragment` synthétique (`datasourceName = <id>`, `referentielData = true`, GTIN du produit et
+  attributs de l'enregistrement, rien d'autre : ni prix, ni catégorie, ni nom), l'agrège par la chaîne standard,
+  écrit `sourceAttributions.<id>` et la clé `<id>` de `datasourceCodes` (donc `sources`) ;
+- retire, pour un enregistrement disparu ou `ENDED`, les données de la source du produit qui le porte
+  (`exportAllWithSource`, puis `removeDatasourceData` et `onProduct`) ;
+- met en file d'indexation complète par pages de 500, après avoir repris l'état d'offre temps réel plus récent que la
+  lecture (règle de `BatchOfferMerger` sans offre de batch, GOU-1709). Même fenêtre restante que le batch : à lancer
+  hors du batch de 13 h (crons 04:30 et 04:45).
+
+Refus : `projection` autre que `ENRICH_EXISTING` (P0-11) et liste `project` sans `attributes` arrêtent le passage
+avant toute lecture. Un produit inconnu laisse l'enregistrement `PENDING`, retenté au passage suivant. Rapport par
+passage (`ReferenceProjectionReport`) : compteurs d'import, inchangés, rattachés par GTIN et par marque/modèle,
+ambigus, conflits de catégorie, en attente (total et par verticale), verticale incohérente (rattaché par GTIN alors
+qu'un seul côté, source ou produit, a une verticale : projeté et compté), terminés, produits retirés, produits
+modifiés, durée ; une ligne `WARN` par passage.
+
+Passages un par un, sur un seul thread (deux sources enrichissent les mêmes produits). `ReferenceDatasetScheduler`
+planifie les sources `enabled` qui ont un `cron`. Endpoints (clé admin, comme `BatchController`) :
+`POST /reference-datasets/{id}/project?dryRun=true` (202 ; `dryRun=false` exige une source activée, 400 sinon ; 409
+si un passage de la source est déjà en file ou en cours) et `GET /reference-datasets` (réglages, état, 5 derniers
+rapports en mémoire ; en bêta, lisible sans la clé par le workflow `referenceDatasetsSnapshot.yml`,
+voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les deux sources à
+`enabled: false` ; `application-beta.yml` les active en bêta seulement (GOU-3309, `ReferenceDatasetsProfilesTest`),
+la prod attend sa propre PR après le contrôle en bêta. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`.
+
 ## Reprises de l'index produits par lots (backfill)
 
 GOU-2266. Le paquet `services/backfill` réécrit quelques champs de beaucoup de produits sans relire ni réécrire les
@@ -474,6 +511,11 @@ verticale gagne si ses voix pour dépassent strictement ses voix contre, et le g
 choix ouverts et populations touchées : [verticals/README.md](../verticals/README.md). La `nature` est calculée
 après, sans changement.
 
+Puis les titres (GOU-3313) : `VerticalsConfigService.getVerticalForProduct` retire la verticale des catégories quand plus
+de la moitié des `offerNames` distincts (normalisés comme les catégories) contiennent un `excludingPatternsFromTitles`
+de la verticale sans `keepingPatternsFromTitles`, sauf si le groupe EPREL la confirme. Le titre d'un fragment entrant
+est ajouté par `NamesAggregationService`, après ce service : il compte à l'agrégation suivante.
+
 Après la verticale, `onProduct` calcule `nature` (`ProductNature`, GOU-2233) avec
 `VerticalsConfigService.getNatureForCategories`, à partir des `datasourceCategories` normalisées. Clés de
 `verticals/_default.yml` : `natureNeutralCategoryFragments`, fragments retirés de chaque catégorie avant la recherche ;
@@ -520,6 +562,16 @@ entre deux valeurs qualifie la plus petite, la plus grande vote : 128 dans "6 Go
 voté, sinon l'attribut reste absent. Sa source unique s'appelle `offerNames` (`dataSourcename`), avec le texte lu
 dans le premier titre qui l'a donnée. `STORAGE_CAPACITY` (smartphones) l'utilise, avec des bornes de 2 à 4096 Go et
 les To convertis en Go.
+
+Un attribut qu'aucune source ne donne, ni ses titres (`titleExtraction`), peut prendre une valeur fixe dérivée d'autres
+signaux si son YAML a un bloc `valueDerivation` (GOU-3349, `AttributeValueDerivation`) : `value` (la valeur donnée,
+`OUI`), `attributes` (clés de configuration ou noms bruts) lus avec `attributePatterns` sur la valeur brute de chaque
+datasource, même si le parser de leur propre attribut la rejette ; `categoryPatterns` sur la catégorie marchande de
+chaque datasource ; `titlePatterns` sur les titres d'offres, qui comptent seulement à partir de `minTitles` titres
+distincts (2 par défaut, comparés sans casse). Les expressions sont insensibles à la casse et essayées sur le texte sans
+accents ; le texte trouvé par une `excludedPatterns` est retiré avant ("nettoyage vapeur" n'est pas une cuisson). Une
+source par signal : la datasource de l'attribut ou de la catégorie (nom `CATEGORY`), ou `offerNames`. Sans signal,
+l'attribut reste absent : la valeur contraire n'est jamais déduite. `OVEN_STEAM_COOKING` (fours) l'utilise.
 
 ### Slug produit figé
 
@@ -607,6 +659,10 @@ fiches, interrupteur `short-word-evidence-guard`, réduction des systèmes split
 (`narrowing`, `unresolvedTie`, sous `split-system-references`) ; `preferTitledSibling` et le repli numérique de
 GOU-3281 (recherche exacte après une sélection vide, GTIN contrôlé par `ReferenceMatcher.hasConflictingGtin`) restent
 hors du matcher. Les journaux de sélection sortent sous le logger `ReferenceMatcher`, préfixés `EPREL` et avec le numéro d'enregistrement.
+Le même matcher rattache les enregistrements des sources de référence (GOU-3342) : `matchGtin` (GTIN exact, rejet
+`CATEGORY_CONFLICT` si la verticale de la source contredit celle du produit) et `matchBrandModel` sur un `catalogue` de
+verticale, marque résolue des deux côtés par `brandResolver` (`BrandService` et alias de la verticale). Contrat :
+[docs/datasources/integration/README.md](../docs/datasources/integration/README.md) section 3.2.
 Une complétion qui ne trouve rien a sa propre fenêtre : `api.eprelMissRefreshDays` (7 jours, ou recherche immédiate
 si le GTIN ou les modèles changent) pour EPREL, `wikidata.miss-refresh-in-days` (7 jours) pour Wikidata.
 Les deux fenêtres Wikidata (`miss-refresh-in-days`, `refresh-in-days`) sont allongées d'un décalage stable par produit,

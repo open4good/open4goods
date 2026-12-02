@@ -21,122 +21,82 @@ import { mapValues } from '../runtime'
 export interface ProductImageDto {
   /**
    * Optimised resource URL
-   * @type {string}
-   * @memberof ProductImageDto
    */
   url?: string
   /**
    * Optimised MIME type
-   * @type {string}
-   * @memberof ProductImageDto
    */
   mimeType?: string
   /**
    * original resource URL
-   * @type {string}
-   * @memberof ProductImageDto
    */
   originalUrl?: string
   /**
    * original MIME type
-   * @type {string}
-   * @memberof ProductImageDto
    */
   originalMimeType?: string
   /**
    * Last update timestamp in epoch milliseconds
-   * @type {number}
-   * @memberof ProductImageDto
    */
   timeStamp?: number
   /**
    * Cache key used by the media pipeline
-   * @type {string}
-   * @memberof ProductImageDto
    */
   cacheKey?: string
   /**
    * Whether the resource has been evicted from the catalogue
-   * @type {boolean}
-   * @memberof ProductImageDto
    */
   evicted?: boolean
   /**
    * Whether the resource has been processed
-   * @type {boolean}
-   * @memberof ProductImageDto
    */
   processed?: boolean
   /**
    * Status assigned by the ingestion pipeline
-   * @type {string}
-   * @memberof ProductImageDto
    */
   status?: ProductImageDtoStatusEnum | null
   /**
    * Size in bytes when known
-   * @type {number}
-   * @memberof ProductImageDto
    */
   fileSize?: number
   /**
    * File name extracted from the URL
-   * @type {string}
-   * @memberof ProductImageDto
    */
   fileName?: string
   /**
    * File extension
-   * @type {string}
-   * @memberof ProductImageDto
    */
   extension?: string
   /**
    * MD5 checksum when available
-   * @type {string}
-   * @memberof ProductImageDto
    */
   md5?: string
   /**
    * Resource type
-   * @type {string}
-   * @memberof ProductImageDto
    */
   resourceType?: ProductImageDtoResourceTypeEnum
   /**
    * Image height in pixels
-   * @type {number}
-   * @memberof ProductImageDto
    */
   height?: number
   /**
    * Image width in pixels
-   * @type {number}
-   * @memberof ProductImageDto
    */
   width?: number
   /**
    * Group identifier used to cluster similar images
-   * @type {number}
-   * @memberof ProductImageDto
    */
   group?: number | null
   /**
    * Datasource providing the resource
-   * @type {string}
-   * @memberof ProductImageDto
    */
   datasourceName?: string
   /**
    * Tags describing the resource
-   * @type {Set<string>}
-   * @memberof ProductImageDto
    */
   tags?: Set<string>
   /**
    * Hard tags describing the resource nature
-   * @type {Set<string>}
-   * @memberof ProductImageDto
    */
   hardTags?: Set<ProductImageDtoHardTagsEnum>
 }
@@ -221,7 +181,12 @@ export function ProductImageDtoFromJSONTyped(
     cacheKey: json['cacheKey'] == null ? undefined : json['cacheKey'],
     evicted: json['evicted'] == null ? undefined : json['evicted'],
     processed: json['processed'] == null ? undefined : json['processed'],
-    status: json['status'] == null ? undefined : json['status'],
+    status:
+      json['status'] === undefined
+        ? undefined
+        : json['status'] === null
+          ? null
+          : json['status'],
     fileSize: json['fileSize'] == null ? undefined : json['fileSize'],
     fileName: json['fileName'] == null ? undefined : json['fileName'],
     extension: json['extension'] == null ? undefined : json['extension'],
@@ -230,7 +195,12 @@ export function ProductImageDtoFromJSONTyped(
       json['resourceType'] == null ? undefined : json['resourceType'],
     height: json['height'] == null ? undefined : json['height'],
     width: json['width'] == null ? undefined : json['width'],
-    group: json['group'] == null ? undefined : json['group'],
+    group:
+      json['group'] === undefined
+        ? undefined
+        : json['group'] === null
+          ? null
+          : json['group'],
     datasourceName:
       json['datasourceName'] == null ? undefined : json['datasourceName'],
     tags: json['tags'] == null ? undefined : new Set(json['tags']),

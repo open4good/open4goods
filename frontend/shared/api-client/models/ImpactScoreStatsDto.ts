@@ -21,110 +21,74 @@ import { mapValues } from '../runtime'
 export interface ImpactScoreStatsDto {
   /**
    * Vertical identifier
-   * @type {string}
-   * @memberof ImpactScoreStatsDto
    */
   verticalId?: string
   /**
    * Methodology version the figures relate to
-   * @type {number}
-   * @memberof ImpactScoreStatsDto
    */
   methodologyVersion?: number
   /**
-   * Products holding an ImpactScore
-   * @type {number}
-   * @memberof ImpactScoreStatsDto
+   * Products holding an ImpactScore of the current methodology, with a fresh offer and not excluded, counted now (cached one hour). The ratedCount of a product is the population of the last scoring run, so the two may differ
    */
   ratedCount?: number
   /**
    * Products not rated for lack of criteria weight
-   * @type {number}
-   * @memberof ImpactScoreStatsDto
    */
   notRatedLowCoverageCount?: number
   /**
    * Products not rated because no criterion is filled in
-   * @type {number}
-   * @memberof ImpactScoreStatsDto
    */
   notRatedNoCriteriaCount?: number
   /**
    * Products with offers waiting for their recalculation with the current methodology
-   * @type {number}
-   * @memberof ImpactScoreStatsDto
    */
   outdatedCount?: number
   /**
    * Products of the vertical excluded from the catalogue
-   * @type {number}
-   * @memberof ImpactScoreStatsDto
    */
   excludedCount?: number
   /**
    * Distinct brands among the rated products
-   * @type {number}
-   * @memberof ImpactScoreStatsDto
    */
   brandCount?: number
   /**
    * Rated products having each criterion filled in, by criterion key; empty when not measured yet
-   * @type {{ [key: string]: number; }}
-   * @memberof ImpactScoreStatsDto
    */
-  coverageByCriterion?: { [key: string]: number; }
+  coverageByCriterion?: { [key: string]: number }
   /**
    * Rated products by number of criteria filled in; empty when not measured yet
-   * @type {{ [key: string]: number; }}
-   * @memberof ImpactScoreStatsDto
    */
-  realCriteriaCountDistribution?: { [key: string]: number; }
+  realCriteriaCountDistribution?: { [key: string]: number }
   /**
    * Rated products per score band, from 0; empty when no product is rated
-   * @type {Array<number>}
-   * @memberof ImpactScoreStatsDto
    */
   scoreHistogram?: Array<number>
   /**
    * Width of a histogram band, on the 0 to 20 scale
-   * @type {number}
-   * @memberof ImpactScoreStatsDto
    */
   scoreBandWidth?: number
   /**
    * Lowest score out of 20
-   * @type {number | null}
-   * @memberof ImpactScoreStatsDto
    */
   scoreMin?: number | null
   /**
    * 5th percentile of the scores out of 20
-   * @type {number | null}
-   * @memberof ImpactScoreStatsDto
    */
   scoreP5?: number | null
   /**
    * Median score out of 20
-   * @type {number | null}
-   * @memberof ImpactScoreStatsDto
    */
   scoreMedian?: number | null
   /**
    * 95th percentile of the scores out of 20
-   * @type {number | null}
-   * @memberof ImpactScoreStatsDto
    */
   scoreP95?: number | null
   /**
    * Highest score out of 20
-   * @type {number | null}
-   * @memberof ImpactScoreStatsDto
    */
   scoreMax?: number | null
   /**
    * Most recent calculation of the vertical, epoch milliseconds
-   * @type {number | null}
-   * @memberof ImpactScoreStatsDto
    */
   lastScoredAt?: number | null
 }
@@ -151,23 +115,72 @@ export function ImpactScoreStatsDtoFromJSONTyped(
   }
   return {
     verticalId: json['verticalId'] == null ? undefined : json['verticalId'],
-    methodologyVersion: json['methodologyVersion'] == null ? undefined : json['methodologyVersion'],
+    methodologyVersion:
+      json['methodologyVersion'] == null
+        ? undefined
+        : json['methodologyVersion'],
     ratedCount: json['ratedCount'] == null ? undefined : json['ratedCount'],
-    notRatedLowCoverageCount: json['notRatedLowCoverageCount'] == null ? undefined : json['notRatedLowCoverageCount'],
-    notRatedNoCriteriaCount: json['notRatedNoCriteriaCount'] == null ? undefined : json['notRatedNoCriteriaCount'],
-    outdatedCount: json['outdatedCount'] == null ? undefined : json['outdatedCount'],
-    excludedCount: json['excludedCount'] == null ? undefined : json['excludedCount'],
+    notRatedLowCoverageCount:
+      json['notRatedLowCoverageCount'] == null
+        ? undefined
+        : json['notRatedLowCoverageCount'],
+    notRatedNoCriteriaCount:
+      json['notRatedNoCriteriaCount'] == null
+        ? undefined
+        : json['notRatedNoCriteriaCount'],
+    outdatedCount:
+      json['outdatedCount'] == null ? undefined : json['outdatedCount'],
+    excludedCount:
+      json['excludedCount'] == null ? undefined : json['excludedCount'],
     brandCount: json['brandCount'] == null ? undefined : json['brandCount'],
-    coverageByCriterion: json['coverageByCriterion'] == null ? undefined : json['coverageByCriterion'],
-    realCriteriaCountDistribution: json['realCriteriaCountDistribution'] == null ? undefined : json['realCriteriaCountDistribution'],
-    scoreHistogram: json['scoreHistogram'] == null ? undefined : json['scoreHistogram'],
-    scoreBandWidth: json['scoreBandWidth'] == null ? undefined : json['scoreBandWidth'],
-    scoreMin: json['scoreMin'] == null ? undefined : json['scoreMin'],
-    scoreP5: json['scoreP5'] == null ? undefined : json['scoreP5'],
-    scoreMedian: json['scoreMedian'] == null ? undefined : json['scoreMedian'],
-    scoreP95: json['scoreP95'] == null ? undefined : json['scoreP95'],
-    scoreMax: json['scoreMax'] == null ? undefined : json['scoreMax'],
-    lastScoredAt: json['lastScoredAt'] == null ? undefined : json['lastScoredAt'],
+    coverageByCriterion:
+      json['coverageByCriterion'] == null
+        ? undefined
+        : json['coverageByCriterion'],
+    realCriteriaCountDistribution:
+      json['realCriteriaCountDistribution'] == null
+        ? undefined
+        : json['realCriteriaCountDistribution'],
+    scoreHistogram:
+      json['scoreHistogram'] == null ? undefined : json['scoreHistogram'],
+    scoreBandWidth:
+      json['scoreBandWidth'] == null ? undefined : json['scoreBandWidth'],
+    scoreMin:
+      json['scoreMin'] === undefined
+        ? undefined
+        : json['scoreMin'] === null
+          ? null
+          : json['scoreMin'],
+    scoreP5:
+      json['scoreP5'] === undefined
+        ? undefined
+        : json['scoreP5'] === null
+          ? null
+          : json['scoreP5'],
+    scoreMedian:
+      json['scoreMedian'] === undefined
+        ? undefined
+        : json['scoreMedian'] === null
+          ? null
+          : json['scoreMedian'],
+    scoreP95:
+      json['scoreP95'] === undefined
+        ? undefined
+        : json['scoreP95'] === null
+          ? null
+          : json['scoreP95'],
+    scoreMax:
+      json['scoreMax'] === undefined
+        ? undefined
+        : json['scoreMax'] === null
+          ? null
+          : json['scoreMax'],
+    lastScoredAt:
+      json['lastScoredAt'] === undefined
+        ? undefined
+        : json['lastScoredAt'] === null
+          ? null
+          : json['lastScoredAt'],
   }
 }
 

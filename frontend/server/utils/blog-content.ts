@@ -2,7 +2,16 @@ import type { H3Event } from 'h3'
 import MarkdownIt from 'markdown-it'
 import { queryCollection } from '@nuxt/content/server'
 
-import type { BlogPostDto, BlogTagDto } from '~~/shared/api-client'
+import type { BlogPost, BlogTag } from '~~/shared/utils/blog-post'
+import type {
+  BlogArticleDocument,
+  BlogDocumentBody,
+  BlogMinimarkNode,
+} from '~~/shared/utils/blog-document'
+import {
+  ANCHORED_HEADING_TAGS,
+  createHeadingIdAllocator,
+} from '~~/shared/utils/blog-heading-anchors'
 import {
   PRODUCT_WIDGET_DIRECTIVE,
   parseProductWidgetAttributes,
@@ -37,6 +46,13 @@ function productWidgetPlugin(md: MarkdownIt): void {
         parseTvSizeCalculatorAttributes(attributes),
       render: (meta: unknown) =>
         renderTvSizeCalculatorMarker(meta as BlogTvSizeCalculator),
+    },
+    {
+      // `::nudger-assistant` (GOU-3262) renders the `[assistant]` marker TheArticle.vue splits on.
+      rule: 'nudger_assistant',
+      pattern: /^::nudger-assistant(?:\{\})?\s*$/,
+      parse: () => ({}),
+      render: () => '[assistant]',
     },
   ]
   for (const { rule, pattern, parse, render } of directives) {
@@ -79,44 +95,32 @@ function productWidgetPlugin(md: MarkdownIt): void {
   }
 }
 
-/** Lowercase, accent-free, hyphenated slug of a heading text ("Qu'est-ce que l'IA ?" -> "qu-est-ce-que-l-ia"). */
-export function slugifyHeading(text: string): string {
-  return (
-    text
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'section'
-  )
-}
-
 /**
  * Adds a stable `id` to every H2/H3 (slug of its text, unique within the article: `-2`, `-3`… on
- * duplicates) and turns a paragraph holding only a titled image (`![alt](src "Légende")`) into
+ * duplicates; same ids as the MDC chain, shared/utils/blog-heading-anchors.ts) and turns a
+ * paragraph holding only a titled image (`![alt](src "Légende")`) into
  * `<figure><img><figcaption>Légende</figcaption></figure>`. An image without title is unchanged.
  */
 function headingAnchorAndFigurePlugin(md: MarkdownIt): void {
   md.core.ruler.push('blog_anchors_and_figures', state => {
-    const used = new Set<string>()
+    const nextId = createHeadingIdAllocator()
     const tokens = state.tokens
     for (let i = 0; i < tokens.length; i++) {
       const token = tokens[i]!
-      if (token.type === 'heading_open' && (token.tag === 'h2' || token.tag === 'h3')) {
+      if (
+        token.type === 'heading_open' &&
+        ANCHORED_HEADING_TAGS.has(token.tag)
+      ) {
         const text = (tokens[i + 1]?.children ?? [])
-          .filter(child => child.type === 'text' || child.type === 'code_inline')
+          .filter(
+            child => child.type === 'text' || child.type === 'code_inline'
+          )
           .map(child => child.content)
           .join('')
-        if (!text.trim()) {
-          continue
+        const id = nextId(text)
+        if (id) {
+          token.attrSet('id', id)
         }
-        const base = slugifyHeading(text)
-        let id = base
-        for (let n = 2; used.has(id); n++) {
-          id = `${base}-${n}`
-        }
-        used.add(id)
-        token.attrSet('id', id)
       } else if (token.type === 'paragraph_open') {
         const inline = tokens[i + 1]
         const close = tokens[i + 2]
@@ -138,7 +142,8 @@ function headingAnchorAndFigurePlugin(md: MarkdownIt): void {
   })
   const defaultImage =
     md.renderer.rules.image ??
-    ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
+    ((tokens, idx, options, _env, self) =>
+      self.renderToken(tokens, idx, options))
   md.renderer.rules.image = (tokens, idx, options, env, self) => {
     const html = defaultImage(tokens, idx, options, env, self)
     const caption = tokens[idx]?.meta?.caption as string | undefined
@@ -165,6 +170,8 @@ export interface BlogContentDoc {
   published: boolean
   image?: string
   rawbody: string
+  /** Parsed body (minimark), rendered by <ContentRenderer> behind `blogMdcRenderer`. */
+  body?: BlogDocumentBody
 }
 
 export const slugFromPath = (path: string): string =>
@@ -189,27 +196,24 @@ const toEpochMs = (value: string | null): number | null => {
 export function resolveRelativeImageSrc(html: string, slug: string): string {
   return html.replace(
     /(<img[^>]*\ssrc=")([^"]+)(")/g,
-    (match, prefix: string, src: string, suffix: string) => {
-      if (
-        src.startsWith('/') ||
-        src.startsWith('#') ||
-        /^[a-z][a-z0-9+.-]*:/i.test(src)
-      ) {
-        return match
-      }
-      return `${prefix}/images/blog/${slug}/${src}${suffix}`
-    }
+    (_match, prefix: string, src: string, suffix: string) =>
+      `${prefix}${resolveRelativeSrc(src, slug)}${suffix}`
   )
 }
 
+const resolveRelativeSrc = (src: string, slug: string): string =>
+  src.startsWith('/') || src.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(src)
+    ? src
+    : `/images/blog/${slug}/${src}`
+
 /**
- * Renders a post's Markdown body to the sanitizer-ready HTML string BlogPostDto.body has always
+ * Renders a post's Markdown body to the sanitizer-ready HTML string BlogPost.body has always
  * carried. Rendered from the collection's `rawbody` (the source file as stored in the content
  * database) rather than its parsed AST -- the AST is shaped for <ContentRenderer>, not for producing
  * a plain HTML string. The only component a post can hold is the product widget directive, handled
  * by productWidgetPlugin above, so MDC's renderer is not needed. Never read content/ from disk: the deployed .output bundle
- * ships without it. A stray `[assistant]` marker (see quelle-taille-de-tv-choisir-pour-son-salon.md)
- * is unwrapped from the `<p>` markdown-it puts around it, so TheArticle.vue's
+ * ships without it. The `::nudger-assistant` directive renders the `[assistant]` marker; the former
+ * bare `[assistant]` paragraph, still accepted, is unwrapped from the `<p>` markdown-it puts around it, so TheArticle.vue's
  * `content.split('[assistant]')` still finds a clean split point.
  */
 function renderBody(raw: string, slug: string): string {
@@ -221,10 +225,9 @@ function renderBody(raw: string, slug: string): string {
 }
 
 /**
- * BlogPostDto plus `draft`, set only when a draft is served for review (see findBlogDocBySlug).
- * The generated BlogPostDto mirrors front-api and has no such field.
+ * BlogPost plus `draft`, set only when a draft is served for review (see findBlogDocBySlug).
  */
-export type BlogArticleDto = BlogPostDto & { draft?: boolean }
+export type BlogArticleDto = BlogPost & { draft?: boolean }
 
 async function queryBlogDocs(
   event: H3Event,
@@ -265,19 +268,80 @@ export async function findBlogDocBySlug(
   return docs.find(doc => slugFromPath(doc.path) === slug) ?? null
 }
 
-export async function toBlogPostDto(doc: BlogContentDoc): Promise<BlogPostDto> {
-  const slug = slugFromPath(doc.path)
-  return {
-    url: slug,
-    title: doc.title,
-    author: doc.author,
-    summary: doc.description,
-    body: renderBody(doc.rawbody, slug),
-    category: doc.tags,
-    image: doc.image,
-    createdMs: toEpochMs(doc.date) ?? undefined,
-    modifiedMs: toEpochMs(doc.updatedAt) ?? undefined,
+const toBlogPostMeta = (doc: BlogContentDoc): Omit<BlogPost, 'body'> => ({
+  url: slugFromPath(doc.path),
+  title: doc.title,
+  author: doc.author,
+  summary: doc.description,
+  category: doc.tags,
+  image: doc.image,
+  createdMs: toEpochMs(doc.date) ?? undefined,
+  modifiedMs: toEpochMs(doc.updatedAt) ?? undefined,
+})
+
+export async function toBlogPostDto(doc: BlogContentDoc): Promise<BlogPost> {
+  const meta = toBlogPostMeta(doc)
+  return { ...meta, body: renderBody(doc.rawbody, meta.url!) }
+}
+
+/**
+ * The former `[assistant]` marker: plain text, or the `<span>` MDC parses `[assistant]` into.
+ */
+const isAssistantMarker = (node: BlogMinimarkNode): boolean =>
+  node === '[assistant]' ||
+  (Array.isArray(node) &&
+    node[0] === 'span' &&
+    node.length === 3 &&
+    node[2] === 'assistant')
+
+/**
+ * Applies to the parsed body what renderBody applies to the HTML string: relative image paths
+ * (images and `::figure` blocks) are resolved under /images/blog/{slug}/ and the former `[assistant]` paragraph becomes a `nudger-assistant`
+ * element, as the `::nudger-assistant` directive already is, rendered in its place by the blog
+ * component map.
+ */
+function prepareDocumentNode(
+  node: BlogMinimarkNode,
+  slug: string
+): BlogMinimarkNode {
+  if (typeof node === 'string' || !Array.isArray(node)) {
+    return node
   }
+  const [tag, props, ...children] = node
+  if (tag === 'p' && children.length === 1 && isAssistantMarker(children[0]!)) {
+    return ['nudger-assistant', {}]
+  }
+  const nextProps =
+    (tag === 'img' || tag === 'figure') && typeof props?.src === 'string'
+      ? { ...props, src: resolveRelativeSrc(props.src, slug) }
+      : props
+  return [
+    tag,
+    nextProps,
+    ...children.map(child => prepareDocumentNode(child, slug)),
+  ]
+}
+
+/**
+ * The post with its parsed body instead of the HTML string (`runtimeConfig.public.blogMdcRenderer`,
+ * GOU-3260): same metadata as toBlogPostDto, `document.body` rendered by <ContentRenderer>.
+ */
+export type BlogArticleDocumentDto = Omit<BlogArticleDto, 'body'> & {
+  document: BlogArticleDocument
+}
+
+export function toBlogArticleDocumentDto(
+  doc: BlogContentDoc
+): BlogArticleDocumentDto {
+  const meta = toBlogPostMeta(doc)
+  const body: BlogDocumentBody = {
+    type: 'minimark',
+    value: (doc.body?.value ?? []).map(node =>
+      prepareDocumentNode(node, meta.url!)
+    ),
+    ...(doc.body?.toc ? { toc: doc.body.toc } : {}),
+  }
+  return { ...meta, document: { body } }
 }
 
 export interface BlogSitemapUrl {
@@ -297,7 +361,7 @@ export function blogDocToSitemapUrl(doc: BlogContentDoc): BlogSitemapUrl {
   }
 }
 
-export function toBlogTagDtos(docs: BlogContentDoc[]): BlogTagDto[] {
+export function toBlogTagDtos(docs: BlogContentDoc[]): BlogTag[] {
   const counts = new Map<string, number>()
   for (const doc of docs) {
     for (const tag of doc.tags) {

@@ -29,26 +29,18 @@ import {
 export interface ProductIndexedAttributeDto {
   /**
    * Attribute name
-   * @type {string}
-   * @memberof ProductIndexedAttributeDto
    */
   name?: string
   /**
    * Attribute value
-   * @type {string}
-   * @memberof ProductIndexedAttributeDto
    */
   value?: string
   /**
    * Numeric interpretation when available
-   * @type {number}
-   * @memberof ProductIndexedAttributeDto
    */
   numericValue?: number | null
   /**
    * Sourcing metadata attached to the indexed attribute
-   * @type {ProductAttributeSourceDto}
-   * @memberof ProductIndexedAttributeDto
    */
   sourcing?: ProductAttributeSourceDto
 }
@@ -79,7 +71,11 @@ export function ProductIndexedAttributeDtoFromJSONTyped(
     name: json['name'] == null ? undefined : json['name'],
     value: json['value'] == null ? undefined : json['value'],
     numericValue:
-      json['numericValue'] == null ? undefined : json['numericValue'],
+      json['numericValue'] === undefined
+        ? undefined
+        : json['numericValue'] === null
+          ? null
+          : json['numericValue'],
     sourcing:
       json['sourcing'] == null
         ? undefined
