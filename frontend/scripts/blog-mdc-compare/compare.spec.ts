@@ -125,6 +125,27 @@ describe('compareSnapshots', () => {
     ).toEqual(['image-not-displayed:bloquant'])
   })
 
+  it('names the URL requested for an image not displayed', () => {
+    const lost = (currentSrc?: string) =>
+      compareSnapshots(base, {
+        ...base,
+        images: [
+          {
+            src: '/_ipx/f_png&s_1536x864/images/blog/a/x.png',
+            currentSrc,
+            alt: 'Salon',
+            loaded: false,
+          },
+        ],
+      }).find(d => d.kind === 'image-not-displayed')?.detail
+    expect(lost('http://h/_ipx/f_avif&s_768x432/images/blog/a/x.png')).toBe(
+      'not displayed with the flag on only: /images/blog/a/x.png (http://h/_ipx/f_avif&s_768x432/images/blog/a/x.png)'
+    )
+    expect(lost('')).toBe(
+      'not displayed with the flag on only: /images/blog/a/x.png (never requested)'
+    )
+  })
+
   it('blocks on links in another order', () => {
     expect(
       compareSnapshots(base, { ...base, links: [...base.links].reverse() })[0]
