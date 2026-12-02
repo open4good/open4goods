@@ -27,6 +27,8 @@ logging:
     org.open4goods.services.opendata: INFO
     # GOU-3099: one line per pass of the expired price sweep (when enabled).
     org.open4goods.api.services.PriceExpirySweepService: INFO
+    # GOU-3418: one eprel_match line per vertical at the end of the batch (byGtin, byModel), also in eprel-match.log.
+    org.open4goods.api.services.EprelMatchMetrics: INFO
   file:
     max-history: 5
     max-size: 200MB
