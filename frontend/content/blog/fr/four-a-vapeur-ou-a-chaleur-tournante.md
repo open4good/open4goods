@@ -7,8 +7,8 @@ tags:
   - 'fours'
   - 'oven'
 date: 2026-03-19T03:49:01Z
-updatedAt: 2026-12-01T09:00:00Z
-draft: true
+updatedAt: 2026-12-02T09:00:00Z
+draft: false
 published: true
 image: /images/blog/four-a-vapeur-ou-a-chaleur-tournante/Articles-59-.png
 ---
