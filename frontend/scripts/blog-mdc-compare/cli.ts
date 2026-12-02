@@ -37,6 +37,8 @@ const WIDGETS: Record<string, string> = {
   assistant: '.nudge-assistant',
 }
 const TIMEOUTS = { load: 60_000, networkIdle: 5000, hydration: 1000 }
+// IPX may encode a variant on the fly at its first request, up to 4 s for an AVIF (GOU-3394).
+const IMAGE_TIMEOUT = 20_000
 
 const parseArgs = (argv: string[]) => {
   const opts = {
@@ -124,6 +126,36 @@ const startServers = async (children: ChildProcess[]) => {
   return urls
 }
 
+/**
+ * Runs in the browser: brings each lazy image of the body into view, then waits until all of them
+ * fire `load` or `error` (or `timeout` ms pass). A pass of scrolling alone reads images whose
+ * variant is still being encoded by IPX as not displayed (GOU-3394).
+ */
+const settleImages = async (timeout: number) => {
+  const images = Array.from(
+    document.querySelectorAll<HTMLImageElement>('.article-body img')
+  )
+  const frame = () =>
+    new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+  const settled = images.map(img =>
+    img.complete
+      ? Promise.resolve()
+      : new Promise<void>(resolve => {
+          img.addEventListener('load', () => resolve(), { once: true })
+          img.addEventListener('error', () => resolve(), { once: true })
+        })
+  )
+  for (const img of images) {
+    img.scrollIntoView({ block: 'center' })
+    await frame()
+  }
+  window.scrollTo(0, 0)
+  await Promise.race([
+    Promise.all(settled),
+    new Promise(r => setTimeout(r, timeout)),
+  ])
+}
+
 /** Runs in the browser: facts of the article body compared between both chains. */
 const collectBody = (widgets: Record<string, string>) => {
   const root = document.querySelector('.article-body')
@@ -155,6 +187,7 @@ const collectBody = (widgets: Record<string, string>) => {
     headingAnchors: anchors.filter(selfAnchor).length,
     images: Array.from(root.querySelectorAll('img')).map(img => ({
       src: img.getAttribute('src') ?? '',
+      currentSrc: img.currentSrc,
       alt: img.getAttribute('alt') ?? '',
       loaded: img.complete && img.naturalWidth > 0,
     })),
@@ -185,6 +218,7 @@ const snapshot = async (
     }
     window.scrollTo(0, 0)
   })
+  await page.evaluate(settleImages, IMAGE_TIMEOUT)
   await page.waitForTimeout(500)
   const body = await page.evaluate(collectBody, WIDGETS)
   const region = page.locator('.article-body').first()

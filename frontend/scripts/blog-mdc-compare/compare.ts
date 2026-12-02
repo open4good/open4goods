@@ -13,8 +13,11 @@ export interface ArticleSnapshot {
   links: string[]
   /** Headings that link to their own anchor (not part of `links`). */
   headingAnchors: number
-  /** `loaded`: the browser decoded it (complete, naturalWidth > 0). */
-  images: { src: string; alt: string; loaded: boolean }[]
+  /**
+   * `loaded`: the browser decoded it (complete, naturalWidth > 0). `currentSrc`: the URL it
+   * requested (a <source> of a <picture>), empty while a lazy image is not requested yet.
+   */
+  images: { src: string; currentSrc?: string; alt: string; loaded: boolean }[]
   widgets: { name: string; empty: boolean }[]
 }
 
@@ -189,16 +192,20 @@ export const compareSnapshots = (
     'an image or its alternative text changes'
   )
   diffs.push(...imageDiffs)
+  const filePath = (src: string) => src.replace(/^\/_ipx\/[^/]+/, '')
   const notLoaded = (s: ArticleSnapshot) =>
-    s.images
-      .filter(i => !i.loaded)
-      .map(i => i.src.replace(/^\/_ipx\/[^/]+/, ''))
+    s.images.filter(i => !i.loaded).map(i => filePath(i.src))
   const lost = missingFrom(notLoaded(on), notLoaded(off))
   if (lost.length) {
+    // The URL the browser asked for tells a failing variant from a lazy image never requested.
+    const requested = (path: string) =>
+      on.images.find(i => !i.loaded && filePath(i.src) === path)?.currentSrc
     diffs.push({
       kind: 'image-not-displayed',
       severity: 'bloquant',
-      detail: `not displayed with the flag on only: ${lost.join(', ')}`,
+      detail: `not displayed with the flag on only: ${lost
+        .map(path => `${path} (${requested(path) || 'never requested'})`)
+        .join(', ')}`,
       reason: 'the reader sees no image where the HTML chain shows one',
     })
   }
