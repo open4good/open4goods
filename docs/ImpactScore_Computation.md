@@ -231,12 +231,16 @@ the flag). A failed group, or an empty catalogue, marks nothing. `EprelSearchSer
 at the next EPREL completion of a product (throttled by `api.eprelRefreshDays`) its `eprelDatas` and
 `externalIds.eprel` are cleared.
 
-**Completion throttle (GOU-2099).** A product associated with an EPREL record is searched again after
-`api.eprelRefreshDays` (1 day). A product left without association is searched again after
-`api.eprelMissRefreshDays` (7 days), or at the next batch when its GTIN, its model candidates or the EPREL groups of
+**Completion throttle (GOU-2099, GOU-3421).** A product associated with an EPREL record is searched again every
+`api.eprelRefreshDays` (2 days, the period of the EPREL index): from 1 day on its own day, given by its GTIN
+(`(batch day in Europe/Paris + floorMod(Long.hashCode(id), N)) % N == 0`), after 2 days in any case, so the matched
+products are spread over the batches instead of being all searched again every other day. A product left without
+association is searched again after `api.eprelMissRefreshDays` (7 days), or at the next batch when its GTIN, its model candidates or the EPREL groups of
 its vertical changed (signature `datasourceCodes."eprel.searchSignature"`). An unsuccessful search runs every model
 strategy on every candidate; most smartphones and ovens have no EPREL record, and searching them again every day made
 the batch last about 12 hours. Excluded products follow the same rule: `missing_eprel` depends on that search.
+Every threshold is lowered by `api.eprelRefreshMarginHours` (2 hours): a product searched at 13:05 is 23 h 55 old at
+the next 13:00 batch, and without the margin it waited one more day (the 1-day refresh happened every other day).
 
 **Cycle.** EPREL refresh at 03:00 every odd day (`eprel.refresh-cron`, `0 0 3 */2 * *`), batch at 13:00 every day
 (`BatchService`). A new or changed EPREL entry is in the index from 03:00 and reaches the score at the 13:00 batch of

@@ -662,7 +662,8 @@ Le même matcher rattache les enregistrements des sources de référence (GOU-33
 verticale, marque résolue des deux côtés par `brandResolver` (`BrandService` et alias de la verticale). Contrat :
 [docs/datasources/integration/README.md](../docs/datasources/integration/README.md) section 3.2.
 Une complétion qui ne trouve rien a sa propre fenêtre : `api.eprelMissRefreshDays` (7 jours, ou recherche immédiate
-si le GTIN ou les modèles changent) pour EPREL, `wikidata.miss-refresh-in-days` (7 jours) pour Wikidata.
+si le GTIN ou les modèles changent) pour EPREL (un produit rattaché : `api.eprelRefreshDays`, 2 jours étalés par GTIN ;
+tous les seuils EPREL moins `api.eprelRefreshMarginHours`, 2 h, GOU-3421), `wikidata.miss-refresh-in-days` (7 jours) pour Wikidata.
 Les deux fenêtres Wikidata (`miss-refresh-in-days`, `refresh-in-days`) sont allongées d'un décalage stable par produit,
 tiré de son GTIN et inférieur à la période (7 à 14 jours, 30 à 60 jours) : sans lui, toute une verticale cherchée au
 même batch revenait au même batch, comme smartphones les 20 et 28/11 (plus de 11 000 produits et 6 h de complétion,
