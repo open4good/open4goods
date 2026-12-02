@@ -483,9 +483,9 @@ describe('content blocks in the HTML chain (GOU-3263)', () => {
   const render = async (body: string) =>
     (await toBlogPostDto(doc({ rawbody: `---\ntitle: x\n---\n${body}` }))).body
 
-  it('renders ::key-takeaways as the "À retenir" heading it replaces', async () => {
+  it('renders ::key-takeaways as a bold "À retenir" paragraph, without heading nor anchor', async () => {
     expect(await render('::key-takeaways\n- un\n- deux\n::\n\nSuite')).toBe(
-      await render('## À retenir\n\n- un\n- deux\n\nSuite')
+      await render('**À retenir**\n\n- un\n- deux\n\nSuite')
     )
   })
 

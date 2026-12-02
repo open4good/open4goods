@@ -318,8 +318,9 @@ blog (`createContentComponents()`). Server-rendered, no JavaScript needed; fixed
 ```
 
 Blog articles rendered by the markdown-it chain (`blogMdcRenderer` off) get the plain Markdown
-equivalent instead (`contentBlocksPlugin` in `server/utils/blog-content.ts`): a `## À retenir`
-heading, a bold "Notre choix" paragraph plus the disclosure, a key-figure paragraph. Demo: blog
+equivalent instead (`contentBlocksPlugin` in `server/utils/blog-content.ts`): a bold "À retenir"
+paragraph plus the list, a bold "Notre choix" paragraph plus the disclosure, a key-figure
+paragraph. No heading, so no anchor nor table of contents entry, as in the MDC chain. Demo: blog
 draft `demo-blocs-de-contenu` (beta only).
 
 ## Blog drafts

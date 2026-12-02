@@ -102,9 +102,10 @@ const KEY_FIGURE_DIRECTIVE = /^::key-figure\{([^}]*)\}\s*$/
 
 /**
  * HTML chain of the text blocks rendered by KeyTakeaways, OurPick and KeyFigure with the MDC chain
- * (GOU-3263). The posts converted to them keep the plain Markdown they had before: `::key-takeaways`
- * becomes a `## À retenir` heading (anchor and table of contents included), `::our-pick` a bold
- * "Notre choix" paragraph followed by the affiliation disclosure, `::key-figure{…}` a paragraph.
+ * (GOU-3263), in plain Markdown: `::key-takeaways` becomes a bold "À retenir" paragraph followed by
+ * its list, `::our-pick` a bold "Notre choix" paragraph followed by its text and the affiliation
+ * disclosure, `::key-figure{…}` a paragraph. No heading: the MDC chain renders a framed box, without
+ * anchor nor table of contents entry, and both chains must give the same anchors (GOU-3388).
  * The closing `::` of an open block is dropped. Removed with markdown-it (plan GOU-3068, PR 7).
  */
 function contentBlocksPlugin(md: MarkdownIt): void {
@@ -132,23 +133,22 @@ function contentBlocksPlugin(md: MarkdownIt): void {
       if (silent) {
         return true
       }
-      const push = (tag: 'h2' | 'p', content: string) => {
-        const type = tag === 'h2' ? 'heading' : 'paragraph'
-        state.push(`${type}_open`, tag, 1).map = [startLine, startLine + 1]
+      const push = (content: string) => {
+        state.push('paragraph_open', 'p', 1).map = [startLine, startLine + 1]
         const inline = state.push('inline', '', 0)
         inline.content = content
         inline.map = [startLine, startLine + 1]
         inline.children = []
-        state.push(`${type}_close`, tag, -1)
+        state.push('paragraph_close', 'p', -1)
       }
       const escape = (text: string) => text.replace(/[\\`*_[\]<>]/g, '\\$&')
       let nextLine = startLine + 1
       if (block === 'key-takeaways') {
         open.push(block)
-        push('h2', escape(labels.keyTakeaways.title))
+        push(`**${escape(labels.keyTakeaways.title)}**`)
       } else if (block === 'our-pick') {
         open.push(block)
-        push('p', `**${escape(labels.ourPick.title)}**`)
+        push(`**${escape(labels.ourPick.title)}**`)
       } else if (figure !== undefined) {
         const attrs: Record<string, string> = {}
         for (const [, key, value] of figure.matchAll(/([a-z]+)="([^"]*)"/g)) {
@@ -163,13 +163,13 @@ function contentBlocksPlugin(md: MarkdownIt): void {
             : '',
         ]
         if (attrs.value) {
-          push('p', parts.filter(Boolean).join(' '))
+          push(parts.filter(Boolean).join(' '))
         }
         if (nextLine < state.lineMax && /^::\s*$/.test(lineText(nextLine))) {
           nextLine += 1
         }
       } else if (open.pop() === 'our-pick') {
-        push('p', escape(labels.ourPick.affiliation))
+        push(escape(labels.ourPick.affiliation))
       }
       state.line = nextLine
       return true
