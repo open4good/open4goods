@@ -142,6 +142,40 @@ class VerticalTitleExclusionTest {
                 + " Congélateur/Petit Réfrigérateur pour Chambre et Bureau")).isEqualTo("refrigerator");
     }
 
+    /**
+     * GOU-3417: three products still in their vertical after the beta batch of 02/12/2026, with their categories and
+     * titles as indexed. They leave: the batch never loaded them, the rule is not the cause.
+     */
+    @Test
+    void productsLeftInBetaLeaveWithTheirIndexedCategories() {
+        Map<String, String> manomanoRefrigerator = Map.of(
+                "manomano.fr", "ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > REFRIGERATEUR | REFRIGERATEUR",
+                "ManoMano FR", "ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > REFRIGERATEUR | REFRIGERATEUR");
+        // 6902601895280
+        assertThat(vertical(manomanoRefrigerator, null,
+                "Maerex - Glaciere Voiture 45 l Glaciere Congelateur Portable 12/24V 100-240V 69.1x39.0x44.3cm Mini"
+                        + " Frigo Voiture - 20 ℃ - 20 ℃ Controle Precis",
+                "Glaciere Voiture 45 L Glaciere Congelateur Portable 12/24V 100-240V 69.1x39.0x44.3cm Mini Frigo Voiture"
+                        + " - 20 ℃ - 20 ℃ Controle Precis Refrigeration",
+                "Glaciere Voiture 45 l Glaciere Congelateur Portable 12/24V 100-240V 69.1x39.0x44.3cm Mini Frigo Voiture"
+                        + " - 20 ℃ - 20 ℃ Controle Precis Refrigeration")).isNull();
+        // 962063410502
+        assertThat(vertical(manomanoRefrigerator, null,
+                "Glacière électrique 32 l (Gris) Mini réfrigérateur 230 v et 12 v pour voiture camping Froid & Chaud"
+                        + " Mode eco - Einfeben",
+                "EINFEBEN Glacière électrique 32 L (Gris) Mini réfrigérateur 230 V et 12 V pour voiture camping Froid &"
+                        + " Chaud Mode ECO",
+                "Einfeben - Glacière électrique 32 l (Gris) Mini réfrigérateur 230 v et 12 v pour voiture camping Froid"
+                        + " & Chaud Mode eco")).isNull();
+        // 3665626075237
+        assertThat(vertical(Map.of(
+                "Carrefour", "ENTRETIEN DE LA MAISON > VENTILATION ET CLIMATISATION > CLIMATISEURS",
+                "ManoMano FR", AIR_CONDITIONER_CATEGORY.get("ManoMano FR")), null,
+                "Airwell Hvva-050/045n-01m22 Unité Intérieure De Climatisation Blanc",
+                "Airwell - Unité Intérieure drv Réversible Murale hvva 5 kW Monophasé - 7VF020003",
+                "Airwell - Unité Intérieure Drv Réversible Murale Hvva 5 Kw Monophasé - 7vf020003")).isNull();
+    }
+
     /** Without patterns, the vertical is the one of the categories, whatever the titles. */
     @Test
     void emptyConfigurationKeepsTheCategoryResult() {

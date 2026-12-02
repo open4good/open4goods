@@ -775,10 +775,14 @@ public class BatchService {
 
 		logger.info("Loading products in memory for vertical {}", vertical);
 
-		// We take all products that are typed with the given vertical
+		// We take all products that are typed with the given vertical. The read fails rather than return part of them;
+		// the count taken just before keeps a gap with the index visible in the timings (GOU-3417)
+		long counted = dataRepository.countItemsByVertical(vertical.getId());
 		try (java.util.stream.Stream<Product> stream = dataRepository.getProductsMatchingVerticalId(vertical)) {
 			allProducts = stream.collect(Collectors.toSet());
 		}
+		timings.info("Batch of vertical {} : {} products loaded, {} counted in the index before the load",
+				vertical.getId(), allProducts.size(), counted);
 		// The completions move lastChange: realtime offers written during the batch are compared with this version
 		Map<Product, Long> loadedVersions = new IdentityHashMap<>();
 		allProducts.forEach(product -> loadedVersions.put(product, product.getLastChange()));
