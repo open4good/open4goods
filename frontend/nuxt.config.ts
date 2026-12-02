@@ -609,6 +609,12 @@ export default defineNuxtConfig({
       xxl: 1536,
       '2xl': 1536,
     },
+    // IPX outputs are cached 7 days by browsers and CDNs (IPX default: 60 s, so every visit encoded
+    // the images again, GOU-3395). Remote images keep the max-age of their origin when it sends one.
+    ipx: {
+      maxAge: 604800,
+      http: { maxAge: 604800 },
+    },
   },
   ssr: true, // Disable SSR if you generate a static site
   components: [

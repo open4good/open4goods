@@ -262,8 +262,10 @@ in `createContentComponents()` for the guides and the blog articles rendered by 
 (`blogMdcRenderer`). The `content:file:afterParse` hook of `nuxt.config.ts`
 (`config/content-image-dimensions.ts`) reads the size of every local body image with sharp at
 build time and writes `width` and `height` into the parsed body: the space is reserved before the
-image loads (no layout shift). Local PNG, JPEG, WebP and AVIF images go through IPX in AVIF and
-WebP, `loading="lazy"`; other images (SVG, GIF) are rendered as written.
+image loads (no layout shift). Local PNG, JPEG, WebP and AVIF images go through IPX in WebP only
+(AVIF took 2 to 4 s of CPU per variant on the SSR server, GOU-3395), with 320w, 640w, 768w and
+1536w variants and `loading="lazy"`; IPX outputs are sent with `Cache-Control: public,
+max-age=604800` (`image.ipx.maxAge`). Other images (SVG, GIF) are rendered as written.
 
 ```md
 ![Un four encastré sous un plan de travail](four.jpg)

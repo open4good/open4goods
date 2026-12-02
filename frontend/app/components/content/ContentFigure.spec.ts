@@ -22,7 +22,7 @@ const renderBody = (value: unknown[]) =>
   )
 
 describe('ContentProseImg and ContentFigure (GOU-3379)', () => {
-  it('renders a local image lazily, in AVIF and WebP, with its dimensions', async () => {
+  it('renders a local image lazily, in WebP only, with its dimensions', async () => {
     const wrapper = await renderBody([
       [
         'p',
@@ -44,9 +44,18 @@ describe('ContentProseImg and ContentFigure (GOU-3379)', () => {
     expect(img.attributes('width')).toBe('1200')
     expect(img.attributes('height')).toBe('800')
     expect(img.attributes('loading')).toBe('lazy')
-    expect(
-      wrapper.findAll('picture source').map(source => source.attributes('type'))
-    ).toEqual(['image/avif', 'image/webp'])
+    // AVIF is encoded by IPX in 2 to 4 s per variant: WebP only (GOU-3395).
+    const sources = wrapper.findAll('picture source')
+    expect(sources.map(source => source.attributes('type'))).toEqual([
+      'image/webp',
+    ])
+    // Mobile variants (320w, 640w) rather than the 1w and 2w given by a bare `100vw`.
+    const widths = sources[0]!
+      .attributes('srcset')!
+      .split(', ')
+      .map(candidate => candidate.split(' ')[1])
+    expect(widths).toEqual(['320w', '640w', '768w', '1536w'])
+    expect(sources[0]!.attributes('srcset')).not.toContain('f_avif')
   })
 
   it('gives a decorative image an empty alt, renders a non-raster image as written', async () => {
