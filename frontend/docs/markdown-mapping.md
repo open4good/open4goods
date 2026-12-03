@@ -298,6 +298,33 @@ passing `vertical` for standalone docs pages where no guide context exists.
 > Buying guides live in `verticals/src/main/resources/guides/{vertical}/`
 > (and `guides/default/` for `/guides/{slug}`).
 
+## Text blocks (blog and guides)
+
+Three MDC blocks from the editorial line (`docs/business/editorial-line.md` §9, GOU-3263), in
+`app/components/content/`, registered in the content component map shared by the guides and the
+blog (`createContentComponents()`). Server-rendered, no JavaScript needed; fixed labels in
+`docs.blocks.*` (i18n). Always close the block with `::`.
+
+| Block       | Syntax                                                               | Rendering                                                                     |
+| ----------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| À retenir   | `::key-takeaways` + a list of 3 or 4 points                          | `KeyTakeaways.vue`: framed list titled "À retenir"                            |
+| Chiffre clé | `::key-figure{value="78 kWh" label="..." source="ADEME" date="..."}` | `KeyFigure.vue`: big value, label, "Source : ..."; no value, nothing rendered |
+| Notre choix | `::our-pick` + text                                                  | `OurPick.vue`: framed text titled "Notre choix", affiliation disclosure added |
+
+<!-- prettier-ignore -->
+```md
+::key-takeaways
+- 60 à 70 L conviennent à la plupart des foyers.
+- Mesurez la niche avant d'acheter.
+::
+```
+
+Blog articles rendered by the markdown-it chain (`blogMdcRenderer` off) get the plain Markdown
+equivalent instead (`contentBlocksPlugin` in `server/utils/blog-content.ts`): a bold "À retenir"
+paragraph plus the list, a bold "Notre choix" paragraph plus the disclosure, a key-figure
+paragraph. No heading, so no anchor nor table of contents entry, as in the MDC chain. Demo: blog
+draft `demo-blocs-de-contenu` (beta only).
+
 ## Blog drafts
 
 A blog post with `draft: true` is reviewed on beta before it is published:

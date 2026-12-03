@@ -3856,6 +3856,18 @@
         "title": "Navigateur de documentation",
         "description": "Explorez l'arborescence, recherchez des pages et lisez les contenus en inline."
       }
+    },
+    "blocks": {
+      "keyTakeaways": {
+        "title": "À retenir"
+      },
+      "keyFigure": {
+        "source": "Source : {source}"
+      },
+      "ourPick": {
+        "title": "Notre choix",
+        "affiliation": "Nous pouvons être rémunérés à l'affiliation si vous achetez via ces liens ; cela ne change pas notre choix."
+      }
     }
   },
   "products": {
