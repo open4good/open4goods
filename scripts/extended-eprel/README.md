@@ -12,6 +12,7 @@ changent pas.
 | `categories/<id>.yml` | Fiche d'un pilote, reprise du § 2 du document `qualification-<id>` de GOU-3273. |
 | `schema/collect-output.schema.json` | Schéma de sortie ; `sheet.build_schema` le spécialise par fiche. |
 | `collect.py` | Lanceur : un run par GTIN, par lots, avec reprise ; relevé des coûts. |
+| `isolation.py` | Proxy de sortie filtrant (`EgressProxy`, GOU-3496). |
 | `quote_check.py` | Contrôle d'extrait : téléchargement, instantané, vérification, motifs de rejet. |
 | `summarize.py` | Agrégation des artefacts en CSV. |
 
@@ -92,7 +93,8 @@ claude -p --model <modèle> --output-format stream-json --verbose --json-schema 
 
 Le script télécharge chaque URL citée (HTTP simple, `User-Agent` identifié, une requête par hôte et par seconde ;
 PDF lus par `pypdf`). Si la page n'a pas de texte, ou si l'extrait ou l'identité n'est pas dans le texte HTTP, il
-lit la version rendue par Playwright (les tableaux de caractéristiques sont souvent chargés en JavaScript). Une
+lit la version rendue par Playwright, à travers le proxy de sortie (les tableaux de caractéristiques sont souvent
+chargés en JavaScript). Une
 réponse 401, 403 ou 429 n'est jamais contournée. Chaque page est gardée en instantané (`snapshots/<hash>.txt` et
 `.json` : URL, statut, méthode, date, sha256 du texte).
 
@@ -100,10 +102,19 @@ réponse 401, 403 ou 429 n'est jamais contournée. Chaque page est gardée en in
 piégée peut lui faire citer `http://127.0.0.1:9200/...` ou `http://169.254.169.254/...`. Avant toute requête,
 `DestinationGuard` exige `http` ou `https`, le port 80 ou 443, et un hôte dont **toutes** les adresses sont globales
 (ni privée, ni loopback, ni link-local, ni partagée `100.64/10`, ni réservée, multicast ou non spécifiée, y compris
-l'IPv4 contenue dans une IPv6 : mappée, 6to4, Teredo, NAT64). Le contrôle porte sur l'URL, sur **chaque
-redirection** (`HTTPRedirectHandler`), sur l'adresse réellement connectée (parade au rebinding DNS côté HTTP) et,
-côté Playwright, sur chaque requête de la page (document, sous-ressources, cadres, chaque saut de redirection, par
-`context.route`) ; service workers et WebSockets sont coupés ; aucun proxy n'est utilisé. Une destination refusée
+l'IPv4 contenue dans une IPv6 : mappée, 6to4, Teredo, NAT64) et ne sont pas celles des interfaces de cet hôte (lues
+dans `/proc/net/fib_trie` et `/proc/net/if_inet6` à chaque contrôle : l'adresse publique de l'hôte est globale, mais
+une connexion de l'hôte vers elle atteint la bêta sans passer par le pare-feu externe). Le contrôle porte sur l'URL,
+sur **chaque redirection** (`HTTPRedirectHandler`), sur l'adresse réellement connectée (parade au rebinding DNS côté
+HTTP) et, côté Playwright, sur chaque requête de la page (document, sous-ressources, cadres, chaque saut de
+redirection, par `context.route`), puis sur l'adresse connectée par le **proxy de sortie**, que Chromium et
+`route.fetch` traversent (loopback compris : Playwright ajoute `<-loopback>`) ; service workers et WebSockets sont
+coupés.
+
+Le proxy de sortie (`isolation.EgressProxy`, un par run, sur `127.0.0.1` et un port libre) accepte `CONNECT`
+(HTTPS) et les requêtes en forme absolue (HTTP simple, une requête par connexion), résout lui-même le nom, refuse un
+port autre que 80 et 443 et toute adresse refusée par `DestinationGuard`, puis se connecte à l'adresse contrôlée :
+pas de seconde résolution, donc pas de rebinding DNS. Ses décisions sont gardées dans `<gtin>/egress.jsonl`. Une destination refusée
 n'est jamais demandée, rien n'est gardé dans `snapshots/` et ses valeurs sont rejetées (`fetch_refused`). La CLI n'a
 aucune option pour relâcher ce contrôle ; seuls les tests passent une garde qui admet leur serveur `127.0.0.1`.
 
@@ -139,6 +150,7 @@ différentes pour un paramètre sont marquées `conflict`.
 <out>/<fiche>/<gtin>/raw.json          sortie structurée de l'agent
 <out>/<fiche>/<gtin>/controlled.json   valeurs gardées ou rejetées, motifs, instantanés, valeurs dérivées
 <out>/<fiche>/<gtin>/failed.json       statut d'un run sans sortie exploitable
+<out>/<fiche>/<gtin>/egress.jsonl      décisions du proxy de sortie (contrôle d'extrait : `check`)
 <out>/<fiche>/<gtin>/snapshots/        pages téléchargées
 ```
 
@@ -161,10 +173,9 @@ et modèles utilisés, outils disponibles et appelés, valeurs proposées, gard�
   une IP non listée (`100.64.0.1`, `fd00::1`, IPv6 mappée), une autre écriture (`2130706433`, `0x7f.1`) ou un nom
   public qui résout vers une adresse privée passent, et `WebFetch` résout lui-même le nom (rebinding DNS possible
   entre sa résolution et le contrôle d'après-run). Le contrôle d'après-run annule le run et ses valeurs, mais la
-  lecture a déjà eu lieu : sa réponse a pu atteindre le modèle, puis une autre URL. Côté script, le chemin
-  Playwright contrôle le nom avant chaque requête mais ne voit pas l'adresse connectée (rebinding possible entre les
-  deux). Parades possibles avant la collecte complète : exécuter les runs dans un espace réseau sans accès aux
-  services locaux, ou ne plus laisser l'agent lire les pages (le script lit, l'agent choisit les URL).
+  lecture a déjà eu lieu : sa réponse a pu atteindre le modèle, puis une autre URL. Parade en cours (GOU-3494) :
+  exécuter les runs dans un espace réseau dont la seule sortie est le proxy de sortie. Côté script, le chemin
+  Playwright passe déjà par ce proxy (adresse connectée contrôlée).
 - Le coût relevé est celui que calcule le CLI ; avec l'abonnement, il sert à projeter le coût sur une clé API.
 
 ## Passage à l'agent-runner (document `integration`)
