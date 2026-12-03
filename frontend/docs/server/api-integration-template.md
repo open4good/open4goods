@@ -197,8 +197,11 @@ export default defineEventHandler(
 - Resolve `domainLanguage` from headers
 - Parse and validate query params
 - Standardized error handling with `extractBackendErrorDetails()`: it keeps the
-  backend status of a `ResponseError`, returns 503 when the backend is
-  unreachable (`ECONNREFUSED`, `ETIMEDOUT`, etc.) and 500 otherwise
+  backend status of a `ResponseError` (generated client) or of an ofetch
+  `FetchError`, returns 503 when the backend is unreachable (`ECONNREFUSED`,
+  `ETIMEDOUT`, etc.) and 500 otherwise. Its `statusMessage` is safe to return
+  publicly: it never carries the raw error message, which may hold the internal
+  backend URL (that goes to `logMessage`, for server logs only)
 
 ### 3. Create the composable
 
