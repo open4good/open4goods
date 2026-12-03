@@ -605,6 +605,95 @@ describe('product-jsonld', () => {
     })
   })
 
+  // Search Console, Product snippets: "Either offers, review or
+  // aggregateRating should be specified" (GOU-3432).
+  describe('Product node without a complete AggregateOffer', () => {
+    const graphNodesOf = (offers: unknown) =>
+      buildProductJsonLdGraph({
+        ...(mockInput as unknown as ProductJsonLdInput),
+        product: {
+          ...mockProduct,
+          offers,
+        } as unknown as ProductJsonLdInput['product'],
+      })?.['@graph'] as unknown as Array<Record<string, unknown>>
+
+    it.each([
+      ['no offers object', undefined],
+      ['no offer', { offersCount: 0, offersByCondition: {} }],
+      [
+        'offers without currency',
+        {
+          offersByCondition: {
+            NEW: [{ url: '/offer/1', price: 100, condition: 'NEW' }],
+          },
+        },
+      ],
+    ])('emits no Product node and no mainEntity (%s)', (_label, offers) => {
+      const nodes = graphNodesOf(offers)
+
+      expect(nodes.map(node => node['@type'])).toEqual([
+        'BreadcrumbList',
+        'WebPage',
+      ])
+      expect(
+        nodes.find(node => node['@type'] === 'WebPage')
+      ).not.toHaveProperty('mainEntity')
+      expect(JSON.stringify(nodes)).not.toContain('#product')
+    })
+
+    it('keeps the video objects when no Product node is emitted', () => {
+      const graph = buildProductJsonLdGraph({
+        ...(mockInput as unknown as ProductJsonLdInput),
+        product: {
+          ...mockProduct,
+          offers: undefined,
+          resources: {
+            videos: [
+              {
+                url: '/videos/demo.mp4',
+                name: 'Demo',
+                thumbnailUrl: '/videos/demo.jpg',
+                timeStamp: Date.UTC(2026, 0, 1),
+              },
+            ],
+          },
+        } as unknown as ProductJsonLdInput['product'],
+      })
+      const nodes = graph?.['@graph'] as unknown as Array<
+        Record<string, unknown>
+      >
+
+      expect(nodes.map(node => node['@type'])).toEqual([
+        'BreadcrumbList',
+        'WebPage',
+        'VideoObject',
+      ])
+      expect(JSON.stringify(nodes)).not.toContain('#product')
+    })
+
+    it('emits the Product node with its AggregateOffer as main entity when offers exist', () => {
+      const nodes = graphNodesOf(mockProduct.offers)
+      const productNode = nodes.find(node => node['@type'] === 'Product')
+
+      expect(nodes.map(node => node['@type'])).toEqual([
+        'BreadcrumbList',
+        'Product',
+        'WebPage',
+      ])
+      expect(productNode?.['@id']).toBe('https://nudger.fr/product/123#product')
+      expect(productNode?.offers).toMatchObject({
+        '@type': 'AggregateOffer',
+        priceCurrency: 'EUR',
+        offerCount: 1,
+        lowPrice: 100,
+        highPrice: 100,
+      })
+      expect(
+        nodes.find(node => node['@type'] === 'WebPage')?.mainEntity
+      ).toEqual({ '@id': 'https://nudger.fr/product/123#product' })
+    })
+  })
+
   it('computes lowPrice, highPrice and offerCount on new offers not known to be out of stock', () => {
     const offer = (
       price: number,
