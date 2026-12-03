@@ -793,6 +793,18 @@ public class SearchService {
 		return false;
 	}
 
+	/**
+	 * Query of the products listed on the category page of a vertical, without text or filter: recent offers,
+	 * {@link #singleStaleOfferQuery(long)}, {@code excluded=false} and canonicalised duplicates left out. Used by
+	 * aggregations that must count the same products as the category page ({@link BrandScoreService}).
+	 *
+	 * @param verticalId vertical identifier
+	 * @return the query of the vertical's listed products
+	 */
+	public Query verticalProductsQuery(String verticalId) {
+		return buildProductSearchQuery(normalizeVerticalId(verticalId), null, null, true);
+	}
+
 	Query buildProductSearchQuery(String normalizedVerticalId, String sanitizedQuery, FilterRequestDto filters,
 			boolean applyDefaultExclusion) {
 		if (!StringUtils.hasText(sanitizedQuery)) {

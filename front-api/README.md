@@ -403,6 +403,28 @@ switch: it is the first rule of `commercialLabel`. Colour and country variants
 of a model keep the same label (`Redmi Note 17 5G` black, purple and blue), as
 with GOU-3003.
 
+## Brand score per vertical (GOU-3473)
+
+`BrandScoreService` computes, for one vertical, the brand score of the brand pages (GOU-3433, lot 1). It has no
+endpoint yet: the `/brands` endpoints (card D) expose it.
+
+- **Rated products**: the products of the vertical's category page (`SearchService.verticalProductsQuery`: recent
+  offers, no single stale offer, `excluded=false`, canonicalised duplicates left out) holding `scores.ECOSCORE.value`.
+- **One aggregation**: `terms` on `attributes.referentielAttributes.BRAND` (size 1000, above the 367 brands of every
+  rated product on 03/12/2026; a truncation is logged) with `stats` of `scores.ECOSCORE.value`, plus `stats` of the
+  vertical.
+- **Brands**: every raw value goes through `BrandService.resolve`; values resolving to the same brand ("Miele",
+  "MIELE", or a synonym of the referential) merge, their mean weighted by their number of products. A blank value
+  counts in the vertical only.
+- **Threshold**: a brand gets a mean and a rank from 5 rated products (`MIN_RATED_PRODUCTS`); below, only its number
+  of products.
+- **Rank**: by decreasing mean rounded to two decimals; equal means share the rank and the next one is skipped
+  (1, 2, 2, 4). The mean of the vertical covers every rated product, brands below the threshold included.
+- **Cache**: in memory per vertical for `front.brands.score-cache-ttl` (`BrandsProperties`, default 6 h). A failed
+  aggregation is not cached and reaches the caller.
+- **Never**: a brand criterion, xmeta, agency rating or `BRAND_*_SCORING` in this score; nothing is written to the
+  products or the ImpactScore.
+
 ## Merchant domains count
 
 `GET /stats/categories` returns `activeMerchantDomains` = `{ count, computedAt,
