@@ -10,7 +10,8 @@ For each GTIN of the sample not yet processed, in batches:
   destination, voids the run;
 - validates the output, downloads every cited URL and runs the quote control (quote_check.py);
 - writes <out>/<sheet id>/<gtin>/ (prompt.md, transcript.jsonl, raw.json, controlled.json, snapshots/) and one row
-  of <out>/runs.csv (tokens, estimated cost, duration, turns, CLI version, models).
+  of <out>/runs.csv (tokens, estimated cost, duration, turns, CLI version, models), and egress.jsonl (every decision
+  of the egress proxy that the Playwright quote check goes through).
 
 Nothing is written to Elasticsearch. <out> must be outside the repository.
 
@@ -43,6 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import jsonschema  # noqa: E402
 
+import isolation  # noqa: E402
 from quote_check import PUBLIC_DESTINATIONS, DestinationGuard, DestinationRefused, PageStore, control  # noqa: E402
 from sheet import HERE, build_schema, load_sheet, product_input, render_prompt  # noqa: E402
 
@@ -220,9 +222,20 @@ def write_json(path: Path, data) -> None:
 
 def run_product(args, sheet, schema: dict, product: dict, out: Path, env_source: dict,
                 guard: DestinationGuard = PUBLIC_DESTINATIONS) -> dict:
-    gtin = product["gtin"]
-    directory = out / sheet.id / gtin
+    """One run; the egress proxy serves the Playwright quote check, its decisions are kept."""
+    directory = out / sheet.id / product["gtin"]
     directory.mkdir(parents=True, exist_ok=True)
+    proxy = isolation.EgressProxy(guard)
+    try:
+        return _run_product(args, sheet, schema, product, directory, env_source, guard, proxy)
+    finally:
+        proxy.close()
+        proxy.write_events(directory / "egress.jsonl")
+
+
+def _run_product(args, sheet, schema: dict, product: dict, directory: Path, env_source: dict,
+                 guard: DestinationGuard, proxy: isolation.EgressProxy) -> dict:
+    gtin = product["gtin"]
     prompt = render_prompt(sheet, product, date.today().isoformat())
     (directory / "prompt.md").write_text(prompt, encoding="utf-8")
     row = {"startedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "category": sheet.id,
@@ -269,7 +282,8 @@ def run_product(args, sheet, schema: dict, product: dict, out: Path, env_source:
     invalid = validate_output(output, schema, gtin)
     if invalid:
         return _fail(directory, row, "schema_invalid", invalid)
-    store = PageStore(directory / "snapshots", host_delay=args.host_delay, guard=guard)
+    store = PageStore(directory / "snapshots", host_delay=args.host_delay, guard=guard,
+                      proxy=proxy.listen_tcp("check"))
     controlled = control(sheet, gtin, output, store)
     values = [v for p in controlled["parameters"].values() for v in p["values"]]
     kept = sum(1 for v in values if v["status"] == "kept")

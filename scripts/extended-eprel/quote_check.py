@@ -10,8 +10,8 @@ former UrlFetchingService did), keeps a snapshot (text, sha256, date) and keeps 
 Otherwise the value is rejected with a motif. No 403/429 bypass: a refused page rejects its values.
 
 The cited URLs come from an agent that reads untrusted pages: every request (URL, each redirect, the address actually
-connected, every Playwright sub-request) must reach a public address on port 80 or 443 (DestinationGuard), otherwise
-nothing is requested and the values are rejected (fetch_refused).
+connected, every Playwright sub-request) must reach a public address that is not one of this host's own addresses, on
+port 80 or 443 (DestinationGuard), otherwise nothing is requested and the values are rejected (fetch_refused).
 """
 
 from __future__ import annotations
@@ -160,6 +160,44 @@ def public_address(address: str) -> bool:
                                             or candidate.is_unspecified) for candidate in candidates)
 
 
+def local_ipv4(fib_trie: str) -> set[str]:
+    """IPv4 addresses of this host's interfaces, from /proc/net/fib_trie (an address line followed by `/32 host
+    LOCAL`)."""
+    addresses, previous = set(), ""
+    for line in fib_trie.splitlines():
+        line = line.strip()
+        if line == "/32 host LOCAL" and previous.startswith("|-- "):
+            addresses.add(previous[4:])
+        previous = line
+    return addresses
+
+
+def local_ipv6(if_inet6: str) -> set[str]:
+    """IPv6 addresses of this host's interfaces, from /proc/net/if_inet6 (32 hexadecimal digits per line)."""
+    return {str(ipaddress.IPv6Address(int(line.split()[0], 16))) for line in if_inet6.splitlines() if line.strip()}
+
+
+def host_addresses() -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    """Every address of this host's interfaces, read at each call (interfaces come and go). Its public address is
+    global, but a connection from the host to it reaches the services it serves (the beta) without the external
+    firewall: it is refused like the private ranges."""
+    addresses = {"127.0.0.1", "::1"}
+    for path, parse in (("/proc/net/fib_trie", local_ipv4), ("/proc/net/if_inet6", local_ipv6)):
+        with contextlib.suppress(OSError, ValueError):
+            addresses |= parse(Path(path).read_text(encoding="ascii"))
+    return {ipaddress.ip_address(address) for address in addresses}
+
+
+def destination_allowed(address: str) -> bool:
+    """A public address (public_address) that is not one of this host's own addresses (IPv4 mapped in IPv6 too)."""
+    if not public_address(address):
+        return False
+    ip = ipaddress.ip_address(address.split("%", 1)[0])
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return ip not in host_addresses()
+
+
 def resolve(host: str) -> list[str]:
     """Every address of `host` (IP literals included); OSError if it does not resolve."""
     return sorted({info[4][0] for info in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)})
@@ -167,9 +205,10 @@ def resolve(host: str) -> list[str]:
 
 class DestinationGuard:
     """Refuses a URL whose scheme is not http(s), whose port is not 80 or 443, or whose host resolves to at least one
-    non-public address. Resolver, address rule and ports are injectable for tests only (the CLI has no option)."""
+    non-public address or one of this host's addresses. Resolver, address rule and ports are injectable for tests only
+    (the CLI has no option)."""
 
-    def __init__(self, resolver=resolve, address_allowed=public_address, ports=ALLOWED_PORTS) -> None:
+    def __init__(self, resolver=resolve, address_allowed=destination_allowed, ports=ALLOWED_PORTS) -> None:
         self.resolver = resolver
         self.address_allowed = address_allowed
         self.ports = ports
@@ -183,18 +222,24 @@ class DestinationGuard:
             port = parts.port
         except ValueError as error:
             raise DestinationRefused("invalid port") from error
+        self.check_host(parts.hostname, port)
+
+    def check_host(self, host: str | None, port: int | None) -> list[str]:
+        """Every address of `host` once checked (port None: the scheme's default); raises DestinationRefused for a
+        refused destination, OSError if the host does not resolve. The egress proxy connects to these addresses."""
         if self.ports is not None and port is not None and port not in self.ports:
             raise DestinationRefused(f"port {port}")
-        if not parts.hostname:
+        if not host:
             raise DestinationRefused("no host")
         try:
-            addresses = [str(ipaddress.ip_address(parts.hostname.split("%", 1)[0]))]  # IP literal: no resolution
+            addresses = [str(ipaddress.ip_address(host.split("%", 1)[0]))]  # IP literal: no resolution
         except ValueError:
-            addresses = self.resolver(parts.hostname)
+            addresses = self.resolver(host)
         if not addresses:
-            raise OSError(f"{parts.hostname} has no address")
+            raise OSError(f"{host} has no address")
         for address in addresses:
             self.check_address(address)
+        return addresses
 
     def check_address(self, address: str) -> None:
         try:
@@ -401,12 +446,15 @@ def http_fetch(url: str, guard: DestinationGuard = PUBLIC_DESTINATIONS) -> Snaps
     return snapshot
 
 
-def playwright_fetch(url: str, guard: DestinationGuard = PUBLIC_DESTINATIONS) -> Snapshot | None:
+def playwright_fetch(url: str, guard: DestinationGuard = PUBLIC_DESTINATIONS,
+                     proxy: str | None = None) -> Snapshot | None:
     """Rendered text of a page with a headless Chromium; None if Playwright is not installed.
 
     Every request of the page (document, sub-resources, iframes) goes through a route that checks it with `guard`
     and follows its redirects itself: Chromium does not route the hops of a redirect, so each hop is fetched by
-    route.fetch(max_redirects=0) after its own check. Service workers and WebSockets are blocked."""
+    route.fetch(max_redirects=0) after its own check. Service workers and WebSockets are blocked. `proxy` (the
+    launcher's egress proxy, isolation.EgressProxy) also checks the address actually connected: the route only sees
+    the name, which can resolve differently for Chromium (DNS rebinding)."""
     try:
         from playwright.sync_api import Error as PlaywrightError
         from playwright.sync_api import sync_playwright
@@ -451,7 +499,8 @@ def playwright_fetch(url: str, guard: DestinationGuard = PUBLIC_DESTINATIONS) ->
 
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
+            # Playwright adds <-loopback> to the bypass list: loopback requests go through the proxy too.
+            browser = playwright.chromium.launch(headless=True, proxy={"server": proxy} if proxy else None)
             try:
                 context = browser.new_context(user_agent=USER_AGENT, locale="fr-FR", service_workers="block")
                 context.route("**/*", route_request)
@@ -485,13 +534,16 @@ def playwright_fetch(url: str, guard: DestinationGuard = PUBLIC_DESTINATIONS) ->
 class PageStore:
     """Downloads each cited URL once, politely (one request per host per HOST_DELAY_SECONDS), and writes the
     snapshots: <dir>/<sha256(url)[:16]>.txt and .json (-rendered for the Playwright version). `fetch` and `fallback`
-    replace the HTTP and Playwright downloads in tests; by default both go through `guard`."""
+    replace the HTTP and Playwright downloads in tests; by default both go through `guard`, and Playwright through
+    `proxy` if given."""
 
     def __init__(self, directory: Path, fetch=None, fallback=playwright_fetch,
-                 host_delay: float = HOST_DELAY_SECONDS, guard: DestinationGuard = PUBLIC_DESTINATIONS) -> None:
+                 host_delay: float = HOST_DELAY_SECONDS, guard: DestinationGuard = PUBLIC_DESTINATIONS,
+                 proxy: str | None = None) -> None:
         self.directory = Path(directory)
         self.fetch = fetch or functools.partial(http_fetch, guard=guard)
-        self.fallback = functools.partial(playwright_fetch, guard=guard) if fallback is playwright_fetch else fallback
+        self.fallback = (functools.partial(playwright_fetch, guard=guard, proxy=proxy) if fallback is playwright_fetch
+                         else fallback)
         self.host_delay = host_delay
         self.pages: dict[str, Snapshot] = {}
         self.rendered_pages: dict[str, Snapshot | None] = {}
