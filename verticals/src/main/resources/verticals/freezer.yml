@@ -19,19 +19,24 @@ order: 10
 # Freezers run continuously; annual energy labels are based on 24h/day operation.
 averageHoursPerDay: 24.0
 
-# Source: refrigerator.yml and wine-cooler.yml bounds (max 250 kg, warranty 10 years); min 5 kg as wine-cooler,
-# for table-top mini freezers. Provisoire, recalcul en PR 2.
+# Source: products-moustik on 2026-12-03 (GOU-3509), 894 freezer products with an offer, indexed values.
+#   WEIGHT (kg): min 14, p1 14.8, p50 55.8, p99 100, max 137 (side-by-side upright freezer, 219 L).
+#   WIDTH (cm):  min 44, p1 44, p50 59.5, p99 165.2, max 177.5 (600 L chest freezer).
+#   HEIGHT (cm): min 47 (table-top mini freezer), p1 49.1, p50 138, p99 191.2, max 200 (built-in column).
+#   DEPTH (cm):  min 44.4, p1 44.5, p50 60, p99 78.7, max 81.3.
+# All extremes read one by one are real freezers. Bounds keep a margin around them: WEIGHT max lowered from 250 to
+# 160 kg and DEPTH max from 100 to 90 cm (no domestic freezer comes near), the other bounds are confirmed.
 parsers:
   # Unit inference range of the weight parser, kept equal to bounds.WEIGHT.
   weight:
     minKg: 10.0
-    maxKg: 250.0
+    maxKg: 160.0
   # Plausible ranges (GOU-2707), in the unit of the indexed value: cm, kg. A source outside its range does not
   # vote; an elected value outside it is neither shown nor used by the ImpactScore, and is logged.
   bounds:
     WEIGHT:
       min: 10.0
-      max: 250.0
+      max: 160.0
     WIDTH:
       min: 40.0
       max: 200.0
@@ -40,7 +45,7 @@ parsers:
       max: 210.0
     DEPTH:
       min: 40.0
-      max: 100.0
+      max: 90.0
 
 # Source: Google product taxonomy en-US, id 681 (see referentials).
 # Kept commented while enabled: false. GoogleTaxonomyService.updateCategoryWithVertical marks the taxonomy node for
@@ -54,7 +59,7 @@ icecatTaxonomyId: -1
 eprelGroupNames:
   - refrigeratingappliances2019
 
-# The image will come later, it does not block the launch.
+# Image: frontend/app/public/images/verticals/freezer.png (GOU-3509).
 verticalImage: https://nudger.fr/images/verticals/freezer.png
 
 mdiIcon: mdi-fridge-industrial-outline
@@ -102,8 +107,8 @@ i18n:
     verticalHomeUrl: "congelateurs"
     verticalHomeTitle: "Congélateurs"
     verticalMetaTitle: "Comparatif congélateurs : prix, consommation et Impact Score | Nudger"
-    verticalMetaDescription: "Comparez les congélateurs par prix, volume, kWh par an et Impact Score noté sur 20 pour choisir un modèle sobre et durable."
-    verticalHomeDescription: "Comparez les congélateurs armoire, coffre et tiroir selon leur impact environnemental, leur capacité, leur classe énergétique et leur prix. Repérez les modèles les moins énergivores (kWh/an) pour conserver vos aliments."
+    verticalMetaDescription: "Comparez les congélateurs par prix, capacité nette, kWh par an et Impact Score noté sur 20 pour choisir un modèle sobre et durable."
+    verticalHomeDescription: "Comparez les congélateurs armoire, coffre et tiroir selon leur impact environnemental, leur capacité nette, leur classe énergétique et leur prix. Repérez les modèles les moins énergivores (kWh/an, étiquette énergie) pour conserver vos surgelés."
   en:
     url:
       prefix: "|| freezer | freezers ||"
@@ -118,9 +123,9 @@ i18n:
     productMetaOpenGraphType: "product"
     verticalHomeUrl: "freezers"
     verticalHomeTitle: "Freezers"
-    verticalMetaTitle: "Freezers comparison 2026: price, consumption and Impact Score | Nudger"
+    verticalMetaTitle: "Freezers comparison: price, consumption and Impact Score | Nudger"
     verticalMetaDescription: "Compare freezers by price, volume, kWh per year and Impact Score out of 20 to choose an efficient, durable model."
-    verticalHomeDescription: "Compare upright, chest and drawer freezers by environmental impact, net capacity, energy class, noise and price. Find the models using the least electricity (kWh per year) to keep your food frozen for years."
+    verticalHomeDescription: "Compare upright, chest and drawer freezers by environmental impact, net capacity, energy class, noise and price. Find the models using the least electricity (kWh per year) to keep your food frozen."
 
 # Provisoire, recalcul en PR 2 (buckets and filters, after the first batch measurement).
 aggregationConfiguration:

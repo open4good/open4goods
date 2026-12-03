@@ -2,7 +2,7 @@ key: "FREEZER_STARS"
 faIcon: "mdi-star"
 name:
   default: "Freezer stars"
-  fr: "Etoiles congélateur"
+  fr: "Étoiles du congélateur"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:
