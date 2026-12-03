@@ -4900,6 +4900,22 @@ excludingPatternsFromTitles:
   - '\bSKINCARE\b'
   - '\b12 ?(/ ?24 ?)?V(OLTS?)?\b'
   - '\bVOITURE\b'
+  # Professional refrigeration (CHR), Regulation 2015/1094 (GOU-3468, decision ba8b2337 on GOU-3059). The merchant
+  # categories already vote against it (FROID CHR, BUFFET REFRIGERE...), but other merchants file the same products
+  # under a plain "REFRIGERATEUR" and outvote them. "Refrigerateur armoire" and "table top" stay: the type comes
+  # before the adjective here. Gastronorm sizes (GN 1/1, GN 2/1) only exist in professional equipment.
+  - '\bSALADETTE\b'
+  - '\bVITRINE (INOX )?(REFRIGEREE|POSITIVE|NEGATIVE)'
+  - '\bARMOIRE (INOX )?(REFRIGEREE|POSITIVE|NEGATIVE|VENTILEE)'
+  - '\bTABLE (INOX )?(REFRIGEREE|POSITIVE|NEGATIVE|MIXTE)'
+  - '\bCOMPTOIR (INOX|REFRIGERE)'
+  - '\bSOUBASSEMENT\b'
+  - '\bDESSERTE\b'
+  - '\bARRIERE[- ]BAR\b'
+  - '\bGN ?[12] ?/ ?[1-9]\b'
+  # CHR brands, only for the products whose titles name no type above (5 on 2026-12-03). Not Tefcold or Casselin:
+  # their mini-bars and wine coolers fall under Regulation 2019/2016.
+  - '\b(POLAR|COMBISTEEL|VIRTUS)\b'
 
 ####################################################################################
 # Product classification from categories (samples, will be overridden post-generation)
