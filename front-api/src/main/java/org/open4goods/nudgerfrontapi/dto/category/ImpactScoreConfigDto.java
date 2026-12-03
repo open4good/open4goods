@@ -18,6 +18,9 @@ public record ImpactScoreConfigDto(
         @Schema(description = "Share of the matrix weight the criteria filled in must reach for a product to be rated; null in methodology version 1.",
                 example = "0.6", minimum = "0", maximum = "1", nullable = true)
         Double minRealWeightCoverage,
+        @Schema(description = "Smallest number of criteria filled in for a product to be rated; null when there is no minimum, and in methodology version 1.",
+                example = "2", minimum = "1", nullable = true)
+        Integer minRealCriteriaCount,
         @Schema(description = "Position labels, best first; empty in methodology version 1.")
         List<ImpactScorePositionLabelDto> positionLabels,
         @Schema(description = "Fingerprint of the active matrix (weights, sense, bounds).", example = "0123abcd", nullable = true)

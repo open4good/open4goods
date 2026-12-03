@@ -173,6 +173,15 @@ public class ImpactScoreConfig {
 	}
 
 	/**
+	 * The minimal number of criteria actually filled in of the effective version.
+	 *
+	 * @return {@code v2.minRealCriteriaCount} in V2, {@code null} in V1 (no minimum)
+	 */
+	public Integer minRealCriteriaCount() {
+		return isV2Active() && v2 != null ? v2.getMinRealCriteriaCount() : null;
+	}
+
+	/**
 	 * The position labels of the effective version, best first.
 	 *
 	 * @return {@code v2.positionLabels} in V2, an empty list in V1 (no label)

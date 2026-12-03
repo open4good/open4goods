@@ -44,11 +44,17 @@ export const resolvePositionLevel = (
 ): ImpactScorePositionLevel | null =>
   POSITION_LEVELS.find(candidate => candidate === level) ?? null
 
+/** Reasons for missing data; FEW_CRITERIA (GOU-3467) is not in the generated client until its release. */
+const COVERAGE_REASONS: ReadonlyArray<string> = [
+  'LOW_COVERAGE',
+  'FEW_CRITERIA',
+  'NO_REAL_CRITERIA',
+]
+
 export const resolveNotRatedReasonKey = (
   status: ProductImpactScoreStatusDto
 ): ImpactScoreNotRatedReasonKey =>
-  status.notRatedReason === 'LOW_COVERAGE' ||
-  status.notRatedReason === 'NO_REAL_CRITERIA'
+  COVERAGE_REASONS.includes(status.notRatedReason ?? '')
     ? 'coverage'
     : 'recalculating'
 

@@ -1190,6 +1190,7 @@
         },
         "notRated": {
           "LOW_COVERAGE": "We do not have enough data to rate this product: {count} of {total} criteria are provided, and the method requires a minimum share.",
+          "FEW_CRITERIA": "We do not have enough data to rate this product: {count} of {total} criteria are provided, and the method requires a minimum number.",
           "NO_REAL_CRITERIA": "No usable data is available to rate this product.",
           "OUTDATED_METHOD": "This product's score is being recalculated with method v{version}.",
           "NOT_SCORED": "This product has not been evaluated yet."

@@ -39,6 +39,7 @@ v2:
     POWER_DENSITY_SDR: 0.0963855
     POWER_CONSUMPTION_SDR: 0.0963855
   minRealWeightCoverage: 0.5
+  minRealCriteriaCount: 2
   eprelRequired: true
   excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE]  # hors sujet, pas de verticale moniteur (GOU-2165)
   minRatedForPositionLabel: 100

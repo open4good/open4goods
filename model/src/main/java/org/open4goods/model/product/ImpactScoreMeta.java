@@ -23,6 +23,8 @@ public class ImpactScoreMeta {
 	public enum NotRatedReason {
 		/** The coverage of the criteria actually filled in is below the vertical's threshold (V2). */
 		LOW_COVERAGE,
+		/** Fewer criteria are actually filled in than the vertical's minimum (V2, GOU-3467). */
+		FEW_CRITERIA,
 		/** No criterion of the active matrix is filled in. */
 		NO_REAL_CRITERIA
 	}
@@ -39,7 +41,7 @@ public class ImpactScoreMeta {
 	/** {@code RATED} or {@code NOT_RATED}. */
 	private String status;
 
-	/** {@code LOW_COVERAGE} or {@code NO_REAL_CRITERIA}; {@code null} when rated. */
+	/** {@code LOW_COVERAGE}, {@code FEW_CRITERIA} or {@code NO_REAL_CRITERIA}; {@code null} when rated. */
 	private String notRatedReason;
 
 	/** C: weight of the criteria actually filled in over the weight of the active matrix, between 0 and 1. */

@@ -168,6 +168,16 @@ public final class ImpactScoreMethodology {
 			errors.add("v2.minRealWeightCoverage must be in ]0, 1], got " + threshold);
 		}
 
+		Integer minCount = v2.getMinRealCriteriaCount();
+		if (minCount != null) {
+			long criteria = weights == null ? 0
+					: weights.values().stream().filter(weight -> weight != null && weight > 0.0).count();
+			if (minCount < 1 || minCount > criteria) {
+				errors.add("v2.minRealCriteriaCount must be in [1, " + criteria + "] (criteria weighted above 0), got "
+						+ minCount);
+			}
+		}
+
 		List<String> excludedCategories = v2.getExcludedEprelCategories();
 		if (excludedCategories != null && excludedCategories.stream().anyMatch(StringUtils::isBlank)) {
 			errors.add("v2.excludedEprelCategories has a blank category");
