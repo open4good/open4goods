@@ -16,11 +16,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.brand.config.BrandServiceProperties;
 import org.open4goods.brand.model.Brand;
+import org.open4goods.brand.model.BrandManufacturer;
 import org.open4goods.brand.model.BrandReferential;
 import org.open4goods.brand.model.BrandReferentialEntry;
 import org.open4goods.brand.model.BrandSourceEvidence;
 import org.open4goods.brand.model.BrandSuggestion;
 import org.open4goods.brand.model.Company;
+import org.open4goods.brand.model.ManufacturerResolution;
 import org.open4goods.brand.model.ManufacturingSite;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -48,6 +50,8 @@ public class BrandService {
     private final Map<String, String> canonicalByIndexedName = new ConcurrentHashMap<>();
     private final Map<String, List<BrandSourceEvidence>> evidenceByCanonicalName = new ConcurrentHashMap<>();
     private final Map<String, Company> companiesById = new ConcurrentHashMap<>();
+    private final Map<String, List<CategoryManufacturer>> manufacturersByCanonicalName = new ConcurrentHashMap<>();
+    private final Map<String, Company> groupsById = new ConcurrentHashMap<>();
     private Map<String, String> brandsAlias = new HashMap<>();
     private BrandReferential referential = new BrandReferential();
 
@@ -261,19 +265,55 @@ public class BrandService {
 
     /**
      * Returns the manufacturing sites relevant to a product category for the
-     * company owning the given brand.
+     * real manufacturer of the given brand in that category (see
+     * {@link #manufacturer(String, String)}).
      *
      * @param brandName raw brand text
      * @param verticalId open4goods vertical id (may be {@code null} for all categories)
      * @return matching manufacturing sites, never {@code null}
      */
     public List<ManufacturingSite> manufacturingSites(String brandName, String verticalId) {
+        return manufacturer(brandName, verticalId)
+                .map(resolution -> resolution.manufacturer().manufacturingFor(verticalId))
+                .orElse(List.of());
+    }
+
+    /**
+     * Resolves the real manufacturer of a brand for one vertical, and its group.
+     *
+     * <p>Resolution order:
+     * <ol>
+     * <li>the first {@code manufacturers} entry of the brand whose
+     * {@code categories} contains {@code verticalId};</li>
+     * <li>otherwise the brand-wide company from {@code company-id} (or, when the
+     * referential only gives {@code companyName}, a company with a {@code null}
+     * id).</li>
+     * </ol>
+     * The group is the company referenced by the manufacturer's
+     * {@code parentCompanyId}, loaded once through the {@link CompanyLoader}.
+     * An unknown {@code company-id} or {@code parentCompanyId} never throws: the
+     * company is then only known by its id.
+     *
+     * @param brandName raw brand text, resolved through {@link #resolve(String)}
+     * @param verticalId open4goods vertical id (may be {@code null}, which only
+     *        matches the brand-wide company)
+     * @return the manufacturer and group, or empty when the brand is unknown or
+     *         has no company
+     */
+    public Optional<ManufacturerResolution> manufacturer(String brandName, String verticalId) {
         Brand brand = resolve(brandName);
+        List<CategoryManufacturer> scoped = manufacturersByCanonicalName.getOrDefault(brand.getBrandName(), List.of());
+        for (CategoryManufacturer candidate : scoped) {
+            if (candidate.declaration().appliesTo(verticalId)) {
+                return Optional.of(new ManufacturerResolution(candidate.company(), groupOf(candidate.company()), true,
+                        candidate.declaration().getSources()));
+            }
+        }
         Company company = brand.getCompany();
         if (company == null) {
-            return List.of();
+            return Optional.empty();
         }
-        return company.manufacturingFor(verticalId);
+        return Optional.of(new ManufacturerResolution(company, groupOf(company), false, List.of()));
     }
 
     public Map<String, Company> getCompaniesById() {
@@ -302,6 +342,8 @@ public class BrandService {
         canonicalByIndexedName.clear();
         evidenceByCanonicalName.clear();
         companiesById.clear();
+        manufacturersByCanonicalName.clear();
+        groupsById.clear();
 
         for (BrandReferentialEntry entry : loaded.getBrands()) {
             String canonical = sanitizeBrand(StringUtils.defaultIfBlank(entry.getCanonicalName(), entry.getNormalizedName()));
@@ -316,9 +358,7 @@ public class BrandService {
 
             if (entry.getCompanyId() != null && !entry.getCompanyId().isBlank()) {
                 try {
-                    String companyJson = companyLoader.loadCompany(entry.getCompanyId());
-                    Company company = serialisationService.jsonMapper().readValue(companyJson, Company.class);
-                    brand.setCompany(company);
+                    brand.setCompany(readCompany(entry.getCompanyId()));
                 } catch (Exception e) {
                     LOGGER.warn("Failed to load company details for: {}, fallback to basic company details", entry.getCompanyId());
                     Company fallbackCompany = new Company(entry.getCompanyId(), entry.getCompanyName());
@@ -336,6 +376,7 @@ public class BrandService {
                 brand.setCompany(basicCompany);
             }
 
+            indexManufacturers(canonical, entry);
             brandsByName.put(canonical, brand);
             indexName(canonical, canonical);
             indexName(entry.getCanonicalName(), canonical);
@@ -347,6 +388,65 @@ public class BrandService {
         }
         LOGGER.info("Loaded {} reviewed brand mappings and {} suggestions",
                 brandsByName.size(), loaded.getSuggestions().size());
+    }
+
+    /**
+     * Loads the companies of the category-scoped {@code manufacturers} entries.
+     * Entries without a {@code company-id} or a category are skipped.
+     */
+    private void indexManufacturers(String canonical, BrandReferentialEntry entry) {
+        List<CategoryManufacturer> scoped = new ArrayList<>();
+        for (BrandManufacturer declaration : entry.getManufacturers()) {
+            if (declaration == null || StringUtils.isBlank(declaration.getCompanyId())
+                    || declaration.getCategories().isEmpty()) {
+                LOGGER.warn("Ignoring incomplete manufacturers entry for brand {}", canonical);
+                continue;
+            }
+            scoped.add(new CategoryManufacturer(declaration, loadManufacturer(declaration.getCompanyId())));
+        }
+        if (!scoped.isEmpty()) {
+            manufacturersByCanonicalName.put(canonical, List.copyOf(scoped));
+        }
+    }
+
+    private Company loadManufacturer(String companyId) {
+        Company known = companiesById.get(companyId);
+        if (known != null) {
+            return known;
+        }
+        Company company = loadCompanyOrIdOnly(companyId);
+        companiesById.put(companyId, company);
+        return company;
+    }
+
+    private Company groupOf(Company manufacturer) {
+        String parentId = manufacturer.getParentCompanyId();
+        if (StringUtils.isBlank(parentId)) {
+            return null;
+        }
+        Company known = companiesById.get(parentId);
+        if (known != null) {
+            return known;
+        }
+        return groupsById.computeIfAbsent(parentId, this::loadCompanyOrIdOnly);
+    }
+
+    private Company loadCompanyOrIdOnly(String companyId) {
+        try {
+            Company company = readCompany(companyId);
+            if (StringUtils.isBlank(company.getId())) {
+                company.setId(companyId);
+            }
+            return company;
+        } catch (Exception e) {
+            LOGGER.warn("Failed to load company details for: {}, keeping its id only", companyId);
+            return new Company(companyId, null);
+        }
+    }
+
+    private Company readCompany(String companyId) throws Exception {
+        String companyJson = companyLoader.loadCompany(companyId);
+        return serialisationService.jsonMapper().readValue(companyJson, Company.class);
     }
 
     private void indexName(String name, String canonicalName) {
@@ -378,5 +478,11 @@ public class BrandService {
 
     public Map<String, Brand> getBrandsByName() {
         return Map.copyOf(brandsByName);
+    }
+
+    /**
+     * A {@code manufacturers} entry with its loaded company.
+     */
+    private record CategoryManufacturer(BrandManufacturer declaration, Company company) {
     }
 }
