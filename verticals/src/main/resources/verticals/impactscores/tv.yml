@@ -40,7 +40,8 @@ v2:
     POWER_CONSUMPTION_SDR: 0.0963855
   minRealWeightCoverage: 0.5
   eprelRequired: true
-  excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE]  # hors sujet, pas de verticale moniteur (GOU-2165)
+  # Hors sujet, pas de verticale moniteur (GOU-2165). Règle de périmètre : joue aussi en V1 (GOU-3490).
+  excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE]
   minRatedForPositionLabel: 100
   positionLabels:
     - level: excellent

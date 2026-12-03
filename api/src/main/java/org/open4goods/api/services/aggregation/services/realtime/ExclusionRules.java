@@ -19,8 +19,8 @@ import org.open4goods.model.vertical.VerticalConfig;
  * {@link ImpactScoreConfig#isEprelRequired()} says so (always {@code true} in V1). When it is not, a product without
  * EPREL data stays only if its coverage C, read from its attributes by {@link ImpactScoreCoverage}, reaches the
  * threshold of the vertical: entry only when the product can be rated (GOU-2165). A product whose EPREL category is
- * one of {@link ImpactScoreConfig#excludedEprelCategories()} (V2 only) is excluded. Required vertical attributes are
- * checked as before. Without vertical configuration the default one applies: the EPREL filter is kept.
+ * one of {@link ImpactScoreConfig#excludedEprelCategories()} is excluded, in V1 as in V2: a scope rule of the
+ * vertical (GOU-3490). Required vertical attributes are checked as before. Without vertical configuration the default one applies: the EPREL filter is kept.
  *
  * <p>The rule reads the product's attributes and EPREL data, never its scores: the batch clears the scores of an
  * excluded product, so a rule on them would keep it excluded, or switch it at every realtime and batch pass.
