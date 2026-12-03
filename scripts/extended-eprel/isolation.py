@@ -1,19 +1,30 @@
-"""Egress proxy of the Extended EPREL collect (GOU-3496, lot 1 of GOU-3494).
+#!/usr/bin/env python3
+"""Network isolation of the Extended EPREL collect runs (GOU-3494).
 
-The build host also serves the beta: a page read by the agent must not make a request reach a local service.
+The build host also serves the beta: a page read by the agent must not make it reach a local service. Each `claude -p`
+run executes in a network namespace that has only its own loopback (`rootlesskit --net=none --pidns`: user namespace
+of the calling user, no root, no Docker). The host's loopback, its other interfaces and every private range are
+unreachable by construction, whatever the spelling of the address. The run's only way out is an HTTP proxy:
+
+    claude (no capability) -> 127.0.0.1:3128 in the namespace (shim) -> Unix socket -> EgressProxy (launcher)
+
 EgressProxy accepts CONNECT (HTTPS) and absolute-form requests (plain HTTP), resolves the name itself, refuses any
 port other than 80 and 443 and any address refused by the destination guard (not public, or one of this host's
 addresses), then connects to the checked address: no second resolution, so no DNS rebinding. Every decision is
-recorded (egress.jsonl). The Playwright quote check goes through it (TCP listener on 127.0.0.1); the network
-namespace of the `claude -p` runs, whose only way out will be this proxy (Unix socket listener), is lot 2.
+recorded (egress.jsonl). The Playwright quote check uses the same proxy through a TCP listener on 127.0.0.1.
+
+`python3 isolation.py shim --socket <path> --port <port> -- <command>` is the part that runs inside the namespace.
 """
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import json
+import os
 import selectors
 import socket
+import subprocess
 import sys
 import threading
 import urllib.parse
@@ -24,10 +35,38 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from quote_check import PUBLIC_DESTINATIONS, DestinationGuard, DestinationRefused  # noqa: E402
 
+NAMESPACE_PROXY_PORT = 3128  # inside the run's own network namespace: no clash with the host or another run
 CONNECT_TIMEOUT_SECONDS = 15
 IDLE_TIMEOUT_SECONDS = 300
 MAX_HEAD_BYTES = 64 * 1024
 HOP_HEADERS = {b"connection", b"keep-alive", b"proxy-connection", b"proxy-authorization", b"proxy-authenticate"}
+DROP_CAPABILITIES = ("setpriv", "--no-new-privs", "--inh-caps=-all", "--ambient-caps=-all", "--bounding-set=-all", "--")
+
+
+def isolated_command(command: list[str], socket_path: str, rootlesskit: str = "rootlesskit") -> list[str]:
+    """`command` run in a new user, network (loopback only) and PID namespace, behind the shim, without any
+    capability (setpriv), so that it cannot reconfigure the namespace."""
+    return [rootlesskit, "--net=none", "--pidns", sys.executable, "-I", str(Path(__file__).resolve()), "shim",
+            "--socket", socket_path, "--port", str(NAMESPACE_PROXY_PORT), "--", *DROP_CAPABILITIES, *command]
+
+
+def proxy_env(port: int = NAMESPACE_PROXY_PORT) -> dict[str, str]:
+    """Proxy variables of the isolated run (the CLI and its WebFetch honour HTTPS_PROXY)."""
+    url = f"http://127.0.0.1:{port}"
+    return {"HTTPS_PROXY": url, "HTTP_PROXY": url, "https_proxy": url, "http_proxy": url}
+
+
+def check_available(rootlesskit: str = "rootlesskit") -> None:
+    """Fails before any run if the isolated namespace cannot be created (no rootlesskit, user namespaces refused)."""
+    try:
+        completed = subprocess.run([rootlesskit, "--net=none", "--pidns", *DROP_CAPABILITIES, "true"],
+                                   capture_output=True, text=True, timeout=30, check=False,
+                                   env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise SystemExit(f"network isolation unavailable ({error}); --no-isolate runs without it") from error
+    if completed.returncode != 0:
+        raise SystemExit(f"network isolation unavailable: {completed.stderr.strip()[-300:]}; "
+                         "--no-isolate runs without it")
 
 
 def relay(first: socket.socket, second: socket.socket, idle_timeout: float = IDLE_TIMEOUT_SECONDS) -> None:
@@ -76,7 +115,7 @@ def read_head(conn: socket.socket) -> tuple[bytes, bytes]:
 
 class EgressProxy:
     """HTTP proxy that only reaches destinations accepted by `guard` (the real guard, or a test guard). Listeners are
-    added with listen_tcp (Playwright); `events` lists every decision."""
+    added with listen_unix (the isolated run) and listen_tcp (Playwright); `events` lists every decision."""
 
     def __init__(self, guard: DestinationGuard = PUBLIC_DESTINATIONS, connect_timeout: float = CONNECT_TIMEOUT_SECONDS,
                  idle_timeout: float = IDLE_TIMEOUT_SECONDS) -> None:
@@ -87,6 +126,13 @@ class EgressProxy:
         self._lock = threading.Lock()
         self._listeners: list[socket.socket] = []
         self._closed = threading.Event()
+
+    def listen_unix(self, path: str, label: str) -> None:
+        listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        listener.bind(path)
+        os.chmod(path, 0o600)
+        listener.listen(64)
+        self._serve(listener, label)
 
     def listen_tcp(self, label: str) -> str:
         """Proxy URL on 127.0.0.1 with a free port."""
@@ -202,3 +248,47 @@ class EgressProxy:
         with contextlib.suppress(OSError):
             conn.sendall(b"HTTP/1.1 " + status + b"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
         conn.close()
+
+
+def shim(argv: list[str]) -> int:
+    """Inside the namespace: brings the proxy (Unix socket) to 127.0.0.1:<port>, then runs the command with the
+    environment received, minus rootlesskit's own variables, and returns its exit code."""
+    parser = argparse.ArgumentParser(prog="isolation.py shim")
+    parser.add_argument("--socket", required=True)
+    parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("command", nargs=argparse.REMAINDER)
+    args = parser.parse_args(argv)
+    command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    listener = socket.create_server(("127.0.0.1", args.port), backlog=64)
+
+    def forward() -> None:
+        while True:
+            conn, _ = listener.accept()
+            upstream = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            try:
+                upstream.connect(args.socket)
+            except OSError:
+                upstream.close()
+                conn.close()
+                continue
+            threading.Thread(target=relay, args=(conn, upstream), daemon=True).start()
+
+    threading.Thread(target=forward, daemon=True).start()
+    env = {key: value for key, value in os.environ.items() if not key.lstrip("_").startswith("ROOTLESSKIT")}
+    try:
+        return subprocess.run(command, env=env, check=False).returncode
+    except OSError as error:
+        print(f"isolation shim: {error}", file=sys.stderr)
+        return 127
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["shim"]:
+        return shim(argv[1:])
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

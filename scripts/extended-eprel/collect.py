@@ -5,13 +5,14 @@ For each GTIN of the sample not yet processed, in batches:
 - renders collect-prompt.md with the category sheet and the product (GTIN, brand, model, offer titles only);
 - runs `claude -p` in an empty working directory, with a fresh HOME, `env -i` (HOME, PATH and the Anthropic
   credential only), the tools WebSearch and WebFetch only, no MCP server, no settings file, structured output
-  validated by the sheet schema;
-- checks the run's tool list (init event and every tool call): any other tool, or a WebFetch call to a non-public
-  destination, voids the run;
+  validated by the sheet schema; by default in a network namespace whose only way out is the launcher's egress proxy,
+  which refuses non-public addresses and this host's own (isolation.py; --no-isolate to run without it);
+- checks the run's tool list (init event and every tool call): any other tool, a WebFetch call to a non-public
+  destination or a request refused by the egress proxy voids the run;
 - validates the output, downloads every cited URL and runs the quote control (quote_check.py);
 - writes <out>/<sheet id>/<gtin>/ (prompt.md, transcript.jsonl, raw.json, controlled.json, snapshots/) and one row
-  of <out>/runs.csv (tokens, estimated cost, duration, turns, CLI version, models), and egress.jsonl (every decision
-  of the egress proxy that the Playwright quote check goes through).
+  of <out>/runs.csv (tokens, estimated cost, duration, turns, CLI version, models), and egress.jsonl (every proxy
+  decision).
 
 Nothing is written to Elasticsearch. <out> must be outside the repository.
 
@@ -220,9 +221,18 @@ def write_json(path: Path, data) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def egress_violation(proxy: isolation.EgressProxy) -> str | None:
+    """A request of the run refused by the egress proxy voids it, like a WebFetch to a refused destination."""
+    refused = proxy.refused("agent")
+    if not refused:
+        return None
+    first = refused[0]
+    return f"egress refused ({len(refused)}): {first['host'][:100]}:{first['port']} ({first['reason']})"
+
+
 def run_product(args, sheet, schema: dict, product: dict, out: Path, env_source: dict,
                 guard: DestinationGuard = PUBLIC_DESTINATIONS) -> dict:
-    """One run; the egress proxy serves the Playwright quote check, its decisions are kept."""
+    """One run; the egress proxy serves the isolated run and the Playwright quote check, its decisions are kept."""
     directory = out / sheet.id / product["gtin"]
     directory.mkdir(parents=True, exist_ok=True)
     proxy = isolation.EgressProxy(guard)
@@ -243,10 +253,16 @@ def _run_product(args, sheet, schema: dict, product: dict, directory: Path, env_
            "promptSha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest()}
     workdir = tempfile.mkdtemp(prefix="extended-eprel-cwd-")
     home = str(Path.home()) if args.inherit_home else tempfile.mkdtemp(prefix="extended-eprel-home-")
+    proxy_dir = tempfile.mkdtemp(prefix="extended-eprel-proxy-")
     started = time.monotonic()
     try:
         env = build_env(home, env_source, args.inherit_home)
         command = build_command(args.claude, args.model, schema, args.max_turns, args.max_budget_usd)
+        if args.isolate:
+            socket_path = os.path.join(proxy_dir, "proxy.sock")
+            proxy.listen_unix(socket_path, "agent")
+            env.update(isolation.proxy_env())
+            command = isolation.isolated_command(command, socket_path, args.rootlesskit)
         try:
             completed = subprocess.run(command, input=prompt, capture_output=True, text=True, cwd=workdir, env=env,
                                        timeout=args.run_timeout, check=False)
@@ -257,6 +273,7 @@ def _run_product(args, sheet, schema: dict, product: dict, directory: Path, env_
             timed_out = True
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
+        shutil.rmtree(proxy_dir, ignore_errors=True)
         if not args.inherit_home:
             shutil.rmtree(home, ignore_errors=True)
     (directory / "transcript.jsonl").write_text(stdout, encoding="utf-8")
@@ -266,6 +283,9 @@ def _run_product(args, sheet, schema: dict, product: dict, directory: Path, env_
     row.update(_metrics(parsed, time.monotonic() - started))
     violation = sandbox_violation(parsed, guard)
     result = parsed["result"] or {}
+    egress = egress_violation(proxy)
+    if egress:
+        return _fail(directory, row, "sandbox_violation", egress)
     if timed_out:
         return _fail(directory, row, "timeout", f"no result after {args.run_timeout} s")
     if violation and parsed["init"] is not None:
@@ -290,7 +310,7 @@ def _run_product(args, sheet, schema: dict, product: dict, directory: Path, env_
     row.update(status="ok", valuesProposed=len(values), valuesKept=kept, valuesRejected=len(values) - kept)
     write_json(directory / "controlled.json", {
         "gtin": gtin, "category": sheet.id, "checkedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "model": args.model, "modelsUsed": row["modelsUsed"], "cliVersion": row["cliVersion"],
+        "model": args.model, "modelsUsed": row["modelsUsed"], "cliVersion": row["cliVersion"], "isolated": args.isolate,
         "sheetSha256": sheet.sha256, "promptSha256": row["promptSha256"], "consultedUrls": output["consultedUrls"],
         "remarks": output["remarks"], **controlled,
         "run": {k: row[k] for k in ("durationMs", "numTurns", "inputTokens", "outputTokens", "costUsd")},
@@ -348,8 +368,13 @@ def main(argv: list[str] | None = None, env_source: dict[str, str] | None = None
     parser.add_argument("--claude", default="claude", help="Claude Code executable (default %(default)s)")
     parser.add_argument("--inherit-home", action="store_true",
                         help="keep the caller's HOME (its own Claude Code login) instead of a fresh empty HOME")
+    parser.add_argument("--isolate", action=argparse.BooleanOptionalAction, default=True,
+                        help="run each claude in a network namespace behind the egress proxy (default: on)")
+    parser.add_argument("--rootlesskit", default="rootlesskit", help="rootlesskit executable (default %(default)s)")
     args = parser.parse_args(argv)
     env_source = dict(os.environ) if env_source is None else env_source
+    if args.isolate:
+        isolation.check_available(args.rootlesskit)  # fail closed before any run
 
     out = check_out_dir(args.out)
     sheet = load_sheet(args.sheet)

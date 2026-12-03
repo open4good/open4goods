@@ -12,7 +12,7 @@ changent pas.
 | `categories/<id>.yml` | Fiche d'un pilote, reprise du § 2 du document `qualification-<id>` de GOU-3273. |
 | `schema/collect-output.schema.json` | Schéma de sortie ; `sheet.build_schema` le spécialise par fiche. |
 | `collect.py` | Lanceur : un run par GTIN, par lots, avec reprise ; relevé des coûts. |
-| `isolation.py` | Proxy de sortie filtrant (`EgressProxy`, GOU-3496). |
+| `isolation.py` | Espace réseau isolé des runs et proxy de sortie filtrant (GOU-3494). |
 | `quote_check.py` | Contrôle d'extrait : téléchargement, instantané, vérification, motifs de rejet. |
 | `summarize.py` | Agrégation des artefacts en CSV. |
 
@@ -26,7 +26,8 @@ python3 -m venv ~/extended-eprel/venv
 ~/extended-eprel/venv/bin/python -m playwright install chromium-headless-shell
 ```
 
-Le CLI `claude` doit être dans le `PATH` (essais faits avec 2.1.302).
+Le CLI `claude` doit être dans le `PATH` (essais faits avec 2.1.302), ainsi que `rootlesskit` et `setpriv` pour
+l'isolation réseau (paquets `rootlesskit` et `util-linux` ; déjà présents sur l'hôte de build pour Docker rootless).
 
 ## Lancer un lot
 
@@ -55,12 +56,16 @@ export EXTENDED_EPREL_CLAUDE_CODE_OAUTH_TOKEN=...   # ou CLAUDE_CODE_OAUTH_TOKEN
 - **Un seul essai à la fois** : les runs partagent l'abonnement de la flotte.
 - **Arrêt** sur une erreur d'authentification (code 2).
 - `--inherit-home` garde le `HOME` de l'appelant pour utiliser son propre login Claude Code (poste d'un humain).
+- `--no-isolate` lance les runs sans l'isolation réseau (poste sans `rootlesskit`) ; à ne pas utiliser sur un hôte
+  qui sert d'autres services.
 
 ## Confinement de l'agent
 
 Commande lancée (voir `collect.build_command`) :
 
 ```text
+rootlesskit --net=none --pidns python3 -I isolation.py shim --socket <proxy.sock> --port 3128 --
+  setpriv --no-new-privs --inh-caps=-all --ambient-caps=-all --bounding-set=-all --
 claude -p --model <modèle> --output-format stream-json --verbose --json-schema <schéma de la fiche>
   --tools WebSearch,WebFetch --allowedTools WebSearch WebFetch
   --disallowedTools mcp__* "WebFetch(domain:localhost)" "WebFetch(domain:127.*.*.*)" ... "WebFetch(domain:<cet hôte>)"
@@ -79,15 +84,53 @@ claude -p --model <modèle> --output-format stream-json --verbose --json-schema 
   Après le run, chaque URL passée à `WebFetch` est résolue et contrôlée comme au contrôle d'extrait : une destination
   non publique **annule** le run (`sandbox_violation`), même si le CLI l'a refusée, car l'agent a suivi une
   instruction de la page.
-- Environnement `env -i` : `HOME` (un répertoire **vide et neuf** par run), `PATH`, `DISABLE_AUTOUPDATER=1` et
-  le seul identifiant Anthropic (`CLAUDE_CODE_OAUTH_TOKEN` ou `ANTHROPIC_API_KEY`). Répertoire de travail vide.
-  L'agent n'a ni shell ni lecture de fichier : il ne peut pas lire cet identifiant.
+- Environnement `env -i` : `HOME` (un répertoire **vide et neuf** par run), `PATH`, `DISABLE_AUTOUPDATER=1`, les
+  variables du proxy (`HTTPS_PROXY`, `HTTP_PROXY`) et le seul identifiant Anthropic (`CLAUDE_CODE_OAUTH_TOKEN` ou
+  `ANTHROPIC_API_KEY`). Répertoire de travail vide. L'agent n'a ni shell ni lecture de fichier : il ne peut pas lire
+  cet identifiant. L'identifiant passe par l'environnement du seul sous-processus : il n'est écrit ni sur disque ni
+  dans les artefacts.
 - **Preuve par run** : `stream-json --verbose` donne l'événement `init` (outils disponibles, serveurs MCP) et chaque
   appel d'outil. Un run dont l'`init` liste un autre outil que `WebSearch`, `WebFetch` et `StructuredOutput`
   (ajouté par le CLI pour `--json-schema`), qui a un serveur MCP ou qui appelle un autre outil est **annulé**
   (`sandbox_violation`) ; la liste figure dans `runs.csv` (`toolsAvailable`, `toolCalls`).
 - Les pages lues sont des données : le prompt l'impose, et le contrôle d'extrait ne garde que des valeurs lues par
   le script lui-même sur la page citée.
+
+### Isolation réseau (par défaut)
+
+L'hôte de build sert aussi la bêta. Les règles du CLI et le contrôle d'après-run ne suffisent pas (voir le risque
+résiduel plus bas) : chaque run tourne dans un **espace réseau qui n'a que son propre loopback**
+(`rootlesskit --net=none --pidns` : espaces utilisateur, réseau et PID de l'utilisateur appelant, sans root, sans
+Docker ni conteneur). Le loopback de l'hôte, ses autres interfaces et toutes les plages privées y sont injoignables
+**par construction**, quelle que soit l'écriture de l'adresse (`2130706433`, `0x7f.1`, IPv6 mappée, nom qui résout
+en privé). La seule sortie est un proxy HTTP :
+
+```text
+claude (sans capacité, setpriv) -> 127.0.0.1:3128 dans l'espace (shim) -> socket Unix 0600 -> EgressProxy (lanceur)
+```
+
+- `EgressProxy` accepte `CONNECT` (HTTPS) et les requêtes en forme absolue (HTTP simple, une requête par
+  connexion), résout lui-même le nom, refuse un port autre que 80 et 443 et toute adresse refusée par
+  `DestinationGuard` (non publique, ou **adresse d'une interface de cet hôte**, y compris son adresse publique),
+  puis se connecte à l'adresse contrôlée : pas de seconde résolution, donc pas de rebinding DNS. La résolution DNS
+  se fait côté lanceur ; l'espace isolé n'a pas de DNS.
+- Sortent donc seulement HTTPS et HTTP vers des adresses publiques : API Anthropic, télémétrie du CLI, lecture web
+  (`WebFetch`). `WebSearch` s'exécute côté API.
+- Une requête du run refusée par le proxy **annule** le run (`sandbox_violation`, `egress refused`). Toutes les
+  décisions (autorisée, refusée, échec) sont gardées dans `<gtin>/egress.jsonl` ; `controlled.json` porte
+  `isolated: true`.
+- Le lanceur vérifie avant le premier run que l'espace peut être créé et s'arrête sinon (`--no-isolate` pour s'en
+  passer sciemment).
+- **Nettoyage** : rien à retirer. Ni conteneur ni image ; l'espace (et tout processus qu'il contient, grâce à
+  `--pidns`) disparaît avec le run, timeout compris ; le socket du proxy est dans un répertoire temporaire supprimé
+  en fin de run.
+- **Prérequis de l'hôte** : `rootlesskit` (profil AppArmor fourni par le paquet). Un `unshare -rn` direct est refusé
+  par `kernel.apparmor_restrict_unprivileged_userns=1` sur l'hôte de build.
+
+Preuve (GOU-3494) : `IsolatedNamespaceTest` ouvre un écouteur sur toutes les adresses de l'hôte et tente, depuis
+l'espace, une connexion directe et une connexion par le proxy vers `127.0.0.1`, `localhost`, `2130706433`, `0x7f.1`,
+`[::1]`, `[::ffff:127.0.0.1]` et chaque adresse des interfaces : toutes échouent, l'écouteur ne voit aucune
+connexion. Le test est sauté là où `rootlesskit` manque (CI GitHub).
 
 ## Contrôle d'extrait
 
@@ -103,18 +146,11 @@ piégée peut lui faire citer `http://127.0.0.1:9200/...` ou `http://169.254.169
 `DestinationGuard` exige `http` ou `https`, le port 80 ou 443, et un hôte dont **toutes** les adresses sont globales
 (ni privée, ni loopback, ni link-local, ni partagée `100.64/10`, ni réservée, multicast ou non spécifiée, y compris
 l'IPv4 contenue dans une IPv6 : mappée, 6to4, Teredo, NAT64) et ne sont pas celles des interfaces de cet hôte (lues
-dans `/proc/net/fib_trie` et `/proc/net/if_inet6` à chaque contrôle : l'adresse publique de l'hôte est globale, mais
-une connexion de l'hôte vers elle atteint la bêta sans passer par le pare-feu externe). Le contrôle porte sur l'URL,
-sur **chaque redirection** (`HTTPRedirectHandler`), sur l'adresse réellement connectée (parade au rebinding DNS côté
-HTTP) et, côté Playwright, sur chaque requête de la page (document, sous-ressources, cadres, chaque saut de
-redirection, par `context.route`), puis sur l'adresse connectée par le **proxy de sortie**, que Chromium et
-`route.fetch` traversent (loopback compris : Playwright ajoute `<-loopback>`) ; service workers et WebSockets sont
-coupés.
-
-Le proxy de sortie (`isolation.EgressProxy`, un par run, sur `127.0.0.1` et un port libre) accepte `CONNECT`
-(HTTPS) et les requêtes en forme absolue (HTTP simple, une requête par connexion), résout lui-même le nom, refuse un
-port autre que 80 et 443 et toute adresse refusée par `DestinationGuard`, puis se connecte à l'adresse contrôlée :
-pas de seconde résolution, donc pas de rebinding DNS. Ses décisions sont gardées dans `<gtin>/egress.jsonl`. Une destination refusée
+dans `/proc/net/fib_trie` et `/proc/net/if_inet6` à chaque contrôle). Le contrôle porte sur l'URL, sur **chaque
+redirection** (`HTTPRedirectHandler`), sur l'adresse réellement connectée (parade au rebinding DNS côté HTTP) et,
+côté Playwright, sur chaque requête de la page (document, sous-ressources, cadres, chaque saut de redirection, par
+`context.route`), puis sur l'adresse connectée par le proxy de sortie, que Chromium et `route.fetch` traversent
+(loopback compris : Playwright ajoute `<-loopback>`) ; service workers et WebSockets sont coupés. Une destination refusée
 n'est jamais demandée, rien n'est gardé dans `snapshots/` et ses valeurs sont rejetées (`fetch_refused`). La CLI n'a
 aucune option pour relâcher ce contrôle ; seuls les tests passent une garde qui admet leur serveur `127.0.0.1`.
 
@@ -150,7 +186,7 @@ différentes pour un paramètre sont marquées `conflict`.
 <out>/<fiche>/<gtin>/raw.json          sortie structurée de l'agent
 <out>/<fiche>/<gtin>/controlled.json   valeurs gardées ou rejetées, motifs, instantanés, valeurs dérivées
 <out>/<fiche>/<gtin>/failed.json       statut d'un run sans sortie exploitable
-<out>/<fiche>/<gtin>/egress.jsonl      décisions du proxy de sortie (contrôle d'extrait : `check`)
+<out>/<fiche>/<gtin>/egress.jsonl      décisions du proxy de sortie (run isolé : `agent`, contrôle d'extrait : `check`)
 <out>/<fiche>/<gtin>/snapshots/        pages téléchargées
 ```
 
@@ -169,13 +205,17 @@ et modèles utilisés, outils disponibles et appelés, valeurs proposées, gard�
   par le script et de donner à l'agent les URL seulement (il ne fait plus que chercher et choisir).
 - Une valeur booléenne n'est pas vérifiable dans l'extrait (" n'est pas remplaçable " donne `false`) : seule sa
   présence sur la page l'est. Le jeu de référence QA mesure la justesse.
-- **Risque résiduel des lectures locales.** Côté agent, les règles du CLI portent sur le nom écrit dans l'URL :
-  une IP non listée (`100.64.0.1`, `fd00::1`, IPv6 mappée), une autre écriture (`2130706433`, `0x7f.1`) ou un nom
-  public qui résout vers une adresse privée passent, et `WebFetch` résout lui-même le nom (rebinding DNS possible
-  entre sa résolution et le contrôle d'après-run). Le contrôle d'après-run annule le run et ses valeurs, mais la
-  lecture a déjà eu lieu : sa réponse a pu atteindre le modèle, puis une autre URL. Parade en cours (GOU-3494) :
-  exécuter les runs dans un espace réseau dont la seule sortie est le proxy de sortie. Côté script, le chemin
-  Playwright passe déjà par ce proxy (adresse connectée contrôlée).
+- **Risque résiduel des lectures locales.** Sans isolation (`--no-isolate`), les règles du CLI portent sur le nom
+  écrit dans l'URL : une IP non listée (`100.64.0.1`, `fd00::1`, IPv6 mappée), une autre écriture (`2130706433`,
+  `0x7f.1`) ou un nom public qui résout vers une adresse privée passent, et la lecture a lieu avant le contrôle
+  d'après-run. L'isolation réseau (par défaut) ferme ce chemin. Restent :
+  - les **sockets Unix** : l'espace isolé partage le système de fichiers de l'utilisateur (le socket Docker rootless
+    par exemple). L'agent n'a que `WebSearch` et `WebFetch`, qui ne parlent qu'HTTP(S) par le proxy : il ne peut pas
+    les ouvrir ;
+  - une adresse publique qui mène à l'hôte sans être sur ses interfaces (IP de bascule, NAT) passe par le chemin
+    public, comme pour n'importe quel client d'Internet : le pare-feu externe s'applique ;
+  - le proxy écoute aussi en TCP sur `127.0.0.1` pendant le contrôle d'extrait (port libre au hasard) : un autre
+    processus local pourrait s'en servir, avec les mêmes refus.
 - Le coût relevé est celui que calcule le CLI ; avec l'abonnement, il sert à projeter le coût sur une clé API.
 
 ## Passage à l'agent-runner (document `integration`)
