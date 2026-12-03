@@ -20,6 +20,15 @@ export const NOINDEX_PATH_PREFIXES = [
   '/questions/suivi',
 ] as const
 
+/**
+ * Visitor questions hub and its sub-pages: listed by the question-pages sitemap only, and only
+ * when `questionsEnabled` is on (ADR 0023). The pages answer 404 while the flag is off (GOU-3463).
+ */
+export const QUESTIONS_PATH_PREFIX = '/questions'
+
+export const isQuestionsPath = (path: string): boolean =>
+  path === QUESTIONS_PATH_PREFIX || path.startsWith(`${QUESTIONS_PATH_PREFIX}/`)
+
 /** Search results: `/rechercher` is indexable bare, never with a query (infinite URL space). */
 export const SEARCH_PATH = '/rechercher'
 

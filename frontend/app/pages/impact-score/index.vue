@@ -231,6 +231,8 @@ useHead(() => ({
 
 .impact-score-page__sections {
   display: grid;
+  /* An implicit `auto` track grows to its widest child: 486 px at 390 px (GOU-3463). */
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(2.5rem, 4vw, 3.5rem);
 }
 
@@ -244,6 +246,7 @@ useHead(() => ({
 
 .impact-score-page__block {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 

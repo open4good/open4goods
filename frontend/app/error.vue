@@ -41,6 +41,60 @@
               {{ pageStrings.helper }}
             </p>
 
+            <form
+              v-if="is404"
+              class="error-page__search"
+              role="search"
+              method="get"
+              :action="searchPath"
+              data-testid="error-page-search"
+              @submit.prevent="handleSearchSubmit"
+            >
+              <v-text-field
+                v-model="searchQuery"
+                name="q"
+                type="search"
+                :label="searchStrings.label"
+                :placeholder="searchStrings.placeholder"
+                prepend-inner-icon="mdi-magnify"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+                autocomplete="off"
+              >
+                <template #append-inner>
+                  <v-btn
+                    type="submit"
+                    icon="mdi-arrow-right"
+                    variant="plain"
+                    size="small"
+                    :aria-label="searchStrings.submit"
+                  />
+                </template>
+              </v-text-field>
+            </form>
+
+            <nav
+              v-if="is404 && categoryLinks.length"
+              class="error-page__categories"
+              aria-labelledby="error-page-categories-title"
+              data-testid="error-page-categories"
+            >
+              <h2
+                id="error-page-categories-title"
+                class="error-page__categories-title"
+              >
+                {{ categoriesTitle }}
+              </h2>
+              <ul class="error-page__categories-list">
+                <li v-for="link in categoryLinks" :key="link.id">
+                  <NuxtLink :to="link.href" class="error-page__category-link">
+                    {{ link.title }}
+                  </NuxtLink>
+                </li>
+              </ul>
+            </nav>
+
             <div
               class="error-page__actions"
               role="group"
@@ -132,6 +186,7 @@
 
 <script setup lang="ts">
 import type { NuxtError } from '#app'
+import { useVerticalsLinks } from '~/composables/categories/useVerticalsLinks'
 
 interface ErrorPageStrings {
   badge: string
@@ -170,19 +225,19 @@ const is404 = computed(() => statusCode.value === 404)
 const is503 = computed(() => statusCode.value === 503)
 
 const pageStrings = computed<ErrorPageStrings>(() => {
-  const fallbackStatusMessage = props.error?.statusMessage
-
   if (is404.value) {
     return {
       badge: String(t('error.page.notFound.badge')),
       title: String(t('error.page.notFound.title')),
       description: String(t('error.page.notFound.description')),
       helper: String(t('error.page.notFound.helper')),
-      statusMessage: String(
-        fallbackStatusMessage ?? t('error.page.notFound.statusMessage')
-      ),
+      // Callers pass technical English messages ("Page not found", or the
+      // default "Server Error"): a missing page always shows the localised one.
+      statusMessage: String(t('error.page.notFound.statusMessage')),
     }
   }
+
+  const fallbackStatusMessage = props.error?.statusMessage
 
   return {
     badge: String(t('error.page.generic.badge')),
@@ -207,6 +262,19 @@ const actionLabels = computed(() => ({
   goHome: String(t('error.page.actions.goHome')),
   contactSupport: String(t('error.page.actions.contactSupport')),
 }))
+
+const searchPath = computed(() => localePath('search'))
+const searchQuery = ref('')
+const searchStrings = computed(() => ({
+  label: String(t('error.page.notFound.search.label')),
+  placeholder: String(t('error.page.notFound.search.placeholder')),
+  submit: String(t('error.page.notFound.search.submit')),
+}))
+const categoriesTitle = computed(() =>
+  String(t('error.page.notFound.categoriesTitle'))
+)
+// Same payload key as the footer links, so the 404 does not fetch twice.
+const categoryLinks = await useVerticalsLinks()
 
 const debugStrings = computed<ErrorDebugStrings>(() => ({
   title: String(t('error.page.debug.title')),
@@ -305,6 +373,15 @@ watch(
 const handleGoHome = () => {
   clearError({ redirect: localePath('index') })
 }
+const handleSearchSubmit = () => {
+  const query = searchQuery.value.trim()
+  clearError({
+    redirect: localePath({
+      name: 'search',
+      query: query ? { q: query } : undefined,
+    }),
+  })
+}
 const handleContactSupport = () => {
   clearError({ redirect: localePath('contact') })
 }
@@ -373,6 +450,39 @@ const handleContactSupport = () => {
 .error-page__action
   flex: 1 1 220px
   justify-content: flex-start
+
+.error-page__search
+  margin-bottom: 2rem
+
+.error-page__categories
+  margin-bottom: 2.5rem
+
+.error-page__categories-title
+  font-size: 1rem
+  font-weight: 600
+  color: rgb(var(--v-theme-text-neutral-strong))
+  margin-bottom: 0.75rem
+
+.error-page__categories-list
+  display: flex
+  flex-wrap: wrap
+  gap: 0.5rem
+  list-style: none
+  padding: 0
+  margin: 0
+
+.error-page__category-link
+  display: inline-block
+  padding: 0.375rem 0.875rem
+  border-radius: 999px
+  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.8)
+  background: rgb(var(--v-theme-surface-primary-050))
+  color: rgb(var(--v-theme-primary))
+  font-weight: 500
+  text-decoration: none
+
+  &:hover, &:focus-visible
+    background: rgb(var(--v-theme-surface-primary-100))
 
 .error-page__aside
   align-self: stretch
@@ -466,6 +576,8 @@ const handleContactSupport = () => {
     flex-direction: column
 
   .error-page__action
+    // In a column the 220 px basis became the height of each button.
+    flex: 0 0 auto
     justify-content: center
 
 .mobile-menu-drawer

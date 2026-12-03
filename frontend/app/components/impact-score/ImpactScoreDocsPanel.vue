@@ -28,6 +28,7 @@ const { t } = useI18n()
 <style scoped>
 .impact-score-docs {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 

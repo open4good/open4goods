@@ -25,4 +25,14 @@ describe('buildVerticalLinks', () => {
       { slug: 'guide-tv', href: '/televiseurs/guide-tv' },
     ])
   })
+
+  it('accepts the slug sent by front-api without its leading slash', () => {
+    const links = buildVerticalLinks([
+      { id: 'tv', verticalHomeUrl: 'televiseurs', verticalHomeTitle: 'TV' },
+      { id: 'ext', verticalHomeUrl: 'https://example.org/tv' },
+      { id: 'proto', verticalHomeUrl: '//example.org/tv' },
+    ])
+
+    expect(links.map(link => link.href)).toEqual(['/televiseurs'])
+  })
 })
