@@ -2,6 +2,9 @@ package org.open4goods.api.services.completion;
 
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -49,8 +52,9 @@ import org.slf4j.Logger;
  *
  * <p>Re-processing is throttled via {@code getDatasourceCodes()} timestamps: a product
  * associated with an EPREL record is searched again after {@code api.eprelRefreshDays}
- * (default 1 day), a product without association after {@code api.eprelMissRefreshDays}
- * (default 7 days) or as soon as its search inputs change (GOU-2099), see
+ * (default 2 days, spread by product), a product without association after {@code api.eprelMissRefreshDays}
+ * (default 7 days) or as soon as its search inputs change (GOU-2099), both less
+ * {@code api.eprelRefreshMarginHours} (GOU-3421), see
  * {@link #shouldProcess(VerticalConfig, Product)}.
  *
  * <p>Known debt: EPREL category attributes are applied without per-vertical
@@ -66,7 +70,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 */
 	public static final String EPREL_SEARCH_SIGNATURE_CODE = Product.EPREL_SEARCH_SIGNATURE_CODE;
 
-	private static final long DAY_MS = 24L * 3600 * 1000;
+	private static final long HOUR_MS = 3600L * 1000;
+	private static final long DAY_MS = 24 * HOUR_MS;
+	/** Zone of the batch day, which gives the refresh day of a matched product. */
+	private static final ZoneId BATCH_ZONE = ZoneId.of("Europe/Paris");
 	/** Evidence score of an equal model (normalized or compact), see {@link #getModelEvidenceScore}. */
 	private static final int EQUAL_MODEL_SCORE = ReferenceMatcher.EQUAL_MODEL_SCORE;
 	/** Separators of the parts of a split-system EPREL model ({@code INDOOR / OUTDOOR}, {@code A+B}). */
@@ -92,8 +99,17 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private final ApiProperties apiProperties;
 	private final StandardAggregator aggregator;
 	private final ReferenceMatcher referenceMatcher = new ReferenceMatcher();
+	private final Clock clock;
 
 	public EprelCompletionService(VerticalsConfigService verticalConfigService, ProductRepository dataRepository, ApiProperties apiProperties, EprelSearchService eprelSearchService, AggregationFacadeService aggregationFacade) {
+		this(verticalConfigService, dataRepository, apiProperties, eprelSearchService, aggregationFacade,
+				Clock.system(BATCH_ZONE));
+	}
+
+	/**
+	 * @param clock clock giving the age of the last search and the batch day (injected by the tests)
+	 */
+	public EprelCompletionService(VerticalsConfigService verticalConfigService, ProductRepository dataRepository, ApiProperties apiProperties, EprelSearchService eprelSearchService, AggregationFacadeService aggregationFacade, Clock clock) {
 
 		// TODO(p3,conf) : Should set a specific log level here (not "agg(regation)" one)
 		super(dataRepository, verticalConfigService, apiProperties.logsFolder(), apiProperties.aggLogLevel());
@@ -101,6 +117,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 		this.apiProperties = apiProperties;
 		this.eprelSearchService = eprelSearchService;
 		this.aggregator = aggregationFacade.getStandardAggregator();
+		this.clock = clock;
 	}
 
 	/**
@@ -109,10 +126,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 * <ul>
 	 * <li>never searched: {@code true};</li>
 	 * <li>associated with an EPREL record at the last search: {@code true} once {@code api.eprelRefreshDays} have
-	 * elapsed, to follow the new label versions;</li>
+	 * elapsed, to follow the new label versions, see {@link #isMatchedRefreshDue(Product, long)};</li>
 	 * <li>left without association at the last search: {@code true} as soon as its GTIN, its model candidates or
 	 * the EPREL groups of the vertical changed since that search (new identifiers can match), otherwise once
-	 * {@code api.eprelMissRefreshDays} have elapsed (records added to the catalogue). Such a search runs every
+	 * {@code api.eprelMissRefreshDays} less {@code api.eprelRefreshMarginHours} have elapsed (records added to the
+	 * catalogue). Such a search runs every
 	 * model strategy on every candidate, contains and regular expression queries included, and most products of
 	 * some verticals have no EPREL record (smartphones sold before the 2025 regulation): searching them again on
 	 * each daily batch made it last hours.</li>
@@ -129,15 +147,57 @@ public class EprelCompletionService extends AbstractCompletionService {
 		if (lastProcessed == null) {
 			return true;
 		}
-		long age = System.currentTimeMillis() - lastProcessed;
+		long age = clock.millis() - lastProcessed;
 		if (data.getEprelDatas() != null) {
-			return age > apiProperties.getEprelRefreshDays() * DAY_MS;
+			return isMatchedRefreshDue(data, age);
 		}
 		Long signature = data.getDatasourceCodes().get(EPREL_SEARCH_SIGNATURE_CODE);
 		if (signature != null && signature.longValue() != searchSignature(vertical, data)) {
 			return true;
 		}
-		return age > apiProperties.getEprelMissRefreshDays() * DAY_MS;
+		return age > apiProperties.getEprelMissRefreshDays() * DAY_MS - refreshMarginMs();
+	}
+
+	/**
+	 * Refresh rule of a product associated with an EPREL record (GOU-3421). With {@code N = api.eprelRefreshDays}
+	 * and the margin {@code api.eprelRefreshMarginHours}, the product is searched again:
+	 * <ul>
+	 * <li>when older than {@code N × 24 h − margin}, in any case;</li>
+	 * <li>when older than {@code (N − 1) × 24 h − margin} on its own day, that is when
+	 * {@code (batch day + floorMod(hash of the id, N)) % N == 0}, the batch day being counted in Europe/Paris.</li>
+	 * </ul>
+	 * The products are so spread over the {@code N} days instead of being all searched again on the same batch.
+	 * The margin keeps a daily batch started at a fixed hour from skipping a run. For {@code N = 1}, the rule is
+	 * {@code age > 24 h − margin}.
+	 *
+	 * @param data the product
+	 * @param age  milliseconds elapsed since its last EPREL search
+	 * @return whether the product is searched again
+	 */
+	private boolean isMatchedRefreshDue(Product data, long age) {
+		int days = apiProperties.getEprelRefreshDays();
+		long margin = refreshMarginMs();
+		if (age > days * DAY_MS - margin) {
+			return true;
+		}
+		if (days <= 1 || age <= (days - 1) * DAY_MS - margin) {
+			return false;
+		}
+		long batchDay = LocalDate.now(clock.withZone(BATCH_ZONE)).toEpochDay();
+		return Math.floorMod(batchDay + refreshSlot(data, days), days) == 0;
+	}
+
+	/**
+	 * Refresh slot of the product among {@code days}, stable between JVMs ({@link Long#hashCode(long)} of the id,
+	 * which is the GTIN).
+	 */
+	private static int refreshSlot(Product data, int days) {
+		Long id = data.getId();
+		return id == null ? 0 : Math.floorMod(Long.hashCode(id), days);
+	}
+
+	private long refreshMarginMs() {
+		return apiProperties.getEprelRefreshMarginHours() * HOUR_MS;
 	}
 
 	/**
@@ -272,7 +332,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 * @param data product whose EPREL lookup completed
 	 */
 	private void markCompletionAttempt(Product data) {
-		data.getDatasourceCodes().put(getDatasourceName(), System.currentTimeMillis());
+		data.getDatasourceCodes().put(getDatasourceName(), clock.millis());
 	}
 
     /**
