@@ -189,6 +189,17 @@ avant la release suivante. Ouverte avec `GITHUB_TOKEN`, elle ne lance aucun
 workflow : ferme-la puis rouvre-la pour lancer `PR gate`, puis ajoute-la à la
 merge queue.
 
+Les notes sont produites par `frontend/scripts/release-notes.mjs` (GOU-3477),
+sans API GitHub ni secret : `git log --first-parent` entre le tag `vX.Y.Z`
+précédent (par version) et le tag de la release, un squash par PR. En
+français : front matter (`version`, `date` du tag, `previous`), résumé dérivé
+des PR `feat`, puis les sections Nouveautés (`feat`), Correctifs (`fix` hors
+`deps`), Performance (`perf`) et Maintenance (le reste), une ligne par PR liée.
+Le même fichier sans front matter est le corps de la GitHub Release. Plus de
+`latest.md` : le serveur ignore tout fichier qui n'est pas `vX.Y.Z.md` et prend
+la dernière version de la liste. Aperçu local :
+`cd frontend && node scripts/release-notes.mjs --to v1.0.96`.
+
 Relancer une release taguée sur le même SHA :
 `gh workflow run releaseDeployProd.yml --ref main -f ref=refs/tags/<tag>`. La
 forme `refs/tags/` garde les notes et la GitHub Release de ce tag ; le build
