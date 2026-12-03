@@ -248,6 +248,19 @@ Every downstream call should be wrapped in a thin service that:
 - The tracking token is a credential: the tracking page is `noindex`, `no-store`, `Referrer-Policy: no-referrer`, disallowed in `robots.txt`, and `plugins/plausible-question-token.client.ts` rewrites it to `:token` in Plausible events. Never put it in another URL, log or event property.
 - Plausible events: `question-submit`, `question-grill-shown`, `question-grill-answered`, `question-published-view` (`useQuestionsAnalytics`).
 
+## Brand pages (GOU-3433 lot 1, GOU-3475)
+
+- Page `/marques/{slug}` (`app/pages/marques/[slug].vue`, French file path like `/questions/suivi/{token}`: a route of
+  `LOCALIZED_ROUTE_PATHS` would enter the main-pages sitemap). SSR from `GET /api/brands/{slug}`, which proxies
+  front-api `GET /brands/{slug}` (`useBrandsService`, `public, max-age=3600`).
+- Behind `runtimeConfig.public.brandPagesEnabled` (`NUXT_PUBLIC_BRAND_PAGES_ENABLED=true`, beta only; same switch as
+  `front.brands.enabled` on front-api, both enabled together): off, the page and the route answer 404 without calling
+  front-api. The page is `noindex, nofollow` and in no sitemap until Goulven opens it in production.
+- One block per vertical (`BrandVerticalCard`): manufacturer and group, score (`ImpactScore` badge) or "Données
+  insuffisantes" under `minRatedProducts`, rank, vertical mean, rated products with a link to the category page whose
+  brand facet holds the brand name (hash state of `buildCategoryHash`), method sentence linking to `/impact-score`.
+- Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
+
 ## Plausible return-visit marker (GOU-3241)
 
 - `plugins/plausible-return-visit.client.ts` adds `retour_28j` (`oui` when the last visit is 1 to 28 days old, `non` otherwise) to the first pageview of the day, by completing the body of the automatic pageview (`@nuxtjs/plausible` 3.0.2 does not pass `customProperties`; a manual `trackPageview` would double it). Logic and tests: `utils/return-visit.ts`.
