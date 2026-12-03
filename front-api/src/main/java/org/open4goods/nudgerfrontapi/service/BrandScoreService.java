@@ -6,6 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.function.Function;
 
 import org.apache.commons.lang3.StringUtils;
@@ -43,7 +45,8 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * <li>a rated product is a product of the vertical's category page ({@link SearchService#verticalProductsQuery})
  * holding {@code scores.ECOSCORE.value}, the absolute ImpactScore on the scale already displayed (0 to 20);</li>
  * <li>the raw {@code BRAND} values go through {@link BrandService#resolve(String)}: values resolving to the same brand
- * (case variants, synonyms of the referential) are merged, their mean weighted by their number of products;</li>
+ * (case variants, synonyms of the referential) are merged, their mean weighted by their number of products; the
+ * merged raw values are kept, so that a link to the category page can filter on all of them (GOU-3501);</li>
  * <li>a brand gets a score only from {@value #MIN_RATED_PRODUCTS} rated products; below, only its number of products
  * is given;</li>
  * <li>the brands holding a score are ranked by decreasing mean rounded to two decimals; equal means share the same
@@ -190,6 +193,7 @@ public class BrandScoreService {
     static VerticalBrandScores rank(String verticalId, long ratedCount, double ratedSum, List<BrandBucket> buckets,
             Function<String, String> canonicalNames) {
         Map<String, BrandBucket> merged = new LinkedHashMap<>();
+        Map<String, SortedSet<String>> rawValues = new LinkedHashMap<>();
         for (BrandBucket bucket : buckets) {
             String name = canonicalNames.apply(bucket.key());
             if (name == null || bucket.count() <= 0) {
@@ -197,6 +201,7 @@ public class BrandScoreService {
             }
             merged.merge(name, new BrandBucket(name, bucket.count(), bucket.sum()),
                     (a, b) -> new BrandBucket(name, a.count() + b.count(), a.sum() + b.sum()));
+            rawValues.computeIfAbsent(name, ignored -> new TreeSet<>()).add(bucket.key());
         }
 
         List<BrandBucket> ranked = merged.values().stream()
@@ -214,12 +219,14 @@ public class BrandScoreService {
                 rank = i + 1;
                 previous = average;
             }
-            brands.add(new BrandScore(bucket.key(), bucket.count(), average, rank));
+            brands.add(new BrandScore(bucket.key(), bucket.count(), average, rank,
+                    List.copyOf(rawValues.get(bucket.key()))));
         }
         merged.values().stream()
                 .filter(b -> b.count() < MIN_RATED_PRODUCTS)
                 .sorted(Comparator.comparingLong(BrandBucket::count).reversed().thenComparing(BrandBucket::key))
-                .forEach(b -> brands.add(new BrandScore(b.key(), b.count(), null, null)));
+                .forEach(b -> brands.add(new BrandScore(b.key(), b.count(), null, null,
+                        List.copyOf(rawValues.get(b.key())))));
 
         Double verticalAverage = ratedCount > 0 ? round2(ratedSum / ratedCount) : null;
         return new VerticalBrandScores(verticalId, ratedCount, verticalAverage, ranked.size(), List.copyOf(brands));
@@ -273,7 +280,10 @@ public class BrandScoreService {
      *                     {@value BrandScoreService#MIN_RATED_PRODUCTS} products
      * @param rank         rank among the brands holding a score (1 is the best), shared by equal means; {@code null}
      *                     below the threshold
+     * @param brandValues  raw {@code BRAND} values of the vertical merged into this brand, in natural order: the
+     *                     values a filter on {@value BrandScoreService#BRAND_FIELD} needs to find its products
      */
-    public record BrandScore(String brandName, long productCount, Double average, Integer rank) {
+    public record BrandScore(String brandName, long productCount, Double average, Integer rank,
+            List<String> brandValues) {
     }
 }

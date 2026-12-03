@@ -173,6 +173,7 @@ public class BrandPageService {
                 resolution.map(r -> company(r.manufacturer())).orElse(null),
                 resolution.map(r -> company(r.group())).orElse(null),
                 score.productCount(),
+                score.brandValues(),
                 scoreDto,
                 scores.verticalAverage(),
                 BrandScoreService.MIN_RATED_PRODUCTS);

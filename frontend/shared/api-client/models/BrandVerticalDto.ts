@@ -59,6 +59,10 @@ export interface BrandVerticalDto {
    */
   productCount?: number
   /**
+   * Raw values of attributes.referentielAttributes.BRAND merged into this brand in the category, sorted: the category page filtered on all of them shows the productCount rated products
+   */
+  brandValues?: Array<string>
+  /**
    * Brand score; null when the brand has fewer rated products than minRatedProducts (insufficient data)
    */
   score?: BrandVerticalScoreDto
@@ -116,6 +120,7 @@ export function BrandVerticalDtoFromJSONTyped(
         : BrandCompanyDtoFromJSON(json['group']),
     productCount:
       json['productCount'] == null ? undefined : json['productCount'],
+    brandValues: json['brandValues'] == null ? undefined : json['brandValues'],
     score:
       json['score'] == null
         ? undefined
@@ -150,6 +155,7 @@ export function BrandVerticalDtoToJSONTyped(
     manufacturer: BrandCompanyDtoToJSON(value['manufacturer']),
     group: BrandCompanyDtoToJSON(value['group']),
     productCount: value['productCount'],
+    brandValues: value['brandValues'],
     score: BrandVerticalScoreDtoToJSON(value['score']),
     verticalAverage: value['verticalAverage'],
     minRatedProducts: value['minRatedProducts'],

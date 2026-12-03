@@ -113,3 +113,79 @@ describe('CategoryFilterTerms boolean labels', () => {
     expect(mountBool('en').text()).toContain('Yes')
   })
 })
+
+describe('CategoryFilterTerms with several brand terms', () => {
+  // The brand page link selects every raw BRAND value of a brand (GOU-3501).
+  const mountBrands = (
+    terms: string[],
+    buckets: { key: string; count: number }[]
+  ) =>
+    mount(CategoryFilterTerms, {
+      props: {
+        field: {
+          mapping: 'attributes.referentielAttributes.BRAND',
+          title: 'Marque',
+        } as FieldMetadataDto,
+        aggregation: { buckets } as never,
+        modelValue: {
+          field: 'attributes.referentielAttributes.BRAND',
+          operator: 'term',
+          terms,
+        } as never,
+      },
+      global: {
+        plugins: [
+          createI18n({
+            legacy: false,
+            locale: 'fr-FR',
+            messages: { 'fr-FR': {} },
+          }),
+        ],
+        stubs: {
+          VCheckbox: {
+            props: ['label', 'modelValue'],
+            emits: ['update:modelValue'],
+            template:
+              '<label class="cb" :data-checked="String(modelValue)" @click="$emit(\'update:modelValue\', !modelValue)">{{ label }}</label>',
+          },
+          VTextField: true,
+        },
+      },
+    })
+
+  const checked = (wrapper: ReturnType<typeof mountBrands>) =>
+    wrapper
+      .findAll('.cb')
+      .filter(option => option.attributes('data-checked') === 'true')
+      .map(option => option.text())
+
+  it('checks every selected value, a synonym included', () => {
+    const wrapper = mountBrands(
+      ['HOTPOINT/ARISTON', 'Hotpoint'],
+      [
+        { key: 'BOSCH', count: 12 },
+        { key: 'HOTPOINT/ARISTON', count: 2 },
+        { key: 'Hotpoint', count: 1 },
+      ]
+    )
+
+    expect(checked(wrapper)).toEqual(['HOTPOINT/ARISTON', 'Hotpoint'])
+  })
+
+  it('checks the option merging case variants, and unchecking it clears them all', async () => {
+    const wrapper = mountBrands(
+      ['MIELE', 'Miele'],
+      [
+        { key: 'MIELE', count: 2 },
+        { key: 'Miele', count: 3 },
+      ]
+    )
+
+    expect(wrapper.findAll('.cb')).toHaveLength(1)
+    expect(checked(wrapper)).toHaveLength(1)
+
+    await wrapper.get('.cb').trigger('click')
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([null])
+  })
+})

@@ -32,6 +32,7 @@ const SAMSUNG: BrandDto = {
       },
       group: { companyId: 'samsung-group', name: 'Samsung Group' },
       productCount: 412,
+      brandValues: ['SAMSUNG', 'Samsung'],
       score: {
         average: 12.37,
         productCount: 412,
@@ -86,6 +87,12 @@ describe('/marques/[slug] page', () => {
     expect(brandFetch).not.toHaveBeenCalled()
   })
 
+  const brandFilterOf = async (href: string | undefined) => {
+    const { deserializeCategoryHashState } =
+      await import('~/utils/_category-filter-state')
+    return deserializeCategoryHashState(href!.split('#')[1])?.filters
+  }
+
   it('renders one block per vertical, with score, rank and links', async () => {
     const wrapper = await mountBrandPage()
 
@@ -113,11 +120,27 @@ describe('/marques/[slug] page', () => {
       .get('[data-test="brand-products-link"]')
       .attributes('href')
     expect(productsHref).toMatch(/^\/televiseurs#state-/)
-    const { deserializeCategoryHashState } =
-      await import('~/utils/_category-filter-state')
-    expect(
-      deserializeCategoryHashState(productsHref!.split('#')[1])?.filters
-    ).toEqual({
+    // Every raw BRAND value merged into the brand, so that the category lists its 412 products (GOU-3501).
+    expect(await brandFilterOf(productsHref)).toEqual({
+      filters: [
+        {
+          field: 'attributes.referentielAttributes.BRAND',
+          operator: 'term',
+          terms: ['SAMSUNG', 'Samsung'],
+        },
+      ],
+    })
+  })
+
+  it('falls back on the canonical name when the brand values are missing', async () => {
+    const wrapper = await mountBrandPage()
+    const wineCooler = wrapper.findAll('[data-test="brand-vertical"]')[1]!
+
+    const productsHref = wineCooler
+      .get('[data-test="brand-products-link"]')
+      .attributes('href')
+    expect(productsHref).toMatch(/^\/caves-a-vin#state-/)
+    expect(await brandFilterOf(productsHref)).toEqual({
       filters: [
         {
           field: 'attributes.referentielAttributes.BRAND',
