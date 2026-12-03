@@ -137,7 +137,8 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
   restores it;
 - `minRealWeightCoverage()`, `positionLabels()`, `criteriaScoring(key)`,
   `criterionValueTable(key)` (2.9);
-- `excludedEprelCategories()`: empty in V1, `v2.excludedEprelCategories` in V2 (3);
+- `excludedEprelCategories()`: `v2.excludedEprelCategories` in V1 and V2, a scope
+  rule of the vertical (3, GOU-3490);
 - `minRatedForPositionLabel()` (`null` in V1) and `positionLevel(betterThan, ratedCount)`, the label rule of 2.4.
 
 Current matrix readers to move to `activeCriteriasPonderation()`:
@@ -477,7 +478,8 @@ fewer) in the V2 top 20, among them D classes, and a Spearman score/place settin
   empty by default, compared to `eprelDatas.eprelCategory` ignoring case.
   `tv`: `[MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE]`, cause
   `eprel_category_<CATEGORY>`. A blank category, `TELEVISION` or `OTHER`
-  stays. No reclassification: there is no monitor vertical.
+  stays. No reclassification: there is no monitor vertical. Applied in V1
+  too (GOU-3490): a scope rule, not a rating rule.
 - Both rules apply only when V2 is active (accessors of 1.2); V1 is unchanged.
 - The rule moves into a pure function (`ExclusionRules.evaluate(product,
   vConf)`) called by `updateExcludeStatus` and by the simulation.

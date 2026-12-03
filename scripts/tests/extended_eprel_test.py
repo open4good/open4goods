@@ -684,6 +684,7 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(controlled["parameters"]["REPAIRABILITY_INDEX"]["values"][0]["motif"], "fetch_blocked")
         self.assertEqual(controlled["rejections"], {"quote_not_on_page": 1, "fetch_blocked": 1})
         self.assertTrue(list((self.out / "laptop" / GTIN / "snapshots").glob("*.txt")))
+        self.assertTrue((self.out / "laptop" / GTIN / "egress.jsonl").exists())
 
         with (self.out / "runs.csv").open(encoding="utf-8") as handle:
             rows = list(csv.DictReader(handle))
