@@ -2,6 +2,7 @@ apis/AdministrationApi.ts
 apis/AffiliationApi.ts
 apis/AssistantConfigsApi.ts
 apis/AuthenticationApi.ts
+apis/BrandsApi.ts
 apis/CategoriesApi.ts
 apis/CommercialEventsApi.ts
 apis/ContactApi.ts
@@ -37,6 +38,10 @@ models/AttributeReferentials.ts
 models/AttributesConfigDto.ts
 models/AuthTokensDto.ts
 models/BarcodeAggregationProperties.ts
+models/BrandCompanyDto.ts
+models/BrandDto.ts
+models/BrandVerticalDto.ts
+models/BrandVerticalScoreDto.ts
 models/CategoriesStatsDto.ts
 models/CategoryBreadcrumbItemDto.ts
 models/CategoryNavigationDto.ts

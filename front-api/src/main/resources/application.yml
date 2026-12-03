@@ -252,6 +252,11 @@ front:
     anonymous: 100
     authenticated: 1000
 
+  # Brand pages (GOU-3433, lot 1): GET /brands and GET /brands/{slug} answer 404 until activated on beta in
+  # open4goods-config; production is Goulven's decision.
+  brands:
+    enabled: false
+
   # Visitor questions answered by an agent (ADR 0023, GOU-2815). Disabled until activated on beta in open4goods-config.
   questions:
     enabled: false
