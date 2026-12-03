@@ -1,0 +1,77 @@
+# Search-intent subcategory for the dishwasher vertical.
+# Maintained: 2026-12-02 by Growth (GOU-3401).
+# Intent: choosing a dishwasher by noise level (40 to 43 dB).
+# Evidence:
+#   - GSC (sc-domain:nudger.fr): non mesuré (Search Console connection refused
+#     the Google token on 2026-12-02, HTTP 400). Queries targeted: "lave-vaisselle
+#     silencieux combien de dB", "quel niveau sonore lave-vaisselle",
+#     "44 dB est-ce silencieux" (new queries, impressions non mesuré).
+#   - Google Autocomplete: non mesuré (no direct access); web search (2026-12-02)
+#     shows the question answered by Gitem, Frontum, meilleur-lave-vaisselle.fr,
+#     Que Choisir, AEG; no nudger.fr page answers it (only product pages).
+# Feasibility:
+#   - Matching products with at least one offer: 307 (Elasticsearch
+#     products-moustik, vertical dishwasher, offersCount >= 1, NOISE_LEVEL
+#     numericValue 40 to 43, checked 2026-12-02).
+#   - Different from dishwasher_45 and dishwasher_builtin_60 (width): other
+#     filter, other slug.
+# Rationale:
+#   - Bounded numeric range on the labelled noise level (programme eco), so
+#     the practical sheet can link each answer to a matching listing.
+id: "dishwasher_40_43_db"
+slug:
+  en: "dishwasher-40-43-db"
+  fr: "lave-vaisselle-40-43-db"
+h1Title:
+  en: "Dishwashers 40 to 43 dB"
+  fr: "Lave-vaisselle de 40 à 43 dB"
+description:
+  en: |-
+    Compare **dishwashers 40 to 43 db** with noise, energy, water, repairability and Impact Score data to compare models.
+  fr: |-
+    Comparez les **lave-vaisselle de 40 à 43 db** avec le bruit, l'énergie, l'eau, la réparabilité et l'Impact Score pour comparer les modèles.
+metaTitle:
+  en: "Dishwashers 40 to 43 dB: compare models | Nudger"
+  fr: "Lave-vaisselle de 40 à 43 dB : comparer | Nudger"
+metaDescription:
+  en: "Compare dishwashers rated 40 to 43 dB by capacity, energy, water, price and Impact Score before choosing."
+  fr: "Comparez les lave-vaisselles annoncés entre 40 et 43 dB par capacité, énergie, eau, prix et Impact Score avant de choisir."
+metaOpenGraphTitle:
+  en: "Dishwashers 40 to 43 dB"
+  fr: "Lave-vaisselle de 40 à 43 dB"
+metaOpenGraphDescription:
+  en: "A focused selection of dishwashers by noise level, with practical comparison data."
+  fr: "Une sélection ciblée de lave-vaisselles selon le niveau sonore, avec les données utiles pour comparer."
+heroBlock:
+  mdiIcon: "mdi-volume-low"
+  title:
+    en: "Choose by noise level"
+    fr: "Choisir selon le bruit"
+  body:
+    en: |-
+      From 40 to 43 dB the noise stays discreet: a good option for a semi-open kitchen.
+    fr: |-
+      De 40 à 43 dB, le bruit reste discret : une bonne option pour une cuisine semi-ouverte.
+readMore:
+  title:
+    en: "How many dB for a dishwasher?"
+    fr: "Combien de dB pour un lave-vaisselle ?"
+  shortText:
+    en: |-
+      This page lists dishwashers whose labelled noise level is 40 to 43 dB, measured on the eco programme. Compare them on capacity, energy and water use, not on noise alone.
+    fr: |-
+      Cette page liste les lave-vaisselles dont le niveau sonore annoncé est de entre 40 et 43 dB, mesuré sur le programme eco. Comparez-les sur la capacité, l'énergie et l'eau, pas sur le seul bruit.
+  longText:
+    en: |-
+      The noise level on the energy label is measured on the eco programme, so models are comparable with each other. Another programme can be louder, and the figure says nothing about the pitch of the noise.
+      Not sure which level you need? Read [how many dB to choose](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db).
+    fr: |-
+      Le niveau sonore de l'étiquette énergie est mesuré sur le programme eco : les modèles sont donc comparables entre eux. Un autre programme peut être plus bruyant, et le chiffre ne dit rien du timbre du bruit.
+      Un doute sur le niveau qu'il vous faut ? Lisez [combien de dB choisir](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db).
+activatedFilters:
+  - field: "attributes.indexed.NOISE_LEVEL.numericValue"
+    operator: "GREATER_THAN_OR_EQUAL"
+    value: "40"
+  - field: "attributes.indexed.NOISE_LEVEL.numericValue"
+    operator: "LOWER_THAN"
+    value: "43"

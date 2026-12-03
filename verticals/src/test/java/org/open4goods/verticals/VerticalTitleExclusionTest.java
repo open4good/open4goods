@@ -142,6 +142,47 @@ class VerticalTitleExclusionTest {
                 + " Congélateur/Petit Réfrigérateur pour Chambre et Bureau")).isEqualTo("refrigerator");
     }
 
+    /**
+     * Professional refrigeration (GOU-3468): a plain "REFRIGERATEUR" row of another merchant outvotes the FROID CHR
+     * row, the titles take the product out. Real products of {@code products-moustik} on 2026-12-03.
+     */
+    @Test
+    void professionalRefrigerationLeaves() {
+        String pro = "professionalrefrigeratedstoragecabinets";
+        // 5050984640056, filed by Rakuten only, under a plain fridge category
+        Map<String, String> rakuten = Map.of("rakuten.com-csv.yml", "ELECTROMENAGER | REFRIGERATEUR");
+        assertThat(vertical(rakuten, null)).isEqualTo("refrigerator");
+        assertThat(vertical(rakuten, pro, "Arrière-bar 1 Porte Battante 138 Litres Noir, 180 W, 220v - Mono",
+                "Arrière-bar Une Porte Pleine Noir Série G 900mm 138l - Polar")).isNull();
+        // 3611630083232, Casselin saladette
+        assertThat(vertical(Map.of("RueDuCommerce FR", "REFRIGERATEUR"), pro, "Saladette 3 Portes Gn 1/1 - Casselin"))
+                .isNull();
+        // 5050984815805: three merchants, two plain rows for, one FROID CHR row against
+        Map<String, String> threeMerchants = Map.of("Fnac FR", "PETIT MENAGER & CUISINE - FROID", "Darty FR",
+                "GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR TOP | GROS ELECTROMENAGER>REFRIGERATEUR>REFRIGERATEUR"
+                        + " TOP | REFRIGERATEUR | REFRIGERATEUR TOP",
+                "Cdiscount FR", "ELECTROMENAGER | ELECTROMENAGER > FROID > REFRIGERATEUR TIROIR | FROID"
+                        + " | REFRIGERATEUR TIROIR");
+        assertThat(vertical(threeMerchants, pro, "Table Inox Réfrigérée Tropicalisée Positive 476 Litres 2 Portes,"
+                + " 4 Tiroirs, 220 V - Mono", "Armoire Positive de Stockage 1300 L")).isNull();
+        // 7422242896822, Combisteel wine cabinet: only the brand says it
+        assertThat(vertical(Map.of("Fnac FR", "PETIT MENAGER & CUISINE - FROID"), pro,
+                "Cave à Vin 115 Bouteilles Zone Unique - 325 L - Combisteel - R600a")).isNull();
+    }
+
+    /** Household fridges and the CHR-brand mini-bars registered under Regulation 2019/2016 stay (GOU-3468). */
+    @Test
+    void householdFridgesStayDespiteTheProfessionalPatterns() {
+        assertThat(refrigerator("Réfrigérateur armoire - INDESIT - SIN6A2QW - 322 L - Froid brassé")).isEqualTo(
+                "refrigerator");
+        assertThat(refrigerator("Réfrigérateur 1 porte - BRANDT - BST551ESW - Blanc - 109 L - Table Top")).isEqualTo(
+                "refrigerator");
+        assertThat(refrigerator("Réfrigérateur combiné blanc polaire 300 L")).isEqualTo("refrigerator");
+        // 698142810931, Tefcold mini-bar registered in EPREL
+        assertThat(vertical(REFRIGERATOR_CATEGORY, "refrigeratingappliances2019",
+                "Mini Armoire Réfrigérée Minibar Tm35c - Tefcold")).isEqualTo("refrigerator");
+    }
+
     /** Without patterns, the vertical is the one of the categories, whatever the titles. */
     @Test
     void emptyConfigurationKeepsTheCategoryResult() {

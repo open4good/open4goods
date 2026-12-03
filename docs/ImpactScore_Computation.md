@@ -222,7 +222,9 @@ brand and model, the rate, and its variation since the previous batch of the sam
 batch after a restart has no variation). One log line per vertical:
 `eprel_match vertical=... eligible=... matched=... byGtin=... byModel=... rate=...% variationPts=...`, and gauges
 `eprel.match.{eligible,matched,matched.gtin,matched.model,rate.bp,rate.variation.bp}{vertical}` on
-`/actuator/metrics` (rates in basis points, 1 % = 100).
+`/actuator/metrics` (rates in basis points, 1 % = 100). The logger is kept at INFO in `application.yml` despite the
+`warn` of `org.open4goods` on beta and prod, and its lines are also appended to `eprel-match.log` next to the other
+api logs (`EprelMatchLogFile`, GOU-3418), so they can be read without the actuator.
 
 **Withdrawn entries.** At the end of a group refresh that succeeded (download, parse and indexing without error),
 `EprelCatalogueService` flags `withdrawn=true` and `withdrawnAt` on the documents of that group absent from the new

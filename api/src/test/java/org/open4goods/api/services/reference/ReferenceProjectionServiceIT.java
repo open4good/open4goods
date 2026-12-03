@@ -5,24 +5,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
+import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
 import org.open4goods.api.services.aggregation.services.realtime.AttributeRealtimeAggregationService;
 import org.open4goods.api.services.reference.ReferenceProjectionReport.Outcome;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.service.BrandService;
+import org.open4goods.commons.services.BarcodeForensicsService;
 import org.open4goods.commons.services.BarcodeValidationService;
+import org.open4goods.commons.services.Gs1PrefixService;
+import org.open4goods.commons.services.textgen.BlablaService;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -55,7 +65,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 /**
  * GOU-3308: projection {@code ENRICH_EXISTING} of a reference source onto three products of a real Elasticsearch
  * with the production {@code product-mappings.json}, through the indexation queue, then retraction of a record that
- * disappeared from the source. Run by failsafe (profile {@code it}):
+ * disappeared from the source; GOU-3419: the enrichment survives the batch rewrite of the vertical, with the full
+ * standard chain. Run by failsafe (profile {@code it}):
  * {@code mvn -Pit verify -pl api -Dit.test=ReferenceProjectionServiceIT -Dtest=NONE
  * -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
@@ -74,9 +85,13 @@ class ReferenceProjectionServiceIT {
 			.withEnv("xpack.security.enabled", "false")
 			.withEnv("discovery.type", "single-node");
 
+	private static final String BATCHED = "3760123456821";
+
 	static ElasticsearchOperations operations;
 	static ProductRepository repository;
 	static StandardAggregator aggregator;
+	static VerticalsConfigService verticals;
+	static BrandService brandService;
 
 	@TempDir
 	static Path folder;
@@ -101,9 +116,9 @@ class ReferenceProjectionServiceIT {
 		IndexOperations index = operations.indexOps(Product.class);
 		index.create(index.createSettings(), index.createMapping());
 
-		VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
+		verticals = new VerticalsConfigService(new SerialisationService(),
 				Mockito.mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
-		BrandService brandService = Mockito.mock(BrandService.class);
+		brandService = Mockito.mock(BrandService.class);
 		Mockito.when(brandService.resolve(Mockito.anyString(), Mockito.anyMap()))
 				.thenAnswer(invocation -> new Brand(invocation.getArgument(0, String.class).toUpperCase()));
 		aggregator = new StandardAggregator(List.of(new AttributeRealtimeAggregationService(brandService,
@@ -123,7 +138,23 @@ class ReferenceProjectionServiceIT {
 		withOffer.setOffersCount(1);
 		withOffer.getDatasourceCategories().add("LAVE-LINGE");
 		withOffer.getCategoriesByDatasources().put("darty.com", "LAVE-LINGE");
-		operations.save(List.of(product(KEPT), product(REMOVED), withOffer), ProductRepository.CURRENT_INDEX);
+		// A product as a feed leaves it: an offer with its condition, a category the taxonomy maps to the vertical.
+		Product batched = product(BATCHED);
+		AggregatedPrice newOffer = new AggregatedPrice();
+		newOffer.setDatasourceName("Boulanger");
+		newOffer.setUrl("https://boulanger.com/offer");
+		newOffer.setOfferName("ACME WM");
+		newOffer.setPrice(549.0);
+		newOffer.setCurrency(Currency.EUR);
+		newOffer.setProductState(ProductCondition.NEW);
+		newOffer.setTimeStamp(System.currentTimeMillis());
+		batched.getPrice().getOffers().add(newOffer);
+		batched.getPrice().setMinPrice(newOffer);
+		batched.setOffersCount(1);
+		String category = "GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE HUBLOT | LAVE-LINGE HUBLOT";
+		batched.getDatasourceCategories().add(category);
+		batched.getCategoriesByDatasources().put("Boulanger", category);
+		operations.save(List.of(product(KEPT), product(REMOVED), withOffer, batched), ProductRepository.CURRENT_INDEX);
 		operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
 	}
 
@@ -190,6 +221,61 @@ class ReferenceProjectionServiceIT {
 				.extracting(SourcedAttribute::getDataSourcename).doesNotContain(SOURCE));
 		assertThat(operations.get(KEPT, Product.class, ProductRepository.CURRENT_INDEX).getSourceAttributions())
 				.containsKey(SOURCE);
+	}
+
+	/**
+	 * GOU-3419: the vertical batch reads the products of its vertical back from the index, without the synthetic
+	 * fragment, runs the full standard chain on them ({@code BatchService.batch}, step "aggregation") and rewrites
+	 * them in full. The record attribution and the attribute sourced by the reference source must survive it.
+	 */
+	@Test
+	void enrichmentSurvivesTheBatchRewrite() throws Exception {
+		ApiProperties apiProperties = new ApiProperties();
+		apiProperties.setRootFolder(folder.resolve("aggregation-logs") + "/");
+		BarcodeValidationService barcodes = new BarcodeValidationService();
+		Gs1PrefixService gs1 = Mockito.mock(Gs1PrefixService.class);
+		AggregationFacadeService facade = new AggregationFacadeService(repository, apiProperties, gs1, verticals,
+				barcodes, brandService, Mockito.mock(BlablaService.class), Mockito.mock(IcecatFeatureResolver.class),
+				new BarcodeForensicsService(barcodes, gs1));
+		TestReferenceProvider provider = new TestReferenceProvider();
+		provider.records = List.of(TestReferenceProvider.record("batched", BATCHED, "washing-machine", "6.8"));
+		ReferenceSourceProperties source = new ReferenceSourceProperties();
+		source.setEnabled(true);
+		source.setProjection(ProjectionMode.ENRICH_EXISTING);
+		source.setMatch(MatchMode.GTIN_ONLY);
+		source.setProject(List.of(ProjectionPart.ATTRIBUTES));
+		ReferenceProjectionService service = new ReferenceProjectionService(List.of(provider),
+				new ReferenceDatasetsProperties(Map.of(SOURCE, source)),
+				new ReferenceSnapshotService(folder.resolve("batch-snapshots")), repository,
+				facade.getStandardAggregator(), barcodes, vertical -> UnaryOperator.identity(), null,
+				folder.resolve("batch-work"));
+
+		assertThat(service.project(SOURCE, false).getModifiedProducts()).isEqualTo(1);
+		awaitIndexed(BATCHED, p -> p.getSourceAttributions().containsKey(SOURCE));
+
+		// The batch of the vertical, hours later: read back from the index by a search (the projection write is
+		// visible to it once refreshed), aggregated by the standard chain, rewritten in full.
+		operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+		VerticalConfig vertical = verticals.getConfigById("washing-machine");
+		Set<Product> loaded;
+		try (Stream<Product> products = repository.getProductsMatchingVerticalId(vertical)) {
+			loaded = products.filter(p -> Long.valueOf(BATCHED).equals(p.getId())).collect(Collectors.toSet());
+		}
+		assertThat(loaded).hasSize(1);
+		facade.aggregateProducts(vertical, loaded);
+		repository.store(loaded);
+		operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+
+		Product batched = operations.get(BATCHED, Product.class, ProductRepository.CURRENT_INDEX);
+		assertThat(batched.getSourceAttributions()).containsOnlyKeys(SOURCE);
+		assertThat(batched.getSourceAttributions().get(SOURCE).sourceRecordId()).isEqualTo("batched");
+		assertThat(batched.getSources()).contains(SOURCE);
+		assertThat(batched.getAttributes().getAll().get("DURABILITY_INDEX").getSource())
+				.extracting(SourcedAttribute::getDataSourcename).containsExactly(SOURCE);
+		assertThat(batched.getAttributes().getIndexed().get("DURABILITY_INDEX").getNumericValue()).isEqualTo(6.8);
+		assertThat(batched.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+				.containsExactly("Boulanger");
+		assertThat(batched.getVertical()).isEqualTo("washing-machine");
 	}
 
 	/** Reads the product until the indexation queue wrote the expected state (30 s at most). */

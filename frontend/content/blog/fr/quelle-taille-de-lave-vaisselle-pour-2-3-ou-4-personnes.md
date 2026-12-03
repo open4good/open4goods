@@ -14,12 +14,12 @@ image: /images/blog/quelle-taille-de-lave-vaisselle-pour-2-3-ou-4-personnes/Arti
 
 Pour 4 personnes, choisissez un lave-vaisselle de 12 à 14 couverts ; pour 2 personnes, 6 à 9 couverts suffisent. Ce sont nos repères, pas une mesure. Au 01/12/2026, 56 % des lave-vaisselles du catalogue Nudger dont le nombre de couverts est connu en offrent 14 ou plus : le format standard est déjà grand, et le risque est d'acheter trop plus que trop peu.
 
-## À retenir
-
+::key-takeaways
 - 2 personnes : 6 à 9 couverts ; 3 personnes : 10 à 12 ; 4 personnes : 12 à 14.
 - Largeur : 45 cm pour une petite cuisine (médiane de 10 couverts), 60 cm sinon (médiane de 14 couverts).
 - Un appareil trop grand tourne à moitié vide : mieux vaut un cycle plein qu'un grand appareil.
 - 56 % des modèles du catalogue ont 14 couverts ou plus (relevé du 01/12/2026).
+::
 
 ## Quel nombre de couverts selon le foyer ?
 

@@ -1,6 +1,5 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
-import { $fetch } from 'ofetch'
 import type {
   ShareResolutionRequestDto,
   ShareResolutionResponseDto,
@@ -20,6 +19,9 @@ type ShareResolutionFetcher = <T>(
   options?: Parameters<typeof $fetch<T>>[1]
 ) => Promise<T>
 
+const errorToMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error)
+
 type UseShareResolutionOptions = {
   pollIntervalMs?: number
   maxDurationMs?: number
@@ -35,7 +37,9 @@ export const useShareResolution = (options: UseShareResolutionOptions = {}) => {
   let lastPayload: ShareResolutionPayload | null = null
   let startedAt: number | null = null
 
-  const fetcher = options.fetcher ?? $fetch
+  // Global Nuxt $fetch: the csrf-fetch plugin replaces it so the POST carries
+  // the x-csrf-token header (GOU-3398). Never import $fetch from 'ofetch'.
+  const fetcher: ShareResolutionFetcher = options.fetcher ?? $fetch
   const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS
   const maxDurationMs = options.maxDurationMs ?? DEFAULT_MAX_DURATION_MS
 
@@ -66,13 +70,20 @@ export const useShareResolution = (options: UseShareResolutionOptions = {}) => {
         return
       }
 
-      const response = await fetcher<ShareResolutionResponseDto>(
-        `/api/share/resolutions/${encodeURIComponent(token.value)}`,
-        {
-          method: 'GET',
-          query: { domainLanguage: lastPayload.domainLanguage },
-        }
-      )
+      let response: ShareResolutionResponseDto
+      try {
+        response = await fetcher<ShareResolutionResponseDto>(
+          `/api/share/resolutions/${encodeURIComponent(token.value)}`,
+          {
+            method: 'GET',
+            query: { domainLanguage: lastPayload.domainLanguage },
+          }
+        )
+      } catch (error) {
+        errorMessage.value = errorToMessage(error)
+        pausePolling()
+        return
+      }
 
       resolution.value = response
 
@@ -118,8 +129,7 @@ export const useShareResolution = (options: UseShareResolutionOptions = {}) => {
         resumePolling()
       }
     } catch (error) {
-      errorMessage.value =
-        error instanceof Error ? error.message : String(error)
+      errorMessage.value = errorToMessage(error)
       pausePolling()
     } finally {
       isLoading.value = false
@@ -129,10 +139,17 @@ export const useShareResolution = (options: UseShareResolutionOptions = {}) => {
   const status = computed<ShareResolutionResponseDtoStatusEnum | null>(
     () => resolution.value?.status ?? null
   )
-  const isPending = computed(() => status.value === 'PENDING')
+  // A failed HTTP call (POST or polling GET) is an error state, whatever the
+  // last snapshot said.
+  const hasRequestError = computed(() => errorMessage.value !== null)
+  const isPending = computed(
+    () => status.value === 'PENDING' && !hasRequestError.value
+  )
   const isResolved = computed(() => status.value === 'RESOLVED')
   const isTimeout = computed(() => status.value === 'TIMEOUT')
-  const isErrored = computed(() => status.value === 'ERROR')
+  const isErrored = computed(
+    () => status.value === 'ERROR' || hasRequestError.value
+  )
 
   onBeforeUnmount(() => pausePolling())
 

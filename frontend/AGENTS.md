@@ -299,4 +299,6 @@ pnpm blog:mdc-compare --off <url> --on <url>   # two servers already running (be
 - Severity: **bloquant** (status, text, outline, anchors, links, images, widgets, widget emptied or image not displayed
   with the flag on), **attendu** (same state on both sides, `/_ipx/` image, heading self-link), **cosmétique** (pixels
   only). Rules: `scripts/blog-mdc-compare/compare.ts` (unit-tested).
+- Each body image is scrolled into view and awaited (`load` or `error`, 20 s at most) before the facts are read; an
+  image not displayed names the URL the browser requested (`currentSrc`) or `never requested`.
 - CI: workflow `Blog MDC comparison` (`workflow_dispatch`), report and screenshots as the `blog-mdc-compare` artifact.

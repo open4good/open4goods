@@ -305,6 +305,13 @@ refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) 
   `SKINCARE`, `12 V`, `12/24 V`, `12 VOLTS` and `VOITURE`. Mini-bars stay. The EPREL group
   `professionalrefrigeratedstoragecabinets` is no longer loaded: professional storage cabinets fall under Regulation
   2015/1095, and their EPREL confirmation would cancel the commercial refrigeration tokens above (0 indexed product).
+- `refrigerator` also excludes professional refrigeration (GOU-3468): the CHR equipment types (`SALADETTE`, "vitrine",
+  "armoire" or "table" followed by "refrigeree", "positive", "negative", `COMPTOIR INOX`, `SOUBASSEMENT`, `DESSERTE`,
+  `ARRIERE-BAR`), the gastronorm sizes (`GN 1/1`, `GN 2/1`) and, for the titles that name no type, the brands `POLAR`,
+  `COMBISTEEL` and `VIRTUS`. Their CHR categories already vote against the vertical, but a plain "REFRIGERATEUR" row
+  of other merchants outvotes them. "Refrigerateur armoire" and "table top" stay, and so do the mini-bars of CHR brands
+  registered in EPREL under Regulation 2019/2016. Replay of 2026-12-03 on the 4,955 `refrigerator` products of
+  `products-moustik`: 54 leave, none of them a household fridge, none moves to `freezer`.
 
 Replay of 2026-12-01 on the `products-moustik` products of both verticals whose offer names hold one of these words
 (1,820 products; the others cannot match a pattern): 175 of 334 air conditioners and 975 of 1,358 refrigerators (vertical

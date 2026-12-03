@@ -168,6 +168,13 @@ before anything is written.
 | `OPEN_DATA_PUBLIC_BASE_URL`, `OPEN_DATA_REDIRECT_BASE_URL` (GitHub Environment **variables**, not secrets) | front-api: tree `open-data-config.public-base-url`; ui: tree `open-data-config.redirect-base-url` | `downloadUrl` of `/api/opendata/*` and 301 of the ui zip URLs to data.nudger.fr (`OpenDataConfig`, GOU-2247); prod only, full `https://` URL |
 | `INFRA_GOOGLE_CLIENT_ID`, `INFRA_GOOGLE_CLIENT_SECRET` (source) | infra: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` in `/etc/open4goods/infra.env` (beta)                                                         | Google OAuth client of Plausible's Search Console integration (`infraSecrets.yml` `target=plausible-google` only) |
 
+Google service accounts (project `nudger-fr`, replacing the suspended
+`nudger-1711055953849`, GOU-3153): `API_GOOGLE_API_JSON` targets
+`nudger-gsc-metriks`, `API_VERTEX_API_JSON` targets `nudger-vertex-rt` and
+`API_VERTEX_BATCH_JSON` targets `nudger-vertex-batch`. The keys are **still to
+be issued** (campaign pending, GOU-3153); until then these three secrets hold
+no valid key.
+
 Not rendered, on purpose:
 
 - `API_ADMIN_KEY`: api's only full-access key is `admin-key` (besides a

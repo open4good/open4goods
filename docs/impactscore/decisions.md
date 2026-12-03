@@ -128,3 +128,13 @@ créée avec `enabled: false` ; ces seuils s'appliquent dès le premier batch.
 - **Effet attendu** : ces 113 fiches passent "Non noté" (4,7 % des 2 412 notées, sous le garde-fou de 10 %) ; aucune autre verticale ne change ; tête du classement à 18,4 puis vers 17,4.
 - **Suites** : mesure après le premier batch (GOU-3059), puis proposition de sortie du froid professionnel (option E) et carte "au moins 2 critères réels" (option A).
 - **Retour arrière** : revert de la PR.
+
+## Réfrigérateurs, sortie du froid professionnel (02/12/2026)
+
+- **Décision** : option E de GOU-3059, approbation board `ba8b2337` du 02/12/2026 (décision de Goulven relayée). Mise en œuvre : GOU-3468.
+- **Motif** : l'étiquette du froid professionnel (CHR : armoires et tables réfrigérées, saladettes, vitrines, arrière-bars) relève du règlement (UE) 2015/1094, pas du 2019/2016 que la notation des réfrigérateurs suppose.
+- **Cause du maintien** : les catégories CHR votent déjà contre la verticale (GOU-3285), mais d'autres marchands rangent les mêmes fiches sous un "REFRIGERATEUR" générique et l'emportent au vote ; jusqu'au 01/12, le groupe EPREL `professionalrefrigeratedstoragecabinets` les confirmait en plus (GOU-3313).
+- **Mise en œuvre** : règle de titre de `refrigerator.yml` (`excludingPatternsFromTitles`) : types de matériel CHR et format gastronorme (GN 1/1, 2/1), puis trois marques en appoint (Polar, Combisteel, Virtus) pour les fiches dont aucun titre ne nomme le type. Aucune catégorie ajoutée : `ARMOIRE REFRIGEREE` de Cdiscount porte aussi des réfrigérateurs grand public (Brandt, Indesit, Whirlpool). Aucun nouveau mécanisme.
+- **Effet mesuré** (`products-moustik`, 03/12/2026, 4 955 fiches `refrigerator` non exclues, vrai code) : 54 fiches sortent avec cette règle, 62 autres sortent déjà avec la config de `main` au prochain batch ; 3 fiches de marques CHR restent, enregistrées dans EPREL sous le règlement 2019/2016 (deux mini-bars, une cave à vin). Aucune fiche grand public touchée, aucune ne passe en `freezer` : les congélateurs armoires Tefcold sont du froid professionnel, hors du périmètre de `freezer`. Liste : document `liste-chr` de GOU-3468.
+- **Contrôle après le batch** : CTO, sur GOU-3059.
+- **Retour arrière** : revert de la PR.

@@ -289,7 +289,8 @@ si un passage de la source est déjà en file ou en cours) et `GET /reference-da
 rapports en mémoire ; en bêta, lisible sans la clé par le workflow `referenceDatasetsSnapshot.yml`,
 voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les deux sources à
 `enabled: false` ; `application-beta.yml` les active en bêta seulement (GOU-3309, `ReferenceDatasetsProfilesTest`),
-la prod attend sa propre PR après le contrôle en bêta. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`.
+la prod attend sa propre PR après le contrôle en bêta. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`
+(projection, retrait, puis réécriture par le batch de la verticale avec la chaîne standard complète, GOU-3419).
 
 ## Reprises de l'index produits par lots (backfill)
 
@@ -644,6 +645,10 @@ de logging existante restent inchangées). Chemin : propriété `api.batch.timin
 ou le dossier de `logging.file.name`, sinon `/opt/open4goods/logs` s'il existe (bêta/prod) ; absent en dev et tests.
 Rétention : 10 Mo par fichier, 10 archives `.gz` au plus, 100 Mo au total. `nohup-api.log` ne garde qu'un
 redémarrage, ce fichier survit aux redémarrages.
+Taux d'appariement EPREL (GOU-3418) : les lignes `eprel_match vertical=... byGtin=... byModel=...` d'`EprelMatchMetrics`
+(une par verticale en fin de batch) sont à INFO dans `application.yml` et écrites de même dans `eprel-match.log`
+(`EprelMatchLogFile`, propriété `api.batch.eprel-match-log-file`, mêmes chemin par défaut et rétention, classe
+commune `DedicatedLogFile`).
 Appariement EPREL : les règles de précision de GOU-3278 (seuil de 7 caractères sur le mot entier, `promoteModel`
 sur preuve forte seulement, variante sœur nommée par tous les titres), l'équivalence de marque sur modèle égal de
 GOU-3280 (alias, groupes industriels, marques de vendeur) et les systèmes split de GOU-3279 (toutes les parties

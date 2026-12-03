@@ -1,0 +1,74 @@
+# Search-intent subcategory for the dishwasher vertical.
+# Maintained: 2026-12-02 by Growth (GOU-3401).
+# Intent: choosing a dishwasher by noise level (under 40 dB).
+# Evidence:
+#   - GSC (sc-domain:nudger.fr): non mesuré (Search Console connection refused
+#     the Google token on 2026-12-02, HTTP 400). Queries targeted: "lave-vaisselle
+#     silencieux combien de dB", "quel niveau sonore lave-vaisselle",
+#     "44 dB est-ce silencieux" (new queries, impressions non mesuré).
+#   - Google Autocomplete: non mesuré (no direct access); web search (2026-12-02)
+#     shows the question answered by Gitem, Frontum, meilleur-lave-vaisselle.fr,
+#     Que Choisir, AEG; no nudger.fr page answers it (only product pages).
+# Feasibility:
+#   - Matching products with at least one offer: 24 (Elasticsearch
+#     products-moustik, vertical dishwasher, offersCount >= 1, NOISE_LEVEL
+#     numericValue under 40, checked 2026-12-02).
+#   - Different from dishwasher_45 and dishwasher_builtin_60 (width): other
+#     filter, other slug.
+# Rationale:
+#   - Bounded numeric range on the labelled noise level (programme eco), so
+#     the practical sheet can link each answer to a matching listing.
+id: "dishwasher_under_40_db"
+slug:
+  en: "dishwasher-under-40-db"
+  fr: "lave-vaisselle-moins-de-40-db"
+h1Title:
+  en: "Dishwashers under 40 dB"
+  fr: "Lave-vaisselle à moins de 40 dB"
+description:
+  en: |-
+    Compare **dishwashers under 40 db** with noise, energy, water, repairability and Impact Score data to compare models.
+  fr: |-
+    Comparez les **lave-vaisselle à moins de 40 db** avec le bruit, l'énergie, l'eau, la réparabilité et l'Impact Score pour comparer les modèles.
+metaTitle:
+  en: "Dishwashers under 40 dB: compare models | Nudger"
+  fr: "Lave-vaisselle à moins de 40 dB : comparer | Nudger"
+metaDescription:
+  en: "Compare dishwashers rated under 40 dB by capacity, energy, water, price and Impact Score before choosing."
+  fr: "Comparez les lave-vaisselles annoncés moins de 40 dB par capacité, énergie, eau, prix et Impact Score avant de choisir."
+metaOpenGraphTitle:
+  en: "Dishwashers under 40 dB"
+  fr: "Lave-vaisselle à moins de 40 dB"
+metaOpenGraphDescription:
+  en: "A focused selection of dishwashers by noise level, with practical comparison data."
+  fr: "Une sélection ciblée de lave-vaisselles selon le niveau sonore, avec les données utiles pour comparer."
+heroBlock:
+  mdiIcon: "mdi-volume-low"
+  title:
+    en: "Choose by noise level"
+    fr: "Choisir selon le bruit"
+  body:
+    en: |-
+      Under 40 dB suits a kitchen open to the living room: the dishwasher stays almost inaudible.
+    fr: |-
+      Moins de 40 dB suffit pour une cuisine ouverte sur le salon : le lave-vaisselle reste quasi inaudible.
+readMore:
+  title:
+    en: "How many dB for a dishwasher?"
+    fr: "Combien de dB pour un lave-vaisselle ?"
+  shortText:
+    en: |-
+      This page lists dishwashers whose labelled noise level is under 40 dB, measured on the eco programme. Compare them on capacity, energy and water use, not on noise alone.
+    fr: |-
+      Cette page liste les lave-vaisselles dont le niveau sonore annoncé est de moins de 40 dB, mesuré sur le programme eco. Comparez-les sur la capacité, l'énergie et l'eau, pas sur le seul bruit.
+  longText:
+    en: |-
+      The noise level on the energy label is measured on the eco programme, so models are comparable with each other. Another programme can be louder, and the figure says nothing about the pitch of the noise.
+      Not sure which level you need? Read [how many dB to choose](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db).
+    fr: |-
+      Le niveau sonore de l'étiquette énergie est mesuré sur le programme eco : les modèles sont donc comparables entre eux. Un autre programme peut être plus bruyant, et le chiffre ne dit rien du timbre du bruit.
+      Un doute sur le niveau qu'il vous faut ? Lisez [combien de dB choisir](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db).
+activatedFilters:
+  - field: "attributes.indexed.NOISE_LEVEL.numericValue"
+    operator: "LOWER_THAN"
+    value: "40"

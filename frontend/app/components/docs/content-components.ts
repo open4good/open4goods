@@ -8,6 +8,9 @@ import ProductCardEmbed from '~/components/product/ProductCardEmbed.vue'
 import ProductEmbed from '~/components/product/ProductEmbed.vue'
 import BrandShareChart from '~/components/dataviz/BrandShareChart.vue'
 import GuideProductGrid from '~/components/product/GuideProductGrid.vue'
+import KeyFigure from '~/components/content/KeyFigure.vue'
+import KeyTakeaways from '~/components/content/KeyTakeaways.vue'
+import OurPick from '~/components/content/OurPick.vue'
 
 type ContentLinkProps = { href?: string; target?: string; rel?: string }
 
@@ -48,6 +51,9 @@ export function createContentComponents() {
     'bar-chart': ContentBarChart,
     figure: ContentFigure,
     img: ContentProseImg,
+    KeyTakeaways,
+    KeyFigure,
+    OurPick,
     h1: MarkdownH1,
     a: SafeDocsContentLink,
   }

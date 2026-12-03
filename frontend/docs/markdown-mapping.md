@@ -90,6 +90,54 @@ Sample mapped pages are available at:
 
 They demonstrate the required `language:*` tag contract.
 
+## Block reference (blog and guides)
+
+Single reference of every block a Markdown body can use. The component map is
+`createContentComponents()` (`app/components/docs/content-components.ts`); a block absent from
+that map, or from the blog widget validators, is not a block. Details, props and examples are in
+the section named in the last column.
+
+Chains: **guides** are always rendered by MDC. **Blog** articles are rendered by markdown-it
+while `blogMdcRenderer` is off (prod until GOU-3265), by MDC when it is on (beta). A block marked
+"MDC" below must not go into a published article until MDC renders the blog; the other blocks
+work in both chains.
+
+| Block (syntax)                                              | Entry in the map                               | Guides | Blog                              | Section                                                                                                      |
+| ----------------------------------------------------------- | ---------------------------------------------- | ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `::key-takeaways` + list of 3 or 4 points                   | `KeyTakeaways`                                 | yes    | both chains                       | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
+| `::key-figure{value label source date}`                     | `KeyFigure`                                    | yes    | both chains                       | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
+| `::our-pick` + text                                         | `OurPick`                                      | yes    | both chains                       | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
+| `::bar-chart` + YAML                                        | `bar-chart`                                    | yes    | MDC                               | [Bar chart](#bar-chart-bar-chart)                                                                            |
+| `::figure{src alt caption credit decorative}`               | `figure`                                       | yes    | MDC                               | [Images and figures](#images-and-figures-img-figure)                                                         |
+| `![alt](src)`, `![](src){decorative}`                       | `img`                                          | yes    | both chains (`{decorative}`: MDC) | [Images and figures](#images-and-figures-img-figure)                                                         |
+| `::guide-product-grid{vertical subcategory top}`            | `GuideProductGrid`                             | yes    | both chains                       | [GuideProductGrid](#guideproductgrid), [Product widgets in blog articles](#product-widgets-in-blog-articles) |
+| `::tv-size-calculator{default-distance default-resolution}` | none (blog widget, `toBlogTvSizeCalculator`)   | no     | both chains                       | [TV size calculator](#tv-size-calculator-blog)                                                               |
+| `::nudger-assistant`                                        | none (blog marker, `nudger-assistant` element) | no     | both chains                       | [Assistant in blog articles](#assistant-in-blog-articles)                                                    |
+| `<ProductEmbed gtin />`, `<ProductEmbed brand model />`     | `ProductEmbed`                                 | yes    | MDC                               | [ProductEmbed](#productembed)                                                                                |
+| `<ProductCardEmbed gtin size />`                            | `ProductCardEmbed`                             | yes    | MDC                               | [ProductCardEmbed](#productcardembed)                                                                        |
+| `<BrandShareChart vertical type top metric title />`        | `BrandShareChart`                              | yes    | MDC                               | [BrandShareChart](#brandsharechart)                                                                          |
+| `[text](url)`                                               | `a` (`SafeDocsContentLink`)                    | yes    | MDC                               | external links open in a new tab                                                                             |
+| `# Title`                                                   | `h1`                                           | yes    | MDC                               | the leading `<h1>` is dropped (the page renders the title), any later one becomes `<h2>`                     |
+
+Rules that apply to every block:
+
+- Close a block with `::`. Props are scalar (string or number), the only kind MDC passes through
+  attributes; structured data (the bar chart) goes in a YAML block.
+- Fixed labels ("À retenir", "Notre choix", "Source : ...") are i18n keys (`docs.blocks.*`): do
+  not write them in the body.
+- A block with missing required data renders nothing (key figure without `value`, grid without
+  products, bar chart without a valid entry): it never prints a zero or a placeholder.
+- No raw HTML, `script`, `iframe`, `object`, `embed`, `on*=` attribute or external image in a blog
+  article (`pnpm content:html`).
+- Images: `public/images/blog/<slug>/` for the blog (filename only), path from `public/` for
+  guides; alt text required (empty only with `decorative`); at most 1 200 px wide and 300 KB;
+  local PNG, JPEG, WebP or AVIF are served as WebP variants by IPX (`pnpm content:images`).
+- `vertical` and `subcategory` must exist (`pnpm content:widgets`); `top` is 1 to 12 in the blog.
+- Three H2 or more produce a table of contents (blog): write `##`
+  titles, no front matter.
+- A new block is registered in `createContentComponents()`, gets its entry in this table and its
+  section below, and the `redaction-nudger` skill text is updated with it.
+
 ## Embedded product widgets
 
 Markdown pages can directly use a small set of Vue components. They are
@@ -297,6 +345,33 @@ passing `vertical` for standalone docs pages where no guide context exists.
 
 > Buying guides live in `verticals/src/main/resources/guides/{vertical}/`
 > (and `guides/default/` for `/guides/{slug}`).
+
+## Text blocks (blog and guides)
+
+Three MDC blocks from the editorial line (`docs/business/editorial-line.md` §9, GOU-3263), in
+`app/components/content/`, registered in the content component map shared by the guides and the
+blog (`createContentComponents()`). Server-rendered, no JavaScript needed; fixed labels in
+`docs.blocks.*` (i18n). Always close the block with `::`.
+
+| Block       | Syntax                                                               | Rendering                                                                     |
+| ----------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| À retenir   | `::key-takeaways` + a list of 3 or 4 points                          | `KeyTakeaways.vue`: framed list titled "À retenir"                            |
+| Chiffre clé | `::key-figure{value="78 kWh" label="..." source="ADEME" date="..."}` | `KeyFigure.vue`: big value, label, "Source : ..."; no value, nothing rendered |
+| Notre choix | `::our-pick` + text                                                  | `OurPick.vue`: framed text titled "Notre choix", affiliation disclosure added |
+
+<!-- prettier-ignore -->
+```md
+::key-takeaways
+- 60 à 70 L conviennent à la plupart des foyers.
+- Mesurez la niche avant d'acheter.
+::
+```
+
+Blog articles rendered by the markdown-it chain (`blogMdcRenderer` off) get the plain Markdown
+equivalent instead (`contentBlocksPlugin` in `server/utils/blog-content.ts`): a bold "À retenir"
+paragraph plus the list, a bold "Notre choix" paragraph plus the disclosure, a key-figure
+paragraph. No heading, so no anchor nor table of contents entry, as in the MDC chain. Demo: blog
+draft `demo-blocs-de-contenu` (beta only).
 
 ## Blog drafts
 
