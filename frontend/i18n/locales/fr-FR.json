@@ -2802,7 +2802,7 @@
       },
       "alternative": {
         "title": "Mieux noté, moins cher, même usage",
-        "saving": "{amount} de moins",
+        "saving": "{amount} de moins que le neuf",
         "gain": "+{points} pt d'Impact Score",
         "link": "Voir ce modèle",
         "linkAria": "Voir le modèle {name}",
@@ -2821,20 +2821,30 @@
       "alternatives": {
         "title": "Moins cher et mieux classé à l'Impact Score ?",
         "subtitle": "Découvrez des produits similaires avec un meilleur score d'impact, un prix égal ou plus accessible et des caractéristiques techniques similaires.",
+        "titles": {
+          "better": "Mieux classés à l'Impact Score dans la même catégorie",
+          "cheaper": "Moins chers que le neuf de ce produit",
+          "category": "Les mieux classés de la catégorie à l'Impact Score"
+        },
+        "subtitles": {
+          "better": "Des produits de la même catégorie avec un Impact Score égal ou meilleur, quel que soit leur prix.",
+          "cheaper": "Des produits de la même catégorie dont le prix ne dépasse pas le neuf de ce produit, classés par Impact Score.",
+          "category": "Des produits de la même catégorie, classés par Impact Score, du plus élevé au plus bas."
+        },
         "bestProduct": "Le mieux classé selon vos critères",
         "error": "Impossible de charger les alternatives pour le moment. Réessayez.",
         "retry": "Réessayer",
         "untitled": "Produit sans nom",
         "viewProduct": "Voir la fiche {name}",
         "filters": {
-          "price": "Prix inférieur ou égal au produit actuel",
+          "price": "Prix inférieur ou égal au neuf de ce produit",
           "ecoscore": "Impact Score supérieur ou égal au produit actuel",
           "attributeGreater": "{label} supérieur ou égal à ce produit",
           "attributeLower": "{label} inférieur ou égal à ce produit",
           "attributeEqual": "{label} identique à ce produit"
         },
         "tooltips": {
-          "price": "Afficher les produits dont le prix est inférieur ou égal à {value}.",
+          "price": "Afficher les produits dont le meilleur prix ne dépasse pas {value}, le prix neuf de ce produit.",
           "ecoscore": "Afficher les produits dont l'Impact Score est supérieur ou égal à {value}.",
           "attributeBetter": "Afficher les produits avec {label} supérieur ou égal à votre produit.",
           "attributeLower": "Afficher les produits avec {label} inférieur ou égal à votre produit.",
@@ -4040,7 +4050,7 @@
       },
       "alternatives": {
         "title": "Alternatives et assistant de choix",
-        "p1": "Les alternatives proposées sur une fiche sont des produits de la même catégorie, classés par Impact Score du plus élevé au plus bas, dont le prix est inférieur ou égal et l'Impact Score supérieur ou égal à ceux du produit consulté. Si moins de trois produits remplissent ces conditions, les filtres sont assouplis dans cet ordre : caractéristiques, prix, puis Impact Score.",
+        "p1": "Les alternatives proposées sur une fiche sont des produits de la même catégorie, classés par Impact Score du plus élevé au plus bas, dont le prix ne dépasse pas le prix neuf du produit consulté et dont l'Impact Score est supérieur ou égal au sien. Si moins de trois produits remplissent ces conditions, les filtres sont assouplis dans cet ordre : caractéristiques, prix, puis Impact Score ; le titre de la section et les filtres affichés décrivent alors les conditions réellement appliquées. Dans l'encadré du haut de la fiche qui propose un produit mieux noté et moins cher, l'écart de prix compare la meilleure offre neuve de chaque produit, même quand la fiche met en avant une offre d'occasion.",
         "p2": "L'assistant de choix propose les trois produits qui ont le meilleur Impact Score parmi ceux qui correspondent à vos réponses."
       },
       "aiAssistants": {
