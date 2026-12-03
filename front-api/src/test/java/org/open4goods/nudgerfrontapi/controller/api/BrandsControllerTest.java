@@ -111,13 +111,14 @@ class BrandsControllerTest {
         brandScoreService = mock(BrandScoreService.class);
         // tv: 3 ranked brands, PHILIPS 2nd; CONTINENTAL EDISON below the threshold.
         when(brandScoreService.scores("tv")).thenReturn(Optional.of(new VerticalBrandScores("tv", 63, 11.02, 3, List.of(
-                new BrandScore("SAMSUNG", 30, 13.5, 1),
-                new BrandScore("PHILIPS", 20, 12.25, 2),
-                new BrandScore("BRANDT", 10, 9.1, 3),
-                new BrandScore("CONTINENTAL EDISON", 3, null, null)))));
+                new BrandScore("SAMSUNG", 30, 13.5, 1, List.of("SAMSUNG")),
+                new BrandScore("PHILIPS", 20, 12.25, 2, List.of("PHILIPS", "Philips")),
+                new BrandScore("BRANDT", 10, 9.1, 3, List.of("BRANDT")),
+                new BrandScore("CONTINENTAL EDISON", 3, null, null, List.of("CONTINENTAL EDISON"))))));
         // oven: PHILIPS below the threshold, BRANDT alone ranked.
         when(brandScoreService.scores("oven")).thenReturn(Optional.of(new VerticalBrandScores("oven", 14, 10.4, 1,
-                List.of(new BrandScore("BRANDT", 12, 10.6, 1), new BrandScore("PHILIPS", 2, null, null)))));
+                List.of(new BrandScore("BRANDT", 12, 10.6, 1, List.of("BRANDT")),
+                        new BrandScore("PHILIPS", 2, null, null, List.of("PHILIPS"))))));
 
         BrandPageService service = new BrandPageService(brandScoreService, brandService, verticals);
         mockMvc = MockMvcBuilders.standaloneSetup(new BrandsController(service, properties))
@@ -174,6 +175,9 @@ class BrandsControllerTest {
                 .andExpect(jsonPath("$.verticals[0].group.companyId").value("tpv-technology"))
                 .andExpect(jsonPath("$.verticals[0].group.name").value("TPV Technology Ltd"))
                 .andExpect(jsonPath("$.verticals[0].productCount").value(20))
+                .andExpect(jsonPath("$.verticals[0].brandValues[0]").value("PHILIPS"))
+                .andExpect(jsonPath("$.verticals[0].brandValues[1]").value("Philips"))
+                .andExpect(jsonPath("$.verticals[0].brandValues.length()").value(2))
                 .andExpect(jsonPath("$.verticals[0].score.average").value(12.25))
                 .andExpect(jsonPath("$.verticals[0].score.productCount").value(20))
                 .andExpect(jsonPath("$.verticals[0].score.rank").value(2))

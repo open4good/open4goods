@@ -258,7 +258,9 @@ Every downstream call should be wrapped in a thin service that:
   front-api. The page is `noindex, nofollow` and in no sitemap until Goulven opens it in production.
 - One block per vertical (`BrandVerticalCard`): manufacturer and group, score (`ImpactScore` badge) or "Données
   insuffisantes" under `minRatedProducts`, rank, vertical mean, rated products with a link to the category page whose
-  brand facet holds the brand name (hash state of `buildCategoryHash`), method sentence linking to `/impact-score`.
+  brand facet holds every raw value of `brandValues` (canonical name as fallback; hash state of `buildCategoryHash`,
+  GOU-3501), method sentence linking to `/impact-score`. `CategoryFilterTerms` checks an option when any selected term
+  has its normalised label, and unchecking it clears them all.
 - Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
 
 ## Plausible return-visit marker (GOU-3241)

@@ -141,17 +141,26 @@ const verticalAverageLabel = computed(() => {
     : null
 })
 
-// Category page with its brand facet set to this brand (hash state read by CategoryPage).
+// Category page with its brand facet set to every raw BRAND value merged into this brand
+// (case variants, synonyms), so that it lists the productCount products (GOU-3501).
+// Hash state read by CategoryPage; the canonical name is the fallback.
+const brandTerms = computed(() => {
+  const values = (props.vertical.brandValues ?? []).filter(
+    value => value.trim().length > 0
+  )
+  return values.length ? values : props.brandName ? [props.brandName] : []
+})
+
 const productsPath = computed(() => {
   const homeUrl = props.vertical.verticalHomeUrl
-  if (!homeUrl || !props.brandName) {
+  if (!homeUrl || !brandTerms.value.length) {
     return null
   }
 
   return `/${homeUrl}${buildCategoryHash({
     filters: {
       filters: [
-        { field: BRAND_FIELD, operator: 'term', terms: [props.brandName] },
+        { field: BRAND_FIELD, operator: 'term', terms: brandTerms.value },
       ],
     },
   })}`

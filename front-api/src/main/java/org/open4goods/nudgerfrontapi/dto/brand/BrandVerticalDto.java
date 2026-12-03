@@ -1,5 +1,7 @@
 package org.open4goods.nudgerfrontapi.dto.brand;
 
+import java.util.List;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -26,6 +28,10 @@ public record BrandVerticalDto(
 
         @Schema(description = "Number of rated products of the brand in the category", example = "42", minimum = "1")
         long productCount,
+
+        @Schema(description = "Raw values of attributes.referentielAttributes.BRAND merged into this brand in the "
+                + "category, sorted: the category page filtered on all of them shows the productCount rated products")
+        List<String> brandValues,
 
         @Schema(description = "Brand score; null when the brand has fewer rated products than minRatedProducts "
                 + "(insufficient data)", nullable = true)

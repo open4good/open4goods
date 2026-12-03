@@ -415,7 +415,8 @@ with GOU-3003.
   vertical.
 - **Brands**: every raw value goes through `BrandService.resolve`; values resolving to the same brand ("Miele",
   "MIELE", or a synonym of the referential) merge, their mean weighted by their number of products. A blank value
-  counts in the vertical only.
+  counts in the vertical only. Each brand keeps its merged raw values (`brandValues`, sorted, GOU-3501), read from the
+  same buckets.
 - **Threshold**: a brand gets a mean and a rank from 5 rated products (`MIN_RATED_PRODUCTS`); below, only its number
   of products.
 - **Rank**: by decreasing mean rounded to two decimals; equal means share the rank and the next one is skipped
@@ -435,7 +436,9 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
   products (in the order of the categories), the real manufacturer (`companyId`, name) and its group from
   `BrandService.manufacturer(brand, vertical)` (category entry of the referential, otherwise `company-id`), the number
   of rated products, the score (`average`, `productCount`, `rank`, `rankedBrandCount`) or `null` below
-  `minRatedProducts`, and the mean of the vertical.
+  `minRatedProducts`, and the mean of the vertical. `brandValues` lists the raw `BRAND` values merged into the brand
+  in that vertical: a category page filtered on all of them lists its rated products, where the canonical name alone
+  misses the case variants and synonyms (GOU-3501).
 - `GET /brands?verticalId=&domainLanguage=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
   score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
   vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing

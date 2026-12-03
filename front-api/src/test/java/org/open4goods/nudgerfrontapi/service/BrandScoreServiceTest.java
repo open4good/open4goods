@@ -55,8 +55,8 @@ class BrandScoreServiceTest {
 
         assertThat(scores.rankedBrandCount()).isEqualTo(1);
         assertThat(scores.brands()).containsExactly(
-                new BrandScore("SAMSUNG", 5, 12.0, 1),
-                new BrandScore("SONY", 4, null, null));
+                new BrandScore("SAMSUNG", 5, 12.0, 1, List.of("SAMSUNG")),
+                new BrandScore("SONY", 4, null, null, List.of("SONY")));
     }
 
     @Test
@@ -111,10 +111,11 @@ class BrandScoreServiceTest {
 
         // Miele: 3 + 2 products, (3 * 16 + 2 * 11) / 5 = 14, and no longer below the threshold
         // Hotpoint: the referential's synonym merges with the canonical name, (30 + 48) / 7 = 11.14
+        // Each brand keeps its raw values, sorted, for the filter of the category page (GOU-3501)
         assertThat(scores.brands()).containsExactly(
-                new BrandScore("MIELE", 5, 14.0, 1),
-                new BrandScore("HOTPOINT", 7, 11.14, 2),
-                new BrandScore("PROLINE", 1, null, null));
+                new BrandScore("MIELE", 5, 14.0, 1, List.of("MIELE", "Miele")),
+                new BrandScore("HOTPOINT", 7, 11.14, 2, List.of("HOTPOINT/ARISTON", "Hotpoint")),
+                new BrandScore("PROLINE", 1, null, null, List.of("Proline")));
         assertThat(scores.brand("HOTPOINT")).isPresent();
         assertThat(scores.brand("HOTPOINT/ARISTON")).isEmpty();
     }

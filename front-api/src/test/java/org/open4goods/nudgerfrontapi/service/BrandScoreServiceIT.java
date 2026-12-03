@@ -23,15 +23,19 @@ import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
+import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.BrandScore;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.VerticalBrandScores;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
@@ -48,7 +52,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * GOU-3473: the brand score aggregation of {@link BrandScoreService} against a real Elasticsearch with the production
  * product mapping. Only the rated products of the vertical's category page count (no excluded product, no product
  * without a fresh offer, no product without ImpactScore, no product of another vertical); case variants of a brand
- * merge; the threshold, the rank and the mean of the vertical come out of the aggregated sums. Run by failsafe
+ * merge; the threshold, the rank and the mean of the vertical come out of the aggregated sums. The raw values merged
+ * into a brand find, through the category page filter, exactly its rated products (GOU-3501). Run by failsafe
  * (profile {@code it}): {@code mvn -Pit verify -pl front-api -Dit.test=BrandScoreServiceIT -Dtest=NONE
  * -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
@@ -64,6 +69,7 @@ class BrandScoreServiceIT {
     static ElasticsearchOperations operations;
 
     private BrandScoreService brandScoreService;
+    private SearchService searchService;
 
     @BeforeAll
     static void connect() {
@@ -111,6 +117,10 @@ class BrandScoreServiceIT {
         products.add(excluded);
         products.add(staleOffer(product(id++, "dishwasher", "CANDY", 20, now), now));
         products.add(product(id++, "oven", "CANDY", 20, now));
+        // Hotpoint in the ovens: a synonym of the referential and a case variant of the canonical name, merged
+        products.add(product(id++, "oven", "HOTPOINT/ARISTON", 12, now));
+        products.add(product(id++, "oven", "HOTPOINT/ARISTON", 12, now));
+        products.add(product(id++, "oven", "Hotpoint", 15, now));
 
         operations.save(products, ProductRepository.CURRENT_INDEX);
         operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
@@ -127,7 +137,7 @@ class BrandScoreServiceIT {
         when(verticalsConfigService.getConfigById("oven")).thenReturn(oven);
         when(verticalsConfigService.getConfigById("air-conditioner")).thenReturn(airConditioner);
         ProductRepository repository = new ProductRepository(operations);
-        SearchService searchService = new SearchService(repository, verticalsConfigService,
+        searchService = new SearchService(repository, verticalsConfigService,
                 mock(ProductMappingService.class), mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
                 new MasterCanonicalProperties());
@@ -140,10 +150,10 @@ class BrandScoreServiceIT {
         VerticalBrandScores scores = brandScoreService.scores("dishwasher").orElseThrow();
 
         assertThat(scores.brands()).containsExactly(
-                new BrandScore("MIELE", 5, 14.0, 1),
-                new BrandScore("BEKO", 5, 12.0, 2),
-                new BrandScore("BOSCH", 5, 12.0, 2),
-                new BrandScore("CANDY", 4, null, null));
+                new BrandScore("MIELE", 5, 14.0, 1, List.of("MIELE", "Miele")),
+                new BrandScore("BEKO", 5, 12.0, 2, List.of("BEKO")),
+                new BrandScore("BOSCH", 5, 12.0, 2, List.of("BOSCH")),
+                new BrandScore("CANDY", 4, null, null, List.of("CANDY")));
         assertThat(scores.rankedBrandCount()).isEqualTo(3);
         assertThat(scores.ratedProductCount()).isEqualTo(19);
         // (70 + 60 + 60 + 16) / 19
@@ -153,10 +163,25 @@ class BrandScoreServiceIT {
     @Test
     void findsABrandByAnyOfItsRawValues() {
         assertThat(brandScoreService.brandScore("dishwasher", "miele"))
-                .contains(new BrandScore("MIELE", 5, 14.0, 1));
+                .contains(new BrandScore("MIELE", 5, 14.0, 1, List.of("MIELE", "Miele")));
         assertThat(brandScoreService.brandScore("oven", "Candy"))
-                .contains(new BrandScore("CANDY", 1, null, null));
+                .contains(new BrandScore("CANDY", 1, null, null, List.of("CANDY")));
         assertThat(brandScoreService.brandScore("oven", "MIELE")).isEmpty();
+    }
+
+    @Test
+    void theCategoryFilteredOnTheBrandValuesShowsTheProductCount() {
+        BrandScore hotpoint = brandScoreService.brandScore("oven", "HOTPOINT").orElseThrow();
+        BrandScore miele = brandScoreService.brandScore("dishwasher", "MIELE").orElseThrow();
+
+        assertThat(hotpoint.brandValues()).containsExactly("HOTPOINT/ARISTON", "Hotpoint");
+        assertThat(ratedProductsShownByTheCategory("oven", hotpoint.brandValues())).isEqualTo(3)
+                .isEqualTo(hotpoint.productCount());
+        assertThat(ratedProductsShownByTheCategory("dishwasher", miele.brandValues())).isEqualTo(5)
+                .isEqualTo(miele.productCount());
+        // The canonical name alone, the link of GOU-3475, misses the raw values that differ from it.
+        assertThat(ratedProductsShownByTheCategory("oven", List.of("HOTPOINT"))).isZero();
+        assertThat(ratedProductsShownByTheCategory("dishwasher", List.of("MIELE"))).isEqualTo(2);
     }
 
     @Test
@@ -166,6 +191,19 @@ class BrandScoreServiceIT {
         assertThat(scores.brands()).isEmpty();
         assertThat(scores.ratedProductCount()).isZero();
         assertThat(scores.verticalAverage()).isNull();
+    }
+
+    /**
+     * Rated products listed by the category page of a vertical filtered on brand values, as the brand page link asks.
+     */
+    private long ratedProductsShownByTheCategory(String verticalId, List<String> brandValues) {
+        FilterRequestDto filters = new FilterRequestDto(List.of(new FilterRequestDto.Filter(
+                BrandScoreService.BRAND_FIELD, FilterOperator.term, brandValues, null, null, null, null)), List.of());
+        SearchHits<Product> hits = searchService.search(PageRequest.of(0, 50), verticalId, null, null, filters)
+                .hits();
+        return hits.getSearchHits().stream()
+                .filter(hit -> hit.getContent().getScores().containsKey(Product.ECOSCORE_NAME))
+                .count();
     }
 
     private static VerticalConfig vertical(String id) {

@@ -81,6 +81,8 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.paths['/brands/{slug}'].get.responses['404']").exists())
                 .andExpect(jsonPath("$.paths['/brands'].get.parameters[?(@.name == 'verticalId')].required")
                         .value(true))
-                .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.score").exists());
+                .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.score").exists())
+                .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.brandValues.type")
+                        .value("array"));
     }
 }
