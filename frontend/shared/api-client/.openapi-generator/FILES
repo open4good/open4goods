@@ -40,6 +40,8 @@ models/AuthTokensDto.ts
 models/BarcodeAggregationProperties.ts
 models/BrandCompanyDto.ts
 models/BrandDto.ts
+models/BrandRankingDto.ts
+models/BrandRankingEntryDto.ts
 models/BrandVerticalDto.ts
 models/BrandVerticalScoreDto.ts
 models/CategoriesStatsDto.ts

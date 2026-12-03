@@ -17,6 +17,8 @@ import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandCompanyDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandDto;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingDto;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingEntryDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalScoreDto;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.BrandScore;
@@ -27,7 +29,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * Brand pages (GOU-3433, lot 1, card D): builds the {@code /brands/{slug}} response from the brand score per vertical
+ * Brand pages (GOU-3433, lot 1, card D): builds the {@code /brands} responses from the brand score per vertical
  * ({@link BrandScoreService}) and the real manufacturer per vertical ({@link BrandService#manufacturer}).
  *
  * <p>Rules (document {@code cadrage-lot1} of GOU-3433):</p>
@@ -119,6 +121,33 @@ public class BrandPageService {
                     domainLanguage)));
         }
         return Optional.of(new BrandDto(slug, name, List.copyOf(brandVerticals)));
+    }
+
+    /**
+     * Ranking of the brands of a vertical.
+     *
+     * @param verticalId     vertical identifier
+     * @param domainLanguage language of the vertical name and path
+     * @return the brands holding a score by rank, empty when the vertical is unknown or disabled
+     */
+    public Optional<BrandRankingDto> ranking(String verticalId, DomainLanguage domainLanguage) {
+        VerticalConfig vertical = StringUtils.isBlank(verticalId) ? null
+                : verticalsConfigService.getConfigById(verticalId);
+        if (vertical == null || !vertical.isEnabled()) {
+            return Optional.empty();
+        }
+        return brandScoreService.scores(vertical.getId()).map(scores -> new BrandRankingDto(
+                vertical.getId(),
+                verticalName(vertical, domainLanguage),
+                ProductCanonicalUrl.verticalHomeUrl(vertical, domainLanguage),
+                scores.ratedProductCount(),
+                scores.verticalAverage(),
+                BrandScoreService.MIN_RATED_PRODUCTS,
+                scores.brands().stream()
+                        .filter(score -> score.rank() != null)
+                        .map(score -> new BrandRankingEntryDto(slug(score.brandName()), score.brandName(),
+                                score.average(), score.productCount(), score.rank()))
+                        .toList()));
     }
 
     /**
