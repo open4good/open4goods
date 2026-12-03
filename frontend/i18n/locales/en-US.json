@@ -4292,5 +4292,26 @@
       "sources": "Sources",
       "notice": "Answer written with the help of an AI, checked and validated by the Nudger team."
     }
+  },
+  "brands": {
+    "page": {
+      "metaTitle": "{brand}: environmental score by category",
+      "metaDescription": "Environmental score of {brand} in each category: mean ImpactScore of its rated products, rank among brands and real manufacturer.",
+      "intro": "For each category where {brand} has rated products: the real manufacturer, the brand score and its place among the other brands.",
+      "manufacturer": "Manufacturer",
+      "group": "Group",
+      "unknownCompany": "Not provided",
+      "score": "Brand score",
+      "insufficientData": "Insufficient data",
+      "insufficientDataHint": "A score needs at least {min} rated products.",
+      "rank": "Rank",
+      "rankValue": "{rank} of {total}",
+      "verticalAverage": "Category average",
+      "products": "Rated products",
+      "productsLink": "See the {count} {brand} products | See the {brand} product | See the {count} {brand} products",
+      "method": "The brand score is the mean ImpactScore of its rated products in the category. No brand-specific criterion enters this calculation.",
+      "methodLink": "Understand the ImpactScore",
+      "empty": "No rated category for this brand."
+    }
   }
 }

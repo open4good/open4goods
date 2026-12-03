@@ -4448,5 +4448,26 @@
       "sources": "Sources",
       "notice": "Réponse rédigée avec l'aide d'une IA, vérifiée et validée par l'équipe Nudger."
     }
+  },
+  "brands": {
+    "page": {
+      "metaTitle": "{brand} : score environnemental par catégorie",
+      "metaDescription": "Score environnemental de {brand} dans chaque catégorie : moyenne de l'ImpactScore de ses produits notés, rang parmi les marques et fabricant réel.",
+      "intro": "Pour chaque catégorie où {brand} a des produits notés : le fabricant réel, le score de la marque et sa place parmi les autres marques.",
+      "manufacturer": "Fabricant",
+      "group": "Groupe",
+      "unknownCompany": "Non renseigné",
+      "score": "Score de la marque",
+      "insufficientData": "Données insuffisantes",
+      "insufficientDataHint": "Il faut au moins {min} produits notés pour calculer un score.",
+      "rank": "Rang",
+      "rankValue": "{rank}e sur {total} | {rank}er sur {total} | {rank}e sur {total}",
+      "verticalAverage": "Moyenne de la catégorie",
+      "products": "Produits notés",
+      "productsLink": "Voir les {count} produits {brand} | Voir le produit {brand} | Voir les {count} produits {brand}",
+      "method": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie. Aucun critère propre à la marque n'entre dans ce calcul.",
+      "methodLink": "Comprendre l'ImpactScore",
+      "empty": "Aucune catégorie notée pour cette marque."
+    }
   }
 }
