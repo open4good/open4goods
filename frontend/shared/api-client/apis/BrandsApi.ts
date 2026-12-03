@@ -18,6 +18,11 @@ import {
   BrandDtoFromJSON,
   BrandDtoToJSON,
 } from '../models/BrandDto'
+import {
+  type BrandRankingDto,
+  BrandRankingDtoFromJSON,
+  BrandRankingDtoToJSON,
+} from '../models/BrandRankingDto'
 
 export interface GetBrandRequest {
   /**
@@ -28,6 +33,17 @@ export interface GetBrandRequest {
    * Language driving localisation of the category names and paths.
    */
   domainLanguage: GetBrandDomainLanguageEnum
+}
+
+export interface GetBrandRankingRequest {
+  /**
+   * Vertical identifier
+   */
+  verticalId: string
+  /**
+   * Language driving localisation of the category names and paths.
+   */
+  domainLanguage: GetBrandRankingDomainLanguageEnum
 }
 
 /**
@@ -125,6 +141,102 @@ export class BrandsApi extends runtime.BaseAPI {
     const response = await this.getBrandRaw(requestParameters, initOverrides)
     return await response.value()
   }
+
+  /**
+   * Creates request options for getBrandRanking without sending the request
+   */
+  async getBrandRankingRequestOpts(
+    requestParameters: GetBrandRankingRequest
+  ): Promise<runtime.RequestOpts> {
+    if (requestParameters['verticalId'] == null) {
+      throw new runtime.RequiredError(
+        'verticalId',
+        'Required parameter "verticalId" was null or undefined when calling getBrandRanking().'
+      )
+    }
+
+    if (requestParameters['domainLanguage'] == null) {
+      throw new runtime.RequiredError(
+        'domainLanguage',
+        'Required parameter "domainLanguage" was null or undefined when calling getBrandRanking().'
+      )
+    }
+
+    const queryParameters: any = {}
+
+    if (requestParameters['verticalId'] != null) {
+      queryParameters['verticalId'] = requestParameters['verticalId']
+    }
+
+    if (requestParameters['domainLanguage'] != null) {
+      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {}
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters['Authorization'] =
+        'Basic ' +
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
+    }
+    if (this.configuration && this.configuration.accessToken) {
+      const token = this.configuration.accessToken
+      const tokenString = await token('bearerAuth', [])
+
+      if (tokenString) {
+        headerParameters['Authorization'] = `Bearer ${tokenString}`
+      }
+    }
+
+    let urlPath = `/brands`
+
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Brands of the category holding a score (at least minRatedProducts rated products), by mean ImpactScore of their rated products, with the mean of the category.
+   * Rank the brands of a category
+   */
+  async getBrandRankingRaw(
+    requestParameters: GetBrandRankingRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<BrandRankingDto>> {
+    const requestOptions =
+      await this.getBrandRankingRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      BrandRankingDtoFromJSON(jsonValue)
+    )
+  }
+
+  /**
+   * Brands of the category holding a score (at least minRatedProducts rated products), by mean ImpactScore of their rated products, with the mean of the category.
+   * Rank the brands of a category
+   */
+  async getBrandRanking(
+    requestParameters: GetBrandRankingRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<BrandRankingDto> {
+    const response = await this.getBrandRankingRaw(
+      requestParameters,
+      initOverrides
+    )
+    return await response.value()
+  }
 }
 
 /**
@@ -136,3 +248,12 @@ export const GetBrandDomainLanguageEnum = {
 } as const
 export type GetBrandDomainLanguageEnum =
   (typeof GetBrandDomainLanguageEnum)[keyof typeof GetBrandDomainLanguageEnum]
+/**
+ * @export
+ */
+export const GetBrandRankingDomainLanguageEnum = {
+  Fr: 'fr',
+  En: 'en',
+} as const
+export type GetBrandRankingDomainLanguageEnum =
+  (typeof GetBrandRankingDomainLanguageEnum)[keyof typeof GetBrandRankingDomainLanguageEnum]

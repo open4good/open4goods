@@ -427,7 +427,7 @@ with GOU-3003.
 
 ## Brand pages endpoints (GOU-3474)
 
-`BrandsController` serves the brand pages of GOU-3433 (lot 1) through `BrandPageService`. Every route answers 404
+`BrandsController` serves the brand pages of GOU-3433 (lot 1) through `BrandPageService`. Both routes answer 404
 while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is switched on in beta through
 `open4goods-config`, and in production only on Goulven's decision.
 
@@ -436,12 +436,16 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
   `BrandService.manufacturer(brand, vertical)` (category entry of the referential, otherwise `company-id`), the number
   of rated products, the score (`average`, `productCount`, `rank`, `rankedBrandCount`) or `null` below
   `minRatedProducts`, and the mean of the vertical.
+- `GET /brands?verticalId=&domainLanguage=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
+  score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
+  vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing
+  `verticalId`: 400.
 - **Slug**: `BrandPageService.slug(canonicalName)`, derived from the canonical name given by `BrandService.resolve`
   only (accents removed, lower case, other characters as one hyphen: `CONTINENTAL EDISON` → `continental-edison`).
   It never depends on a `company-id`. Only this exact slug is served.
-- **Known brand**: a brand with at least one rated product in an enabled vertical, inside the referential or not.
-  Any other slug answers 404, a referential brand without rated product included. Two names giving the same slug:
-  the first in alphabetical order is served and the collision is logged.
+- **Known brand**: a brand with at least one rated product in an enabled vertical, inside the referential or not
+  (the ranking links every ranked brand). Any other slug answers 404, a referential brand without rated product
+  included. Two names giving the same slug: the first in alphabetical order is served and the collision is logged.
 - Cache: the scores come from the `BrandScoreService` cache; responses are `public, max-age=3600`.
 
 ## Merchant domains count

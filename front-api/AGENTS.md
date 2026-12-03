@@ -116,7 +116,7 @@ The brand score per vertical (GOU-3473) is computed only by `BrandScoreService`:
 products of the category page, brand keys merged through `BrandService.resolve` (never string equality), threshold
 of 5 products, cache `front.brands.score-cache-ttl` (`BrandsProperties`). Never add a brand criterion, xmeta, agency
 rating or `BRAND_*_SCORING` to it, never write it to a product. Rules in README "Brand score per vertical".
-The `/brands` endpoints (GOU-3474, `BrandsController` and `BrandPageService`) answer 404 while `front.brands.enabled`
+The `/brands` endpoints (GOU-3474 and GOU-3497, `BrandsController` and `BrandPageService`) answer 404 while `front.brands.enabled`
 is `false` (default). The brand slug derives from the canonical name of `BrandService.resolve` only, never from a
 `company-id`; the manufacturer and group per vertical come from `BrandService.manufacturer`. Rules in README "Brand
 pages endpoints".

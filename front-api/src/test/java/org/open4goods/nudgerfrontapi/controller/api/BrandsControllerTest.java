@@ -33,8 +33,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
  * HTTP-level tests of {@link BrandsController} through {@link BrandPageService} and a real {@link BrandService} loaded
- * from a referential excerpt: disabled flag (404), unknown brand (404), brand below the threshold ({@code score} null),
- * ranked brand, manufacturer and group resolved per category.
+ * from a referential excerpt: disabled flag (404 on both routes), unknown brand and category (404), brand below the
+ * threshold ({@code score} null), ranked category, manufacturer and group resolved per category.
  */
 class BrandsControllerTest {
 
@@ -101,8 +101,12 @@ class BrandsControllerTest {
 
         VerticalConfig tv = vertical("tv", 1, "Téléviseurs", "televiseurs", true);
         VerticalConfig oven = vertical("oven", 2, "Fours", "fours", true);
+        VerticalConfig hidden = vertical("wine-cooler", 3, "Caves à vin", "caves-a-vin", false);
         VerticalsConfigService verticals = mock(VerticalsConfigService.class);
         when(verticals.getConfigsWithoutDefault(true)).thenReturn(List.of(tv, oven));
+        when(verticals.getConfigById("tv")).thenReturn(tv);
+        when(verticals.getConfigById("oven")).thenReturn(oven);
+        when(verticals.getConfigById("wine-cooler")).thenReturn(hidden);
 
         brandScoreService = mock(BrandScoreService.class);
         // tv: 3 ranked brands, PHILIPS 2nd; CONTINENTAL EDISON below the threshold.
@@ -134,10 +138,12 @@ class BrandsControllerTest {
     }
 
     @Test
-    void disabledFlag_is404WithoutReadingScores() throws Exception {
+    void disabledFlag_bothRoutesAre404WithoutReadingScores() throws Exception {
         properties.setEnabled(false);
 
         mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/brands").param("verticalId", "tv").param("domainLanguage", "fr"))
+                .andExpect(status().isNotFound());
         verifyNoInteractions(brandScoreService);
     }
 
@@ -192,6 +198,35 @@ class BrandsControllerTest {
                 .andExpect(jsonPath("$.verticals[0].productCount").value(3))
                 .andExpect(jsonPath("$.verticals[0].score").value(nullValue()))
                 .andExpect(jsonPath("$.verticals[0].manufacturer").value(nullValue()));
+    }
+
+    @Test
+    void ranking_listsOnlyRankedBrandsWithSlug() throws Exception {
+        mockMvc.perform(get("/brands").param("verticalId", "tv").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Locale", "fr"))
+                .andExpect(jsonPath("$.verticalId").value("tv"))
+                .andExpect(jsonPath("$.verticalName").value("Téléviseurs"))
+                .andExpect(jsonPath("$.ratedProductCount").value(63))
+                .andExpect(jsonPath("$.verticalAverage").value(11.02))
+                .andExpect(jsonPath("$.minRatedProducts").value(5))
+                .andExpect(jsonPath("$.brands.length()").value(3))
+                .andExpect(jsonPath("$.brands[0].slug").value("samsung"))
+                .andExpect(jsonPath("$.brands[0].name").value("SAMSUNG"))
+                .andExpect(jsonPath("$.brands[0].average").value(13.5))
+                .andExpect(jsonPath("$.brands[0].productCount").value(30))
+                .andExpect(jsonPath("$.brands[0].rank").value(1))
+                .andExpect(jsonPath("$.brands[1].slug").value("philips"))
+                .andExpect(jsonPath("$.brands[2].rank").value(3));
+    }
+
+    @Test
+    void ranking_unknownOrDisabledVertical_is404_missingVertical_is400() throws Exception {
+        mockMvc.perform(get("/brands").param("verticalId", "unknown").param("domainLanguage", "fr"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/brands").param("verticalId", "wine-cooler").param("domainLanguage", "fr"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/brands").param("domainLanguage", "fr")).andExpect(status().isBadRequest());
     }
 
     @Test
