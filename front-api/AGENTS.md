@@ -112,6 +112,11 @@ follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. By the sam
 non-master pages (`duplicateGroup.canonicalised`) out of every product list (GOU-3326). See
 `docs/architecture/duplicate-product-pages.md`.
 
+The brand score per vertical (GOU-3473) is computed only by `BrandScoreService`: mean ImpactScore of the rated
+products of the category page, brand keys merged through `BrandService.resolve` (never string equality), threshold
+of 5 products, cache `front.brands.score-cache-ttl` (`BrandsProperties`). Never add a brand criterion, xmeta, agency
+rating or `BRAND_*_SCORING` to it, never write it to a product. Rules in README "Brand score per vertical".
+
 Global search relevance is configured via `front.global-search.*` mapped by
 `GlobalSearchProperties` (accessory terms, ranking weights, long tail filter).
 It only applies to `SearchService.globalSearch`; never route `search()` through
