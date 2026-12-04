@@ -57,7 +57,14 @@ class EprelReferenceSuffixMatchingTest {
 			record("900201", "SHARP", "QW-NI15I47D34X-IT", "dishwashers2019", 900201L, 5500001L),
 			// Synthetic numbers, models of GOU-3413 (wine coolers, refrigeratingappliances2019).
 			record("900301", "Liebherr", "WPgbi 7473_994866651", "refrigeratingappliances2019", 900301L, 1L),
-			record("900401", "Miele", "KWT 6722 iGS-1", "refrigeratingappliances2019", 900401L, 1L));
+			record("900401", "Miele", "KWT 6722 iGS-1", "refrigeratingappliances2019", 900401L, 1L),
+			// Synthetic: two article numbers of one Liebherr model, two model cores.
+			record("900311", "Liebherr", "WPgbi 7474_994866661", "refrigeratingappliances2019", 900311L, 1L),
+			record("900312", "Liebherr", "WPgbi 7474_994866662", "refrigeratingappliances2019", 900312L, 2L),
+			// Synthetic: a model and its two longer siblings, as in the GOU-3278 titled-sibling cases.
+			record("900601", "DOOGEE", "Blade10", "smartphonestablets20231669", 900601L, 1L),
+			record("900602", "DOOGEE", "Blade10 Pro", "smartphonestablets20231669", 900602L, 2L),
+			record("900603", "DOOGEE", "Blade10 Ultra", "smartphonestablets20231669", 900603L, 3L));
 
 	@Test
 	void samsungColourAndRegionSuffixGivesTheDualSimRecord() {
@@ -88,11 +95,12 @@ class EprelReferenceSuffixMatchingTest {
 	}
 
 	@Test
-	void tclRegionalSuffixesFollowTheVersionOrderWithoutMarketPreference() {
+	void tclRegionalSuffixesAreRejectedWithoutMarketPreference() {
 		Product product = complete(product("5901292531041", "TCL", "85T8D"), "electronicdisplays",
 				matching(p -> p.setMarketSuffixPreference(false)));
 
-		assertThat(product.getExternalIds().getEprel()).isEqualTo("900103");
+		// Without the order of the list, X1, X2, XB and XC tie: four model identifiers, four model cores.
+		assertThat(product.getExternalIds().getEprel()).isNull();
 	}
 
 	@Test
@@ -116,6 +124,16 @@ class EprelReferenceSuffixMatchingTest {
 				}));
 
 		assertThat(product.getExternalIds().getEprel()).isEqualTo("900301");
+	}
+
+	@Test
+	void liebherrArticlesOfOneModelAreRejected() {
+		Product product = complete(product("4016803000001", "LIEBHERR", "WPGBI 7474-20"), "refrigeratingappliances2019",
+				matching(p -> {
+				}));
+
+		// _994866661 and _994866662 share the suffix rank but not the model core: they can differ in class.
+		assertThat(product.getExternalIds().getEprel()).isNull();
 	}
 
 	@Test
@@ -171,12 +189,32 @@ class EprelReferenceSuffixMatchingTest {
 	}
 
 	@Test
-	void sharpFrenchRecordIsPreferredToTheItalianOne() {
-		Product product = complete(product("4550556215350", "SHARP", "QWNI15I47D34X"), "dishwashers2019",
+	void marketPreferenceReplacesTheItalianRecordOfTheUsualSelection() {
+		// The usual selection takes the latest version, the Italian record; the preference then takes the French one.
+		Product preferred = complete(product("4550556215350", "SHARP", "QWNI15I47D34X"), "dishwashers2019",
 				matching(p -> {
 				}), List.of(byNumber("900201"), byNumber("2499377")));
+		Product versionOrder = complete(product("4550556215350", "SHARP", "QWNI15I47D34X"), "dishwashers2019",
+				matching(p -> p.setMarketSuffixPreference(false)), List.of(byNumber("900201"), byNumber("2499377")));
 
-		assertThat(product.getExternalIds().getEprel()).isEqualTo("2499377");
+		assertThat(preferred.getExternalIds().getEprel()).isEqualTo("2499377");
+		assertThat(versionOrder.getExternalIds().getEprel()).isEqualTo("900201");
+	}
+
+	@Test
+	void ambiguityRejectedByTheUsualSelectionIsNotReopened() {
+		// BLADE10-NOIR finds Blade10 (best match tier); the titles name its two longer siblings, so the usual
+		// selection rejects it. Blade10 equals the reference without its colour, yet the fallback must not take it.
+		Product product = product("6923740200000", "DOOGEE", "BLADE10-NOIR");
+		product.getOfferNames().add("Doogee Blade10 Pro Blade10 Ultra smartphone");
+		EprelMatchingProperties matching = matching(p -> {
+			List<EprelMatchingProperties.BrandReferenceSuffixes> table = new ArrayList<>(p.getBrandReferenceSuffixes());
+			table.add(new EprelMatchingProperties.BrandReferenceSuffixes(List.of("Doogee"), List.of("-NOIR"),
+					List.of()));
+			p.setBrandReferenceSuffixes(table);
+		});
+
+		assertThat(complete(product, "smartphonestablets20231669", matching).getExternalIds().getEprel()).isNull();
 	}
 
 	@Test

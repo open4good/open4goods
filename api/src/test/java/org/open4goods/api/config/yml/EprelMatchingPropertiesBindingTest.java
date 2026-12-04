@@ -1,6 +1,7 @@
 package org.open4goods.api.config.yml;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -90,6 +91,17 @@ class EprelMatchingPropertiesBindingTest {
                 assertThat(entry.getEprel()).containsExactly("-FR", "-IT");
             });
         }
+    }
+
+    @Test
+    void invalidSuffixStopsTheStartup() {
+        assertThatThrownBy(() -> start("""
+                admin-key: test-admin-key
+                eprel-matching:
+                  brand-reference-suffixes:
+                    - brands: [Sharp]
+                      eprel: ["-FR", "a)|(b"]
+                """)).hasStackTraceContaining("Invalid EPREL reference suffix");
     }
 
     /**

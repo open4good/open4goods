@@ -9,9 +9,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 import org.open4goods.api.config.yml.EprelMatchingProperties.BrandReferenceSuffixes;
 import org.open4goods.model.util.ProductModelCandidateHelper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Compiled closed list of reference suffixes per brand ({@code eprel-matching.brand-reference-suffixes}, GOU-3282).
@@ -22,6 +25,7 @@ import org.open4goods.model.util.ProductModelCandidateHelper;
  */
 final class ReferenceSuffixTable {
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(ReferenceSuffixTable.class);
 	private static final Pattern TRAILING_SEPARATORS = Pattern.compile("[-_/ .]+$");
 
 	/**
@@ -113,10 +117,17 @@ final class ReferenceSuffixTable {
 		return Optional.empty();
 	}
 
+	/** Compiles the suffixes anchored at the end; a suffix that does not compile on its own is left out. */
 	private static List<Pattern> compile(List<String> suffixes) {
-		return suffixes == null ? List.of()
-				: suffixes.stream().filter(Objects::nonNull)
-						.map(suffix -> Pattern.compile("(?:" + suffix + ")$", Pattern.CASE_INSENSITIVE))
-						.toList();
+		List<Pattern> patterns = new ArrayList<>();
+		for (String suffix : suffixes == null ? List.<String>of() : suffixes) {
+			try {
+				Pattern.compile(suffix);
+				patterns.add(Pattern.compile("(?:" + suffix + ")$", Pattern.CASE_INSENSITIVE));
+			} catch (PatternSyntaxException | NullPointerException e) {
+				LOGGER.error("Ignoring invalid EPREL reference suffix {}", suffix, e);
+			}
+		}
+		return List.copyOf(patterns);
 	}
 }

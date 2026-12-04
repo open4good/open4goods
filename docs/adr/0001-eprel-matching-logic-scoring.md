@@ -155,15 +155,25 @@ Two switches under `eprel-matching` (default `true`):
 
 | Switch | Rule |
 |--------|------|
-| `reference-suffixes` | Fallback after the usual selection and the numeric references. It runs when they leave the product without a match. It reads the records of the first search again (TCL `85T8D`: the prefix tier finds `85T8DX1`, `XB`, `XC`, `X2`). If none qualifies, it searches the references without catalogue suffix (`SM-A576B`, `SBS7367`, `WPGBI 7473`, `KWT 6722 IGS-1`). A record is kept when its model without its EPREL suffix equals a product reference in compact form, with or without catalogue suffix. Its supplier must be the catalogue brand (no brand group), it must name no other GTIN, and it must not be a split system. The kept records must be of one model. A record without suffix wins, then the order of the list, then the version order. The product model is not replaced. |
+| `reference-suffixes` | Fallback after the usual selection and the numeric references. It runs when they leave the product without a match, and not after the usual selection rejected an ambiguity (titled siblings, tied records). It reads the records of the first search again (TCL `85T8D`: the prefix tier finds `85T8DX1`, `XB`, `XC`, `X2`). If none qualifies, it searches the references without catalogue suffix (`SM-A576B`, `SBS7367`, `WPGBI 7473`, `KWT 6722 IGS-1`). A record is kept when a suffix was removed on one side at least: its model without its EPREL suffix equals a product reference in compact form, or its model equals a reference without its catalogue suffix. Its supplier must name the catalogue brand by whole words (no brand group), it must name no other GTIN, and it must not be a split system. The kept records must be of one model without suffix. A record without suffix wins, then the order of the list, then the version order. Records still tied must be versions of one model (one model identifier, one model core), else the match is rejected: two Liebherr article numbers, or TCL `X1` and `XB` without the order of the list. The product model is not replaced. |
 | `market-suffix-preference` | The order of the EPREL suffixes decides among the records of one model, in the fallback and after the usual selection: a record with a later suffix gives way to the same model and supplier with an earlier suffix, at equal or better model evidence. |
 
 The fallback leaves the usual scores, `promoteModel` and the brand equivalence of GOU-3280 unchanged. A reference
 equal only without suffix proves neither the model nor an equivalent brand.
 
+Setting `brand-reference-suffixes` in `application.yml` replaces the default list entirely. A suffix that is not a
+valid regular expression stops the startup.
+
+The search signature gains the references without catalogue suffix: the Samsung, Bomann, Liebherr and Miele products
+that hold one are searched again at the next batch. TCL and Sharp products only have EPREL suffixes, so their
+signature does not change. An unmatched one reaches the fallback at its next search after a miss, within
+`api.eprelMissRefreshDays` (7 days). A matched one reaches the market preference at its next refresh
+(`api.eprelRefreshDays`, 2 days).
+
 `EprelReferenceSuffixMatchingTest` freezes Samsung `SM-F966BZSBEUE` (2284559) and `SM-A576BLBBEUB` (2526633), TCL
 `85T8D` (2545342), Bomann `SBS7367-INOX` (2496696) and `KS7254-BLANC` (2188815), Sharp `-FR` before `-IT`, Liebherr
-and Miele (GOU-3413). Its search emulates the production tiers (exact term, regular expression, prefix, best match,
+and Miele (GOU-3413), and the rejections: two Liebherr articles, TCL without the order of the list, a titled-sibling
+ambiguity not reopened, another brand, another GTIN, several models. Its search emulates the production tiers (exact term, regular expression, prefix, best match,
 contains). `EprelMatchingRegressionTest` replays the 70 controlled matches: no correct match changes, and the doubtful
 Sharp `ES-NFA714BWNNA` (washing-machine #7) moves from the Italian record 2389781 to the French record 2335761. That
 replay freezes the search results: it does not cover a change of search tier.

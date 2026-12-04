@@ -2,6 +2,8 @@ package org.open4goods.api.config.yml;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
  * Switches of the EPREL matching rules of {@code EprelCompletionService} (GOU-3278 to GOU-3282), bound under
@@ -103,6 +105,7 @@ public class EprelMatchingProperties {
 	/**
 	 * Closed list of reference suffixes per brand, read by {@link #referenceSuffixes} and
 	 * {@link #marketSuffixPreference}. Sources: GOU-3271 annex {@code analyse-echantillons} and GOU-3413 (02/12).
+	 * Setting the list in {@code application.yml} replaces these defaults entirely.
 	 */
 	private List<BrandReferenceSuffixes> brandReferenceSuffixes = new ArrayList<>(List.of(
 			// SM-F966BZSBEUE (colour then region) for the SM-F966B/DS record.
@@ -245,8 +248,8 @@ public class EprelMatchingProperties {
 
 		public BrandReferenceSuffixes(List<String> brands, List<String> catalogue, List<String> eprel) {
 			this.brands = new ArrayList<>(brands);
-			this.catalogue = new ArrayList<>(catalogue);
-			this.eprel = new ArrayList<>(eprel);
+			this.catalogue = validSuffixes(catalogue);
+			this.eprel = validSuffixes(eprel);
 		}
 
 		public List<String> getBrands() {
@@ -262,7 +265,7 @@ public class EprelMatchingProperties {
 		}
 
 		public void setCatalogue(List<String> catalogue) {
-			this.catalogue = catalogue == null ? new ArrayList<>() : catalogue;
+			this.catalogue = validSuffixes(catalogue);
 		}
 
 		public List<String> getEprel() {
@@ -270,7 +273,24 @@ public class EprelMatchingProperties {
 		}
 
 		public void setEprel(List<String> eprel) {
-			this.eprel = eprel == null ? new ArrayList<>() : eprel;
+			this.eprel = validSuffixes(eprel);
+		}
+
+		/**
+		 * Fails the binding on a suffix that is not a regular expression on its own: a broken entry such as
+		 * {@code a)|(b} would otherwise escape the end anchor, or fail on every product.
+		 */
+		private static List<String> validSuffixes(List<String> suffixes) {
+			List<String> valid = new ArrayList<>();
+			for (String suffix : suffixes == null ? List.<String>of() : suffixes) {
+				try {
+					Pattern.compile(suffix);
+				} catch (PatternSyntaxException | NullPointerException e) {
+					throw new IllegalArgumentException("Invalid EPREL reference suffix: " + suffix, e);
+				}
+				valid.add(suffix);
+			}
+			return valid;
 		}
 	}
 }

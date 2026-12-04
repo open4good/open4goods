@@ -149,8 +149,8 @@ eprel-matching:
   # The EPREL model embedded in a prefixed reference (A01_EU01_117901 gives EU01_117901) is a candidate.
   embedded-reference-model: true
   # A product left without match is matched once the colour, market or finish suffixes of its brand are removed,
-  # on a record of the catalogue brand only (GOU-3282). The closed list (brand-reference-suffixes) defaults to
-  # EprelMatchingProperties.
+  # on a record whose supplier names the catalogue brand, never after an ambiguity rejection (GOU-3282). The closed
+  # list (brand-reference-suffixes) defaults to EprelMatchingProperties; setting it here replaces the whole list.
   reference-suffixes: true
   # Among records of one model that differ by a listed EPREL suffix, the one listed first (-FR) wins.
   market-suffix-preference: true
