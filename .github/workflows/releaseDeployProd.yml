@@ -711,7 +711,7 @@ jobs:
           SAFE_VERSION: ${{ steps.meta.outputs.safe_version }}
         run: |
           set -euo pipefail
-          tar -czf "reports-${SAFE_VERSION}.tgz" -C "frontend/public" "reports"
+          tar -czf "reports-${SAFE_VERSION}.tgz" -C "frontend/app/public" "reports"
 
       - name: Create Release
         if: env.MODE != 'test' && steps.meta.outputs.is_tag == 'true'
