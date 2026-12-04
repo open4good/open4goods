@@ -351,8 +351,8 @@ public class ProductRepository {
 	/**
 	 * Every product of a vertical, complete, read from a point in time {@value #VERTICAL_READ_PAGE_SIZE} products per
 	 * page ({@link CompleteProductReader}, GOU-3417). The vertical batch reclassifies the products it loads: a product
-	 * missing from this read keeps its vertical. The former scroll loaded about 60 % of each vertical in beta and never
-	 * checked its shards, whose failures Elasticsearch reports in an HTTP 200; a failed shard is now read again, then
+	 * missing from this read keeps its vertical. The former scroll never checked its shards and could return part of
+	 * the vertical silently, whose failures Elasticsearch reports in an HTTP 200; a failed shard is now read again, then
 	 * fails the stream, and the stream fails when it ends with fewer products than the point in time holds. Close the
 	 * stream to release the point in time.
 	 *

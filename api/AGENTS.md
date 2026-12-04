@@ -629,7 +629,7 @@ Cohorte et isolation (GOU-2273) :
   `search_after` par pages de 500 (`ProductRepository.getProductsMatchingVerticalId`, `CompleteProductReader`). Une
   page dont un shard échoue (Elasticsearch répond 200 avec moins de produits) est relue au même curseur jusqu'à 3 fois,
   puis la verticale échoue ; elle échoue aussi si le nombre lu diffère du total du point in time. L'ancien scroll
-  ignorait ces échecs et ne chargeait qu'environ 60 % de chaque verticale en bêta : un produit non chargé n'était
+  ignorait ces échecs et pouvait rendre une partie de la verticale sans le signaler : un produit non chargé n'était
   jamais reclassé. La ligne `Batch of vertical <id> : N products loaded, M counted in the index before the load` de
   `batch-timings.log` montre un écart éventuel.
 - Seuls les produits avec offres encore dans la verticale après la classification sont complétés, et seuls ceux qui y
