@@ -150,7 +150,7 @@ déploiements déclenchent donc le contrôle.
   seulement vers le même site, le même préfixe de verticale
   (`/<verticalHomeUrl>/`) et le même EAN (chiffres en tête du dernier
   segment). La cible est contrôlée comme une fiche ; si elle passe, la fiche
-  passe et le rapport la liste avec « redirected to … ». Une redirection vers
+  passe et le rapport la liste avec la note `redirected to <cible>`. Une redirection vers
   un autre EAN, une autre verticale, un chemin sans préfixe de verticale,
   un autre site, une boucle, plus de 3 sauts ou une 302/307 est un échec,
   avec la cible dans le tableau.
