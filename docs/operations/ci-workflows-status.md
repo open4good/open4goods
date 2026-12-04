@@ -222,6 +222,57 @@ nomme un tag existant (`v1.2.3` ou `refs/tags/v1.2.3`, GOU-3449) garde les
 notes et la GitHub Release de ce tag ; le build fait le checkout de ce ref, pas
 de `main`.
 
+## Demande d'indexation Search Console après une release (GOU-3632)
+
+Google n'offre pas d'API pour demander l'indexation d'une page ordinaire :
+l'Indexing API est réservée aux pages `JobPosting` et `BroadcastEvent`, et
+l'API URL Inspection ne fait que lire. Il reste le bouton "Demander
+l'indexation" de la Search Console. Son quota quotidien est faible et non
+publié, et redemander la même URL n'accélère rien.
+
+Après la publication du frontend d'une release taguée, l'étape "🔎 Ask Search
+Console to index new content" de `releaseDeployProd.yml` (en
+`continue-on-error`) lance `frontend/scripts/content-url-changes.mjs`. Le script
+compare le tag déployé à la GitHub Release `vX.Y.Z` précédente. Si cette release
+manque, il prend le tag précédent : un contenu dont le déploiement a échoué
+repart donc avec la release suivante. Il lit le front matter des billets
+(`frontend/content/blog/fr/`) et des guides
+(`verticals/src/main/resources/guides/<verticale>/`), et non leur diff :
+
+- **added** : la page est en ligne au nouveau tag et ne l'était pas avant
+  (nouveau fichier, ou `draft: true` repassé à `false`) ;
+- **updated** : la page est en ligne aux deux tags, et `updatedAt` (ou `date`)
+  a changé ;
+- **removed** : la page était en ligne et ne l'est plus (fichier supprimé ou
+  remis en brouillon).
+
+Une page est en ligne si `draft` n'est pas `true`, `published` pas `false`,
+`noindex` pas `true` et, pour un guide, si sa verticale est `enabled`. URL :
+`/blog/<slug>`, `/<verticalHomeUrl fr>/<slug>`, ou `/guides/<slug>` pour
+`default`.
+
+Le JSON complet (`from`, `to`, `changes`) peut servir à d'autres
+destinataires, comme IndexNow. La Search Console reçoit seulement :
+
+- les pages **added** ;
+- les pages **updated** dont `updatedAt` tombe le jour du tag précédent ou
+  après. Une correction typographique, une signature changée sur tous les
+  billets ou une redatation dans le passé n'envoient donc rien.
+
+La liste est plafonnée à 10 URL. Une URL qui répond 404 ou 410 en prod est
+écartée. L'étape poste ensuite la liste, signée `hmac_sha256` avec l'en-tête
+`Idempotency-Key: search-console-<tag>`, au webhook d'une routine Paperclip.
+L'agent Web la traite dans la Search Console : inspection puis "Demander
+l'indexation". Au message de quota, il reprend le lendemain les URL restantes.
+
+Liste vide, ou secrets `SEARCH_CONSOLE_WEBHOOK_URL` et
+`SEARCH_CONSOLE_WEBHOOK_SECRET` absents de l'environnement `prod` : l'étape ne
+fait aucun appel. Elle écrit la liste dans le résumé du run, et jamais l'URL du
+webhook.
+
+Aperçu local, sans appel :
+`node frontend/scripts/content-url-changes.mjs --from v1.0.96 --to v1.0.97`.
+
 ## Contrôles de PR : `PR gate` (GOU-3081)
 
 Un seul workflow, `.github/workflows/pr-gate.yml`, tourne sur **toute** PR vers

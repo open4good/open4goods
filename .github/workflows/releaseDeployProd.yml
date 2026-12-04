@@ -702,6 +702,28 @@ jobs:
             PY
 
       ############################################
+      # 🔎 Search Console: indexing request for new content (GOU-3632)
+      ############################################
+      - name: 🔎 Ask Search Console to index new content
+        # Google has no API to request indexing of an ordinary page: the agent Web clicks « Demander l'indexation »
+        # in Search Console, run by a Paperclip routine this step fires. Blog posts and guides added or updated since
+        # the previous GitHub Release (frontend/scripts/content-url-changes.mjs, from this workflow's commit; git runs
+        # on the deployed tag). Before « Create Release », so that release is still the previous one. No URL, or
+        # webhook secrets missing: no call. Never fails the release.
+        if: env.MODE != 'test' && steps.meta.outputs.is_tag == 'true'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          SEARCH_CONSOLE_WEBHOOK_URL: ${{ secrets.SEARCH_CONSOLE_WEBHOOK_URL }}
+          SEARCH_CONSOLE_WEBHOOK_SECRET: ${{ secrets.SEARCH_CONSOLE_WEBHOOK_SECRET }}
+        run: |
+          set -euo pipefail
+          node deploy-tools/frontend/scripts/content-url-changes.mjs --to "${VERSION}" \
+            --output content-url-changes.json --post-search-console
+
+      ############################################
       # GitHub Release (tag only) + attach reports archive
       ############################################
       - name: 📦 Package reports for GitHub Release
