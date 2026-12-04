@@ -45,10 +45,10 @@ describe('CompareService', () => {
 
     const [entry] = await service.loadProducts(['1234567890123'])
     expect(fetchProduct).toHaveBeenCalledWith('1234567890123')
-    expect(entry.gtin).toBe('1234567890123')
-    expect(entry.title).toBe('Brand Model X')
-    expect(entry.country?.name).toBe('France')
-    expect(entry.impactScore).toBeNull()
+    expect(entry?.gtin).toBe('1234567890123')
+    expect(entry?.title).toBe('Brand Model X')
+    expect(entry?.country?.name).toBe('France')
+    expect(entry?.impactScore).toBeNull()
   })
 
   it('detects mixed verticals', async () => {

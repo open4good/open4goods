@@ -7,14 +7,16 @@ import frFR from './fr-FR.json'
 // vue-i18n reads a bare "|" as its plural separator and would keep only the
 // first form ("Nudger"): the separator must be written as a literal.
 describe('home SEO title', () => {
+  // The app is typed for fr-FR only: the en-US fixture is compiled under that
+  // locale key, which goes through the same message parser.
   it.each([
-    ['fr-FR', "Nudger | Comparateur de prix et d'Impact Score"],
-    ['en-US', enUS.home.seo.title],
-  ])('keeps the whole title in %s', (locale, expected) => {
+    ['fr-FR', frFR, "Nudger | Comparateur de prix et d'Impact Score"],
+    ['en-US', enUS, enUS.home.seo.title],
+  ])('keeps the whole title in %s', (_locale, messages, expected) => {
     const i18n = createI18n({
       legacy: false,
-      locale,
-      messages: { 'fr-FR': frFR, 'en-US': enUS },
+      locale: 'fr-FR',
+      messages: { 'fr-FR': messages },
     })
 
     expect(String(i18n.global.t('home.seo.title'))).toBe(expected)

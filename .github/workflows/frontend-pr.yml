@@ -56,6 +56,9 @@ jobs:
         working-directory: frontend
       - run: pnpm lint
         working-directory: frontend
+      # Types of app, server, shared and nuxt.config: 0 error since GOU-3178.
+      - run: pnpm typecheck
+        working-directory: frontend
       - run: pnpm generate
         working-directory: frontend
       - run: pnpm test --run
