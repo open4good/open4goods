@@ -21,11 +21,12 @@
  *   --from                 previous prod release; defaults to the greatest `vX.Y.Z` GitHub Release below `--to`
  *                          (`gh release list`), else the previous `vX.Y.Z` tag
  *   --output               JSON file; stdout if absent
- *   --post-search-console  posts the Search Console selection to SEARCH_CONSOLE_WEBHOOK_URL, signed with
- *                          SEARCH_CONSOLE_WEBHOOK_SECRET (Paperclip `hmac_sha256`); not configured or empty = no call
+ *   --post-search-console  posts the Search Console selection to SEARCH_CONSOLE_WEBHOOK_URL with the Paperclip
+ *                          `bearer` token SEARCH_CONSOLE_WEBHOOK_SECRET; not configured or empty list = no call.
+ *                          `Idempotency-Key: search-console-<tag>` makes a rerun of the release replay the first
+ *                          issue; an `hmac_sha256` trigger would ignore that header and open a second one.
  */
 import { execFileSync } from 'node:child_process'
-import { createHmac } from 'node:crypto'
 import { appendFileSync, writeFileSync } from 'node:fs'
 import { posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -230,13 +231,6 @@ export function searchConsolePayload({ version, selected }) {
   }
 }
 
-/** Paperclip `hmac_sha256`: hex HMAC-SHA256 of `<unix seconds>.<raw body>`. */
-export function sign(secret, timestamp, body) {
-  return createHmac('sha256', secret)
-    .update(`${timestamp}.${body}`)
-    .digest('hex')
-}
-
 const git = (...args) =>
   execFileSync('git', args, { encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024 })
 
@@ -376,16 +370,14 @@ async function postSearchConsole(result) {
   const body = JSON.stringify(
     searchConsolePayload({ version: result.to, selected: live })
   )
-  const timestamp = String(Math.floor(Date.now() / 1000))
   const response = await fetch(url, {
     method: 'POST',
     body,
     signal: AbortSignal.timeout(30000),
     headers: {
       'Content-Type': 'application/json',
+      Authorization: `Bearer ${secret}`,
       'Idempotency-Key': `search-console-${result.to}`,
-      'X-Paperclip-Timestamp': timestamp,
-      'X-Paperclip-Signature': `sha256=${sign(secret, timestamp, body)}`,
     },
   })
   summary(`Webhook Search Console : HTTP ${response.status}`)

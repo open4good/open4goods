@@ -260,10 +260,13 @@ destinataires, comme IndexNow. La Search Console reçoit seulement :
   billets ou une redatation dans le passé n'envoient donc rien.
 
 La liste est plafonnée à 10 URL. Une URL qui répond 404 ou 410 en prod est
-écartée. L'étape poste ensuite la liste, signée `hmac_sha256` avec l'en-tête
-`Idempotency-Key: search-console-<tag>`, au webhook d'une routine Paperclip.
-L'agent Web la traite dans la Search Console : inspection puis "Demander
-l'indexation". Au message de quota, il reprend le lendemain les URL restantes.
+écartée. L'étape poste ensuite la liste au webhook d'une routine Paperclip. Le
+déclencheur est en mode `bearer`, et la requête porte l'en-tête
+`Idempotency-Key: search-console-<tag>` : relancer la release rejoue l'issue
+déjà créée. Un déclencheur `hmac_sha256` ignorerait cet en-tête et en ouvrirait
+une seconde. L'agent Web traite la liste dans la Search Console : inspection,
+puis "Demander l'indexation". S'il tombe sur le message de quota, il reprend le
+lendemain les URL restantes.
 
 Liste vide, ou secrets `SEARCH_CONSOLE_WEBHOOK_URL` et
 `SEARCH_CONSOLE_WEBHOOK_SECRET` absents de l'environnement `prod` : l'étape ne

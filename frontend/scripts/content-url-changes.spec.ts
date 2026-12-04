@@ -12,7 +12,6 @@ import {
   parseVertical,
   searchConsolePayload,
   selectForSearchConsole,
-  sign,
 } from './content-url-changes.mjs'
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url))
@@ -252,12 +251,5 @@ describe('content-url-changes', () => {
       count: '2',
       urls: '- https://nudger.fr/blog/a (nouvelle page, blog)\n- https://nudger.fr/tv/b (mise à jour, guide)',
     })
-  })
-
-  it('signs "<timestamp>.<body>" like Paperclip hmac_sha256', () => {
-    // printf '%s' '1764892800.{"count":"1"}' | openssl dgst -sha256 -hmac 's3cret'
-    expect(sign('s3cret', '1764892800', '{"count":"1"}')).toBe(
-      'd02680459211a7d29b11e6d879f26df2989ab5afa0f7cdbda61c74295151e816'
-    )
   })
 })
