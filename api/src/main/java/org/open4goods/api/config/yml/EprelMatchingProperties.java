@@ -2,9 +2,11 @@ package org.open4goods.api.config.yml;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
- * Switches of the EPREL matching rules of {@code EprelCompletionService} (GOU-3278, GOU-3281), bound under
+ * Switches of the EPREL matching rules of {@code EprelCompletionService} (GOU-3278 to GOU-3282), bound under
  * {@code eprel-matching} in {@code application.yml}. Each precision rule can be turned off without a revert; the
  * regression set of 70 controlled matches ({@code EprelMatchingRegressionTest}) is replayed with each switch.
  */
@@ -84,6 +86,44 @@ public class EprelMatchingProperties {
 	/** EPREL product groups whose records describe split systems, read by {@link #splitSystemReferences}. */
 	private List<String> splitSystemGroups = new ArrayList<>(List.of("airconditioners"));
 
+	/**
+	 * When true, a product left without match is matched once the colour, market or finish suffixes of the
+	 * {@link #brandReferenceSuffixes closed list of its brand} are removed (GOU-3282): {@code SM-F966BZSBEUE} gives
+	 * {@code SM-F966B} and matches {@code SM-F966B/DS}, {@code 85T8D} matches {@code 85T8DX1}. The record must be of
+	 * the catalogue brand, without brand group, and equal to a product reference once both suffixes are removed; the
+	 * product model is not replaced.
+	 */
+	private boolean referenceSuffixes = true;
+
+	/**
+	 * When true, among records of one model that differ by an EPREL suffix of the {@link #brandReferenceSuffixes
+	 * closed list}, the suffix listed first is preferred to the version order (GOU-3282): {@code -FR} before
+	 * {@code -IT} at Sharp, {@code X1} before {@code X7} at TCL.
+	 */
+	private boolean marketSuffixPreference = true;
+
+	/**
+	 * Closed list of reference suffixes per brand, read by {@link #referenceSuffixes} and
+	 * {@link #marketSuffixPreference}. Sources: GOU-3271 annex {@code analyse-echantillons} and GOU-3413 (02/12).
+	 * Setting the list in {@code application.yml} replaces these defaults entirely.
+	 */
+	private List<BrandReferenceSuffixes> brandReferenceSuffixes = new ArrayList<>(List.of(
+			// SM-F966BZSBEUE (colour then region) for the SM-F966B/DS record.
+			new BrandReferenceSuffixes(List.of("Samsung"), List.of("(?<=^SM[- ]?[A-Z]\\d{3}[A-Z])[A-Z]{6}"),
+					List.of("/DS")),
+			// 85T8DX1, 98X11KX7: X1 is the variant of the French offers (75C6KX1).
+			new BrandReferenceSuffixes(List.of("TCL"), List.of(), List.of("X1", "X2", "X7", "XB", "XC")),
+			// SBS7367-INOX, KS7254-BLANC for the SBS 7367 and KS 7254 records.
+			new BrandReferenceSuffixes(List.of("Bomann"), List.of("[- ]?(?:INOX|BLANC|NOIR|BEIGE|SILVER)"),
+					List.of()),
+			// QW-NI15I47D34X-FR, ES-NFA714BWNNA-IT: the French market first.
+			new BrandReferenceSuffixes(List.of("Sharp"), List.of(),
+					List.of("-FR", "-(?:BE|DE|EE|ES|IT|NL|PL|PT|UK)")),
+			// WPGBI 7473-20 (index) for WPgbi 7473_994866651 (article number).
+			new BrandReferenceSuffixes(List.of("Liebherr"), List.of("-2\\d"), List.of("_\\d{8,10}")),
+			// KWT 6722 IGS-1 OBSW (finish) for KWT 6722 iGS-1.
+			new BrandReferenceSuffixes(List.of("Miele"), List.of("[- ]?OBSW"), List.of())));
+
 	public boolean isShortWordEvidenceGuard() {
 		return shortWordEvidenceGuard;
 	}
@@ -162,5 +202,95 @@ public class EprelMatchingProperties {
 
 	public void setSplitSystemGroups(List<String> splitSystemGroups) {
 		this.splitSystemGroups = splitSystemGroups;
+	}
+
+	public boolean isReferenceSuffixes() {
+		return referenceSuffixes;
+	}
+
+	public void setReferenceSuffixes(boolean referenceSuffixes) {
+		this.referenceSuffixes = referenceSuffixes;
+	}
+
+	public boolean isMarketSuffixPreference() {
+		return marketSuffixPreference;
+	}
+
+	public void setMarketSuffixPreference(boolean marketSuffixPreference) {
+		this.marketSuffixPreference = marketSuffixPreference;
+	}
+
+	public List<BrandReferenceSuffixes> getBrandReferenceSuffixes() {
+		return brandReferenceSuffixes;
+	}
+
+	public void setBrandReferenceSuffixes(List<BrandReferenceSuffixes> brandReferenceSuffixes) {
+		this.brandReferenceSuffixes = brandReferenceSuffixes == null ? new ArrayList<>() : brandReferenceSuffixes;
+	}
+
+	/**
+	 * Reference suffixes of some brands, as regular expressions matched case-insensitively at the end of a trimmed
+	 * reference. One suffix is removed, and only when the rest is still a model code (letters and digits).
+	 */
+	public static class BrandReferenceSuffixes {
+
+		/** Brands of the entry, compared as whole words to the catalogue brand or the EPREL supplier. */
+		private List<String> brands = new ArrayList<>();
+
+		/** Suffixes of the catalogue references (colour, finish, index) that EPREL does not register. */
+		private List<String> catalogue = new ArrayList<>();
+
+		/** Suffixes that EPREL appends to the model (market, article number), the preferred one first. */
+		private List<String> eprel = new ArrayList<>();
+
+		public BrandReferenceSuffixes() {
+		}
+
+		public BrandReferenceSuffixes(List<String> brands, List<String> catalogue, List<String> eprel) {
+			this.brands = new ArrayList<>(brands);
+			this.catalogue = validSuffixes(catalogue);
+			this.eprel = validSuffixes(eprel);
+		}
+
+		public List<String> getBrands() {
+			return brands;
+		}
+
+		public void setBrands(List<String> brands) {
+			this.brands = brands == null ? new ArrayList<>() : brands;
+		}
+
+		public List<String> getCatalogue() {
+			return catalogue;
+		}
+
+		public void setCatalogue(List<String> catalogue) {
+			this.catalogue = validSuffixes(catalogue);
+		}
+
+		public List<String> getEprel() {
+			return eprel;
+		}
+
+		public void setEprel(List<String> eprel) {
+			this.eprel = validSuffixes(eprel);
+		}
+
+		/**
+		 * Fails the binding on a suffix that is not a regular expression on its own: a broken entry such as
+		 * {@code a)|(b} would otherwise escape the end anchor, or fail on every product.
+		 */
+		private static List<String> validSuffixes(List<String> suffixes) {
+			List<String> valid = new ArrayList<>();
+			for (String suffix : suffixes == null ? List.<String>of() : suffixes) {
+				try {
+					Pattern.compile(suffix);
+				} catch (PatternSyntaxException | NullPointerException e) {
+					throw new IllegalArgumentException("Invalid EPREL reference suffix: " + suffix, e);
+				}
+				valid.add(suffix);
+			}
+			return valid;
+		}
 	}
 }
