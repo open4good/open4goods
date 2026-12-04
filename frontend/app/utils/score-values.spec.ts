@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ProductScoreDto } from 'shared/api-client'
+import type { ProductScoreDto } from '~~/shared/api-client'
 import { extractScoreValue, resolveScoreNumericValue } from './score-values'
 
 describe('score value helpers', () => {
@@ -23,10 +23,12 @@ describe('score value helpers', () => {
       ...baseScore,
       relativ: { value: 3.3 },
     })
-    const legacyScore = resolveScoreNumericValue({
+    // Payload from before the `relativ` rename, absent from ProductScoreDto
+    const legacyPayload: ProductScoreDto & { relative: { value: number } } = {
       ...baseScore,
       relative: { value: 2.5 },
-    })
+    }
+    const legacyScore = resolveScoreNumericValue(legacyPayload)
 
     expect(relativScore).toEqual({ value: 3.3, source: 'relative' })
     expect(legacyScore).toEqual({ value: 2.5, source: 'legacyRelative' })

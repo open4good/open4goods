@@ -1,12 +1,12 @@
 import type {
   Filter,
-  FilterGroup,
   FilterRequestDto,
   NudgeToolScoreDto,
 } from '~~/shared/api-client'
 
 import type { DeepReadonly } from 'vue'
 import { mergeFiltersWithoutDuplicates } from './_subset-to-filters'
+import type { LegacyFilterGroup } from './_merge-filter-requests'
 
 export type ProductConditionChoice = 'new' | 'occasion'
 export type ProductConditionSelection = ProductConditionChoice[]
@@ -39,41 +39,45 @@ export const buildScoreFilters = (
     return []
   }
 
-  return selectedNames
-    .map(name => {
-      const matchedScore = scores.find(
-        candidate => candidate.scoreName === name
-      )
-      if (
-        matchedScore.fromPercent != undefined ||
-        matchedScore.toPercent != undefined
-      ) {
-        return {
+  return selectedNames.flatMap((name): Filter[] => {
+    const matchedScore = scores.find(candidate => candidate.scoreName === name)
+    if (!matchedScore) {
+      return []
+    }
+
+    if (
+      matchedScore.fromPercent != undefined ||
+      matchedScore.toPercent != undefined
+    ) {
+      return [
+        {
           field: `scores.${name}.ranking`,
           operator: 'rankingPercentile',
           min: matchedScore.fromPercent,
           max: matchedScore.toPercent,
-        } satisfies Filter
-      }
+        },
+      ]
+    }
 
-      if (!matchedScore?.scoreMinValue || matchedScore.disabled) {
-        return null
-      }
+    if (!matchedScore.scoreMinValue || matchedScore.disabled) {
+      return []
+    }
 
-      return {
+    return [
+      {
         field: `scores.${name}.value`,
         operator: 'range',
         min: matchedScore.scoreMinValue,
-      } satisfies Filter
-    })
-    .filter((filter): filter is Filter => Boolean(filter))
+      },
+    ]
+  })
 }
 
 export const buildNudgeFilterRequest = (
   baseFilters: Filter[],
   conditionFilter: Filter | null,
   scoreFilters: Filter[],
-  subsetFilterGroups: FilterGroup[]
+  subsetFilterGroups: LegacyFilterGroup[]
 ): FilterRequestDto => {
   const withCondition = conditionFilter
     ? mergeFiltersWithoutDuplicates(baseFilters, [conditionFilter])

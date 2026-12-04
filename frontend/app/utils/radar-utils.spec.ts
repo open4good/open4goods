@@ -8,7 +8,6 @@ describe('radar-utils', () => {
   ): Map<string, AttributeConfigDto> => {
     const map = new Map<string, AttributeConfigDto>()
     Object.entries(configs).forEach(([key, impactBetterIs]) => {
-      // @ts-expect-error - partial mock
       map.set(key, { impactBetterIs } as AttributeConfigDto)
     })
     return map

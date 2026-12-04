@@ -18,7 +18,7 @@ export const createBackendUnavailableError = (
     setResponseHeader(
       event,
       'Retry-After',
-      String(BACKEND_UNAVAILABLE_RETRY_AFTER_SECONDS)
+      BACKEND_UNAVAILABLE_RETRY_AFTER_SECONDS
     )
   }
 

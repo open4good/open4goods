@@ -13,7 +13,7 @@ const n = (value: number, options?: Intl.NumberFormatOptions) =>
 describe('resolveOfferShippingLabels', () => {
   it('affiche frais et délai quand ils sont connus', () => {
     const labels = resolveOfferShippingLabels(
-      { shippingCost: 4.99, shippingTimeDays: 3, currency: 'EUR' },
+      { shippingCost: 4.99, shippingTimeDays: 3, currency: 'EUR' as const },
       t,
       n
     )
@@ -23,7 +23,7 @@ describe('resolveOfferShippingLabels', () => {
 
   it('affiche « offerte » quand les frais valent 0', () => {
     const labels = resolveOfferShippingLabels(
-      { shippingCost: 0, currency: 'EUR' },
+      { shippingCost: 0, currency: 'EUR' as const },
       t,
       n
     )
@@ -34,7 +34,7 @@ describe('resolveOfferShippingLabels', () => {
   it("n'affiche rien quand les données sont absentes", () => {
     for (const offer of [
       {},
-      { shippingCost: null, shippingTimeDays: null, currency: 'EUR' },
+      { shippingCost: null, shippingTimeDays: null, currency: 'EUR' as const },
       { shippingCost: Number.NaN, shippingTimeDays: -1 },
       { shippingCost: 4.99 },
       undefined,

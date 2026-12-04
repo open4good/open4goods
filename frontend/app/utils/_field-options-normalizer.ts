@@ -77,6 +77,10 @@ export const deduplicateFieldMetadataList = (
     }
 
     const existing = deduplicated[currentIndex]
+    if (!existing) {
+      return
+    }
+
     const nextScore = computeFieldQualityScore(field)
     const existingScore = computeFieldQualityScore(existing)
 

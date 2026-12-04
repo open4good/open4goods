@@ -339,7 +339,7 @@ export const appendAttributeUnit = (
  * @param config attribute configuration, if known
  */
 export const resolveAttributeUnit = (
-  config: Pick<AttributeConfigDto, 'unit' | 'suffix'> | null | undefined
+  config: { unit?: string | null; suffix?: string | null } | null | undefined
 ): string | null => {
   const unit = config?.unit?.trim() || config?.suffix?.trim()
   return unit || null

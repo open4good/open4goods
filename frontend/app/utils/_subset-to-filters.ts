@@ -245,30 +245,28 @@ export const buildFilterRequestFromSubsets = (
   subsets: readonly DeepReadonly<VerticalSubsetDto>[],
   activeSubsetIds: string[]
 ): FilterRequestDto => {
-  const seen = new Set<string>()
   const groupedFilters = new Map<string, Filter[]>()
 
-  activeSubsetIds
-    .map(subsetId => subsets.find(candidate => candidate.id === subsetId))
-    .filter(
-      (subset): subset is DeepReadonly<VerticalSubsetDto> =>
-        Boolean(subset) && !seen.has(subset.id) && seen.add(subset.id)
-    )
-    .forEach(subset => {
-      const mergedClauses = mergeRangeClauses(
-        convertSubsetCriteriaToFilters(subset)
-      )
-      if (!mergedClauses.length) {
-        return
-      }
+  new Set(activeSubsetIds).forEach(subsetId => {
+    const subset = subsets.find(candidate => candidate.id === subsetId)
+    if (!subset) {
+      return
+    }
 
-      const groupKey = subset.group ?? subset.id
-      const existingClauses = groupedFilters.get(groupKey) ?? []
-      groupedFilters.set(
-        groupKey,
-        mergeFiltersWithoutDuplicates(existingClauses, mergedClauses)
-      )
-    })
+    const mergedClauses = mergeRangeClauses(
+      convertSubsetCriteriaToFilters(subset)
+    )
+    if (!mergedClauses.length) {
+      return
+    }
+
+    const groupKey = subset.group ?? subsetId
+    const existingClauses = groupedFilters.get(groupKey) ?? []
+    groupedFilters.set(
+      groupKey,
+      mergeFiltersWithoutDuplicates(existingClauses, mergedClauses)
+    )
+  })
 
   const filterGroups: FilterGroup[] = Array.from(groupedFilters.values())
     .map(clauses => ({ should: clauses }))

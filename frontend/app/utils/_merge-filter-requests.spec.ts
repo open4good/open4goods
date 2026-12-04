@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { FilterRequestDto } from '~~/shared/api-client'
+import type { FilterGroup, FilterRequestDto } from '~~/shared/api-client'
 
 import { mergeFilterRequests } from './_merge-filter-requests'
 
@@ -52,7 +52,9 @@ describe('mergeFilterRequests', () => {
   })
 
   it('deduplicates identical filter groups', () => {
-    const baseGroup = { must: [{ field: 'shared', operator: 'range', min: 2 }] }
+    const baseGroup: FilterGroup = {
+      must: [{ field: 'shared', operator: 'range', min: 2 }],
+    }
     const primary: FilterRequestDto = { filterGroups: [baseGroup] }
     const secondary: FilterRequestDto = { filterGroups: [baseGroup] }
 
