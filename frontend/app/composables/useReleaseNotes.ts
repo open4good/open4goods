@@ -1,19 +1,18 @@
 import type { ReleaseNote } from '~~/types/releases'
 
 export const useReleaseNotes = async () => {
-  const existing = useNuxtData<ReleaseNote[]>('release-notes')
   const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 
-  const hasExistingData = existing?.data.value !== undefined
-
-  const asyncData =
-    hasExistingData && existing
-      ? existing
-      : await useAsyncData<ReleaseNote[]>(
-          'release-notes',
-          () => $fetch('/api/releases', { headers: requestHeaders }),
-          { default: () => [] }
-        )
+  const asyncData = await useAsyncData<ReleaseNote[]>(
+    'release-notes',
+    () => $fetch('/api/releases', { headers: requestHeaders }),
+    {
+      default: () => [],
+      // Reuse the notes already loaded under this key instead of refetching.
+      getCachedData: (key, nuxtApp) =>
+        nuxtApp.payload.data[key] ?? nuxtApp.static.data[key],
+    }
+  )
 
   const releases = computed(() => asyncData.data.value ?? [])
   const latestRelease = computed(() => releases.value[0] ?? null)

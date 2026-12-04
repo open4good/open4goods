@@ -8,6 +8,7 @@
       :result-summary="resultSummary"
       :search-label="t('categories.navigation.hero.searchLabel')"
       :search-placeholder="t('categories.navigation.hero.searchPlaceholder')"
+      :clear-label="t('common.actions.clear')"
       :breadcrumb-aria-label="
         t('categories.navigation.hero.breadcrumbAriaLabel')
       "

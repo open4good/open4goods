@@ -57,8 +57,8 @@
         </p>
         <v-row>
           <v-col
-            v-for="dataset in datasets"
-            :key="dataset.id"
+            v-for="(dataset, index) in datasets"
+            :key="dataset.id ?? index"
             cols="12"
             sm="6"
             md="4"
