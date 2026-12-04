@@ -6,9 +6,9 @@ language: fr
 tags:
   - "Consommation responsable"
   - "Pouvoir d'achat"
-date: 2026-12-02T09:00:00Z
-updatedAt: 2026-12-02T09:00:00Z
-draft: true
+date: 2026-12-04T09:00:00Z
+updatedAt: 2026-12-04T09:00:00Z
+draft: false
 published: true
 image: /images/blog/limiter-l-impact-environnemental-de-ses-achats-de-noel/cover.png
 cover:
@@ -29,7 +29,7 @@ Au 01/12/2026, 36 % des smartphones de notre catalogue ont au moins une offre d'
 - 36 % des smartphones et 37 % des lave-linge ont une offre de seconde main ; seulement 4 % des téléviseurs.
 - Sur un échantillon de 150 smartphones, l'offre de seconde main est moins chère que la neuve dans 71 % des cas, de 11 % en médiane.
 - Dans 29 % des cas, elle n'est pas moins chère : comparez les deux avant d'acheter.
-- Selon l'ADEME, un smartphone reconditionné a un impact annuel de 64 à 87 % plus faible que le neuf, selon l'indicateur.
+- Selon l'ADEME, un smartphone reconditionné a un impact annuel de 77 à 91 % plus faible que celui d'un neuf, selon l'indicateur (hors radiations ionisantes).
 
 ## Quels cadeaux trouve-t-on en reconditionné ?
 
@@ -62,7 +62,7 @@ Le prix n'est pas le seul critère. Garantie, état de la batterie et délai de 
 
 ## Que change le reconditionné pour l'environnement ?
 
-Prolonger la vie d'un appareil évite d'en fabriquer un nouveau. Selon l'étude de l'ADEME de septembre 2022, réalisée dans le cadre de l'étude ADEME et Arcep sur le numérique, l'impact annuel d'un smartphone reconditionné est de 64 à 87 % plus faible que celui d'un neuf, selon l'indicateur ([étude ADEME, synthèse smartphones](https://librairie.ademe.fr/ged/6720/ademe_impact_environnemental_smartphone_synthese.pdf)). [The Conversation](https://theconversation.com/impact-environnemental-des-smartphones-le-reconditionne-fait-de-77-a-91-mieux-que-le-neuf-174976) la commente aussi.
+Prolonger la vie d'un appareil évite d'en fabriquer un nouveau. Selon l'étude de l'ADEME de septembre 2022, réalisée dans le cadre de l'étude ADEME et Arcep sur le numérique, l'impact annuel d'un smartphone reconditionné est de 77 à 91 % plus faible que celui d'un neuf, selon l'indicateur, hors radiations ionisantes ([étude ADEME, synthèse smartphones](https://librairie.ademe.fr/ged/6720/ademe_impact_environnemental_smartphone_synthese.pdf)). [The Conversation](https://theconversation.com/impact-environnemental-des-smartphones-le-reconditionne-fait-de-77-a-91-mieux-que-le-neuf-174976) donne les mêmes bornes.
 
 Le gain dépend du reconditionneur (l'écart entre pratiques va de 2 à 11 selon l'étude) et de la durée d'usage : plus vous gardez l'appareil, plus il est grand. Pour choisir un modèle qui dure, lisez notre guide pour [choisir un smartphone durable](https://nudger.fr/blog/comment-choisir-un-smartphone-durable).
 
