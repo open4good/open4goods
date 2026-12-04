@@ -187,7 +187,7 @@ describe('release utilities', () => {
     expect(execFileMock).toHaveBeenCalledTimes(2)
   })
 
-  it('falls back to public releases when app public is missing', async () => {
+  it('ignores the legacy public releases directory (GOU-3542)', async () => {
     await fs.rm(path.join(tempRoot, '.output'), {
       recursive: true,
       force: true,
@@ -196,19 +196,42 @@ describe('release utilities', () => {
     await fs.mkdir(publicReleasesDirectory, { recursive: true })
     gitDates.clear()
 
-    await writeReleaseNote(
-      'v1.0.3.md',
-      '2024-12-31T00:00:00.000Z',
-      '# Public newer',
-      publicReleasesDirectory
+    await fs.writeFile(
+      path.join(publicReleasesDirectory, 'v0.9.9.md'),
+      '# 🥳 Welcome to v0.9.9'
     )
 
-    const { getLatestRelease } = await import('~~/server/utils/releases')
+    const { getReleaseNotes } = await import('~~/server/utils/releases')
 
-    const latestRelease = await getLatestRelease()
+    expect(await getReleaseNotes()).toEqual([])
+  })
 
-    expect(latestRelease?.slug).toBe('v1.0.3')
-    expect(execFileMock).toHaveBeenCalledTimes(1)
+  it('returns only dated v1.x releases from the notes of the repository', async () => {
+    const frontendRoot = path.resolve(
+      path.dirname(new URL(import.meta.url).pathname),
+      '..',
+      '..'
+    )
+    await fs.rm(path.join(tempRoot, '.output'), {
+      recursive: true,
+      force: true,
+    })
+    await fs.rm(path.join(tempRoot, 'app'), { recursive: true, force: true })
+    await fs.symlink(path.join(frontendRoot, 'app'), path.join(tempRoot, 'app'))
+    gitDates.clear()
+
+    const { getReleaseNotes } = await import('~~/server/utils/releases')
+    const releases = await getReleaseNotes()
+
+    await expect(
+      fs.stat(path.join(frontendRoot, 'public', 'reports', 'releases'))
+    ).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(releases.length).toBeGreaterThan(0)
+    for (const release of releases) {
+      expect(release.name).toMatch(/^v1\.\d+\.\d+$/)
+      expect(release.publishedAt).not.toBeNull()
+    }
+    expect(releases.at(-1)?.name).toBe('v1.0.0')
   })
 
   it('refreshes the cached release notes when warming the cache', async () => {

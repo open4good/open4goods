@@ -19,10 +19,11 @@ const markdown = new MarkdownIt({
 })
 
 const PROJECT_ROOT = path.resolve(process.cwd())
+// Build output (beta, prod), then the notes written by the generator (dev). The legacy
+// `public/reports/releases` (v0.9.x notes without date) is not read (GOU-3542).
 const RELEASES_DIRECTORY_CANDIDATES = [
   path.join(PROJECT_ROOT, '.output', 'public', 'reports', 'releases'),
   path.join(PROJECT_ROOT, 'app', 'public', 'reports', 'releases'),
-  path.join(PROJECT_ROOT, 'public', 'reports', 'releases'),
 ]
 
 let cachedReleasesDirectory: string | null = null
