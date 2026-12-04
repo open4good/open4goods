@@ -14,6 +14,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -43,7 +44,10 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * <p>Definitions (document {@code cadrage-lot1} of GOU-3433):</p>
  * <ul>
  * <li>a rated product is a product of the vertical's category page ({@link SearchService#verticalProductsQuery})
- * holding {@code scores.ECOSCORE.value}, the absolute ImpactScore on the scale already displayed (0 to 20);</li>
+ * holding {@code scores.ECOSCORE.value}, the absolute ImpactScore on the scale already displayed (0 to 20), of the
+ * vertical's current methodology ({@link ProductRepository#currentImpactScoreQuery(int)}, the rule of the sitemap):
+ * a product the page shows as not rated ({@code OUTDATED_METHOD}) is left out of the count, the mean and the rank
+ * (GOU-3556);</li>
  * <li>the raw {@code BRAND} values go through {@link BrandService#resolve(String)}: values resolving to the same brand
  * (case variants, synonyms of the referential) are merged, their mean weighted by their number of products; the
  * merged raw values are kept, so that a link to the category page can filter on all of them (GOU-3501);</li>
@@ -83,7 +87,7 @@ public class BrandScoreService {
     private final ProductRepository repository;
     private final BrandService brandService;
     private final VerticalsConfigService verticalsConfigService;
-    private final Cache<String, VerticalBrandScores> cache;
+    private final Cache<CacheKey, VerticalBrandScores> cache;
 
     public BrandScoreService(SearchService searchService, ProductRepository repository, BrandService brandService,
             VerticalsConfigService verticalsConfigService, BrandsProperties properties, Ticker ticker) {
@@ -109,7 +113,10 @@ public class BrandScoreService {
         if (vertical == null) {
             return Optional.empty();
         }
-        return Optional.of(cache.get(vertical.getId(), this::compute));
+        int methodologyVersion = vertical.getImpactScoreConfig() == null ? ImpactScoreConfig.METHODOLOGY_V1
+                : vertical.getImpactScoreConfig().effectiveMethodologyVersion();
+        return Optional.of(cache.get(new CacheKey(vertical.getId(), methodologyVersion),
+                key -> compute(key.verticalId(), key.methodologyVersion())));
     }
 
     /**
@@ -130,12 +137,14 @@ public class BrandScoreService {
     /**
      * Runs the aggregation of a vertical and ranks its brands.
      *
-     * @param verticalId known vertical identifier
+     * @param verticalId         known vertical identifier
+     * @param methodologyVersion the vertical's effective ImpactScore methodology version
      * @return the vertical's brand scores
      */
-    private VerticalBrandScores compute(String verticalId) {
+    private VerticalBrandScores compute(String verticalId, int methodologyVersion) {
         Query cohort = searchService.verticalProductsQuery(verticalId);
-        Query rated = Query.of(q -> q.bool(b -> b.filter(cohort).filter(f -> f.exists(e -> e.field(SCORE_FIELD)))));
+        Query currentScore = ProductRepository.currentImpactScoreQuery(methodologyVersion);
+        Query rated = Query.of(q -> q.bool(b -> b.filter(cohort).filter(currentScore)));
         NativeQueryBuilder query = new NativeQueryBuilder()
                 .withQuery(rated)
                 .withAggregation(VERTICAL_AGG, Aggregation.of(a -> a.stats(s -> s.field(SCORE_FIELD))))
@@ -234,6 +243,16 @@ public class BrandScoreService {
 
     private static double round2(double value) {
         return Math.round(value * 100.0) / 100.0;
+    }
+
+    /**
+     * Cache key: the methodology version is part of it, so that a change of the vertical's version never serves the
+     * scores of the other one.
+     *
+     * @param verticalId         vertical identifier
+     * @param methodologyVersion effective ImpactScore methodology version
+     */
+    private record CacheKey(String verticalId, int methodologyVersion) {
     }
 
     /**

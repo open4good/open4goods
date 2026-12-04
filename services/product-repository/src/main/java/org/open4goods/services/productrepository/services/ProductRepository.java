@@ -738,12 +738,13 @@ public class ProductRepository {
 	}
 
 	/**
-	 * Products holding an impact score of the given methodology version (design section 4.2).
+	 * Products holding an impact score of the given methodology version (design section 4.2): the products a page
+	 * shows as rated. Shared by the sitemap and the brand score of the front-api (GOU-3556).
 	 *
 	 * @param methodologyVersion the vertical's effective ImpactScore methodology version
 	 * @return version 1: a score and no recorded version or version 1; otherwise a score of that version
 	 */
-	static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(int methodologyVersion) {
+	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(int methodologyVersion) {
 	    var versionField = "impactScoreMeta.methodologyVersion";
 	    var sameVersion = co.elastic.clients.elasticsearch._types.query_dsl.Query
 	        .of(q -> q.term(t -> t.field(versionField).value(methodologyVersion)));

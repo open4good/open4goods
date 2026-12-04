@@ -409,7 +409,10 @@ with GOU-3003.
 `/brands` endpoints (below) expose it.
 
 - **Rated products**: the products of the vertical's category page (`SearchService.verticalProductsQuery`: recent
-  offers, no single stale offer, `excluded=false`, canonicalised duplicates left out) holding `scores.ECOSCORE.value`.
+  offers, no single stale offer, `excluded=false`, canonicalised duplicates left out) holding `scores.ECOSCORE.value`
+  of the vertical's current methodology (`ProductRepository.currentImpactScoreQuery`, the sitemap rule: in V1 no
+  version or version 1, from V2 that version only). A product the page shows as `OUTDATED_METHOD` is left out of the
+  count, the mean and the rank (GOU-3556).
 - **One aggregation**: `terms` on `attributes.referentielAttributes.BRAND` (size 1000, above the 367 brands of every
   rated product on 03/12/2026; a truncation is logged) with `stats` of `scores.ECOSCORE.value`, plus `stats` of the
   vertical.
@@ -421,7 +424,7 @@ with GOU-3003.
   of products.
 - **Rank**: by decreasing mean rounded to two decimals; equal means share the rank and the next one is skipped
   (1, 2, 2, 4). The mean of the vertical covers every rated product, brands below the threshold included.
-- **Cache**: in memory per vertical for `front.brands.score-cache-ttl` (`BrandsProperties`, default 6 h). A failed
+- **Cache**: in memory per vertical and effective methodology version for `front.brands.score-cache-ttl` (`BrandsProperties`, default 6 h). A failed
   aggregation is not cached and reaches the caller.
 - **Never**: a brand criterion, xmeta, agency rating or `BRAND_*_SCORING` in this score; nothing is written to the
   products or the ImpactScore.

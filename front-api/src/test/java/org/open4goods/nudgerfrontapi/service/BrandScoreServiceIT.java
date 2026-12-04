@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.Score;
@@ -53,7 +54,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * product mapping. Only the rated products of the vertical's category page count (no excluded product, no product
  * without a fresh offer, no product without ImpactScore, no product of another vertical); case variants of a brand
  * merge; the threshold, the rank and the mean of the vertical come out of the aggregated sums. The raw values merged
- * into a brand find, through the category page filter, exactly its rated products (GOU-3501). Run by failsafe
+ * into a brand find, through the category page filter, exactly its rated products (GOU-3501). Only a score of the
+ * vertical's current methodology counts: a product shown as {@code OUTDATED_METHOD} is left out (GOU-3556). Run by failsafe
  * (profile {@code it}): {@code mvn -Pit verify -pl front-api -Dit.test=BrandScoreServiceIT -Dtest=NONE
  * -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
@@ -121,6 +123,16 @@ class BrandScoreServiceIT {
         products.add(product(id++, "oven", "HOTPOINT/ARISTON", 12, now));
         products.add(product(id++, "oven", "HOTPOINT/ARISTON", 12, now));
         products.add(product(id++, "oven", "Hotpoint", 15, now));
+        // Washing machines in V2: only the V2 scores count, a V1 or legacy score is shown as OUTDATED_METHOD
+        for (double score : new double[] { 10, 12, 14, 16, 18 }) {
+            products.add(methodology(product(id++, "washing-machine", "SAMSUNG", score, now), 2));
+        }
+        products.add(methodology(product(id++, "washing-machine", "SAMSUNG", 1, now), 1));
+        products.add(product(id++, "washing-machine", "SAMSUNG", 1, now));
+        // Fridges in V1: a legacy score (no version) and a V1 score count, a V2 score does not
+        products.add(product(id++, "fridge", "LIEBHERR", 10, now));
+        products.add(methodology(product(id++, "fridge", "LIEBHERR", 14, now), 1));
+        products.add(methodology(product(id++, "fridge", "LIEBHERR", 20, now), 2));
 
         operations.save(products, ProductRepository.CURRENT_INDEX);
         operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
@@ -132,10 +144,16 @@ class BrandScoreServiceIT {
         VerticalConfig dishwasher = vertical("dishwasher");
         VerticalConfig oven = vertical("oven");
         VerticalConfig airConditioner = vertical("air-conditioner");
-        when(verticalsConfigService.getConfigsWithoutDefault()).thenReturn(List.of(dishwasher, oven, airConditioner));
+        VerticalConfig washingMachine = vertical("washing-machine");
+        washingMachine.getImpactScoreConfig().setMethodologyVersionOverride(2);
+        VerticalConfig fridge = vertical("fridge");
+        when(verticalsConfigService.getConfigsWithoutDefault())
+                .thenReturn(List.of(dishwasher, oven, airConditioner, washingMachine, fridge));
         when(verticalsConfigService.getConfigById("dishwasher")).thenReturn(dishwasher);
         when(verticalsConfigService.getConfigById("oven")).thenReturn(oven);
         when(verticalsConfigService.getConfigById("air-conditioner")).thenReturn(airConditioner);
+        when(verticalsConfigService.getConfigById("washing-machine")).thenReturn(washingMachine);
+        when(verticalsConfigService.getConfigById("fridge")).thenReturn(fridge);
         ProductRepository repository = new ProductRepository(operations);
         searchService = new SearchService(repository, verticalsConfigService,
                 mock(ProductMappingService.class), mock(ApiProperties.class),
@@ -185,6 +203,21 @@ class BrandScoreServiceIT {
     }
 
     @Test
+    void onlyScoresOfTheCurrentMethodologyCount() {
+        VerticalBrandScores v2 = brandScoreService.scores("washing-machine").orElseThrow();
+        VerticalBrandScores v1 = brandScoreService.scores("fridge").orElseThrow();
+
+        // The V1 and legacy scores (1 each) would give 7 products and a mean of 10.29.
+        assertThat(v2.brands()).containsExactly(new BrandScore("SAMSUNG", 5, 14.0, 1, List.of("SAMSUNG")));
+        assertThat(v2.ratedProductCount()).isEqualTo(5);
+        assertThat(v2.verticalAverage()).isEqualTo(14.0);
+        // The V2 score (20) is not shown in a V1 vertical.
+        assertThat(v1.brands()).containsExactly(new BrandScore("LIEBHERR", 2, null, null, List.of("LIEBHERR")));
+        assertThat(v1.ratedProductCount()).isEqualTo(2);
+        assertThat(v1.verticalAverage()).isEqualTo(12.0);
+    }
+
+    @Test
     void verticalWithoutProductHasNoBrandAndNoMean() {
         VerticalBrandScores scores = brandScoreService.scores("air-conditioner").orElseThrow();
 
@@ -211,6 +244,13 @@ class BrandScoreServiceIT {
         config.setId(id);
         config.setEnabled(true);
         return config;
+    }
+
+    private static Product methodology(Product product, int methodologyVersion) {
+        ImpactScoreMeta meta = new ImpactScoreMeta();
+        meta.setMethodologyVersion(methodologyVersion);
+        product.setImpactScoreMeta(meta);
+        return product;
     }
 
     private static Product staleOffer(Product product, long now) {
