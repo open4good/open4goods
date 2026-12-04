@@ -112,8 +112,9 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 
 		// Resolve the vertical deterministically from the accumulated categories and offer names
 		String eprelGroup = data.getEprelDatas() == null ? null : data.getEprelDatas().getProductGroup();
+		String eprelApplianceType = eprelApplianceType(data);
 		VerticalConfig vertical = verticalService.getVerticalForProduct(data.getCategoriesByDatasources(),
-				data.getOfferNames(), eprelGroup);
+				data.getOfferNames(), eprelGroup, eprelApplianceType);
 
 		if (vertical != null) {
 			if (data.getVertical() != null && !vertical.getId().equals(data.getVertical())) {
@@ -122,7 +123,8 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 			}
 			data.setVertical(vertical.getId());
 			data.setGoogleTaxonomyId(vertical.getGoogleTaxonomyId());
-		} else if (verticalService.isConfirmedByEprel(verticalService.getConfigById(data.getVertical()), eprelGroup)) {
+		} else if (verticalService.isConfirmedByEprel(verticalService.getConfigById(data.getVertical()), eprelGroup,
+				eprelApplianceType)) {
 			// EPREL confirms the current vertical: category noise must not remove it
 			dedicatedLogger.warn("Keeping vertical {} for product {}: no category matches it, but EPREL group {} does",
 					data.getVertical(), data.getId(), eprelGroup);
@@ -139,6 +141,19 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 		data.setNature(data.getVertical() == null
 				? verticalService.getNatureForCategories(data.getDatasourceCategories())
 				: null);
+	}
+
+	/**
+	 * @param data the product
+	 * @return the EPREL appliance type of the product ({@code COMBI},
+	 *         {@code ONE_COMPARTMENT}...), or null without EPREL data or type
+	 */
+	static String eprelApplianceType(final Product data) {
+		if (data.getEprelDatas() == null || data.getEprelDatas().getCategorySpecificAttributes() == null) {
+			return null;
+		}
+		Object applianceType = data.getEprelDatas().getCategorySpecificAttributes().get("applianceType");
+		return applianceType == null ? null : StringUtils.trimToNull(applianceType.toString());
 	}
 
 }

@@ -74,6 +74,13 @@ public class VerticalConfig {
 	private List<String> eprelGroupNames = new ArrayList<>();
 
 	/**
+	 * EPREL appliance types ({@code categorySpecificAttributes.applianceType}, compared ignoring case) that the EPREL
+	 * group does not confirm for this vertical, for example {@code COMBI} (refrigerator-freezer) in the freezer
+	 * vertical, which shares its group with the refrigerator one (GOU-3538). Empty by default.
+	 */
+	private List<String> eprelExcludedApplianceTypes = new ArrayList<>();
+
+	/**
 	 * Brand tables mapping commercial names and part numbers to the model registered in EPREL, discovered from
 	 * classpath eprel-model-aliases/{vertical-id}/*.yml files.
 	 */
@@ -1316,6 +1323,16 @@ public class VerticalConfig {
 				.filter(name -> !name.isEmpty()).distinct().toList();
 
 		this.eprelGroupNames = new ArrayList<>(sanitizedNames);
+	}
+
+	public List<String> getEprelExcludedApplianceTypes() {
+		return eprelExcludedApplianceTypes;
+	}
+
+	public void setEprelExcludedApplianceTypes(List<String> eprelExcludedApplianceTypes) {
+		this.eprelExcludedApplianceTypes = eprelExcludedApplianceTypes == null ? new ArrayList<>()
+				: new ArrayList<>(eprelExcludedApplianceTypes.stream().filter(Objects::nonNull).map(String::trim)
+						.filter(type -> !type.isEmpty()).distinct().toList());
 	}
 
 	/**
