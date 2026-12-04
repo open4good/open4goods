@@ -4,6 +4,7 @@
     :class="[
       `category-product-card-grid--size-${normalizedSize}`,
       `category-product-card-grid--variant-${variant}`,
+      `category-product-card-grid--layout-${layout}`,
       { 'category-product-card-grid--disabled': isDisabledCategory },
     ]"
   >
@@ -13,10 +14,7 @@
         product.gtin ?? resolveCardProductName(product) ?? `product-${index}`
       "
       cols="12"
-      :sm="normalizedSize === 'small' ? 6 : 6"
-      :md="normalizedSize === 'small' ? 4 : normalizedSize === 'big' ? 4 : 6"
-      :lg="normalizedSize === 'small' ? 3 : normalizedSize === 'big' ? 4 : 4"
-      :xl="normalizedSize === 'small' ? 2 : normalizedSize === 'big' ? 4 : 3"
+      v-bind="viewportColumns"
       class="category-product-card-col"
       :style="{ animationDelay: `${Math.min(index * 60, 480)}ms` }"
     >
@@ -57,6 +55,12 @@ const props = defineProps<{
   showAttributeIcons?: boolean
   isCategoryDisabled?: boolean
   nofollowLinks?: boolean
+  /**
+   * `viewport` (default): columns follow the window breakpoints, for full-width listings.
+   * `container`: columns follow the width of the grid itself, for widgets placed in a narrow
+   * column (blog article, buying guide).
+   */
+  layout?: 'viewport' | 'container'
 }>()
 
 const { locale } = useI18n()
@@ -73,11 +77,29 @@ const normalizedSize = computed(() => {
 
 const variant = computed(() => props.variant ?? 'classic')
 const isDisabledCategory = computed(() => props.isCategoryDisabled ?? false)
+const layout = computed(() => props.layout ?? 'viewport')
+
+const viewportColumns = computed(() => {
+  if (layout.value === 'container') return {}
+  const size = normalizedSize.value
+  return {
+    sm: 6,
+    md: size === 'medium' ? 6 : 4,
+    lg: size === 'small' ? 3 : 4,
+    xl: size === 'small' ? 2 : size === 'big' ? 4 : 3,
+  }
+})
 </script>
 
 <style scoped lang="sass">
 .category-product-card-grid
   margin: 0
+
+  // Window breakpoints give 4 columns of ~120px in a 552px article column (GOU-3627).
+  // Same Vuetify column variable, set from the width of the grid: unlayered, it wins over
+  // the `vuetify-components` layer. Thresholds keep each card at least 240px wide.
+  &--layout-container
+    container-type: inline-size
 
   &--disabled
     :deep(.product-card)
@@ -86,6 +108,14 @@ const isDisabledCategory = computed(() => props.isCategoryDisabled ?? false)
 
 .category-product-card-col
   animation: card-entrance 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both
+
+@container (min-width: 504px)
+  .category-product-card-grid--layout-container > .category-product-card-col
+    --v-col-size: 6
+
+@container (min-width: 900px)
+  .category-product-card-grid--layout-container > .category-product-card-col
+    --v-col-size: 4
 
 @keyframes card-entrance
   from

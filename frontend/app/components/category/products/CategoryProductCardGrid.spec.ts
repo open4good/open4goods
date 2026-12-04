@@ -120,7 +120,14 @@ const mountGrid = async (
       plugins: [pinia, i18n, vuetify],
       stubs: {
         VRow: createStub('div'),
-        VCol: createStub('div'),
+        VCol: {
+          name: 'VCol',
+          inheritAttrs: false,
+          props: ['cols', 'sm', 'md', 'lg', 'xl'],
+          setup(_props, { slots, attrs }) {
+            return () => h('div', attrs, slots.default?.())
+          },
+        },
         ProductCard: {
           name: 'ProductCard',
           props: {
@@ -355,5 +362,40 @@ describe('CategoryProductCardGrid', () => {
     expect(impactScore.exists()).toBe(true)
     expect(impactScore.props('score')).toBe(12) // value passed directly, already on 0-20 scale
     expect(impactScore.props('max')).toBe(20)
+  })
+
+  it('follows the window breakpoints by default', async () => {
+    const wrapper = await mountGrid([buildProduct()], { size: 'small' })
+
+    expect(wrapper.classes()).toContain(
+      'category-product-card-grid--layout-viewport'
+    )
+    expect(wrapper.findComponent({ name: 'VCol' }).props()).toMatchObject({
+      cols: '12',
+      sm: 6,
+      md: 4,
+      lg: 3,
+      xl: 2,
+    })
+  })
+
+  // GOU-3627: in a 552px article column, lg=3 squeezed the cards to ~120px.
+  it('leaves the columns to the container width in container layout', async () => {
+    const wrapper = await mountGrid([buildProduct()], {
+      size: 'small',
+      layout: 'container',
+    })
+
+    expect(wrapper.classes()).toContain(
+      'category-product-card-grid--layout-container'
+    )
+    const columnProps = wrapper.findComponent({ name: 'VCol' }).props()
+    expect(columnProps.cols).toBe('12')
+    expect([
+      columnProps.sm,
+      columnProps.md,
+      columnProps.lg,
+      columnProps.xl,
+    ]).toEqual([undefined, undefined, undefined, undefined])
   })
 })
