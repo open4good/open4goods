@@ -313,17 +313,21 @@ export function buildChanges({ from, to }) {
   }
 }
 
-/** A 404 or 410 on prod means the URL is wrong or not live: never sent. Other answers are kept. */
-const isGone = async url => {
+/**
+ * HTTP status of the page on prod, with a query that bypasses the CDN cache, or null on a network error. Only
+ * reported: a 404 just after publication may be a stale cache, and a dead URL costs one click while a dropped one
+ * is lost.
+ */
+const prodStatus = async url => {
   try {
-    const response = await fetch(url, {
+    const response = await fetch(`${url}?release-check=${Date.now()}`, {
       redirect: 'manual',
       signal: AbortSignal.timeout(15000),
       headers: { 'User-Agent': 'open4goods-release-content-check/1.0' },
     })
-    return response.status === 404 || response.status === 410
+    return response.status
   } catch {
-    return false
+    return null
   }
 }
 
@@ -340,26 +344,21 @@ async function postSearchConsole(result) {
   const { selected, dropped } = selectForSearchConsole(result.changes, {
     sinceDay: result.sinceDay,
   })
-  const live = []
-  for (const change of selected) {
-    if (await isGone(change.url)) {
-      summary(`- ignorée, 404 en prod : ${change.url}`)
-    } else {
-      live.push(change)
-    }
-  }
   summary(
-    `### 🔎 Search Console (${result.from}..${result.to}) : ${live.length} URL`
+    `### 🔎 Search Console (${result.from}..${result.to}) : ${selected.length} URL`
   )
-  for (const change of live) {
-    summary(`- ${change.url} (${LABELS[change.change]})`)
+  for (const change of selected) {
+    const status = await prodStatus(change.url)
+    const warning =
+      status === 200 ? '' : ` ⚠️ HTTP ${status ?? 'injoignable'} en prod`
+    summary(`- ${change.url} (${LABELS[change.change]})${warning}`)
   }
   for (const change of dropped) {
     summary(
       `- au-delà du plafond de ${SEARCH_CONSOLE_MAX_URLS}, non envoyée : ${change.url}`
     )
   }
-  if (!live.length) {
+  if (!selected.length) {
     summary("Aucune URL à faire indexer : pas d'appel.")
     return
   }
@@ -368,7 +367,7 @@ async function postSearchConsole(result) {
     return
   }
   const body = JSON.stringify(
-    searchConsolePayload({ version: result.to, selected: live })
+    searchConsolePayload({ version: result.to, selected })
   )
   const response = await fetch(url, {
     method: 'POST',

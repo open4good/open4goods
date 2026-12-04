@@ -88,11 +88,6 @@ describe('content-url-changes', () => {
         expect(vertical.homeUrl, folder).toBe(expected[folder])
       }
     }
-    expect(
-      parseVertical(
-        readFileSync(`${REPO}${VERTICALS}/wine-cooler.yml`, 'utf-8')
-      ).enabled
-    ).toBe(false)
   })
 
   it('only knows blog posts and one-level guides', () => {

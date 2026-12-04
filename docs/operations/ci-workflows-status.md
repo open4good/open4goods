@@ -259,8 +259,11 @@ destinataires, comme IndexNow. La Search Console reçoit seulement :
   après. Une correction typographique, une signature changée sur tous les
   billets ou une redatation dans le passé n'envoient donc rien.
 
-La liste est plafonnée à 10 URL. Une URL qui répond 404 ou 410 en prod est
-écartée. L'étape poste ensuite la liste au webhook d'une routine Paperclip. Le
+La liste est plafonnée à 10 URL. Une sonde, qui contourne le cache, vérifie
+chaque URL en prod. Le résumé du run signale celles qui ne répondent pas 200,
+mais elles partent quand même : juste après la publication, un 404 peut venir
+du cache, et une URL morte ne coûte qu'un clic alors qu'une URL écartée serait
+perdue. L'étape poste ensuite la liste au webhook d'une routine Paperclip. Le
 déclencheur est en mode `bearer`, et la requête porte l'en-tête
 `Idempotency-Key: search-console-<tag>` : relancer la release rejoue l'issue
 déjà créée. Un déclencheur `hmac_sha256` ignorerait cet en-tête et en ouvrirait
