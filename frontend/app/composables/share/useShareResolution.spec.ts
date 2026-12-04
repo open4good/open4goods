@@ -4,13 +4,14 @@ import type { ShareResolutionResponseDto } from '~~/shared/api-client'
 import { useShareResolution } from './useShareResolution'
 
 describe('useShareResolution', () => {
+  const originUrl = 'https://shop.example.com/p/1'
+
   const pendingSnapshot: ShareResolutionResponseDto = {
     token: 'token-123',
     status: 'PENDING',
-    originUrl: 'https://shop.example.com/p/1',
-    startedAt: new Date().toISOString(),
+    originUrl,
+    startedAt: new Date(),
     resolvedAt: null,
-    extracted: null,
     candidates: [],
     message: null,
   }
@@ -18,15 +19,12 @@ describe('useShareResolution', () => {
   const resolvedSnapshot: ShareResolutionResponseDto = {
     ...pendingSnapshot,
     status: 'RESOLVED',
-    resolvedAt: new Date().toISOString(),
+    resolvedAt: new Date(),
     candidates: [
       {
         productId: '123',
         name: 'Test product',
-        image: null,
         ecoScore: 3.5,
-        impactScore: null,
-        bestPrice: null,
         confidence: 0.9,
       },
     ],
@@ -53,7 +51,7 @@ describe('useShareResolution', () => {
       maxDurationMs: 200,
     })
 
-    await startResolution({ url: pendingSnapshot.originUrl })
+    await startResolution({ url: originUrl })
     await nextTick()
 
     expect(status.value).toBe('PENDING')
@@ -62,7 +60,7 @@ describe('useShareResolution', () => {
     await nextTick()
 
     expect(status.value).toBe('RESOLVED')
-    expect(resolution.value?.candidates.length).toBe(1)
+    expect(resolution.value?.candidates).toHaveLength(1)
   })
 
   it('forces a timeout when the SLA budget is exceeded', async () => {
@@ -74,7 +72,7 @@ describe('useShareResolution', () => {
       maxDurationMs: 20,
     })
 
-    await startResolution({ url: pendingSnapshot.originUrl })
+    await startResolution({ url: originUrl })
     await vi.advanceTimersByTimeAsync(25)
     await nextTick()
 

@@ -22,7 +22,11 @@ definePageMeta({
 const { t } = useI18n()
 const route = useRoute()
 const { isLoggedIn, roles } = useAuth()
-const isAdmin = computed(() => isLoggedIn.value && hasAdminAccess(roles.value))
+const { editRoles } = useRuntimeConfig().public
+const isAdmin = computed(
+  () =>
+    isLoggedIn.value && hasAdminAccess(roles.value, { allowedRoles: editRoles })
+)
 
 // SEO metadata
 useHead({

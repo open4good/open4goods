@@ -17,10 +17,12 @@ describe('useProductGallery', () => {
 
     const { galleryItems } = useProductGallery(product, 'Product')
 
-    expect(galleryItems.value[0].previewUrl).toBe('/images/product.png')
-    expect(galleryItems.value[0].thumbnailUrl).toBe('/images/product.png')
-    expect(galleryItems.value[0].previewUrl).not.toContain('/_ipx/w_1200/_ipx/')
-    expect(galleryItems.value[0].previewUrl).not.toContain('/_ipx/_ipx/')
+    expect(galleryItems.value[0]?.previewUrl).toBe('/images/product.png')
+    expect(galleryItems.value[0]?.thumbnailUrl).toBe('/images/product.png')
+    expect(galleryItems.value[0]?.previewUrl).not.toContain(
+      '/_ipx/w_1200/_ipx/'
+    )
+    expect(galleryItems.value[0]?.previewUrl).not.toContain('/_ipx/_ipx/')
   })
 
   it('normalizes legacy missing-image icon paths to the public fallback image', () => {
@@ -37,6 +39,6 @@ describe('useProductGallery', () => {
 
     const { galleryItems } = useProductGallery(product, 'Product')
 
-    expect(galleryItems.value[0].originalUrl).toBe('/images/no-image.png')
+    expect(galleryItems.value[0]?.originalUrl).toBe('/images/no-image.png')
   })
 })

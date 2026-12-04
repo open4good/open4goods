@@ -14,7 +14,11 @@ definePageMeta({
 const { t } = useI18n()
 const { isLoggedIn, roles } = useAuth()
 
-if (!(isLoggedIn.value && hasAdminAccess(roles.value))) {
+const { editRoles } = useRuntimeConfig().public
+
+if (!(
+  isLoggedIn.value && hasAdminAccess(roles.value, { allowedRoles: editRoles })
+)) {
   throw createError({
     statusCode: 403,
     statusMessage: 'Forbidden',
