@@ -74,7 +74,7 @@ describe('product-jsonld', () => {
     )?.find(n => n['@type'] === 'Product')
 
     expect(productNode).toBeDefined()
-    expect(productNode!.offers.offers[0].url).toBe('https://nudger.fr/offer/1')
+    expect(productNode!.offers.offers[0]?.url).toBe('https://nudger.fr/offer/1')
   })
 
   it('omits affiliation redirects from offer URLs', () => {
@@ -116,7 +116,7 @@ describe('product-jsonld', () => {
       graph?.['@graph'] as unknown as TestProductNode[]
     )?.find(n => n['@type'] === 'Product')
 
-    expect(productNode!.offers.offers[0].priceValidUntil).toBe('2026-01-11')
+    expect(productNode!.offers.offers[0]?.priceValidUntil).toBe('2026-01-11')
   })
 
   it('sets correct itemCondition for NEW products', () => {
@@ -128,7 +128,7 @@ describe('product-jsonld', () => {
     )?.find(n => n['@type'] === 'Product')
 
     const offer = productNode!.offers.offers[0]
-    expect(offer.itemCondition).toBe('https://schema.org/NewCondition')
+    expect(offer?.itemCondition).toBe('https://schema.org/NewCondition')
   })
 
   it('sets used and refurbished itemCondition values', () => {
@@ -203,10 +203,10 @@ describe('product-jsonld', () => {
 
     expect(breadcrumbNode).toBeDefined()
     expect(breadcrumbNode!.itemListElement).toHaveLength(2)
-    expect(breadcrumbNode!.itemListElement[0].name).toBe('Home')
-    expect(breadcrumbNode!.itemListElement[0].position).toBe(1)
-    expect(breadcrumbNode!.itemListElement[1].name).toBe('Category')
-    expect(breadcrumbNode!.itemListElement[1].position).toBe(2)
+    expect(breadcrumbNode!.itemListElement[0]?.name).toBe('Home')
+    expect(breadcrumbNode!.itemListElement[0]?.position).toBe(1)
+    expect(breadcrumbNode!.itemListElement[1]?.name).toBe('Category')
+    expect(breadcrumbNode!.itemListElement[1]?.position).toBe(2)
   })
 
   it('appends punchline to description', () => {
@@ -354,9 +354,9 @@ describe('product-jsonld', () => {
     )?.find(n => n['@type'] === 'Product')
 
     const offer = productNode!.offers.offers[0]
-    expect(offer.shippingDetails?.['@type']).toBe('OfferShippingDetails')
-    expect(offer.shippingDetails?.shippingRate?.value).toBe(0)
-    expect(offer.shippingDetails?.deliveryTime?.transitTime?.minValue).toBe(3)
+    expect(offer?.shippingDetails?.['@type']).toBe('OfferShippingDetails')
+    expect(offer?.shippingDetails?.shippingRate?.value).toBe(0)
+    expect(offer?.shippingDetails?.deliveryTime?.transitTime?.minValue).toBe(3)
   })
 
   it('omits shippingDetails when shippingCost is absent', () => {
@@ -370,7 +370,9 @@ describe('product-jsonld', () => {
       }>
     )?.find(n => n['@type'] === 'Product')
 
-    expect(productNode!.offers.offers[0].shippingDetails).toBeUndefined()
+    const [offer] = productNode!.offers.offers
+    expect(offer).toBeDefined()
+    expect(offer?.shippingDetails).toBeUndefined()
   })
 
   it('never emits countryOfOrigin, even with a GS1 country', () => {
@@ -451,7 +453,7 @@ describe('product-jsonld', () => {
       }>
     )?.find(n => n['@type'] === 'Product')
 
-    expect(productNode!.offers.offers[0].availability).toBe(
+    expect(productNode!.offers.offers[0]?.availability).toBe(
       'https://schema.org/OutOfStock'
     )
   })
@@ -487,8 +489,10 @@ describe('product-jsonld', () => {
       }>
     )?.find(n => n['@type'] === 'Product')
 
-    expect(productNode!.offers.offers[0].availability).toBeUndefined()
-    expect(productNode!.offers.offers[0].priceValidUntil).toBeUndefined()
+    const [offer] = productNode!.offers.offers
+    expect(offer).toBeDefined()
+    expect(offer?.availability).toBeUndefined()
+    expect(offer?.priceValidUntil).toBeUndefined()
     // Search Console "Champ lowPrice manquant (dans offers)" is a critical
     // Product snippets issue: an unknown stock must not drop the range.
     expect(productNode!.offers.lowPrice).toBe(100)
@@ -773,7 +777,7 @@ describe('product-jsonld', () => {
       graph?.['@graph'] as unknown as TestProductNode[]
     )?.find(n => n['@type'] === 'Product')
 
-    expect(productNode!.offers.offers[0].priceValidUntil).toBe('2026-01-11')
+    expect(productNode!.offers.offers[0]?.priceValidUntil).toBe('2026-01-11')
   })
 
   it('never emits Review or Rating, and keeps the ImpactScore as additionalProperty', () => {

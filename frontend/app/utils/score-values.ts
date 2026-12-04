@@ -1,4 +1,4 @@
-import type { ProductScoreDto } from 'shared/api-client'
+import type { ProductScoreDto } from '~~/shared/api-client'
 
 export type ScoreValueSource =
   'value' | 'relative' | 'legacyRelative' | 'percent' | 'on20'

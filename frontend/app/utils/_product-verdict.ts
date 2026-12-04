@@ -60,10 +60,13 @@ export const calculateMedianPrice = (
 
   if (prices.length === 0) return null
   const mid = Math.floor(prices.length / 2)
-  if (prices.length % 2 !== 0) {
-    return prices[mid]
+  const upper = prices[mid]
+  const lower = prices[mid - 1]
+  if (upper === undefined) return null
+  if (prices.length % 2 !== 0 || lower === undefined) {
+    return upper
   }
-  return (prices[mid - 1] + prices[mid]) / 2
+  return (lower + upper) / 2
 }
 
 /** Fewest price records for a usual price, as `ProductViewMapper.MIN_HISTORY_POINTS`. */

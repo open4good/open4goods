@@ -7,7 +7,7 @@ export const capitalizeFirstLetter = (
     return ''
   }
 
-  const [first, ...rest] = Array.from(trimmed)
+  const [first = '', ...rest] = Array.from(trimmed)
 
   return `${first.toLocaleUpperCase(locale)}${rest.join('')}`
 }

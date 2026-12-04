@@ -99,11 +99,21 @@ const buildAuthorEntry = (siteOrigin: string, author: string | undefined) => {
     : { '@id': `${siteBase(siteOrigin)}#organization` }
 }
 
+type JsonLdObject = { [key: string]: JsonLdValue }
+
+/** `compactJsonLd` for an object: the result is an object or `undefined`. */
+const compactJsonLdObject = (value: JsonLdObject): JsonLdObject | undefined => {
+  const compacted = compactJsonLd(value)
+  return compacted && typeof compacted === 'object' && !Array.isArray(compacted)
+    ? compacted
+    : undefined
+}
+
 const buildBlogPostingEntry = (siteOrigin: string, post: BlogJsonLdPosting) => {
   const url = normalizeString(post.url)
   const absoluteUrl = url ? (toAbsoluteUrl(siteOrigin, url) ?? url) : undefined
 
-  return compactJsonLd({
+  return compactJsonLdObject({
     '@type': 'BlogPosting',
     '@id': absoluteUrl ? `${absoluteUrl}#blogposting` : undefined,
     headline: normalizeString(post.headline),
@@ -139,7 +149,7 @@ export const buildBlogCollectionJsonLd = (
   )
   const websiteEntry = buildWebsiteEntry(input.site)
 
-  const pageEntry = compactJsonLd({
+  const pageEntry = compactJsonLdObject({
     '@type': 'CollectionPage',
     '@id': `${input.canonicalUrl}#webpage`,
     url: input.canonicalUrl,
@@ -159,7 +169,7 @@ export const buildBlogCollectionJsonLd = (
 
   const blogPosts = input.posts
     .map(post => buildBlogPostingEntry(input.site.origin, post))
-    .filter(Boolean)
+    .filter((post): post is JsonLdObject => post !== undefined)
 
   const graphEntries = compactJsonLd([
     organizationEntry,
@@ -173,9 +183,7 @@ export const buildBlogCollectionJsonLd = (
             ? { '@id': `${input.canonicalUrl}#blog` }
             : undefined,
           hasPart: blogPosts.length
-            ? blogPosts.map(post => ({
-                '@id': (post as Record<string, JsonLdValue>)['@id'],
-              }))
+            ? blogPosts.map(post => ({ '@id': post['@id'] }))
             : undefined,
         }
       : undefined,
@@ -201,7 +209,7 @@ export const buildBlogArticleJsonLd = (
   )
   const websiteEntry = buildWebsiteEntry(input.site)
 
-  const webPageEntry = compactJsonLd({
+  const webPageEntry = compactJsonLdObject({
     '@type': 'WebPage',
     '@id': `${input.canonicalUrl}#webpage`,
     url: input.canonicalUrl,
