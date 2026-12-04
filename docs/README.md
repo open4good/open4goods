@@ -25,6 +25,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Google SSO OAuth clients](operations/google-sso-oauth-clients.md)
 - [Service secrets, beta and prod (render + restart)](operations/prod-service-secrets.md)
 - [Infrastructure secrets, beta and prod (wave 3 runbook)](operations/infra-secrets-rotation.md)
+- [Elasticsearch read access: which account reads which cluster](operations/elasticsearch-read-access.md)
 - [Frontend asset hardening](operations/frontend-asset-hardening.md)
 - [HTML edge cache (Cloudflare)](operations/html-edge-cache.md)
 - [Production log triage](operations/production-log-triage.md)
