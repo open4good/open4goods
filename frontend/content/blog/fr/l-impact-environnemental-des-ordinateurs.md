@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2024-10-31T06:52:29Z
-updatedAt: 2026-01-13T22:25:50Z
+updatedAt: 2024-10-31T06:52:29Z
 draft: false
 published: true
 image: /images/blog/l-impact-environnemental-des-ordinateurs/pexels-natri-792199.jpg

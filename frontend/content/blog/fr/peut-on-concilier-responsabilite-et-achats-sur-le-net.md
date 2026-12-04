@@ -7,7 +7,7 @@ tags:
   - "Consommation responsable"
   - "Impact environnemental"
 date: 2025-08-19T03:11:45Z
-updatedAt: 2026-01-13T22:25:54Z
+updatedAt: 2025-08-19T03:11:45Z
 draft: false
 published: true
 image: /images/blog/peut-on-concilier-responsabilite-et-achats-sur-le-net/Articles-10-.png

@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-02-20T07:29:17Z
-updatedAt: 2026-01-13T22:25:49Z
+updatedAt: 2025-02-20T07:29:17Z
 draft: false
 published: true
 image: /images/blog/impact-ecologique-d-un-lave-vaisselle/Articles.png

@@ -7,7 +7,7 @@ tags:
   - "Impact environnemental"
   - "Pouvoir d'achat"
 date: 2025-07-23T15:31:12Z
-updatedAt: 2026-01-13T22:25:46Z
+updatedAt: 2025-07-23T15:31:12Z
 draft: false
 published: true
 image: /images/blog/comment-prolonger-la-duree-de-vie-de-vos-appareils-electroniques/Articles-23-.png

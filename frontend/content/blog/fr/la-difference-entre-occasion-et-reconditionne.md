@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Pouvoir d'achat"
 date: 2026-01-25T09:09:29Z
-updatedAt: 2026-01-25T09:12:39Z
+updatedAt: 2026-01-25T09:09:29Z
 draft: false
 published: true
 image: /images/blog/la-difference-entre-occasion-et-reconditionne/Articles-7-.png

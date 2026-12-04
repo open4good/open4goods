@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-07-07T07:28:06Z
-updatedAt: 2026-01-13T22:25:46Z
+updatedAt: 2025-07-07T07:28:06Z
 draft: false
 published: true
 image: /images/blog/comment-interpreter-la-classe-energetique-d-un-appareil-electrique-ou-electronique/Articles-18-.png

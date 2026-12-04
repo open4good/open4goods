@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-01-09T04:33:49Z
-updatedAt: 2026-01-13T22:25:49Z
+updatedAt: 2025-01-09T04:33:49Z
 draft: false
 published: true
 image: /images/blog/quels-sont-les-gestes-d-un-consommateur-responsable/Articles-17-.png

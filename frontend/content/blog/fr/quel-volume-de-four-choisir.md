@@ -6,7 +6,7 @@ language: fr
 tags:
   - "fours"
 date: 2026-03-19T03:49:32Z
-updatedAt: 2026-11-30T00:00:00Z
+updatedAt: 2026-12-01T02:59:08Z
 draft: false
 published: true
 image: /images/blog/quel-volume-de-four-choisir/Articles-60-.png

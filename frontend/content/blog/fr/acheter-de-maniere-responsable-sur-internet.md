@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2024-11-15T05:07:42Z
-updatedAt: 2026-01-13T22:25:37Z
+updatedAt: 2026-11-09T09:18:07Z
 draft: false
 published: true
 image: /images/blog/acheter-de-maniere-responsable-sur-internet/pexels-cottonbro-3944405.jpg

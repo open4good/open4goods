@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-03-06T07:02:35Z
-updatedAt: 2026-01-13T22:25:56Z
+updatedAt: 2025-03-06T07:02:35Z
 draft: false
 published: true
 image: /images/blog/qu-est-ce-que-l-indice-de-durabilite/Articles-30-.png

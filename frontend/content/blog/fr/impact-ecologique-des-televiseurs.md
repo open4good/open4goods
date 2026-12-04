@@ -6,7 +6,7 @@ language: fr
 tags:
   - "tv"
 date: 2024-05-22T21:11:25Z
-updatedAt: 2026-01-13T22:25:49Z
+updatedAt: 2026-11-09T09:18:07Z
 draft: false
 published: true
 image: /images/blog/impact-ecologique-des-televiseurs/1716413022905-815.png

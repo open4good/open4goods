@@ -6,7 +6,7 @@ language: fr
 tags:
   - "IA"
 date: 2025-09-08T06:02:05Z
-updatedAt: 2026-01-13T22:25:56Z
+updatedAt: 2025-09-08T06:02:05Z
 draft: false
 published: true
 image: /images/blog/qu-est-ce-qu-une-entreprise-ai-native/Articles-18-.png

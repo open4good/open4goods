@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2024-10-11T06:21:42Z
-updatedAt: 2026-01-13T22:25:49Z
+updatedAt: 2024-10-11T06:21:42Z
 draft: false
 published: true
 image: /images/blog/impact-environnemental-de-l-electromenager/Leonardo_Kino_XL_washing_machine_idea_of_environmental_impact_2.jpg

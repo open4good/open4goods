@@ -7,7 +7,7 @@ tags:
   - "ESG"
   - "Impact environnemental"
 date: 2025-09-22T03:23:24Z
-updatedAt: 2026-01-13T22:25:56Z
+updatedAt: 2025-09-22T03:23:24Z
 draft: false
 published: true
 image: /images/blog/qu-est-ce-que-l-evaluation-extra-financiere-d-une-entreprise/Articles-25-.png

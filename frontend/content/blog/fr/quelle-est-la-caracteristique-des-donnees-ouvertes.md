@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Open Data"
 date: 2024-10-10T05:06:55Z
-updatedAt: 2026-01-13T22:25:40Z
+updatedAt: 2024-10-10T05:06:55Z
 draft: false
 published: true
 image: /images/blog/quelle-est-la-caracteristique-des-donnees-ouvertes/DALL-E-2024-10-04-10.34.08---A-blog-cover-illustration-on-the-theme-of-open-data.-The-image-features-interconnected-data-symbols-such-as-graphs-charts-and-icons-representing-tra.jpg

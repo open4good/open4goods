@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-05-16T03:53:15Z
-updatedAt: 2026-01-13T22:25:37Z
+updatedAt: 2025-05-16T03:53:15Z
 draft: false
 published: true
 image: /images/blog/quelles-sont-les-applications-de-l-analyse-du-cycle-de-vie/Articles-7-.png

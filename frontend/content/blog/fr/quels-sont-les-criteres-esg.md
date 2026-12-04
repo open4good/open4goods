@@ -6,7 +6,7 @@ language: fr
 tags:
   - "ESG"
 date: 2025-06-19T03:49:49Z
-updatedAt: 2026-01-13T22:25:56Z
+updatedAt: 2025-06-19T03:49:49Z
 draft: false
 published: true
 image: /images/blog/quels-sont-les-criteres-esg/Articles-13-.png

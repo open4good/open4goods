@@ -7,7 +7,7 @@ tags:
   - "frigos"
   - "Impact environnemental"
 date: 2026-04-24T03:47:53Z
-updatedAt: 2026-04-24T03:48:31Z
+updatedAt: 2026-04-24T03:47:53Z
 draft: false
 published: true
 image: /images/blog/peut-on-limiter-la-consommation-electrique-d-un-refrigerateur/Articles-11-.png

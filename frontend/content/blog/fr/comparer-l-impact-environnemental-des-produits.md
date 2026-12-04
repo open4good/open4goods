@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2024-09-26T09:34:12Z
-updatedAt: 2026-01-13T22:25:47Z
+updatedAt: 2026-11-09T09:18:07Z
 draft: false
 published: true
 image: /images/blog/comparer-l-impact-environnemental-des-produits/pexels-karolina-grabowska-4968391.jpg

@@ -7,7 +7,7 @@ tags:
   - "Consommation responsable"
   - "Pouvoir d'achat"
 date: 2025-08-12T03:41:24Z
-updatedAt: 2026-01-13T22:25:56Z
+updatedAt: 2026-11-09T09:18:07Z
 draft: false
 published: true
 image: /images/blog/les-bons-reflexes-a-avoir-avant-d-acheter/Articles-8-.png

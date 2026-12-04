@@ -6,7 +6,7 @@ language: fr
 tags:
   - "News"
 date: 2024-01-27T20:11:55Z
-updatedAt: 2026-01-13T22:25:53Z
+updatedAt: 2024-01-27T20:11:55Z
 draft: false
 published: true
 image: /images/blog/ouverture-du-prototype/nudger-first-blog.png

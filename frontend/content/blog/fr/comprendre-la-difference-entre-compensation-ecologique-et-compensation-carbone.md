@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Compensation environnementale"
 date: 2025-04-25T06:33:17Z
-updatedAt: 2026-01-13T22:25:48Z
+updatedAt: 2025-04-25T06:33:17Z
 draft: false
 published: true
 image: /images/blog/comprendre-la-difference-entre-compensation-ecologique-et-compensation-carbone/Articles-3-.png

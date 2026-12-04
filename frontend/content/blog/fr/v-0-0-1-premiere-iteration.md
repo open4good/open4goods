@@ -6,7 +6,7 @@ language: fr
 tags:
   - "News"
 date: 2024-05-21T12:09:00Z
-updatedAt: 2026-01-13T22:25:55Z
+updatedAt: 2024-05-21T12:09:00Z
 draft: false
 published: true
 image: /images/blog/v-0-0-1-premiere-iteration/yuka.png

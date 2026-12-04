@@ -7,7 +7,7 @@ tags:
   - "Consommation responsable"
   - "Impact environnemental"
 date: 2025-11-03T04:55:10Z
-updatedAt: 2026-01-13T22:25:56Z
+updatedAt: 2025-11-03T04:55:10Z
 draft: false
 published: true
 image: /images/blog/qu-est-ce-que-l-effet-rebond-dans-la-consommation-responsable/Articles-36-.png

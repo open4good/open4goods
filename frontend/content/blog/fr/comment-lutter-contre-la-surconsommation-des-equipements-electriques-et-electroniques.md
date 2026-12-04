@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-11-10T05:53:29Z
-updatedAt: 2026-01-13T22:25:46Z
+updatedAt: 2025-11-10T05:53:29Z
 draft: false
 published: true
 image: /images/blog/comment-lutter-contre-la-surconsommation-des-equipements-electriques-et-electroniques/Articles-38-.png
