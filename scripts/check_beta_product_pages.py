@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Check real product pages after a beta deploy: HTTP 200 and a complete Product JSON-LD (GOU-3083).
 
-For each page of ``--pages`` (default ``scripts/beta-product-pages.json``), requested on ``--base-url``
-without following redirects, the check requires:
+For each page of ``--pages`` (default ``scripts/beta-product-pages.json``), requested on ``--base-url``,
+the check requires:
 
-- HTTP 200;
+- HTTP 200, after at most three 301/308 redirects that keep the same site, the same vertical prefix
+  (``/<verticalHomeUrl>/``) and the same EAN (digits leading the last path segment): the batch
+  regenerates ``names.url.fr``, so a listed slug may drift (GOU-3604). The page then passes with a
+  "redirected to" note. Any other redirect (another EAN, another vertical, no vertical prefix, another
+  site, a loop, more than three hops, a 302/307) fails with its target in the report;
 - at least one ``<script type="application/ld+json">`` block, each one valid JSON;
 - a ``Product`` node (top level, in a list or in ``@graph``) whose ``offers`` holds an
   ``AggregateOffer`` with a numeric ``lowPrice`` and a ``priceCurrency`` (#3750: Google rejects an
@@ -33,6 +37,7 @@ import base64
 import json
 import math
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -42,11 +47,15 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin, urlsplit
 
 USER_AGENT = "open4goods-beta-product-check/1.0"
 BASIC_AUTH_ENV = "BETA_BASIC_AUTH"
 DEFAULT_PAGES = Path(__file__).resolve().parent / "beta-product-pages.json"
 JSON_LD_TYPE = "application/ld+json"
+REDIRECT_STATUSES = (301, 308)
+MAX_REDIRECTS = 3
+_EAN = re.compile(r"^(\d+)-")
 
 
 @dataclass(frozen=True)
@@ -68,6 +77,7 @@ class CheckResult:
     page: Page
     status: int | None
     problems: tuple[str, ...]
+    redirected_to: str | None = None
 
     @property
     def ok(self) -> bool:
@@ -220,16 +230,69 @@ def wait_until_ready(
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
 ) -> Response:
-    """Polls ``url`` until it answers 200, 401 (no point waiting) or ``wait_timeout`` seconds have passed."""
+    """Polls ``url`` until it answers 200, a 301/308 (checked later), 401 (no point waiting) or ``wait_timeout`` seconds have passed."""
     deadline = clock() + wait_timeout
     attempt = 0
     while True:
         attempt += 1
         response = fetch(url)
-        if response.status in (200, 401) or clock() + interval > deadline:
+        if response.status in (200, 401, *REDIRECT_STATUSES) or clock() + interval > deadline:
             return response
         print(f"Waiting for {url}: {response.status or response.error} (attempt {attempt})", flush=True)
         sleep(interval)
+
+
+def _vertical_prefix(path: str) -> str | None:
+    """``/<verticalHomeUrl>/`` of a product path, ``None`` when the path has a single segment."""
+    segments = path.split("/")
+    return f"/{segments[1]}/" if len(segments) > 2 and segments[1] else None
+
+
+def _ean(path: str) -> str | None:
+    match = _EAN.match(path.rsplit("/", 1)[-1])
+    return match.group(1) if match else None
+
+
+def redirect_problem(page: Page, base_url: str, location: str | None) -> tuple[str | None, str | None]:
+    """``(target path, None)`` when the redirect may be followed, else ``(target, reason)``."""
+    if not location:
+        return None, "redirect without Location"
+    target = urlsplit(urljoin(base_url + page.path, location))
+    base = urlsplit(base_url)
+    if (target.scheme, target.netloc) != (base.scheme, base.netloc):
+        return location, "redirect to another site"
+    path = target.path
+    full = path + (f"?{target.query}" if target.query else "")
+    prefix = _vertical_prefix(page.path)
+    if _vertical_prefix(path) is None:
+        return full, f"redirect without the vertical prefix {prefix}"
+    if not path.startswith(prefix or "/"):
+        return full, f"redirect to another vertical than {prefix}"
+    if _ean(path) != _ean(page.path):
+        return full, f"redirect to another EAN than {_ean(page.path)}"
+    return full, None
+
+
+def fetch_following(page: Page, base_url: str, fetch: Fetch) -> CheckResult:
+    """Requests the page, follows the 301/308 redirects that keep its EAN and vertical, then evaluates it."""
+    path = page.path
+    visited = {path}
+    for _hop in range(MAX_REDIRECTS + 1):
+        response = fetch(base_url + path)
+        if response.error or response.status not in REDIRECT_STATUSES:
+            result = evaluate(page, response)
+            if path == page.path:
+                return result
+            return CheckResult(page, result.status, result.problems, path)
+        target, reason = redirect_problem(page, base_url, response.location)
+        shown = target or "-"
+        if reason:
+            return CheckResult(page, response.status, (f"HTTP {response.status} -> {shown}: {reason}",))
+        if target in visited:
+            return CheckResult(page, response.status, (f"HTTP {response.status} -> {shown}: redirect loop",))
+        visited.add(target)
+        path = target
+    return CheckResult(page, response.status, (f"HTTP {response.status} -> {shown}: more than {MAX_REDIRECTS} redirects",))
 
 
 def check_pages(
@@ -241,10 +304,9 @@ def check_pages(
         if index and delay > 0:
             sleep(delay)
         try:
-            response = fetch(base_url + page.path)
+            results.append(fetch_following(page, base_url, fetch))
         except SourceRefused as error:
             return results, f"{error}; the run stops instead of retrying ({len(pages) - index} page(s) not checked)"
-        results.append(evaluate(page, response))
     return results, None
 
 
@@ -267,6 +329,19 @@ def report(base_url: str, results: list[CheckResult], stopped: str | None = None
             status = str(result.status) if result.status is not None else "-"
             lines.append(
                 f"| {result.page.vertical} | `{_cell(result.page.path)}` | {status} | {_cell('; '.join(result.problems))} |"
+            )
+    redirected = [result for result in results if result.ok and result.redirected_to]
+    if redirected:
+        lines += [
+            "",
+            f"{len(redirected)} page(s) passed after a redirect (refresh `scripts/beta-product-pages.json`):",
+            "",
+            "| Vertical | Page | Note |",
+            "| --- | --- | --- |",
+        ]
+        for result in redirected:
+            lines.append(
+                f"| {result.page.vertical} | `{_cell(result.page.path)}` | redirected to `{_cell(result.redirected_to)}` |"
             )
     return "\n".join(lines) + "\n"
 
@@ -309,7 +384,7 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None, sleep=time.s
         except SourceRefused as error:
             publish(report(base_url, [], f"{error}; the run stops instead of retrying"))
             return 1
-        if ready.status != 200:
+        if ready.status not in (200, *REDIRECT_STATUSES):
             stopped = f"{pages[0].path} not ready after {args.wait_timeout:.0f} s: {ready.status or ready.error}"
             if ready.status == 401:
                 stopped = f"HTTP 401 on {pages[0].path}: set {BASIC_AUTH_ENV} (beta basic auth)"

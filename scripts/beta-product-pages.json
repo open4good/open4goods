@@ -1,5 +1,5 @@
 {
-  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29 (freezer on 2026-12-04); path = /<verticalHomeUrl>/<names.url.fr>.",
+  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29 (freezer on 2026-12-04), slugs checked against names.url.fr on 2026-12-04; path = /<verticalHomeUrl>/<names.url.fr>.",
   "pages": [
     {
       "vertical": "air-conditioner",
