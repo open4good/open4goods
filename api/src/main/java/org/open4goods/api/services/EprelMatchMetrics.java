@@ -28,6 +28,14 @@ public class EprelMatchMetrics {
 	private static final Logger logger = LoggerFactory.getLogger(EprelMatchMetrics.class);
 
 	/**
+	 * Name of the logger of the brand equivalences accepted on an equal model (GOU-3280, GOU-3629). A child of this
+	 * class's logger, it inherits its INFO level ({@code application.yml}) and the {@code eprel-match.log} appender of
+	 * {@link org.open4goods.api.config.EprelMatchLogFile}: the lines are kept on beta and prod, where
+	 * {@code org.open4goods} is at warn, without raising any other logger.
+	 */
+	public static final String BRAND_EQUIVALENCE_LOGGER = EprelMatchMetrics.class.getName() + ".brandEquivalence";
+
+	/**
 	 * Counts of one batch.
 	 *
 	 * @param eligible products with brand, model and offer

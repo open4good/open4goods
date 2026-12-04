@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.EprelMatchingProperties;
 import org.open4goods.api.services.AggregationFacadeService;
+import org.open4goods.api.services.EprelMatchMetrics;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.model.attribute.ReferentielKey;
@@ -34,9 +35,13 @@ import org.open4goods.services.eprelservice.service.EprelSearchService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -240,6 +245,36 @@ class EprelMatchingRegressionTest {
 		Product product = complete(regressionCase, properties(p -> p.setBrandEquivalenceOnEqualModel(false)));
 
 		assertThat(product.getExternalIds().getEprel()).isNull();
+	}
+
+	/**
+	 * GOU-3629: an equivalence accepted for a placeholder brand ({@code OEM}) is logged by the brand equivalence
+	 * logger, whose lines go to {@code eprel-match.log}, with the EPREL record and the vertical.
+	 */
+	@Test
+	void acceptedEquivalenceIsLoggedForTheEprelMatchLog() {
+		RegressionCase oem = brandEquivalenceCases.stream()
+				.filter(c -> c.vertical().equals("dishwasher") && c.pick() == 44)
+				.findFirst()
+				.orElseThrow();
+		Logger metricsLogger = (Logger) LoggerFactory.getLogger(EprelMatchMetrics.class);
+		Logger brandLogger = (Logger) LoggerFactory.getLogger(EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER);
+		Level previous = metricsLogger.getLevel();
+		metricsLogger.setLevel(Level.INFO);
+		ListAppender<ILoggingEvent> events = new ListAppender<>();
+		events.start();
+		brandLogger.addAppender(events);
+		try {
+			assertThat(complete(oem, new EprelMatchingProperties()).getExternalIds().getEprel())
+					.isEqualTo(oem.expected());
+
+			assertThat(events.list).extracting(ILoggingEvent::getFormattedMessage)
+					.anyMatch(line -> line.contains(" of " + oem.expected() + " accepted for brand OEM on an equal model")
+							&& line.endsWith("vertical dishwasher"));
+		} finally {
+			brandLogger.detachAppender(events);
+			metricsLogger.setLevel(previous);
+		}
 	}
 
 	@Test

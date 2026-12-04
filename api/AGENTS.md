@@ -655,7 +655,9 @@ redémarrage, ce fichier survit aux redémarrages.
 Taux d'appariement EPREL (GOU-3418) : les lignes `eprel_match vertical=... byGtin=... byModel=...` d'`EprelMatchMetrics`
 (une par verticale en fin de batch) sont à INFO dans `application.yml` et écrites de même dans `eprel-match.log`
 (`EprelMatchLogFile`, propriété `api.batch.eprel-match-log-file`, mêmes chemin par défaut et rétention, classe
-commune `DedicatedLogFile`).
+commune `DedicatedLogFile`). Les équivalences de marque acceptées sur modèle égal (GOU-3280) y vont aussi
+(GOU-3629) : ligne `EPREL supplier ... of <n° EPREL> accepted for brand ... on an equal model, vertical ...`, écrite
+par le logger enfant `EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER`, qui hérite du niveau INFO et du fichier.
 Appariement EPREL : les règles de précision de GOU-3278 (seuil de 7 caractères sur le mot entier, `promoteModel`
 sur preuve forte seulement, variante sœur nommée par tous les titres), l'équivalence de marque sur modèle égal de
 GOU-3280 (alias, groupes industriels, marques de vendeur), les systèmes split de GOU-3279 (toutes les parties

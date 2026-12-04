@@ -21,7 +21,10 @@ import org.yaml.snakeyaml.Yaml;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 
-/** GOU-3418: eprel_match lines in eprel-match.log, at INFO despite the warn of org.open4goods on beta and prod. */
+/**
+ * GOU-3418, GOU-3629: eprel_match and brand equivalence lines in eprel-match.log, at INFO despite the warn of
+ * org.open4goods on beta and prod.
+ */
 class EprelMatchLogFileTest {
 
 	@Test
@@ -44,6 +47,34 @@ class EprelMatchLogFileTest {
 
 			String content = Files.readString(file);
 			assertTrue(content.contains("eprel_match vertical=tv eligible=3 matched=2 byGtin=1 byModel=1"), content);
+		} finally {
+			logFile.stop();
+			root.setLevel(previousRoot);
+			metricsLogger.setLevel(previous);
+		}
+	}
+
+	/** GOU-3629: the brand equivalence logger inherits the INFO level and the file of the metrics logger. */
+	@Test
+	void brandEquivalenceLinesAreWrittenToTheDedicatedFile(@TempDir Path dir) throws Exception {
+		Path file = dir.resolve("eprel-match.log");
+		Logger root = (Logger) LoggerFactory.getLogger("org.open4goods");
+		Logger metricsLogger = (Logger) LoggerFactory.getLogger(EprelMatchMetrics.class);
+		Logger brandLogger = (Logger) LoggerFactory.getLogger(EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER);
+		Level previousRoot = root.getLevel();
+		Level previous = metricsLogger.getLevel();
+		root.setLevel(Level.WARN);
+		metricsLogger.setLevel(Level.INFO);
+		EprelMatchLogFile logFile = new EprelMatchLogFile(file.toString(), "", "");
+		try {
+			logFile.start();
+			brandLogger.info("EPREL supplier {} of {} accepted for brand {} on an equal model, vertical {}", "AEG",
+					"123456", "OEM", "dishwasher");
+			logFile.stop();
+
+			String content = Files.readString(file);
+			assertTrue(content.contains("EPREL supplier AEG of 123456 accepted for brand OEM on an equal model, "
+					+ "vertical dishwasher"), content);
 		} finally {
 			logFile.stop();
 			root.setLevel(previousRoot);
