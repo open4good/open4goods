@@ -1,4 +1,4 @@
-import type { ProductDto } from '~~/shared/api-client'
+import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value)
@@ -8,7 +8,7 @@ const isFiniteNumber = (value: unknown): value is number =>
  * The ECOSCORE value from the backend is already between 0 and 20.
  */
 export const resolvePrimaryImpactScore = (
-  product: ProductDto
+  product: ProductDto | ProductCardDto
 ): number | null => {
   const value = product.scores?.scores?.ECOSCORE?.value
 

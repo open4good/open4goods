@@ -2,7 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import ProductPriceRows from './ProductPriceRows.vue'
-import type { ProductDto } from '~~/shared/api-client'
+import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import {
   AFFILIATE_LINK_REFERRER_POLICY,
   AFFILIATE_LINK_REL,
@@ -62,7 +62,7 @@ describe('ProductPriceRows', () => {
     },
   }
 
-  const mountComponent = async (product: ProductDto) => {
+  const mountComponent = async (product: ProductDto | ProductCardDto) => {
     const i18n = createI18n({
       legacy: false,
       locale: 'fr-FR',
@@ -263,6 +263,44 @@ describe('ProductPriceRows', () => {
       AFFILIATE_LINK_REFERRER_POLICY
     )
     expect(link.attributes('target')).toBe('_blank')
+  })
+
+  it('offers the other second-hand offers of a listing card', async () => {
+    const product: ProductCardDto = {
+      gtin: 123,
+      offers: {
+        offersCount: 2,
+        bestOccasionOffer: {
+          price: 80,
+          currency: 'EUR',
+          datasourceName: 'Merchant A',
+          url: 'https://a.example/offer',
+          condition: 'OCCASION',
+        },
+        offersByCondition: {
+          OCCASION: [
+            {
+              price: 80,
+              currency: 'EUR',
+              datasourceName: 'Merchant A',
+              url: 'https://a.example/offer',
+              condition: 'OCCASION',
+            },
+            {
+              price: 95,
+              currency: 'EUR',
+              datasourceName: 'Merchant B',
+              url: 'https://b.example/offer',
+              condition: 'OCCASION',
+            },
+          ],
+        },
+      },
+    }
+
+    const wrapper = await mountComponent(product)
+
+    expect(wrapper.find('.product-price-rows__more-btn').exists()).toBe(true)
   })
 
   it('tracks affiliate clicks before opening a contrib link', async () => {

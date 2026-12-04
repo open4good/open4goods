@@ -1,4 +1,4 @@
-import type { ProductDto } from '~~/shared/api-client'
+import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 
 export interface ProductImageAltOptions {
   /** Product type label (« Lave-linge »), when the caller knows it. */
@@ -17,7 +17,7 @@ const clean = (value: string | null | undefined): string =>
  * « {type} {brand} {model}, {view} ». The image file name is never used.
  */
 export const buildProductImageAlt = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   options: ProductImageAltOptions = {}
 ): string => {
   const brand = clean(product.identity?.brand)

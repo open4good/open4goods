@@ -221,6 +221,7 @@ import { useEventListener, useResizeObserver } from '@vueuse/core'
 import {
   computed,
   defineAsyncComponent,
+  type FunctionalComponent,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -236,7 +237,10 @@ import { useAnalytics } from '~/composables/useAnalytics'
 
 type VuePdfEmbedComponent = (typeof import('vue-pdf-embed'))['default']
 
-const VuePdfEmbed = defineAsyncComponent<VuePdfEmbedComponent>(async () => {
+// The server render gets an empty functional component instead of the viewer.
+const VuePdfEmbed = defineAsyncComponent<
+  VuePdfEmbedComponent | FunctionalComponent
+>(async () => {
   if (!import.meta.client && !import.meta.env?.TEST) {
     return () => null
   }

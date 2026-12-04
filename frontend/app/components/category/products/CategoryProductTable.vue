@@ -74,7 +74,7 @@ import { computed } from 'vue'
 import type {
   AttributeConfigDto,
   FieldMetadataDto,
-  ProductDto,
+  ProductCardDto,
 } from '~~/shared/api-client'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
@@ -91,7 +91,7 @@ import { resolveProductShortName } from '~/utils/_product-title-resolver'
 type AttributeCellValue = string | null
 
 interface CategoryProductTableRowBase {
-  product: ProductDto
+  product: ProductCardDto
   compare: null
   brand: string | null | undefined
   model: string | null | undefined
@@ -102,7 +102,7 @@ interface CategoryProductTableRowBase {
 
 interface CategoryProductTableRow extends CategoryProductTableRowBase {
   [key: string]:
-    AttributeCellValue | ProductDto | string | number | null | undefined
+    AttributeCellValue | ProductCardDto | string | number | null | undefined
 }
 
 interface AttributeColumn {
@@ -117,7 +117,7 @@ const ATTRIBUTE_COLUMN_PREFIX = 'attribute:'
 const attributeHeaderKey = (key: string) => `${ATTRIBUTE_COLUMN_PREFIX}${key}`
 
 const props = defineProps<{
-  products: ProductDto[]
+  products: ProductCardDto[]
   itemsPerPage: number
   popularAttributes?: AttributeConfigDto[]
   sortField?: string | null
@@ -144,7 +144,7 @@ const fieldMetadataMap = computed<Record<string, FieldMetadataDto>>(
   () => props.fieldMetadata ?? {}
 )
 
-const resolveTableProductName = (product: ProductDto) =>
+const resolveTableProductName = (product: ProductCardDto) =>
   resolveProductShortName(product, locale.value)
 
 const extractAttributeKeyFromMapping = (
@@ -356,12 +356,12 @@ const internalSortBy = computed(() => {
   ]
 })
 
-const bestPriceLabel = (product: ProductDto) => formatBestPrice(product, t, n)
-const offersCountLabel = (product: ProductDto) =>
+const bestPriceLabel = (product: ProductCardDto) => formatBestPrice(product, t, n)
+const offersCountLabel = (product: ProductCardDto) =>
   formatOffersCount(product, translatePlural)
 
 const resolveAttributeCellValue = (
-  product: ProductDto,
+  product: ProductCardDto,
   column: AttributeColumn
 ): string | null => {
   const rawValue = resolveAttributeRawValueByKey(product, column.key)

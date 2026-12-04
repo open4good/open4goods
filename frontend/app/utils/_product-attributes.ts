@@ -1,4 +1,4 @@
-import type { AttributeConfigDto, ProductDto } from '~~/shared/api-client'
+import type { AttributeConfigDto, ProductCardDto, ProductDto } from '~~/shared/api-client'
 
 type TranslateFn = (key: string, params?: Record<string, unknown>) => string
 type NumberFormatFn = (
@@ -59,7 +59,7 @@ const readValueFromIndexedAttribute = (attribute: unknown): unknown => {
 }
 
 const getValueByPath = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   path: string | undefined
 ): unknown => {
   if (!path) {
@@ -86,7 +86,7 @@ const getValueByPath = (
 }
 
 const resolveAttributeRawValue = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   key: string
 ): unknown => {
   if (!key) {
@@ -130,14 +130,14 @@ const resolveAttributeRawValue = (
 }
 
 export const resolveAttributeRawValueByKey = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   key: string
 ): unknown => {
   return resolveAttributeRawValue(product, key)
 }
 
 export const resolvePopularAttributes = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   configs: AttributeConfigDto[] | null | undefined
 ): ResolvedProductAttribute[] => {
   if (!configs?.length) {
@@ -170,7 +170,7 @@ export const resolvePopularAttributes = (
 }
 
 export const resolveRemainingAttributes = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   popularKeys: string[] = [],
   limit: number | null = 6
 ): ResolvedProductAttribute[] => {
