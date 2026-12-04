@@ -59,6 +59,11 @@ icecatTaxonomyId: -1
 eprelGroupNames:
   - refrigeratingappliances2019
 
+# The group is shared with refrigerator: a refrigerator-freezer (EPREL applianceType COMBI) does not confirm this
+# vertical, the refrigerator one does (GOU-3538, recette GOU-3508: 29 COMBI among the freezer products on 04/12/2026).
+eprelExcludedApplianceTypes:
+  - COMBI
+
 # Image: frontend/app/public/images/verticals/freezer.png (GOU-3509).
 verticalImage: https://nudger.fr/images/verticals/freezer.png
 

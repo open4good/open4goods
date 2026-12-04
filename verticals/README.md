@@ -76,6 +76,12 @@ Decision:
 Only step 4 depends on the order of the map, through the historical rule. The aggregation keeps its EPREL
 fallback: a product whose EPREL group confirms its current vertical keeps it when the vote gives nothing.
 
+"EPREL confirms a vertical" means, everywhere above: the product EPREL group is one of the vertical
+`eprelGroupNames`, and its EPREL `applianceType` (`categorySpecificAttributes`) is not one of the vertical
+`eprelExcludedApplianceTypes` (ignoring case; a product without type is confirmed by its group alone). `freezer`
+shares `refrigeratingappliances2019` with `refrigerator` and excludes `COMBI`: a refrigerator-freezer filed as a
+freezer by one merchant goes to `refrigerator` when a category matches it, and gets no vertical otherwise (GOU-3538).
+
 The vote reuses the markers of the nature (GOU-2233) without a second list, but not its
 `natureNeutralCategoryFragments`: for the nature, a PC component is not a spare part, whereas for the vote
 `INFORMATIQUE > COMPOSANT - PIECE DETACHEE > ...` is what says the product is not a phone or a fridge.
