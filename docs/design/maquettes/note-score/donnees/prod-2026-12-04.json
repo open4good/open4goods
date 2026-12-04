@@ -1,0 +1,463 @@
+{
+  "source": "Connecteur Elasticsearch en lecture (agents_readonly), index products-moustik (prod), 04/12/2026",
+  "population": "produits notes (scores.ECOSCORE.value present) avec au moins une offre (offersCount > 0)",
+  "requetes": {
+    "seuils": "range sur scores.ECOSCORE.value par vertical (terms vertical)",
+    "rang": "range sur scores.ECOSCORE.ranking (produits strictement moins bien notes) par vertical ; betterThan = ranking / (cohorte - 1), cohorte = scores.ECOSCORE.absolute.count, comme ProductMappingService ; niveaux V2 des YAML : excellent >= 0,90, bon >= 0,50, moyen >= 0,10, faible sinon"
+  },
+  "bornes_seuils": [
+    0,
+    5,
+    6,
+    6.6667,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    13.3333,
+    14,
+    15,
+    16,
+    17,
+    20.0001
+  ],
+  "verticales": {
+    "refrigerator": {
+      "libelle": "Refrigerateurs",
+      "methode": 2,
+      "n": 2475,
+      "seuils": [
+        78,
+        81,
+        25,
+        27,
+        704,
+        539,
+        307,
+        264,
+        24,
+        322,
+        2,
+        4,
+        50,
+        2,
+        41,
+        5
+      ],
+      "rang": {
+        "faible": 253,
+        "moyen": 982,
+        "bon": 991,
+        "excellent": 249
+      },
+      "cohorte": 2479,
+      "note": "cohorte du classement 2479 pour 2475 produits avec offre ; rang mesure avec 2475 (ecart de 4 produits au plus)"
+    },
+    "tv": {
+      "libelle": "Televiseurs",
+      "methode": 1,
+      "n": 2121,
+      "seuils": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        27,
+        194,
+        556,
+        1059,
+        159,
+        107,
+        16,
+        0,
+        0,
+        0
+      ],
+      "rang": {
+        "faible": 212,
+        "moyen": 848,
+        "bon": 848,
+        "excellent": 213
+      },
+      "cohorte": 2121
+    },
+    "washing-machine": {
+      "libelle": "Lave-linge",
+      "methode": 2,
+      "n": 1645,
+      "seuils": [
+        5,
+        8,
+        16,
+        2,
+        33,
+        57,
+        79,
+        97,
+        176,
+        281,
+        117,
+        260,
+        293,
+        150,
+        64,
+        7
+      ],
+      "rang": {
+        "faible": 165,
+        "moyen": 657,
+        "bon": 658,
+        "excellent": 165
+      },
+      "cohorte": 1645
+    },
+    "oven": {
+      "libelle": "Fours",
+      "methode": 2,
+      "n": 1636,
+      "seuils": [
+        9,
+        6,
+        19,
+        5,
+        60,
+        63,
+        116,
+        194,
+        138,
+        371,
+        60,
+        162,
+        146,
+        182,
+        70,
+        35
+      ],
+      "rang": {
+        "faible": 164,
+        "moyen": 654,
+        "bon": 654,
+        "excellent": 164
+      },
+      "cohorte": 1636
+    },
+    "smartphones": {
+      "libelle": "Smartphones",
+      "methode": 2,
+      "n": 1404,
+      "seuils": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        4,
+        199,
+        408,
+        147,
+        242,
+        148,
+        97,
+        80,
+        60,
+        10,
+        8
+      ],
+      "rang": {
+        "faible": 161,
+        "moyen": 552,
+        "bon": 551,
+        "excellent": 140
+      },
+      "cohorte": 1404
+    },
+    "dishwasher": {
+      "libelle": "Lave-vaisselle",
+      "methode": 2,
+      "n": 1123,
+      "seuils": [
+        61,
+        99,
+        45,
+        29,
+        81,
+        99,
+        101,
+        121,
+        106,
+        58,
+        35,
+        77,
+        33,
+        128,
+        43,
+        7
+      ],
+      "rang": {
+        "faible": 113,
+        "moyen": 448,
+        "bon": 449,
+        "excellent": 113
+      },
+      "cohorte": 1123
+    },
+    "freezer": {
+      "libelle": "Congelateurs",
+      "methode": 2,
+      "n": 436,
+      "seuils": [
+        5,
+        6,
+        4,
+        3,
+        23,
+        51,
+        78,
+        84,
+        94,
+        48,
+        8,
+        17,
+        12,
+        2,
+        1,
+        0
+      ],
+      "rang": {
+        "faible": 44,
+        "moyen": 174,
+        "bon": 174,
+        "excellent": 44
+      },
+      "cohorte": 436
+    },
+    "wine-cooler": {
+      "libelle": "Caves a vin",
+      "methode": 2,
+      "n": 373,
+      "seuils": [
+        90,
+        72,
+        39,
+        25,
+        42,
+        62,
+        20,
+        13,
+        8,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "rang": {
+        "faible": 37,
+        "moyen": 145,
+        "bon": 157,
+        "excellent": 34
+      },
+      "note": "cohorte du classement : 464 produits notes au dernier batch, dont 373 ont encore une offre ; rang mesure avec ce denominateur, comme l'API",
+      "cohorte": 464
+    },
+    "air-conditioner": {
+      "libelle": "Climatiseurs",
+      "methode": 2,
+      "n": 51,
+      "seuils": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        1,
+        1,
+        4,
+        2,
+        3,
+        2,
+        4,
+        19,
+        1,
+        10
+      ],
+      "rang": {
+        "faible": 5,
+        "moyen": 35,
+        "bon": 11,
+        "excellent": 0
+      },
+      "note": "moins de 100 produits notes (minRatedForPositionLabel) : aucun niveau V2 expose aujourd'hui",
+      "cohorte": 51
+    }
+  },
+  "produits": [
+    {
+      "gtin": "8718863036853",
+      "vertical": "tv",
+      "nom": "PHILIPS 32PFS6908/12",
+      "url": "https://nudger.fr/televiseurs/8718863036853-television-philips-32pfs690812-2023",
+      "note": 14.232,
+      "ranking": 2111,
+      "classe": "F",
+      "reparabilite": 9.0,
+      "durabilite": 5.9,
+      "prix": 475.95,
+      "offres": 6,
+      "etats": [
+        "NEW"
+      ],
+      "methode": 1
+    },
+    {
+      "gtin": "8806097967187",
+      "vertical": "tv",
+      "nom": "SAMSUNG TU55U7005HU",
+      "url": "https://nudger.fr/televiseurs/8806097967187-tv-uhd-4k-55-samsung-55u7005f",
+      "note": 12.258,
+      "ranking": 1082,
+      "classe": "F",
+      "reparabilite": null,
+      "durabilite": null,
+      "prix": 389.0,
+      "offres": 5,
+      "etats": [
+        "NEW"
+      ],
+      "methode": 1
+    },
+    {
+      "gtin": "8806097895534",
+      "vertical": "tv",
+      "nom": "SAMSUNG TQ98Q7FAAU",
+      "url": "https://nudger.fr/televiseurs/8806097895534-televiseur-samsung-tq98q7faau-23",
+      "note": 9.955,
+      "ranking": 25,
+      "classe": "G",
+      "reparabilite": null,
+      "durabilite": null,
+      "prix": 1619.0,
+      "offres": 9,
+      "etats": [
+        "NEW"
+      ],
+      "methode": 1
+    },
+    {
+      "gtin": "8806096057704",
+      "vertical": "washing-machine",
+      "nom": "LG F14X71WHST",
+      "url": "https://nudger.fr/lave-linges/8806096057704-lave-linge-lg-f14x71whst",
+      "note": 16.259,
+      "ranking": 1600,
+      "classe": "A",
+      "reparabilite": 9.6,
+      "durabilite": 9.3,
+      "prix": 679.0,
+      "offres": 9,
+      "etats": [
+        "NEW",
+        "OCCASION"
+      ],
+      "methode": 2
+    },
+    {
+      "gtin": "4242005451739",
+      "vertical": "washing-machine",
+      "nom": "BOSCH WUU28T69FR",
+      "url": "https://nudger.fr/lave-linges/4242005451739-lave-linge-bosch-1400trsmin",
+      "note": 13.185,
+      "ranking": 812,
+      "classe": "A",
+      "reparabilite": null,
+      "durabilite": null,
+      "prix": 486.99,
+      "offres": 7,
+      "etats": [
+        "NEW"
+      ],
+      "methode": 2
+    },
+    {
+      "gtin": "8806098652136",
+      "vertical": "washing-machine",
+      "nom": "LG F51P12WH",
+      "url": "https://nudger.fr/lave-linges/8806098652136-machine-a-laver-lg-f51p12wh",
+      "note": 5.806,
+      "ranking": 9,
+      "classe": "E",
+      "reparabilite": 9.5,
+      "durabilite": null,
+      "prix": 699.0,
+      "offres": 9,
+      "etats": [
+        "NEW"
+      ],
+      "methode": 2
+    },
+    {
+      "gtin": "4242005483068",
+      "vertical": "dishwasher",
+      "nom": "BOSCH SMU4ECS28E",
+      "url": "https://nudger.fr/lave-vaisselles/4242005483068-lave-vaisselles-bosch-smu4ecs28e",
+      "note": 16.175,
+      "ranking": 1094,
+      "classe": "A",
+      "reparabilite": 9.4,
+      "durabilite": null,
+      "prix": 725.22,
+      "offres": 4,
+      "etats": [
+        "NEW"
+      ],
+      "methode": 2
+    },
+    {
+      "gtin": "7333394145372",
+      "vertical": "dishwasher",
+      "nom": "ELECTROLUX E62LB200S",
+      "url": "https://nudger.fr/lave-vaisselles/7333394145372-lave-vaisselle-electrolux-e62lb200s",
+      "note": 12.949,
+      "ranking": 794,
+      "classe": "B",
+      "reparabilite": null,
+      "durabilite": null,
+      "prix": 468.99,
+      "offres": 3,
+      "etats": [
+        "OCCASION",
+        "NEW"
+      ],
+      "methode": 2
+    },
+    {
+      "gtin": "5906006943691",
+      "vertical": "dishwasher",
+      "nom": "BRANDT FADP1302",
+      "url": "https://nudger.fr/lave-vaisselles/5906006943691-lave-vaisselle-brandt-fadp1302",
+      "note": 4.39,
+      "ranking": 24,
+      "classe": "E",
+      "reparabilite": null,
+      "durabilite": null,
+      "prix": 299.99,
+      "offres": 8,
+      "etats": [
+        "NEW"
+      ],
+      "methode": 2
+    }
+  ],
+  "remarques": [
+    "Les indices de reparabilite et de durabilite des televiseurs Samsung (7,32 et 7,36, identiques sur des centaines de references) sont des valeurs de categorie, pas des valeurs du produit : ils ne sont pas montres (absence differente de zero).",
+    "URL des produits verifiees (HTTP 200) le 04/12/2026 pour /televiseurs/, /lave-linges/ et /lave-vaisselles/."
+  ]
+}
