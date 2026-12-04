@@ -397,8 +397,9 @@ The same flag serves the guide drafts, see [Guide drafts](#guide-drafts).
 
 - `date` is the first publication and never changes.
 - `updatedAt` is the last significant change of the article: body text
-  (sentences, headings, tables, figures), `title` or `description`. A post
-  never changed since its publication has `updatedAt` equal to `date`.
+  (sentences, headings, tables, figures), `title` or `description`. Publishing
+  a rewrite reviewed as a draft counts: the new text goes public that day. A
+  post never changed since its publication has `updatedAt` equal to `date`.
 - `updatedAt` does not move for the author, tags, cover, image alt text or
   file moves, a directive or widget syntax migration (`::key-takeaways`,
   `::nudger-assistant`), or any tool that rewrites many posts at once.
