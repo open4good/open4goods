@@ -1,8 +1,8 @@
 # Unique identifier for this vertical, equal to the configuration file name.
 id: freezer
 
-# Hidden launch (GOU-2631, PR 1): the vertical is not rendered in the UI, sitemap and search until it is enabled.
-enabled: false
+# Opened by GOU-3541 after the QA acceptance (GOU-3508).
+enabled: true
 
 referentials:
   googleTaxonomy:
@@ -48,9 +48,9 @@ parsers:
       max: 90.0
 
 # Source: Google product taxonomy en-US, id 681 (see referentials).
-# Kept commented while enabled: false. GoogleTaxonomyService.updateCategoryWithVertical marks the taxonomy node for
-# every vertical, disabled ones included, so /categories would list a hidden vertical. Uncomment at activation.
-# googleTaxonomyId: 681
+# Set at the opening (GOU-3541): GoogleTaxonomyService.updateCategoryWithVertical marks this taxonomy node, so
+# /categories lists the vertical.
+googleTaxonomyId: 681
 
 # Unknown
 icecatTaxonomyId: -1
@@ -127,7 +127,8 @@ i18n:
     verticalMetaDescription: "Compare freezers by price, volume, kWh per year and Impact Score out of 20 to choose an efficient, durable model."
     verticalHomeDescription: "Compare upright, chest and drawer freezers by environmental impact, net capacity, energy class, noise and price. Find the models using the least electricity (kWh per year) to keep your food frozen."
 
-# Provisoire, recalcul en PR 2 (buckets and filters, after the first batch measurement).
+# Parser bounds measured on products-moustik on 2026-12-03 (GOU-3509, see parsers). Price on 2026-12-04:
+# 904 freezer products with an offer, p1 122, p50 647, p99 6506 EUR; the buckets below are kept.
 aggregationConfiguration:
   "scores.CLASSE_ENERGY.value":
     interval: 1
@@ -180,7 +181,7 @@ attributesConfig:
 # recorded, so they go under `all`, the only datasource-independent key that VerticalsConfigService reads.
 # GOU-3080 (29/11/2026): real freezer labels of other merchants added, count = products with an offer and no
 # vertical (products-moustik). Excluded on purpose: mixed or generic labels, facades, parts, professional equipment.
-# The 219 products already in refrigerator move in PR 2.
+# The 219 products already in refrigerator stay there (decision of 2026-12-03): no product URL changes.
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:
