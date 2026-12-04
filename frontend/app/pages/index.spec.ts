@@ -267,7 +267,7 @@ const selectPluralForm = (template: string, count?: number) => {
 
   const [singular, plural] = template.split('|').map(part => part.trim())
 
-  return count <= 1 ? singular : plural
+  return (count <= 1 ? singular : plural) ?? template
 }
 
 const translate = (

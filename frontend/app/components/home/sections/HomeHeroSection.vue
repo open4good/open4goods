@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DeepReadonly } from 'vue'
 import { computed, nextTick, onMounted, ref, toRefs, watch } from 'vue'
 import { useTheme } from 'vuetify'
 import NudgeToolWizard from '~/components/nudge-tool/NudgeToolWizard.vue'
@@ -23,7 +24,7 @@ const heroReadyFallbackDelayMs = 900
 const props = defineProps<{
   searchQuery: string
   minSuggestionQueryLength: number
-  verticals?: VerticalConfigDto[]
+  verticals?: readonly DeepReadonly<VerticalConfigDto>[]
   heroImageLight?: string
   heroImageDark?: string
   partnersCount?: number
