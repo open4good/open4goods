@@ -7,7 +7,10 @@ import { requireAdminAccess, verifyAccessToken } from './auth'
 const getCookieMock = vi.hoisted(() => vi.fn())
 const createErrorMock = vi.hoisted(() => vi.fn())
 const runtimeConfig = vi.hoisted(() => ({
-  public: { tokenCookieName: 'access_token' },
+  public: {
+    tokenCookieName: 'access_token',
+    editRoles: undefined as string[] | undefined,
+  },
   jwtSecret: '',
 }))
 
@@ -99,6 +102,7 @@ describe('requireAdminAccess', () => {
         Object.assign(new Error(input.statusMessage), input)
     )
     runtimeConfig.jwtSecret = ''
+    runtimeConfig.public.editRoles = undefined
     delete process.env.FRONT_SECURITY_JWT_SECRET
   })
 
@@ -140,6 +144,20 @@ describe('requireAdminAccess', () => {
     expect(() =>
       requireAdminAccess(event, { cookieName: COOKIE_NAME, secret: SECRET })
     ).not.toThrow()
+  })
+
+  it('applies the editor roles of the runtime config instead of the defaults', () => {
+    runtimeConfig.public.editRoles = ['CONTENT_EDITOR']
+
+    getCookieMock.mockReturnValue(sign({ roles: ['content_editor'], exp: futureExp() }))
+    expect(() =>
+      requireAdminAccess(event, { cookieName: COOKIE_NAME, secret: SECRET })
+    ).not.toThrow()
+
+    getCookieMock.mockReturnValue(sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() }))
+    expect(() =>
+      requireAdminAccess(event, { cookieName: COOKIE_NAME, secret: SECRET })
+    ).toThrow(expect.objectContaining({ statusCode: 403 }))
   })
 
   it('throws 500 when no secret is configured anywhere (runtime config nor env)', () => {

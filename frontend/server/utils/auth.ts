@@ -108,7 +108,11 @@ export const requireAdminAccess = (
     })
   }
 
-  if (!hasAdminAccess(payload.roles)) {
+  if (
+    !hasAdminAccess(payload.roles, {
+      allowedRoles: config.public.editRoles,
+    })
+  ) {
     throw createError({
       statusCode: 403,
       statusMessage: 'Forbidden',

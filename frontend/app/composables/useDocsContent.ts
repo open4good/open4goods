@@ -1,3 +1,4 @@
+import type { DocsCollectionItem } from '@nuxt/content'
 import { computed } from 'vue'
 
 import { isContentDraftsFlagEnabled } from '~~/shared/utils/content-drafts'
@@ -186,6 +187,10 @@ export const resolveLegacyGuideRedirectPath = ({
   }
 
   const [, locale, guideSlug] = legacyMatch
+  if (!guideSlug) {
+    return null
+  }
+
   const movedDocPath = movedDocPaths.find(path => {
     const normalizedPath = sanitizePathInput(path)
     return (
@@ -204,6 +209,16 @@ export const resolveLegacyGuideRedirectPath = ({
 
   return resolvePublicGuidePath({ categorySlug, guideSlug })
 }
+
+type DocsQuery = ReturnType<typeof queryCollection<'docs'>>
+export type DocsField = keyof DocsCollectionItem
+
+/**
+ * Narrows a docs query to `fields`. Nuxt Content's `select` takes the fields as rest
+ * arguments: an array passed as is became one `"a,b"` column.
+ */
+export const selectDocsFields = (query: DocsQuery, fields?: DocsField[]) =>
+  fields && fields.length > 0 ? query.select(...fields) : query
 
 /** Drafts are listed by the dev server only. */
 const isDraftAllowed = () => import.meta.dev
@@ -309,7 +324,7 @@ export const useDocsContent = () => {
   }: {
     path: string
     locale?: DocsLocale
-    fields?: string[]
+    fields?: DocsField[]
   }) => {
     if (!isAllowedPath(path)) {
       return null
@@ -326,10 +341,8 @@ export const useDocsContent = () => {
       }
 
       const query = queryCollection('docs').where('path', '=', path)
-      const resolvedQuery =
-        fields && fields.length > 0 ? query.select(fields) : query
 
-      return resolvedQuery.first() as Promise<DocsDoc | null>
+      return selectDocsFields(query, fields).first() as Promise<DocsDoc | null>
     }
 
     const doc = await withDocsQueryFallback(loadDoc, null)

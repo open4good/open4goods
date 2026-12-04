@@ -63,7 +63,7 @@ export const useShareResolution = (options: UseShareResolutionOptions = {}) => {
           ? {
               ...resolution.value,
               status: 'TIMEOUT',
-              resolvedAt: new Date().toISOString(),
+              resolvedAt: new Date(),
             }
           : null
         pausePolling()
@@ -121,7 +121,7 @@ export const useShareResolution = (options: UseShareResolutionOptions = {}) => {
       )
 
       resolution.value = response
-      token.value = response.token
+      token.value = response.token ?? null
       startedAt = Date.now()
       elapsedMs.value = 0
 

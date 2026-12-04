@@ -64,11 +64,9 @@ const mergeCriteria = (
   })
 }
 
-const normalizeVerticalLabel = (vertical: VerticalConfigDto) =>
-  vertical.verticalHomeTitle?.trim() ||
-  vertical.verticalMetaTitle?.trim() ||
-  vertical.id ||
-  ''
+const normalizeVerticalLabel = (
+  vertical: Pick<VerticalConfigDto, 'id' | 'verticalHomeTitle'>
+) => vertical.verticalHomeTitle?.trim() || vertical.id || ''
 
 export const useImpactScoreCriteria = () => {
   const { categories, fetchCategories, fetchCategoryById } = useCategories()

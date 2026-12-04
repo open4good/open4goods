@@ -673,7 +673,12 @@ const { trackFilterChange, trackSortUsage } = useAnalytics()
 
 type FilterChangeOverrides = Partial<Parameters<typeof trackFilterChange>[0]>
 
-const isAdmin = computed(() => isLoggedIn.value && hasAdminAccess(roles.value))
+const { editRoles } = useRuntimeConfig().public
+const isAdmin = computed(
+  () =>
+    isLoggedIn.value &&
+    hasAdminAccess(roles.value, { allowedRoles: editRoles })
+)
 const ADMIN_EXCLUDED_FIELD = 'excludedCauses'
 
 const adminFilterFields = computed<FieldMetadataDto[]>(() => {

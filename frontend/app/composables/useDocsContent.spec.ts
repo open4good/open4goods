@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   getLanguageTags,
@@ -9,6 +9,7 @@ import {
   resolveGuideDocPath,
   resolveLegacyGuideRedirectPath,
   resolvePublicGuidePath,
+  selectDocsFields,
 } from '~/composables/useDocsContent'
 
 describe('useDocsContent helpers', () => {
@@ -128,5 +129,36 @@ describe('useDocsContent helpers', () => {
     expect(
       isDocVisibleForLocale(unpublished, 'fr', { includeDrafts: true })
     ).toBe(false)
+  })
+})
+
+describe('selectDocsFields', () => {
+  const createQuery = () => {
+    const query = { select: vi.fn() }
+    query.select.mockReturnValue(query)
+    return query
+  }
+
+  it('passes each field as its own select argument', () => {
+    const query = createQuery()
+
+    selectDocsFields(
+      query as unknown as Parameters<typeof selectDocsFields>[0],
+      ['path', 'title']
+    )
+
+    expect(query.select).toHaveBeenCalledWith('path', 'title')
+  })
+
+  it('keeps the whole document when no field is requested', () => {
+    const query = createQuery()
+
+    const result = selectDocsFields(
+      query as unknown as Parameters<typeof selectDocsFields>[0],
+      []
+    )
+
+    expect(query.select).not.toHaveBeenCalled()
+    expect(result).toBe(query)
   })
 })
