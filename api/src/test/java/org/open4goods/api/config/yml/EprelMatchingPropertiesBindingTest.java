@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 /**
- * Shows that each EPREL matching rule of GOU-3278, GOU-3279 and GOU-3281 is on by default and is turned off by its switch under
+ * Shows that each EPREL matching rule of GOU-3278, GOU-3279, GOU-3281 and GOU-3282 is on by default and is turned off by its switch under
  * {@code eprel-matching} in {@code application.yml}, without a revert.
  */
 class EprelMatchingPropertiesBindingTest {
@@ -40,6 +40,13 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.getSplitSystemGroups()).containsExactly("airconditioners");
             assertThat(matching.isSameBrandNumericModel()).isTrue();
             assertThat(matching.isEmbeddedReferenceModel()).isTrue();
+            assertThat(matching.isReferenceSuffixes()).isTrue();
+            assertThat(matching.isMarketSuffixPreference()).isTrue();
+            assertThat(matching.getBrandReferenceSuffixes())
+                    .anySatisfy(entry -> {
+                        assertThat(entry.getBrands()).containsExactly("Sharp");
+                        assertThat(entry.getEprel()).startsWith("-FR");
+                    });
         }
     }
 
@@ -58,6 +65,12 @@ class EprelMatchingPropertiesBindingTest {
                   split-system-references: false
                   same-brand-numeric-model: false
                   embedded-reference-model: false
+                  reference-suffixes: false
+                  market-suffix-preference: false
+                  brand-reference-suffixes:
+                    - brands: [De Dietrich]
+                      catalogue: ["[- ]?BLANC"]
+                      eprel: ["-FR", "-IT"]
                 """)) {
             EprelMatchingProperties matching = context.getBean(ApiProperties.class).getEprelMatching();
             assertThat(matching.isShortWordEvidenceGuard()).isFalse();
@@ -69,6 +82,13 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isSplitSystemReferences()).isFalse();
             assertThat(matching.isSameBrandNumericModel()).isFalse();
             assertThat(matching.isEmbeddedReferenceModel()).isFalse();
+            assertThat(matching.isReferenceSuffixes()).isFalse();
+            assertThat(matching.isMarketSuffixPreference()).isFalse();
+            assertThat(matching.getBrandReferenceSuffixes()).singleElement().satisfies(entry -> {
+                assertThat(entry.getBrands()).containsExactly("De Dietrich");
+                assertThat(entry.getCatalogue()).containsExactly("[- ]?BLANC");
+                assertThat(entry.getEprel()).containsExactly("-FR", "-IT");
+            });
         }
     }
 

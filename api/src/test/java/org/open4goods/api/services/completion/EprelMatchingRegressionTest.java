@@ -53,8 +53,9 @@ import tools.jackson.databind.json.JsonMapper;
  * <li>with every matching switch off, the set reproduces the EPREL number observed in production on 30/11/2026,
  * the four wrong matches included: the frozen data are faithful;</li>
  * <li>with the switches of {@code application.yml}, every case gives its expected outcome: the 63 correct and the
- * 3 doubtful matches keep their number, the wrong ones get the right record or are rejected, and a wrong match a
- * later lever must fix ({@code pendingLever}) keeps its observed number until then;</li>
+ * doubtful matches keep their number, but for a documented more exact record ({@code revisedBy}: the French Sharp
+ * record of GOU-3282), the wrong ones get the right record or are rejected, and a wrong match a later lever must fix
+ * ({@code pendingLever}) keeps its observed number until then;</li>
  * <li>each switch alone changes no correct match, but for a documented more exact record ({@code revisedBy}).</li>
  * </ul>
  */
@@ -136,7 +137,9 @@ class EprelMatchingRegressionTest {
 		assertThat(cases).filteredOn(c -> "correct".equals(c.verdict()) && c.revisedBy() == null)
 				.hasSize(62)
 				.allSatisfy(c -> assertThat(c.expected()).isEqualTo(c.observed()));
-		assertThat(cases).filteredOn(c -> c.revisedBy() != null).extracting(RegressionCase::pick).containsExactly(3);
+		assertThat(cases).filteredOn(c -> c.revisedBy() != null)
+				.extracting(c -> c.vertical() + " #" + c.pick())
+				.containsExactly("washing-machine #7", "air-conditioner #3");
 		assertThat(cases).allSatisfy(c -> assertThat(c.candidates())
 				.allSatisfy(number -> assertThat(records).containsKey(number)));
 	}
@@ -308,7 +311,9 @@ class EprelMatchingRegressionTest {
 			p -> p.setBrandEquivalenceOnEqualModel(false),
 			p -> p.setSplitSystemReferences(false),
 			p -> p.setSameBrandNumericModel(false),
-			p -> p.setEmbeddedReferenceModel(false));
+			p -> p.setEmbeddedReferenceModel(false),
+			p -> p.setReferenceSuffixes(false),
+			p -> p.setMarketSuffixPreference(false));
 
 	private static EprelMatchingProperties properties(Consumer<EprelMatchingProperties> customizer) {
 		EprelMatchingProperties properties = new EprelMatchingProperties();

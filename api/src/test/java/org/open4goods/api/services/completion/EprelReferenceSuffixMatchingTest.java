@@ -1,0 +1,365 @@
+package org.open4goods.api.services.completion;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.config.yml.EprelMatchingProperties;
+import org.open4goods.api.services.AggregationFacadeService;
+import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
+import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.eprel.EprelProduct;
+import org.open4goods.model.product.Product;
+import org.open4goods.model.util.ProductModelCandidateHelper;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.eprelservice.config.EprelServiceProperties;
+import org.open4goods.services.eprelservice.service.EprelSearchService;
+import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.verticals.VerticalsConfigService;
+
+import ch.qos.logback.classic.Level;
+
+/**
+ * Cases of the EPREL lever 2 (GOU-3282): references matched once the colour, market or finish suffixes of the closed
+ * list of their brand are removed, and the suffix listed first preferred among the records of one model.
+ *
+ * <p>Catalogue inputs come from the GOU-3271 annex {@code analyse-echantillons} and from GOU-3413 (02/12/2026).
+ * EPREL records 2284559, 2526633, 2545342, 2496696, 2188815 and 2499377 are read from the public EPREL API on
+ * 04/12/2026; the records marked synthetic give the siblings the analyses name without number. The search emulates
+ * the tiers of {@link EprelSearchService#search(String, List, Collection)} on the lowercase keyword
+ * {@code modelIdentifier}: exact term, regular expression with separators, prefix, best match and contains.
+ */
+class EprelReferenceSuffixMatchingTest {
+
+	private static final List<EprelProduct> RECORDS = List.of(
+			record("2284559", "Samsung", "SM-F966B/DS", "smartphonestablets20231669", 2286942L, 4465479L),
+			record("2526633", "Samsung", "SM-A576B/DS", "smartphonestablets20231669", 2529088L, 5345117L),
+			record("2545342", "TCL", "85T8DX1", "electronicdisplays", 2547803L, 5336538L),
+			// Synthetic: the 85T8DXB, 85T8DXC and 85T8DX2 siblings of the annex, registered after the X1 record.
+			record("900101", "TCL", "85T8DXB", "electronicdisplays", 900101L, 5400001L),
+			record("900102", "TCL", "85T8DXC", "electronicdisplays", 900102L, 5400002L),
+			record("900103", "TCL", "85T8DX2", "electronicdisplays", 900103L, 5400003L),
+			record("2545364", "TCL", "65P79LX1", "electronicdisplays", 2547824L, 5325588L),
+			record("2496696", "Bomann", "SBS 7367", "refrigeratingappliances2019", 2499117L, 5051801L),
+			record("2188815", "Bomann", "KS 7254", "refrigeratingappliances2019", 2191034L, 4003009L),
+			record("2499377", "SHARP", "QW-NI15I47D34X-FR", "dishwashers2019", 2501810L, 5056575L),
+			// Synthetic: the Italian record of the same Sharp model, registered later.
+			record("900201", "SHARP", "QW-NI15I47D34X-IT", "dishwashers2019", 900201L, 5500001L),
+			// Synthetic numbers, models of GOU-3413 (wine coolers, refrigeratingappliances2019).
+			record("900301", "Liebherr", "WPgbi 7473_994866651", "refrigeratingappliances2019", 900301L, 1L),
+			record("900401", "Miele", "KWT 6722 iGS-1", "refrigeratingappliances2019", 900401L, 1L));
+
+	@Test
+	void samsungColourAndRegionSuffixGivesTheDualSimRecord() {
+		Product product = complete(product("8806097423720", "SAMSUNG", "SM-F966BZSBEUE"), "smartphonestablets20231669",
+				matching(p -> {
+				}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2284559");
+		assertThat(product.model()).isEqualTo("SM-F966BZSBEUE");
+	}
+
+	@Test
+	void samsungRootIsSearchedWhenTheFirstSearchFindsNothing() {
+		Product product = complete(product("8806099028206", "SAMSUNG", "SM-A576BLBBEUB"), "smartphonestablets20231669",
+				matching(p -> {
+				}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2526633");
+	}
+
+	@Test
+	void tclModelTakesTheX1RecordAmongItsRegionalSuffixes() {
+		Product product = complete(product("5901292531041", "TCL", "85T8D"), "electronicdisplays", matching(p -> {
+		}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2545342");
+		assertThat(product.model()).isEqualTo("85T8D");
+	}
+
+	@Test
+	void tclRegionalSuffixesFollowTheVersionOrderWithoutMarketPreference() {
+		Product product = complete(product("5901292531041", "TCL", "85T8D"), "electronicdisplays",
+				matching(p -> p.setMarketSuffixPreference(false)));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("900103");
+	}
+
+	@Test
+	void bomannColourSuffixesAreRemoved() {
+		Product sideBySide = complete(product("4004470180435", "BOMANN", "SBS7367-INOX"), "refrigeratingappliances2019",
+				matching(p -> {
+				}));
+		Product fridge = complete(product("4004470772548", "BOMANN", "KS7254-BLANC"), "refrigeratingappliances2019",
+				matching(p -> {
+				}));
+
+		assertThat(sideBySide.getExternalIds().getEprel()).isEqualTo("2496696");
+		assertThat(sideBySide.model()).isEqualTo("SBS7367-INOX");
+		assertThat(fridge.getExternalIds().getEprel()).isEqualTo("2188815");
+	}
+
+	@Test
+	void liebherrIndexAndArticleNumberAreRemoved() {
+		Product product = complete(product("4016803000000", "LIEBHERR", "WPGBI 7473-20"), "refrigeratingappliances2019",
+				matching(p -> {
+				}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("900301");
+	}
+
+	@Test
+	void mieleFinishIsRemoved() {
+		Product product = complete(product("4002516000000", "MIELE", "KWT 6722 IGS-1 OBSW"),
+				"refrigeratingappliances2019", matching(p -> {
+				}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("900401");
+	}
+
+	@Test
+	void everyCaseStaysUnmatchedWithTheRuleOff() {
+		EprelMatchingProperties off = matching(p -> p.setReferenceSuffixes(false));
+
+		assertThat(Stream.of(
+				complete(product("8806097423720", "SAMSUNG", "SM-F966BZSBEUE"), "smartphonestablets20231669", off),
+				complete(product("5901292531041", "TCL", "85T8D"), "electronicdisplays", off),
+				complete(product("4004470180435", "BOMANN", "SBS7367-INOX"), "refrigeratingappliances2019", off),
+				complete(product("4016803000000", "LIEBHERR", "WPGBI 7473-20"), "refrigeratingappliances2019", off),
+				complete(product("4002516000000", "MIELE", "KWT 6722 IGS-1 OBSW"), "refrigeratingappliances2019", off)))
+				.allSatisfy(product -> assertThat(product.getExternalIds().getEprel()).as(product.model()).isNull());
+	}
+
+	@Test
+	void suffixedRecordNeedsTheCatalogueBrand() {
+		Product product = complete(product("6942351400000", "HISENSE", "85T8D"), "electronicdisplays", matching(p -> {
+		}));
+
+		assertThat(product.getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void suffixedRecordNamingAnotherGtinIsLeft() {
+		EprelProduct otherGtin = record("900501", "TCL", "85T8DX1", "electronicdisplays", 900501L, 1L);
+		otherGtin.setNumericGtin(5901292999999L);
+
+		Product product = complete(product("5901292531041", "TCL", "85T8D"), "electronicdisplays", matching(p -> {
+		}), List.of(otherGtin));
+
+		assertThat(product.getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void recordsOfSeveralModelsWithoutSuffixAreRejected() {
+		Product product = product("5901292531041", "TCL", "85T8D");
+		product.getAkaModels().add("65P79L");
+
+		Product completed = complete(product, "electronicdisplays", matching(p -> {
+		}), List.of(byNumber("2545342"), byNumber("2545364")));
+
+		assertThat(completed.getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void sharpFrenchRecordIsPreferredToTheItalianOne() {
+		Product product = complete(product("4550556215350", "SHARP", "QWNI15I47D34X"), "dishwashers2019",
+				matching(p -> {
+				}), List.of(byNumber("900201"), byNumber("2499377")));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2499377");
+	}
+
+	@Test
+	void suffixIsRemovedOnlyWhenAModelCodeRemains() {
+		ReferenceSuffixTable table = new ReferenceSuffixTable(new EprelMatchingProperties().getBrandReferenceSuffixes());
+
+		assertThat(table.eprelModel("TCL", "85T8DX1")).hasValueSatisfying(stripped -> {
+			assertThat(stripped.reference()).isEqualTo("85T8D");
+			assertThat(stripped.rank()).isZero();
+		});
+		assertThat(table.eprelModel("SHARP", "ES-NFA714BWNNA-IT")).hasValueSatisfying(
+				stripped -> assertThat(stripped.rank()).isEqualTo(1));
+		assertThat(table.eprelModel("TCL", "AX1")).isEmpty();
+		assertThat(table.eprelModel("Hisense", "85T8DX1")).isEmpty();
+		assertThat(table.catalogueReferences("SAMSUNG", List.of("SM-F966BZSBEUE", "SM F966BZSBEUE")))
+				.containsExactly("SM-F966B");
+		assertThat(table.catalogueReferences("SAMSUNG", List.of("SM-F966BZSBEUE", "SM-F966B"))).isEmpty();
+		assertThat(table.catalogueReferences("SAMSUNG", List.of("SAMSUNG-SM-G556BZKDEEB-GALAXY"))).isEmpty();
+	}
+
+	private static EprelProduct byNumber(String number) {
+		return RECORDS.stream().filter(r -> r.getEprelRegistrationNumber().equals(number)).findFirst().orElseThrow();
+	}
+
+	private static EprelMatchingProperties matching(Consumer<EprelMatchingProperties> customizer) {
+		EprelMatchingProperties matching = new EprelMatchingProperties();
+		customizer.accept(matching);
+		return matching;
+	}
+
+	private static Product product(String gtin, String brand, String model) {
+		Product product = new Product(Long.valueOf(gtin));
+		product.getAttributes().addReferentielAttribute(ReferentielKey.GTIN, gtin);
+		product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, brand);
+		product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, model);
+		return product;
+	}
+
+	private static EprelProduct record(String number, String supplier, String model, String group, Long modelCoreId,
+			Long versionId) {
+		EprelProduct record = new EprelProduct();
+		record.setEprelRegistrationNumber(number);
+		record.setSupplierOrTrademark(supplier);
+		record.setModelIdentifier(model);
+		record.setProductGroup(group);
+		record.setProductModelCoreId(modelCoreId);
+		record.setVersionId(versionId);
+		record.setLastVersion(false);
+		return record;
+	}
+
+	private static Product complete(Product product, String eprelGroup, EprelMatchingProperties matching) {
+		return complete(product, eprelGroup, matching, null);
+	}
+
+	/**
+	 * @param firstSearch records the first search returns, {@code null} to emulate the production tiers
+	 */
+	private static Product complete(Product product, String eprelGroup, EprelMatchingProperties matching,
+			List<EprelProduct> firstSearch) {
+		ApiProperties apiProperties = mock(ApiProperties.class);
+		when(apiProperties.logsFolder()).thenReturn(System.getProperty("java.io.tmpdir"));
+		when(apiProperties.aggLogLevel()).thenReturn(Level.WARN);
+		when(apiProperties.getEprelMatching()).thenReturn(matching);
+		AggregationFacadeService aggregationFacade = mock(AggregationFacadeService.class);
+		when(aggregationFacade.getStandardAggregator()).thenReturn(mock(StandardAggregator.class));
+		EprelCompletionService service = new EprelCompletionService(mock(VerticalsConfigService.class),
+				mock(ProductRepository.class), apiProperties, new TieredEprelSearchService(firstSearch),
+				aggregationFacade);
+		VerticalConfig vertical = new VerticalConfig();
+		vertical.setEprelGroupNames(List.of(eprelGroup));
+
+		service.processProduct(vertical, product);
+		return product;
+	}
+
+	/**
+	 * EPREL search over {@link #RECORDS} with the tiers of the production search, on the sanitised candidates and the
+	 * lowercase model identifiers (keyword with the {@code lowercase} normalizer, spaces kept).
+	 */
+	private static final class TieredEprelSearchService extends EprelSearchService {
+
+		private static final EprelServiceProperties PROPERTIES = new EprelServiceProperties();
+		private static final int MIN_PREFIX_LENGTH = 7;
+
+		private List<EprelProduct> firstSearch;
+
+		TieredEprelSearchService(List<EprelProduct> firstSearch) {
+			super(null, PROPERTIES);
+			this.firstSearch = firstSearch;
+		}
+
+		@Override
+		public List<EprelProduct> search(String gtin, List<String> models, Collection<String> eprelCategories) {
+			if (firstSearch != null) {
+				List<EprelProduct> answer = firstSearch;
+				firstSearch = List.of();
+				return answer;
+			}
+			List<String> candidates = ProductModelCandidateHelper.sanitise(models, PROPERTIES.getExcludeIfSpaces(),
+					PROPERTIES.getMinAlnumLength());
+			for (Tier tier : Tier.values()) {
+				for (String model : candidates) {
+					String value = model.trim().toLowerCase(Locale.ROOT);
+					List<EprelProduct> results = inGroups(eprelCategories)
+							.filter(r -> tier.matches(r.getModelIdentifier().toLowerCase(Locale.ROOT), value))
+							.toList();
+					if (!results.isEmpty()) {
+						return results;
+					}
+				}
+			}
+			return new ArrayList<>();
+		}
+
+		@Override
+		public List<EprelProduct> searchByExactModel(String model, Collection<String> eprelCategories) {
+			String value = model.trim().toLowerCase(Locale.ROOT);
+			return inGroups(eprelCategories).filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).equals(value))
+					.toList();
+		}
+
+		@Override
+		public List<EprelProduct> searchByModelPrefix(String modelPrefix, Collection<String> eprelCategories) {
+			String prefix = modelPrefix.trim().toLowerCase(Locale.ROOT);
+			return inGroups(eprelCategories)
+					.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).startsWith(prefix))
+					.toList();
+		}
+
+		@Override
+		public List<EprelProduct> searchByProductModelCoreId(Long modelCoreId, Collection<String> eprelCategories) {
+			return inGroups(eprelCategories).filter(r -> Objects.equals(r.getProductModelCoreId(), modelCoreId))
+					.toList();
+		}
+
+		private static Stream<EprelProduct> inGroups(Collection<String> eprelCategories) {
+			return RECORDS.stream().filter(r -> eprelCategories == null || eprelCategories.contains(r.getProductGroup()));
+		}
+
+		/** The model strategies of the production search, in order. */
+		private enum Tier {
+			EXACT {
+				@Override
+				boolean matches(String model, String value) {
+					return model.equals(value);
+				}
+			},
+			SPACE_INSENSITIVE {
+				@Override
+				boolean matches(String model, String value) {
+					StringBuilder regex = new StringBuilder();
+					value.chars().filter(Character::isLetterOrDigit).forEach(c -> regex
+							.append(regex.isEmpty() ? "" : "[-_/ ]*").append((char) c));
+					return value.length() >= 4 && !regex.isEmpty() && model.matches(regex.toString());
+				}
+			},
+			PREFIX {
+				@Override
+				boolean matches(String model, String value) {
+					return model.startsWith(value);
+				}
+			},
+			BEST_MATCH {
+				@Override
+				boolean matches(String model, String value) {
+					int lowerBound = Math.min(value.length(), MIN_PREFIX_LENGTH);
+					for (int length = value.length(); length >= lowerBound; length--) {
+						if (model.equals(value.substring(0, length))) {
+							return true;
+						}
+					}
+					return false;
+				}
+			},
+			CONTAINS {
+				@Override
+				boolean matches(String model, String value) {
+					return value.chars().filter(Character::isLetterOrDigit).count() >= 5 && model.contains(value);
+				}
+			};
+
+			abstract boolean matches(String model, String value);
+		}
+	}
+}

@@ -133,3 +133,42 @@ Lever 4 of the GOU-3271 analysis (≈ 500 products, mostly Cecotec, Valberg, Sil
 `A01_EU01_117901` (2422973). `EprelMatchingRegressionTest` replays the 70 controlled matches with each switch alone
 and all of them: no outcome changes. The search signature gains the numeric references, so the products that hold
 one are searched again at the next batch; the others keep their signature.
+
+## Amendment (GOU-3282, 04/12/2026): reference suffixes
+
+Lever 2 of the GOU-3271 analysis, first part: suffixes. Catalogues and EPREL write some references with a colour,
+market or finish suffix that the other side does not carry. A closed list per brand,
+`eprel-matching.brand-reference-suffixes`, names them: catalogue suffixes, and EPREL suffixes with the preferred one
+first. Each entry is a regular expression matched at the end of the reference. A suffix is removed only when a model
+code remains.
+
+| Brand | Catalogue suffix | EPREL suffix |
+|-------|------------------|--------------|
+| Samsung | colour and region after the root, `SM-F966BZSBEUE` → `SM-F966B` | `/DS` |
+| TCL | | `X1`, `X2`, `X7`, `XB`, `XC` (X1, the variant of the French offers, first) |
+| Bomann | `-INOX`, `-BLANC`, `-NOIR`, `-BEIGE`, `-SILVER` | |
+| Sharp | | `-FR`, then the other markets |
+| Liebherr | index `-20` to `-29` | article number `_994866651` |
+| Miele | finish `OBSW` | |
+
+Two switches under `eprel-matching` (default `true`):
+
+| Switch | Rule |
+|--------|------|
+| `reference-suffixes` | Fallback after the usual selection and the numeric references. It runs when they leave the product without a match. It reads the records of the first search again (TCL `85T8D`: the prefix tier finds `85T8DX1`, `XB`, `XC`, `X2`). If none qualifies, it searches the references without catalogue suffix (`SM-A576B`, `SBS7367`, `WPGBI 7473`, `KWT 6722 IGS-1`). A record is kept when its model without its EPREL suffix equals a product reference in compact form, with or without catalogue suffix. Its supplier must be the catalogue brand (no brand group), it must name no other GTIN, and it must not be a split system. The kept records must be of one model. A record without suffix wins, then the order of the list, then the version order. The product model is not replaced. |
+| `market-suffix-preference` | The order of the EPREL suffixes decides among the records of one model, in the fallback and after the usual selection: a record with a later suffix gives way to the same model and supplier with an earlier suffix, at equal or better model evidence. |
+
+The fallback leaves the usual scores, `promoteModel` and the brand equivalence of GOU-3280 unchanged. A reference
+equal only without suffix proves neither the model nor an equivalent brand.
+
+`EprelReferenceSuffixMatchingTest` freezes Samsung `SM-F966BZSBEUE` (2284559) and `SM-A576BLBBEUB` (2526633), TCL
+`85T8D` (2545342), Bomann `SBS7367-INOX` (2496696) and `KS7254-BLANC` (2188815), Sharp `-FR` before `-IT`, Liebherr
+and Miele (GOU-3413). Its search emulates the production tiers (exact term, regular expression, prefix, best match,
+contains). `EprelMatchingRegressionTest` replays the 70 controlled matches: no correct match changes, and the doubtful
+Sharp `ES-NFA714BWNNA` (washing-machine #7) moves from the Italian record 2389781 to the French record 2335761. That
+replay freezes the search results: it does not cover a change of search tier.
+
+Left to the next parts of the lever: PNC/12NC (Whirlpool `TW 621 SILENCE FR 859991737740`, AEG `L6TB62K 913123504`),
+`.` and parentheses as separators, and EPREL suffixes that no tier finds (Teka `RVU 10020 GBK `, Sharp
+`QW-NI15I47D34X-FR`, Comfee `CFE12EW80/W-FR`). Indexing the parts of a split separately is a mapping change, left to
+the CTO.
