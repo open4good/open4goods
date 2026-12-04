@@ -1,5 +1,9 @@
 {
   "auth": {
+    "login": {
+      "title": "Sign in",
+      "seoTitle": "Sign in to Nudger"
+    },
     "google": {
       "signIn": "Sign in with Google"
     }
@@ -1790,6 +1794,10 @@
           "sources": {
             "description": "Sources that contributed to the product, separated by {'|'}.",
             "label": "sources"
+          },
+          "vertical": {
+            "description": "Nudger vertical identifier of the product (same value as the vertical column of the impact datasets), empty outside a vertical.",
+            "label": "vertical"
           }
         },
         "columnsSubtitle": "Each row represents a product identifier enriched with metadata gathered by Nudger.",
@@ -2156,6 +2164,7 @@
         "dictionaryTitle": "Published criteria",
         "dictionarySubtitle": "Each criterion is published with its raw value and the source that carries it. An empty cell means the value is missing.",
         "categoryLink": "See the {vertical} category page",
+        "downloadLink": "Download the file (ZIP)",
         "hubLink": "All impact datasets",
         "notFound": "This dataset does not exist.",
         "summaryTitle": "Figures of the published file",
@@ -3904,7 +3913,6 @@
       "utility": "Utility",
       "icon": "Icon"
     },
-    "utilityFallback": "Utility to be clarified",
     "empty": "No criteria available yet."
   },
   "docs": {

@@ -29,7 +29,6 @@
             <v-hover v-slot="{ isHovering, props: hoverProps }">
               <v-card
                 v-bind="hoverProps"
-                :to="verticalRoute(verticalCategory)"
                 class="category-navigation-verticals__sheet"
                 :class="{
                   'category-navigation-verticals__sheet--hover': isHovering,
@@ -59,10 +58,15 @@
                 <div class="category-navigation-verticals__content">
                   <div class="category-navigation-verticals__text">
                     <h3 class="text-h6 font-weight-semibold mb-0">
-                      {{
-                        verticalCategory.vertical?.verticalHomeTitle ??
-                        verticalCategory.title
-                      }}
+                      <NuxtLink
+                        :to="verticalRoute(verticalCategory)"
+                        class="category-navigation-verticals__title-link"
+                      >
+                        {{
+                          verticalCategory.vertical?.verticalHomeTitle ??
+                          verticalCategory.title
+                        }}
+                      </NuxtLink>
                     </h3>
                     <CategoryNavigationSubcategoryChips
                       :subcategories="
@@ -171,6 +175,7 @@ const guidePublicUrl = (
 }
 
 .category-navigation-verticals__sheet {
+  position: relative;
   display: flex;
   height: 100%;
   min-height: 132px;
@@ -183,6 +188,36 @@ const guidePublicUrl = (
     transform 0.22s ease,
     border-color 0.22s ease,
     box-shadow 0.22s ease;
+}
+
+/* One link per card (GOU-3580): the title link covers the card, the chip links
+   stay above it. A card rendered as a link would nest anchors, which the HTML
+   parser splits into empty duplicate links. */
+.category-navigation-verticals__title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.category-navigation-verticals__title-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.category-navigation-verticals__title-link:focus-visible {
+  outline: none;
+}
+
+.category-navigation-verticals__sheet:has(
+  .category-navigation-verticals__title-link:focus-visible
+) {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
+.category-navigation-verticals__text :deep(.v-chip) {
+  position: relative;
+  z-index: 1;
 }
 
 .category-navigation-verticals__sheet--hover {

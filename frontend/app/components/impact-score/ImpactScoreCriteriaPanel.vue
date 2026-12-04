@@ -40,7 +40,7 @@
       <tbody>
         <tr v-for="criterion in displayedCriteria" :key="criterion.key">
           <th scope="row">{{ criterion.name }}</th>
-          <td>{{ criterion.utility || emptyFallback }}</td>
+          <td>{{ criterion.utility }}</td>
           <td>
             <v-icon v-if="criterion.icon" :icon="criterion.icon" size="20" />
             <span
@@ -96,8 +96,11 @@
               {{ criterion.name }}
             </h3>
           </div>
-          <p class="impact-score-criteria-panel__card-utility">
-            {{ criterion.utility || emptyFallback }}
+          <p
+            v-if="criterion.utility"
+            class="impact-score-criteria-panel__card-utility"
+          >
+            {{ criterion.utility }}
           </p>
         </v-card>
       </v-col>
@@ -184,9 +187,6 @@ const displayedCriteria = computed<ImpactScoreCriterion[]>(() => {
 })
 
 const hasCriteria = computed(() => displayedCriteria.value.length > 0)
-const emptyFallback = computed(() =>
-  t('impactScoreCriteriaPanel.utilityFallback')
-)
 
 const loadCriteria = async () => {
   if (props.criteria?.length) {

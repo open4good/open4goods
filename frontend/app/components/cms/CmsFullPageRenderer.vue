@@ -342,6 +342,8 @@ useHead(() => ({
 
 .cms-page__layout
   display: grid
+  // Without a sidebar, an implicit column grew to the longest word of the content (431 px on a 390 px screen, GOU-3580)
+  grid-template-columns: minmax(0, 1fr)
   gap: 1.5rem
 
 .cms-page__layout--with-sidebar
@@ -368,6 +370,7 @@ useHead(() => ({
   display: flex
   flex-direction: column
   gap: 1.5rem
+  overflow-wrap: anywhere
 
 @media (min-width: 960px)
   .cms-page__hero-wrapper

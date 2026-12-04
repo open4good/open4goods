@@ -149,6 +149,10 @@ describe('/opendata/impact/[vertical] page', () => {
     expect(
       wrapper.findComponent('[data-testid="impact-category-link"]').props('to')
     ).toBe('/lave-vaisselles')
+    // Direct download link, not only curl and wget (GOU-3580)
+    expect(
+      wrapper.find('[data-testid="impact-download-link"]').attributes('href')
+    ).toBe('https://data.nudger.fr/impact-dishwasher.zip')
     expect(text).toContain(
       'curl -C - -L -O https://data.nudger.fr/impact-dishwasher.zip'
     )

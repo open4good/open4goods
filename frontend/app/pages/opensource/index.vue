@@ -57,7 +57,11 @@
               </v-chip>
             </v-card-title>
             <v-card-text>
-              <div class="text-h4 font-weight-bold">
+              <div
+                v-if="currentVersion"
+                class="text-h4 font-weight-bold"
+                data-testid="opensource-current-version"
+              >
                 {{ currentVersion }}
               </div>
               <div class="text-body-2 mt-2 text-medium-emphasis">
@@ -220,7 +224,9 @@ definePageMeta({
 const { t } = useI18n()
 const requestURL = useRequestURL()
 const localePath = useLocalePath()
-const currentVersion = 'v0.9.8'
+// Same source as the footer badge (LatestReleaseBadge): the latest published release
+const { data: latestRelease } = await useLatestRelease()
+const currentVersion = computed(() => latestRelease.value?.name ?? '')
 const activeReportTab = ref('frontend-coverage')
 
 const heroPrimaryCta = computed(() => ({
@@ -386,10 +392,8 @@ const ogImageUrl = computed(() =>
   new URL('/nudger-icon-512x512.png', requestURL.origin).toString()
 )
 
-
 // Note: SEO metadata (title, description, OG tags, canonical, JSON-LD)
 // is now handled automatically by PageHeader component via useHeaderSeo composable
-
 </script>
 
 <style scoped lang="sass">
