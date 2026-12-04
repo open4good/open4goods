@@ -28,6 +28,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Elasticsearch read access: which account reads which cluster](operations/elasticsearch-read-access.md)
 - [Frontend asset hardening](operations/frontend-asset-hardening.md)
 - [HTML edge cache (Cloudflare)](operations/html-edge-cache.md)
+- [Frontend SSR workers (Nitro `node-cluster`)](operations/frontend-ssr-cluster.md)
 - [Production log triage](operations/production-log-triage.md)
 - [Products index mapping at startup, api only (GOU-1835)](operations/product-index-mapping.md)
 - [Recreated products and lost verticals, count and repair (GOU-1700)](operations/product-recreation-recovery.md)
