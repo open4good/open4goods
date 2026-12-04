@@ -388,8 +388,28 @@ The flag is the server-only runtime config `blogShowDrafts`, set by
 `NUXT_BLOG_SHOW_DRAFTS=true` in open4goods-config's
 `configs/beta/frontend/.env` only (beta is behind HTTP Basic Auth). A post with
 `published: false` is never served. Publishing a reviewed draft is a one-line
-change: `draft: false`, with `date` and `updatedAt` set to the publication day.
+change: `draft: false`, with `date` and `updatedAt` set to the publication day
+for a new post; a rewrite of a post already published keeps its `date` and
+moves only `updatedAt` (see [Blog dates](#blog-dates)).
 The same flag serves the guide drafts, see [Guide drafts](#guide-drafts).
+
+## Blog dates
+
+- `date` is the first publication and never changes.
+- `updatedAt` is the last significant change of the article: body text
+  (sentences, headings, tables, figures), `title` or `description`. A post
+  never changed since its publication has `updatedAt` equal to `date`.
+- `updatedAt` does not move for the author, tags, cover, image alt text or
+  file moves, a directive or widget syntax migration (`::key-takeaways`,
+  `::nudger-assistant`), or any tool that rewrites many posts at once.
+- It feeds the sitemap `lastmod`, the JSON-LD `dateModified`, `og`
+  `article:modified_time` and the "Mis à jour le" line, shown when it differs
+  from `date`. The RSS feed only uses `date`. Google trusts `lastmod` only
+  when it is consistently accurate: in January 2026, one bulk stamp on 58 of
+  76 posts made it meaningless (fixed in December 2026).
+- `server/utils/blog-updated-at.content.spec.ts` fails when `updatedAt` is
+  before `date` or when more than 15 posts share an `updatedAt` day (posts
+  with `updatedAt` equal to `date` excluded).
 
 ## Guide drafts
 

@@ -7,7 +7,7 @@ tags:
   - "Impact environnemental"
   - "oven"
 date: 2026-01-11T05:43:25Z
-updatedAt: 2026-01-13T22:25:49Z
+updatedAt: 2026-01-11T05:43:25Z
 draft: false
 published: true
 image: /images/blog/l-impact-environnemental-d-un-four/Articles-49-.png

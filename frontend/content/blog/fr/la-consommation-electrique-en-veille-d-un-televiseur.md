@@ -7,7 +7,7 @@ tags:
   - "Consommation responsable"
   - "Impact environnemental"
 date: 2025-07-09T04:27:50Z
-updatedAt: 2026-01-13T22:25:47Z
+updatedAt: 2025-07-09T04:27:50Z
 draft: false
 published: true
 image: /images/blog/la-consommation-electrique-en-veille-d-un-televiseur/Articles-1-.png

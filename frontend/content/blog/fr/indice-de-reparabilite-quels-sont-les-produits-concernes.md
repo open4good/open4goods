@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-02-27T05:02:48Z
-updatedAt: 2026-01-13T22:25:50Z
+updatedAt: 2025-02-27T05:02:48Z
 draft: false
 published: true
 image: /images/blog/indice-de-reparabilite-quels-sont-les-produits-concernes/Articles-26-.png

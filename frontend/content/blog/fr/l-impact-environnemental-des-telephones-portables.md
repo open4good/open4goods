@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2024-11-21T10:57:35Z
-updatedAt: 2026-01-13T22:25:50Z
+updatedAt: 2024-11-21T10:57:35Z
 draft: false
 published: true
 image: /images/blog/l-impact-environnemental-des-telephones-portables/pexels-asphotograpy-887751.jpg

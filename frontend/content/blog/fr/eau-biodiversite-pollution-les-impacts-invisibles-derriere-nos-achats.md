@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-12-08T05:09:12Z
-updatedAt: 2026-01-13T22:25:50Z
+updatedAt: 2025-12-08T05:09:12Z
 draft: false
 published: true
 image: /images/blog/eau-biodiversite-pollution-les-impacts-invisibles-derriere-nos-achats/Articles-44-.png

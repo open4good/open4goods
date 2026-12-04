@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-01-16T06:20:47Z
-updatedAt: 2026-01-13T22:25:49Z
+updatedAt: 2025-01-16T06:20:47Z
 draft: false
 published: true
 image: /images/blog/l-empreinte-carbone-des-refrigerateurs/Articles-20-.png

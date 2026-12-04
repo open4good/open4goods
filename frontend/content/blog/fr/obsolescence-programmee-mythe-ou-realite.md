@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-12-22T05:03:07Z
-updatedAt: 2026-01-13T22:25:53Z
+updatedAt: 2025-12-22T05:03:07Z
 draft: false
 published: true
 image: /images/blog/obsolescence-programmee-mythe-ou-realite/Articles-3-.png

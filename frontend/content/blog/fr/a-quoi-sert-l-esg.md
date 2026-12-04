@@ -6,7 +6,7 @@ language: fr
 tags:
   - "ESG"
 date: 2025-08-06T03:37:30Z
-updatedAt: 2026-01-13T22:25:37Z
+updatedAt: 2025-08-06T03:37:30Z
 draft: false
 published: true
 image: /images/blog/a-quoi-sert-l-esg/Articles-6-.png

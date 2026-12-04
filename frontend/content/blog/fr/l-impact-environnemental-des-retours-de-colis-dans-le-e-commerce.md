@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-10-27T05:25:47Z
-updatedAt: 2026-01-13T22:25:50Z
+updatedAt: 2025-10-27T05:25:47Z
 draft: false
 published: true
 image: /images/blog/l-impact-environnemental-des-retours-de-colis-dans-le-e-commerce/Articles-34-.png

@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-10-06T04:24:20Z
-updatedAt: 2026-01-13T22:25:55Z
+updatedAt: 2025-10-06T04:24:20Z
 draft: false
 published: true
 image: /images/blog/qu-est-ce-que-l-economie-de-l-usage/Articles-30-.png

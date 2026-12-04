@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-05-23T05:19:15Z
-updatedAt: 2026-01-13T22:25:52Z
+updatedAt: 2025-05-23T05:19:15Z
 draft: false
 published: true
 image: /images/blog/mesurer-l-impact-environnemental-d-un-produit-comment-faire/Articles.png

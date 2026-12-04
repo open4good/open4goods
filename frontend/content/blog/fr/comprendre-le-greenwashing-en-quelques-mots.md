@@ -8,7 +8,7 @@ tags:
   - "ESG"
   - "Impact environnemental"
 date: 2025-10-22T06:11:52Z
-updatedAt: 2026-01-13T22:25:47Z
+updatedAt: 2026-11-09T09:18:07Z
 draft: false
 published: true
 image: /images/blog/comprendre-le-greenwashing-en-quelques-mots/Articles-32-.png

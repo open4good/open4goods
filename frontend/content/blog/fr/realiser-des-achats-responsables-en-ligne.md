@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Compensation environnementale"
 date: 2024-10-17T08:01:40Z
-updatedAt: 2026-01-13T22:25:37Z
+updatedAt: 2024-10-17T08:01:40Z
 draft: false
 published: true
 image: /images/blog/realiser-des-achats-responsables-en-ligne/pexels-shvetsa-4482896.jpg

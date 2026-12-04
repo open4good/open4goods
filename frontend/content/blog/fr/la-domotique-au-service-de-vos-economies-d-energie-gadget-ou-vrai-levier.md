@@ -7,7 +7,7 @@ tags:
   - "Consommation responsable"
   - "Pouvoir d'achat"
 date: 2025-07-29T07:59:59Z
-updatedAt: 2026-01-13T22:25:48Z
+updatedAt: 2026-11-09T09:18:07Z
 draft: false
 published: true
 image: /images/blog/la-domotique-au-service-de-vos-economies-d-energie-gadget-ou-vrai-levier/Articles-1-.png

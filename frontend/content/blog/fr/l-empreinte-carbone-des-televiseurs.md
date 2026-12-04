@@ -7,7 +7,7 @@ tags:
   - "Impact environnemental"
   - "tv"
 date: 2025-01-02T06:18:36Z
-updatedAt: 2026-01-13T22:25:49Z
+updatedAt: 2025-01-02T06:18:36Z
 draft: false
 published: true
 image: /images/blog/l-empreinte-carbone-des-televiseurs/Articles-13-.png

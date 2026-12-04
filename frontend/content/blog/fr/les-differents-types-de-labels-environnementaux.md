@@ -7,7 +7,7 @@ tags:
   - "ESG"
   - "Impact environnemental"
 date: 2026-01-04T07:18:33Z
-updatedAt: 2026-01-13T22:25:58Z
+updatedAt: 2026-01-04T07:18:33Z
 draft: false
 published: true
 image: /images/blog/les-differents-types-de-labels-environnementaux/Articles-6-.png

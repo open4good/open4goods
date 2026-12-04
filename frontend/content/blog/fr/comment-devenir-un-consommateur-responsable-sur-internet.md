@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2024-12-19T06:13:53Z
-updatedAt: 2026-01-13T22:25:42Z
+updatedAt: 2024-12-19T06:13:53Z
 draft: false
 published: true
 image: /images/blog/comment-devenir-un-consommateur-responsable-sur-internet/Articles-10-.png

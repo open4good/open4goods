@@ -6,7 +6,7 @@ language: fr
 tags:
   - "ESG"
 date: 2025-12-15T05:09:13Z
-updatedAt: 2026-01-13T22:25:48Z
+updatedAt: 2025-12-15T05:09:13Z
 draft: false
 published: true
 image: /images/blog/quelle-est-la-difference-entre-rse-et-esg/Articles-46-.png

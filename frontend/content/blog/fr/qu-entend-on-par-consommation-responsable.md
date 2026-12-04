@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2024-12-05T05:03:33Z
-updatedAt: 2026-01-13T22:25:55Z
+updatedAt: 2024-12-05T05:03:33Z
 draft: false
 published: true
 image: /images/blog/qu-entend-on-par-consommation-responsable/Articles-5-.png

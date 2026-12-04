@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-08-04T03:58:54Z
-updatedAt: 2026-01-13T22:25:52Z
+updatedAt: 2025-08-04T03:58:54Z
 draft: false
 published: true
 image: /images/blog/neuf-ou-occasion-quelle-difference-d-impact-sur-l-environnement/Articles-5-.png

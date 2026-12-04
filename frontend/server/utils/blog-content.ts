@@ -435,8 +435,9 @@ export interface BlogSitemapUrl {
 
 /**
  * Maps a blog doc to the shape @nuxtjs/sitemap expects for a source entry -- see
- * server/plugins/sitemap-blog-posts.ts. `updatedAt` wins over `date` for `lastmod` since it
- * reflects the last real edit, matching rss.get.ts's own preference order for freshness signals.
+ * server/plugins/sitemap-blog-posts.ts. `updatedAt` wins over `date` for `lastmod`: it is the last
+ * significant change of the article, never a bulk or tooling edit (docs/markdown-mapping.md,
+ * "Blog dates"). The RSS feed only uses `date`.
  */
 export function blogDocToSitemapUrl(doc: BlogContentDoc): BlogSitemapUrl {
   return {

@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-11-17T05:39:24Z
-updatedAt: 2026-01-13T22:25:46Z
+updatedAt: 2025-11-17T05:39:24Z
 draft: false
 published: true
 image: /images/blog/comment-reduire-la-consommation-electrique-de-ses-appareils/Articles-40-.png
