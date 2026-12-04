@@ -82,6 +82,19 @@ fallback: a product whose EPREL group confirms its current vertical keeps it whe
 shares `refrigeratingappliances2019` with `refrigerator` and excludes `COMBI`: a refrigerator-freezer filed as a
 freezer by one merchant goes to `refrigerator` when a category matches it, and gets no vertical otherwise (GOU-3538).
 
+A vertical can also require an EPREL compartment, with `eprelConfirmingCompartmentTypes`: EPREL confirms it only
+when one of the `compartments[].compartmentType` of the product is in that list (ignoring case);
+`wineStorageAppliance: true` counts as `WINE_STORAGE`, since such an appliance only has wine storage compartments
+(regulation (EU) 2019/2016). A product without compartment data is confirmed by its group alone. Without the
+compartment, the group only *admits* the vertical: step 1 does not keep it, step 2 does not drop it, the excluding
+tokens and the title rule apply, and the votes decide; the aggregation fallback does not keep it either.
+`wine-cooler` requires `WINE_STORAGE` (GOU-3569). Measure of 04/12/2026 on `products-moustik`: 29 of the 476 visible
+wine coolers have no wine storage compartment (28 `PANTRY`, 1 `FRESH_FOOD`). Requiring the compartment outright, so
+that EPREL rejects the product, would have removed the 27 glass-door wine coolers among them (CUVEE, xxSILENCE,
+CAVSxx, PRIMO...); admitting them leaves their categories and titles in charge, and only the cool box MESTIC MCC-25
+(`GLACIERE` category and titles) and the cigar humidor CIG260 (`CIGARE`) leave. Replayed by
+`WineCoolerEprelCompartmentTest` on the 29 products.
+
 The vote reuses the markers of the nature (GOU-2233) without a second list, but not its
 `natureNeutralCategoryFragments`: for the nature, a PC component is not a spare part, whereas for the vote
 `INFORMATIQUE > COMPOSANT - PIECE DETACHEE > ...` is what says the product is not a phone or a fridge.
