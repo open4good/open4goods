@@ -1,4 +1,6 @@
-import { useNuxtApp, useRuntimeConfig } from '#imports'
+import { useNuxtApp, useRoute, useRuntimeConfig } from '#imports'
+import { matchProductRouteFromSegments } from '~~/shared/utils/_product-route'
+import { matchLocalizedWikiRouteByPath } from '~~/shared/utils/localized-routes'
 import { isDoNotTrackEnabled } from '~/utils/do-not-track'
 
 type PlausibleTracker = {
@@ -39,6 +41,63 @@ type OpenDataLinkContext = {
   category?: string | null
 }
 
+export type AnalyticsPageType =
+  | 'product'
+  | 'category'
+  | 'compare'
+  | 'search'
+  | 'home'
+  | 'guide'
+  | 'brand'
+  | 'other'
+
+type AnalyticsRouteLike = {
+  name?: string | symbol | null
+  path?: string
+  params?: Record<string, unknown>
+}
+
+const ROUTE_NAME_PAGE_TYPES: Record<string, AnalyticsPageType> = {
+  index: 'home',
+  compare: 'compare',
+  search: 'search',
+  'guides-slug': 'guide',
+  'categorySlug-guideSlug': 'guide',
+  'marques-slug': 'brand',
+}
+
+/**
+ * Low-cardinality page type of a route. Product and category pages share the
+ * catch-all route `[...slug]`, so it is split with the same matchers the page
+ * uses to pick its component.
+ */
+export const resolveAnalyticsPageType = (
+  route?: AnalyticsRouteLike | null
+): AnalyticsPageType => {
+  const name = typeof route?.name === 'string' ? route.name : ''
+  const known = ROUTE_NAME_PAGE_TYPES[name]
+  if (known) {
+    return known
+  }
+  if (name !== 'slug') {
+    return 'other'
+  }
+
+  const slugParam = route?.params?.slug
+  const segments = (Array.isArray(slugParam) ? slugParam : [slugParam]).filter(
+    (segment): segment is string => typeof segment === 'string'
+  )
+  if (matchProductRouteFromSegments(segments)) {
+    return 'product'
+  }
+  if (route?.path && matchLocalizedWikiRouteByPath(route.path)) {
+    return 'other'
+  }
+  return segments.length === 1 && /^[a-z-]+$/.test(segments[0]!)
+    ? 'category'
+    : 'other'
+}
+
 type AffiliateClickContext = {
   token?: string | null
   url?: string | null
@@ -48,6 +107,7 @@ type AffiliateClickContext = {
   merchantSlug?: string | null
   partner?: string | null
   placement?: string | null
+  pageType?: AnalyticsPageType | null
   productId?: string | number | null
   gtin?: string | number | null
   vertical?: string | null
@@ -178,6 +238,7 @@ export const buildAffiliateClickProps = ({
   merchantSlug,
   partner,
   placement,
+  pageType,
   productId,
   gtin,
   vertical,
@@ -198,6 +259,7 @@ export const buildAffiliateClickProps = ({
       merchantSlug ??
       normalizeAnalyticsSlug(resolvedMerchantName ?? merchantId),
     placement,
+    pageType,
     productId,
     gtin,
     vertical,
@@ -213,6 +275,7 @@ export const buildAffiliateClickProps = ({
 export const useAnalytics = () => {
   const nuxtApp = useNuxtApp()
   const runtimeConfig = useRuntimeConfig()
+  const route = useRoute()
 
   const isEnabled = () => {
     if (!import.meta.client) {
@@ -274,6 +337,7 @@ export const useAnalytics = () => {
         merchantSlug,
         partner,
         placement,
+        pageType: resolveAnalyticsPageType(route),
         productId,
         gtin,
         vertical,

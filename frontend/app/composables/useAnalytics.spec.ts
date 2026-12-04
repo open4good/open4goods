@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildAffiliateClickProps,
   normalizeAnalyticsSlug,
+  resolveAnalyticsPageType,
   resolveAnalyticsHost,
   resolvePriceBucket,
 } from './useAnalytics'
@@ -63,5 +64,41 @@ describe('useAnalytics affiliate properties', () => {
       destinationHost: 'merchant.example',
     })
     expect(props).not.toHaveProperty('url')
+  })
+
+  it('derives a stable page type from the route', () => {
+    const slug = (...segments: string[]) => ({
+      name: 'slug',
+      path: `/${segments.join('/')}`,
+      params: { slug: segments },
+    })
+    expect(resolveAnalyticsPageType(slug('televiseurs'))).toBe('category')
+    expect(resolveAnalyticsPageType(slug('a', 'b', 'c'))).toBe('other')
+    expect(resolveAnalyticsPageType({ name: 'index' })).toBe('home')
+    expect(resolveAnalyticsPageType({ name: 'compare' })).toBe('compare')
+    expect(resolveAnalyticsPageType({ name: 'search' })).toBe('search')
+    expect(resolveAnalyticsPageType({ name: 'guides-slug' })).toBe('guide')
+    expect(resolveAnalyticsPageType({ name: 'categorySlug-guideSlug' })).toBe(
+      'guide'
+    )
+    expect(resolveAnalyticsPageType({ name: 'marques-slug' })).toBe('brand')
+    expect(resolveAnalyticsPageType({ name: 'blog-slug' })).toBe('other')
+    expect(resolveAnalyticsPageType(null)).toBe('other')
+  })
+
+  it('detects product pages on the catch-all route', () => {
+    expect(
+      resolveAnalyticsPageType({
+        name: 'slug',
+        path: '/1234567890123-mon-produit',
+        params: { slug: ['1234567890123-mon-produit'] },
+      })
+    ).toBe('product')
+  })
+
+  it('keeps pageType in affiliate click props', () => {
+    expect(
+      buildAffiliateClickProps({ token: 't', pageType: 'product' })
+    ).toMatchObject({ pageType: 'product' })
   })
 })
