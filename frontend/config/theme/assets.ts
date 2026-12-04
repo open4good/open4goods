@@ -37,7 +37,6 @@ export const THEME_ASSET_KEYS = [
   'searchBackground',
   'feedbackBackground',
   'promptBackground',
-  'releasesBackground',
   'parallaxAplat',
 ] as const
 
@@ -94,7 +93,6 @@ export const themeAssets: Record<ThemeName | 'common', ThemeAssetConfig> = {
     searchBackground: 'backgrounds/search.svg',
     feedbackBackground: 'backgrounds/feedback.svg',
     promptBackground: 'backgrounds/prompt.svg',
-    releasesBackground: 'backgrounds/releases.svg',
     parallaxAplat: 'parallax/parallax-aplats.svg',
   },
   dark: {
@@ -116,7 +114,6 @@ export const themeAssets: Record<ThemeName | 'common', ThemeAssetConfig> = {
     searchBackground: 'backgrounds/search.svg',
     feedbackBackground: 'backgrounds/feedback.svg',
     promptBackground: 'backgrounds/prompt.svg',
-    releasesBackground: 'backgrounds/releases.svg',
     parallaxAplat: 'parallax/parallax-aplats.svg',
   },
   common: {
@@ -138,7 +135,6 @@ export const themeAssets: Record<ThemeName | 'common', ThemeAssetConfig> = {
     searchBackground: 'placeholders/generated/search.svg',
     feedbackBackground: 'placeholders/generated/feedback.svg',
     promptBackground: 'placeholders/generated/prompt.svg',
-    releasesBackground: 'placeholders/generated/releases.svg',
     parallaxAplat: 'parallax/parallax-aplats.svg',
   },
 }

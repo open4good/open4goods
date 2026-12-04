@@ -23,3 +23,6 @@ export interface ReleaseNote {
   summary: string | null
   sections: ReleaseNoteSection[]
 }
+
+/** What the /versions page keeps: it renders `summary` and `sections`, not `contentHtml` (GOU-3480). */
+export type ReleaseNoteSummary = Omit<ReleaseNote, 'contentHtml'>
