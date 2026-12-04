@@ -65,11 +65,9 @@ vi.mock('~/composables/useProductPriceTrend', async () => {
 })
 
 describe('ProductHeroPricing', () => {
-  const i18n = createI18n({
-    legacy: false,
-    locale: 'en-US',
-    messages: {
-      'en-US': {
+  // The app ships fr-FR only: each case picks the labels fed to that locale.
+  const labels = {
+      english: {
         product: {
           amazonSearch: {
             label: 'Search on Amazon',
@@ -112,7 +110,7 @@ describe('ProductHeroPricing', () => {
           },
         },
       },
-      'fr-FR': {
+      french: {
         product: {
           amazonSearch: {
             label: 'Rechercher sur Amazon',
@@ -154,14 +152,17 @@ describe('ProductHeroPricing', () => {
           },
         },
       },
-    },
-  })
+  }
 
   const createWrapper = async (
     offers: NonNullable<ProductDto['offers']>,
-    locale: 'en-US' | 'fr-FR' = 'en-US'
+    language: keyof typeof labels = 'english'
   ) => {
-    i18n.global.locale.value = locale
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'fr-FR',
+      messages: { 'fr-FR': labels[language] },
+    })
 
     return mountSuspended(ProductHeroPricing, {
       props: {
@@ -441,7 +442,7 @@ describe('ProductHeroPricing', () => {
         offersCount: 0,
         amazonSearchLink: '/contrib/amazon-token',
       },
-      'fr-FR'
+      'french'
     )
 
     const link = wrapper.find('.product-amazon-search__link')
@@ -520,7 +521,7 @@ describe('ProductHeroPricing', () => {
           offerName: 'Shop offer',
         },
       },
-      'fr-FR'
+      'french'
     )
 
     expect(wrapper.text()).toContain('1\u202f234,5')

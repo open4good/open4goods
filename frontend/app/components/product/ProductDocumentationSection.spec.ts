@@ -56,10 +56,10 @@ const VIconStub = defineComponent({
 const createI18nPlugin = () =>
   createI18n({
     legacy: false,
-    locale: 'en-US',
-    fallbackLocale: 'en-US',
+    locale: 'fr-FR',
+    fallbackLocale: 'fr-FR',
     messages: {
-      'en-US': {
+      'fr-FR': {
         product: {
           docs: {
             title: 'Documentation',
@@ -139,7 +139,7 @@ describe('ProductDocumentationSection', () => {
     await flushPromises()
 
     const viewer = wrapper.get('.vue-pdf-embed-stub')
-    expect(viewer.attributes('data-source')).toBe(pdfs[0].url)
+    expect(viewer.attributes('data-source')).toBe(pdfs[0]!.url)
     expect(viewer.classes()).toContain('product-docs__viewer-frame')
     expect(viewer.classes()).toContain('product-docs__viewer-frame--fit')
 
@@ -158,8 +158,8 @@ describe('ProductDocumentationSection', () => {
       .map(node => node.text())
     expect(metas[0]).toContain('3 pages')
     expect(metas[0]).toMatch(/2024/)
-    expect(metas[0]).toContain('French')
-    expect(metas[1]).toContain('1.2 KB')
+    expect(metas[0]).toContain('français')
+    expect(metas[1]).toContain('1,2 KB')
     expect(metas[1]).toContain('Open4Goods')
   })
 
@@ -178,8 +178,8 @@ describe('ProductDocumentationSection', () => {
         .findAll('.product-docs__tab-meta')
         .map(node => node.text())
 
-      expect(tabMetas).toContain('May 2, 2024')
-      expect(tabMetas).not.toContain('May 3, 2024')
+      expect(tabMetas).toContain('2 mai 2024')
+      expect(tabMetas).not.toContain('3 mai 2024')
     } finally {
       process.env.TZ = originalTimeZone
     }
@@ -207,12 +207,12 @@ describe('ProductDocumentationSection', () => {
       .trigger('click')
     await flushPromises()
 
-    await tabs[1].trigger('click')
+    await tabs[1]!.trigger('click')
     await flushPromises()
 
     const viewer = wrapper.get('.vue-pdf-embed-stub')
-    expect(viewer.attributes('data-source')).toBe(pdfs[1].url)
-    expect(tabs[1].classes()).toContain('product-docs__tab--active')
+    expect(viewer.attributes('data-source')).toBe(pdfs[1]!.url)
+    expect(tabs[1]!.classes()).toContain('product-docs__tab--active')
   })
 
   it('hides navigation arrows when documents fit within the viewport', async () => {

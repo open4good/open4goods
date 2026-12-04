@@ -6,9 +6,9 @@ import { AFFILIATE_LINK_REL } from '~/utils/_product-pricing'
 
 const i18n = createI18n({
   legacy: false,
-  locale: 'en-US',
+  locale: 'fr-FR',
   messages: {
-    'en-US': {
+    'fr-FR': {
       product: {
         hero: {
           buyBox: {

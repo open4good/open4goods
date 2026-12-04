@@ -68,9 +68,9 @@ describe('ProductImpactSubscoreGenericCard', () => {
 
   const i18n = createI18n({
     legacy: false,
-    locale: 'en-US',
+    locale: 'fr-FR',
     messages: {
-      'en-US': {
+      'fr-FR': {
         product: {
           impact: {
             percentile: 'Percentile',
@@ -204,8 +204,8 @@ describe('ProductImpactSubscoreGenericCard', () => {
     })
 
     expect(wrapper.text()).toContain('coefficient:0.42')
-    expect(wrapper.text()).toContain('17.3')
-    expect(wrapper.find('.impact-subscore__value-number').text()).toBe('42.5')
+    expect(wrapper.text()).toContain('17,3')
+    expect(wrapper.find('.impact-subscore__value-number').text()).toBe('42,5')
     expect(wrapper.text()).toContain('A')
     expect(wrapper.text()).toContain('How to read this indicator')
     expect(wrapper.text()).toContain('Lower is better')

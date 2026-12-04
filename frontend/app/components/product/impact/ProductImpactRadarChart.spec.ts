@@ -33,9 +33,9 @@ vi.mock('@vueuse/core', () => ({
 describe('ProductImpactRadarChart', () => {
   const i18n = createI18n({
     legacy: false,
-    locale: 'en-US',
+    locale: 'fr-FR',
     messages: {
-      'en-US': {
+      'fr-FR': {
         product: {
           impact: {
             radarAria: 'Radar chart for {product}',
@@ -91,13 +91,13 @@ describe('ProductImpactRadarChart', () => {
 
     // Check Energy axis (max should be based on 100)
     // 100 * 1.1 = 110
-    expect(indicators[0].name).toBe('Energy')
-    expect(indicators[0].max).toBeCloseTo(110)
+    expect(indicators[0]!.name).toBe('Energy')
+    expect(indicators[0]!.max).toBeCloseTo(110)
 
     // Check Score axis (max should be based on 8)
     // 8 * 1.1 = 8.8
-    expect(indicators[1].name).toBe('Score')
-    expect(indicators[1].max).toBeCloseTo(8.8)
+    expect(indicators[1]!.name).toBe('Score')
+    expect(indicators[1]!.max).toBeCloseTo(8.8)
   })
 
   it('handles null values correctly', () => {
@@ -131,9 +131,9 @@ describe('ProductImpactRadarChart', () => {
     const indicators = option.radar.indicator
     // First axis has only null, default max is 5
     // Actually, logic is: valuesForAxis -> empty -> maxObserved = 5 -> paddedMax = 5.5
-    expect(indicators[0].max).toBe(5.5)
+    expect(indicators[0]!.max).toBe(5.5)
 
     // Second axis has 5 -> 5.5
-    expect(indicators[1].max).toBe(5.5)
+    expect(indicators[1]!.max).toBe(5.5)
   })
 })

@@ -29,9 +29,9 @@ vi.mock('~/stores/useProductCompareStore', () => {
 const createI18nInstance = () =>
   createI18n({
     legacy: false,
-    locale: 'en-US',
+    locale: 'fr-FR',
     messages: {
-      'en-US': {
+      'fr-FR': {
         product: {
           hero: {
             breadcrumbAriaLabel: 'Breadcrumb',

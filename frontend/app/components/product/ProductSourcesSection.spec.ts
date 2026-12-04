@@ -8,9 +8,9 @@ import type { ProductSourceDto } from '~~/shared/api-client'
 
 const i18n = createI18n({
   legacy: false,
-  locale: 'en-US',
+  locale: 'fr-FR',
   messages: {
-    'en-US': {
+    'fr-FR': {
       product: {
         sources: {
           title: 'Data sources',
@@ -81,7 +81,7 @@ describe('ProductSourcesSection', () => {
     )
     // UTC: the server render and the browser show the same day.
     expect(item.get('.product-sources__updated-at').text()).toBe(
-      'Updated on November 30, 2025'
+      'Updated on 30 novembre 2025'
     )
     const link = item.get('a.product-sources__record-link')
     expect(link.text()).toBe('View the record')
@@ -113,7 +113,7 @@ describe('ProductSourcesSection', () => {
 
     const html = await renderToString(app)
 
-    expect(html).toContain('Updated on November 30, 2025')
+    expect(html).toContain('Updated on 30 novembre 2025')
     expect(html).toContain(
       'href="https://www.data.gouv.fr/fr/datasets/indice/#3600"'
     )
@@ -143,10 +143,10 @@ describe('ProductSourcesSection', () => {
     expect(
       items.map(item => item.find('.product-sources__name').text())
     ).toEqual(['fr-indice-durabilite', 'open-prices'])
-    expect(items[0].get('a.product-sources__name').attributes('href')).toBe(
+    expect(items[0]!.get('a.product-sources__name').attributes('href')).toBe(
       'https://www.data.gouv.fr/fr/datasets/indice/'
     )
-    expect(items[1].find('a').exists()).toBe(false)
+    expect(items[1]!.find('a').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('rakuten.com')
     expect(wrapper.find('a[href="https://www.rakuten.com/"]').exists()).toBe(
       false
