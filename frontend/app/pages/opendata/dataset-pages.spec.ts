@@ -6,14 +6,16 @@ import type { OpenDataDatasetDto } from '~~/shared/api-client'
 import enUS from '../../../i18n/locales/en-US.json'
 import frFR from '../../../i18n/locales/fr-FR.json'
 
-type MessageTree = { [key: string]: string | MessageTree }
+type MessageTree = { readonly [key: string]: unknown }
 
 const lookup = (tree: MessageTree, key: string): string => {
   const value = key
     .split('.')
-    .reduce<string | MessageTree | undefined>(
+    .reduce<unknown>(
       (node, part) =>
-        node && typeof node !== 'string' ? node[part] : undefined,
+        node && typeof node === 'object'
+          ? (node as MessageTree)[part]
+          : undefined,
       tree
     )
   return typeof value === 'string' ? value : key

@@ -15,12 +15,14 @@ type CompareProductEntryLike = {
   country: { name: string; flag?: string } | null
 }
 
-const loadProductsMock = vi.fn<[string[]], Promise<CompareProductEntryLike[]>>()
-const loadVerticalMock = vi.fn<
-  [string | null],
-  Promise<Record<string, unknown> | null>
->()
-const hasMixedVerticalsMock = vi.fn<[CompareProductEntryLike[]], boolean>()
+const loadProductsMock =
+  vi.fn<(gtins: string[]) => Promise<CompareProductEntryLike[]>>()
+const loadVerticalMock =
+  vi.fn<
+    (verticalId: string | null) => Promise<Record<string, unknown> | null>
+  >()
+const hasMixedVerticalsMock =
+  vi.fn<(entries: CompareProductEntryLike[]) => boolean>()
 
 vi.mock('~/services/compare/CompareService', () => ({
   createCompareService: () => ({
@@ -451,12 +453,12 @@ describe('Ecological scores', () => {
 
     const ecoscoreCells = ecoscoreRow!.findAll('.compare-grid__value')
     expect(ecoscoreCells).toHaveLength(2)
-    expect(ecoscoreCells[0].text()).toContain('4,5')
-    expect(ecoscoreCells[1].text()).toContain('2,1')
-    expect(ecoscoreCells[0].classes()).toContain(
+    expect(ecoscoreCells[0]!.text()).toContain('4,5')
+    expect(ecoscoreCells[1]!.text()).toContain('2,1')
+    expect(ecoscoreCells[0]!.classes()).toContain(
       'compare-grid__value--highlight'
     )
-    expect(ecoscoreCells[1].classes()).not.toContain(
+    expect(ecoscoreCells[1]!.classes()).not.toContain(
       'compare-grid__value--highlight'
     )
 
@@ -468,9 +470,9 @@ describe('Ecological scores', () => {
     expect(brandRow).toBeTruthy()
 
     const brandCells = brandRow!.findAll('.compare-grid__value')
-    expect(brandCells[0].text()).toContain('1,5')
-    expect(brandCells[1].text()).toContain('4')
-    expect(brandCells[1].classes()).toContain('compare-grid__value--highlight')
+    expect(brandCells[0]!.text()).toContain('1,5')
+    expect(brandCells[1]!.text()).toContain('4')
+    expect(brandCells[1]!.classes()).toContain('compare-grid__value--highlight')
   })
 })
 

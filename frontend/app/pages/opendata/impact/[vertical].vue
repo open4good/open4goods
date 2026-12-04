@@ -201,7 +201,11 @@ const summaryItems = computed(() => [
   },
 ])
 
-const columns = computed(() => dataset.value?.columns ?? [])
+const columns = computed(() =>
+  (dataset.value?.columns ?? []).flatMap(({ name, ...column }) =>
+    name ? [{ ...column, name }] : []
+  )
+)
 
 const generationYear = computed(() =>
   dataset.value?.generatedAt

@@ -251,35 +251,7 @@
                 </header>
 
                 <v-row class="category-ecoscore__critical-grid" align="stretch">
-                  <v-col v-if="criticalReviewText" cols="12" md="6">
-                    <v-card
-                      class="category-ecoscore__critical-card"
-                      elevation="0"
-                      rounded="xl"
-                    >
-                      <div class="category-ecoscore__critical-media">
-                        <v-icon
-                          class="category-ecoscore__critical-icon"
-                          icon="mdi-alarm-light-outline"
-                          size="96"
-                        />
-                      </div>
-                      <div class="category-ecoscore__critical-body">
-                        <h3 class="category-ecoscore__critical-title">
-                          {{
-                            t(
-                              'category.ecoscorePage.sections.transparency.criticalReviewTitle'
-                            )
-                          }}
-                        </h3>
-                        <p class="category-ecoscore__critical-text">
-                          {{ criticalReviewText }}
-                        </p>
-                      </div>
-                    </v-card>
-                  </v-col>
-
-                  <v-col cols="12" :md="criticalReviewText ? 5 : 12">
+                  <v-col cols="12">
                     <v-card
                       class="category-ecoscore__community-card"
                       elevation="0"
@@ -662,8 +634,6 @@ const impactScoreConfig = computed<ImpactScoreConfigDto | null>(
   () => category.value?.impactScoreConfig ?? null
 )
 
-const impactScoreTexts = computed(() => impactScoreConfig.value?.texts ?? {})
-
 const methodologyVersion = computed(
   () => impactScoreConfig.value?.methodologyVersion ?? 1
 )
@@ -683,10 +653,6 @@ const methodologyV2Note = computed(() => {
     coverage: typeof coverage === 'number' ? Math.round(coverage * 100) : null,
   })
 })
-
-const criticalReviewText = computed(
-  () => impactScoreTexts.value?.criticalReview?.trim() || null
-)
 
 const impactScoreStats = ref<ImpactScoreStatsDto | null>(null)
 
@@ -774,13 +740,10 @@ const defaultCriteriaIcons: Record<string, string> = {
 
 const criteriaCards = computed(() => {
   const weights = impactScoreConfig.value?.criteriasPonderation ?? {}
-  const analysis = impactScoreTexts.value?.criteriasAnalysis ?? {}
   const available = availableImpactScoreCriterias.value
   // V2: only the criteria of the active matrix, without the V1 ones it dropped.
   const keys = new Set<string>(
-    isV2.value
-      ? Object.keys(weights)
-      : [...Object.keys(weights), ...Object.keys(analysis), ...available]
+    isV2.value ? Object.keys(weights) : [...Object.keys(weights), ...available]
   )
 
   return Array.from(keys).map(key => {
@@ -789,7 +752,6 @@ const criteriaCards = computed(() => {
       attribute?.scoreTitle ?? availableCriteriaMap.value.get(key)?.label ?? key
     const description =
       attribute?.scoreDescription ||
-      analysis?.[key]?.trim() ||
       availableCriteriaMap.value.get(key)?.description ||
       ''
     const utility =
@@ -827,7 +789,6 @@ const coefficientComparison = computed(() => {
   const applied = impactScoreConfig.value?.criteriasPonderation ?? {}
   // V2: the AI proposal covered the V1 matrix, so only applied weights show.
   const proposed = isV2.value ? {} : (aiCoefficients.value ?? {})
-  const available = availableImpactScoreCriterias.value
   const keys = new Set<string>([
     ...Object.keys(applied ?? {}),
     ...Object.keys(proposed ?? {}),
@@ -835,10 +796,9 @@ const coefficientComparison = computed(() => {
 
   return Array.from(keys).map(key => {
     const attribute = attributeMap.value.get(key)
-    const fallbackTitle = available?.[key]?.title ?? key
     return {
       key,
-      label: attribute?.name ?? fallbackTitle,
+      label: attribute?.name ?? key,
       proposed:
         typeof proposed?.[key] === 'number' ? Number(proposed?.[key]) : null,
       applied:
@@ -1304,37 +1264,6 @@ useSeoMeta({
 .category-ecoscore__critical-grid
   gap: clamp(1.5rem, 3vw, 2rem)
 
-.category-ecoscore__critical-card
-  display: flex
-  flex-direction: row
-  gap: 1.5rem
-  padding: clamp(1.25rem, 2vw, 2rem)
-  background: rgba(var(--v-theme-surface-glass-strong), 0.9)
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.1)
-  height: 100%
-
-.category-ecoscore__critical-media
-  flex: 0 0 clamp(160px, 14vw, 200px)
-  display: flex
-  align-items: center
-  justify-content: center
-  border-radius: 20px
-  background: rgba(var(--v-theme-surface-primary-100), 0.65)
-  color: rgb(var(--v-theme-primary))
-
-.category-ecoscore__critical-icon
-  filter: drop-shadow(0 18px 40px rgba(var(--v-theme-shadow-primary-600), 0.15))
-
-.category-ecoscore__critical-title
-  margin: 0 0 0.75rem
-  font-size: 1.2rem
-  font-weight: 600
-
-.category-ecoscore__critical-text
-  margin: 0
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9)
-  line-height: 1.6
-
 .category-ecoscore__community-card
   display: flex
   flex-direction: column
@@ -1445,11 +1374,6 @@ useSeoMeta({
   .category-ecoscore__section
     scroll-margin-top: 88px
 
-  .category-ecoscore__critical-card
-    flex-direction: column
-
-  .category-ecoscore__critical-media
-    width: 100%
 
 @media (prefers-reduced-motion: reduce)
   .category-ecoscore *

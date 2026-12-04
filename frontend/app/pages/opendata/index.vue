@@ -223,7 +223,7 @@ const stats = computed(() => {
     {
       icon: 'mdi-file-table-box-multiple-outline',
       label: String(t('opendata.stats.datasets.label')),
-      value: datasetCards.value.length,
+      value: String(datasetCards.value.length),
       description: String(t('opendata.stats.datasets.description')),
     },
     {

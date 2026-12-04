@@ -55,8 +55,9 @@ const wikiRoute = computed(() => {
 const categoryPattern = /^[a-z-]+$/
 const categorySlug = computed(() => {
   if (productRoute.value || wikiRoute.value) return null
-  if (segments.length === 1 && categoryPattern.test(segments[0])) {
-    return segments[0]
+  const [segment] = segments
+  if (segments.length === 1 && segment && categoryPattern.test(segment)) {
+    return segment
   }
   return null
 })
