@@ -26,6 +26,7 @@ import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.EprelMatchingProperties;
 import org.open4goods.commons.services.AbstractCompletionService;
 import org.open4goods.api.services.AggregationFacadeService;
+import org.open4goods.api.services.EprelMatchMetrics;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
 import org.open4goods.api.services.reference.ReferenceMatcher;
 import org.open4goods.commons.exceptions.AggregationSkipException;
@@ -42,6 +43,7 @@ import org.open4goods.services.eprelservice.service.EprelSearchService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Enriches catalogue products with EPREL (EU energy label) data.
@@ -71,6 +73,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 * EPREL search (GOU-2099). Not a datasource: {@link Product#removeDatasourceData(String)} keeps it.
 	 */
 	public static final String EPREL_SEARCH_SIGNATURE_CODE = Product.EPREL_SEARCH_SIGNATURE_CODE;
+
+	/** Brand equivalences accepted on an equal model, written to {@code eprel-match.log} (GOU-3629). */
+	private static final Logger BRAND_EQUIVALENCE_LOGGER =
+			LoggerFactory.getLogger(EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER);
 
 	private static final long HOUR_MS = 3600L * 1000;
 	private static final long DAY_MS = 24 * HOUR_MS;
@@ -912,8 +918,9 @@ public class EprelCompletionService extends AbstractCompletionService {
                 || !isEquivalentBrand(brand, candidate.getSupplierOrTrademark(), vertical)) {
             return false;
         }
-        logger.info("EPREL supplier {} of {} accepted for brand {} on an equal model",
-                candidate.getSupplierOrTrademark(), candidate.getEprelRegistrationNumber(), brand);
+        BRAND_EQUIVALENCE_LOGGER.info("EPREL supplier {} of {} accepted for brand {} on an equal model, vertical {}",
+                candidate.getSupplierOrTrademark(), candidate.getEprelRegistrationNumber(), brand,
+                vertical == null ? null : vertical.getId());
         return true;
     }
 
