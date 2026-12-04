@@ -136,10 +136,35 @@ describe('pickHeroAlternative', () => {
     expect(pickHeroAlternative([tied], reference)).toBeNull()
   })
 
-  it('needs a best new offer no dearer than the product', () => {
+  it('needs a best new offer strictly cheaper than the product', () => {
     const dearer = card({ offers: { bestNewOffer: { price: 1299 } } })
+    const samePrice = card({ offers: { bestNewOffer: { price: 1280.53 } } })
     const usedOnly = card({ offers: { bestOccasionOffer: { price: 500 } } })
-    expect(pickHeroAlternative([dearer, usedOnly], reference)).toBeNull()
+    expect(
+      pickHeroAlternative([dearer, samePrice, usedOnly], reference)
+    ).toBeNull()
+  })
+
+  it('compares new against new when the product opens on a used offer (GOU-3462)', () => {
+    // Hero of the product: best used offer 314.99, best new offer 699.99.
+    const openedOnUsed = buildHeroAlternativeReference(
+      fridge({
+        offers: {
+          bestPrice: { price: 314.99, currency: 'EUR' },
+          bestOccasionOffer: { price: 314.99, currency: 'EUR' },
+          bestNewOffer: { price: 699.99, currency: 'EUR' },
+        },
+      } as Partial<ProductDto>),
+      'refrigerator'
+    )!
+    expect(openedOnUsed.newPrice).toBe(699.99)
+    expect(openedOnUsed.filters).toContainEqual({
+      field: 'price.minPrice.price',
+      operator: 'range',
+      max: 699.99,
+    })
+    const alternative = card({ offers: { bestNewOffer: { price: 549.99 } } })
+    expect(pickHeroAlternative([alternative], openedOnUsed)).toBe(alternative)
   })
 
   it('needs criteria at least as complete as the product', () => {

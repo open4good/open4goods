@@ -32,6 +32,16 @@ describe('ProductAlternatives', () => {
             alternatives: {
               title: 'Greener alternatives',
               subtitle: 'Discover better options.',
+              titles: {
+                better: 'Better rated, same use',
+                cheaper: 'Cheaper than new',
+                category: 'Best rated of the category',
+              },
+              subtitles: {
+                better: 'Better rated, at any price.',
+                cheaper: 'Cheaper, by Impact Score.',
+                category: 'By Impact Score.',
+              },
               bestProduct: 'Best product message.',
               error: 'Error loading alternatives.',
               retry: 'Retry',
@@ -88,8 +98,17 @@ describe('ProductAlternatives', () => {
     identity: {
       bestName: 'Eco Phone Pro',
     },
+    // Opens on a used offer, below the new one (GOU-3462).
     offers: {
       bestPrice: {
+        price: 199.9,
+        currency: 'EUR',
+      },
+      bestOccasionOffer: {
+        price: 199.9,
+        currency: 'EUR',
+      },
+      bestNewOffer: {
         price: 349.9,
         currency: 'EUR',
       },
@@ -304,6 +323,46 @@ describe('ProductAlternatives', () => {
         .findAll('.product-alternatives__chip--active')
         .map(chip => chip.text())
       expect(active).toEqual(['Eco-score ≥ yours'])
+    })
+
+    it('stops claiming "cheaper" once the price filter is relaxed (GOU-3462)', async () => {
+      fetchMock
+        .mockResolvedValueOnce(makeProducts(0))
+        .mockResolvedValueOnce(makeProducts(2))
+        .mockResolvedValueOnce(makeProducts(3))
+      const wrapper = await mountWith('phones-relax-heading')
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('Better rated, same use')
+      expect(wrapper.text()).toContain('Better rated, at any price.')
+      expect(wrapper.text()).not.toContain('Greener alternatives')
+      expect(
+        wrapper
+          .findAll('.product-alternatives__chip')
+          .find(chip => chip.text() === 'Price ≤ yours')
+          ?.attributes('aria-pressed')
+      ).toBe('false')
+    })
+
+    it('keeps the "cheaper" heading while the price filter applies', async () => {
+      fetchMock.mockResolvedValue(makeProducts(3))
+      const wrapper = await mountWith('phones-heading-kept')
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('Greener alternatives')
+      expect(wrapper.text()).toContain('Discover better options.')
+    })
+
+    it('shows the neutral heading once every filter is relaxed', async () => {
+      fetchMock
+        .mockResolvedValueOnce(makeProducts(0))
+        .mockResolvedValueOnce(makeProducts(0))
+        .mockResolvedValueOnce(makeProducts(0))
+        .mockResolvedValueOnce(makeProducts(2))
+      const wrapper = await mountWith('phones-heading-category')
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('Best rated of the category')
     })
 
     it('shows what exists when the category is too small', async () => {

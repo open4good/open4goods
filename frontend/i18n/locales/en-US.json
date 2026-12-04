@@ -2908,7 +2908,7 @@
       },
       "alternative": {
         "title": "Better rated, cheaper, same use",
-        "saving": "{amount} less",
+        "saving": "{amount} less than new",
         "gain": "+{points} Impact Score pts",
         "link": "See this model",
         "linkAria": "See the model {name}",
