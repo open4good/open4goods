@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-04T21:05:50.543Z",
+  "version": "v1.0.98",
+  "categorie": {
+    "url": "/televiseurs",
+    "h1": "Téléviseurs",
+    "intro": "Bienvenue dans notre rubrique téléviseurs. Devenus des objets quasi nécessaires, nos téléviseurs ne sont malheureusement pas neutres pour l'environnement. Heureusement, Nudger est là pour vous informer et vous aider à comparer les téléviseurs : le mieux classé à l'Impact Score parmi ceux qui répondent à votre besoin.",
+    "sousCategories": [
+      "Téléviseurs 32 pouces (81 cm)",
+      "Téléviseurs 43 pouces (109 cm)",
+      "Téléviseurs 50 pouces (127 cm)"
+    ],
+    "total": "2 121"
+  },
+  "produits": [
+    {
+      "gtin": "3701542105884",
+      "role": "TV, bonne note",
+      "nom": "CONTINENTAL EDISON CELED32HD26B7",
+      "url": "/televiseurs/3701542105884-continental-edison-celed32hd26b7-tv-led-32-79-cm-hd-non-smart-3xhdmi-2xusb-noir",
+      "image": "https://static.nudger.fr/images/continental-edison-celed32hd26b7-tv-led-32-79-cm-hd-non-smart-3xhdmi-2xusb-noir_16761213910445027918.webp",
+      "note": 14.5,
+      "prixMin": 99.99,
+      "offres": 4,
+      "categorie": "Téléviseurs",
+      "marchand": null,
+      "vignette": "img/3701542105884.webp"
+    },
+    {
+      "gtin": "8806097212324",
+      "role": "TV, mauvaise note",
+      "nom": "SAMSUNG TQ115QN90FT",
+      "url": "/televiseurs/8806097212324-neo-qled-mini-led-tq115qn90f-292-cm-2025",
+      "image": "https://static.nudger.fr/images/neo-qled-mini-led-tq115qn90f-292-cm-2025_10006589664705859678.webp",
+      "note": 9.1,
+      "prixMin": 9332.05,
+      "offres": 6,
+      "categorie": "Téléviseurs",
+      "marchand": null,
+      "vignette": "img/8806097212324.webp"
+    },
+    {
+      "gtin": "6921081515426",
+      "role": "lave-linge, bonne note",
+      "nom": "HAIER HW90-B14367GU1",
+      "url": "/lave-linges/6921081515426-machine-a-laver-haier-hw90b14367pgu1",
+      "image": "https://static.nudger.fr/images/hw90-b14367gu-fr-x-series-7_2692561297173624735.webp",
+      "note": 16.8,
+      "prixMin": 527.11,
+      "offres": 6,
+      "categorie": "Machines à laver",
+      "marchand": "Boulanger",
+      "vignette": "img/6921081515426.webp"
+    },
+    {
+      "gtin": "8806098652136",
+      "role": "lave-linge, mauvaise note",
+      "nom": "LG F51P12WH",
+      "url": "/lave-linges/8806098652136-machine-a-laver-lg-f51p12wh",
+      "image": "https://static.nudger.fr/images/f51p12wh_6509217196301049879.webp",
+      "note": 5.8,
+      "prixMin": 699,
+      "offres": 9,
+      "categorie": "Machines à laver",
+      "marchand": null,
+      "vignette": "img/8806098652136.webp"
+    },
+    {
+      "gtin": "7333394148687",
+      "role": "lave-vaisselle, bonne note",
+      "nom": "ELECTROLUX E82LX520T",
+      "url": "/lave-vaisselles/7333394148687-lave-vaisselle-electrolux-e82lx520t",
+      "image": "https://static.nudger.fr/images/e82lx520t-blanc_348012338052986568.webp",
+      "note": 16.8,
+      "prixMin": 998,
+      "offres": 5,
+      "categorie": "Lave-vaisselles",
+      "marchand": null,
+      "vignette": "img/7333394148687.webp"
+    },
+    {
+      "gtin": "7333394145372",
+      "role": "lave-vaisselle, fiche la plus cliquee",
+      "nom": "ELECTROLUX E62LB200S",
+      "url": "/lave-vaisselles/7333394145372-lave-vaisselle-electrolux-e62lb200s",
+      "image": "https://static.nudger.fr/images/e62lb200s_4247455454807113379.webp",
+      "note": 12.9,
+      "prixMin": 699.99,
+      "offres": 1,
+      "categorie": "Lave-vaisselles",
+      "marchand": "Boulanger",
+      "vignette": "img/7333394145372.webp"
+    }
+  ]
+}
