@@ -17,6 +17,12 @@ describe('resolvePageTemplate', () => {
     ['/blog/quelle-taille-de-tv-choisir-pour-son-salon', 'blog'],
     ['/guides/acheter-un-lave-linge', 'guide'],
     ['/opendata/gtin', 'opendata'],
+    ['/rechercher', 'recherche'],
+    ['/rechercher?q=lave-linge', 'recherche'],
+    ['/comparer', 'comparateur'],
+    ['/comparer/', 'comparateur'],
+    ['/rechercher/lave-linge', 'sous-categorie'],
+    ['/constructor', 'categorie'],
     ['/', 'autre'],
     ['/a/b/c', 'autre'],
   ])('%s -> %s', (path, expected) => {

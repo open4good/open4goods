@@ -3,10 +3,15 @@
  * event payload. Pure functions; the wiring lives in `plugins/web-vitals.client.ts`.
  */
 
-/** Page templates, aligned with the Search Console templates of Metriks (`seo.gsc.template.<id>`). */
+/**
+ * Page templates, aligned with the Search Console templates of Metriks (`seo.gsc.template.<id>`). `recherche` and
+ * `comparateur` are RUM-only: both pages are `noindex`, so Search Console never sees them (GOU-3590).
+ */
 export type PageTemplate =
   | 'fiche'
   | 'categorie'
+  | 'recherche'
+  | 'comparateur'
   | 'sous-categorie'
   | 'blog'
   | 'guide'
@@ -19,7 +24,13 @@ export const DEFAULT_WEB_VITALS_SAMPLE_RATE = 0.1
 const PRODUCT_SEGMENT = /^\d{6,}-.+$/
 const CATEGORY_SEGMENT = /^[a-z]+(?:-[a-z]+)*$/
 
-/** Classifies a URL path by the same rules as the Metriks `SeoTemplate` (Java). */
+/** First path segments of the search and compare pages (`LOCALIZED_ROUTE_PATHS`), checked before the category rule. */
+const RUM_ONLY_TEMPLATES: ReadonlyMap<string, PageTemplate> = new Map([
+  ['rechercher', 'recherche'],
+  ['comparer', 'comparateur'],
+])
+
+/** Classifies a URL path by the same rules as the Metriks `SeoTemplate` (Java), plus the RUM-only templates. */
 export const resolvePageTemplate = (pathname: string): PageTemplate => {
   const segments = pathname
     .split(/[?#]/)[0]!
@@ -39,6 +50,11 @@ export const resolvePageTemplate = (pathname: string): PageTemplate => {
   }
   if (first === 'opendata') {
     return 'opendata'
+  }
+  const rumOnlyTemplate =
+    segments.length === 1 ? RUM_ONLY_TEMPLATES.get(first) : undefined
+  if (rumOnlyTemplate) {
+    return rumOnlyTemplate
   }
   if (segments.some(segment => PRODUCT_SEGMENT.test(segment))) {
     return 'fiche'

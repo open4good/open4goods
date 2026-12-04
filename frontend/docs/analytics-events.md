@@ -237,8 +237,11 @@ Props:
 
 - `metric`: `LCP`, `INP`, `CLS` or `TTFB`
 - `template`: `fiche`, `categorie`, `sous-categorie`, `blog`, `guide`,
-  `opendata` or `autre` (same rules as the Metriks Search Console templates,
-  `resolvePageTemplate` in `app/utils/web-vitals.ts`)
+  `opendata`, `recherche`, `comparateur` or `autre` (same rules as the Metriks
+  Search Console templates, `resolvePageTemplate` in `app/utils/web-vitals.ts`;
+  `recherche` (`/rechercher`) and `comparateur` (`/comparer`) are RUM-only,
+  both pages being `noindex`. Before GOU-3590 they were counted in
+  `categorie`: compare `categorie` across that release with care)
 - `rating`: `good`, `needs-improvement` or `poor` (web-vitals thresholds)
 - `value`: integer, milliseconds, or CLS x 1000
 
