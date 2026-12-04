@@ -70,7 +70,7 @@ const resolveNavigationCacheContext = (
 }
 
 const handler = async (event: H3Event): Promise<CategoryNavigationDto> => {
-  setDomainLanguageCacheHeaders(event, 'public, max-age=1800, s-maxage=1800')
+  setDomainLanguageCacheHeaders(event, 'public, max-age=300, s-maxage=300')
 
   const { domainLanguage, googleCategoryId, path } =
     resolveNavigationCacheContext(event)
@@ -96,7 +96,9 @@ const handler = async (event: H3Event): Promise<CategoryNavigationDto> => {
 
 export default cachedEventHandler(handler, {
   name: 'category-navigation',
-  maxAge: 1800,
+  // Short TTL with SWR: a vertical opened or closed shows up within minutes (GOU-3601).
+  maxAge: 300,
+  swr: true,
   getKey: event => {
     const { domainLanguage, googleCategoryId, path } =
       resolveNavigationCacheContext(event)

@@ -233,4 +233,37 @@ describe('useCategories composable', () => {
     await useCategories().fetchCategories()
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
+  it('reloads the list and the detail once the 5 min TTL expires (GOU-3601)', async () => {
+    vi.useFakeTimers()
+    try {
+      fetchMock.mockImplementation((request: string) =>
+        Promise.resolve(
+          request === '/api/categories'
+            ? [{ id: 'category-1', verticalHomeUrl: '/dish-washers' }]
+            : { id: 'category-1' }
+        )
+      )
+      const { useCategories, CATEGORIES_CACHE_TTL_MS } =
+        await import('./useCategories')
+      expect(CATEGORIES_CACHE_TTL_MS).toBe(5 * 60 * 1000)
+
+      await useCategories().fetchCategories()
+      await useCategories().fetchCategoryById('category-1')
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+
+      // Just before expiry: both entries are served from the module cache.
+      vi.advanceTimersByTime(CATEGORIES_CACHE_TTL_MS - 1)
+      await useCategories().fetchCategories()
+      await useCategories().fetchCategoryById('category-1')
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+
+      // After expiry: both are reloaded.
+      vi.advanceTimersByTime(1)
+      await useCategories().fetchCategories()
+      await useCategories().fetchCategoryById('category-1')
+      expect(fetchMock).toHaveBeenCalledTimes(4)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
