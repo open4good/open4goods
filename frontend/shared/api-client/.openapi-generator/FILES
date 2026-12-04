@@ -9,7 +9,6 @@ apis/ContactApi.ts
 apis/FaviconControllerApi.ts
 apis/FeedbackApi.ts
 apis/ImpactScoreApi.ts
-apis/IndexationApi.ts
 apis/OpenDataApi.ts
 apis/PartnerApi.ts
 apis/ProductApi.ts
@@ -70,7 +69,6 @@ models/GlobalSearchResponseDto.ts
 models/GlobalSearchResultDto.ts
 models/GlobalSearchVerticalGroupDto.ts
 models/GoogleCategoryDto.ts
-models/GoogleIndexationMetricsDto.ts
 models/GoogleSsoLoginRequest.ts
 models/GrillAnswerDto.ts
 models/GrillAnswersRequestDto.ts

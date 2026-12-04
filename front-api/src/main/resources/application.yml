@@ -290,14 +290,6 @@ front:
   affiliation-clicks-mapping:
     enabled: ${FRONT_AFFILIATION_CLICKS_MAPPING_ENABLED:true}
 
-  google-indexation:
-    enabled: ${FRONT_GOOGLE_INDEXATION_ENABLED:false}
-    realtime-enabled: ${FRONT_GOOGLE_INDEXATION_REALTIME_ENABLED:true}
-    batch-enabled: ${FRONT_GOOGLE_INDEXATION_BATCH_ENABLED:true}
-    batch-interval: ${FRONT_GOOGLE_INDEXATION_BATCH_INTERVAL:30m}
-    batch-size: ${FRONT_GOOGLE_INDEXATION_BATCH_SIZE:50}
-    max-attempts: ${FRONT_GOOGLE_INDEXATION_MAX_ATTEMPTS:5}
-    site-base-url: ${FRONT_GOOGLE_INDEXATION_SITE_BASE_URL:https://nudger.fr}
   partners:
     ecosystem:
       partners:
@@ -368,14 +360,6 @@ open-data-config:
   # Public base URL of the published files (lot 0c: https://data.nudger.fr): download links and
   # {base}/manifest.json read by /opendata/* (GOU-2290, front.opendata.*). Empty: no link, no manifest read.
   public-base-url: ${OPEN_DATA_PUBLIC_BASE_URL:}
-
-google-indexation:
-  enabled: ${GOOGLE_INDEXATION_ENABLED:false}
-  service-account-json: ${GOOGLE_INDEXATION_SERVICE_ACCOUNT_JSON:}
-  service-account-path: ${GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH:}
-  api-url: ${GOOGLE_INDEXATION_API_URL:https://indexing.googleapis.com/v3/urlNotifications:publish}
-  request-timeout: ${GOOGLE_INDEXATION_REQUEST_TIMEOUT:10s}
-  batch-size: ${GOOGLE_INDEXATION_BATCH_SIZE:50}
 
 team-config:
   cores:

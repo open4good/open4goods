@@ -194,47 +194,6 @@
       "defaultValue": true
     },
     {
-      "name": "front.google-indexation.batch-enabled",
-      "type": "java.lang.Boolean",
-      "description": "Enable scheduled batch dispatch of queued URLs.",
-      "defaultValue": true
-    },
-    {
-      "name": "front.google-indexation.batch-interval",
-      "type": "java.time.Duration",
-      "description": "Fixed delay between batch dispatches.",
-      "defaultValue": "30m"
-    },
-    {
-      "name": "front.google-indexation.batch-size",
-      "type": "java.lang.Integer",
-      "description": "Maximum number of URLs to send per batch.",
-      "defaultValue": 50
-    },
-    {
-      "name": "front.google-indexation.enabled",
-      "type": "java.lang.Boolean",
-      "description": "Enable Google Indexation dispatch in the front API.",
-      "defaultValue": false
-    },
-    {
-      "name": "front.google-indexation.max-attempts",
-      "type": "java.lang.Integer",
-      "description": "Maximum number of attempts before giving up on a URL.",
-      "defaultValue": 5
-    },
-    {
-      "name": "front.google-indexation.realtime-enabled",
-      "type": "java.lang.Boolean",
-      "description": "Enable real-time Indexing API dispatch when a review generation succeeds.",
-      "defaultValue": true
-    },
-    {
-      "name": "front.google-indexation.site-base-url",
-      "type": "java.lang.String",
-      "description": "Base URL of the public frontend used to build canonical product URLs."
-    },
-    {
       "name": "front.google-taxonomy.english-taxonomy-url",
       "type": "java.lang.String",
       "description": "URL of the English Google product taxonomy.",
@@ -544,40 +503,6 @@
       "type": "java.time.Duration",
       "description": "Time to keep share resolution entries in the in-memory store.",
       "defaultValue": "20m"
-    },
-    {
-      "name": "google-indexation.api-url",
-      "type": "java.lang.String",
-      "description": "Google Indexing API endpoint.",
-      "defaultValue": "https://indexing.googleapis.com/v3/urlNotifications:publish"
-    },
-    {
-      "name": "google-indexation.batch-size",
-      "type": "java.lang.Integer",
-      "description": "Default number of URLs sent in one indexing batch.",
-      "defaultValue": 50
-    },
-    {
-      "name": "google-indexation.enabled",
-      "type": "java.lang.Boolean",
-      "description": "Enable the Google Indexing API client.",
-      "defaultValue": false
-    },
-    {
-      "name": "google-indexation.request-timeout",
-      "type": "java.time.Duration",
-      "description": "Timeout applied to outbound Google Indexing API requests.",
-      "defaultValue": "10s"
-    },
-    {
-      "name": "google-indexation.service-account-json",
-      "type": "java.lang.String",
-      "description": "Raw service account JSON used to authenticate with the Google Indexing API."
-    },
-    {
-      "name": "google-indexation.service-account-path",
-      "type": "java.lang.String",
-      "description": "Path to the service account JSON file used to authenticate with the Google Indexing API."
     },
     {
       "name": "icecat-feature-config.brands-list-file-uri",

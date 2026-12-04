@@ -113,8 +113,7 @@ jobs:
                 | services/icecat/src/* | services/icecat/pom.xml \
                 | services/favicon/src/* | services/favicon/pom.xml \
                 | services/captcha/src/* | services/captcha/pom.xml \
-                | services/github-feedback/src/* | services/github-feedback/pom.xml \
-                | services/google-indexation/src/* | services/google-indexation/pom.xml)
+                | services/github-feedback/src/* | services/github-feedback/pom.xml)
                 integration_tests=true ;;
             esac
           done < "$RUNNER_TEMP/changed.txt"

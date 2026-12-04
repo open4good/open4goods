@@ -279,7 +279,7 @@ pas.
   `product-repository`, `image-processing`, `embedding-djl`, `eprel-service`,
   `wikidata-service`, `opendata`, `brand`, `prompt`, `feedservice`,
   `contribution`, `icecat`, `favicon`, `captcha`, `github-feedback`,
-  `google-indexation`, `api`, `front-api` ; plus le `pom.xml` racine,
+  `api`, `front-api` ; plus le `pom.xml` racine,
   `integration-tests.yml` et `pr-gate.yml`. Hors périmètre : `frontend/**`,
   `docs/**`, les `.md` des modules, `admin`, `ui`, `mcp-server`,
   `agent-runner`, `services/gtinservice`.
