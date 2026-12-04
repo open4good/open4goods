@@ -7,7 +7,9 @@ import { isNuxtError } from '#app'
  * The error is cleared and surfaced as a toast instead. Genuine 404s and pages
  * the server itself failed to render (payload.error) keep the error page.
  */
-export default defineNuxtPlugin(nuxtApp => {
+export default defineNuxtPlugin(() => {
+  // The plugin argument is typed without the injections (`$i18n`).
+  const nuxtApp = useNuxtApp()
   const toastMessage = useState<string | null>('client-error-toast', () => null)
 
   nuxtApp.hook('app:error', error => {

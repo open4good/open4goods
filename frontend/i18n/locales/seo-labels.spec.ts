@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import enUS from './en-US.json'
 import frFR from './fr-FR.json'
 
-const i18nFor = (locale: string) =>
+const i18nFor = (locale: 'fr-FR') =>
   createI18n({
     legacy: false,
     locale,
