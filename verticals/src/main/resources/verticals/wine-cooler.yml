@@ -28,6 +28,16 @@ icecatTaxonomyId: -1
 eprelGroupNames:
   - refrigeratingappliances2019
 
+# The group is shared with refrigerator: it confirms this vertical only with a wine storage compartment
+# (compartmentType WINE_STORAGE, or wineStorageAppliance true). Without one, the group no longer protects the product
+# from the category vote, the excluding tokens and the title rule below, but does not remove it either (GOU-3569).
+# Measure of 04/12/2026 (products-moustik, 476 visible products): 29 without wine storage compartment, all PANTRY but
+# one FRESH_FOOD; 27 are glass-door wine coolers (CUVEE, xxSILENCE, CAVSxx, PRIMO...) and stay through their
+# categories and titles, the cool box MESTIC MCC-25 and the cigar humidor CIG260 leave. Requiring the compartment
+# outright would have removed the 27 (verticals/README.md).
+eprelConfirmingCompartmentTypes:
+  - WINE_STORAGE
+
 # Not published yet: the default image is kept until the image is ready.
 mdiIcon: mdi-glass-wine
 
@@ -62,6 +72,20 @@ availableImpactScoreCriterias:
 excludingTokensFromCategoriesMatching:
   - CLAYETTE
   - FILTRE
+  # Cool boxes and cigar humidors filed in a wine cooler category by another merchant (GOU-3569). They apply only to
+  # products that EPREL does not confirm (eprelConfirmingCompartmentTypes above).
+  - GLACIERE
+  - CIGARE
+
+# Title rule (GOU-3313): the vertical is dropped when more than half of the distinct offer names (upper case, no accent)
+# contain one of these Java regular expressions and none of keepingPatternsFromTitles, unless EPREL confirms the
+# vertical (GOU-3569: a wine storage compartment).
+excludingPatternsFromTitles:
+  - '\bGLACIERE\b'
+  - '\bCIGARES?\b'
+
+keepingPatternsFromTitles:
+  - '\bCAVE A VINS?\b'
 
 i18n:
   fr:

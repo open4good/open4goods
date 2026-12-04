@@ -81,6 +81,17 @@ public class VerticalConfig {
 	private List<String> eprelExcludedApplianceTypes = new ArrayList<>();
 
 	/**
+	 * EPREL compartment types ({@code categorySpecificAttributes.compartments[].compartmentType}, compared ignoring
+	 * case) of which a product needs one for its EPREL group to confirm this vertical; {@code wineStorageAppliance =
+	 * true} counts as {@code WINE_STORAGE}. Without one, the group no longer keeps the vertical against the category
+	 * vote, the excluding tokens and the excluding title patterns, but it does not take the product out of it either:
+	 * a glass-door wine cooler declared {@code PANTRY} stays when its categories and titles are those of a wine
+	 * cooler, a cigar humidor or a cool box sold in a wine cooler category leaves (GOU-3569). A product without
+	 * compartment data is confirmed by its group alone. Empty by default.
+	 */
+	private List<String> eprelConfirmingCompartmentTypes = new ArrayList<>();
+
+	/**
 	 * Brand tables mapping commercial names and part numbers to the model registered in EPREL, discovered from
 	 * classpath eprel-model-aliases/{vertical-id}/*.yml files.
 	 */
@@ -1332,6 +1343,16 @@ public class VerticalConfig {
 	public void setEprelExcludedApplianceTypes(List<String> eprelExcludedApplianceTypes) {
 		this.eprelExcludedApplianceTypes = eprelExcludedApplianceTypes == null ? new ArrayList<>()
 				: new ArrayList<>(eprelExcludedApplianceTypes.stream().filter(Objects::nonNull).map(String::trim)
+						.filter(type -> !type.isEmpty()).distinct().toList());
+	}
+
+	public List<String> getEprelConfirmingCompartmentTypes() {
+		return eprelConfirmingCompartmentTypes;
+	}
+
+	public void setEprelConfirmingCompartmentTypes(List<String> eprelConfirmingCompartmentTypes) {
+		this.eprelConfirmingCompartmentTypes = eprelConfirmingCompartmentTypes == null ? new ArrayList<>()
+				: new ArrayList<>(eprelConfirmingCompartmentTypes.stream().filter(Objects::nonNull).map(String::trim)
 						.filter(type -> !type.isEmpty()).distinct().toList());
 	}
 
