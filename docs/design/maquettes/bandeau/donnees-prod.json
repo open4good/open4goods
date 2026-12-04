@@ -1,0 +1,192 @@
+{
+  "date": "2026-12-04T21:29:04.071Z",
+  "version": "v1.0.98",
+  "pages": {
+    "categorie": {
+      "url": "/televiseurs",
+      "mesures": {
+        "390": {
+          "h1": "Téléviseurs",
+          "h1Taille": "24.8px",
+          "bandeau": {
+            "haut": 56,
+            "hauteur": 226,
+            "fond": "image ou degrade"
+          },
+          "premierLienMarchand": 1153
+        },
+        "1440": {
+          "h1": "Téléviseurs",
+          "h1Taille": "35.76px",
+          "bandeau": {
+            "haut": 64,
+            "hauteur": 206,
+            "fond": "image ou degrade"
+          },
+          "premierLienMarchand": 666
+        }
+      },
+      "filAriane": [
+        "Accueil",
+        "Téléviseurs"
+      ],
+      "titre": "Téléviseurs",
+      "intro": "Bienvenue dans notre rubrique téléviseurs. Devenus des objets quasi nécessaires, nos téléviseurs ne sont malheureusement pas neutres pour l'environnement. Heureusement, Nudger est là pour vous informer et vous aider à comparer les téléviseurs : le mieux classé à l'Impact Score parmi ceux qui répondent à votre besoin.",
+      "premier": {
+        "nom": "NEVIR NVR-8430-32WBT",
+        "prix": "172,21",
+        "etat": "NEUF",
+        "marchand": "cdiscount.com",
+        "note": "14,9",
+        "href": "/televiseurs/8427155024163-televiseur-nevir-32-hd-ready-webos-bluetooth",
+        "image": "https://static.nudger.fr/images/nevir-nvr-8430-32wbt-televiseur-led-32-hd-ready-smart-tv-webos-bluetooth_15650068151237292550.webp",
+        "vignette": "img/categorie-premier.webp"
+      },
+      "sousCategories": [
+        "Téléviseurs 32 pouces (81 cm)",
+        "Téléviseurs 43 pouces (109 cm)",
+        "Téléviseurs 50 pouces (127 cm)"
+      ],
+      "total": "2121"
+    },
+    "recherche": {
+      "url": "/rechercher?q=lave-linge",
+      "mesures": {
+        "390": {
+          "h1": "Recherchez un produit, comparez les prix des marchands partenaires",
+          "h1Taille": "35.2px",
+          "bandeau": {
+            "haut": 56,
+            "hauteur": 585,
+            "fond": "rgba(0, 0, 0, 0)"
+          },
+          "premierLienMarchand": 1035
+        },
+        "1440": {
+          "h1": "Recherchez un produit, comparez les prix des marchands partenaires",
+          "h1Taille": "60.8px",
+          "bandeau": {
+            "haut": 64,
+            "hauteur": 589,
+            "fond": "rgba(0, 0, 0, 0)"
+          },
+          "premierLienMarchand": 976
+        }
+      },
+      "filAriane": [],
+      "titre": "Recherchez un produit, comparez les prix des marchands partenaires",
+      "catalogue": "11264",
+      "notes": "20",
+      "groupe": [
+        "Machines à laver",
+        "8"
+      ],
+      "resultats": [
+        {
+          "nom": "ELECTROLUX YW6T4613DA",
+          "prix": "349,00",
+          "etat": "NEUF",
+          "marchand": "Boulanger",
+          "note": "14,2",
+          "href": "/lave-linges/3497670210360-machine-a-laver-electrolux-yw6t4613da",
+          "image": "https://static.nudger.fr/images/electrolux-lave-linge-top-lave-linge-top-yw6t4613da_6264245621435027069.webp",
+          "vignette": "img/recherche-1.webp"
+        },
+        {
+          "nom": "THOMSON TW148A",
+          "prix": "399,00",
+          "etat": "OCCASION",
+          "marchand": "underdog.shop",
+          "note": "13,5",
+          "href": "/lave-linges/3615993677206-lave-linge-thomson-tw148a",
+          "image": "https://static.nudger.fr/images/lave-linge-hublot-8-kg-reconditionne-thomson-tw148a_18016240876745360277.webp",
+          "vignette": "img/recherche-2.webp"
+        }
+      ]
+    },
+    "article": {
+      "url": "/blog/quelle-taille-de-tv-choisir-pour-son-salon",
+      "mesures": {
+        "390": {
+          "h1": "Quelle taille de TV choisir selon la distance de recul ?",
+          "h1Taille": "24px",
+          "bandeau": {
+            "haut": 153,
+            "hauteur": 65,
+            "fond": "rgba(0, 0, 0, 0)"
+          },
+          "premierLienMarchand": 2675
+        },
+        "1440": {
+          "h1": "Quelle taille de TV choisir selon la distance de recul ?",
+          "h1Taille": "36px",
+          "bandeau": {
+            "haut": 172,
+            "hauteur": 166,
+            "fond": "rgba(0, 0, 0, 0)"
+          },
+          "premierLienMarchand": 2659
+        }
+      },
+      "filAriane": [
+        "Accueil",
+        "Blog",
+        "Quelle taille de TV choisir selon la distance de recul ?"
+      ],
+      "titre": "Quelle taille de TV choisir selon la distance de recul ?",
+      "date": "2025-08-01T02:50:05.000Z",
+      "maj": "2026-11-28T09:00:00.000Z",
+      "auteur": null,
+      "image": "https://nudger.fr/images/blog/quelle-taille-de-tv-choisir-pour-son-salon/Articles-4-.png",
+      "chapo": "Quelle taille de TV pour 2, 3 ou 4 m de recul ? Dimensions largeur x hauteur de 32 à 85 pouces, calculateur et TV les mieux notées. Mis à jour en nov. 2026.",
+      "lecture": "8 min de lecture",
+      "vignette": "img/article.webp"
+    }
+  },
+  "produits": [
+    {
+      "gtin": "3701542105884",
+      "role": "TV, bonne note",
+      "nom": "CONTINENTAL EDISON CELED32HD26B7",
+      "url": "/televiseurs/3701542105884-continental-edison-celed32hd26b7-tv-led-32-79-cm-hd-non-smart-3xhdmi-2xusb-noir",
+      "image": "https://static.nudger.fr/images/continental-edison-celed32hd26b7-tv-led-32-79-cm-hd-non-smart-3xhdmi-2xusb-noir_16761213910445027918.webp",
+      "note": 14.5,
+      "prixMin": 99.99,
+      "offres": 4,
+      "vignette": "img/3701542105884.webp"
+    },
+    {
+      "gtin": "8806097212324",
+      "role": "TV, mauvaise note",
+      "nom": "SAMSUNG TQ115QN90FT",
+      "url": "/televiseurs/8806097212324-neo-qled-mini-led-tq115qn90f-292-cm-2025",
+      "image": "https://static.nudger.fr/images/neo-qled-mini-led-tq115qn90f-292-cm-2025_10006589664705859678.webp",
+      "note": 9.1,
+      "prixMin": 9332.05,
+      "offres": 6,
+      "vignette": "img/8806097212324.webp"
+    },
+    {
+      "gtin": "6921081515426",
+      "role": "lave-linge, bonne note",
+      "nom": "HAIER HW90-B14367GU1",
+      "url": "/lave-linges/6921081515426-machine-a-laver-haier-hw90b14367pgu1",
+      "image": "https://static.nudger.fr/images/hw90-b14367gu-fr-x-series-7_2692561297173624735.webp",
+      "note": 16.8,
+      "prixMin": 527.11,
+      "offres": 6,
+      "vignette": "img/6921081515426.webp"
+    },
+    {
+      "gtin": "8806098652136",
+      "role": "lave-linge, mauvaise note",
+      "nom": "LG F51P12WH",
+      "url": "/lave-linges/8806098652136-machine-a-laver-lg-f51p12wh",
+      "image": "https://static.nudger.fr/images/f51p12wh_6509217196301049879.webp",
+      "note": 5.8,
+      "prixMin": 699,
+      "offres": 9,
+      "vignette": "img/8806098652136.webp"
+    }
+  ]
+}
