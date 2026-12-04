@@ -124,9 +124,89 @@ function findNetworkFailure(error: unknown): NetworkFailure | null {
 }
 
 /**
- * Translates an error thrown by a generated backend client into the status
- * returned by the Nitro route: the backend status for a `ResponseError`,
- * 503 when the backend is unreachable, 500 otherwise.
+ * Error raised by `ofetch` for a non-2xx backend answer. Checked by shape
+ * rather than `instanceof`: the generated client exports its own `FetchError`
+ * (network failures only) and ofetch may be bundled more than once.
+ */
+interface OfetchHttpError extends Error {
+  response: { status: number; statusText?: string; _data?: unknown }
+  data?: unknown
+}
+
+function isOfetchHttpError(error: unknown): error is OfetchHttpError {
+  if (!(error instanceof Error) || error.name !== 'FetchError') {
+    return false
+  }
+
+  const response = (error as { response?: unknown }).response
+
+  return (
+    typeof response === 'object' &&
+    response !== null &&
+    typeof (response as { status?: unknown }).status === 'number'
+  )
+}
+
+const MAX_PUBLIC_BODY_LENGTH = 200
+
+const BODY_MESSAGE_FIELDS = ['detail', 'message', 'title', 'error'] as const
+
+/**
+ * Returns a backend body that can be relayed in a public `statusMessage`:
+ * short plain text, or the message field of a JSON error. HTML pages, long
+ * bodies and anything holding an absolute URL are dropped.
+ */
+function toPublicBodyMessage(data: unknown): string | undefined {
+  let candidate: unknown = data
+
+  if (typeof data === 'object' && data !== null) {
+    const record = data as Record<string, unknown>
+    candidate = BODY_MESSAGE_FIELDS.map(field => record[field]).find(
+      value => typeof value === 'string' && value.trim().length > 0
+    )
+  }
+
+  if (typeof candidate !== 'string') {
+    return undefined
+  }
+
+  const trimmed = candidate.trim()
+
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > MAX_PUBLIC_BODY_LENGTH ||
+    trimmed.startsWith('<') ||
+    /[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
+  ) {
+    return undefined
+  }
+
+  return trimmed
+}
+
+function toBodyText(data: unknown): string | undefined {
+  if (data === undefined || data === null) {
+    return undefined
+  }
+
+  if (typeof data === 'string') {
+    return data.trim() || undefined
+  }
+
+  try {
+    return JSON.stringify(data)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Translates an error thrown by a backend client into the status returned by
+ * the Nitro route: the backend status for a `ResponseError` (generated client)
+ * or an ofetch `FetchError`, 503 when the backend is unreachable, 500
+ * otherwise. The public `statusMessage` never carries the raw error message,
+ * which may expose the internal backend URL; that one only goes to
+ * `logMessage`.
  */
 export async function extractBackendErrorDetails(
   error: unknown
@@ -160,12 +240,34 @@ export async function extractBackendErrorDetails(
     }
   }
 
+  if (isOfetchHttpError(error)) {
+    const statusCode = error.response.status
+    const statusText = error.response.statusText?.trim() || undefined
+    const data = error.data ?? error.response._data
+    const bodyText = toBodyText(data)
+    const statusMessage =
+      toPublicBodyMessage(data) ?? statusText ?? `HTTP ${statusCode}`
+
+    return {
+      statusCode,
+      statusText,
+      statusMessage,
+      bodyText,
+      isResponseError: true,
+      logMessage: buildLogMessage({
+        statusCode,
+        statusText,
+        statusMessage: bodyText ?? statusMessage,
+      }),
+    }
+  }
+
   const networkFailure = findNetworkFailure(error)
 
   if (networkFailure) {
     const statusCode = 503
     const statusText = 'Service Unavailable'
-    const statusMessage = `Backend unavailable (${networkFailure.code}): ${networkFailure.message}`
+    const statusMessage = `Backend unavailable (${networkFailure.code})`
 
     return {
       statusCode,
@@ -173,28 +275,29 @@ export async function extractBackendErrorDetails(
       statusMessage,
       bodyText: undefined,
       isResponseError: false,
-      logMessage: buildLogMessage({ statusCode, statusText, statusMessage }),
+      logMessage: buildLogMessage({
+        statusCode,
+        statusText,
+        statusMessage: `${statusMessage}: ${networkFailure.message}`,
+      }),
     }
   }
 
-  const fallbackMessage =
-    error instanceof Error
-      ? error.message
-      : 'Unexpected error while calling backend'
-
   const statusCode = 500
   const statusText = 'Internal Server Error'
+  const statusMessage = 'Unexpected error while calling backend'
 
   return {
     statusCode,
     statusText,
-    statusMessage: fallbackMessage,
+    statusMessage,
     bodyText: undefined,
     isResponseError: false,
     logMessage: buildLogMessage({
       statusCode,
       statusText,
-      statusMessage: fallbackMessage,
+      statusMessage:
+        error instanceof Error && error.message ? error.message : statusMessage,
     }),
   }
 }
