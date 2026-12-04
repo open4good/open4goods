@@ -72,7 +72,7 @@ Class `model/.../product/ImpactScoreMeta`:
 | `methodologyRevision` | `String` | Short fingerprint (SHA-256, 8 hex) of the active matrix, computed at load time like `promptRevision`. Feeds the version history (lot 4) |
 | `scoredAt` | `long` (epoch ms) | Instant of the batch that assessed the product (same convention as `lastChange`) |
 | `status` | `String` (`RATED`, `NOT_RATED`) | Outcome |
-| `notRatedReason` | `String` | `LOW_COVERAGE` (C below threshold), `NO_REAL_CRITERIA` (C = 0); null when rated |
+| `notRatedReason` | `String` | `LOW_COVERAGE` (C below threshold), `FEW_CRITERIA` (fewer real criteria than `minRealCriteriaCount`, GOU-3467), `NO_REAL_CRITERIA` (C = 0); null when rated |
 | `realWeightCoverage` | `Double` 0-1 | C, see 2.2 |
 | `realCriteriaCount` | `Integer` | Criteria of the active matrix actually filled in |
 | `totalCriteriaCount` | `Integer` | Criteria with weight > 0 in the active matrix |
@@ -103,6 +103,7 @@ v2:
     REPAIRABILITY_INDEX: 0.16
     ...
   minRealWeightCoverage: 0.5   # value from GOU-1877
+  minRealCriteriaCount: 2      # optional, at least 2 real criteria (GOU-3467); absent = no minimum
   eprelRequired: true          # false only where GOU-1877 lifts the filter
   excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE]  # tv only (GOU-2165), empty by default
   minRatedForPositionLabel: 100  # no label below this rated cohort (default 100)
@@ -135,7 +136,7 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
 - `isEprelRequired()`: `true` in V1, `v2.eprelRequired` in V2 (default
   `true`). The filter cannot be lifted without V2, and going back to V1
   restores it;
-- `minRealWeightCoverage()`, `positionLabels()`, `criteriaScoring(key)`,
+- `minRealWeightCoverage()`, `minRealCriteriaCount()` (`null` in V1), `positionLabels()`, `criteriaScoring(key)`,
   `criterionValueTable(key)` (2.9);
 - `excludedEprelCategories()`: `v2.excludedEprelCategories` in V1 and V2, a scope
   rule of the vertical (3, GOU-3490);
@@ -153,7 +154,8 @@ Validation (`VerticalYamlValidationTest`, and at load time for the override):
 - `methodologyVersion` in {1, 2};
 - a `v2` block, when present, is complete: matrix sums to 1 (± 1e-6), no
   `DATA_QUALITY` and no `ECOSCORE`, existing `asScore` criteria;
-  `0 < minRealWeightCoverage <= 1`; `minRatedForPositionLabel >= 1` when set;
+  `0 < minRealWeightCoverage <= 1`; `1 <= minRealCriteriaCount <= criteria
+  weighted above 0` when set; `minRatedForPositionLabel >= 1` when set;
   `positionLabels` thresholds strictly decreasing, the last one 0; no blank
   `excludedEprelCategories` entry;
 - `methodologyVersion: 2` requires a `v2` block.
@@ -207,6 +209,8 @@ For a product and the active matrix `w` (weights > 0, normalised to Σ = 1):
 - `realCriteriaCount` = number of real criteria; `totalCriteriaCount` = number
   of criteria with weight > 0;
 - `C == 0`: `NOT_RATED` / `NO_REAL_CRITERIA`;
+- `realCriteriaCount < minRealCriteriaCount` (when set, GOU-3467): `NOT_RATED`
+  / `FEW_CRITERIA`, even when C reaches the threshold;
 - `C < minRealWeightCoverage` (compared within 1e-9; the threshold is
   inclusive, `C >= threshold` is rated): `NOT_RATED` / `LOW_COVERAGE`;
 - otherwise `RATED`, `score = 4 × Σ_real (w_i × rel_i) / Σ_real w_i` (0-20,
@@ -264,7 +268,7 @@ Implementation (GOU-1879): sections 2.1, 2.2, 2.4 and 2.5 apply when
 skips virtual scores; `EcoScoreAggregationService` computes C and the score
 from one `Coverage` (criteria weighted above 0), compares C with the threshold
 within 1e-9 and treats a missing `minRealWeightCoverage` as no threshold
-(only `NO_REAL_CRITERIA`). A not rated product loses any `ECOSCORE` and gets a
+(only `NO_REAL_CRITERIA`), and a missing `minRealCriteriaCount` as no minimum. A not rated product loses any `ECOSCORE` and gets a
 new `EcoScoreRanking`. `globalBetter` is the lowest strictly better product;
 `globalBest` the best product, ties broken by GTIN. `BatchService.clearObsoleteScores`
 does not recompute composite ImpactScores in V2 and
@@ -472,7 +476,7 @@ fewer) in the V2 top 20, among them D classes, and a Spearman score/place settin
   threshold rule shared with the batch. The indexed attributes are rebuilt
   identically by every realtime pass and by the batch aggregation, so the
   decision is stable. `ImpactScoreRealVerticalsTest` checks that it predicts
-  the batch outcome (rated, `NO_REAL_CRITERIA`, `LOW_COVERAGE`) on every real
+  the batch outcome (rated, `NO_REAL_CRITERIA`, `FEW_CRITERIA`, `LOW_COVERAGE`) on every real
   vertical.
 - **EPREL categories off topic** (GOU-2165): `v2.excludedEprelCategories`,
   empty by default, compared to `eprelDatas.eprelCategory` ignoring case.
@@ -506,7 +510,7 @@ set for a product of a vertical:
 | Field | Source |
 |---|---|
 | `status` | `RATED` or `NOT_RATED`, after the display rule (4.2) |
-| `notRatedReason` | `LOW_COVERAGE`, `NO_REAL_CRITERIA`, `OUTDATED_METHOD` (score of another version), `NOT_SCORED` (never assessed) |
+| `notRatedReason` | `LOW_COVERAGE`, `FEW_CRITERIA`, `NO_REAL_CRITERIA`, `OUTDATED_METHOD` (score of another version), `NOT_SCORED` (never assessed) |
 | `methodologyVersion`, `methodologyRevision`, `scoredAt` | `impactScoreMeta` (`scoredAt` in the product DTO date format) |
 | `currentMethodologyVersion` | the vertical's effective version |
 | `realWeightCoverage`, `realCriteriaCount`, `totalCriteriaCount` | `impactScoreMeta` |

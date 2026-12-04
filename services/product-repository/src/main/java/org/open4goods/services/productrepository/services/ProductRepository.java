@@ -833,8 +833,9 @@ public class ProductRepository {
 	    long lowCoverage = 0;
 	    long noCriteria = 0;
 	    for (var bucket : aggregations.get("reasons").aggregation().getAggregate().sterms().buckets().array()) {
-	        if ("LOW_COVERAGE".equals(bucket.key().stringValue())) {
-	            lowCoverage = bucket.docCount();
+	        if ("LOW_COVERAGE".equals(bucket.key().stringValue()) || "FEW_CRITERIA".equals(bucket.key().stringValue())) {
+	            // Not enough data: too little weight, or too few criteria (GOU-3467)
+	            lowCoverage += bucket.docCount();
 	        } else if ("NO_REAL_CRITERIA".equals(bucket.key().stringValue())) {
 	            noCriteria = bucket.docCount();
 	        }

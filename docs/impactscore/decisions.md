@@ -138,3 +138,18 @@ créée avec `enabled: false` ; ces seuils s'appliquent dès le premier batch.
 - **Effet mesuré** (`products-moustik`, 03/12/2026, 4 955 fiches `refrigerator` non exclues, vrai code) : 54 fiches sortent avec cette règle, 62 autres sortent déjà avec la config de `main` au prochain batch ; 3 fiches de marques CHR restent, enregistrées dans EPREL sous le règlement 2019/2016 (deux mini-bars, une cave à vin). Aucune fiche grand public touchée, aucune ne passe en `freezer` : les congélateurs armoires Tefcold sont du froid professionnel, hors du périmètre de `freezer`. Liste : document `liste-chr` de GOU-3468.
 - **Contrôle après le batch** : CTO, sur GOU-3059.
 - **Retour arrière** : revert de la PR.
+
+## Nombre minimal de critères réels (02/12/2026)
+
+- **Décision** : approbation board `4f28d022` (GOU-3059, option A). Mise en œuvre : GOU-3467.
+- **Motif** : la règle ne regardait que le poids couvert (`v2.minRealWeightCoverage`) ; un critère seul pouvait
+  atteindre le seuil. Cas des réfrigérateurs avant le seuil de 0,70 (`CLASSE_ENERGY` à 0,647), et des smartphones en
+  théorie.
+- **Décision** : `v2.minRealCriteriaCount` à **2** dans les 9 matrices V2 (`impactscores/*.yml`, le défaut n'a pas de
+  bloc `v2`). Une fiche avec un seul critère réel est "Non noté", raison `FEW_CRITERIA`. Ordre des règles :
+  `NO_REAL_CRITERIA` (aucun critère), puis `FEW_CRITERIA` (nombre), puis `LOW_COVERAGE` (poids). Clé absente : pas de
+  minimum.
+- **Effet mesuré** : 0 fiche. ES `products-moustik`, 03/12/2026, V2, `status = RATED` et `realCriteriaCount = 1` :
+  une seule fiche, un réfrigérateur sans offre noté le 26/11, avant le seuil de 0,70, donc hors de la cohorte notée ;
+  0 dans les 8 autres verticales.
+- **Retour arrière** : revert de la PR.

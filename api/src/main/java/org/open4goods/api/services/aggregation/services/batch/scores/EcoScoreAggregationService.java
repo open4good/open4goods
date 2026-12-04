@@ -94,7 +94,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	private Double generateV2EcoScore(Product product, VerticalConfig vConf) {
 		ImpactScoreConfig impactScoreConfig = vConf.getImpactScoreConfig();
 		Coverage coverage = coverage(product, impactScoreConfig);
-		if (v2NotRatedReason(coverage, impactScoreConfig.minRealWeightCoverage()) != null) {
+		if (v2NotRatedReason(coverage, impactScoreConfig) != null) {
 			return null;
 		}
 		return (ECOSCORE_TARGET_SCALE / StandardiserService.DEFAULT_MAX_RATING) * coverage.weightedRelativeSum()
@@ -396,8 +396,9 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 * weight of the real criteria over the weight of the criteria weighted above 0. In V1 C is informative: missing
 	 * criteria are imputed and the product is {@code RATED} whenever it holds a real ImpactScore; otherwise it is
 	 * {@code NOT_RATED}, with {@code NO_REAL_CRITERIA} when no criterion is real and no reason else (V1 has no
-	 * threshold). In V2 C decides: {@code NOT_RATED} with {@code NO_REAL_CRITERIA} when C is 0, {@code LOW_COVERAGE}
-	 * when C is below {@code minRealWeightCoverage}.
+	 * threshold). In V2 C decides: {@code NOT_RATED} with {@code NO_REAL_CRITERIA} when C is 0, {@code FEW_CRITERIA}
+	 * when the real criteria are fewer than {@code minRealCriteriaCount}, {@code LOW_COVERAGE} when C is below
+	 * {@code minRealWeightCoverage}.
 	 *
 	 * @param product  a product of the cohort, after the ImpactScore computation
 	 * @param vConf    the vertical configuration
@@ -422,7 +423,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 			meta.setStatus(ImpactScoreMeta.Status.NOT_RATED.name());
 			ImpactScoreMeta.NotRatedReason reason;
 			if (isMethodologyV2(vConf)) {
-				reason = v2NotRatedReason(coverage, impactScoreConfig.minRealWeightCoverage());
+				reason = v2NotRatedReason(coverage, impactScoreConfig);
 			} else {
 				reason = coverage.realCount() == 0 ? ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA : null;
 			}
@@ -465,19 +466,31 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 
 	/**
 	 * Why a product is not rated in V2 (design GOU-1878, 2.2), by the rule the exclusion shares
-	 * ({@link ImpactScoreCoverage#notRatedReason(double, double, Double)}). The threshold is inclusive, within
+	 * ({@link ImpactScoreCoverage#notRatedReason(double, double, int, Double, Integer)}), with the threshold and the
+	 * minimum of the effective version.
+	 *
+	 * @param coverage          the coverage of the product
+	 * @param impactScoreConfig the vertical's ImpactScore configuration
+	 * @return the reason, {@code null} when the product is rated
+	 */
+	static ImpactScoreMeta.NotRatedReason v2NotRatedReason(Coverage coverage, ImpactScoreConfig impactScoreConfig) {
+		return v2NotRatedReason(coverage, impactScoreConfig.minRealWeightCoverage(),
+				impactScoreConfig.minRealCriteriaCount());
+	}
+
+	/**
+	 * Why a product is not rated in V2, from explicit bounds. The threshold is inclusive, within
 	 * {@link #COVERAGE_TOLERANCE}.
 	 *
 	 * @param coverage  the coverage of the product
 	 * @param threshold {@code minRealWeightCoverage}, {@code null} for no threshold
-	 * @return {@code NO_REAL_CRITERIA} when C is 0, {@code LOW_COVERAGE} when C is below the threshold, {@code null}
-	 *         when the product is rated
+	 * @param minCount  {@code minRealCriteriaCount}, {@code null} for no minimum
+	 * @return {@code NO_REAL_CRITERIA} when C is 0, {@code FEW_CRITERIA} when the real criteria are fewer than the
+	 *         minimum, {@code LOW_COVERAGE} when C is below the threshold, {@code null} when the product is rated
 	 */
-	static ImpactScoreMeta.NotRatedReason v2NotRatedReason(Coverage coverage, Double threshold) {
-		if (coverage.realCount() == 0) {
-			return ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA;
-		}
-		return ImpactScoreCoverage.notRatedReason(coverage.realWeight(), coverage.totalWeight(), threshold);
+	static ImpactScoreMeta.NotRatedReason v2NotRatedReason(Coverage coverage, Double threshold, Integer minCount) {
+		return ImpactScoreCoverage.notRatedReason(coverage.realWeight(), coverage.totalWeight(), coverage.realCount(),
+				threshold, minCount);
 	}
 
 	private Map<String, Double> normalizeWeights(VerticalConfig vConf) {

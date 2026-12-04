@@ -4,7 +4,9 @@ import {
   shouldShowNotRatedAfterRatedNotice,
   resolveCriteriaCount,
   resolveImpactScoreV2,
+  resolveNotRatedReasonKey,
 } from './_impact-score-v2'
+import type { ProductImpactScoreStatusDto } from '~~/shared/api-client'
 
 const status = (real?: number, total?: number, version = 2) => ({
   status: 'RATED' as const,
@@ -51,5 +53,25 @@ describe('shouldShowNotRatedAfterRatedNotice', () => {
     expect(
       shouldShowNotRatedAfterRatedNotice('scores.ECOSCORE.value', [v1])
     ).toBe(false)
+  })
+})
+
+describe('resolveNotRatedReasonKey', () => {
+  const notRated = (reason: string) =>
+    resolveNotRatedReasonKey({
+      status: 'NOT_RATED',
+      notRatedReason:
+        reason as ProductImpactScoreStatusDto['notRatedReason'],
+    })
+
+  it.each(['LOW_COVERAGE', 'FEW_CRITERIA', 'NO_REAL_CRITERIA'])(
+    'explains %s by missing data',
+    reason => {
+      expect(notRated(reason)).toBe('coverage')
+    }
+  )
+
+  it('explains other reasons by a recalculation', () => {
+    expect(notRated('OUTDATED_METHOD')).toBe('recalculating')
   })
 })

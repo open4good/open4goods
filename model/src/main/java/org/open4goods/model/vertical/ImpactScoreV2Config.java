@@ -28,6 +28,13 @@ public class ImpactScoreV2Config {
 	private Double minRealWeightCoverage;
 
 	/**
+	 * Smallest number of criteria actually filled in for a product to be rated, at least 1 and at most the number of
+	 * criteria of the matrix; {@code null} for no minimum. Checked before {@link #minRealWeightCoverage}: a single
+	 * heavy criterion could reach the coverage alone (decision {@code 4f28d022}, GOU-3059).
+	 */
+	private Integer minRealCriteriaCount;
+
+	/**
 	 * Whether a product without EPREL data is excluded. Defaults to {@code true}. When {@code false}, a product
 	 * without EPREL data stays only if its coverage reaches {@link #minRealWeightCoverage} (GOU-2165).
 	 */
@@ -71,6 +78,14 @@ public class ImpactScoreV2Config {
 
 	public void setMinRealWeightCoverage(Double minRealWeightCoverage) {
 		this.minRealWeightCoverage = minRealWeightCoverage;
+	}
+
+	public Integer getMinRealCriteriaCount() {
+		return minRealCriteriaCount;
+	}
+
+	public void setMinRealCriteriaCount(Integer minRealCriteriaCount) {
+		this.minRealCriteriaCount = minRealCriteriaCount;
 	}
 
 	public Boolean getEprelRequired() {

@@ -76,6 +76,7 @@ class CategoryMappingServiceFullDtoTest {
         ImpactScoreV2Config v2 = new ImpactScoreV2Config();
         v2.setCriteriasPonderation(new HashMap<>(Map.of("ENERGY", 1.0)));
         v2.setMinRealWeightCoverage(0.6);
+        v2.setMinRealCriteriaCount(2);
         v2.setPositionLabels(List.of(new ImpactScorePositionLabel("excellent", 0.9),
                 new ImpactScorePositionLabel("poor", 0.0)));
         ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
@@ -89,6 +90,7 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(v1.methodologyVersion()).isEqualTo(1);
         assertThat(v1.criteriasPonderation()).containsOnlyKeys("ENERGY", "DATA_QUALITY");
         assertThat(v1.minRealWeightCoverage()).isNull();
+        assertThat(v1.minRealCriteriaCount()).isNull();
         assertThat(v1.positionLabels()).isEmpty();
 
         impactScoreConfig.setMethodologyVersionOverride(2);
@@ -96,6 +98,7 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(v2Dto.methodologyVersion()).isEqualTo(2);
         assertThat(v2Dto.criteriasPonderation()).containsOnlyKeys("ENERGY");
         assertThat(v2Dto.minRealWeightCoverage()).isEqualTo(0.6);
+        assertThat(v2Dto.minRealCriteriaCount()).isEqualTo(2);
         assertThat(v2Dto.positionLabels()).containsExactly(new ImpactScorePositionLabelDto("excellent", 0.9),
                 new ImpactScorePositionLabelDto("poor", 0.0));
     }

@@ -93,14 +93,16 @@ class ProductRepositoryImpactScoreStatsIT {
                 product(5, "tv", false, 2, notRated, ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA, null, List.of()),
                 product(6, "tv", false, 1, rated, null, 9.0, List.of("A")),   // previous version: waiting for recalculation
                 product(7, "tv", true, 2, rated, null, 15.0, List.of("A")),   // excluded: not counted as rated
-                product(8, "oven", false, 2, rated, null, 10.0, List.of("A"))), // other vertical
+                product(8, "oven", false, 2, rated, null, 10.0, List.of("A")), // other vertical
+                product(9, "tv", false, 2, notRated, ImpactScoreMeta.NotRatedReason.FEW_CRITERIA, null, List.of("A"))),
                 ProductRepository.CURRENT_INDEX);
         operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
 
         ImpactScoreVerticalStats stats = repository.impactScoreVerticalStats("tv", 2);
 
         assertThat(stats.ratedCount()).isEqualTo(3);
-        assertThat(stats.notRatedLowCoverageCount()).isEqualTo(1);
+        // LOW_COVERAGE and FEW_CRITERIA (GOU-3467)
+        assertThat(stats.notRatedLowCoverageCount()).isEqualTo(2);
         assertThat(stats.notRatedNoCriteriaCount()).isEqualTo(1);
         assertThat(stats.outdatedCount()).isEqualTo(1);
         assertThat(stats.coverageByCriterion()).containsEntry("A", 3L).containsEntry("B", 2L).containsEntry("C", 1L);
@@ -110,7 +112,7 @@ class ProductRepositoryImpactScoreStatsIT {
         assertThat(stats.scoreMin()).isEqualTo(4.0);
         assertThat(stats.scoreMax()).isEqualTo(19.0);
         assertThat(stats.scoreMedian()).isEqualTo(11.0);
-        assertThat(stats.lastScoredAt()).isEqualTo(1_700_000_000_005L);
+        assertThat(stats.lastScoredAt()).isEqualTo(1_700_000_000_009L);
     }
 
     @Test
