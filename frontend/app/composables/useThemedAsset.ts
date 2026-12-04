@@ -24,6 +24,25 @@ const normalizePath = (filePath: string): string =>
     .replace(/^.*assets\/themes\//, '')
     .replace(/^\//, '')
 
+// Header backgrounds are resolved synchronously, so the server renders their
+// <img>: loaded through the lazy index, they only appeared after hydration and
+// became the late LCP element of /rechercher and /comparer (GOU-3586). Only
+// URLs are bundled (files above the inline limit), not the SVG content.
+const rawBackgroundUrls = import.meta.glob(
+  '../assets/themes/*/backgrounds/*.svg',
+  {
+    import: 'default',
+    eager: true,
+  }
+) as Record<string, string>
+
+const themedBackgroundUrls: ThemedAssetIndex = Object.fromEntries(
+  Object.entries(rawBackgroundUrls).map(([filePath, url]) => [
+    normalizePath(filePath),
+    url,
+  ])
+)
+
 const themedAssetLoaders: ThemedAssetLoaderIndex = Object.entries(
   rawAssetLoaders
 ).reduce(
@@ -169,6 +188,19 @@ export const useThemeAsset = (assetKey: MaybeRef<ThemeAssetKey>) => {
 
     if (!uniqueCandidates.length) {
       assetUrl.value = ''
+      return
+    }
+
+    // First candidate only, so the result matches the lazy resolution order.
+    const eagerUrl = resolveThemedAssetUrlFromIndex(
+      uniqueCandidates.slice(0, 1),
+      themeName.value,
+      themedBackgroundUrls,
+      THEME_ASSETS_FALLBACK
+    )
+
+    if (eagerUrl) {
+      assetUrl.value = eagerUrl
       return
     }
 

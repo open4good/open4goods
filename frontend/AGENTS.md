@@ -38,7 +38,7 @@
 - `app/layouts/`, `app/stores/`, `app/plugins/`, `app/assets/`, `app/utils/` - Follow Nuxt conventions.
 - `server/` - Nuxt server routes and middleware that wrap OpenAPI clients.
 - `shared/` - Code shared between client and server (generated clients, utils, constants).
-- Theme-scoped visuals (logos, hero/parallax backgrounds, textures) live under `app/assets/themes/<theme>/` with `common/` fallbacks-resolve them via `useThemedAsset`/`useThemeAsset` so light/dark switching stays consistent.
+- Theme-scoped visuals (logos, hero/parallax backgrounds, textures) live under `app/assets/themes/<theme>/` with `common/` fallbacks-resolve them via `useThemedAsset`/`useThemeAsset` so light/dark switching stays consistent. Header backgrounds (`PageHeader`) go in `<theme>/backgrounds/*.svg`: only that folder is resolved during setup, so the server renders the `<img>`; elsewhere the URL arrives after hydration and the image becomes a late LCP element (GOU-3586).
 
 ## Coding Conventions
 
