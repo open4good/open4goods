@@ -3,6 +3,10 @@
 Les zips open data (`gtin.zip`, `isbn.zip`) sont servis depuis un bucket Cloudflare R2 (`nudger-opendata`, domaine
 `data.nudger.fr`) pour permettre la reprise de téléchargement sans passer par `ui` (GOU-2237, lot 0a GOU-2245).
 
+La racine `https://data.nudger.fr/` (404 d'un bucket public) répond 301 vers `https://nudger.fr/opendata` : règle Single
+Redirect de la zone `nudger.fr`, `http.host eq "data.nudger.fr" and http.request.uri.path eq "/"`, sans chaîne de
+requête ; les autres chemins ne sont pas touchés (GOU-3654).
+
 ## Interrupteurs (vides par défaut)
 
 | Propriété | Module | Effet quand renseignée |
