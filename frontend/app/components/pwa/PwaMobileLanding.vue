@@ -182,6 +182,7 @@
 </template>
 
 <script setup lang="ts">
+import type { DeepReadonly } from 'vue'
 import type { VerticalConfigDto } from '~~/shared/api-client'
 import SearchSuggestField from '~/components/search/SearchSuggestField.vue'
 import type {
@@ -195,7 +196,7 @@ import { useDisplay } from 'vuetify'
 import { computed, ref } from 'vue'
 
 interface Props {
-  verticals?: VerticalConfigDto[]
+  verticals?: readonly DeepReadonly<VerticalConfigDto>[]
   searchQuery?: string
   minSuggestionQueryLength?: number
 }

@@ -431,10 +431,11 @@ import type {
 } from '~~/shared/api-client'
 import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import SearchResultGroup from '~/components/search/SearchResultGroup.vue'
-import SearchSuggestField, {
-  type CategorySuggestionItem,
-  type ProductSuggestionItem,
-} from '~/components/search/SearchSuggestField.vue'
+import SearchSuggestField from '~/components/search/SearchSuggestField.vue'
+import type {
+  CategorySuggestionItem,
+  ProductSuggestionItem,
+} from '~/types/search-suggest'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'
 import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
@@ -1027,7 +1028,7 @@ const primaryGroups = computed(() => {
   const groups = data.value?.verticalGroups ?? []
 
   return groups
-    .map((group, index) => {
+    .map((group, index): SearchGroup | null => {
       const products = extractProducts(group.results)
       const verticalId = group.verticalId ?? null
       const vertical = verticalId
@@ -1056,9 +1057,9 @@ const primaryGroups = computed(() => {
         products,
         popularAttributes: vertical?.popularAttributes ?? [],
         verticalHomeUrl,
-      } satisfies SearchGroup | null
+      }
     })
-    .filter((group): group is SearchGroup => Boolean(group))
+    .filter((group): group is SearchGroup => group !== null)
 })
 
 const limitedGroups = computed(() => {
@@ -1069,7 +1070,7 @@ const limitedGroups = computed(() => {
     : VERTICAL_RESULTS_LIMIT
 
   return primaryGroups.value
-    .map(group => {
+    .map((group): SearchGroup | null => {
       const limitedProducts = group.products.slice(0, limit)
       if (!limitedProducts.length) {
         return null
@@ -1081,7 +1082,7 @@ const limitedGroups = computed(() => {
         countLabel: buildGroupCountLabel(limitedProducts.length),
       }
     })
-    .filter((group): group is SearchGroup => Boolean(group))
+    .filter((group): group is SearchGroup => group !== null)
 })
 
 // Every category group starts open: a closed v-expansion-panel renders no
@@ -1360,9 +1361,7 @@ useSeoMeta({
 })
 
 useHead(() => ({
-  link: [
-    { rel: 'canonical', href: canonicalUrl.value },
-  ],
+  link: [{ rel: 'canonical', href: canonicalUrl.value }],
 }))
 
 function formatFallbackVerticalTitle(verticalId: string): string {

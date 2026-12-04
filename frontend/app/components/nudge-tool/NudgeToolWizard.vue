@@ -301,7 +301,7 @@ import type { ProductConditionSelection } from '~/utils/_nudge-tool-filters'
 import { buildFilterRequestFromSubsets } from '~/utils/_subset-to-filters'
 
 const props = defineProps<{
-  verticals?: VerticalConfigDto[]
+  verticals?: readonly DeepReadonly<VerticalConfigDto>[]
   initialFilters?: FilterRequestDto
   initialCategoryId?: string | null
   initialSubsets?: string[]

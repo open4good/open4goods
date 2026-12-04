@@ -71,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import type { DeepReadonly } from 'vue'
 import { useEventListener, useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -78,7 +79,7 @@ import type { VerticalConfigDto } from '~~/shared/api-client'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 const props = defineProps<{
-  categories: VerticalConfigDto[]
+  categories: readonly DeepReadonly<VerticalConfigDto>[]
   mobile?: boolean
 }>()
 
@@ -94,7 +95,7 @@ const categoriesUrl = computed(() =>
   resolveLocalizedRoutePath('categories', locale.value)
 )
 
-const getCategoryUrl = (category: VerticalConfigDto): string => {
+const getCategoryUrl = (category: DeepReadonly<VerticalConfigDto>): string => {
   const url = category.verticalHomeUrl?.trim()
   if (!url) {
     return '/'
