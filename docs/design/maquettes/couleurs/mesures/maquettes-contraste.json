@@ -1,0 +1,66 @@
+[
+  {
+    "maquette": "categorie-haut",
+    "largeur": 390,
+    "textes": 98,
+    "nonMesurables": 8,
+    "echecs": 0,
+    "exemples": []
+  },
+  {
+    "maquette": "carte-produit",
+    "largeur": 390,
+    "textes": 153,
+    "nonMesurables": 0,
+    "echecs": 0,
+    "exemples": []
+  },
+  {
+    "maquette": "entete-barre-mobile",
+    "largeur": 390,
+    "textes": 54,
+    "nonMesurables": 0,
+    "echecs": 0,
+    "exemples": []
+  },
+  {
+    "maquette": "etats",
+    "largeur": 390,
+    "textes": 72,
+    "nonMesurables": 0,
+    "echecs": 0,
+    "exemples": []
+  },
+  {
+    "maquette": "categorie-haut",
+    "largeur": 1440,
+    "textes": 98,
+    "nonMesurables": 8,
+    "echecs": 0,
+    "exemples": []
+  },
+  {
+    "maquette": "carte-produit",
+    "largeur": 1440,
+    "textes": 153,
+    "nonMesurables": 0,
+    "echecs": 0,
+    "exemples": []
+  },
+  {
+    "maquette": "entete-barre-mobile",
+    "largeur": 1440,
+    "textes": 54,
+    "nonMesurables": 0,
+    "echecs": 0,
+    "exemples": []
+  },
+  {
+    "maquette": "etats",
+    "largeur": 1440,
+    "textes": 72,
+    "nonMesurables": 0,
+    "echecs": 0,
+    "exemples": []
+  }
+]
