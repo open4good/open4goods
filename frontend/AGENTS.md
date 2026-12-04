@@ -100,6 +100,12 @@ The theme palette exposes the following generic tokens. Use `rgb(var(--v-theme-<
 | `text-on-accent`           | Text atop accent surfaces              | `#152E49` | `#E2E8F0` |
 | `accent-primary-highlight` | Brand highlight strokes/glows          | `#2196F3` | `#38BDF8` |
 | `accent-supporting`        | Secondary accent/CTA highlight         | `#4CAF50` | `#22C55E` |
+| `brand-gradient-start`     | Brand green, kept in dark (/versions)  | `#00DE9F` | `#00DE9F` |
+| `brand-gradient-mid`       | Brand cyan, kept in dark               | `#00A1C2` | `#00A1C2` |
+| `brand-gradient-end`       | Brand blue, kept in dark               | `#0088D6` | `#0088D6` |
+| `brand-ink`                | Text on brand fills (pills, dots)      | `#004A63` | `#004A63` |
+| `link-on-surface`          | Link text on cards (4.5:1)             | `#004A63` | `#7FEFD0` |
+| `link-underline`           | Link underline / outline accent        | `#00A1C2` | `#00DE9F` |
 
 ## Naming & Organization
 
