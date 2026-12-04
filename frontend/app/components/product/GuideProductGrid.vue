@@ -45,7 +45,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   Filter,
-  ProductDto,
+  ProductCardDto,
   ProductCardSearchResponseDto,
   SortRequestDto,
 } from '~~/shared/api-client'
@@ -200,7 +200,7 @@ const resolveCategoryUrl = async (): Promise<string | null> => {
 }
 
 type GridData = {
-  products: ProductDto[]
+  products: ProductCardDto[]
   seeAllUrl: string | null
   unknownSubcategory: boolean
 }

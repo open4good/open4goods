@@ -125,6 +125,7 @@ import { computed } from 'vue'
 import type {
   AttributeConfigDto,
   FieldMetadataDto,
+  ProductCardDto,
   ProductDto,
 } from '~~/shared/api-client'
 import ProductImage from '~/components/product/ProductImage.vue'
@@ -148,7 +149,7 @@ import { resolveSortedFieldDisplay } from '~/utils/_sort-attribute-display'
 
 const props = withDefaults(
   defineProps<{
-    product: ProductDto
+    product: ProductDto | ProductCardDto
     popularAttributes?: AttributeConfigDto[]
     sortField?: string | null
     fieldMetadata?: Record<string, FieldMetadataDto>
@@ -178,7 +179,7 @@ const props = withDefaults(
 const { t, n, locale } = useI18n()
 const { translatePlural } = usePluralizedTranslation()
 
-const resolveCardProductName = (product: ProductDto) =>
+const resolveCardProductName = (product: ProductDto | ProductCardDto) =>
   resolveProductCardName(product, locale.value)
 
 const popularAttributeConfigs = computed(() => props.popularAttributes ?? [])
@@ -197,7 +198,7 @@ const imageAlt = computed(
     }) || t('category.products.untitledProduct')
 )
 
-const resolveImage = (product: ProductDto) => {
+const resolveImage = (product: ProductDto | ProductCardDto) => {
   return (
     product.resources?.coverImagePath ??
     product.resources?.externalCover ??

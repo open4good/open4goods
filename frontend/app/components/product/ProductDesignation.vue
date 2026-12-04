@@ -15,7 +15,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { ProductDto } from '~~/shared/api-client'
+import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import {
   resolveProductCardName,
   resolveProductLongName,
@@ -24,7 +24,7 @@ import {
 
 const props = withDefaults(
   defineProps<{
-    product: ProductDto
+    product: ProductDto | ProductCardDto
     variant?: 'card' | 'page'
     titleTag?: keyof HTMLElementTagNameMap
     titleClass?: string

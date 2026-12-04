@@ -41,13 +41,13 @@ import { computed } from 'vue'
 import type {
   AttributeConfigDto,
   FieldMetadataDto,
-  ProductDto,
+  ProductCardDto,
 } from '~~/shared/api-client'
 import ProductCard from '~/components/product/ProductCard.vue'
 import { resolveProductCardName } from '~/utils/_product-title-resolver'
 
 const props = defineProps<{
-  products: ProductDto[]
+  products: ProductCardDto[]
   popularAttributes?: AttributeConfigDto[]
   sortField?: string | null
   fieldMetadata?: Record<string, FieldMetadataDto>
@@ -61,7 +61,7 @@ const props = defineProps<{
 
 const { locale } = useI18n()
 
-const resolveCardProductName = (product: ProductDto) =>
+const resolveCardProductName = (product: ProductCardDto) =>
   resolveProductCardName(product, locale.value)
 
 // Normalize size prop to small/medium/big

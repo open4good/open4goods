@@ -40,7 +40,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { ProductDto } from '~~/shared/api-client'
+import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import {
   MAX_COMPARE_ITEMS,
   useProductCompareStore,
@@ -50,7 +50,7 @@ import { resolveProductShortName } from '~/utils/_product-title-resolver'
 
 const props = withDefaults(
   defineProps<{
-    product: ProductDto
+    product: ProductDto | ProductCardDto
     variant?: 'icon-only' | 'button-icon' | 'button-text'
     size?: 'compact' | 'comfortable' | 'large'
     icon?: string
@@ -65,7 +65,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  (event: 'toggled', product: ProductDto, selected: boolean): void
+  (event: 'toggled', product: ProductDto | ProductCardDto, selected: boolean): void
 }>()
 
 const { t, te, locale } = useI18n()
@@ -114,7 +114,7 @@ const buttonLabel = computed(() => {
     : t('products.compare.addButtonFull')
 })
 
-const productDisplayName = (product: ProductDto) =>
+const productDisplayName = (product: ProductDto | ProductCardDto) =>
   resolveProductShortName(product, locale.value) ||
   t('category.products.untitledProduct')
 

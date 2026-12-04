@@ -1,6 +1,6 @@
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import type {
-  ProductDto,
+  ProductCardDto,
   ProductImpactScoreStatusDto,
   ProductScoresDto,
 } from '~~/shared/api-client'
@@ -105,7 +105,7 @@ export const haveDifferentCriteriaSets = (
  */
 export const shouldShowNotRatedAfterRatedNotice = (
   sortField: string | null | undefined,
-  products: ReadonlyArray<ProductDto>
+  products: ReadonlyArray<ProductCardDto>
 ): boolean =>
   sortField === ECOSCORE_RELATIVE_FIELD &&
   products.some(product => resolveImpactScoreV2(product.scores) !== null)

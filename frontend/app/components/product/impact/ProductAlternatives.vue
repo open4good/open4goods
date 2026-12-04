@@ -87,6 +87,7 @@ import { mdiCheck, mdiEmoticonHappyOutline } from '@mdi/js'
 import type {
   AttributeConfigDto,
   Filter,
+  ProductCardDto,
   ProductDto,
   ProductCardSearchResponseDto,
 } from '~~/shared/api-client'
@@ -613,7 +614,7 @@ watch(
 )
 
 type AlternativesResult = {
-  products: ProductDto[]
+  products: ProductCardDto[]
   errorMessage: string | null
   // Filter keys of the request that produced `products` (null: not searched).
   appliedKeys: string[] | null
@@ -656,7 +657,7 @@ const buildRelaxationSteps = (keys: string[]): string[][] => {
 const searchAlternatives = async (
   keys: string[],
   signal?: AbortSignal
-): Promise<ProductDto[]> => {
+): Promise<ProductCardDto[]> => {
   const clauses = resolveClausesFor(keys)
   const response = await csrfFetch<ProductCardSearchResponseDto>(
     '/api/products/cards',

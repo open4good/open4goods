@@ -136,7 +136,7 @@ import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import type {
   AttributeConfigDto,
   FieldMetadataDto,
-  ProductDto,
+  ProductCardDto,
 } from '~~/shared/api-client'
 import ProductImage from '~/components/product/ProductImage.vue'
 import { buildProductImageAlt } from '~/utils/images/product-image-alt'
@@ -157,7 +157,7 @@ import { resolveProductShortName } from '~/utils/_product-title-resolver'
 import { resolveSortedFieldDisplay } from '~/utils/_sort-attribute-display'
 
 const props = defineProps<{
-  products: ProductDto[]
+  products: ProductCardDto[]
   popularAttributes?: AttributeConfigDto[]
   sortField?: string | null
   fieldMetadata?: Record<string, FieldMetadataDto>
@@ -168,10 +168,10 @@ const { translatePlural } = usePluralizedTranslation()
 
 const popularAttributeConfigs = computed(() => props.popularAttributes ?? [])
 
-const resolveListProductName = (product: ProductDto) =>
+const resolveListProductName = (product: ProductCardDto) =>
   resolveProductShortName(product, locale.value)
 
-const resolveImage = (product: ProductDto) => {
+const resolveImage = (product: ProductCardDto) => {
   return (
     product.resources?.coverImagePath ??
     product.resources?.externalCover ??
@@ -180,13 +180,13 @@ const resolveImage = (product: ProductDto) => {
   )
 }
 
-const productLink = (product: ProductDto) => product.fullSlug ?? undefined
+const productLink = (product: ProductCardDto) => product.fullSlug ?? undefined
 
-const impactScoreValue = (product: ProductDto) =>
+const impactScoreValue = (product: ProductCardDto) =>
   resolvePrimaryImpactScore(product)
 
 // A V2 "not rated" product shows the fallback even when a score is present.
-const hasImpactScore = (product: ProductDto) =>
+const hasImpactScore = (product: ProductCardDto) =>
   impactScoreValue(product) != null &&
   !isImpactScoreNotRated(resolveImpactScoreV2(product.scores))
 
@@ -198,7 +198,7 @@ type DisplayedAttribute = {
 }
 
 const popularAttributesByProduct = (
-  product: ProductDto
+  product: ProductCardDto
 ): DisplayedAttribute[] => {
   const sortedKey =
     resolveSortedFieldDisplay(
@@ -228,12 +228,12 @@ const popularAttributesByProduct = (
     .filter((attribute): attribute is DisplayedAttribute => attribute != null)
 }
 
-const hasVertical = (product: ProductDto) => {
+const hasVertical = (product: ProductCardDto) => {
   return !!product.fullSlug?.trim()
 }
 
 const sortedFieldDisplay = (
-  product: ProductDto
+  product: ProductCardDto
 ): { label: string; value: string } | null => {
   const display = resolveSortedFieldDisplay(
     product,

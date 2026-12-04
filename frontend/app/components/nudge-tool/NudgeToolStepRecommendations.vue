@@ -21,12 +21,12 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { AttributeConfigDto, ProductDto } from '~~/shared/api-client'
+import type { AttributeConfigDto, ProductCardDto } from '~~/shared/api-client'
 import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
 
 const props = withDefaults(
   defineProps<{
-    products?: ProductDto[]
+    products?: ProductCardDto[]
     popularAttributes?: AttributeConfigDto[]
     loading?: boolean
   }>(),
