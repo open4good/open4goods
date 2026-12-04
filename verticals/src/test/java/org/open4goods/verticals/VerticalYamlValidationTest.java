@@ -697,14 +697,14 @@ class VerticalYamlValidationTest {
 
     /**
      * GOU-2165: only the tv vertical excludes EPREL categories, the monitors and professional displays EPREL files
-     * apart from televisions.
+     * apart from televisions; OTHER holds no consumer television (GOU-3536).
      */
     @Test
     void onlyTvExcludesEprelCategories() {
         assertThat(verticalsConfigService.getConfigsWithoutDefault()).allSatisfy(config -> {
             List<String> excluded = config.getImpactScoreConfig().getV2().getExcludedEprelCategories();
             if ("tv".equals(config.getId())) {
-                assertThat(excluded).containsExactly("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE");
+                assertThat(excluded).containsExactly("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE", "OTHER");
             } else {
                 assertThat(excluded).as("excludedEprelCategories of %s", config.getId()).isEmpty();
             }

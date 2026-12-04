@@ -217,6 +217,18 @@ class ExclusionRulesTest {
 		assertThat(ExclusionRules.evaluate(withCategory(" "), tv).excluded()).isFalse();
 	}
 
+	/** GOU-3536: OTHER, excluded by the tv vertical, removes the professional displays EPREL does not file apart. */
+	@Test
+	void configuredOtherCategoryIsExcludedInV1AndV2() {
+		List<String> excluded = List.of("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE", "OTHER");
+		for (VerticalConfig tv : List.of(vertical(1, null, excluded), vertical(2, true, excluded))) {
+			assertThat(ExclusionRules.evaluate(withCategory("OTHER"), tv).excludedCauses())
+					.containsExactly("eprel_category_OTHER");
+			assertThat(ExclusionRules.evaluate(withCategory("TELEVISION"), tv).excluded()).isFalse();
+			assertThat(ExclusionRules.evaluate(withCategory(""), tv).excluded()).as("blank category kept").isFalse();
+		}
+	}
+
 	/** GOU-3490: the EPREL categories are a scope rule of the vertical, applied in V1 too. */
 	@Test
 	void v1ExcludesTheConfiguredEprelCategories() {

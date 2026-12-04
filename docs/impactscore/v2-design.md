@@ -105,7 +105,7 @@ v2:
   minRealWeightCoverage: 0.5   # value from GOU-1877
   minRealCriteriaCount: 2      # optional, at least 2 real criteria (GOU-3467); absent = no minimum
   eprelRequired: true          # false only where GOU-1877 lifts the filter
-  excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE]  # tv only (GOU-2165), empty by default
+  excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE, OTHER]  # tv only (GOU-2165), empty by default
   minRatedForPositionLabel: 100  # no label below this rated cohort (default 100)
   positionLabels:              # best first; values from GOU-1877
     - level: excellent
@@ -480,9 +480,10 @@ fewer) in the V2 top 20, among them D classes, and a Spearman score/place settin
   vertical.
 - **EPREL categories off topic** (GOU-2165): `v2.excludedEprelCategories`,
   empty by default, compared to `eprelDatas.eprelCategory` ignoring case.
-  `tv`: `[MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE]`, cause
-  `eprel_category_<CATEGORY>`. A blank category, `TELEVISION` or `OTHER`
-  stays. No reclassification: there is no monitor vertical. Applied in V1
+  `tv`: `[MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE, OTHER]`, cause
+  `eprel_category_<CATEGORY>`. `OTHER` (GOU-3536): 13 TV products on 04/12,
+  professional and interactive displays, mobile screens and monitors, no
+  consumer television. A blank category or `TELEVISION` stays. No reclassification: there is no monitor vertical. Applied in V1
   too (GOU-3490): a scope rule, not a rating rule.
 - Both rules apply only when V2 is active (accessors of 1.2); V1 is unchanged.
 - The rule moves into a pure function (`ExclusionRules.evaluate(product,

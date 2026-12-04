@@ -42,7 +42,9 @@ v2:
   minRealCriteriaCount: 2
   eprelRequired: true
   # Hors sujet, pas de verticale moniteur (GOU-2165). Règle de périmètre : joue aussi en V1 (GOU-3490).
-  excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE]
+  # OTHER (GOU-3536) : 13 fiches TV mesurées le 04/12, aucun téléviseur grand public (écrans pro Philips BDL,
+  # écran interactif Hikvision, écrans mobiles Thomson Go Plus, moniteurs).
+  excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE, OTHER]
   minRatedForPositionLabel: 100
   positionLabels:
     - level: excellent
