@@ -1220,8 +1220,14 @@
       },
       "notFound": {
         "badge": "Page introuvable",
+        "categoriesTitle": "Les catégories de Nudger",
         "description": "Le lien suivi est peut-être obsolète ou la page a été déplacée.",
-        "helper": "Utilisez les liens ci-dessous ou retournez à l'accueil pour poursuivre votre exploration.",
+        "helper": "Cherchez un produit ou parcourez nos catégories.",
+        "search": {
+          "label": "Rechercher un produit, une marque, une catégorie",
+          "placeholder": "Lave-linge, téléviseur, smartphone...",
+          "submit": "Lancer la recherche"
+        },
         "statusMessage": "Erreur 404 - la ressource demandée est introuvable.",
         "title": "Nous ne trouvons pas cette page"
       },

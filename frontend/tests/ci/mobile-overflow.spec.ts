@@ -12,6 +12,8 @@ const PAGES = [
   '/frigos',
   '/frigos/quel-volume-de-frigo-selon-le-nombre-de-personnes',
   '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir',
+  // Implicit `auto` grid tracks widened the sections to 486 px (GOU-3463).
+  '/impact-score',
 ]
 
 const WIDTHS = [390, 360]

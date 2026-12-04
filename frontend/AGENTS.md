@@ -125,8 +125,10 @@ Every code that is produced MUST me validated using :
 paragraph, ancestors included).
 
 - `tests/ci/mobile-overflow.spec.ts` (GOU-3117) opens the home page, `/blog`, an article, a
-  category and the guides at 390 and 360 px (mobile profile) and fails when
+  category, the guides and `/impact-score` at 390 and 360 px (mobile profile) and fails when
   `documentElement.scrollWidth` exceeds `clientWidth`; the message names the rightmost elements.
+- `tests/ci/not-found-page.spec.ts` (GOU-3463) opens an unknown URL and fails unless it answers 404
+  with the French title, the search form and links to the categories, without "Server Error".
 - `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the

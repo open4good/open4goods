@@ -27,10 +27,17 @@ export const buildVerticalLinks = (
         (b.order ?? Number.MAX_SAFE_INTEGER)
     )
     .flatMap(vertical => {
-      const base = vertical.verticalHomeUrl?.trim()
-      if (!vertical.id || !base || !base.startsWith('/')) {
+      // front-api sends the slug without its leading slash ("televiseurs", GOU-3463).
+      const homeUrl = vertical.verticalHomeUrl?.trim()
+      if (
+        !vertical.id ||
+        !homeUrl ||
+        homeUrl.startsWith('//') ||
+        homeUrl.includes('://')
+      ) {
         return []
       }
+      const base = homeUrl.startsWith('/') ? homeUrl : `/${homeUrl}`
 
       return [
         {
