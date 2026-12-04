@@ -63,7 +63,7 @@
 #
 # | Service   | Secret                          | Kind    | Target                                                                         | Need     |
 # | --------- | ------------------------------- | ------- | ------------------------------------------------------------------------------ | -------- |
-# | api       | API_GOOGLE_API_JSON             | path-sa | GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH=/etc/open4goods/secrets/google-indexation.json | optional |
+# | api       | API_GOOGLE_API_JSON             | path-sa | METRIKS_GSC_SERVICE_ACCOUNT_PATH=/etc/open4goods/secrets/metriks-gsc.json      | optional |
 # | api       | API_METRIKS_AWIN_PUBLISHER_ID   | digits  | METRIKS_AFFILIATION_AWIN_PUBLISHER_ID                                          | optional |
 # | api       | API_METRIKS_AWIN_API_TOKEN      | env     | METRIKS_AFFILIATION_AWIN_API_TOKEN                                             | optional |
 # | api       | API_METRIKS_EFFILIATION_API_KEY | env     | METRIKS_AFFILIATION_EFFILIATION_API_KEY                                        | optional |
@@ -174,7 +174,7 @@ script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 # <service> <secret> <kind> <target> <need>: see the table above.
 SECRETS_TABLE='
-api API_GOOGLE_API_JSON path-sa GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH=/etc/open4goods/secrets/google-indexation.json optional
+api API_GOOGLE_API_JSON path-sa METRIKS_GSC_SERVICE_ACCOUNT_PATH=/etc/open4goods/secrets/metriks-gsc.json optional
 api API_METRIKS_AWIN_PUBLISHER_ID digits METRIKS_AFFILIATION_AWIN_PUBLISHER_ID optional
 api API_METRIKS_AWIN_API_TOKEN env METRIKS_AFFILIATION_AWIN_API_TOKEN optional
 api API_METRIKS_EFFILIATION_API_KEY env METRIKS_AFFILIATION_EFFILIATION_API_KEY optional

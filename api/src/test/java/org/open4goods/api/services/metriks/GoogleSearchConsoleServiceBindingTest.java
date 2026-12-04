@@ -20,15 +20,15 @@ import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
 
 /**
- * Shows that the {@code GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH} OS environment variable, rendered into
+ * Shows that the {@code METRIKS_GSC_SERVICE_ACCOUNT_PATH} OS environment variable, rendered into
  * {@code /etc/open4goods/api.env} by {@code scripts/deploy/render-service-secrets.sh} and exported by
- * {@code publish-jars.sh} (GOU-933), reaches the {@code @Value("${google-indexation.service-account-path:}")}
+ * {@code publish-jars.sh} (GOU-933), reaches the {@code @Value("${metriks.gsc.service-account-path:}")}
  * of {@link GoogleSearchConsoleService} through Spring Boot's relaxed binding, and beats the value of the
  * configuration file ({@code application-active.yml} in production).
  */
 class GoogleSearchConsoleServiceBindingTest {
 
-    private static final String RENDERED_PATH = "/etc/open4goods/secrets/google-indexation.json";
+    private static final String RENDERED_PATH = "/etc/open4goods/secrets/metriks-gsc.json";
     private static final String CONFIG_FILE_PATH = "/opt/open4goods/config/google-api.json";
 
     @TempDir
@@ -37,7 +37,7 @@ class GoogleSearchConsoleServiceBindingTest {
     @Test
     void osEnvironmentVariableBindsToServiceAccountPath() throws IOException {
         try (ConfigurableApplicationContext context = start(
-                Map.of("GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH", RENDERED_PATH), "metriks:\n  gsc:\n    window-days: 28\n")) {
+                Map.of("METRIKS_GSC_SERVICE_ACCOUNT_PATH", RENDERED_PATH), "metriks:\n  gsc:\n    window-days: 28\n")) {
             assertThat(context.getBean(GoogleSearchConsoleService.class))
                     .extracting("serviceAccountPath")
                     .isEqualTo(RENDERED_PATH);
@@ -47,8 +47,8 @@ class GoogleSearchConsoleServiceBindingTest {
     @Test
     void osEnvironmentVariableBeatsConfigurationFile() throws IOException {
         try (ConfigurableApplicationContext context = start(
-                Map.of("GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH", RENDERED_PATH),
-                "google-indexation:\n  service-account-path: " + CONFIG_FILE_PATH + "\n")) {
+                Map.of("METRIKS_GSC_SERVICE_ACCOUNT_PATH", RENDERED_PATH),
+                "metriks:\n  gsc:\n    service-account-path: " + CONFIG_FILE_PATH + "\n")) {
             assertThat(context.getBean(GoogleSearchConsoleService.class))
                     .extracting("serviceAccountPath")
                     .isEqualTo(RENDERED_PATH);
@@ -58,7 +58,7 @@ class GoogleSearchConsoleServiceBindingTest {
     @Test
     void configurationFileApplies_whenTheVariableIsAbsent() throws IOException {
         try (ConfigurableApplicationContext context = start(Map.of(),
-                "google-indexation:\n  service-account-path: " + CONFIG_FILE_PATH + "\n")) {
+                "metriks:\n  gsc:\n    service-account-path: " + CONFIG_FILE_PATH + "\n")) {
             assertThat(context.getBean(GoogleSearchConsoleService.class))
                     .extracting("serviceAccountPath")
                     .isEqualTo(CONFIG_FILE_PATH);

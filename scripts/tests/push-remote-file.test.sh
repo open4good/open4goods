@@ -260,7 +260,7 @@ else
 fi
 
 ########################################
-# render-service-secrets.sh: api, Google indexation JSON (path + line, GOU-933)
+# render-service-secrets.sh: api, Search Console JSON (path + line, GOU-933)
 ########################################
 reset_host
 API_IMPORT='SPRING_CONFIG_IMPORT=optional:configtree:/etc/open4goods/secrets/api/'
@@ -269,20 +269,20 @@ expect_fail "render: a malformed API_GOOGLE_API_JSON fails, even with --if-prese
 
 run render_with API_GOOGLE_API_JSON="${VALID_JSON}" -- check prod api
 if [[ ${status} -eq 0 ]] && [[ ! -s "${FAKE_SSH_LOG}" ]] && [[ ! -e "${FAKE_ROOT}/etc" ]] \
-  && [[ "${out}" == *"- API_GOOGLE_API_JSON -> GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH (path-sa)"* ]]; then
+  && [[ "${out}" == *"- API_GOOGLE_API_JSON -> METRIKS_GSC_SERVICE_ACCOUNT_PATH (path-sa)"* ]]; then
   pass "render: check lists what would be rendered, uses no SSH and writes nothing"
 else
   ko "render check (status ${status}): ${out}"
 fi
 
 mkdir -p "${FAKE_ROOT}/etc/open4goods"
-printf 'JAVA_OPTS=-Xmx4g\nGOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH=/opt/open4goods/config/google-api.json\n' \
+printf 'JAVA_OPTS=-Xmx4g\nMETRIKS_GSC_SERVICE_ACCOUNT_PATH=/opt/open4goods/config/google-api.json\n' \
   > "${FAKE_ROOT}/etc/open4goods/api.env"
 run render_with API_GOOGLE_API_JSON="${VALID_JSON}" -- apply prod api
-json="${FAKE_ROOT}/etc/open4goods/secrets/google-indexation.json"
+json="${FAKE_ROOT}/etc/open4goods/secrets/metriks-gsc.json"
 if [[ ${status} -eq 0 ]] && [[ "$(stat -c '%a' "${json}")" == 600 ]] \
   && jq -e '.type == "service_account"' "${json}" >/dev/null \
-  && [[ "$(cat "${FAKE_ROOT}/etc/open4goods/api.env")" == $'JAVA_OPTS=-Xmx4g\nGOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH=/etc/open4goods/secrets/google-indexation.json\n'"${API_IMPORT}" ]]; then
+  && [[ "$(cat "${FAKE_ROOT}/etc/open4goods/api.env")" == $'JAVA_OPTS=-Xmx4g\nMETRIKS_GSC_SERVICE_ACCOUNT_PATH=/etc/open4goods/secrets/metriks-gsc.json\n'"${API_IMPORT}" ]]; then
   pass "render: apply writes the JSON (600) and api.env, keeping its other lines"
 else
   ko "render apply (status ${status}): ${out} / $(cat "${FAKE_ROOT}/etc/open4goods/api.env")"
@@ -312,7 +312,7 @@ run render_with API_METRIKS_AWIN_PUBLISHER_ID=100000 API_METRIKS_AWIN_API_TOKEN=
 api_env="$(cat "${FAKE_ROOT}/etc/open4goods/api.env")"
 expected_env=$'JAVA_OPTS=-Xmx4g\nMETRIKS_AFFILIATION_AWIN_PUBLISHER_ID=100000\nMETRIKS_AFFILIATION_AWIN_API_TOKEN='"${AWIN_SENTINEL}"$'\n'"${API_IMPORT}"
 if [[ ${status} -eq 0 ]] && [[ "${api_env}" == "${expected_env}" ]] \
-  && [[ ! -e "${FAKE_ROOT}/etc/open4goods/secrets/google-indexation.json" ]]; then
+  && [[ ! -e "${FAKE_ROOT}/etc/open4goods/secrets/metriks-gsc.json" ]]; then
   pass "render: the set Metriks secrets are rendered without the Google JSON, keeping api.env's other lines"
 else
   ko "render Metriks only (status ${status}): ${out} / ${api_env}"
