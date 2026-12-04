@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
 
 import { THEME_ASSETS_FALLBACK } from '~~/config/theme/assets'
 import {
   resolveThemedAssetLoaderFromIndex,
   resolveThemedAssetUrlFromIndex,
+  useThemeAsset,
 } from './useThemedAsset'
 
 describe('useThemedAsset utilities', () => {
@@ -63,5 +66,23 @@ describe('useThemedAsset utilities', () => {
     expect(lightLoader).not.toHaveBeenCalled()
     expect(await loader?.()).toBe('/_nuxt/common-hero.svg')
     expect(commonLoader).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useThemeAsset', () => {
+  it('resolves a header background during setup, so SSR renders it (GOU-3586)', async () => {
+    let urlAtSetup = ''
+    const Probe = defineComponent({
+      setup() {
+        const asset = useThemeAsset('searchBackground')
+        // Read before any await: what the server render would see.
+        urlAtSetup = asset.value
+        return () => h('span', asset.value)
+      },
+    })
+
+    await mountSuspended(Probe)
+
+    expect(urlAtSetup).toMatch(/search.*\.svg/)
   })
 })
