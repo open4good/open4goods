@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-04",
+  "maquettes": {
+    "categorie-a": {
+      "390": {
+        "bandeau": {
+          "haut": 57,
+          "hauteur": 233
+        },
+        "premierLienOffres": 484,
+        "actionVersProduits": null,
+        "textesBandeau": 10,
+        "echecsContraste": []
+      },
+      "1440": {
+        "bandeau": {
+          "haut": 65,
+          "hauteur": 263
+        },
+        "premierLienOffres": 522,
+        "actionVersProduits": null,
+        "textesBandeau": 10,
+        "echecsContraste": []
+      }
+    },
+    "categorie-b": {
+      "390": {
+        "bandeau": {
+          "haut": 57,
+          "hauteur": 232
+        },
+        "premierLienOffres": 483,
+        "actionVersProduits": null,
+        "textesBandeau": 10,
+        "echecsContraste": []
+      },
+      "1440": {
+        "bandeau": {
+          "haut": 65,
+          "hauteur": 262
+        },
+        "premierLienOffres": 227,
+        "actionVersProduits": null,
+        "textesBandeau": 18,
+        "echecsContraste": []
+      }
+    },
+    "recherche-a": {
+      "390": {
+        "bandeau": {
+          "haut": 57,
+          "hauteur": 183
+        },
+        "premierLienOffres": 390,
+        "actionVersProduits": null,
+        "textesBandeau": 6,
+        "echecsContraste": []
+      },
+      "1440": {
+        "bandeau": {
+          "haut": 65,
+          "hauteur": 213
+        },
+        "premierLienOffres": 428,
+        "actionVersProduits": null,
+        "textesBandeau": 6,
+        "echecsContraste": []
+      }
+    },
+    "recherche-b": {
+      "390": {
+        "bandeau": {
+          "haut": 57,
+          "hauteur": 182
+        },
+        "premierLienOffres": 389,
+        "actionVersProduits": null,
+        "textesBandeau": 6,
+        "echecsContraste": []
+      },
+      "1440": {
+        "bandeau": {
+          "haut": 65,
+          "hauteur": 212
+        },
+        "premierLienOffres": 427,
+        "actionVersProduits": null,
+        "textesBandeau": 6,
+        "echecsContraste": []
+      }
+    },
+    "article-a": {
+      "390": {
+        "bandeau": {
+          "haut": 57,
+          "hauteur": 361
+        },
+        "premierLienOffres": null,
+        "actionVersProduits": 357,
+        "textesBandeau": 7,
+        "echecsContraste": []
+      },
+      "1440": {
+        "bandeau": {
+          "haut": 65,
+          "hauteur": 349
+        },
+        "premierLienOffres": null,
+        "actionVersProduits": 345,
+        "textesBandeau": 7,
+        "echecsContraste": []
+      }
+    },
+    "article-b": {
+      "390": {
+        "bandeau": {
+          "haut": 57,
+          "hauteur": 172
+        },
+        "premierLienOffres": null,
+        "actionVersProduits": 389,
+        "textesBandeau": 4,
+        "echecsContraste": []
+      },
+      "1440": {
+        "bandeau": {
+          "haut": 65,
+          "hauteur": 216
+        },
+        "premierLienOffres": null,
+        "actionVersProduits": 385,
+        "textesBandeau": 4,
+        "echecsContraste": []
+      }
+    }
+  }
+}

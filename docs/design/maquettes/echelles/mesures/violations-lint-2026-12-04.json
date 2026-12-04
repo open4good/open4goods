@@ -1,0 +1,385 @@
+{
+  "meta": {
+    "carte": "GOU-3625",
+    "date": "2026-12-04",
+    "commit": "289040c0b3",
+    "cible": "frontend/app",
+    "configStylelint": "docs/design/outils/lint/stylelint.config.mjs",
+    "configEslint": "docs/design/outils/lint/eslint-design.mjs",
+    "versions": {
+      "stylelint": "16.26.1",
+      "postcss-html": "2.0.1",
+      "postcss-scss": "4.0.9",
+      "stylelint-declaration-strict-value": "1.13.0",
+      "eslint": "10.14.0",
+      "eslint-plugin-vue": "10.12.1",
+      "vue-eslint-parser": "10.5.1",
+      "@typescript-eslint/parser": "8.72.2",
+      "typescript": "6.0.3"
+    },
+    "note": "stylelint compte une violation par déclaration (une par unité pour police-taille, une par couleur pour couleur-hex et couleur-nom) ; ESLint une par noeud signalé."
+  },
+  "stylelint": {
+    "fichiersLus": 270,
+    "fichiersTouches": 210,
+    "total": 2441,
+    "parRegle": {
+      "espacement-non-tokenise": {
+        "regle": "scale-unlimited/declaration-strict-value",
+        "violations": 1441
+      },
+      "couleur-fonction": {
+        "regle": "declaration-property-value-disallowed-list",
+        "violations": 92
+      },
+      "police-taille": {
+        "regle": "declaration-property-unit-disallowed-list",
+        "violations": 616
+      },
+      "espacement-hors-echelle": {
+        "regle": "declaration-property-value-disallowed-list",
+        "violations": 251
+      },
+      "couleur-hex": {
+        "regle": "color-no-hex",
+        "violations": 35
+      },
+      "couleur-nom": {
+        "regle": "color-named",
+        "violations": 6
+      }
+    },
+    "parRepertoire": [
+      {
+        "repertoire": "components/product",
+        "couleur-fonction": 47,
+        "couleur-hex": 23,
+        "couleur-nom": 5,
+        "espacement-hors-echelle": 76,
+        "espacement-non-tokenise": 335,
+        "police-taille": 156,
+        "total": 642
+      },
+      {
+        "repertoire": "components/domains",
+        "couleur-fonction": 2,
+        "espacement-hors-echelle": 23,
+        "espacement-non-tokenise": 215,
+        "police-taille": 108,
+        "total": 348
+      },
+      {
+        "repertoire": "components/shared",
+        "couleur-fonction": 12,
+        "couleur-hex": 4,
+        "espacement-hors-echelle": 44,
+        "espacement-non-tokenise": 164,
+        "police-taille": 75,
+        "total": 299
+      },
+      {
+        "repertoire": "components/category",
+        "couleur-fonction": 4,
+        "couleur-hex": 2,
+        "espacement-hors-echelle": 30,
+        "espacement-non-tokenise": 166,
+        "police-taille": 59,
+        "total": 261
+      },
+      {
+        "repertoire": "components/nudge-tool",
+        "couleur-fonction": 4,
+        "espacement-hors-echelle": 24,
+        "espacement-non-tokenise": 76,
+        "police-taille": 18,
+        "total": 122
+      },
+      {
+        "repertoire": "components/home",
+        "couleur-fonction": 8,
+        "couleur-hex": 1,
+        "espacement-hors-echelle": 7,
+        "espacement-non-tokenise": 38,
+        "police-taille": 21,
+        "total": 75
+      },
+      {
+        "repertoire": "components/pages",
+        "couleur-fonction": 3,
+        "espacement-hors-echelle": 7,
+        "espacement-non-tokenise": 47,
+        "police-taille": 8,
+        "total": 65
+      },
+      {
+        "repertoire": "pages/compare",
+        "espacement-hors-echelle": 2,
+        "espacement-non-tokenise": 40,
+        "police-taille": 11,
+        "total": 53
+      },
+      {
+        "repertoire": "components/docs",
+        "couleur-fonction": 1,
+        "espacement-hors-echelle": 4,
+        "espacement-non-tokenise": 35,
+        "police-taille": 12,
+        "total": 52
+      },
+      {
+        "repertoire": "pages/[categorySlug]",
+        "couleur-fonction": 1,
+        "espacement-hors-echelle": 2,
+        "espacement-non-tokenise": 37,
+        "police-taille": 11,
+        "total": 51
+      },
+      {
+        "repertoire": "pages/search",
+        "couleur-fonction": 1,
+        "espacement-hors-echelle": 4,
+        "espacement-non-tokenise": 28,
+        "police-taille": 12,
+        "total": 45
+      },
+      {
+        "repertoire": "components/impact-score",
+        "espacement-hors-echelle": 7,
+        "espacement-non-tokenise": 22,
+        "police-taille": 15,
+        "total": 44
+      },
+      {
+        "repertoire": "(racine app)",
+        "espacement-hors-echelle": 2,
+        "espacement-non-tokenise": 24,
+        "police-taille": 16,
+        "total": 42
+      },
+      {
+        "repertoire": "assets/sass",
+        "couleur-fonction": 3,
+        "couleur-hex": 2,
+        "espacement-hors-echelle": 3,
+        "espacement-non-tokenise": 18,
+        "police-taille": 11,
+        "total": 37
+      },
+      {
+        "repertoire": "components/search",
+        "couleur-fonction": 1,
+        "couleur-hex": 2,
+        "espacement-hors-echelle": 4,
+        "espacement-non-tokenise": 17,
+        "police-taille": 12,
+        "total": 36
+      },
+      {
+        "repertoire": "components/pwa",
+        "couleur-fonction": 3,
+        "couleur-hex": 1,
+        "espacement-hors-echelle": 3,
+        "espacement-non-tokenise": 19,
+        "police-taille": 7,
+        "total": 33
+      },
+      {
+        "repertoire": "components/content",
+        "espacement-non-tokenise": 24,
+        "police-taille": 8,
+        "total": 32
+      },
+      {
+        "repertoire": "pages/opendata",
+        "espacement-non-tokenise": 18,
+        "police-taille": 11,
+        "total": 29
+      },
+      {
+        "repertoire": "components/share",
+        "couleur-fonction": 1,
+        "espacement-hors-echelle": 2,
+        "espacement-non-tokenise": 12,
+        "police-taille": 9,
+        "total": 24
+      },
+      {
+        "repertoire": "components/cms",
+        "espacement-non-tokenise": 17,
+        "police-taille": 4,
+        "total": 21
+      },
+      {
+        "repertoire": "components/questions",
+        "espacement-non-tokenise": 10,
+        "police-taille": 8,
+        "total": 18
+      },
+      {
+        "repertoire": "pages/(racine)",
+        "espacement-hors-echelle": 1,
+        "espacement-non-tokenise": 11,
+        "police-taille": 5,
+        "total": 17
+      },
+      {
+        "repertoire": "pages/ai-assistant",
+        "espacement-non-tokenise": 11,
+        "police-taille": 5,
+        "total": 16
+      },
+      {
+        "repertoire": "pages/ranking-and-listing",
+        "espacement-hors-echelle": 1,
+        "espacement-non-tokenise": 10,
+        "police-taille": 2,
+        "total": 13
+      },
+      {
+        "repertoire": "pages/impact-score",
+        "couleur-fonction": 1,
+        "espacement-hors-echelle": 2,
+        "espacement-non-tokenise": 9,
+        "total": 12
+      },
+      {
+        "repertoire": "pages/contact",
+        "couleur-nom": 1,
+        "espacement-hors-echelle": 2,
+        "espacement-non-tokenise": 4,
+        "police-taille": 3,
+        "total": 10
+      },
+      {
+        "repertoire": "components/dataviz",
+        "espacement-non-tokenise": 5,
+        "police-taille": 3,
+        "total": 8
+      },
+      {
+        "repertoire": "pages/feedback",
+        "espacement-non-tokenise": 4,
+        "police-taille": 4,
+        "total": 8
+      },
+      {
+        "repertoire": "pages/releases",
+        "espacement-non-tokenise": 5,
+        "total": 5
+      },
+      {
+        "repertoire": "pages/share",
+        "espacement-non-tokenise": 5,
+        "total": 5
+      },
+      {
+        "repertoire": "layouts/(racine)",
+        "espacement-non-tokenise": 4,
+        "total": 4
+      },
+      {
+        "repertoire": "pages/partners",
+        "espacement-non-tokenise": 3,
+        "police-taille": 1,
+        "total": 4
+      },
+      {
+        "repertoire": "components/metriks",
+        "espacement-hors-echelle": 1,
+        "espacement-non-tokenise": 1,
+        "police-taille": 1,
+        "total": 3
+      },
+      {
+        "repertoire": "pages/blog",
+        "espacement-non-tokenise": 2,
+        "total": 2
+      },
+      {
+        "repertoire": "pages/opensource",
+        "espacement-non-tokenise": 2,
+        "total": 2
+      },
+      {
+        "repertoire": "pages/questions",
+        "espacement-non-tokenise": 2,
+        "total": 2
+      },
+      {
+        "repertoire": "pages/categories",
+        "espacement-non-tokenise": 1,
+        "total": 1
+      }
+    ],
+    "erreursAnalyse": []
+  },
+  "eslint": {
+    "fichiersLus": 628,
+    "fichiersTouches": 19,
+    "total": 83,
+    "parRegle": {
+      "design/taille-script": {
+        "regle": "no-restricted-syntax",
+        "violations": 6
+      },
+      "design/couleur-script": {
+        "regle": "no-restricted-syntax",
+        "violations": 61
+      },
+      "design/taille-style": {
+        "regle": "vue/no-restricted-syntax",
+        "violations": 15
+      },
+      "design/couleur-style": {
+        "regle": "vue/no-restricted-syntax",
+        "violations": 1
+      }
+    },
+    "parRepertoire": [
+      {
+        "repertoire": "components/product",
+        "design/couleur-script": 34,
+        "design/couleur-style": 1,
+        "design/taille-script": 2,
+        "design/taille-style": 3,
+        "total": 40
+      },
+      {
+        "repertoire": "components/metriks",
+        "design/couleur-script": 13,
+        "design/taille-script": 2,
+        "design/taille-style": 3,
+        "total": 18
+      },
+      {
+        "repertoire": "components/dataviz",
+        "design/couleur-script": 13,
+        "design/taille-script": 1,
+        "total": 14
+      },
+      {
+        "repertoire": "components/home",
+        "design/taille-style": 6,
+        "total": 6
+      },
+      {
+        "repertoire": "components/shared",
+        "design/couleur-script": 1,
+        "design/taille-script": 1,
+        "design/taille-style": 1,
+        "total": 3
+      },
+      {
+        "repertoire": "pages/auth",
+        "design/taille-style": 1,
+        "total": 1
+      },
+      {
+        "repertoire": "pages/search",
+        "design/taille-style": 1,
+        "total": 1
+      }
+    ],
+    "erreursAnalyse": []
+  }
+}
