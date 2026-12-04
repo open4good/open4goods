@@ -1,7 +1,7 @@
 <template>
   <section class="product-attributes">
     <ProductSectionHeader
-      :title="$t('product.attributes.title', titleParams)"
+      :title="$t('product.attributes.title', titleParams ?? {})"
       :subtitle="$t('product.attributes.subtitle')"
     />
 
@@ -117,7 +117,7 @@
                 <img
                   v-if="gtinBarcodeUrl"
                   :src="gtinBarcodeUrl"
-                  :alt="gtin"
+                  :alt="String(gtin)"
                   class="product-attributes__gtin-image"
                 />
                 <div class="product-attributes__gtin-content">
@@ -1016,12 +1016,6 @@ const normalizeSourcingSources = (
     )
   }
 
-  if (sources instanceof Map) {
-    return Array.from(sources.values()).filter(
-      (entry): entry is ProductSourcedAttributeDto => Boolean(entry)
-    )
-  }
-
   if (typeof sources === 'object') {
     return Object.values(
       sources as Record<string, ProductSourcedAttributeDto | null | undefined>
@@ -1099,12 +1093,6 @@ const formatMainAttributeValue = (
     Number.isFinite(attribute.numericValue)
   ) {
     return n(attribute.numericValue)
-  }
-
-  if (typeof attribute.booleanValue === 'boolean') {
-    return t(
-      attribute.booleanValue ? 'common.boolean.true' : 'common.boolean.false'
-    )
   }
 
   return null
@@ -1217,7 +1205,7 @@ const checkAttributeMatchesConfig = (
   // Check icecat IDs
   if (attribute.icecatTaxonomyIds?.size && config.icecatFeaturesIds?.size) {
     for (const id of attribute.icecatTaxonomyIds) {
-      if (config.icecatFeaturesIds.has(String(id))) {
+      if (config.icecatFeaturesIds.has(id)) {
         // Double check name to be safe? Or trust ID?
         // Trusting ID is better for specific feature matches
         return true

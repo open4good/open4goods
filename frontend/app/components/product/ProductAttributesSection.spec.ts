@@ -801,6 +801,31 @@ describe('ProductAttributesSection', () => {
     expect(auditText).toContain('OnlyInAll')
   })
 
+  it('absorbs a raw attribute matched to an indexed config by Icecat id', async () => {
+    const product = buildProduct()
+    product.attributes!.allAttributes = {
+      'masse-nette': {
+        name: 'Masse nette',
+        value: '2 kg',
+        icecatTaxonomyIds: new Set([4242]),
+        sourcing: { sources: [] },
+      },
+    }
+
+    const wrapper = await mountComponent(product, {
+      isLoggedIn: true,
+      attributeConfigs: [
+        { key: 'weight', name: 'Weight', icecatFeaturesIds: new Set([4242]) },
+      ],
+    })
+
+    const auditRows = wrapper.findAll('.product-attributes__audit-row')
+    const auditText = auditRows.map(r => r.text()).join(' ')
+
+    expect(auditText).toContain('Weight')
+    expect(auditText).not.toContain('Masse nette')
+  })
+
   it('displays localized GTIN label and supports copy to clipboard', async () => {
     const product = buildProduct()
     const wrapper = await mountComponent(product)

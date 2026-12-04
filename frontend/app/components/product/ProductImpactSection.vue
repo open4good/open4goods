@@ -2,7 +2,7 @@
   <section class="product-impact">
     <ProductSectionHeader
       :title="$t('product.impact.title')"
-      :subtitle="$t('product.impact.subtitle', subtitleParams)"
+      :subtitle="$t('product.impact.subtitle', subtitleParams ?? {})"
     />
 
     <div class="product-impact__primary">
@@ -83,7 +83,7 @@ interface RadarDataset {
 
 interface ChartSeriesEntry {
   label: string
-  key?: string
+  key?: RadarSeriesKey
   values: Array<number | null>
   rawValues?: Array<number | null>
   lineColor: string
@@ -228,7 +228,7 @@ const chartSeries = computed<ChartSeriesEntry[]>(() => {
   }
 
   return availableSeries.value
-    .map(entry => {
+    .map((entry): ChartSeriesEntry | null => {
       const style = radarSeriesStyles[entry.key]
       const values = radarAxes.value.map((_, index) => {
         const value = entry.values[index]

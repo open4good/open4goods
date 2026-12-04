@@ -289,10 +289,7 @@ const resolveAttributeMapping = (
       return `attributes.indexed.${key}.numericValue`
     }
 
-    if (
-      config?.filteringType === 'BOOLEAN' ||
-      typeof indexed.booleanValue === 'boolean'
-    ) {
+    if (config?.filteringType === 'BOOLEAN') {
       return `attributes.indexed.${key}.booleanValue`
     }
 
@@ -547,7 +544,7 @@ const activeClauses = computed<Filter[]>(() => {
     .map(key => filterDefinitionMap.value.get(key))
     .filter(
       (definition): definition is AlternativeFilterDefinition =>
-        Boolean(definition) && !definition.disabled
+        definition != null && !definition.disabled
     )
     .map(definition => definition.resolveClause())
     .filter((clause): clause is Filter => clause != null)
@@ -630,7 +627,7 @@ const resolveClausesFor = (keys: string[]): Filter[] =>
     .map(key => filterDefinitionMap.value.get(key))
     .filter(
       (definition): definition is AlternativeFilterDefinition =>
-        Boolean(definition) && !definition.disabled
+        definition != null && !definition.disabled
     )
     .map(definition => definition.resolveClause())
     .filter((clause): clause is Filter => clause != null)

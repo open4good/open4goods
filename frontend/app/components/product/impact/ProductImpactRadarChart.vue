@@ -31,6 +31,7 @@ interface RadarAxisEntry {
   id: string
   name: string
   attributeValue: string | null
+  min?: number
   max?: number
 }
 

@@ -71,10 +71,10 @@
         @touchend="stopDrag"
       >
         <div class="product-inline-gallery__image-wrapper" :style="imageStyle">
-          <template v-if="currentMedia.type === 'video'">
+          <template v-if="currentMedia?.type === 'video'">
             <video
-              :src="currentMedia.videoUrl"
-              :poster="currentMedia.posterUrl"
+              :src="currentMedia?.videoUrl"
+              :poster="currentMedia?.posterUrl"
               controls
               playsinline
               class="product-inline-gallery__media"
@@ -82,8 +82,8 @@
           </template>
           <template v-else>
             <NuxtImg
-              :src="currentMedia.originalUrl"
-              :alt="currentMedia.alt"
+              :src="currentMedia?.originalUrl"
+              :alt="currentMedia?.alt"
               sizes="(max-width: 960px) 100vw, 900px"
               format="webp"
               class="product-inline-gallery__media"
@@ -115,10 +115,10 @@
           {{ currentIndex + 1 }} / {{ items.length }}
         </div>
         <div
-          v-if="currentMedia.caption"
+          v-if="currentMedia?.caption"
           class="product-inline-gallery__caption"
         >
-          {{ currentMedia.caption }}
+          {{ currentMedia?.caption }}
         </div>
       </div>
     </div>
@@ -233,8 +233,10 @@ const startDrag = (e: MouseEvent | TouchEvent) => {
   if (scale.value <= 1) return
   isDragging.value = true
 
-  const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX
-  const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY
+  const point = 'touches' in e ? e.touches[0] : e
+  if (!point) return
+  const clientX = point.clientX
+  const clientY = point.clientY
 
   startX.value = clientX - translateX.value
   startY.value = clientY - translateY.value
@@ -244,8 +246,10 @@ const onDrag = (e: MouseEvent | TouchEvent) => {
   if (!isDragging.value) return
   e.preventDefault()
 
-  const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX
-  const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY
+  const point = 'touches' in e ? e.touches[0] : e
+  if (!point) return
+  const clientX = point.clientX
+  const clientY = point.clientY
 
   translateX.value = clientX - startX.value
   translateY.value = clientY - startY.value

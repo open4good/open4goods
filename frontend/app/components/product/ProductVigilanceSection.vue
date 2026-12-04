@@ -363,12 +363,12 @@ const resolveAttributeLabel = (
     return ''
   }
 
-  const rawKey = attribute.key?.trim().toLowerCase()
-  const configuredName = rawKey
-    ? attributeConfigNameByKey.value.get(rawKey)
-    : undefined
+  // The DTO `name` carries the attribute key (e.g. `screen_size`).
   const name = attribute.name?.trim()
-  const label = configuredName || name || attribute.key?.trim() || ''
+  const configuredName = name
+    ? attributeConfigNameByKey.value.get(name.toLowerCase())
+    : undefined
+  const label = configuredName || name || ''
 
   if (label && RAW_ATTRIBUTE_KEY_PATTERN.test(label)) {
     return humanizeRawKey(label)

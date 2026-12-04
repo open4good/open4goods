@@ -213,19 +213,17 @@ describe('ProductVigilanceSection', () => {
     expect(description.html()).toContain('<strong>8,0</strong>')
   })
 
-  it('humanizes a raw attribute key instead of showing it verbatim when no name or config is available', async () => {
+  it('humanizes a raw attribute key instead of showing it verbatim when no config is available', async () => {
     const wrapper = await mountComponent({
       product: {
         attributes: {
           allAttributes: {
             COLOUR: {
-              key: 'COLOUR',
-              name: null,
+              name: 'COLOUR',
               sourcing: { conflicts: true },
             },
             NOISE_LEVEL: {
-              key: 'NOISE_LEVEL',
-              name: null,
+              name: 'NOISE_LEVEL',
               sourcing: { conflicts: true },
             },
           },
@@ -237,6 +235,26 @@ describe('ProductVigilanceSection', () => {
     expect(wrapper.text()).not.toContain('COLOUR')
     expect(wrapper.text()).toContain('Noise level')
     expect(wrapper.text()).not.toContain('NOISE_LEVEL')
+  })
+
+  it('uses the configured attribute name when the attribute name is its key', async () => {
+    const wrapper = await mountComponent({
+      attributeConfigs: [{ key: 'NOISE_LEVEL', name: 'Niveau sonore' }],
+      product: {
+        attributes: {
+          allAttributes: {
+            NOISE_LEVEL: {
+              name: 'NOISE_LEVEL',
+              sourcing: { conflicts: true },
+            },
+          },
+        },
+      },
+    })
+
+    const card = wrapper.find('.product-vigilance__card--conflicts')
+    expect(card.text()).toContain('Niveau sonore')
+    expect(card.text()).not.toContain('Noise level')
   })
   it('lists a conflict carried only by an indexed attribute', async () => {
     const wrapper = await mountComponent({
