@@ -36,7 +36,7 @@ Existant : 41 valeurs ; 999 px (48), 16 px (43), 12 px (35), 8 px (25), 18 et 20
 | `--radius-l` | 16 px | 8 px | cartes, encarts, dialogues |
 | `--radius-full` | 999 px | 999 px | puces, avatars, boutons ronds |
 
-A reprend la fiche v3 (16 px et pilule), la référence. B donne un ton plus "outil" mais change toutes les cartes de la fiche.
+A reprend la fiche v3 (16 px et pilule), la référence. B donne un ton plus "outil". La fiche v3 n'étant pas rouverte, B s'appliquerait hors fiche produit : la fiche garderait 16 px et le site aurait deux rayons de carte, sauf exception accordée par Goulven pour la fiche.
 
 ## 3. Ombres : 3 niveaux, version sombre
 
