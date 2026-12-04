@@ -18,6 +18,7 @@ const GRAPH: Record<string, [string[], string[]]> = {
       `${APP}/pages/[...slug].vue`,
       `${APP}/pages/index.vue`,
       `${APP}/pages/blog/index.vue`,
+      `${APP}/pages/search/index.vue`,
     ],
   ],
   [`${APP}/assets/sass/main.sass`]: [[], []],
@@ -54,9 +55,30 @@ const GRAPH: Record<string, [string[], string[]]> = {
     [
       `${APP}/components/product/ProductCard.vue`,
       `${APP}/components/category/CategoryFilters.vue`,
+      `${APP}/components/category/CategoryResultsList.vue`,
     ],
     [],
   ],
+  [`${APP}/pages/search/index.vue`]: [
+    [
+      `${APP}/components/category/CategoryResultsList.vue`,
+      `${VUETIFY}/VCheckbox/VCheckbox.js`,
+    ],
+    [],
+  ],
+  [`${APP}/components/category/CategoryResultsList.vue`]: [
+    [
+      style(`${APP}/components/category/CategoryResultsList.vue`),
+      `${VUETIFY}/VCheckbox/VCheckbox.js`,
+    ],
+    [],
+  ],
+  [style(`${APP}/components/category/CategoryResultsList.vue`)]: [[], []],
+  [`${VUETIFY}/VCheckbox/VCheckbox.js`]: [
+    ['vuetify-styles/lib/components/VCheckbox/VCheckbox.sass'],
+    [],
+  ],
+  'vuetify-styles/lib/components/VCheckbox/VCheckbox.sass': [[], []],
   [`${APP}/components/product/ProductHero.vue`]: [
     [style(`${APP}/components/product/ProductHero.vue`)],
     [],
@@ -155,6 +177,16 @@ describe('createStyleChunkResolver', () => {
     expect(chunkOf(style(`${APP}/components/shared/ImpactScore.vue`))).toBe(
       'styles-core'
     )
+  })
+
+  it('keeps app styles shared by content pages and the category page off the core sheet', () => {
+    expect(
+      chunkOf(style(`${APP}/components/category/CategoryResultsList.vue`))
+    ).toBe('styles-listing')
+    // A library style can be rendered by any content page: it stays in core.
+    expect(
+      chunkOf('vuetify-styles/lib/components/VCheckbox/VCheckbox.sass')
+    ).toBe('styles-core')
   })
 
   it('keeps the code highlighting theme apart and leaves scripts and inline CSS alone', () => {
