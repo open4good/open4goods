@@ -14,7 +14,10 @@ import type { DomainLanguage } from '~~/shared/utils/domain-language'
  * the Wekey blurb (a pre-existing data bug in XWiki, not a translation choice here) -- its `fr`
  * value below is translated from the correct English content instead of repeating that error.
  */
-const STATIC_CONTENT_BLOCS: Record<string, Partial<Record<DomainLanguage, string>>> = {
+const STATIC_CONTENT_BLOCS: Record<
+  string,
+  Partial<Record<DomainLanguage, string>>
+> = {
   // Team member bios and titles (front-api's team-config.{cores,contributors}[].bloc-id)
   'pages:team:goulven-furet:': {
     fr: "Goulven est le fondateur de cette initiative. CTO/CEO augmenté à l'IA, encore bien incapable de dire ce qui lui plait le plus...",
@@ -33,7 +36,7 @@ const STATIC_CONTENT_BLOCS: Record<string, Partial<Record<DomainLanguage, string
   },
   'pages:team:thomas-vandewalle-title:': { fr: 'Stratégie SEO & contenus' },
   'pages:team:candide-cherel:': {
-    fr: "Candide est une touche à tout engagée, curieuse et passionnée. Elle met son savoir faire en matière de conduite de projet et de développement business au profit de l'aventure Nudger. Si vous y voyez clair dans la roadmap de Nuger, c'est graĉe à Candide !",
+    fr: "Candide est une touche-à-tout engagée, curieuse et passionnée. Elle met son savoir-faire en matière de conduite de projet et de développement business au profit de l'aventure Nudger. Si vous y voyez clair dans la roadmap de Nudger, c'est grâce à Candide !",
   },
   'pages:team:candide-cherel-title:': { fr: 'Gestion et conduite de projet' },
   'pages:team:louis-marie-toudoire:': {
@@ -43,13 +46,15 @@ const STATIC_CONTENT_BLOCS: Record<string, Partial<Record<DomainLanguage, string
   'pages:team:laurent-blondel:': {
     fr: 'Laurent est notre spécialiste front, qui a l\'art de traduire le "mot joli" en réalité technique. Entre les désirs des uns et le manque d\'intérêt des autres, il est la personne grâce à qui notre volonté de "communs" s\'inscrit dans une interface agréable et facile à utiliser.',
   },
-  'pages:team:laurent-blondel-title:': { fr: 'Développeur & intégrateur frontend' },
+  'pages:team:laurent-blondel-title:': {
+    fr: 'Développeur & intégrateur frontend',
+  },
   'pages:team:max-ziliani:': {
     fr: "Max est à l'origine de l'identité visuelle de Nudger. C'est grâce à lui que le site est beau, et que Laurent peut transformer les rêves de beauté des uns en réalité pour tous.",
   },
   'pages:team:max-ziliani-title:': { fr: 'Identité visuelle et artistique' },
   'pages:team:loic-gourmelon:': {
-    fr: "Loïc donne un coup de main sur la plateforme de Nudger. Mise a niveau et modernisation de notre infrastucture, il nous démontre que les approches cloud modernes peuvent aussi s'inscrire dans une logique de souveraineté.",
+    fr: "Loïc donne un coup de main sur la plateforme de Nudger. Mise à niveau et modernisation de notre infrastructure, il nous démontre que les approches cloud modernes peuvent aussi s'inscrire dans une logique de souveraineté.",
   },
   'pages:team:loic-gourmelon-title:': { fr: 'Devops' },
   'pages:team:thierry-ledan:': {
@@ -61,7 +66,7 @@ const STATIC_CONTENT_BLOCS: Record<string, Partial<Record<DomainLanguage, string
   },
   'pages:team:nicolas-bonamy-title:': { fr: 'Dev backend & infra' },
   'pages:team:stephane-castrec:': {
-    fr: 'Stéphane est architecte logiciel et développeur multi facettes. Il donne un peu de son temps pour explorer la mise en place d\'une extension de navigateur pour nudger.',
+    fr: "Stéphane est architecte logiciel et développeur multi facettes. Il donne un peu de son temps pour explorer la mise en place d'une extension de navigateur pour nudger.",
   },
   // The source title bloc's own content is literally the person's name, not a role -- kept as-is,
   // it is still real authored content and not this document's place to invent a job title.
@@ -80,7 +85,7 @@ const STATIC_CONTENT_BLOCS: Record<string, Partial<Record<DomainLanguage, string
     fr: "Nudger, c'est avant tout une équipe de passionnés qui donne son temps et ses compétences de façon désintéressée. Voici le noyau dur, l'équipe des réguliers qui ne conçoit pas une semaine sans travailler ou penser à ce beau projet.",
   },
   'pages:team:hero-contributors-team:': {
-    fr: 'Un grand merci également à tous nos contributeurs, qui ont donné de leur temps et de leur expertise pour aider Nudger a aller plus loin.',
+    fr: 'Un grand merci également à tous nos contributeurs, qui ont donné de leur temps et de leur expertise pour aider Nudger à aller plus loin.',
     en: 'Big up !',
   },
   'pages:team:partenaires:': {
@@ -134,7 +139,7 @@ const STATIC_CONTENT_BLOCS: Record<string, Partial<Record<DomainLanguage, string
     en: 'Dive into our Impact Score documentation to see how indicators are sourced, weighted, and regularly updated.',
   },
   'webpages:opensource:contribute-intro': {
-    fr: "Contribuer est un parcours collaboratif - suivez ces étapes pour configurer votre environnement et commencer à jouer avec la bête !",
+    fr: 'Contribuer est un parcours collaboratif - suivez ces étapes pour configurer votre environnement et commencer à jouer avec la bête !',
     en: 'Contributing is a collaborative journey. Follow these steps to set up your environment and ship value quickly.',
   },
   'webpages:opensource:contribute-setup': {

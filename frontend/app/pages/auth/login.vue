@@ -1,5 +1,8 @@
 <template>
   <v-container style="max-width: 400px">
+    <h1 class="text-h5 font-weight-bold mb-6 text-center">
+      {{ $t('auth.login.title') }}
+    </h1>
     <template v-if="isGoogleSsoEnabled">
       <v-btn
         variant="outlined"
@@ -22,6 +25,7 @@ definePageMeta({
   htmlCache: false,
 })
 
+const { t } = useI18n()
 const route = useRoute()
 const config = useRuntimeConfig()
 
@@ -44,6 +48,7 @@ useHead(() => ({
 }))
 
 useSeoMeta({
+  title: () => String(t('auth.login.seoTitle')),
   ogUrl: () => canonicalUrl.value || undefined,
 })
 
@@ -71,5 +76,4 @@ const resolveRedirectTarget = () => {
 
   return '/'
 }
-
 </script>

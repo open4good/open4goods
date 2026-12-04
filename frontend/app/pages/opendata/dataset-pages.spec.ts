@@ -1,5 +1,7 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineComponent, h, ref } from 'vue'
 
 import type { OpenDataDatasetDto } from '~~/shared/api-client'
@@ -221,5 +223,40 @@ describe('open data wording', () => {
     expect(opendata).not.toMatch(
       /débit|simultan|bande passante|bandwidth|per client|concurrent|traffic/i
     )
+  })
+})
+
+// GOU-3580: the GTIN v2 column "vertical" had no description, so its raw key showed
+// in the columns table. Every column published by the opendata service needs one.
+describe('open data column descriptions', () => {
+  const publishedHeaders = (constant: string): string[] => {
+    const source = readFileSync(
+      resolve(
+        process.cwd(),
+        '../services/opendata/src/main/java/org/open4goods/services/opendata/service/OpenDataService.java'
+      ),
+      'utf8'
+    )
+    const body = source.match(
+      new RegExp(`${constant}\\s*=\\s*\\{([^}]*)\\}`)
+    )?.[1]
+    return [...(body ?? '').matchAll(/"([^"]+)"/g)].map(match => match[1]!)
+  }
+
+  it.each([
+    ['gtin', 'GTIN_HEADER'],
+    ['isbn', 'ISBN_HEADER'],
+  ])('describes every %s column in both locales', (dataset, constant) => {
+    const headers = publishedHeaders(constant)
+    expect(headers.length).toBeGreaterThan(0)
+
+    for (const messages of [frFR, enUS]) {
+      for (const header of headers) {
+        const key = `opendata.datasets.${dataset}.columns.${header}.description`
+        expect(lookup(messages as unknown as MessageTree, key), key).not.toBe(
+          key
+        )
+      }
+    }
   })
 })

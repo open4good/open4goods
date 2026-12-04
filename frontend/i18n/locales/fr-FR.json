@@ -1,5 +1,9 @@
 {
   "auth": {
+    "login": {
+      "title": "Connexion",
+      "seoTitle": "Connexion à Nudger"
+    },
     "google": {
       "signIn": "Se connecter avec Google"
     }
@@ -1665,6 +1669,10 @@
           "sources": {
             "description": "Sources qui ont contribué au produit, séparées par {'|'}.",
             "label": "sources"
+          },
+          "vertical": {
+            "description": "Identifiant de la verticale Nudger du produit (même valeur que la colonne vertical des jeux d'impact), vide hors verticale.",
+            "label": "vertical"
           }
         },
         "columnsSubtitle": "Chaque ligne correspond à un produit unique, identifié par son code-barre.",
@@ -2031,6 +2039,7 @@
         "dictionaryTitle": "Critères publiés",
         "dictionarySubtitle": "Chaque critère est publié avec la valeur brute et la source qui la porte. Une cellule vide signifie que la valeur est absente.",
         "categoryLink": "Voir la page de la catégorie {vertical}",
+        "downloadLink": "Télécharger le fichier (ZIP)",
         "hubLink": "Tous les jeux de données impact",
         "notFound": "Ce jeu de données n'existe pas.",
         "summaryTitle": "Chiffres du fichier publié",
@@ -3821,7 +3830,6 @@
       "utility": "Utilité",
       "icon": "Icône"
     },
-    "utilityFallback": "Utilité à préciser",
     "empty": "Aucun critère disponible pour le moment."
   },
   "docs": {
