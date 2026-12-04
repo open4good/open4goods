@@ -271,6 +271,8 @@ export default defineNuxtConfig({
           name: 'apple-mobile-web-app-status-bar-style',
           content: 'black-translucent',
         },
+        // Awin publisher site verification (public token, GOU-3450).
+        { name: 'verification', content: '840e9205a254b0fac35ec29fc4a595b0' },
       ],
     },
   },
