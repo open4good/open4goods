@@ -6,30 +6,30 @@ language: fr
 tags:
   - 'Impact environnemental'
 date: 2025-08-25T03:33:52Z
-updatedAt: 2026-12-03T09:00:00Z
-draft: true
+updatedAt: 2026-12-04T21:00:00Z
+draft: false
 published: true
 image: /images/blog/l-impact-ecologique-d-une-machine-a-laver-au-dela-de-l-eau/Articles-13-.png
 ---
 
-L'eau n'est pas le plus gros poste d'impact d'une machine à laver. La fabrication et la durée de vie pèsent davantage : selon l'ADEME, produire un lave-linge émet 341 kg CO2e, avant même le premier lavage.
+L'eau n'est pas le plus gros poste d'impact d'une machine à laver. La fabrication et la durée de vie pèsent davantage : selon Impact CO2 (ADEME), produire un lave-linge de 7 kg émet 341 kg CO2e, sur 12 ans de durée de vie, avant même le premier lavage.
 
 ## À retenir
 
 - Chauffer l'eau consomme l'essentiel de l'électricité : lavez à 30 °C dès que possible.
-- Un lavage de textiles synthétiques libère des centaines de milliers de microfibres.
-- Fabrication d'un lave-linge : 341 kg CO2e, soit 66 % de son empreinte totale.
+- Une charge de 6 kg d'acrylique libère plus de 700 000 microfibres (Plymouth, 2016).
+- Fabrication d'un lave-linge de 7 kg : 341 kg CO2e, soit 66 % de son empreinte totale.
 - Garder sa machine longtemps et la faire réparer est le geste le plus utile.
 
 ## L'eau, la partie visible de l'iceberg
 
-Oui, une machine à laver consomme de l'eau. Dans le catalogue Nudger, la consommation d'eau déclarée par cycle a une médiane de 47,5 litres, et 8 lave-linges sur 10 se situent entre 41 et 53 litres (2 695 fiches au 03/12/2026).
+Oui, une machine à laver consomme de l'eau. Dans le catalogue Nudger, la consommation d'eau déclarée par cycle a une médiane de 47,5 litres, et 8 lave-linges sur 10 se situent entre 41 et 53 litres (2 765 fiches au 04/12/2026).
 
 Les machines récentes sont devenues plus sobres en eau. Mais l'eau n'est que la face la plus visible de leur empreinte écologique.
 
 ## L'électricité sert surtout à chauffer l'eau
 
-Laver, c'est bien, mais chauffer l'eau coûte cher en énergie. La plus grande part de l'électricité d'un cycle sert à chauffer l'eau, pas à faire tourner le tambour. C'est un repère courant, souvent chiffré autour de 80 %, mais nous n'avons pas pu vérifier ce chiffre à sa source.
+Laver, c'est bien, mais chauffer l'eau coûte cher en énergie. La plus grande part de l'électricité d'un cycle sert à chauffer l'eau, pas à faire tourner le tambour. C'est un repère courant.
 
 - Un cycle à 90 °C consomme beaucoup plus qu'un cycle à 30 °C.
 - Un cycle éco dure plus longtemps, mais chauffe moins l'eau.
@@ -79,7 +79,7 @@ Le tableau résume d'où vient chaque impact et le levier qui le réduit.
 
 | Poste   | D'où ça vient              | Levier                  |
 | ------- | -------------------------- | ----------------------- |
-| Eau     | lessives et microfibres    | lessive dosée, filtre   |
+| Eau     | prélèvement                | tambour plein, filtre   |
 | Énergie | chauffage de l'eau         | 30 °C, cycle éco        |
 | CO2     | fabrication et électricité | garder la machine       |
 | Chimie  | lessives et adoucissants   | lessive éco-responsable |
@@ -89,9 +89,9 @@ Lecture : la fabrication et la durée de vie se retrouvent dans plusieurs lignes
 
 ## Ce que dit le catalogue Nudger
 
-Au 03/12/2026, le catalogue Nudger liste 3 435 lave-linges, dont 1 703 avec au moins une offre. L'indice de réparabilité n'est renseigné que sur 1 949 fiches. Sa médiane est de 8,1 sur 10, et la moitié des fiches se situe entre 8,06 et 8,16 : l'indice distingue peu les modèles.
+Au 04/12/2026, le catalogue Nudger liste 3 518 lave-linges, dont 1 771 avec au moins une offre. L'indice de réparabilité n'est renseigné que sur 709 fiches sur 3 518. Sa médiane est de 8,0 sur 10, et la moitié des fiches se situe entre 7,3 et 8,6.
 
-La capacité est renseignée sur 3 088 fiches : 827 sous 8 kg, 1 496 de 8 à 9 kg et 765 de 10 kg et plus. Choisissez la capacité de votre foyer : une machine trop grande tourne souvent à moitié vide.
+La capacité est renseignée sur 3 159 fiches sur 3 518 : 844 sous 8 kg, 1 532 de 8 à 9 kg et 783 de 10 kg et plus. Choisissez la capacité de votre foyer : une machine trop grande tourne souvent à moitié vide.
 
 Pour un foyer de trois ou quatre personnes, voici les lave-linges de 8 à 9 kg avec offre, classés par Impact Score.
 
@@ -106,4 +106,4 @@ L'impact écologique d'un lave-linge ne se limite pas à l'eau. C'est un mélang
 
 Au moment de l'achat, comparez l'impact environnemental des modèles, par exemple avec Nudger.
 
-Écrit par l'équipe Nudger, avec l'aide d'une IA, à partir des données Nudger au 03/12/2026.
+Écrit par l'équipe Nudger, avec l'aide d'une IA, à partir des données Nudger au 04/12/2026.
