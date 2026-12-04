@@ -223,6 +223,19 @@ nudgeToolConfig:
         en: "Continue"
         fr: "Continuer"
 
+    - id: "features"
+      mdiIcon: "mdi-pot-steam"
+      layout: "grid"
+      title:
+        en: "Features"
+        fr: "Fonctions"
+      description:
+        en: "Pick a cooking feature."
+        fr: "Choisissez une fonction de cuisson."
+      ctaLabel:
+        en: "Continue"
+        fr: "Continuer"
+
   subsets:
     ################
     # Impact Score
@@ -421,6 +434,26 @@ nudgeToolConfig:
       description:
         en: "Compact ovens for smaller spaces or occasional cooking."
         fr: "Fours compacts pour les petits espaces."
+
+    - id: "steam"
+      group: "features"
+      criterias:
+        - field: "attributes.indexed.OVEN_STEAM_COOKING.value"
+          operator: "EQUALS"
+          value: "OUI"
+      image: "example-image.png"
+      url:
+        en: "steam-ovens"
+        fr: "fours-vapeur"
+      caption:
+        en: "Steam"
+        fr: "Vapeur"
+      title:
+        en: "Steam ovens"
+        fr: "Four vapeur"
+      description:
+        en: "Ovens with a steam cooking function."
+        fr: "Les fours avec fonction de cuisson vapeur."
 
 
 
@@ -623,6 +656,26 @@ subsets:
   description:
     en: "Compact ovens for smaller spaces or occasional cooking."
     fr: "Fours compacts pour les petits espaces."
+
+- id: "steam"
+  group: "features"
+  criterias:
+    - field: "attributes.indexed.OVEN_STEAM_COOKING.value"
+      operator: "EQUALS"
+      value: "OUI"
+  image: "example-image.png"
+  url:
+    en: "steam-ovens"
+    fr: "fours-vapeur"
+  caption:
+    en: "Steam"
+    fr: "Vapeur"
+  title:
+    en: "Steam ovens"
+    fr: "Four vapeur"
+  description:
+    en: "Ovens with a steam cooking function."
+    fr: "Les fours avec fonction de cuisson vapeur."
 
 
 

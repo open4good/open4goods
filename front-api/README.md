@@ -403,6 +403,57 @@ switch: it is the first rule of `commercialLabel`. Colour and country variants
 of a model keep the same label (`Redmi Note 17 5G` black, purple and blue), as
 with GOU-3003.
 
+## Brand score per vertical (GOU-3473)
+
+`BrandScoreService` computes, for one vertical, the brand score of the brand pages (GOU-3433, lot 1). The
+`/brands` endpoints (below) expose it.
+
+- **Rated products**: the products of the vertical's category page (`SearchService.verticalProductsQuery`: recent
+  offers, no single stale offer, `excluded=false`, canonicalised duplicates left out) holding `scores.ECOSCORE.value`
+  of the vertical's current methodology (`ProductRepository.currentImpactScoreQuery`, the sitemap rule: in V1 no
+  version or version 1, from V2 that version only). A product the page shows as `OUTDATED_METHOD` is left out of the
+  count, the mean and the rank (GOU-3556).
+- **One aggregation**: `terms` on `attributes.referentielAttributes.BRAND` (size 1000, above the 367 brands of every
+  rated product on 03/12/2026; a truncation is logged) with `stats` of `scores.ECOSCORE.value`, plus `stats` of the
+  vertical.
+- **Brands**: every raw value goes through `BrandService.resolve`; values resolving to the same brand ("Miele",
+  "MIELE", or a synonym of the referential) merge, their mean weighted by their number of products. A blank value
+  counts in the vertical only. Each brand keeps its merged raw values (`brandValues`, sorted, GOU-3501), read from the
+  same buckets.
+- **Threshold**: a brand gets a mean and a rank from 5 rated products (`MIN_RATED_PRODUCTS`); below, only its number
+  of products.
+- **Rank**: by decreasing mean rounded to two decimals; equal means share the rank and the next one is skipped
+  (1, 2, 2, 4). The mean of the vertical covers every rated product, brands below the threshold included.
+- **Cache**: in memory per vertical and effective methodology version for `front.brands.score-cache-ttl` (`BrandsProperties`, default 6 h). A failed
+  aggregation is not cached and reaches the caller.
+- **Never**: a brand criterion, xmeta, agency rating or `BRAND_*_SCORING` in this score; nothing is written to the
+  products or the ImpactScore.
+
+## Brand pages endpoints (GOU-3474)
+
+`BrandsController` serves the brand pages of GOU-3433 (lot 1) through `BrandPageService`. Both routes answer 404
+while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is switched on in beta through
+`open4goods-config`, and in production only on Goulven's decision.
+
+- `GET /brands/{slug}?domainLanguage=` (`BrandDto`): the brand and, for each enabled vertical where it has rated
+  products (in the order of the categories), the real manufacturer (`companyId`, name) and its group from
+  `BrandService.manufacturer(brand, vertical)` (category entry of the referential, otherwise `company-id`), the number
+  of rated products, the score (`average`, `productCount`, `rank`, `rankedBrandCount`) or `null` below
+  `minRatedProducts`, and the mean of the vertical. `brandValues` lists the raw `BRAND` values merged into the brand
+  in that vertical: a category page filtered on all of them lists its rated products, where the canonical name alone
+  misses the case variants and synonyms (GOU-3501).
+- `GET /brands?verticalId=&domainLanguage=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
+  score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
+  vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing
+  `verticalId`: 400.
+- **Slug**: `BrandPageService.slug(canonicalName)`, derived from the canonical name given by `BrandService.resolve`
+  only (accents removed, lower case, other characters as one hyphen: `CONTINENTAL EDISON` → `continental-edison`).
+  It never depends on a `company-id`. Only this exact slug is served.
+- **Known brand**: a brand with at least one rated product in an enabled vertical, inside the referential or not
+  (the ranking links every ranked brand). Any other slug answers 404, a referential brand without rated product
+  included. Two names giving the same slug: the first in alphabetical order is served and the collision is logged.
+- Cache: the scores come from the `BrandScoreService` cache; responses are `public, max-age=3600`.
+
 ## Merchant domains count
 
 `GET /stats/categories` returns `activeMerchantDomains` = `{ count, computedAt,

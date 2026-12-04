@@ -119,7 +119,16 @@ public class EprelSearchService
         return searchByExactModel(model, null);
     }
 
-    private List<EprelProduct> searchByExactModel(String model, Collection<String> eprelCategories)
+    /**
+     * Finds products whose model identifier matches the provided value exactly (case insensitive), restricted to
+     * EPREL product groups. Unlike {@link #search(String, List, Collection)}, the model is not sanitised: a purely
+     * numeric reference is searched too.
+     *
+     * @param model model identifier to search for
+     * @param eprelCategories EPREL product-group names to restrict the search
+     * @return matching products
+     */
+    public List<EprelProduct> searchByExactModel(String model, Collection<String> eprelCategories)
     {
         String normalized = normalize(model);
         if (normalized == null)

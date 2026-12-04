@@ -39,6 +39,17 @@
       </p>
       <div class="d-flex flex-wrap ga-3 mt-4">
         <v-btn
+          v-if="dataset?.downloadUrl"
+          :href="dataset.downloadUrl"
+          variant="flat"
+          color="primary"
+          prepend-icon="mdi-package-down"
+          rel="nofollow"
+          data-testid="impact-download-link"
+        >
+          {{ t('opendata.impact.category.downloadLink') }}
+        </v-btn>
+        <v-btn
           v-if="categoryHref"
           :to="categoryHref"
           variant="tonal"
@@ -201,7 +212,11 @@ const summaryItems = computed(() => [
   },
 ])
 
-const columns = computed(() => dataset.value?.columns ?? [])
+const columns = computed(() =>
+  (dataset.value?.columns ?? []).flatMap(({ name, ...column }) =>
+    name ? [{ ...column, name }] : []
+  )
+)
 
 const generationYear = computed(() =>
   dataset.value?.generatedAt

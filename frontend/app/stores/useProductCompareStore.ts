@@ -1,7 +1,7 @@
 import { useLocalStorage } from '@vueuse/core'
 import { computed } from 'vue'
 import { defineStore } from 'pinia'
-import type { ProductDto } from '~~/shared/api-client'
+import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import { resolveProductShortName } from '~/utils/_product-title-resolver'
 
 export const MAX_COMPARE_ITEMS = 4
@@ -21,12 +21,15 @@ export interface CompareListItem {
   image?: string
 }
 
+/** The product page passes a `ProductDto`, listings a `ProductCardDto`. */
+type CompareProduct = ProductDto | ProductCardDto
+
 export interface CompareListActionResult {
   success: boolean
   reason?: CompareListBlockReason
 }
 
-const getProductIdentifier = (product: ProductDto): string | null => {
+const getProductIdentifier = (product: CompareProduct): string | null => {
   if (product.gtin == null) {
     return null
   }
@@ -34,11 +37,11 @@ const getProductIdentifier = (product: ProductDto): string | null => {
   return String(product.gtin)
 }
 
-const resolveProductName = (product: ProductDto): string => {
+const resolveProductName = (product: CompareProduct): string => {
   return resolveProductShortName(product) || '#'
 }
 
-const resolveProductImage = (product: ProductDto): string | undefined => {
+const resolveProductImage = (product: CompareProduct): string | undefined => {
   return (
     product.resources?.coverImagePath ??
     product.resources?.externalCover ??
@@ -47,7 +50,7 @@ const resolveProductImage = (product: ProductDto): string | undefined => {
   )
 }
 
-const resolveProductVertical = (product: ProductDto): string | null => {
+const resolveProductVertical = (product: CompareProduct): string | null => {
   return product.base?.vertical ?? null
 }
 
@@ -72,7 +75,7 @@ export const useProductCompareStore = defineStore('product-compare', () => {
     () => items.value.length >= MAX_COMPARE_ITEMS
   )
 
-  const hasProduct = (product: ProductDto) => {
+  const hasProduct = (product: CompareProduct) => {
     const identifier = getProductIdentifier(product)
 
     if (!identifier) {
@@ -90,7 +93,7 @@ export const useProductCompareStore = defineStore('product-compare', () => {
     }
   }
 
-  const removeProduct = (product: ProductDto) => {
+  const removeProduct = (product: CompareProduct) => {
     const identifier = getProductIdentifier(product)
 
     if (!identifier) {
@@ -100,7 +103,7 @@ export const useProductCompareStore = defineStore('product-compare', () => {
     removeById(identifier)
   }
 
-  const canAddProduct = (product: ProductDto): CompareListActionResult => {
+  const canAddProduct = (product: CompareProduct): CompareListActionResult => {
     if (hasProduct(product)) {
       return { success: true }
     }
@@ -133,7 +136,7 @@ export const useProductCompareStore = defineStore('product-compare', () => {
     return { success: true }
   }
 
-  const addProduct = (product: ProductDto): CompareListActionResult => {
+  const addProduct = (product: CompareProduct): CompareListActionResult => {
     const eligibility = canAddProduct(product)
 
     if (!eligibility.success) {
@@ -166,7 +169,7 @@ export const useProductCompareStore = defineStore('product-compare', () => {
     return { success: true }
   }
 
-  const toggleProduct = (product: ProductDto): CompareListActionResult => {
+  const toggleProduct = (product: CompareProduct): CompareListActionResult => {
     if (hasProduct(product)) {
       removeProduct(product)
       return { success: true }

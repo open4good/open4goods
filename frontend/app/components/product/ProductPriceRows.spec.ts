@@ -2,7 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import ProductPriceRows from './ProductPriceRows.vue'
-import type { ProductDto } from '~~/shared/api-client'
+import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import {
   AFFILIATE_LINK_REFERRER_POLICY,
   AFFILIATE_LINK_REL,
@@ -51,7 +51,7 @@ const i18nMessages = {
 
 describe('ProductPriceRows', () => {
   const baseProduct: ProductDto = {
-    id: '123',
+    gtin: 123,
     offers: {
       offersCount: 1,
       bestPrice: {
@@ -62,7 +62,7 @@ describe('ProductPriceRows', () => {
     },
   }
 
-  const mountComponent = async (product: ProductDto) => {
+  const mountComponent = async (product: ProductDto | ProductCardDto) => {
     const i18n = createI18n({
       legacy: false,
       locale: 'fr-FR',
@@ -154,14 +154,13 @@ describe('ProductPriceRows', () => {
         bestNewOffer: {
           price: 90,
           currency: 'EUR',
-          merchantName: 'Boutique',
           datasourceName: 'boutique.example',
           favicon: 'https://boutique.example/favicon.ico',
         },
         bestOccasionOffer: {
           price: 70,
           currency: 'EUR',
-          merchantName: 'Seconde Main',
+          datasourceName: 'Seconde Main',
           favicon: 'https://seconde.example/favicon.ico',
         },
       },
@@ -244,7 +243,7 @@ describe('ProductPriceRows', () => {
         bestNewOffer: {
           price: 90,
           currency: 'EUR',
-          merchantName: 'Test Merchant',
+          datasourceName: 'Test Merchant',
           url: 'https://merchant.example/offer',
           affiliationToken: 'tok-123',
         },
@@ -264,6 +263,44 @@ describe('ProductPriceRows', () => {
       AFFILIATE_LINK_REFERRER_POLICY
     )
     expect(link.attributes('target')).toBe('_blank')
+  })
+
+  it('offers the other second-hand offers of a listing card', async () => {
+    const product: ProductCardDto = {
+      gtin: 123,
+      offers: {
+        offersCount: 2,
+        bestOccasionOffer: {
+          price: 80,
+          currency: 'EUR',
+          datasourceName: 'Merchant A',
+          url: 'https://a.example/offer',
+          condition: 'OCCASION',
+        },
+        offersByCondition: {
+          OCCASION: [
+            {
+              price: 80,
+              currency: 'EUR',
+              datasourceName: 'Merchant A',
+              url: 'https://a.example/offer',
+              condition: 'OCCASION',
+            },
+            {
+              price: 95,
+              currency: 'EUR',
+              datasourceName: 'Merchant B',
+              url: 'https://b.example/offer',
+              condition: 'OCCASION',
+            },
+          ],
+        },
+      },
+    }
+
+    const wrapper = await mountComponent(product)
+
+    expect(wrapper.find('.product-price-rows__more-btn').exists()).toBe(true)
   })
 
   it('tracks affiliate clicks before opening a contrib link', async () => {

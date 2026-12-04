@@ -1,6 +1,9 @@
 package org.open4goods.api.services.aggregation.services.realtime;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
@@ -31,8 +34,9 @@ import org.slf4j.Logger;
  *   <li>Resolve the best-matching vertical from those categories, and drop it
  *       when most offer names match its {@code excludingPatternsFromTitles}.</li>
  *   <li>When a vertical matches, set it and propagate its Google taxonomy ID.</li>
- *   <li>Otherwise keep the current vertical when the product EPREL group belongs
- *       to it, and clear both in every other case. Generated names are left
+ *   <li>Otherwise keep the current vertical when the product EPREL registration
+ *       confirms it (group, appliance type, compartments: GOU-3538, GOU-3569),
+ *       and clear both in every other case. Generated names are left
  *       untouched — the URL slug is (re)generated downstream by
  *       {@code NamesAggregationService}.</li>
  *   <li>Set the product {@code nature} (accessory, spare part) from its
@@ -112,8 +116,10 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 
 		// Resolve the vertical deterministically from the accumulated categories and offer names
 		String eprelGroup = data.getEprelDatas() == null ? null : data.getEprelDatas().getProductGroup();
+		String eprelApplianceType = eprelApplianceType(data);
+		List<String> eprelCompartmentTypes = eprelCompartmentTypes(data);
 		VerticalConfig vertical = verticalService.getVerticalForProduct(data.getCategoriesByDatasources(),
-				data.getOfferNames(), eprelGroup);
+				data.getOfferNames(), eprelGroup, eprelApplianceType, eprelCompartmentTypes);
 
 		if (vertical != null) {
 			if (data.getVertical() != null && !vertical.getId().equals(data.getVertical())) {
@@ -122,7 +128,8 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 			}
 			data.setVertical(vertical.getId());
 			data.setGoogleTaxonomyId(vertical.getGoogleTaxonomyId());
-		} else if (verticalService.isConfirmedByEprel(verticalService.getConfigById(data.getVertical()), eprelGroup)) {
+		} else if (verticalService.isConfirmedByEprel(verticalService.getConfigById(data.getVertical()), eprelGroup,
+				eprelApplianceType, eprelCompartmentTypes)) {
 			// EPREL confirms the current vertical: category noise must not remove it
 			dedicatedLogger.warn("Keeping vertical {} for product {}: no category matches it, but EPREL group {} does",
 					data.getVertical(), data.getId(), eprelGroup);
@@ -139,6 +146,51 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 		data.setNature(data.getVertical() == null
 				? verticalService.getNatureForCategories(data.getDatasourceCategories())
 				: null);
+	}
+
+	/**
+	 * @param data the product
+	 * @return the EPREL appliance type of the product ({@code COMBI},
+	 *         {@code ONE_COMPARTMENT}...), or null without EPREL data or type
+	 */
+	static String eprelApplianceType(final Product data) {
+		if (data.getEprelDatas() == null || data.getEprelDatas().getCategorySpecificAttributes() == null) {
+			return null;
+		}
+		Object applianceType = data.getEprelDatas().getCategorySpecificAttributes().get("applianceType");
+		return applianceType == null ? null : StringUtils.trimToNull(applianceType.toString());
+	}
+
+	/**
+	 * @param data the product
+	 * @return the EPREL compartment types of the product
+	 *         ({@code compartments[].compartmentType}: {@code WINE_STORAGE},
+	 *         {@code PANTRY}...), plus {@code WINE_STORAGE} when
+	 *         {@code wineStorageAppliance} is true: such an appliance only has wine
+	 *         storage compartments (regulation (EU) 2019/2016). Null without EPREL
+	 *         data or compartment type (GOU-3569)
+	 */
+	static List<String> eprelCompartmentTypes(final Product data) {
+		if (data.getEprelDatas() == null || data.getEprelDatas().getCategorySpecificAttributes() == null) {
+			return null;
+		}
+		Map<String, Object> attributes = data.getEprelDatas().getCategorySpecificAttributes();
+		List<String> types = new ArrayList<>();
+		if (attributes.get("compartments") instanceof Collection<?> compartments) {
+			for (Object compartment : compartments) {
+				if (compartment instanceof Map<?, ?> map && map.get("compartmentType") != null) {
+					String type = StringUtils.trimToNull(map.get("compartmentType").toString());
+					if (type != null) {
+						types.add(type);
+					}
+				}
+			}
+		}
+		Object wineStorage = attributes.get("wineStorageAppliance");
+		if (wineStorage != null && Boolean.parseBoolean(wineStorage.toString().trim())) {
+			types.add("WINE_STORAGE");
+		}
+		return types.isEmpty() ? null : types;
 	}
 
 }

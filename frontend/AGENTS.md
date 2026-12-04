@@ -38,7 +38,7 @@
 - `app/layouts/`, `app/stores/`, `app/plugins/`, `app/assets/`, `app/utils/` - Follow Nuxt conventions.
 - `server/` - Nuxt server routes and middleware that wrap OpenAPI clients.
 - `shared/` - Code shared between client and server (generated clients, utils, constants).
-- Theme-scoped visuals (logos, hero/parallax backgrounds, textures) live under `app/assets/themes/<theme>/` with `common/` fallbacks-resolve them via `useThemedAsset`/`useThemeAsset` so light/dark switching stays consistent.
+- Theme-scoped visuals (logos, hero/parallax backgrounds, textures) live under `app/assets/themes/<theme>/` with `common/` fallbacks-resolve them via `useThemedAsset`/`useThemeAsset` so light/dark switching stays consistent. Header backgrounds (`PageHeader`) go in `<theme>/backgrounds/*.svg`: only that folder is resolved during setup, so the server renders the `<img>`; elsewhere the URL arrives after hydration and the image becomes a late LCP element (GOU-3586).
 
 ## Coding Conventions
 
@@ -125,8 +125,10 @@ Every code that is produced MUST me validated using :
 paragraph, ancestors included).
 
 - `tests/ci/mobile-overflow.spec.ts` (GOU-3117) opens the home page, `/blog`, an article, a
-  category and the guides at 390 and 360 px (mobile profile) and fails when
+  category, the guides and `/impact-score` at 390 and 360 px (mobile profile) and fails when
   `documentElement.scrollWidth` exceeds `clientWidth`; the message names the rightmost elements.
+- `tests/ci/not-found-page.spec.ts` (GOU-3463) opens an unknown URL and fails unless it answers 404
+  with the French title, the search form and links to the categories, without "Server Error".
 - `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
@@ -248,6 +250,21 @@ Every downstream call should be wrapped in a thin service that:
 - The tracking token is a credential: the tracking page is `noindex`, `no-store`, `Referrer-Policy: no-referrer`, disallowed in `robots.txt`, and `plugins/plausible-question-token.client.ts` rewrites it to `:token` in Plausible events. Never put it in another URL, log or event property.
 - Plausible events: `question-submit`, `question-grill-shown`, `question-grill-answered`, `question-published-view` (`useQuestionsAnalytics`).
 
+## Brand pages (GOU-3433 lot 1, GOU-3475)
+
+- Page `/marques/{slug}` (`app/pages/marques/[slug].vue`, French file path like `/questions/suivi/{token}`: a route of
+  `LOCALIZED_ROUTE_PATHS` would enter the main-pages sitemap). SSR from `GET /api/brands/{slug}`, which proxies
+  front-api `GET /brands/{slug}` (`useBrandsService`, `public, max-age=3600`).
+- Behind `runtimeConfig.public.brandPagesEnabled` (`NUXT_PUBLIC_BRAND_PAGES_ENABLED=true`, beta only; same switch as
+  `front.brands.enabled` on front-api, both enabled together): off, the page and the route answer 404 without calling
+  front-api. The page is `noindex, nofollow` and in no sitemap until Goulven opens it in production.
+- One block per vertical (`BrandVerticalCard`): manufacturer and group, score (`ImpactScore` badge) or "Données
+  insuffisantes" under `minRatedProducts`, rank, vertical mean, rated products with a link to the category page whose
+  brand facet holds every raw value of `brandValues` (canonical name as fallback; hash state of `buildCategoryHash`,
+  GOU-3501), method sentence linking to `/impact-score`. `CategoryFilterTerms` checks an option when any selected term
+  has its normalised label, and unchecking it clears them all.
+- Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
+
 ## Plausible return-visit marker (GOU-3241)
 
 - `plugins/plausible-return-visit.client.ts` adds `retour_28j` (`oui` when the last visit is 1 to 28 days old, `non` otherwise) to the first pageview of the day, by completing the body of the automatic pageview (`@nuxtjs/plausible` 3.0.2 does not pass `customProperties`; a manual `trackPageview` would double it). Logic and tests: `utils/return-visit.ts`.
@@ -299,4 +316,6 @@ pnpm blog:mdc-compare --off <url> --on <url>   # two servers already running (be
 - Severity: **bloquant** (status, text, outline, anchors, links, images, widgets, widget emptied or image not displayed
   with the flag on), **attendu** (same state on both sides, `/_ipx/` image, heading self-link), **cosmétique** (pixels
   only). Rules: `scripts/blog-mdc-compare/compare.ts` (unit-tested).
+- Each body image is scrolled into view and awaited (`load` or `error`, 20 s at most) before the facts are read; an
+  image not displayed names the URL the browser requested (`currentSrc`) or `never requested`.
 - CI: workflow `Blog MDC comparison` (`workflow_dispatch`), report and screenshots as the `blog-mdc-compare` artifact.

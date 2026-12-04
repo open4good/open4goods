@@ -1,4 +1,4 @@
-"""Tests for scripts/check_beta_product_pages.py (GOU-3083): fixtures with and without lowPrice."""
+"""Tests for scripts/check_beta_product_pages.py (GOU-3083): fixtures with and without lowPrice, redirects (GOU-3604)."""
 
 from __future__ import annotations
 
@@ -86,6 +86,109 @@ class EvaluateTest(unittest.TestCase):
         self.assertEqual(problems(page_html(block)), ())
 
 
+class RedirectTest(unittest.TestCase):
+    """GOU-3604: a drifted slug is followed only to the same EAN under the same vertical prefix."""
+
+    BASE = "https://beta.example"
+    PAGE = checker.Page("air-conditioner", "/climatiseurs/8710103961987-old-slug")
+
+    def check(self, site: dict[str, checker.Response]) -> tuple[checker.CheckResult, list[str]]:
+        requested: list[str] = []
+
+        def fetch(url: str) -> checker.Response:
+            requested.append(url)
+            return site.get(url, checker.Response(404, None, ""))
+
+        return checker.fetch_following(self.PAGE, self.BASE, fetch), requested
+
+    def moved(self, location: str, status: int = 301) -> checker.Response:
+        return checker.Response(status, location, "")
+
+    def test_same_ean_and_vertical_is_followed_and_checked(self) -> None:
+        for status in (301, 308):
+            with self.subTest(status=status):
+                result, requested = self.check(
+                    {
+                        f"{self.BASE}{self.PAGE.path}": self.moved("/climatiseurs/8710103961987-new-slug", status),
+                        f"{self.BASE}/climatiseurs/8710103961987-new-slug": checker.Response(200, None, OK_HTML),
+                    }
+                )
+                self.assertTrue(result.ok, result.problems)
+                self.assertEqual(result.redirected_to, "/climatiseurs/8710103961987-new-slug")
+                self.assertEqual(len(requested), 2)
+
+    def test_absolute_location_on_the_same_site_is_followed(self) -> None:
+        result, _ = self.check(
+            {
+                f"{self.BASE}{self.PAGE.path}": self.moved(f"{self.BASE}/climatiseurs/8710103961987-new"),
+                f"{self.BASE}/climatiseurs/8710103961987-new": checker.Response(200, None, OK_HTML),
+            }
+        )
+        self.assertTrue(result.ok, result.problems)
+
+    def test_followed_target_is_still_checked(self) -> None:
+        result, _ = self.check(
+            {
+                f"{self.BASE}{self.PAGE.path}": self.moved("/climatiseurs/8710103961987-new"),
+                f"{self.BASE}/climatiseurs/8710103961987-new": checker.Response(200, None, NO_LOW_PRICE_HTML),
+            }
+        )
+        self.assertEqual(result.problems, ("AggregateOffer without lowPrice",))
+        self.assertEqual(result.redirected_to, "/climatiseurs/8710103961987-new")
+
+    def test_other_ean_fails_with_its_target(self) -> None:
+        result, requested = self.check({f"{self.BASE}{self.PAGE.path}": self.moved("/climatiseurs/8710103961988-other")})
+        self.assertEqual(
+            result.problems, ("HTTP 301 -> /climatiseurs/8710103961988-other: redirect to another EAN than 8710103961987",)
+        )
+        self.assertEqual(len(requested), 1)
+
+    def test_other_vertical_fails(self) -> None:
+        result, _ = self.check({f"{self.BASE}{self.PAGE.path}": self.moved("/frigos/8710103961987-old-slug")})
+        self.assertEqual(
+            result.problems, ("HTTP 301 -> /frigos/8710103961987-old-slug: redirect to another vertical than /climatiseurs/",)
+        )
+
+    def test_target_without_vertical_prefix_fails(self) -> None:
+        location = "/8710103961987-climatiseur-philips-bhd35110-2021"
+        result, requested = self.check({f"{self.BASE}{self.PAGE.path}": self.moved(location)})
+        self.assertFalse(result.ok)
+        self.assertEqual(result.status, 301)
+        self.assertEqual(result.problems, (f"HTTP 301 -> {location}: redirect without the vertical prefix /climatiseurs/",))
+        self.assertEqual(len(requested), 1)
+
+    def test_other_site_and_temporary_redirects_fail(self) -> None:
+        result, _ = self.check({f"{self.BASE}{self.PAGE.path}": self.moved("https://evil.example/climatiseurs/8710103961987-x")})
+        self.assertIn("redirect to another site", result.problems[0])
+        result, _ = self.check({f"{self.BASE}{self.PAGE.path}": self.moved("/climatiseurs/8710103961987-x", 302)})
+        self.assertEqual(result.problems, ("HTTP 302 -> /climatiseurs/8710103961987-x",))
+
+    def test_loop_fails(self) -> None:
+        result, requested = self.check(
+            {
+                f"{self.BASE}{self.PAGE.path}": self.moved("/climatiseurs/8710103961987-a"),
+                f"{self.BASE}/climatiseurs/8710103961987-a": self.moved(self.PAGE.path),
+            }
+        )
+        self.assertEqual(result.problems, (f"HTTP 301 -> {self.PAGE.path}: redirect loop",))
+        self.assertEqual(len(requested), 2)
+
+    def test_more_than_three_hops_fails(self) -> None:
+        paths = [self.PAGE.path] + [f"/climatiseurs/8710103961987-hop{index}" for index in range(1, 6)]
+        site = {f"{self.BASE}{source}": self.moved(target) for source, target in zip(paths, paths[1:])}
+        result, requested = self.check(site)
+        self.assertEqual(result.problems, ("HTTP 301 -> /climatiseurs/8710103961987-hop4: more than 3 redirects",))
+        self.assertEqual(len(requested), 4)
+
+    def test_three_hops_are_allowed(self) -> None:
+        paths = [self.PAGE.path] + [f"/climatiseurs/8710103961987-hop{index}" for index in range(1, 4)]
+        site = {f"{self.BASE}{source}": self.moved(target) for source, target in zip(paths, paths[1:])}
+        site[f"{self.BASE}{paths[-1]}"] = checker.Response(200, None, OK_HTML)
+        result, _ = self.check(site)
+        self.assertTrue(result.ok, result.problems)
+        self.assertEqual(result.redirected_to, paths[-1])
+
+
 class MainTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -144,6 +247,22 @@ class MainTest(unittest.TestCase):
         code, output, _ = self.run_main(site)
         self.assertEqual(code, 0)
         self.assertIn("3 OK, 0 failing", output)
+
+    def test_redirected_page_passes_with_a_note_and_a_bad_redirect_fails_with_its_target(self) -> None:
+        site = {
+            "https://beta.example/televiseurs/ok": checker.Response(301, "/televiseurs/ok-v2", ""),
+            "https://beta.example/televiseurs/ok-v2": checker.Response(200, None, OK_HTML),
+            "https://beta.example/fours/sans-low-price": checker.Response(301, "/sans-low-price", ""),
+            "https://beta.example/lave-vaisselles/ok": checker.Response(200, None, OK_HTML),
+        }
+        code, output, _ = self.run_main(site, "--wait-timeout", "600")
+        self.assertEqual(code, 1)
+        self.assertIn("3 page(s) checked on https://beta.example: 2 OK, 1 failing.", output)
+        self.assertIn(
+            "| oven | `/fours/sans-low-price` | 301 | HTTP 301 -> /sans-low-price: redirect without the vertical prefix /fours/ |",
+            output,
+        )
+        self.assertIn("| tv | `/televiseurs/ok` | redirected to `/televiseurs/ok-v2` |", output)
 
     def test_wait_polls_the_first_page_until_ready(self) -> None:
         answers = [checker.Response(502, None, ""), checker.Response(None, None, "", "refused")]

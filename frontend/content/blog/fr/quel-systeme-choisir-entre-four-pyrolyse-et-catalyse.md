@@ -26,12 +26,12 @@ Un cycle de pyrolyse consomme 3 à 5 kWh, soit 0,60 à 1,00 € au tarif de l'é
 
 Voici les chiffres du catalogue Nudger, un exemple chiffré (imaginaire, signalé comme tel) et la façon de choisir selon votre cuisine.
 
-## À retenir
-
+::key-takeaways
 - Un cycle de pyrolyse coûte 0,60 à 1,00 €, soit 1,80 à 4 € par an pour 3 à 4 cycles (Selectra, 14/09/2026).
 - Écart de prix : 632 € contre 503 € en médiane, soit 129 € (catalogue Nudger, 25/11/2026).
 - En cuisson, 0,85 kWh par cycle pour la pyrolyse contre 1,01 kWh pour la catalyse : écart de moyennes, pas à modèle égal.
 - Cuisinez-vous des plats qui projettent ? Pyrolyse. Petit budget ? Catalyse.
+::
 
 ## Combien coûte vraiment un cycle de pyrolyse ?
 

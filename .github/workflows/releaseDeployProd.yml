@@ -27,6 +27,8 @@ permissions:
   contents: write
   # Release notes PR to main (GOU-3341).
   pull-requests: write
+  # Dispatch of "PR gate" on the release notes branch (GOU-3449).
+  actions: write
 
 jobs:
   release:
@@ -77,6 +79,7 @@ jobs:
         shell: bash
         env:
           RAW_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
@@ -94,7 +97,9 @@ jobs:
           echo "version=${REF_NAME}" >> "$GITHUB_OUTPUT"
           echo "safe_version=${SAFE_VERSION}" >> "$GITHUB_OUTPUT"
 
-          if [[ "${RAW_REF}" == refs/tags/* ]]; then
+          # A dispatch with ref=v1.2.3 (no refs/tags/ prefix) is a tag too when that tag exists (GOU-3449).
+          if [[ "${RAW_REF}" == refs/tags/* ]] \
+            || { [[ "${RAW_REF}" != refs/* ]] && gh api --silent "repos/${GITHUB_REPOSITORY}/git/ref/tags/${REF_NAME}" 2>/dev/null; }; then
             echo "is_tag=true" >> "$GITHUB_OUTPUT"
           else
             echo "is_tag=false" >> "$GITHUB_OUTPUT"
@@ -117,7 +122,10 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: deploy-tools
-          sparse-checkout: scripts/deploy
+          # frontend/scripts: release notes generator, absent from tags cut before GOU-3477.
+          sparse-checkout: |
+            scripts/deploy
+            frontend/scripts
           persist-credentials: false
 
       - name: 🔐 Check prod service secrets
@@ -178,52 +186,19 @@ jobs:
       # 📝 Release Notes
       ############################################
       - name: 📝 Build Release Notes (tag)
-        id: build_changelog
+        # French notes from the squash commits since the previous vX.Y.Z tag by version, with front matter
+        # (version, date of the tag, previous) read by frontend/server/utils/releases.ts (GOU-3477). Node builtins only;
+        # the generator comes from this workflow's commit, git runs on the checked out ref.
         if: steps.meta.outputs.is_tag == 'true'
-        uses: mikepenz/release-changelog-builder-action@b0db9d18b53447ef9f940a46c8f31653c4d9f621 # v6.5.0
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          # Explicit: a workflow_dispatch with ref=refs/tags/<tag> runs on main, whose github.ref is not the tag.
-          toTag: ${{ steps.meta.outputs.version }}
-          fetchReleaseInformation: true
-          outputFile: RELEASE-NOTES.md
-          configurationJson: |
-            {
-              "sort": { "order": "ASC", "on_property": "mergedAt" },
-              "template": "## 🥳 Welcome to **#{{TO_TAG}}**\n\nThis release covers **#{{DAYS_SINCE}} day(s)** of work, from **#{{FROM_TAG_DATE}}** to **#{{TO_TAG_DATE}}**.\n\n### 📦 Stats\n- Diff: [compare](#{{RELEASE_DIFF}})\n- Changed files: **#{{CHANGED_FILES}}**\n- Commits: **#{{COMMITS}}**\n- Additions: **#{{ADDITIONS}}** / Deletions: **#{{DELETIONS}}**\n\n---\n\n#{{CHANGELOG}}\n\n<details>\n<summary>🙈 Other changes (#{{UNCATEGORIZED_COUNT}})</summary>\n\n| PR | Title | Author |\n|---:|---|---|\n#{{UNCATEGORIZED}}\n\n</details>\n",
-              "pr_template": "| [PR #{{NUMBER}}](#{{URL}}) | #{{TITLE}} | @#{{AUTHOR}} |",
-              "empty_template": "Nothing",
-              "label_extractor": [
-                {
-                  "pattern": "^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\\\\([^\\\\)]*\\\\))?(!)?:",
-                  "on_property": "title",
-                  "target": "$1",
-                  "method": "match"
-                },
-                {
-                  "pattern": "^(chore|fix)\\\\(deps\\\\):",
-                  "on_property": "title",
-                  "target": "deps",
-                  "method": "match"
-                }
-              ],
-              "transformers": [
-                {
-                  "pattern": "(^|[\\\\s\\\\(])#(\\\\d+)\\\\b",
-                  "target": "$1[#$2](${{ github.server_url }}/${{ github.repository }}/issues/$2)",
-                  "method": "replaceAll"
-                }
-              ],
-              "categories": [
-                { "title": "### ✨ Features\n\n| PR | Title | Author |\n|---:|---|---|", "labels": ["feat", "feature"] },
-                { "title": "### 🐛 Bug Fixes\n\n| PR | Title | Author |\n|---:|---|---|", "labels": ["fix", "bug"] },
-                { "title": "### ⚡ Performance\n\n| PR | Title | Author |\n|---:|---|---|", "labels": ["perf", "performance"] },
-                { "title": "### 📚 Documentation\n\n| PR | Title | Author |\n|---:|---|---|", "labels": ["docs", "documentation"] },
-                { "title": "### 🧹 Maintenance\n\n| PR | Title | Author |\n|---:|---|---|", "labels": ["chore", "refactor", "ci", "build", "test", "style"] },
-                { "title": "### 🧰 Patch management\n\n| PR | Title | Author |\n|---:|---|---|", "labels": ["deps", "dependencies", "patch-management"] }
-              ]
-            }
+          VERSION: ${{ steps.meta.outputs.version }}
+          SAFE_VERSION: ${{ steps.meta.outputs.safe_version }}
+        run: |
+          set -euo pipefail
+          node deploy-tools/frontend/scripts/release-notes.mjs --to "${VERSION}" \
+            --output "frontend/app/public/reports/releases/${SAFE_VERSION}.md" \
+            --body-output RELEASE-NOTES.md
 
       - name: 📝 Build Release Notes (fallback, non-tag)
         if: steps.meta.outputs.is_tag != 'true'
@@ -246,14 +221,14 @@ jobs:
             echo ""
           } > RELEASE-NOTES.md
 
-      - name: 📌 Write release notes into frontend/app/public/reports/releases
+      - name: 📌 Write release notes into frontend/app/public/reports/releases (non-tag)
+        if: steps.meta.outputs.is_tag != 'true'
         shell: bash
         env:
           SAFE_VERSION: ${{ steps.meta.outputs.safe_version }}
         run: |
           set -euo pipefail
           cp RELEASE-NOTES.md "frontend/app/public/reports/releases/${SAFE_VERSION}.md"
-          cp RELEASE-NOTES.md "frontend/app/public/reports/releases/latest.md"
 
       ############################################
       # Frontend (tests coverage -> copy -> build)
@@ -736,7 +711,7 @@ jobs:
           SAFE_VERSION: ${{ steps.meta.outputs.safe_version }}
         run: |
           set -euo pipefail
-          tar -czf "reports-${SAFE_VERSION}.tgz" -C "frontend/public" "reports"
+          tar -czf "reports-${SAFE_VERSION}.tgz" -C "frontend/app/public" "reports"
 
       - name: Create Release
         if: env.MODE != 'test' && steps.meta.outputs.is_tag == 'true'
@@ -779,9 +754,9 @@ jobs:
 
           RELEASES="frontend/app/public/reports/releases"
           mkdir -p "${NOTES_DIR}/${RELEASES}"
-          cp "${RELEASES}/${SAFE_VERSION}.md" "${RELEASES}/latest.md" "${NOTES_DIR}/${RELEASES}/"
+          cp "${RELEASES}/${SAFE_VERSION}.md" "${NOTES_DIR}/${RELEASES}/"
 
-          git -C "${NOTES_DIR}" add -f "${RELEASES}/${SAFE_VERSION}.md" "${RELEASES}/latest.md"
+          git -C "${NOTES_DIR}" add -f "${RELEASES}/${SAFE_VERSION}.md"
           if git -C "${NOTES_DIR}" diff --cached --quiet; then
             echo "Release notes already up to date on ${DEFAULT_BRANCH}."
             git worktree remove "${NOTES_DIR}" --force
@@ -796,13 +771,17 @@ jobs:
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           PR_URL="$(gh pr list --head "${NOTES_BRANCH}" --base "${DEFAULT_BRANCH}" --state open --json url --jq '.[0].url // empty')"
           if [ -z "${PR_URL}" ]; then
-            # A PR opened with GITHUB_TOKEN starts no workflow: whoever merges it closes and reopens it (or pushes to
-            # it) so that "PR gate" runs, then adds it to the merge queue.
             PR_URL="$(gh pr create --base "${DEFAULT_BRANCH}" --head "${NOTES_BRANCH}" \
               --title "chore: add release notes for ${VERSION_DISPLAY}" \
               --body "Release notes of ${VERSION_DISPLAY}, generated by the release run ${RUN_URL} (GOU-3341).
 
-          Opened with GITHUB_TOKEN, so no workflow ran: close and reopen this PR to start \`PR gate\`, then add it to the merge queue.")"
+          \`PR gate\` is dispatched on this branch by the same run (GOU-3449) and posts its result as a commit status on the head. Once it is green, the PR is merged by the release routine or by a reviewer.")"
           fi
           echo "Release notes PR: ${PR_URL}"
           echo "📝 Release notes PR: ${PR_URL}" >> "${GITHUB_STEP_SUMMARY}"
+
+          # A push or PR made with GITHUB_TOKEN starts no pull_request run: dispatch the required "PR gate" check on
+          # the branch head (GOU-3449); its report-status job posts the "PR gate" commit status the PR picks up.
+          # No auto-merge: it is off for the repository, the routine or a reviewer merges the PR.
+          gh workflow run pr-gate.yml --ref "${NOTES_BRANCH}"
+          echo "PR gate dispatched on ${NOTES_BRANCH}." | tee -a "${GITHUB_STEP_SUMMARY}"

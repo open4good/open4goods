@@ -10,9 +10,11 @@
         <div class="product-vigilance-teaser__info">
           <div class="product-vigilance-teaser__title">
             {{
-              t('product.vigilance.teaser.alertCount', alerts.length, {
-                count: alerts.length,
-              })
+              t(
+                'product.vigilance.teaser.alertCount',
+                { count: alerts.length },
+                alerts.length
+              )
             }}
           </div>
           <div class="product-vigilance-teaser__chips d-none d-md-flex mt-1">

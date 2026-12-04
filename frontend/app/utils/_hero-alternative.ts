@@ -14,7 +14,8 @@ import { resolveAttributeRawValueByKey } from '~/utils/_product-attributes'
  *
  * A candidate is shown only when, against the product of the page:
  * - its ImpactScore is strictly higher, as displayed (one decimal);
- * - its best new offer costs no more than the product's best new offer;
+ * - its best new offer costs strictly less than the product's best new offer,
+ *   so the card always has a saving to show under its "cheaper" title;
  * - its size is in the comparison band of the category (same bands as the
  *   MCP `find_better_alternatives` tool, `ProductViewMapper.CAPACITIES` in
  *   mcp-server: the site and the agent give the same answer);
@@ -26,6 +27,12 @@ import { resolveAttributeRawValueByKey } from '~/utils/_product-attributes'
  *
  * Without a score, a new price, a size or a blocking attribute on the product
  * of the page, there is no card: an unverifiable claim is never shown.
+ *
+ * Price reference (GOU-3462): the saving is computed in one state only, new
+ * against new (and used against used, should the card ever compare used
+ * offers). The hero may open on the best used offer, which can be lower than
+ * both new prices: the label names its reference ("... de moins que le
+ * neuf") so the visitor never reads it against the used price shown above.
  */
 
 /** Size attribute of a category and the half-width of its comparison band. */
@@ -234,7 +241,7 @@ export const pickHeroAlternative = (
         return false
       }
       const price = candidate.offers?.bestNewOffer?.price
-      if (typeof price !== 'number' || price > reference.newPrice) {
+      if (typeof price !== 'number' || price >= reference.newPrice) {
         return false
       }
       if (reference.criteriaRatio != null) {

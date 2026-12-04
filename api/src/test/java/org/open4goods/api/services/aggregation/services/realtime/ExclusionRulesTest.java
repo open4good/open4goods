@@ -20,7 +20,8 @@ import org.open4goods.model.vertical.VerticalConfig;
 
 /**
  * GOU-1881: exclusion rules, with the EPREL filter configurable per vertical (V2 only). GOU-2165: without EPREL, a
- * product enters only when its coverage reaches the V2 threshold; EPREL categories excluded per vertical.
+ * product enters only when its coverage reaches the V2 threshold; EPREL categories excluded per vertical, in V1 too
+ * (GOU-3490).
  */
 class ExclusionRulesTest {
 
@@ -216,9 +217,32 @@ class ExclusionRulesTest {
 		assertThat(ExclusionRules.evaluate(withCategory(" "), tv).excluded()).isFalse();
 	}
 
+	/** GOU-3536: OTHER, excluded by the tv vertical, removes the professional displays EPREL does not file apart. */
 	@Test
-	void v1IgnoresTheExcludedEprelCategories() {
-		VerticalConfig tv = vertical(1, true, List.of("MONITOR"));
-		assertThat(ExclusionRules.evaluate(withCategory("MONITOR"), tv).excluded()).isFalse();
+	void configuredOtherCategoryIsExcludedInV1AndV2() {
+		List<String> excluded = List.of("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE", "OTHER");
+		for (VerticalConfig tv : List.of(vertical(1, null, excluded), vertical(2, true, excluded))) {
+			assertThat(ExclusionRules.evaluate(withCategory("OTHER"), tv).excludedCauses())
+					.containsExactly("eprel_category_OTHER");
+			assertThat(ExclusionRules.evaluate(withCategory("TELEVISION"), tv).excluded()).isFalse();
+			assertThat(ExclusionRules.evaluate(withCategory(""), tv).excluded()).as("blank category kept").isFalse();
+		}
+	}
+
+	/** GOU-3490: the EPREL categories are a scope rule of the vertical, applied in V1 too. */
+	@Test
+	void v1ExcludesTheConfiguredEprelCategories() {
+		VerticalConfig tv = vertical(1, null, List.of("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE"));
+		assertThat(ExclusionRules.evaluate(withCategory("MONITOR"), tv).excludedCauses())
+				.containsExactly("eprel_category_MONITOR");
+		assertThat(ExclusionRules.evaluate(withCategory("signage"), tv).excludedCauses())
+				.containsExactly("eprel_category_SIGNAGE");
+	}
+
+	@Test
+	void v1KeepsTelevisions() {
+		VerticalConfig tv = vertical(1, null, List.of("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE"));
+		assertThat(ExclusionRules.evaluate(withCategory("TELEVISION"), tv).excluded()).isFalse();
+		assertThat(ExclusionRules.evaluate(withCategory(null), tv).excluded()).isFalse();
 	}
 }

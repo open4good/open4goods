@@ -12,7 +12,7 @@ describe('resolveFilterFieldTitle', () => {
     const conditionField: FieldMetadataDto = {
       mapping: 'price.conditions',
       title: '',
-      valueType: 'keyword',
+      valueType: 'text',
     }
 
     expect(resolveFilterFieldTitle(conditionField, t)).toBe('Offer condition')

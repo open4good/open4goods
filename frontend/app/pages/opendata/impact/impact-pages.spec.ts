@@ -1,18 +1,21 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
+import type { VBtn } from 'vuetify/components'
 
 import type { OpenDataDatasetDto } from '~~/shared/api-client'
 import frFR from '../../../../i18n/locales/fr-FR.json'
 
-type MessageTree = { [key: string]: string | MessageTree }
+type MessageTree = { readonly [key: string]: unknown }
 
 const lookup = (tree: MessageTree, key: string): string => {
   const value = key
     .split('.')
-    .reduce<string | MessageTree | undefined>(
+    .reduce<unknown>(
       (node, part) =>
-        node && typeof node !== 'string' ? node[part] : undefined,
+        node && typeof node === 'object'
+          ? (node as MessageTree)[part]
+          : undefined,
       tree
     )
   return typeof value === 'string' ? value : key
@@ -147,8 +150,14 @@ describe('/opendata/impact/[vertical] page', () => {
         .map(cell => cell.text())
     ).toEqual(['100 %', '61 %'])
     expect(
-      wrapper.findComponent('[data-testid="impact-category-link"]').props('to')
+      wrapper
+        .findComponent<typeof VBtn>('[data-testid="impact-category-link"]')
+        .props('to')
     ).toBe('/lave-vaisselles')
+    // Direct download link, not only curl and wget (GOU-3580)
+    expect(
+      wrapper.find('[data-testid="impact-download-link"]').attributes('href')
+    ).toBe('https://data.nudger.fr/impact-dishwasher.zip')
     expect(text).toContain(
       'curl -C - -L -O https://data.nudger.fr/impact-dishwasher.zip'
     )

@@ -1,7 +1,7 @@
 import type { FieldMetadataDto } from '~~/shared/api-client'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 
-type TranslateFn = (key: string, ...args: unknown[]) => string
+type TranslateFn = (key: string) => string
 
 const FILTER_FIELD_TRANSLATION_KEYS: Record<string, string> = {
   'price.minPrice.price': 'category.filters.fields.price',

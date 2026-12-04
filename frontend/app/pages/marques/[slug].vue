@@ -1,0 +1,85 @@
+<template>
+  <v-container class="py-6 py-md-10" max-width="1100">
+    <h1 class="text-h4 text-md-h3 mb-4">{{ brandName }}</h1>
+    <p class="brand-page__intro mb-8">
+      {{ t('brands.page.intro', { brand: brandName }) }}
+    </p>
+
+    <v-row v-if="verticals.length">
+      <v-col
+        v-for="vertical in verticals"
+        :key="vertical.verticalId"
+        cols="12"
+        md="6"
+        data-test="brand-vertical"
+      >
+        <BrandVerticalCard :vertical="vertical" :brand-name="brandName" />
+      </v-col>
+    </v-row>
+    <p v-else data-test="brand-empty">{{ t('brands.page.empty') }}</p>
+  </v-container>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+import BrandVerticalCard from '~/components/domains/brands/BrandVerticalCard.vue'
+import type { BrandDto } from '~~/shared/api-client'
+
+// Brand page of GOU-3433 lot 1 (GOU-3475): hidden launch. Off, it answers 404;
+// on, it stays noindex and out of the sitemap until Goulven opens it in production.
+const { t } = useI18n()
+const route = useRoute()
+const runtimeConfig = useRuntimeConfig()
+
+if (!runtimeConfig.public.brandPagesEnabled) {
+  throw createError({
+    statusCode: 404,
+    statusMessage: 'Not Found',
+    fatal: true,
+  })
+}
+
+const slug = String(route.params.slug ?? '')
+const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
+
+const { data, error } = await useAsyncData<BrandDto>(`brand-${slug}`, () =>
+  $fetch<BrandDto>(`/api/brands/${encodeURIComponent(slug)}`, {
+    headers: requestHeaders,
+  })
+)
+
+if (error.value || !data.value) {
+  const statusCode = error.value?.statusCode === 404 ? 404 : 500
+  throw createError({
+    statusCode,
+    statusMessage: statusCode === 404 ? 'Not Found' : 'Brand unavailable',
+    fatal: true,
+  })
+}
+
+const brandName = computed(() => data.value?.name ?? slug)
+const verticals = computed(() => data.value?.verticals ?? [])
+
+const seoTitle = computed(() =>
+  t('brands.page.metaTitle', { brand: brandName.value })
+)
+const seoDescription = computed(() =>
+  t('brands.page.metaDescription', { brand: brandName.value })
+)
+
+useSeoMeta({
+  title: () => seoTitle.value,
+  description: () => seoDescription.value,
+  ogTitle: () => seoTitle.value,
+  ogDescription: () => seoDescription.value,
+  robots: 'noindex, nofollow',
+})
+</script>
+
+<style scoped lang="sass">
+.brand-page__intro
+  max-width: 70ch
+  color: rgb(var(--v-theme-text-neutral-secondary))
+</style>

@@ -7,9 +7,9 @@ import type { ScoreView } from './impact-types'
 
 const i18n = createI18n({
   legacy: false,
-  locale: 'en-US',
+  locale: 'fr-FR',
   messages: {
-    'en-US': {
+    'fr-FR': {
       product: {
         impact: {
           detailsTitle: 'Impact details',
@@ -311,7 +311,7 @@ describe('ProductImpactDetailsTable', () => {
     await nextTick()
 
     const subscoreRow = wrapper.get('.row-subscore')
-    expect(subscoreRow.get('.v-chip-stub').text()).toBe('7.0 / 20')
+    expect(subscoreRow.get('.v-chip-stub').text()).toBe('7,0 / 20')
     expect(subscoreRow.get('.impact-details__label-value').text()).toBe('E')
     // Aggregate rows have no value of their own.
     expect(

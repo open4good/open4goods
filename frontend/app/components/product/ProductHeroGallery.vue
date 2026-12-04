@@ -25,9 +25,11 @@
             :width="heroMedia.width"
             :height="heroMedia.height"
             class="product-gallery__stage-media"
-            :preload="activeMediaIndex === 0"
-            :loading="activeMediaIndex === 0 ? 'eager' : 'lazy'"
-            :fetchpriority="activeMediaIndex === 0 ? 'high' : 'auto'"
+            :preload="activeMediaIndex === initialMediaIndex"
+            :loading="activeMediaIndex === initialMediaIndex ? 'eager' : 'lazy'"
+            :fetchpriority="
+              activeMediaIndex === initialMediaIndex ? 'high' : 'auto'
+            "
             @error="handleImageError"
           />
           <NuxtImg
@@ -38,6 +40,8 @@
             :width="heroMedia.width"
             :height="heroMedia.height"
             class="product-gallery__stage-media"
+            loading="lazy"
+            fetchpriority="low"
             @error="handleImageError"
           />
           <div
@@ -355,8 +359,8 @@ const observeThumbnailElements = () => {
   updateThumbnailOverflow()
 }
 
-const handleImageError = (event: Event) => {
-  if (!import.meta.client) return
+const handleImageError = (event: string | Event) => {
+  if (!import.meta.client || typeof event === 'string') return
   const target = event.target as HTMLImageElement | null
   if (!target || target.dataset.fallbackApplied === 'true') return
   target.dataset.fallbackApplied = 'true'
@@ -364,7 +368,17 @@ const handleImageError = (event: Event) => {
   target.srcset = ''
 }
 
-const activeMediaIndex = ref(0)
+// The stage opens on the first product image, even when a video comes first:
+// its poster, discovered late, was the LCP element of the product page
+// (GOU-3586). The video stays first among the thumbnails.
+const initialMediaIndex = computed(() =>
+  Math.max(
+    galleryItems.value.findIndex(item => item.type === 'image'),
+    0
+  )
+)
+
+const activeMediaIndex = ref(initialMediaIndex.value)
 
 watch(
   galleryItems,

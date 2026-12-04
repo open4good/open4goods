@@ -30,6 +30,7 @@ v2:
     REPAIRABILITY_OR_DURABILITY_INDEX: 0.1363636
     CLASSE_ENERGY: 0.2045455
   minRealWeightCoverage: 0.4
+  minRealCriteriaCount: 2
   eprelRequired: true
   minRatedForPositionLabel: 100
   positionLabels:

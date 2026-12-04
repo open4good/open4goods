@@ -57,9 +57,7 @@
             :key="attribute.key"
             class="product-hero__spec"
           >
-            <span class="product-hero__spec-label">{{
-              attribute.label
-            }}</span>
+            <span class="product-hero__spec-label">{{ attribute.label }}</span>
             <ProductAttributeSourcingLabel
               class="product-hero__spec-value"
               :sourcing="attribute.sourcing"
@@ -302,7 +300,7 @@ const resolveIndexedAttributeSourcing = (
 
 const popularAttributes = computed<HeroAttribute[]>(() =>
   resolvePopularAttributes(props.product, popularAttributeConfigs.value)
-    .map(attribute => {
+    .map((attribute): HeroAttribute | null => {
       const value = formatAttributeValue(attribute, t, n)
       if (!value) {
         return null

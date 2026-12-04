@@ -1680,7 +1680,7 @@ const classifiedAttributeGroups = computed<ClassifiedGroup[]>(() => {
             key,
             icon: config?.icon ?? 'mdi-tune',
             label: attributeName,
-            values: Array(productCount.value).fill<string | null>(null),
+            values: Array<string | null>(productCount.value).fill(null),
             highlight: new Set(),
             availability: Array(productCount.value).fill(false),
           })
@@ -1729,7 +1729,7 @@ const handleRemove = (gtin: string) => {
 }
 
 const productLink = (entry: CompareProductEntry) => {
-  return entry.product.fullSlug ?? null
+  return entry.product.fullSlug ?? undefined
 }
 
 const productModelLabel = (entry: CompareProductEntry) => {

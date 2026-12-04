@@ -27,6 +27,8 @@ logging:
     org.open4goods.services.opendata: INFO
     # GOU-3099: one line per pass of the expired price sweep (when enabled).
     org.open4goods.api.services.PriceExpirySweepService: INFO
+    # GOU-3418: one eprel_match line per vertical at the end of the batch (byGtin, byModel), also in eprel-match.log.
+    org.open4goods.api.services.EprelMatchMetrics: INFO
   file:
     max-history: 5
     max-size: 200MB
@@ -142,6 +144,10 @@ eprel-matching:
   split-system-references: true
   split-system-groups:
     - airconditioners
+  # A purely numeric model or MPN (5 digits or more) is searched as an exact EPREL model, same brand only.
+  same-brand-numeric-model: true
+  # The EPREL model embedded in a prefixed reference (A01_EU01_117901 gives EU01_117901) is a candidate.
+  embedded-reference-model: true
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
 # Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.

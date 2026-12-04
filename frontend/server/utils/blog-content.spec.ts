@@ -422,8 +422,8 @@ describe('blog content without product widget', () => {
   const files = readdirSync(contentDir).filter(
     name =>
       name.endsWith('.md') &&
-      !readFileSync(resolve(contentDir, name), 'utf-8').includes(
-        '::guide-product-grid'
+      !/^::(guide-product-grid|key-takeaways|our-pick|key-figure)/m.test(
+        readFileSync(resolve(contentDir, name), 'utf-8')
       )
   )
 
@@ -476,6 +476,38 @@ describe('blog directives in the markdown-it chain', () => {
     const dto = await toBlogPostDto(doc({ path: `/blog/fr/${slug}`, rawbody }))
 
     expect(dto.body).not.toMatch(/::[a-z]|(?:^|[>\n])::\s*(?:[<\n]|$)/)
+  })
+})
+
+describe('content blocks in the HTML chain (GOU-3263)', () => {
+  const render = async (body: string) =>
+    (await toBlogPostDto(doc({ rawbody: `---\ntitle: x\n---\n${body}` }))).body
+
+  it('renders ::key-takeaways as a bold "À retenir" paragraph, without heading nor anchor', async () => {
+    expect(await render('::key-takeaways\n- un\n- deux\n::\n\nSuite')).toBe(
+      await render('**À retenir**\n\n- un\n- deux\n\nSuite')
+    )
+  })
+
+  it('renders ::our-pick as a bold title, its text and the affiliation disclosure', async () => {
+    expect(await render('::our-pick\nLe four *A*.\n::')).toBe(
+      '<p><strong>Notre choix</strong></p>\n<p>Le four <em>A</em>.</p>\n' +
+        "<p>Nous pouvons être rémunérés à l'affiliation si vous achetez via ces liens ; cela ne change pas notre choix.</p>\n"
+    )
+  })
+
+  it('renders ::key-figure as a paragraph, with or without its closing line', async () => {
+    const expected =
+      '<p><strong>78 kWh</strong> par an (Source : ADEME, 2026)</p>\n<p>Suite</p>\n'
+    const directive =
+      '::key-figure{value="78 kWh" label="par an" source="ADEME" date="2026"}'
+    expect(await render(`${directive}\n::\nSuite`)).toBe(expected)
+    expect(await render(`${directive}\n\nSuite`)).toBe(expected)
+    expect(await render('::key-figure{label="sans valeur"}\n::')).toBe('')
+  })
+
+  it('leaves a stray closing line as text', async () => {
+    expect(await render('::')).toBe('<p>::</p>\n')
   })
 })
 

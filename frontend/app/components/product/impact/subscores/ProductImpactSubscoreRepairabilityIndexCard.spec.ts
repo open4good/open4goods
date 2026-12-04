@@ -8,9 +8,9 @@ import type { ScoreView } from '../impact-types'
 describe('ProductImpactSubscoreRepairabilityIndexCard', () => {
   const i18n = createI18n({
     legacy: false,
-    locale: 'en-US',
+    locale: 'fr-FR',
     messages: {
-      'en-US': {
+      'fr-FR': {
         product: {
           impact: {
             weightChip: 'Counts for {value}% of the total score',

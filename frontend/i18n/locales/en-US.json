@@ -1,5 +1,9 @@
 {
   "auth": {
+    "login": {
+      "title": "Sign in",
+      "seoTitle": "Sign in to Nudger"
+    },
     "google": {
       "signIn": "Sign in with Google"
     }
@@ -1190,6 +1194,7 @@
         },
         "notRated": {
           "LOW_COVERAGE": "We do not have enough data to rate this product: {count} of {total} criteria are provided, and the method requires a minimum share.",
+          "FEW_CRITERIA": "We do not have enough data to rate this product: {count} of {total} criteria are provided, and the method requires a minimum number.",
           "NO_REAL_CRITERIA": "No usable data is available to rate this product.",
           "OUTDATED_METHOD": "This product's score is being recalculated with method v{version}.",
           "NOT_SCORED": "This product has not been evaluated yet."
@@ -1344,8 +1349,14 @@
       },
       "notFound": {
         "badge": "Page missing",
+        "categoriesTitle": "Nudger categories",
         "description": "The link you followed may be broken or the page may have moved.",
-        "helper": "Use the navigation links below or return to the homepage to continue exploring responsible shopping.",
+        "helper": "Search for a product or browse our categories.",
+        "search": {
+          "label": "Search for a product, a brand or a category",
+          "placeholder": "Washing machine, TV, smartphone...",
+          "submit": "Search"
+        },
         "statusMessage": "Error 404 - the requested resource could not be located.",
         "title": "We can't find this page"
       },
@@ -1783,6 +1794,10 @@
           "sources": {
             "description": "Sources that contributed to the product, separated by {'|'}.",
             "label": "sources"
+          },
+          "vertical": {
+            "description": "Nudger vertical identifier of the product (same value as the vertical column of the impact datasets), empty outside a vertical.",
+            "label": "vertical"
           }
         },
         "columnsSubtitle": "Each row represents a product identifier enriched with metadata gathered by Nudger.",
@@ -2149,6 +2164,7 @@
         "dictionaryTitle": "Published criteria",
         "dictionarySubtitle": "Each criterion is published with its raw value and the source that carries it. An empty cell means the value is missing.",
         "categoryLink": "See the {vertical} category page",
+        "downloadLink": "Download the file (ZIP)",
         "hubLink": "All impact datasets",
         "notFound": "This dataset does not exist.",
         "summaryTitle": "Figures of the published file",
@@ -2908,7 +2924,7 @@
       },
       "alternative": {
         "title": "Better rated, cheaper, same use",
-        "saving": "{amount} less",
+        "saving": "{amount} less than new",
         "gain": "+{points} Impact Score pts",
         "link": "See this model",
         "linkAria": "See the model {name}",
@@ -3897,7 +3913,6 @@
       "utility": "Utility",
       "icon": "Icon"
     },
-    "utilityFallback": "Utility to be clarified",
     "empty": "No criteria available yet."
   },
   "docs": {
@@ -4291,6 +4306,27 @@
       "products": "Recommended products",
       "sources": "Sources",
       "notice": "Answer written with the help of an AI, checked and validated by the Nudger team."
+    }
+  },
+  "brands": {
+    "page": {
+      "metaTitle": "{brand}: environmental score by category",
+      "metaDescription": "Environmental score of {brand} in each category: mean ImpactScore of its rated products, rank among brands and real manufacturer.",
+      "intro": "For each category where {brand} has rated products: the real manufacturer, the brand score and its place among the other brands.",
+      "manufacturer": "Manufacturer",
+      "group": "Group",
+      "unknownCompany": "Not provided",
+      "score": "Brand score",
+      "insufficientData": "Insufficient data",
+      "insufficientDataHint": "A score needs at least {min} rated products.",
+      "rank": "Rank",
+      "rankValue": "{rank} of {total}",
+      "verticalAverage": "Category average",
+      "products": "Rated products",
+      "productsLink": "See the {count} {brand} products | See the {brand} product | See the {count} {brand} products",
+      "method": "The brand score is the mean ImpactScore of its rated products in the category. No brand-specific criterion enters this calculation.",
+      "methodLink": "Understand the ImpactScore",
+      "empty": "No rated category for this brand."
     }
   }
 }

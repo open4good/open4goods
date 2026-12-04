@@ -9,15 +9,13 @@ import type { ScoreView } from './impact-types'
 
 const mountBlock = (
   props: Record<string, unknown>,
-  locale: 'en' | 'fr' = 'en'
+  language: 'en' | 'fr' = 'en'
 ) => {
+  // The app ships fr-FR only: each case feeds its own labels to that locale.
   const i18n = createI18n({
     legacy: false,
-    locale,
-    messages: {
-      en: enUS as Record<string, unknown>,
-      fr: frFR as Record<string, unknown>,
-    },
+    locale: 'fr-FR',
+    messages: { 'fr-FR': language === 'en' ? enUS : frFR },
   })
   return mount(ProductImpactWhyThisScore, {
     props: {
@@ -75,7 +73,7 @@ describe('ProductImpactWhyThisScore', () => {
       score: 14.2,
     }).text()
     expect(text).toContain('Why this score?')
-    expect(text).toContain('14.2/20')
+    expect(text).toContain('14,2/20')
     expect(text).toContain('above 97% of the products rated by Nudger in the televisions category')
     expect(text).toContain('Power use (41 W, versus 78 W on average')
     expect(text).toContain('Spare parts')

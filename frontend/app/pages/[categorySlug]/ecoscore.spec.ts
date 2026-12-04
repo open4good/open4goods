@@ -244,16 +244,6 @@ const categoryFixture = {
       REPAIRABILITY: 0.2,
       DATA_QUALITY: 0.05,
     },
-    texts: {
-      purpose: 'Purpose text for televisions.',
-      availlableDatas: 'Available data text.',
-      criticalReview: 'Critical review text.',
-      criteriasAnalysis: {
-        POWER: 'Power analysis.',
-        REPAIRABILITY: 'Repairability analysis.',
-        DATA_QUALITY: 'Data quality analysis.',
-      },
-    },
     audit: {
       mitigations: [],
       criteria: [
@@ -412,7 +402,6 @@ beforeEach(() => {
   selectCategoryBySlugMock.mockClear()
   selectCategoryBySlugMock.mockImplementation(async () => categoryFixture)
   useSeoMetaMock.mockClear()
-  // @ts-expect-error jsdom window
   window.scrollTo = vi.fn()
 })
 
@@ -437,8 +426,8 @@ describe('Category ecosystem Impact Score page', () => {
 
     const criteriaCards = wrapper.findAll('[data-test="impact-criteria-card"]')
     expect(criteriaCards).toHaveLength(3)
-    expect(criteriaCards[0].text()).toContain('Energy efficiency')
-    expect(criteriaCards[0].text()).toContain('30%')
+    expect(criteriaCards[0]!.text()).toContain('Energy efficiency')
+    expect(criteriaCards[0]!.text()).toContain('30%')
 
     const criteriaIcons = wrapper
       .findAll('.category-ecoscore__criteria-card .v-icon-stub')
@@ -476,7 +465,7 @@ describe('Category ecosystem Impact Score page', () => {
       '.category-ecoscore__transparency-card'
     )
     expect(transparencyCards).toHaveLength(2)
-    expect(transparencyCards[0].text()).toContain('Open-source methodology')
+    expect(transparencyCards[0]!.text()).toContain('Open-source methodology')
   })
 
   it('scrolls smoothly to the requested section via sticky navigation', async () => {
@@ -493,7 +482,7 @@ describe('Category ecosystem Impact Score page', () => {
     })
 
     const navItems = wrapper.findAll('.sticky-nav-stub__item')
-    await navItems[1].trigger('click')
+    await navItems[1]!.trigger('click')
 
     expect(scrollSpy).toHaveBeenCalled()
     const [firstCall] = scrollSpy.mock.calls

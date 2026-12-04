@@ -1,6 +1,7 @@
 import {
   APP_ROUTES_SITEMAP_KEY,
   isNoindexPath,
+  isQuestionsPath,
 } from '~~/shared/utils/sitemap-config'
 import { getDomainLanguageFromHostname } from '~~/shared/utils/domain-language'
 import { getMainPagePathsForDomainLanguage } from '~~/shared/utils/sitemap-main-pages'
@@ -31,7 +32,7 @@ const getRequestOriginUrl = (event: RequestOriginEvent | undefined) => {
     : new URL(DEFAULT_SITEMAP_ORIGIN)
 }
 
-export default defineNitroPlugin(nitroApp => {
+export default (nitroApp: import('nitropack/types').NitroApp) => {
   nitroApp.hooks.hook('sitemap:sources', ctx => {
     if (
       ctx.sitemapName !== MAIN_PAGES_SITEMAP_FILENAME &&
@@ -59,7 +60,8 @@ export default defineNitroPlugin(nitroApp => {
     const staticPaths = Array.from(
       new Set(
         getMainPagePathsForDomainLanguage(domainLanguage).filter(
-          path => !isNoindexPath(path)
+          // Questions pages belong to the question-pages sitemap, gated by its flag.
+          path => !isNoindexPath(path) && !isQuestionsPath(path)
         )
       )
     )
@@ -77,4 +79,4 @@ export default defineNitroPlugin(nitroApp => {
       urls: staticPaths.map(path => ({ loc: path })),
     })
   })
-})
+}

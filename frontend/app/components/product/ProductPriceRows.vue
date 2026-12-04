@@ -150,8 +150,10 @@ import { mdiTagOutline, mdiRecycle, mdiChevronDown, mdiStore } from '@mdi/js'
 import { useProductPriceTrend } from '~/composables/useProductPriceTrend'
 import { useAnalytics } from '~/composables/useAnalytics'
 import type {
+  ProductCardDto,
   ProductDto,
   ProductAggregatedPriceDto,
+  ProductCardOfferDto,
 } from '~~/shared/api-client'
 import {
   formatBestPrice,
@@ -162,7 +164,7 @@ import {
 } from '~/utils/_product-pricing'
 
 const props = defineProps<{
-  product: ProductDto
+  product: ProductDto | ProductCardDto
   variant?: 'default' | 'compact'
 }>()
 
@@ -176,7 +178,10 @@ const {
 
 const affiliationContentPath = useAffiliationContentPath()
 
-const resolveUrl = (offer: ProductAggregatedPriceDto | undefined) => {
+// Listing cards carry `ProductCardOfferDto`, the product page `ProductAggregatedPriceDto`.
+type PriceOffer = ProductAggregatedPriceDto | ProductCardOfferDto
+
+const resolveUrl = (offer: PriceOffer | undefined) => {
   if (!offer) return undefined
   return resolveOfferHref(offer, affiliationContentPath.value)
 }
@@ -186,7 +191,7 @@ const resolveUrl = (offer: ProductAggregatedPriceDto | undefined) => {
 // server locale (dot decimal, trailing zero dropped, e.g. "1280.5"): it only
 // serves as a last resort when no numeric price is available.
 const formatOfferPrice = (
-  offer: ProductAggregatedPriceDto | undefined
+  offer: PriceOffer | undefined
 ): string | null => {
   if (!offer) return null
   const price = offer.price
@@ -228,7 +233,7 @@ type AlternativeOffer = {
   priceLabel: string
   favicon?: string
   url?: string
-  offer: ProductAggregatedPriceDto
+  offer: PriceOffer
 }
 
 const getAlternatives = (
@@ -241,10 +246,10 @@ const getAlternatives = (
   return offers
     .filter(o => o.url !== bestOfferUrl)
     .map((o, index) => ({
-      id: deterministicId(o.url, index),
-      merchantName: o.datasourceName ?? o.merchantName ?? 'Unknown',
+      id: deterministicId(o.url ?? undefined, index),
+      merchantName: o.datasourceName ?? 'Unknown',
       priceLabel: formatOfferPrice(o) || 'N/A',
-      favicon: o.favicon ?? o.merchantFavicon,
+      favicon: o.favicon ?? undefined,
       url: resolveUrl(o), // Apply same URL resolution logic
       offer: o,
     }))
@@ -257,11 +262,11 @@ type Badge = {
   appearance: 'new' | 'occasion' | 'default'
   trendIcon?: string
   trendColor?: string
-  trendDescription?: string
+  trendDescription?: string | null
   favicon?: string
   merchantName?: string
   url?: string
-  offer?: ProductAggregatedPriceDto
+  offer?: PriceOffer
   hasAlternatives: boolean
   alternatives: AlternativeOffer[]
 }
@@ -295,8 +300,8 @@ const offerBadges = computed<Badge[]>(() => {
           newTrend,
           newOffer.currency ?? 'EUR'
         ),
-        favicon: newOffer.favicon ?? newOffer.merchantFavicon,
-        merchantName: newOffer.datasourceName ?? newOffer.merchantName,
+        favicon: newOffer.favicon ?? undefined,
+        merchantName: newOffer.datasourceName ?? undefined,
         url,
         offer: newOffer,
         hasAlternatives:
@@ -322,19 +327,14 @@ const offerBadges = computed<Badge[]>(() => {
           occasionTrend,
           occasionOffer.currency ?? 'EUR'
         ),
-        favicon: occasionOffer.favicon ?? occasionOffer.merchantFavicon,
-        merchantName:
-          occasionOffer.datasourceName ?? occasionOffer.merchantName,
+        favicon: occasionOffer.favicon ?? undefined,
+        merchantName: occasionOffer.datasourceName ?? undefined,
         url,
         offer: occasionOffer,
+        // The back-end `ProductCondition` keys are only NEW and OCCASION.
         hasAlternatives:
-          (props.product.offers?.offersByCondition?.['USED']?.length ?? 0) +
-            (props.product.offers?.offersByCondition?.['REFURBISHED']?.length ??
-              0) >
-          1,
-        // For occasion, we might need to aggreage USED and REFURBISHED or just check what 'offersByCondition' keys exist.
-        // Simplified: just fetch what we can. Usually API gives 'NEW' and 'OCCASION' (or similar?).
-        // Based on ProductMicroPrice it used 'occasion'.
+          (props.product.offers?.offersByCondition?.['OCCASION']?.length ??
+            0) > 1,
         alternatives: getAlternatives('OCCASION', occasionOffer.url),
       })
     }
@@ -360,9 +360,8 @@ const offerBadges = computed<Badge[]>(() => {
         label: t('category.products.pricing.bestOfferLabel'),
         price: formatted,
         appearance: 'default',
-        favicon: fallbackOffer?.favicon ?? fallbackOffer?.merchantFavicon,
-        merchantName:
-          fallbackOffer?.datasourceName ?? fallbackOffer?.merchantName,
+        favicon: fallbackOffer?.favicon ?? undefined,
+        merchantName: fallbackOffer?.datasourceName ?? undefined,
         url,
         offer: fallbackOffer,
         hasAlternatives: false,
@@ -384,7 +383,7 @@ const productCategorySlug = computed(() => {
 })
 
 const trackOfferClick = (
-  offer: ProductAggregatedPriceDto | undefined,
+  offer: PriceOffer | undefined,
   link: string | undefined,
   placement: 'price-row' | 'price-row-alternative'
 ) => {
@@ -393,7 +392,7 @@ const trackOfferClick = (
   }
 
   const token = extractTokenFromLink(link)
-  const merchantName = offer?.datasourceName ?? offer?.merchantName ?? null
+  const merchantName = offer?.datasourceName ?? null
 
   trackProductRedirect({
     token,

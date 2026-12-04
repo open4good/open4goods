@@ -140,12 +140,21 @@ rend le JSON-LD, mais il dépend des données du `front-api` : les deux
 déploiements déclenchent donc le contrôle.
 
 - **Fiches** : `scripts/beta-product-pages.json`, 6 produits avec au moins
-  3 offres par verticale active (`enabled: true`), soit 42 fiches, chemin
+  3 offres par verticale active (`enabled: true`), soit 48 fiches, chemin
   `/<verticalHomeUrl>/<names.url.fr>`. Un test vérifie que la liste couvre
   exactement les verticales actives : activer une verticale exige d'y
-  ajouter ses fiches. Une fiche qui disparaît ou change d'URL (301, 404) se
-  remplace dans ce fichier.
-- **Contrôles par fiche** : HTTP 200 sans suivre de redirection ; au moins un
+  ajouter ses fiches. Le batch régénère `names.url.fr` : un slug qui dérive
+  est suivi (ci-dessous) et signalé dans le rapport ; une fiche qui disparaît
+  (404) ou part ailleurs se remplace dans ce fichier.
+- **Redirections** (GOU-3604) : une 301 ou 308 est suivie, 3 sauts au plus,
+  seulement vers le même site, le même préfixe de verticale
+  (`/<verticalHomeUrl>/`) et le même EAN (chiffres en tête du dernier
+  segment). La cible est contrôlée comme une fiche ; si elle passe, la fiche
+  passe et le rapport la liste avec la note `redirected to <cible>`. Une redirection vers
+  un autre EAN, une autre verticale, un chemin sans préfixe de verticale,
+  un autre site, une boucle, plus de 3 sauts ou une 302/307 est un échec,
+  avec la cible dans le tableau.
+- **Contrôles par fiche** : HTTP 200 (après les redirections admises) ; au moins un
   bloc `application/ld+json`, chacun en JSON valide ; un `Product` (à la
   racine, dans une liste ou dans `@graph`) dont `offers` contient un
   `AggregateOffer` avec un `lowPrice` numérique et un `priceCurrency`.
@@ -162,7 +171,7 @@ déploiements déclenchent donc le contrôle.
   d'échouer sur un 401.
 - **Test** : `scripts/tests/check_beta_product_pages_test.py` (fixtures de
   `scripts/tests/fixtures/beta-product-pages/` : une fiche conforme passe, la
-  même sans `lowPrice` échoue). Il tourne dans `Lint Suite` sur chaque PR.
+  même sans `lowPrice` échoue ; redirections admises et refusées). Il tourne dans `Lint Suite` sur chaque PR.
 
 Lancement à la main, en lecture seule (la prod est publique) :
 
@@ -185,20 +194,40 @@ dernière étape de `releaseDeployProd.yml`, en `continue-on-error`, pousse les
 notes de la version sur `release-notes/<version>` et ouvre une PR vers `main` :
 son échec ne bloque jamais le déploiement. Le frontend liste les notes
 présentes sur `main` (`frontend/server/utils/releases.ts`) : merge cette PR
-avant la release suivante. Ouverte avec `GITHUB_TOKEN`, elle ne lance aucun
-workflow : ferme-la puis rouvre-la pour lancer `PR gate`, puis ajoute-la à la
-merge queue.
+avant la release suivante. Ouverte et poussée avec `GITHUB_TOKEN`, elle ne
+lance aucun workflow `pull_request` : la même étape dispatche `PR gate` sur
+`release-notes/<version>` (`gh workflow run pr-gate.yml`, permission
+`actions: write`, GOU-3449). GitHub ne rattache pas à la PR le check d'un run
+`workflow_dispatch` (preuve : PR jetable #4009) : le job `report-status` de
+`PR gate`, limité à `release-notes/*`, pose donc le résultat du job `gate` en
+statut de commit `PR gate` sur la tête (`GITHUB_TOKEN`, `statuses: write`), que
+la PR reprend. Une fois vert, la PR se merge par la routine de release ou par un
+relecteur (l'auto-merge est désactivé sur le dépôt). À la main :
+`gh workflow run pr-gate.yml --ref release-notes/<version>`.
+
+Les notes sont produites par `frontend/scripts/release-notes.mjs` (GOU-3477),
+sans API GitHub ni secret : `git log --first-parent` entre le tag `vX.Y.Z`
+précédent (par version) et le tag de la release, un squash par PR. En
+français : front matter (`version`, `date` du tag, `previous`), résumé dérivé
+des PR `feat`, puis les sections Nouveautés (`feat`), Correctifs (`fix` hors
+`deps`), Performance (`perf`) et Maintenance (le reste), une ligne par PR liée.
+Le même fichier sans front matter est le corps de la GitHub Release. Plus de
+`latest.md` : le serveur ignore tout fichier qui n'est pas `vX.Y.Z.md` et prend
+la dernière version de la liste. Aperçu local :
+`cd frontend && node scripts/release-notes.mjs --to v1.0.96`.
 
 Relancer une release taguée sur le même SHA :
-`gh workflow run releaseDeployProd.yml --ref main -f ref=refs/tags/<tag>`. La
-forme `refs/tags/` garde les notes et la GitHub Release de ce tag ; le build
-fait le checkout de ce ref, pas de `main`.
+`gh workflow run releaseDeployProd.yml --ref main -f ref=<tag>`. Un `ref` qui
+nomme un tag existant (`v1.2.3` ou `refs/tags/v1.2.3`, GOU-3449) garde les
+notes et la GitHub Release de ce tag ; le build fait le checkout de ce ref, pas
+de `main`.
 
 ## Contrôles de PR : `PR gate` (GOU-3081)
 
 Un seul workflow, `.github/workflows/pr-gate.yml`, tourne sur **toute** PR vers
 `main`, sans filtre de chemins au déclenchement, et sur chaque groupe de la
-merge queue (`merge_group`, GOU-3133). Son job final, nommé
+merge queue (`merge_group`, GOU-3133), et à la demande (`workflow_dispatch`,
+GOU-3449) sur une branche dont la PR n'a pas lancé de workflow. Son job final, nommé
 **`PR gate`**, est le check requis de la protection de `main` : ne renomme ni
 le workflow ni ce job.
 
@@ -206,7 +235,8 @@ le workflow ni ce job.
    PR, comparé à son premier parent, le haut de `main`) et en déduit les
    sorties ci-dessous. En `merge_group`, il compare `merge_group.base_sha` à
    `merge_group.head_sha` : un groupe peut empiler plusieurs PR au-dessus de
-   sa base.
+   sa base. En `workflow_dispatch`, il compare la tête de la branche à sa base
+   de merge avec `main` (API `compare`).
 2. Il appelle sous condition les workflows réutilisables (`workflow_call`),
    qui n'ont plus de déclencheur `pull_request` (aucun check en double) :
 
@@ -225,6 +255,9 @@ Une modification de `pr-gate.yml` lance tous les workflows.
 3. Job `PR gate` (`if: always()`) : rouge si un job est `failure` ou
    `cancelled`, ou `skipped` alors que ses chemins ont changé ; un job sauté
    faute de chemins concernés compte comme passé.
+4. Job `report-status` (`workflow_dispatch` sur `release-notes/*` seulement) :
+   pose le statut de commit `PR gate` (`success` si le job `gate` a réussi,
+   sinon `failure`), car le check d'un run dispatché n'entre pas dans la PR.
 
 ### Tests d'intégration : `integration-tests.yml` (GOU-3082)
 

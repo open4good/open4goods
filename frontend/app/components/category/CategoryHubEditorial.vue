@@ -110,7 +110,7 @@ import { resolvePrimaryImpactScore } from '~/utils/_product-scores'
 import { resolveProductShortName } from '~/utils/_product-title-resolver'
 import type {
   ImpactScoreStatsDto,
-  ProductDto,
+  ProductCardDto,
   VerticalSubCategoryDto,
 } from '~~/shared/api-client'
 import {
@@ -131,7 +131,7 @@ const props = defineProps<{
   subCategories?: VerticalSubCategoryDto[]
   guides?: string[]
   /** Server-rendered listing, sorted by ImpactScore (CATEGORY_INITIAL_SORT), without filters. */
-  rankedProducts?: ProductDto[]
+  rankedProducts?: ProductCardDto[]
 }>()
 
 const TOP_SIZE = 5
@@ -200,7 +200,7 @@ const rankingDate = computed(() => {
   }).format(new Date(at))
 })
 
-const productName = (product: ProductDto) =>
+const productName = (product: ProductCardDto) =>
   resolveProductShortName(product, locale.value) ||
   t('category.products.untitledProduct')
 

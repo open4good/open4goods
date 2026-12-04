@@ -12,7 +12,7 @@ vi.mock('./ProductImpactSubscoreGenericCard.vue', () => ({
         h(
           'div',
           { class: 'generic-card-stub' },
-          attrs['data-testid'] ?? 'generic-card'
+          String(attrs['data-testid'] ?? 'generic-card')
         )
     },
   }),

@@ -1,0 +1,213 @@
+<template>
+  <v-card
+    tag="section"
+    variant="outlined"
+    rounded="lg"
+    class="brand-vertical-card"
+    :aria-labelledby="headingId"
+  >
+    <v-card-item>
+      <h2 :id="headingId" class="text-h6">{{ verticalLabel }}</h2>
+    </v-card-item>
+
+    <v-card-text>
+      <dl class="brand-vertical-card__facts">
+        <div class="brand-vertical-card__fact">
+          <dt>{{ t('brands.page.manufacturer') }}</dt>
+          <dd data-test="brand-manufacturer">
+            {{ manufacturerName ?? t('brands.page.unknownCompany') }}
+          </dd>
+        </div>
+        <div v-if="groupName" class="brand-vertical-card__fact">
+          <dt>{{ t('brands.page.group') }}</dt>
+          <dd data-test="brand-group">{{ groupName }}</dd>
+        </div>
+        <div class="brand-vertical-card__fact">
+          <dt>{{ t('brands.page.score') }}</dt>
+          <dd data-test="brand-score">
+            <ImpactScore
+              v-if="score"
+              :score="score.average ?? 0"
+              variant="badge"
+              :show-methodology="false"
+            />
+            <template v-else>
+              <span class="font-weight-medium">{{
+                t('brands.page.insufficientData')
+              }}</span>
+              <span class="brand-vertical-card__hint">{{
+                t('brands.page.insufficientDataHint', {
+                  min: vertical.minRatedProducts,
+                })
+              }}</span>
+            </template>
+          </dd>
+        </div>
+        <div v-if="rankLabel" class="brand-vertical-card__fact">
+          <dt>{{ t('brands.page.rank') }}</dt>
+          <dd data-test="brand-rank">{{ rankLabel }}</dd>
+        </div>
+        <div v-if="verticalAverageLabel" class="brand-vertical-card__fact">
+          <dt>{{ t('brands.page.verticalAverage') }}</dt>
+          <dd data-test="brand-vertical-average">
+            {{ verticalAverageLabel }}
+          </dd>
+        </div>
+        <div class="brand-vertical-card__fact">
+          <dt>{{ t('brands.page.products') }}</dt>
+          <dd data-test="brand-product-count">{{ productCount }}</dd>
+        </div>
+      </dl>
+
+      <p class="brand-vertical-card__method">
+        {{ t('brands.page.method') }}
+        <NuxtLink
+          to="/impact-score"
+          class="brand-vertical-card__link"
+          data-test="brand-method-link"
+          >{{ t('brands.page.methodLink') }}</NuxtLink
+        >
+      </p>
+    </v-card-text>
+
+    <v-card-actions v-if="productsPath" class="px-4 pb-4">
+      <NuxtLink
+        :to="productsPath"
+        class="brand-vertical-card__link brand-vertical-card__link--strong"
+        data-test="brand-products-link"
+      >
+        {{
+          t(
+            'brands.page.productsLink',
+            { count: productCount, brand: brandName },
+            productCount
+          )
+        }}
+      </NuxtLink>
+    </v-card-actions>
+  </v-card>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
+import { buildCategoryHash } from '~/utils/_category-filter-state'
+import type { BrandVerticalDto } from '~~/shared/api-client'
+
+/** Filter field of the category page brand facet. */
+const BRAND_FIELD = 'attributes.referentielAttributes.BRAND'
+
+const props = defineProps<{
+  vertical: BrandVerticalDto
+  brandName: string
+}>()
+
+const { t, locale } = useI18n()
+
+const headingId = computed(
+  () => `brand-vertical-${props.vertical.verticalId ?? 'unknown'}`
+)
+const verticalLabel = computed(
+  () => props.vertical.verticalName ?? props.vertical.verticalId ?? ''
+)
+const manufacturerName = computed(
+  () => props.vertical.manufacturer?.name ?? null
+)
+const groupName = computed(() => props.vertical.group?.name ?? null)
+const score = computed(() => props.vertical.score ?? null)
+const productCount = computed(() => props.vertical.productCount ?? 0)
+
+// Fixed fraction digits and locale: same string on the server and the client.
+const formatScore = (value: number): string =>
+  new Intl.NumberFormat(locale.value, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value)
+
+const rankLabel = computed(() => {
+  const rank = score.value?.rank
+  const total = score.value?.rankedBrandCount
+  return rank && total
+    ? t('brands.page.rankValue', { rank, total }, rank)
+    : null
+})
+
+const verticalAverageLabel = computed(() => {
+  const average = props.vertical.verticalAverage
+  return typeof average === 'number' && Number.isFinite(average)
+    ? `${formatScore(average)}/20`
+    : null
+})
+
+// Category page with its brand facet set to every raw BRAND value merged into this brand
+// (case variants, synonyms), so that it lists the productCount products (GOU-3501).
+// Hash state read by CategoryPage; the canonical name is the fallback.
+const brandTerms = computed(() => {
+  const values = (props.vertical.brandValues ?? []).filter(
+    value => value.trim().length > 0
+  )
+  return values.length ? values : props.brandName ? [props.brandName] : []
+})
+
+const productsPath = computed(() => {
+  const homeUrl = props.vertical.verticalHomeUrl
+  if (!homeUrl || !brandTerms.value.length) {
+    return null
+  }
+
+  return `/${homeUrl}${buildCategoryHash({
+    filters: {
+      filters: [
+        { field: BRAND_FIELD, operator: 'term', terms: brandTerms.value },
+      ],
+    },
+  })}`
+})
+</script>
+
+<style scoped lang="sass">
+.brand-vertical-card
+  height: 100%
+
+  &__facts
+    display: grid
+    gap: 12px
+    margin: 0
+
+  &__fact
+    display: flex
+    flex-wrap: wrap
+    align-items: baseline
+    justify-content: space-between
+    gap: 4px 16px
+
+    dt
+      color: rgb(var(--v-theme-text-neutral-secondary))
+
+    dd
+      margin: 0 0 0 auto
+      color: rgb(var(--v-theme-text-neutral-strong))
+      text-align: right
+
+  &__hint
+    display: block
+    max-width: 32ch
+    margin-left: auto
+    font-size: 0.875rem
+    color: rgb(var(--v-theme-text-neutral-secondary))
+
+  // Theme primary (#00DE9F) is under 4.5:1 on white: links use the strong text token.
+  &__link
+    color: rgb(var(--v-theme-text-neutral-strong))
+    text-decoration: underline
+
+    &--strong
+      font-weight: 600
+
+  &__method
+    margin: 16px 0 0
+    font-size: 0.875rem
+    color: rgb(var(--v-theme-text-neutral-secondary))
+</style>

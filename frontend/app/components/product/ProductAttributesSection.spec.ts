@@ -295,7 +295,6 @@ const buildProduct = (): ProductDto => ({
     creationDate: Date.UTC(2023, 3, 12),
     lastChange: Date.UTC(2024, 4, 1),
     gtinInfo: {
-      gtinStrings: ['1234567890123'],
       upcType: 'GTIN_13',
     },
   },
@@ -347,7 +346,6 @@ const buildProduct = (): ProductDto => ({
       },
       wireless: {
         name: 'Wireless',
-        booleanValue: true,
         sourcing: {
           bestValue: 'Yes',
           conflicts: false,
@@ -399,9 +397,9 @@ const buildProduct = (): ProductDto => ({
 
 const i18n = createI18n({
   legacy: false,
-  locale: 'en-US',
+  locale: 'fr-FR',
   messages: {
-    'en-US': {
+    'fr-FR': {
       product: {
         attributes: {
           title: 'Technical specifications',
@@ -594,7 +592,7 @@ describe('ProductAttributesSection', () => {
       .findAll('table.v-table-stub tbody tr')
       .map(row => row.text())
       .join(' ')
-    expect(mainText).toContain('59.5\u00a0cm')
+    expect(mainText).toContain('59,5\u00a0cm')
     expect(mainText).toContain('2\u00a0year(s)')
     expect(mainText).toContain('2023')
     expect(mainText).not.toContain('2,023')
@@ -618,10 +616,10 @@ describe('ProductAttributesSection', () => {
         .findAll('.product-attributes__identity-value')
         .map(node => node.text())
 
-      expect(identityValues).toContain('Jun 13, 2026')
-      expect(identityValues).toContain('Oct 21, 2026')
-      expect(identityValues).not.toContain('Jun 14, 2026')
-      expect(identityValues).not.toContain('Oct 22, 2026')
+      expect(identityValues).toContain('13 juin 2026')
+      expect(identityValues).toContain('21 oct. 2026')
+      expect(identityValues).not.toContain('14 juin 2026')
+      expect(identityValues).not.toContain('22 oct. 2026')
     } finally {
       process.env.TZ = originalTimeZone
     }
@@ -668,7 +666,7 @@ describe('ProductAttributesSection', () => {
       console.log('DEBUG: Card count mismatch. Wrapper HTML:', wrapper.html())
     }
     expect(cards).toHaveLength(1)
-    expect(cards[0].text()).toContain('Power')
+    expect(cards[0]!.text()).toContain('Power')
 
     await input.setValue('unknown spec')
     await flushPromises()
@@ -785,7 +783,7 @@ describe('ProductAttributesSection', () => {
         value: '123',
         icecatTaxonomyIds: new Set(),
         sourcing: {
-          sources: [],
+          sources: new Set(),
         },
       },
     }
@@ -799,6 +797,31 @@ describe('ProductAttributesSection', () => {
     const auditText = auditRows.map(r => r.text()).join(' ')
 
     expect(auditText).toContain('OnlyInAll')
+  })
+
+  it('absorbs a raw attribute matched to an indexed config by Icecat id', async () => {
+    const product = buildProduct()
+    product.attributes!.allAttributes = {
+      'masse-nette': {
+        name: 'Masse nette',
+        value: '2 kg',
+        icecatTaxonomyIds: new Set([4242]),
+        sourcing: { sources: new Set() },
+      },
+    }
+
+    const wrapper = await mountComponent(product, {
+      isLoggedIn: true,
+      attributeConfigs: [
+        { key: 'weight', name: 'Weight', icecatFeaturesIds: new Set([4242]) },
+      ],
+    })
+
+    const auditRows = wrapper.findAll('.product-attributes__audit-row')
+    const auditText = auditRows.map(r => r.text()).join(' ')
+
+    expect(auditText).toContain('Weight')
+    expect(auditText).not.toContain('Masse nette')
   })
 
   it('displays localized GTIN label and supports copy to clipboard', async () => {

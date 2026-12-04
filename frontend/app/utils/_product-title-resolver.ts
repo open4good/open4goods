@@ -1,4 +1,4 @@
-import type { ProductDto } from '~~/shared/api-client'
+import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 
 export interface ProductTitleOptions {
   preferH1Title?: boolean
@@ -41,14 +41,20 @@ const safeTitle = (value: string | null | undefined): string => {
   return normalized && !containsRawTemplate(normalized) ? normalized : ''
 }
 
-const brandModelTitle = (product: ProductDto): string => {
+/** `pageTitle` only exists on the full product, never on a listing card. */
+const resolvePageTitle = (product: ProductDto | ProductCardDto) =>
+  product.names && 'pageTitle' in product.names
+    ? product.names.pageTitle
+    : undefined
+
+const brandModelTitle = (product: ProductDto | ProductCardDto): string => {
   const brand = normalizeString(product.identity?.brand)
   const model = normalizeString(product.identity?.model)
   return [brand, model].filter(Boolean).join(' ')
 }
 
 const fallbackTitle = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   locale?: string,
   uppercaseBrand = false,
   gtinFallback?: string
@@ -74,7 +80,7 @@ const fallbackTitle = (
 }
 
 export const resolveProductTitle = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   locale?: string,
   options: ProductTitleOptions = {}
 ): string => {
@@ -92,7 +98,7 @@ export const resolveProductTitle = (
   const primary = preferCardTitle
     ? product.names?.cardName
     : preferLongName || preferH1Title
-      ? product.names?.pageTitle
+      ? resolvePageTitle(product)
       : preferShortName || preferPrettyName
         ? product.names?.displayName
         : product.names?.displayName
@@ -106,24 +112,24 @@ export const resolveProductTitle = (
 }
 
 export const resolveProductShortName = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   locale?: string
 ): string =>
   safeTitle(product.names?.displayName) || fallbackTitle(product, locale)
 
 export const resolveProductCardName = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   locale?: string
 ): string =>
   safeTitle(product.names?.cardName) || fallbackTitle(product, locale)
 
 export const resolveProductLongName = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   locale?: string
 ): string =>
-  (safeTitle(product.names?.pageTitle)
+  (safeTitle(resolvePageTitle(product))
     ? applyBrandCasing(
-        safeTitle(product.names?.pageTitle),
+        safeTitle(resolvePageTitle(product)),
         normalizeString(product.identity?.brand),
         locale
       )

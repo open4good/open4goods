@@ -47,7 +47,12 @@ export type PageHeaderHeadingLevel = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
  * Schema.org types for structured data
  */
 export type PageHeaderSchemaType =
-  'WebPage' | 'Article' | 'AboutPage' | 'ContactPage' | 'FAQPage'
+  | 'WebPage'
+  | 'Article'
+  | 'AboutPage'
+  | 'ContactPage'
+  | 'FAQPage'
+  | 'DataCatalog'
 
 /**
  * Media type for visual content

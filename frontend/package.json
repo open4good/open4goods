@@ -116,6 +116,7 @@
     "sass": "1.108.2",
     "semantic-release": "25.0.9",
     "typescript": "6.0.3",
+    "vite-plugin-pwa": "1.3.0",
     "vite-plugin-vue-devtools": "8.2.1",
     "vite-plugin-vue-mcp": "0.3.2",
     "vite-plugin-vuetify": "2.1.3",

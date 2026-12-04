@@ -530,6 +530,7 @@ public class CategoryMappingService {
                 defaultMap(impactScoreConfig.activeCriteriasPonderation()),
                 impactScoreConfig.effectiveMethodologyVersion(),
                 impactScoreConfig.minRealWeightCoverage(),
+                impactScoreConfig.minRealCriteriaCount(),
                 positionLabels,
                 impactScoreConfig.getMethodologyRevision(),
                 mapImpactScoreAudit(impactScoreConfig.getAiResult()));

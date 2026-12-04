@@ -20,7 +20,7 @@ describe('createBackendUnavailableError', () => {
     expect(setResponseHeaderMock).toHaveBeenCalledWith(
       event,
       'Retry-After',
-      String(BACKEND_UNAVAILABLE_RETRY_AFTER_SECONDS)
+      BACKEND_UNAVAILABLE_RETRY_AFTER_SECONDS
     )
   })
 })

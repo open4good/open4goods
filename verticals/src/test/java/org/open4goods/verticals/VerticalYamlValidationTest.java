@@ -380,6 +380,8 @@ class VerticalYamlValidationTest {
             assertThat(v2.getEprelRequired()).as("eprelRequired of %s", config.getId()).isEqualTo(filter[0]);
             assertThat(v2.getMinRealWeightCoverage()).as("minRealWeightCoverage of %s", config.getId())
                 .isEqualTo((Double) filter[1]);
+            assertThat(v2.getMinRealCriteriaCount()).as("minRealCriteriaCount of %s (GOU-3467)", config.getId())
+                .isEqualTo(2);
             assertThat(v2.getMinRatedForPositionLabel()).as("minRatedForPositionLabel of %s", config.getId())
                 .isEqualTo(100);
             assertThat(v2.getPositionLabels()).as("positionLabels of %s", config.getId())
@@ -677,6 +679,17 @@ class VerticalYamlValidationTest {
     }
 
     @Test
+    void v2MinRealCriteriaCountOutsideTheMatrixIsRefused() {
+        assertV2Refused(v2 -> v2.setMinRealCriteriaCount(0), "minRealCriteriaCount");
+        assertV2Refused(v2 -> v2.setMinRealCriteriaCount(v2.getCriteriasPonderation().size() + 1), "minRealCriteriaCount");
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        assertThat(ImpactScoreMethodology.validate(impactScoreWithV2(tv, v2 -> v2.setMinRealCriteriaCount(null)), tv))
+            .as("no minimum").noneMatch(error -> error.contains("minRealCriteriaCount"));
+        assertThat(ImpactScoreMethodology.validate(impactScoreWithV2(tv, v2 -> v2.setMinRealCriteriaCount(2)), tv))
+            .as("minimum of 2").noneMatch(error -> error.contains("minRealCriteriaCount"));
+    }
+
+    @Test
     void v2BlankExcludedEprelCategoryIsRefused() {
         assertV2Refused(v2 -> v2.setExcludedEprelCategories(Arrays.asList("MONITOR", " ")),
             "excludedEprelCategories");
@@ -684,14 +697,14 @@ class VerticalYamlValidationTest {
 
     /**
      * GOU-2165: only the tv vertical excludes EPREL categories, the monitors and professional displays EPREL files
-     * apart from televisions.
+     * apart from televisions; OTHER holds no consumer television (GOU-3536).
      */
     @Test
     void onlyTvExcludesEprelCategories() {
         assertThat(verticalsConfigService.getConfigsWithoutDefault()).allSatisfy(config -> {
             List<String> excluded = config.getImpactScoreConfig().getV2().getExcludedEprelCategories();
             if ("tv".equals(config.getId())) {
-                assertThat(excluded).containsExactly("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE");
+                assertThat(excluded).containsExactly("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE", "OTHER");
             } else {
                 assertThat(excluded).as("excludedEprelCategories of %s", config.getId()).isEmpty();
             }

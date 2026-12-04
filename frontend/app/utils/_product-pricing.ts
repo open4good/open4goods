@@ -1,4 +1,4 @@
-import type { ProductDto } from '~~/shared/api-client'
+import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import {
   AFFILIATION_CONTENT_QUERY_PARAM,
   sanitizeAffiliationContentPath,
@@ -35,7 +35,7 @@ export const formatPrice = (
 }
 
 export const formatBestPrice = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   t: TranslateFn,
   n: NumberFormatFn
 ): string => {
@@ -46,11 +46,11 @@ export const formatBestPrice = (
     return t('category.products.priceUnavailable')
   }
 
-  return formatPrice(price, n, currency)
+  return formatPrice(price, n, currency ?? undefined)
 }
 
 export const formatOffersCount = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   translatePlural: PluralizeFn
 ): string => {
   const count = product.offers?.offersCount ?? 0

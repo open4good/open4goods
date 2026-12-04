@@ -2,11 +2,18 @@ package org.open4goods.brand.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Reviewed canonical brand definition and its known aliases.
+ *
+ * <p>{@code company-id} is the brand-wide owning company. The optional
+ * {@code manufacturers} array overrides it for the verticals it lists (see
+ * {@link BrandManufacturer}); when absent or empty, every vertical resolves to
+ * {@code company-id}.
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class BrandReferentialEntry {
 
     private String canonicalName;
@@ -22,6 +29,7 @@ public class BrandReferentialEntry {
     private String status = "reviewed";
     private List<String> synonyms = new ArrayList<>();
     private List<BrandSourceEvidence> sources = new ArrayList<>();
+    private List<BrandManufacturer> manufacturers = new ArrayList<>();
 
     public String getCanonicalName() {
         return canonicalName;
@@ -85,5 +93,17 @@ public class BrandReferentialEntry {
 
     public void setSources(List<BrandSourceEvidence> sources) {
         this.sources = sources == null ? new ArrayList<>() : sources;
+    }
+
+    /**
+     * @return category-scoped manufacturers overriding {@code company-id}, never
+     *         {@code null}
+     */
+    public List<BrandManufacturer> getManufacturers() {
+        return manufacturers;
+    }
+
+    public void setManufacturers(List<BrandManufacturer> manufacturers) {
+        this.manufacturers = manufacturers == null ? new ArrayList<>() : manufacturers;
     }
 }

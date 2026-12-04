@@ -15,7 +15,7 @@
         <ShareResolutionLoader
           v-else-if="isPending || isLoading"
           :status="status"
-          :message="resolution?.message ?? errorMessage"
+          :message="resolution?.message ?? errorMessage ?? undefined"
           :origin-url="resolution?.originUrl || sharedUrl"
           :elapsed-ms="elapsedMs"
           :max-seconds="MAX_SLA_SECONDS"
@@ -55,9 +55,7 @@
             {{ t('share.errors.title') }}
           </p>
           <p class="share-callback__alert-body">
-            {{
-              resolution?.message ?? errorMessage ?? t('share.errors.generic')
-            }}
+            {{ resolution?.message ?? t('share.errors.generic') }}
           </p>
           <v-btn color="primary" variant="text" @click="restart">
             {{ t('share.actions.retry') }}
@@ -70,7 +68,7 @@
           <ShareCandidateList
             v-if="hasMultipleCandidates"
             :candidates="resolution?.candidates ?? []"
-            :selected-product-id="selectedCandidate?.productId ?? null"
+            :selected-product-id="selectedCandidate?.productId"
             class="mb-4"
             @select="handleCandidateSelect"
           />
@@ -154,7 +152,7 @@ const hasMultipleCandidates = computed(
 const contextLabel = computed(() =>
   hasMultipleCandidates.value
     ? t('share.selection.context', {
-        count: resolution.value?.candidates.length ?? 0,
+        count: resolution.value?.candidates?.length ?? 0,
       })
     : t('share.result.context')
 )
@@ -231,10 +229,15 @@ watch(
         props: { originUrl: resolution.value?.originUrl },
       })
     }
+  }
+)
 
-    if (newStatus === 'ERROR') {
+watch(
+  () => isErrored.value,
+  errored => {
+    if (errored) {
       trackEvent('share-resolution-error', {
-        props: { originUrl: resolution.value?.originUrl },
+        props: { originUrl: resolution.value?.originUrl ?? sharedUrl.value },
       })
     }
   }
@@ -249,12 +252,12 @@ watch(
     }
 
     if (candidates.length === 1) {
-      selectedCandidate.value = candidates[0]
+      selectedCandidate.value = candidates[0] ?? null
       return
     }
 
     if (!mobile.value && !selectedCandidate.value) {
-      selectedCandidate.value = candidates[0]
+      selectedCandidate.value = candidates[0] ?? null
     }
   }
 )
@@ -281,7 +284,7 @@ useSeoMeta({
 function extractQueryParam(param: string): string | undefined {
   const rawValue = route.query[param]
   if (Array.isArray(rawValue)) {
-    return rawValue[0]
+    return rawValue[0] ?? undefined
   }
   return typeof rawValue === 'string' ? rawValue : undefined
 }

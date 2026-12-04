@@ -1,5 +1,5 @@
 {
-  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29; path = /<verticalHomeUrl>/<names.url.fr>.",
+  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29 (freezer on 2026-12-04), slugs checked against names.url.fr on 2026-12-04; path = /<verticalHomeUrl>/<names.url.fr>.",
   "pages": [
     {
       "vertical": "air-conditioner",
@@ -48,6 +48,30 @@
     {
       "vertical": "dishwasher",
       "path": "/lave-vaisselles/8059019063560-lave-vaisselles-candy-cf6c4f0w"
+    },
+    {
+      "vertical": "freezer",
+      "path": "/congelateurs/3541362505033-cco300bd"
+    },
+    {
+      "vertical": "freezer",
+      "path": "/congelateurs/8690842605895-beko-bfna247e40sn"
+    },
+    {
+      "vertical": "freezer",
+      "path": "/congelateurs/6930265340983-h4f226weh1"
+    },
+    {
+      "vertical": "freezer",
+      "path": "/congelateurs/6930265323214-hce301e"
+    },
+    {
+      "vertical": "freezer",
+      "path": "/congelateurs/6921727069375-congelateur-hisense-ft500n4aie"
+    },
+    {
+      "vertical": "freezer",
+      "path": "/congelateurs/3700410365238-telefunken-tkc197bie"
     },
     {
       "vertical": "oven",

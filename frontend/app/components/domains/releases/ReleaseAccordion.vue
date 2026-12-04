@@ -136,12 +136,17 @@ watch(
   { immediate: true }
 )
 
-const formatPublishedDate = (isoDate: string): string => {
+const formatPublishedDate = (isoDate: string | null): string => {
+  if (!isoDate) {
+    return ''
+  }
+
   try {
     const parsed = new Date(isoDate)
 
     return new Intl.DateTimeFormat(locale.value, {
       dateStyle: 'medium',
+      timeZone: 'UTC',
     }).format(parsed)
   } catch {
     return isoDate

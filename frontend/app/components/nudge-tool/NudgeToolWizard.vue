@@ -282,7 +282,7 @@ import type {
   FilterRequestDto,
   NudgeToolConfigDto,
   NudgeToolSubsetGroupDto,
-  ProductDto,
+  ProductCardDto,
   ProductCardSearchResponseDto,
   VerticalConfigDto,
   VerticalSubsetDto,
@@ -301,7 +301,7 @@ import type { ProductConditionSelection } from '~/utils/_nudge-tool-filters'
 import { buildFilterRequestFromSubsets } from '~/utils/_subset-to-filters'
 
 const props = defineProps<{
-  verticals?: VerticalConfigDto[]
+  verticals?: readonly DeepReadonly<VerticalConfigDto>[]
   initialFilters?: FilterRequestDto
   initialCategoryId?: string | null
   initialSubsets?: string[]
@@ -332,7 +332,7 @@ const condition = ref<ProductConditionSelection>([])
 const selectedScores = ref<string[]>([])
 const activeSubsetIds = ref<string[]>(props.initialSubsets ?? [])
 const baseFilters = ref<Filter[]>(props.initialFilters?.filters ?? [])
-const recommendations = ref<ProductDto[]>([])
+const recommendations = ref<ProductCardDto[]>([])
 const totalMatches = ref(0)
 const loading = ref(false)
 const animatedMatches = ref(0)

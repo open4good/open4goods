@@ -21,7 +21,7 @@ import SectionReveal from '~/components/shared/ui/SectionReveal.vue'
 import type {
   CategorySuggestionItem,
   ProductSuggestionItem,
-} from '~/components/search/SearchSuggestField.vue'
+} from '~/types/search-suggest'
 import { useCategories } from '~/composables/categories/useCategories'
 import { useBlog } from '~/composables/blog/useBlog'
 import { useParallaxConfig } from '~/composables/useParallaxConfig'
@@ -139,24 +139,24 @@ const openDataMillions = computed(() => {
     typeof isbnCount !== 'number' ||
     !Number.isFinite(isbnCount)
   ) {
-    return null
+    return undefined
   }
   const totalCount = gtinCount + isbnCount
 
   if (totalCount <= 0) {
-    return null
+    return undefined
   }
 
   const roundedMillions = Math.round(totalCount / 1_000_000)
 
-  return roundedMillions > 0 ? roundedMillions : null
+  return roundedMillions > 0 ? roundedMillions : undefined
 })
 
 const impactScoreProductsCount = computed(() => {
   const count = categoriesStats.value?.impactScoreProductsCount
 
   if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) {
-    return null
+    return undefined
   }
 
   return count
@@ -166,7 +166,7 @@ const impactScoreCategoriesCount = computed(() => {
   const detailedStats = categoriesStats.value?.detailedStats
 
   if (!detailedStats) {
-    return null
+    return undefined
   }
 
   const count = Object.values(detailedStats).filter(
@@ -180,17 +180,7 @@ const productsWithoutVerticalCount = computed(() => {
   const count = categoriesStats.value?.productsWithoutVerticalCount
 
   if (typeof count !== 'number' || !Number.isFinite(count) || count <= 0) {
-    return null
-  }
-
-  return count
-})
-
-const reviewedProductsCount = computed(() => {
-  const count = categoriesStats.value?.reviewedProductsCount
-
-  if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) {
-    return null
+    return undefined
   }
 
   return count
@@ -200,7 +190,7 @@ const productsCount = computed(() => {
   const count = categoriesStats.value?.productsCountSum
 
   if (typeof count !== 'number' || !Number.isFinite(count) || count <= 0) {
-    return null
+    return undefined
   }
 
   return count
@@ -215,10 +205,8 @@ const categoriesCount = computed(() => {
 
   const fallbackCount = categoriesStats.value?.enabledVerticalConfigs ?? 0
 
-  return fallbackCount > 0 ? fallbackCount : null
+  return fallbackCount > 0 ? fallbackCount : undefined
 })
-
-const aiSummaryRemainingCredits = computed(() => null)
 
 const parallaxConfig = useParallaxConfig()
 const resolveParallaxAssets = () =>
@@ -265,8 +253,8 @@ const parallaxBackgrounds = computed<
 
 const aplatSuffixes = ['left', 'center', 'right']
 
-const getRandomSuffix = () =>
-  aplatSuffixes[Math.floor(Math.random() * aplatSuffixes.length)]
+const getRandomSuffix = (): string =>
+  aplatSuffixes[Math.floor(Math.random() * aplatSuffixes.length)] ?? 'center'
 
 const essentialsAplatSuffix = useState('home-aplat-essentials', getRandomSuffix)
 const blogAplatSuffix = useState('home-aplat-blog', getRandomSuffix)
@@ -414,7 +402,6 @@ const canonicalUrl = computed(() =>
   ).toString()
 )
 
-
 const siteName = computed(() => String(t('siteIdentity.siteName')))
 const logoUrl = computed(() =>
   new URL('/nudger-icon-512x512.png', requestURL.origin).toString()
@@ -491,10 +478,11 @@ const blogListItems = computed<HomeBlogItem[]>(() => {
     const title = toTrimmedString(article.title)
     const summary = sanitizeBlogSummary(article.summary)
     const image =
-      typeof article.image === 'string' ? article.image.trim() : null
+      typeof article.image === 'string' ? article.image.trim() : undefined
 
     return {
       ...article,
+      category: article.category ? [...article.category] : undefined,
       title,
       summary,
       image,
@@ -681,9 +669,7 @@ useSeoMeta({
 })
 
 useHead(() => ({
-  link: [
-    { rel: 'canonical', href: canonicalUrl.value },
-  ],
+  link: [{ rel: 'canonical', href: canonicalUrl.value }],
   script: [
     {
       key: 'home-organization-jsonld',
@@ -731,8 +717,6 @@ useHead(() => ({
             :impact-score-products-count="impactScoreProductsCount"
             :impact-score-categories-count="impactScoreCategoriesCount"
             :products-without-vertical-count="productsWithoutVerticalCount"
-            :reviewed-products-count="reviewedProductsCount"
-            :ai-summary-remaining-credits="aiSummaryRemainingCredits"
             :should-reduce-motion="shouldReduceMotion"
             hero-background-i18n-key="hero.background"
             @submit="handleSearchSubmit"
@@ -805,8 +789,6 @@ useHead(() => ({
                   :products-without-vertical-count="
                     productsWithoutVerticalCount
                   "
-                  :reviewed-products-count="reviewedProductsCount"
-                  :ai-summary-remaining-credits="aiSummaryRemainingCredits"
                   variant="section"
                 />
               </div>

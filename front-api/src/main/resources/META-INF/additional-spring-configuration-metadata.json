@@ -335,6 +335,20 @@
       "defaultValue": "2s"
     },
     {
+      "name": "front.brands.enabled",
+      "type": "java.lang.Boolean",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.BrandsProperties",
+      "description": "Feature flag of the /brands endpoints (brand pages, GOU-3433). When false, GET /brands and GET /brands/{slug} answer 404.",
+      "defaultValue": false
+    },
+    {
+      "name": "front.brands.score-cache-ttl",
+      "type": "java.time.Duration",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.BrandsProperties",
+      "description": "How long the brand scores of a vertical (mean ImpactScore per brand, rank) are reused before the next Elasticsearch aggregation.",
+      "defaultValue": "6h"
+    },
+    {
       "name": "front.opendata.manifest-cache-ttl",
       "type": "java.time.Duration",
       "description": "How long a read of the open data manifest, successful or not, is reused before the next read (the manifests are served with max-age=300).",

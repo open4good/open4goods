@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'vue/server-renderer'
 import { createSSRApp, h } from 'vue'
+import type { ProductFactualSummaryDto } from '~~/shared/api-client'
 
 import ProductFactualSummary from './ProductFactualSummary.vue'
 
-const render = (summary: unknown) =>
+const render = (summary: ProductFactualSummaryDto | null) =>
   renderToString(
     createSSRApp({
       render: () => h(ProductFactualSummary, { summary }),

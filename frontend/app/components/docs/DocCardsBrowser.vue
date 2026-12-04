@@ -311,6 +311,8 @@ const getRelativePath = (path: string) =>
 <style scoped>
 .docs-cards {
   display: grid;
+  /* Narrow screens: long tags and paths must wrap instead of widening the page (GOU-3463). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 
@@ -322,6 +324,7 @@ const getRelativePath = (path: string) =>
 
 .docs-cards__group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -338,6 +341,13 @@ const getRelativePath = (path: string) =>
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  white-space: normal;
+}
+
+.docs-cards__card-title > span,
+.docs-cards__path {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .docs-cards__description {

@@ -9,8 +9,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -35,8 +40,15 @@ import ch.qos.logback.classic.Level;
 
 class EprelCompletionServiceTest {
 
+    /** Batch of 2026-12-02 at 13:00, Europe/Paris. */
+    private static final Instant NOW = Instant.parse("2026-12-02T12:00:00Z");
+    private static final long BATCH_DAY = LocalDate.of(2026, 12, 2).toEpochDay();
+    private static final long HOUR_MS = 3600L * 1000;
+    private static final long MINUTE_MS = 60L * 1000;
+
     private EprelCompletionService service;
     private EprelSearchService eprelSearchService;
+    private ApiProperties apiProperties;
     private VerticalConfig vertical;
     private Product product;
 
@@ -46,7 +58,7 @@ class EprelCompletionServiceTest {
     void setUp() {
         VerticalsConfigService verticalConfigService = Mockito.mock(VerticalsConfigService.class);
         ProductRepository productRepository = Mockito.mock(ProductRepository.class);
-        ApiProperties apiProperties = Mockito.mock(ApiProperties.class);
+        apiProperties = Mockito.mock(ApiProperties.class);
         eprelSearchService = Mockito.mock(EprelSearchService.class);
         AggregationFacadeService aggregationFacadeService = Mockito.mock(AggregationFacadeService.class);
         StandardAggregator aggregator = Mockito.mock(StandardAggregator.class);
@@ -55,11 +67,12 @@ class EprelCompletionServiceTest {
         when(apiProperties.aggLogLevel()).thenReturn(Level.INFO);
         when(apiProperties.getEprelRefreshDays()).thenReturn(1);
         when(apiProperties.getEprelMissRefreshDays()).thenReturn(7);
+        when(apiProperties.getEprelRefreshMarginHours()).thenReturn(2);
         when(apiProperties.getEprelMatching()).thenReturn(matchingProperties);
         when(aggregationFacadeService.getStandardAggregator()).thenReturn(aggregator);
 
         service = new EprelCompletionService(verticalConfigService, productRepository, apiProperties,
-                eprelSearchService, aggregationFacadeService);
+                eprelSearchService, aggregationFacadeService, Clock.fixed(NOW, ZoneId.of("Europe/Paris")));
         vertical = new VerticalConfig();
         vertical.setEprelGroupNames(List.of("TELEVISION"));
         product = new Product(123L);
@@ -313,7 +326,7 @@ class EprelCompletionServiceTest {
     void shouldProcessReturnsFalseWhenCompletedWithinRefreshWindow()
     {
         product.setEprelDatas(new EprelProduct());
-        product.getDatasourceCodes().put(EprelCompletionService.EPREL_DS_NAME, System.currentTimeMillis());
+        product.getDatasourceCodes().put(EprelCompletionService.EPREL_DS_NAME, NOW.toEpochMilli());
         assertThat(service.shouldProcess(vertical, product)).isFalse();
     }
 
@@ -420,9 +433,106 @@ class EprelCompletionServiceTest {
         assertThat(service.shouldProcess(vertical, product)).isTrue();
     }
 
+    /**
+     * GOU-3421: a product searched by yesterday's batch at 13:05 is 23 h 55 old at today's batch; without the margin
+     * it waited one more day.
+     */
+    @Test
+    void matchedProductIsRefreshedEveryDayWithTheMarginWhenRefreshDaysIsOne()
+    {
+        matched(product, hoursAgo(23, 55));
+
+        assertThat(service.shouldProcess(vertical, product)).isTrue();
+
+        matched(product, hoursAgo(21, 55));
+
+        assertThat(service.shouldProcess(vertical, product)).isFalse();
+    }
+
+    /** GOU-3421: with a 2-day refresh, a matched product 23 h 55 old is searched again on its own day only. */
+    @Test
+    void matchedProductIsRefreshedOnItsOwnDayWhenRefreshDaysIsTwo()
+    {
+        when(apiProperties.getEprelRefreshDays()).thenReturn(2);
+        long ofTheDay = 3_000_000_000_000L;
+        while (Math.floorMod(BATCH_DAY + Math.floorMod(Long.hashCode(ofTheDay), 2), 2) != 0) {
+            ofTheDay++;
+        }
+
+        Product dueToday = matched(new Product(ofTheDay), hoursAgo(23, 55));
+        Product dueTomorrow = matched(new Product(ofTheDay + 1), hoursAgo(23, 55));
+
+        assertThat(service.shouldProcess(vertical, dueToday)).isTrue();
+        assertThat(service.shouldProcess(vertical, dueTomorrow)).isFalse();
+
+        // Below (N - 1) days less the margin, not even on its own day.
+        matched(dueToday, hoursAgo(21, 55));
+        assertThat(service.shouldProcess(vertical, dueToday)).isFalse();
+    }
+
+    /** GOU-3421: after N days less the margin, a matched product is searched again whatever its day. */
+    @Test
+    void matchedProductIsRefreshedAfterTheFullWindowWhateverItsDay()
+    {
+        when(apiProperties.getEprelRefreshDays()).thenReturn(2);
+
+        for (long id = 3_000_000_000_000L; id < 3_000_000_000_010L; id++) {
+            Product matchedProduct = matched(new Product(id), hoursAgo(47, 55));
+            assertThat(service.shouldProcess(vertical, matchedProduct)).as("product %s", id).isTrue();
+        }
+    }
+
+    /** GOU-3421: with a 2-day refresh, the matched products are spread about evenly over the two days. */
+    @Test
+    void matchedProductsAreSpreadOverTheRefreshDays()
+    {
+        when(apiProperties.getEprelRefreshDays()).thenReturn(2);
+        Random random = new Random(3421);
+
+        int refreshed = 0;
+        for (int i = 0; i < 1_000; i++) {
+            long gtin = 1_000_000_000_000L + (long) (random.nextDouble() * 9_000_000_000_000L);
+            if (service.shouldProcess(vertical, matched(new Product(gtin), hoursAgo(23, 55)))) {
+                refreshed++;
+            }
+        }
+
+        assertThat(refreshed).isBetween(430, 570);
+    }
+
+    /** GOU-3421: the margin applies to the miss window too, a weekly search no longer waits 8 days. */
+    @Test
+    void unmatchedProductIsSearchedAgainWithTheMarginAfterMissWindow()
+    {
+        long age = NOW.toEpochMilli() - (6 * 24 + 23) * HOUR_MS;
+        product.getDatasourceCodes().put(EprelCompletionService.EPREL_DS_NAME, age);
+        product.getDatasourceCodes().put(EprelCompletionService.EPREL_SEARCH_SIGNATURE_CODE,
+                service.searchSignature(vertical, product));
+
+        assertThat(service.shouldProcess(vertical, product)).isTrue();
+
+        product.getDatasourceCodes().put(EprelCompletionService.EPREL_DS_NAME, hoursAgo(23, 55));
+        assertThat(service.shouldProcess(vertical, product)).isFalse();
+
+        product.getAkaModels().add("MODEL-A1-NEW");
+        assertThat(service.shouldProcess(vertical, product)).isTrue();
+    }
+
+    private static Product matched(Product matchedProduct, long lastSearch)
+    {
+        matchedProduct.setEprelDatas(new EprelProduct());
+        matchedProduct.getDatasourceCodes().put(EprelCompletionService.EPREL_DS_NAME, lastSearch);
+        return matchedProduct;
+    }
+
+    private static long hoursAgo(int hours, int minutes)
+    {
+        return NOW.toEpochMilli() - hours * HOUR_MS - minutes * MINUTE_MS;
+    }
+
     private static long daysAgo(int days)
     {
-        return System.currentTimeMillis() - days * 24L * 3600 * 1000;
+        return NOW.toEpochMilli() - days * 24L * HOUR_MS;
     }
 
     /**

@@ -11,9 +11,10 @@ import enUS from '../../../../i18n/locales/en-US.json'
 describe('ProductImpactSubscoreExplanation', () => {
   const i18n = createI18n({
     legacy: false,
-    locale: 'en-US',
+    locale: 'fr-FR',
+    // The app ships fr-FR only: the English labels are fed to that locale.
     messages: {
-      'en-US': enUS,
+      'fr-FR': enUS,
     },
   })
 
@@ -143,7 +144,7 @@ describe('ProductImpactSubscoreExplanation', () => {
 
     // Check for the updated text structure
     const text = wrapper.text()
-    expect(text).toContain('the average reaches 2.5')
+    expect(text).toContain('the average reaches 2,5')
   })
 
   it('displays the product score on 20 scale using the provided on20 value', () => {
@@ -154,7 +155,7 @@ describe('ProductImpactSubscoreExplanation', () => {
 
     const text = wrapper.text()
     // Product on 20 is 14
-    expect(text).toContain('Test Brand Test Model posts a test score of 3.5')
+    expect(text).toContain('Test Brand Test Model posts a test score of 3,5')
     expect(text).toContain('converts to 14/20')
   })
 
@@ -208,7 +209,7 @@ describe('ProductImpactSubscoreExplanation', () => {
     })
 
     const text = wrapper.text()
-    expect(text).toContain('2.5kg') // Average with unit
+    expect(text).toContain('2,5kg') // Average with unit
     expect(text).toContain('5kg') // Max with unit
   })
 
@@ -228,7 +229,7 @@ describe('ProductImpactSubscoreExplanation', () => {
     })
 
     const text = wrapper.text()
-    expect(text).toContain('Standard deviation (1.5W)')
+    expect(text).toContain('Standard deviation (1,5W)')
   })
 
   it('shows the highest real value as the first position', () => {
@@ -288,7 +289,7 @@ describe('ProductImpactSubscoreExplanation', () => {
     const href = wrapper
       .find('.impact-subscore-explanation__method-link')
       .attributes('href')
-    expect(href).toBe(resolveLocalizedRoutePath('impact-score', 'en-US'))
+    expect(href).toBe(resolveLocalizedRoutePath('impact-score', 'fr-FR'))
     expect(href).not.toContain('frigos')
   })
 })

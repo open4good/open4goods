@@ -1,0 +1,40 @@
+package org.open4goods.nudgerfrontapi.config.properties;
+
+import java.time.Duration;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * Brand pages (GOU-3433, lot 1): feature flag of the {@code /brands} endpoints and settings of the brand score per
+ * vertical computed by {@link org.open4goods.nudgerfrontapi.service.BrandScoreService}. The feature is disabled by
+ * default: both endpoints answer 404 until {@link #enabled} is {@code true} (beta first, through
+ * {@code open4goods-config}; production on Goulven's decision).
+ */
+@ConfigurationProperties(prefix = "front.brands")
+public class BrandsProperties {
+
+    /** Feature flag of the {@code /brands} endpoints, {@code false} by default. */
+    private boolean enabled = false;
+
+    /**
+     * How long the brand scores of a vertical are reused before the next Elasticsearch aggregation. The ImpactScore
+     * only changes with the batch: a few hours are enough.
+     */
+    private Duration scoreCacheTtl = Duration.ofHours(6);
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public Duration getScoreCacheTtl() {
+        return scoreCacheTtl;
+    }
+
+    public void setScoreCacheTtl(Duration scoreCacheTtl) {
+        this.scoreCacheTtl = scoreCacheTtl;
+    }
+}

@@ -354,11 +354,22 @@ public class ApiProperties {
 	private int completionConcurrency = 10;
 
 	/**
-	 * Number of days before a product associated with an EPREL record is searched again.
-	 * A product completed within this window is skipped to avoid redundant searches.
+	 * Number of days before a product associated with an EPREL record is searched again (GOU-3421).
+	 * The local EPREL index is reloaded every 2 days ({@code EprelCatalogueScheduler}), so a daily refresh brings
+	 * nothing more. Above 1 day, the refreshes are spread over the days by product: a product is searched again
+	 * from {@code (N - 1)} days on its own day, and after {@code N} days in any case, both thresholds less
+	 * {@link #eprelRefreshMarginHours}.
 	 */
 	@Min(1)
-	private int eprelRefreshDays = 1;
+	private int eprelRefreshDays = 2;
+
+	/**
+	 * Hours subtracted from the EPREL refresh thresholds ({@link #eprelRefreshDays}, {@link #eprelMissRefreshDays}),
+	 * so that a daily batch started at a fixed hour does not skip a run: a product searched at 13:05 is otherwise
+	 * 23 h 59 old at the next batch and waits one more day (GOU-3421).
+	 */
+	@Min(0)
+	private int eprelRefreshMarginHours = 2;
 
 	/**
 	 * Number of days before a product that got no EPREL association is searched again, as long as its GTIN and
@@ -507,6 +518,14 @@ public class ApiProperties {
 
 	public void setEprelRefreshDays(int eprelRefreshDays) {
 		this.eprelRefreshDays = eprelRefreshDays;
+	}
+
+	public int getEprelRefreshMarginHours() {
+		return eprelRefreshMarginHours;
+	}
+
+	public void setEprelRefreshMarginHours(int eprelRefreshMarginHours) {
+		this.eprelRefreshMarginHours = eprelRefreshMarginHours;
 	}
 
 	public int getEprelMissRefreshDays() {

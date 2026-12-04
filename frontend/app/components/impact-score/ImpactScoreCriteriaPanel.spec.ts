@@ -8,7 +8,10 @@ import ImpactScoreCriteriaPanel from './ImpactScoreCriteriaPanel.vue'
 const criteria = ref<Record<string, unknown[]>>({})
 const loadAllCriteria = vi.fn(async () => {
   criteria.value = {
-    tv: [{ key: 'WARRANTY', name: 'Garantie', utility: 'Durée', icon: null }],
+    tv: [
+      { key: 'WARRANTY', name: 'Garantie', utility: 'Durée', icon: null },
+      { key: 'NOISE_LEVEL', name: 'Niveau sonore', utility: '', icon: null },
+    ],
   }
 })
 
@@ -28,7 +31,8 @@ describe('ImpactScoreCriteriaPanel', () => {
   it('renders the criteria in the server-side HTML', async () => {
     const app = createSSRApp(
       defineComponent({
-        render: () => h(Suspense, null, { default: () => h(ImpactScoreCriteriaPanel) }),
+        render: () =>
+          h(Suspense, null, { default: () => h(ImpactScoreCriteriaPanel) }),
       })
     )
 
@@ -39,5 +43,26 @@ describe('ImpactScoreCriteriaPanel', () => {
     expect(loadAllCriteria).toHaveBeenCalled()
     expect(html).toContain('Garantie')
     expect(html).not.toContain('impactScoreCriteriaPanel.empty')
+  })
+  // GOU-3580: a criterion without utility text showed the internal "Utilité à préciser"
+  it('shows no placeholder for a criterion without utility text', async () => {
+    const app = createSSRApp(
+      defineComponent({
+        render: () =>
+          h(Suspense, null, {
+            default: () => h(ImpactScoreCriteriaPanel, { variant: 'cards' }),
+          }),
+      })
+    )
+
+    app.use(createVuetify())
+
+    const html = await renderToString(app)
+
+    expect(html).toContain('Niveau sonore')
+    expect(html).not.toContain('utilityFallback')
+    expect(
+      html.match(/impact-score-criteria-panel__card-utility/g)
+    ).toHaveLength(1)
   })
 })

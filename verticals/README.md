@@ -76,6 +76,25 @@ Decision:
 Only step 4 depends on the order of the map, through the historical rule. The aggregation keeps its EPREL
 fallback: a product whose EPREL group confirms its current vertical keeps it when the vote gives nothing.
 
+"EPREL confirms a vertical" means, everywhere above: the product EPREL group is one of the vertical
+`eprelGroupNames`, and its EPREL `applianceType` (`categorySpecificAttributes`) is not one of the vertical
+`eprelExcludedApplianceTypes` (ignoring case; a product without type is confirmed by its group alone). `freezer`
+shares `refrigeratingappliances2019` with `refrigerator` and excludes `COMBI`: a refrigerator-freezer filed as a
+freezer by one merchant goes to `refrigerator` when a category matches it, and gets no vertical otherwise (GOU-3538).
+
+A vertical can also require an EPREL compartment, with `eprelConfirmingCompartmentTypes`: EPREL confirms it only
+when one of the `compartments[].compartmentType` of the product is in that list (ignoring case);
+`wineStorageAppliance: true` counts as `WINE_STORAGE`, since such an appliance only has wine storage compartments
+(regulation (EU) 2019/2016). A product without compartment data is confirmed by its group alone. Without the
+compartment, the group only *admits* the vertical: step 1 does not keep it, step 2 does not drop it, the excluding
+tokens and the title rule apply, and the votes decide; the aggregation fallback does not keep it either.
+`wine-cooler` requires `WINE_STORAGE` (GOU-3569). Measure of 04/12/2026 on `products-moustik`: 29 of the 476 visible
+wine coolers have no wine storage compartment (28 `PANTRY`, 1 `FRESH_FOOD`). Requiring the compartment outright, so
+that EPREL rejects the product, would have removed the 27 glass-door wine coolers among them (CUVEE, xxSILENCE,
+CAVSxx, PRIMO...); admitting them leaves their categories and titles in charge, and only the cool box MESTIC MCC-25
+(`GLACIERE` category and titles) and the cigar humidor CIG260 (`CIGARE`) leave. Replayed by
+`WineCoolerEprelCompartmentTest` on the 29 products.
+
 The vote reuses the markers of the nature (GOU-2233) without a second list, but not its
 `natureNeutralCategoryFragments`: for the nature, a PC component is not a spare part, whereas for the vote
 `INFORMATIQUE > COMPOSANT - PIECE DETACHEE > ...` is what says the product is not a phone or a fridge.
@@ -305,6 +324,13 @@ refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) 
   `SKINCARE`, `12 V`, `12/24 V`, `12 VOLTS` and `VOITURE`. Mini-bars stay. The EPREL group
   `professionalrefrigeratedstoragecabinets` is no longer loaded: professional storage cabinets fall under Regulation
   2015/1095, and their EPREL confirmation would cancel the commercial refrigeration tokens above (0 indexed product).
+- `refrigerator` also excludes professional refrigeration (GOU-3468): the CHR equipment types (`SALADETTE`, "vitrine",
+  "armoire" or "table" followed by "refrigeree", "positive", "negative", `COMPTOIR INOX`, `SOUBASSEMENT`, `DESSERTE`,
+  `ARRIERE-BAR`), the gastronorm sizes (`GN 1/1`, `GN 2/1`) and, for the titles that name no type, the brands `POLAR`,
+  `COMBISTEEL` and `VIRTUS`. Their CHR categories already vote against the vertical, but a plain "REFRIGERATEUR" row
+  of other merchants outvotes them. "Refrigerateur armoire" and "table top" stay, and so do the mini-bars of CHR brands
+  registered in EPREL under Regulation 2019/2016. Replay of 2026-12-03 on the 4,955 `refrigerator` products of
+  `products-moustik`: 54 leave, none of them a household fridge, none moves to `freezer`.
 
 Replay of 2026-12-01 on the `products-moustik` products of both verticals whose offer names hold one of these words
 (1,820 products; the others cannot match a pattern): 175 of 334 air conditioners and 975 of 1,358 refrigerators (vertical
@@ -321,5 +347,14 @@ mvn --offline -pl verticals -am test -Dtest=TitleExclusionReplayTest -Dsurefire.
 ```
 
 ## Contributing new verticals
+
+The rule above runs only when a product is aggregated: a changed feed fragment, the nightly batch of its
+vertical, or `POST /aggregate/verticals/{vertical}`. An unchanged offer only gets a partial update (price,
+`lastChange`), which never replays the taxonomy. So the products indexed before a new vertical exists do not
+join it by themselves. While the vertical is hidden (`enabled: false`), its nightly batch also loads the
+products without vertical holding one of its `matchingCategories` (`ProductRepository.getUnclassifiedProductsMatchingCategories`)
+and classifies them with the rule above; the others are written back without vertical (GOU-3413). The batch of
+a published vertical still loads its own products only: a category added to a published vertical does not move
+the stock already indexed without vertical.
 
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).

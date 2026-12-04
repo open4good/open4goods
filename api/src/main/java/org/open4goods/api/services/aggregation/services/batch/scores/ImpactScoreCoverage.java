@@ -33,18 +33,24 @@ public final class ImpactScoreCoverage {
 	}
 
 	/**
-	 * Why a product is not rated in V2 (design GOU-1878, 2.2). The threshold is inclusive, within
-	 * {@link #TOLERANCE}.
+	 * Why a product is not rated in V2 (design GOU-1878, 2.2): no real criterion, then fewer real criteria than the
+	 * minimum (GOU-3467), then C below the threshold. The threshold is inclusive, within {@link #TOLERANCE}.
 	 *
 	 * @param realWeight  sum of the weights of the real criteria
 	 * @param totalWeight sum of the weights of the criteria weighted above 0
+	 * @param realCount   number of real criteria
 	 * @param threshold   {@code minRealWeightCoverage}, {@code null} for no threshold
-	 * @return {@code NO_REAL_CRITERIA} when C is 0, {@code LOW_COVERAGE} when C is below the threshold, {@code null}
-	 *         when the product is rated
+	 * @param minCount    {@code minRealCriteriaCount}, {@code null} for no minimum
+	 * @return {@code NO_REAL_CRITERIA} when C is 0, {@code FEW_CRITERIA} when the real criteria are fewer than the
+	 *         minimum, {@code LOW_COVERAGE} when C is below the threshold, {@code null} when the product is rated
 	 */
-	public static ImpactScoreMeta.NotRatedReason notRatedReason(double realWeight, double totalWeight, Double threshold) {
-		if (realWeight <= 0.0 || totalWeight <= 0.0) {
+	public static ImpactScoreMeta.NotRatedReason notRatedReason(double realWeight, double totalWeight, int realCount,
+			Double threshold, Integer minCount) {
+		if (realCount <= 0 || realWeight <= 0.0 || totalWeight <= 0.0) {
 			return ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA;
+		}
+		if (minCount != null && realCount < minCount) {
+			return ImpactScoreMeta.NotRatedReason.FEW_CRITERIA;
 		}
 		if (threshold != null && realWeight / totalWeight < threshold - TOLERANCE) {
 			return ImpactScoreMeta.NotRatedReason.LOW_COVERAGE;
@@ -54,12 +60,12 @@ public final class ImpactScoreCoverage {
 
 	/**
 	 * Why a product would not be rated, from its indexed attributes only: the V2 rule of
-	 * {@link #notRatedReason(double, double, Double)} on the active matrix and threshold, with
+	 * {@link #notRatedReason(double, double, int, Double, Integer)} on the active matrix, threshold and minimum, with
 	 * {@link #criteriaWithValue(Product, VerticalConfig)} as real criteria.
 	 *
 	 * @param product the product, with its indexed attributes
 	 * @param vConf   the vertical configuration
-	 * @return the reason, {@code null} when the product reaches the threshold
+	 * @return the reason, {@code null} when the product reaches the minimum and the threshold
 	 */
 	public static ImpactScoreMeta.NotRatedReason notRatedReasonFromAttributes(Product product, VerticalConfig vConf) {
 		ImpactScoreConfig impactScoreConfig = vConf.getImpactScoreConfig();
@@ -69,6 +75,7 @@ public final class ImpactScoreCoverage {
 		Set<String> real = criteriaWithValue(product, vConf);
 		double totalWeight = 0.0;
 		double realWeight = 0.0;
+		int realCount = 0;
 		for (Map.Entry<String, Double> weight : impactScoreConfig.activeCriteriasPonderation().entrySet()) {
 			if (weight.getValue() == null || weight.getValue() <= 0.0) {
 				continue;
@@ -76,9 +83,11 @@ public final class ImpactScoreCoverage {
 			totalWeight += weight.getValue();
 			if (real.contains(weight.getKey())) {
 				realWeight += weight.getValue();
+				realCount++;
 			}
 		}
-		return notRatedReason(realWeight, totalWeight, impactScoreConfig.minRealWeightCoverage());
+		return notRatedReason(realWeight, totalWeight, realCount, impactScoreConfig.minRealWeightCoverage(),
+				impactScoreConfig.minRealCriteriaCount());
 	}
 
 	/**

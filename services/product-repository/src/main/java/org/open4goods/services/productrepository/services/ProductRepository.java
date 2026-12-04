@@ -776,12 +776,13 @@ public class ProductRepository {
 	}
 
 	/**
-	 * Products holding an impact score of the given methodology version (design section 4.2).
+	 * Products holding an impact score of the given methodology version (design section 4.2): the products a page
+	 * shows as rated. Shared by the sitemap and the brand score of the front-api (GOU-3556).
 	 *
 	 * @param methodologyVersion the vertical's effective ImpactScore methodology version
 	 * @return version 1: a score and no recorded version or version 1; otherwise a score of that version
 	 */
-	static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(int methodologyVersion) {
+	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(int methodologyVersion) {
 	    var versionField = "impactScoreMeta.methodologyVersion";
 	    var sameVersion = co.elastic.clients.elasticsearch._types.query_dsl.Query
 	        .of(q -> q.term(t -> t.field(versionField).value(methodologyVersion)));
@@ -871,8 +872,9 @@ public class ProductRepository {
 	    long lowCoverage = 0;
 	    long noCriteria = 0;
 	    for (var bucket : aggregations.get("reasons").aggregation().getAggregate().sterms().buckets().array()) {
-	        if ("LOW_COVERAGE".equals(bucket.key().stringValue())) {
-	            lowCoverage = bucket.docCount();
+	        if ("LOW_COVERAGE".equals(bucket.key().stringValue()) || "FEW_CRITERIA".equals(bucket.key().stringValue())) {
+	            // Not enough data: too little weight, or too few criteria (GOU-3467)
+	            lowCoverage += bucket.docCount();
 	        } else if ("NO_REAL_CRITERIA".equals(bucket.key().stringValue())) {
 	            noCriteria = bucket.docCount();
 	        }
@@ -2048,6 +2050,52 @@ public class ProductRepository {
 //				});
 
 
+	}
+
+	/**
+	 * Products without vertical holding one of the {@code matchingCategories} of the vertical, whatever its datasource
+	 * (GOU-3413). The batch of a hidden vertical adds them to its products so that its classification sees the stock
+	 * indexed before the vertical existed: an unchanged offer only gets a partial update, which never replays the
+	 * taxonomy. Products of another vertical are left to the batch of that vertical.
+	 *
+	 * <p>Scroll of {@value #CATEGORY_MATCH_SCROLL_PAGE_SIZE} products per request, kept alive
+	 * {@link #CATEGORY_MATCH_SCROLL_KEEP_ALIVE} between two requests. Close the stream to release the scroll.
+	 *
+	 * @param v the vertical
+	 * @return the products, streamed; empty when the vertical has no matching category
+	 */
+	public Stream<Product> getUnclassifiedProductsMatchingCategories(VerticalConfig v) {
+		co.elastic.clients.elasticsearch._types.query_dsl.Query query = unclassifiedMatchingCategoriesQuery(v);
+		if (query == null) {
+			return Stream.empty();
+		}
+		NativeQuery nativeQuery = new NativeQueryBuilder().withQuery(query)
+				.withPageable(PageRequest.of(0, CATEGORY_MATCH_SCROLL_PAGE_SIZE))
+				.withScrollTime(CATEGORY_MATCH_SCROLL_KEEP_ALIVE)
+				.build();
+		var iterator = getElasticsearchOperations().searchForStream(nativeQuery, Product.class, CURRENT_INDEX);
+		return iterator.stream().onClose(iterator::close).map(SearchHit::getContent);
+	}
+
+	/**
+	 * @param v the vertical
+	 * @return products without vertical whose {@code datasourceCategories} hold one of the matching categories of
+	 *         the vertical, or {@code null} when it has none
+	 */
+	static co.elastic.clients.elasticsearch._types.query_dsl.Query unclassifiedMatchingCategoriesQuery(VerticalConfig v) {
+		List<co.elastic.clients.elasticsearch._types.FieldValue> categories = v.getMatchingCategories().values().stream()
+				.filter(Objects::nonNull)
+				.flatMap(Collection::stream)
+				.filter(Objects::nonNull)
+				.distinct()
+				.map(co.elastic.clients.elasticsearch._types.FieldValue::of)
+				.toList();
+		if (categories.isEmpty()) {
+			return null;
+		}
+		return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+				.filter(f -> f.terms(t -> t.field("datasourceCategories").terms(terms -> terms.value(categories))))
+				.mustNot(m -> m.exists(e -> e.field("vertical")))));
 	}
 
 	/**

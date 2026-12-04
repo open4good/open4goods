@@ -54,7 +54,7 @@ const buildProduct = (gtin: number): ProductDto => ({
     occasionHistory: { entries: [] },
     newMerchantHistory: [],
     occasionMerchantHistory: [],
-    newTrend: { trend: 'DOWN' },
+    newTrend: { trend: 'PRICE_DECREASE' },
   },
 })
 
@@ -77,7 +77,7 @@ describe('slimSearchProduct', () => {
     expect(slim.offers?.offersCount).toBe(2)
     expect(slim.offers?.bestPrice?.price).toBe(1404.57)
     expect(slim.offers?.offersByCondition?.NEW).toHaveLength(2)
-    expect(slim.offers?.newTrend).toEqual({ trend: 'DOWN' })
+    expect(slim.offers?.newTrend).toEqual({ trend: 'PRICE_DECREASE' })
   })
 
   it('drops the heavy fields no result card reads', () => {

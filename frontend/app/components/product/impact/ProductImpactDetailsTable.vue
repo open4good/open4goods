@@ -169,7 +169,8 @@
         <tr class="impact-details__expanded-row">
           <td :colspan="columns.length" class="pa-4 bg-surface-light">
             <ProductImpactSubscoreCard
-              :score="item"
+              v-if="item.score"
+              :score="item.score"
               :product-name="productName"
               :product-brand="productBrand"
               :product-model="productModel"
@@ -242,6 +243,8 @@ type TableRow = {
   rowType: 'aggregate' | 'subscore' | 'standalone'
   parentId?: string
   notFilled?: boolean
+  /** Source score, set on score rows (aggregate rows have none). */
+  score?: DetailedScore
 }
 
 const resolveScoreValue = (score: ScoreView | null): number | null => {
@@ -369,6 +372,7 @@ const buildTableRow = (
   virtual: score.virtual,
   rowType,
   parentId,
+  score,
 })
 
 const resolveAverage = (values: number[]) =>

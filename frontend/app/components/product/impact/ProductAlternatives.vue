@@ -1,9 +1,6 @@
 <template>
   <article class="product-alternatives">
-    <ProductSectionHeader
-      :title="t('product.impact.alternatives.title')"
-      :subtitle="t('product.impact.alternatives.subtitle', subtitleParams)"
-    />
+    <ProductSectionHeader :title="heading.title" :subtitle="heading.subtitle" />
 
     <div v-if="filterDefinitions.length" class="product-alternatives__filters">
       <div class="product-alternatives__chips">
@@ -90,6 +87,7 @@ import { mdiCheck, mdiEmoticonHappyOutline } from '@mdi/js'
 import type {
   AttributeConfigDto,
   Filter,
+  ProductCardDto,
   ProductDto,
   ProductCardSearchResponseDto,
 } from '~~/shared/api-client'
@@ -222,13 +220,18 @@ const ecoscoreAbsoluteValue = computed<number | null>(() => {
   return null
 })
 
+// Price reference: the best new offer of the product (GOU-3462). The best
+// price may be a used offer, far below the new one: filtering on it would
+// mostly relax the price filter. Without a new offer there is no price chip.
 const priceValue = computed<number | null>(() => {
-  const price = props.product?.offers?.bestPrice?.price
-  return typeof price === 'number' && Number.isFinite(price) ? price : null
+  const price = props.product?.offers?.bestNewOffer?.price
+  return typeof price === 'number' && Number.isFinite(price) && price > 0
+    ? price
+    : null
 })
 
 const priceCurrency = computed(
-  () => props.product?.offers?.bestPrice?.currency ?? null
+  () => props.product?.offers?.bestNewOffer?.currency ?? null
 )
 
 const toNumeric = (value: unknown): number | null => {
@@ -287,10 +290,7 @@ const resolveAttributeMapping = (
       return `attributes.indexed.${key}.numericValue`
     }
 
-    if (
-      config?.filteringType === 'BOOLEAN' ||
-      typeof indexed.booleanValue === 'boolean'
-    ) {
+    if (config?.filteringType === 'BOOLEAN') {
       return `attributes.indexed.${key}.booleanValue`
     }
 
@@ -500,6 +500,29 @@ const displayedFilterKeys = computed<Set<string>>(() => {
 
 const isFilterActive = (key: string) => displayedFilterKeys.value.has(key)
 
+// The heading describes the filters actually applied: once the price (or the
+// ImpactScore) filter is relaxed, the section no longer claims "cheaper" (or
+// "better rated") for products that may not be (GOU-3462).
+const heading = computed(() => {
+  const keys = displayedFilterKeys.value
+  const cheaper = keys.has('price')
+  const better = keys.has('ecoscore')
+  if (cheaper && better) {
+    return {
+      title: t('product.impact.alternatives.title'),
+      subtitle: t(
+        'product.impact.alternatives.subtitle',
+        props.subtitleParams ?? {}
+      ),
+    }
+  }
+  const variant = better ? 'better' : cheaper ? 'cheaper' : 'category'
+  return {
+    title: t(`product.impact.alternatives.titles.${variant}`),
+    subtitle: t(`product.impact.alternatives.subtitles.${variant}`),
+  }
+})
+
 const toggleFilter = (key: string) => {
   const definition = filterDefinitionMap.value.get(key)
   if (!definition || definition.disabled) {
@@ -522,7 +545,7 @@ const activeClauses = computed<Filter[]>(() => {
     .map(key => filterDefinitionMap.value.get(key))
     .filter(
       (definition): definition is AlternativeFilterDefinition =>
-        Boolean(definition) && !definition.disabled
+        definition != null && !definition.disabled
     )
     .map(definition => definition.resolveClause())
     .filter((clause): clause is Filter => clause != null)
@@ -591,7 +614,7 @@ watch(
 )
 
 type AlternativesResult = {
-  products: ProductDto[]
+  products: ProductCardDto[]
   errorMessage: string | null
   // Filter keys of the request that produced `products` (null: not searched).
   appliedKeys: string[] | null
@@ -605,7 +628,7 @@ const resolveClausesFor = (keys: string[]): Filter[] =>
     .map(key => filterDefinitionMap.value.get(key))
     .filter(
       (definition): definition is AlternativeFilterDefinition =>
-        Boolean(definition) && !definition.disabled
+        definition != null && !definition.disabled
     )
     .map(definition => definition.resolveClause())
     .filter((clause): clause is Filter => clause != null)
@@ -634,7 +657,7 @@ const buildRelaxationSteps = (keys: string[]): string[][] => {
 const searchAlternatives = async (
   keys: string[],
   signal?: AbortSignal
-): Promise<ProductDto[]> => {
+): Promise<ProductCardDto[]> => {
   const clauses = resolveClausesFor(keys)
   const response = await csrfFetch<ProductCardSearchResponseDto>(
     '/api/products/cards',

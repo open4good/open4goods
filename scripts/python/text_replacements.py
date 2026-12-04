@@ -43,6 +43,9 @@ EXCLUDED_FILES = {
     Path("frontend/config/lint-forbidden.json"),
     # Real Elasticsearch categories kept byte for byte: an en dash row matches refrigerator.yml (GOU-2317).
     Path("verticals/src/test/resources/category-vote/real-categories-2026-11-16.json"),
+    # Real Elasticsearch offer names and categories of the wine coolers replayed by WineCoolerEprelCompartmentTest
+    # (GOU-3569), kept as indexed.
+    Path("verticals/src/test/resources/wine-cooler/eprel-without-wine-storage-2026-12-04.json"),
 }
 
 # Generated content committed by CI (release notes built from PR titles), and front-api answers

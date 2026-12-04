@@ -20,7 +20,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { EChartsOption } from 'echarts'
+import type { BarSeriesOption, EChartsOption } from 'echarts'
 import type { DistributionBucket } from './impact-types'
 import { ensureECharts } from '~/utils/echarts-loader'
 
@@ -94,7 +94,7 @@ const parseBucketRange = (label: string): BucketRange | null => {
   const rangeMatch = trimmed.match(
     /(-?\d+(?:[.,]\d+)?)\s*[-–—]\s*(-?\d+(?:[.,]\d+)?)/
   )
-  if (rangeMatch) {
+  if (rangeMatch?.[1] && rangeMatch[2]) {
     const min = parseNumber(rangeMatch[1])
     const max = parseNumber(rangeMatch[2])
     if (min != null && max != null) {
@@ -304,7 +304,7 @@ const chartOption = computed<EChartsOption | null>(() => {
     tooltipParams: Record<string, string>,
     labelText: string,
     labelColor: string
-  ) => {
+  ): BarSeriesOption | null => {
     if (index == null) {
       return null
     }

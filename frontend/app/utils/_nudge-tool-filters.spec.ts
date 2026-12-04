@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Filter } from '~~/shared/api-client'
+import type { Filter, FilterGroup } from '~~/shared/api-client'
 
 import {
   buildConditionFilter,
@@ -52,6 +52,17 @@ describe('nudge tool filters', () => {
     ])
   })
 
+  it('ignores a selected score that the vertical does not expose', () => {
+    const filters = buildScoreFilters(
+      [{ scoreName: 'REPAIRABILITY', scoreMinValue: 6 }],
+      ['UNKNOWN_SCORE', 'REPAIRABILITY']
+    )
+
+    expect(filters).toEqual([
+      { field: 'scores.REPAIRABILITY.value', operator: 'range', min: 6 },
+    ])
+  })
+
   it('merges base, condition, score and subset filters without duplicates', () => {
     const baseFilters: Filter[] = [
       {
@@ -68,7 +79,7 @@ describe('nudge tool filters', () => {
     const scoreFilters: Filter[] = [
       { field: 'scores.IMPACT.value', operator: 'range', min: 50 },
     ]
-    const subsetFilters = [
+    const subsetFilters: FilterGroup[] = [
       {
         must: [
           { field: 'attributes.indexed.SIZE', operator: 'range', max: 40 },

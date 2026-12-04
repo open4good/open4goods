@@ -147,6 +147,7 @@
 </template>
 
 <script setup lang="ts">
+import type { DeepReadonly } from 'vue'
 import type { VForm } from 'vuetify/components'
 import type {
   QuestionSummaryDto,
@@ -166,7 +167,7 @@ const SIMILAR_DEBOUNCE_MS = 400
 
 const props = withDefaults(
   defineProps<{
-    verticals?: VerticalConfigDto[]
+    verticals?: readonly DeepReadonly<VerticalConfigDto>[]
     initialVerticalId?: string
     initialQuestion?: string
     source?: QuestionEntryPoint

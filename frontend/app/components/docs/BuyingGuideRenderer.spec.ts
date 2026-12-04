@@ -217,6 +217,15 @@ describe('BuyingGuideRenderer', () => {
     expect(content.html()).not.toContain('section-reveal__content--hidden')
   })
 
+  // GOU-3580: the hero v-img kept its <img> hidden after hydration (empty frame)
+  it('renders the hero image as a visible native image', async () => {
+    const wrapper = await mountRenderer()
+
+    const image = wrapper.get('img.buying-guide__hero-image')
+    expect(image.attributes('src')).toBe('/guide.jpg')
+    expect(image.attributes('style') ?? '').not.toContain('display: none')
+  })
+
   it('renders a single H1 (the page title) and keeps embeds', async () => {
     const wrapper = await mountRenderer()
 

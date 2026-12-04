@@ -7,7 +7,7 @@ describe('useProductVigilance', () => {
   it('identifies end of life warning', () => {
     const product = ref<ProductDto>({
       eprel: {
-        onMarketEndDate: '2020-01-01T00:00:00Z',
+        onMarketEndDate: Date.parse('2020-01-01T00:00:00Z'),
       },
     } as ProductDto)
 

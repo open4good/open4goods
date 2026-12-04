@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 export const usePluralizedTranslation = () => {
   const { t, te, locale } = useI18n()

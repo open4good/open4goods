@@ -77,6 +77,12 @@ class OpenApiDocsIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.openapi").exists())
                 .andExpect(jsonPath("$.paths['/products'].post.responses['400']").exists())
-                .andExpect(jsonPath("$.components.securitySchemes.basicAuth").exists());
+                .andExpect(jsonPath("$.components.securitySchemes.basicAuth").exists())
+                .andExpect(jsonPath("$.paths['/brands/{slug}'].get.responses['404']").exists())
+                .andExpect(jsonPath("$.paths['/brands'].get.parameters[?(@.name == 'verticalId')].required")
+                        .value(true))
+                .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.score").exists())
+                .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.brandValues.type")
+                        .value("array"));
     }
 }

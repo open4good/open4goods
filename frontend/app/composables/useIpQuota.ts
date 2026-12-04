@@ -44,11 +44,17 @@ export const useIpQuota = () => {
     category: IpQuotaCategory,
     status: IpQuotaStatusDto
   ) => {
+    const { used, remaining, limit, windowSeconds } = status
+    // front-api always sends the three counters; a partial status is not cached.
+    if (used === undefined || remaining === undefined || limit === undefined) {
+      return
+    }
+
     setEntry(category, {
-      used: status.used,
-      remaining: status.remaining,
-      limit: status.limit,
-      windowSeconds: status.windowSeconds,
+      used,
+      remaining,
+      limit,
+      windowSeconds: windowSeconds ?? undefined,
       lastSync: Date.now(),
     })
   }

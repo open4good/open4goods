@@ -33,7 +33,7 @@
         v-for="option in filteredOptions"
         :key="option.key ?? '__missing__'"
         :label="formatOptionLabel(option.key)"
-        :model-value="localTerms.includes(option.key ?? '')"
+        :model-value="isSelected(option.key)"
         density="compact"
         hide-details
         color="primary"
@@ -41,7 +41,7 @@
           'category-filter-terms__checkbox',
           {
             'category-filter-terms__checkbox--zero':
-              option.count === 0 && !localTerms.includes(option.key ?? ''),
+              option.count === 0 && !isSelected(option.key),
           },
         ]"
         @update:model-value="onCheckboxChange(option.key, $event)"
@@ -123,6 +123,15 @@ const normalizeTermKey = (key?: string | null) => {
   }
 
   return normalizeFacetLabel(key)
+}
+
+// Options merge the keys sharing a normalized label: one is checked when any of its terms is selected.
+const isSelected = (key?: string) => {
+  if (!hasRenderableFacetLabel(key)) {
+    return false
+  }
+  const normalized = normalizeTermKey(key)
+  return localTerms.value.some(term => normalizeTermKey(term) === normalized)
 }
 
 type TermOption = {
@@ -267,7 +276,14 @@ const onCheckboxChange = (
   const next = new Set(localTerms.value)
 
   if (!selected) {
-    next.delete(term)
+    // The option stands for every selected term with the same label (e.g. "Miele" and
+    // "MIELE" from the brand page link): unchecking it clears them all.
+    const normalized = normalizeTermKey(term)
+    next.forEach(value => {
+      if (normalizeTermKey(value) === normalized) {
+        next.delete(value)
+      }
+    })
   } else {
     next.add(term.trim())
   }

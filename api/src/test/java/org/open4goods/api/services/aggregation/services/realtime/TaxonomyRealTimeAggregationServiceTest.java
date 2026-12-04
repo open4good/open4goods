@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,7 +49,7 @@ class TaxonomyRealTimeAggregationServiceTest {
 	void assignsVerticalAndTaxonomyFromCategories() throws Exception {
 		final Product p = new Product();
 		p.getCategoriesByDatasources().put("fnac.com", "TV & Home cinema");
-		when(verticalService.getVerticalForProduct(anyMap(), any(), any())).thenReturn(vertical("tv", 404));
+		when(verticalService.getVerticalForProduct(anyMap(), any(), any(), any(), any())).thenReturn(vertical("tv", 404));
 
 		service.onProduct(p, mock(VerticalConfig.class));
 
@@ -64,7 +65,7 @@ class TaxonomyRealTimeAggregationServiceTest {
 		p.setVertical("tv");
 		p.getOfferNames().add("Samsung QE55 neo qled");
 		p.getCategoriesByDatasources().put("fnac.com", "TV & Home cinema");
-		when(verticalService.getVerticalForProduct(anyMap(), any(), any())).thenReturn(vertical("tv", 404));
+		when(verticalService.getVerticalForProduct(anyMap(), any(), any(), any(), any())).thenReturn(vertical("tv", 404));
 
 		service.onProduct(p, mock(VerticalConfig.class));
 
@@ -78,7 +79,7 @@ class TaxonomyRealTimeAggregationServiceTest {
 		p.setGoogleTaxonomyId(404);
 		final ProductTexts names = new ProductTexts();
 		p.setNames(names);
-		when(verticalService.getVerticalForProduct(anyMap(), any(), any())).thenReturn(null);
+		when(verticalService.getVerticalForProduct(anyMap(), any(), any(), any(), any())).thenReturn(null);
 
 		service.onProduct(p, mock(VerticalConfig.class));
 
@@ -95,7 +96,7 @@ class TaxonomyRealTimeAggregationServiceTest {
 		p.setVertical("washing-machine");
 		p.getOfferNames().add("some product");
 		p.getCategoriesByDatasources().put("fnac.com", "TV & Home cinema");
-		when(verticalService.getVerticalForProduct(anyMap(), any(), any())).thenReturn(vertical("tv", 404));
+		when(verticalService.getVerticalForProduct(anyMap(), any(), any(), any(), any())).thenReturn(vertical("tv", 404));
 
 		service.onProduct(p, mock(VerticalConfig.class));
 
@@ -118,9 +119,9 @@ class TaxonomyRealTimeAggregationServiceTest {
 		p.setGoogleTaxonomyId(683);
 		p.setEprelDatas(eprel("ovens"));
 		p.getCategoriesByDatasources().put("cdiscount.com", "ELECTROMENAGER | CUISINIERE");
-		when(verticalService.getVerticalForProduct(anyMap(), any(), any())).thenReturn(null);
+		when(verticalService.getVerticalForProduct(anyMap(), any(), any(), any(), any())).thenReturn(null);
 		when(verticalService.getConfigById("oven")).thenReturn(oven);
-		when(verticalService.isConfirmedByEprel(any(), any())).thenCallRealMethod();
+		when(verticalService.isConfirmedByEprel(any(), any(), any(), any())).thenCallRealMethod();
 
 		service.onProduct(p, mock(VerticalConfig.class));
 
@@ -135,13 +136,138 @@ class TaxonomyRealTimeAggregationServiceTest {
 		final Product p = new Product();
 		p.setVertical("oven");
 		p.setEprelDatas(eprel("washingmachines2019"));
-		when(verticalService.getVerticalForProduct(anyMap(), any(), any())).thenReturn(null);
+		when(verticalService.getVerticalForProduct(anyMap(), any(), any(), any(), any())).thenReturn(null);
 		when(verticalService.getConfigById("oven")).thenReturn(oven);
-		when(verticalService.isConfirmedByEprel(any(), any())).thenCallRealMethod();
+		when(verticalService.isConfirmedByEprel(any(), any(), any(), any())).thenCallRealMethod();
 
 		service.onProduct(p, mock(VerticalConfig.class));
 
 		assertNull(p.getVertical());
+	}
+
+	@Test
+	void combiDoesNotKeepFreezerVertical() throws Exception {
+		// GOU-3538, Ravanson LKK-120ERB (5902230902817): a refrigerator-freezer in the freezer vertical
+		final Product p = freezerProduct("COMBI");
+		when(verticalService.isConfirmedByEprel(any(), any(), any(), any())).thenCallRealMethod();
+
+		service.onProduct(p, mock(VerticalConfig.class));
+
+		assertNull(p.getVertical());
+	}
+
+	@Test
+	void oneCompartmentFreezerKeepsFreezerVertical() throws Exception {
+		final Product p = freezerProduct("ONE_COMPARTMENT");
+		when(verticalService.isConfirmedByEprel(any(), any(), any(), any())).thenCallRealMethod();
+
+		service.onProduct(p, mock(VerticalConfig.class));
+
+		assertEquals("freezer", p.getVertical());
+	}
+
+	@Test
+	void passesEprelApplianceTypeToVerticalResolution() throws Exception {
+		final Product p = freezerProduct("COMBI");
+		when(verticalService.getVerticalForProduct(anyMap(), any(), any(), any(), any()))
+				.thenReturn(vertical("refrigerator", 686));
+
+		service.onProduct(p, mock(VerticalConfig.class));
+
+		verify(verticalService).getVerticalForProduct(p.getCategoriesByDatasources(), p.getOfferNames(),
+				"refrigeratingappliances2019", "COMBI", null);
+		assertEquals("refrigerator", p.getVertical());
+	}
+
+	@Test
+	void pantryCompartmentDoesNotKeepWineCoolerVertical() throws Exception {
+		// GOU-3569, MESTIC MCC-25 (8712757465941): a cool box in the wine-cooler vertical
+		final Product p = wineCoolerProduct(false, "PANTRY");
+		when(verticalService.isConfirmedByEprel(any(), any(), any(), any())).thenCallRealMethod();
+
+		service.onProduct(p, mock(VerticalConfig.class));
+
+		assertNull(p.getVertical());
+	}
+
+	@Test
+	void wineStorageKeepsWineCoolerVertical() throws Exception {
+		when(verticalService.isConfirmedByEprel(any(), any(), any(), any())).thenCallRealMethod();
+		final Product compartment = wineCoolerProduct(false, "WINE_STORAGE");
+		final Product appliance = wineCoolerProduct(true, "CELLAR");
+
+		service.onProduct(compartment, mock(VerticalConfig.class));
+		service.onProduct(appliance, mock(VerticalConfig.class));
+
+		assertEquals("wine-cooler", compartment.getVertical());
+		assertEquals("wine-cooler", appliance.getVertical());
+	}
+
+	@Test
+	void passesEprelCompartmentTypesToVerticalResolution() throws Exception {
+		final Product p = wineCoolerProduct(false, "PANTRY");
+		when(verticalService.getVerticalForProduct(anyMap(), any(), any(), any(), any()))
+				.thenReturn(vertical("wine-cooler", 2142));
+
+		service.onProduct(p, mock(VerticalConfig.class));
+
+		verify(verticalService).getVerticalForProduct(p.getCategoriesByDatasources(), p.getOfferNames(),
+				"refrigeratingappliances2019", "ONE_COMPARTMENT", List.of("PANTRY"));
+	}
+
+	@Test
+	void readsEprelCompartmentTypes() {
+		final Product p = new Product();
+		assertNull(TaxonomyRealTimeAggregationService.eprelCompartmentTypes(p));
+
+		p.setEprelDatas(eprel("refrigeratingappliances2019"));
+		assertNull(TaxonomyRealTimeAggregationService.eprelCompartmentTypes(p));
+
+		p.getEprelDatas().getCategorySpecificAttributes().put("wineStorageAppliance", false);
+		p.getEprelDatas().getCategorySpecificAttributes().put("compartments",
+				List.of(Map.of("compartmentType", "WINE_STORAGE"), Map.of("type", "REFRIGERATOR"),
+						Map.of("compartmentType", " PANTRY ")));
+		assertEquals(List.of("WINE_STORAGE", "PANTRY"), TaxonomyRealTimeAggregationService.eprelCompartmentTypes(p));
+
+		p.getEprelDatas().getCategorySpecificAttributes().put("wineStorageAppliance", "true");
+		p.getEprelDatas().getCategorySpecificAttributes().remove("compartments");
+		assertEquals(List.of("WINE_STORAGE"), TaxonomyRealTimeAggregationService.eprelCompartmentTypes(p));
+	}
+
+	/**
+	 * A product in the wine-cooler vertical, no category resolving to a vertical, with one EPREL compartment, as
+	 * stored in {@code products-moustik}.
+	 */
+	private Product wineCoolerProduct(final boolean wineStorageAppliance, final String compartmentType) {
+		final VerticalConfig wineCooler = vertical("wine-cooler", 2142);
+		wineCooler.setEprelGroupNames(List.of("refrigeratingappliances2019"));
+		wineCooler.setEprelConfirmingCompartmentTypes(List.of("WINE_STORAGE"));
+		final Product p = new Product();
+		p.setVertical("wine-cooler");
+		final EprelProduct eprel = eprel("refrigeratingappliances2019");
+		eprel.getCategorySpecificAttributes().put("applianceType", "ONE_COMPARTMENT");
+		eprel.getCategorySpecificAttributes().put("wineStorageAppliance", wineStorageAppliance);
+		eprel.getCategorySpecificAttributes().put("compartments",
+				List.of(Map.of("orderNumber", 1, "compartmentType", compartmentType, "type", "REFRIGERATOR")));
+		p.setEprelDatas(eprel);
+		when(verticalService.getVerticalForProduct(anyMap(), any(), any(), any(), any())).thenReturn(null);
+		when(verticalService.getConfigById("wine-cooler")).thenReturn(wineCooler);
+		return p;
+	}
+
+	/** A product in the freezer vertical, no category resolving to a vertical, with an EPREL appliance type. */
+	private Product freezerProduct(final String applianceType) {
+		final VerticalConfig freezer = vertical("freezer", 681);
+		freezer.setEprelGroupNames(List.of("refrigeratingappliances2019"));
+		freezer.setEprelExcludedApplianceTypes(List.of("COMBI"));
+		final Product p = new Product();
+		p.setVertical("freezer");
+		final EprelProduct eprel = eprel("refrigeratingappliances2019");
+		eprel.getCategorySpecificAttributes().put("applianceType", applianceType);
+		p.setEprelDatas(eprel);
+		when(verticalService.getVerticalForProduct(anyMap(), any(), any(), any(), any())).thenReturn(null);
+		when(verticalService.getConfigById("freezer")).thenReturn(freezer);
+		return p;
 	}
 
 	@Test
@@ -150,12 +276,12 @@ class TaxonomyRealTimeAggregationServiceTest {
 		p.setEprelDatas(eprel("washingmachines2019"));
 		p.getCategoriesByDatasources().put("darty.com", "GROS ELECTROMENAGER | LAVE-LINGE");
 		p.getOfferNames().add("Lave-linge hublot 9 kg");
-		when(verticalService.getVerticalForProduct(anyMap(), any(), any())).thenReturn(vertical("washing-machine", 2549));
+		when(verticalService.getVerticalForProduct(anyMap(), any(), any(), any(), any())).thenReturn(vertical("washing-machine", 2549));
 
 		service.onProduct(p, mock(VerticalConfig.class));
 
 		verify(verticalService).getVerticalForProduct(p.getCategoriesByDatasources(), p.getOfferNames(),
-				"washingmachines2019");
+				"washingmachines2019", null, null);
 		assertEquals("washing-machine", p.getVertical());
 	}
 }

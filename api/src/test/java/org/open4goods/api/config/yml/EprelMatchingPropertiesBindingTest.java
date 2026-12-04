@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 /**
- * Shows that each EPREL matching rule of GOU-3278 and GOU-3279 is on by default and is turned off by its switch under
+ * Shows that each EPREL matching rule of GOU-3278, GOU-3279 and GOU-3281 is on by default and is turned off by its switch under
  * {@code eprel-matching} in {@code application.yml}, without a revert.
  */
 class EprelMatchingPropertiesBindingTest {
@@ -38,6 +38,8 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.getPlaceholderBrands()).contains("SUPERMERCHANT*", "OEM");
             assertThat(matching.isSplitSystemReferences()).isTrue();
             assertThat(matching.getSplitSystemGroups()).containsExactly("airconditioners");
+            assertThat(matching.isSameBrandNumericModel()).isTrue();
+            assertThat(matching.isEmbeddedReferenceModel()).isTrue();
         }
     }
 
@@ -54,6 +56,8 @@ class EprelMatchingPropertiesBindingTest {
                     - [Miele, Imperial]
                   placeholder-brands: []
                   split-system-references: false
+                  same-brand-numeric-model: false
+                  embedded-reference-model: false
                 """)) {
             EprelMatchingProperties matching = context.getBean(ApiProperties.class).getEprelMatching();
             assertThat(matching.isShortWordEvidenceGuard()).isFalse();
@@ -63,6 +67,8 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.getBrandGroups()).containsExactly(List.of("Miele", "Imperial"));
             assertThat(matching.getPlaceholderBrands()).isEmpty();
             assertThat(matching.isSplitSystemReferences()).isFalse();
+            assertThat(matching.isSameBrandNumericModel()).isFalse();
+            assertThat(matching.isEmbeddedReferenceModel()).isFalse();
         }
     }
 

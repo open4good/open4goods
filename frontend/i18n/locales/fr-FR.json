@@ -1,5 +1,9 @@
 {
   "auth": {
+    "login": {
+      "title": "Connexion",
+      "seoTitle": "Connexion à Nudger"
+    },
     "google": {
       "signIn": "Se connecter avec Google"
     }
@@ -1068,6 +1072,7 @@
         },
         "notRated": {
           "LOW_COVERAGE": "Nous n'avons pas assez de données pour noter ce produit : {count} critères sur {total} sont renseignés, la méthode en exige une part minimale.",
+          "FEW_CRITERIA": "Nous n'avons pas assez de données pour noter ce produit : {count} critères sur {total} sont renseignés, la méthode en exige un nombre minimal.",
           "NO_REAL_CRITERIA": "Aucune donnée exploitable n'est disponible pour noter ce produit.",
           "OUTDATED_METHOD": "La note de ce produit est en cours de recalcul avec la méthode v{version}.",
           "NOT_SCORED": "Ce produit n'a pas encore été évalué."
@@ -1219,8 +1224,14 @@
       },
       "notFound": {
         "badge": "Page introuvable",
+        "categoriesTitle": "Les catégories de Nudger",
         "description": "Le lien suivi est peut-être obsolète ou la page a été déplacée.",
-        "helper": "Utilisez les liens ci-dessous ou retournez à l'accueil pour poursuivre votre exploration.",
+        "helper": "Cherchez un produit ou parcourez nos catégories.",
+        "search": {
+          "label": "Rechercher un produit, une marque, une catégorie",
+          "placeholder": "Lave-linge, téléviseur, smartphone...",
+          "submit": "Lancer la recherche"
+        },
         "statusMessage": "Erreur 404 - la ressource demandée est introuvable.",
         "title": "Nous ne trouvons pas cette page"
       },
@@ -1658,6 +1669,10 @@
           "sources": {
             "description": "Sources qui ont contribué au produit, séparées par {'|'}.",
             "label": "sources"
+          },
+          "vertical": {
+            "description": "Identifiant de la verticale Nudger du produit (même valeur que la colonne vertical des jeux d'impact), vide hors verticale.",
+            "label": "vertical"
           }
         },
         "columnsSubtitle": "Chaque ligne correspond à un produit unique, identifié par son code-barre.",
@@ -2024,6 +2039,7 @@
         "dictionaryTitle": "Critères publiés",
         "dictionarySubtitle": "Chaque critère est publié avec la valeur brute et la source qui la porte. Une cellule vide signifie que la valeur est absente.",
         "categoryLink": "Voir la page de la catégorie {vertical}",
+        "downloadLink": "Télécharger le fichier (ZIP)",
         "hubLink": "Tous les jeux de données impact",
         "notFound": "Ce jeu de données n'existe pas.",
         "summaryTitle": "Chiffres du fichier publié",
@@ -2802,7 +2818,7 @@
       },
       "alternative": {
         "title": "Mieux noté, moins cher, même usage",
-        "saving": "{amount} de moins",
+        "saving": "{amount} de moins que le neuf",
         "gain": "+{points} pt d'Impact Score",
         "link": "Voir ce modèle",
         "linkAria": "Voir le modèle {name}",
@@ -2821,20 +2837,30 @@
       "alternatives": {
         "title": "Moins cher et mieux classé à l'Impact Score ?",
         "subtitle": "Découvrez des produits similaires avec un meilleur score d'impact, un prix égal ou plus accessible et des caractéristiques techniques similaires.",
+        "titles": {
+          "better": "Mieux classés à l'Impact Score dans la même catégorie",
+          "cheaper": "Moins chers que le neuf de ce produit",
+          "category": "Les mieux classés de la catégorie à l'Impact Score"
+        },
+        "subtitles": {
+          "better": "Des produits de la même catégorie avec un Impact Score égal ou meilleur, quel que soit leur prix.",
+          "cheaper": "Des produits de la même catégorie dont le prix ne dépasse pas le neuf de ce produit, classés par Impact Score.",
+          "category": "Des produits de la même catégorie, classés par Impact Score, du plus élevé au plus bas."
+        },
         "bestProduct": "Le mieux classé selon vos critères",
         "error": "Impossible de charger les alternatives pour le moment. Réessayez.",
         "retry": "Réessayer",
         "untitled": "Produit sans nom",
         "viewProduct": "Voir la fiche {name}",
         "filters": {
-          "price": "Prix inférieur ou égal au produit actuel",
+          "price": "Prix inférieur ou égal au neuf de ce produit",
           "ecoscore": "Impact Score supérieur ou égal au produit actuel",
           "attributeGreater": "{label} supérieur ou égal à ce produit",
           "attributeLower": "{label} inférieur ou égal à ce produit",
           "attributeEqual": "{label} identique à ce produit"
         },
         "tooltips": {
-          "price": "Afficher les produits dont le prix est inférieur ou égal à {value}.",
+          "price": "Afficher les produits dont le meilleur prix ne dépasse pas {value}, le prix neuf de ce produit.",
           "ecoscore": "Afficher les produits dont l'Impact Score est supérieur ou égal à {value}.",
           "attributeBetter": "Afficher les produits avec {label} supérieur ou égal à votre produit.",
           "attributeLower": "Afficher les produits avec {label} inférieur ou égal à votre produit.",
@@ -3804,7 +3830,6 @@
       "utility": "Utilité",
       "icon": "Icône"
     },
-    "utilityFallback": "Utilité à préciser",
     "empty": "Aucun critère disponible pour le moment."
   },
   "docs": {
@@ -3855,6 +3880,18 @@
       "seo": {
         "title": "Navigateur de documentation",
         "description": "Explorez l'arborescence, recherchez des pages et lisez les contenus en inline."
+      }
+    },
+    "blocks": {
+      "keyTakeaways": {
+        "title": "À retenir"
+      },
+      "keyFigure": {
+        "source": "Source : {source}"
+      },
+      "ourPick": {
+        "title": "Notre choix",
+        "affiliation": "Nous pouvons être rémunérés à l'affiliation si vous achetez via ces liens ; cela ne change pas notre choix."
       }
     }
   },
@@ -4028,7 +4065,7 @@
       },
       "alternatives": {
         "title": "Alternatives et assistant de choix",
-        "p1": "Les alternatives proposées sur une fiche sont des produits de la même catégorie, classés par Impact Score du plus élevé au plus bas, dont le prix est inférieur ou égal et l'Impact Score supérieur ou égal à ceux du produit consulté. Si moins de trois produits remplissent ces conditions, les filtres sont assouplis dans cet ordre : caractéristiques, prix, puis Impact Score.",
+        "p1": "Les alternatives proposées sur une fiche sont des produits de la même catégorie, classés par Impact Score du plus élevé au plus bas, dont le prix ne dépasse pas le prix neuf du produit consulté et dont l'Impact Score est supérieur ou égal au sien. Si moins de trois produits remplissent ces conditions, les filtres sont assouplis dans cet ordre : caractéristiques, prix, puis Impact Score ; le titre de la section et les filtres affichés décrivent alors les conditions réellement appliquées. Dans l'encadré du haut de la fiche qui propose un produit mieux noté et moins cher, l'écart de prix compare la meilleure offre neuve de chaque produit, même quand la fiche met en avant une offre d'occasion.",
         "p2": "L'assistant de choix propose les trois produits qui ont le meilleur Impact Score parmi ceux qui correspondent à vos réponses."
       },
       "aiAssistants": {
@@ -4435,6 +4472,27 @@
       "products": "Produits recommandés",
       "sources": "Sources",
       "notice": "Réponse rédigée avec l'aide d'une IA, vérifiée et validée par l'équipe Nudger."
+    }
+  },
+  "brands": {
+    "page": {
+      "metaTitle": "{brand} : score environnemental par catégorie",
+      "metaDescription": "Score environnemental de {brand} dans chaque catégorie : moyenne de l'ImpactScore de ses produits notés, rang parmi les marques et fabricant réel.",
+      "intro": "Pour chaque catégorie où {brand} a des produits notés : le fabricant réel, le score de la marque et sa place parmi les autres marques.",
+      "manufacturer": "Fabricant",
+      "group": "Groupe",
+      "unknownCompany": "Non renseigné",
+      "score": "Score de la marque",
+      "insufficientData": "Données insuffisantes",
+      "insufficientDataHint": "Il faut au moins {min} produits notés pour calculer un score.",
+      "rank": "Rang",
+      "rankValue": "{rank}e sur {total} | {rank}er sur {total} | {rank}e sur {total}",
+      "verticalAverage": "Moyenne de la catégorie",
+      "products": "Produits notés",
+      "productsLink": "Voir les {count} produits {brand} | Voir le produit {brand} | Voir les {count} produits {brand}",
+      "method": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie. Aucun critère propre à la marque n'entre dans ce calcul.",
+      "methodLink": "Comprendre l'ImpactScore",
+      "empty": "Aucune catégorie notée pour cette marque."
     }
   }
 }

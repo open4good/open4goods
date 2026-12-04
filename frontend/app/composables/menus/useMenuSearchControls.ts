@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import type {
   CategorySuggestionItem,
   ProductSuggestionItem,
-} from '~/components/search/SearchSuggestField.vue'
+} from '~/types/search-suggest'
 import { useCategories } from '~/composables/categories/useCategories'
 import {
   normalizeLocale,

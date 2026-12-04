@@ -11,7 +11,7 @@ import java.util.Map;
  * that cannot be measured is {@code null} (or an empty map), never an estimate.
  *
  * @param ratedCount                 products holding an ImpactScore
- * @param notRatedLowCoverageCount   products not rated for lack of criteria weight (LOW_COVERAGE)
+ * @param notRatedLowCoverageCount   products not rated for lack of criteria weight or count (LOW_COVERAGE, FEW_CRITERIA)
  * @param notRatedNoCriteriaCount    products not rated because no criterion is filled in
  * @param outdatedCount              products with offers still assessed with another methodology version, waiting for the next recalculation
  * @param excludedCount              products of the vertical excluded from the catalogue

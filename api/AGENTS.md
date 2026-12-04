@@ -289,7 +289,8 @@ si un passage de la source est déjà en file ou en cours) et `GET /reference-da
 rapports en mémoire ; en bêta, lisible sans la clé par le workflow `referenceDatasetsSnapshot.yml`,
 voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les deux sources à
 `enabled: false` ; `application-beta.yml` les active en bêta seulement (GOU-3309, `ReferenceDatasetsProfilesTest`),
-la prod attend sa propre PR après le contrôle en bêta. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`.
+la prod attend sa propre PR après le contrôle en bêta. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`
+(projection, retrait, puis réécriture par le batch de la verticale avec la chaîne standard complète, GOU-3419).
 
 ## Reprises de l'index produits par lots (backfill)
 
@@ -651,25 +652,32 @@ de logging existante restent inchangées). Chemin : propriété `api.batch.timin
 ou le dossier de `logging.file.name`, sinon `/opt/open4goods/logs` s'il existe (bêta/prod) ; absent en dev et tests.
 Rétention : 10 Mo par fichier, 10 archives `.gz` au plus, 100 Mo au total. `nohup-api.log` ne garde qu'un
 redémarrage, ce fichier survit aux redémarrages.
+Taux d'appariement EPREL (GOU-3418) : les lignes `eprel_match vertical=... byGtin=... byModel=...` d'`EprelMatchMetrics`
+(une par verticale en fin de batch) sont à INFO dans `application.yml` et écrites de même dans `eprel-match.log`
+(`EprelMatchLogFile`, propriété `api.batch.eprel-match-log-file`, mêmes chemin par défaut et rétention, classe
+commune `DedicatedLogFile`).
 Appariement EPREL : les règles de précision de GOU-3278 (seuil de 7 caractères sur le mot entier, `promoteModel`
 sur preuve forte seulement, variante sœur nommée par tous les titres), l'équivalence de marque sur modèle égal de
-GOU-3280 (alias, groupes industriels, marques de vendeur) et les systèmes split de GOU-3279 (toutes les parties
+GOU-3280 (alias, groupes industriels, marques de vendeur), les systèmes split de GOU-3279 (toutes les parties
 connues du produit dans la fiche, ex æquo sans partie identique rejeté, unité vendue seule non rattachée ; groupes
-dans `split-system-groups`) ont chacune leur interrupteur sous `eprel-matching` (ADR 0001). Tout levier
+dans `split-system-groups`) et GOU-3281 (référence numérique d'au moins 5 chiffres à marque identique, modèle EPREL
+contenu dans `A01_EU01_117901`) ont chacune leur interrupteur sous `eprel-matching` (ADR 0001). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).
 La sélection elle-même est `services/reference/ReferenceMatcher.selectUnique` (GOU-3303) : GTIN, marque, modèle
 contenu dans un libellé entier, variantes sœurs rejetées (`AMBIGUOUS`). Ce qui est propre à EPREL reste dans
 `EprelCompletionService` et passe par sa `CandidateView` : compatibilité et équivalence de marque, préférence entre
 fiches, interrupteur `short-word-evidence-guard`, réduction des systèmes split et rejet de leurs ex æquo
-(`narrowing`, `unresolvedTie`, sous `split-system-references`) ; `preferTitledSibling` reste hors du matcher. Les journaux de
-sélection sortent sous le logger `ReferenceMatcher`, préfixés `EPREL` et avec le numéro d'enregistrement.
+(`narrowing`, `unresolvedTie`, sous `split-system-references`) ; `preferTitledSibling` et le repli numérique de
+GOU-3281 (recherche exacte après une sélection vide, GTIN contrôlé par `ReferenceMatcher.hasConflictingGtin`) restent
+hors du matcher. Les journaux de sélection sortent sous le logger `ReferenceMatcher`, préfixés `EPREL` et avec le numéro d'enregistrement.
 Le même matcher rattache les enregistrements des sources de référence (GOU-3342) : `matchGtin` (GTIN exact, rejet
 `CATEGORY_CONFLICT` si la verticale de la source contredit celle du produit) et `matchBrandModel` sur un `catalogue` de
 verticale, marque résolue des deux côtés par `brandResolver` (`BrandService` et alias de la verticale). Contrat :
 [docs/datasources/integration/README.md](../docs/datasources/integration/README.md) section 3.2.
 Une complétion qui ne trouve rien a sa propre fenêtre : `api.eprelMissRefreshDays` (7 jours, ou recherche immédiate
-si le GTIN ou les modèles changent) pour EPREL, `wikidata.miss-refresh-in-days` (7 jours) pour Wikidata.
+si le GTIN ou les modèles changent) pour EPREL (un produit rattaché : `api.eprelRefreshDays`, 2 jours étalés par GTIN ;
+tous les seuils EPREL moins `api.eprelRefreshMarginHours`, 2 h, GOU-3421), `wikidata.miss-refresh-in-days` (7 jours) pour Wikidata.
 Les deux fenêtres Wikidata (`miss-refresh-in-days`, `refresh-in-days`) sont allongées d'un décalage stable par produit,
 tiré de son GTIN et inférieur à la période (7 à 14 jours, 30 à 60 jours) : sans lui, toute une verticale cherchée au
 même batch revenait au même batch, comme smartphones les 20 et 28/11 (plus de 11 000 produits et 6 h de complétion,

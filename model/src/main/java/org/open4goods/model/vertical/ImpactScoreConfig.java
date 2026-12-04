@@ -152,12 +152,14 @@ public class ImpactScoreConfig {
 	}
 
 	/**
-	 * The EPREL categories excluded from the vertical in the effective version (GOU-2165).
+	 * The EPREL categories excluded from the vertical (GOU-2165), whatever the effective version: a scope rule of
+	 * the vertical, not a rating rule, so it also applies in V1 (GOU-3490). The list is read from the {@code v2}
+	 * block, where it is validated.
 	 *
-	 * @return {@code v2.excludedEprelCategories} in V2, an empty list in V1 (no category excluded)
+	 * @return {@code v2.excludedEprelCategories}, an empty list without {@code v2} block or list
 	 */
 	public List<String> excludedEprelCategories() {
-		if (!isV2Active() || v2 == null || v2.getExcludedEprelCategories() == null) {
+		if (v2 == null || v2.getExcludedEprelCategories() == null) {
 			return List.of();
 		}
 		return v2.getExcludedEprelCategories();
@@ -170,6 +172,15 @@ public class ImpactScoreConfig {
 	 */
 	public Double minRealWeightCoverage() {
 		return isV2Active() && v2 != null ? v2.getMinRealWeightCoverage() : null;
+	}
+
+	/**
+	 * The minimal number of criteria actually filled in of the effective version.
+	 *
+	 * @return {@code v2.minRealCriteriaCount} in V2, {@code null} in V1 (no minimum)
+	 */
+	public Integer minRealCriteriaCount() {
+		return isV2Active() && v2 != null ? v2.getMinRealCriteriaCount() : null;
 	}
 
 	/**

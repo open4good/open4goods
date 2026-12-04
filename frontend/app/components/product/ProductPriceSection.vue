@@ -99,7 +99,7 @@
               </template>
               <template #[`item.actions`]="{ item }">
                 <v-btn
-                  :href="resolveOfferLink(item)"
+                  :href="resolveOfferLink(item) ?? undefined"
                   target="_blank"
                   :rel="AFFILIATE_LINK_REL"
                   :referrerpolicy="AFFILIATE_LINK_REFERRER_POLICY"
@@ -168,7 +168,7 @@
                   size="small"
                 >
                   {{
-                    $t('product.price.competition.count', '{count} offres', {
+                    $t('product.price.competition.count', {
                       count: allOffers.length,
                     })
                   }}
@@ -615,10 +615,16 @@ import {
   OCCASION_CONDITION_COLOR,
 } from '~/utils/_product-pricing'
 import type {
+  CustomSeriesRenderItemAPI,
+  CustomSeriesRenderItemParams,
+  ECElementEvent,
+} from 'echarts'
+import type {
   ProductDto,
   CommercialEvent,
   ProductAggregatedPriceDto,
 } from '~~/shared/api-client'
+import { ProductAggregatedPriceDtoConditionEnum } from '~~/shared/api-client'
 import { ensureECharts } from '~/utils/echarts-loader'
 import ProductPriceEmptyCard from '~/components/product/ProductPriceEmptyCard.vue'
 import ProductPriceVerdict from '~/components/product/ProductPriceVerdict.vue'
@@ -701,7 +707,7 @@ type HistoryEntry = { timestamp: number; price: number }
 const newChartCardRef = ref<HTMLElement | null>(null)
 const occasionChartCardRef = ref<HTMLElement | null>(null)
 
-const isTestEnvironment = Boolean(import.meta.vitest ?? process.env.VITEST)
+const isTestEnvironment = Boolean(process.env.VITEST)
 
 const chartVisibility = ref({
   new: isTestEnvironment,
@@ -1094,12 +1100,24 @@ const productCategorySlug = computed(() => {
   return fullSlug.split('/').filter(Boolean)[0] ?? null
 })
 
+// The keys of `offersByCondition` are the back-end `ProductCondition` values.
+const isOfferCondition = (
+  value: string
+): value is ProductAggregatedPriceDtoConditionEnum =>
+  (Object.values(ProductAggregatedPriceDtoConditionEnum) as string[]).includes(
+    value
+  )
+
 const allOffers = computed(() => {
   const byCondition = props.offers?.offersByCondition ?? {}
-  const list: Array<ProductAggregatedPriceDto & { condition: string }> = []
+  const list: Array<
+    ProductAggregatedPriceDto & {
+      condition: ProductAggregatedPriceDtoConditionEnum
+    }
+  > = []
 
   for (const [condition, offers] of Object.entries(byCondition)) {
-    if (Array.isArray(offers)) {
+    if (isOfferCondition(condition) && Array.isArray(offers)) {
       offers.forEach(offer => {
         list.push({ ...offer, condition })
       })
@@ -1196,7 +1214,7 @@ const offersHeaders = [
     key: 'condition',
     sortable: true,
   },
-  { title: '', key: 'actions', sortable: false, align: 'end' },
+  { title: '', key: 'actions', sortable: false, align: 'end' as const },
 ]
 
 const onRowClick = (
@@ -1309,6 +1327,21 @@ const packCommercialEvents = (events: ResolvedCommercialEvent[]) => {
 
   return { packed, rowCount: rowEndTimes.length }
 }
+
+// echarts types `coordSys` by its `type` only; on a cartesian2d grid it also
+// carries the grid rectangle used to clip the event blocks.
+type CartesianCoordSys = CustomSeriesRenderItemParams['coordSys'] & {
+  x: number
+  width: number
+}
+
+const isCartesianCoordSys = (
+  coordSys: CustomSeriesRenderItemParams['coordSys']
+): coordSys is CartesianCoordSys =>
+  'x' in coordSys &&
+  typeof coordSys.x === 'number' &&
+  'width' in coordSys &&
+  typeof coordSys.width === 'number'
 
 const buildChartOption = (
   entries: HistoryEntry[],
@@ -1503,7 +1536,10 @@ const buildChartOption = (
       {
         type: 'custom',
         name: 'commercial-events-blocks',
-        renderItem: (params, api) => {
+        renderItem: (
+          params: CustomSeriesRenderItemParams,
+          api: CustomSeriesRenderItemAPI
+        ) => {
           const start = Number(api.value(0))
           const end = Number(api.value(1))
           const rowIndex = Number(api.value(2))
@@ -1511,16 +1547,17 @@ const buildChartOption = (
           const eventId = String(api.value(5))
           const isSelected = eventId === config.selectedEventId
 
-          const startCoord = api.coord([start, rowIndex + 0.5])
-          const endCoord = api.coord([end, rowIndex + 0.5])
-          const bandHeight = api.size([0, 1])[1]
+          if (!isCartesianCoordSys(params.coordSys)) {
+            return null
+          }
+
+          const [rectX = 0, startY = 0] = api.coord([start, rowIndex + 0.5])
+          const [endX = 0] = api.coord([end, rowIndex + 0.5])
+          const bandSize = api.size?.([0, 1])
+          const bandHeight = Array.isArray(bandSize) ? (bandSize[1] ?? 0) : 0
           const rowHeight = Math.max(EVENT_LABEL_ROW_HEIGHT - 6, bandHeight - 6)
-          const rectWidth = Math.max(
-            endCoord[0] - startCoord[0],
-            EVENT_MIN_WIDTH
-          )
-          const rectX = startCoord[0]
-          const rectY = startCoord[1] - rowHeight / 2
+          const rectWidth = Math.max(endX - rectX, EVENT_MIN_WIDTH)
+          const rectY = startY - rowHeight / 2
 
           const clipX = Math.max(rectX, params.coordSys.x)
           const clipRight = Math.min(
@@ -1588,15 +1625,12 @@ const hexToRgb = (hexColor: string) => {
   return `${r}, ${g}, ${b}`
 }
 
-const handleNewChartClick = (params: {
-  seriesType?: string
-  value?: Array<string | number>
-}) => {
-  if (params.seriesType !== 'custom') {
+const handleNewChartClick = (params: ECElementEvent) => {
+  if (params.seriesType !== 'custom' || !Array.isArray(params.value)) {
     return
   }
 
-  const eventId = String(params.value?.[5] ?? '')
+  const eventId = String(params.value[5] ?? '')
   selectedCommercialEventId.value = eventId || null
 }
 

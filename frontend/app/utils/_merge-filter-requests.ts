@@ -1,4 +1,14 @@
-import type { FilterGroup, FilterRequestDto } from '~~/shared/api-client'
+import type {
+  Filter,
+  FilterGroup,
+  FilterRequestDto,
+} from '~~/shared/api-client'
+
+/**
+ * Filter group that may still carry the legacy `filters` key, absent from the
+ * generated `FilterGroup`; the front reads it as `must`.
+ */
+export type LegacyFilterGroup = FilterGroup & { filters?: Filter[] }
 
 export const mergeFilterRequests = (
   primary?: FilterRequestDto,
@@ -9,7 +19,7 @@ export const mergeFilterRequests = (
     ...(primary?.filterGroups ?? []),
     ...(secondary?.filterGroups ?? []),
   ]
-    .map(group => {
+    .map((group: LegacyFilterGroup) => {
       const mustClauses = [...(group.must ?? group.filters ?? [])].filter(
         Boolean
       )

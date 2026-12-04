@@ -39,8 +39,12 @@ v2:
     POWER_DENSITY_SDR: 0.0963855
     POWER_CONSUMPTION_SDR: 0.0963855
   minRealWeightCoverage: 0.5
+  minRealCriteriaCount: 2
   eprelRequired: true
-  excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE]  # hors sujet, pas de verticale moniteur (GOU-2165)
+  # Hors sujet, pas de verticale moniteur (GOU-2165). Règle de périmètre : joue aussi en V1 (GOU-3490).
+  # OTHER (GOU-3536) : 13 fiches TV mesurées le 04/12, aucun téléviseur grand public (écrans pro Philips BDL,
+  # écran interactif Hikvision, écrans mobiles Thomson Go Plus, moniteurs).
+  excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE, OTHER]
   minRatedForPositionLabel: 100
   positionLabels:
     - level: excellent

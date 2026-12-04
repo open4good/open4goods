@@ -136,8 +136,8 @@ export const createCsrfFetch = ({
         headers.append('Cookie', `${CSRF_COOKIE_NAME}=${token}`)
       }
 
-      // Convert back to a plain object to ensure ofetch compatibility
-      options.headers = Object.fromEntries(headers.entries())
+      // ofetch resolves `options.headers` to a Headers instance before this hook
+      options.headers = headers
     },
     onRequestError() {
       markRenderDegraded()

@@ -73,15 +73,14 @@
 
             <v-col cols="12" md="5" lg="4">
               <v-slide-y-transition appear>
-                <v-img
+                <!-- Native image (GOU-3580): the v-img stayed hidden after hydration, leaving an empty frame -->
+                <img
                   v-if="heroImage"
                   :src="heroImage"
                   :alt="categoryTitle"
-                  aspect-ratio="16/9"
-                  cover
-                  eager
                   width="640"
                   height="360"
+                  fetchpriority="high"
                   class="buying-guide__hero-image"
                 />
               </v-slide-y-transition>
@@ -478,7 +477,11 @@ const collectPlainText = (value: unknown): string => {
 }
 
 .buying-guide__hero-image {
+  display: block;
   width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
   min-height: 180px;
   max-height: 320px;
   border-radius: 8px;

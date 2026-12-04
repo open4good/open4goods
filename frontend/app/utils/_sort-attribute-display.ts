@@ -1,4 +1,4 @@
-import type { FieldMetadataDto, ProductDto } from '~~/shared/api-client'
+import type { FieldMetadataDto, ProductCardDto, ProductDto } from '~~/shared/api-client'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import {
   resolveAttributeRawValueByKey,
@@ -100,7 +100,7 @@ const resolveSortFieldLabel = (
 }
 
 const resolveStaticSortDisplay = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   sortField: string,
   fieldMetadata: Record<string, FieldMetadataDto> | null | undefined,
   t: TranslateFn,
@@ -172,7 +172,7 @@ const resolveStaticSortDisplay = (
  * Returns null if the value cannot be resolved or formatted.
  */
 export const resolveSortedAttributeValue = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   sortField: string | null | undefined,
   fieldMetadata: Record<string, FieldMetadataDto> | null | undefined,
   t: TranslateFn,
@@ -223,7 +223,7 @@ export const resolveSortedAttributeValue = (
 }
 
 export const resolveSortedFieldDisplay = (
-  product: ProductDto,
+  product: ProductDto | ProductCardDto,
   sortField: string | null | undefined,
   fieldMetadata: Record<string, FieldMetadataDto> | null | undefined,
   t: TranslateFn,

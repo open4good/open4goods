@@ -5,7 +5,7 @@
       :title="t('releases.hero.title')"
       background="image"
       background-image-asset-key="releasesBackground"
-      layout="2-columns-right-media"
+      layout="2-columns"
       container="fluid"
       show-media
       media-type="card"

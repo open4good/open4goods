@@ -1,4 +1,5 @@
-"""Tests for scripts/extended-eprel: quote control, output schema, prompt and launcher (GOU-3274)."""
+"""Tests for scripts/extended-eprel: quote control, output schema, prompt and launcher (GOU-3274), network isolation
+(GOU-3494)."""
 
 from __future__ import annotations
 
@@ -6,21 +7,26 @@ import contextlib
 import copy
 import csv
 import io
+import ipaddress
 import json
 import os
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
 import unittest
 import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 TOOL_DIR = Path(__file__).resolve().parents[1] / "extended-eprel"
 sys.path.insert(0, str(TOOL_DIR))
 
 import collect  # noqa: E402
+import isolation  # noqa: E402
 import quote_check  # noqa: E402
 import sheet as sheets  # noqa: E402
 import summarize  # noqa: E402
@@ -69,6 +75,14 @@ def has_playwright() -> bool:
     try:
         import playwright.sync_api  # noqa: F401
     except ImportError:
+        return False
+    return True
+
+
+def has_isolation() -> bool:
+    try:
+        isolation.check_available()
+    except SystemExit:
         return False
     return True
 
@@ -309,6 +323,204 @@ class DestinationGuardTest(unittest.TestCase):
         self.assertNotIn("/secret", RecordingSite.requests)
         self.assertEqual(quote_check.playwright_fetch(f"{self.base}/page").status, "refused")  # real guard
 
+    @unittest.skipUnless(has_playwright(), "Playwright is not installed")
+    def test_playwright_goes_through_the_egress_proxy(self):
+        # The route sees a public name; the proxy, which connects, sees the private address and refuses it.
+        route_guard = local_guard({"shop.example": ["127.0.0.1"]})
+        proxy = isolation.EgressProxy(SiteGuard(self.port, refuse={"shop.example"}))
+        try:
+            refused = quote_check.playwright_fetch(f"http://shop.example:{self.port}/page", route_guard,
+                                                   proxy=proxy.listen_tcp("check"))
+        finally:
+            proxy.close()
+        self.assertNotEqual(refused.status, "ok")
+        self.assertEqual(RecordingSite.requests, [])
+        self.assertEqual([(e["from"], e["host"]) for e in proxy.refused()], [("check", "shop.example")])
+
+
+class SiteGuard(quote_check.DestinationGuard):
+    """Real rules (any port), except `public` names, which play public sites served on 127.0.0.1:<port>, and
+    `refuse` names, which resolve to a private address (DNS rebinding seen by the proxy only)."""
+
+    def __init__(self, port: int, public=(), refuse=()) -> None:
+        super().__init__(ports=None)
+        self.port, self.public, self.refuse = port, set(public), set(refuse)
+
+    def check_host(self, host, port):
+        if host in self.public and port == self.port:
+            return ["127.0.0.1"]
+        if host in self.refuse:
+            raise quote_check.DestinationRefused("non-public address 10.0.0.5")
+        return quote_check.DestinationGuard(ports=None).check_host(host, port)
+
+    def check_address(self, address):  # the address connected for a public name
+        if address != "127.0.0.1":
+            super().check_address(address)
+
+
+def connect_through(proxy_address, target: str, payload: bytes = b"") -> bytes:
+    """CONNECT `target` through the proxy, then send `payload`; everything the proxy returns."""
+    family = socket.AF_UNIX if isinstance(proxy_address, str) else socket.AF_INET
+    with socket.socket(family, socket.SOCK_STREAM) as client:
+        client.settimeout(10)
+        client.connect(proxy_address)
+        client.sendall(f"CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n\r\n".encode() + payload)
+        data = b""
+        while chunk := client.recv(65536):
+            data += chunk
+        return data
+
+
+def host_targets() -> list[str]:
+    """Spellings of this host's loopback and every address of its interfaces (link-local ones need a zone)."""
+    targets = ["127.0.0.1", "localhost", "2130706433", "0x7f.1", "[::ffff:127.0.0.1]", "[::1]"]
+    for address in sorted(quote_check.host_addresses(), key=str):
+        if not address.is_loopback and not address.is_link_local:
+            targets.append(f"[{address}]" if address.version == 6 else str(address))
+    return targets
+
+
+class HostAddressTest(unittest.TestCase):
+    FIB_TRIE = """Main:
+  +-- 0.0.0.0/0 3 0 5
+     |-- 0.0.0.0
+        /0 universe UNICAST
+     +-- 148.251.124.128/26 2 0 2
+        |-- 148.251.124.144
+           /32 host LOCAL
+        |-- 148.251.124.191
+           /32 link BROADCAST
+  +-- 127.0.0.0/8 2 0 2
+     |-- 127.0.0.1
+        /32 host LOCAL
+"""
+    IF_INET6 = """00000000000000000000000000000001 01 80 10 80       lo
+2a0104f8021014590000000000000002 02 40 00 80     eno1
+"""
+
+    def test_interface_addresses_are_read_from_proc(self):
+        self.assertEqual(quote_check.local_ipv4(self.FIB_TRIE), {"148.251.124.144", "127.0.0.1"})
+        self.assertEqual(quote_check.local_ipv6(self.IF_INET6), {"::1", "2a01:4f8:210:1459::2"})
+        self.assertIn(ipaddress.ip_address("127.0.0.1"), quote_check.host_addresses())
+
+    def test_this_host_s_public_addresses_are_refused(self):
+        own = {ipaddress.ip_address(a) for a in ("127.0.0.1", "148.251.124.144", "2a01:4f8:210:1459::2")}
+        with mock.patch.object(quote_check, "host_addresses", return_value=own):
+            for address in ("148.251.124.144", "::ffff:148.251.124.144", "2a01:4f8:210:1459::2", "10.0.0.1"):
+                self.assertFalse(quote_check.destination_allowed(address), address)
+            self.assertTrue(quote_check.destination_allowed("93.184.215.14"))
+        for address in quote_check.host_addresses():  # the real interfaces: every one is refused
+            with self.assertRaises(quote_check.DestinationRefused, msg=str(address)):
+                quote_check.PUBLIC_DESTINATIONS.check_address(str(address))
+
+
+class EgressProxyTest(unittest.TestCase):
+    def setUp(self):
+        RecordingSite.requests = []
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), RecordingSite)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.port = self.server.server_address[1]
+        self.proxy = isolation.EgressProxy(SiteGuard(self.port, public={"shop.example"}, refuse={"rebind.example"}))
+        self.address = ("127.0.0.1", int(self.proxy.listen_tcp("check").rsplit(":", 1)[1]))
+
+    def tearDown(self):
+        self.proxy.close()
+        self.server.shutdown()
+        self.server.server_close()
+
+    def test_plain_http_and_connect_reach_an_accepted_destination_at_the_checked_address(self):
+        # shop.example does not resolve: the proxy connects to the address its guard checked, never resolves again.
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler(
+            {"http": f"http://127.0.0.1:{self.address[1]}"}))
+        with opener.open(f"http://shop.example:{self.port}/page", timeout=10) as response:
+            self.assertIn(b"1,8&nbsp;kg", response.read())
+        reply = connect_through(self.address, f"shop.example:{self.port}",
+                                b"GET /tunnel HTTP/1.1\r\nHost: shop.example\r\nConnection: close\r\n\r\n")
+        self.assertTrue(reply.startswith(b"HTTP/1.1 200 Connection established\r\n\r\nHTTP/1.0 200"), reply[:80])
+        self.assertEqual(RecordingSite.requests, ["/page", "/tunnel"])
+        self.assertEqual([(e["method"], e["decision"], e["address"]) for e in self.proxy.events],
+                         [("GET", "allowed", "127.0.0.1"), ("CONNECT", "allowed", "127.0.0.1")])
+
+    def test_local_private_and_host_destinations_are_refused_before_any_connection(self):
+        for target in host_targets() + ["10.0.0.5", "100.64.0.1", "169.254.169.254", "[fd00::1]",
+                                        "rebind.example"]:
+            for port in (443, self.port):
+                reply = connect_through(self.address, f"{target}:{port}")
+                self.assertTrue(reply.startswith(b"HTTP/1.1 403"), f"{target}:{port} {reply[:40]}")
+        self.assertEqual(RecordingSite.requests, [])
+        self.assertTrue(all(e["decision"] == "refused" for e in self.proxy.events))
+        real = isolation.EgressProxy()  # the real guard: ports other than 80 and 443 are refused too
+        try:
+            url = real.listen_tcp("check")
+            reply = connect_through(("127.0.0.1", int(url.rsplit(":", 1)[1])), "example.com:22")
+        finally:
+            real.close()
+        self.assertTrue(reply.startswith(b"HTTP/1.1 403"))
+        self.assertEqual(real.refused()[0]["reason"], "port 22")
+
+    def test_an_invalid_request_is_rejected(self):
+        with socket.create_connection(self.address, timeout=10) as client:
+            client.sendall(b"GET /relative HTTP/1.1\r\nHost: x\r\n\r\n")
+            self.assertTrue(client.recv(100).startswith(b"HTTP/1.1 400"))
+
+
+@unittest.skipUnless(has_isolation(), "rootlesskit cannot create a network namespace here")
+class IsolatedNamespaceTest(unittest.TestCase):
+    """The real namespace: a listener on every address of the host, direct and proxied attempts from inside."""
+
+    PROBE = """
+import json, os, socket, sys
+results = {}
+for target in json.loads(sys.argv[1]):
+    host, port = target.rsplit(":", 1)
+    try:
+        with socket.create_connection((host.strip("[]"), int(port)), timeout=3):
+            direct = "connected"
+    except OSError as error:
+        direct = type(error).__name__
+    proxy = os.environ["HTTPS_PROXY"].rsplit(":", 1)
+    with socket.create_connection((proxy[0][7:], int(proxy[1])), timeout=10) as client:
+        client.sendall(f"CONNECT {target} HTTP/1.1\\r\\n\\r\\n".encode())
+        proxied = client.recv(100).split(b"\\r\\n")[0].decode()
+    results[target] = [direct, proxied]
+print(json.dumps({"results": results, "capabilities": [line for line in open("/proc/self/status")
+                                                       if line.startswith("CapEff")][0].split()[1]}))
+"""
+
+    def test_the_run_reaches_neither_the_host_nor_private_ranges(self):
+        listener = socket.create_server(("::", 0), family=socket.AF_INET6, dualstack_ipv6=True)
+        accepted = []
+        listener.settimeout(0.2)
+
+        def accept():
+            while listener.fileno() != -1:
+                try:
+                    accepted.append(listener.accept()[0].getpeername())
+                except (TimeoutError, OSError):
+                    continue
+
+        threading.Thread(target=accept, daemon=True).start()
+        port = listener.getsockname()[1]
+        proxy = isolation.EgressProxy(quote_check.DestinationGuard(ports=None))
+        with tempfile.TemporaryDirectory() as directory:
+            socket_path = os.path.join(directory, "proxy.sock")
+            proxy.listen_unix(socket_path, "agent")
+            targets = [f"{target}:{port}" for target in host_targets()]
+            env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **isolation.proxy_env()}
+            command = isolation.isolated_command([sys.executable, "-I", "-c", self.PROBE, json.dumps(targets)],
+                                                 socket_path)
+            completed = subprocess.run(command, capture_output=True, text=True, env=env, timeout=120, check=False)
+        proxy.close()
+        listener.close()
+        self.assertEqual(completed.returncode, 0, completed.stderr[-500:])
+        report = json.loads(completed.stdout)
+        self.assertEqual(report["capabilities"], "0000000000000000")
+        for target, (direct, proxied) in report["results"].items():
+            self.assertNotEqual(direct, "connected", target)
+            self.assertTrue(proxied.startswith("HTTP/1.1 403"), f"{target}: {proxied}")
+        self.assertEqual(accepted, [])
+        self.assertEqual(len(proxy.refused("agent")), len(targets))
+
 
 class SchemaAndPromptTest(unittest.TestCase):
     schema = sheets.build_schema(LAPTOP)
@@ -371,7 +583,7 @@ class FakeSite(BaseHTTPRequestHandler):
 
 
 FAKE_CLAUDE = """#!/usr/bin/env python3
-import json, os, sys
+import json, os, sys, urllib.request
 spec = json.load(open({spec!r}))
 prompt = sys.stdin.read()
 # LC_CTYPE is set by this Python interpreter itself (PEP 538 locale coercion), not by the launcher.
@@ -379,6 +591,11 @@ json.dump({{"argv": sys.argv[1:], "env": sorted(k for k in os.environ if k != "L
           open({record!r}, "w"))
 print(json.dumps({{"type": "system", "subtype": "init", "tools": spec["tools"], "mcp_servers": [],
                   "model": "claude-test", "claude_code_version": "9.9.9"}}))
+for url in spec.get("fetch", []):  # urllib honours http_proxy: the isolated run goes through the egress proxy
+    try:
+        urllib.request.urlopen(url, timeout=10).read()
+    except Exception:
+        pass
 for name, tool_input in spec["calls"]:
     print(json.dumps({{"type": "assistant", "message": {{"content": [{{"type": "tool_use", "name": name,
                                                                      "input": tool_input}}]}}}}))
@@ -408,10 +625,11 @@ class LauncherTest(unittest.TestCase):
         self.server.server_close()
         self.tmp.cleanup()
 
-    def fake_claude(self, tools, calls, output) -> tuple[Path, Path]:
+    def fake_claude(self, tools, calls, output, fetch=()) -> tuple[Path, Path]:
         spec, record, script = self.dir / "spec.json", self.dir / "record.json", self.dir / "claude"
         calls = [call if isinstance(call, list) else [call, {}] for call in calls]
-        spec.write_text(json.dumps({"tools": tools, "calls": calls, "output": output}), encoding="utf-8")
+        spec.write_text(json.dumps({"tools": tools, "calls": calls, "output": output, "fetch": list(fetch)}),
+                        encoding="utf-8")
         script.write_text(FAKE_CLAUDE.format(spec=str(spec), record=str(record)), encoding="utf-8")
         script.chmod(0o755)
         return script, record
@@ -428,14 +646,15 @@ class LauncherTest(unittest.TestCase):
         output["consultedUrls"] = [product]
         return output
 
-    def run_collect(self, claude: Path) -> tuple[int, str]:
+    def run_collect(self, claude: Path, isolate: bool = False) -> tuple[int, str]:
         env = {"PATH": os.environ.get("PATH", ""), "EXTENDED_EPREL_CLAUDE_CODE_OAUTH_TOKEN": "test-token",
                "GH_TOKEN": "must-not-leak"}
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
             code = collect.main(["--sheet", str(TOOL_DIR / "categories" / "laptop.yml"), "--sample", str(self.sample),
                                  "--out", str(self.out), "--claude", str(claude), "--pause", "0",
-                                 "--host-delay", "0", "--model", "claude-test"], env_source=env, guard=LOCAL_SITES)
+                                 "--host-delay", "0", "--model", "claude-test",
+                                 "--isolate" if isolate else "--no-isolate"], env_source=env, guard=LOCAL_SITES)
         return code, stdout.getvalue()
 
     def test_end_to_end_run_controls_quotes_and_records_costs(self):
@@ -465,6 +684,7 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(controlled["parameters"]["REPAIRABILITY_INDEX"]["values"][0]["motif"], "fetch_blocked")
         self.assertEqual(controlled["rejections"], {"quote_not_on_page": 1, "fetch_blocked": 1})
         self.assertTrue(list((self.out / "laptop" / GTIN / "snapshots").glob("*.txt")))
+        self.assertTrue((self.out / "laptop" / GTIN / "egress.jsonl").exists())
 
         with (self.out / "runs.csv").open(encoding="utf-8") as handle:
             rows = list(csv.DictReader(handle))
@@ -517,6 +737,28 @@ class LauncherTest(unittest.TestCase):
         failed = json.loads((self.out / "laptop" / GTIN / "failed.json").read_text(encoding="utf-8"))
         self.assertEqual(failed["status"], "sandbox_violation")
         self.assertFalse((self.out / "laptop" / GTIN / "controlled.json").exists())
+
+    @unittest.skipUnless(has_isolation(), "rootlesskit cannot create a network namespace here")
+    def test_an_isolated_run_goes_out_through_the_egress_proxy_only(self):
+        claude, record = self.fake_claude(["StructuredOutput", "WebFetch", "WebSearch"], ["WebFetch"], self.output(),
+                                          fetch=[f"{self.base}/product"])
+        code, printed = self.run_collect(claude, isolate=True)
+        self.assertEqual(code, 0, printed)
+        call = json.loads(record.read_text(encoding="utf-8"))
+        self.assertEqual(call["env"], ["CLAUDE_CODE_OAUTH_TOKEN", "DISABLE_AUTOUPDATER", "HOME", "HTTPS_PROXY",
+                                       "HTTP_PROXY", "PATH", "http_proxy", "https_proxy"])
+        directory = self.out / "laptop" / GTIN
+        self.assertTrue(json.loads((directory / "controlled.json").read_text(encoding="utf-8"))["isolated"])
+        events = [json.loads(line) for line in (directory / "egress.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertIn(("agent", "GET", "allowed"), [(e["from"], e["method"], e["decision"]) for e in events])
+
+        (directory / "controlled.json").unlink()
+        claude, _ = self.fake_claude(["StructuredOutput", "WebFetch", "WebSearch"], [], self.output(),
+                                     fetch=["http://169.254.169.254/latest/meta-data/"])
+        self.run_collect(claude, isolate=True)
+        failed = json.loads((directory / "failed.json").read_text(encoding="utf-8"))
+        self.assertEqual(failed["status"], "sandbox_violation")
+        self.assertIn("egress refused (1): 169.254.169.254:80", failed["detail"])
 
     def test_artefacts_must_stay_outside_the_repository(self):
         with self.assertRaises(SystemExit):

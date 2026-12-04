@@ -795,9 +795,8 @@ export const buildProductJsonLdGraph = (
       url: input.site.url,
       name: input.site.name,
     },
-    mainEntity: {
-      '@id': productId,
-    },
+    // Only points at the Product node when it is emitted (see the graph below).
+    mainEntity: aggregateOffer ? { '@id': productId } : undefined,
   }
 
   // Schema.org BreadcrumbList items must not share an `item` URL (e.g. a
@@ -928,9 +927,17 @@ export const buildProductJsonLdGraph = (
     product.resources?.videos ?? []
   )
 
+  // Google flags a Product without offers, review or aggregateRating as a
+  // critical Product snippets issue, and Nudger publishes no rating (D1 of
+  // GOU-2694): the Product node is only emitted with a complete AggregateOffer.
   const graph = compactJsonLd({
     '@context': 'https://schema.org',
-    '@graph': [breadcrumbEntry, productEntry, webPageEntry, ...videoEntries],
+    '@graph': [
+      breadcrumbEntry,
+      ...(aggregateOffer ? [productEntry] : []),
+      webPageEntry,
+      ...videoEntries,
+    ],
   })
 
   return (graph as Record<string, JsonLdValue>) ?? null

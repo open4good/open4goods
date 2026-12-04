@@ -68,10 +68,10 @@ class ImpactScoreConfigTest {
     }
 
     @Test
-    void excludedEprelCategoriesApplyOnlyInV2() {
+    void excludedEprelCategoriesApplyInV1AndV2() {
         ImpactScoreConfig config = config();
         config.getV2().setExcludedEprelCategories(List.of("MONITOR"));
-        assertThat(config.excludedEprelCategories()).as("none in V1").isEmpty();
+        assertThat(config.excludedEprelCategories()).as("scope rule, also in V1 (GOU-3490)").containsExactly("MONITOR");
         config.setMethodologyVersion(2);
         assertThat(config.excludedEprelCategories()).containsExactly("MONITOR");
         config.getV2().setExcludedEprelCategories(null);

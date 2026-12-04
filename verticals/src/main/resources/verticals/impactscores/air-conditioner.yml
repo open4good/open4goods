@@ -22,6 +22,7 @@ v2:
     WARRANTY: 0.0843852
     WEIGHT: 0.0481533
   minRealWeightCoverage: 0.5
+  minRealCriteriaCount: 2
   eprelRequired: true
   minRatedForPositionLabel: 100
   positionLabels:

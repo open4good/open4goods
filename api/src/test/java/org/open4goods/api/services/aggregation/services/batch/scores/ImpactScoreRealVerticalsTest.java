@@ -78,6 +78,7 @@ class ImpactScoreRealVerticalsTest {
     private static final long TIED = 1000L;
     private static final long JUST_BELOW = 2003L;
     private static final long JUST_ABOVE = 2004L;
+    private static final long FEW = 2007L;
 
     /**
      * ImpactScore, rank and position of {@link #products(VerticalConfig)} on every real vertical, recorded with the
@@ -340,7 +341,7 @@ class ImpactScoreRealVerticalsTest {
                 assertThat(product.getImpactScoreMeta().getStatus() + "/" + product.getImpactScoreMeta().getNotRatedReason())
                         .as("outcome of product %s", product.getId()).isEqualTo(predicted.get(product.getId()));
             }
-            assertThat(predicted.values()).contains("RATED/null", "NOT_RATED/NO_REAL_CRITERIA", "NOT_RATED/LOW_COVERAGE");
+            assertThat(predicted.values()).contains("RATED/null", "NOT_RATED/NO_REAL_CRITERIA", "NOT_RATED/LOW_COVERAGE", "NOT_RATED/FEW_CRITERIA");
         });
     }
 
@@ -393,8 +394,11 @@ class ImpactScoreRealVerticalsTest {
                 assertThat(meta.getTotalCriteriaCount()).isEqualTo(weights.size());
 
                 Score impactScore = product.ecoscore();
+                Integer minCount = vertical.getImpactScoreConfig().minRealCriteriaCount();
                 if (real.isEmpty()) {
                     assertNotRated(product, ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA);
+                } else if (minCount != null && real.size() < minCount) {
+                    assertNotRated(product, ImpactScoreMeta.NotRatedReason.FEW_CRITERIA);
                 } else if (realWeight / totalWeight < threshold - EcoScoreAggregationService.COVERAGE_TOLERANCE) {
                     assertNotRated(product, ImpactScoreMeta.NotRatedReason.LOW_COVERAGE);
                 } else {
@@ -413,7 +417,7 @@ class ImpactScoreRealVerticalsTest {
             // The designed cohort reaches every outcome
             assertThat(products).extracting(product -> product.getImpactScoreMeta().getStatus() + "/"
                     + product.getImpactScoreMeta().getNotRatedReason())
-                    .contains("RATED/null", "NOT_RATED/NO_REAL_CRITERIA", "NOT_RATED/LOW_COVERAGE");
+                    .contains("RATED/null", "NOT_RATED/NO_REAL_CRITERIA", "NOT_RATED/LOW_COVERAGE", "NOT_RATED/FEW_CRITERIA");
             assertThat(status(products, JUST_BELOW)).isEqualTo("NOT_RATED");
             assertThat(status(products, JUST_ABOVE)).isEqualTo("RATED");
         });
@@ -555,7 +559,10 @@ class ImpactScoreRealVerticalsTest {
         List<String> criteria = new ArrayList<>(weights.keySet());
         double total = weights.values().stream().mapToDouble(Double::doubleValue).sum();
 
-        // Designed subsets: the largest coverage below the threshold, the smallest at or above it
+        // Designed subsets: the largest coverage below the threshold, the smallest at or above it, with at least the
+        // minimal number of real criteria (GOU-3467), so that the coverage decides
+        Integer minCount = vertical.getImpactScoreConfig().minRealCriteriaCount();
+        int minSize = minCount == null ? 1 : minCount;
         Set<String> justBelow = Set.of();
         Set<String> justAbove = Set.copyOf(criteria);
         double below = -1;
@@ -566,6 +573,9 @@ class ImpactScoreRealVerticalsTest {
                 if ((mask & (1 << bit)) != 0) {
                     subset.add(criteria.get(bit));
                 }
+            }
+            if (subset.size() < minSize) {
+                continue;
             }
             double coverage = subset.stream().mapToDouble(weights::get).sum() / total;
             if (coverage < threshold - 1e-6 && coverage > below) {
@@ -589,6 +599,10 @@ class ImpactScoreRealVerticalsTest {
         cohort.put(JUST_ABOVE, justAbove);
         cohort.put(2005L, Set.copyOf(byWeight.subList(0, half)));
         cohort.put(2006L, Set.copyOf(byWeight.subList(half, byWeight.size())));
+        if (minSize > 1) {
+            // The heaviest criterion alone: fewer real criteria than the minimum, whatever its coverage
+            cohort.put(FEW, Set.of(byWeight.getFirst()));
+        }
 
         List<Product> products = new ArrayList<>();
         int index = 0;

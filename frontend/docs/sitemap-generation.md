@@ -19,6 +19,8 @@ locale or section needs to be published.
    auth/contrib flows and other dynamic routes) and merges them with the
    localized wiki routes defined in
    [`shared/utils/localized-routes.ts`](../shared/utils/localized-routes.ts).
+   `/questions` and its sub-pages are never listed there: only the
+   question-pages sitemap emits them, when `questionsEnabled` is on (GOU-3463).
    This keeps the list self-updating as new marketing sections are added
    without editing the plugin.
 2. The Nitro plugin in

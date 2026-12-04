@@ -1051,11 +1051,44 @@ public class VerticalsConfigService {
 	 */
 	public VerticalConfig getVerticalForCategories(Map<String, String> productCategoriessByDatasource,
 			String eprelProductGroup) {
+		return getVerticalForCategories(productCategoriessByDatasource, eprelProductGroup, null);
+	}
+
+	/**
+	 * {@link #getVerticalForCategories(Map, String)}, with the EPREL appliance type
+	 * of the product: EPREL confirms a vertical only when the type is not one of
+	 * its {@code eprelExcludedApplianceTypes} (GOU-3538).
+	 *
+	 * @param productCategoriessByDatasource product categories keyed by datasource
+	 * @param eprelProductGroup              EPREL product group of the product, or null
+	 * @param eprelApplianceType             EPREL appliance type of the product, or null
+	 * @return the matching vertical, or null
+	 */
+	public VerticalConfig getVerticalForCategories(Map<String, String> productCategoriessByDatasource,
+			String eprelProductGroup, String eprelApplianceType) {
+		return getVerticalForCategories(productCategoriessByDatasource, eprelProductGroup, eprelApplianceType, null);
+	}
+
+	/**
+	 * {@link #getVerticalForCategories(Map, String, String)}, with the EPREL
+	 * compartment types of the product (GOU-3569), see
+	 * {@link #isConfirmedByEprel(VerticalConfig, String, String, Collection)}.
+	 *
+	 * @param productCategoriessByDatasource product categories keyed by datasource
+	 * @param eprelProductGroup              EPREL product group of the product, or null
+	 * @param eprelApplianceType             EPREL appliance type of the product, or null
+	 * @param eprelCompartmentTypes          EPREL compartment types of the product, or null
+	 * @return the matching vertical, or null
+	 */
+	public VerticalConfig getVerticalForCategories(Map<String, String> productCategoriessByDatasource,
+			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes) {
 
 		if (isCategoryVoteEnabled()) {
-			return getVerticalByCategoryVote(productCategoriessByDatasource, eprelProductGroup);
+			return getVerticalByCategoryVote(productCategoriessByDatasource, eprelProductGroup, eprelApplianceType,
+					eprelCompartmentTypes);
 		}
-		return getVerticalByHistoricalRule(productCategoriessByDatasource, eprelProductGroup);
+		return getVerticalByHistoricalRule(productCategoriessByDatasource, eprelProductGroup, eprelApplianceType,
+				eprelCompartmentTypes);
 	}
 
 	/**
@@ -1065,10 +1098,12 @@ public class VerticalsConfigService {
 	 *
 	 * @param productCategoriessByDatasource product categories keyed by datasource
 	 * @param eprelProductGroup              EPREL product group of the product, or null
+	 * @param eprelApplianceType             EPREL appliance type of the product, or null
+	 * @param eprelCompartmentTypes          EPREL compartment types of the product, or null
 	 * @return the matching vertical, or null
 	 */
 	private VerticalConfig getVerticalByHistoricalRule(Map<String, String> productCategoriessByDatasource,
-			String eprelProductGroup) {
+			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes) {
 
 		VerticalConfig vc = null;
 
@@ -1093,7 +1128,7 @@ public class VerticalsConfigService {
 
 		// Looking for words exclusions in categories
 		if (null != vc && null != vc.getExcludingTokensFromCategoriesMatching()
-				&& !isConfirmedByEprel(vc, eprelProductGroup)) {
+				&& !isConfirmedByEprel(vc, eprelProductGroup, eprelApplianceType, eprelCompartmentTypes)) {
 			for (String token : vc.getExcludingTokensFromCategoriesMatching()) {
 				for (String category : productCategoriessByDatasource.values()) {
 					if (category.contains(token)) {
@@ -1127,11 +1162,47 @@ public class VerticalsConfigService {
 	 */
 	public VerticalConfig getVerticalForProduct(Map<String, String> categoriesByDatasource,
 			Collection<String> offerNames, String eprelProductGroup) {
+		return getVerticalForProduct(categoriesByDatasource, offerNames, eprelProductGroup, null);
+	}
+
+	/**
+	 * {@link #getVerticalForProduct(Map, Collection, String)}, with the EPREL
+	 * appliance type of the product (GOU-3538), see
+	 * {@link #isConfirmedByEprel(VerticalConfig, String, String)}.
+	 *
+	 * @param categoriesByDatasource product categories keyed by datasource, may be null
+	 * @param offerNames             offer names of the product, may be null
+	 * @param eprelProductGroup      EPREL product group of the product, or null
+	 * @param eprelApplianceType     EPREL appliance type of the product, or null
+	 * @return the matching vertical, or null
+	 */
+	public VerticalConfig getVerticalForProduct(Map<String, String> categoriesByDatasource,
+			Collection<String> offerNames, String eprelProductGroup, String eprelApplianceType) {
+		return getVerticalForProduct(categoriesByDatasource, offerNames, eprelProductGroup, eprelApplianceType, null);
+	}
+
+	/**
+	 * {@link #getVerticalForProduct(Map, Collection, String, String)}, with the
+	 * EPREL compartment types of the product (GOU-3569), see
+	 * {@link #isConfirmedByEprel(VerticalConfig, String, String, Collection)}.
+	 *
+	 * @param categoriesByDatasource product categories keyed by datasource, may be null
+	 * @param offerNames             offer names of the product, may be null
+	 * @param eprelProductGroup      EPREL product group of the product, or null
+	 * @param eprelApplianceType     EPREL appliance type of the product, or null
+	 * @param eprelCompartmentTypes  EPREL compartment types of the product, or null
+	 * @return the matching vertical, or null
+	 */
+	public VerticalConfig getVerticalForProduct(Map<String, String> categoriesByDatasource,
+			Collection<String> offerNames, String eprelProductGroup, String eprelApplianceType,
+			Collection<String> eprelCompartmentTypes) {
 		if (categoriesByDatasource == null) {
 			return null;
 		}
-		VerticalConfig vertical = getVerticalForCategories(categoriesByDatasource, eprelProductGroup);
-		if (vertical != null && !isConfirmedByEprel(vertical, eprelProductGroup)
+		VerticalConfig vertical = getVerticalForCategories(categoriesByDatasource, eprelProductGroup,
+				eprelApplianceType, eprelCompartmentTypes);
+		if (vertical != null
+				&& !isConfirmedByEprel(vertical, eprelProductGroup, eprelApplianceType, eprelCompartmentTypes)
 				&& isExcludedByTitles(vertical, offerNames)) {
 			logger.debug("Vertical {} dropped: most offer names match its excludingPatternsFromTitles",
 					vertical.getId());
@@ -1260,7 +1331,10 @@ public class VerticalsConfigService {
 	 * <li>When the EPREL group belongs to a vertical that no category matches, no
 	 * vertical: the categories contradict EPREL, and the aggregation then keeps
 	 * an EPREL-confirmed current vertical instead of moving the product to the
-	 * vertical of the categories.</li>
+	 * vertical of the categories. A candidate whose group lacks the compartment
+	 * of its {@code eprelConfirmingCompartmentTypes} (a cool box filed as a wine
+	 * cooler) is not kept by step 1 and not dropped here: the votes decide
+	 * (GOU-3569).</li>
 	 * <li>Otherwise V wins when its votes for are strictly more than its votes
 	 * against. At most one vertical can win this way: a datasource that votes for
 	 * W votes against V, hence
@@ -1292,6 +1366,41 @@ public class VerticalsConfigService {
 	 */
 	public VerticalConfig getVerticalByCategoryVote(Map<String, String> categoriesByDatasource,
 			String eprelProductGroup) {
+		return getVerticalByCategoryVote(categoriesByDatasource, eprelProductGroup, null);
+	}
+
+	/**
+	 * {@link #getVerticalByCategoryVote(Map, String)}, with the EPREL appliance
+	 * type of the product (GOU-3538), see
+	 * {@link #isConfirmedByEprel(VerticalConfig, String, String)}.
+	 *
+	 * @param categoriesByDatasource product categories keyed by datasource, may be
+	 *                               null
+	 * @param eprelProductGroup      EPREL product group of the product, or null
+	 * @param eprelApplianceType     EPREL appliance type of the product, or null
+	 * @return the winning vertical, or null
+	 */
+	public VerticalConfig getVerticalByCategoryVote(Map<String, String> categoriesByDatasource,
+			String eprelProductGroup, String eprelApplianceType) {
+		return getVerticalByCategoryVote(categoriesByDatasource, eprelProductGroup, eprelApplianceType, null);
+	}
+
+	/**
+	 * {@link #getVerticalByCategoryVote(Map, String, String)}, with the EPREL
+	 * compartment types of the product (GOU-3569), see
+	 * {@link #isConfirmedByEprel(VerticalConfig, String, String, Collection)}. A
+	 * candidate whose EPREL group lacks the compartment it needs is not kept by
+	 * EPREL (step 1), but step 2 does not apply either: the votes decide.
+	 *
+	 * @param categoriesByDatasource product categories keyed by datasource, may be
+	 *                               null
+	 * @param eprelProductGroup      EPREL product group of the product, or null
+	 * @param eprelApplianceType     EPREL appliance type of the product, or null
+	 * @param eprelCompartmentTypes  EPREL compartment types of the product, or null
+	 * @return the winning vertical, or null
+	 */
+	public VerticalConfig getVerticalByCategoryVote(Map<String, String> categoriesByDatasource,
+			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes) {
 		if (categoriesByDatasource == null || categoriesByDatasource.isEmpty()) {
 			return null;
 		}
@@ -1313,13 +1422,18 @@ public class VerticalsConfigService {
 		}
 
 		for (VerticalConfig candidate : candidates.values()) {
-			if (isConfirmedByEprel(candidate, eprelProductGroup)) {
+			if (isConfirmedByEprel(candidate, eprelProductGroup, eprelApplianceType, eprelCompartmentTypes)) {
 				logger.debug("Vertical {} kept by its EPREL group {}", candidate.getId(), eprelProductGroup);
 				return candidate;
 			}
 		}
+		// A candidate admitted by its EPREL group, without the compartment that confirms it, goes to the vote (GOU-3569)
 		if (StringUtils.isNotBlank(eprelProductGroup)
-				&& configs.values().stream().anyMatch(vertical -> isConfirmedByEprel(vertical, eprelProductGroup))) {
+				&& configs.values().stream()
+						.anyMatch(vertical -> isConfirmedByEprel(vertical, eprelProductGroup, eprelApplianceType,
+								eprelCompartmentTypes))
+				&& candidates.values().stream()
+						.noneMatch(candidate -> isAdmittedByEprel(candidate, eprelProductGroup, eprelApplianceType))) {
 			logger.debug("No vertical: EPREL group {} belongs to a vertical that no category matches",
 					eprelProductGroup);
 			return null;
@@ -1357,7 +1471,8 @@ public class VerticalsConfigService {
 		}
 
 		// A tie opposed only by other verticals: the historical rule decides (GOU-2317)
-		VerticalConfig historical = getVerticalByHistoricalRule(categoriesByDatasource, eprelProductGroup);
+		VerticalConfig historical = getVerticalByHistoricalRule(categoriesByDatasource, eprelProductGroup,
+				eprelApplianceType, eprelCompartmentTypes);
 		if (historical != null && tiedWithoutMarker.contains(historical.getId())) {
 			logger.debug("Vertical {} kept on a tie by the historical rule", historical.getId());
 			return historical;
@@ -1526,9 +1641,73 @@ public class VerticalsConfigService {
 	 * @return true when the group is one of the vertical {@code eprelGroupNames}
 	 */
 	public boolean isConfirmedByEprel(VerticalConfig vertical, String eprelProductGroup) {
-		return vertical != null && StringUtils.isNotBlank(eprelProductGroup)
-				&& vertical.getEprelGroupNames() != null
-				&& vertical.getEprelGroupNames().contains(eprelProductGroup);
+		return isConfirmedByEprel(vertical, eprelProductGroup, null);
+	}
+
+	/**
+	 * Tells whether the EPREL registration of a product confirms a vertical: its
+	 * group is one of the vertical {@code eprelGroupNames} and its appliance type
+	 * is not one of the vertical {@code eprelExcludedApplianceTypes}, compared
+	 * ignoring case (GOU-3538). Two verticals share the refrigerating appliances
+	 * group: a refrigerator-freezer ({@code COMBI}) confirms the refrigerator
+	 * vertical, not the freezer one. A product without appliance type is confirmed
+	 * by its group alone.
+	 *
+	 * @param vertical           the vertical, may be null
+	 * @param eprelProductGroup  the EPREL product group, may be null
+	 * @param eprelApplianceType the EPREL appliance type, may be null
+	 * @return true when EPREL confirms the vertical
+	 */
+	public boolean isConfirmedByEprel(VerticalConfig vertical, String eprelProductGroup, String eprelApplianceType) {
+		return isConfirmedByEprel(vertical, eprelProductGroup, eprelApplianceType, null);
+	}
+
+	/**
+	 * {@link #isConfirmedByEprel(VerticalConfig, String, String)}, with the EPREL
+	 * compartment types of the product: when the vertical has
+	 * {@code eprelConfirmingCompartmentTypes}, one of them must be among the
+	 * product compartment types, compared ignoring case (GOU-3569). The wine
+	 * cooler vertical shares the refrigerating appliances group: a cool box or a
+	 * cigar humidor ({@code PANTRY}) does not confirm it, a wine storage
+	 * compartment does. A product without compartment types (null) is confirmed by
+	 * its group and appliance type alone.
+	 *
+	 * @param vertical              the vertical, may be null
+	 * @param eprelProductGroup     the EPREL product group, may be null
+	 * @param eprelApplianceType    the EPREL appliance type, may be null
+	 * @param eprelCompartmentTypes the EPREL compartment types, may be null
+	 * @return true when EPREL confirms the vertical
+	 */
+	public boolean isConfirmedByEprel(VerticalConfig vertical, String eprelProductGroup, String eprelApplianceType,
+			Collection<String> eprelCompartmentTypes) {
+		if (!isAdmittedByEprel(vertical, eprelProductGroup, eprelApplianceType)) {
+			return false;
+		}
+		List<String> confirming = vertical.getEprelConfirmingCompartmentTypes();
+		return confirming == null || confirming.isEmpty() || eprelCompartmentTypes == null
+				|| eprelCompartmentTypes.stream().filter(Objects::nonNull).map(String::trim)
+						.anyMatch(type -> confirming.stream().anyMatch(type::equalsIgnoreCase));
+	}
+
+	/**
+	 * Tells whether the EPREL group and appliance type of a product belong to a
+	 * vertical, whatever its compartments: the first half of
+	 * {@link #isConfirmedByEprel(VerticalConfig, String, String, Collection)}.
+	 *
+	 * @param vertical           the vertical, may be null
+	 * @param eprelProductGroup  the EPREL product group, may be null
+	 * @param eprelApplianceType the EPREL appliance type, may be null
+	 * @return true when the group is one of the vertical {@code eprelGroupNames}
+	 *         and the type is not one of its {@code eprelExcludedApplianceTypes}
+	 */
+	private boolean isAdmittedByEprel(VerticalConfig vertical, String eprelProductGroup, String eprelApplianceType) {
+		if (vertical == null || StringUtils.isBlank(eprelProductGroup) || vertical.getEprelGroupNames() == null
+				|| !vertical.getEprelGroupNames().contains(eprelProductGroup)) {
+			return false;
+		}
+		String applianceType = StringUtils.trimToNull(eprelApplianceType);
+		return applianceType == null || vertical.getEprelExcludedApplianceTypes() == null
+				|| vertical.getEprelExcludedApplianceTypes().stream().noneMatch(applianceType::equalsIgnoreCase);
 	}
 
 	/**

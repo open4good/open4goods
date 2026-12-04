@@ -32,6 +32,7 @@ v2:
     POWER_CONSUMPTION_OFF: 0.0113636
     CLASSE_ENERGY: 0.0681818
   minRealWeightCoverage: 0.6
+  minRealCriteriaCount: 2
   eprelRequired: true
   minRatedForPositionLabel: 100
   positionLabels:

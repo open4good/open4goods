@@ -25,6 +25,7 @@ v2:
     CLASSE_ENERGY: 0.1666667
     WEIGHT: 0.0833333
   minRealWeightCoverage: 0.5
+  minRealCriteriaCount: 2
   eprelRequired: true
   minRatedForPositionLabel: 100
   positionLabels:

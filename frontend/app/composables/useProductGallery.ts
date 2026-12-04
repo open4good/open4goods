@@ -14,7 +14,8 @@ export interface ProductGalleryItem {
   height: number
   alt: string
   caption: string
-  group?: string | null
+  // Image and video groups are numbers; the cover uses the 'cover' label.
+  group?: string | number | null
   videoUrl?: string
   posterUrl?: string
 }
@@ -73,7 +74,7 @@ export const useProductGallery = (
   const galleryItems = computed<ProductGalleryItem[]>(() => {
     const images = productData.value.resources?.images ?? []
     const videos = productData.value.resources?.videos ?? []
-    const fallbackTitle = title ?? productData.value.identity?.name ?? ''
+    const fallbackTitle = title ?? productData.value.identity?.bestName ?? ''
     // Descriptive alt from product data; never the image file name.
     const productAlt =
       buildProductImageAlt(productData.value, { fallback: fallbackTitle }) ||

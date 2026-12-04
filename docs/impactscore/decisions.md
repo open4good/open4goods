@@ -24,7 +24,7 @@ C = part du poids V2 des critères réellement renseignés (`v2.minRealWeightCov
 
 Les verticales qui gardent le filtre sont en "V2 sans levée du filtre" : leurs exclus sont surtout hors sujet (fours : petit électroménager ; smartphones : 20 % de claviers ou jumelles ; TV : aucune fiche n'atteint C = 0,50). Pour les smartphones, la voie retenue est l'appariement EPREL (GOU-2042).
 
-**Périmètre des fiches ajoutées (décision CTO, GOU-2163, 13/11/2026, exécution du mandat de la porte n° 2 ; GOU-2165)** : quand `v2.eprelRequired` vaut `false`, une fiche sans EPREL entre seulement si sa couverture C atteint `v2.minRealWeightCoverage` (cause sinon : `missing_eprel_low_coverage`) : "fiches ajoutées" = fiches notées. TV : `v2.excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE]` (cause `eprel_category_<CATÉGORIE>`). Simulation du 13/11 : 65 lave-vaisselle et 133 réfrigérateurs entrent, tous notés ; 75 TV sortent. Chiffres : [`v2-simulation-2026-11-13.md`](v2-simulation-2026-11-13.md#relance-gou-2165).
+**Périmètre des fiches ajoutées (décision CTO, GOU-2163, 13/11/2026, exécution du mandat de la porte n° 2 ; GOU-2165)** : quand `v2.eprelRequired` vaut `false`, une fiche sans EPREL entre seulement si sa couverture C atteint `v2.minRealWeightCoverage` (cause sinon : `missing_eprel_low_coverage`) : "fiches ajoutées" = fiches notées. TV : `v2.excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE, OTHER]` (cause `eprel_category_<CATÉGORIE>`), appliqué aussi en V1 : règle de périmètre, pas de notation (GOU-3461, GOU-3490 ; `OTHER` ajouté par GOU-3536 : 13 fiches TV, écrans pro, interactifs et mobiles, aucun téléviseur grand public). Simulation du 13/11 : 65 lave-vaisselle et 133 réfrigérateurs entrent, tous notés ; 75 TV sortent. Chiffres : [`v2-simulation-2026-11-13.md`](v2-simulation-2026-11-13.md#relance-gou-2165).
 
 **Garde-fou** : si la simulation fait passer plus de 10 % des notés actuels d'une verticale en "Non noté", le seuil de cette verticale revient à Goulven avant la porte n° 3. QA relit dans la simulation la liste des 51 lave-vaisselle entrants (modèles professionnels).
 
@@ -127,4 +127,29 @@ créée avec `enabled: false` ; ces seuils s'appliquent dès le premier batch.
 - **Décision** : `refrigerator`, `v2.minRealWeightCoverage` 0,50 → **0,70** (poids, `eprelRequired`, `minRatedForPositionLabel` inchangés).
 - **Effet attendu** : ces 113 fiches passent "Non noté" (4,7 % des 2 412 notées, sous le garde-fou de 10 %) ; aucune autre verticale ne change ; tête du classement à 18,4 puis vers 17,4.
 - **Suites** : mesure après le premier batch (GOU-3059), puis proposition de sortie du froid professionnel (option E) et carte "au moins 2 critères réels" (option A).
+- **Retour arrière** : revert de la PR.
+
+## Réfrigérateurs, sortie du froid professionnel (02/12/2026)
+
+- **Décision** : option E de GOU-3059, approbation board `ba8b2337` du 02/12/2026 (décision de Goulven relayée). Mise en œuvre : GOU-3468.
+- **Motif** : l'étiquette du froid professionnel (CHR : armoires et tables réfrigérées, saladettes, vitrines, arrière-bars) relève du règlement (UE) 2015/1094, pas du 2019/2016 que la notation des réfrigérateurs suppose.
+- **Cause du maintien** : les catégories CHR votent déjà contre la verticale (GOU-3285), mais d'autres marchands rangent les mêmes fiches sous un "REFRIGERATEUR" générique et l'emportent au vote ; jusqu'au 01/12, le groupe EPREL `professionalrefrigeratedstoragecabinets` les confirmait en plus (GOU-3313).
+- **Mise en œuvre** : règle de titre de `refrigerator.yml` (`excludingPatternsFromTitles`) : types de matériel CHR et format gastronorme (GN 1/1, 2/1), puis trois marques en appoint (Polar, Combisteel, Virtus) pour les fiches dont aucun titre ne nomme le type. Aucune catégorie ajoutée : `ARMOIRE REFRIGEREE` de Cdiscount porte aussi des réfrigérateurs grand public (Brandt, Indesit, Whirlpool). Aucun nouveau mécanisme.
+- **Effet mesuré** (`products-moustik`, 03/12/2026, 4 955 fiches `refrigerator` non exclues, vrai code) : 54 fiches sortent avec cette règle, 62 autres sortent déjà avec la config de `main` au prochain batch ; 3 fiches de marques CHR restent, enregistrées dans EPREL sous le règlement 2019/2016 (deux mini-bars, une cave à vin). Aucune fiche grand public touchée, aucune ne passe en `freezer` : les congélateurs armoires Tefcold sont du froid professionnel, hors du périmètre de `freezer`. Liste : document `liste-chr` de GOU-3468.
+- **Contrôle après le batch** : CTO, sur GOU-3059.
+- **Retour arrière** : revert de la PR.
+
+## Nombre minimal de critères réels (02/12/2026)
+
+- **Décision** : approbation board `4f28d022` (GOU-3059, option A). Mise en œuvre : GOU-3467.
+- **Motif** : la règle ne regardait que le poids couvert (`v2.minRealWeightCoverage`) ; un critère seul pouvait
+  atteindre le seuil. Cas des réfrigérateurs avant le seuil de 0,70 (`CLASSE_ENERGY` à 0,647), et des smartphones en
+  théorie.
+- **Décision** : `v2.minRealCriteriaCount` à **2** dans les 9 matrices V2 (`impactscores/*.yml`, le défaut n'a pas de
+  bloc `v2`). Une fiche avec un seul critère réel est "Non noté", raison `FEW_CRITERIA`. Ordre des règles :
+  `NO_REAL_CRITERIA` (aucun critère), puis `FEW_CRITERIA` (nombre), puis `LOW_COVERAGE` (poids). Clé absente : pas de
+  minimum.
+- **Effet mesuré** : 0 fiche. ES `products-moustik`, 03/12/2026, V2, `status = RATED` et `realCriteriaCount = 1` :
+  une seule fiche, un réfrigérateur sans offre noté le 26/11, avant le seuil de 0,70, donc hors de la cohorte notée ;
+  0 dans les 8 autres verticales.
 - **Retour arrière** : revert de la PR.
