@@ -103,9 +103,9 @@ const VChipStub = defineComponent({
 
 const i18n = createI18n({
   legacy: false,
-  locale: 'en-US',
+  locale: 'fr-FR',
   messages: {
-    'en-US': {
+    'fr-FR': {
       product: {
         attributes: {
           sourcing: {
@@ -188,7 +188,7 @@ describe('ProductAttributeSourcingLabel', () => {
 
     const tableRows = wrapper.findAll('.v-table-stub tbody tr')
     expect(tableRows).toHaveLength(1)
-    expect(tableRows[0].text()).toContain('fnac.com')
+    expect(tableRows[0]!.text()).toContain('fnac.com')
 
     const countLabel = wrapper.find(
       '.product-attribute-sourcing__tooltip-count'
@@ -234,12 +234,12 @@ describe('ProductAttributeSourcingLabel', () => {
     const sourcing: ProductAttributeSourceDto = {
       bestValue: 'Argent',
       conflicts: false,
-      sources: [
+      sources: new Set([
         {
           datasourceName: 'fnac.com',
           value: 'Argent',
         },
-      ],
+      ]),
     }
 
     const wrapper = mountComponent(sourcing, 'Argent', { enableTooltip: false })
@@ -269,7 +269,7 @@ describe('ProductAttributeSourcingLabel', () => {
 
     const rows = wrapper.findAll('.v-table-stub tbody tr')
     expect(rows).toHaveLength(1)
-    expect(rows[0].text()).toContain('icecat.biz')
+    expect(rows[0]!.text()).toContain('icecat.biz')
 
     const countLabel = wrapper.find(
       '.product-attribute-sourcing__tooltip-count'
@@ -297,7 +297,7 @@ describe('ProductAttributeSourcingLabel', () => {
 
     const rows = wrapper.findAll('.v-table-stub tbody tr')
     expect(rows).toHaveLength(1)
-    expect(rows[0].text()).toContain('eprel')
+    expect(rows[0]!.text()).toContain('eprel')
 
     const countLabel = wrapper.find(
       '.product-attribute-sourcing__tooltip-count'
@@ -309,10 +309,10 @@ describe('ProductAttributeSourcingLabel', () => {
     const sourcing: ProductAttributeSourceDto = {
       bestValue: '7.9',
       conflicts: false,
-      sources: [
+      sources: new Set([
         { datasourceName: 'fr-indice-durabilite', value: '7.9' },
         { datasourceName: 'rakuten.com', value: '7.9' },
-      ],
+      ]),
     }
 
     it('shows the licence and the link of a source that states them', () => {
@@ -331,7 +331,7 @@ describe('ProductAttributeSourcingLabel', () => {
       const rows = wrapper.findAll('.v-table-stub tbody tr')
       expect(rows).toHaveLength(2)
 
-      const sourceLink = rows[0].find(
+      const sourceLink = rows[0]!.find(
         'a.product-attribute-sourcing__source-link'
       )
       expect(sourceLink.attributes('href')).toBe(
@@ -340,7 +340,7 @@ describe('ProductAttributeSourcingLabel', () => {
       expect(sourceLink.attributes('rel')).toContain('noopener')
       expect(sourceLink.text()).toBe('fr-indice-durabilite')
 
-      const license = rows[0].find(
+      const license = rows[0]!.find(
         '.product-attribute-sourcing__source-license'
       )
       expect(license.text()).toBe('License: Licence Ouverte 2.0')
@@ -349,11 +349,11 @@ describe('ProductAttributeSourcingLabel', () => {
       )
 
       expect(
-        rows[1].find('.product-attribute-sourcing__source-license').exists()
+        rows[1]!.find('.product-attribute-sourcing__source-license').exists()
       ).toBe(false)
       // A source without licence nor attribution keeps its plain name.
-      expect(rows[1].find('a').exists()).toBe(false)
-      expect(rows[1].text()).toContain('rakuten.com')
+      expect(rows[1]!.find('a').exists()).toBe(false)
+      expect(rows[1]!.text()).toContain('rakuten.com')
       expect(
         wrapper.find('.v-tooltip-stub').attributes('data-interactive')
       ).toBe('true')
@@ -374,7 +374,7 @@ describe('ProductAttributeSourcingLabel', () => {
 
       const rows = wrapper.findAll('.v-table-stub tbody tr')
       expect(rows).toHaveLength(2)
-      expect(rows[0].text()).toContain('fr-indice-durabilite')
+      expect(rows[0]!.text()).toContain('fr-indice-durabilite')
       expect(
         wrapper.find('.product-attribute-sourcing__source-license').exists()
       ).toBe(false)
@@ -396,12 +396,12 @@ describe('ProductAttributeSourcingLabel', () => {
 
       const rows = wrapper.findAll('.v-table-stub tbody tr')
       expect(
-        rows[0].find('a.product-attribute-sourcing__source-link').exists()
+        rows[0]!.find('a.product-attribute-sourcing__source-link').exists()
       ).toBe(true)
       expect(
-        rows[0].find('.product-attribute-sourcing__source-license').exists()
+        rows[0]!.find('.product-attribute-sourcing__source-license').exists()
       ).toBe(false)
-      expect(rows[1].find('a').exists()).toBe(false)
+      expect(rows[1]!.find('a').exists()).toBe(false)
     })
 
     it('shows the date and the link of the record of a credited source (GOU-3302)', () => {
@@ -421,8 +421,8 @@ describe('ProductAttributeSourcingLabel', () => {
       ])
 
       const rows = wrapper.findAll('.v-table-stub tbody tr')
-      const record = rows[0].get('.product-attribute-sourcing__source-record')
-      expect(record.text()).toContain('Updated on November 30, 2025')
+      const record = rows[0]!.get('.product-attribute-sourcing__source-record')
+      expect(record.text()).toContain('Updated on 30 novembre 2025')
       const link = record.get('a')
       expect(link.text()).toBe('View the record')
       expect(link.attributes('href')).toBe(
@@ -434,7 +434,7 @@ describe('ProductAttributeSourcingLabel', () => {
       )
       // A source that is not credited shows no record.
       expect(
-        rows[1].find('.product-attribute-sourcing__source-record').exists()
+        rows[1]!.find('.product-attribute-sourcing__source-record').exists()
       ).toBe(false)
       expect(
         wrapper.find('.v-tooltip-stub').attributes('data-interactive')
@@ -445,7 +445,7 @@ describe('ProductAttributeSourcingLabel', () => {
       const wrapper = mountComponent(sourcing, '7.9')
 
       const rows = wrapper.findAll('.v-table-stub tbody tr')
-      expect(rows[0].text()).toContain('fr-indice-durabilite')
+      expect(rows[0]!.text()).toContain('fr-indice-durabilite')
       expect(wrapper.find('a').exists()).toBe(false)
     })
   })

@@ -5,7 +5,7 @@ import { createI18n } from 'vue-i18n'
 
 import ProductAlternativeGtins from './ProductAlternativeGtins.vue'
 
-const render = (gtins: unknown) => {
+const render = (gtins: readonly string[] | null) => {
   const app = createSSRApp({
     render: () => h(ProductAlternativeGtins, { gtins }),
   })

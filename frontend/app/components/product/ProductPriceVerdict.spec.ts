@@ -38,9 +38,9 @@ const VChipStub = defineComponent({
 
 const i18n = createI18n({
   legacy: false,
-  locale: 'en',
+  locale: 'fr-FR',
   messages: {
-    en: {
+    'fr-FR': {
       'product.verdict.priceVerdictTitle': 'Price Verdict',
       'product.verdict.currentPriceLabel': 'Current price',
       'product.verdict.medianPriceLabel': 'Historical median',

@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { parseMarkdown } from '@nuxtjs/mdc/runtime'
-import MDCRenderer from '@nuxtjs/mdc/runtime/components/MDCRenderer.vue'
+import { parseMarkdown } from '#imports'
+import { MDCRenderer } from '#components'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 
@@ -14,6 +14,8 @@ const renderMarkdown = async (source: string) => {
       setup: () => () =>
         h(MDCRenderer, {
           body,
+          // @ts-expect-error MDCRenderer types `components` as DefineComponent only, while ContentRenderer
+          // passes it the same map (functional `a` included) and MDC renders functional components.
           components: createContentComponents(),
         }),
     })

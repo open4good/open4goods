@@ -7,8 +7,8 @@ import ProductDesignation from './ProductDesignation.vue'
 const createI18nInstance = () =>
   createI18n({
     legacy: false,
-    locale: 'en',
-    messages: { en: {} },
+    locale: 'fr-FR',
+    messages: { 'fr-FR': {} },
   })
 
 const buildProduct = (overrides: Partial<ProductDto> = {}): ProductDto =>

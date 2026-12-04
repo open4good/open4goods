@@ -10,9 +10,9 @@ import {
 
 const i18n = createI18n({
   legacy: false,
-  locale: 'en',
+  locale: 'fr-FR',
   messages: {
-    en: {
+    'fr-FR': {
       product: {
         attributes: {
           timeline: {
@@ -158,7 +158,7 @@ describe('ProductLifeTimeline', () => {
       .findAll('.product-life-timeline__event-title')
       .map(node => node.text())
 
-    expect(monthLabels).toEqual(['September', 'January', 'June'])
+    expect(monthLabels).toEqual(['septembre', 'janvier', 'juin'])
     expect(titles).toContain('Market start')
     expect(wrapper.text()).toContain('First new offer')
     expect(wrapper.text()).toContain('Market start')
@@ -191,7 +191,7 @@ describe('ProductLifeTimeline', () => {
         .map(node => node.text())
 
       expect(yearLabels).toEqual(['2023'])
-      expect(monthLabels).toEqual(['December'])
+      expect(monthLabels).toEqual(['décembre'])
     } finally {
       process.env.TZ = originalTimeZone
     }

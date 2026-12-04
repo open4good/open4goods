@@ -101,64 +101,6 @@ const i18nMessages = {
       },
     },
   },
-  'en-US': {
-    product: {
-      price: {
-        title: 'Prices and trends',
-        subtitle: 'Track price evolution and compare offers.',
-        newOffers: 'New offers',
-        occasionOffers: 'Second-hand offers',
-        trend: {
-          decrease: 'Price drop of {amount}',
-          increase: 'Price increase of {amount}',
-          stable: 'Price unchanged',
-        },
-        noOccasionHistory: 'No history for second-hand offers.',
-        offerList: 'Offer list',
-        metrics: {
-          bestOffer: 'Best offer',
-          unknownSource: 'Unknown source',
-          lowest: 'Lowest price',
-          average: 'Average price',
-          highest: 'Highest price',
-          viewOffer: 'Open offer from {source}',
-        },
-        events: {
-          toggleLabel: 'Show commercial offers',
-          detailsTitle: 'Commercial event',
-          clearSelection: 'Clear selection',
-          dateLabel: 'Dates:',
-          dateRange: '{start} to {end}',
-          singleDay: '{date}',
-          untitled: 'Commercial event',
-        },
-        competition: {
-          title: 'Competition level',
-          count: '{count} offers',
-          low: 'Low competition!',
-          lowDescription: 'Few offers available, limited comparison.',
-          correct: 'Healthy competition!',
-          correctDescription: 'Enough offers to compare with confidence.',
-          super: 'Super competition!',
-          superDescription: 'Plenty of offers to secure the best price.',
-        },
-        headers: {
-          source: 'Source',
-          offer: 'Offer',
-          price: 'Price',
-          condition: 'Condition',
-          updated: 'Updated',
-        },
-        condition: {
-          new: 'New',
-          occasion: 'Second-hand',
-          used: 'Second-hand',
-          refurbished: 'Refurbished',
-          unknown: 'Unknown',
-        },
-      },
-    },
-  },
 }
 
 describe('ProductPriceSection', () => {
@@ -247,7 +189,6 @@ describe('ProductPriceSection', () => {
       variation: -50,
       lastPriceDatasourceName: 'Merchant B',
     },
-    historyPriceGap: 120,
   }
 
   const commercialEvents: CommercialEvent[] = [
@@ -274,7 +215,6 @@ describe('ProductPriceSection', () => {
     const i18n = createI18n({
       legacy: false,
       locale: 'fr-FR',
-      fallbackLocale: 'en-US',
       messages: i18nMessages,
     })
 

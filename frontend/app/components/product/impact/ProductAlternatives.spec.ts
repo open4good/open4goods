@@ -24,9 +24,9 @@ vi.mock('~/components/category/products/CategoryProductCardGrid.vue', () => ({
 describe('ProductAlternatives', () => {
   const i18n = createI18n({
     legacy: false,
-    locale: 'en-US',
+    locale: 'fr-FR',
     messages: {
-      'en-US': {
+      'fr-FR': {
         product: {
           impact: {
             alternatives: {
