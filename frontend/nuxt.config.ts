@@ -396,6 +396,31 @@ export default defineNuxtConfig({
       },
     },
     '/api/questions/**': { cache: false },
+    // Blog slugs cut at 47 characters by an external source (no referring page in
+    // Search Console), crawled as 404s in Nov 2026.
+    '/blog/l-impact-environnemental-des-telephones-portabl': {
+      redirect: { to: '/blog/l-impact-environnemental-des-telephones-portables', statusCode: 301 },
+    },
+    '/blog/cas-d-usage-ai4good-nudger-au-service-de-vos-ac': {
+      redirect: { to: '/blog/cas-d-usage-ai4good-nudger-au-service-de-vos-achats', statusCode: 301 },
+    },
+    '/blog/neuf-ou-occasion-quelle-difference-d-impact-sur': {
+      redirect: {
+        to: '/blog/neuf-ou-occasion-quelle-difference-d-impact-sur-l-environnement',
+        statusCode: 301,
+      },
+    },
+    // Product PDFs are served by static.nudger.fr; older pages linked them on
+    // nudger.fr, where Google still crawls them as 404s.
+    '/pdfs/**': { redirect: { to: 'https://static.nudger.fr/pdfs/**', statusCode: 301 } },
+    // English search route, gone with the EN config (SEO audit D4); the French
+    // search page is /rechercher. The query string is kept.
+    '/search': { redirect: { to: '/rechercher', statusCode: 301 } },
+    // Coverage reports are published for the /opensource page, not for search:
+    // keep them crawlable so Google sees the noindex (no robots.txt Disallow).
+    '/reports/test-coverage/**': {
+      headers: { 'X-Robots-Tag': 'noindex, nofollow' },
+    },
     // Fix SWR handler error by disabling cache for assistant configs (conflicts with cookie setting)
     '/assistant-configs/**': { cache: false },
     '/api/assistant-configs/**': { cache: false },
