@@ -780,10 +780,14 @@ public class BatchService {
 
 		logger.info("Loading products in memory for vertical {}", vertical);
 
-		// We take all products that are typed with the given vertical
+		// We take all products that are typed with the given vertical. The read fails rather than return part of them;
+		// the count taken just before keeps a gap with the index visible in the timings (GOU-3417)
+		long counted = dataRepository.countItemsByVertical(vertical.getId());
 		try (java.util.stream.Stream<Product> stream = dataRepository.getProductsMatchingVerticalId(vertical)) {
 			allProducts = stream.collect(Collectors.toSet());
 		}
+		timings.info("Batch of vertical {} : {} products loaded, {} counted in the index before the load",
+				vertical.getId(), allProducts.size(), counted);
 		// A hidden vertical also classifies the products without vertical of its categories: the stock indexed before
 		// the vertical existed only gets partial offer updates, which never replay the taxonomy (GOU-3413)
 		if (!vertical.isEnabled()) {

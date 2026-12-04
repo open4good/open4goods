@@ -124,6 +124,18 @@ public class ProductRepository {
          */
         static final Duration EXPORT_PIT_KEEP_ALIVE = Duration.ofMinutes(5);
 
+        /**
+         * Complete products per page of {@link #getProductsMatchingVerticalId(VerticalConfig)}: about 10 MB, half the
+         * {@link #FULL_PRODUCT_PAGE_SIZE} limit, as some products of a vertical weigh far more than the average.
+         */
+        static final int VERTICAL_READ_PAGE_SIZE = 500;
+
+        /** Keep-alive of the point in time of {@link #getProductsMatchingVerticalId(VerticalConfig)} between two pages. */
+        static final Duration VERTICAL_READ_PIT_KEEP_ALIVE = Duration.ofMinutes(5);
+
+        /** Pause before reading again a page of {@link #getProductsMatchingVerticalId(VerticalConfig)} whose shard failed. */
+        static final Duration VERTICAL_READ_RETRY_PAUSE = Duration.ofSeconds(5);
+
         private static final PageRequest EXPORT_STREAM_PAGE = PageRequest.of(0, FULL_PRODUCT_PAGE_SIZE);
 
         /**
@@ -336,15 +348,41 @@ public class ProductRepository {
 
 
 
+	/**
+	 * Every product of a vertical, complete, read from a point in time {@value #VERTICAL_READ_PAGE_SIZE} products per
+	 * page ({@link CompleteProductReader}, GOU-3417). The vertical batch reclassifies the products it loads: a product
+	 * missing from this read keeps its vertical. The former scroll never checked its shards and could return part of
+	 * the vertical silently, whose failures Elasticsearch reports in an HTTP 200; a failed shard is now read again, then
+	 * fails the stream, and the stream fails when it ends with fewer products than the point in time holds. Close the
+	 * stream to release the point in time.
+	 *
+	 * @param v the vertical
+	 * @return the products whose {@code vertical} is the id of {@code v}
+	 * @throws IllegalStateException while consuming the stream, when a shard still fails or a product is missing
+	 */
 	public Stream<Product> getProductsMatchingVerticalId(VerticalConfig v) {
-		Criteria c = new Criteria("vertical").is(v.getId());
-
-		final NativeQuery initialQuery = new NativeQueryBuilder().withQuery(new CriteriaQuery(c)).build();
-
-		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, CURRENT_INDEX);
-		return iterator.stream().onClose(iterator::close)
-				.map(SearchHit::getContent);
-
+		Query filter = new CriteriaQuery(new Criteria("vertical").is(v.getId()));
+		// Elasticsearch may return a new point in time id with each page: the next page uses the last one
+		String[] pit = { elasticsearchOperations.openPointInTime(CURRENT_INDEX, VERTICAL_READ_PIT_KEEP_ALIVE) };
+		CompleteProductReader reader = new CompleteProductReader((after, size, first) -> {
+			NativeQueryBuilder builder = new NativeQueryBuilder()
+					.withQuery(filter)
+					.withPointInTime(new Query.PointInTime(pit[0], VERTICAL_READ_PIT_KEEP_ALIVE))
+					.withSort(s -> s.field(f -> f.field("_shard_doc").order(SortOrder.Asc)))
+					.withTrackTotalHits(first)
+					.withPageable(PageRequest.of(0, size));
+			if (after != null && !after.isEmpty()) {
+				builder.withSearchAfter(after);
+			}
+			SearchHits<Product> hits = elasticsearchOperations.search(builder.build(), Product.class, CURRENT_INDEX);
+			if (hits.getPointInTimeId() != null) {
+				pit[0] = hits.getPointInTimeId();
+			}
+			return hits;
+		}, VERTICAL_READ_PAGE_SIZE, VERTICAL_READ_RETRY_PAUSE, "vertical " + v.getId());
+		return StreamSupport
+				.stream(Spliterators.spliteratorUnknownSize(reader, Spliterator.ORDERED | Spliterator.NONNULL), false)
+				.onClose(() -> closePointInTime(pit[0]));
 	}
 
 	/**

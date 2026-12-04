@@ -625,6 +625,13 @@ les met en file d'indexation complète. L'indexation temps réel continue pendan
 
 Cohorte et isolation (GOU-2273) :
 
+- Le chargement lit **tous** les produits de la verticale, avec ou sans offre (GOU-3417) : point in time et
+  `search_after` par pages de 500 (`ProductRepository.getProductsMatchingVerticalId`, `CompleteProductReader`). Une
+  page dont un shard échoue (Elasticsearch répond 200 avec moins de produits) est relue au même curseur jusqu'à 3 fois,
+  puis la verticale échoue ; elle échoue aussi si le nombre lu diffère du total du point in time. L'ancien scroll
+  ignorait ces échecs et pouvait rendre une partie de la verticale sans le signaler : un produit non chargé n'était
+  jamais reclassé. La ligne `Batch of vertical <id> : N products loaded, M counted in the index before the load` de
+  `batch-timings.log` montre un écart éventuel.
 - Seuls les produits avec offres encore dans la verticale après la classification sont complétés, et seuls ceux qui y
   sont encore après l'agrégation (qui rejoue la taxonomie après EPREL) sont notés avec sa configuration et sa cohorte.
   Un produit reclassé ailleurs est indexé sans être noté ni nettoyé : le batch de sa nouvelle verticale le notera.
