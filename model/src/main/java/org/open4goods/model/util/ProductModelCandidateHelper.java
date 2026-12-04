@@ -28,7 +28,7 @@ public final class ProductModelCandidateHelper {
     private static final Pattern STORAGE_VARIANT_PATTERN = Pattern.compile(
             "(?i).*\\b\\d+\\s*(?:GO|GB|TO|TB)(?:\\s*/\\s*\\d+\\s*(?:GO|GB|TO|TB))*\\b.*");
     private static final Pattern CATEGORY_TITLE_PATTERN = Pattern.compile(
-            "(?i).*(?:SMARTPHONE|TELEVISEUR|TV|REFRIGERATEUR|CONGELATEUR|LAVE\\s*-?\\s*LINGE|LAVE\\s*-?\\s*VAISSELLE|CLIMATISEUR|FOUR|CUISINIERE)\\b.*");
+            "(?i).*(?:SMARTPHONE|TELEVISEUR|\\bTV|REFRIGERATEUR|CONGELATEUR|LAVE\\s*-?\\s*LINGE|LAVE\\s*-?\\s*VAISSELLE|CLIMATISEUR|FOUR|CUISINIERE)\\b.*");
     private static final Pattern DEGENERATE_MODEL_PATTERN = Pattern.compile(
             "^\\d+$|^\\d+(?:[xX]\\d+){1,3}(?:[a-zA-Z]{0,3})?$|^[lL]?\\d+[xX][pP]?\\d+(?:[xX][hH]?\\d+)?(?:[a-zA-Z]{0,3})?$");
     private static final Pattern DIMENSION_OR_SPEC_PATTERN = Pattern.compile(

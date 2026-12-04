@@ -16,8 +16,10 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ApiProperties;
@@ -94,6 +96,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private static final Pattern OUTDOOR_UNIT = Pattern.compile(UNIT_NOT_THE_PRODUCT_BEFORE
 			+ "\\b(unite exterieure|unita esterna|unidad exterior|outdoor unit|aussengerat|groupe exterieur)\\b"
 			+ UNIT_NOT_INCLUDED_AFTER);
+	/** Purely numeric reference long enough to be a manufacturer code rather than a size ({@code 01928}). */
+	private static final Pattern NUMERIC_MODEL_PATTERN = Pattern.compile("\\d{5,}");
+	/** Reference embedding an EPREL model after a short prefix: {@code A01_EU01_117901} gives {@code EU01_117901}. */
+	private static final Pattern EMBEDDED_REFERENCE_MODEL_PATTERN = Pattern.compile(
+			"(?i)[A-Z]\\d{2}_([A-Z]{2}\\d{2}_\\d{5,})");
 
 	private final EprelSearchService eprelSearchService;
 	private final ApiProperties apiProperties;
@@ -211,7 +218,19 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 */
 	long searchSignature(VerticalConfig vertical, Product data) {
 		List<String> models = withEprelModelAlias(vertical, data, modelCandidates(data));
-		return searchSignature(data.gtin(), models, vertical == null ? null : vertical.getEprelGroupNames());
+		return searchSignature(data.gtin(), signatureModels(models, numericModelCandidates(data)),
+				vertical == null ? null : vertical.getEprelGroupNames());
+	}
+
+	/**
+	 * Model inputs of the signature: the model candidates, then the numeric references. A product without numeric
+	 * reference keeps the signature it had before GOU-3281.
+	 */
+	private static List<String> signatureModels(List<String> models, List<String> numericModels) {
+		if (numericModels.isEmpty()) {
+			return models;
+		}
+		return Stream.concat(models.stream(), numericModels.stream()).toList();
 	}
 
 	private static long searchSignature(String gtin, List<String> models, Collection<String> groups) {
@@ -236,24 +255,35 @@ public class EprelCompletionService extends AbstractCompletionService {
 	public void processProduct(VerticalConfig vertical, Product data) {
 
 		List<String> models = withEprelModelAlias(vertical, data, modelCandidates(data));
+		List<String> numericModels = numericModelCandidates(data);
 		data.getDatasourceCodes().put(EPREL_SEARCH_SIGNATURE_CODE,
-				searchSignature(data.gtin(), models, vertical.getEprelGroupNames()));
+				searchSignature(data.gtin(), signatureModels(models, numericModels), vertical.getEprelGroupNames()));
 
 		List<EprelProduct> results = eprelSearchService.search(data.gtin(), models, vertical.getEprelGroupNames());
+		boolean noResult = null == results || results.isEmpty();
 
-		if (null == results || results.size() == 0) {
+		Optional<EprelProduct> selected = Optional.empty();
+		if (!noResult) {
+			selected = Optional.ofNullable(
+					referenceMatcher.selectUnique(data, models, results, candidateView(vertical)).candidate());
+			if (selected.isPresent() && !hasSameGtin(data.gtin(), selected.get())
+					&& apiProperties.getEprelMatching().isPreferTitledSibling()) {
+				selected = preferTitledSibling(selected.get(), data, models, vertical);
+			}
+		}
+		boolean numericMatch = false;
+		if (selected.isEmpty() && !numericModels.isEmpty()) {
+			selected = selectSameBrandNumericModel(data, numericModels, vertical);
+			numericMatch = selected.isPresent();
+		}
+
+		if (selected.isEmpty() && noResult) {
 			logger.warn("No EPREL results when completing {}-{}", data.brand(), data.model());
 			data.setEprelDatas(null);
 			data.getExternalIds().setEprel(null);
 			data.removeDatasourceData(getDatasourceName());
 			markCompletionAttempt(data);
 			return;
-		}
-		Optional<EprelProduct> selected = Optional.ofNullable(
-				referenceMatcher.selectUnique(data, models, results, candidateView(vertical)).candidate());
-		if (selected.isPresent() && !hasSameGtin(data.gtin(), selected.get())
-				&& apiProperties.getEprelMatching().isPreferTitledSibling()) {
-			selected = preferTitledSibling(selected.get(), data, models, vertical);
 		}
 		if (selected.isEmpty()) {
 			logger.warn("No safe unique EPREL result ({} candidates) when completing {}", results.size(), data);
@@ -270,7 +300,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 
 			data.setEprelDatas(eprelData);
 			data.getExternalIds().setEprel(eprelData.getEprelRegistrationNumber());
-			if (strongEvidence || !apiProperties.getEprelMatching().isPromoteModelOnStrongEvidenceOnly()) {
+			// A numeric match equals a product reference already: nothing to promote.
+			if (numericMatch) {
+				logger.info("Keeping numeric model of {}: matched EPREL {} of the same brand", data,
+						eprelData.getEprelRegistrationNumber());
+			} else if (strongEvidence || !apiProperties.getEprelMatching().isPromoteModelOnStrongEvidenceOnly()) {
 				data.promoteModel(eprelData.getModelIdentifier(), ModelCandidateSource.EPREL);
 			} else {
 				logger.info("Keeping model of {}: EPREL model {} only weakly matches its model candidates", data,
@@ -675,7 +709,117 @@ public class EprelCompletionService extends AbstractCompletionService {
      */
     private List<String> modelCandidates(Product product)
     {
-        return ProductModelCandidateHelper.expandedCandidates(product);
+        List<String> candidates = ProductModelCandidateHelper.expandedCandidates(product);
+        if (!apiProperties.getEprelMatching().isEmbeddedReferenceModel())
+        {
+            return candidates;
+        }
+        List<String> embedded = catalogueReferences(product, true)
+                .map(EMBEDDED_REFERENCE_MODEL_PATTERN::matcher)
+                .filter(Matcher::matches)
+                .map(matcher -> matcher.group(1))
+                .filter(model -> candidates.stream().noneMatch(model::equalsIgnoreCase))
+                .distinct()
+                .toList();
+        if (embedded.isEmpty())
+        {
+            return candidates;
+        }
+        List<String> extended = new ArrayList<>(candidates);
+        extended.addAll(embedded);
+        return extended;
+    }
+
+    /**
+     * Returns the purely numeric references of at least 5 digits of the product model and MPN (GOU-3281), searched
+     * only when the other candidates give no match. The SKU is left out: marketplaces put their offer numbers there.
+     *
+     * @param product source product
+     * @return numeric references, empty when the rule is off
+     */
+    private List<String> numericModelCandidates(Product product)
+    {
+        if (!apiProperties.getEprelMatching().isSameBrandNumericModel())
+        {
+            return List.of();
+        }
+        return catalogueReferences(product, false)
+                .filter(reference -> NUMERIC_MODEL_PATTERN.matcher(reference).matches())
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * Returns the trimmed raw references of the product: model, MPN, then alternate models and SKU when asked.
+     */
+    private Stream<String> catalogueReferences(Product product, boolean withAkaAndSku)
+    {
+        List<String> references = new ArrayList<>();
+        references.add(product.model());
+        if (withAkaAndSku && product.getAkaModels() != null)
+        {
+            references.addAll(product.getAkaModels());
+        }
+        if (product.getExternalIds() != null)
+        {
+            if (product.getExternalIds().getMpn() != null)
+            {
+                references.addAll(product.getExternalIds().getMpn());
+            }
+            if (withAkaAndSku && product.getExternalIds().getSku() != null)
+            {
+                references.addAll(product.getExternalIds().getSku());
+            }
+        }
+        return references.stream().filter(Objects::nonNull).map(String::trim).filter(value -> !value.isEmpty());
+    }
+
+    /**
+     * Matches a purely numeric reference to the EPREL record registering exactly that model under the catalogue
+     * brand (GOU-3281). Cecotec registers {@code 01928}; Silver and Valberg use numeric codes too. The supplier
+     * must be the brand itself, a brand group is not enough, and a record naming another GTIN is left out. Several
+     * records are kept only when they are versions of one model.
+     *
+     * @param product product being completed
+     * @param numericModels numeric references of the product
+     * @param vertical vertical giving the EPREL groups
+     * @return the record, or empty without catalogue brand, without match or when ambiguous
+     */
+    private Optional<EprelProduct> selectSameBrandNumericModel(Product product, List<String> numericModels,
+            VerticalConfig vertical)
+    {
+        String brand = product.isBrandOnlyFromEprel() ? null
+                : ProductModelCandidateHelper.normalizePhrase(product.brand());
+        if (brand == null)
+        {
+            return Optional.empty();
+        }
+        ReferenceMatcher.CandidateView<EprelProduct> view = candidateView(vertical);
+        Long productGtin = ReferenceMatcher.numericGtin(product.gtin());
+        List<EprelProduct> matches = numericModels.stream()
+                .flatMap(model -> eprelSearchService.searchByExactModel(model, vertical.getEprelGroupNames()).stream())
+                .filter(Objects::nonNull)
+                .filter(candidate -> brand.equals(
+                        ProductModelCandidateHelper.normalizePhrase(candidate.getSupplierOrTrademark())))
+                .filter(candidate -> !ReferenceMatcher.hasConflictingGtin(productGtin, candidate, view))
+                .filter(candidate -> numericModels.contains(StringUtils.trim(candidate.getModelIdentifier())))
+                .toList();
+        if (matches.isEmpty())
+        {
+            return Optional.empty();
+        }
+        Set<Long> modelCores = new HashSet<>();
+        matches.forEach(candidate -> modelCores.add(candidate.getProductModelCoreId()));
+        if (modelCores.size() > 1 || (modelCores.contains(null) && matches.size() > 1))
+        {
+            logger.warn("Rejecting {} same-brand EPREL records of numeric models {} for {}: several models",
+                    matches.size(), numericModels, product);
+            return Optional.empty();
+        }
+        EprelProduct selected = matches.stream().max(this::compareVersionId).orElseThrow();
+        logger.info("Numeric model {} matched EPREL {} of the same brand for {}", selected.getModelIdentifier(),
+                selected.getEprelRegistrationNumber(), product);
+        return Optional.of(selected);
     }
 
     /**

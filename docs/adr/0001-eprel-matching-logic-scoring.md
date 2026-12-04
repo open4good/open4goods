@@ -115,3 +115,21 @@ exact record: the Mitsubishi dual split `MXZ-2HA40VF` (alternate `MSZ-HR25VF`) g
 (`MXZ-2HA40VF / MSZ-HR25VF + MSZ-HR25VF`, class A++) instead of 1396425 (`MXZ-2HA40VF2 / MSZ-HR25VF + MSZ-HR25VF`, the revised outdoor
 unit, class A++). No other case changes. Within the records holding every known part, the score and the version
 order still decide (Haier `AS25S2SF1FA-BH` keeps 734350 among the outdoor revisions).
+
+## Amendment (GOU-3281, 01/12/2026): numeric and prefixed references
+
+Lever 4 of the GOU-3271 analysis (≈ 500 products, mostly Cecotec, Valberg, Silver). Two switches under
+`eprel-matching` (default `true`) and one pattern fix:
+
+| Switch | Rule |
+|--------|------|
+| `same-brand-numeric-model` | A purely numeric MODEL or MPN of at least 5 digits (`01928`) stays dropped from the usual candidates. When they give no match, it is searched as an exact EPREL model (`term`, vertical groups) and a record is kept only if its supplier is the catalogue brand after normalisation, with no brand-group equivalence, no other GTIN, and one model (versions of one model core). The SKU is not read: marketplaces store their offer numbers there. A numeric match does not promote the model. |
+| `embedded-reference-model` | A reference of the form `A01_EU01_117901` (model, alternate model, MPN or SKU) adds the EPREL model it embeds, `EU01_117901`, as the last model candidate. |
+
+`CATEGORY_TITLE_PATTERN` now needs a word boundary before `TV`: `50QLEDTV` (Salora, 944803) is a model again,
+`TV 50Q7` is still a title. This fix is not switchable: the pattern is shared with model storage.
+
+`EprelNumericReferenceMatchingTest` freezes Cecotec `01928` (1946626), Salora `50QLEDTV` (944803) and Cecotec
+`A01_EU01_117901` (2422973). `EprelMatchingRegressionTest` replays the 70 controlled matches with each switch alone
+and all of them: no outcome changes. The search signature gains the numeric references, so the products that hold
+one are searched again at the next batch; the others keep their signature.
