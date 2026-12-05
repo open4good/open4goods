@@ -46,6 +46,17 @@ class VerticalsConfigServiceRegressionTest {
         checkAttributeInheritance("washing-machine", "DATA_QUALITY");
     }
 
+    @Test
+    void everyVerticalBatchesItsUnclassifiedStock() {
+        // GOU-3675: the flag of _default.yml reaches every vertical, so that a category added to a published
+        // vertical reaches the products indexed without vertical at the next batch
+        assertThat(verticalsConfigService.getConfigsWithoutDefault())
+            .isNotEmpty()
+            .allSatisfy(config -> assertThat(config.isBatchUnclassifiedStock())
+                .as("batchUnclassifiedStock of " + config.getId())
+                .isTrue());
+    }
+
     private void checkAttributeInheritance(String verticalId, String attributeKey) {
         VerticalConfig config = verticalsConfigService.getConfigById(verticalId);
         assertThat(config).as("Config for " + verticalId).isNotNull();
