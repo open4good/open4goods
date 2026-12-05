@@ -17,6 +17,7 @@ import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
+import org.springframework.data.elasticsearch.core.query.FetchSourceFilter;
 import org.springframework.stereotype.Service;
 
 import co.elastic.clients.elasticsearch._types.FieldValue;
@@ -263,6 +264,62 @@ public class EprelSearchService
             return results;
         }
         return brandMatches;
+    }
+
+    /**
+     * Lists the records of the given suppliers (case-insensitive exact {@code supplierOrTrademark}) in the EPREL
+     * groups, reduced to their registration number, model, supplier, group and withdrawal flag (GOU-3283). The
+     * caller compares the models of a brand to the offer titles.
+     *
+     * @param suppliers       supplier spellings to look for (the catalogue brand and its normalized forms)
+     * @param eprelCategories EPREL product-group names to restrict the search
+     * @param limit           maximum number of records
+     * @return the records not withdrawn, or empty when the suppliers have more than {@code limit} records (an
+     *         incomplete list cannot prove that a model is the only one named)
+     */
+    public Optional<List<EprelProduct>> searchModelsBySupplier(Collection<String> suppliers,
+            Collection<String> eprelCategories, int limit)
+    {
+        List<String> values = suppliers == null ? List.of() : suppliers.stream()
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(value -> !value.isEmpty())
+            .distinct()
+            .toList();
+        if (values.isEmpty() || limit <= 0)
+        {
+            return Optional.of(List.of());
+        }
+        Query query = Query.of(q -> q.bool(b ->
+        {
+            values.forEach(value -> b.should(s -> s.term(t -> t.field("supplierOrTrademark").value(value)
+                .caseInsensitive(true))));
+            b.minimumShouldMatch("1");
+            return b;
+        }));
+        Query finalQuery = query;
+        List<String> categories = sanitiseCategories(eprelCategories);
+        if (!categories.isEmpty())
+        {
+            List<FieldValue> groups = categories.stream().map(FieldValue::of).toList();
+            finalQuery = Query.of(q -> q.bool(b -> b.must(query)
+                .filter(f -> f.terms(t -> t.field("productGroup").terms(v -> v.value(groups))))));
+        }
+        NativeQuery nativeQuery = NativeQuery.builder()
+            .withQuery(finalQuery)
+            .withSourceFilter(new FetchSourceFilter(null, new String[] { "eprelRegistrationNumber",
+                "modelIdentifier", "supplierOrTrademark", "productGroup", "withdrawn" }, null))
+            .withMaxResults(limit + 1)
+            .build();
+        SearchHits<EprelProduct> hits = elasticsearchOperations.search(nativeQuery, EprelProduct.class);
+        List<EprelProduct> records = hits.stream().map(SearchHit::getContent).toList();
+        if (records.size() > limit)
+        {
+            LOGGER.warn("Supplier {} has more than {} EPREL records in {}: models not listed", values, limit,
+                categories);
+            return Optional.empty();
+        }
+        return Optional.of(records.stream().filter(p -> !p.isWithdrawn()).toList());
     }
 
     public List<EprelProduct> search(String gtin, String model)

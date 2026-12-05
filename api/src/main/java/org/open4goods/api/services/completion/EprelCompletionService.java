@@ -16,6 +16,7 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -109,6 +110,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 	/** Reference embedding an EPREL model after a short prefix: {@code A01_EU01_117901} gives {@code EU01_117901}. */
 	private static final Pattern EMBEDDED_REFERENCE_MODEL_PATTERN = Pattern.compile(
 			"(?i)[A-Z]\\d{2}_([A-Z]{2}\\d{2}_\\d{5,})");
+	/** Model input of the search signature of a product the title references can match (GOU-3283). */
+	private static final String TITLE_REFERENCES_SIGNATURE = "title-references";
+	/** Lists of brand models in memory beyond which the expired ones are dropped. */
+	private static final int BRAND_MODEL_CACHE_SWEEP_SIZE = 5_000;
 
 	private final EprelSearchService eprelSearchService;
 	private final ApiProperties apiProperties;
@@ -117,6 +122,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private final Clock clock;
 	/** Suffix table compiled from the matching properties (GOU-3282), see {@link #suffixTable()}. */
 	private volatile CompiledSuffixes compiledSuffixes;
+	/** EPREL models per brand and EPREL groups, read by the title references (GOU-3283). */
+	private final Map<BrandModelsKey, BrandModels> brandModelCache = new ConcurrentHashMap<>();
 
 	public EprelCompletionService(VerticalsConfigService verticalConfigService, ProductRepository dataRepository, ApiProperties apiProperties, EprelSearchService eprelSearchService, AggregationFacadeService aggregationFacade) {
 		this(verticalConfigService, dataRepository, apiProperties, eprelSearchService, aggregationFacade,
@@ -229,20 +236,36 @@ public class EprelCompletionService extends AbstractCompletionService {
 	long searchSignature(VerticalConfig vertical, Product data) {
 		List<String> models = withEprelModelAlias(vertical, data, modelCandidates(data));
 		return searchSignature(data.gtin(),
-				signatureModels(models, numericModelCandidates(data), suffixlessModelCandidates(data, models)),
+				signatureModels(models, numericModelCandidates(data), suffixlessModelCandidates(data, models),
+						titleReferenceInputs(data)),
 				vertical == null ? null : vertical.getEprelGroupNames());
 	}
 
 	/**
 	 * Model inputs of the signature: the model candidates, then the numeric references, then the references without
-	 * suffix. A product without numeric reference nor suffix keeps the signature it had before GOU-3281.
+	 * suffix, then the title references marker. A product without numeric reference, suffix nor title reference keeps
+	 * the signature it had before GOU-3281; the marker makes a product left without match searched again once when
+	 * the title references are turned on or off.
 	 */
 	private static List<String> signatureModels(List<String> models, List<String> numericModels,
-			List<String> suffixlessModels) {
-		if (numericModels.isEmpty() && suffixlessModels.isEmpty()) {
+			List<String> suffixlessModels, List<String> titleReferences) {
+		if (numericModels.isEmpty() && suffixlessModels.isEmpty() && titleReferences.isEmpty()) {
 			return models;
 		}
-		return Stream.of(models, numericModels, suffixlessModels).flatMap(List::stream).toList();
+		return Stream.of(models, numericModels, suffixlessModels, titleReferences).flatMap(List::stream).toList();
+	}
+
+	/**
+	 * Title references input of the signature: a marker when the rule is on and the product has a catalogue brand
+	 * and offer titles. The titles themselves are left out: they change with the offers.
+	 */
+	private List<String> titleReferenceInputs(Product product) {
+		if (!apiProperties.getEprelMatching().isTitleReferences() || product.isBrandOnlyFromEprel()
+				|| StringUtils.isBlank(product.brand()) || product.getOfferNames() == null
+				|| product.getOfferNames().isEmpty()) {
+			return List.of();
+		}
+		return List.of(TITLE_REFERENCES_SIGNATURE);
 	}
 
 	private static long searchSignature(String gtin, List<String> models, Collection<String> groups) {
@@ -270,7 +293,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 		List<String> numericModels = numericModelCandidates(data);
 		List<String> suffixlessModels = suffixlessModelCandidates(data, models);
 		data.getDatasourceCodes().put(EPREL_SEARCH_SIGNATURE_CODE, searchSignature(data.gtin(),
-				signatureModels(models, numericModels, suffixlessModels), vertical.getEprelGroupNames()));
+				signatureModels(models, numericModels, suffixlessModels, titleReferenceInputs(data)),
+				vertical.getEprelGroupNames()));
 
 		List<EprelProduct> results = eprelSearchService.search(data.gtin(), models, vertical.getEprelGroupNames());
 		boolean noResult = null == results || results.isEmpty();
@@ -305,6 +329,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 					vertical);
 			suffixMatch = selected.isPresent();
 		}
+		boolean titleMatch = false;
+		if (selected.isEmpty() && !rejectedAsAmbiguous && apiProperties.getEprelMatching().isTitleReferences()) {
+			selected = selectTitleReference(data, vertical);
+			titleMatch = selected.isPresent();
+		}
 
 		if (selected.isEmpty() && noResult) {
 			logger.warn("No EPREL results when completing {}-{}", data.brand(), data.model());
@@ -329,10 +358,12 @@ public class EprelCompletionService extends AbstractCompletionService {
 
 			data.setEprelDatas(eprelData);
 			data.getExternalIds().setEprel(eprelData.getEprelRegistrationNumber());
-			// A numeric match equals a product reference already; a suffix match is equal without suffixes only.
-			if (numericMatch || suffixMatch) {
-				logger.info("Keeping {} model of {}: matched EPREL {} of the same brand", numericMatch ? "numeric"
-						: "suffixed", data, eprelData.getEprelRegistrationNumber());
+			// A numeric match equals a product reference already; a suffix match is equal without suffixes only; a
+			// title match proves the record, not a product reference.
+			if (numericMatch || suffixMatch || titleMatch) {
+				logger.info("Keeping {} model of {}: matched EPREL {} of the same brand",
+						numericMatch ? "numeric" : suffixMatch ? "suffixed" : "titled", data,
+						eprelData.getEprelRegistrationNumber());
 			} else if (strongEvidence || !apiProperties.getEprelMatching().isPromoteModelOnStrongEvidenceOnly()) {
 				data.promoteModel(eprelData.getModelIdentifier(), ModelCandidateSource.EPREL);
 			} else {
@@ -1135,6 +1166,109 @@ public class EprelCompletionService extends AbstractCompletionService {
 
     private record CompiledSuffixes(List<EprelMatchingProperties.BrandReferenceSuffixes> source,
             ReferenceSuffixTable table)
+    {
+    }
+
+    /**
+     * Matches a product left without match to the EPREL model of its brand that its offer titles name (GOU-3283),
+     * see {@link TitleReferenceMatcher}: {@code G7} for "OUKITEL G7 Téléphone Portable…" whose model is
+     * {@code 6.52HD}. The models are those the catalogue brand registers in the EPREL groups of the vertical, the
+     * supplier equal to the brand in compact form (no brand group). The records of the model kept must name no other
+     * GTIN; a split-system record is left out for a unit sold alone. Among them, {@link #candidatePreference} decides.
+     *
+     * @param product product being completed
+     * @param vertical vertical giving the EPREL groups
+     * @return the record, or empty without catalogue brand, without model named or when several are
+     */
+    private Optional<EprelProduct> selectTitleReference(Product product, VerticalConfig vertical)
+    {
+        String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
+        String compactBrand = ProductModelCandidateHelper.compactModel(brand);
+        if (compactBrand == null || vertical == null)
+        {
+            return Optional.empty();
+        }
+        List<String> brandModels = brandModels(brand, compactBrand, vertical.getEprelGroupNames());
+        if (brandModels.isEmpty())
+        {
+            return Optional.empty();
+        }
+        EprelMatchingProperties matching = apiProperties.getEprelMatching();
+        TitleReferenceMatcher.Outcome outcome = new TitleReferenceMatcher(matching.getTitleReferenceShortModelLength())
+                .match(brand, product.getOfferNames(), product.model(), brandModels);
+        if (!outcome.matched())
+        {
+            logger.info("No EPREL model of brand {} kept from the titles of {}: {}", brand, product, outcome.reason());
+            return Optional.empty();
+        }
+        String compactModel = ProductModelCandidateHelper.compactModel(outcome.model());
+        ReferenceMatcher.CandidateView<EprelProduct> view = candidateView(vertical);
+        Long productGtin = ReferenceMatcher.numericGtin(product.gtin());
+        boolean unitSoldAlone = isUnitSoldAlone(product.getOfferNames());
+        Optional<EprelProduct> selected = brandModels.stream()
+                .filter(model -> compactModel.equals(ProductModelCandidateHelper.compactModel(model)))
+                .flatMap(model -> eprelSearchService.searchByExactModel(model, vertical.getEprelGroupNames()).stream())
+                .filter(Objects::nonNull)
+                .filter(candidate -> compactModel.equals(
+                        ProductModelCandidateHelper.compactModel(candidate.getModelIdentifier())))
+                .filter(candidate -> compactBrand.equals(
+                        ProductModelCandidateHelper.compactModel(candidate.getSupplierOrTrademark())))
+                .filter(candidate -> !ReferenceMatcher.hasConflictingGtin(productGtin, candidate, view))
+                .filter(candidate -> !(unitSoldAlone && isInSplitSystemGroup(candidate)))
+                .max(candidatePreference(vertical));
+        if (selected.isEmpty())
+        {
+            logger.info("No EPREL record left for model {} of brand {} named by the titles of {}", outcome.model(),
+                    brand, product);
+            return Optional.empty();
+        }
+        logger.info("EPREL {} ({}) matched {} by its titles: {}", selected.get().getEprelRegistrationNumber(),
+                selected.get().getModelIdentifier(), product, outcome.reason());
+        return selected;
+    }
+
+    /**
+     * Returns the distinct EPREL models the brand registers in the groups, kept in memory for
+     * {@code eprel-matching.title-reference-cache-hours}. A brand with more records than
+     * {@code eprel-matching.title-reference-brand-model-limit} gives no model.
+     */
+    private List<String> brandModels(String brand, String compactBrand, List<String> groups)
+    {
+        EprelMatchingProperties matching = apiProperties.getEprelMatching();
+        BrandModelsKey key = new BrandModelsKey(compactBrand, groups == null ? List.of() : List.copyOf(groups));
+        long now = clock.millis();
+        long maxAge = matching.getTitleReferenceCacheHours() * HOUR_MS;
+        BrandModels cached = brandModelCache.get(key);
+        if (cached != null && now - cached.loadedAt() <= maxAge)
+        {
+            return cached.models();
+        }
+        if (brandModelCache.size() >= BRAND_MODEL_CACHE_SWEEP_SIZE)
+        {
+            brandModelCache.values().removeIf(entry -> now - entry.loadedAt() > maxAge);
+        }
+        List<String> spellings = Stream.of(brand.trim(), ProductModelCandidateHelper.normalizePhrase(brand),
+                compactBrand).filter(Objects::nonNull).distinct().toList();
+        List<String> models = eprelSearchService
+                .searchModelsBySupplier(spellings, key.groups(), matching.getTitleReferenceBrandModelLimit())
+                .map(records -> records.stream()
+                        .filter(Objects::nonNull)
+                        .filter(record -> compactBrand.equals(
+                                ProductModelCandidateHelper.compactModel(record.getSupplierOrTrademark())))
+                        .map(EprelProduct::getModelIdentifier)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList())
+                .orElse(List.of());
+        brandModelCache.put(key, new BrandModels(models, now));
+        return models;
+    }
+
+    private record BrandModelsKey(String compactBrand, List<String> groups)
+    {
+    }
+
+    private record BrandModels(List<String> models, long loadedAt)
     {
     }
 

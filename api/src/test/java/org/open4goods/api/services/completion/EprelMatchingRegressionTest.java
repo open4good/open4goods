@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -350,7 +351,8 @@ class EprelMatchingRegressionTest {
 			p -> p.setEmbeddedReferenceModel(false),
 			p -> p.setReferenceSuffixes(false),
 			p -> p.setMarketSuffixPreference(false),
-			p -> p.setProductCodeSuffixes(false));
+			p -> p.setProductCodeSuffixes(false)),
+			p -> p.setTitleReferences(false));
 
 	private static EprelMatchingProperties properties(Consumer<EprelMatchingProperties> customizer) {
 		EprelMatchingProperties properties = new EprelMatchingProperties();
@@ -456,6 +458,15 @@ class EprelMatchingRegressionTest {
 			return inGroups(eprelCategories)
 					.filter(r -> r.getModelIdentifier().equalsIgnoreCase(model.trim()))
 					.toList();
+		}
+
+		@Override
+		public Optional<List<EprelProduct>> searchModelsBySupplier(Collection<String> suppliers,
+				Collection<String> eprelCategories, int limit) {
+			return Optional.of(inGroups(eprelCategories)
+					.filter(r -> r.getSupplierOrTrademark() != null && suppliers.stream()
+							.anyMatch(supplier -> supplier.trim().equalsIgnoreCase(r.getSupplierOrTrademark().trim())))
+					.toList());
 		}
 
 		@Override

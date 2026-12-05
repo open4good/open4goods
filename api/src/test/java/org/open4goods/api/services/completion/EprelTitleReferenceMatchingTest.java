@@ -1,0 +1,405 @@
+package org.open4goods.api.services.completion;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.config.yml.EprelMatchingProperties;
+import org.open4goods.api.services.AggregationFacadeService;
+import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
+import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.eprel.EprelProduct;
+import org.open4goods.model.product.Product;
+import org.open4goods.model.util.ProductModelCandidateHelper;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.eprelservice.config.EprelServiceProperties;
+import org.open4goods.services.eprelservice.service.EprelSearchService;
+import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.verticals.VerticalsConfigService;
+
+import ch.qos.logback.classic.Level;
+
+/**
+ * Cases of the EPREL lever 1 (GOU-3283): references read in the offer titles, among the EPREL models of the catalogue
+ * brand.
+ *
+ * <p>Catalogue inputs (brand, MODEL, offer titles) are the "titles" cases of the GOU-3271 annex
+ * {@code analyse-echantillons}, read in {@code products-moustik} on 05/12/2026. EPREL records are read in
+ * {@code eprel-products} on 05/12/2026: every model of the brand whose words can be read in the titles (all the
+ * {@code FIDCP}, {@code EH 93} and {@code LTV 32} records, the Oukitel {@code G}, {@code C1} and {@code WP17}
+ * records, among 193); records marked synthetic stand for the siblings a rule must tell apart. The first search
+ * emulates the exact and compact tiers of {@link EprelSearchService#search(String, List, Collection)}; the annex
+ * established that the other tiers find nothing for these products.
+ */
+class EprelTitleReferenceMatchingTest {
+
+	private static final String SMARTPHONES = "smartphonestablets20231669";
+	private static final String OVENS = "ovens";
+	private static final String DISPLAYS = "electronicdisplays";
+	private static final String FRIDGES = "refrigeratingappliances2019";
+	private static final String DISHWASHERS = "dishwashers2019";
+
+	private static final List<EprelProduct> RECORDS = List.of(
+			record("2383628", "OUKITEL", "C1", SMARTPHONES, 2386067L),
+			record("2445115", "OUKITEL", "C1 Plus", SMARTPHONES, 2447549L),
+			record("2384172", "OUKITEL", "C1 Pro", SMARTPHONES, 2386595L),
+			record("2394507", "OUKITEL", "G1", SMARTPHONES, 2396911L),
+			record("2615948", "OUKITEL", "G1", SMARTPHONES, 2618406L),
+			record("2538486", "OUKITEL", "G1 S", SMARTPHONES, 2540936L),
+			record("2710666", "OUKITEL", "G2", SMARTPHONES, 2713157L),
+			record("2400970", "OUKITEL", "G3", SMARTPHONES, 2403405L),
+			record("2400979", "OUKITEL", "G5", SMARTPHONES, 2403410L),
+			record("2648894", "OUKITEL", "G6", SMARTPHONES, 2651355L),
+			record("2648920", "OUKITEL", "G7", SMARTPHONES, 2651373L),
+			record("2595974", "OUKITEL", "Industry", SMARTPHONES, 2598425L),
+			record("2392041", "OUKITEL", "WP17", SMARTPHONES, 2394468L),
+			// Another brand registers G7 too.
+			record("2466010", "GOODTEL", "G7", SMARTPHONES, 2466010L),
+			record("2392621", "ulefone", "Armor  X32 Pro", SMARTPHONES, 2392621L),
+			record("2368936", "ulefone", "Armor X31 Pro ", SMARTPHONES, 2371358L),
+			record("1268957", "Candy", "FIDCP N615 L", OVENS, 1270865L),
+			record("1269781", "Candy", "FIDCP N625 L", OVENS, 1271689L),
+			record("1268393", "Candy", "FIDCP X200", OVENS, 1270301L),
+			record("1268552", "Candy", "FIDCP X625 L", OVENS, 1270460L),
+			record("2065159", "Candy", "FIDCP X625 LIT", OVENS, 2067330L),
+			record("1269799", "Candy", "FIDCP X696", OVENS, 1271707L),
+			record("1404700", "Kaiser", "EH 9309", OVENS, 1406671L),
+			record("2904539", "Kaiser", "EH 9341", OVENS, 2907301L),
+			record("2904541", "Kaiser", "EH 9361 AD", OVENS, 2907303L),
+			record("1069596", "TREVI", "LTV 3204 SAT", DISPLAYS, 1071307L),
+			record("424925", "TREVI", "LTV 3206 SA2", DISPLAYS, 425322L),
+			record("2025914", "TREVI", "LTV 3207 SA1", DISPLAYS, 2028085L),
+			record("588859", "TREVI", "LTV 3208 SMART", DISPLAYS, 589349L),
+			record("623738", "TREVI", "LTV 3209 S2 SMART", DISPLAYS, 624228L),
+			record("2199916", "Bomann", "KS 7257", FRIDGES, 2199916L),
+			record("2101183", "Gurari", "GCH E 911 R", OVENS, 2101183L),
+			record("1109128", "Daan Tech", "Bob 3 couverts", DISHWASHERS, 1109128L),
+			record("1110328", "Daan Tech", "Bob 2 couverts", DISHWASHERS, 1110328L),
+			// Synthetic: a model and its longer sibling (Doogee Blade10 / Blade10 Pro, GOU-3278).
+			record("900601", "DOOGEE", "Blade10", SMARTPHONES, 900601L),
+			record("900602", "DOOGEE", "Blade10 Pro", SMARTPHONES, 900602L),
+			// Synthetic: a wine cooler whose catalogue MODEL is one of its titles (GOU-3413, 02/12).
+			record("900701", "CREATE", "WCR XL45", FRIDGES, 900701L));
+
+	@Test
+	void oukitelG7IsReadInItsTitleBesideTheBrand() {
+		Product product = product("6941749896650", "OUKITEL", "6.52HD", "OUKITEL G7 Téléphone Portable Incassable "
+				+ "Android 16 10600mAh 16(4+12)Go + 128Go/ TF 1To 6.52HD+ 90Hz 64MP+8MP NFC/OTG/GPS Noir");
+
+		complete(product, SMARTPHONES, matching(p -> {
+		}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2648920");
+		assertThat(product.model()).isEqualTo("6.52HD");
+	}
+
+	@Test
+	void oukitelG6IsReadInItsTitle() {
+		Product product = product("6941749863065", "OUKITEL", "GO/256", "Smartphone Oukitel G6 robuste 8 Go/256 Go");
+
+		assertThat(complete(product, SMARTPHONES, matching(p -> {
+		})).getExternalIds().getEprel()).isEqualTo("2648894");
+	}
+
+	@Test
+	void ulefoneArmorX32ProIsReadDespiteTheDoubleSpaceOfTheRecord() {
+		Product product = product("6975326660150", "ULEFONE", "IP68/IP69K", "Smartphone - ULEFONE - Armor X32 Pro 5G - "
+				+ "5 65 HD+ IPS - 64 MP triple caméra - IP68/IP69K 5500 mAh");
+
+		assertThat(complete(product, SMARTPHONES, matching(p -> {
+		})).getExternalIds().getEprel()).isEqualTo("2392621");
+	}
+
+	@Test
+	void candyFidcpX625LitIsNamedByAMajorityOfTitlesAndWinsOverX625L() {
+		Product product = product("8059019101378", "CANDY", "IDEA FIDCP X625 LIT 70 L NOIR, ACIER INOXYDABLE",
+				"Candy Idea FIDCP X625 LIT", "Candy Idea FIDCP X625 LIT 70 L Noir et Acier inoxydable",
+				"Candy Idea 33704283 four 70 L Acier inoxydable", "Candy Idea 33704283 oven", "33704283",
+				"Candy Idea Fidcp X625 Lit 70 L Noir, Acier Inoxydable", "FIDCP X625 LIT",
+				"Candy Idea FIDCP X625 LIT 70 L Noir, Acier inoxydable", "Idea FIDCP X625 LIT 70 L Noir, Acier inoxydable",
+				"Four encastrable Candy fidcp x625 70L");
+
+		complete(product, OVENS, matching(p -> {
+		}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2065159");
+		assertThat(product.model()).isEqualTo("IDEA FIDCP X625 LIT 70 L NOIR, ACIER INOXYDABLE");
+	}
+
+	@Test
+	void kaiserEh9309IsReadAndTheHobAfterAvecIsIgnored() {
+		Product product = product("9509766872575", "KAISER",
+				"FOUR ENCASTRABLE 90 CM 105L EH 9309 AVEC KCT 777 FI LA PERLE",
+				"Four Kaiser Four encastrable 90 cm 105L EH 9309 avec KCT 777 FI La Perle",
+				"Four encastrable 90 cm 105L EH 9309 avec KCT 777 FI La Perle");
+
+		assertThat(complete(product, OVENS, matching(p -> {
+		})).getExternalIds().getEprel()).isEqualTo("1404700");
+	}
+
+	@Test
+	void treviLtv3207Sa1IsReadInItsTitles() {
+		Product product = product("8011000041360", "TREVI", "3207S100", "Trevi LTV 3207 SA1 32\" HD Noir",
+				"Trevi LTV 3207 SA1 81,3 cm (32\") HD Noir", "Trevi Ltv 3207 Sa1 81,3 Cm (32\") Hd Noir",
+				"Trevi LTV 3207 SA1", "LTV 3207 SA1", "Téléviseur Trevi Ltv 3207 Sa1 32 Pouces Noir Led");
+
+		assertThat(complete(product, DISPLAYS, matching(p -> {
+		})).getExternalIds().getEprel()).isEqualTo("2025914");
+	}
+
+	@Test
+	void bomannKs7257IsReadInItsTitlesWithoutTheSuffixRule() {
+		Product product = product("4004470772579", "BOMANN", "KS7257-BLANC",
+				"Bomann Ks 7257 Réfrigérateur Pose Libre Noir", "Réfrigérateur 83L Blanc KS7257-Blanc",
+				"Réfrigérateur 83L Blanc Bomann KS7257-Blanc", "Réfrigérateur 83l Blanc Bomann Ks7257-blanc");
+
+		assertThat(complete(product, FRIDGES, matching(p -> p.setReferenceSuffixes(false))).getExternalIds()
+				.getEprel()).isEqualTo("2199916");
+	}
+
+	@Test
+	void switchOffLeavesTheTitlesUnread() {
+		Product product = product("6941749863065", "OUKITEL", "GO/256", "Smartphone Oukitel G6 robuste 8 Go/256 Go");
+
+		assertThat(complete(product, SMARTPHONES, matching(p -> p.setTitleReferences(false))).getExternalIds()
+				.getEprel()).isNull();
+	}
+
+	@Test
+	void truncatedBrandIsNotTheSupplier() {
+		Product product = product("9507892939742", "GU",
+				"GCH E 911 R ROUGE CUISINIÈRE ÉLECTRIQUE À GAZ 90 CM RANGE COOCKER",
+				"Gurari GCH E 911 R Rouge Cuisinière électrique à gaz 90 cm Range Coocker",
+				"GCH E 911 R Rouge Cuisinière électrique à gaz 90 cm Range Coocker");
+
+		assertThat(complete(product, OVENS, matching(p -> {
+		})).getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void modelNamedByAMinorityOfTitlesIsNotKept() {
+		Product product = product("3760390101967", "DAAN TECH", "BOK0015SWH1DCRMVUVC",
+				"Mini Lave-vaisselle Daan Tech Bob Cuivre Full Pack Orange Hxlxp : 49x34x49cm",
+				"Mini lave-vaisselle - DAAN TECH - Bob - 3 couverts - Orange - 43 dB",
+				"Mini Lave-vaisselle Daan Tech Bob 3 Couverts Orange", "Lave-vaisselle Daan Tech Bob 3 Couverts 43 Db Orange",
+				"Lave-vaisselle Compact Daan Tech Bob Cuivre 3 Couverts 43 Db", "Bob Cuivre full pack Orange",
+				"Mini lave-vaisselle Daan Tech Bob Cuivre full pack Orange");
+
+		assertThat(complete(product, DISHWASHERS, matching(p -> {
+		})).getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void siblingNamedByOneTitleRejectsTheMatch() {
+		Product product = product("6941749896651", "OUKITEL", "6.52HD", "OUKITEL G7 Téléphone Portable Incassable",
+				"Oukitel G7 Smartphone 128 Go", "Oukitel G6 Smartphone robuste");
+
+		assertThat(complete(product, SMARTPHONES, matching(p -> {
+		})).getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void longerSiblingNamedByTheTitlesWins() {
+		Product product = product("9344458417426", "DOOGEE", "6.56HD", "Doogee Blade10 Pro 8Go/256Go - Noir",
+				"DOOGEE Blade 10 Pro Smartphone Incassable", "Doogee Blade 10 Smartphone");
+
+		assertThat(complete(product, SMARTPHONES, matching(p -> {
+		})).getExternalIds().getEprel()).isEqualTo("900602");
+	}
+
+	@Test
+	void shortModelNeedsItsOwnWordsBesideTheBrand() {
+		Product withoutBrand = product("6941749896652", "OUKITEL", "6.52HD", "Smartphone G7 robuste Noir");
+		Product glued = product("6941749896653", "OUKITEL", "6.52HD", "Oukitel WP17 Smartphone USB Type C 1 port");
+
+		assertThat(complete(withoutBrand, SMARTPHONES, matching(p -> {
+		})).getExternalIds().getEprel()).isNull();
+		assertThat(complete(glued, SMARTPHONES, matching(p -> {
+		})).getExternalIds().getEprel()).as("C1 is not read in 'type c 1'").isEqualTo("2392041");
+	}
+
+	@Test
+	void accessoryTitlesDoNotNameTheModel() {
+		Product product = product("6941749896654", "OUKITEL", "COQUE", "Coque pour Oukitel G7 noire",
+				"Verre trempé compatible Oukitel G7");
+
+		assertThat(complete(product, SMARTPHONES, matching(p -> {
+		})).getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void longCatalogueModelNamesTheModelWhenTheTitlesDoNot() {
+		Product product = product("8059019101379", "CANDY", "IDEA FIDCP X625 LIT 70 L NOIR, ACIER INOXYDABLE",
+				"Four encastrable Candy 70 L", "Candy four multifonction inox");
+
+		assertThat(complete(product, OVENS, matching(p -> {
+		})).getExternalIds().getEprel()).isEqualTo("2065159");
+	}
+
+	@Test
+	void titleTakenForTheModelIsNoSecondEvidence() {
+		Product product = product("8435572607570", "CREATE", "WCR XL45 - CAVE À VIN 45 BOUTEILLES - INOX",
+				"WCR XL45 - Cave à vin 45 bouteilles - Inox", "Cave à vin Create 45 bouteilles",
+				"Cave à vin électrique Create inox");
+
+		assertThat(complete(product, FRIDGES, matching(p -> {
+		})).getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void brandWithTooManyRecordsGivesNoModel() {
+		Product product = product("6941749863065", "OUKITEL", "GO/256", "Smartphone Oukitel G6 robuste 8 Go/256 Go");
+
+		assertThat(complete(product, SMARTPHONES, matching(p -> p.setTitleReferenceBrandModelLimit(5)))
+				.getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void switchChangesTheSearchSignatureOfAProductWithTitles() {
+		Product product = product("6941749863065", "OUKITEL", "GO/256", "Smartphone Oukitel G6 robuste 8 Go/256 Go");
+		Product withoutTitles = product("6941749863066", "OUKITEL", "GO/256");
+		VerticalConfig vertical = vertical(SMARTPHONES);
+
+		EprelCompletionService on = service(matching(p -> {
+		}));
+		EprelCompletionService off = service(matching(p -> p.setTitleReferences(false)));
+
+		assertThat(on.searchSignature(vertical, product)).isNotEqualTo(off.searchSignature(vertical, product));
+		assertThat(on.searchSignature(vertical, withoutTitles)).isEqualTo(off.searchSignature(vertical, withoutTitles));
+	}
+
+	@Test
+	void matcherKeepsTheOnlyModelNamedByAMajority() {
+		TitleReferenceMatcher matcher = new TitleReferenceMatcher(4);
+		List<String> models = List.of("G6", "G7", "Industry", "70");
+
+		assertThat(matcher.match("OUKITEL", List.of("Oukitel G7 noir", "Oukitel G7 bleu", "Smartphone"), null, models)
+				.model()).isEqualTo("G7");
+		assertThat(matcher.match("OUKITEL", List.of("Oukitel G7 noir", "Smartphone", "Téléphone"), null, models)
+				.reason()).isEqualTo("G7 named by 1 of 3 titles only");
+		assertThat(matcher.match("OUKITEL", List.of("Oukitel Industry 70 pouces"), null, models).matched())
+				.as("names without digit and plain numbers are no reference").isFalse();
+	}
+
+	private static EprelMatchingProperties matching(Consumer<EprelMatchingProperties> customizer) {
+		EprelMatchingProperties matching = new EprelMatchingProperties();
+		customizer.accept(matching);
+		return matching;
+	}
+
+	private static Product product(String gtin, String brand, String model, String... offerNames) {
+		Product product = new Product(Long.valueOf(gtin));
+		product.getAttributes().addReferentielAttribute(ReferentielKey.GTIN, gtin);
+		product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, brand);
+		product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, model);
+		product.getOfferNames().addAll(List.of(offerNames));
+		return product;
+	}
+
+	private static EprelProduct record(String number, String supplier, String model, String group, Long modelCoreId) {
+		EprelProduct record = new EprelProduct();
+		record.setEprelRegistrationNumber(number);
+		record.setSupplierOrTrademark(supplier);
+		record.setModelIdentifier(model);
+		record.setProductGroup(group);
+		record.setProductModelCoreId(modelCoreId);
+		record.setVersionId(modelCoreId);
+		record.setLastVersion(true);
+		return record;
+	}
+
+	private static VerticalConfig vertical(String eprelGroup) {
+		VerticalConfig vertical = new VerticalConfig();
+		vertical.setEprelGroupNames(List.of(eprelGroup));
+		return vertical;
+	}
+
+	private static EprelCompletionService service(EprelMatchingProperties matching) {
+		ApiProperties apiProperties = mock(ApiProperties.class);
+		when(apiProperties.logsFolder()).thenReturn(System.getProperty("java.io.tmpdir"));
+		when(apiProperties.aggLogLevel()).thenReturn(Level.WARN);
+		when(apiProperties.getEprelMatching()).thenReturn(matching);
+		AggregationFacadeService aggregationFacade = mock(AggregationFacadeService.class);
+		when(aggregationFacade.getStandardAggregator()).thenReturn(mock(StandardAggregator.class));
+		return new EprelCompletionService(mock(VerticalsConfigService.class), mock(ProductRepository.class),
+				apiProperties, new FrozenEprelSearchService(), aggregationFacade);
+	}
+
+	private static Product complete(Product product, String eprelGroup, EprelMatchingProperties matching) {
+		service(matching).processProduct(vertical(eprelGroup), product);
+		return product;
+	}
+
+	/** EPREL search over {@link #RECORDS}: exact then compact model, brand lookup by case-insensitive supplier. */
+	private static final class FrozenEprelSearchService extends EprelSearchService {
+
+		private static final EprelServiceProperties PROPERTIES = new EprelServiceProperties();
+
+		FrozenEprelSearchService() {
+			super(null, PROPERTIES);
+		}
+
+		@Override
+		public List<EprelProduct> search(String gtin, List<String> models, Collection<String> eprelCategories) {
+			List<String> candidates = ProductModelCandidateHelper.sanitise(models, PROPERTIES.getExcludeIfSpaces(),
+					PROPERTIES.getMinAlnumLength());
+			for (String model : candidates) {
+				List<EprelProduct> results = searchByExactModel(model, eprelCategories);
+				if (!results.isEmpty()) {
+					return results;
+				}
+			}
+			for (String model : candidates) {
+				String compact = ProductModelCandidateHelper.compactModel(model);
+				List<EprelProduct> results = inGroups(eprelCategories)
+						.filter(r -> Objects.equals(ProductModelCandidateHelper.compactModel(r.getModelIdentifier()),
+								compact))
+						.toList();
+				if (!results.isEmpty()) {
+					return results;
+				}
+			}
+			return new ArrayList<>();
+		}
+
+		@Override
+		public List<EprelProduct> searchByExactModel(String model, Collection<String> eprelCategories) {
+			return inGroups(eprelCategories).filter(r -> r.getModelIdentifier().equalsIgnoreCase(model.trim()))
+					.toList();
+		}
+
+		@Override
+		public List<EprelProduct> searchByModelPrefix(String modelPrefix, Collection<String> eprelCategories) {
+			return List.of();
+		}
+
+		@Override
+		public List<EprelProduct> searchByProductModelCoreId(Long modelCoreId, Collection<String> eprelCategories) {
+			return inGroups(eprelCategories).filter(r -> Objects.equals(r.getProductModelCoreId(), modelCoreId))
+					.toList();
+		}
+
+		@Override
+		public Optional<List<EprelProduct>> searchModelsBySupplier(Collection<String> suppliers,
+				Collection<String> eprelCategories, int limit) {
+			List<EprelProduct> records = inGroups(eprelCategories)
+					.filter(r -> suppliers.stream().anyMatch(s -> s.equalsIgnoreCase(r.getSupplierOrTrademark().trim())))
+					.toList();
+			return records.size() > limit ? Optional.empty() : Optional.of(records);
+		}
+
+		private static Stream<EprelProduct> inGroups(Collection<String> eprelCategories) {
+			return RECORDS.stream().filter(r -> eprelCategories == null || eprelCategories.contains(r.getProductGroup()));
+		}
+	}
+}
