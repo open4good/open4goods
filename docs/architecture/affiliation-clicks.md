@@ -260,6 +260,9 @@ declined) change with time.
 | Merchants | `affiliation.merchants.sales` | 1 |
 | Sales by origin | `affiliation.sales.by_origin.28d` | 1 |
 
+When `metriks.affiliation.materielnet.enabled` is on, `materielnet` is a sixth
+commission network: 6 x 3 x 4 = 72 commission and sales events.
+
 Each commission network is read once, over the 56 days `[D-56, D-1]`, and the
 four windows are derived from that single read. The Awin transactions API
 accepts 31 days at most per request: `AwinReportClient` splits the range into
@@ -281,7 +284,8 @@ identifier, `null` when unknown or when several advertisers share the datasource
 
 - Sales come from the network transactions grouped by advertiser (`AffiliationReportTransaction.advertiserId`):
   Awin `advertiserId` (name from `GET /publishers/{id}/programmes`, left empty when that call fails), Kwanko
-  `campaign.id` / `campaign.name` when present. Effiliation and TradeTracker transactions carry no advertiser in
+  `campaign.id` / `campaign.name` when present, Materiel.net `materielnet` / `Materiel.net` (a single advertiser).
+  Effiliation and TradeTracker transactions carry no advertiser in
   the response mapping: their sales fall on a single `(annonceur non fourni)` row, their merchants' clicks are
   not measured. `clickRef` is read (Awin `clickRefs.clickRef`) for the sale-to-click matching, not reported yet.
 - Clicks come from `AffiliationClickStatsService.countByMerchant` (merchant = datasource name).
@@ -355,6 +359,47 @@ The credentials are `metriks.affiliation.tradetracker.customer-id` and
 `api/src/main/resources/application.yml`: the feed secret
 `API_TRADETRACKER_API_KEY`, no dedicated secret. Without them the TradeTracker
 events are in `error` (missing credential).
+
+## Materiel.net revenues (GOU-3453)
+
+Materiel.net runs its own Post Affiliate Pro 5 platform (`affiliation.materiel.net`,
+5.6.16.3 on 2026-12-05), with no reporting API published for affiliates.
+`MaterielNetReportClient` (api, `services/metriks/affiliation`) uses the platform's
+JSON-RPC endpoint `https://affiliation.materiel.net/scripts/server.php` (form field
+`D`), as the affiliate panel does:
+
+1. `Pap_Api_AuthService.authenticate` with the affiliate login and password and
+   `roleType` `A`; the answer carries the session id `S`;
+2. `Pap_Affiliates_Reports_TransactionsGrid.getRows`, the grid of the panel's
+   "Vos commissions" page, filtered on `dateinserted` (`D>=` / `D<=`, one day
+   wider on each side, then filtered locally), pages of 500.
+
+The grid shape (columns `id`, `commission`, `totalcost`, `dateinserted`,
+`rstatus`, `rtype`, `lastclickdata1`..., read by header name) and the acceptance
+of the date filters were checked in the logged-in panel on 2026-12-05; the
+programme had no commission yet. The login call follows the Post Affiliate Pro
+API documentation (support.qualityunit.com, "Data model (JSON) description") and
+is checked at the first run with the real login.
+
+It feeds `affiliation.materielnet.commission.{validated,pending}.<window>` and
+`affiliation.materielnet.sales.<window>`, included in the totals. `rstatus` maps
+to validated (`A`), pending (`P`) or declined (`D`); only sales (`rtype` `S`) and
+actions (`A`) are read, and any other status or type (refund, chargeback...), a
+missing column, a refused login or an error answer (`e`) is a network error (the
+platform's messages are never quoted). `dateinserted` is a local date-time of the
+platform, read as Europe/Paris. Commissions are in EUR, the programme currency
+shown by the panel. The advertiser is Materiel.net itself (`materielnet`), and
+`lastclickdata1` is the `clickRef` (the `data1` written by front-api when
+`front.affiliation-click-ref.materielnet-enabled` is on).
+
+The client is registered only when `metriks.affiliation.materielnet.enabled` is
+`true` (`METRIKS_AFFILIATION_MATERIELNET_ENABLED`, default `false`): an enabled
+network without credentials puts every total in `error`. The credentials are
+`metriks.affiliation.materielnet.login` and `metriks.affiliation.materielnet.password`,
+rendered in the api config tree from `API_METRIKS_MATERIELNET_LOGIN` and
+`API_METRIKS_MATERIELNET_PASSWORD` (the affiliate panel login: the platform has no
+API key for affiliates). It is switched on by its own change once the login works
+in beta.
 
 ## Tests
 

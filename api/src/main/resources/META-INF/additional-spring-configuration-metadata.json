@@ -182,6 +182,22 @@
       "defaultValue": "${affiliation-config.tradetracker-api-key:}"
     },
     {
+      "name": "metriks.affiliation.materielnet.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Registers the Materiel.net client of the Metriks affiliation report (Post Affiliate Pro affiliate API of affiliation.materiel.net, GOU-3453). Off by default: an enabled network without credentials puts every total in error.",
+      "defaultValue": false
+    },
+    {
+      "name": "metriks.affiliation.materielnet.login",
+      "type": "java.lang.String",
+      "description": "Affiliate login of affiliation.materiel.net used by the Metriks affiliation report. Secret, rendered in the api config tree from API_METRIKS_MATERIELNET_LOGIN."
+    },
+    {
+      "name": "metriks.affiliation.materielnet.password",
+      "type": "java.lang.String",
+      "description": "Affiliate password of affiliation.materiel.net used by the Metriks affiliation report. Secret, rendered in the api config tree from API_METRIKS_MATERIELNET_PASSWORD."
+    },
+    {
       "name": "score-cleanup.enabled",
       "type": "java.lang.Boolean",
       "description": "GOU-2133. When true, the end of the batch clears the scores, ranking and ImpactScore assessment metadata of the products outside the batched verticals (no vertical, or a vertical the batch does not run). When false, it only counts and logs them, without writing.",

@@ -76,6 +76,8 @@
 # | api       | API_AWIN_DATAFEED_KEY           | tree    | affiliation-config.awin-datafeed-key                                           | optional |
 # | api       | API_KWANKO_TOKEN                | tree    | affiliation-config.kwanko-token                                                | optional |
 # | api       | API_TRADETRACKER_API_KEY        | tree    | affiliation-config.tradetracker-api-key                                        | optional |
+# | api       | API_METRIKS_MATERIELNET_LOGIN   | tree    | metriks.affiliation.materielnet.login (Post Affiliate Pro affiliate, GOU-3453) | optional |
+# | api       | API_METRIKS_MATERIELNET_PASSWORD | tree   | metriks.affiliation.materielnet.password                                       | optional |
 # | api       | API_EPREL_API_KEY               | tree    | eprel.api-key                                                                  | optional |
 # | api       | O4G_ICECAT_PASSWORD             | tree    | icecat-feature-config.password                                                 | optional |
 # | api       | O4G_SBA_PASSWORD                | tree    | spring.boot.admin.client.password                                              | optional |
@@ -187,6 +189,8 @@ api API_AWIN_ACCESS_TOKEN tree affiliation-config.awin-access-token optional
 api API_AWIN_DATAFEED_KEY tree affiliation-config.awin-datafeed-key optional
 api API_KWANKO_TOKEN tree affiliation-config.kwanko-token optional
 api API_TRADETRACKER_API_KEY tree affiliation-config.tradetracker-api-key optional
+api API_METRIKS_MATERIELNET_LOGIN tree metriks.affiliation.materielnet.login optional
+api API_METRIKS_MATERIELNET_PASSWORD tree metriks.affiliation.materielnet.password optional
 api API_EPREL_API_KEY tree eprel.api-key optional
 api O4G_ICECAT_PASSWORD tree icecat-feature-config.password optional
 api O4G_SBA_PASSWORD tree spring.boot.admin.client.password optional

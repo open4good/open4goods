@@ -33,7 +33,10 @@ class AffiliationSecretLeakTest {
     private static final String EFFILIATION_KEY = "EFFISECRET0123456789";
     private static final String KWANKO_TOKEN = "KWANKOSECRET0123456789";
     private static final String TRADETRACKER_PASSPHRASE = "TTSECRET0123456789";
-    private static final List<String> SECRETS = List.of(AWIN_TOKEN, EFFILIATION_KEY, KWANKO_TOKEN, TRADETRACKER_PASSPHRASE);
+    private static final String MATERIELNET_LOGIN = "MNLOGIN0123456789@example.com";
+    private static final String MATERIELNET_PASSWORD = "MNSECRET0123456789";
+    private static final List<String> SECRETS = List.of(AWIN_TOKEN, EFFILIATION_KEY, KWANKO_TOKEN, TRADETRACKER_PASSPHRASE,
+            MATERIELNET_LOGIN, MATERIELNET_PASSWORD);
     private static final String EFFILIATION_URL =
             "https://api.effinity.fr/apiv3/" + EFFILIATION_KEY + "/publisher/conversions?start=2026-10-01";
 
@@ -159,5 +162,31 @@ class AffiliationSecretLeakTest {
 
         assertNoSecret(events);
         assertThat(events.get(0).getErrorMessage()).isEqualTo("TradeTracker : HTTP 401 (authenticate)");
+    }
+
+    @Test
+    void materielNetLoginAndPasswordAreNeverReported() {
+        String refused = "{\"success\":\"N\",\"message\":\"Invalid login " + MATERIELNET_LOGIN + " / "
+                + MATERIELNET_PASSWORD + "\"}";
+        String ok = "{\"fields\":[[\"S\",\"s1\",null,null]],\"success\":\"Y\"}";
+        List<MetriksEvent> events = collect(
+                new MaterielNetReportClient(MATERIELNET_LOGIN, MATERIELNET_PASSWORD,
+                        new FakeHttp(request -> response(401, "denied " + MATERIELNET_PASSWORD)).client),
+                new MaterielNetReportClient(MATERIELNET_LOGIN, MATERIELNET_PASSWORD, new FakeHttp(request -> {
+                    throw new IOException("failure " + MATERIELNET_PASSWORD);
+                }).client),
+                new MaterielNetReportClient(MATERIELNET_LOGIN, MATERIELNET_PASSWORD,
+                        new FakeHttp(request -> response(200, refused)).client),
+                new MaterielNetReportClient(MATERIELNET_LOGIN, MATERIELNET_PASSWORD, new FakeHttp(request -> response(200,
+                        AffiliationTestSupport.body(request).contains("authenticate") ? ok
+                                : "{\"e\":\"bad session for " + MATERIELNET_LOGIN + "\"}")).client),
+                new MaterielNetReportClient(MATERIELNET_LOGIN, MATERIELNET_PASSWORD, new FakeHttp(request -> response(200,
+                        AffiliationTestSupport.body(request).contains("authenticate") ? ok
+                                : "{\"rows\":[[\"id\",\"commission\",\"dateinserted\",\"rstatus\",\"rtype\"],"
+                                        + "[\"1\",\"1.00\",\"2026-10-16 09:00:00\",\"" + MATERIELNET_PASSWORD
+                                        + "\",\"S\"]],\"count\":1}")).client));
+
+        assertNoSecret(events);
+        assertThat(events.get(0).getErrorMessage()).isEqualTo("Materiel.net : HTTP 401 (authenticate)");
     }
 }
