@@ -2655,7 +2655,8 @@
           "empty": "Identity information is not yet available for this product."
         },
         "attributes": {
-          "empty": "Indexed attributes will appear here when available."
+          "empty": "Indexed attributes will appear here when available.",
+          "outOfTen": "{value}/10"
         }
       },
       "timeline": {

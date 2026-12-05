@@ -2549,7 +2549,8 @@
           "empty": "Les informations d'identité ne sont pas encore disponibles pour ce produit."
         },
         "attributes": {
-          "empty": "Les attributs indexés apparaîtront ici dès qu'ils seront disponibles."
+          "empty": "Les attributs indexés apparaîtront ici dès qu'ils seront disponibles.",
+          "outOfTen": "{value}\u00a0/10"
         }
       },
       "timeline": {

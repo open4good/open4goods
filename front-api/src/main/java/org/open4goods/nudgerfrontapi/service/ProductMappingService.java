@@ -1321,17 +1321,17 @@ public class ProductMappingService {
 
         String displayName = attribute.getName();
 
-        if (vConfig != null && vConfig.getAttributesConfig() != null
-                && vConfig.getAttributesConfig().getAttributeConfigByKey(attribute.getName()) != null) {
+        AttributeConfig config = resolveIndexedAttributeConfig(attribute.getName(), vConfig);
+        String verticalId = vConfig == null ? null : vConfig.getId();
 
-            AttributeConfig config = vConfig.getAttributesConfig().getAttributeConfigByKey(attribute.getName());
+        if (config != null) {
 
             // Defensive null handling: check if getName() returns null
             if (config.getName() == null) {
                 logger.warn(
                         "AttributeConfig.getName() is null for attribute key='{}', vertical='{}', locale='{}'. Falling back to attribute key.",
                         attribute.getName(),
-                        vConfig.getId(),
+                        verticalId,
                         domainLanguage.languageTag());
                 displayName = attribute.getName(); // Fallback to attribute key
             } else {
@@ -1349,7 +1349,7 @@ public class ProductMappingService {
                                 "AttributeConfig missing both locale '{}' and 'default' for attribute key='{}', vertical='{}'. Available locales: {}. Falling back to attribute key.",
                                 requestedLocale,
                                 attribute.getName(),
-                                vConfig.getId(),
+                                verticalId,
                                 config.getName().keySet());
                         localisedName = attribute.getName();
                     } else {
@@ -1358,7 +1358,7 @@ public class ProductMappingService {
                                 "AttributeConfig missing locale '{}' for attribute key='{}', vertical='{}'. Using 'default' locale.",
                                 requestedLocale,
                                 attribute.getName(),
-                                vConfig.getId());
+                                verticalId);
                     }
                 }
 
@@ -1372,6 +1372,20 @@ public class ProductMappingService {
                 attribute.getValue(),
                 attribute.getNumericValue(),
                 sourcing);
+    }
+
+    /**
+     * Resolve the configuration labelling an indexed attribute: the vertical one, else the shared definition of
+     * {@code attributes/*.yml}, so that a product without vertical never shows a raw key (GOU-3702).
+     */
+    private AttributeConfig resolveIndexedAttributeConfig(String key, VerticalConfig vConfig) {
+        if (vConfig != null && vConfig.getAttributesConfig() != null) {
+            AttributeConfig verticalConfig = vConfig.getAttributesConfig().getAttributeConfigByKey(key);
+            if (verticalConfig != null) {
+                return verticalConfig;
+            }
+        }
+        return verticalsConfigService.getCatalogAttributeConfig(key);
     }
 
     /**

@@ -1777,6 +1777,17 @@ public class VerticalsConfigService {
 
 	}
 
+	/**
+	 * Return the shared definition of an attribute ({@code attributes/*.yml}), whatever the vertical. Used to
+	 * label an attribute of a product without vertical (GOU-3702).
+	 *
+	 * @param key attribute key, such as {@code REPAIRABILITY_INDEX}
+	 * @return the catalog definition, or {@code null} for an unknown key
+	 */
+	public AttributeConfig getCatalogAttributeConfig(String key) {
+		return key == null ? null : attributeCatalog.get(key);
+	}
+
 	public List<String> getDefaultGuides() {
 		return defaultGuides;
 	}
