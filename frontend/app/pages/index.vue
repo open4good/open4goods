@@ -350,7 +350,7 @@ const solutionBenefits = computed(() => [
     description: String(t('home.solution.benefits.savings.description')),
   },
   {
-    icon: 'mdi-leaf-outline',
+    icon: 'mdi-leaf',
     label: String(t('home.solution.benefits.planet.title')),
     description: String(t('home.solution.benefits.planet.description')),
   },
