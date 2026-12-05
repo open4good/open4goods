@@ -107,6 +107,11 @@ final class ReferenceSuffixTable {
 		return entry(brand).filter(entry -> !entry.productCodes().isEmpty()).isPresent();
 	}
 
+	/** Whether the closed list gives EPREL suffixes for the brand. */
+	boolean hasEprelSuffixes(String brand) {
+		return entry(brand).filter(entry -> !entry.eprel().isEmpty()).isPresent();
+	}
+
 	private Optional<Entry> entry(String brand) {
 		String normalized = ProductModelCandidateHelper.normalizePhrase(brand);
 		if (normalized == null) {

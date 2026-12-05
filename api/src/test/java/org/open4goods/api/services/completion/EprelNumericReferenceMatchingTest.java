@@ -263,6 +263,13 @@ class EprelNumericReferenceMatchingTest {
 		}
 
 		@Override
+		public List<EprelProduct> searchByModelRegexp(String regex, Collection<String> eprelCategories) {
+			return inGroups(eprelCategories)
+					.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).matches(regex))
+					.toList();
+		}
+
+		@Override
 		public List<EprelProduct> searchByExactModel(String model, Collection<String> eprelCategories) {
 			return inGroups(eprelCategories).filter(r -> r.getModelIdentifier().equalsIgnoreCase(model.trim()))
 					.toList();

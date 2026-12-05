@@ -69,6 +69,8 @@ class EprelMatchingPropertiesBindingTest {
                   reference-suffixes: false
                   market-suffix-preference: false
                   product-code-suffixes: false
+                  dot-and-parenthesis-separators: false
+                  suffixed-record-search: false
                   brand-reference-suffixes:
                     - brands: [De Dietrich]
                       catalogue: ["[- ]?BLANC"]
@@ -88,6 +90,8 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isReferenceSuffixes()).isFalse();
             assertThat(matching.isMarketSuffixPreference()).isFalse();
             assertThat(matching.isProductCodeSuffixes()).isFalse();
+            assertThat(matching.isDotAndParenthesisSeparators()).isFalse();
+            assertThat(matching.isSuffixedRecordSearch()).isFalse();
             assertThat(matching.getBrandReferenceSuffixes()).singleElement().satisfies(entry -> {
                 assertThat(entry.getBrands()).containsExactly("De Dietrich");
                 assertThat(entry.getCatalogue()).containsExactly("[- ]?BLANC");

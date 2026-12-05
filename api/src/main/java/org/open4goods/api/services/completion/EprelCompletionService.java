@@ -305,6 +305,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 					vertical);
 			suffixMatch = selected.isPresent();
 		}
+		if (selected.isEmpty() && !rejectedAsAmbiguous && (apiProperties.getEprelMatching()
+				.isDotAndParenthesisSeparators() || apiProperties.getEprelMatching().isSuffixedRecordSearch())) {
+			selected = selectWithOtherSeparators(data, models, suffixlessModels, vertical);
+			suffixMatch = selected.isPresent();
+		}
 
 		if (selected.isEmpty() && noResult) {
 			logger.warn("No EPREL results when completing {}-{}", data.brand(), data.model());
@@ -917,6 +922,70 @@ public class EprelCompletionService extends AbstractCompletionService {
         {
             List<EprelProduct> found = eprelSearchService.searchBySpaceInsensitiveModelWithCode(models,
                     vertical.getEprelGroupNames());
+            selected = selectSuffixlessEqual(product, brand, catalogue, suffixless, found == null ? List.of() : found,
+                    vertical);
+        }
+        return selected;
+    }
+
+    /**
+     * Searches a product still without match again with other separators or an EPREL suffix (GOU-3640), never after
+     * an ambiguity rejection (the caller checks it):
+     * <ol>
+     * <li>under {@code eprel-matching.dot-and-parenthesis-separators}, the model candidates with a dot and parentheses
+     * as separators, selected as usual ({@link ReferenceMatcher#selectUnique}): INDESIT {@code BTWPD61253FR} gets
+     * {@code BTW P D61253 (FR)}; an ambiguity stops here;</li>
+     * <li>under the same switch, the references without catalogue suffix, selected as by
+     * {@link #selectSuffixlessReference}: Bomann {@code KG320-3-INOX} gets {@code KG 320.3};</li>
+     * <li>under {@code eprel-matching.suffixed-record-search} and {@code reference-suffixes}, for a brand with EPREL
+     * suffixes, the references followed by a separated block, kept when the block is an EPREL suffix of the brand:
+     * Sharp {@code QWNI15I47D34X} gets {@code QW-NI15I47D34X-FR}, Comfee {@code CFE12EW80W} gets
+     * {@code CFE12EW80/W-FR} before {@code -UK}, Teka {@code RVU10020} gets {@code RVU 10020 GBK }.</li>
+     * </ol>
+     * The product model is not replaced.
+     *
+     * @return the record, or empty without match or when ambiguous
+     */
+    private Optional<EprelProduct> selectWithOtherSeparators(Product product, List<String> models,
+            List<String> suffixlessModels, VerticalConfig vertical)
+    {
+        EprelMatchingProperties matching = apiProperties.getEprelMatching();
+        boolean separators = matching.isDotAndParenthesisSeparators();
+        if (separators)
+        {
+            List<EprelProduct> found = eprelSearchService.searchBySeparatorInsensitiveModel(models,
+                    vertical.getEprelGroupNames(), true, false);
+            if (found != null && !found.isEmpty())
+            {
+                ReferenceMatch<EprelProduct> match = referenceMatcher.selectUnique(product, models, found,
+                        candidateView(vertical));
+                if (match.candidate() != null || match.status() == ReferenceMatchStatus.AMBIGUOUS)
+                {
+                    return Optional.ofNullable(match.candidate());
+                }
+            }
+        }
+        String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
+        if (StringUtils.isBlank(brand))
+        {
+            return Optional.empty();
+        }
+        Set<String> catalogue = compactModels(models);
+        Set<String> suffixless = compactModels(suffixlessModels);
+        Optional<EprelProduct> selected = Optional.empty();
+        if (separators && !suffixlessModels.isEmpty())
+        {
+            List<EprelProduct> found = eprelSearchService.searchBySeparatorInsensitiveModel(suffixlessModels,
+                    vertical.getEprelGroupNames(), true, false);
+            selected = selectSuffixlessEqual(product, brand, catalogue, suffixless, found == null ? List.of() : found,
+                    vertical);
+        }
+        if (selected.isEmpty() && matching.isSuffixedRecordSearch() && matching.isReferenceSuffixes()
+                && suffixTable().hasEprelSuffixes(brand))
+        {
+            List<EprelProduct> found = eprelSearchService.searchBySeparatorInsensitiveModel(
+                    Stream.concat(models.stream(), suffixlessModels.stream()).distinct().toList(),
+                    vertical.getEprelGroupNames(), separators, true);
             selected = selectSuffixlessEqual(product, brand, catalogue, suffixless, found == null ? List.of() : found,
                     vertical);
         }

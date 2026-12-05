@@ -350,7 +350,9 @@ class EprelMatchingRegressionTest {
 			p -> p.setEmbeddedReferenceModel(false),
 			p -> p.setReferenceSuffixes(false),
 			p -> p.setMarketSuffixPreference(false),
-			p -> p.setProductCodeSuffixes(false));
+			p -> p.setProductCodeSuffixes(false),
+			p -> p.setDotAndParenthesisSeparators(false),
+			p -> p.setSuffixedRecordSearch(false));
 
 	private static EprelMatchingProperties properties(Consumer<EprelMatchingProperties> customizer) {
 		EprelMatchingProperties properties = new EprelMatchingProperties();
@@ -449,6 +451,13 @@ class EprelMatchingRegressionTest {
 					.flatMap(regex -> inGroups(eprelCategories)
 							.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).matches(regex)))
 					.distinct().toList();
+		}
+
+		@Override
+		public List<EprelProduct> searchByModelRegexp(String regex, Collection<String> eprelCategories) {
+			return inGroups(eprelCategories)
+					.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).matches(regex))
+					.toList();
 		}
 
 		@Override
