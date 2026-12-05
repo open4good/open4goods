@@ -244,11 +244,14 @@ declined) change with time.
 
 | Events | Ids | Count |
 |---|---|---|
-| Commissions and sales | `affiliation.<awin\|effiliation\|kwanko\|tradetracker\|total>.<commission.validated\|commission.pending\|sales>.<7d\|28d\|prev7d\|prev28d>`, plus `materielnet` when enabled | 5 x 3 x 4 = 60 (72 with `materielnet`) |
+| Commissions and sales | `affiliation.<awin\|effiliation\|kwanko\|tradetracker\|total>.<commission.validated\|commission.pending\|sales>.<7d\|28d\|prev7d\|prev28d>` | 5 x 3 x 4 = 60 |
 | Clicks | `affiliation.<awin\|effiliation\|kwanko\|tradetracker\|amazon\|other\|total>.clicks.<window>` | 7 x 4 = 28 |
 | Tops | `affiliation.clicks.top_merchants.28d`, `affiliation.clicks.top_origins.28d` | 2 |
 | Merchants | `affiliation.merchants.sales` | 1 |
 | Sales by origin | `affiliation.sales.by_origin.28d` | 1 |
+
+When `metriks.affiliation.materielnet.enabled` is on, `materielnet` is a sixth
+commission network: 6 x 3 x 4 = 72 commission and sales events.
 
 Each commission network is read once, over the 56 days `[D-56, D-1]`, and the
 four windows are derived from that single read. The Awin transactions API
