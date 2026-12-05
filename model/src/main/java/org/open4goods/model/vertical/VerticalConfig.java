@@ -231,6 +231,15 @@ public class VerticalConfig {
 	private boolean categoryVoteEnabled = false;
 
 	/**
+	 * The nightly batch of the vertical also loads the products without vertical holding one of its
+	 * {@code matchingCategories}, and lets its classification decide (GOU-3675): a category added to the vertical
+	 * then reaches the stock indexed before, which only gets partial offer updates. {@code true} in
+	 * {@code _default.yml}; a vertical can turn it off. A hidden vertical ({@code enabled: false}) always loads
+	 * them (GOU-3413).
+	 */
+	private boolean batchUnclassifiedStock = false;
+
+	/**
 	 * The set of datasourcenames that will be excluded in generation of categories
 	 * matching
 	 */
@@ -1192,6 +1201,14 @@ public class VerticalConfig {
 
 	public void setCategoryVoteEnabled(boolean categoryVoteEnabled) {
 		this.categoryVoteEnabled = categoryVoteEnabled;
+	}
+
+	public boolean isBatchUnclassifiedStock() {
+		return batchUnclassifiedStock;
+	}
+
+	public void setBatchUnclassifiedStock(boolean batchUnclassifiedStock) {
+		this.batchUnclassifiedStock = batchUnclassifiedStock;
 	}
 
 	public Set<String> getGenerationExcludedFromAttributesMatching() {

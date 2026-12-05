@@ -351,10 +351,11 @@ mvn --offline -pl verticals -am test -Dtest=TitleExclusionReplayTest -Dsurefire.
 The rule above runs only when a product is aggregated: a changed feed fragment, the nightly batch of its
 vertical, or `POST /aggregate/verticals/{vertical}`. An unchanged offer only gets a partial update (price,
 `lastChange`), which never replays the taxonomy. So the products indexed before a new vertical exists do not
-join it by themselves. While the vertical is hidden (`enabled: false`), its nightly batch also loads the
-products without vertical holding one of its `matchingCategories` (`ProductRepository.getUnclassifiedProductsMatchingCategories`)
-and classifies them with the rule above; the others are written back without vertical (GOU-3413). The batch of
-a published vertical still loads its own products only: a category added to a published vertical does not move
-the stock already indexed without vertical.
+join it by themselves, nor do the products of a category added later to a vertical. So the nightly batch of a
+vertical also loads the products without vertical holding one of its `matchingCategories`
+(`ProductRepository.getUnclassifiedProductsMatchingCategories`) and classifies them with the rule above; the
+others are written back without vertical. A hidden vertical (`enabled: false`) always does it (GOU-3413); a
+published one when `batchUnclassifiedStock` is true, the value of `_default.yml` (GOU-3675). Set it to `false`
+in a vertical to stop it there. The timings log gives, per vertical, the products added and the load time.
 
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).
