@@ -1,7 +1,12 @@
 import type { Plugin } from 'vue'
 import Hotjar from 'vue-hotjar'
 
-import { defineNuxtPlugin, useCookie, useRuntimeConfig } from '#imports'
+import {
+  defineNuxtPlugin,
+  useCookie,
+  useRouter,
+  useRuntimeConfig,
+} from '#imports'
 import {
   HOTJAR_RECORDING_COOKIE_NAME,
   isHotjarRecordingCookieEnabled,
@@ -59,13 +64,13 @@ export default defineNuxtPlugin({
 
     nuxtApp.vueApp.use(Hotjar as Plugin, {
       id: String(hotjarConfig.siteId),
-      isProduction: hotjarConfig.mode !== 'never',
+      isProduction: true,
       snippetVersion: hotjarConfig.snippetVersion,
     })
 
     // Once Hotjar runs, reaching the tracking page is a full page load: the new
     // document skips Hotjar, and the history never holds the token while it runs.
-    nuxtApp.$router.beforeEach(to => {
+    useRouter().beforeEach(to => {
       if (!isQuestionTrackingUrl(to.path)) {
         return
       }

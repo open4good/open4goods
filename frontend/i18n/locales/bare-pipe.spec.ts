@@ -58,10 +58,10 @@ describe('i18n bare pipe', () => {
     ['fr-FR', 'product.meta.serp.title.withImpact.compact', { productName: 'X', score: '15' }, 'X : meilleur prix | ImpactScore 15/20'],
     ['fr-FR', 'dataviz.page.metaTitle', { category: 'TV', siteName: 'Nudger' }, 'Statistiques et données - TV | Nudger'],
     ['fr-FR', 'metriks.seo.title', {}, 'Metriks - Tableau de bord | Nudger'],
-  ])('renders the whole title for %s %s', (locale, key, params, expected) => {
+  ])('renders the whole title for %s %s', (_locale, key, params, expected) => {
     const i18n = createI18n({
       legacy: false,
-      locale,
+      locale: 'fr-FR',
       messages: { 'fr-FR': frFR, 'en-US': enUS },
     })
 

@@ -6,8 +6,6 @@ import { pathToFileURL } from 'node:url'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import nuxtConfig from '../../nuxt.config'
-
 /**
  * Env lines that scripts/deploy/render-service-secrets.sh writes into the
  * frontend-ssr secrets env_file (/etc/open4goods/frontend.env, GOU-1041,
@@ -49,6 +47,18 @@ const loadApplyEnv = async () => {
   ) => Record<string, unknown>
 }
 
+/**
+ * The built runtime config. Loaded at run time: nuxt.config.ts is typed by the
+ * `node` project, with the module options that the `server` project lacks.
+ */
+const loadRuntimeConfig = async () => {
+  const module = await import(
+    new URL('../../nuxt.config.ts', import.meta.url).href
+  )
+  return (module.default as { runtimeConfig: Record<string, unknown> })
+    .runtimeConfig
+}
+
 describe('frontend env lines rendered from the GitHub Environment', () => {
   const saved = { ...process.env }
 
@@ -64,11 +74,9 @@ describe('frontend env lines rendered from the GitHub Environment', () => {
 
   it('each NUXT_* line overrides its runtime config key at startup', async () => {
     const applyEnv = await loadApplyEnv()
+    const builtRuntimeConfig = await loadRuntimeConfig()
     for (const [envKey, configKey] of Object.entries(RUNTIME_CONFIG_KEYS)) {
-      const runtimeConfig = structuredClone(nuxtConfig.runtimeConfig) as Record<
-        string,
-        unknown
-      >
+      const runtimeConfig = structuredClone(builtRuntimeConfig)
       expect(runtimeConfig, configKey).toHaveProperty(configKey)
 
       process.env[envKey] = `rendered-${configKey}`

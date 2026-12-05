@@ -1,4 +1,6 @@
+import type { RouteMiddleware } from '#app'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 // Removing unused constants to fix linting errors
 // import {
 //   HOTJAR_RECORDING_COOKIE_MAX_AGE,
@@ -32,10 +34,7 @@ vi.stubGlobal('navigateTo', navigateToMock)
 vi.stubGlobal('defineNuxtRouteMiddleware', defineNuxtRouteMiddlewareMock)
 
 describe('record.global middleware', () => {
-  let middleware: (to: {
-    path: string
-    query: Record<string, unknown>
-  }) => Promise<unknown> | undefined
+  let middleware: RouteMiddleware
   const originalEnv = process.env.NODE_ENV
 
   beforeEach(async () => {
@@ -94,12 +93,14 @@ describe('record.global middleware', () => {
   */
 
   it('does nothing when record query is missing', async () => {
-    const to = {
-      path: '/',
-      query: {},
-    }
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:path(.*)*', component: {} }],
+    })
+    await router.push('/')
+    const to = router.currentRoute.value
 
-    await middleware(to)
+    await middleware(to, to)
 
     expect(useCookieMock).not.toHaveBeenCalled()
     expect(navigateToMock).not.toHaveBeenCalled()

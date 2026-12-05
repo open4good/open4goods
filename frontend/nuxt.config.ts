@@ -3,6 +3,7 @@ import { defineNuxtConfig } from 'nuxt/config'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 
+import type { ModuleOptions as PwaModuleOptions } from '@vite-pwa/nuxt'
 import type { ManifestOptions } from 'vite-plugin-pwa'
 
 import VueDevTools from 'vite-plugin-vue-devtools'
@@ -100,7 +101,11 @@ const navigationOfflineFallbackPlugin = {
   },
 }
 
-const runtimeCaching = [
+type RuntimeCaching = NonNullable<
+  NonNullable<PwaModuleOptions['workbox']>['runtimeCaching']
+>
+
+const runtimeCaching: RuntimeCaching = [
   {
     urlPattern: ({ request }) => request.destination === 'image',
     handler: 'StaleWhileRevalidate',
@@ -302,8 +307,8 @@ export default defineNuxtConfig({
   },
 
   typescript: {
-    // `pnpm typecheck` checks app, server, shared and node; not blocking yet, debt tracked by GOU-3178.
-    // `true` would run vue-tsc on that scope in `nuxt build`/`nuxt dev` and fail the build.
+    // `pnpm typecheck` checks app, server, shared and node, and blocks in CI (GOU-3178).
+    // `true` would run vue-tsc again in every `nuxt build`/`nuxt dev`.
     typeCheck: false,
     tsConfig: {
       compilerOptions: {
@@ -447,10 +452,6 @@ export default defineNuxtConfig({
     // Keep browser storage in the browser. SSR cookie-backed storage emits
     // anonymous Set-Cookie headers for UI state and prevents CDN page caching.
     ssrHandlers: false,
-  },
-
-  device: {
-    refreshOnResize: false,
   },
 
   plausible: {

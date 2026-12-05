@@ -15,9 +15,12 @@ export const useReleaseNotes = async () => {
       // The rendered Markdown would double the SSR payload for nothing.
       transform: releases =>
         releases.map(({ contentHtml: _contentHtml, ...release }) => release),
-      // Reuse the notes already loaded under this key instead of refetching.
-      getCachedData: (key, nuxtApp) =>
-        nuxtApp.payload.data[key] ?? nuxtApp.static.data[key],
+      // Reuse the notes already loaded under this key instead of refetching,
+      // except on an explicit refresh (the retry button).
+      getCachedData: (key, nuxtApp, ctx) =>
+        ctx.cause === 'refresh:manual' || ctx.cause === 'refresh:hook'
+          ? undefined
+          : (nuxtApp.payload.data[key] ?? nuxtApp.static.data[key]),
     }
   )
 

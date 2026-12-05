@@ -1,4 +1,4 @@
-import { defineNuxtPlugin } from '#imports'
+import { defineNuxtPlugin, useRouter } from '#imports'
 import {
   isBlogOrGuideArticlePath,
   sanitizeAffiliationContentPath,
@@ -12,9 +12,10 @@ export default defineNuxtPlugin({
   name: 'affiliation-content',
   setup(nuxtApp) {
     const contentPath = useAffiliationContentPath()
+    const router = useRouter()
 
     const remember = () => {
-      const { path } = nuxtApp.$router.currentRoute.value
+      const { path } = router.currentRoute.value
       if (isBlogOrGuideArticlePath(path)) {
         contentPath.value = sanitizeAffiliationContentPath(path)
       }

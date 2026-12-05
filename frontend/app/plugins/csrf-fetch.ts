@@ -31,8 +31,11 @@ export default defineNuxtPlugin(nuxtApp => {
     getServerContext: () => nuxtApp.ssrContext?.event.context,
   })
 
-  globalThis.$fetch = csrfFetch
-  nuxtApp.$fetch = csrfFetch
+  // An ofetch instance, like Nuxt's own $fetch: Nitro's type only adds the
+  // response types of the server routes.
+  const typedCsrfFetch = csrfFetch as typeof globalThis.$fetch
+  globalThis.$fetch = typedCsrfFetch
+  nuxtApp.$fetch = typedCsrfFetch
 })
 
 declare module '#app' {

@@ -1,3 +1,4 @@
+import { useNuxtApp } from '#app'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -5,20 +6,15 @@ import {
   HOTJAR_RECORDING_COOKIE_VALUE,
 } from '~~/shared/utils/hotjar-recording'
 
-type VueApp = {
-  use: (plugin: unknown, options?: unknown) => void
-}
-
 type NavigationGuard = (to: {
   path: string
   fullPath: string
 }) => boolean | undefined
 
-type NuxtAppStub = {
-  vueApp: VueApp
-  $router: { beforeEach: (guard: NavigationGuard) => void }
-  guards: NavigationGuard[]
-}
+const guards = vi.hoisted((): NavigationGuard[] => [])
+mockNuxtImport('useRouter', () => () => ({
+  beforeEach: (guard: NavigationGuard) => guards.push(guard),
+}))
 
 // Mock useCookie
 const useCookieMock = vi.hoisted(() => vi.fn())
@@ -54,23 +50,21 @@ vi.mock('~/utils/do-not-track', () => ({
 }))
 
 describe('hotjar client plugin', () => {
-  const createNuxtApp = (): NuxtAppStub => {
-    const guards: NavigationGuard[] = []
-    return {
-      vueApp: {
-        use: vi.fn(),
-      },
-      $router: { beforeEach: guard => guards.push(guard) },
-      guards,
-    }
+  // The test app, with `vueApp.use` spied so Hotjar is never really loaded.
+  const createNuxtApp = () => {
+    const nuxtApp = useNuxtApp()
+    vi.spyOn(nuxtApp.vueApp, 'use').mockReturnValue(nuxtApp.vueApp)
+    return nuxtApp
   }
 
-  const setRuntimeConfig = (config: unknown) => {
+  const setRuntimeConfig = (config: typeof runtimeConfigMock.value) => {
     runtimeConfigMock.value = config
   }
 
   beforeEach(() => {
     vi.resetModules()
+    vi.restoreAllMocks()
+    guards.length = 0
     // Reset config to default disabled state
     runtimeConfigMock.value = {
       public: {
@@ -110,7 +104,7 @@ describe('hotjar client plugin', () => {
     plugin.setup?.(nuxtApp)
 
     expect(nuxtApp.vueApp.use).not.toHaveBeenCalled()
-    expect(nuxtApp.guards).toHaveLength(0)
+    expect(guards).toHaveLength(0)
   })
 
   it('turns a client navigation to the tracking page into a full page load', async () => {
@@ -129,7 +123,7 @@ describe('hotjar client plugin', () => {
     plugin.setup?.(nuxtApp)
 
     expect(nuxtApp.vueApp.use).toHaveBeenCalled()
-    const [guard] = nuxtApp.guards
+    const [guard] = guards
     // Hotjar keeps following the other pages.
     expect(guard?.({ path: '/produits', fullPath: '/produits?x=1' })).toBe(
       undefined

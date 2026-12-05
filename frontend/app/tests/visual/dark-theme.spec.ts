@@ -58,7 +58,8 @@ const contrastRatio = (
 ): number => {
   const foregroundLum = luminance(hexToRgb(foregroundHex))
   const backgroundLum = luminance(hexToRgb(backgroundHex))
-  const [lighter, darker] = [foregroundLum, backgroundLum].sort((a, b) => b - a)
+  const lighter = Math.max(foregroundLum, backgroundLum)
+  const darker = Math.min(foregroundLum, backgroundLum)
 
   return (lighter + 0.05) / (darker + 0.05)
 }
@@ -84,8 +85,9 @@ describe('vuetify dark palette', () => {
       const foreground = darkColors[foregroundToken]
       const background = darkColors[backgroundToken]
 
-      expect(foreground).toBeTruthy()
-      expect(background).toBeTruthy()
+      if (!foreground || !background) {
+        throw new Error(`${context}: missing ${foregroundToken} or ${backgroundToken}`)
+      }
 
       const ratio = contrastRatio(foreground, background)
       expect(
