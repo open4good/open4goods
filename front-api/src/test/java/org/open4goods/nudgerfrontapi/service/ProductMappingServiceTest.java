@@ -134,6 +134,33 @@ class ProductMappingServiceTest {
     }
 
     @Test
+    void indexedAttributeOfProductWithoutVerticalKeepsItsCatalogLabel() throws Exception {
+        // GOU-3702: a laptop without vertical, enriched by fr-indice-reparabilite, showed "REPAIRABILITY_INDEX".
+        long gtin = 4711387831861L;
+        Product product = new Product(gtin);
+        IndexedAttribute index = new IndexedAttribute("REPAIRABILITY_INDEX", "9.4");
+        index.setNumericValue(9.4);
+        product.getAttributes().getIndexed().put("REPAIRABILITY_INDEX", index);
+        IndexedAttribute unknown = new IndexedAttribute("UNKNOWN_KEY", "x");
+        product.getAttributes().getIndexed().put("UNKNOWN_KEY", unknown);
+
+        org.open4goods.model.vertical.AttributeConfig catalogConfig = new org.open4goods.model.vertical.AttributeConfig();
+        catalogConfig.setKey("REPAIRABILITY_INDEX");
+        Localisable<String, String> label = new Localisable<>();
+        label.put("default", "Repairability index");
+        label.put("fr", "Indice de réparabilité");
+        catalogConfig.setName(label);
+        when(verticalsConfigService.getCatalogAttributeConfig("REPAIRABILITY_INDEX")).thenReturn(catalogConfig);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr);
+
+        assertThat(dto.attributes().indexedAttributes().get("REPAIRABILITY_INDEX").name())
+                .isEqualTo("Indice de réparabilité");
+        assertThat(dto.attributes().indexedAttributes().get("UNKNOWN_KEY").name()).isEqualTo("UNKNOWN_KEY");
+    }
+
+    @Test
     void attributesExcludedByDefaultConfigAreNotExposed() throws Exception {
         long gtin = 9782017148654L;
         Product product = new Product(gtin);

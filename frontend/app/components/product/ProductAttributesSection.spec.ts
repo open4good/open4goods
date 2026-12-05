@@ -449,6 +449,7 @@ const i18n = createI18n({
             },
             attributes: {
               empty: 'Indexed attributes will appear here when available.',
+              outOfTen: '{value}\u00a0/10',
             },
           },
           detailed: {
@@ -596,6 +597,44 @@ describe('ProductAttributesSection', () => {
     expect(mainText).toContain('2\u00a0year(s)')
     expect(mainText).toContain('2023')
     expect(mainText).not.toContain('2,023')
+  })
+
+  it('shows the official indices out of 10 with one decimal (GOU-3702)', async () => {
+    const product = buildProduct()
+    product.attributes = {
+      ...product.attributes,
+      indexedAttributes: {
+        DURABILITY_INDEX: {
+          name: 'Indice de durabilité',
+          value: '7.84772510822511',
+          numericValue: 7.84772510822511,
+          sourcing: { bestValue: '7.84772510822511', conflicts: false },
+        },
+        REPAIRABILITY_INDEX: {
+          name: 'Indice de réparabilité',
+          value: '9',
+          numericValue: 9,
+        },
+        WIDTH: { name: 'Width', value: '59.5', numericValue: 59.5 },
+      },
+    } as ProductDto['attributes']
+
+    // Product without vertical: no attribute configuration.
+    const wrapper = await mountComponent(product, { attributeConfigs: [] })
+
+    const rows = wrapper
+      .findAll('table.v-table-stub tbody tr')
+      .map(row => row.text())
+    const mainText = rows.join(' ')
+    expect(mainText).toContain('Indice de durabilité')
+    expect(mainText).toContain('7,8\u00a0/10')
+    expect(mainText).not.toContain('7.847')
+    expect(mainText).not.toContain('7,847')
+    expect(mainText).toContain('Indice de réparabilité')
+    expect(mainText).toContain('9,0\u00a0/10')
+    expect(mainText).not.toContain('DURABILITY_INDEX')
+    expect(mainText).not.toContain('REPAIRABILITY_INDEX')
+    expect(mainText).toContain('59.5')
   })
 
   it('formats identity dates in UTC whatever the runtime time zone (SSR/client hydration)', async () => {

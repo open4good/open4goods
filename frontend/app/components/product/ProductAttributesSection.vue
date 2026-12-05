@@ -1098,6 +1098,30 @@ const formatMainAttributeValue = (
   return null
 }
 
+/**
+ * Official French indices, scored out of 10: shown with one decimal ("7,8 /10"), whatever the precision of the
+ * source (data.gouv publishes 14 decimals, GOU-3702).
+ */
+const OUT_OF_TEN_ATTRIBUTE_KEYS = new Set([
+  'DURABILITY_INDEX',
+  'REPAIRABILITY_INDEX',
+])
+const PLAIN_NUMBER_PATTERN = /^-?\d+(?:[.,]\d+)?$/
+
+const formatOutOfTenValue = (value: string): string | null => {
+  const trimmed = value.trim()
+  if (!PLAIN_NUMBER_PATTERN.test(trimmed)) {
+    return null
+  }
+
+  return t('product.attributes.main.attributes.outOfTen', {
+    value: n(Number(trimmed.replace(',', '.')), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }),
+  })
+}
+
 const attributeUnitsByKey = computed(() =>
   (props.attributeConfigs ?? []).reduce<Map<string, string>>(
     (units, config) => {
@@ -1128,10 +1152,12 @@ const mainAttributes = computed<MainAttributeRow[]>(() => {
         return accumulator
       }
 
-      const unit = attributeUnitsByKey.value.get(
-        normalizeAttributeKey(key) ?? ''
-      )
-      const displayValue = appendAttributeUnit(rawDisplayValue, unit, n)
+      const normalizedKey = normalizeAttributeKey(key) ?? ''
+      const unit = attributeUnitsByKey.value.get(normalizedKey)
+      const displayValue =
+        (OUT_OF_TEN_ATTRIBUTE_KEYS.has(normalizedKey)
+          ? formatOutOfTenValue(rawDisplayValue)
+          : null) ?? appendAttributeUnit(rawDisplayValue, unit, n)
 
       const label =
         typeof attribute?.name === 'string' && attribute.name.trim().length
