@@ -19,8 +19,9 @@ import org.junit.jupiter.api.Test;
 /**
  * GOU-2960: Spring Data Elasticsearch sends {@code "_source": true} as soon as {@code fetchSource} is set, and then
  * drops the includes and the excludes, so the whole document is read. Every projection goes through
- * {@link ProductRepository#customSourceFilter(String[], String[])}: this test scans the main sources of every module
- * and fails when a {@code FetchSourceFilter} with fields is built anywhere else.
+ * {@code SourceFilters.projection} of the {@code model} module, called by
+ * {@link ProductRepository#customSourceFilter(String[], String[])} and by the EPREL service: this test scans the main
+ * sources of every module and fails when a {@code FetchSourceFilter} with fields is built anywhere else.
  */
 class SourceFilterFactoryGuardTest {
 
@@ -31,11 +32,11 @@ class SourceFilterFactoryGuardTest {
     /** The builder drops the fields the same way when {@code withFetchSource(true)} is called. */
     private static final Pattern BUILDER_FETCH_SOURCE = Pattern.compile("withFetchSource\\s*\\(\\s*(?:true|Boolean\\.TRUE)");
 
-    private static final Path FACTORY = Path.of("services", "product-repository", "src", "main", "java", "org",
-            "open4goods", "services", "productrepository", "services", "ProductRepository.java");
+    private static final Path FACTORY = Path.of("model", "src", "main", "java", "org", "open4goods", "model", "util",
+            "SourceFilters.java");
 
     @Test
-    void projectionsAreBuiltByTheRepositoryFactoryOnly() throws IOException {
+    void projectionsAreBuiltByTheSharedFactoryOnly() throws IOException {
         Path root = repositoryRoot();
         List<String> violations = new ArrayList<>();
         int factoryProjections = 0;
@@ -62,9 +63,9 @@ class SourceFilterFactoryGuardTest {
         }
 
         assertThat(violations)
-                .as("Build source projections with ProductRepository.customSourceFilter (GOU-2960)")
+                .as("Build source projections with SourceFilters.projection or ProductRepository.customSourceFilter (GOU-2960)")
                 .isEmpty();
-        assertThat(factoryProjections).as("ProductRepository.customSourceFilter builds every projection").isEqualTo(1);
+        assertThat(factoryProjections).as("SourceFilters.projection builds every projection").isEqualTo(1);
     }
 
     private static List<Path> mainSources(Path root) throws IOException {

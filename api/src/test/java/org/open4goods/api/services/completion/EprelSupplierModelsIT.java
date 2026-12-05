@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.api.config.yml.EprelMatchingProperties;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.services.eprelservice.config.EprelServiceProperties;
 import org.open4goods.services.eprelservice.service.EprelSearchService;
@@ -29,7 +30,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * GOU-3283: {@link EprelSearchService#searchModelsBySupplier} against a real Elasticsearch with the mapping of
  * {@link EprelProduct} ({@code supplierOrTrademark} and {@code productGroup} are keywords with doc values but no
  * index): case-insensitive supplier spellings, group filter, withdrawn records left out, reduced source, and no list
- * beyond the limit. Not picked up by surefire (IT suffix) nor by the PR CI. Run it with
+ * beyond the limit, the default limit within the {@code index.max_result_window} of Elasticsearch. Not picked up by
+ * surefire (IT suffix): the PR CI runs it in "Integration tests (apps)". Run it locally with
  * {@code mvn -pl api test -Dtest=EprelSupplierModelsIT -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker
  * required).
  */
@@ -102,6 +104,16 @@ class EprelSupplierModelsIT {
     void givesNoListBeyondTheLimit() {
         assertThat(service.searchModelsBySupplier(List.of("oukitel"), List.of(SMARTPHONES), 1)).isEmpty();
         assertThat(service.searchModelsBySupplier(List.of("unknown"), List.of(SMARTPHONES), 1)).contains(List.of());
+    }
+
+    @Test
+    void readsWithTheDefaultLimit() {
+        int limit = new EprelMatchingProperties().getTitleReferenceBrandModelLimit();
+
+        assertThat(service.searchModelsBySupplier(List.of("OUKITEL"), List.of(SMARTPHONES), limit)).hasValueSatisfying(
+                records -> assertThat(records).extracting(EprelProduct::getEprelRegistrationNumber)
+                        .containsExactlyInAnyOrder("2648920", "2648894"));
+        assertThat(service.searchModelsBySupplier(List.of("OUKITEL"), List.of(SMARTPHONES), 10_000)).isPresent();
     }
 
     private static EprelProduct record(String number, String supplier, String model, String group) {

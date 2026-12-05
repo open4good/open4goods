@@ -45,7 +45,7 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isMarketSuffixPreference()).isTrue();
             assertThat(matching.isTitleReferences()).isTrue();
             assertThat(matching.getTitleReferenceShortModelLength()).isEqualTo(4);
-            assertThat(matching.getTitleReferenceBrandModelLimit()).isEqualTo(10_000);
+            assertThat(matching.getTitleReferenceBrandModelLimit()).isEqualTo(9_999);
             assertThat(matching.getTitleReferenceCacheHours()).isEqualTo(12);
             assertThat(matching.getBrandReferenceSuffixes())
                     .anySatisfy(entry -> {
@@ -118,6 +118,15 @@ class EprelMatchingPropertiesBindingTest {
                     - brands: [Sharp]
                       eprel: ["-FR", "a)|(b"]
                 """)).hasStackTraceContaining("Invalid EPREL reference suffix");
+    }
+
+    @Test
+    void brandModelLimitBeyondTheResultWindowStopsTheStartup() {
+        assertThatThrownBy(() -> start("""
+                admin-key: test-admin-key
+                eprel-matching:
+                  title-reference-brand-model-limit: 10000
+                """)).hasStackTraceContaining("title-reference-brand-model-limit must be between 1 and 9999");
     }
 
     /**

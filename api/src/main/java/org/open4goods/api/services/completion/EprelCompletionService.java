@@ -1230,7 +1230,7 @@ public class EprelCompletionService extends AbstractCompletionService {
     /**
      * Returns the distinct EPREL models the brand registers in the groups, kept in memory for
      * {@code eprel-matching.title-reference-cache-hours}. A brand with more records than
-     * {@code eprel-matching.title-reference-brand-model-limit} gives no model.
+     * {@code eprel-matching.title-reference-brand-model-limit} gives no model, as a failed read, which is not kept.
      */
     private List<String> brandModels(String brand, String compactBrand, List<String> groups)
     {
@@ -1249,9 +1249,20 @@ public class EprelCompletionService extends AbstractCompletionService {
         }
         List<String> spellings = Stream.of(brand.trim(), ProductModelCandidateHelper.normalizePhrase(brand),
                 compactBrand).filter(Objects::nonNull).distinct().toList();
-        List<String> models = eprelSearchService
-                .searchModelsBySupplier(spellings, key.groups(), matching.getTitleReferenceBrandModelLimit())
-                .map(records -> records.stream()
+        Optional<List<EprelProduct>> records;
+        try
+        {
+            records = eprelSearchService.searchModelsBySupplier(spellings, key.groups(),
+                    matching.getTitleReferenceBrandModelLimit());
+        }
+        catch (RuntimeException e)
+        {
+            // A fallback rule: a failed read leaves the product to the other rules and is retried next time.
+            logger.warn("EPREL models of brand {} in {} not read: {}", brand, key.groups(), e.getMessage());
+            return List.of();
+        }
+        List<String> models = records
+                .map(list -> list.stream()
                         .filter(Objects::nonNull)
                         .filter(record -> compactBrand.equals(
                                 ProductModelCandidateHelper.compactModel(record.getSupplierOrTrademark())))

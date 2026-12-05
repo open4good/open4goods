@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -265,6 +266,30 @@ class EprelTitleReferenceMatchingTest {
 	}
 
 	@Test
+	void failedBrandModelReadLeavesTheProductUnmatchedAndIsNotKept() {
+		AtomicInteger failures = new AtomicInteger(1);
+		EprelCompletionService service = service(matching(p -> {
+		}), new FrozenEprelSearchService() {
+			@Override
+			public Optional<List<EprelProduct>> searchModelsBySupplier(Collection<String> suppliers,
+					Collection<String> eprelCategories, int limit) {
+				if (failures.getAndDecrement() > 0) {
+					throw new IllegalStateException("Result window is too large");
+				}
+				return super.searchModelsBySupplier(suppliers, eprelCategories, limit);
+			}
+		});
+		Product first = product("6941749863065", "OUKITEL", "GO/256", "Smartphone Oukitel G6 robuste 8 Go/256 Go");
+		Product second = product("6941749863065", "OUKITEL", "GO/256", "Smartphone Oukitel G6 robuste 8 Go/256 Go");
+
+		service.processProduct(vertical(SMARTPHONES), first);
+		service.processProduct(vertical(SMARTPHONES), second);
+
+		assertThat(first.getExternalIds().getEprel()).isNull();
+		assertThat(second.getExternalIds().getEprel()).isEqualTo("2648894");
+	}
+
+	@Test
 	void switchChangesTheSearchSignatureOfAProductWithTitles() {
 		Product product = product("6941749863065", "OUKITEL", "GO/256", "Smartphone Oukitel G6 robuste 8 Go/256 Go");
 		Product withoutTitles = product("6941749863066", "OUKITEL", "GO/256");
@@ -325,6 +350,10 @@ class EprelTitleReferenceMatchingTest {
 	}
 
 	private static EprelCompletionService service(EprelMatchingProperties matching) {
+		return service(matching, new FrozenEprelSearchService());
+	}
+
+	private static EprelCompletionService service(EprelMatchingProperties matching, EprelSearchService search) {
 		ApiProperties apiProperties = mock(ApiProperties.class);
 		when(apiProperties.logsFolder()).thenReturn(System.getProperty("java.io.tmpdir"));
 		when(apiProperties.aggLogLevel()).thenReturn(Level.WARN);
@@ -332,7 +361,7 @@ class EprelTitleReferenceMatchingTest {
 		AggregationFacadeService aggregationFacade = mock(AggregationFacadeService.class);
 		when(aggregationFacade.getStandardAggregator()).thenReturn(mock(StandardAggregator.class));
 		return new EprelCompletionService(mock(VerticalsConfigService.class), mock(ProductRepository.class),
-				apiProperties, new FrozenEprelSearchService(), aggregationFacade);
+				apiProperties, search, aggregationFacade);
 	}
 
 	private static Product complete(Product product, String eprelGroup, EprelMatchingProperties matching) {
@@ -341,7 +370,7 @@ class EprelTitleReferenceMatchingTest {
 	}
 
 	/** EPREL search over {@link #RECORDS}: exact then compact model, brand lookup by case-insensitive supplier. */
-	private static final class FrozenEprelSearchService extends EprelSearchService {
+	private static class FrozenEprelSearchService extends EprelSearchService {
 
 		private static final EprelServiceProperties PROPERTIES = new EprelServiceProperties();
 

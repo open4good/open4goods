@@ -230,8 +230,10 @@ Switch `eprel-matching.title-references` (default `true`): fallback after the us
 references and the suffixes, never after an ambiguity rejection. `TitleReferenceMatcher` reads the models the
 catalogue brand registers in the EPREL groups of the vertical (supplier equal to the brand in compact form, no brand
 group), listed by `EprelSearchService.searchModelsBySupplier` and kept in memory for
-`title-reference-cache-hours` (12). A brand with more than `title-reference-brand-model-limit` records (10,000) gives
-no list: an incomplete list cannot prove a model is the only one named.
+`title-reference-cache-hours` (12). A brand with more than `title-reference-brand-model-limit` records (9,999, the
+most the Elasticsearch `index.max_result_window` of 10,000 allows) gives no list: an incomplete list cannot prove a
+model is the only one named. A failed read gives no list either and is not kept: the product is left to the other
+rules.
 
 | Guard | Rule |
 |-------|------|

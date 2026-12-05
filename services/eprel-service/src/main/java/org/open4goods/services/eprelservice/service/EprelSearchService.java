@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.util.ProductModelCandidateHelper;
+import org.open4goods.model.util.SourceFilters;
 import org.open4goods.services.eprelservice.config.EprelServiceProperties;
 import org.open4goods.services.eprelservice.model.GtinHelper;
 import org.slf4j.Logger;
@@ -17,7 +18,6 @@ import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
-import org.springframework.data.elasticsearch.core.query.FetchSourceFilter;
 import org.springframework.stereotype.Service;
 
 import co.elastic.clients.elasticsearch._types.FieldValue;
@@ -44,6 +44,13 @@ public class EprelSearchService
     // Aligned with EprelCompletionService.MIN_COMPACT_MODEL_CONTAINMENT_LENGTH to avoid
     // sending broad prefix queries whose results would always score 0 and be rejected.
     private static final int MIN_PREFIX_LENGTH = 7;
+
+    /**
+     * Largest limit of {@link #searchModelsBySupplier}: it reads one record more than the limit, and Elasticsearch
+     * refuses a search beyond {@code index.max_result_window} (10 000 by default, not changed by the EPREL index
+     * settings).
+     */
+    public static final int MAX_SUPPLIER_MODEL_LIMIT = 10_000 - 1;
 
     /** Minimum number of alphanumeric characters required for a contains/wildcard search. */
     private static final int MIN_CONTAINS_ALNUM_LENGTH = 5;
@@ -273,7 +280,8 @@ public class EprelSearchService
      *
      * @param suppliers       supplier spellings to look for (the catalogue brand and its normalized forms)
      * @param eprelCategories EPREL product-group names to restrict the search
-     * @param limit           maximum number of records
+     * @param limit           maximum number of records, at most {@link #MAX_SUPPLIER_MODEL_LIMIT} (a larger limit is
+     *                        reduced to it)
      * @return the records not withdrawn, or empty when the suppliers have more than {@code limit} records (an
      *         incomplete list cannot prove that a model is the only one named)
      */
@@ -290,6 +298,7 @@ public class EprelSearchService
         {
             return Optional.of(List.of());
         }
+        int maxRecords = Math.min(limit, MAX_SUPPLIER_MODEL_LIMIT);
         Query query = Query.of(q -> q.bool(b ->
         {
             values.forEach(value -> b.should(s -> s.term(t -> t.field("supplierOrTrademark").value(value)
@@ -307,15 +316,15 @@ public class EprelSearchService
         }
         NativeQuery nativeQuery = NativeQuery.builder()
             .withQuery(finalQuery)
-            .withSourceFilter(new FetchSourceFilter(null, new String[] { "eprelRegistrationNumber",
+            .withSourceFilter(SourceFilters.projection(new String[] { "eprelRegistrationNumber",
                 "modelIdentifier", "supplierOrTrademark", "productGroup", "withdrawn" }, null))
-            .withMaxResults(limit + 1)
+            .withMaxResults(maxRecords + 1)
             .build();
         SearchHits<EprelProduct> hits = elasticsearchOperations.search(nativeQuery, EprelProduct.class);
         List<EprelProduct> records = hits.stream().map(SearchHit::getContent).toList();
-        if (records.size() > limit)
+        if (records.size() > maxRecords)
         {
-            LOGGER.warn("Supplier {} has more than {} EPREL records in {}: models not listed", values, limit,
+            LOGGER.warn("Supplier {} has more than {} EPREL records in {}: models not listed", values, maxRecords,
                 categories);
             return Optional.empty();
         }

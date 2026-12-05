@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
+import org.open4goods.services.eprelservice.service.EprelSearchService;
+
 /**
  * Switches of the EPREL matching rules of {@code EprelCompletionService} (GOU-3278 to GOU-3283), bound under
  * {@code eprel-matching} in {@code application.yml}. Each precision rule can be turned off without a revert; the
@@ -123,8 +125,12 @@ public class EprelMatchingProperties {
 	/** Compact length up to which a model ({@code G7}) must appear with its own words beside the brand in a title. */
 	private int titleReferenceShortModelLength = 4;
 
-	/** Records of a brand read at most per search; a brand with more records is left to the other rules. */
-	private int titleReferenceBrandModelLimit = 10_000;
+	/**
+	 * Records of a brand read at most per search; a brand with more records is left to the other rules. From 1 to
+	 * {@link EprelSearchService#MAX_SUPPLIER_MODEL_LIMIT} (9 999): the search reads one record more, within the
+	 * Elasticsearch {@code index.max_result_window} of 10 000.
+	 */
+	private int titleReferenceBrandModelLimit = EprelSearchService.MAX_SUPPLIER_MODEL_LIMIT;
 
 	/** Hours a list of brand models is kept in memory before it is read again. */
 	private int titleReferenceCacheHours = 12;
@@ -265,6 +271,10 @@ public class EprelMatchingProperties {
 	}
 
 	public void setTitleReferenceBrandModelLimit(int titleReferenceBrandModelLimit) {
+		if (titleReferenceBrandModelLimit < 1 || titleReferenceBrandModelLimit > EprelSearchService.MAX_SUPPLIER_MODEL_LIMIT) {
+			throw new IllegalArgumentException("eprel-matching.title-reference-brand-model-limit must be between 1 and "
+					+ EprelSearchService.MAX_SUPPLIER_MODEL_LIMIT + ": " + titleReferenceBrandModelLimit);
+		}
 		this.titleReferenceBrandModelLimit = titleReferenceBrandModelLimit;
 	}
 
