@@ -33,7 +33,8 @@ import org.springframework.stereotype.Service;
  * Builds the Metriks affiliation events ({@code GET /api/metriks/affiliation}): validated commissions, pending
  * commissions and sales of each network, plus their totals, over the last 7 and 28 days and over the 7 and 28 days
  * before them ({@code prev7d}, {@code prev28d}); then the outbound
- * {@code /contrib/} clicks per network ({@code awin}, {@code effiliation}, {@code kwanko}, {@code tradetracker}, {@code amazon}, {@code other}) and in total over the same
+ * {@code /contrib/} clicks per network ({@code awin}, {@code effiliation}, {@code kwanko}, {@code tradetracker},
+ * {@code materielnet}, {@code amazon}, {@code other}) and in total over the same
  * windows, the 20 most clicked merchants and the 50 most clicked origins (article or guide, otherwise originating
  * page) over 28 days.
  * <p>
@@ -43,7 +44,7 @@ import org.springframework.stereotype.Service;
  * Awin: 31 days); the four windows are derived from it. Clicks are counted on the {@code affiliation-clicks} index
  * written by front-api: one aggregation for the current windows and the tops, one per previous window.
  * <p>
- * Events: 12 per network (3 metrics x 4 windows) and 12 totals, then 28 click events (7 scopes x 4 windows) and the
+ * Events: 12 per network (3 metrics x 4 windows) and 12 totals, then 32 click events (8 scopes x 4 windows) and the
  * 2 tops.
  * <p>
  * Error rules (a missing figure is never reported as zero):
@@ -54,7 +55,7 @@ import org.springframework.stereotype.Service;
  * in {@code error};</li>
  * <li>a total is in {@code error} as soon as one network is, with the list of the failing networks: never a partial
  * sum;</li>
- * <li>clicks: when Elasticsearch cannot answer (unreachable, missing index...), the thirty click events (tops included) are in
+ * <li>clicks: when Elasticsearch cannot answer (unreachable, missing index...), the thirty-four click events (tops included) are in
  * {@code error}; a network without any click is a real {@code 0}.</li>
  * </ul>
  * Error messages and logs never carry a credential: client messages are built without secrets, and every message

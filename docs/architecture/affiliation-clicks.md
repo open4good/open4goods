@@ -77,7 +77,7 @@ and api (reader, `AffiliationClickStatsService`).
 |--------------|-----------|------------------------------------------------------------|
 | `id`         | keyword   | Random UUID                                                |
 | `ts`         | date      | Click time, epoch milliseconds                             |
-| `network`    | keyword   | `awin`, `effiliation`, `kwanko`, `tradetracker`, `amazon` or `other` |
+| `network`    | keyword   | `awin`, `effiliation`, `kwanko`, `tradetracker`, `materielnet`, `amazon` or `other` |
 | `merchant`   | keyword   | Datasource name of the offer                               |
 | `gtin`       | keyword   | Product GTIN, `null` for tokens without it                 |
 | `originPath` | keyword   | Originating path, `null` when absent or invalid            |
@@ -89,7 +89,8 @@ No IP, no user agent, no full URL. `network` is deduced from the target host by
 `effiliation.com`, `effinity.fr` and their sub-domains are `effiliation`;
 `metaffiliation.com`, `kwanko.com` and their sub-domains are `kwanko`;
 `tradetracker.net`, `tradetracker.com` and their sub-domains are
-`tradetracker`; `amazon.fr` and its sub-domains, `amzn.to` and `amzn.eu` are
+`tradetracker`; `materiel.net` and its sub-domains with an `a_aid` parameter are
+`materielnet`; `amazon.fr` and its sub-domains, `amzn.to` and `amzn.eu` are
 `amazon` (not `amazon.com`); anything else (including an unreadable URL) is `other`.
 
 TradeTracker links on a merchant's own domain (e.g. `partner.aosom.fr`) are
@@ -101,6 +102,14 @@ Kwanko links on a merchant's own tracking domain (e.g. `qby.mda-electromenager.c
 are recognised the same way: the whole query string, or the value of `mclic`,
 has the form `P<hex>S<digit>U<alphanumeric>V<digit>` (GOU-2319). Clicks already
 stored keep their network.
+
+Materiel.net runs its own Post Affiliate Pro programme (`affiliation.materiel.net`,
+GOU-3453): an affiliate link is a plain `materiel.net` URL carrying the affiliate
+id, `https://www.materiel.net/<page>?a_aid=<id>` (tracking format shown by the
+affiliate panel on 2026-12-05), or `#a_aid=<id>` in the fragment (Post Affiliate
+Pro anchor links). A non-empty `a_aid`, in the query or the fragment, on
+`materiel.net` or a sub-domain makes the click `materielnet`; without it the link
+is a direct, untracked one and stays `other`.
 
 Clicks stored before this classification (since 2026-10-26) keep `network =
 other`: they are not rewritten, so Kwanko and TradeTracker counts start at the
@@ -186,6 +195,7 @@ saved; the legacy `ContributionVote` keeps the URL of the token.
 | TradeTracker | `r` | TradeTracker FAQ (reference / sub-id, name not public); built by `TradeTrackerFeedService`, reported as `reference` |
 | Effiliation | `effi_id` | No public doc; reported as `effiId` (feedservice) |
 | Kwanko | `argsite`, `mclic` links only | No public doc; reported in `argsites` (feedservice). A bare token link on a merchant domain (`?P...V4`) is unchanged |
+| Materiel.net | `data1`, links with `a_aid` in the query only | Post Affiliate Pro default extra data parameter (support.qualityunit.com, "Track subID dynamically"); reported as `lastclickdata1` by the affiliate transactions grid. An anchor link (`#a_aid=`) is unchanged |
 | Amazon, other | none | No sub-id per click: URL unchanged |
 
 Only that parameter changes: other query pairs, the fragment and the encoding of
@@ -193,9 +203,9 @@ the destination (`ued`, `p` on `cread.php`, `u`, `url`) are kept byte for byte.
 An existing reference is replaced; the reference never goes after the destination
 parameter.
 
-Awin is switched on by default since 2026-11-21 (GOU-2526); TradeTracker, Effiliation
-and Kwanko are switched off by default
-(`front.affiliation-click-ref.<awin|tradetracker|effiliation|kwanko>-enabled`,
+Awin is switched on by default since 2026-11-21 (GOU-2526); TradeTracker, Effiliation,
+Kwanko and Materiel.net are switched off by default
+(`front.affiliation-click-ref.<awin|tradetracker|effiliation|kwanko|materielnet>-enabled`,
 env `FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED`): the redirect is then exactly
 the token URL (`FRONT_AFFILIATION_CLICK_REF_AWIN_ENABLED=false` switches Awin off again). A network is switched on by a separate change, after a test click
 on a real link in beta and a test sale showing the reference in its report.
@@ -204,7 +214,7 @@ on a real link in beta and a test sale showing the reference in its report.
 
 Added after the commission events of `/api/metriks/affiliation`:
 
-- `affiliation.<awin|effiliation|kwanko|tradetracker|amazon|other|total>.clicks.<7d|28d|prev7d|prev28d>`, unit `count`,
+- `affiliation.<awin|effiliation|kwanko|tradetracker|materielnet|amazon|other|total>.clicks.<7d|28d|prev7d|prev28d>`, unit `count`,
   windows `[D-7, D-1]`, `[D-28, D-1]`, `[D-14, D-8]` (`prev7d`) and `[D-56, D-29]` (`prev28d`) in Europe/Paris by
   click time, with the same window `params` as the commission events (no `currency`) and names suffixed
   " (7 j préc.) " / " (28 j préc.) " for the previous windows (GOU-1975);
@@ -245,7 +255,7 @@ declined) change with time.
 | Events | Ids | Count |
 |---|---|---|
 | Commissions and sales | `affiliation.<awin\|effiliation\|kwanko\|tradetracker\|total>.<commission.validated\|commission.pending\|sales>.<7d\|28d\|prev7d\|prev28d>` | 5 x 3 x 4 = 60 |
-| Clicks | `affiliation.<awin\|effiliation\|kwanko\|tradetracker\|amazon\|other\|total>.clicks.<window>` | 7 x 4 = 28 |
+| Clicks | `affiliation.<awin\|effiliation\|kwanko\|tradetracker\|materielnet\|amazon\|other\|total>.clicks.<window>` | 8 x 4 = 32 |
 | Tops | `affiliation.clicks.top_merchants.28d`, `affiliation.clicks.top_origins.28d` | 2 |
 | Merchants | `affiliation.merchants.sales` | 1 |
 | Sales by origin | `affiliation.sales.by_origin.28d` | 1 |

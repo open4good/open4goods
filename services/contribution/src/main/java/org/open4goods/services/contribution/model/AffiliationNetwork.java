@@ -27,6 +27,12 @@ public enum AffiliationNetwork {
      * domain carrying the TradeTracker link signature ({@link #hasTradeTrackerSignature(String)}).
      */
     TRADETRACKER("tradetracker", "TradeTracker"),
+    /**
+     * Materiel.net (own Post Affiliate Pro programme): a link to {@code materiel.net} or one of its sub-domains carrying
+     * the affiliate id {@code a_aid} ({@link #hasMaterielNetSignature(String)}). The host alone is a direct, untracked
+     * link.
+     */
+    MATERIELNET("materielnet", "Materiel.net"),
     /** Amazon Partenaires: {@code amazon.fr} and its sub-domains, {@code amzn.to} and {@code amzn.eu}. */
     AMAZON("amazon", "Amazon"),
     /** Any other target (direct merchant link, unknown network, unreadable URL). Must stay the last one. */
@@ -48,7 +54,8 @@ public enum AffiliationNetwork {
     }
 
     /**
-     * @return the stored and reported value of the network ({@code awin}, {@code effiliation}, {@code kwanko}, {@code tradetracker}, {@code amazon}, {@code other})
+     * @return the stored and reported value of the network ({@code awin}, {@code effiliation}, {@code kwanko},
+     *         {@code tradetracker}, {@code materielnet}, {@code amazon}, {@code other})
      */
     public String key() {
         return key;
@@ -69,8 +76,39 @@ public enum AffiliationNetwork {
             if (hasKwankoSignature(url)) {
                 return KWANKO;
             }
+            if (hasMaterielNetSignature(url)) {
+                return MATERIELNET;
+            }
         }
         return network;
+    }
+
+    /** Materiel.net affiliate id parameter (Post Affiliate Pro). */
+    private static final String MATERIELNET_AFFILIATE_PARAMETER = "a_aid";
+
+    /**
+     * Tells whether a URL is a Materiel.net affiliate link: host {@code materiel.net} or one of its sub-domains, and a
+     * non-empty {@code a_aid} parameter in the query (the tracking format of the affiliate panel,
+     * {@code https://www.materiel.net/...?a_aid=<id>}) or in the fragment (Post Affiliate Pro anchor links).
+     *
+     * @param url the URL, possibly {@code null}
+     * @return {@code true} when the link carries the Materiel.net affiliate id
+     */
+    static boolean hasMaterielNetSignature(String url) {
+        String host = hostOf(url);
+        if (host == null || !matches(host, "materiel.net")) {
+            return false;
+        }
+        String query = queryOf(url);
+        if (query != null && hasText(queryParams(query).get(MATERIELNET_AFFILIATE_PARAMETER))) {
+            return true;
+        }
+        int hash = url.indexOf('#');
+        return hash >= 0 && hasText(queryParams(url.substring(hash + 1)).get(MATERIELNET_AFFILIATE_PARAMETER));
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     /** Kwanko click token: {@code P<hex>S<digit>U<alphanumeric>V<digit>}. */
@@ -153,7 +191,8 @@ public enum AffiliationNetwork {
      * @param host the host name, case-insensitive, possibly {@code null}
      * @return {@link #AWIN} for {@code awin1.com} and its sub-domains, {@link #EFFILIATION} for
      *         {@code effiliation.com}, {@code effinity.fr} and their sub-domains, {@link #KWANKO} and {@link #TRADETRACKER} for
-     *         their hosts, {@link #AMAZON} for {@code amazon.fr}, {@code amzn.to} and {@code amzn.eu}, {@link #OTHER} otherwise (the TradeTracker signature needs the full URL: {@link #fromUrl})
+     *         their hosts, {@link #AMAZON} for {@code amazon.fr}, {@code amzn.to} and {@code amzn.eu}, {@link #OTHER} otherwise (the TradeTracker, Kwanko and Materiel.net signatures need the full URL:
+     *         {@link #fromUrl})
      */
     public static AffiliationNetwork fromHost(String host) {
         String normalised = normaliseHost(host);

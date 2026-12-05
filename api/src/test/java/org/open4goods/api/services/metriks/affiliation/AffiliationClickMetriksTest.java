@@ -35,6 +35,8 @@ class AffiliationClickMetriksTest {
             "affiliation.kwanko.clicks.prev7d", "affiliation.kwanko.clicks.prev28d",
             "affiliation.tradetracker.clicks.7d", "affiliation.tradetracker.clicks.28d",
             "affiliation.tradetracker.clicks.prev7d", "affiliation.tradetracker.clicks.prev28d",
+            "affiliation.materielnet.clicks.7d", "affiliation.materielnet.clicks.28d",
+            "affiliation.materielnet.clicks.prev7d", "affiliation.materielnet.clicks.prev28d",
             "affiliation.amazon.clicks.7d", "affiliation.amazon.clicks.28d",
             "affiliation.amazon.clicks.prev7d", "affiliation.amazon.clicks.prev28d",
             "affiliation.other.clicks.7d", "affiliation.other.clicks.28d",
@@ -45,8 +47,10 @@ class AffiliationClickMetriksTest {
             "affiliation.clicks.top_origins.28d");
 
     private static final AffiliationClickStats STATS = new AffiliationClickStats(
-            Map.of("awin", 3L, "effiliation", 0L, "kwanko", 1L, "tradetracker", 0L, "amazon", 0L, "other", 1L),
-            Map.of("awin", 10L, "effiliation", 4L, "kwanko", 5L, "tradetracker", 2L, "amazon", 3L, "other", 2L),
+            Map.of("awin", 3L, "effiliation", 0L, "kwanko", 1L, "tradetracker", 0L, "materielnet", 0L, "amazon", 0L,
+                    "other", 1L),
+            Map.of("awin", 10L, "effiliation", 4L, "kwanko", 5L, "tradetracker", 2L, "materielnet", 0L, "amazon", 3L,
+                    "other", 2L),
             5, 26,
             List.of(new MerchantClicks("darty.com", "awin", 7), new MerchantClicks("boulanger.com", "effiliation", 4)),
             List.of(new OriginClicks("/blog/choisir-un-four", 9), new OriginClicks("(none)", 5),
@@ -84,6 +88,7 @@ class AffiliationClickMetriksTest {
                 "affiliation.effiliation.clicks.7d", 0L, "affiliation.effiliation.clicks.28d", 4L,
                 "affiliation.kwanko.clicks.7d", 1L, "affiliation.kwanko.clicks.28d", 5L,
                 "affiliation.tradetracker.clicks.7d", 0L, "affiliation.tradetracker.clicks.28d", 2L,
+                "affiliation.materielnet.clicks.7d", 0L, "affiliation.materielnet.clicks.28d", 0L,
                 "affiliation.amazon.clicks.7d", 0L, "affiliation.amazon.clicks.28d", 3L,
                 "affiliation.other.clicks.7d", 1L, "affiliation.other.clicks.28d", 2L,
                 "affiliation.total.clicks.7d", 5L, "affiliation.total.clicks.28d", 26L,

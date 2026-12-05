@@ -26,6 +26,9 @@ public class AffiliationClickRefProperties {
     /** Write the click id into {@code argsite} on Kwanko {@code mclic} links. */
     private boolean kwankoEnabled;
 
+    /** Write the click id into {@code data1} on Materiel.net links carrying {@code a_aid} in their query. */
+    private boolean materielnetEnabled;
+
     public boolean isAwinEnabled() {
         return awinEnabled;
     }
@@ -56,5 +59,13 @@ public class AffiliationClickRefProperties {
 
     public void setKwankoEnabled(boolean kwankoEnabled) {
         this.kwankoEnabled = kwankoEnabled;
+    }
+
+    public boolean isMaterielnetEnabled() {
+        return materielnetEnabled;
+    }
+
+    public void setMaterielnetEnabled(boolean materielnetEnabled) {
+        this.materielnetEnabled = materielnetEnabled;
     }
 }

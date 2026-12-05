@@ -26,6 +26,7 @@ class AffiliationClickRefServiceTest {
         properties.setTradetrackerEnabled(true);
         properties.setEffiliationEnabled(true);
         properties.setKwankoEnabled(true);
+        properties.setMaterielnetEnabled(true);
         return new AffiliationClickRefService(properties);
     }
 
@@ -37,6 +38,7 @@ class AffiliationClickRefServiceTest {
             "https://partner.aosom.fr/c?c=1&m=2&a=3&r=&u=https%3A%2F%2Fx",
             "https://track.effiliation.com/servlet/effi.redir?id_compteur=23242374&url=https%3A%2F%2Fwww.x.com%2Fp",
             "https://action.metaffiliation.com/trk.php?mclic=P4455B58B421211S1UE41280d02321035V4",
+            "https://www.materiel.net/produit/202312010001.html?a_aid=0a1b2c3d4e5f6",
             "https://www.amazon.fr/s?k=0123456789012&tag=nudger-21",
             "https://www.carrefour.fr/p/pouf design \"miami\" 50cm naturel-5400924343156?s=2543"})
     void switchedOffShouldKeepTheUrlUnchanged(String url) {
@@ -79,6 +81,11 @@ class AffiliationClickRefServiceTest {
             "https://action.metaffiliation.com/trk.php?mclic=P4455B58B421211S1UE41280d02321035V4"
                     + "|https://action.metaffiliation.com/trk.php?mclic=P4455B58B421211S1UE41280d02321035V4&argsite="
                     + ID,
+            // Materiel.net: appended after a_aid.
+            "https://www.materiel.net/produit/202312010001.html?a_aid=0a1b2c3d4e5f6"
+                    + "|https://www.materiel.net/produit/202312010001.html?a_aid=0a1b2c3d4e5f6&data1=" + ID,
+            // Materiel.net with its own data1: replaced in place.
+            "https://www.materiel.net/p?data1=feed&a_aid=1|https://www.materiel.net/p?data1=" + ID + "&a_aid=1",
             // The fragment stays at the end.
             "https://tc.tradetracker.net/?c=1&m=2&a=3&u=https%3A%2F%2Fx#offers"
                     + "|https://tc.tradetracker.net/?c=1&m=2&a=3&r=" + ID + "&u=https%3A%2F%2Fx#offers"})
@@ -96,6 +103,10 @@ class AffiliationClickRefServiceTest {
             "https://fr.shopping.rakuten.com/offer/buy/1",
             // Kwanko on a merchant domain: the query is a bare token, no documented place for argsite.
             "https://mqs.centrale-brico.com/?P510CAF58B41F15S1UD41308b0218097V4",
+            // Materiel.net anchor link: tracked by the merchant's JavaScript, the query is left alone.
+            "https://www.materiel.net/produit/202312010001.html#a_aid=0a1b2c3d4e5f6",
+            // Materiel.net without affiliate id: a direct link.
+            "https://www.materiel.net/produit/202312010001.html",
             "not a url"})
     void networksWithoutReferenceShouldKeepTheUrlUnchanged(String url) {
         assertThat(allEnabled().withClickRef(url, ID)).isSameAs(url);
@@ -153,5 +164,6 @@ class AffiliationClickRefServiceTest {
         assertThat(properties.isTradetrackerEnabled()).isFalse();
         assertThat(properties.isEffiliationEnabled()).isFalse();
         assertThat(properties.isKwankoEnabled()).isFalse();
+        assertThat(properties.isMaterielnetEnabled()).isFalse();
     }
 }
