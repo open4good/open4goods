@@ -28,6 +28,7 @@ import org.open4goods.model.product.BarcodeType;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductPartialUpdateField;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
+import org.open4goods.model.util.SourceFilters;
 import org.open4goods.model.vertical.ScoreRange;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.SubsetCriteriaOperator;
@@ -231,7 +232,8 @@ public class ProductRepository {
         }
 
         /**
-         * Builds a validated custom source filter, the only factory of product source projections.
+         * Builds a validated custom source filter for products, through {@link SourceFilters#projection(String[],
+         * String[])}, the only factory of source projections.
          *
          * <p>With includes or excludes, {@code fetchSource} is left unset: Spring Data Elasticsearch sends
          * {@code "_source": true} as soon as it is set and drops the includes and the excludes, so the whole product
@@ -244,14 +246,10 @@ public class ProductRepository {
          * @return custom source filter, the full source when both are {@code null} or empty
          */
         public static FetchSourceFilter customSourceFilter(String[] includes, String[] excludes) {
-                validateSourceFilterPaths(includes);
-                validateSourceFilterPaths(excludes);
-                String[] fields = emptyToNull(includes);
-                String[] omitted = emptyToNull(excludes);
-                if (fields == null && omitted == null) {
+                if (SourceFilters.isEmpty(includes) && SourceFilters.isEmpty(excludes)) {
                         return sourceFilter(ProductProjection.FULL);
                 }
-                return new FetchSourceFilter(null, fields, omitted);
+                return SourceFilters.projection(includes, excludes);
         }
 
         /**
@@ -264,21 +262,6 @@ public class ProductRepository {
                         throw new IllegalArgumentException("A projection needs at least one field");
                 }
                 return customSourceFilter(includes, null);
-        }
-
-        private static String[] emptyToNull(String[] values) {
-                return values == null || values.length == 0 ? null : values.clone();
-        }
-
-        private static void validateSourceFilterPaths(String[] paths) {
-                if (paths == null) {
-                        return;
-                }
-                for (String path : paths) {
-                        if (path == null || path.isBlank() || path.contains("*") || path.contains("..")) {
-                                throw new IllegalArgumentException("Invalid source filter path: " + path);
-                        }
-                }
         }
 
 

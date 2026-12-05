@@ -43,6 +43,10 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isEmbeddedReferenceModel()).isTrue();
             assertThat(matching.isReferenceSuffixes()).isTrue();
             assertThat(matching.isMarketSuffixPreference()).isTrue();
+            assertThat(matching.isTitleReferences()).isTrue();
+            assertThat(matching.getTitleReferenceShortModelLength()).isEqualTo(4);
+            assertThat(matching.getTitleReferenceBrandModelLimit()).isEqualTo(9_999);
+            assertThat(matching.getTitleReferenceCacheHours()).isEqualTo(12);
             assertThat(matching.getBrandReferenceSuffixes())
                     .anySatisfy(entry -> {
                         assertThat(entry.getBrands()).containsExactly("Sharp");
@@ -69,6 +73,10 @@ class EprelMatchingPropertiesBindingTest {
                   reference-suffixes: false
                   market-suffix-preference: false
                   product-code-suffixes: false
+                  title-references: false
+                  title-reference-short-model-length: 3
+                  title-reference-brand-model-limit: 500
+                  title-reference-cache-hours: 1
                   brand-reference-suffixes:
                     - brands: [De Dietrich]
                       catalogue: ["[- ]?BLANC"]
@@ -88,6 +96,10 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isReferenceSuffixes()).isFalse();
             assertThat(matching.isMarketSuffixPreference()).isFalse();
             assertThat(matching.isProductCodeSuffixes()).isFalse();
+            assertThat(matching.isTitleReferences()).isFalse();
+            assertThat(matching.getTitleReferenceShortModelLength()).isEqualTo(3);
+            assertThat(matching.getTitleReferenceBrandModelLimit()).isEqualTo(500);
+            assertThat(matching.getTitleReferenceCacheHours()).isEqualTo(1);
             assertThat(matching.getBrandReferenceSuffixes()).singleElement().satisfies(entry -> {
                 assertThat(entry.getBrands()).containsExactly("De Dietrich");
                 assertThat(entry.getCatalogue()).containsExactly("[- ]?BLANC");
@@ -106,6 +118,15 @@ class EprelMatchingPropertiesBindingTest {
                     - brands: [Sharp]
                       eprel: ["-FR", "a)|(b"]
                 """)).hasStackTraceContaining("Invalid EPREL reference suffix");
+    }
+
+    @Test
+    void brandModelLimitBeyondTheResultWindowStopsTheStartup() {
+        assertThatThrownBy(() -> start("""
+                admin-key: test-admin-key
+                eprel-matching:
+                  title-reference-brand-model-limit: 10000
+                """)).hasStackTraceContaining("title-reference-brand-model-limit must be between 1 and 9999");
     }
 
     /**

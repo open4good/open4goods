@@ -667,8 +667,11 @@ contenu dans `A01_EU01_117901`) et GOU-3282 (suffixes de couleur, de marché ou 
 fermée `brand-reference-suffixes`, fournisseur nommant la marque catalogue en mots entiers sans groupe, ex æquo de
 plusieurs modèles rejetés, jamais après un rejet pour ambiguïté, `-FR` préféré), GOU-3639 (code produit PNC AEG ou
 Electrolux, 12NC Whirlpool, retiré des deux côtés par la liste `product-codes` de la même table, modèle suivi d'un
-code cherché par regexp, marque équivalente acceptée sur modèle égal sans code) ont chacune leur interrupteur sous
-`eprel-matching` (ADR 0001). Tout levier
+code cherché par regexp, marque équivalente acceptée sur modèle égal sans code) et GOU-3283 (`title-references` :
+seul modèle EPREL de la marque catalogue lu en mots entiers dans une majorité de titres ou dans un MODEL long qui
+n'est pas un titre, modèle court comme `G7` seulement à côté de la marque, variante sœur nommée par un titre =
+rejet ; modèles de la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en mémoire) ont chacune
+leur interrupteur sous `eprel-matching` (ADR 0001). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).
 La sélection elle-même est `services/reference/ReferenceMatcher.selectUnique` (GOU-3303) : GTIN, marque, modèle
