@@ -38,6 +38,11 @@
         <ReleaseDeliverySteps class="releases-page__delivery" />
       </v-col>
     </v-row>
+
+    <ReleaseTimeline
+      v-if="previousReleases.length"
+      :releases="previousReleases"
+    />
   </v-container>
 </template>
 
@@ -46,6 +51,7 @@ import { computed } from 'vue'
 
 import ReleaseDeliverySteps from '~/components/domains/releases/ReleaseDeliverySteps.vue'
 import ReleaseLatestCard from '~/components/domains/releases/ReleaseLatestCard.vue'
+import ReleaseTimeline from '~/components/domains/releases/ReleaseTimeline.vue'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 definePageMeta({
@@ -55,7 +61,9 @@ definePageMeta({
 const { t, locale } = useI18n()
 const requestURL = useRequestURL()
 
-const { error, refresh, latestRelease } = await useReleaseNotes()
+const { releases, error, refresh, latestRelease } = await useReleaseNotes()
+
+const previousReleases = computed(() => releases.value.slice(1))
 
 const canonicalUrl = computed(() =>
   new URL(

@@ -22,6 +22,7 @@ test('/versions serves the latest release in its HTML and hydrates cleanly', asy
     new RegExp(`release-latest-title"[^>]*>\\s*${latestVersion}\\s*<`)
   )
   expect(html).toContain('Comment on livre')
+  expect(html).toContain('release-timeline__node')
   expect(html).toMatch(/<link[^>]+rel="canonical"[^>]+\/versions"/)
 
   const hydrationMessages: string[] = []
