@@ -667,6 +667,19 @@ mvn test
 
 Each request is logged with endpoint, status, client IP and user subject. Metrics counters are exposed via Spring Boot Actuator at /actuator/metrics.
 
+### Local caches (GOU-3644)
+
+The `@Cacheable` caches of `CacheConfig` are bounded in bytes (`front.cache.*-max-bytes`, `CacheProperties`), each
+value weighed by `CacheValueWeigher` (JOL). Rules:
+
+- Caffeine runs its maintenance (eviction) on the writing thread (`executor(Runnable::run)`): never move it back
+  to the common pool, where blocked workers delayed the eviction and let the heap fill up (GOU-3631).
+- Never run blocking work (Elasticsearch, HTTP) on `ForkJoinPool.commonPool()` (`supplyAsync` without executor,
+  parallel streams).
+- A value heavier than 1/16 of its cache budget is returned but not cached (`BoundedCaffeineCache`).
+- Meters per cache (tag `cache`): `cache.weighted.size` and `cache.max.weight` (bytes), `cache.oversized.rejections`,
+  next to the `CaffeineCacheMetrics` meters. A weigher fallback (4 KB) logs one warning per value class.
+
 ## Migration notes
 
 DTO classes such as `ProductDto` are now implemented using Java records. This
