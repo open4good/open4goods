@@ -6,7 +6,7 @@ language: fr
 tags:
   - "nudger"
 date: 2026-03-06T15:03:55Z
-updatedAt: 2026-03-06T15:05:41Z
+updatedAt: 2026-11-09T09:18:07Z
 draft: false
 published: true
 image: /images/blog/nudger-v1-0-c-est-parti/Capture-d-cran-du-2026-03-06-17-32-10.png

@@ -625,6 +625,13 @@ les met en file d'indexation complète. L'indexation temps réel continue pendan
 
 Cohorte et isolation (GOU-2273) :
 
+- Le chargement lit **tous** les produits de la verticale, avec ou sans offre (GOU-3417) : point in time et
+  `search_after` par pages de 500 (`ProductRepository.getProductsMatchingVerticalId`, `CompleteProductReader`). Une
+  page dont un shard échoue (Elasticsearch répond 200 avec moins de produits) est relue au même curseur jusqu'à 3 fois,
+  puis la verticale échoue ; elle échoue aussi si le nombre lu diffère du total du point in time. L'ancien scroll
+  ignorait ces échecs et pouvait rendre une partie de la verticale sans le signaler : un produit non chargé n'était
+  jamais reclassé. La ligne `Batch of vertical <id> : N products loaded, M counted in the index before the load` de
+  `batch-timings.log` montre un écart éventuel.
 - Seuls les produits avec offres encore dans la verticale après la classification sont complétés, et seuls ceux qui y
   sont encore après l'agrégation (qui rejoue la taxonomie après EPREL) sont notés avec sa configuration et sa cohorte.
   Un produit reclassé ailleurs est indexé sans être noté ni nettoyé : le batch de sa nouvelle verticale le notera.
@@ -648,20 +655,32 @@ redémarrage, ce fichier survit aux redémarrages.
 Taux d'appariement EPREL (GOU-3418) : les lignes `eprel_match vertical=... byGtin=... byModel=...` d'`EprelMatchMetrics`
 (une par verticale en fin de batch) sont à INFO dans `application.yml` et écrites de même dans `eprel-match.log`
 (`EprelMatchLogFile`, propriété `api.batch.eprel-match-log-file`, mêmes chemin par défaut et rétention, classe
-commune `DedicatedLogFile`).
+commune `DedicatedLogFile`). Les équivalences de marque acceptées sur modèle égal (GOU-3280) y vont aussi
+(GOU-3629) : ligne `EPREL supplier ... of <n° EPREL> accepted for brand ... on an equal model, vertical ...`, écrite
+par le logger enfant `EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER`, qui hérite du niveau INFO et du fichier.
 Appariement EPREL : les règles de précision de GOU-3278 (seuil de 7 caractères sur le mot entier, `promoteModel`
 sur preuve forte seulement, variante sœur nommée par tous les titres), l'équivalence de marque sur modèle égal de
-GOU-3280 (alias, groupes industriels, marques de vendeur) et les systèmes split de GOU-3279 (toutes les parties
+GOU-3280 (alias, groupes industriels, marques de vendeur), les systèmes split de GOU-3279 (toutes les parties
 connues du produit dans la fiche, ex æquo sans partie identique rejeté, unité vendue seule non rattachée ; groupes
-dans `split-system-groups`) ont chacune leur interrupteur sous `eprel-matching` (ADR 0001). Tout levier
+dans `split-system-groups`), GOU-3281 (référence numérique d'au moins 5 chiffres à marque identique, modèle EPREL
+contenu dans `A01_EU01_117901`) et GOU-3282 (suffixes de couleur, de marché ou de finition retirés selon la liste
+fermée `brand-reference-suffixes`, fournisseur nommant la marque catalogue en mots entiers sans groupe, ex æquo de
+plusieurs modèles rejetés, jamais après un rejet pour ambiguïté, `-FR` préféré), GOU-3639 (code produit PNC AEG ou
+Electrolux, 12NC Whirlpool, retiré des deux côtés par la liste `product-codes` de la même table, modèle suivi d'un
+code cherché par regexp, marque équivalente acceptée sur modèle égal sans code), GOU-3640 (produit encore sans fiche
+cherché à nouveau avec le point et les parenthèses comme séparateurs, un point entre deux chiffres seulement face à un
+séparateur de la référence, puis, pour une marque à suffixes EPREL, modèle suivi d'un bloc qui doit être un suffixe
+de la marque : Sharp, Comfee, Teka) ont chacune leur interrupteur sous
+`eprel-matching` (ADR 0001). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).
 La sélection elle-même est `services/reference/ReferenceMatcher.selectUnique` (GOU-3303) : GTIN, marque, modèle
 contenu dans un libellé entier, variantes sœurs rejetées (`AMBIGUOUS`). Ce qui est propre à EPREL reste dans
 `EprelCompletionService` et passe par sa `CandidateView` : compatibilité et équivalence de marque, préférence entre
 fiches, interrupteur `short-word-evidence-guard`, réduction des systèmes split et rejet de leurs ex æquo
-(`narrowing`, `unresolvedTie`, sous `split-system-references`) ; `preferTitledSibling` reste hors du matcher. Les journaux de
-sélection sortent sous le logger `ReferenceMatcher`, préfixés `EPREL` et avec le numéro d'enregistrement.
+(`narrowing`, `unresolvedTie`, sous `split-system-references`) ; `preferTitledSibling` et le repli numérique de
+GOU-3281 (recherche exacte après une sélection vide, GTIN contrôlé par `ReferenceMatcher.hasConflictingGtin`) restent
+hors du matcher. Les journaux de sélection sortent sous le logger `ReferenceMatcher`, préfixés `EPREL` et avec le numéro d'enregistrement.
 Le même matcher rattache les enregistrements des sources de référence (GOU-3342) : `matchGtin` (GTIN exact, rejet
 `CATEGORY_CONFLICT` si la verticale de la source contredit celle du produit) et `matchBrandModel` sur un `catalogue` de
 verticale, marque résolue des deux côtés par `brandResolver` (`BrandService` et alias de la verticale). Contrat :

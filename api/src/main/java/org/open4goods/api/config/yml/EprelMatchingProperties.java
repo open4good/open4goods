@@ -2,9 +2,11 @@ package org.open4goods.api.config.yml;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
- * Switches of the EPREL matching rules of {@code EprelCompletionService} (GOU-3278), bound under
+ * Switches of the EPREL matching rules of {@code EprelCompletionService} (GOU-3278 to GOU-3282, GOU-3639, GOU-3640), bound under
  * {@code eprel-matching} in {@code application.yml}. Each precision rule can be turned off without a revert; the
  * regression set of 70 controlled matches ({@code EprelMatchingRegressionTest}) is replayed with each switch.
  */
@@ -29,6 +31,19 @@ public class EprelMatchingProperties {
 	 * such siblings.
 	 */
 	private boolean preferTitledSibling = true;
+
+	/**
+	 * When true, a purely numeric model or MPN of at least 5 digits ({@code 01928}) is searched as an exact EPREL
+	 * model when the other candidates give no match, and is kept only if the EPREL supplier is the catalogue brand
+	 * (GOU-3281). Such references are otherwise dropped as order numbers.
+	 */
+	private boolean sameBrandNumericModel = true;
+
+	/**
+	 * When true, the EPREL model that a Cecotec-style reference embeds after a short prefix
+	 * ({@code A01_EU01_117901} gives {@code EU01_117901}) is added to the model candidates (GOU-3281).
+	 */
+	private boolean embeddedReferenceModel = true;
 
 	/**
 	 * When true, a catalogue brand other than the EPREL supplier is accepted on an equal model (evidence score 3)
@@ -71,6 +86,78 @@ public class EprelMatchingProperties {
 	/** EPREL product groups whose records describe split systems, read by {@link #splitSystemReferences}. */
 	private List<String> splitSystemGroups = new ArrayList<>(List.of("airconditioners"));
 
+	/**
+	 * When true, a product left without match is matched once the colour, market or finish suffixes of the
+	 * {@link #brandReferenceSuffixes closed list of its brand} are removed (GOU-3282): {@code SM-F966BZSBEUE} gives
+	 * {@code SM-F966B} and matches {@code SM-F966B/DS}, {@code 85T8D} matches {@code 85T8DX1}. The record must be of
+	 * the catalogue brand, without brand group, and equal to a product reference once both suffixes are removed; the
+	 * product model is not replaced.
+	 */
+	private boolean referenceSuffixes = true;
+
+	/**
+	 * When true, among records of one model that differ by an EPREL suffix of the {@link #brandReferenceSuffixes
+	 * closed list}, the suffix listed first is preferred to the version order (GOU-3282): {@code -FR} before
+	 * {@code -IT} at Sharp, {@code X1} before {@code X7} at TCL.
+	 */
+	private boolean marketSuffixPreference = true;
+
+	/**
+	 * When true, the {@link BrandReferenceSuffixes#getProductCodes() product codes} of the closed list are removed
+	 * as suffixes in the fallback of {@link #referenceSuffixes} (GOU-3639): EPREL {@code TW 621 SILENCE FR
+	 * 859991737740} (Whirlpool 12NC) is found for {@code TW621SILENCEFR}, {@code L6TB62K 913123504} (AEG PNC) for
+	 * {@code L6TB62K}. A code is no part of the model: a record equal to a product reference once it is removed may
+	 * be of an equivalent brand ({@link #brandEquivalenceOnEqualModel}).
+	 */
+	private boolean productCodeSuffixes = true;
+
+	/**
+	 * When true, a product left without match is searched again with a dot and parentheses as separators too
+	 * (GOU-3640): INDESIT {@code BTWPD61253FR} finds {@code BTW P D61253 (FR)}, the Bomann {@code KG320-3} without
+	 * colour finds {@code KG 320.3}. A dot between two digits needs a separator of the reference at the same place
+	 * ({@code XG245F} does not find {@code XG 24.5F}).
+	 */
+	private boolean dotAndParenthesisSeparators = true;
+
+	/**
+	 * When true, a product of a brand with EPREL suffixes in the {@link #brandReferenceSuffixes closed list}, left
+	 * without match, is searched again as its model followed by a separated block (GOU-3640): Sharp
+	 * {@code QWNI15I47D34X} finds {@code QW-NI15I47D34X-FR}, Teka {@code RVU10020} finds {@code RVU 10020 GBK }. The
+	 * block must be an EPREL suffix of the brand, under the rules of {@link #referenceSuffixes}.
+	 */
+	private boolean suffixedRecordSearch = true;
+
+	/**
+	 * Closed list of reference suffixes per brand, read by {@link #referenceSuffixes} and
+	 * {@link #marketSuffixPreference}. Sources: GOU-3271 annex {@code analyse-echantillons} and GOU-3413 (02/12).
+	 * Setting the list in {@code application.yml} replaces these defaults entirely.
+	 */
+	private List<BrandReferenceSuffixes> brandReferenceSuffixes = new ArrayList<>(List.of(
+			// SM-F966BZSBEUE (colour then region) for the SM-F966B/DS record.
+			new BrandReferenceSuffixes(List.of("Samsung"), List.of("(?<=^SM[- ]?[A-Z]\\d{3}[A-Z])[A-Z]{6}"),
+					List.of("/DS")),
+			// 85T8DX1, 98X11KX7: X1 is the variant of the French offers (75C6KX1).
+			new BrandReferenceSuffixes(List.of("TCL"), List.of(), List.of("X1", "X2", "X7", "XB", "XC")),
+			// SBS7367-INOX, KS7254-BLANC for the SBS 7367 and KS 7254 records.
+			new BrandReferenceSuffixes(List.of("Bomann"), List.of("[- ]?(?:INOX|BLANC|NOIR|BEIGE|SILVER)"),
+					List.of()),
+			// QW-NI15I47D34X-FR, ES-NFA714BWNNA-IT: the French market first.
+			new BrandReferenceSuffixes(List.of("Sharp"), List.of(),
+					List.of("-FR", "-(?:BE|DE|EE|ES|IT|NL|PL|PT|UK)")),
+			// CFE12EW80/W-FR, CFE12EW80/W-UK (eprel-products, 05/12).
+			new BrandReferenceSuffixes(List.of("Comfee"), List.of(), List.of("-FR", "-UK")),
+			// RVU 10020 GBK (glass black) for RVU10020 (eprel-products, 05/12).
+			new BrandReferenceSuffixes(List.of("Teka"), List.of(), List.of("GBK")),
+			// WPGBI 7473-20 (index) for WPgbi 7473_994866651 (article number).
+			new BrandReferenceSuffixes(List.of("Liebherr"), List.of("-2\\d"), List.of("_\\d{8,10}")),
+			// KWT 6722 IGS-1 OBSW (finish) for KWT 6722 iGS-1.
+			new BrandReferenceSuffixes(List.of("Miele"), List.of("[- ]?OBSW"), List.of()),
+			// L6TB62K 913123504, ABB660F1AS 922691688: PNC of 9 digits from 91 to 94 (eprel-products, 05/12).
+			new BrandReferenceSuffixes(List.of("AEG", "Electrolux"), List.of(), List.of(),
+					List.of("\\s9[1-4]\\d{7}")),
+			// TW 621 SILENCE FR 859991737740, TW621DSFCPL 859991738710: 12NC (eprel-products, 05/12).
+			new BrandReferenceSuffixes(List.of("Whirlpool"), List.of(), List.of(), List.of("\\s859\\d{9}"))));
+
 	public boolean isShortWordEvidenceGuard() {
 		return shortWordEvidenceGuard;
 	}
@@ -93,6 +180,22 @@ public class EprelMatchingProperties {
 
 	public void setPreferTitledSibling(boolean preferTitledSibling) {
 		this.preferTitledSibling = preferTitledSibling;
+	}
+
+	public boolean isSameBrandNumericModel() {
+		return sameBrandNumericModel;
+	}
+
+	public void setSameBrandNumericModel(boolean sameBrandNumericModel) {
+		this.sameBrandNumericModel = sameBrandNumericModel;
+	}
+
+	public boolean isEmbeddedReferenceModel() {
+		return embeddedReferenceModel;
+	}
+
+	public void setEmbeddedReferenceModel(boolean embeddedReferenceModel) {
+		this.embeddedReferenceModel = embeddedReferenceModel;
 	}
 
 	public boolean isBrandEquivalenceOnEqualModel() {
@@ -133,5 +236,139 @@ public class EprelMatchingProperties {
 
 	public void setSplitSystemGroups(List<String> splitSystemGroups) {
 		this.splitSystemGroups = splitSystemGroups;
+	}
+
+	public boolean isReferenceSuffixes() {
+		return referenceSuffixes;
+	}
+
+	public void setReferenceSuffixes(boolean referenceSuffixes) {
+		this.referenceSuffixes = referenceSuffixes;
+	}
+
+	public boolean isMarketSuffixPreference() {
+		return marketSuffixPreference;
+	}
+
+	public void setMarketSuffixPreference(boolean marketSuffixPreference) {
+		this.marketSuffixPreference = marketSuffixPreference;
+	}
+
+	public boolean isProductCodeSuffixes() {
+		return productCodeSuffixes;
+	}
+
+	public void setProductCodeSuffixes(boolean productCodeSuffixes) {
+		this.productCodeSuffixes = productCodeSuffixes;
+	}
+
+	public boolean isDotAndParenthesisSeparators() {
+		return dotAndParenthesisSeparators;
+	}
+
+	public void setDotAndParenthesisSeparators(boolean dotAndParenthesisSeparators) {
+		this.dotAndParenthesisSeparators = dotAndParenthesisSeparators;
+	}
+
+	public boolean isSuffixedRecordSearch() {
+		return suffixedRecordSearch;
+	}
+
+	public void setSuffixedRecordSearch(boolean suffixedRecordSearch) {
+		this.suffixedRecordSearch = suffixedRecordSearch;
+	}
+
+	public List<BrandReferenceSuffixes> getBrandReferenceSuffixes() {
+		return brandReferenceSuffixes;
+	}
+
+	public void setBrandReferenceSuffixes(List<BrandReferenceSuffixes> brandReferenceSuffixes) {
+		this.brandReferenceSuffixes = brandReferenceSuffixes == null ? new ArrayList<>() : brandReferenceSuffixes;
+	}
+
+	/**
+	 * Reference suffixes of some brands, as regular expressions matched case-insensitively at the end of a trimmed
+	 * reference. One suffix is removed, and only when the rest is still a model code (letters and digits).
+	 */
+	public static class BrandReferenceSuffixes {
+
+		/** Brands of the entry, compared as whole words to the catalogue brand or the EPREL supplier. */
+		private List<String> brands = new ArrayList<>();
+
+		/** Suffixes of the catalogue references (colour, finish, index) that EPREL does not register. */
+		private List<String> catalogue = new ArrayList<>();
+
+		/** Suffixes that EPREL appends to the model (market, article number), the preferred one first. */
+		private List<String> eprel = new ArrayList<>();
+
+		/**
+		 * Product codes of the manufacturer (PNC, 12NC) appended to the model on either side, read by
+		 * {@link EprelMatchingProperties#productCodeSuffixes}.
+		 */
+		private List<String> productCodes = new ArrayList<>();
+
+		public BrandReferenceSuffixes() {
+		}
+
+		public BrandReferenceSuffixes(List<String> brands, List<String> catalogue, List<String> eprel) {
+			this(brands, catalogue, eprel, List.of());
+		}
+
+		public BrandReferenceSuffixes(List<String> brands, List<String> catalogue, List<String> eprel,
+				List<String> productCodes) {
+			this.brands = new ArrayList<>(brands);
+			this.catalogue = validSuffixes(catalogue);
+			this.eprel = validSuffixes(eprel);
+			this.productCodes = validSuffixes(productCodes);
+		}
+
+		public List<String> getBrands() {
+			return brands;
+		}
+
+		public void setBrands(List<String> brands) {
+			this.brands = brands == null ? new ArrayList<>() : brands;
+		}
+
+		public List<String> getCatalogue() {
+			return catalogue;
+		}
+
+		public void setCatalogue(List<String> catalogue) {
+			this.catalogue = validSuffixes(catalogue);
+		}
+
+		public List<String> getEprel() {
+			return eprel;
+		}
+
+		public void setEprel(List<String> eprel) {
+			this.eprel = validSuffixes(eprel);
+		}
+
+		public List<String> getProductCodes() {
+			return productCodes;
+		}
+
+		public void setProductCodes(List<String> productCodes) {
+			this.productCodes = validSuffixes(productCodes);
+		}
+
+		/**
+		 * Fails the binding on a suffix that is not a regular expression on its own: a broken entry such as
+		 * {@code a)|(b} would otherwise escape the end anchor, or fail on every product.
+		 */
+		private static List<String> validSuffixes(List<String> suffixes) {
+			List<String> valid = new ArrayList<>();
+			for (String suffix : suffixes == null ? List.<String>of() : suffixes) {
+				try {
+					Pattern.compile(suffix);
+				} catch (PatternSyntaxException | NullPointerException e) {
+					throw new IllegalArgumentException("Invalid EPREL reference suffix: " + suffix, e);
+				}
+				valid.add(suffix);
+			}
+			return valid;
+		}
 	}
 }

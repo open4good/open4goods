@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-03-20T05:19:19Z
-updatedAt: 2026-01-13T22:25:46Z
+updatedAt: 2025-03-20T05:19:19Z
 draft: false
 published: true
 image: /images/blog/comment-est-calcule-l-indice-de-reparabilite/Articles-1-.png

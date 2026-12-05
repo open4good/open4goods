@@ -5,7 +5,7 @@ author: "l'équipe Nudger"
 language: fr
 tags: []
 date: 2024-11-28T09:04:38Z
-updatedAt: 2026-01-13T22:25:47Z
+updatedAt: 2024-11-28T09:04:38Z
 draft: false
 published: true
 image: /images/blog/nudger-comparateur-des-prix-de-l-occasion-en-ligne/image_2024-11-28_101225168.png

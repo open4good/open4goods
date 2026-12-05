@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-07-07T07:26:45Z
-updatedAt: 2026-01-13T22:25:51Z
+updatedAt: 2025-07-07T07:26:45Z
 draft: false
 published: true
 image: /images/blog/le-lien-entre-consommation-energetique-et-impact-environnemental/Articles-15-.png

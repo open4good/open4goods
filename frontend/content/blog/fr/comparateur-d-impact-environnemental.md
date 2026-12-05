@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-02-06T06:22:13Z
-updatedAt: 2026-01-13T22:25:47Z
+updatedAt: 2026-11-09T09:18:07Z
 draft: false
 published: true
 image: /images/blog/comparateur-d-impact-environnemental/Articles-24-.png

@@ -140,12 +140,21 @@ rend le JSON-LD, mais il dépend des données du `front-api` : les deux
 déploiements déclenchent donc le contrôle.
 
 - **Fiches** : `scripts/beta-product-pages.json`, 6 produits avec au moins
-  3 offres par verticale active (`enabled: true`), soit 42 fiches, chemin
+  3 offres par verticale active (`enabled: true`), soit 48 fiches, chemin
   `/<verticalHomeUrl>/<names.url.fr>`. Un test vérifie que la liste couvre
   exactement les verticales actives : activer une verticale exige d'y
-  ajouter ses fiches. Une fiche qui disparaît ou change d'URL (301, 404) se
-  remplace dans ce fichier.
-- **Contrôles par fiche** : HTTP 200 sans suivre de redirection ; au moins un
+  ajouter ses fiches. Le batch régénère `names.url.fr` : un slug qui dérive
+  est suivi (ci-dessous) et signalé dans le rapport ; une fiche qui disparaît
+  (404) ou part ailleurs se remplace dans ce fichier.
+- **Redirections** (GOU-3604) : une 301 ou 308 est suivie, 3 sauts au plus,
+  seulement vers le même site, le même préfixe de verticale
+  (`/<verticalHomeUrl>/`) et le même EAN (chiffres en tête du dernier
+  segment). La cible est contrôlée comme une fiche ; si elle passe, la fiche
+  passe et le rapport la liste avec la note `redirected to <cible>`. Une redirection vers
+  un autre EAN, une autre verticale, un chemin sans préfixe de verticale,
+  un autre site, une boucle, plus de 3 sauts ou une 302/307 est un échec,
+  avec la cible dans le tableau.
+- **Contrôles par fiche** : HTTP 200 (après les redirections admises) ; au moins un
   bloc `application/ld+json`, chacun en JSON valide ; un `Product` (à la
   racine, dans une liste ou dans `@graph`) dont `offers` contient un
   `AggregateOffer` avec un `lowPrice` numérique et un `priceCurrency`.
@@ -162,7 +171,7 @@ déploiements déclenchent donc le contrôle.
   d'échouer sur un 401.
 - **Test** : `scripts/tests/check_beta_product_pages_test.py` (fixtures de
   `scripts/tests/fixtures/beta-product-pages/` : une fiche conforme passe, la
-  même sans `lowPrice` échoue). Il tourne dans `Lint Suite` sur chaque PR.
+  même sans `lowPrice` échoue ; redirections admises et refusées). Il tourne dans `Lint Suite` sur chaque PR.
 
 Lancement à la main, en lecture seule (la prod est publique) :
 
@@ -270,7 +279,7 @@ pas.
   `product-repository`, `image-processing`, `embedding-djl`, `eprel-service`,
   `wikidata-service`, `opendata`, `brand`, `prompt`, `feedservice`,
   `contribution`, `icecat`, `favicon`, `captcha`, `github-feedback`,
-  `google-indexation`, `api`, `front-api` ; plus le `pom.xml` racine,
+  `api`, `front-api` ; plus le `pom.xml` racine,
   `integration-tests.yml` et `pr-gate.yml`. Hors périmètre : `frontend/**`,
   `docs/**`, les `.md` des modules, `admin`, `ui`, `mcp-server`,
   `agent-runner`, `services/gtinservice`.

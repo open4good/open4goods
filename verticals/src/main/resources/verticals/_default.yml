@@ -140,6 +140,13 @@ natureMinMarkedCategoryShare: 0.5
 # token against loses (GOU-2317). Rule, choices and measure: verticals/README.md. false: historical rule.
 categoryVoteEnabled: true
 
+# The nightly batch of a vertical also loads the products without vertical holding one of its
+# matchingCategories, and classifies them with the rule above (GOU-3675). Without it, a category added to a
+# published vertical only reaches the products whose feed fragment changes: an unchanged offer gets a partial
+# update that never replays the taxonomy. The products the rule leaves out are written back without vertical.
+# A hidden vertical (enabled: false) always loads them (GOU-3413). Set false in a vertical to turn it off there.
+batchUnclassifiedStock: true
+
 # The global scores that are available to build the impact score
 availableImpactScoreCriterias:
   #  - ESG

@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-07-17T04:31:49Z
-updatedAt: 2026-01-13T22:25:48Z
+updatedAt: 2026-11-09T09:18:07Z
 draft: false
 published: true
 image: /images/blog/la-duree-de-vie-de-nos-produits-electroniques-c-etait-mieux-avant/Articles-21-.png

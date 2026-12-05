@@ -42,10 +42,10 @@ import tools.jackson.databind.ObjectMapper;
  * This is a proxy for indexation, not an exact measure: a page that is indexed but received no
  * impression in the window is not counted.
  * <p>
- * Credentials reuse the existing {@code google-indexation.service-account-json} /
- * {@code google-indexation.service-account-path} configuration (the same {@code google-api.json}
- * service account deployed on the server), only with the read-only Search Console scope. The service
- * account must be granted access to the Search Console property for the call to succeed.
+ * Credentials come from {@code metriks.gsc.service-account-json} or {@code metriks.gsc.service-account-path}
+ * (rendered on the server as {@code METRIKS_GSC_SERVICE_ACCOUNT_PATH}), used with the read-only Search
+ * Console scope. The service account must be granted access to the Search Console property for the call to
+ * succeed.
  */
 @Service
 public class GoogleSearchConsoleService {
@@ -81,8 +81,8 @@ public class GoogleSearchConsoleService {
 
     @Autowired
     public GoogleSearchConsoleService(
-            @Value("${google-indexation.service-account-json:}") String serviceAccountJson,
-            @Value("${google-indexation.service-account-path:}") String serviceAccountPath,
+            @Value("${metriks.gsc.service-account-json:}") String serviceAccountJson,
+            @Value("${metriks.gsc.service-account-path:}") String serviceAccountPath,
             @Value("${metriks.gsc.site-url:sc-domain:nudger.fr}") String siteUrl,
             @Value("${metriks.gsc.window-days:28}") int windowDays,
             @Value("${metriks.gsc.lag-days:3}") int lagDays) {
@@ -463,7 +463,7 @@ public class GoogleSearchConsoleService {
             return GoogleCredentials.fromStream(new ByteArrayInputStream(content))
                     .createScoped(List.of(WEBMASTERS_READONLY_SCOPE));
         }
-        throw new IOException("Missing Google credentials (google-indexation.service-account-json or -path)");
+        throw new IOException("Missing Google credentials (metriks.gsc.service-account-json or -path)");
     }
 
     /**

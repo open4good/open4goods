@@ -30,8 +30,9 @@ import org.open4goods.verticals.VerticalsConfigService;
 
 /**
  * GOU-3413: the batch of a hidden vertical also loads the products without vertical of its categories, so that its
- * classification moves in the stock indexed before the vertical existed; a published vertical loads its products only.
- * The query runs against Elasticsearch in {@code ProductRepositoryUnclassifiedCategoriesIT}.
+ * classification moves in the stock indexed before the vertical existed. GOU-3675: a published vertical does the same
+ * when {@code batchUnclassifiedStock} is on, and loads its products only when it is off. The query (only the products
+ * without vertical of a listed category) runs against Elasticsearch in {@code ProductRepositoryUnclassifiedCategoriesIT}.
  */
 class BatchServiceHiddenVerticalStockTest {
 
@@ -90,8 +91,28 @@ class BatchServiceHiddenVerticalStockTest {
 	}
 
 	@Test
-	void publishedVerticalLoadsItsProductsOnly() {
+	void publishedVerticalClassifiesAndCompletesTheStockOfItsCategories() {
 		vertical.setEnabled(true);
+		vertical.setBatchUnclassifiedStock(true);
+		List<Set<Product>> completed = new ArrayList<>();
+		doAnswer(call -> {
+			completed.add(Set.copyOf(call.<Set<Product>>getArgument(0)));
+			return null;
+		}).when(completion).processAll(anySet(), eq(vertical));
+
+		batch.batch(vertical);
+
+		verify(repository).getUnclassifiedProductsMatchingCategories(vertical);
+		assertThat(completed).containsExactly(Set.of(typed, wineCooler));
+		assertThat(queued).containsExactlyInAnyOrder(typed, wineCooler, furniture);
+		assertThat(wineCooler.getVertical()).isEqualTo("wine-cooler");
+		assertThat(furniture.getVertical()).isNull();
+	}
+
+	@Test
+	void publishedVerticalWithoutTheFlagLoadsItsProductsOnly() {
+		vertical.setEnabled(true);
+		vertical.setBatchUnclassifiedStock(false);
 
 		batch.batch(vertical);
 

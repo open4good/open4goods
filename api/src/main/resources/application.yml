@@ -144,6 +144,25 @@ eprel-matching:
   split-system-references: true
   split-system-groups:
     - airconditioners
+  # A purely numeric model or MPN (5 digits or more) is searched as an exact EPREL model, same brand only.
+  same-brand-numeric-model: true
+  # The EPREL model embedded in a prefixed reference (A01_EU01_117901 gives EU01_117901) is a candidate.
+  embedded-reference-model: true
+  # A product left without match is matched once the colour, market or finish suffixes of its brand are removed,
+  # on a record whose supplier names the catalogue brand, never after an ambiguity rejection (GOU-3282). The closed
+  # list (brand-reference-suffixes) defaults to EprelMatchingProperties; setting it here replaces the whole list.
+  reference-suffixes: true
+  # Among records of one model that differ by a listed EPREL suffix, the one listed first (-FR) wins.
+  market-suffix-preference: true
+  # The product codes of the closed list (AEG/Electrolux PNC, Whirlpool 12NC) are removed in the same fallback, which
+  # also searches the model followed by a code; equal once its code removed, an equivalent brand is accepted (GOU-3639).
+  product-code-suffixes: true
+  # Still without match (never after an ambiguity rejection), the references are searched again with "." and parentheses
+  # as separators, a dot between two digits only where the reference separates them (GOU-3640).
+  dot-and-parenthesis-separators: true
+  # Same, for a brand with EPREL suffixes in the list: the model followed by a separated block, kept only when the block
+  # is an EPREL suffix of the brand (Sharp -FR, Comfee -FR, Teka GBK), under the rules of reference-suffixes.
+  suffixed-record-search: true
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
 # Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.

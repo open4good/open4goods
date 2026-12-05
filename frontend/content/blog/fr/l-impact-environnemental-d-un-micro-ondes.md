@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-06-05T06:57:44Z
-updatedAt: 2026-01-13T22:25:50Z
+updatedAt: 2025-06-05T06:57:44Z
 draft: false
 published: true
 image: /images/blog/l-impact-environnemental-d-un-micro-ondes/Articles-9-.png

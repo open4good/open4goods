@@ -15,6 +15,7 @@ export const STYLE_CHUNKS = {
   catalog: 'styles-catalog',
   product: 'styles-product',
   category: 'styles-category',
+  listing: 'styles-listing',
   content: 'styles-content',
   codeHighlight: 'styles-code-highlight',
 } as const
@@ -97,26 +98,38 @@ const collectAreas = (
   return areas
 }
 
-const chunkForAreas = (areas: Set<Area>): string => {
+const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
   if (areas.has('core')) {
     return STYLE_CHUNKS.core
   }
   if (areas.size <= 1) {
     return STYLE_CHUNKS[[...areas][0] ?? 'content']
   }
-  return areas.has('content') ? STYLE_CHUNKS.core : STYLE_CHUNKS.catalog
+  if (!areas.has('content')) {
+    return STYLE_CHUNKS.catalog
+  }
+  // A library style (VSlider) can be rendered by any content page: only the
+  // app components shared by content pages and the category page are listing.
+  return areas.has('product') || library
+    ? STYLE_CHUNKS.core
+    : STYLE_CHUNKS.listing
 }
 
 /**
  * Groups every style module into CSS-only chunks by the pages that render it
  * (GOU-2934):
  * - `styles-core`: styles of the entry, the layouts and the error page, and
- *   styles shared by content pages and the product or category page;
+ *   styles shared by content pages and the product page, or by content pages
+ *   and the category page when they come from a library (Vuetify);
  * - `styles-catalog`: styles shared by the product and category pages only;
  * - `styles-product`, `styles-category`: styles of one of them only;
+ * - `styles-listing`: styles of app components shared by content pages and
+ *   the category page only (results list, filters, category hero), kept off
+ *   the product page and the pages that list no products (GOU-3589);
  * - `styles-content`: styles of the other pages only.
  * A product page links core, catalog and product; a category page core,
- * catalog and category; any other page core and content. Vite drops a chunk
+ * catalog, category and listing; any other page core and content, plus
+ * listing when it lists products (search). Vite drops a chunk
  * holding only styles and links its sheet from the chunks that import it, so
  * JavaScript chunks are unchanged. The highlight.js theme stays a separate
  * sheet, loaded with the code viewer.
@@ -139,6 +152,9 @@ export const createStyleChunkResolver = () => {
     if (shellModules.has(id)) {
       return STYLE_CHUNKS.core
     }
-    return chunkForAreas(collectAreas(id, meta, shellModules))
+    return chunkForAreas(
+      collectAreas(id, meta, shellModules),
+      LIBRARY_MODULE.test(id)
+    )
   }
 }

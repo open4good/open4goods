@@ -8,7 +8,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-02-13T12:10:13Z
-updatedAt: 2026-01-13T22:25:55Z
+updatedAt: 2025-02-13T12:10:13Z
 draft: false
 published: true
 image: /images/blog/quels-sont-les-grands-principes-d-impact-environnemental-evalues-dans-une-acv/Articles.png

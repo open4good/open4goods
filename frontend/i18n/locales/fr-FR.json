@@ -3544,44 +3544,72 @@
     "siteName": "Nudger"
   },
   "releases": {
-    "hero": {
-      "cta": "Parcourir les mises à jour",
-      "ctaLink": "/versions",
-      "description": "Chaque publication regroupe nos dernières améliorations, des nouvelles données d'impact aux optimisations de performance.",
-      "eyebrow": "Mises à jour produit",
-      "faqLink": "Aller à la FAQ des versions",
-      "secondaryCta": "Nous contacter",
-      "subtitle": "Suivez l'évolution de Nudger version après version.",
-      "subtitleWithLink": "Suivez l'évolution de Nudger version après version. {{faqLink}}",
-      "title": "Notes de version"
-    },
-    "summary": {
-      "body": "Les notes de version proviennent directement de notre dépôt. Chaque fichier Markdown correspond à une version publiée.",
-      "count": "Versions publiées",
-      "countItem": "{count} versions publiées",
-      "eyebrow": "En un coup d'œil",
-      "latestItem": "Dernière version : {name}",
-      "latest": "Version la plus récente",
-      "title": "Vue d'ensemble des versions"
-    },
-    "latest": "Dernière",
+    "title": "Versions de Nudger",
+    "subtitle": "Ce qui arrive en production, et comment.",
     "latestLabel": "Dernière version : {name}",
-    "actions": {
-      "expand": "Afficher les détails de la version {name}",
-      "collapse": "Masquer les détails de la version {name}"
+    "latest": {
+      "label": "Dernière version",
+      "changes": "Changements de {name}"
     },
-    "loading": "Chargement des notes de version...",
+    "sections": {
+      "features": {
+        "title": "Nouveautés",
+        "label": "nouveauté | nouveautés",
+        "count": "{count} nouveauté | {count} nouveautés"
+      },
+      "fixes": {
+        "title": "Correctifs",
+        "label": "correctif | correctifs",
+        "count": "{count} correctif | {count} correctifs"
+      },
+      "performance": {
+        "title": "Performance",
+        "label": "performance",
+        "count": "{count} performance"
+      },
+      "maintenance": {
+        "title": "Maintenance",
+        "label": "maintenance",
+        "count": "{count} maintenance"
+      }
+    },
+    "pullRequest": "Pull request {number} sur GitHub",
+    "delivery": {
+      "title": "Comment on livre",
+      "steps": {
+        "merged": {
+          "title": "PR fusionnée",
+          "text": "Relue et testée"
+        },
+        "beta": {
+          "title": "Bêta",
+          "text": "En ligne dès la fusion"
+        },
+        "train": {
+          "title": "Train de 10:00",
+          "text": "Lundi au vendredi, après approbation de Goulven"
+        },
+        "version": {
+          "title": "v1.0.N",
+          "text": "N + 1 à chaque mise en production"
+        }
+      },
+      "links": {
+        "code": "Le code sur GitHub",
+        "releases": "Toutes les releases"
+      }
+    },
+    "history": {
+      "title": "Historique",
+      "more": "Toutes les versions sur GitHub"
+    },
     "empty": "Les notes de version seront publiées bientôt.",
     "errors": {
       "loadFailed": "Impossible de charger les notes de version. Merci de réessayer."
     },
-    "faq": {
-      "subtitle": "Parcourez le journal des versions et les réponses aux questions fréquentes.",
-      "title": "FAQ et changelog"
-    },
     "seo": {
-      "description": "Découvrez chaque version de Nudger avec les dates de publication et les journaux détaillés.",
-      "title": "Notes de version Nudger"
+      "title": "Versions de Nudger : nouveautés et correctifs",
+      "description": "Chaque mise en production de Nudger : résumé, nouveautés et correctifs avec le lien de leur pull request, et la façon dont nous livrons."
     }
   },
   "team": {

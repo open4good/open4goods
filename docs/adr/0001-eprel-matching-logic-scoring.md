@@ -115,3 +115,135 @@ exact record: the Mitsubishi dual split `MXZ-2HA40VF` (alternate `MSZ-HR25VF`) g
 (`MXZ-2HA40VF / MSZ-HR25VF + MSZ-HR25VF`, class A++) instead of 1396425 (`MXZ-2HA40VF2 / MSZ-HR25VF + MSZ-HR25VF`, the revised outdoor
 unit, class A++). No other case changes. Within the records holding every known part, the score and the version
 order still decide (Haier `AS25S2SF1FA-BH` keeps 734350 among the outdoor revisions).
+
+## Amendment (GOU-3281, 01/12/2026): numeric and prefixed references
+
+Lever 4 of the GOU-3271 analysis (≈ 500 products, mostly Cecotec, Valberg, Silver). Two switches under
+`eprel-matching` (default `true`) and one pattern fix:
+
+| Switch | Rule |
+|--------|------|
+| `same-brand-numeric-model` | A purely numeric MODEL or MPN of at least 5 digits (`01928`) stays dropped from the usual candidates. When they give no match, it is searched as an exact EPREL model (`term`, vertical groups) and a record is kept only if its supplier is the catalogue brand after normalisation, with no brand-group equivalence, no other GTIN, and one model (versions of one model core). The SKU is not read: marketplaces store their offer numbers there. A numeric match does not promote the model. |
+| `embedded-reference-model` | A reference of the form `A01_EU01_117901` (model, alternate model, MPN or SKU) adds the EPREL model it embeds, `EU01_117901`, as the last model candidate. |
+
+`CATEGORY_TITLE_PATTERN` now needs a word boundary before `TV`: `50QLEDTV` (Salora, 944803) is a model again,
+`TV 50Q7` is still a title. This fix is not switchable: the pattern is shared with model storage.
+
+`EprelNumericReferenceMatchingTest` freezes Cecotec `01928` (1946626), Salora `50QLEDTV` (944803) and Cecotec
+`A01_EU01_117901` (2422973). `EprelMatchingRegressionTest` replays the 70 controlled matches with each switch alone
+and all of them: no outcome changes. The search signature gains the numeric references, so the products that hold
+one are searched again at the next batch; the others keep their signature.
+
+## Amendment (GOU-3282, 04/12/2026): reference suffixes
+
+Lever 2 of the GOU-3271 analysis, first part: suffixes. Catalogues and EPREL write some references with a colour,
+market or finish suffix that the other side does not carry. A closed list per brand,
+`eprel-matching.brand-reference-suffixes`, names them: catalogue suffixes, and EPREL suffixes with the preferred one
+first. Each entry is a regular expression matched at the end of the reference. A suffix is removed only when a model
+code remains.
+
+| Brand | Catalogue suffix | EPREL suffix |
+|-------|------------------|--------------|
+| Samsung | colour and region after the root, `SM-F966BZSBEUE` → `SM-F966B` | `/DS` |
+| TCL | | `X1`, `X2`, `X7`, `XB`, `XC` (X1, the variant of the French offers, first) |
+| Bomann | `-INOX`, `-BLANC`, `-NOIR`, `-BEIGE`, `-SILVER` | |
+| Sharp | | `-FR`, then the other markets |
+| Liebherr | index `-20` to `-29` | article number `_994866651` |
+| Miele | finish `OBSW` | |
+
+Two switches under `eprel-matching` (default `true`):
+
+| Switch | Rule |
+|--------|------|
+| `reference-suffixes` | Fallback after the usual selection and the numeric references. It runs when they leave the product without a match, and not after the usual selection rejected an ambiguity (titled siblings, tied records). It reads the records of the first search again (TCL `85T8D`: the prefix tier finds `85T8DX1`, `XB`, `XC`, `X2`). If none qualifies, it searches the references without catalogue suffix (`SM-A576B`, `SBS7367`, `WPGBI 7473`, `KWT 6722 IGS-1`). A record is kept when a suffix was removed on one side at least: its model without its EPREL suffix equals a product reference in compact form, or its model equals a reference without its catalogue suffix. Its supplier must name the catalogue brand by whole words (no brand group), it must name no other GTIN, and it must not be a split system. The kept records must be of one model without suffix. A record without suffix wins, then the order of the list, then the version order. Records still tied must be versions of one model (one model identifier, one model core), else the match is rejected: two Liebherr article numbers, or TCL `X1` and `XB` without the order of the list. The product model is not replaced. |
+| `market-suffix-preference` | The order of the EPREL suffixes decides among the records of one model, in the fallback and after the usual selection: a record with a later suffix gives way to the same model and supplier with an earlier suffix, at equal or better model evidence. |
+
+The fallback leaves the usual scores, `promoteModel` and the brand equivalence of GOU-3280 unchanged. A reference
+equal only without suffix proves neither the model nor an equivalent brand.
+
+Setting `brand-reference-suffixes` in `application.yml` replaces the default list entirely. A suffix that is not a
+valid regular expression stops the startup.
+
+The search signature gains the references without catalogue suffix: the Samsung, Bomann, Liebherr and Miele products
+that hold one are searched again at the next batch. TCL and Sharp products only have EPREL suffixes, so their
+signature does not change. An unmatched one reaches the fallback at its next search after a miss, within
+`api.eprelMissRefreshDays` (7 days). A matched one reaches the market preference at its next refresh
+(`api.eprelRefreshDays`, 2 days).
+
+`EprelReferenceSuffixMatchingTest` freezes Samsung `SM-F966BZSBEUE` (2284559) and `SM-A576BLBBEUB` (2526633), TCL
+`85T8D` (2545342), Bomann `SBS7367-INOX` (2496696) and `KS7254-BLANC` (2188815), Sharp `-FR` before `-IT`, Liebherr
+and Miele (GOU-3413), and the rejections: two Liebherr articles, TCL without the order of the list, a titled-sibling
+ambiguity not reopened, another brand, another GTIN, several models. Its search emulates the production tiers (exact term, regular expression, prefix, best match,
+contains). `EprelMatchingRegressionTest` replays the 70 controlled matches: no correct match changes, and the doubtful
+Sharp `ES-NFA714BWNNA` (washing-machine #7) moves from the Italian record 2389781 to the French record 2335761. That
+replay freezes the search results: it does not cover a change of search tier.
+
+Left to the next parts of the lever: PNC/12NC (done by GOU-3639, below), `.` and parentheses as separators, and EPREL suffixes that no tier finds (Teka `RVU 10020 GBK `, Sharp
+`QW-NI15I47D34X-FR`, Comfee `CFE12EW80/W-FR`), both done by GOU-3640, below. Indexing the parts of a split separately is a mapping change, left to
+the CTO.
+
+## Amendment (GOU-3639, 05/12/2026): manufacturer product codes
+
+Lever 2, second part. AEG and Electrolux register their models with the PNC after a space (`L6TB62K 913123504`),
+Whirlpool with the 12NC (`TW 621 SILENCE FR 859991737740`); some catalogues copy it (`L7TER652C 913123814`). The
+closed list `brand-reference-suffixes` gains a `product-codes` list per brand, forms read on `eprel-products`
+(05/12/2026, samples of the AEG, Electrolux and Whirlpool models):
+
+| Brands | Product code |
+|--------|--------------|
+| AEG, Electrolux | PNC, a space then 9 digits from `91` to `94` (`\s9[1-4]\d{7}`) |
+| Whirlpool | 12NC, a space then `859` and 9 digits (`\s859\d{9}`) |
+
+Switch `eprel-matching.product-code-suffixes` (default `true`). The codes are removed in the fallback of
+`reference-suffixes`, on both sides, after the colour or market suffixes of the brand; the fallback runs when either
+switch is on, and each switch only governs its own suffixes. Three additions:
+
+- **Search.** Still without match, for a brand with product codes, `EprelSearchService
+  .searchBySpaceInsensitiveModelWithCode` runs the regular expression of the space-insensitive tier followed by a
+  separator and digits (`t[-_/ ]*w...r[-_/ ]+[0-9]+`): no other tier finds `TW 621 SILENCE FR 859991737740` for
+  `TW621SILENCEFR`. The code must then be one of the brand.
+- **Brand.** A code is no part of the model: a record equal to a product reference once its code is removed has an
+  equal model. An equivalent brand (GOU-3280: alias, group, placeholder) is so accepted, under
+  `brand-equivalence-on-equal-model` too: ELECTROLUX `L6TB62K` gets AEG `L6TB62K 913123504`. The colour and market
+  suffixes keep the strict brand of GOU-3282.
+- **Ties.** One code registered under two regulations (`washingmachines` 44736 and `washingmachines2019` 225595)
+  is one product: model cores are counted within the EPREL group of the selected record. Several codes of one model
+  (`L6TBD624G 913123629`, `913123647`, `913143616`) stay rejected.
+
+The product model is not replaced. The search signature gains the catalogue references without code; Whirlpool and
+AEG products without a catalogue code keep theirs and reach the rule at their next search after a miss.
+
+`EprelReferenceSuffixMatchingTest` freezes Whirlpool `TW621SILENCEFR` (2640635) and `TW621CSENSEWASHFR` (2581621),
+ELECTROLUX `L6TB62K` (225595) and `L7TER652C` (41392), the `L6TBD624G` rejection, an unrelated brand, and a 9-digit
+block of a brand without codes, purely numeric references and `A01_EU01_117901` left unchanged.
+`EprelProductCodeSearchIT` replays the search and two matches on Elasticsearch 9.5.1. In `EprelMatchingRegressionTest`
+the 70 controlled matches do not change; two brand-equivalence cases now get their AEG record, `L6TB62K` (225595) and
+`FFB33607ZW 911514194` (1507332, whose PNC is an alternate model of the product).
+
+## Amendment (GOU-3640, 05/12/2026): other separators and suffixed records
+
+Lever 2, third part. The search regexp only takes `-`, `_`, `/` and spaces as separators, and must match the whole
+EPREL model: INDESIT `BTWPD61253FR` misses `BTW P D61253 (FR)`, Bomann `KG320-3` misses `KG 320.3`, and a record
+with an EPREL suffix after a separator is found by no tier (Sharp `QWNI15I47D34X` and `QW-NI15I47D34X-FR`, Comfee
+`CFE12EW80W` and `CFE12EW80/W-FR`, Teka `RVU10020` and `RVU 10020 GBK `, trailing space included). Cases read on
+`eprel-products` and `products-moustik` (05/12/2026) and in the GOU-3271 annex.
+
+The usual search does not change. Both rules run after the fallbacks of GOU-3281, GOU-3282 and GOU-3639, when the
+product is still without match and the usual selection rejected no ambiguity; `EprelSearchService
+.searchBySeparatorInsensitiveModel` builds the regular expression. Two switches under `eprel-matching` (default
+`true`):
+
+| Switch | Rule |
+|--------|------|
+| `dot-and-parenthesis-separators` | The model candidates are searched with `.`, `(` and `)` as separators too, trailing spaces and closing parenthesis accepted, and selected as usual (`ReferenceMatcher.selectUnique`, GOU-3280 brands included); an ambiguity stops the fallback. Still without match, the references without catalogue suffix are searched the same way and selected as in GOU-3282 (`KG320-3-INOX` gives `KG 320.3`, 2764033). A dot between two digits is a decimal point unless the reference separates the two digits too: `KG320-3` finds `KG 320.3`, `XG245F` does not find `XG 24.5F`. |
+| `suffixed-record-search` | For a brand with EPREL suffixes in `brand-reference-suffixes`, the references followed by a separator and a block of letters or digits. A record is kept under the rules of `reference-suffixes` (which must be on): the block is an EPREL suffix of the brand, the supplier names the catalogue brand, one model, `-FR` first. A colour in parentheses (`CFE10EW80 (W)`) is no suffix and is left. |
+
+The closed list gains Comfee (`-FR`, then `-UK`) and Teka (`GBK`). The product model is not replaced. The search
+signature does not change: an unmatched product reaches these rules at its next search after a miss, within
+`api.eprelMissRefreshDays` (7 days).
+
+`EprelReferenceSuffixMatchingTest` freezes INDESIT `BTWPD61253FR` (63905), Bomann `KG320-3-INOX` (2764033), Sharp
+`QWNI15I47D34X` (2499377), Comfee `CFE12EW80W` (2269494 before the UK record 2497335), Teka `RVU10020` (944000), the
+decimal point and colour rejections, and each case unmatched with its switch off. `EprelProductCodeSearchIT` replays
+the regular expressions on Elasticsearch 9.5.1. `EprelMatchingRegressionTest` replays the 70 controlled matches with
+each switch alone and all of them: no outcome changes.

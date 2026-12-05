@@ -466,8 +466,15 @@ public class ReferenceMatcher {
 		return candidateGtins(candidate, view).contains(productGtin);
 	}
 
-	/** {@code true} when the candidate publishes a GTIN and it is not the product's; {@code false} when it has none. */
-	private static <T> boolean hasConflictingGtin(Long productGtin, T candidate, CandidateView<T> view) {
+	/**
+	 * @param <T>         candidate type
+	 * @param productGtin product GTIN, {@code null} when unknown
+	 * @param candidate   candidate record
+	 * @param view        reading of the candidate
+	 * @return {@code true} when the candidate publishes a GTIN and it is not the product's; {@code false} when it has
+	 *         none
+	 */
+	public static <T> boolean hasConflictingGtin(Long productGtin, T candidate, CandidateView<T> view) {
 		if (candidate == null || candidateGtins(candidate, view).isEmpty()) {
 			return false;
 		}
@@ -484,7 +491,11 @@ public class ReferenceMatcher {
 		return (" " + container + " ").contains(" " + contained + " ");
 	}
 
-	private static Long numericGtin(String value) {
+	/**
+	 * @param value GTIN as published
+	 * @return the numeric GTIN, or {@code null} when absent or not a number
+	 */
+	public static Long numericGtin(String value) {
 		if (value == null) {
 			return null;
 		}

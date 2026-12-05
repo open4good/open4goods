@@ -7,7 +7,7 @@ tags:
   - "ESG"
   - "Impact environnemental"
 date: 2025-09-02T17:47:46Z
-updatedAt: 2026-01-13T22:25:54Z
+updatedAt: 2025-09-02T17:47:46Z
 draft: false
 published: true
 image: /images/blog/peut-on-utiliser-l-ia-dans-une-approche-ecoresponsable/Articles-16-.png

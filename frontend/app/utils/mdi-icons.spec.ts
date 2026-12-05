@@ -20,7 +20,7 @@ describe('mdi icon table', () => {
     }
   })
 
-  it('covers every existing mdi-* icon name used in the repository', () => {
+  it('covers every mdi-* icon name used in the repository', () => {
     const repoRoot = resolve(__dirname, '../../..')
     const output = execFileSync(
       'git',
@@ -40,8 +40,11 @@ describe('mdi icon table', () => {
       { cwd: repoRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
     )
     const used = new Set(output.split('\n').filter(Boolean))
+    // Names that look like icons but are not (e.g. the registry file name).
+    const notIcons = new Set(['mdi-icons'])
+    // An unregistered name renders an empty SVG, even when it does not exist in @mdi/js.
     const missing = [...used].filter(
-      name => mdiExports[toExportName(name)] && !(name in mdiIconPaths)
+      name => !notIcons.has(name) && !(name in mdiIconPaths)
     )
 
     expect(missing).toEqual([])

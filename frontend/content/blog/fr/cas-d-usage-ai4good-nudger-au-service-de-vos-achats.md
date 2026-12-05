@@ -6,7 +6,7 @@ language: fr
 tags:
   - "IA"
 date: 2025-09-15T04:29:34Z
-updatedAt: 2026-01-13T22:25:40Z
+updatedAt: 2025-09-15T04:29:34Z
 draft: false
 published: true
 image: /images/blog/cas-d-usage-ai4good-nudger-au-service-de-vos-achats/Articles-20-.png

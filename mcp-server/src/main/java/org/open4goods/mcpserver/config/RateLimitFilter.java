@@ -38,6 +38,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * <li>actuator requests (servlet path, decoded and normalised like the routing), never proxied by Caddy and never
  * calling front-api, so that health probes keep answering under a flood.</li>
  * </ul>
+ * <p>{@code /robots.txt} never reaches this filter: {@link CrawlerDirectivesFilter} answers it first.</p>
  *
  * <p>Hosted connectors (Claude, ChatGPT) call from their vendor's servers, so one address may carry many users:
  * the per client limit is generous and only stops a single abuser. The client is the address from

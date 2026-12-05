@@ -45,7 +45,7 @@ const resolveCategoriesListCacheContext = (
  * Handles GET requests for categories with caching
  */
 const handler = async (event: H3Event): Promise<VerticalConfigDto[]> => {
-  setDomainLanguageCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
+  setDomainLanguageCacheHeaders(event, 'public, max-age=300, s-maxage=300')
 
   const { domainLanguage } = resolveCategoriesListCacheContext(event)
   const categoriesService = useCategoriesService(domainLanguage)
@@ -71,7 +71,9 @@ const handler = async (event: H3Event): Promise<VerticalConfigDto[]> => {
 
 export default cachedEventHandler(handler, {
   name: 'categories-list',
-  maxAge: 3600,
+  // Short TTL with SWR: a vertical opened or closed shows up within minutes (GOU-3601).
+  maxAge: 300,
+  swr: true,
   getKey: event => {
     const { domainLanguage } = resolveCategoriesListCacheContext(event)
 

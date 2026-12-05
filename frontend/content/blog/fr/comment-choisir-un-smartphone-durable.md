@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-06-12T07:32:36Z
-updatedAt: 2026-01-13T22:25:43Z
+updatedAt: 2025-06-12T07:32:36Z
 draft: false
 published: true
 image: /images/blog/comment-choisir-un-smartphone-durable/Articles-11-.png

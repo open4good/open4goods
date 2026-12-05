@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-04-17T06:46:06Z
-updatedAt: 2026-01-13T22:25:45Z
+updatedAt: 2025-04-17T06:46:06Z
 draft: false
 published: true
 image: /images/blog/comment-decrypter-l-indice-de-reparabilite/Articles-1-.png

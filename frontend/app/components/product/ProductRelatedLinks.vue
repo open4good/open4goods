@@ -24,8 +24,8 @@
           {{ subCategory.title }}
         </v-btn>
         <v-btn
-          v-if="verticalHomeUrl"
-          :to="verticalHomeUrl"
+          v-if="verticalHomePath"
+          :to="verticalHomePath"
           variant="text"
           size="small"
         >
@@ -84,11 +84,19 @@ const productsHeading = computed(() =>
     : t('product.relatedLinks.sameVertical', { vertical: props.verticalTitle })
 )
 
+// verticalHomeUrl may come without its leading slash ("frigos"). NuxtLink
+// resolves such a path against the product URL, which made every product page
+// link to /frigos/frigos and /frigos/frigos/<guide> (404s seen in Search Console).
+const verticalHomePath = computed(() => {
+  const segment = props.verticalHomeUrl?.trim().replace(/^\/+|\/+$/g, '')
+  return segment ? `/${segment}` : ''
+})
+
 const guideLinks = computed(() =>
-  props.verticalHomeUrl
+  verticalHomePath.value
     ? (props.guides ?? []).map(slug => ({
         label: humanizeSlug(slug, locale.value) || slug,
-        href: `${props.verticalHomeUrl.replace(/\/+$/, '')}/${slug}`,
+        href: `${verticalHomePath.value}/${slug.replace(/^\/+/, '')}`,
       }))
     : []
 )

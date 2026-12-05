@@ -759,10 +759,12 @@ public class BatchService {
 	 * completed and scored with its configuration and cohort. A product moved to another vertical is indexed with
 	 * its scores untouched: the batch of its new vertical scores it (GOU-2273).
 	 *
-	 * <p>The products are those of the vertical. A hidden vertical ({@code enabled: false}) also loads the products
-	 * without vertical holding one of its {@code matchingCategories}: its classification moves them in when the
-	 * category rule gives this vertical, so the stock indexed before the vertical existed joins it during the hidden
-	 * launch (GOU-3413). The others are indexed again without vertical.
+	 * <p>The products are those of the vertical, plus the products without vertical holding one of its
+	 * {@code matchingCategories}: its classification moves them in when the category rule gives this vertical, so
+	 * the stock indexed before the vertical existed, or before a category was added to it, joins it. A hidden
+	 * vertical ({@code enabled: false}) always loads them (GOU-3413); a published one when
+	 * {@code batchUnclassifiedStock} is on, the value of {@code _default.yml} (GOU-3675). The others are indexed
+	 * again without vertical.
 	 *
 	 * <p>The realtime indexation keeps running meanwhile. The full queue is not flushed, and each page of
 	 * products gets the offers written in realtime since its load ({@link BatchOfferMerger}) just before being
@@ -780,19 +782,25 @@ public class BatchService {
 
 		logger.info("Loading products in memory for vertical {}", vertical);
 
-		// We take all products that are typed with the given vertical
+		// We take all products that are typed with the given vertical. The read fails rather than return part of them;
+		// the count taken just before keeps a gap with the index visible in the timings (GOU-3417)
+		long counted = dataRepository.countItemsByVertical(vertical.getId());
 		try (java.util.stream.Stream<Product> stream = dataRepository.getProductsMatchingVerticalId(vertical)) {
 			allProducts = stream.collect(Collectors.toSet());
 		}
-		// A hidden vertical also classifies the products without vertical of its categories: the stock indexed before
-		// the vertical existed only gets partial offer updates, which never replay the taxonomy (GOU-3413)
-		if (!vertical.isEnabled()) {
+		timings.info("Batch of vertical {} : {} products loaded, {} counted in the index before the load",
+				vertical.getId(), allProducts.size(), counted);
+		// The products without vertical of its categories are classified too: the stock indexed before the vertical
+		// existed, or before a category was added to it, only gets partial offer updates, which never replay the
+		// taxonomy (GOU-3413 for a hidden vertical, GOU-3675 for a published one)
+		if (!vertical.isEnabled() || vertical.isBatchUnclassifiedStock()) {
 			int typed = allProducts.size();
+			long unclassifiedStart = System.nanoTime();
 			try (java.util.stream.Stream<Product> stream = dataRepository.getUnclassifiedProductsMatchingCategories(vertical)) {
 				stream.forEach(allProducts::add);
 			}
-			logger.info("{} products without vertical in the categories of hidden vertical {} added to its {} products",
-					allProducts.size() - typed, vertical.getId(), typed);
+			timings.info("Batch of vertical {} : {} products without vertical of its categories added to its {} products in {} s",
+					vertical.getId(), allProducts.size() - typed, typed, seconds(unclassifiedStart));
 		}
 		// The completions move lastChange: realtime offers written during the batch are compared with this version
 		Map<Product, Long> loadedVersions = new IdentityHashMap<>();

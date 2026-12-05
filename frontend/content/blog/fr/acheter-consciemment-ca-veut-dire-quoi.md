@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-08-29T04:25:36Z
-updatedAt: 2026-01-13T22:25:37Z
+updatedAt: 2025-08-29T04:25:36Z
 draft: false
 published: true
 image: /images/blog/acheter-consciemment-ca-veut-dire-quoi/Articles-15-.png

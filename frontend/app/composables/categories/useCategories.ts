@@ -4,7 +4,12 @@ import type {
 } from '~~/shared/api-client'
 import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
 
-const TWO_HOURS_MS = 2 * 60 * 60 * 1000
+/**
+ * Short TTL so that opening or closing a vertical reaches the navigation
+ * without restarting the front (GOU-3601). The Nitro handlers stay the source
+ * of the cache; this one only spares an internal `$fetch` per request.
+ */
+export const CATEGORIES_CACHE_TTL_MS = 5 * 60 * 1000
 
 type CacheEntry<T> = {
   data: T
@@ -25,7 +30,7 @@ const readCache = <T>(
   key: string
 ): T | undefined => {
   const entry = cache.get(key)
-  return entry && Date.now() - entry.timestamp < TWO_HOURS_MS
+  return entry && Date.now() - entry.timestamp < CATEGORIES_CACHE_TTL_MS
     ? entry.data
     : undefined
 }

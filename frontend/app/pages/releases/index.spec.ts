@@ -1,39 +1,51 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h, nextTick } from 'vue'
+import { nextTick } from 'vue'
 
 import type { ReleaseNote } from '~~/types/releases'
 
 import ReleasesPage from './index.vue'
 
-const release: ReleaseNote = {
-  name: 'v1.2.0',
-  slug: 'v1-2-0',
-  contentHtml: '<p>Notes</p>',
-  publishedAt: '2026-12-01',
-  summary: null,
-  sections: [],
-}
-
-const nextRelease: ReleaseNote = {
-  ...release,
-  name: 'v1.3.0',
-  slug: 'v1-3-0',
-}
-
-let servedReleases: ReleaseNote[] = [release]
-registerEndpoint('/api/releases', () => servedReleases)
-
-const ReleaseAccordionStub = defineComponent({
-  name: 'ReleaseAccordion',
-  props: {
-    releases: { type: Array, default: () => [] },
-    loading: { type: Boolean, default: false },
-    error: { type: Object, default: null },
-  },
-  emits: ['retry'],
-  setup: () => () => h('div', { class: 'release-accordion-stub' }),
+const pr = (pullRequest: number, title: string) => ({
+  title,
+  pullRequest,
+  url: `https://github.com/open4good/open4goods/pull/${pullRequest}`,
 })
+
+const latest: ReleaseNote = {
+  name: 'v1.0.96',
+  slug: 'v1.0.96',
+  contentHtml: '',
+  publishedAt: '2026-12-02T00:13:16.000Z',
+  summary: 'Cette version apporte 2 nouveautés et 1 correctif.',
+  sections: [
+    {
+      key: 'features',
+      title: 'Nouveautés',
+      items: [pr(3969, 'Exclure les glacières'), pr(3971, 'matchGtin')],
+    },
+    { key: 'fixes', title: 'Correctifs', items: [pr(3964, 'Libellé corrigé')] },
+    { key: 'maintenance', title: 'Maintenance', items: [pr(3968, 'Article')] },
+  ],
+}
+
+const previous: ReleaseNote = {
+  name: 'v1.0.95',
+  slug: 'v1.0.95',
+  contentHtml: '',
+  publishedAt: '2026-11-30T23:30:00.000Z',
+  summary: 'Version précédente.',
+  sections: [{ key: 'fixes', title: 'Correctifs', items: [pr(3900, 'Fix')] }],
+}
+
+const next: ReleaseNote = {
+  ...latest,
+  name: 'v1.0.97',
+  slug: 'v1.0.97',
+}
+
+let servedReleases: ReleaseNote[] = [latest, previous]
+registerEndpoint('/api/releases', () => servedReleases)
 
 type PageWrapper = Awaited<ReturnType<typeof mountSuspended>>
 
@@ -42,43 +54,69 @@ type PageWrapper = Awaited<ReturnType<typeof mountSuspended>>
 const mounted: PageWrapper[] = []
 
 const mountPage = async () => {
-  const wrapper = await mountSuspended(ReleasesPage, {
-    global: {
-      stubs: {
-        LatestReleaseBadge: true,
-        ReleaseAccordion: ReleaseAccordionStub,
-        HeroEducationCard: defineComponent({
-          name: 'HeroEducationCard',
-          setup: () => () => h('div', { class: 'hero-education-card-stub' }),
-        }),
-      },
-    },
-  })
+  const wrapper = await mountSuspended(ReleasesPage)
   mounted.push(wrapper)
   return wrapper
 }
+
+const latestTitle = (wrapper: PageWrapper) =>
+  wrapper.find('#release-latest-title').text()
 
 describe('releases page', () => {
   afterEach(async () => {
     mounted.splice(0).forEach(wrapper => wrapper.unmount())
     await nextTick()
-    servedReleases = [release]
+    servedReleases = [latest, previous]
   })
 
-  it('shows the education card in the header media column', async () => {
+  it('renders the latest release card with counters, tabs and PR links', async () => {
     const wrapper = await mountPage()
 
-    expect(wrapper.find('.page-header__media').exists()).toBe(true)
-    expect(wrapper.find('.hero-education-card-stub').exists()).toBe(true)
+    expect(wrapper.find('h1').text()).toBe('Versions de Nudger')
+    const card = wrapper.find('.release-latest')
+    expect(card.find('#release-latest-title').text()).toBe('v1.0.96')
+    // Paris time zone: the timestamp is 2 December in Paris whatever the server zone.
+    expect(card.find('time').text()).toBe('2 décembre 2026')
+    expect(card.find('.release-latest__summary').text()).toBe(latest.summary)
+    expect(
+      card
+        .findAll('.release-latest__stat')
+        .map(stat => stat.text().replace(/\s+/g, ' '))
+    ).toEqual(['2 nouveautés', '1 correctif', '1 maintenance'])
+    expect(card.findAll('[role="tab"]').map(tab => tab.text())).toEqual([
+      'Nouveautés 2',
+      'Correctifs 1',
+    ])
+    const link = card.find('a[href$="/pull/3969"]')
+    expect(link.text()).toBe('#3969')
+    expect(link.attributes('aria-label')).toBe('Pull request 3969 sur GitHub')
   })
 
-  it('keeps the retry handler when the notes come from the cache', async () => {
-    await mountPage()
+  it('shows the delivery steps without internal details', async () => {
     const wrapper = await mountPage()
 
-    const accordion = wrapper.findComponent(ReleaseAccordionStub)
-    expect(accordion.props('releases')).toEqual([release])
-    expect(accordion.vm.$.vnode.props?.onRetry).toBeTypeOf('function')
+    expect(wrapper.find('.release-delivery h2').text()).toBe('Comment on livre')
+    expect(wrapper.findAll('.release-delivery__step')).toHaveLength(4)
+    expect(
+      wrapper
+        .findAll('.release-delivery a')
+        .map(link => link.attributes('href'))
+    ).toEqual([
+      'https://github.com/open4good/open4goods',
+      'https://github.com/open4good/open4goods/releases',
+    ])
+  })
+
+  it('lists the previous releases in the timeline', async () => {
+    const wrapper = await mountPage()
+
+    const nodes = wrapper.findAll('.release-timeline__node')
+    expect(nodes).toHaveLength(1)
+    expect(nodes[0]!.find('.release-timeline__name').text()).toBe('v1.0.95')
+    expect(nodes[0]!.find('time').text()).toBe('1 décembre 2026')
+    expect(nodes[0]!.find('.release-timeline__legend').text()).toBe(
+      '1 correctif'
+    )
   })
 
   it('shows the notes again when the page is mounted a second time', async () => {
@@ -89,23 +127,16 @@ describe('releases page', () => {
 
     const wrapper = await mountPage()
 
-    await expect
-      .poll(() =>
-        wrapper.findComponent(ReleaseAccordionStub).props('releases')
-      )
-      .toEqual([release])
+    await expect.poll(() => latestTitle(wrapper)).toBe('v1.0.96')
   })
 
-  it('refetches the notes on retry, even after a first success', async () => {
+  it('refetches the notes on refresh, even after a first success', async () => {
     const wrapper = await mountPage()
-    const accordion = wrapper.findComponent(ReleaseAccordionStub)
-    await expect.poll(() => accordion.props('releases')).toEqual([release])
+    expect(latestTitle(wrapper)).toBe('v1.0.96')
 
-    servedReleases = [nextRelease]
-    accordion.vm.$emit('retry')
+    servedReleases = [next, latest, previous]
+    await refreshNuxtData('release-notes')
 
-    await expect
-      .poll(() => wrapper.findComponent(ReleaseAccordionStub).props('releases'))
-      .toEqual([nextRelease])
+    await expect.poll(() => latestTitle(wrapper)).toBe('v1.0.97')
   })
 })

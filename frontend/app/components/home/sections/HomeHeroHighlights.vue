@@ -511,7 +511,7 @@ const resolveAiSummaryStyle = () => {
           <div class="d-flex justify-center gap-6 mb-8">
             <v-icon size="56" color="primary">mdi-robot</v-icon>
             <v-icon size="56" color="secondary">mdi-creation</v-icon>
-            <v-icon size="56" color="accent">mdi-sparkles</v-icon>
+            <v-icon size="56" color="accent">mdi-star-four-points-outline</v-icon>
           </div>
           <p class="text-h6 font-weight-medium mb-2">
             {{ t('home.hero.aiSummary.dialog.description') }}

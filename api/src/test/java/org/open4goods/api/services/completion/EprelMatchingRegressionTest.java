@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.EprelMatchingProperties;
 import org.open4goods.api.services.AggregationFacadeService;
+import org.open4goods.api.services.EprelMatchMetrics;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.model.attribute.ReferentielKey;
@@ -34,9 +35,13 @@ import org.open4goods.services.eprelservice.service.EprelSearchService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -53,8 +58,9 @@ import tools.jackson.databind.json.JsonMapper;
  * <li>with every matching switch off, the set reproduces the EPREL number observed in production on 30/11/2026,
  * the four wrong matches included: the frozen data are faithful;</li>
  * <li>with the switches of {@code application.yml}, every case gives its expected outcome: the 63 correct and the
- * 3 doubtful matches keep their number, the wrong ones get the right record or are rejected, and a wrong match a
- * later lever must fix ({@code pendingLever}) keeps its observed number until then;</li>
+ * doubtful matches keep their number, but for a documented more exact record ({@code revisedBy}: the French Sharp
+ * record of GOU-3282), the wrong ones get the right record or are rejected, and a wrong match a later lever must fix
+ * ({@code pendingLever}) keeps its observed number until then;</li>
  * <li>each switch alone changes no correct match, but for a documented more exact record ({@code revisedBy}).</li>
  * </ul>
  */
@@ -136,7 +142,9 @@ class EprelMatchingRegressionTest {
 		assertThat(cases).filteredOn(c -> "correct".equals(c.verdict()) && c.revisedBy() == null)
 				.hasSize(62)
 				.allSatisfy(c -> assertThat(c.expected()).isEqualTo(c.observed()));
-		assertThat(cases).filteredOn(c -> c.revisedBy() != null).extracting(RegressionCase::pick).containsExactly(3);
+		assertThat(cases).filteredOn(c -> c.revisedBy() != null)
+				.extracting(c -> c.vertical() + " #" + c.pick())
+				.containsExactly("washing-machine #7", "air-conditioner #3");
 		assertThat(cases).allSatisfy(c -> assertThat(c.candidates())
 				.allSatisfy(number -> assertThat(records).containsKey(number)));
 	}
@@ -144,13 +152,7 @@ class EprelMatchingRegressionTest {
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("cases")
 	void frozenDataReproduceTheProductionMatchWithEverySwitchOff(RegressionCase regressionCase) {
-		Product product = complete(regressionCase, properties(p -> {
-			p.setShortWordEvidenceGuard(false);
-			p.setPromoteModelOnStrongEvidenceOnly(false);
-			p.setPreferTitledSibling(false);
-			p.setBrandEquivalenceOnEqualModel(false);
-			p.setSplitSystemReferences(false);
-		}));
+		Product product = complete(regressionCase, allOffExcept(-1));
 
 		assertThat(product.getExternalIds().getEprel()).isEqualTo(regressionCase.observed());
 	}
@@ -175,22 +177,9 @@ class EprelMatchingRegressionTest {
 		if (!"correct".equals(regressionCase.verdict())) {
 			return;
 		}
-		List<Consumer<EprelMatchingProperties>> onlySwitches = List.of(
-				p -> p.setShortWordEvidenceGuard(true),
-				p -> p.setPromoteModelOnStrongEvidenceOnly(true),
-				p -> p.setPreferTitledSibling(true),
-				p -> p.setBrandEquivalenceOnEqualModel(true),
-				p -> p.setSplitSystemReferences(true));
-		for (Consumer<EprelMatchingProperties> onlySwitch : onlySwitches) {
-			EprelMatchingProperties properties = properties(p -> {
-				p.setShortWordEvidenceGuard(false);
-				p.setPromoteModelOnStrongEvidenceOnly(false);
-				p.setPreferTitledSibling(false);
-				p.setBrandEquivalenceOnEqualModel(false);
-				p.setSplitSystemReferences(false);
-			});
-			onlySwitch.accept(properties);
-			assertThat(complete(regressionCase, properties).getExternalIds().getEprel())
+		for (int kept = 0; kept < SWITCHES.size(); kept++) {
+			assertThat(complete(regressionCase, allOffExcept(kept)).getExternalIds().getEprel())
+					.as("switch %d alone", kept)
 					.isIn(regressionCase.observed(), regressionCase.expected());
 		}
 	}
@@ -240,7 +229,8 @@ class EprelMatchingRegressionTest {
 
 	/**
 	 * D1 cases of the GOU-3271 annex (brand rejected although the record is found, GOU-3280): an equivalent brand
-	 * gives the right record on an equal model; a record that only contains the model stays rejected.
+	 * gives the right record on an equal model, or equal once its product code is removed (GOU-3639); a record that
+	 * only contains the model stays rejected.
 	 */
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("brandEquivalenceCases")
@@ -256,6 +246,36 @@ class EprelMatchingRegressionTest {
 		Product product = complete(regressionCase, properties(p -> p.setBrandEquivalenceOnEqualModel(false)));
 
 		assertThat(product.getExternalIds().getEprel()).isNull();
+	}
+
+	/**
+	 * GOU-3629: an equivalence accepted for a placeholder brand ({@code OEM}) is logged by the brand equivalence
+	 * logger, whose lines go to {@code eprel-match.log}, with the EPREL record and the vertical.
+	 */
+	@Test
+	void acceptedEquivalenceIsLoggedForTheEprelMatchLog() {
+		RegressionCase oem = brandEquivalenceCases.stream()
+				.filter(c -> c.vertical().equals("dishwasher") && c.pick() == 44)
+				.findFirst()
+				.orElseThrow();
+		Logger metricsLogger = (Logger) LoggerFactory.getLogger(EprelMatchMetrics.class);
+		Logger brandLogger = (Logger) LoggerFactory.getLogger(EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER);
+		Level previous = metricsLogger.getLevel();
+		metricsLogger.setLevel(Level.INFO);
+		ListAppender<ILoggingEvent> events = new ListAppender<>();
+		events.start();
+		brandLogger.addAppender(events);
+		try {
+			assertThat(complete(oem, new EprelMatchingProperties()).getExternalIds().getEprel())
+					.isEqualTo(oem.expected());
+
+			assertThat(events.list).extracting(ILoggingEvent::getFormattedMessage)
+					.anyMatch(line -> line.contains(" of " + oem.expected() + " accepted for brand OEM on an equal model")
+							&& line.endsWith("vertical dishwasher"));
+		} finally {
+			brandLogger.detachAppender(events);
+			metricsLogger.setLevel(previous);
+		}
 	}
 
 	@Test
@@ -319,9 +339,35 @@ class EprelMatchingRegressionTest {
 				.orElseThrow();
 	}
 
+	/** Turns each matching switch off, in the order of {@code application.yml}. */
+	private static final List<Consumer<EprelMatchingProperties>> SWITCHES = List.of(
+			p -> p.setShortWordEvidenceGuard(false),
+			p -> p.setPromoteModelOnStrongEvidenceOnly(false),
+			p -> p.setPreferTitledSibling(false),
+			p -> p.setBrandEquivalenceOnEqualModel(false),
+			p -> p.setSplitSystemReferences(false),
+			p -> p.setSameBrandNumericModel(false),
+			p -> p.setEmbeddedReferenceModel(false),
+			p -> p.setReferenceSuffixes(false),
+			p -> p.setMarketSuffixPreference(false),
+			p -> p.setProductCodeSuffixes(false),
+			p -> p.setDotAndParenthesisSeparators(false),
+			p -> p.setSuffixedRecordSearch(false));
+
 	private static EprelMatchingProperties properties(Consumer<EprelMatchingProperties> customizer) {
 		EprelMatchingProperties properties = new EprelMatchingProperties();
 		customizer.accept(properties);
+		return properties;
+	}
+
+	/** Every switch off but the one at index {@code kept} (-1: every switch off). */
+	private static EprelMatchingProperties allOffExcept(int kept) {
+		EprelMatchingProperties properties = new EprelMatchingProperties();
+		for (int i = 0; i < SWITCHES.size(); i++) {
+			if (i != kept) {
+				SWITCHES.get(i).accept(properties);
+			}
+		}
 		return properties;
 	}
 
@@ -394,6 +440,30 @@ class EprelMatchingRegressionTest {
 			String prefix = modelPrefix.trim().toLowerCase(Locale.ROOT);
 			return inGroups(eprelCategories)
 					.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).startsWith(prefix))
+					.toList();
+		}
+
+		@Override
+		public List<EprelProduct> searchBySpaceInsensitiveModelWithCode(List<String> models,
+				Collection<String> eprelCategories) {
+			return models.stream().map(model -> EprelSearchService.spaceInsensitiveRegex(model, true))
+					.filter(Objects::nonNull)
+					.flatMap(regex -> inGroups(eprelCategories)
+							.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).matches(regex)))
+					.distinct().toList();
+		}
+
+		@Override
+		public List<EprelProduct> searchByModelRegexp(String regex, Collection<String> eprelCategories) {
+			return inGroups(eprelCategories)
+					.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).matches(regex))
+					.toList();
+		}
+
+		@Override
+		public List<EprelProduct> searchByExactModel(String model, Collection<String> eprelCategories) {
+			return inGroups(eprelCategories)
+					.filter(r -> r.getModelIdentifier().equalsIgnoreCase(model.trim()))
 					.toList();
 		}
 

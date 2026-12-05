@@ -1,6 +1,7 @@
 package org.open4goods.api.config.yml;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,7 +19,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 /**
- * Shows that each EPREL matching rule of GOU-3278 and GOU-3279 is on by default and is turned off by its switch under
+ * Shows that each EPREL matching rule of GOU-3278, GOU-3279, GOU-3281 and GOU-3282 is on by default and is turned off by its switch under
  * {@code eprel-matching} in {@code application.yml}, without a revert.
  */
 class EprelMatchingPropertiesBindingTest {
@@ -38,6 +39,15 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.getPlaceholderBrands()).contains("SUPERMERCHANT*", "OEM");
             assertThat(matching.isSplitSystemReferences()).isTrue();
             assertThat(matching.getSplitSystemGroups()).containsExactly("airconditioners");
+            assertThat(matching.isSameBrandNumericModel()).isTrue();
+            assertThat(matching.isEmbeddedReferenceModel()).isTrue();
+            assertThat(matching.isReferenceSuffixes()).isTrue();
+            assertThat(matching.isMarketSuffixPreference()).isTrue();
+            assertThat(matching.getBrandReferenceSuffixes())
+                    .anySatisfy(entry -> {
+                        assertThat(entry.getBrands()).containsExactly("Sharp");
+                        assertThat(entry.getEprel()).startsWith("-FR");
+                    });
         }
     }
 
@@ -54,6 +64,18 @@ class EprelMatchingPropertiesBindingTest {
                     - [Miele, Imperial]
                   placeholder-brands: []
                   split-system-references: false
+                  same-brand-numeric-model: false
+                  embedded-reference-model: false
+                  reference-suffixes: false
+                  market-suffix-preference: false
+                  product-code-suffixes: false
+                  dot-and-parenthesis-separators: false
+                  suffixed-record-search: false
+                  brand-reference-suffixes:
+                    - brands: [De Dietrich]
+                      catalogue: ["[- ]?BLANC"]
+                      eprel: ["-FR", "-IT"]
+                      product-codes: ['\\s9\\d{8}']
                 """)) {
             EprelMatchingProperties matching = context.getBean(ApiProperties.class).getEprelMatching();
             assertThat(matching.isShortWordEvidenceGuard()).isFalse();
@@ -63,7 +85,31 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.getBrandGroups()).containsExactly(List.of("Miele", "Imperial"));
             assertThat(matching.getPlaceholderBrands()).isEmpty();
             assertThat(matching.isSplitSystemReferences()).isFalse();
+            assertThat(matching.isSameBrandNumericModel()).isFalse();
+            assertThat(matching.isEmbeddedReferenceModel()).isFalse();
+            assertThat(matching.isReferenceSuffixes()).isFalse();
+            assertThat(matching.isMarketSuffixPreference()).isFalse();
+            assertThat(matching.isProductCodeSuffixes()).isFalse();
+            assertThat(matching.isDotAndParenthesisSeparators()).isFalse();
+            assertThat(matching.isSuffixedRecordSearch()).isFalse();
+            assertThat(matching.getBrandReferenceSuffixes()).singleElement().satisfies(entry -> {
+                assertThat(entry.getBrands()).containsExactly("De Dietrich");
+                assertThat(entry.getCatalogue()).containsExactly("[- ]?BLANC");
+                assertThat(entry.getEprel()).containsExactly("-FR", "-IT");
+                assertThat(entry.getProductCodes()).containsExactly("\\s9\\d{8}");
+            });
         }
+    }
+
+    @Test
+    void invalidSuffixStopsTheStartup() {
+        assertThatThrownBy(() -> start("""
+                admin-key: test-admin-key
+                eprel-matching:
+                  brand-reference-suffixes:
+                    - brands: [Sharp]
+                      eprel: ["-FR", "a)|(b"]
+                """)).hasStackTraceContaining("Invalid EPREL reference suffix");
     }
 
     /**

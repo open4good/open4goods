@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-05-09T04:28:09Z
-updatedAt: 2026-01-13T22:25:48Z
+updatedAt: 2025-05-09T04:28:09Z
 draft: false
 published: true
 image: /images/blog/quelle-est-la-difference-entre-acv-et-bilan-carbone/Articles-5-.png

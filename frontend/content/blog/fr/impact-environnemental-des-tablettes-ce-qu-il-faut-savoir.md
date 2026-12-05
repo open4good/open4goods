@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2024-12-12T07:22:03Z
-updatedAt: 2026-01-13T22:25:50Z
+updatedAt: 2024-12-12T07:22:03Z
 draft: false
 published: true
 image: /images/blog/impact-environnemental-des-tablettes-ce-qu-il-faut-savoir/Articles-7-.png

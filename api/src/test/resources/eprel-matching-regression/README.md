@@ -1,4 +1,4 @@
-# EPREL matching regression set (GOU-3278, GOU-3279)
+# EPREL matching regression set (GOU-3278 to GOU-3282)
 
 Frozen data of `EprelMatchingRegressionTest`: the 70 model matches controlled by hand in the annex
 `analyse-echantillons` of GOU-3271 (the first 10 model matches of each vertical: smartphones, oven, washing-machine,
@@ -13,7 +13,7 @@ tv, dishwasher, refrigerator, air-conditioner). Verdicts: 63 correct, 4 wrong, 3
 | `observed` | EPREL number attached in `products-moustik` on 30/11/2026 |
 | `expected` | number expected with the switches of `application.yml` (`null`: rejected) |
 | `pendingLever` | lever of the GOU-3271 analysis expected to fix a wrong match; until then the case keeps `observed` |
-| `revisedBy` | issue and reason when a correct match gets a more exact record (`expected` differs from `observed`) |
+| `revisedBy` | issue and reason when a match gets a more exact record (`expected` differs from `observed`): the Mitsubishi dual split (GOU-3279), the French Sharp record (GOU-3282) |
 | `product` | catalogue input: GTIN, brand, model, alternate models, MPN, SKU, offer titles |
 | `searchTier`, `candidates` | search strategy and EPREL numbers it returned |
 
@@ -46,3 +46,6 @@ records the strategy named in the annex returns (exact term, compact regexp, pre
 GOU-3422 adds 3 `wine-cooler` cases (picks 1 to 3, numbered in this file, not in the annex), one per brand group
 proven on 02/12/2026 in `products-moustik` and `eprel-products`: Linarie / LeCepage, Koenig / Les Petits Champs,
 Climadiff / Avintage.
+
+GOU-3639 revises 2 of these cases: ELECTROLUX `L6TB62K` (washing-machine #12, AEG `L6TB62K 913123504`, 225595) and
+`FFB33607ZW` (dishwasher #2, AEG `FFB33607ZW 911514194`, 1507332) equal the AEG record once its PNC is removed.

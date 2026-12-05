@@ -21,7 +21,11 @@
 
     <template v-else-if="products.length">
       <slot name="header" :products="products" />
-      <CategoryProductCardGrid :products="products" size="small" />
+      <CategoryProductCardGrid
+        :products="products"
+        size="small"
+        layout="container"
+      />
       <slot name="footer" :products="products" />
       <div v-if="seeAllUrl" class="guide-product-grid__see-all">
         <NuxtLink

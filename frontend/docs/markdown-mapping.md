@@ -223,6 +223,10 @@ overridden), and a "Voir tout" link to the sub-category page is rendered. An
 unknown sub-category (or one missing from the vertical) renders nothing and logs
 a `console.warn` server-side. Without `subcategory` nothing changes.
 
+Columns follow the width of the grid, not of the window (`CategoryProductCardGrid`
+`layout="container"`, GOU-3627): one card per row below 504px, two from 504px,
+three from 900px, so a card stays at least 240px wide in an article column.
+
 When no sub-category has that id, `subcategory` may also be the id of a vertical
 subset (`subsets` of the category, e.g. `capacity_small`): the grid applies the
 subset `criterias` and "Voir tout" opens the category page with that subset
@@ -388,8 +392,29 @@ The flag is the server-only runtime config `blogShowDrafts`, set by
 `NUXT_BLOG_SHOW_DRAFTS=true` in open4goods-config's
 `configs/beta/frontend/.env` only (beta is behind HTTP Basic Auth). A post with
 `published: false` is never served. Publishing a reviewed draft is a one-line
-change: `draft: false`, with `date` and `updatedAt` set to the publication day.
+change: `draft: false`, with `date` and `updatedAt` set to the publication day
+for a new post; a rewrite of a post already published keeps its `date` and
+moves only `updatedAt` (see [Blog dates](#blog-dates)).
 The same flag serves the guide drafts, see [Guide drafts](#guide-drafts).
+
+## Blog dates
+
+- `date` is the first publication and never changes.
+- `updatedAt` is the last significant change of the article: body text
+  (sentences, headings, tables, figures), `title` or `description`. Publishing
+  a rewrite reviewed as a draft counts: the new text goes public that day. A
+  post never changed since its publication has `updatedAt` equal to `date`.
+- `updatedAt` does not move for the author, tags, cover, image alt text or
+  file moves, a directive or widget syntax migration (`::key-takeaways`,
+  `::nudger-assistant`), or any tool that rewrites many posts at once.
+- It feeds the sitemap `lastmod`, the JSON-LD `dateModified`, `og`
+  `article:modified_time` and the "Mis à jour le" line, shown when it differs
+  from `date`. The RSS feed only uses `date`. Google trusts `lastmod` only
+  when it is consistently accurate: in January 2026, one bulk stamp on 58 of
+  76 posts made it meaningless (fixed in December 2026).
+- `server/utils/blog-updated-at.content.spec.ts` fails when `updatedAt` is
+  before `date` or when more than 15 posts share an `updatedAt` day (posts
+  with `updatedAt` equal to `date` excluded).
 
 ## Guide drafts
 

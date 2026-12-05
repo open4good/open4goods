@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-09-29T04:01:00Z
-updatedAt: 2026-01-13T22:25:46Z
+updatedAt: 2025-09-29T04:01:00Z
 draft: false
 published: true
 image: /images/blog/comment-reduire-l-empreinte-carbone-de-ses-appareils-electromenagers/Articles-27-.png

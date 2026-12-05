@@ -119,7 +119,16 @@ public class EprelSearchService
         return searchByExactModel(model, null);
     }
 
-    private List<EprelProduct> searchByExactModel(String model, Collection<String> eprelCategories)
+    /**
+     * Finds products whose model identifier matches the provided value exactly (case insensitive), restricted to
+     * EPREL product groups. Unlike {@link #search(String, List, Collection)}, the model is not sanitised: a purely
+     * numeric reference is searched too.
+     *
+     * @param model model identifier to search for
+     * @param eprelCategories EPREL product-group names to restrict the search
+     * @return matching products
+     */
+    public List<EprelProduct> searchByExactModel(String model, Collection<String> eprelCategories)
     {
         String normalized = normalize(model);
         if (normalized == null)
@@ -144,10 +153,157 @@ public class EprelSearchService
 
     private List<EprelProduct> searchBySpaceInsensitiveModel(String model, Collection<String> eprelCategories)
     {
-        String normalized = normalize(model);
-        if (normalized == null || normalized.length() < 4)
+        String regex = spaceInsensitiveRegex(model, false);
+        if (regex == null)
         {
             return List.of();
+        }
+        Query query = Query.of(q -> q.regexp(r -> r.field("modelIdentifier").value(regex)));
+        return execute(query, eprelCategories);
+    }
+
+    /**
+     * Finds the records whose model identifier is a model candidate, separators ignored, followed by a separator and
+     * a block of digits: the product code that some manufacturers append to the model (Whirlpool 12NC
+     * {@code TW 621 SILENCE FR 859991737740} for {@code TW621SILENCEFR}, GOU-3639). The caller checks that the block
+     * is a product code of the brand. Candidates are sanitised as by {@link #search(String, List, Collection)}.
+     *
+     * @param models          model candidates, in priority order
+     * @param eprelCategories EPREL product-group names to restrict the search
+     * @return the records of the first candidate that gives some, or an empty list
+     */
+    public List<EprelProduct> searchBySpaceInsensitiveModelWithCode(List<String> models,
+            Collection<String> eprelCategories)
+    {
+        for (String model : sanitiseModelCandidates(models))
+        {
+            String regex = spaceInsensitiveRegex(model, true);
+            if (regex == null)
+            {
+                continue;
+            }
+            List<EprelProduct> results = execute(
+                    Query.of(q -> q.regexp(r -> r.field("modelIdentifier").value(regex))), eprelCategories);
+            if (!results.isEmpty())
+            {
+                LOGGER.info("Found {} result by model followed by a code : {}", results.size(), model);
+                return results;
+            }
+        }
+        return List.of();
+    }
+
+    /**
+     * Finds the records whose model identifier is a model candidate written with other separators (GOU-3640): with
+     * {@code dotAndParentheses}, a dot or parentheses separate too ({@code BTW P D61253 (FR)} for
+     * {@code BTWPD61253FR}, {@code KG 320.3} for {@code KG320-3}); with {@code trailingSuffix}, a separated block of
+     * letters or digits must follow the model ({@code QW-NI15I47D34X-FR} for {@code QWNI15I47D34X},
+     * {@code RVU 10020 GBK } for {@code RVU10020}). The caller checks that the block is an EPREL suffix of the brand.
+     * Candidates are sanitised as by {@link #search(String, List, Collection)}.
+     *
+     * @param models            model candidates, in priority order
+     * @param eprelCategories   EPREL product-group names to restrict the search
+     * @param dotAndParentheses whether a dot or parentheses separate too
+     * @param trailingSuffix    whether a separated block must follow the model
+     * @return the records of the first candidate that gives some, or an empty list
+     */
+    public List<EprelProduct> searchBySeparatorInsensitiveModel(List<String> models, Collection<String> eprelCategories,
+            boolean dotAndParentheses, boolean trailingSuffix)
+    {
+        for (String model : sanitiseModelCandidates(models))
+        {
+            String regex = separatorInsensitiveRegex(model, dotAndParentheses, trailingSuffix);
+            if (regex == null)
+            {
+                continue;
+            }
+            List<EprelProduct> results = searchByModelRegexp(regex, eprelCategories);
+            if (!results.isEmpty())
+            {
+                LOGGER.info("Found {} result by model with other separators or a suffix : {}", results.size(), model);
+                return results;
+            }
+        }
+        return List.of();
+    }
+
+    /**
+     * Finds the records whose lowercase model identifier matches a regular expression.
+     *
+     * @param regex           Lucene regular expression on the whole {@code modelIdentifier} keyword
+     * @param eprelCategories EPREL product-group names to restrict the search
+     * @return matching products
+     */
+    public List<EprelProduct> searchByModelRegexp(String regex, Collection<String> eprelCategories)
+    {
+        return execute(Query.of(q -> q.regexp(r -> r.field("modelIdentifier").value(regex))), eprelCategories);
+    }
+
+    /**
+     * Regular expression of {@link #searchBySeparatorInsensitiveModel}. A dot between two digits is a decimal point
+     * ({@code 24.5}) unless the reference separates them too: {@code KG320-3} matches {@code KG 320.3}, {@code XG245F}
+     * does not match {@code XG 24.5F}. Trailing spaces and, with {@code dotAndParentheses}, a closing parenthesis are
+     * accepted ({@code RVU 10020 GBK }).
+     *
+     * @param model             model candidate
+     * @param dotAndParentheses whether a dot or parentheses separate too
+     * @param trailingSuffix    whether a separated block of letters or digits must follow the model
+     * @return the expression, or {@code null} for a model shorter than 4 characters or without letter nor digit
+     */
+    public static String separatorInsensitiveRegex(String model, boolean dotAndParentheses, boolean trailingSuffix)
+    {
+        String normalized = model == null ? "" : model.trim().toLowerCase(Locale.ROOT);
+        if (normalized.length() < 4)
+        {
+            return null;
+        }
+        String separators = dotAndParentheses ? "[-_/ \\.\\(\\)]" : "[-_/ ]";
+        StringBuilder regex = new StringBuilder();
+        char previous = 0;
+        boolean separated = false;
+        for (int i = 0; i < normalized.length(); i++)
+        {
+            char c = normalized.charAt(i);
+            if (!Character.isLetterOrDigit(c))
+            {
+                separated = true;
+                continue;
+            }
+            if (regex.length() > 0)
+            {
+                boolean decimal = dotAndParentheses && !separated && Character.isDigit(previous)
+                        && Character.isDigit(c);
+                regex.append(decimal ? "[-_/ \\(\\)]*" : separators + "*");
+            }
+            regex.append(c);
+            previous = c;
+            separated = false;
+        }
+        if (regex.length() == 0)
+        {
+            return null;
+        }
+        if (trailingSuffix)
+        {
+            regex.append(separators).append("+[a-z0-9]+");
+        }
+        return regex.append(dotAndParentheses ? "[ \\)]*" : " *").toString();
+    }
+
+    /**
+     * Regular expression matching the lowercase {@code modelIdentifier} keyword: the letters and digits of the model,
+     * any separators between them, then, with {@code trailingCode}, a separator and a block of digits.
+     *
+     * @param model        model candidate
+     * @param trailingCode whether a separated block of digits must follow the model
+     * @return the expression, or {@code null} for a model shorter than 4 characters or without letter nor digit
+     */
+    public static String spaceInsensitiveRegex(String model, boolean trailingCode)
+    {
+        String normalized = model == null ? "" : model.trim().toLowerCase(Locale.ROOT);
+        if (normalized.length() < 4)
+        {
+            return null;
         }
         StringBuilder regex = new StringBuilder();
         for (int i = 0; i < normalized.length(); i++)
@@ -164,10 +320,9 @@ public class EprelSearchService
         }
         if (regex.length() == 0)
         {
-            return List.of();
+            return null;
         }
-        Query query = Query.of(q -> q.regexp(r -> r.field("modelIdentifier").value(regex.toString())));
-        return execute(query, eprelCategories);
+        return trailingCode ? regex.append("[-_/ ]+[0-9]+").toString() : regex.toString();
     }
 
     /**

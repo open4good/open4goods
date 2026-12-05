@@ -61,7 +61,7 @@
 - Global styles belong in `app/assets`. Avoid inline styles except for trivial tweaks.
 - Always mutualize styles when possible
 - Vuetify utility classes and Material colours are generated only when the app uses them (`app/assets/sass/vuetify-settings.scss`, `app/assets/sass/base/_vuetify-colors.scss`, GOU-2934). A new class such as `mt-7`, `d-lg-flex` or `color="purple"` must be added there; `tests/vuetify-utilities.spec.ts` lists the missing ones. Import Vuetify types with `import type` from `vuetify/components`: a value import of that barrel pulls the CSS of every component.
-- Blocking CSS is grouped by the pages that render it (`config/style-chunks.ts`): `styles-core` (entry, layout, styles shared with content pages), `styles-catalog` (shared by product and category pages), `styles-product`, `styles-category`, `styles-content`. `pnpm build && pnpm check:css` checks the sheet count and gzip budget of product, category, home, blog and content pages.
+- Blocking CSS is grouped by the pages that render it (`config/style-chunks.ts`): `styles-core` (entry, layout, styles shared by content pages and the product page, Vuetify styles shared with the category page), `styles-catalog` (shared by product and category pages), `styles-product`, `styles-category`, `styles-listing` (app components shared by content pages and the category page only: results list, filters, category hero; GOU-3589), `styles-content`. `pnpm build && pnpm check:css` checks the sheet count and gzip budget of product, category, home, blog, content and search pages.
 
 ### components mutualisation
 
@@ -100,6 +100,12 @@ The theme palette exposes the following generic tokens. Use `rgb(var(--v-theme-<
 | `text-on-accent`           | Text atop accent surfaces              | `#152E49` | `#E2E8F0` |
 | `accent-primary-highlight` | Brand highlight strokes/glows          | `#2196F3` | `#38BDF8` |
 | `accent-supporting`        | Secondary accent/CTA highlight         | `#4CAF50` | `#22C55E` |
+| `brand-gradient-start`     | Brand green, kept in dark (/versions)  | `#00DE9F` | `#00DE9F` |
+| `brand-gradient-mid`       | Brand cyan, kept in dark               | `#00A1C2` | `#00A1C2` |
+| `brand-gradient-end`       | Brand blue, kept in dark               | `#0088D6` | `#0088D6` |
+| `brand-ink`                | Text on brand fills (pills, dots)      | `#004A63` | `#004A63` |
+| `link-on-surface`          | Link text on cards (4.5:1)             | `#004A63` | `#7FEFD0` |
+| `link-underline`           | Link underline / outline accent        | `#00A1C2` | `#00DE9F` |
 
 ## Naming & Organization
 

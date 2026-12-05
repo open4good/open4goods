@@ -624,35 +624,6 @@ Kwanko `argsite` on `mclic` links), so that sales can be joined to clicks
 - `front.affiliation-click-ref.<awin|tradetracker|effiliation|kwanko>-enabled` -
   per network (default `true` for Awin, `false` for the others, `FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED`).
 
-## Google Indexation
-
-The front API can notify the Google Indexing API after AI review generation
-succeeds. The integration is disabled by default and must be enabled explicitly.
-
-Front API dispatch configuration:
-
-- `front.google-indexation.enabled` - master toggle (default `false`).
-- `front.google-indexation.realtime-enabled` - dispatch immediately on success.
-- `front.google-indexation.batch-enabled` - dispatch queued URLs on schedule.
-- `front.google-indexation.batch-interval` - schedule delay (default `30m`).
-- `front.google-indexation.batch-size` - maximum URLs per batch.
-- `front.google-indexation.max-attempts` - retry limit for failed URLs.
-- `front.google-indexation.site-base-url` - public base URL used to build product URLs.
-
-Google Indexing API credentials:
-
-- `google-indexation.service-account-json` - raw service account JSON.
-- `google-indexation.service-account-path` - file path to the service account JSON.
-
-Credentials are required when `front.google-indexation.enabled=true`. You can
-provide them via environment variables:
-
-```bash
-export FRONT_GOOGLE_INDEXATION_ENABLED=true
-export FRONT_GOOGLE_INDEXATION_SITE_BASE_URL=https://nudger.fr
-export GOOGLE_INDEXATION_SERVICE_ACCOUNT_JSON='{"type":"service_account",...}'
-```
-
 ## API documentation
 
 The frontend OpenAPI specification (`/v3/api-docs/front`) is public. Every
@@ -695,6 +666,19 @@ mvn test
 ## Observability
 
 Each request is logged with endpoint, status, client IP and user subject. Metrics counters are exposed via Spring Boot Actuator at /actuator/metrics.
+
+### Local caches (GOU-3644)
+
+The `@Cacheable` caches of `CacheConfig` are bounded in bytes (`front.cache.*-max-bytes`, `CacheProperties`), each
+value weighed by `CacheValueWeigher` (JOL). Rules:
+
+- Caffeine runs its maintenance (eviction) on the writing thread (`executor(Runnable::run)`): never move it back
+  to the common pool, where blocked workers delayed the eviction and let the heap fill up (GOU-3631).
+- Never run blocking work (Elasticsearch, HTTP) on `ForkJoinPool.commonPool()` (`supplyAsync` without executor,
+  parallel streams).
+- A value heavier than 1/16 of its cache budget is returned but not cached (`BoundedCaffeineCache`).
+- Meters per cache (tag `cache`): `cache.weighted.size` and `cache.max.weight` (bytes), `cache.oversized.rejections`,
+  next to the `CaffeineCacheMetrics` meters. A weigher fallback (4 KB) logs one warning per value class.
 
 ## Migration notes
 

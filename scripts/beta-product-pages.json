@@ -1,5 +1,5 @@
 {
-  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29 (freezer on 2026-12-04); path = /<verticalHomeUrl>/<names.url.fr>.",
+  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29 (freezer on 2026-12-04; two air-conditioner products that left the vertical replaced on 2026-12-04), slugs checked against names.url.fr on 2026-12-04; path = /<verticalHomeUrl>/<names.url.fr>.",
   "pages": [
     {
       "vertical": "air-conditioner",
@@ -7,7 +7,7 @@
     },
     {
       "vertical": "air-conditioner",
-      "path": "/climatiseurs/8710103961987-climatiseur-philips-03secphpbhd351-05"
+      "path": "/climatiseurs/3701410401711-air-conditioner-optimea-oac270sdin"
     },
     {
       "vertical": "air-conditioner",
@@ -15,7 +15,7 @@
     },
     {
       "vertical": "air-conditioner",
-      "path": "/climatiseurs/3527570055577-radiola-racli090e-climatiseur-portable-2-6-eer-blanc"
+      "path": "/climatiseurs/3760401210701-climatiseur-console-monobloc-reversible-chaud-froid-2-5-kw-9000-btu-fresho-12-hp"
     },
     {
       "vertical": "air-conditioner",

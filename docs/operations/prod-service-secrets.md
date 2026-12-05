@@ -58,8 +58,8 @@ Spring Boot, not on the JAR.
   the file is sourced by `jvm-launch.sh` or read as a docker compose
   `env_file`. Used for the existing `api.env` lines and for the frontend.
 - **File and path line** (`path-sa`): `API_GOOGLE_API_JSON` is written to
-  `/etc/open4goods/secrets/google-indexation.json`, and
-  `GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH` points `api` at it (GOU-933).
+  `/etc/open4goods/secrets/metriks-gsc.json`, and
+  `METRIKS_GSC_SERVICE_ACCOUNT_PATH` points `api` at it (GOU-933).
 
 Host services and files: `api`, `ui`, `front-api` and `mcp-server` keep their
 name; `admin` runs as `sbadmin` (`/etc/open4goods/sbadmin.env`,
@@ -135,7 +135,7 @@ before anything is written.
 
 | Environment secret                | Service(s): target                                                                                                                                                            | Consumer                                                       |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `API_GOOGLE_API_JSON`             | api: `google-indexation.json` + `GOOGLE_INDEXATION_SERVICE_ACCOUNT_PATH`                                                                                                      | Metriks `GoogleSearchConsoleService` (`nudger-indexation`)     |
+| `API_GOOGLE_API_JSON`             | api: `metriks-gsc.json` + `METRIKS_GSC_SERVICE_ACCOUNT_PATH`                                                                                                                  | Metriks `GoogleSearchConsoleService` (read-only)               |
 | `API_METRIKS_AWIN_PUBLISHER_ID`   | api: `METRIKS_AFFILIATION_AWIN_PUBLISHER_ID` (digits)                                                                                                                         | Metriks affiliation report (GOU-957)                           |
 | `API_METRIKS_AWIN_API_TOKEN`      | api: `METRIKS_AFFILIATION_AWIN_API_TOKEN`                                                                                                                                     | Metriks affiliation report                                     |
 | `API_METRIKS_EFFILIATION_API_KEY` | api: `METRIKS_AFFILIATION_EFFILIATION_API_KEY`                                                                                                                                | Metriks affiliation report                                     |

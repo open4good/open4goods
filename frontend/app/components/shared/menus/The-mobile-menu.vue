@@ -359,7 +359,7 @@ const displayName = computed(() => {
     : t('siteIdentity.menu.account.defaultLabel')
 })
 const accountIcon = computed(() =>
-  isLoggedIn.value ? 'mdi-account-circle' : 'mdi-navigation-private'
+  isLoggedIn.value ? 'mdi-account-circle' : 'mdi-login'
 )
 
 const accountRoles = computed(() =>

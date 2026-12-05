@@ -1,91 +1,69 @@
 <template>
-  <div class="releases-page">
-    <PageHeader
-      :eyebrow="t('releases.hero.eyebrow')"
-      :title="t('releases.hero.title')"
-      background="image"
-      background-image-asset-key="releasesBackground"
-      layout="2-columns"
-      container="fluid"
-      show-media
-      media-type="card"
-      :hero-card="educationCard"
-    >
-      <template #subtitle>
-        <p class="page-header__subtitle">
-          {{ t('releases.hero.subtitle') }}
-        </p>
-        <LatestReleaseBadge
-          class="releases-page__latest-chip"
-          :scroll-target="faqAnchor"
-        />
-      </template>
-    </PageHeader>
+  <v-container class="releases-page">
+    <header class="releases-page__header">
+      <h1 class="releases-page__title">{{ t('releases.title') }}</h1>
+      <p class="releases-page__subtitle">{{ t('releases.subtitle') }}</p>
+    </header>
 
-    <v-container class="releases-page__content">
-      <div :id="faqAnchorId" class="releases-page__anchor" aria-hidden="true" />
-      <h2 class="releases-page__section-title">
-        {{ t('releases.faq.title') }}
-      </h2>
-      <p class="releases-page__section-subtitle">
-        {{ t('releases.faq.subtitle') }}
-      </p>
-      <ReleaseAccordion
-        :releases="releases"
-        :loading="pending"
-        :error="error"
-        @retry="refresh"
-      />
-    </v-container>
-  </div>
+    <v-alert
+      v-if="error"
+      type="error"
+      variant="tonal"
+      border="start"
+      class="mb-4"
+      role="alert"
+    >
+      <div class="d-flex align-center ga-2">
+        <span>{{ t('releases.errors.loadFailed') }}</span>
+        <v-btn size="small" variant="tonal" color="primary" @click="refresh()">
+          {{ t('common.actions.retry') }}
+        </v-btn>
+      </div>
+    </v-alert>
+
+    <v-row>
+      <v-col cols="12" md="8">
+        <ReleaseLatestCard v-if="latestRelease" :release="latestRelease" />
+        <v-alert
+          v-else-if="!error"
+          type="info"
+          variant="tonal"
+          border="start"
+          role="status"
+        >
+          {{ t('releases.empty') }}
+        </v-alert>
+      </v-col>
+      <v-col cols="12" md="4">
+        <ReleaseDeliverySteps class="releases-page__delivery" />
+      </v-col>
+    </v-row>
+
+    <ReleaseTimeline
+      v-if="previousReleases.length"
+      :releases="previousReleases"
+    />
+  </v-container>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import LatestReleaseBadge from '~/components/domains/releases/LatestReleaseBadge.vue'
-import PageHeader from '~/components/shared/header/PageHeader.vue'
-import ReleaseAccordion from '~/components/domains/releases/ReleaseAccordion.vue'
+import ReleaseDeliverySteps from '~/components/domains/releases/ReleaseDeliverySteps.vue'
+import ReleaseLatestCard from '~/components/domains/releases/ReleaseLatestCard.vue'
+import ReleaseTimeline from '~/components/domains/releases/ReleaseTimeline.vue'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 definePageMeta({
   name: 'releases',
-  ssr: false,
 })
 
 const { t, locale } = useI18n()
 const requestURL = useRequestURL()
 
-const faqAnchorId = 'releases-faq'
-const faqAnchor = `#${faqAnchorId}`
+const { releases, error, refresh, latestRelease } = await useReleaseNotes()
 
-const { releases, pending, error, refresh, latestRelease } =
-  await useReleaseNotes()
-
-const releasesCount = computed(() => releases.value.length)
-const latestReleaseName = computed(
-  () => latestRelease.value?.name ?? t('releases.empty')
-)
-
-const educationCard = computed(() => ({
-  icon: 'mdi-text-box-multiple-outline',
-  title: String(t('releases.summary.title')),
-  bodyHtml: String(t('releases.summary.body')),
-  items: [
-    {
-      icon: 'mdi-rocket-launch',
-      text: String(
-        t('releases.summary.latestItem', { name: latestReleaseName.value })
-      ),
-    },
-    {
-      icon: 'mdi-format-list-bulleted-square',
-      text: String(
-        t('releases.summary.countItem', { count: releasesCount.value })
-      ),
-    },
-  ],
-}))
+const previousReleases = computed(() => releases.value.slice(1))
 
 const canonicalUrl = computed(() =>
   new URL(
@@ -115,26 +93,21 @@ useHead(() => ({
 
 <style scoped lang="sass">
 .releases-page
-  display: flex
-  flex-direction: column
-  gap: 32px
+  max-width: 1180px
+  padding-top: 48px
+  padding-bottom: 64px
 
-.releases-page__content
-  padding-bottom: 56px
+.releases-page__title
+  margin: 0
+  font-size: clamp(1.625rem, 4vw, 2.25rem)
+  letter-spacing: -0.02em
 
-.releases-page__anchor
-  position: relative
-  top: -80px
-  height: 1px
+.releases-page__subtitle
+  margin: 4px 0 24px
+  color: rgb(var(--v-theme-text-neutral-secondary))
 
-.releases-page__section-title
-  margin-bottom: 8px
-
-.releases-page__section-subtitle
-  margin-top: 0
-  margin-bottom: 24px
-  color: rgba(var(--v-theme-on-surface), 0.72)
-
-.releases-page__latest-chip
-  margin-top: 4px
+@media (min-width: 960px)
+  .releases-page__delivery
+    position: sticky
+    top: 80px
 </style>
