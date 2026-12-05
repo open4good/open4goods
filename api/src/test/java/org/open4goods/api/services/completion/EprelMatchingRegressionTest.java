@@ -229,7 +229,8 @@ class EprelMatchingRegressionTest {
 
 	/**
 	 * D1 cases of the GOU-3271 annex (brand rejected although the record is found, GOU-3280): an equivalent brand
-	 * gives the right record on an equal model; a record that only contains the model stays rejected.
+	 * gives the right record on an equal model, or equal once its product code is removed (GOU-3639); a record that
+	 * only contains the model stays rejected.
 	 */
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("brandEquivalenceCases")
@@ -348,7 +349,8 @@ class EprelMatchingRegressionTest {
 			p -> p.setSameBrandNumericModel(false),
 			p -> p.setEmbeddedReferenceModel(false),
 			p -> p.setReferenceSuffixes(false),
-			p -> p.setMarketSuffixPreference(false));
+			p -> p.setMarketSuffixPreference(false),
+			p -> p.setProductCodeSuffixes(false));
 
 	private static EprelMatchingProperties properties(Consumer<EprelMatchingProperties> customizer) {
 		EprelMatchingProperties properties = new EprelMatchingProperties();
@@ -437,6 +439,16 @@ class EprelMatchingRegressionTest {
 			return inGroups(eprelCategories)
 					.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).startsWith(prefix))
 					.toList();
+		}
+
+		@Override
+		public List<EprelProduct> searchBySpaceInsensitiveModelWithCode(List<String> models,
+				Collection<String> eprelCategories) {
+			return models.stream().map(model -> EprelSearchService.spaceInsensitiveRegex(model, true))
+					.filter(Objects::nonNull)
+					.flatMap(regex -> inGroups(eprelCategories)
+							.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).matches(regex)))
+					.distinct().toList();
 		}
 
 		@Override

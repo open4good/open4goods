@@ -154,6 +154,9 @@ eprel-matching:
   reference-suffixes: true
   # Among records of one model that differ by a listed EPREL suffix, the one listed first (-FR) wins.
   market-suffix-preference: true
+  # The product codes of the closed list (AEG/Electrolux PNC, Whirlpool 12NC) are removed in the same fallback, which
+  # also searches the model followed by a code; equal once its code removed, an equivalent brand is accepted (GOU-3639).
+  product-code-suffixes: true
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
 # Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.

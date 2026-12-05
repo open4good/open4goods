@@ -665,7 +665,9 @@ connues du produit dans la fiche, ex æquo sans partie identique rejeté, unité
 dans `split-system-groups`), GOU-3281 (référence numérique d'au moins 5 chiffres à marque identique, modèle EPREL
 contenu dans `A01_EU01_117901`) et GOU-3282 (suffixes de couleur, de marché ou de finition retirés selon la liste
 fermée `brand-reference-suffixes`, fournisseur nommant la marque catalogue en mots entiers sans groupe, ex æquo de
-plusieurs modèles rejetés, jamais après un rejet pour ambiguïté, `-FR` préféré) ont chacune leur interrupteur sous
+plusieurs modèles rejetés, jamais après un rejet pour ambiguïté, `-FR` préféré), GOU-3639 (code produit PNC AEG ou
+Electrolux, 12NC Whirlpool, retiré des deux côtés par la liste `product-codes` de la même table, modèle suivi d'un
+code cherché par regexp, marque équivalente acceptée sur modèle égal sans code) ont chacune leur interrupteur sous
 `eprel-matching` (ADR 0001). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).

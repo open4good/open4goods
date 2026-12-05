@@ -68,10 +68,12 @@ class EprelMatchingPropertiesBindingTest {
                   embedded-reference-model: false
                   reference-suffixes: false
                   market-suffix-preference: false
+                  product-code-suffixes: false
                   brand-reference-suffixes:
                     - brands: [De Dietrich]
                       catalogue: ["[- ]?BLANC"]
                       eprel: ["-FR", "-IT"]
+                      product-codes: ['\\s9\\d{8}']
                 """)) {
             EprelMatchingProperties matching = context.getBean(ApiProperties.class).getEprelMatching();
             assertThat(matching.isShortWordEvidenceGuard()).isFalse();
@@ -85,10 +87,12 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isEmbeddedReferenceModel()).isFalse();
             assertThat(matching.isReferenceSuffixes()).isFalse();
             assertThat(matching.isMarketSuffixPreference()).isFalse();
+            assertThat(matching.isProductCodeSuffixes()).isFalse();
             assertThat(matching.getBrandReferenceSuffixes()).singleElement().satisfies(entry -> {
                 assertThat(entry.getBrands()).containsExactly("De Dietrich");
                 assertThat(entry.getCatalogue()).containsExactly("[- ]?BLANC");
                 assertThat(entry.getEprel()).containsExactly("-FR", "-IT");
+                assertThat(entry.getProductCodes()).containsExactly("\\s9\\d{8}");
             });
         }
     }

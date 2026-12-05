@@ -178,7 +178,44 @@ contains). `EprelMatchingRegressionTest` replays the 70 controlled matches: no c
 Sharp `ES-NFA714BWNNA` (washing-machine #7) moves from the Italian record 2389781 to the French record 2335761. That
 replay freezes the search results: it does not cover a change of search tier.
 
-Left to the next parts of the lever: PNC/12NC (Whirlpool `TW 621 SILENCE FR 859991737740`, AEG `L6TB62K 913123504`),
-`.` and parentheses as separators, and EPREL suffixes that no tier finds (Teka `RVU 10020 GBK `, Sharp
+Left to the next parts of the lever: PNC/12NC (done by GOU-3639, below), `.` and parentheses as separators, and EPREL suffixes that no tier finds (Teka `RVU 10020 GBK `, Sharp
 `QW-NI15I47D34X-FR`, Comfee `CFE12EW80/W-FR`). Indexing the parts of a split separately is a mapping change, left to
 the CTO.
+
+## Amendment (GOU-3639, 05/12/2026): manufacturer product codes
+
+Lever 2, second part. AEG and Electrolux register their models with the PNC after a space (`L6TB62K 913123504`),
+Whirlpool with the 12NC (`TW 621 SILENCE FR 859991737740`); some catalogues copy it (`L7TER652C 913123814`). The
+closed list `brand-reference-suffixes` gains a `product-codes` list per brand, forms read on `eprel-products`
+(05/12/2026, samples of the AEG, Electrolux and Whirlpool models):
+
+| Brands | Product code |
+|--------|--------------|
+| AEG, Electrolux | PNC, a space then 9 digits from `91` to `94` (`\s9[1-4]\d{7}`) |
+| Whirlpool | 12NC, a space then `859` and 9 digits (`\s859\d{9}`) |
+
+Switch `eprel-matching.product-code-suffixes` (default `true`). The codes are removed in the fallback of
+`reference-suffixes`, on both sides, after the colour or market suffixes of the brand; the fallback runs when either
+switch is on, and each switch only governs its own suffixes. Three additions:
+
+- **Search.** Still without match, for a brand with product codes, `EprelSearchService
+  .searchBySpaceInsensitiveModelWithCode` runs the regular expression of the space-insensitive tier followed by a
+  separator and digits (`t[-_/ ]*w...r[-_/ ]+[0-9]+`): no other tier finds `TW 621 SILENCE FR 859991737740` for
+  `TW621SILENCEFR`. The code must then be one of the brand.
+- **Brand.** A code is no part of the model: a record equal to a product reference once its code is removed has an
+  equal model. An equivalent brand (GOU-3280: alias, group, placeholder) is so accepted, under
+  `brand-equivalence-on-equal-model` too: ELECTROLUX `L6TB62K` gets AEG `L6TB62K 913123504`. The colour and market
+  suffixes keep the strict brand of GOU-3282.
+- **Ties.** One code registered under two regulations (`washingmachines` 44736 and `washingmachines2019` 225595)
+  is one product: model cores are counted within the EPREL group of the selected record. Several codes of one model
+  (`L6TBD624G 913123629`, `913123647`, `913143616`) stay rejected.
+
+The product model is not replaced. The search signature gains the catalogue references without code; Whirlpool and
+AEG products without a catalogue code keep theirs and reach the rule at their next search after a miss.
+
+`EprelReferenceSuffixMatchingTest` freezes Whirlpool `TW621SILENCEFR` (2640635) and `TW621CSENSEWASHFR` (2581621),
+ELECTROLUX `L6TB62K` (225595) and `L7TER652C` (41392), the `L6TBD624G` rejection, an unrelated brand, and a 9-digit
+block of a brand without codes, purely numeric references and `A01_EU01_117901` left unchanged.
+`EprelProductCodeSearchIT` replays the search and two matches on Elasticsearch 9.5.1. In `EprelMatchingRegressionTest`
+the 70 controlled matches do not change; two brand-equivalence cases now get their AEG record, `L6TB62K` (225595) and
+`FFB33607ZW 911514194` (1507332, whose PNC is an alternate model of the product).

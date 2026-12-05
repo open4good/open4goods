@@ -103,6 +103,15 @@ public class EprelMatchingProperties {
 	private boolean marketSuffixPreference = true;
 
 	/**
+	 * When true, the {@link BrandReferenceSuffixes#getProductCodes() product codes} of the closed list are removed
+	 * as suffixes in the fallback of {@link #referenceSuffixes} (GOU-3639): EPREL {@code TW 621 SILENCE FR
+	 * 859991737740} (Whirlpool 12NC) is found for {@code TW621SILENCEFR}, {@code L6TB62K 913123504} (AEG PNC) for
+	 * {@code L6TB62K}. A code is no part of the model: a record equal to a product reference once it is removed may
+	 * be of an equivalent brand ({@link #brandEquivalenceOnEqualModel}).
+	 */
+	private boolean productCodeSuffixes = true;
+
+	/**
 	 * Closed list of reference suffixes per brand, read by {@link #referenceSuffixes} and
 	 * {@link #marketSuffixPreference}. Sources: GOU-3271 annex {@code analyse-echantillons} and GOU-3413 (02/12).
 	 * Setting the list in {@code application.yml} replaces these defaults entirely.
@@ -122,7 +131,12 @@ public class EprelMatchingProperties {
 			// WPGBI 7473-20 (index) for WPgbi 7473_994866651 (article number).
 			new BrandReferenceSuffixes(List.of("Liebherr"), List.of("-2\\d"), List.of("_\\d{8,10}")),
 			// KWT 6722 IGS-1 OBSW (finish) for KWT 6722 iGS-1.
-			new BrandReferenceSuffixes(List.of("Miele"), List.of("[- ]?OBSW"), List.of())));
+			new BrandReferenceSuffixes(List.of("Miele"), List.of("[- ]?OBSW"), List.of()),
+			// L6TB62K 913123504, ABB660F1AS 922691688: PNC of 9 digits from 91 to 94 (eprel-products, 05/12).
+			new BrandReferenceSuffixes(List.of("AEG", "Electrolux"), List.of(), List.of(),
+					List.of("\\s9[1-4]\\d{7}")),
+			// TW 621 SILENCE FR 859991737740, TW621DSFCPL 859991738710: 12NC (eprel-products, 05/12).
+			new BrandReferenceSuffixes(List.of("Whirlpool"), List.of(), List.of(), List.of("\\s859\\d{9}"))));
 
 	public boolean isShortWordEvidenceGuard() {
 		return shortWordEvidenceGuard;
@@ -220,6 +234,14 @@ public class EprelMatchingProperties {
 		this.marketSuffixPreference = marketSuffixPreference;
 	}
 
+	public boolean isProductCodeSuffixes() {
+		return productCodeSuffixes;
+	}
+
+	public void setProductCodeSuffixes(boolean productCodeSuffixes) {
+		this.productCodeSuffixes = productCodeSuffixes;
+	}
+
 	public List<BrandReferenceSuffixes> getBrandReferenceSuffixes() {
 		return brandReferenceSuffixes;
 	}
@@ -243,13 +265,25 @@ public class EprelMatchingProperties {
 		/** Suffixes that EPREL appends to the model (market, article number), the preferred one first. */
 		private List<String> eprel = new ArrayList<>();
 
+		/**
+		 * Product codes of the manufacturer (PNC, 12NC) appended to the model on either side, read by
+		 * {@link EprelMatchingProperties#productCodeSuffixes}.
+		 */
+		private List<String> productCodes = new ArrayList<>();
+
 		public BrandReferenceSuffixes() {
 		}
 
 		public BrandReferenceSuffixes(List<String> brands, List<String> catalogue, List<String> eprel) {
+			this(brands, catalogue, eprel, List.of());
+		}
+
+		public BrandReferenceSuffixes(List<String> brands, List<String> catalogue, List<String> eprel,
+				List<String> productCodes) {
 			this.brands = new ArrayList<>(brands);
 			this.catalogue = validSuffixes(catalogue);
 			this.eprel = validSuffixes(eprel);
+			this.productCodes = validSuffixes(productCodes);
 		}
 
 		public List<String> getBrands() {
@@ -274,6 +308,14 @@ public class EprelMatchingProperties {
 
 		public void setEprel(List<String> eprel) {
 			this.eprel = validSuffixes(eprel);
+		}
+
+		public List<String> getProductCodes() {
+			return productCodes;
+		}
+
+		public void setProductCodes(List<String> productCodes) {
+			this.productCodes = validSuffixes(productCodes);
 		}
 
 		/**
