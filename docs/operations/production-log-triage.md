@@ -40,6 +40,11 @@ target for the service). With less than 1.5 × `-Xmx` free on that disk, the
 JVM starts without a heap dump on OOM and its log carries a `WARNING`. A
 dump holds the application's secrets: it never leaves the machine.
 
+front-api restarted after an `OutOfMemoryError`: read the byte budget of its
+caches before and after (`cache.weighted.size`, `cache.max.weight`,
+`cache.oversized.rejections`) with the
+[front-api cache metrics runbook](front-api-cache-metrics.md).
+
 ## Source and retention policy
 
 - The canonical brand-company dataset is
