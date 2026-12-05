@@ -8,7 +8,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.constants.CacheConstants;
@@ -228,11 +227,10 @@ public class CategoriesController {
             return ResponseEntity.notFound().build();
         }
 
-        CompletableFuture<List<ProductDto>> topNewFuture = CompletableFuture.supplyAsync(
-                () -> resolveTopProducts(category, domainLanguage, CONDITION_NEW));
+        // Synchronous on purpose: a blocking Elasticsearch search must not hold a common pool worker
+        // (GOU-3631); the response is cached forever, so only the first call pays both searches.
+        List<ProductDto> topNewProducts = resolveTopProducts(category, domainLanguage, CONDITION_NEW);
         List<ProductDto> topOccasionProducts = resolveTopProducts(category, domainLanguage, CONDITION_OCCASION);
-
-        List<ProductDto> topNewProducts = topNewFuture.join();
 
         CategoryNavigationDto body = categoryMappingService.toCategoryNavigationDto(category, domainLanguage, true,
                 topNewProducts,

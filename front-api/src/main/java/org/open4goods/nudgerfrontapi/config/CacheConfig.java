@@ -4,6 +4,10 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Ticker;
 import com.github.benmanes.caffeine.cache.Weigher;
 
+import io.micrometer.core.instrument.FunctionCounter;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.binder.BaseUnits;
 import io.micrometer.core.instrument.binder.MeterBinder;
 import io.micrometer.core.instrument.binder.cache.CaffeineCacheMetrics;
 import org.open4goods.model.constants.CacheConstants;
@@ -27,9 +31,16 @@ import java.util.Arrays;
  * search result holding 100 enriched product DTOs) can be megabytes, so capping
  * by entry count gives no OOM guarantee. Each cache is therefore sized in bytes
  * via {@link CacheProperties}.</p>
+ *
+ * <p>Each cache refuses a value heavier than {@code 1/}{@value #MAX_ENTRY_FRACTION} of its budget
+ * ({@link BoundedCaffeineCache}) and exposes {@code cache.weighted.size}, {@code cache.max.weight}
+ * and {@code cache.oversized.rejections} next to the {@link CaffeineCacheMetrics} meters.</p>
  */
 @Configuration
 public class CacheConfig {
+
+    /** A cached value may weigh at most {@code maxBytes / MAX_ENTRY_FRACTION}. */
+    static final int MAX_ENTRY_FRACTION = 16;
 
     @Bean
     CacheManager cacheManager(@Autowired final Ticker ticker,
@@ -48,17 +59,29 @@ public class CacheConfig {
         return manager;
     }
 
+    /**
+     * Builds a byte-budgeted cache.
+     *
+     * <p>Caffeine applies the weight-based eviction in its maintenance task, by default scheduled on
+     * {@link java.util.concurrent.ForkJoinPool#commonPool()}. When blocking work holds every common
+     * pool worker, that task is delayed and inserted entries stay in the map, unaccounted, up to the
+     * write buffer size (128 &times; CPU count rounded to a power of two): with megabyte search pages
+     * this retained 5.8 GiB in production (GOU-3631). {@code executor(Runnable::run)} runs the
+     * maintenance on the writing thread, so the budget holds whatever the common pool does.</p>
+     */
     private CaffeineCache buildCache(final String name, final Ticker ticker, final long maxBytes,
                                      final Duration ttl, final Weigher<Object, Object> weigher) {
+        final BoundedCaffeineCache.GuardedWeigher guardedWeigher = new BoundedCaffeineCache.GuardedWeigher(weigher);
         final Caffeine<Object, Object> builder = Caffeine.newBuilder()
                 .recordStats()
                 .ticker(ticker)
+                .executor(Runnable::run)
                 .maximumWeight(maxBytes)
-                .weigher(weigher);
+                .weigher(guardedWeigher);
         if (ttl != null) {
             builder.expireAfterWrite(ttl);
         }
-        return new CaffeineCache(name, builder.build());
+        return new BoundedCaffeineCache(name, builder.build(), guardedWeigher, maxBytes / MAX_ENTRY_FRACTION);
     }
 
     @Bean
@@ -72,8 +95,34 @@ public class CacheConfig {
             final Cache cache = cacheManager.getCache(cacheName);
             if (cache instanceof CaffeineCache caffeineCache) {
                 CaffeineCacheMetrics.monitor(registry, caffeineCache.getNativeCache(), cacheName);
+                bindWeightMetrics(registry, caffeineCache, cacheName);
             }
         });
+    }
+
+    private static void bindWeightMetrics(final MeterRegistry registry, final CaffeineCache cache, final String cacheName) {
+        final com.github.benmanes.caffeine.cache.Cache<Object, Object> nativeCache = cache.getNativeCache();
+        if (nativeCache.policy().eviction().isEmpty()) {
+            return;
+        }
+        Gauge.builder("cache.weighted.size", nativeCache,
+                        c -> c.policy().eviction().map(e -> e.weightedSize().orElse(0L)).orElse(0L))
+                .tag("cache", cacheName)
+                .baseUnit(BaseUnits.BYTES)
+                .description("Bytes currently accounted by the cache weigher")
+                .register(registry);
+        Gauge.builder("cache.max.weight", nativeCache,
+                        c -> c.policy().eviction().map(e -> e.getMaximum()).orElse(0L))
+                .tag("cache", cacheName)
+                .baseUnit(BaseUnits.BYTES)
+                .description("Byte budget of the cache")
+                .register(registry);
+        if (cache instanceof BoundedCaffeineCache bounded) {
+            FunctionCounter.builder("cache.oversized.rejections", bounded, BoundedCaffeineCache::oversizedRejections)
+                    .tag("cache", cacheName)
+                    .description("Values not cached because they exceed a fraction of the cache budget")
+                    .register(registry);
+        }
     }
 
     @Bean
