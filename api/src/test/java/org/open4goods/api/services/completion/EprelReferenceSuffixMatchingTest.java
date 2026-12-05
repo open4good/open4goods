@@ -38,6 +38,9 @@ import ch.qos.logback.classic.Level;
  * 04/12/2026; the records marked synthetic give the siblings the analyses name without number. The search emulates
  * the tiers of {@link EprelSearchService#search(String, List, Collection)} on the lowercase keyword
  * {@code modelIdentifier}: exact term, regular expression with separators, prefix, best match and contains.
+ *
+ * <p>Product codes (GOU-3639): Whirlpool 2640635 and 2581621, AEG 41392, 44736, 225595, 44796, 304292, 298808 and
+ * 508060 are read from {@code eprel-products} on 05/12/2026, catalogue inputs from {@code products-moustik}.
  */
 class EprelReferenceSuffixMatchingTest {
 
@@ -64,7 +67,22 @@ class EprelReferenceSuffixMatchingTest {
 			// Synthetic: a model and its two longer siblings, as in the GOU-3278 titled-sibling cases.
 			record("900601", "DOOGEE", "Blade10", "smartphonestablets20231669", 900601L, 1L),
 			record("900602", "DOOGEE", "Blade10 Pro", "smartphonestablets20231669", 900602L, 2L),
-			record("900603", "DOOGEE", "Blade10 Ultra", "smartphonestablets20231669", 900603L, 3L));
+			record("900603", "DOOGEE", "Blade10 Ultra", "smartphonestablets20231669", 900603L, 3L),
+			record("2640635", "WHIRLPOOL", "TW 621 SILENCE FR 859991737740", "washingmachines2019", 2643080L, 5772556L),
+			record("2581621", "WHIRLPOOL", "TW 621C SENSE WASH FR 859991737750", "washingmachines2019", 2584075L,
+					5373108L),
+			record("41392", "AEG", "L7TER652C 913123814", "washingmachines", 41456L, 3352188L),
+			record("44736", "AEG", "L6TB62K 913123504", "washingmachines", 44800L, 3352269L),
+			record("225595", "AEG", "L6TB62K 913123504", "washingmachines2019", 225758L, 3353694L),
+			// Four PNC of one AEG model, three of them different: no product reference tells them apart.
+			record("44796", "AEG", "L6TBD624G 913123629", "washingmachines", 44860L, 3352280L),
+			record("304292", "AEG", "L6TBD624G 913123647", "washingmachines", 304475L, 3344942L),
+			record("298808", "AEG", "L6TBD624G 913123647", "washingmachines2019", 298991L, 3345510L),
+			record("508060", "AEG", "L6TBD624G 913143616", "washingmachines2019", 508550L, 5977563L),
+			// Synthetic: a 9-digit block after the model of a brand without product codes.
+			record("900701", "HISENSE", "WFQA8014EVJM 913123504", "washingmachines2019", 900701L, 1L));
+
+	private static final List<String> WASHING_MACHINES = List.of("washingmachines2019", "washingmachines");
 
 	@Test
 	void samsungColourAndRegionSuffixGivesTheDualSimRecord() {
@@ -218,6 +236,100 @@ class EprelReferenceSuffixMatchingTest {
 	}
 
 	@Test
+	void whirlpool12ncIsFoundAfterTheModel() {
+		Product silence = complete(product("3701693518625", "WHIRLPOOL", "TW621SILENCEFR"), WASHING_MACHINES,
+				matching(p -> {
+				}));
+		Product senseWash = complete(product("8003437070280", "WHIRLPOOL", "TW621CSENSEWASHFR"), WASHING_MACHINES,
+				matching(p -> {
+				}));
+
+		assertThat(silence.getExternalIds().getEprel()).isEqualTo("2640635");
+		assertThat(silence.model()).isEqualTo("TW621SILENCEFR");
+		assertThat(senseWash.getExternalIds().getEprel()).isEqualTo("2581621");
+	}
+
+	@Test
+	void aegPncGivesTheRecordOfTheElectroluxCatalogueBrand() {
+		// The prefix tier finds both registrations of L6TB62K 913123504; the 2019 label wins on its version.
+		Product product = complete(product("7332543594900", "ELECTROLUX", "L6TB62K"), WASHING_MACHINES,
+				matching(p -> {
+				}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("225595");
+		assertThat(product.model()).isEqualTo("L6TB62K");
+	}
+
+	@Test
+	void aegPncIsFoundForTheModelWithoutCode() {
+		Product product = complete(product("7332543606993", "ELECTROLUX", "L7TER652C"), WASHING_MACHINES,
+				matching(p -> {
+				}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("41392");
+	}
+
+	@Test
+	void severalProductCodesOfOneModelAreRejected() {
+		Product product = complete(product("7332543799961", "ELECTROLUX", "L6TBD624G"), WASHING_MACHINES,
+				matching(p -> {
+				}));
+
+		assertThat(product.getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void productCodeNeedsAnEquivalentBrandOrItsSwitch() {
+		Product product = product("7332543594900", "ELECTROLUX", "L6TB62K");
+
+		assertThat(complete(product, WASHING_MACHINES, matching(p -> p.setBrandEquivalenceOnEqualModel(false)))
+				.getExternalIds().getEprel()).isNull();
+		assertThat(complete(product("7332543594901", "CANDY", "L6TB62K"), WASHING_MACHINES, matching(p -> {
+		})).getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void everyProductCodeCaseStaysUnmatchedWithItsSwitchOff() {
+		EprelMatchingProperties off = matching(p -> p.setProductCodeSuffixes(false));
+
+		assertThat(Stream.of(
+				complete(product("3701693518625", "WHIRLPOOL", "TW621SILENCEFR"), WASHING_MACHINES, off),
+				complete(product("8003437070280", "WHIRLPOOL", "TW621CSENSEWASHFR"), WASHING_MACHINES, off),
+				complete(product("7332543594900", "ELECTROLUX", "L6TB62K"), WASHING_MACHINES, off),
+				complete(product("7332543606993", "ELECTROLUX", "L7TER652C"), WASHING_MACHINES, off)))
+				.allSatisfy(product -> assertThat(product.getExternalIds().getEprel()).as(product.model()).isNull());
+	}
+
+	@Test
+	void productCodeRuleAloneMatchesWithoutTheSuffixRule() {
+		Product product = complete(product("3701693518625", "WHIRLPOOL", "TW621SILENCEFR"), WASHING_MACHINES,
+				matching(p -> p.setReferenceSuffixes(false)));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2640635");
+	}
+
+	@Test
+	void numericBlockOfAnotherBrandChangesNothing() {
+		Product on = complete(product("6921727000000", "HISENSE", "WFQA8014EVJM"), WASHING_MACHINES, matching(p -> {
+		}));
+		Product off = complete(product("6921727000000", "HISENSE", "WFQA8014EVJM"), WASHING_MACHINES,
+				matching(p -> p.setProductCodeSuffixes(false)));
+		ReferenceSuffixTable table = new ReferenceSuffixTable(new EprelMatchingProperties().getBrandReferenceSuffixes());
+
+		assertThat(on.getExternalIds().getEprel()).isEqualTo(off.getExternalIds().getEprel());
+		assertThat(table.eprelModel("HISENSE", "WFQA8014EVJM 913123504")).isEmpty();
+		// GOU-3281 references: purely numeric, or the EPREL model embedded after a prefix.
+		assertThat(table.eprelModel("Cecotec", "A01_EU01_117901")).isEmpty();
+		assertThat(table.eprelModel("WHIRLPOOL", "859991737740")).isEmpty();
+		assertThat(table.catalogueReferences("WHIRLPOOL", List.of("859991737740", "01928"), true, true)).isEmpty();
+		assertThat(table.catalogueReferences("AEG", List.of("A01_EU01_117901", "L6TB62K913123504"), true, true))
+				.isEmpty();
+		assertThat(table.eprelModel("AEG", "L6TB62K 813123504")).isEmpty();
+		assertThat(table.catalogueReferences("ELECTROLUX", List.of("L7TER652C 913123814"), false, true))
+				.containsExactly("L7TER652C");
+	}
+
+	@Test
 	void suffixIsRemovedOnlyWhenAModelCodeRemains() {
 		ReferenceSuffixTable table = new ReferenceSuffixTable(new EprelMatchingProperties().getBrandReferenceSuffixes());
 
@@ -229,10 +341,11 @@ class EprelReferenceSuffixMatchingTest {
 				stripped -> assertThat(stripped.rank()).isEqualTo(1));
 		assertThat(table.eprelModel("TCL", "AX1")).isEmpty();
 		assertThat(table.eprelModel("Hisense", "85T8DX1")).isEmpty();
-		assertThat(table.catalogueReferences("SAMSUNG", List.of("SM-F966BZSBEUE", "SM F966BZSBEUE")))
+		assertThat(table.catalogueReferences("SAMSUNG", List.of("SM-F966BZSBEUE", "SM F966BZSBEUE"), true, false))
 				.containsExactly("SM-F966B");
-		assertThat(table.catalogueReferences("SAMSUNG", List.of("SM-F966BZSBEUE", "SM-F966B"))).isEmpty();
-		assertThat(table.catalogueReferences("SAMSUNG", List.of("SAMSUNG-SM-G556BZKDEEB-GALAXY"))).isEmpty();
+		assertThat(table.catalogueReferences("SAMSUNG", List.of("SM-F966BZSBEUE", "SM-F966B"), true, false)).isEmpty();
+		assertThat(table.catalogueReferences("SAMSUNG", List.of("SAMSUNG-SM-G556BZKDEEB-GALAXY"), true, false))
+				.isEmpty();
 	}
 
 	private static EprelProduct byNumber(String number) {
@@ -267,13 +380,22 @@ class EprelReferenceSuffixMatchingTest {
 	}
 
 	private static Product complete(Product product, String eprelGroup, EprelMatchingProperties matching) {
-		return complete(product, eprelGroup, matching, null);
+		return complete(product, List.of(eprelGroup), matching, null);
+	}
+
+	private static Product complete(Product product, List<String> eprelGroups, EprelMatchingProperties matching) {
+		return complete(product, eprelGroups, matching, null);
+	}
+
+	private static Product complete(Product product, String eprelGroup, EprelMatchingProperties matching,
+			List<EprelProduct> firstSearch) {
+		return complete(product, List.of(eprelGroup), matching, firstSearch);
 	}
 
 	/**
 	 * @param firstSearch records the first search returns, {@code null} to emulate the production tiers
 	 */
-	private static Product complete(Product product, String eprelGroup, EprelMatchingProperties matching,
+	private static Product complete(Product product, List<String> eprelGroups, EprelMatchingProperties matching,
 			List<EprelProduct> firstSearch) {
 		ApiProperties apiProperties = mock(ApiProperties.class);
 		when(apiProperties.logsFolder()).thenReturn(System.getProperty("java.io.tmpdir"));
@@ -285,7 +407,7 @@ class EprelReferenceSuffixMatchingTest {
 				mock(ProductRepository.class), apiProperties, new TieredEprelSearchService(firstSearch),
 				aggregationFacade);
 		VerticalConfig vertical = new VerticalConfig();
-		vertical.setEprelGroupNames(List.of(eprelGroup));
+		vertical.setEprelGroupNames(eprelGroups);
 
 		service.processProduct(vertical, product);
 		return product;
@@ -328,6 +450,19 @@ class EprelReferenceSuffixMatchingTest {
 				}
 			}
 			return new ArrayList<>();
+		}
+
+		@Override
+		public List<EprelProduct> searchBySpaceInsensitiveModelWithCode(List<String> models,
+				Collection<String> eprelCategories) {
+			return ProductModelCandidateHelper.sanitise(models, PROPERTIES.getExcludeIfSpaces(),
+					PROPERTIES.getMinAlnumLength()).stream()
+					.map(model -> EprelSearchService.spaceInsensitiveRegex(model, true))
+					.filter(Objects::nonNull)
+					.map(regex -> inGroups(eprelCategories)
+							.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).matches(regex)).toList())
+					.filter(results -> !results.isEmpty())
+					.findFirst().orElse(List.of());
 		}
 
 		@Override

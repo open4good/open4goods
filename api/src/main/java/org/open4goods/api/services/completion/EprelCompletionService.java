@@ -299,7 +299,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 			numericMatch = selected.isPresent();
 		}
 		boolean suffixMatch = false;
-		if (selected.isEmpty() && !rejectedAsAmbiguous && apiProperties.getEprelMatching().isReferenceSuffixes()) {
+		if (selected.isEmpty() && !rejectedAsAmbiguous && (apiProperties.getEprelMatching().isReferenceSuffixes()
+				|| apiProperties.getEprelMatching().isProductCodeSuffixes())) {
 			selected = selectSuffixlessReference(data, models, suffixlessModels, noResult ? List.of() : results,
 					vertical);
 			suffixMatch = selected.isPresent();
@@ -852,7 +853,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 
     /**
      * Returns the catalogue references of the product without the catalogue suffixes of its brand (GOU-3282):
-     * {@code SM-F966BZSBEUE} gives {@code SM-F966B}, {@code SBS7367-INOX} gives {@code SBS7367}.
+     * {@code SM-F966BZSBEUE} gives {@code SM-F966B}, {@code SBS7367-INOX} gives {@code SBS7367}; without its product
+     * code under {@code eprel-matching.product-code-suffixes} (GOU-3639): {@code L7TER652C 913123814} gives
+     * {@code L7TER652C}.
      *
      * @param product source product
      * @param models product model candidates
@@ -860,19 +863,21 @@ public class EprelCompletionService extends AbstractCompletionService {
      */
     private List<String> suffixlessModelCandidates(Product product, List<String> models)
     {
-        if (!apiProperties.getEprelMatching().isReferenceSuffixes() || product.isBrandOnlyFromEprel()
-                || StringUtils.isBlank(product.brand()))
+        EprelMatchingProperties matching = apiProperties.getEprelMatching();
+        if (product.isBrandOnlyFromEprel() || StringUtils.isBlank(product.brand()))
         {
             return List.of();
         }
-        return suffixTable().catalogueReferences(product.brand(), models);
+        return suffixTable().catalogueReferences(product.brand(), models, matching.isReferenceSuffixes(),
+                matching.isProductCodeSuffixes());
     }
 
     /**
      * Matches a product left without match once the suffixes of the closed list of its brand are removed
      * (GOU-3282). The records of the first search are read again first ({@code 85T8DX1}, {@code 85T8DXB} found by
      * prefix for {@code 85T8D}); without match, the references without catalogue suffix are searched
-     * ({@code SM-A576B} for {@code SM-A576BLBBEUB}).
+     * ({@code SM-A576B} for {@code SM-A576BLBBEUB}); still without match, for a brand with product codes, the models
+     * followed by a code ({@code TW 621 SILENCE FR 859991737740} for {@code TW621SILENCEFR}, GOU-3639).
      *
      * <p>A record is kept when its supplier names the catalogue brand ({@link #hasCompatibleBrand(String,
      * EprelProduct)}, whole words, no brand group), it names no other GTIN, it is not a split system, and it equals a
@@ -907,6 +912,14 @@ public class EprelCompletionService extends AbstractCompletionService {
             selected = selectSuffixlessEqual(product, brand, catalogue, suffixless, found == null ? List.of() : found,
                     vertical);
         }
+        if (selected.isEmpty() && apiProperties.getEprelMatching().isProductCodeSuffixes()
+                && suffixTable().hasProductCodes(brand))
+        {
+            List<EprelProduct> found = eprelSearchService.searchBySpaceInsensitiveModelWithCode(models,
+                    vertical.getEprelGroupNames());
+            selected = selectSuffixlessEqual(product, brand, catalogue, suffixless, found == null ? List.of() : found,
+                    vertical);
+        }
         return selected;
     }
 
@@ -923,9 +936,10 @@ public class EprelCompletionService extends AbstractCompletionService {
         List<EprelProduct> equal = results.stream()
                 .filter(Objects::nonNull)
                 .filter(candidate -> !isInSplitSystemGroup(candidate))
-                .filter(candidate -> hasCompatibleBrand(brand, candidate))
-                .filter(candidate -> !ReferenceMatcher.hasConflictingGtin(productGtin, candidate, view))
                 .filter(candidate -> isEqualWithoutSuffix(candidate, catalogue, suffixless))
+                .filter(candidate -> hasCompatibleBrand(brand, candidate)
+                        || isEquivalentWithoutProductCode(brand, candidate, catalogue, vertical))
+                .filter(candidate -> !ReferenceMatcher.hasConflictingGtin(productGtin, candidate, view))
                 .toList();
         if (equal.isEmpty())
         {
@@ -945,8 +959,11 @@ public class EprelCompletionService extends AbstractCompletionService {
         List<EprelProduct> tied = equal.stream().filter(candidate -> isSameSuffixTier(candidate, selected)).toList();
         long models = tied.stream().map(candidate -> ProductModelCandidateHelper.compactModel(
                 candidate.getModelIdentifier())).distinct().count();
-        long modelCores = tied.stream().map(EprelProduct::getProductModelCoreId).filter(Objects::nonNull).distinct()
-                .count();
+        // One product code registered under two regulations (washingmachines, washingmachines2019) is one product.
+        boolean productCode = eprelSuffix(selected).filter(ReferenceSuffixTable.Stripped::productCode).isPresent();
+        long modelCores = tied.stream()
+                .filter(candidate -> !productCode || Objects.equals(candidate.getProductGroup(), selected.getProductGroup()))
+                .map(EprelProduct::getProductModelCoreId).filter(Objects::nonNull).distinct().count();
         if (models > 1 || modelCores > 1)
         {
             logger.warn("Rejecting {} EPREL records {} for {}: several models or model cores share the suffix order",
@@ -964,13 +981,38 @@ public class EprelCompletionService extends AbstractCompletionService {
         {
             return true;
         }
-        Optional<ReferenceSuffixTable.Stripped> suffix = eprelSuffix(candidate);
+        // The colour or market suffixes belong to eprel-matching.reference-suffixes, the product codes to their switch.
+        Optional<ReferenceSuffixTable.Stripped> suffix = eprelSuffix(candidate)
+                .filter(stripped -> stripped.productCode() || apiProperties.getEprelMatching().isReferenceSuffixes());
         if (suffix.isEmpty())
         {
             return false;
         }
         String model = ProductModelCandidateHelper.compactModel(suffix.get().reference());
         return catalogue.contains(model) || suffixless.contains(model);
+    }
+
+    /**
+     * Accepts an EPREL supplier equivalent to the catalogue brand ({@link #isEquivalentBrand}) when the record equals
+     * a product reference once its product code is removed (GOU-3639): the code is no part of the model, so the
+     * model is equal, as in {@code eprel-matching.brand-equivalence-on-equal-model} (AEG {@code L6TB62K 913123504}
+     * for the ELECTROLUX {@code L6TB62K}).
+     */
+    private boolean isEquivalentWithoutProductCode(String brand, EprelProduct candidate, Set<String> catalogue,
+            VerticalConfig vertical)
+    {
+        Optional<ReferenceSuffixTable.Stripped> code = eprelSuffix(candidate)
+                .filter(ReferenceSuffixTable.Stripped::productCode);
+        if (code.isEmpty() || !apiProperties.getEprelMatching().isBrandEquivalenceOnEqualModel()
+                || !catalogue.contains(ProductModelCandidateHelper.compactModel(code.get().reference()))
+                || !isEquivalentBrand(brand, candidate.getSupplierOrTrademark(), vertical))
+        {
+            return false;
+        }
+        BRAND_EQUIVALENCE_LOGGER.info("EPREL supplier {} of {} accepted for brand {} on an equal model without product"
+                + " code, vertical {}", candidate.getSupplierOrTrademark(), candidate.getEprelRegistrationNumber(), brand,
+                vertical == null ? null : vertical.getId());
+        return true;
     }
 
     /** Whether two records rank the same in {@link #suffixPreference}, versions aside. */
@@ -1073,7 +1115,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 
     private Optional<ReferenceSuffixTable.Stripped> eprelSuffix(EprelProduct candidate)
     {
-        return suffixTable().eprelModel(candidate.getSupplierOrTrademark(), candidate.getModelIdentifier());
+        return suffixTable().eprelModel(candidate.getSupplierOrTrademark(), candidate.getModelIdentifier())
+                .filter(stripped -> !stripped.productCode() || apiProperties.getEprelMatching().isProductCodeSuffixes());
     }
 
     /** The compiled {@code eprel-matching.brand-reference-suffixes}, compiled again when the list is replaced. */

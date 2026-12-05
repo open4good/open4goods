@@ -46,3 +46,6 @@ records the strategy named in the annex returns (exact term, compact regexp, pre
 GOU-3422 adds 3 `wine-cooler` cases (picks 1 to 3, numbered in this file, not in the annex), one per brand group
 proven on 02/12/2026 in `products-moustik` and `eprel-products`: Linarie / LeCepage, Koenig / Les Petits Champs,
 Climadiff / Avintage.
+
+GOU-3639 revises 2 of these cases: ELECTROLUX `L6TB62K` (washing-machine #12, AEG `L6TB62K 913123504`, 225595) and
+`FFB33607ZW` (dishwasher #2, AEG `FFB33607ZW 911514194`, 1507332) equal the AEG record once its PNC is removed.
