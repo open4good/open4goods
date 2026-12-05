@@ -244,6 +244,14 @@ metriks:
       # No dedicated secret: reuses the TradeTracker feed credentials (API_TRADETRACKER_API_KEY, GOU-1381).
       customer-id: ${affiliation-config.tradetracker-customer-id:}
       passphrase: ${affiliation-config.tradetracker-api-key:}
+    materielnet:
+      # Post Affiliate Pro affiliate login of affiliation.materiel.net (GOU-3453): secrets
+      # API_METRIKS_MATERIELNET_LOGIN and API_METRIKS_MATERIELNET_PASSWORD, rendered in the api config
+      # tree. Off until they exist: without credentials an enabled network puts every Metriks total in
+      # error. Switched on by its own change once the login works in beta.
+      enabled: ${METRIKS_AFFILIATION_MATERIELNET_ENABLED:false}
+      login:
+      password:
 
 ###############################################
 # Open data export (GOU-2248): weekly generation of the GTIN and ISBN zips and manifests

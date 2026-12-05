@@ -109,6 +109,44 @@ class AffiliationCredentialsBindingTest {
     }
 
     /**
+     * Materiel.net stays out of the report until it is enabled, so that its missing login cannot put the totals in
+     * error (GOU-3453).
+     */
+    @Test
+    void materielNetIsNotRegisteredUntilEnabled() throws IOException {
+        try (ConfigurableApplicationContext context = start(Map.of(), "classpath:/application.yml")) {
+            assertThat(context.getBeansOfType(MaterielNetReportClient.class)).isEmpty();
+            assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
+                    .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).hasSize(4);
+        }
+    }
+
+    /** Enabled, it reads the login and password rendered in the api config tree. */
+    @Test
+    void materielNetEnabledReadsItsLogin() throws IOException {
+        try (ConfigurableApplicationContext context = start(Map.of("METRIKS_AFFILIATION_MATERIELNET_ENABLED", "true"),
+                "classpath:/application.yml", "--metriks.affiliation.materielnet.login=affiliate@example.com",
+                "--metriks.affiliation.materielnet.password=fake-materielnet-value")) {
+            MaterielNetReportClient client = context.getBean(MaterielNetReportClient.class);
+            assertThat(client).extracting("login", "password")
+                    .containsExactly("affiliate@example.com", "fake-materielnet-value");
+            assertThat(client.missingCredentials()).isEmpty();
+            assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
+                    .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).hasSize(5);
+        }
+    }
+
+    /** Enabled without its login, it is reported as a missing credential, never as zero. */
+    @Test
+    void materielNetEnabledWithoutLoginReportsTheMissingCredentials() throws IOException {
+        try (ConfigurableApplicationContext context = start(Map.of("METRIKS_AFFILIATION_MATERIELNET_ENABLED", "true"),
+                "classpath:/application.yml")) {
+            assertThat(context.getBean(MaterielNetReportClient.class).missingCredentials()).containsExactly(
+                    "metriks.affiliation.materielnet.login", "metriks.affiliation.materielnet.password");
+        }
+    }
+
+    /**
      * Starts a non-web Spring Boot application holding only the Metriks affiliation beans, with the given map as OS
      * environment and an empty configuration file.
      */
@@ -141,7 +179,7 @@ class AffiliationCredentialsBindingTest {
 
     @Configuration(proxyBeanMethods = false)
     @Import({ AwinReportClient.class, EffiliationReportClient.class, KwankoReportClient.class, TradeTrackerReportClient.class,
-            AffiliationMetriksService.class })
+            MaterielNetReportClient.class, AffiliationMetriksService.class })
     static class AffiliationConfig {
 
         /** Click reader without Elasticsearch: only the credential binding is under test. */

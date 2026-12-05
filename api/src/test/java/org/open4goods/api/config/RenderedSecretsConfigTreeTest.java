@@ -77,6 +77,11 @@ class RenderedSecretsConfigTreeTest {
             entry("affiliation-config.kwanko-token", binder -> api(binder).getAffiliationConfig().getKwankoToken()),
             entry("affiliation-config.tradetracker-api-key",
                     binder -> api(binder).getAffiliationConfig().getTradetrackerApiKey()),
+            // The Materiel.net affiliate login, read by MaterielNetReportClient through @Value (GOU-3453).
+            entry("metriks.affiliation.materielnet.login",
+                    binder -> binder.bind("metriks.affiliation.materielnet.login", String.class).orElse(null)),
+            entry("metriks.affiliation.materielnet.password",
+                    binder -> binder.bind("metriks.affiliation.materielnet.password", String.class).orElse(null)),
             entry("eprel.api-key", binder -> bind(binder, "eprel", EprelServiceProperties.class).getApiKey()),
             entry("icecat-feature-config.password", binder -> api(binder).getIcecatFeatureConfig().getPassword()),
             entry("spring.boot.admin.client.password",
