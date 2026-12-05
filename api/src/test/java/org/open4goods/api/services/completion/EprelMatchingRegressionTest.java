@@ -351,7 +351,7 @@ class EprelMatchingRegressionTest {
 			p -> p.setEmbeddedReferenceModel(false),
 			p -> p.setReferenceSuffixes(false),
 			p -> p.setMarketSuffixPreference(false),
-			p -> p.setProductCodeSuffixes(false)),
+			p -> p.setProductCodeSuffixes(false),
 			p -> p.setTitleReferences(false));
 
 	private static EprelMatchingProperties properties(Consumer<EprelMatchingProperties> customizer) {

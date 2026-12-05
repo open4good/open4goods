@@ -226,8 +226,9 @@ Lever 1 of the GOU-3271 analysis, the generalization of the Apple alias table. T
 screen size (`6.52HD`), a capacity (`GO/256`), an IP rating or a whole title, while the offer titles name the model
 registered in EPREL: "OUKITEL G7 Téléphone Portable...", "Candy Idea FIDCP X625 LIT 70 L", "Trevi LTV 3207 SA1".
 
-Switch `eprel-matching.title-references` (default `true`): fallback after the usual selection, the numeric
-references and the suffixes, never after an ambiguity rejection. `TitleReferenceMatcher` reads the models the
+Switch `eprel-matching.title-references` (default `true`): last fallback, after the usual selection, the numeric
+references and the suffix fallback (colour and market suffixes, then the GOU-3639 product codes), never after an
+ambiguity rejection. `TitleReferenceMatcher` reads the models the
 catalogue brand registers in the EPREL groups of the vertical (supplier equal to the brand in compact form, no brand
 group), listed by `EprelSearchService.searchModelsBySupplier` and kept in memory for
 `title-reference-cache-hours` (12). A brand with more than `title-reference-brand-model-limit` records (9,999, the
@@ -258,7 +259,8 @@ Trevi `LTV 3207 SA1` 2025914, Bomann `KS 7257` 2199916) and the rejections: trun
 minority of titles (Daan Tech `Bob 3 couverts`, 3 of 7), sibling named by one title, short model without the brand,
 accessory titles, title taken for the model, brand over the limit. `EprelSupplierModelsIT` runs the brand query on a
 real Elasticsearch (case-insensitive supplier on a keyword with doc values only, reduced source, limit).
-`EprelMatchingRegressionTest` replays the 70 controlled matches with the switch: none changes.
+`EprelMatchingRegressionTest` replays the 70 controlled matches with every switch on, the GOU-3639 product codes
+included: none changes.
 
 Not covered, left to other levers: models registered with an article code (`ECV28-ca1 8009707` at Essentiel B,
 `990737 SBS 592 A X625C` at Valberg), descriptions in another language (`WINECOOLER XXL - Vinoteca refrigerada 70
