@@ -168,6 +168,79 @@ test.describe('with the MDC chain', () => {
   })
 })
 
+// GOU-3627: the window breakpoints squeezed the widget cards to ~120px in the article column.
+// The stub does not serve product cards, so the widgets are filled by an in-app navigation
+// (client fetch of /api/products/cards, answered here).
+const WIDGET_CARDS = {
+  products: {
+    data: [1, 2, 3].map(index => ({
+      gtin: 3000000000000 + index,
+      fullSlug: `/tv/300000000000${index}-televiseur-${index}`,
+      base: { vertical: 'tv', bestName: `Téléviseur 55 pouces ${index}` },
+      identity: { brand: 'MARQUE', model: `MODELE-${index}` },
+      scores: { scores: { ECOSCORE: { value: 14.5 } } },
+      offers: {
+        offersCount: 4,
+        bestNewOffer: {
+          price: 2399,
+          currency: 'EUR',
+          datasourceName: 'marchand-au-nom-long.fr',
+        },
+      },
+    })),
+  },
+}
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
+]) {
+  test(`keeps the widget cards readable in ${viewport.width}px, both chains`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize(viewport)
+    await page.route('**/api/products/cards', route =>
+      route.fulfill({ json: WIDGET_CARDS })
+    )
+    for (const origin of [baseURL!, MDC_URL]) {
+      await page.goto(`${origin}${WASHING_MACHINE}`)
+      await waitForHydration(page)
+      await page.evaluate(path => {
+        const root = document.querySelector('#__nuxt') as Element & {
+          __vue_app__: {
+            $nuxt: { $router: { push: (to: string) => unknown } }
+          }
+        }
+        return root.__vue_app__.$nuxt.$router.push(path)
+      }, TV_SIZE)
+      const widget = page
+        .locator('[data-test="article-product-widget"]')
+        .first()
+      await expect(widget.locator('.product-card')).toHaveCount(3)
+
+      const columns = await widget
+        .locator('.category-product-card-col')
+        .evaluateAll(cols =>
+          // Layout boxes: the entrance animation moves and scales the cards for a moment.
+          cols.map(col => {
+            const { offsetTop: top, offsetWidth: width } = col as HTMLElement
+            return { top, width }
+          })
+        )
+      for (const { width } of columns) {
+        expect(width, `${origin} card width`).toBeGreaterThanOrEqual(240)
+      }
+      const perRow = Math.max(
+        ...columns.map(
+          ({ top }) => columns.filter(column => column.top === top).length
+        )
+      )
+      expect(perRow, `${origin} cards per row`).toBeLessThanOrEqual(2)
+    }
+  })
+}
+
 test.describe('without JavaScript, both chains', () => {
   test.use({ javaScriptEnabled: false })
 

@@ -223,6 +223,10 @@ overridden), and a "Voir tout" link to the sub-category page is rendered. An
 unknown sub-category (or one missing from the vertical) renders nothing and logs
 a `console.warn` server-side. Without `subcategory` nothing changes.
 
+Columns follow the width of the grid, not of the window (`CategoryProductCardGrid`
+`layout="container"`, GOU-3627): one card per row below 504px, two from 504px,
+three from 900px, so a card stays at least 240px wide in an article column.
+
 When no sub-category has that id, `subcategory` may also be the id of a vertical
 subset (`subsets` of the category, e.g. `capacity_small`): the grid applies the
 subset `criterias` and "Voir tout" opens the category page with that subset
