@@ -51,7 +51,7 @@
         role="status"
       >
         <v-icon
-          icon="mdi-emoticon-thought"
+          icon="mdi-lightbulb-on-outline"
           size="36"
           color="primary"
           class="mb-2"

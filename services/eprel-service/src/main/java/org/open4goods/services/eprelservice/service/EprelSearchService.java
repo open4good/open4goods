@@ -202,6 +202,103 @@ public class EprelSearchService
     }
 
     /**
+     * Finds the records whose model identifier is a model candidate written with other separators (GOU-3640): with
+     * {@code dotAndParentheses}, a dot or parentheses separate too ({@code BTW P D61253 (FR)} for
+     * {@code BTWPD61253FR}, {@code KG 320.3} for {@code KG320-3}); with {@code trailingSuffix}, a separated block of
+     * letters or digits must follow the model ({@code QW-NI15I47D34X-FR} for {@code QWNI15I47D34X},
+     * {@code RVU 10020 GBK } for {@code RVU10020}). The caller checks that the block is an EPREL suffix of the brand.
+     * Candidates are sanitised as by {@link #search(String, List, Collection)}.
+     *
+     * @param models            model candidates, in priority order
+     * @param eprelCategories   EPREL product-group names to restrict the search
+     * @param dotAndParentheses whether a dot or parentheses separate too
+     * @param trailingSuffix    whether a separated block must follow the model
+     * @return the records of the first candidate that gives some, or an empty list
+     */
+    public List<EprelProduct> searchBySeparatorInsensitiveModel(List<String> models, Collection<String> eprelCategories,
+            boolean dotAndParentheses, boolean trailingSuffix)
+    {
+        for (String model : sanitiseModelCandidates(models))
+        {
+            String regex = separatorInsensitiveRegex(model, dotAndParentheses, trailingSuffix);
+            if (regex == null)
+            {
+                continue;
+            }
+            List<EprelProduct> results = searchByModelRegexp(regex, eprelCategories);
+            if (!results.isEmpty())
+            {
+                LOGGER.info("Found {} result by model with other separators or a suffix : {}", results.size(), model);
+                return results;
+            }
+        }
+        return List.of();
+    }
+
+    /**
+     * Finds the records whose lowercase model identifier matches a regular expression.
+     *
+     * @param regex           Lucene regular expression on the whole {@code modelIdentifier} keyword
+     * @param eprelCategories EPREL product-group names to restrict the search
+     * @return matching products
+     */
+    public List<EprelProduct> searchByModelRegexp(String regex, Collection<String> eprelCategories)
+    {
+        return execute(Query.of(q -> q.regexp(r -> r.field("modelIdentifier").value(regex))), eprelCategories);
+    }
+
+    /**
+     * Regular expression of {@link #searchBySeparatorInsensitiveModel}. A dot between two digits is a decimal point
+     * ({@code 24.5}) unless the reference separates them too: {@code KG320-3} matches {@code KG 320.3}, {@code XG245F}
+     * does not match {@code XG 24.5F}. Trailing spaces and, with {@code dotAndParentheses}, a closing parenthesis are
+     * accepted ({@code RVU 10020 GBK }).
+     *
+     * @param model             model candidate
+     * @param dotAndParentheses whether a dot or parentheses separate too
+     * @param trailingSuffix    whether a separated block of letters or digits must follow the model
+     * @return the expression, or {@code null} for a model shorter than 4 characters or without letter nor digit
+     */
+    public static String separatorInsensitiveRegex(String model, boolean dotAndParentheses, boolean trailingSuffix)
+    {
+        String normalized = model == null ? "" : model.trim().toLowerCase(Locale.ROOT);
+        if (normalized.length() < 4)
+        {
+            return null;
+        }
+        String separators = dotAndParentheses ? "[-_/ \\.\\(\\)]" : "[-_/ ]";
+        StringBuilder regex = new StringBuilder();
+        char previous = 0;
+        boolean separated = false;
+        for (int i = 0; i < normalized.length(); i++)
+        {
+            char c = normalized.charAt(i);
+            if (!Character.isLetterOrDigit(c))
+            {
+                separated = true;
+                continue;
+            }
+            if (regex.length() > 0)
+            {
+                boolean decimal = dotAndParentheses && !separated && Character.isDigit(previous)
+                        && Character.isDigit(c);
+                regex.append(decimal ? "[-_/ \\(\\)]*" : separators + "*");
+            }
+            regex.append(c);
+            previous = c;
+            separated = false;
+        }
+        if (regex.length() == 0)
+        {
+            return null;
+        }
+        if (trailingSuffix)
+        {
+            regex.append(separators).append("+[a-z0-9]+");
+        }
+        return regex.append(dotAndParentheses ? "[ \\)]*" : " *").toString();
+    }
+
+    /**
      * Regular expression matching the lowercase {@code modelIdentifier} keyword: the letters and digits of the model,
      * any separators between them, then, with {@code trailingCode}, a separator and a block of digits.
      *

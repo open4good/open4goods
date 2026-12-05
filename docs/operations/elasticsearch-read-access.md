@@ -13,8 +13,9 @@ it holds: check the account first. Accounts and roles:
 | `ops_readonly` on `nudger-beta` | Ops | beta | same command, on `nudger-beta` |
 
 Each api writes to the cluster of its own host: the beta api to the beta cluster, the prod
-api to the prod cluster. `agents_readonly` exists on prod only, by design (D160): the
-infra secrets workflow refuses `es-agents-readonly` on beta.
+api to the prod cluster. `agents_readonly` exists on prod only (D160). Since D181 the infra
+secrets workflow accepts `es-agents-readonly` on beta too, but it has not been applied there
+yet: see below.
 
 ## Which access for which check
 
@@ -30,8 +31,13 @@ Quick check of the cluster read: the TV count of `products-moustik` differs betw
 
 ## A beta connector for the agents
 
-There is none. Adding one needs: an `es-agents-readonly` target allowed on beta (PR on
-open4goods, workflow `infraSecrets.yml` and `infra-secrets-remote.sh`), its secret in the
-`beta` GitHub Environment (Access), a second read-only service on 1box pointing at the
-beta cluster (PR on open4good/fleet) and a new Paperclip connection (Goulven). Each step is
-a credential campaign: see the `credential-rotation` skill.
+There is none in service yet. Decided by D181 (open4good/paperclip#526, plan of GOU-3638):
+
+- Done: the `es-agents-readonly` target is allowed on beta (GOU-3649, `infraSecrets.yml`
+  and `infra-secrets-remote.sh`), with the same role as prod.
+- To do: the beta value of `INFRA_ES_AGENTS_READONLY_PASSWORD` in the `beta` GitHub
+  Environment (Access) and the apply on beta (Ops), in one `credential-rotation` campaign;
+  the beta target of the read-only service of 1box (paperclip); the network path from 1box
+  to the beta cluster (fleet).
+
+Until then, a beta read goes through Ops (`ops_readonly` on `nudger-beta`).

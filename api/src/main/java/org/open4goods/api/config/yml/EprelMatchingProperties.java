@@ -8,9 +8,10 @@ import java.util.regex.PatternSyntaxException;
 import org.open4goods.services.eprelservice.service.EprelSearchService;
 
 /**
- * Switches of the EPREL matching rules of {@code EprelCompletionService} (GOU-3278 to GOU-3283), bound under
- * {@code eprel-matching} in {@code application.yml}. Each precision rule can be turned off without a revert; the
- * regression set of 70 controlled matches ({@code EprelMatchingRegressionTest}) is replayed with each switch.
+ * Switches of the EPREL matching rules of {@code EprelCompletionService} (GOU-3278 to GOU-3283, GOU-3639,
+ * GOU-3640), bound under {@code eprel-matching} in {@code application.yml}. Each precision rule can be turned off
+ * without a revert; the regression set of 70 controlled matches ({@code EprelMatchingRegressionTest}) is replayed
+ * with each switch.
  */
 public class EprelMatchingProperties {
 
@@ -114,6 +115,22 @@ public class EprelMatchingProperties {
 	private boolean productCodeSuffixes = true;
 
 	/**
+	 * When true, a product left without match is searched again with a dot and parentheses as separators too
+	 * (GOU-3640): INDESIT {@code BTWPD61253FR} finds {@code BTW P D61253 (FR)}, the Bomann {@code KG320-3} without
+	 * colour finds {@code KG 320.3}. A dot between two digits needs a separator of the reference at the same place
+	 * ({@code XG245F} does not find {@code XG 24.5F}).
+	 */
+	private boolean dotAndParenthesisSeparators = true;
+
+	/**
+	 * When true, a product of a brand with EPREL suffixes in the {@link #brandReferenceSuffixes closed list}, left
+	 * without match, is searched again as its model followed by a separated block (GOU-3640): Sharp
+	 * {@code QWNI15I47D34X} finds {@code QW-NI15I47D34X-FR}, Teka {@code RVU10020} finds {@code RVU 10020 GBK }. The
+	 * block must be an EPREL suffix of the brand, under the rules of {@link #referenceSuffixes}.
+	 */
+	private boolean suffixedRecordSearch = true;
+
+	/**
 	 * When true, a product left without match is matched to the EPREL model of its brand that the offer titles name
 	 * (GOU-3283): {@code G7} in "OUKITEL G7 Téléphone Portable…", {@code FIDCP X625 LIT} in "Candy Idea FIDCP X625 LIT
 	 * 70 L". The model must be the only model of the brand named, by a strict majority of the titles or by a long
@@ -152,6 +169,10 @@ public class EprelMatchingProperties {
 			// QW-NI15I47D34X-FR, ES-NFA714BWNNA-IT: the French market first.
 			new BrandReferenceSuffixes(List.of("Sharp"), List.of(),
 					List.of("-FR", "-(?:BE|DE|EE|ES|IT|NL|PL|PT|UK)")),
+			// CFE12EW80/W-FR, CFE12EW80/W-UK (eprel-products, 05/12).
+			new BrandReferenceSuffixes(List.of("Comfee"), List.of(), List.of("-FR", "-UK")),
+			// RVU 10020 GBK (glass black) for RVU10020 (eprel-products, 05/12).
+			new BrandReferenceSuffixes(List.of("Teka"), List.of(), List.of("GBK")),
 			// WPGBI 7473-20 (index) for WPgbi 7473_994866651 (article number).
 			new BrandReferenceSuffixes(List.of("Liebherr"), List.of("-2\\d"), List.of("_\\d{8,10}")),
 			// KWT 6722 IGS-1 OBSW (finish) for KWT 6722 iGS-1.
@@ -300,6 +321,22 @@ public class EprelMatchingProperties {
 
 	public void setProductCodeSuffixes(boolean productCodeSuffixes) {
 		this.productCodeSuffixes = productCodeSuffixes;
+	}
+
+	public boolean isDotAndParenthesisSeparators() {
+		return dotAndParenthesisSeparators;
+	}
+
+	public void setDotAndParenthesisSeparators(boolean dotAndParenthesisSeparators) {
+		this.dotAndParenthesisSeparators = dotAndParenthesisSeparators;
+	}
+
+	public boolean isSuffixedRecordSearch() {
+		return suffixedRecordSearch;
+	}
+
+	public void setSuffixedRecordSearch(boolean suffixedRecordSearch) {
+		this.suffixedRecordSearch = suffixedRecordSearch;
 	}
 
 	public List<BrandReferenceSuffixes> getBrandReferenceSuffixes() {

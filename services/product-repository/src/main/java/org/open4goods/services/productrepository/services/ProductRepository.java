@@ -2037,9 +2037,10 @@ public class ProductRepository {
 
 	/**
 	 * Products without vertical holding one of the {@code matchingCategories} of the vertical, whatever its datasource
-	 * (GOU-3413). The batch of a hidden vertical adds them to its products so that its classification sees the stock
-	 * indexed before the vertical existed: an unchanged offer only gets a partial update, which never replays the
-	 * taxonomy. Products of another vertical are left to the batch of that vertical.
+	 * (GOU-3413). The batch of a vertical adds them to its products so that its classification sees the stock
+	 * indexed before the vertical existed or before a category was added to it (GOU-3675): an unchanged offer only
+	 * gets a partial update, which never replays the taxonomy. Products of another vertical are left to the batch of
+	 * that vertical.
 	 *
 	 * <p>Scroll of {@value #CATEGORY_MATCH_SCROLL_PAGE_SIZE} products per request, kept alive
 	 * {@link #CATEGORY_MATCH_SCROLL_KEEP_ALIVE} between two requests. Close the stream to release the scroll.

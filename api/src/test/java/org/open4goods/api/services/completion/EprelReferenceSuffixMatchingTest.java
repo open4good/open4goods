@@ -42,6 +42,10 @@ import ch.qos.logback.classic.Level;
  *
  * <p>Product codes (GOU-3639): Whirlpool 2640635 and 2581621, AEG 41392, 44736, 225595, 44796, 304292, 298808 and
  * 508060 are read from {@code eprel-products} on 05/12/2026, catalogue inputs from {@code products-moustik}.
+ *
+ * <p>Other separators and suffixed records (GOU-3640): INDESIT 63905, Bomann 2764033 and 311997, Comfee 2269494 and
+ * 2497335, Teka 944000 are read from {@code eprel-products} on 05/12/2026, catalogue inputs from the GOU-3271 annex
+ * and {@code products-moustik}.
  */
 class EprelReferenceSuffixMatchingTest {
 
@@ -81,9 +85,20 @@ class EprelReferenceSuffixMatchingTest {
 			record("298808", "AEG", "L6TBD624G 913123647", "washingmachines2019", 298991L, 3345510L),
 			record("508060", "AEG", "L6TBD624G 913143616", "washingmachines2019", 508550L, 5977563L),
 			// Synthetic: a 9-digit block after the model of a brand without product codes.
-			record("900701", "HISENSE", "WFQA8014EVJM 913123504", "washingmachines2019", 900701L, 1L));
+			record("900701", "HISENSE", "WFQA8014EVJM 913123504", "washingmachines2019", 900701L, 1L),
+			record("63905", "INDESIT", "BTW P D61253 (FR)", "washingmachines", 63969L, 3612267L),
+			record("2764033", "Bomann", "KG 320.3", "refrigeratingappliances2019", 2766616L, 5708164L),
+			record("311997", "Bomann", "KG 320.2", "refrigeratingappliances", 312180L, 5595221L),
+			record("2269494", "COMFEE", "CFE12EW80/W-FR", "washingmachines2019", 2271869L, 4317797L),
+			record("2497335", "Comfee", "CFE12EW80/W-UK", "washingmachines2019", 2499762L, 5052694L),
+			record("944000", "TEKA", "RVU 10020 GBK ", "refrigeratingappliances2019", 945385L, 4181549L),
+			// Synthetic: a 24.5-inch screen, and two colours of one model in parentheses.
+			record("900801", "IIYAMA", "XG 24.5F", "electronicdisplays", 900801L, 1L),
+			record("900811", "COMFEE", "CFE10EW80 (W)", "washingmachines2019", 900811L, 1L),
+			record("900812", "COMFEE", "CFE10EW80 (B)", "washingmachines2019", 900812L, 2L));
 
 	private static final List<String> WASHING_MACHINES = List.of("washingmachines2019", "washingmachines");
+	private static final List<String> REFRIGERATORS = List.of("refrigeratingappliances2019", "refrigeratingappliances");
 
 	@Test
 	void samsungColourAndRegionSuffixGivesTheDualSimRecord() {
@@ -353,6 +368,72 @@ class EprelReferenceSuffixMatchingTest {
 				.isEmpty();
 	}
 
+	@Test
+	void parenthesesAndDotSeparateTheReference() {
+		Product indesit = complete(product("8050147531990", "INDESIT", "BTWPD61253FR"), WASHING_MACHINES,
+				matching(p -> {
+				}));
+		Product bomann = complete(product("4004470181067", "BOMANN", "KG320-3-INOX"), REFRIGERATORS, matching(p -> {
+		}));
+
+		assertThat(indesit.getExternalIds().getEprel()).isEqualTo("63905");
+		assertThat(indesit.model()).isEqualTo("BTWPD61253FR");
+		// KG320-3 without its colour; KG 320.2 is another revision.
+		assertThat(bomann.getExternalIds().getEprel()).isEqualTo("2764033");
+	}
+
+	@Test
+	void decimalPointIsNoSeparatorWithoutOneInTheReference() {
+		Product product = complete(product("4948570100000", "IIYAMA", "XG245F"), "electronicdisplays", matching(p -> {
+		}));
+
+		assertThat(product.getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void suffixedRecordsNoTierFindsAreSearched() {
+		Product sharp = complete(product("4550556215350", "SHARP", "QWNI15I47D34X"), "dishwashers2019", matching(p -> {
+		}));
+		Product comfee = complete(product("6975188289186", "COMFEE", "CFE12EW80W"), WASHING_MACHINES, matching(p -> {
+		}));
+		Product teka = product("8434778021097", "TEKA", "113610004");
+		teka.getAkaModels().add("RVU10020");
+		complete(teka, REFRIGERATORS, matching(p -> {
+		}));
+
+		assertThat(sharp.getExternalIds().getEprel()).isEqualTo("2499377");
+		assertThat(sharp.model()).isEqualTo("QWNI15I47D34X");
+		// The French record before the UK one.
+		assertThat(comfee.getExternalIds().getEprel()).isEqualTo("2269494");
+		assertThat(teka.getExternalIds().getEprel()).isEqualTo("944000");
+	}
+
+	@Test
+	void colourInParenthesesIsNoEprelSuffix() {
+		// The two colours follow the model as a separated block, but neither is a Comfee suffix.
+		Product product = complete(product("6975188200000", "COMFEE", "CFE10EW80"), "washingmachines2019",
+				matching(p -> {
+				}), List.of());
+
+		assertThat(product.getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void everySeparatorOrSuffixedCaseStaysUnmatchedWithItsSwitchOff() {
+		EprelMatchingProperties separatorsOff = matching(p -> p.setDotAndParenthesisSeparators(false));
+		EprelMatchingProperties suffixedOff = matching(p -> p.setSuffixedRecordSearch(false));
+		Product teka = product("8434778021097", "TEKA", "113610004");
+		teka.getAkaModels().add("RVU10020");
+
+		assertThat(Stream.of(
+				complete(product("8050147531990", "INDESIT", "BTWPD61253FR"), WASHING_MACHINES, separatorsOff),
+				complete(product("4004470181067", "BOMANN", "KG320-3-INOX"), REFRIGERATORS, separatorsOff),
+				complete(product("4550556215350", "SHARP", "QWNI15I47D34X"), List.of("dishwashers2019"), suffixedOff),
+				complete(product("6975188289186", "COMFEE", "CFE12EW80W"), WASHING_MACHINES, suffixedOff),
+				complete(teka, REFRIGERATORS, suffixedOff)))
+				.allSatisfy(product -> assertThat(product.getExternalIds().getEprel()).as(product.model()).isNull());
+	}
+
 	private static EprelProduct byNumber(String number) {
 		return RECORDS.stream().filter(r -> r.getEprelRegistrationNumber().equals(number)).findFirst().orElseThrow();
 	}
@@ -468,6 +549,12 @@ class EprelReferenceSuffixMatchingTest {
 							.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).matches(regex)).toList())
 					.filter(results -> !results.isEmpty())
 					.findFirst().orElse(List.of());
+		}
+
+		@Override
+		public List<EprelProduct> searchByModelRegexp(String regex, Collection<String> eprelCategories) {
+			return inGroups(eprelCategories).filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).matches(regex))
+					.toList();
 		}
 
 		@Override

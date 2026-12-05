@@ -73,6 +73,8 @@ class EprelMatchingPropertiesBindingTest {
                   reference-suffixes: false
                   market-suffix-preference: false
                   product-code-suffixes: false
+                  dot-and-parenthesis-separators: false
+                  suffixed-record-search: false
                   title-references: false
                   title-reference-short-model-length: 3
                   title-reference-brand-model-limit: 500
@@ -96,6 +98,8 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isReferenceSuffixes()).isFalse();
             assertThat(matching.isMarketSuffixPreference()).isFalse();
             assertThat(matching.isProductCodeSuffixes()).isFalse();
+            assertThat(matching.isDotAndParenthesisSeparators()).isFalse();
+            assertThat(matching.isSuffixedRecordSearch()).isFalse();
             assertThat(matching.isTitleReferences()).isFalse();
             assertThat(matching.getTitleReferenceShortModelLength()).isEqualTo(3);
             assertThat(matching.getTitleReferenceBrandModelLimit()).isEqualTo(500);

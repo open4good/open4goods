@@ -195,6 +195,10 @@ What an agent gets when a call goes wrong (ADR 0022, amendment of 2026-11-28):
 | Malformed message (bad JSON, batch, no `method`) | HTTP 400, JSON-RPC error object only |
 | Browser `Origin` outside `mcp.allowed-origins` | HTTP 403; WARN with the origin, one line per minute at most |
 
+Search engines: every response carries `X-Robots-Tag: noindex, nofollow`, and `GET /robots.txt` answers
+`User-agent: *` / `Disallow: /` in `text/plain`, outside the rate limit (`CrawlerDirectivesFilter`, GOU-3656).
+Caddy must proxy `/robots.txt` as well as `/mcp` for crawlers to read it.
+
 A tool error text is the message followed by one line separator: the SDK appends the root cause
 message, empty for these errors.
 
@@ -222,7 +226,7 @@ messages, for any other caller.
 | `mcp.site-base-url` | `MCP_SITE_BASE_URL` | `https://nudger.fr` | Base of every link handed to agents |
 | `mcp.known-clients` | | `claude, chatgpt, ...`, then directories | Accepted `client` slugs, others become `autre` |
 | `mcp.allowed-origins` | | `https://nudger.fr`, `https://beta.nudger.fr`, `https://claude.ai`, `https://claude.com`, `https://chatgpt.com`, `https://chat.openai.com`, `https://chat.mistral.ai` | Browser origins accepted in `Origin`; a request without `Origin` always passes |
-| `mcp.rate-limit.requests-per-minute` | | `300` | Requests per minute and per client on the public port, any path but `/actuator`; IPv6 per /64 |
+| `mcp.rate-limit.requests-per-minute` | | `300` | Requests per minute and per client on the public port, any path but `/actuator` and `/robots.txt`; IPv6 per /64 |
 | `mcp.rate-limit.global-requests-per-minute` | | `1200` | Requests per minute for all clients: hard cap that protects front-api |
 | `mcp.rate-limit.cloudflare-ranges` | | Cloudflare ranges | Edges whose `CF-Connecting-IP` is trusted |
 | `mcp.bulkhead.max-concurrent-calls` | | `32` | Concurrent front-api calls, both listeners together |

@@ -157,6 +157,12 @@ eprel-matching:
   # The product codes of the closed list (AEG/Electrolux PNC, Whirlpool 12NC) are removed in the same fallback, which
   # also searches the model followed by a code; equal once its code removed, an equivalent brand is accepted (GOU-3639).
   product-code-suffixes: true
+  # Still without match (never after an ambiguity rejection), the references are searched again with "." and parentheses
+  # as separators, a dot between two digits only where the reference separates them (GOU-3640).
+  dot-and-parenthesis-separators: true
+  # Same, for a brand with EPREL suffixes in the list: the model followed by a separated block, kept only when the block
+  # is an EPREL suffix of the brand (Sharp -FR, Comfee -FR, Teka GBK), under the rules of reference-suffixes.
+  suffixed-record-search: true
   # A product left without match is matched to the only EPREL model of its brand named by a strict majority of its
   # offer titles, or by a long catalogue model that is not a title; same brand, no brand group (GOU-3283).
   title-references: true

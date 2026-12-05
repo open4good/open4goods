@@ -77,4 +77,16 @@ describe('releases page', () => {
       'https://github.com/open4good/open4goods/releases',
     ])
   })
+
+  it('lists the previous releases in the timeline', async () => {
+    const wrapper = await mountSuspended(ReleasesPage)
+
+    const nodes = wrapper.findAll('.release-timeline__node')
+    expect(nodes).toHaveLength(1)
+    expect(nodes[0]!.find('.release-timeline__name').text()).toBe('v1.0.95')
+    expect(nodes[0]!.find('time').text()).toBe('1 décembre 2026')
+    expect(nodes[0]!.find('.release-timeline__legend').text()).toBe(
+      '1 correctif'
+    )
+  })
 })

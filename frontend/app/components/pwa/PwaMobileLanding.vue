@@ -62,7 +62,7 @@
                     variant="tonal"
                     size="large"
                     class="font-weight-bold mt-3"
-                    prepend-icon="mdi-sparkles"
+                    prepend-icon="mdi-creation"
                     data-testid="pwa-open-wizard"
                     @click="isWizardOpen = true"
                   >
@@ -231,7 +231,7 @@ const quickActions = computed(() => [
   },
   {
     key: 'wizard',
-    icon: 'mdi-sparkles',
+    icon: 'mdi-creation',
     title: t('pwa.landing.actions.wizard.title'),
     onClick: () => (isWizardOpen.value = true),
   },

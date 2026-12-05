@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -410,6 +411,13 @@ class EprelTitleReferenceMatchingTest {
 		@Override
 		public List<EprelProduct> searchByModelPrefix(String modelPrefix, Collection<String> eprelCategories) {
 			return List.of();
+		}
+
+		/** Lucene regexp of the GOU-3640 fallback, on the lowercase model as the keyword query does. */
+		@Override
+		public List<EprelProduct> searchByModelRegexp(String regex, Collection<String> eprelCategories) {
+			return inGroups(eprelCategories).filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).matches(regex))
+					.toList();
 		}
 
 		@Override
