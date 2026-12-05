@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -287,6 +288,14 @@ class EprelNumericReferenceMatchingTest {
 		public List<EprelProduct> searchByProductModelCoreId(Long modelCoreId, Collection<String> eprelCategories) {
 			return inGroups(eprelCategories).filter(r -> Objects.equals(r.getProductModelCoreId(), modelCoreId))
 					.toList();
+		}
+
+		@Override
+		public Optional<List<EprelProduct>> searchModelsBySupplier(Collection<String> suppliers,
+				Collection<String> eprelCategories, int limit) {
+			return Optional.of(inGroups(eprelCategories)
+					.filter(r -> suppliers.stream().anyMatch(s -> s.equalsIgnoreCase(r.getSupplierOrTrademark())))
+					.toList());
 		}
 
 		private static Stream<EprelProduct> inGroups(Collection<String> eprelCategories) {

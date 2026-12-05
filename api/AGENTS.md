@@ -670,8 +670,11 @@ Electrolux, 12NC Whirlpool, retiré des deux côtés par la liste `product-codes
 code cherché par regexp, marque équivalente acceptée sur modèle égal sans code), GOU-3640 (produit encore sans fiche
 cherché à nouveau avec le point et les parenthèses comme séparateurs, un point entre deux chiffres seulement face à un
 séparateur de la référence, puis, pour une marque à suffixes EPREL, modèle suivi d'un bloc qui doit être un suffixe
-de la marque : Sharp, Comfee, Teka) ont chacune leur interrupteur sous
-`eprel-matching` (ADR 0001). Tout levier
+de la marque : Sharp, Comfee, Teka) et GOU-3283 (`title-references`, dernier repli après GOU-3640 : seul modèle
+EPREL de la marque catalogue lu en mots entiers dans une majorité de titres ou dans un MODEL long qui n'est pas un
+titre, modèle court comme `G7` seulement à côté de la marque, variante sœur nommée par un titre = rejet ; modèles de
+la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en mémoire) ont chacune leur interrupteur
+sous `eprel-matching` (ADR 0001). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).
 La sélection elle-même est `services/reference/ReferenceMatcher.selectUnique` (GOU-3303) : GTIN, marque, modèle

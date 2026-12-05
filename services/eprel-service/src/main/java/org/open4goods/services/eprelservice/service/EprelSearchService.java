@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.util.ProductModelCandidateHelper;
+import org.open4goods.model.util.SourceFilters;
 import org.open4goods.services.eprelservice.config.EprelServiceProperties;
 import org.open4goods.services.eprelservice.model.GtinHelper;
 import org.slf4j.Logger;
@@ -43,6 +44,13 @@ public class EprelSearchService
     // Aligned with EprelCompletionService.MIN_COMPACT_MODEL_CONTAINMENT_LENGTH to avoid
     // sending broad prefix queries whose results would always score 0 and be rejected.
     private static final int MIN_PREFIX_LENGTH = 7;
+
+    /**
+     * Largest limit of {@link #searchModelsBySupplier}: it reads one record more than the limit, and Elasticsearch
+     * refuses a search beyond {@code index.max_result_window} (10 000 by default, not changed by the EPREL index
+     * settings).
+     */
+    public static final int MAX_SUPPLIER_MODEL_LIMIT = 10_000 - 1;
 
     /** Minimum number of alphanumeric characters required for a contains/wildcard search. */
     private static final int MIN_CONTAINS_ALNUM_LENGTH = 5;
@@ -360,6 +368,64 @@ public class EprelSearchService
             return results;
         }
         return brandMatches;
+    }
+
+    /**
+     * Lists the records of the given suppliers (case-insensitive exact {@code supplierOrTrademark}) in the EPREL
+     * groups, reduced to their registration number, model, supplier, group and withdrawal flag (GOU-3283). The
+     * caller compares the models of a brand to the offer titles.
+     *
+     * @param suppliers       supplier spellings to look for (the catalogue brand and its normalized forms)
+     * @param eprelCategories EPREL product-group names to restrict the search
+     * @param limit           maximum number of records, at most {@link #MAX_SUPPLIER_MODEL_LIMIT} (a larger limit is
+     *                        reduced to it)
+     * @return the records not withdrawn, or empty when the suppliers have more than {@code limit} records (an
+     *         incomplete list cannot prove that a model is the only one named)
+     */
+    public Optional<List<EprelProduct>> searchModelsBySupplier(Collection<String> suppliers,
+            Collection<String> eprelCategories, int limit)
+    {
+        List<String> values = suppliers == null ? List.of() : suppliers.stream()
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(value -> !value.isEmpty())
+            .distinct()
+            .toList();
+        if (values.isEmpty() || limit <= 0)
+        {
+            return Optional.of(List.of());
+        }
+        int maxRecords = Math.min(limit, MAX_SUPPLIER_MODEL_LIMIT);
+        Query query = Query.of(q -> q.bool(b ->
+        {
+            values.forEach(value -> b.should(s -> s.term(t -> t.field("supplierOrTrademark").value(value)
+                .caseInsensitive(true))));
+            b.minimumShouldMatch("1");
+            return b;
+        }));
+        Query finalQuery = query;
+        List<String> categories = sanitiseCategories(eprelCategories);
+        if (!categories.isEmpty())
+        {
+            List<FieldValue> groups = categories.stream().map(FieldValue::of).toList();
+            finalQuery = Query.of(q -> q.bool(b -> b.must(query)
+                .filter(f -> f.terms(t -> t.field("productGroup").terms(v -> v.value(groups))))));
+        }
+        NativeQuery nativeQuery = NativeQuery.builder()
+            .withQuery(finalQuery)
+            .withSourceFilter(SourceFilters.projection(new String[] { "eprelRegistrationNumber",
+                "modelIdentifier", "supplierOrTrademark", "productGroup", "withdrawn" }, null))
+            .withMaxResults(maxRecords + 1)
+            .build();
+        SearchHits<EprelProduct> hits = elasticsearchOperations.search(nativeQuery, EprelProduct.class);
+        List<EprelProduct> records = hits.stream().map(SearchHit::getContent).toList();
+        if (records.size() > maxRecords)
+        {
+            LOGGER.warn("Supplier {} has more than {} EPREL records in {}: models not listed", values, maxRecords,
+                categories);
+            return Optional.empty();
+        }
+        return Optional.of(records.stream().filter(p -> !p.isWithdrawn()).toList());
     }
 
     public List<EprelProduct> search(String gtin, String model)

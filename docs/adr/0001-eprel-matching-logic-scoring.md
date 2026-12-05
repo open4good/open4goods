@@ -247,3 +247,50 @@ signature does not change: an unmatched product reaches these rules at its next 
 decimal point and colour rejections, and each case unmatched with its switch off. `EprelProductCodeSearchIT` replays
 the regular expressions on Elasticsearch 9.5.1. `EprelMatchingRegressionTest` replays the 70 controlled matches with
 each switch alone and all of them: no outcome changes.
+
+## Amendment (GOU-3283, 05/12/2026): references read in the offer titles
+
+Lever 1 of the GOU-3271 analysis, the generalization of the Apple alias table. The catalogue model is sometimes a
+screen size (`6.52HD`), a capacity (`GO/256`), an IP rating or a whole title, while the offer titles name the model
+registered in EPREL: "OUKITEL G7 Téléphone Portable...", "Candy Idea FIDCP X625 LIT 70 L", "Trevi LTV 3207 SA1".
+
+Switch `eprel-matching.title-references` (default `true`): last fallback, after the usual selection, the numeric
+references, the suffix fallback (colour and market suffixes, then the GOU-3639 product codes) and the GOU-3640
+search with other separators and suffixed records, never after an ambiguity rejection. `TitleReferenceMatcher`
+reads the models the catalogue brand registers in the EPREL groups of the vertical (supplier equal to the brand in compact form, no brand
+group), listed by `EprelSearchService.searchModelsBySupplier` and kept in memory for
+`title-reference-cache-hours` (12). A brand with more than `title-reference-brand-model-limit` records (9,999, the
+most the Elasticsearch `index.max_result_window` of 10,000 allows) gives no list: an incomplete list cannot prove a
+model is the only one named. A failed read gives no list either and is not kept: the product is left to the other
+rules.
+
+| Guard | Rule |
+|-------|------|
+| Whole words | The compact model equals a run of whole words of a label (`Armor  X32 Pro`, `KS 7257` in `KS7257-Blanc`); a run with an accessory marker (`pour`, `compatible`, `avec`...) among its two previous words is ignored. |
+| Short model | Up to `title-reference-short-model-length` (4) compact characters (`G7`), the model must appear with its own words in a label that names the brand: `C1` is not read in "type c 1". |
+| Reference | A digit, and a letter unless 5 digits or more: `Industry` and `70` are no reference. |
+| Labels | The offer titles and a long catalogue model: more than two spaces, a word with a digit, not an offer title nor its beginning. A title taken for the model (`WINECOOLER RETRO XL - CAVE À VIN...`, GOU-3413) is no second evidence. |
+| One model | The models a longer named model prolongs are left out (`Blade10` under `Blade10 Pro`); any other model named by a label, even a single title, rejects the match (sibling variant). |
+| Majority | The model kept is named by a strict majority of the distinct titles, or by the long catalogue model. |
+
+The records of that model must name no other GTIN; a split-system record is left out for a unit sold alone. Among
+them, the usual preference decides (latest version, version number, model core, freshness). The product model is
+not replaced: a title proves the record, not a product reference.
+
+The search signature gains a `title-references` marker for a product with a catalogue brand and offer titles: the
+products left without match are searched again once at the next batch after the deployment (and again if the switch
+is turned off). The titles themselves stay out of the signature, as they change with the offers.
+
+`EprelTitleReferenceMatchingTest` freezes the "titles" cases of the annex (Oukitel `G7` 2648920 and `G6` 2648894,
+Ulefone `Armor  X32 Pro` 2392621, Candy `FIDCP X625 LIT` 2065159 over `FIDCP X625 L`, Kaiser `EH 9309` 1404700,
+Trevi `LTV 3207 SA1` 2025914, Bomann `KS 7257` 2199916) and the rejections: truncated brand (`GU` for Gurari),
+minority of titles (Daan Tech `Bob 3 couverts`, 3 of 7), sibling named by one title, short model without the brand,
+accessory titles, title taken for the model, brand over the limit. `EprelSupplierModelsIT` runs the brand query on a
+real Elasticsearch (case-insensitive supplier on a keyword with doc values only, reduced source, limit).
+`EprelMatchingRegressionTest` replays the 70 controlled matches with every switch on, the GOU-3639 product codes
+and the GOU-3640 separators included: none changes.
+
+Not covered, left to other levers: models registered with an article code (`ECV28-ca1 8009707` at Essentiel B,
+`990737 SBS 592 A X625C` at Valberg), descriptions in another language (`WINECOOLER XXL - Vinoteca refrigerada 70
+botellas` at Create), regulatory codes absent from the titles (Xiaomi, Honor), truncated or seller brands (`GU`,
+`DEL`), seller codes or GTIN taken for the model (Cecotec `A01_EU01_100461`, Klarstein).

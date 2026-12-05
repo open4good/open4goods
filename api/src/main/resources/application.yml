@@ -163,6 +163,9 @@ eprel-matching:
   # Same, for a brand with EPREL suffixes in the list: the model followed by a separated block, kept only when the block
   # is an EPREL suffix of the brand (Sharp -FR, Comfee -FR, Teka GBK), under the rules of reference-suffixes.
   suffixed-record-search: true
+  # A product left without match is matched to the only EPREL model of its brand named by a strict majority of its
+  # offer titles, or by a long catalogue model that is not a title; same brand, no brand group (GOU-3283).
+  title-references: true
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
 # Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.

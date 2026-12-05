@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -180,7 +181,11 @@ class EprelReferenceSuffixMatchingTest {
 
 	@Test
 	void everyCaseStaysUnmatchedWithTheRuleOff() {
-		EprelMatchingProperties off = matching(p -> p.setReferenceSuffixes(false));
+		// The title references (GOU-3283) read KWT 6722 iGS-1 in the long Miele model: off too.
+		EprelMatchingProperties off = matching(p -> {
+			p.setReferenceSuffixes(false);
+			p.setTitleReferences(false);
+		});
 
 		assertThat(Stream.of(
 				complete(product("8806097423720", "SAMSUNG", "SM-F966BZSBEUE"), "smartphonestablets20231669", off),
@@ -571,6 +576,14 @@ class EprelReferenceSuffixMatchingTest {
 		public List<EprelProduct> searchByProductModelCoreId(Long modelCoreId, Collection<String> eprelCategories) {
 			return inGroups(eprelCategories).filter(r -> Objects.equals(r.getProductModelCoreId(), modelCoreId))
 					.toList();
+		}
+
+		@Override
+		public Optional<List<EprelProduct>> searchModelsBySupplier(Collection<String> suppliers,
+				Collection<String> eprelCategories, int limit) {
+			return Optional.of(inGroups(eprelCategories)
+					.filter(r -> suppliers.stream().anyMatch(s -> s.equalsIgnoreCase(r.getSupplierOrTrademark())))
+					.toList());
 		}
 
 		private static Stream<EprelProduct> inGroups(Collection<String> eprelCategories) {

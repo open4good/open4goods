@@ -5,10 +5,13 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
+import org.open4goods.services.eprelservice.service.EprelSearchService;
+
 /**
- * Switches of the EPREL matching rules of {@code EprelCompletionService} (GOU-3278 to GOU-3282, GOU-3639, GOU-3640), bound under
- * {@code eprel-matching} in {@code application.yml}. Each precision rule can be turned off without a revert; the
- * regression set of 70 controlled matches ({@code EprelMatchingRegressionTest}) is replayed with each switch.
+ * Switches of the EPREL matching rules of {@code EprelCompletionService} (GOU-3278 to GOU-3283, GOU-3639,
+ * GOU-3640), bound under {@code eprel-matching} in {@code application.yml}. Each precision rule can be turned off
+ * without a revert; the regression set of 70 controlled matches ({@code EprelMatchingRegressionTest}) is replayed
+ * with each switch.
  */
 public class EprelMatchingProperties {
 
@@ -128,6 +131,28 @@ public class EprelMatchingProperties {
 	private boolean suffixedRecordSearch = true;
 
 	/**
+	 * When true, a product left without match is matched to the EPREL model of its brand that the offer titles name
+	 * (GOU-3283): {@code G7} in "OUKITEL G7 Téléphone Portable…", {@code FIDCP X625 LIT} in "Candy Idea FIDCP X625 LIT
+	 * 70 L". The model must be the only model of the brand named, by a strict majority of the titles or by a long
+	 * catalogue model that is not a title; the record must be of the catalogue brand, without brand group. The
+	 * product model is not replaced.
+	 */
+	private boolean titleReferences = true;
+
+	/** Compact length up to which a model ({@code G7}) must appear with its own words beside the brand in a title. */
+	private int titleReferenceShortModelLength = 4;
+
+	/**
+	 * Records of a brand read at most per search; a brand with more records is left to the other rules. From 1 to
+	 * {@link EprelSearchService#MAX_SUPPLIER_MODEL_LIMIT} (9 999): the search reads one record more, within the
+	 * Elasticsearch {@code index.max_result_window} of 10 000.
+	 */
+	private int titleReferenceBrandModelLimit = EprelSearchService.MAX_SUPPLIER_MODEL_LIMIT;
+
+	/** Hours a list of brand models is kept in memory before it is read again. */
+	private int titleReferenceCacheHours = 12;
+
+	/**
 	 * Closed list of reference suffixes per brand, read by {@link #referenceSuffixes} and
 	 * {@link #marketSuffixPreference}. Sources: GOU-3271 annex {@code analyse-echantillons} and GOU-3413 (02/12).
 	 * Setting the list in {@code application.yml} replaces these defaults entirely.
@@ -244,6 +269,42 @@ public class EprelMatchingProperties {
 
 	public void setReferenceSuffixes(boolean referenceSuffixes) {
 		this.referenceSuffixes = referenceSuffixes;
+	}
+
+	public boolean isTitleReferences() {
+		return titleReferences;
+	}
+
+	public void setTitleReferences(boolean titleReferences) {
+		this.titleReferences = titleReferences;
+	}
+
+	public int getTitleReferenceShortModelLength() {
+		return titleReferenceShortModelLength;
+	}
+
+	public void setTitleReferenceShortModelLength(int titleReferenceShortModelLength) {
+		this.titleReferenceShortModelLength = titleReferenceShortModelLength;
+	}
+
+	public int getTitleReferenceBrandModelLimit() {
+		return titleReferenceBrandModelLimit;
+	}
+
+	public void setTitleReferenceBrandModelLimit(int titleReferenceBrandModelLimit) {
+		if (titleReferenceBrandModelLimit < 1 || titleReferenceBrandModelLimit > EprelSearchService.MAX_SUPPLIER_MODEL_LIMIT) {
+			throw new IllegalArgumentException("eprel-matching.title-reference-brand-model-limit must be between 1 and "
+					+ EprelSearchService.MAX_SUPPLIER_MODEL_LIMIT + ": " + titleReferenceBrandModelLimit);
+		}
+		this.titleReferenceBrandModelLimit = titleReferenceBrandModelLimit;
+	}
+
+	public int getTitleReferenceCacheHours() {
+		return titleReferenceCacheHours;
+	}
+
+	public void setTitleReferenceCacheHours(int titleReferenceCacheHours) {
+		this.titleReferenceCacheHours = titleReferenceCacheHours;
 	}
 
 	public boolean isMarketSuffixPreference() {
