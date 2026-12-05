@@ -114,6 +114,12 @@
       "defaultValue": false
     },
     {
+      "name": "front.affiliation-click-ref.materielnet-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Write the affiliation click id into the data1 parameter of Materiel.net links carrying a_aid in their query (GOU-3453).",
+      "defaultValue": false
+    },
+    {
       "name": "front.affiliation-partners.api-base-url",
       "type": "java.lang.String",
       "description": "Base URL of the backend exposing affiliation partner data."

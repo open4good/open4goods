@@ -23,6 +23,8 @@ import org.springframework.util.StringUtils;
  * <li>TradeTracker: {@code r} (reported as {@code reference});</li>
  * <li>Effiliation: {@code effi_id} (reported as {@code effiId});</li>
  * <li>Kwanko: {@code argsite}, only on {@code mclic} links (reported in {@code argsites});</li>
+ * <li>Materiel.net: {@code data1} (Post Affiliate Pro extra data), only when the affiliate id {@code a_aid} is in the
+ * query (reported as {@code lastclickdata1} by the affiliate transactions grid);</li>
  * <li>Amazon and other targets: none, the URL is never changed.</li>
  * </ul>
  * Each network is switched on by {@link AffiliationClickRefProperties}, all off by default.
@@ -45,6 +47,8 @@ public class AffiliationClickRefService {
     static final String EFFILIATION_PARAMETER = "effi_id";
     /** Kwanko publisher sub-id. */
     static final String KWANKO_PARAMETER = "argsite";
+    /** Materiel.net (Post Affiliate Pro) extra data 1. */
+    static final String MATERIELNET_PARAMETER = "data1";
 
     private final AffiliationClickRefProperties properties;
 
@@ -78,6 +82,10 @@ public class AffiliationClickRefService {
             // A Kwanko link on a merchant's own domain is a bare token (?P...V4): no documented place for argsite.
             case KWANKO -> properties.isKwankoEnabled() && hasParameter(url, "mclic")
                     ? setParameter(url, KWANKO_PARAMETER, clickId, Set.of())
+                    : url;
+            // An anchor link (#a_aid=) is tracked by the merchant's JavaScript: no data1 in the query.
+            case MATERIELNET -> properties.isMaterielnetEnabled() && hasParameter(url, "a_aid")
+                    ? setParameter(url, MATERIELNET_PARAMETER, clickId, Set.of())
                     : url;
             case AMAZON, OTHER -> url;
         };

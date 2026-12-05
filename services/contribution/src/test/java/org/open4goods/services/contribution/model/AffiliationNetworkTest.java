@@ -37,6 +37,17 @@ class AffiliationNetworkTest {
             "https://www.darty.com/p?c=1&m=2&a=3, other",
             "https://www.darty.com/p?c=1&m=x&a=3&u=y, other",
             "https://www.darty.com/p?c=1&m=2&a=3#u=y, other",
+            "https://www.materiel.net?a_aid=0a1b2c3d4e5f6, materielnet",
+            "https://www.materiel.net/produit/202312010001.html?a_aid=0a1b2c3d4e5f6&data1=abc, materielnet",
+            "https://www.materiel.net/produit/202312010001.html?utm_source=x&a_aid=1#top, materielnet",
+            "https://www.materiel.net/produit/202312010001.html#a_aid=0a1b2c3d4e5f6&a_bid=1, materielnet",
+            "https://materiel.net/p?a_aid=1, materielnet",
+            "https://www.materiel.net/produit/202312010001.html, other",
+            "https://www.materiel.net/produit/202312010001.html?a_aid=, other",
+            "https://www.materiel.net/p?a_bid=1, other",
+            "https://www.materiel.net.evil.example/p?a_aid=1, other",
+            "https://www.notmateriel.net/p?a_aid=1, other",
+            "https://www.ldlc.com/fiche/PB0001.html?a_aid=1, other",
             "https://amazon.fr/dp/B000, amazon",
             "https://www.amazon.fr/s?k=3700000000000&tag=nudger-21, amazon",
             "https://amzn.to/3abc, amazon",
@@ -85,6 +96,8 @@ class AffiliationNetworkTest {
         assertThat(AffiliationNetwork.fromHost("a.b.awin1.com")).isEqualTo(AffiliationNetwork.AWIN);
         assertThat(AffiliationNetwork.fromHost("xawin1.com")).isEqualTo(AffiliationNetwork.OTHER);
         assertThat(AffiliationNetwork.fromHost(null)).isEqualTo(AffiliationNetwork.OTHER);
+        // The Materiel.net affiliate id is a parameter: the host alone is a direct link.
+        assertThat(AffiliationNetwork.fromHost("www.materiel.net")).isEqualTo(AffiliationNetwork.OTHER);
     }
 
     @Test
