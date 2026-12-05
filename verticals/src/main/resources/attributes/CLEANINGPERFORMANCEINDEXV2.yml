@@ -10,7 +10,7 @@
 # ============================================================================
 
 key: "CLEANINGPERFORMANCEINDEXV2"
-faIcon: "mdi-sparkles"
+faIcon: "mdi-creation"
 name:
   default: "Cleaning performance index"
   fr: "Indice de performance de lavage"
