@@ -56,9 +56,11 @@ class ElectroDepotCategoriesTest {
 		assertThat(classify(FEED, "ELECTRO DEPOT | REFRIGERATEUR | REFRIGERATEUR MULTI-PORTES")).isEqualTo("refrigerator");
 		assertThat(classify(FEED, "ELECTRO DEPOT | REFRIGERATEUR | REFRIGERATEUR TOP")).isEqualTo("refrigerator");
 		assertThat(classify(FEED, "ELECTRO DEPOT | TELEVISION | TV DE 108 A 146 CM")).isEqualTo("tv");
+		// Added at the opening of wine-cooler (GOU-3690)
+		assertThat(classify(FEED, "ELECTRO DEPOT | REFRIGERATEUR | CAVE A VIN")).isEqualTo("wine-cooler");
 	}
 
-	/** Accessories, microwaves and dryers stay out; freezers and wine coolers wait for their own verticals. */
+	/** Accessories, microwaves and dryers stay out; freezers wait for their own vertical. */
 	@Test
 	void accessoriesAndOtherFamiliesDoNotClassify() {
 		assertThat(classify(FEED, "ELECTRO DEPOT | LAVE-LINGE | KIT DE SUPERPOSITION, RACCORDEMENT LAVE-LINGE")).isNull();
@@ -66,7 +68,6 @@ class ElectroDepotCategoriesTest {
 		assertThat(classify(FEED, "ELECTRO DEPOT | SECHE-LINGE | SECHE-LINGE POMPE A CHALEUR")).isNull();
 		assertThat(classify(FEED, "ELECTRO DEPOT | CUISINIERE | TUYAU, DETENDEUR GAZ")).isNull();
 		assertThat(classify(FEED, "ELECTRO DEPOT | CONGELATEUR | CONGELATEUR ARMOIRE")).isNull();
-		assertThat(classify(FEED, "ELECTRO DEPOT | REFRIGERATEUR | CAVE A VIN")).isNull();
 	}
 
 	/** Dead feed keys stay where they are the only evidence of real indexed products (GOU-2916 replay). */

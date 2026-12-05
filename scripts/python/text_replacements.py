@@ -46,6 +46,9 @@ EXCLUDED_FILES = {
     # Real Elasticsearch offer names and categories of the wine coolers replayed by WineCoolerEprelCompartmentTest
     # (GOU-3569), kept as indexed.
     Path("verticals/src/test/resources/wine-cooler/eprel-without-wine-storage-2026-12-04.json"),
+    # The same for the products of refrigerator replayed by RefrigeratorWineCoolerSplitTest (GOU-3690): en dash rows
+    # match refrigerator.yml.
+    Path("verticals/src/test/resources/wine-cooler/refrigerator-wine-categories-2026-12-05.json"),
 }
 
 # Generated content committed by CI (release notes built from PR titles), and front-api answers

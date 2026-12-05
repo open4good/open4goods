@@ -49,6 +49,12 @@ eprelGroupNames:
   - refrigeratingappliances
   - refrigeratingappliances2019
 
+# The group is shared with wine-cooler: a wine cooler (EPREL applianceType WINE_STORAGE) does not confirm this vertical
+# (GOU-3690). Confirmed by both, it stayed here, first of the two by id: 55 wine coolers with offers on 05/12/2026.
+# Filed by no merchant under a wine cooler category, it gets no vertical (4 drink mini-fridges on 05/12/2026).
+eprelExcludedApplianceTypes:
+  - WINE_STORAGE
+
 # Absolute path to the vertical image (should be hosted on nudger to avoid recaching failures).
 verticalImage: https://nudger.fr/images/verticals/refrigerator.png
 
@@ -4916,6 +4922,9 @@ excludingPatternsFromTitles:
   # CHR brands, only for the products whose titles name no type above (5 on 2026-12-03). Not Tefcold or Casselin:
   # their mini-bars and wine coolers fall under Regulation 2019/2016.
   - '\b(POLAR|COMBISTEEL|VIRTUS)\b'
+  # Cigar humidors, filed under a refrigerator or a wine cooler category by some merchants (GOU-3690, as wine-cooler).
+  - '\bHUMIDOR\b'
+  - '\bCAVE A CIGARES?\b'
 
 ####################################################################################
 # Product classification from categories (samples, will be overridden post-generation)

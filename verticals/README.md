@@ -81,6 +81,10 @@ fallback: a product whose EPREL group confirms its current vertical keeps it whe
 `eprelExcludedApplianceTypes` (ignoring case; a product without type is confirmed by its group alone). `freezer`
 shares `refrigeratingappliances2019` with `refrigerator` and excludes `COMBI`: a refrigerator-freezer filed as a
 freezer by one merchant goes to `refrigerator` when a category matches it, and gets no vertical otherwise (GOU-3538).
+`refrigerator` likewise excludes `WINE_STORAGE` (GOU-3690): a wine cooler confirmed by both verticals stayed in
+`refrigerator`, the first candidate by id (55 products with offers on 05/12/2026); it now goes to `wine-cooler` when
+a wine cooler category matches it, and gets no vertical otherwise (4 drink mini-fridges registered as wine storage
+appliances on 05/12/2026). Replayed by `RefrigeratorWineCoolerSplitTest` on the 63 products.
 
 A vertical can also require an EPREL compartment, with `eprelConfirmingCompartmentTypes`: EPREL confirms it only
 when one of the `compartments[].compartmentType` of the product is in that list (ignoring case);

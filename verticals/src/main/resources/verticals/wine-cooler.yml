@@ -1,8 +1,11 @@
-# Wine coolers (caves à vin). Launched hidden (enabled: false), GOU-2632 / GOU-2629. Inherits _default.yml.
+# Wine coolers (caves à vin). Launched hidden (enabled: false), GOU-2632 / GOU-2629; opened by GOU-3690. Inherits _default.yml.
 id: wine-cooler
 
 referentials:
-  googleTaxonomy: []
+  googleTaxonomy:
+    # Source: Google product taxonomy en-US, version 2021-09-21 (taxonomy-with-ids.en-US.txt, read on 2026-12-05)
+    - id: 4539
+      name: "Home & Garden > Kitchen & Dining > Kitchen Appliances > Wine Fridges"
   icecat: []
   eprel:
     # Source: qualification-wine-cooler (GOU-2629): 74 702 documents in eprel-products, no eprelCategory.
@@ -23,6 +26,10 @@ parsers:
 order: 9
 averageHoursPerDay: 24.0
 
+# Set at the opening (GOU-3690), as freezer: GoogleTaxonomyService.updateCategoryWithVertical marks this taxonomy
+# node, so /categories lists the vertical.
+googleTaxonomyId: 4539
+
 icecatTaxonomyId: -1
 
 eprelGroupNames:
@@ -38,11 +45,13 @@ eprelGroupNames:
 eprelConfirmingCompartmentTypes:
   - WINE_STORAGE
 
-# Not published yet: the default image is kept until the image is ready.
+# No image yet (frontend/app/public/images/verticals/): the icon stands in for it.
 mdiIcon: mdi-glass-wine
 
-# Hidden launch: the batch ranks the products, the sitemap and Google CSS do not publish them.
-enabled: false
+# Opened by GOU-3690 after the hidden launch (QA review GOU-3568: 30/30 wine coolers). From now on, a category added to
+# matchingCategories only classifies the products whose offers change: the batch no longer loads the stock without
+# vertical.
+enabled: true
 
 popularAttributes:
   - WINE_STORAGE
@@ -104,7 +113,7 @@ i18n:
     verticalHomeTitle: "Caves à vin"
     verticalMetaTitle: "Comparatif caves à vin : prix, consommation et Impact Score | Nudger"
     verticalMetaDescription: "Comparez les caves à vin par prix, capacité, consommation annuelle et Impact Score noté sur 20 pour conserver vos bouteilles sobrement."
-    verticalHomeDescription: "Comparez les caves à vin selon leur impact environnemental, leur capacité en bouteilles, leur classe énergétique et leur prix."
+    verticalHomeDescription: "Comparez les caves à vin de service, de vieillissement et multi-températures selon leur impact environnemental, leur volume, leur classe énergétique et leur prix. Repérez les modèles les moins énergivores (kWh/an, étiquette énergie) pour conserver vos bouteilles."
   en:
     url:
       prefix: "|| wine cooler | wine cellar ||"
@@ -166,6 +175,9 @@ attributesConfig:
 # Merchant categories measured on 24/11/2026 (mesure-purete, GOU-2630), not classified: accessory categories left out.
 # The categories under the first 100 of the measure (219 products) are not listed: to add after the first batch.
 matchingCategories:
+  # Effinity feed of Electro Depot (GOU-2916): 1 product without vertical on 05/12/2026, it enters when its offer changes.
+  Référentiel produits Electro Depot:
+    - "ELECTRO DEPOT | REFRIGERATEUR | CAVE A VIN"
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:
     - "GROS ELECTROMENAGER>CAVE A VIN>CAVE DE SERVICE | CAVE DE SERVICE"

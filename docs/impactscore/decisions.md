@@ -92,6 +92,8 @@ créée avec `enabled: false` ; ces seuils s'appliquent dès le premier batch.
 |---|---|---|---|
 | `wine-cooler` | `true` | 0,50 | 100 |
 
+Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbation board d'ouverture sur le SHA de la PR.
+
 ## Congélateurs (`freezer`) : lancement masqué (24/11/2026)
 
 - **Décision** : seuils approuvés par Goulven le 24/11/2026 (approbation board `a4a2ec0a` ; GOU-2628, GOU-2631). Fiche : document `qualification-freezer` de GOU-2628.

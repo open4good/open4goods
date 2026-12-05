@@ -1,5 +1,5 @@
 {
-  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29 (freezer on 2026-12-04; two air-conditioner products that left the vertical replaced on 2026-12-04), slugs checked against names.url.fr on 2026-12-04; path = /<verticalHomeUrl>/<names.url.fr>.",
+  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29 (freezer on 2026-12-04, wine-cooler on 2026-12-05; two air-conditioner products that left the vertical replaced on 2026-12-04), slugs checked against names.url.fr on 2026-12-04; path = /<verticalHomeUrl>/<names.url.fr>.",
   "pages": [
     {
       "vertical": "air-conditioner",
@@ -192,6 +192,30 @@
     {
       "vertical": "washing-machine",
       "path": "/lave-linges/7332543978113-lave-linge-electrolux-ew2f7814fa914912565"
+    },
+    {
+      "vertical": "wine-cooler",
+      "path": "/caves-a-vin/3701335302810-les-petits-champs-cavse7"
+    },
+    {
+      "vertical": "wine-cooler",
+      "path": "/caves-a-vin/3760124954128-cave-de-service-h-koenig-age8"
+    },
+    {
+      "vertical": "wine-cooler",
+      "path": "/caves-a-vin/6930265343632-cave-a-vin-haier-hws247geh1"
+    },
+    {
+      "vertical": "wine-cooler",
+      "path": "/caves-a-vin/3595320108170-cepage52dzf-noir"
+    },
+    {
+      "vertical": "wine-cooler",
+      "path": "/caves-a-vin/3260449049122-caviss-c252gbeg"
+    },
+    {
+      "vertical": "wine-cooler",
+      "path": "/caves-a-vin/8059019083902-candy-cwc150emnf"
     }
   ]
 }
