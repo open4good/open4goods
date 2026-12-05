@@ -42,6 +42,8 @@ export default defineConfig({
         HOST: '127.0.0.1',
         PORT: String(APP_PORT),
         NODE_ENV: 'production',
+        // Two workers, as the cluster preset forks one per CPU without it.
+        NITRO_CLUSTER_WORKERS: '2',
         // runtimeConfig.apiUrl is read from API_URL at build time; NUXT_API_URL overrides it at run time.
         NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
       },
@@ -56,6 +58,7 @@ export default defineConfig({
         HOST: '127.0.0.1',
         PORT: String(MDC_APP_PORT),
         NODE_ENV: 'production',
+        NITRO_CLUSTER_WORKERS: '2',
         NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
         NUXT_PUBLIC_BLOG_MDC_RENDERER: 'true',
       },

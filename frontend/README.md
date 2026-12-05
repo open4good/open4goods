@@ -487,7 +487,8 @@ describe('Button', () => {
   ```
 
 - Deploy via:
-  - Node server: `.output/server/index.mjs`
+  - Node server: `.output/server/index.mjs` (Nitro `node-cluster`: set `NITRO_CLUSTER_WORKERS`,
+    see `docs/operations/frontend-ssr-cluster.md`)
   - Vercel/Netlify (with Nitro adapter)
  - Static generation (if suitable): `pnpm --offline generate`
 
