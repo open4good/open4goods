@@ -14,3 +14,8 @@ parser:
   lowerCase: false
   upperCase: true
   removeParenthesis: false
+# EPREL sends true or false: shown as is ("TRUE") on the product page (QA review GOU-3568). Same French pair as
+# BATTERY_USER_REPLACEABLE; the mapping also keeps FALSE, which the empty-placeholder list would drop.
+mappings:
+  "TRUE": "OUI"
+  "FALSE": "NON"
