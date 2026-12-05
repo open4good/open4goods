@@ -12,7 +12,8 @@ front-api listens on `*:8086` without a separate `management.server.port`.
 `/actuator/**` requires the `ACTUATOR_ADMIN` role (`WebSecurityConfig`), held
 only by the local monitor identity `o4g.actuator.monitor.*`
 (`ActuatorMonitorCredentials`, GOU-1393), which Spring Boot Admin also uses.
-A request without that identity gets a 401.
+A request without that identity gets a 401 on the loopback; from outside,
+Caddy answers 404 before any authentication (see the counter-proof below).
 
 - The username is not secret: it is `o4g.actuator.monitor.username` in
   `/opt/open4goods/config/prod/front-api/application-active.yml`.
@@ -102,9 +103,12 @@ curl -s -o /dev/null -w '%{http_code}\n' https://nudger.fr/actuator/metrics
 curl -sS -o /dev/null --connect-timeout 8 http://136.243.46.60:8086/actuator/metrics
 ```
 
-Expected, as on 2026-12-05: `401`, `404`, then `Failed to connect ... Timeout
-was reached` (ufw opens only 22, 80, 443 and 9200).
+Expected, as on 2026-12-05 after GOU-3705: `404`, `404`, then `Failed to
+connect ... Timeout was reached` (ufw opens only 22, 80, 443 and 9200).
 
-Caddy proxies the whole `front-api.nudger.fr` site to `127.0.0.1:8086`,
-`/actuator` included: from outside, only the Spring Basic authentication
-protects it (the 401 above).
+Caddy proxies the `front-api.nudger.fr` site to `127.0.0.1:8086` but answers
+404 itself on `/actuator*` (`open4good/fleet`,
+`roles/caddy/templates/nudger-prod.Caddyfile.j2`, GOU-3705): the Actuator is
+reachable only on the host, behind the Spring Basic authentication. Spring
+Boot Admin is not affected: it reads `http://NUDGER-PROD:8086/actuator`
+directly, without Caddy.
