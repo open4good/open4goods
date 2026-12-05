@@ -36,7 +36,7 @@
 #                         /etc/open4goods/ops-es-readonly.curlrc (600, one `user = \"ops_readonly:<value>\"` line, for
 #                         `curl -K`: never in an argument) for Ops; no consumer to restart;
 #                         the secret is required by test too; no rollback (delete the user by hand, runbook)
-#   es-agents-readonly    INFRA_ES_AGENTS_READONLY_PASSWORD (prod only; Elasticsearch user agents_readonly, role
+#   es-agents-readonly    INFRA_ES_AGENTS_READONLY_PASSWORD (beta, prod; Elasticsearch user agents_readonly, role
 #                         agents_readonly: no cluster privilege, read + view_index_metadata on products-moustik,
 #                         eprel-products and affiliation-clicks only) for the MCP connector of the agents; no file
 #                         left on the host, no consumer to restart, no rollback
@@ -69,9 +69,7 @@ case "$target" in
     [ "$env_name" = beta ] || fail "$target: only beta runs Plausible"
     ;;
   es-ops-readonly) ;;
-  es-agents-readonly)
-    [ "$env_name" = prod ] || fail "$target: prod only"
-    ;;
+  es-agents-readonly) ;;
   *) fail "Unknown target" ;;
 esac
 
@@ -1275,7 +1273,7 @@ es_ops_readonly_rollback() {
 
 # --- es-agents-readonly -------------------------------------------------------------------------------------------
 
-# Exact index names, no wildcard, no system index (prod only, see the case above).
+# Exact index names, no wildcard, no system index; the same role on beta and prod (D181).
 agents_indices='"products-moustik","eprel-products","affiliation-clicks"'
 
 agents_role_body() {

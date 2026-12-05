@@ -19,7 +19,7 @@
 #   <env>     beta or prod.
 #   <target>  elasticsearch (both), kibana (both), plausible (beta), plausible-postgres (beta),
 #             plausible-clickhouse (beta), plausible-google (beta), es-ops-readonly (both: read-only Elasticsearch
-#             account for Ops, secret required even by check and test), es-agents-readonly (prod only: read-only
+#             account for Ops, secret required even by check and test), es-agents-readonly (both: read-only
 #             Elasticsearch account of the agents' MCP connector, same rules).
 #
 # Each secret is read from the environment variable of the same name (the calling step's `env:`).
@@ -91,7 +91,6 @@ case "$target" in
     services=
     ;;
   es-agents-readonly)
-    [ "$env_name" = prod ] || fail "es-agents-readonly: prod only"
     secrets=INFRA_ES_AGENTS_READONLY_PASSWORD
     services=
     ;;

@@ -875,7 +875,7 @@ check "es-ops-readonly has no rollback" bash -c '[ "$0" -ne 0 ] && [[ "$1" == *"
 unset INFRA_ES_OPS_READONLY_PASSWORD
 
 ########################################
-# es-agents-readonly: prod only, role without cluster privilege, user, nothing left on the host, no rollback
+# es-agents-readonly: beta and prod (D181), role without cluster privilege, user, nothing left on the host, no rollback
 ########################################
 reset_host
 AGENTS_PASS="AGENTSREADONLYSENTINEL7777777777777777"
@@ -888,8 +888,22 @@ check "es-agents-readonly test fails cleanly while the secret is missing, even a
   bash -c '[ "$0" -ne 0 ] && [[ "$1" == *"INFRA_ES_AGENTS_READONLY_PASSWORD is empty or missing"* ]] && [ ! -e "$2" ]' \
   "${status}" "${out}" "${FAKE_ES}.agents.role"
 export INFRA_ES_AGENTS_READONLY_PASSWORD="${AGENTS_PASS}"
+AGENTS_ROLE='{"cluster":[],"indices":[{"names":["products-moustik","eprel-products","affiliation-clicks"],"privileges":["read","view_index_metadata"]}]}'
 run "${DEPLOY}/infra-secrets.sh" remote test beta es-agents-readonly
-check "es-agents-readonly refuses beta" bash -c '[ "$0" -ne 0 ] && [[ "$1" == *"prod only"* ]]' "${status}" "${out}"
+check "es-agents-readonly test runs on beta and writes nothing" \
+  bash -c '[ "$0" -eq 0 ] && [[ "$1" == *"role agents_readonly does not exist: source would create it"* ]] \
+    && [ ! -e "$2" ] && ! grep -q "PUT\|POST" "$3"' "${status}" "${out}" "${FAKE_ES}.agents.role" "${CALLS}"
+run "${DEPLOY}/infra-secrets.sh" remote source beta es-agents-readonly
+check "es-agents-readonly source on beta sets the same role as prod and the user, and leaves no file on the host" \
+  bash -c '[ "$0" -eq 0 ] && [ "$(cat "$1/agents_readonly")" = "$2" ] && [ "$(cat "$3")" = "$4" ] \
+    && [[ "$5" == *"answers as agents_readonly"* ]] && [ -z "$(find "$6" -name "*agents*" -o -name "*.curlrc")" ]' \
+  "${status}" "${FAKE_ES}" "${AGENTS_PASS}" "${FAKE_ES}.agents.role" "${AGENTS_ROLE}" "${out}" "${FAKE_ROOT}"
+check "es-agents-readonly on beta prints no value" no_value_leaked
+rm -f "${FAKE_ES}.agents.role" "${FAKE_ES}/agents_readonly"
+: > "${CALLS}"
+run sh "${DEPLOY}/infra-secrets-remote.sh" test beta es-unknown-readonly
+check "the remote script still refuses an unknown target" \
+  bash -c '[ "$0" -ne 0 ] && [[ "$1" == *"Unknown target"* ]]' "${status}" "${out}"
 run "${DEPLOY}/infra-secrets.sh" remote test prod es-agents-readonly
 check "es-agents-readonly test checks everything and writes nothing" \
   bash -c '[ "$0" -eq 0 ] && [[ "$1" == *"role agents_readonly does not exist: source would create it"* ]] \
@@ -898,8 +912,7 @@ check "es-agents-readonly test checks everything and writes nothing" \
 run "${DEPLOY}/infra-secrets.sh" remote source prod es-agents-readonly
 check "es-agents-readonly source creates exactly the role (no cluster; read + view_index_metadata on three indices) and the user" \
   bash -c '[ "$0" -eq 0 ] && [ "$(cat "$1/agents_readonly")" = "$2" ] \
-    && [ "$(cat "$3")" = "{\"cluster\":[],\"indices\":[{\"names\":[\"products-moustik\",\"eprel-products\",\"affiliation-clicks\"],\"privileges\":[\"read\",\"view_index_metadata\"]}]}" ]' \
-  "${status}" "${FAKE_ES}" "${AGENTS_PASS}" "${FAKE_ES}.agents.role"
+    && [ "$(cat "$3")" = "$4" ]' "${status}" "${FAKE_ES}" "${AGENTS_PASS}" "${FAKE_ES}.agents.role" "${AGENTS_ROLE}"
 check "es-agents-readonly role has no write, index, create, delete, manage or all privilege and no system index" \
   bash -c '! grep -Eq "\"(write|index|create|delete|manage|all|monitor)\"|\.security|\.kibana|\*" "$0" && grep -q "\"cluster\":\[\]" "$0"' "${FAKE_ES}.agents.role"
 check "es-agents-readonly source checks _authenticate and leaves no file on the host" \
