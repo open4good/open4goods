@@ -667,7 +667,10 @@ contenu dans `A01_EU01_117901`) et GOU-3282 (suffixes de couleur, de marché ou 
 fermée `brand-reference-suffixes`, fournisseur nommant la marque catalogue en mots entiers sans groupe, ex æquo de
 plusieurs modèles rejetés, jamais après un rejet pour ambiguïté, `-FR` préféré), GOU-3639 (code produit PNC AEG ou
 Electrolux, 12NC Whirlpool, retiré des deux côtés par la liste `product-codes` de la même table, modèle suivi d'un
-code cherché par regexp, marque équivalente acceptée sur modèle égal sans code) ont chacune leur interrupteur sous
+code cherché par regexp, marque équivalente acceptée sur modèle égal sans code), GOU-3640 (produit encore sans fiche
+cherché à nouveau avec le point et les parenthèses comme séparateurs, un point entre deux chiffres seulement face à un
+séparateur de la référence, puis, pour une marque à suffixes EPREL, modèle suivi d'un bloc qui doit être un suffixe
+de la marque : Sharp, Comfee, Teka) ont chacune leur interrupteur sous
 `eprel-matching` (ADR 0001). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).

@@ -179,7 +179,7 @@ Sharp `ES-NFA714BWNNA` (washing-machine #7) moves from the Italian record 238978
 replay freezes the search results: it does not cover a change of search tier.
 
 Left to the next parts of the lever: PNC/12NC (done by GOU-3639, below), `.` and parentheses as separators, and EPREL suffixes that no tier finds (Teka `RVU 10020 GBK `, Sharp
-`QW-NI15I47D34X-FR`, Comfee `CFE12EW80/W-FR`). Indexing the parts of a split separately is a mapping change, left to
+`QW-NI15I47D34X-FR`, Comfee `CFE12EW80/W-FR`), both done by GOU-3640, below. Indexing the parts of a split separately is a mapping change, left to
 the CTO.
 
 ## Amendment (GOU-3639, 05/12/2026): manufacturer product codes
@@ -219,3 +219,31 @@ block of a brand without codes, purely numeric references and `A01_EU01_117901` 
 `EprelProductCodeSearchIT` replays the search and two matches on Elasticsearch 9.5.1. In `EprelMatchingRegressionTest`
 the 70 controlled matches do not change; two brand-equivalence cases now get their AEG record, `L6TB62K` (225595) and
 `FFB33607ZW 911514194` (1507332, whose PNC is an alternate model of the product).
+
+## Amendment (GOU-3640, 05/12/2026): other separators and suffixed records
+
+Lever 2, third part. The search regexp only takes `-`, `_`, `/` and spaces as separators, and must match the whole
+EPREL model: INDESIT `BTWPD61253FR` misses `BTW P D61253 (FR)`, Bomann `KG320-3` misses `KG 320.3`, and a record
+with an EPREL suffix after a separator is found by no tier (Sharp `QWNI15I47D34X` and `QW-NI15I47D34X-FR`, Comfee
+`CFE12EW80W` and `CFE12EW80/W-FR`, Teka `RVU10020` and `RVU 10020 GBK `, trailing space included). Cases read on
+`eprel-products` and `products-moustik` (05/12/2026) and in the GOU-3271 annex.
+
+The usual search does not change. Both rules run after the fallbacks of GOU-3281, GOU-3282 and GOU-3639, when the
+product is still without match and the usual selection rejected no ambiguity; `EprelSearchService
+.searchBySeparatorInsensitiveModel` builds the regular expression. Two switches under `eprel-matching` (default
+`true`):
+
+| Switch | Rule |
+|--------|------|
+| `dot-and-parenthesis-separators` | The model candidates are searched with `.`, `(` and `)` as separators too, trailing spaces and closing parenthesis accepted, and selected as usual (`ReferenceMatcher.selectUnique`, GOU-3280 brands included); an ambiguity stops the fallback. Still without match, the references without catalogue suffix are searched the same way and selected as in GOU-3282 (`KG320-3-INOX` gives `KG 320.3`, 2764033). A dot between two digits is a decimal point unless the reference separates the two digits too: `KG320-3` finds `KG 320.3`, `XG245F` does not find `XG 24.5F`. |
+| `suffixed-record-search` | For a brand with EPREL suffixes in `brand-reference-suffixes`, the references followed by a separator and a block of letters or digits. A record is kept under the rules of `reference-suffixes` (which must be on): the block is an EPREL suffix of the brand, the supplier names the catalogue brand, one model, `-FR` first. A colour in parentheses (`CFE10EW80 (W)`) is no suffix and is left. |
+
+The closed list gains Comfee (`-FR`, then `-UK`) and Teka (`GBK`). The product model is not replaced. The search
+signature does not change: an unmatched product reaches these rules at its next search after a miss, within
+`api.eprelMissRefreshDays` (7 days).
+
+`EprelReferenceSuffixMatchingTest` freezes INDESIT `BTWPD61253FR` (63905), Bomann `KG320-3-INOX` (2764033), Sharp
+`QWNI15I47D34X` (2499377), Comfee `CFE12EW80W` (2269494 before the UK record 2497335), Teka `RVU10020` (944000), the
+decimal point and colour rejections, and each case unmatched with its switch off. `EprelProductCodeSearchIT` replays
+the regular expressions on Elasticsearch 9.5.1. `EprelMatchingRegressionTest` replays the 70 controlled matches with
+each switch alone and all of them: no outcome changes.

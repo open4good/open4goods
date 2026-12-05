@@ -24,7 +24,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * GOU-3639: the search of a model followed by a product code on a real Elasticsearch, with the {@code eprel-products}
+ * GOU-3639: the search of a model followed by a product code on a real Elasticsearch; GOU-3640: the search with a dot
+ * and parentheses as separators, or followed by a suffix, with the {@code eprel-products}
  * mapping and settings of {@link EprelProduct} (lowercase keyword {@code modelIdentifier}). Records read from
  * {@code eprel-products} on 05/12/2026; the frozen tests of the rule emulate this search with the same expression.
  * Run by failsafe (profile {@code it}): {@code mvn -Pit verify -pl api -am -Dit.test=EprelProductCodeSearchIT
@@ -59,7 +60,9 @@ class EprelProductCodeSearchIT {
 		index.createWithMapping();
 		operations.save(List.of(record("2640635", "TW 621 SILENCE FR 859991737740"),
 				record("2640648", "TW 621C SILENCE FR 859991737670"), record("225595", "L6TB62K 913123504"),
-				record("900701", "L6TB62K")));
+				record("900701", "L6TB62K"), record("63905", "BTW P D61253 (FR)"), record("2764033", "KG 320.3"),
+				record("311997", "KG 320.2"), record("2269494", "CFE12EW80/W-FR"), record("944000", "RVU 10020 GBK "),
+				record("900801", "XG 24.5F")));
 		index.refresh();
 		search = new EprelSearchService(operations, new EprelServiceProperties());
 	}
@@ -72,6 +75,27 @@ class EprelProductCodeSearchIT {
 				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("225595");
 		assertThat(search.searchBySpaceInsensitiveModelWithCode(List.of("TW621SILENCE"), WASHING_MACHINES)).isEmpty();
 		assertThat(search.searchBySpaceInsensitiveModelWithCode(List.of("TW621SILENCEFR"), List.of("dishwashers2019")))
+				.isEmpty();
+	}
+
+	@Test
+	void regexpTakesDotAndParenthesesAsSeparatorsButNoDecimalPoint() {
+		assertThat(search.searchBySeparatorInsensitiveModel(List.of("BTWPD61253FR"), WASHING_MACHINES, true, false))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("63905");
+		assertThat(search.searchBySeparatorInsensitiveModel(List.of("KG320-3"), WASHING_MACHINES, true, false))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2764033");
+		assertThat(search.searchBySeparatorInsensitiveModel(List.of("XG245F"), WASHING_MACHINES, true, false)).isEmpty();
+		assertThat(search.searchBySeparatorInsensitiveModel(List.of("BTWPD61253FR"), WASHING_MACHINES, false, false))
+				.isEmpty();
+	}
+
+	@Test
+	void regexpFindsTheModelFollowedByASuffix() {
+		assertThat(search.searchBySeparatorInsensitiveModel(List.of("CFE12EW80W"), WASHING_MACHINES, false, true))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2269494");
+		assertThat(search.searchBySeparatorInsensitiveModel(List.of("RVU10020"), WASHING_MACHINES, true, true))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("944000");
+		assertThat(search.searchBySeparatorInsensitiveModel(List.of("CFE12EW80W"), WASHING_MACHINES, false, false))
 				.isEmpty();
 	}
 
