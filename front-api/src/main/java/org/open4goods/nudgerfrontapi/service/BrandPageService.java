@@ -1,7 +1,11 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -9,16 +13,22 @@ import java.util.TreeSet;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.brand.model.Company;
+import org.open4goods.brand.model.CompanyCommitment;
 import org.open4goods.brand.model.ManufacturerResolution;
+import org.open4goods.brand.model.ProductRecall;
+import org.open4goods.brand.service.BrandRecallService;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandCommitmentDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandCompanyDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingEntryDto;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandRecallDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalScoreDto;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.BrandScore;
@@ -30,7 +40,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * Brand pages (GOU-3433, lot 1, card D): builds the {@code /brands} responses from the brand score per vertical
- * ({@link BrandScoreService}) and the real manufacturer per vertical ({@link BrandService#manufacturer}).
+ * ({@link BrandScoreService}) and the real manufacturer per vertical ({@link BrandService#manufacturer}). Since lot 2
+ * (GOU-3732), the brand page also lists the public commitments of these manufacturers and groups and the product
+ * recalls of the brand ({@link BrandRecallService}); both are information only and never enter a score.
  *
  * <p>Rules (document {@code cadrage-lot1} of GOU-3433):</p>
  * <ul>
@@ -40,7 +52,11 @@ import org.springframework.stereotype.Service;
  * <li>the slug is derived from that canonical name only ({@link #slug(String)}): it never depends on a
  * {@code company-id};</li>
  * <li>below {@link BrandScoreService#MIN_RATED_PRODUCTS} rated products, the score is {@code null} and only the number
- * of products is given.</li>
+ * of products is given;</li>
+ * <li>commitments: those of the manufacturer and of the group ({@code parentCompanyId} of the manufacturer) of each
+ * vertical of the page, each company once;</li>
+ * <li>recalls: the {@link BrandsProperties#getMaxRecalls()} most recent, with their total; a failing recall source
+ * gives an empty list, never an error.</li>
  * </ul>
  */
 @Service
@@ -51,12 +67,17 @@ public class BrandPageService {
     private final BrandScoreService brandScoreService;
     private final BrandService brandService;
     private final VerticalsConfigService verticalsConfigService;
+    private final BrandRecallService brandRecallService;
+    private final BrandsProperties properties;
 
     public BrandPageService(BrandScoreService brandScoreService, BrandService brandService,
-            VerticalsConfigService verticalsConfigService) {
+            VerticalsConfigService verticalsConfigService, BrandRecallService brandRecallService,
+            BrandsProperties properties) {
         this.brandScoreService = brandScoreService;
         this.brandService = brandService;
         this.verticalsConfigService = verticalsConfigService;
+        this.brandRecallService = brandRecallService;
+        this.properties = properties;
     }
 
     /**
@@ -111,16 +132,29 @@ public class BrandPageService {
         String name = names.first();
 
         List<BrandVerticalDto> brandVerticals = new ArrayList<>();
+        // Manufacturers and groups of the page's verticals, each company once, in the order they appear.
+        LinkedHashMap<String, Company> companies = new LinkedHashMap<>();
         for (int i = 0; i < verticals.size(); i++) {
             VerticalBrandScores scores = allScores.get(i);
             if (scores == null) {
                 continue;
             }
             VerticalConfig vertical = verticals.get(i);
-            scores.brand(name).ifPresent(score -> brandVerticals.add(verticalDto(vertical, scores, score, name,
-                    domainLanguage)));
+            Optional<BrandScore> score = scores.brand(name);
+            if (score.isEmpty()) {
+                continue;
+            }
+            Optional<ManufacturerResolution> resolution = brandService.manufacturer(name, vertical.getId());
+            resolution.ifPresent(r -> {
+                addCompany(companies, r.manufacturer());
+                addCompany(companies, r.group());
+            });
+            brandVerticals.add(verticalDto(vertical, scores, score.get(), resolution, domainLanguage));
         }
-        return Optional.of(new BrandDto(slug, name, List.copyOf(brandVerticals)));
+        List<ProductRecall> recalls = recalls(name);
+        int maxRecalls = Math.max(0, properties.getMaxRecalls());
+        return Optional.of(new BrandDto(slug, name, List.copyOf(brandVerticals), commitments(companies.values()),
+                recalls.stream().limit(maxRecalls).map(BrandPageService::recall).toList(), recalls.size()));
     }
 
     /**
@@ -156,13 +190,12 @@ public class BrandPageService {
      * @param vertical       vertical configuration
      * @param scores         brand scores of the vertical
      * @param score          the brand's entry in these scores
-     * @param name           canonical brand name
+     * @param resolution     manufacturer and group of the brand for this vertical
      * @param domainLanguage language of the vertical name and path
-     * @return the vertical entry, with the manufacturer resolved for this vertical
+     * @return the vertical entry
      */
     private BrandVerticalDto verticalDto(VerticalConfig vertical, VerticalBrandScores scores, BrandScore score,
-            String name, DomainLanguage domainLanguage) {
-        Optional<ManufacturerResolution> resolution = brandService.manufacturer(name, vertical.getId());
+            Optional<ManufacturerResolution> resolution, DomainLanguage domainLanguage) {
         BrandVerticalScoreDto scoreDto = score.rank() == null || score.average() == null ? null
                 : new BrandVerticalScoreDto(score.average(), score.productCount(), score.rank(),
                         scores.rankedBrandCount());
@@ -177,6 +210,102 @@ public class BrandPageService {
                 scoreDto,
                 scores.verticalAverage(),
                 BrandScoreService.MIN_RATED_PRODUCTS);
+    }
+
+    /**
+     * Adds a company to the companies of a brand page, once: by id, or by name when it has no id.
+     *
+     * @param companies companies already found, by key
+     * @param company   company of the referential, may be {@code null}
+     */
+    private static void addCompany(LinkedHashMap<String, Company> companies, Company company) {
+        if (company == null) {
+            return;
+        }
+        String key = StringUtils.isNotBlank(company.getId()) ? "id:" + company.getId().trim()
+                : StringUtils.isNotBlank(company.getName()) ? "name:" + company.getName().trim() : null;
+        if (key != null) {
+            companies.putIfAbsent(key, company);
+        }
+    }
+
+    /**
+     * Commitments of the companies of a brand page. The referential already drops the entries of unknown type or
+     * without URL; an entry repeated by a company is given once.
+     *
+     * @param companies companies of the page, in order
+     * @return their commitments, company by company, in the referential's order
+     */
+    private static List<BrandCommitmentDto> commitments(Iterable<Company> companies) {
+        LinkedHashSet<BrandCommitmentDto> commitments = new LinkedHashSet<>();
+        for (Company company : companies) {
+            if (company.getCommitments() == null) {
+                continue;
+            }
+            for (CompanyCommitment commitment : company.getCommitments()) {
+                if (commitment == null || !commitment.isUsable()) {
+                    continue;
+                }
+                commitments.add(new BrandCommitmentDto(
+                        StringUtils.trimToNull(company.getId()),
+                        StringUtils.trimToNull(company.getName()),
+                        commitment.getType().jsonValue(),
+                        commitment.getValue(),
+                        StringUtils.trimToNull(commitment.getDetail()),
+                        commitment.getUrl().trim(),
+                        isoDate(commitment.getRetrievedAt()),
+                        isoDate(commitment.getValidUntil())));
+            }
+        }
+        return List.copyOf(commitments);
+    }
+
+    /**
+     * Recalls of a brand. {@link BrandRecallService} never throws by contract; any failure is still caught here so that
+     * an unavailable recall source never turns the brand page into an error.
+     *
+     * @param name canonical brand name
+     * @return the recalls, most recent first; empty when none is known or on failure
+     */
+    private List<ProductRecall> recalls(String name) {
+        try {
+            List<ProductRecall> recalls = brandRecallService.recallsForBrand(name);
+            return recalls == null ? List.of() : recalls;
+        } catch (RuntimeException e) {
+            LOGGER.warn("Product recalls of brand {} unavailable, served without recalls: {}", name, e.toString());
+            return List.of();
+        }
+    }
+
+    /**
+     * @param recall product recall of the brand
+     * @return its DTO
+     */
+    private static BrandRecallDto recall(ProductRecall recall) {
+        return new BrandRecallDto(
+                recall.source() == null ? null : recall.source().name(),
+                recall.reference(),
+                recall.date(),
+                recall.productLabel(),
+                StringUtils.trimToNull(recall.productCategory()),
+                StringUtils.trimToNull(recall.risk()),
+                recall.url());
+    }
+
+    /**
+     * @param value ISO date ({@code yyyy-MM-dd}) of the referential, may be {@code null}
+     * @return the date, {@code null} when blank or invalid
+     */
+    private static LocalDate isoDate(String value) {
+        if (StringUtils.isBlank(value)) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value.trim());
+        } catch (DateTimeParseException e) {
+            LOGGER.warn("Invalid date {} in the brand referential, served as null", value);
+            return null;
+        }
     }
 
     /**

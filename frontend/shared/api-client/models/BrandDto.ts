@@ -20,9 +20,23 @@ import {
   BrandVerticalDtoToJSON,
   BrandVerticalDtoToJSONTyped,
 } from './BrandVerticalDto'
+import type { BrandCommitmentDto } from './BrandCommitmentDto'
+import {
+  BrandCommitmentDtoFromJSON,
+  BrandCommitmentDtoFromJSONTyped,
+  BrandCommitmentDtoToJSON,
+  BrandCommitmentDtoToJSONTyped,
+} from './BrandCommitmentDto'
+import type { BrandRecallDto } from './BrandRecallDto'
+import {
+  BrandRecallDtoFromJSON,
+  BrandRecallDtoFromJSONTyped,
+  BrandRecallDtoToJSON,
+  BrandRecallDtoToJSONTyped,
+} from './BrandRecallDto'
 
 /**
- * Brand with its manufacturer, group and score in each category where it has rated products
+ * Brand with its manufacturer, group and score in each category where it has rated products, the public commitments of these companies and the product recalls of the brand
  * @export
  * @interface BrandDto
  */
@@ -39,6 +53,18 @@ export interface BrandDto {
    * Categories where the brand has rated products, in the order of the categories
    */
   verticals?: Array<BrandVerticalDto>
+  /**
+   * Public commitments of the manufacturers and groups of the categories above, each company once, in the order of the categories (manufacturer before group); empty when none is known. Information only, never part of a score
+   */
+  commitments?: Array<BrandCommitmentDto>
+  /**
+   * Most recent product recalls of the brand, all sources merged, most recent first, at most front.brands.max-recalls (20 by default); empty when none is known or the recall sources are unavailable
+   */
+  recalls?: Array<BrandRecallDto>
+  /**
+   * Total number of known product recalls of the brand; recalls lists the most recent ones
+   */
+  recallCount?: number
 }
 
 /**
@@ -66,6 +92,15 @@ export function BrandDtoFromJSONTyped(
       json['verticals'] == null
         ? undefined
         : (json['verticals'] as Array<any>).map(BrandVerticalDtoFromJSON),
+    commitments:
+      json['commitments'] == null
+        ? undefined
+        : (json['commitments'] as Array<any>).map(BrandCommitmentDtoFromJSON),
+    recalls:
+      json['recalls'] == null
+        ? undefined
+        : (json['recalls'] as Array<any>).map(BrandRecallDtoFromJSON),
+    recallCount: json['recallCount'] == null ? undefined : json['recallCount'],
   }
 }
 
@@ -88,5 +123,14 @@ export function BrandDtoToJSONTyped(
       value['verticals'] == null
         ? undefined
         : (value['verticals'] as Array<any>).map(BrandVerticalDtoToJSON),
+    commitments:
+      value['commitments'] == null
+        ? undefined
+        : (value['commitments'] as Array<any>).map(BrandCommitmentDtoToJSON),
+    recalls:
+      value['recalls'] == null
+        ? undefined
+        : (value['recalls'] as Array<any>).map(BrandRecallDtoToJSON),
+    recallCount: value['recallCount'],
   }
 }

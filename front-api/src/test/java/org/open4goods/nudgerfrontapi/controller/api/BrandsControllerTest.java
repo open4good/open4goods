@@ -2,6 +2,7 @@ package org.open4goods.nudgerfrontapi.controller.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -10,12 +11,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
+import org.open4goods.brand.model.ProductRecall;
+import org.open4goods.brand.model.RecallSource;
+import org.open4goods.brand.service.BrandRecallService;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -27,6 +34,7 @@ import org.open4goods.nudgerfrontapi.service.BrandScoreService.VerticalBrandScor
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.skyscreamer.jsonassert.JSONAssert;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -34,7 +42,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 /**
  * HTTP-level tests of {@link BrandsController} through {@link BrandPageService} and a real {@link BrandService} loaded
  * from a referential excerpt: disabled flag (404 on both routes), unknown brand and category (404), brand below the
- * threshold ({@code score} null), ranked category, manufacturer and group resolved per category.
+ * threshold ({@code score} null), ranked category, manufacturer and group resolved per category; since GOU-3732, the
+ * commitments of the manufacturers and groups, the brand's recalls (limited, with their total), empty lists when nothing
+ * is known and a failing recall service, and the lot 1 response kept field for field.
  */
 class BrandsControllerTest {
 
@@ -62,7 +72,10 @@ class BrandsControllerTest {
                   "synonyms": [], "sources": [], "official-domains": [] },
                 { "canonicalName": "BRANDT", "normalizedName": "BRANDT",
                   "company-id": null, "status": "reviewed",
-                  "synonyms": [], "sources": [], "official-domains": ["brandt.com"] }
+                  "synonyms": [], "sources": [], "official-domains": ["brandt.com"] },
+                { "canonicalName": "BOSCH", "normalizedName": "BOSCH",
+                  "company-id": "bsh-hausgerate-gmbh", "status": "reviewed",
+                  "synonyms": [], "sources": [], "official-domains": ["bosch-home.fr"] }
               ],
               "suggestions": []
             }
@@ -80,10 +93,32 @@ class BrandsControllerTest {
                     """,
             "samsung-electronics-co-ltd", """
                     { "schemaVersion": 3, "id": "samsung-electronics-co-ltd", "name": "Samsung Electronics Co., Ltd." }
+                    """,
+            // BOSCH: the manufacturer holds no commitment, its group holds them (CTO precision of 06/12).
+            "bsh-hausgerate-gmbh", """
+                    { "schemaVersion": 3, "id": "bsh-hausgerate-gmbh", "name": "BSH Hausgeräte GmbH",
+                      "parentCompanyId": "robert-bosch-gmbh" }
+                    """,
+            "robert-bosch-gmbh", """
+                    { "schemaVersion": 3, "id": "robert-bosch-gmbh", "name": "Robert Bosch GmbH",
+                      "commitments": [
+                        { "type": "sbti_validated", "value": true,
+                          "url": "https://sciencebasedtargets.org/target-dashboard", "retrievedAt": "2026-12-01" },
+                        { "type": "cdp_score", "value": true, "detail": "A-",
+                          "url": "https://www.cdp.net/en/responses", "retrievedAt": "2026-11-20",
+                          "validUntil": "2027-12-31" },
+                        { "type": "sbti_validated", "value": true,
+                          "url": "https://sciencebasedtargets.org/target-dashboard", "retrievedAt": "2026-12-01" },
+                        { "type": "bcorp", "value": false, "retrievedAt": "2026-12-01" },
+                        { "type": "iso_14001", "value": true, "url": "https://example.org", "retrievedAt": "2026-12-01" }
+                      ] }
                     """);
+
+    private static final Instant RETRIEVED = Instant.parse("2026-12-06T06:00:00Z");
 
     private BrandsProperties properties;
     private BrandScoreService brandScoreService;
+    private BrandRecallService brandRecallService;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -114,13 +149,31 @@ class BrandsControllerTest {
                 new BrandScore("SAMSUNG", 30, 13.5, 1, List.of("SAMSUNG")),
                 new BrandScore("PHILIPS", 20, 12.25, 2, List.of("PHILIPS", "Philips")),
                 new BrandScore("BRANDT", 10, 9.1, 3, List.of("BRANDT")),
-                new BrandScore("CONTINENTAL EDISON", 3, null, null, List.of("CONTINENTAL EDISON"))))));
+                new BrandScore("CONTINENTAL EDISON", 3, null, null, List.of("CONTINENTAL EDISON")),
+                new BrandScore("BOSCH", 4, null, null, List.of("BOSCH"))))));
         // oven: PHILIPS below the threshold, BRANDT alone ranked.
         when(brandScoreService.scores("oven")).thenReturn(Optional.of(new VerticalBrandScores("oven", 14, 10.4, 1,
                 List.of(new BrandScore("BRANDT", 12, 10.6, 1, List.of("BRANDT")),
-                        new BrandScore("PHILIPS", 2, null, null, List.of("PHILIPS"))))));
+                        new BrandScore("PHILIPS", 2, null, null, List.of("PHILIPS")),
+                        new BrandScore("BOSCH", 3, null, null, List.of("BOSCH"))))));
 
-        BrandPageService service = new BrandPageService(brandScoreService, brandService, verticals);
+        brandRecallService = mock(BrandRecallService.class);
+        when(brandRecallService.recallsForBrand(anyString())).thenReturn(List.of());
+        // BOSCH: three recalls, most recent first as given by BrandRecallService.
+        when(brandRecallService.recallsForBrand("BOSCH")).thenReturn(List.of(
+                new ProductRecall(RecallSource.SAFETY_GATE, "A12/01234/26", LocalDate.of(2026, 11, 27),
+                        "Lave-linge – WAN28", "Appareils électroménagers", "Choc électrique",
+                        "https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/10001234", RETRIEVED),
+                new ProductRecall(RecallSource.RAPPELCONSO, "2026-10-0042", LocalDate.of(2026, 10, 3),
+                        "Bouilloire TWK", null, null, "https://rappel.conso.gouv.fr/fiche-rappel/20042/Interne",
+                        RETRIEVED),
+                new ProductRecall(RecallSource.RAPPELCONSO, "2025-02-0007", LocalDate.of(2025, 2, 14),
+                        "Four HBA", "Appareils électriques", "Risque de brûlure",
+                        "https://rappel.conso.gouv.fr/fiche-rappel/10007/Interne", RETRIEVED)));
+        properties.setMaxRecalls(2);
+
+        BrandPageService service = new BrandPageService(brandScoreService, brandService, verticals,
+                brandRecallService, properties);
         mockMvc = MockMvcBuilders.standaloneSetup(new BrandsController(service, properties))
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
@@ -146,6 +199,7 @@ class BrandsControllerTest {
         mockMvc.perform(get("/brands").param("verticalId", "tv").param("domainLanguage", "fr"))
                 .andExpect(status().isNotFound());
         verifyNoInteractions(brandScoreService);
+        verifyNoInteractions(brandRecallService);
     }
 
     @Test
@@ -202,6 +256,103 @@ class BrandsControllerTest {
                 .andExpect(jsonPath("$.verticals[0].productCount").value(3))
                 .andExpect(jsonPath("$.verticals[0].score").value(nullValue()))
                 .andExpect(jsonPath("$.verticals[0].manufacturer").value(nullValue()));
+    }
+
+    @Test
+    void brand_givesCommitmentsOfTheGroupAndMostRecentRecallsWithTotal() throws Exception {
+        mockMvc.perform(get("/brands/bosch").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("BOSCH"))
+                .andExpect(jsonPath("$.verticals.length()").value(2))
+                .andExpect(jsonPath("$.verticals[0].manufacturer.companyId").value("bsh-hausgerate-gmbh"))
+                .andExpect(jsonPath("$.verticals[0].group.companyId").value("robert-bosch-gmbh"))
+                // Held by the group only; the group of both verticals is listed once, the repeated SBTi entry once,
+                // the entries without url or of unknown type dropped by the referential.
+                .andExpect(jsonPath("$.commitments.length()").value(2))
+                .andExpect(jsonPath("$.commitments[0].companyId").value("robert-bosch-gmbh"))
+                .andExpect(jsonPath("$.commitments[0].companyName").value("Robert Bosch GmbH"))
+                .andExpect(jsonPath("$.commitments[0].type").value("sbti_validated"))
+                .andExpect(jsonPath("$.commitments[0].value").value(true))
+                .andExpect(jsonPath("$.commitments[0].detail").value(nullValue()))
+                .andExpect(jsonPath("$.commitments[0].url").value("https://sciencebasedtargets.org/target-dashboard"))
+                .andExpect(jsonPath("$.commitments[0].retrievedAt").value("2026-12-01"))
+                .andExpect(jsonPath("$.commitments[0].validUntil").value(nullValue()))
+                .andExpect(jsonPath("$.commitments[1].type").value("cdp_score"))
+                .andExpect(jsonPath("$.commitments[1].detail").value("A-"))
+                .andExpect(jsonPath("$.commitments[1].url").value("https://www.cdp.net/en/responses"))
+                .andExpect(jsonPath("$.commitments[1].retrievedAt").value("2026-11-20"))
+                .andExpect(jsonPath("$.commitments[1].validUntil").value("2027-12-31"))
+                // front.brands.max-recalls = 2: the two most recent of three, and the total.
+                .andExpect(jsonPath("$.recallCount").value(3))
+                .andExpect(jsonPath("$.recalls.length()").value(2))
+                .andExpect(jsonPath("$.recalls[0].source").value("SAFETY_GATE"))
+                .andExpect(jsonPath("$.recalls[0].reference").value("A12/01234/26"))
+                .andExpect(jsonPath("$.recalls[0].date").value("2026-11-27"))
+                .andExpect(jsonPath("$.recalls[0].productLabel").value("Lave-linge – WAN28"))
+                .andExpect(jsonPath("$.recalls[0].productCategory").value("Appareils électroménagers"))
+                .andExpect(jsonPath("$.recalls[0].risk").value("Choc électrique"))
+                .andExpect(jsonPath("$.recalls[0].url")
+                        .value("https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/10001234"))
+                .andExpect(jsonPath("$.recalls[1].source").value("RAPPELCONSO"))
+                .andExpect(jsonPath("$.recalls[1].reference").value("2026-10-0042"))
+                .andExpect(jsonPath("$.recalls[1].date").value("2026-10-03"))
+                .andExpect(jsonPath("$.recalls[1].productCategory").value(nullValue()))
+                .andExpect(jsonPath("$.recalls[1].risk").value(nullValue()))
+                .andExpect(jsonPath("$.recalls[1].url")
+                        .value("https://rappel.conso.gouv.fr/fiche-rappel/20042/Interne"));
+    }
+
+    @Test
+    void brandWithoutCommitmentNorRecall_givesEmptyLists() throws Exception {
+        mockMvc.perform(get("/brands/samsung").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.commitments.length()").value(0))
+                .andExpect(jsonPath("$.recalls.length()").value(0))
+                .andExpect(jsonPath("$.recallCount").value(0));
+    }
+
+    @Test
+    void failingRecallService_gives200WithoutRecalls() throws Exception {
+        when(brandRecallService.recallsForBrand("BOSCH")).thenThrow(new IllegalStateException("source down"));
+
+        mockMvc.perform(get("/brands/bosch").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recalls.length()").value(0))
+                .andExpect(jsonPath("$.recallCount").value(0))
+                .andExpect(jsonPath("$.commitments.length()").value(2))
+                .andExpect(jsonPath("$.verticals.length()").value(2));
+    }
+
+    /**
+     * The lot 1 fields of {@code GET /brands/{slug}} are unchanged, field for field: the response without the lot 2
+     * fields ({@code commitments}, {@code recalls}, {@code recallCount}) equals, strictly, the lot 1 response.
+     */
+    @Test
+    void lot1Fields_areUnchangedFieldForField() throws Exception {
+        String body = mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        JSONObject actual = new JSONObject(body);
+        assertThat(actual.getJSONArray("commitments").length()).isZero();
+        assertThat(actual.getJSONArray("recalls").length()).isZero();
+        assertThat(actual.getInt("recallCount")).isZero();
+        actual.remove("commitments");
+        actual.remove("recalls");
+        actual.remove("recallCount");
+
+        JSONAssert.assertEquals("""
+                {"slug":"philips","name":"PHILIPS","verticals":[
+                  {"verticalId":"tv","verticalName":"Téléviseurs","verticalHomeUrl":"televiseurs",
+                   "manufacturer":{"companyId":"tp-vision","name":"TP Vision"},
+                   "group":{"companyId":"tpv-technology","name":"TPV Technology Ltd"},
+                   "productCount":20,"brandValues":["PHILIPS","Philips"],
+                   "score":{"average":12.25,"productCount":20,"rank":2,"rankedBrandCount":3},
+                   "verticalAverage":11.02,"minRatedProducts":5},
+                  {"verticalId":"oven","verticalName":"Fours","verticalHomeUrl":"fours",
+                   "manufacturer":{"companyId":"koninklijke-philips-nv","name":"Koninklijke Philips NV"},
+                   "group":null,"productCount":2,"brandValues":["PHILIPS"],"score":null,
+                   "verticalAverage":10.4,"minRatedProducts":5}]}
+                """, actual, true);
     }
 
     @Test

@@ -115,7 +115,7 @@ export class BrandsApi extends runtime.BaseAPI {
   }
 
   /**
-   * The brand and, for each category where it has rated products: its real manufacturer and group, its number of rated products, its score (mean ImpactScore, rank, number of ranked brands; null below the minimum number of rated products) and the mean of the category.
+   * The brand and, for each category where it has rated products: its real manufacturer and group, its number of rated products, its score (mean ImpactScore, rank, number of ranked brands; null below the minimum number of rated products) and the mean of the category. Also the sourced public commitments (SBTi, CDP, CSRD, B Corp) of these manufacturers and groups, and the most recent product recalls of the brand (RappelConso, Safety Gate) with their total: information only, never part of a score; empty lists when nothing is known or a recall source is unavailable.
    * Get a brand
    */
   async getBrandRaw(
@@ -131,7 +131,7 @@ export class BrandsApi extends runtime.BaseAPI {
   }
 
   /**
-   * The brand and, for each category where it has rated products: its real manufacturer and group, its number of rated products, its score (mean ImpactScore, rank, number of ranked brands; null below the minimum number of rated products) and the mean of the category.
+   * The brand and, for each category where it has rated products: its real manufacturer and group, its number of rated products, its score (mean ImpactScore, rank, number of ranked brands; null below the minimum number of rated products) and the mean of the category. Also the sourced public commitments (SBTi, CDP, CSRD, B Corp) of these manufacturers and groups, and the most recent product recalls of the brand (RappelConso, Safety Gate) with their total: information only, never part of a score; empty lists when nothing is known or a recall source is unavailable.
    * Get a brand
    */
   async getBrand(

@@ -22,6 +22,12 @@ public class BrandsProperties {
      */
     private Duration scoreCacheTtl = Duration.ofHours(6);
 
+    /**
+     * Number of most recent product recalls listed by {@code GET /brands/{slug}}; the total is always given. A negative
+     * value reads as 0.
+     */
+    private int maxRecalls = 20;
+
     public boolean isEnabled() {
         return enabled;
     }
@@ -36,5 +42,13 @@ public class BrandsProperties {
 
     public void setScoreCacheTtl(Duration scoreCacheTtl) {
         this.scoreCacheTtl = scoreCacheTtl;
+    }
+
+    public int getMaxRecalls() {
+        return maxRecalls;
+    }
+
+    public void setMaxRecalls(int maxRecalls) {
+        this.maxRecalls = maxRecalls;
     }
 }
