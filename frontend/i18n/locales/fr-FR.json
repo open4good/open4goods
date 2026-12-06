@@ -4522,6 +4522,39 @@
       "method": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie. Aucun critère propre à la marque n'entre dans ce calcul.",
       "methodLink": "Comprendre l'ImpactScore",
       "empty": "Aucune catégorie notée pour cette marque."
+    },
+    "commitments": {
+      "title": "Engagements déclarés",
+      "notice": "Informations relevées à la source, données à titre indicatif : elles ne modifient ni l'ImpactScore ni le score de la marque.",
+      "yes": "Oui",
+      "no": "Non",
+      "notStated": "Non précisé",
+      "detail": "Note publiée : {detail}",
+      "sourceLink": "Voir la source ({type})",
+      "retrievedAt": "relevé le",
+      "types": {
+        "sbti_validated": "Objectifs climat validés par la SBTi",
+        "cdp_score": "Note CDP",
+        "csrd_report": "Rapport de durabilité CSRD",
+        "bcorp": "Certification B Corp"
+      },
+      "sources": {
+        "sbti_validated": "SBTi",
+        "cdp_score": "CDP",
+        "csrd_report": "rapport CSRD",
+        "bcorp": "B Lab"
+      }
+    },
+    "recalls": {
+      "title": "Rappels de produits",
+      "notice": "Rappels publiés par les autorités, du plus récent au plus ancien. Ils ne modifient ni l'ImpactScore ni le score de la marque.",
+      "total": "Les {shown} rappels les plus récents sur {total}.",
+      "source": "Source : {source}",
+      "link": "Voir la fiche officielle {source}",
+      "sources": {
+        "rappelconso": "RappelConso",
+        "safetyGate": "Safety Gate"
+      }
     }
   }
 }

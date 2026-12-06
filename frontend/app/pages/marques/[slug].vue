@@ -17,6 +17,19 @@
       </v-col>
     </v-row>
     <p v-else data-test="brand-empty">{{ t('brands.page.empty') }}</p>
+
+    <!-- Information only, under the score blocks and apart from them (GOU-3733). -->
+    <BrandCommitmentsSection
+      v-if="commitments.length"
+      :commitments="commitments"
+      class="mt-8"
+    />
+    <BrandRecallsSection
+      v-if="recalls.length"
+      :recalls="recalls"
+      :recall-count="data?.recallCount"
+      class="mt-8"
+    />
   </v-container>
 </template>
 
@@ -24,6 +37,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import BrandCommitmentsSection from '~/components/domains/brands/BrandCommitmentsSection.vue'
+import BrandRecallsSection from '~/components/domains/brands/BrandRecallsSection.vue'
 import BrandVerticalCard from '~/components/domains/brands/BrandVerticalCard.vue'
 import type { BrandDto } from '~~/shared/api-client'
 
@@ -61,6 +76,8 @@ if (error.value || !data.value) {
 
 const brandName = computed(() => data.value?.name ?? slug)
 const verticals = computed(() => data.value?.verticals ?? [])
+const commitments = computed(() => data.value?.commitments ?? [])
+const recalls = computed(() => data.value?.recalls ?? [])
 
 const seoTitle = computed(() =>
   t('brands.page.metaTitle', { brand: brandName.value })
