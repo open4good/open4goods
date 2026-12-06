@@ -155,6 +155,22 @@ public class BrandService {
     }
 
     /**
+     * Looks up a raw brand name among the reviewed brands and their synonyms,
+     * without fuzzy matching and without counting a miss: for external sources
+     * whose unknown brands must not feed the suggestions.
+     *
+     * @param brandName raw brand text
+     * @return canonical name of the reviewed brand, or empty when unknown
+     */
+    public Optional<String> reviewedCanonicalName(String brandName) {
+        String normalized = sanitizeBrand(brandName);
+        if (StringUtils.isBlank(normalized)) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(canonicalByIndexedName.get(normalized));
+    }
+
+    /**
      * Normalizes a brand name for lookups and durable storage.
      *
      * @param name raw brand text

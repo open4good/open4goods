@@ -1,0 +1,79 @@
+[
+ {
+  "numero_fiche": "2022-01-0228",
+  "numero_version": 1,
+  "date_publication": "2022-01-19T18:15:02+00:00",
+  "marque_produit": "electrolux",
+  "libelle": "aspirateur shiva",
+  "categorie_produit": "appareils électriques, outils",
+  "sous_categorie_produit": "appareils électriques, électroménager",
+  "risques_encourus": "incendie",
+  "lien_vers_la_fiche_rappel": "https://rappel.conso.gouv.fr/fiche-rappel/5336/interne"
+ },
+ {
+  "numero_fiche": "2023-07-0035",
+  "numero_version": 1,
+  "date_publication": "2023-07-05T15:42:19+00:00",
+  "marque_produit": "philips avent",
+  "libelle": "ecoute bébé vidéo numérique",
+  "categorie_produit": "bébés-enfants (hors alimentaire)",
+  "sous_categorie_produit": "articles pour enfants et puériculture",
+  "risques_encourus": "incendie",
+  "lien_vers_la_fiche_rappel": "https://rappel.conso.gouv.fr/fiche-rappel/11660/interne"
+ },
+ {
+  "numero_fiche": "2024-10-0019",
+  "numero_version": 1,
+  "date_publication": "2024-10-03T09:22:50+00:00",
+  "marque_produit": "philips",
+  "libelle": "aspirateur balai sans fil série 2000 ou 3000",
+  "categorie_produit": "appareils électriques, outils",
+  "sous_categorie_produit": "appareils électriques, électroménager",
+  "risques_encourus": "incendie",
+  "lien_vers_la_fiche_rappel": "https://rappel.conso.gouv.fr/fiche-rappel/16040/interne"
+ },
+ {
+  "numero_fiche": "2024-11-0167",
+  "numero_version": 1,
+  "date_publication": "2024-12-24T10:20:16+00:00",
+  "marque_produit": "philips",
+  "libelle": "perfect care centrale vapeur",
+  "categorie_produit": "appareils électriques, outils",
+  "sous_categorie_produit": "appareils électriques, électroménager",
+  "risques_encourus": "blessures",
+  "lien_vers_la_fiche_rappel": "https://rappel.conso.gouv.fr/fiche-rappel/16603/interne"
+ },
+ {
+  "numero_fiche": "2025-10-0316",
+  "numero_version": 1,
+  "date_publication": "2025-10-24T17:09:00+00:00",
+  "marque_produit": "lg imports",
+  "libelle": "jouets de bain pour enfants - unicorn ducks / toys ducks",
+  "categorie_produit": "bébés-enfants (hors alimentaire)",
+  "sous_categorie_produit": "jouets",
+  "risques_encourus": "étouffement",
+  "lien_vers_la_fiche_rappel": "https://rappel.conso.gouv.fr/fiche-rappel/20245/interne"
+ },
+ {
+  "numero_fiche": "2026-02-0118",
+  "numero_version": 1,
+  "date_publication": "2026-02-10T09:45:14+00:00",
+  "marque_produit": "ikea",
+  "libelle": "nymåne applique/liseuse",
+  "categorie_produit": "appareils électriques, outils",
+  "sous_categorie_produit": "appareils électriques, électroménager",
+  "risques_encourus": "choc électrique",
+  "lien_vers_la_fiche_rappel": "https://rappel.conso.gouv.fr/fiche-rappel/21244/interne"
+ },
+ {
+  "numero_fiche": "sr/00547/26",
+  "numero_version": 0,
+  "date_publication": "2026-08-26T00:14:21+00:00",
+  "marque_produit": null,
+  "libelle": "retro half face venus ring for men women greek mythology vintage punk gothic art open ring unisex anneau",
+  "categorie_produit": "vêtements, mode, epi",
+  "sous_categorie_produit": "bijouterie",
+  "risques_encourus": "risque chimique",
+  "lien_vers_la_fiche_rappel": "https://rappel.conso.gouv.fr/fiche-rappel/49596/rapex"
+ }
+]
