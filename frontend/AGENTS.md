@@ -269,6 +269,12 @@ Every downstream call should be wrapped in a thin service that:
   brand facet holds every raw value of `brandValues` (canonical name as fallback; hash state of `buildCategoryHash`,
   GOU-3501), method sentence linking to `/impact-score`. `CategoryFilterTerms` checks an option when any selected term
   has its normalised label, and unchecking it clears them all.
+- Lot 2 (GOU-3733), below the vertical blocks and apart from them, each with a sentence saying it changes neither the
+  ImpactScore nor the brand score: `BrandCommitmentsSection` ("Engagements déclarés": per company, a neutral yes/no
+  chip per known type, CDP grade from `detail`, source link and read date; an unknown type or a commitment without
+  `url` shows nothing) and `BrandRecallsSection` ("Rappels de produits": date, product, RappelConso or Safety Gate,
+  link to the official page, "N most recent out of `recallCount`" when truncated; no chip, icon or colour). Each block
+  is absent when its list is empty. Dates are formatted in UTC so the server and the client render the same label.
 - Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
 
 ## Plausible return-visit marker (GOU-3241)

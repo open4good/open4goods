@@ -4328,6 +4328,39 @@
       "method": "The brand score is the mean ImpactScore of its rated products in the category. No brand-specific criterion enters this calculation.",
       "methodLink": "Understand the ImpactScore",
       "empty": "No rated category for this brand."
+    },
+    "commitments": {
+      "title": "Declared commitments",
+      "notice": "Information read at the source, for reference only: it changes neither the ImpactScore nor the brand score.",
+      "yes": "Yes",
+      "no": "No",
+      "notStated": "Not stated",
+      "detail": "Published grade: {detail}",
+      "sourceLink": "See the source ({type})",
+      "retrievedAt": "read on",
+      "types": {
+        "sbti_validated": "Climate targets validated by SBTi",
+        "cdp_score": "CDP score",
+        "csrd_report": "CSRD sustainability report",
+        "bcorp": "B Corp certification"
+      },
+      "sources": {
+        "sbti_validated": "SBTi",
+        "cdp_score": "CDP",
+        "csrd_report": "CSRD report",
+        "bcorp": "B Lab"
+      }
+    },
+    "recalls": {
+      "title": "Product recalls",
+      "notice": "Recalls published by the authorities, most recent first. They change neither the ImpactScore nor the brand score.",
+      "total": "The most recent recall out of {total}. | The {shown} most recent recalls out of {total}.",
+      "source": "Source: {source}",
+      "link": "See the official {source} notice",
+      "sources": {
+        "rappelconso": "RappelConso",
+        "safetyGate": "Safety Gate"
+      }
     }
   }
 }
