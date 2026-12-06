@@ -11,7 +11,6 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
-import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -52,7 +51,8 @@ import net.lingala.zip4j.exception.ZipException;
 public class RemoteFileCachingService {
 
 
-	private final Map<String,CacheResourceConfig> configs = new HashMap<>();
+	/** Thread-safe: resources may be requested from background loaders. */
+	private final Map<String,CacheResourceConfig> configs = new ConcurrentHashMap<>();
 
 	/** Negative cache: URL to the time (ms) of its last failed retrieval. */
 	private final Map<String,Long> failures = new ConcurrentHashMap<>();

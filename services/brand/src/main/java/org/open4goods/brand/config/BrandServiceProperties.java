@@ -60,6 +60,8 @@ public class BrandServiceProperties {
      * The default URL exports, as JSON, the RappelConso dataset of
      * data.economie.gouv.fr ({@code rappelconso-v2-gtin-espaces}, Licence Ouverte 2.0),
      * restricted to the fields used and to non-food recalls (Nudger lists no food).
+     * Safety Gate alerts are read from the French weekly reports of the European
+     * Commission (CC0, listed on data.europa.eu as {@code rapex-rapid-alert-system-non-food}).
      */
     public static class Recalls {
 
@@ -69,6 +71,12 @@ public class BrandServiceProperties {
                         + "risques_encourus,lien_vers_la_fiche_rappel"
                         + "&where=categorie_produit%20!%3D%20%22alimentation%22";
 
+        private String safetyGateReportsUrl =
+                "https://ec.europa.eu/safety-gate-alerts/api/download/weeklyReport/list/xml/fr";
+
+        /** Number of most recent weekly reports read (260: about five years). */
+        private int safetyGateWeeks = 260;
+
         private int refreshInDays = 1;
 
         public String getRappelConsoUrl() {
@@ -77,6 +85,22 @@ public class BrandServiceProperties {
 
         public void setRappelConsoUrl(String rappelConsoUrl) {
             this.rappelConsoUrl = rappelConsoUrl;
+        }
+
+        public String getSafetyGateReportsUrl() {
+            return safetyGateReportsUrl;
+        }
+
+        public void setSafetyGateReportsUrl(String safetyGateReportsUrl) {
+            this.safetyGateReportsUrl = safetyGateReportsUrl;
+        }
+
+        public int getSafetyGateWeeks() {
+            return safetyGateWeeks;
+        }
+
+        public void setSafetyGateWeeks(int safetyGateWeeks) {
+            this.safetyGateWeeks = safetyGateWeeks;
         }
 
         public int getRefreshInDays() {
