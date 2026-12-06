@@ -287,6 +287,11 @@ open-data-config:
   min-free-space-ratio: 1.5
   # A dataset with fewer rows than 90 % of the published manifest or of the index count is refused.
   min-rows-ratio: 0.9
+  # Wanted drop of a dataset (GOU-3770), dataset by dataset: id -> expected rows. For a listed dataset the guard compares
+  # with min(published manifest rows, value), still with min-rows-ratio. Once published, the manifest is the new base:
+  # the entry has no effect, remove it in a clean-up PR. Empty by default; GTIN and ISBN follow the same rule.
+  # accepted-rows:
+  #   impact-oven: 8112
   # Written in the manifests (url field).
   public-base-url: https://data.nudger.fr
   # Publication on R2 after a successful pass (GOU-2289): zips to .staging/, read back and sha256 check, copy to the

@@ -62,7 +62,9 @@ flowchart LR
   libre est inférieur à `min-free-space-ratio` (1,5) fois la taille des zips publiés. Le sha256, les lignes et le
   remplissage des colonnes sont calculés pendant l'écriture.
 - **Garde-fou de lignes** : un jeu refusé si ses lignes sont inférieures à `min-rows-ratio` (0,9) fois celles du
-  manifest publié, ou fois le compte de l'index pris au début du passage (export arrêté en route). Un jeu *impact*
+  manifest publié, ou fois le compte de l'index pris au début du passage (export arrêté en route). Une baisse voulue
+  s'accepte jeu par jeu par `accepted-rows` (GOU-3770) : la base devient le minimum du manifest et de la valeur
+  acceptée. Un jeu *impact*
   refusé est isolé (GOU-2308) : il n'est pas publié, GTIN, ISBN et les autres jeux le sont ; voir
   `operations/opendata-generation.md`.
 - **Publication locale** : renommages atomiques dans l'ordre zips, `gtin-manifest.json` et `isbn-manifest.json`,

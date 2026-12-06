@@ -387,6 +387,69 @@ class OpenDataServiceTest {
         assertThat(snapshot()).isEqualTo(published);
         assertThat(manifestStore.readDataset(openDataConfig.gtinManifestFile()).orElseThrow().rows()).isEqualTo(10);
         assertFailureVisible("the published manifest has 10");
+        // GOU-3770: the refusal says how to accept a wanted drop.
+        assertThat(service.status().error()).contains("set open-data-config.accepted-rows.gtin: 8");
+    }
+
+    @Test
+    void acceptedRowsShouldPublishAWantedDropOfAnImpactDataset() throws Exception {
+        firstOvenPassThenFiveRows();
+        openDataConfig.getAcceptedRows().put("impact-oven", 5L);
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        // 5 rows: under 0.9 x 10 (published manifest) but not under 0.9 x 5 (accepted value).
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow().rows()).isEqualTo(5);
+        assertThat(manifestStore.readAll(openDataConfig.manifestFile()).orElseThrow().datasets())
+                .filteredOn(d -> d.id().equals("impact-oven")).extracting(DatasetManifest::rows).containsExactly(5L);
+        assertThat(readZipLines(openDataConfig.impactZipFile("oven"), "impact-oven.csv")).hasSize(6);
+        assertThat(service.status().state()).isEqualTo(State.SUCCEEDED);
+        assertThat(service.status().error()).isNull();
+    }
+
+    @Test
+    void acceptedRowsShouldStillRefuseADatasetUnderTheRatioOfTheAcceptedValue() throws Exception {
+        firstOvenPassThenFiveRows();
+        openDataConfig.getAcceptedRows().put("impact-oven", 7L);
+        DatasetManifest ovenBefore = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        // 5 rows < 0.9 x 7: refused, the published version stays.
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow()).isEqualTo(ovenBefore);
+        assertThat(service.status().state()).isEqualTo(State.FAILED);
+        assertThat(service.status().error()).contains(
+                "Dataset impact-oven refused: 5 rows, the published manifest has 10 (minimum ratio 0.90); accepted rows 7");
+    }
+
+    @Test
+    void acceptedRowsOfAnotherDatasetShouldNotLowerTheGuard() throws Exception {
+        firstOvenPassThenFiveRows();
+        openDataConfig.getAcceptedRows().put("impact-tv", 1L);
+        DatasetManifest ovenBefore = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow()).isEqualTo(ovenBefore);
+        assertThat(service.status().error()).contains(
+                "Dataset impact-oven refused: 5 rows, the published manifest has 10 (minimum ratio 0.90)",
+                "set open-data-config.accepted-rows.impact-oven: 5");
+    }
+
+    @Test
+    void acceptedRowsShouldApplyToGtinAsToImpactDatasets() throws Exception {
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        exportReturns(IntStream.range(0, 10).mapToObj(i -> buildProduct("123456789012" + i, BarcodeType.GTIN_13))
+                .toArray(Product[]::new));
+        assertThat(service.generateOpendata()).isTrue();
+        openDataConfig.getAcceptedRows().put("gtin", 8L);
+        exportReturns(IntStream.range(0, 8).mapToObj(i -> buildProduct("123456789012" + i, BarcodeType.GTIN_13))
+                .toArray(Product[]::new));
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        assertThat(manifestStore.readDataset(openDataConfig.gtinManifestFile()).orElseThrow().rows()).isEqualTo(8);
+        assertThat(service.status().state()).isEqualTo(State.SUCCEEDED);
     }
 
     @Test
@@ -925,6 +988,30 @@ class OpenDataServiceTest {
         attributes.add(warranty);
         config.setAttributesConfig(new AttributesConfig(attributes));
         return config;
+    }
+
+    /**
+     * A first pass publishes impact-oven with 10 rows and impact-tv with 1; the export then returns 5 oven products and
+     * 6 tv products, so that only impact-oven drops (GTIN stays at 11 rows).
+     */
+    private void firstOvenPassThenFiveRows() throws Exception {
+        VerticalConfig oven = verticalConfig("oven", "WARRANTY");
+        VerticalConfig tv = verticalConfig("tv", "WARRANTY");
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(oven, tv));
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        when(productRepository.countItemsByVertical("oven")).thenReturn(10L, 5L);
+        when(productRepository.countItemsByVertical("tv")).thenReturn(1L, 6L);
+        List<Product> first = new ArrayList<>(IntStream.range(0, 10)
+                .mapToObj(i -> impactProduct("123456789012" + i, "oven", "WARRANTY", "2", "eprel")).toList());
+        first.add(impactProduct("2234567890120", "tv", "WARRANTY", "3", "eprel"));
+        exportReturns(first.toArray(Product[]::new));
+        assertThat(service.generateOpendata()).isTrue();
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow().rows()).isEqualTo(10);
+
+        List<Product> second = new ArrayList<>(IntStream.range(0, 5)
+                .mapToObj(i -> impactProduct("123456789012" + i, "oven", "WARRANTY", "2", "eprel")).toList());
+        IntStream.range(0, 6).forEach(i -> second.add(impactProduct("223456789012" + i, "tv", "WARRANTY", "3", "eprel")));
+        exportReturns(second.toArray(Product[]::new));
     }
 
     private Product impactProduct(String gtin, String vertical, String key, String value, String datasource) {

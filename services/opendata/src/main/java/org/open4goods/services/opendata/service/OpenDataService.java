@@ -928,15 +928,25 @@ public class OpenDataService implements HealthIndicator {
 
     /**
      * Row guard: refuses a dataset that lost more than {@code 1 - min-rows-ratio} of the rows of the published manifest,
-     * or of the products counted in the index at the start of the pass (an export that stopped early).
+     * or of the products counted in the index at the start of the pass (an export that stopped early). A wanted drop is
+     * accepted with {@code accepted-rows} (GOU-3770): the base is then the minimum of the manifest rows and that value.
      */
     private void checkRows(DatasetManifest manifest, DatasetDefinition definition) throws OpenDataGenerationException {
         double ratio = openDataConfig.getMinRowsRatio();
         Optional<DatasetManifest> published = manifestStore.readDataset(definition.manifestFile());
-        if (published.isPresent() && published.get().rows() > 0 && manifest.rows() < published.get().rows() * ratio) {
-            throw new OpenDataGenerationException(String.format(Locale.ROOT,
-                    "Dataset %s refused: %d rows, the published manifest has %d (minimum ratio %.2f)",
-                    manifest.id(), manifest.rows(), published.get().rows(), ratio));
+        if (published.isPresent() && published.get().rows() > 0) {
+            long publishedRows = published.get().rows();
+            Long accepted = openDataConfig.getAcceptedRows().get(manifest.id());
+            long base = accepted == null ? publishedRows : Math.min(publishedRows, accepted);
+            if (manifest.rows() < base * ratio) {
+                throw new OpenDataGenerationException(String.format(Locale.ROOT,
+                        "Dataset %s refused: %d rows, the published manifest has %d (minimum ratio %.2f)%s",
+                        manifest.id(), manifest.rows(), publishedRows, ratio, accepted == null
+                                ? String.format(Locale.ROOT,
+                                        "; if the drop is wanted, set open-data-config.accepted-rows.%s: %d",
+                                        manifest.id(), manifest.rows())
+                                : String.format(Locale.ROOT, "; accepted rows %d", accepted)));
+            }
         }
         if (manifest.indexCount() > 0 && manifest.rows() < manifest.indexCount() * ratio) {
             throw new OpenDataGenerationException(String.format(Locale.ROOT,
