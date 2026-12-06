@@ -16,12 +16,13 @@ WORK_DIR="$(mktemp -d)"
 LOG="$WORK_DIR/server.log"
 
 cleanup() {
-  [ -n "${SERVER_PID:-}" ] && kill "$SERVER_PID" 2>/dev/null || true
+  # The cluster primary does not pass SIGTERM to its workers: stop them too.
+  [ -n "${SERVER_PID:-}" ] && { kill "$SERVER_PID"; pkill -P "$SERVER_PID"; } 2>/dev/null || true
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
 
-HOST=127.0.0.1 PORT="$PORT" NODE_ENV=production node "$OUTPUT_DIR/server/index.mjs" >"$LOG" 2>&1 &
+HOST=127.0.0.1 PORT="$PORT" NODE_ENV=production NITRO_CLUSTER_WORKERS=2 node "$OUTPUT_DIR/server/index.mjs" >"$LOG" 2>&1 &
 SERVER_PID=$!
 
 BASE="http://127.0.0.1:$PORT"
