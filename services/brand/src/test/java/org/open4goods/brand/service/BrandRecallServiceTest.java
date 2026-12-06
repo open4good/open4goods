@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -17,9 +19,15 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,17 +35,26 @@ import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.brand.config.BrandServiceProperties;
 import org.open4goods.brand.model.ProductRecall;
 import org.open4goods.brand.model.RecallSource;
+import org.open4goods.brand.service.BrandRecallService.RecallFeed;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 
 /**
- * Recalls read from {@code recalls/rappelconso-2026-12-06.json}: rows of the RappelConso
- * JSON export (non-food, fields of the default URL) downloaded on 2026-12-06.
+ * Recalls read from extracts of the sources downloaded on 2026-12-06:
+ * <ul>
+ * <li>{@code recalls/rappelconso-2026-12-06.json}: rows of the RappelConso JSON export
+ * (non-food, fields of the default URL);</li>
+ * <li>{@code recalls/safetygate-2026-12-06/}: four entries of the French list of Safety Gate
+ * weekly reports ({@code reports.xml}) and, for each, some of its alerts kept verbatim
+ * ({@code report-<id>.xml}).</li>
+ * </ul>
  */
 class BrandRecallServiceTest {
 
     private static final String UNREACHABLE_URL = "http://127.0.0.1:9/rappelconso.json";
+    private static final String UNREACHABLE_SAFETY_GATE_URL = "http://127.0.0.1:9/safetygate.xml";
+    private static final String SAFETY_GATE_FIXTURE = "/recalls/safetygate-2026-12-06/";
 
     private final SerialisationService serialisationService = new SerialisationService();
 
@@ -141,8 +158,10 @@ class BrandRecallServiceTest {
     @Test
     void downloadsNothingUntilRecallsAreRequested() throws Exception {
         RemoteFileCachingService cachingService = mock(RemoteFileCachingService.class);
-        when(cachingService.getResource(anyString(), anyInt(), anyString())).thenReturn(extract);
+        when(cachingService.getResource(anyString(), anyInt(), anyString()))
+                .thenAnswer(call -> safetyGateFixture(call.getArgument(0)));
         BrandServiceProperties.Recalls properties = new BrandServiceProperties().getRecalls();
+        doReturn(extract).when(cachingService).getResource(eq(properties.getRappelConsoUrl()), anyInt(), anyString());
 
         BrandRecallService service = new BrandRecallService(cachingService, serialisationService, brandService,
                 properties);
@@ -151,11 +170,151 @@ class BrandRecallServiceTest {
         assertThat(service.recallsForBrand("PHILIPS")).hasSize(2);
         assertThat(service.recallsForBrand("AEG ELECTROLUX")).hasSize(1);
         verify(cachingService, times(1)).getResource(eq(properties.getRappelConsoUrl()), eq(1), eq("RappelConso"));
+        verify(cachingService, timeout(5000)).getResource(eq(properties.getSafetyGateReportsUrl()), eq(1),
+                eq("Safety Gate weekly reports"));
+        verify(cachingService, timeout(5000)).getResource(anyString(), eq(SafetyGateRecalls.REPORT_REFRESH_DAYS),
+                eq("Safety Gate Report-2024-4"));
+        Instant deadline = Instant.now().plusSeconds(5);
+        while (service.recallsForBrand("SAMSUNG").isEmpty() && Instant.now().isBefore(deadline)) {
+            Thread.sleep(20);
+        }
+        assertThat(service.recallsForBrand("SAMSUNG")).extracting(ProductRecall::reference)
+                .containsExactly("SR/03109/26", "A12/03093/23");
     }
 
-    private BrandRecallService service(BrandRecallService.RecallFileLoader loader,
-            Supplier<Instant> clock) {
-        return new BrandRecallService(brandService, serialisationService, loader, Duration.ofDays(1), clock);
+    @Test
+    void attachesSafetyGateAlertsOfATopBrand() {
+        BrandRecallService service = service(() -> extract, Instant::now,
+                safetyGateFeed((url, days, label) -> safetyGateFixture(url), 4, Runnable::run));
+
+        assertThat(service.recallsForBrand("SAMSUNG"))
+                .extracting(ProductRecall::source, ProductRecall::reference, ProductRecall::date)
+                .containsExactly(
+                        tuple(RecallSource.SAFETY_GATE, "SR/03109/26", LocalDate.of(2026, 11, 24)),
+                        tuple(RecallSource.SAFETY_GATE, "A12/03093/23", LocalDate.of(2024, 1, 29)));
+
+        ProductRecall latest = service.recallsForBrand("Samsung").getFirst();
+        assertThat(latest.productLabel()).isEqualTo("Chargeur USB – Fast Charger with 15 W Power");
+        assertThat(latest.productCategory()).isEqualTo("Appareils et équipements électriques");
+        assertThat(latest.risk()).isEqualTo("Choc électrique");
+        assertThat(latest.url()).isEqualTo("https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/10119514");
+        assertThat(latest.retrievedAt()).isNotNull();
+
+        // RappelConso recalls are still listed, with their own source
+        assertThat(service.recallsForBrand("PHILIPS")).extracting(ProductRecall::source)
+                .containsOnly(RecallSource.RAPPELCONSO).hasSize(2);
+        // "Apple (counterfeit)" and "LG Energy Solution" are not the referential brands APPLE and LG
+        assertThat(service.recallsForBrand("APPLE")).isEmpty();
+        assertThat(service.recallsForBrand("LG")).isEmpty();
+        assertThat(brandService.getMissCounter()).isEmpty();
+    }
+
+    @Test
+    void readsOnlyTheMostRecentWeeklyReports() {
+        List<String> fetched = new ArrayList<>();
+        BrandRecallService service = service(() -> extract, Instant::now, safetyGateFeed((url, days, label) -> {
+            fetched.add(label);
+            return safetyGateFixture(url);
+        }, 3, Runnable::run));
+
+        assertThat(service.recallsForBrand("SAMSUNG")).extracting(ProductRecall::reference)
+                .containsExactly("SR/03109/26");
+        assertThat(fetched).containsExactly("Safety Gate weekly reports", "Safety Gate Report-2026-44",
+                "Safety Gate Report-2025-32", "Safety Gate Report-2024-27");
+    }
+
+    @Test
+    void safetyGateIsLoadedInTheBackgroundOnce() {
+        List<Runnable> tasks = new CopyOnWriteArrayList<>();
+        Executor background = tasks::add;
+        BrandRecallService service = service(() -> extract, Instant::now,
+                safetyGateFeed((url, days, label) -> safetyGateFixture(url), 4, background));
+
+        assertThat(service.recallsForBrand("PHILIPS")).hasSize(2);
+        assertThat(service.recallsForBrand("SAMSUNG")).isEmpty();
+        assertThat(tasks).hasSize(1);
+
+        tasks.getFirst().run();
+        assertThat(service.recallsForBrand("SAMSUNG")).hasSize(2);
+        assertThat(tasks).hasSize(1);
+    }
+
+    @Test
+    void missingWeeklyReportKeepsTheLastAlerts() {
+        AtomicReference<Instant> now = new AtomicReference<>(Instant.parse("2026-12-06T10:00:00Z"));
+        AtomicInteger loads = new AtomicInteger();
+        BrandRecallService service = service(() -> extract, now::get, safetyGateFeed((url, days, label) -> {
+            if (label.equals("Safety Gate weekly reports")) {
+                loads.incrementAndGet();
+            }
+            if (loads.get() > 1 && label.equals("Safety Gate Report-2024-4")) {
+                return tmp.resolve("never-downloaded.xml").toFile();
+            }
+            return safetyGateFixture(url);
+        }, 4, Runnable::run));
+        assertThat(service.recallsForBrand("SAMSUNG")).hasSize(2);
+
+        now.set(now.get().plus(Duration.ofDays(1)));
+        assertThat(service.recallsForBrand("SAMSUNG")).hasSize(2);
+        assertThat(service.recallsForBrand("PHILIPS")).hasSize(2);
+        assertThat(loads).hasValue(2);
+    }
+
+    @Test
+    void unreachableSafetyGateWithoutCachedCopyGivesNoAlert() {
+        RemoteFileCachingService cachingService = cachingService();
+        BrandRecallService service = service(() -> extract, Instant::now,
+                new RecallFeed("Safety Gate", new SafetyGateRecalls(cachingService::getResource,
+                        UNREACHABLE_SAFETY_GATE_URL, 4, 1), Duration.ofDays(1), Runnable::run));
+
+        assertThat(service.recallsForBrand("SAMSUNG")).isEmpty();
+        assertThat(service.recallsForBrand("PHILIPS")).hasSize(2);
+    }
+
+    @Test
+    void unreachableSafetyGateKeepsTheCachedCopy() throws Exception {
+        RemoteFileCachingService cachingService = cachingService();
+        String cacheFolder = tmp.resolve("cache").toString();
+        File cachedList = RemoteFileCachingService.resolveCacheFile(cacheFolder, UNREACHABLE_SAFETY_GATE_URL);
+        Files.copy(safetyGateFixture(UNREACHABLE_SAFETY_GATE_URL).toPath(), cachedList.toPath());
+        cachedList.setLastModified(System.currentTimeMillis() - Duration.ofDays(3).toMillis());
+        for (SafetyGateRecalls.WeeklyReport report : SafetyGateRecalls
+                .latestReports(SafetyGateRecalls.records(cachedList, "weeklyReport"), 4)) {
+            // Published reports cached and fresh: nothing is downloaded
+            Files.copy(safetyGateFixture(report.url()).toPath(),
+                    RemoteFileCachingService.resolveCacheFile(cacheFolder, report.url()).toPath());
+        }
+        BrandRecallService service = service(() -> extract, Instant::now,
+                new RecallFeed("Safety Gate", new SafetyGateRecalls(cachingService::getResource,
+                        UNREACHABLE_SAFETY_GATE_URL, 4, 1), Duration.ofDays(1), Runnable::run));
+
+        assertThat(service.recallsForBrand("SAMSUNG")).hasSize(2);
+    }
+
+    private BrandRecallService service(BrandRecallService.RecallFileLoader loader, Supplier<Instant> clock,
+            RecallFeed... others) {
+        List<RecallFeed> feeds = new ArrayList<>();
+        feeds.add(new RecallFeed("RappelConso", BrandRecallService.rappelConso(loader, serialisationService),
+                Duration.ofDays(1), Runnable::run));
+        feeds.addAll(List.of(others));
+        return new BrandRecallService(brandService, clock, feeds);
+    }
+
+    private static RecallFeed safetyGateFeed(SafetyGateRecalls.ResourceFetcher fetcher, int weeks,
+            Executor executor) {
+        return new RecallFeed("Safety Gate",
+                new SafetyGateRecalls(fetcher, new BrandServiceProperties().getRecalls().getSafetyGateReportsUrl(),
+                        weeks, 1),
+                Duration.ofDays(1), executor);
+    }
+
+    /**
+     * @return the fixture of a weekly report URL, or the list of the weekly reports for any other URL
+     */
+    private static File safetyGateFixture(String url) throws Exception {
+        Matcher report = Pattern.compile("/detail/xml/(\\d+)").matcher(url);
+        String name = report.find() ? "report-" + report.group(1) + ".xml" : "reports.xml";
+        return Path.of(BrandRecallServiceTest.class.getResource(SAFETY_GATE_FIXTURE + name).toURI()).toFile();
     }
 
     private RemoteFileCachingService cachingService() {
@@ -168,6 +327,7 @@ class BrandRecallServiceTest {
     private static BrandServiceProperties.Recalls recallProperties(String url) {
         BrandServiceProperties.Recalls properties = new BrandServiceProperties().getRecalls();
         properties.setRappelConsoUrl(url);
+        properties.setSafetyGateReportsUrl(UNREACHABLE_SAFETY_GATE_URL);
         return properties;
     }
 
@@ -178,7 +338,9 @@ class BrandRecallServiceTest {
                   "brands": [
                     { "canonicalName": "PHILIPS", "company-id": "koninklijke-philips-nv", "synonyms": [] },
                     { "canonicalName": "AEG ELECTROLUX", "company-id": "electrolux-ab", "synonyms": ["Electrolux"] },
-                    { "canonicalName": "LG", "company-id": "lg-electronics-inc", "synonyms": ["LG Electronics"] }
+                    { "canonicalName": "LG", "company-id": "lg-electronics-inc", "synonyms": ["LG Electronics"] },
+                    { "canonicalName": "SAMSUNG", "company-id": "samsung-electronics-co-ltd", "synonyms": [] },
+                    { "canonicalName": "APPLE", "company-id": "apple-inc", "synonyms": [] }
                   ],
                   "suggestions": []
                 }

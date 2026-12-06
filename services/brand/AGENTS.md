@@ -29,13 +29,24 @@
 
 ## Product recalls
 
-- `BrandRecallService.recallsForBrand(brand)` lists the `ProductRecall`s of a referential brand, most recent
-  first: source, reference, date, product label, category and risk as written by the source, public URL,
-  retrieval date. No score or severity is derived from them, and nothing enters the ImpactScore.
-- Source: RappelConso, `rappelconso-v2-gtin-espaces` on data.economie.gouv.fr (Licence Ouverte 2.0). Config in
-  `BrandServiceProperties.Recalls`: `rappelConsoUrl` (default: JSON export of the used fields, non-food recalls
-  only) and `refreshInDays` (default 1).
+- `BrandRecallService.recallsForBrand(brand)` lists the `ProductRecall`s of a referential brand, all sources merged,
+  most recent first: source, reference, date, product label, category and risk as written by the source, public URL,
+  retrieval date. No score or severity is derived from them, and nothing enters the ImpactScore. A product present in
+  both sources is listed twice, once per source.
+- Sources, configured in `BrandServiceProperties.Recalls` (`refreshInDays`, default 1, applies to both):
+  - RappelConso (`RAPPELCONSO`): `rappelconso-v2-gtin-espaces` on data.economie.gouv.fr (Licence Ouverte 2.0).
+    `rappelConsoUrl` defaults to a JSON export of the used fields, non-food recalls only.
+  - Safety Gate (`SAFETY_GATE`), the EU rapid alert system for dangerous non-food products: French XML weekly reports
+    of the European Commission (CC0 1.0, `rapex-rapid-alert-system-non-food` on data.europa.eu, one report every
+    Friday). `safetyGateReportsUrl` is the list of the reports, `safetyGateWeeks` (default 260, about five years) the
+    number of most recent reports read. Label: `product` and `name` of the alert, joined by an en dash; risk: its `riskType`; reference: its
+    case number; URL: its public alert page. A published report is cached for a year: once the cache is warm, a
+    refresh downloads the list and the new report only.
 - A recall is attached only when its raw brand, normalized, is a reviewed brand or synonym
   (`BrandService.reviewedCanonicalName`, no fuzzy matching, no miss counted); the others are counted in the load log.
-- Loaded lazily on the first call through `RemoteFileCachingService`, then at most once per `refreshInDays`. A failing
-  source keeps the last recalls (empty if none), logs a warning, never throws, and is retried after one hour.
+  Exact matching keeps namesakes (a toy branded `LG`): the source text is shown as is.
+- Each source is loaded lazily on the first call through `RemoteFileCachingService`, then at most once per
+  `refreshInDays`. RappelConso loads in the calling thread; Safety Gate, whose first load downloads one file per week
+  (about 1 s each), loads on a background virtual thread and its alerts appear once it is over. A failing source
+  (a weekly report included) keeps its last recalls (empty if none), logs a warning, never throws, and is retried
+  after one hour.
