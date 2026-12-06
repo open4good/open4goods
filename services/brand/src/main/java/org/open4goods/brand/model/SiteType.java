@@ -4,13 +4,17 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
- * Nature of a manufacturing site referenced by a company.
+ * Nature of a manufacturing site referenced by a company. A blank value reads
+ * as {@link #FACTORY}; an unknown value reads as {@link #UNKNOWN} and the site
+ * is kept (its country stays meaningful).
  */
 public enum SiteType {
 
     FACTORY,
     ASSEMBLY,
-    HQ;
+    HQ,
+    /** Unknown nature. */
+    UNKNOWN;
 
     @JsonValue
     public String jsonValue() {
@@ -19,9 +23,6 @@ public enum SiteType {
 
     @JsonCreator
     public static SiteType fromValue(String value) {
-        if (value == null || value.isBlank()) {
-            return FACTORY;
-        }
-        return SiteType.valueOf(value.trim().toUpperCase());
+        return LenientEnums.parse(SiteType.class, value, FACTORY, UNKNOWN);
     }
 }
