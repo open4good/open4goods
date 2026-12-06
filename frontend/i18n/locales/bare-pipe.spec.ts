@@ -10,6 +10,7 @@ import frFR from './fr-FR.json'
 const PLURAL_KEYS = new Set([
   'brands.page.productsLink',
   'brands.page.rankValue',
+  'brands.recalls.total',
   'category.ecoscorePage.method.products.ratedCompared',
   'common.count.months',
   'common.count.years',
