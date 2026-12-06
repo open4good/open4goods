@@ -14,7 +14,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 import org.apache.commons.lang3.StringUtils;
@@ -50,13 +56,14 @@ import tools.jackson.core.type.TypeReference;
  *
  * <p>Each source is loaded lazily on the first {@link #recallsForBrand(String)} call,
  * through {@link RemoteFileCachingService}, then reloaded at most once per
- * {@code refreshInDays}. RappelConso is loaded by the calling thread. Safety Gate, whose
- * first load downloads one file per week, is loaded on a background thread: its alerts
- * appear once that load is over. A failing source keeps its last loaded recalls (none
- * if never loaded), logs a warning and never throws to the caller; it is retried after
- * {@link #RETRY_AFTER_FAILURE}.
+ * {@code refreshInDays}. Loads run on a bounded pool of daemon threads named
+ * {@code brand-recalls-<n>}, never in the calling thread: a call never waits for a load and
+ * gets the last loaded recalls of each source (none before its first load). A source has at
+ * most one load in flight, however many calls arrive meanwhile. A failing source keeps its
+ * last loaded recalls, logs a warning and never throws to the caller; it is retried after
+ * {@link #RETRY_AFTER_FAILURE}. {@link #close()} stops the pool, interrupting a running load.
  */
-public class BrandRecallService {
+public class BrandRecallService implements AutoCloseable {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BrandRecallService.class);
 
@@ -65,12 +72,14 @@ public class BrandRecallService {
 
     private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
 
-    private static final Executor CALLING_THREAD = Runnable::run;
-    private static final Executor BACKGROUND = task -> Thread.ofVirtual().name("safety-gate-recalls").start(task);
+    /** Number of sources, hence of loads that can run at the same time. */
+    private static final int SOURCES = 2;
 
     private final BrandService brandService;
     private final Supplier<Instant> clock;
     private final List<Feed> feeds;
+    /** Pool owned by this service and stopped by {@link #close()}, or {@code null}. */
+    private final ExecutorService loader;
 
     /**
      * Source file of the recalls, already cached locally.
@@ -113,7 +122,7 @@ public class BrandRecallService {
      * @param name source name, for the logs
      * @param reader reads the source
      * @param refreshInterval minimum delay between two successful loads
-     * @param executor runs the loads
+     * @param executor runs the loads; {@code Runnable::run} loads in the calling thread
      */
     record RecallFeed(String name, RecallReader reader, Duration refreshInterval, Executor executor) {
     }
@@ -121,22 +130,64 @@ public class BrandRecallService {
     public BrandRecallService(RemoteFileCachingService remoteFileCachingService,
             SerialisationService serialisationService, BrandService brandService,
             BrandServiceProperties.Recalls properties) {
+        this(remoteFileCachingService, serialisationService, brandService, properties, newLoader());
+    }
+
+    /**
+     * @param loader runs the loads of both sources; stopped by {@link #close()}
+     */
+    BrandRecallService(RemoteFileCachingService remoteFileCachingService, SerialisationService serialisationService,
+            BrandService brandService, BrandServiceProperties.Recalls properties, ExecutorService loader) {
         this(brandService, Instant::now, List.of(
                 new RecallFeed("RappelConso",
                         rappelConso(() -> remoteFileCachingService.getResource(properties.getRappelConsoUrl(),
                                 properties.getRefreshInDays(), "RappelConso"), serialisationService),
-                        Duration.ofDays(properties.getRefreshInDays()), CALLING_THREAD),
+                        Duration.ofDays(properties.getRefreshInDays()), loader),
                 new RecallFeed("Safety Gate",
                         new SafetyGateRecalls(remoteFileCachingService::getResource,
                                 properties.getSafetyGateReportsUrl(), properties.getSafetyGateWeeks(),
                                 properties.getRefreshInDays()),
-                        Duration.ofDays(properties.getRefreshInDays()), BACKGROUND)));
+                        Duration.ofDays(properties.getRefreshInDays()), loader)),
+                loader);
     }
 
     BrandRecallService(BrandService brandService, Supplier<Instant> clock, List<RecallFeed> feeds) {
+        this(brandService, clock, feeds, null);
+    }
+
+    private BrandRecallService(BrandService brandService, Supplier<Instant> clock, List<RecallFeed> feeds,
+            ExecutorService loader) {
         this.brandService = brandService;
         this.clock = clock;
         this.feeds = feeds.stream().map(Feed::new).toList();
+        this.loader = loader;
+    }
+
+    /**
+     * Pool of the loads: one daemon thread per source at most, released after a minute idle. A source never has more
+     * than one load submitted, so the queue never fills; a rejected load is handled as a failed one.
+     */
+    static ExecutorService newLoader() {
+        AtomicInteger threads = new AtomicInteger();
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(SOURCES, SOURCES, 1, TimeUnit.MINUTES,
+                new ArrayBlockingQueue<>(SOURCES), task -> {
+                    Thread thread = new Thread(task, "brand-recalls-" + threads.incrementAndGet());
+                    thread.setDaemon(true);
+                    return thread;
+                });
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
+    }
+
+    /**
+     * Stops the loads (Spring calls it when the context closes): a running load is interrupted and no new load
+     * starts; calls keep being answered with the last loaded recalls.
+     */
+    @Override
+    public void close() {
+        if (loader != null) {
+            loader.shutdownNow();
+        }
     }
 
     /**
@@ -145,7 +196,7 @@ public class BrandRecallService {
      * @param brand canonical name of the brand (the one behind {@code GET /brands/{slug}});
      *        a synonym or a non-normalized spelling is accepted
      * @return the brand's recalls of all sources, most recent first; empty when the brand
-     *         is unknown or no source has been loaded yet
+     *         is unknown or no source has been loaded yet; never waits for a load
      */
     public List<ProductRecall> recallsForBrand(String brand) {
         Optional<String> canonical = brandService.reviewedCanonicalName(brand);
@@ -164,25 +215,33 @@ public class BrandRecallService {
     }
 
     /**
-     * Loaded recalls of one source and the schedule of its next load.
+     * Loaded recalls of one source and the schedule of its next load. Lock-free: readers only read
+     * {@link #recallsByBrand}, replaced as a whole by a load; {@link #loading} lets one caller submit the load.
      */
     private final class Feed {
 
         private final RecallFeed config;
+        /** Last loaded recalls by canonical brand, published by a single write. */
         private volatile Map<String, List<ProductRecall>> recallsByBrand = Map.of();
-        private Instant nextLoadAt;
-        private boolean loading;
+        /** Earliest start of the next load; {@code null} before the first one. */
+        private volatile Instant nextLoadAt;
+        /** Set from the submission of a load until its end: at most one load in flight. */
+        private final AtomicBoolean loading = new AtomicBoolean();
 
         private Feed(RecallFeed config) {
             this.config = config;
         }
 
-        private synchronized void refreshIfDue() {
+        private void refreshIfDue() {
             Instant now = clock.get();
-            if (loading || nextLoadAt != null && now.isBefore(nextLoadAt)) {
+            if (!isDue(now) || !loading.compareAndSet(false, true)) {
                 return;
             }
-            loading = true;
+            // A load may have ended between the check and the claim: its schedule is visible now
+            if (!isDue(now)) {
+                loading.set(false);
+                return;
+            }
             try {
                 config.executor().execute(() -> reload(now));
             } catch (RuntimeException e) {
@@ -190,14 +249,17 @@ public class BrandRecallService {
             }
         }
 
+        private boolean isDue(Instant now) {
+            Instant next = nextLoadAt;
+            return next == null || !now.isBefore(next);
+        }
+
         private void reload(Instant startedAt) {
             try {
-                Map<String, List<ProductRecall>> loaded = load();
-                synchronized (this) {
-                    recallsByBrand = loaded;
-                    nextLoadAt = startedAt.plus(config.refreshInterval());
-                    loading = false;
-                }
+                recallsByBrand = load();
+                nextLoadAt = startedAt.plus(config.refreshInterval());
+                // Released last, so that the next claimer sees the recalls and the schedule
+                loading.set(false);
             } catch (Exception e) {
                 failed(startedAt, e);
             } catch (Error e) {
@@ -206,9 +268,9 @@ public class BrandRecallService {
             }
         }
 
-        private synchronized void failed(Instant startedAt, Throwable e) {
+        private void failed(Instant startedAt, Throwable e) {
             nextLoadAt = startedAt.plus(RETRY_AFTER_FAILURE);
-            loading = false;
+            loading.set(false);
             LOGGER.warn("{} recalls cannot be loaded, keeping the {} brands already loaded: {}", config.name(),
                     recallsByBrand.size(), e.toString());
         }

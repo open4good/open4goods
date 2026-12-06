@@ -1,13 +1,13 @@
 package org.open4goods.brand.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -21,8 +21,14 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -108,11 +114,8 @@ class BrandRecallServiceTest {
     }
 
     @Test
-    void unreachableSourceWithoutCachedCopyGivesAnEmptyList() {
-        BrandRecallService service = new BrandRecallService(cachingService(), serialisationService, brandService,
-                recallProperties(UNREACHABLE_URL));
-
-        assertThat(service.recallsForBrand("PHILIPS")).isEmpty();
+    void unreachableSourceWithoutCachedCopyGivesAnEmptyList() throws Exception {
+        assertThat(recallsAfterLoads(cachingService(), "PHILIPS")).isEmpty();
     }
 
     @Test
@@ -121,10 +124,8 @@ class BrandRecallServiceTest {
         File cached = RemoteFileCachingService.resolveCacheFile(tmp.resolve("cache").toString(), UNREACHABLE_URL);
         Files.copy(extract.toPath(), cached.toPath());
         cached.setLastModified(System.currentTimeMillis() - Duration.ofDays(3).toMillis());
-        BrandRecallService service = new BrandRecallService(cachingService, serialisationService, brandService,
-                recallProperties(UNREACHABLE_URL));
 
-        assertThat(service.recallsForBrand("PHILIPS")).hasSize(2);
+        assertThat(recallsAfterLoads(cachingService, "PHILIPS")).hasSize(2);
     }
 
     @Test
@@ -162,24 +163,107 @@ class BrandRecallServiceTest {
                 .thenAnswer(call -> safetyGateFixture(call.getArgument(0)));
         BrandServiceProperties.Recalls properties = new BrandServiceProperties().getRecalls();
         doReturn(extract).when(cachingService).getResource(eq(properties.getRappelConsoUrl()), anyInt(), anyString());
+        ExecutorService loader = Executors.newFixedThreadPool(2);
 
         BrandRecallService service = new BrandRecallService(cachingService, serialisationService, brandService,
-                properties);
+                properties, loader);
         verifyNoInteractions(cachingService);
+
+        service.recallsForBrand("PHILIPS");
+        // Both loads were submitted by the first call: waiting for them, then reading
+        loader.shutdown();
+        assertThat(loader.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
 
         assertThat(service.recallsForBrand("PHILIPS")).hasSize(2);
         assertThat(service.recallsForBrand("AEG ELECTROLUX")).hasSize(1);
-        verify(cachingService, times(1)).getResource(eq(properties.getRappelConsoUrl()), eq(1), eq("RappelConso"));
-        verify(cachingService, timeout(5000)).getResource(eq(properties.getSafetyGateReportsUrl()), eq(1),
-                eq("Safety Gate weekly reports"));
-        verify(cachingService, timeout(5000)).getResource(anyString(), eq(SafetyGateRecalls.REPORT_REFRESH_DAYS),
-                eq("Safety Gate Report-2024-4"));
-        Instant deadline = Instant.now().plusSeconds(5);
-        while (service.recallsForBrand("SAMSUNG").isEmpty() && Instant.now().isBefore(deadline)) {
-            Thread.sleep(20);
-        }
         assertThat(service.recallsForBrand("SAMSUNG")).extracting(ProductRecall::reference)
                 .containsExactly("SR/03109/26", "A12/03093/23");
+        verify(cachingService, times(1)).getResource(eq(properties.getRappelConsoUrl()), eq(1), eq("RappelConso"));
+        verify(cachingService, times(1)).getResource(eq(properties.getSafetyGateReportsUrl()), eq(1),
+                eq("Safety Gate weekly reports"));
+        verify(cachingService, times(1)).getResource(anyString(), eq(SafetyGateRecalls.REPORT_REFRESH_DAYS),
+                eq("Safety Gate Report-2024-4"));
+    }
+
+    @Test
+    void rappelConsoBeingLoadedNeverHoldsACall() throws Exception {
+        AtomicReference<Instant> now = new AtomicReference<>(Instant.parse("2026-12-06T10:00:00Z"));
+        AtomicReference<CountDownLatch> release = new AtomicReference<>(new CountDownLatch(1));
+        AtomicInteger loads = new AtomicInteger();
+        List<Thread> loadThreads = new CopyOnWriteArrayList<>();
+        Executor background = task -> loadThreads.add(Thread.ofPlatform().name("test-load").start(task));
+        BrandRecallService service = new BrandRecallService(brandService, now::get, List.of(new RecallFeed(
+                "RappelConso", BrandRecallService.rappelConso(() -> {
+                    loads.incrementAndGet();
+                    release.get().await();
+                    return extract;
+                }, serialisationService), Duration.ofDays(1), background)));
+
+        // First load blocked: answered at once, nothing known yet
+        assertTimeoutPreemptively(Duration.ofSeconds(5),
+                () -> assertThat(service.recallsForBrand("PHILIPS")).isEmpty());
+        release.get().countDown();
+        loadThreads.getFirst().join();
+        assertThat(service.recallsForBrand("PHILIPS")).hasSize(2);
+
+        // Daily reload blocked: concurrent calls get the recalls already loaded and start no other load
+        release.set(new CountDownLatch(1));
+        now.set(now.get().plus(Duration.ofDays(1)));
+        ExecutorService callers = Executors.newFixedThreadPool(8);
+        try {
+            List<Callable<Integer>> calls = new ArrayList<>();
+            for (int i = 0; i < 50; i++) {
+                calls.add(() -> service.recallsForBrand("PHILIPS").size());
+            }
+            List<Future<Integer>> sizes = assertTimeoutPreemptively(Duration.ofSeconds(5),
+                    () -> callers.invokeAll(calls));
+            for (Future<Integer> size : sizes) {
+                assertThat(size.get()).isEqualTo(2);
+            }
+        } finally {
+            callers.shutdownNow();
+        }
+        assertThat(loadThreads).hasSize(2);
+
+        release.get().countDown();
+        loadThreads.get(1).join();
+        assertThat(service.recallsForBrand("PHILIPS")).hasSize(2);
+        assertThat(loads).hasValue(2);
+        assertThat(loadThreads).hasSize(2);
+    }
+
+    @Test
+    void loadsRunOnTheNamedPoolStoppedOnClose() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch interrupted = new CountDownLatch(1);
+        AtomicReference<Thread> loadThread = new AtomicReference<>();
+        RemoteFileCachingService cachingService = mock(RemoteFileCachingService.class);
+        when(cachingService.getResource(anyString(), anyInt(), anyString())).thenAnswer(call -> {
+            if ("RappelConso".equals(call.getArgument(2))) {
+                loadThread.set(Thread.currentThread());
+                started.countDown();
+                try {
+                    new CountDownLatch(1).await();
+                } catch (InterruptedException e) {
+                    interrupted.countDown();
+                    throw e;
+                }
+            }
+            return tmp.resolve("never-downloaded.xml").toFile();
+        });
+        BrandRecallService service = new BrandRecallService(cachingService, serialisationService, brandService,
+                recallProperties(UNREACHABLE_URL));
+
+        assertTimeoutPreemptively(Duration.ofSeconds(5),
+                () -> assertThat(service.recallsForBrand("PHILIPS")).isEmpty());
+        assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(loadThread.get().getName()).startsWith("brand-recalls-");
+        assertThat(loadThread.get().isDaemon()).isTrue();
+
+        service.close();
+        assertThat(interrupted.await(5, TimeUnit.SECONDS)).isTrue();
+        // Closed: still answered, without a new load
+        assertThat(service.recallsForBrand("PHILIPS")).isEmpty();
     }
 
     @Test
@@ -298,6 +382,21 @@ class BrandRecallServiceTest {
                 Duration.ofDays(1), Runnable::run));
         feeds.addAll(List.of(others));
         return new BrandRecallService(brandService, clock, feeds);
+    }
+
+    /**
+     * @return the recalls of the brand once the loads submitted by a first call to a service with the default sources
+     *         ({@link #UNREACHABLE_URL}, {@link #UNREACHABLE_SAFETY_GATE_URL}) are over
+     */
+    private List<ProductRecall> recallsAfterLoads(RemoteFileCachingService cachingService, String brand)
+            throws Exception {
+        ExecutorService loader = Executors.newFixedThreadPool(2);
+        BrandRecallService service = new BrandRecallService(cachingService, serialisationService, brandService,
+                recallProperties(UNREACHABLE_URL), loader);
+        service.recallsForBrand(brand);
+        loader.shutdown();
+        assertThat(loader.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+        return service.recallsForBrand(brand);
     }
 
     private static RecallFeed safetyGateFeed(SafetyGateRecalls.ResourceFetcher fetcher, int weeks,

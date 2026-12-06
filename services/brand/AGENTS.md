@@ -46,7 +46,12 @@
   (`BrandService.reviewedCanonicalName`, no fuzzy matching, no miss counted); the others are counted in the load log.
   Exact matching keeps namesakes (a toy branded `LG`): the source text is shown as is.
 - Each source is loaded lazily on the first call through `RemoteFileCachingService`, then at most once per
-  `refreshInDays`. RappelConso loads in the calling thread; Safety Gate, whose first load downloads one file per week
-  (about 1 s each), loads on a background virtual thread and its alerts appear once it is over. A failing source
-  (a weekly report included) keeps its last recalls (empty if none), logs a warning, never throws, and is retried
-  after one hour.
+  `refreshInDays`, never at startup. Loads run on a bounded pool of the service (one daemon thread per source,
+  `brand-recalls-<n>`), never in the calling thread (GOU-3740): a call never waits and gets the last loaded recalls
+  of each source (empty before its first load; Safety Gate's first load downloads one file per week, about 1 s each).
+  A source has at most one load in flight; reads are lock-free (a `volatile` map replaced as a whole). A failing
+  source (a weekly report included) keeps its last recalls (empty if none), logs a warning, never throws, and is
+  retried after one hour. `close()` (called by Spring when the context closes) stops the pool and interrupts a
+  running load.
+- Tests: the package-private constructor takes the `RecallFeed`s with their executor (`Runnable::run` loads in the
+  calling thread); the other one takes the pool, so that a test waits for its loads with `awaitTermination`.
