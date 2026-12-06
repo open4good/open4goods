@@ -4548,7 +4548,7 @@
     "recalls": {
       "title": "Rappels de produits",
       "notice": "Rappels publiés par les autorités, du plus récent au plus ancien. Ils ne modifient ni l'ImpactScore ni le score de la marque.",
-      "total": "Les {shown} rappels les plus récents sur {total}.",
+      "total": "Le rappel le plus récent sur {total}. | Les {shown} rappels les plus récents sur {total}.",
       "source": "Source : {source}",
       "link": "Voir la fiche officielle {source}",
       "sources": {

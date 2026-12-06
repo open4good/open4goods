@@ -377,6 +377,61 @@ describe('/marques/[slug] page, commitments and recalls', () => {
     )
   })
 
+  it('shows neither a commitment nor a recall whose link is not http(s)', async () => {
+    brandFetch.mockReturnValue({
+      ...SAMSUNG_WITH_INFO,
+      commitments: [
+        ...SAMSUNG_WITH_INFO.commitments!,
+        {
+          companyId: 'samsung-group',
+          companyName: 'Samsung Group',
+          type: 'csrd_report',
+          value: true,
+          url: 'javascript:alert(1)',
+        },
+      ],
+      recalls: [
+        ...SAMSUNG_WITH_INFO.recalls!,
+        {
+          source: 'RAPPELCONSO',
+          reference: '2026-08-0007',
+          date: '2026-08-01',
+          productLabel: 'Four piégé',
+          url: ' javascript:alert(1)',
+        },
+        {
+          source: 'SAFETY_GATE',
+          reference: 'A12/00999/26',
+          date: '2026-07-01',
+          productLabel: 'Aspirateur data',
+          url: 'data:text/html,<script>alert(1)</script>',
+        },
+      ],
+    })
+    const wrapper = await mountBrandPage()
+
+    const html = wrapper.html()
+    expect(html).not.toContain('javascript:')
+    expect(html).not.toContain('data:text/html')
+    expect(wrapper.findAll('[data-test="brand-commitment"]')).toHaveLength(3)
+    expect(wrapper.text()).not.toContain('Rapport de durabilité')
+    expect(wrapper.findAll('[data-test="brand-recall"]')).toHaveLength(2)
+    expect(wrapper.text()).not.toContain('Four piégé')
+    expect(wrapper.text()).not.toContain('Aspirateur data')
+  })
+
+  it('words the total in the singular when one recall is shown', async () => {
+    brandFetch.mockReturnValue({
+      ...SAMSUNG_WITH_INFO,
+      recalls: [SAMSUNG_WITH_INFO.recalls![0]],
+    })
+    const wrapper = await mountBrandPage()
+
+    expect(wrapper.get('[data-test="brand-recalls-total"]').text()).toBe(
+      'Le rappel le plus récent sur 7.'
+    )
+  })
+
   it('renders neither block when the lists are empty or missing', async () => {
     brandFetch.mockReturnValue({
       ...SAMSUNG,

@@ -24,10 +24,11 @@
         data-test="brand-recalls-total"
       >
         {{
-          t('brands.recalls.total', {
-            shown: items.length,
-            total: recallCount,
-          })
+          t(
+            'brands.recalls.total',
+            { shown: items.length, total: recallCount },
+            items.length
+          )
         }}
       </p>
       <ul class="brand-recalls__list">
@@ -73,6 +74,7 @@ import {
   type BrandSourceDate,
   toBrandSourceDate,
 } from '~/utils/_brand-source-date'
+import { toExternalHttpUrl } from '~/utils/_external-url'
 import {
   type BrandRecallDto,
   BrandRecallDtoSourceEnum,
@@ -98,11 +100,11 @@ interface DisplayedRecall {
   url: string
 }
 
-// A recall without known source or without official page shows nothing.
+// A recall without known source or without http(s) official page shows nothing.
 const items = computed<DisplayedRecall[]>(() =>
   props.recalls.flatMap((recall, index) => {
     const sourceKey = recall.source ? SOURCE_KEYS[recall.source] : undefined
-    const url = recall.url?.trim()
+    const url = toExternalHttpUrl(recall.url)
     if (!sourceKey || !url) {
       return []
     }

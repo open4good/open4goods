@@ -90,6 +90,7 @@ import {
   type BrandSourceDate,
   toBrandSourceDate,
 } from '~/utils/_brand-source-date'
+import { toExternalHttpUrl } from '~/utils/_external-url'
 import {
   type BrandCommitmentDto,
   BrandCommitmentDtoTypeEnum,
@@ -125,12 +126,12 @@ const valueLabel = (value: boolean | null): string =>
       : t('brands.commitments.notStated')
 
 // One group per company, in the order of front-api (manufacturer before group).
-// An unknown type or a commitment without source shows nothing.
+// An unknown type or a commitment without http(s) source shows nothing.
 const companies = computed<DisplayedCompany[]>(() => {
   const groups = new Map<string, DisplayedCompany>()
   for (const commitment of props.commitments) {
     const type = commitment.type
-    const url = commitment.url?.trim()
+    const url = toExternalHttpUrl(commitment.url)
     if (!type || !KNOWN_TYPES.has(type) || !url) {
       continue
     }
