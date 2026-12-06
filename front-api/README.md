@@ -450,7 +450,9 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
     by its group only (BOSCH: `robert-bosch-gmbh`, not `bsh-hausgerate-gmbh`) shows them.
   - `recalls`, `recallCount`: `BrandRecallService.recallsForBrand(name)` (RappelConso, Safety Gate), most recent
     first, limited to `front.brands.max-recalls` (20 by default), with the total. A failing recall source gives an
-    empty list and a 200, never an error. The first call of an instance loads RappelConso in the request thread.
+    empty list and a 200, never an error. Recall sources load in the background, never in the request thread
+    (GOU-3740): the first call of an instance starts the loads and gets an empty list, later calls get the last
+    loaded recalls, including during a daily reload.
 - `GET /brands?verticalId=&domainLanguage=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
   score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
   vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing
