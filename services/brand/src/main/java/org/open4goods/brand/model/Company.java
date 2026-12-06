@@ -5,18 +5,27 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
  * The owning company of a brand, enriched with sourced intelligence: HQ and
  * manufacturing locations (category-aware), per-provider ESG/ethics scores, and
- * generic sourced "x-metas" (certifications, controversies, facts, news).
+ * generic sourced "x-metas" (certifications, controversies, facts, news) and
+ * sourced public commitments.
  *
  * <p>This is the v3 model. The legacy flat {@code factoryLocations} /
  * {@code scorings} maps were removed in favour of the structured fields below.
+ * New fields stay additive and unknown enum values never fail the load: an
+ * x-meta of unknown type and a commitment of unknown type or without URL are
+ * dropped with a warning.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Company {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(Company.class);
 
     private int schemaVersion = 3;
     private String id;
@@ -28,6 +37,8 @@ public class Company {
     private List<ManufacturingSite> manufacturing = new ArrayList<>();
     private Map<String, CompanyScore> scores = new HashMap<>();
     private List<XMeta> xmetas = new ArrayList<>();
+    /** Sourced public commitments (SBTi, CDP, CSRD, B Corp); display only, never part of the ImpactScore. */
+    private List<CompanyCommitment> commitments = new ArrayList<>();
     private Provenance provenance;
 
     public Company() {
@@ -122,8 +133,44 @@ public class Company {
         return xmetas;
     }
 
+    /**
+     * @param xmetas x-metas read from the referential; entries of unknown type are dropped
+     */
     public void setXmetas(List<XMeta> xmetas) {
-        this.xmetas = xmetas == null ? new ArrayList<>() : xmetas;
+        List<XMeta> kept = new ArrayList<>();
+        if (xmetas != null) {
+            for (XMeta xmeta : xmetas) {
+                if (xmeta == null || xmeta.getType() == XMetaType.UNKNOWN) {
+                    LOGGER.warn("Ignoring x-meta {} of company {}: unknown type", xmeta == null ? null : xmeta.getKey(), id);
+                    continue;
+                }
+                kept.add(xmeta);
+            }
+        }
+        this.xmetas = kept;
+    }
+
+    public List<CompanyCommitment> getCommitments() {
+        return commitments;
+    }
+
+    /**
+     * @param commitments commitments read from the referential; entries of unknown
+     *        type or without URL are dropped (see {@link CompanyCommitment#isUsable()})
+     */
+    public void setCommitments(List<CompanyCommitment> commitments) {
+        List<CompanyCommitment> kept = new ArrayList<>();
+        if (commitments != null) {
+            for (CompanyCommitment commitment : commitments) {
+                if (commitment == null || !commitment.isUsable()) {
+                    LOGGER.warn("Ignoring {} commitment of company {}: unknown type or missing url",
+                            commitment == null ? null : commitment.getType(), id);
+                    continue;
+                }
+                kept.add(commitment);
+            }
+        }
+        this.commitments = kept;
     }
 
     public Provenance getProvenance() {

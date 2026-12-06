@@ -12,7 +12,9 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * An empty {@link #categories} list means the site applies to all categories.
  *
  * <p>Coordinates are resolved at enrichment time (Open Supply Hub coordinates or
- * the geocode service); the runtime never geocodes.
+ * the geocode service); the runtime never geocodes. They are optional: a site
+ * known only at country level has no {@link #lat} / {@link #lon}, so callers
+ * check {@link #hasCoordinates()} first.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ManufacturingSite {
@@ -20,9 +22,13 @@ public class ManufacturingSite {
     private List<String> categories = new ArrayList<>();
     private String country;
     private String city;
+    /** Latitude, {@code null} when the site is only known at country level. */
     private Double lat;
+    /** Longitude, {@code null} when the site is only known at country level. */
     private Double lon;
     private SiteType type = SiteType.FACTORY;
+    /** How reliably the site is tied to the category; absent reads as {@link SiteConfidence#UNKNOWN}. */
+    private SiteConfidence confidence = SiteConfidence.UNKNOWN;
     private String operator;
     private List<SourcedReference> sources = new ArrayList<>();
 
@@ -36,6 +42,13 @@ public class ManufacturingSite {
             return true;
         }
         return verticalId != null && categories.contains(verticalId);
+    }
+
+    /**
+     * @return true when both {@link #lat} and {@link #lon} are known
+     */
+    public boolean hasCoordinates() {
+        return lat != null && lon != null;
     }
 
     public List<String> getCategories() {
@@ -84,6 +97,14 @@ public class ManufacturingSite {
 
     public void setType(SiteType type) {
         this.type = type == null ? SiteType.FACTORY : type;
+    }
+
+    public SiteConfidence getConfidence() {
+        return confidence;
+    }
+
+    public void setConfidence(SiteConfidence confidence) {
+        this.confidence = confidence == null ? SiteConfidence.UNKNOWN : confidence;
     }
 
     public String getOperator() {

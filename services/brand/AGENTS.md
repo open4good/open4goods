@@ -13,6 +13,19 @@
   (`[{ "categories": [vertical ids], "company-id", "sources": [] }]`) overrides it for the verticals it lists.
   `BrandService.manufacturer(brand, vertical)` returns that manufacturer and its group (`parentCompanyId`);
   `manufacturingSites(brand, vertical)` follows the same resolution.
+- Company files (`brands/{company-id}.json`) also carry, additively:
+  - `manufacturing[].confidence`: `group_factory` (factory of the group for this category),
+    `merchant_declared_country` (country declared by the merchant) or `unknown` (default when absent).
+    `lat` / `lon` are optional (a site known only at country level): check `ManufacturingSite.hasCoordinates()`,
+    never assume them.
+  - `commitments`: `[{ "type", "value", "detail"?, "url", "retrievedAt", "validUntil"? }]` with `type` among
+    `sbti_validated`, `cdp_score`, `csrd_report`, `bcorp`; `value` is a boolean, `detail` a short text
+    (e.g. the CDP grade `A-`). Display only: commitments never enter the ImpactScore.
+- Enum values are read leniently (case-insensitive, `-` or `_`) so a new value on `main` never fails a company
+  load: an unknown site `type` or `confidence` reads as `unknown` and the site is kept; an x-meta of unknown
+  `type` and a commitment of unknown `type` or without `url` are dropped with a warning.
+- `BrandReferentialCompatibilityTest` loads a verbatim, dated copy of `main` from
+  `src/test/resources/brands-company-mapping/`; refresh it with a new dated directory, never by editing it.
 
 ## Product recalls
 
