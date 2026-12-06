@@ -17,6 +17,8 @@ public class BrandServiceProperties {
 
     private int refreshInDays = 1;
 
+    private final Recalls recalls = new Recalls();
+
     /**
      * @param companyId the company identifier
      * @return the resolved per-company JSON URL
@@ -47,5 +49,42 @@ public class BrandServiceProperties {
 
     public void setRefreshInDays(int refreshInDays) {
         this.refreshInDays = refreshInDays;
+    }
+
+    public Recalls getRecalls() {
+        return recalls;
+    }
+
+    /**
+     * Product recalls read by {@link org.open4goods.brand.service.BrandRecallService}.
+     * The default URL exports, as JSON, the RappelConso dataset of
+     * data.economie.gouv.fr ({@code rappelconso-v2-gtin-espaces}, Licence Ouverte 2.0),
+     * restricted to the fields used and to non-food recalls (Nudger lists no food).
+     */
+    public static class Recalls {
+
+        private String rappelConsoUrl =
+                "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/rappelconso-v2-gtin-espaces/exports/json"
+                        + "?select=numero_fiche,date_publication,marque_produit,libelle,categorie_produit,"
+                        + "risques_encourus,lien_vers_la_fiche_rappel"
+                        + "&where=categorie_produit%20!%3D%20%22alimentation%22";
+
+        private int refreshInDays = 1;
+
+        public String getRappelConsoUrl() {
+            return rappelConsoUrl;
+        }
+
+        public void setRappelConsoUrl(String rappelConsoUrl) {
+            this.rappelConsoUrl = rappelConsoUrl;
+        }
+
+        public int getRefreshInDays() {
+            return refreshInDays;
+        }
+
+        public void setRefreshInDays(int refreshInDays) {
+            this.refreshInDays = refreshInDays;
+        }
     }
 }
