@@ -27,7 +27,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * Brand pages (GOU-3433, lot 1): the brand score per category and the real manufacturer of a brand in each category.
+ * Brand pages (GOU-3433, lot 1): the brand score per category and the real manufacturer of a brand in each category;
+ * since lot 2 (GOU-3732), the brand page adds the public commitments of these companies and the brand's product recalls,
+ * as information only.
  * Both endpoints answer 404 while {@code front.brands.enabled} is {@code false}. The score is the mean ImpactScore of
  * the brand's rated products ({@link org.open4goods.nudgerfrontapi.service.BrandScoreService}); no brand criterion,
  * agency rating or xmeta enters it.
@@ -62,7 +64,11 @@ public class BrandsController {
     @Operation(operationId = "getBrand", summary = "Get a brand",
             description = "The brand and, for each category where it has rated products: its real manufacturer and "
                     + "group, its number of rated products, its score (mean ImpactScore, rank, number of ranked "
-                    + "brands; null below the minimum number of rated products) and the mean of the category.",
+                    + "brands; null below the minimum number of rated products) and the mean of the category. Also "
+                    + "the sourced public commitments (SBTi, CDP, CSRD, B Corp) of these manufacturers and groups, and "
+                    + "the most recent product recalls of the brand (RappelConso, Safety Gate) with their total: "
+                    + "information only, never part of a score; empty lists when nothing is known or a recall source "
+                    + "is unavailable.",
             parameters = {
                     @Parameter(name = "slug", in = ParameterIn.PATH, required = true,
                             description = "Stable slug derived from the canonical brand name",

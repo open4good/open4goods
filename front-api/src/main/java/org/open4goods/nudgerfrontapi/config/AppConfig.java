@@ -1,5 +1,7 @@
 package org.open4goods.nudgerfrontapi.config;
 
+import org.open4goods.brand.config.BrandServiceProperties;
+import org.open4goods.brand.service.BrandRecallService;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.icecat.config.yml.IcecatConfiguration;
 import org.open4goods.icecat.repository.IcecatCategoryRepository;
@@ -69,6 +71,17 @@ public class AppConfig {
     BrandService brandService(RemoteFileCachingService remoteFileCachingService,
             SerialisationService serialisationService) throws Exception {
         return new BrandService(remoteFileCachingService, serialisationService);
+    }
+
+    /**
+     * Product recalls of a brand (RappelConso, Safety Gate) shown by {@code GET /brands/{slug}} (GOU-3732). Sources
+     * are read lazily on the first call, never at startup, with the default settings of {@link BrandServiceProperties}.
+     */
+    @Bean
+    BrandRecallService brandRecallService(RemoteFileCachingService remoteFileCachingService,
+            SerialisationService serialisationService, BrandService brandService) {
+        return new BrandRecallService(remoteFileCachingService, serialisationService, brandService,
+                new BrandServiceProperties().getRecalls());
     }
 
     @Bean

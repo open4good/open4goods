@@ -118,8 +118,9 @@ of 5 products, cache `front.brands.score-cache-ttl` (`BrandsProperties`). Never 
 rating or `BRAND_*_SCORING` to it, never write it to a product. Rules in README "Brand score per vertical".
 The `/brands` endpoints (GOU-3474 and GOU-3497, `BrandsController` and `BrandPageService`) answer 404 while `front.brands.enabled`
 is `false` (default). The brand slug derives from the canonical name of `BrandService.resolve` only, never from a
-`company-id`; the manufacturer and group per vertical come from `BrandService.manufacturer`. Rules in README "Brand
-pages endpoints".
+`company-id`; the manufacturer and group per vertical come from `BrandService.manufacturer`. The commitments of these
+companies and the brand's recalls (`BrandRecallService`, GOU-3732) are display only: never derive a score or a rating
+from them, and a failing recall source must give an empty list, never a 5xx. Rules in README "Brand pages endpoints".
 
 Global search relevance is configured via `front.global-search.*` mapped by
 `GlobalSearchProperties` (accessory terms, ranking weights, long tail filter).

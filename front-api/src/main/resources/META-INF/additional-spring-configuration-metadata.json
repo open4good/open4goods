@@ -314,6 +314,13 @@
       "defaultValue": "6h"
     },
     {
+      "name": "front.brands.max-recalls",
+      "type": "java.lang.Integer",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.BrandsProperties",
+      "description": "Number of most recent product recalls (RappelConso, Safety Gate) listed by GET /brands/{slug}; the total is always given.",
+      "defaultValue": 20
+    },
+    {
       "name": "front.opendata.manifest-cache-ttl",
       "type": "java.time.Duration",
       "description": "How long a read of the open data manifest, successful or not, is reused before the next read (the manifests are served with max-age=300).",

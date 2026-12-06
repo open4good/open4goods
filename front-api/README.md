@@ -442,6 +442,15 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
   `minRatedProducts`, and the mean of the vertical. `brandValues` lists the raw `BRAND` values merged into the brand
   in that vertical: a category page filtered on all of them lists its rated products, where the canonical name alone
   misses the case variants and synonyms (GOU-3501).
+  Since GOU-3732 (lot 2), additive fields, information only (never part of a score, nothing in
+  `BrandVerticalScoreDto`):
+  - `commitments`: the sourced commitments (SBTi, CDP, CSRD, B Corp: `type`, `value`, `detail`, `url`, `retrievedAt`,
+    `validUntil`) of the manufacturer and of the group (its `parentCompanyId`) of each vertical above, each company
+    once (by id, else by name), each entry carrying `companyId` and `companyName`. A brand whose commitments are held
+    by its group only (BOSCH: `robert-bosch-gmbh`, not `bsh-hausgerate-gmbh`) shows them.
+  - `recalls`, `recallCount`: `BrandRecallService.recallsForBrand(name)` (RappelConso, Safety Gate), most recent
+    first, limited to `front.brands.max-recalls` (20 by default), with the total. A failing recall source gives an
+    empty list and a 200, never an error. The first call of an instance loads RappelConso in the request thread.
 - `GET /brands?verticalId=&domainLanguage=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
   score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
   vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing

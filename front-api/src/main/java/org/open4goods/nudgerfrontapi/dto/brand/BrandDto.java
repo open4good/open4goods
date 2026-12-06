@@ -6,9 +6,12 @@ import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * A brand page: the brand and, for each vertical where it has rated products, its manufacturer, group and score.
+ * A brand page: the brand and, for each vertical where it has rated products, its manufacturer, group and score; the
+ * public commitments of these companies and the product recalls of the brand (GOU-3433, lot 2). Commitments and
+ * recalls are information only: they never enter the ImpactScore nor the brand score.
  */
-@Schema(description = "Brand with its manufacturer, group and score in each category where it has rated products")
+@Schema(description = "Brand with its manufacturer, group and score in each category where it has rated products, "
+        + "the public commitments of these companies and the product recalls of the brand")
 public record BrandDto(
         @Schema(description = "Stable slug derived from the canonical brand name of the referential",
                 example = "continental-edison")
@@ -19,5 +22,20 @@ public record BrandDto(
 
         @ArraySchema(arraySchema = @Schema(description = "Categories where the brand has rated products, "
                 + "in the order of the categories"), schema = @Schema(implementation = BrandVerticalDto.class))
-        List<BrandVerticalDto> verticals) {
+        List<BrandVerticalDto> verticals,
+
+        @ArraySchema(arraySchema = @Schema(description = "Public commitments of the manufacturers and groups of the "
+                + "categories above, each company once, in the order of the categories (manufacturer before group); "
+                + "empty when none is known. Information only, never part of a score"),
+                schema = @Schema(implementation = BrandCommitmentDto.class))
+        List<BrandCommitmentDto> commitments,
+
+        @ArraySchema(arraySchema = @Schema(description = "Most recent product recalls of the brand, all sources merged, "
+                + "most recent first, at most front.brands.max-recalls (20 by default); empty when none is known or "
+                + "the recall sources are unavailable"), schema = @Schema(implementation = BrandRecallDto.class))
+        List<BrandRecallDto> recalls,
+
+        @Schema(description = "Total number of known product recalls of the brand; recalls lists the most recent ones",
+                example = "3", minimum = "0")
+        int recallCount) {
 }
