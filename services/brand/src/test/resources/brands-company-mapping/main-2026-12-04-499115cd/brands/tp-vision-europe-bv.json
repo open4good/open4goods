@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 3,
+  "id": "tp-vision-europe-bv",
+  "name": "TP Vision Europe B.V.",
+  "aliases": [
+    "TP Vision"
+  ],
+  "parentCompanyId": null,
+  "identifiers": {
+    "lei": "724500YTVL7DJ2FFRE25"
+  },
+  "hq": {
+    "country": "NL",
+    "city": "Amsterdam",
+    "lat": null,
+    "lon": null,
+    "sources": [
+      {
+        "url": "https://api.gleif.org/api/v1/lei-records/724500YTVL7DJ2FFRE25",
+        "label": "GLEIF",
+        "retrievedAt": "2026-12-04"
+      },
+      {
+        "url": "https://www.tpvision.com/locations/",
+        "label": "TP Vision locations",
+        "retrievedAt": "2026-12-04"
+      }
+    ]
+  },
+  "manufacturing": [],
+  "scores": {},
+  "xmetas": [],
+  "provenance": {
+    "maintainedBy": "brands-maintenance",
+    "batch": "003",
+    "updatedAt": "2026-12-04"
+  }
+}

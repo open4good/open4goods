@@ -5,14 +5,18 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
  * Category of a generic sourced fact ({@link XMeta}) stored on a company for
- * further enrichment and front-end exposure.
+ * further enrichment and front-end exposure. A blank value reads as
+ * {@link #FACT}; an unknown value reads as {@link #UNKNOWN} and the entry is
+ * ignored when the company is loaded (see {@link Company#setXmetas}).
  */
 public enum XMetaType {
 
     CERTIFICATION,
     CONTROVERSY,
     FACT,
-    NEWS;
+    NEWS,
+    /** Unknown type: the entry is ignored at load time. */
+    UNKNOWN;
 
     @JsonValue
     public String jsonValue() {
@@ -21,9 +25,6 @@ public enum XMetaType {
 
     @JsonCreator
     public static XMetaType fromValue(String value) {
-        if (value == null || value.isBlank()) {
-            return FACT;
-        }
-        return XMetaType.valueOf(value.trim().toUpperCase());
+        return LenientEnums.parse(XMetaType.class, value, FACT, UNKNOWN);
     }
 }
