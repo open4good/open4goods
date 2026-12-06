@@ -82,6 +82,22 @@ ceux du passage précédent, toujours listés dans `manifest.json`. Le log `ERRO
 est en `FAILED` (`error` : `Datasets not published: <jeux et causes>`), la health `openDataService` passe DOWN et la métrique
 `outcome="partial"` est incrémentée. Un jeu GTIN ou ISBN sous le seuil fait toujours échouer tout le passage.
 
+Le seuil se compare au **manifest publié**, qui reste celui du dernier passage accepté tant que le jeu est refusé : une
+baisse voulue (nettoyage du périmètre d'une verticale, produits déplacés vers une nouvelle verticale) serait refusée à
+chaque passe et le jeu vieillirait. Pour l'accepter (GOU-3770), jeu par jeu et sans baisser `min-rows-ratio` :
+
+1. vérifier que la baisse est voulue : le compte de l'index (`products-moustik`, agrégation `vertical`) égale les
+   lignes du log de refus, et la baisse s'explique par des changements mergés ;
+2. ajouter le jeu dans `open-data-config.accepted-rows` de `application-prod.yml`, avec les lignes attendues ; le log
+   de refus donne la ligne à écrire (`if the drop is wanted, set open-data-config.accepted-rows.<id>: <lignes>`) ;
+3. au passage suivant, le seuil se compare au minimum des lignes du manifest publié et de la valeur acceptée, toujours
+   avec le ratio 0,9 : une baisse plus forte que prévu reste refusée (`...; accepted rows <valeur>`) ;
+4. une fois le jeu publié, son manifest devient la nouvelle base et l'entrée est sans effet : la retirer par une PR de
+   nettoyage.
+
+GTIN et ISBN suivent la même règle (clés `gtin`, `isbn`). La garde sur le compte de l'index (export arrêté en route)
+n'est pas concernée.
+
 Sur R2, la publication du passage compare chaque jeu reporté au zip public (taille et métadonnée `sha256`). Si R2 sert
 une autre version (une publication précédente a échoué), la version locale reportée est renvoyée avec les nouveaux
 jeux : `manifest.json` sur R2 n'annonce jamais un zip que R2 ne sert pas. Sinon seul son manifest est réécrit.
@@ -131,7 +147,7 @@ jeux : `manifest.json` sur R2 n'annonce jamais un zip que R2 ne sert pas. Sinon 
 | Cause | Message | Action |
 |---|---|---|
 | Disque | `Not enough free disk space ... required` | libérer de l'espace (1,5 fois les zips publiés), relancer |
-| Lignes perdues | `Dataset gtin refused: ... the published manifest has ...` ou `... the index counted ...` | vérifier l'index (réindexation, purge), relancer ; ne baisser `min-rows-ratio` qu'en connaissance de cause |
+| Lignes perdues | `Dataset gtin refused: ... the published manifest has ...` ou `... the index counted ...` | vérifier l'index (réindexation, purge), relancer ; une baisse voulue d'un jeu s'accepte par `accepted-rows` (voir [Jeu impact refusé](#jeu-impact-refusé-gou-2308)), sans baisser `min-rows-ratio` |
 | Elasticsearch | exception ES (timeout, 429, PIT expiré) | vérifier l'ES, relancer ; une réponse trop grosse n'échoue plus le passage (GOU-2956) : la page est divisée par deux, WARN `Export page of ... above the Elasticsearch response buffer`. Des réductions à chaque page se corrigent par `export-page-size`, jamais par le buffer du client |
 | Produit ignoré | WARN `Product ... skipped from the export`, puis `Open data ... pass: ... products skipped` | le passage publie sans ce produit (`opendata_export_products_skipped_total`) ; ouvrir une issue sur la donnée du produit (champ de plusieurs Mo) |
 

@@ -5,6 +5,12 @@
 open-data-config:
   publication:
     enabled: true
+  # GOU-3770: wanted drop after the perimeter clean-up merged since 30/11 (GOU-3285, GOU-3313, GOU-3468, GOU-3541,
+  # GOU-3690), counted in products-moustik on 06/12. Remove once the three datasets are published (GOU-3769).
+  accepted-rows:
+    impact-oven: 8112
+    impact-refrigerator: 11192
+    impact-air-conditioner: 1254
 
 # GOU-3099: expired price sweep, checked in beta (GOU-3115, 4 passes, 0 failure), enabled in prod by GOU-3125.
 # Other values stay the application.yml defaults (PT30M, max-products-per-pass: 20000).

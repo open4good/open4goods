@@ -4,7 +4,9 @@ import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.Localisable;
@@ -147,6 +149,14 @@ public class OpenDataConfig {
      * {@code IcecatIndexVersionManager}).
      */
     private double minRowsRatio = 0.9;
+
+    /**
+     * Wanted drop of a dataset, accepted explicitly and dataset by dataset (GOU-3770): {@code datasetId -> rows}. For a
+     * listed dataset, the row guard compares with the minimum of the published manifest rows and this value, still with
+     * {@link #minRowsRatio}. Once the dataset is published, its manifest is the new base and the entry has no effect:
+     * remove it in a later clean-up. Empty by default; GTIN and ISBN follow the same rule.
+     */
+    private Map<String, Long> acceptedRows = new LinkedHashMap<>();
 
     /**
      * Publication of the zips and manifests on Cloudflare R2 after a successful pass (GOU-2289). Disabled by default.
@@ -380,6 +390,14 @@ public class OpenDataConfig {
 
     public void setMinRowsRatio(double minRowsRatio) {
         this.minRowsRatio = minRowsRatio;
+    }
+
+    public Map<String, Long> getAcceptedRows() {
+        return acceptedRows;
+    }
+
+    public void setAcceptedRows(Map<String, Long> acceptedRows) {
+        this.acceptedRows = acceptedRows == null ? new LinkedHashMap<>() : acceptedRows;
     }
 
     public Localisable<String, String> getBaseUrls() {
