@@ -1,12 +1,13 @@
-# Note et ImpactScore comme signature (v0)
+# Note et ImpactScore comme signature (v1)
 
-> **Proposition v0, non validée ; les choix ouverts sont listés dans GOU-3618 `fondations-v0`.**
+> **v1 : choix de Goulven du 07/12/2026, à coder au lot Fondations.**
 
-Source : lot C de la phase 3 de la DA (GOU-3624). Maquettes : [`maquettes/note-score/`](maquettes/note-score/).
+Source : lot C de la phase 3 de la DA (GOU-3624) ; choix 13 B et 14 de Goulven du 07/12/2026
+(document `decisions` de GOU-3618), reportés par GOU-3853. Maquettes :
+[`maquettes/note-score/`](maquettes/note-score/).
 
-Proposition seulement :
-rien n'est modifié sur le site, ni dans `frontend/app/`, ni dans
-`palettes.ts`. Goulven choisit avant le code du lot Fondations.
+Rien n'est encore modifié sur le site, ni dans `frontend/app/`, ni dans
+`palettes.ts` : le lot Fondations code ces choix.
 
 Données : prod nudger.fr, index `products-moustik`, lu le 04/12/2026 par le
 connecteur Elasticsearch en lecture. Population : 11 264 produits notés avec
@@ -18,11 +19,16 @@ au moins une offre, 9 verticales.
   Les couleurs de liste (#5BDB3B, #FFCD90, #FF8479) font 1,3:1 à 2,4:1.
 - **Un seul composant de note** : chiffre en encre, couleur portée par une
   pastille, mot du niveau ; 4 niveaux et "non noté" ; 3 tailles. Contrastes
-  mesurés : pastilles 4,5:1 à 10,7:1, encre 14:1 à 17,8:1, clair et sombre.
-- **Décision 1 (Goulven), règle de couleur** : A seuils fixes sur /20 ou B rang
-  dans la catégorie. Recommandation : **B**.
-- **Décision 2, forme** : A pastille ronde ou B jauge segmentée.
-  Recommandation : **A**.
+  mesurés : pastilles 4,5:1 à 10,6:1, encre 13,5:1 à 17,8:1, en clair et en
+  sombre A (§ 5).
+- **Choix 13 B de Goulven, règle de couleur : rang dans la catégorie** (§ 3) :
+  pastille neutre sous 100 produits notés, cadre toujours écrit, couleur qui
+  peut changer d'un batch à l'autre (écrit dans la méthodologie publique).
+  Écarté, pour mémoire : A, seuils fixes sur /20.
+- **Choix 14, forme : pastille ronde**, qui remplace aussi le bloc de note de
+  l'en-tête de la fiche v3 (§ 2) : l'une des deux exceptions au gel de la fiche,
+  avec le titre en 700 (choix 6). Écarté,
+  pour mémoire : B, jauge segmentée.
 - Classes énergie (couleurs UE inchangées) et badges (neutres) suivent une
   grammaire commune ; #00DE9F reste réservé aux actions.
 
@@ -70,7 +76,7 @@ le chiffre et le mot restent lisibles sans elle.
 |---|---|---|---|---|
 | liste | rangée de recherche, tableau, suggestions | 10 px | 16 px gras | dans `aria-label` et `title` |
 | carte | carte de liste, comparateur | 12 px | 20 px gras | 14 px, ligne suivante (hauteur fixe) |
-| en-tête | en-tête de fiche | 20 px | 40 px extra-gras | 18 px gras, puis la phrase de cadre |
+| en-tête | en-tête de fiche | 20 px | 40 px gras (700 : trois graisses, choix 6) | 18 px gras, puis la phrase de cadre |
 
 - Place dans la carte : sous le titre, avant le prix ; l'image reste libre.
   Place dans l'en-tête : seul le bloc de note de la fiche v3 change.
@@ -82,34 +88,41 @@ le chiffre et le mot restent lisibles sans elle.
   lave-linge notés".
 - Rendu serveur, CSS seul, largeur fixe par taille : pas de décalage (CLS).
 
-Deux formes (maquette `01-composant.html`) :
+Forme (maquette `01-composant.html`) : **pastille ronde, choix 14 A de Goulven
+(07/12/2026)** : compacte ; le chiffre domine (posture d'expert) ; tient dans
+une carte de 160 px.
 
-- **A, pastille ronde** (recommandée) : compacte ; le chiffre domine (posture
-  d'expert) ; tient dans une carte de 160 px.
-- **B, jauge de 4 segments** : le nombre de segments pleins dit aussi le
-  niveau sans la couleur ; 50 à 100 px de plus ; passe à la ligne dans une
-  carte de 160 px ; évoque une batterie (registre "gadget" à éviter).
+Écartée, pour mémoire : B, jauge de 4 segments (niveau lisible sans la
+couleur, mais 50 à 100 px de plus, passe à la ligne dans une carte de 160 px,
+registre "gadget").
 
-## 3. Une seule règle de couleur : décision pour Goulven
+### En-tête de la fiche v3 : les deux exceptions au gel
+
+La pastille ronde, en taille "en-tête" (tableau ci-dessus), **remplace le bloc
+de note de l'en-tête de la fiche v3** (choix 14). Maquette : `04-en-tete-fiche.html`.
+Le titre de la fiche passe de 800 à 700 (choix 6, trois graisses,
+[`typographie.md`](typographie.md) § 2). Ce sont les deux seules exceptions au
+gel de la fiche v3, acceptées par Goulven le 07/12/2026 ; rien d'autre ne change
+sur la fiche.
+
+## 3. Une seule règle de couleur : rang dans la catégorie (choix 13 B)
 
 La note /20 est relative à sa catégorie : chaque critère est normalisé entre
 le minimum et le maximum observés dans la catégorie
 ([v2-design](https://github.com/open4good/open4goods/blob/main/docs/impactscore/v2-design.md)). Un 12/20 de téléviseur et un
 12/20 de lave-linge ne se comparent donc pas.
 
-**Option A, seuils fixes sur /20** : excellent à partir de 15, bon de 12 à 15,
-moyen de 8 à 12, faible sous 8. Pourquoi ces seuils : des nombres ronds
-faciles à dire ; 8 reprend la limite "insuffisant" du verdict V1 ; 12 est
-proche de la note médiane des produits avec offre (11,6) ; 15 est les trois quarts de
-l'échelle. Variantes mesurées : 7 / 11 / 14 donne 13 % excellent et 7 %
-faible ; 10 / 13 / 16, 3 % et 31 %.
+**Règle retenue, choix 13 B de Goulven (07/12/2026) : rang dans la catégorie** :
+les niveaux déjà calculés par la méthode V2 (`positionLabels` des YAML de
+verticale) : top 10 % (excellent), moitié haute (bon), moitié basse (moyen),
+10 % du bas (faible).
 
-**Option B, rang dans la catégorie** (recommandée) : les niveaux déjà
-calculés par la méthode V2 (`positionLabels` des YAML de verticale) : top 10 %
-(excellent), moitié haute (bon), moitié basse (moyen), 10 % du bas (faible).
+Écartée, pour mémoire : A, seuils fixes sur /20 (excellent à partir de 15, bon
+de 12 à 15, moyen de 8 à 12, faible sous 8), où la couleur dit surtout la
+catégorie et laisse croire que les notes se comparent entre catégories.
 
 Distribution mesurée (produits notés avec offre, par
-`docs/design/outils/distribution_note.py`) :
+`docs/design/outils/distribution_note.py` ; colonne A pour mémoire) :
 
 | Verticale | Produits | A : excellent / bon / moyen / faible | B : excellent / bon / moyen / faible |
 |---|---|---|---|
@@ -145,17 +158,44 @@ la même chose que la phrase du verdict V2 ("mieux que 70 % des
 lave-vaisselle"), et chaque catégorie a autant de pastilles excellentes et
 faibles.
 
-**Recommandation : B.** Conditions pour le lot de code :
+### Règle à coder (lot Fondations)
 
-1. Exposer le niveau aussi pour les verticales encore en méthode V1
-   (téléviseurs) : aujourd'hui `positionLevel` n'est calculé qu'en V2
-   (`ImpactScoreConfig.positionLevel`). Changement de contrat de l'API
-   front : accord du CTO.
-2. Sous 100 produits notés (`minRatedForPositionLabel`), pastille neutre et
-   chiffre seul.
-3. Toujours écrire le cadre : "dans les lave-linge notés".
-4. Accepter qu'une pastille change de couleur d'un batch à l'autre sans que le
-   produit change (le rang bouge avec le catalogue).
+1. **Rang dans la catégorie** : la pastille prend le niveau de position du
+   produit parmi les produits notés de sa catégorie (`positionLevel`), selon
+   les seuils V2 ci-dessus ; le mot du niveau l'accompagne.
+2. **Pastille neutre sous `minRatedForPositionLabel`** (100 produits notés par
+   défaut, `ImpactScoreV2Config`) : pastille neutre et chiffre seul, sans mot de
+   niveau.
+3. **Cadre toujours écrit** : le niveau ne se montre jamais sans sa catégorie,
+   "dans les lave-linge notés" (en-tête de fiche, libellé accessible, infobulle).
+4. **Contrat d'API** : `positionLevel` exposé aussi pour les verticales encore
+   en méthode V1 (téléviseurs) ; aujourd'hui il n'est calculé qu'en V2
+   (`ImpactScoreConfig.positionLevel`). Changement de contrat de l'API front,
+   niveau N3, gate CTO puis QA ; accord du CTO donné.
+5. **La couleur peut changer d'un batch à l'autre sans que le produit change** :
+   le rang bouge avec le catalogue. C'est écrit dans la méthodologie publique
+   (page ImpactScore), au même lot que l'activation de la règle.
+
+### Texte proposé pour la méthodologie publique (page ImpactScore)
+
+À publier au même lot que l'activation (ton : [`ton-editorial.md`](ton-editorial.md)) :
+
+> **Que dit la couleur de la note ?**
+>
+> La couleur de la pastille situe le produit parmi les produits notés de sa
+> catégorie, et le mot qui l'accompagne le dit en clair : "excellent" pour les
+> 10 % les mieux classés, "bon" pour le reste de la moitié haute, "moyen" pour
+> le reste de la moitié basse, "faible" pour les 10 % les moins bien classés.
+> Un lave-linge est comparé aux autres lave-linge notés, jamais à un
+> téléviseur : une note sur 20 ne se compare pas d'une catégorie à l'autre.
+>
+> La couleur d'un produit peut changer d'une mise à jour à l'autre sans que le
+> produit lui-même change : quand des produits entrent dans le catalogue ou en
+> sortent, le classement de chacun bouge.
+>
+> Dans une catégorie de moins de 100 produits notés, le classement n'est pas
+> assez solide pour dire un niveau : la pastille reste neutre et seule la note
+> s'affiche.
 
 ## 4. Classes énergie, badges et action : une grammaire
 
@@ -180,34 +220,34 @@ lien, ni un badge ; le vert "excellent" n'est jamais cliquable ; la meilleure
 valeur du comparateur est signalée par un cadre en encre et un texte, plus par
 #00DE9F.
 
-## 5. Couleurs proposées et contrastes
+## 5. Couleurs de la pastille et contrastes
 
 Mesure : `python3 docs/design/outils/contraste_note.py` (formule WCAG 2.x,
 code de sortie 1 si une paire proposée échoue). Seuil 3:1 pour la pastille
 (objet graphique), 4,5:1 pour le texte.
 
-| Niveau | Clair | sur #FFFFFF | sur #F4F4F4 | Sombre | sur #0F172A | sur #1E293B | sur #111827 |
+| Niveau | Clair | sur #FFFFFF | sur #F4F4F4 | Sombre A | sur #0F1A1F (page) | sur #16232A (carte) | sur #1E2D35 (surélevée) |
 |---|---|---|---|---|---|---|---|
-| excellent | #067A50 | 5,37 | 4,89 | #3CCB8C | 8,60 | 7,04 | 8,54 |
-| bon | #4D7C0F | 4,99 | 4,54 | #A3D95B | 10,74 | 8,80 | 10,67 |
-| moyen | #B45309 | 5,02 | 4,57 | #F5B544 | 9,84 | 8,06 | 9,78 |
-| faible | #B93815 | 5,77 | 5,25 | #F7895E | 7,39 | 6,06 | 7,34 |
-| non noté | #667085 | 4,97 | 4,52 | #98A2B3 | 6,93 | 5,68 | 6,89 |
-| encre (chiffre, mot) | #101828 | 17,75 | 16,14 | #F8FAFC | 17,06 | 13,98 | 16,96 |
+| excellent | #067A50 | 5,37 | 4,89 | #3CCB8C | 8,51 | 7,73 | 6,82 |
+| bon | #4D7C0F | 4,99 | 4,54 | #A3D95B | 10,64 | 9,66 | 8,52 |
+| moyen | #B45309 | 5,02 | 4,57 | #F5B544 | 9,74 | 8,85 | 7,81 |
+| faible | #B93815 | 5,77 | 5,25 | #F7895E | 7,32 | 6,65 | 5,87 |
+| non noté | #667085 | 4,97 | 4,52 | #98A2B3 | 6,86 | 6,23 | 5,50 |
+| encre (chiffre, mot) | #101828 | 17,75 | 16,14 | #F8FAFC | 16,90 | 15,35 | 13,54 |
 
-Les fonds sombres sont ceux de la palette `dark` actuelle ; si le lot A
-(GOU-3622) change les surfaces sombres, relancer le script avec les nouvelles
-valeurs. Faible est un rouge brique, pas un rouge d'alerte : il dit "moins bien
+Fonds sombres : surfaces page, carte et surélevée du sombre A retenu (choix 2 A,
+[`couleurs.md`](couleurs.md)), mesurées le 07/12 par le même script (GOU-3853) ;
+les fonds de l'ancienne palette `dark` ne servent plus. Faible est un rouge brique, pas un rouge d'alerte : il dit "moins bien
 classé", pas "danger".
 
-## 6. Décisions pour Goulven
+## 6. Décisions de Goulven (07/12/2026)
 
-| Question | Options | Conséquence |
-|---|---|---|
-| 1. Que dit la couleur de la note ? | A : un seuil fixe sur /20 (15, 12, 8) | Même chiffre, même couleur partout ; mais la couleur dit surtout la catégorie (téléviseurs jamais excellents, 72 % des caves à vin faibles) et laisse croire que les notes se comparent entre catégories. |
-| | **B : le rang dans la catégorie (recommandé)** | 10 % excellents et 10 % faibles dans chaque catégorie ; la couleur aide à choisir et suit le verdict V2. Il faut exposer le niveau en V1 (contrat d'API) ; la couleur peut changer d'un batch à l'autre. |
-| 2. Quelle forme ? | **A : pastille ronde (recommandée)** | Compacte, le chiffre domine, une ligne dans la carte ; le niveau est aussi dit par le mot. |
-| | B : jauge de 4 segments | Le niveau se lit sans la couleur ; plus large, passe à la ligne dans les cartes, registre "gadget". |
+Numérotation du document `fondations-v0` de GOU-3618 (entre parenthèses, celle du lot C).
+
+| N° | Choix | Décision | Écarté, pour mémoire |
+|---|---|---|---|
+| 13 (1) | Que dit la couleur de la note ? | **B : le rang dans la catégorie** (sens de l'ImpactScore). 10 % excellents et 10 % faibles dans chaque catégorie, la couleur suit le verdict V2 ; pastille neutre sous 100 produits notés ; cadre toujours écrit ; `positionLevel` exposé aussi en V1 ; couleur qui peut changer d'un batch à l'autre, écrit dans la méthodologie publique (§ 3). | A : seuil fixe sur /20 (15, 12, 8). |
+| 14 (2) | Quelle forme, et quelle place sur la fiche v3 ? | **A : pastille ronde**, qui remplace aussi le bloc de note de l'en-tête de la fiche v3, exception au gel, avec le titre en 700 du choix 6 (§ 2). | B : jauge de 4 segments. |
 
 La grammaire de la section 4 (rond, flèche, pilule, bouton) ne dépend pas de
 ces choix.
@@ -215,7 +255,9 @@ ces choix.
 ## 7. Maquettes et captures
 
 HTML autonomes (CSS en ligne, images en ligne, police Hanken Grotesk locale
-du frontend), clair et sombre, variantes A et B côte à côte :
+du frontend), clair et sombre, variantes A et B côte à côte (archive des deux
+options ; retenues : 13 B et 14 A ; le sombre des maquettes est l'ancienne
+palette `dark`) :
 
 | Maquette | Sujet | Captures |
 |---|---|---|
@@ -247,8 +289,8 @@ Données : `donnees/prod-2026-12-04.json` (agrégations et produits),
 - Les maquettes utilisent la police Hanken Grotesk 400 seule, servie
   aujourd'hui : les graisses sont simulées comme sur le site (lot B,
   GOU-3623).
-- L'en-tête de fiche est schématisé autour du bloc de note : seul ce bloc est
-  proposé.
+- L'en-tête de fiche est schématisé autour du bloc de note : seul ce bloc
+  change (choix 14).
 - Rien n'a été mesuré sur le site : aucun code n'est changé.
 
 

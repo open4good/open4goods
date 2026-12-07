@@ -63,7 +63,7 @@ ${vars}
 .success{background:var(--state-success-bg);color:var(--state-success-text)}.warning{background:var(--state-warning-bg);color:var(--state-warning-text)}.error{background:var(--state-error-bg);color:var(--state-error-text)}.info{background:var(--state-info-bg);color:var(--state-info-text)}
 table{border-collapse:collapse;font-size:13px;width:100%}td,th{border:1px solid #ccd5d8;padding:4px 6px;text-align:left}.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #999;vertical-align:middle;margin-right:4px}`
 
-const page = (file, title, intro, body) => fs.writeFileSync(path.join(out, file), `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><div class="doc"><h1>${esc(title)}</h1>${intro.map((p) => `<p>${p}</p>`).join('')}<p class="mute" style="color:#576B73">Proposition GOU-3622, non appliquée au site. Données de prod nudger.fr ${esc(prod.version)} du ${prod.date.slice(0, 10)}. Généré par docs/design/outils/maquettes-couleurs.mjs.</p></div>${body}</body></html>\n`)
+const page = (file, title, intro, body, css = '') => fs.writeFileSync(path.join(out, file), `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}${css}</style></head><body><div class="doc"><h1>${esc(title)}</h1>${intro.map((p) => `<p>${p}</p>`).join('')}<p class="mute" style="color:#576B73">Proposition GOU-3622, non appliquée au site. Données de prod nudger.fr ${esc(prod.version)} du ${prod.date.slice(0, 10)}. Généré par docs/design/outils/maquettes-couleurs.mjs.</p></div>${body}</body></html>\n`)
 
 const tone = (n) => (n >= 14 ? 'high' : n >= 10 ? 'mid' : 'low') // seuils provisoires : la regle de la note est le lot C (GOU-3624)
 const carte = (p) => `<article class="card"><img src="${p.vignette}" alt="" width="96" height="96"><div><p class="name">${esc(p.nom)}</p><p class="meta">${esc(p.categorie)}</p>
@@ -78,13 +78,31 @@ const cat = prod.categorie
 page('carte-produit.html', 'Carte produit de liste : clair, sombre A, sombre B', ['Mêmes produits dans les trois thèmes : un bon et un mauvais score par catégorie. Pastille de note aux teintes de la fiche v3 (seuils provisoires 14 et 10 : décision du lot C, GOU-3624).'],
   `<div class="grid c3">${Object.keys(THEMES).map((t) => `<div class="col"><h2>${t === 'sombre-a' ? reco(THEMES[t]) : THEMES[t]}</h2>${themed(t, prod.produits.map(carte).join(''))}</div>`).join('')}</div>`)
 
-// 2. Haut de page categorie : degrade (A) ou aplat (B), en clair et en sombre A
-const haut = (theme, v) => themed(theme, `<section class="band ${v === 'A' ? 'grad' : 'flat'}"><h3>${esc(cat.h1)}</h3><p>Le mieux classé à l'Impact Score parmi ${esc(cat.total)} produits comparés, avec les offres de neuf, d'occasion et de reconditionné.</p>
-<div class="chips"><span class="chip">Tous</span>${cat.sousCategories.map((s) => `<span class="chip">${esc(s)}</span>`).join('')}</div></section>${carte(tvBon)}${carte(tvMauvais)}`)
-page('categorie-haut.html', 'Haut de page catégorie : dégradé cyan (A) ou aplat (B)', [
-  'Variante A : dégradé #00DE9F vers #00A1C2 sur l\'accueil et les catégories, texte foncé (#002B38, 4,90:1 au point le plus sombre). Variante B : dégradé sur l\'accueil seulement ; catégories en aplat menthe (surface.band) avec un filet vert d\'action, texte des rôles ordinaires.',
-  `Données : /televiseurs (${esc(cat.total)} produits, sous-catégories réelles). Chapô réécrit sur le ton « expert » pour la maquette (texte actuel : « ${esc(cat.intro.slice(0, 60))}... »).`],
-  `<div class="grid c2">${['A', 'B'].map((v) => `<div class="col"><h2>${v === 'B' ? reco('Variante B : aplat') : 'Variante A : dégradé'}</h2>${haut('clair', v)}${haut('sombre-a', v)}</div>`).join('')}</div>`)
+// 2. Haut de page categorie : degrade retenu (choix 1 A de Goulven, 07/12/2026, GOU-3853), en clair et en sombre A
+// (choix 2 A). Modele commun de bandeau-en-tete.md : fil d'Ariane, titre, ligne de meta, intro, puces de sous-categories.
+// Correction mesuree par contraste-degrade.mjs : puce a contour text.on-gradient, puce active et anneau de focus en
+// text.on-gradient. CSS propre a cette page : les autres maquettes restent identiques.
+const bandeau = JSON.parse(fs.readFileSync(path.resolve(out, '../bandeau/donnees-prod.json'), 'utf8')).pages.categorie
+const CSS_DEGRADE = `
+.grad.v1{padding:16px}@media(min-width:900px){.grad.v1{padding:24px}}
+.grad.v1 .crumbs{list-style:none;margin:0 0 8px;padding:0;display:flex;gap:8px;flex-wrap:wrap;font-size:14px;line-height:20px}
+.grad.v1 .crumbs a{color:inherit;text-decoration:underline;text-underline-offset:2px}.grad.v1 .crumbs li+li::before{content:'\\203A';margin-right:8px}
+.grad.v1 h3{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.01em;margin:0}@media(min-width:900px){.grad.v1 h3{font-size:40px;line-height:48px}}
+.grad.v1 .meta{font-size:14px;line-height:20px;color:inherit;margin:4px 0 0}
+.grad.v1 .intro{font-size:16px;line-height:24px;margin:12px 0 0;max-width:72ch}
+.grad.v1 .chips{margin:16px 0 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 4px 4px 2px}@media(min-width:900px){.grad.v1 .chips{flex-wrap:wrap}}
+.grad.v1 .chip{flex:none;background:var(--surface-card);color:var(--text-primary);border:1px solid var(--text-on-gradient);line-height:20px;text-decoration:none}
+.grad.v1 .chip[aria-current]{background:var(--text-on-gradient);color:var(--surface-card)}
+.grad.v1 .focus{outline-color:var(--text-on-gradient)}`
+const sousCat = cat.sousCategories.map((s) => s.replace('Téléviseurs ', ''))
+const haut = (theme) => themed(theme, `<section class="band grad v1"><ol class="crumbs" aria-label="Fil d'Ariane">${bandeau.filAriane.map((it, i, a) => (i === a.length - 1 ? `<li><span aria-current="page">${esc(it)}</span></li>` : `<li><a href="#">${esc(it)}</a></li>`)).join('')}</ol>
+<h3>${esc(cat.h1)}</h3><p class="meta">${esc(cat.total)} produits notés · neuf et occasion</p><p class="intro">Le mieux classé à l'Impact Score parmi ${esc(cat.total)} produits comparés, avec les offres de neuf, d'occasion et de reconditionné.</p>
+<nav class="chips" aria-label="Sous-catégories"><a class="chip" aria-current="page" href="#">Tous</a>${sousCat.map((s, i) => `<a class="chip${i === 0 ? ' focus' : ''}" href="#">${esc(s)}</a>`).join('')}<a class="chip" href="#">+${9 - sousCat.length} tailles</a></nav></section>${carte(tvBon)}${carte(tvMauvais)}`)
+page('categorie-haut.html', 'Haut de page catégorie : dégradé cyan retenu (choix 1 A), clair et sombre pétrole', [
+  'Choix 1 A de Goulven (07/12/2026) : dégradé #00DE9F vers #00A1C2 sur l\'accueil et le bandeau de catégorie ; #00624C vers #005670 en sombre A, gris-bleu pétrole (choix 2 A). Partout ailleurs, bandeau blanc à filet (choix 9 A). Modèle commun du bandeau : fil d\'Ariane, titre, ligne de méta, intro, puces de sous-catégories.',
+  'Tout texte posé sur le dégradé prend text.on-gradient (#002B38 en clair, #FFFFFF en sombre). Correction mesurée par contraste-degrade.mjs : puce à contour 1 px text.on-gradient (la puce blanche sans contour faisait 1,66:1 contre #00DE9F), puce active pleine en text.on-gradient, anneau de focus en text.on-gradient (focus.ring faisait 2,02:1 contre #00A1C2 ; anneau montré sur la puce « 32 pouces »). Contraste à chaque arrêt : matrice-degrade.md.',
+  `Données : /televiseurs (${esc(cat.total)} produits, sous-catégories réelles). Chapô réécrit sur le ton « expert » pour la maquette (texte actuel : « ${esc(cat.intro.slice(0, 60))}... »). Cartes : pastille provisoire du 04/12 ; le composant de note retenu (choix 13 B et 14) est dans maquettes/note-score/.`],
+  `<div class="grid c2">${['clair', 'sombre-a'].map((t) => `<div class="col"><h2>${THEMES[t]}</h2>${haut(t)}</div>`).join('')}</div>`, CSS_DEGRADE)
 
 // 3. En-tete et barre du bas mobile
 const entete = (t) => themed(t, `<div class="phone" style="max-width:none"><div class="hdr"><span class="logo"><img src="${logoFor(t)}" alt="">Nudger</span><span class="search">Rechercher un produit, une marque, un GTIN</span><span class="ico s" aria-label="Rechercher">&#9906;</span><span class="ico" aria-label="Menu">&#9776;</span></div>

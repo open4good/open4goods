@@ -1,6 +1,8 @@
 # Échelles proposées et règle de lint (GOU-3625)
 
-Proposition du lot D de la phase 3 DA (GOU-3618). Rien n'est appliqué au site : Goulven choisit, puis le lot Fondations code.
+> **Archive de la proposition du 04/12. Goulven a choisi le 07/12/2026 : arrondis A, doux (choix 10) ; ombres A, cartes à plat avec filet (choix 11) ; MDI gardée (choix 12). Référence v1 : [`../../echelles.md`](../../echelles.md).**
+
+Proposition du lot D de la phase 3 DA (GOU-3618). Rien n'est encore appliqué au site : le lot Fondations code les choix.
 
 - `echelles.html` : planche des échelles (espacements, arrondis A/B, ombres A/B en clair et en sombre, animations, icônes) ; captures dans `captures/`.
 - `mesures/inventaire-2026-12-04.md` (et `.json`) : valeurs en dur relevées dans `frontend/app` au commit `289040c0b3`.
@@ -29,7 +31,7 @@ Retirés au lot Fondations : 20 px (`*-5`, 83 usages), 40 px (`*-10`, 28), 56 px
 
 Existant : 41 valeurs ; 999 px (48), 16 px (43), 12 px (35), 8 px (25), 18 et 20 px (42) ; `rounded="xl"` (24 px) 59 fois. 46 % des valeurs CSS sont sur l'échelle de Vuetify.
 
-| Jeton | A, doux (recommandé) | B, net | Usage |
+| Jeton | A, doux (retenu, choix 10) | B, net (écarté) | Usage |
 |---|---|---|---|
 | `--radius-s` | 4 px | 2 px | étiquettes carrées, barres |
 | `--radius-m` | 8 px | 4 px | boutons, champs, pastille de note, vignettes |
@@ -48,7 +50,7 @@ Existant : 133 ombres distinctes, 168 écrites en dur, teintes variées. 23 prop
 | 2 | `0 4px 12px` #002B38 à 10 % | `surface.raised`, ombre noire 35 % | survol, barre collante, carte active |
 | 3 | `0 12px 32px` #002B38 à 18 % | `surface.raised`, ombre noire 63 % | menu, dialogue, tiroir |
 
-Variantes : **A** (recommandée) carte à plat avec filet, ombre seulement au survol et pour ce qui passe au-dessus ; **B** carte ombrée au repos (niveau 1 = ombre légère). A suit la fiche v3 et se lit mieux en sombre, où les ombres disparaissent.
+Variantes : **A** (retenue, choix 11) carte à plat avec filet, ombre seulement au survol et pour ce qui passe au-dessus ; **B** carte ombrée au repos (niveau 1 = ombre légère). A suit la fiche v3 et se lit mieux en sombre, où les ombres disparaissent.
 
 ## 4. Animations : 3 durées, 3 courbes
 

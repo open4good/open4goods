@@ -1,8 +1,10 @@
 # Note et ImpactScore comme signature (proposition, GOU-3624)
 
-Lot C de la phase 3 de la DA (GOU-3618, point 3). Proposition seulement :
-rien n'est modifié sur le site, ni dans `frontend/app/`, ni dans
-`palettes.ts`. Goulven choisit avant le code du lot Fondations.
+> **Archive de la proposition du 04/12. Goulven a choisi le 07/12/2026 : couleur B, rang dans la catégorie (choix 13) ; forme A, pastille ronde, y compris l'en-tête de la fiche v3 (choix 14). Référence v1, avec la règle à coder et le texte de méthodologie : [`../../note-et-score.md`](../../note-et-score.md).**
+
+Lot C de la phase 3 de la DA (GOU-3618, point 3). Rien n'est encore modifié
+sur le site, ni dans `frontend/app/`, ni dans `palettes.ts` : le lot
+Fondations code les choix de Goulven.
 
 Données : prod nudger.fr, index `products-moustik`, lu le 04/12/2026 par le
 connecteur Elasticsearch en lecture. Population : 11 264 produits notés avec
@@ -86,7 +88,7 @@ Deux formes (maquette `01-composant.html`) :
   niveau sans la couleur ; 50 à 100 px de plus ; passe à la ligne dans une
   carte de 160 px ; évoque une batterie (registre "gadget" à éviter).
 
-## 3. Une seule règle de couleur : décision pour Goulven
+## 3. Une seule règle de couleur (tranchée le 07/12/2026 : B, rang dans la catégorie)
 
 La note /20 est relative à sa catégorie : chaque critère est normalisé entre
 le minimum et le maximum observés dans la catégorie
@@ -196,7 +198,7 @@ Les fonds sombres sont ceux de la palette `dark` actuelle ; si le lot A
 valeurs. Faible est un rouge brique, pas un rouge d'alerte : il dit "moins bien
 classé", pas "danger".
 
-## 6. Décisions pour Goulven
+## 6. Décisions pour Goulven (tranchées le 07/12/2026 : couleur B, forme A)
 
 | Question | Options | Conséquence |
 |---|---|---|

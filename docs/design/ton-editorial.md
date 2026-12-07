@@ -1,10 +1,10 @@
 # Charte éditoriale Nudger : expert, indépendant, engagé
 
-> **Proposition v0, non validée ; les choix ouverts sont listés dans GOU-3618 `fondations-v0`.**
+> **v1 : choix de Goulven du 07/12/2026, à coder au lot Fondations.**
 
 Source : GOU-3619 (Growth), intégrée telle quelle.
 
-Version du 04/12/2026, brouillon pour validation de Goulven. Destinée à un agent qui rédige (texte de l'interface, pages, articles) et à intégrer dans `docs/design/`.
+Version du 04/12/2026 ; points ouverts tranchés par Goulven le 07/12/2026 (§ 6). Les 14 choix des fondations visuelles ne portent pas sur cette page. Destinée à un agent qui rédige (texte de l'interface, pages, articles) et à intégrer dans `docs/design/`.
 
 **Sources des exemples** : chaînes de `frontend/i18n/locales/fr-FR.json` (clé indiquée entre crochets), `frontend/server/utils/static-content-blocs.ts` (page équipe), audit `audit-phases-1-2` et `notes-detaillees` de GOU-3455 (prod du 02/12/2026, constats confirmés le 04/12 par Goulven). Les textes du blog viennent de GOU-3060 (`ligne-editoriale`, approuvée le 29/11).
 

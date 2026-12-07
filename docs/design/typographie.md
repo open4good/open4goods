@@ -1,30 +1,32 @@
-# Typographie : proposition de la phase 3 DA (lot B, GOU-3623)
+# Typographie : graisses, échelle, police de titre (v1)
 
-> **Proposition v0, non validée ; les choix ouverts sont listés dans GOU-3618 `fondations-v0`.**
+> **v1 : choix de Goulven du 07/12/2026, à coder au lot Fondations.**
 
-Statut : **proposition**, rien n'est appliqué au site. Goulven choisit (liste des décisions en fin
-de document), puis le lot Fondations code le choix. Rassemblé par le CTO dans `fondations-v0`
-(GOU-3618). Mesures du 04/12/2026 sur `main` @ `289040c0b` (accueil, catégorie, article), complétées
+Statut : **v1**. Source : lot B de la phase 3 de la DA (GOU-3623) ; Goulven a tranché les choix 5 à 8
+le 07/12/2026 (document `decisions` de GOU-3618, reportés par GOU-3853 ; liste en fin de document).
+Rien n'est encore appliqué au site : le lot Fondations code ces choix.
+
+Mesures du 04/12/2026 sur `main` @ `289040c0b` (accueil, catégorie, article), complétées
 le 07/12/2026 sur `main` @ `78a10070a` (sous-catégorie, fiche produit) : les cinq gabarits de GOU-3579.
 
 ## En bref
 
 - Le site ne charge que Hanken Grotesk **Regular** (28,3 Kio, non sous-ensemblé) et l'italique
   (32,0 Kio) : les 475 graisses de 500 à 900 demandées par le code sont **simulées** par le navigateur.
-- **Recommandé : Hanken Grotesk variable** (un fichier, axe 400 à 700, latin + latin-ext) :
+- **Retenu (choix 5 A) : Hanken Grotesk variable** (un fichier, axe 400 à 700, latin + latin-ext) :
   **27,2 Kio, moins que le Regular actuel**, pour toutes les graisses. LCP et CLS inchangés à la
   précision de la mesure sur les cinq gabarits (+0,07 à +0,15 s sur l'article et la fiche, dans
   l'écart entre passages). Les statiques (B) déplacent la mise en page : CLS 0,21 sur la
   sous-catégorie.
-- **3 graisses** au lieu de 11 valeurs : 400 (texte), 600 (titres 3, libellés, boutons), 700
-  (titres 1 et 2, prix, notes).
+- **3 graisses** (choix 6) au lieu de 11 valeurs : 400 (texte), 600 (titres 3, libellés, boutons),
+  700 (titres 1 et 2, prix, notes).
 - **Échelle de 7 niveaux** (display, titres 1 à 3, corps, petit, légende), fluide entre 390 et
-  1440 px, rattachée aux classes typographiques de Vuetify 4. Les 195 classes `text-h*`,
+  1440 px (choix 7 A), rattachée aux classes typographiques de Vuetify 4. Les 195 classes `text-h*`,
   `text-body-*`, `text-caption` du code **n'ont aujourd'hui aucun effet** (Vuetify 4 a renommé ces
   classes et la famille `typography` est désactivée).
-- **Police de titre : non recommandée pour l'instant.** Source Serif 4 (la meilleure des deux
-  candidates) ajoute 32 Kio, +0,25 s de LCP sur l'article et +0,48 s sur la fiche produit ;
-  Bricolage Grotesque 27 Kio et +0,39 s sur l'article.
+- **Police de titre : aucune, Hanken Grotesk seule (choix 8).** Écartées, pour mémoire : Source
+  Serif 4 (32 Kio, +0,25 s de LCP sur l'article et +0,48 s sur la fiche produit) et Bricolage
+  Grotesque (27 Kio, +0,39 s sur l'article).
 
 ## 1. Graisses réelles : deux variantes chiffrées
 
@@ -144,7 +146,8 @@ Lecture :
   de front-api, grilles vides. Seuls les écarts comptent, à ±0,5 s près sur la fiche dans ces
   conditions de charge.
 
-**Recommandation : A**, axe 400 à 700 (27,2 Kio). Moins d'octets qu'aujourd'hui, une requête,
+**Décision de Goulven (07/12/2026), choix 5 : A, police variable**, axe 400 à 700 (27,2 Kio).
+Écartée, pour mémoire : B, trois statiques 400 / 600 / 700. Moins d'octets qu'aujourd'hui, une requête,
 aucun CLS, toutes les graisses, LCP inchangé sur les cinq gabarits ; B ne gagne que sur le chemin
 critique (−12 Kio) et le reperd en CLS (jusqu'à 0,21) et en requêtes.
 
@@ -153,7 +156,7 @@ critique (−12 Kio) et le reperd en CLS (jusqu'à 0,21) et en requêtes.
 [`outils/inventaire-typo.py`](outils/inventaire-typo.py) sur `frontend/app/` (une occurrence = une
 ligne de source : `font-weight` en CSS/Sass/style, classes `font-weight-*`) :
 
-| Graisse | Occurrences | Zones principales | Proposition |
+| Graisse | Occurrences | Zones principales | Retenu (choix 6) |
 |---|---|---|---|
 | 700 | 210 | product 50, shared 31, domains 22, category 19 | 700 |
 | 600 | 191 | product 50, category 27, shared 24, domains 21 | 600 |
@@ -166,13 +169,15 @@ Total 479 (l'audit en comptait ≈ 390 hors classes `font-weight-*`). Tailles : 
 distinctes** de `font-size` sur 539 déclarations (`0.95rem` 68 fois, `0.85rem` 53, `0.9rem` 43,
 `1.05rem` 30...), à ramener aux 7 niveaux ci-dessous.
 
-Réduction proposée à **3 graisses** : 400, 600, 700. La fiche produit v3 (référence) y perd son
-titre en 800, rendu en 700 : écart visible seulement côte à côte (spécimen). Une règle de lint
-(lot D) refusera toute autre valeur.
+Réduction retenue à **3 graisses** (choix 6) : 400, 600, 700. La fiche produit v3 (référence) y perd
+son titre en 800, rendu en 700 : écart visible seulement côte à côte (spécimen). C'est la deuxième
+exception au gel de la fiche v3, avec la pastille de note (choix 14), acceptée par Goulven le
+07/12/2026. Une règle de lint ([`lint.md`](lint.md)) refusera toute autre valeur. Écarté, pour mémoire : 4 graisses
+(garder 500 ou 800).
 
 ## 3. Échelle typographique (7 niveaux)
 
-| Niveau | Mobile 390 px | Bureau 1440 px | Interligne | Graisse | Approche A (fluide) | Vuetify 4 | Remplace (v3, sans effet aujourd'hui) |
+| Niveau | Mobile 390 px | Bureau 1440 px | Interligne | Graisse | Valeur fluide (choix 7 A) | Vuetify 4 | Remplace (v3, sans effet aujourd'hui) |
 |---|---|---|---|---|---|---|---|
 | Display | 32 px | 52 px | 1,1 | 700 | `clamp(2rem, 1.5357rem + 1.9048vw, 3.25rem)` | `text-display-medium` | - |
 | Titre 1 | 28 px | 40 px | 1,2 | 700 | `clamp(1.75rem, 1.4714rem + 1.1429vw, 2.5rem)` | `text-headline-large` | `text-h3` (2) |
@@ -184,12 +189,12 @@ titre en 800, rendu en 700 : écart visible seulement côte à côte (spécimen)
 
 - Rapport ≈ 1,2 sur mobile, ≈ 1,3 sur bureau ; rien sous 12 px ; pas de capitales forcées
   (`text-overline` disparaît). Titres 1 et 2 à −0,015 et −0,01 em d'approche.
-- **A, fluide** : `clamp()` entre 390 et 1440 px pour display et titres 1 à 3 ; corps, petit et
+- **Retenu (choix 7 A), fluide** : `clamp()` entre 390 et 1440 px pour display et titres 1 à 3 ; corps, petit et
   légende fixes. Pas de saut entre mobile et bureau (tablettes), aucune media query, forme déjà
   employée dans le code (72 `font-size: clamp(...)`). Le maximum ne dépasse pas 2,5 fois le minimum : le zoom à
   200 % (WCAG 1.4.4) reste possible, à vérifier dans le lot.
-- **B, paliers** : valeur mobile sous 960 px (point `md` de Vuetify), valeur bureau au-dessus.
-  Plus simple à relire, mais un saut de taille à 960 px.
+- Écarté, pour mémoire : B, paliers (valeur mobile sous 960 px, point `md` de Vuetify, valeur
+  bureau au-dessus ; un saut de taille à 960 px).
 - Mise en œuvre (lot Fondations) : surcharger `$typography` de Vuetify 4 dans
   `vuetify-settings.scss` avec ces 7 niveaux (plus `text-label-large`), réactiver la famille
   `typography` limitée à ces clés, puis migrer les 195 classes v3. **Attention** : ces classes
@@ -197,10 +202,10 @@ titre en 800, rendu en 700 : écart visible seulement côte à côte (spécimen)
   page par page dans le lot.
 - Article : corps à 16 px / 1,5, colonne de 68 caractères au plus.
 
-## 4. Police de titre en variante
+## 4. Police de titre : Hanken Grotesk seule (choix 8)
 
-Deux candidates libres (OFL), auto-hébergées, appliquées aux `h1` et `h2` (display, titres 1 et 2) ;
-titre 3 et texte restent en Hanken Grotesk.
+Les deux candidates mesurées, pour mémoire : libres (OFL), auto-hébergées, appliquées aux `h1` et
+`h2` (display, titres 1 et 2) ; titre 3 et texte restaient en Hanken Grotesk.
 
 | | Source Serif 4 (600, taille optique 32) | Bricolage Grotesque (700, taille optique 36) |
 |---|---|---|
@@ -210,12 +215,13 @@ titre 3 et texte restent en Hanken Grotesk.
 | Ton | presse, éditorial : "expert", "indépendant" | affiche, militant : "engagé", risque "gadget" (pièges à encre, formes irrégulières) |
 | Avec la fiche produit v3 | rupture (la fiche reste en Hanken) | proche de Hanken, différence peu lisible |
 
-**Recommandation : Hanken Grotesk seule (variante A)**. Les vraies graisses et l'échelle donnent
-déjà la hiérarchie sans octet de plus, et la fiche produit v3 (référence) reste homogène avec le
-reste du site. Si Goulven veut plus de personnalité éditoriale : **Source Serif 4, limitée aux
-titres des pages éditoriales** (blog, guides, méthode), sans préchargement, testée en A/B et
-mesurée sur le LCP de l'article et de la fiche. Bricolage Grotesque n'est pas recommandée (coût LCP le plus
-élevé, risque "gadget").
+**Décision de Goulven (07/12/2026), choix 8 : Hanken Grotesk seule**, aucune deuxième famille. Les
+vraies graisses et l'échelle donnent déjà la hiérarchie sans octet de plus, et la fiche produit v3
+(référence) reste homogène avec le reste du site.
+
+Écartées, pour mémoire : Source Serif 4 sur les titres des pages éditoriales (ton presse, +32 Kio,
++0,25 s de LCP sur l'article, +0,48 s sur la fiche) ; Bricolage Grotesque (ton affiche, +0,39 s sur
+l'article, risque " gadget ").
 
 ## 5. Maquettes
 
@@ -237,14 +243,16 @@ locales sous `polices/` avec leur licence OFL) ; captures 390 et 1440 px dans `c
   (texte du bandeau sur #00A1C2) à 17,75:1, tous au-dessus de 4,5:1. Couleurs provisoires : leur
   rôle relève du lot A (GOU-3622).
 
-## Décisions pour Goulven
+## Décisions de Goulven (07/12/2026)
 
-| # | Question | Options | Conséquence |
+Numérotation du document `fondations-v0` de GOU-3618 (entre parenthèses, celle du lot B).
+
+| N° | Choix | Décision | Écarté, pour mémoire |
 |---|---|---|---|
-| 1 | Comment charger les vraies graisses ? | **A, police variable** (recommandé) / B, trois fichiers statiques | A : 27 Kio, une requête, toutes les graisses, LCP et CLS inchangés. B : 48 Kio en trois requêtes, CLS 0,027 sur l'article et 0,21 sur la sous-catégorie. |
-| 2 | Combien de graisses ? | **3 : 400, 600, 700** (recommandé) / 4 : garder 500 ou 800 | 3 : moins de nuances à maintenir, le titre de fiche passe de 800 à 700. 4 : axe jusqu'à 800 (+0,5 Kio), une valeur de plus dans la règle de lint. |
-| 3 | Échelle : fluide ou à paliers ? | **A, fluide `clamp()`** (recommandé) / B, paliers à 960 px | A : tailles continues, pas de media query. B : deux valeurs par niveau, un saut à 960 px. Mêmes 7 niveaux dans les deux cas. |
-| 4 | Police de titre ? | **Hanken seule** (recommandé) / Source Serif 4 sur les titres éditoriaux / Bricolage Grotesque | Hanken seule : aucun octet ni LCP en plus. Source Serif 4 : ton presse, +32 Kio, +0,25 s de LCP sur l'article et +0,48 s sur la fiche, à tester en A/B. Bricolage : ton affiche, +27 Kio, +0,39 s, risque "gadget". |
+| 5 (1) | Comment charger les vraies graisses ? | **A, police variable** : 27 Kio, une requête, toutes les graisses, LCP et CLS inchangés. | B, trois fichiers statiques (48 Kio en trois requêtes, CLS 0,027 sur l'article et 0,21 sur la sous-catégorie). |
+| 6 (2) | Combien de graisses ? | **3 : 400, 600, 700** ; le titre de fiche passe de 800 à 700 (exception au gel de la fiche v3, acceptée). | 4 : garder 500 ou 800 (+0,5 Kio, une valeur de plus au lint). |
+| 7 (3) | Échelle : fluide ou à paliers ? | **A, fluide `clamp()`** : 7 niveaux, tailles continues, pas de media query. | B, paliers à 960 px. |
+| 8 (4) | Police de titre ? | **Hanken Grotesk seule** : aucun octet ni LCP en plus. | Source Serif 4 sur les titres éditoriaux ; Bricolage Grotesque. |
 
 ## Reproduire
 
