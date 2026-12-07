@@ -1,72 +1,9 @@
+import designRoles from '../../../docs/design/outils/couleurs-roles.json'
+
 export type ThemeColors = Record<string, string>
 
-export const vuetifyPalettes: Record<string, ThemeColors> = {
-  light: {
-    primary: '#00DE9F',
-    secondary: '#00A1C2',
-    accent: '#FF8479',
-    error: '#FF8479',
-    info: '#0088D6',
-    success: '#5BDB3B',
-    warning: '#FFCD90',
-    red: '#FF8479',
-    green: '#5BDB3B',
-    'hero-gradient-start': '#00DE9F',
-    'hero-gradient-mid': '#00A1C2',
-    'hero-gradient-end': '#0088D6',
-    'hero-overlay-strong': '#FFFFFF',
-    'hero-overlay-soft': '#FFFFFF',
-    'hero-pill-on-dark': '#FFFFFF',
-    'surface-default': '#F4F4F4',
-    'surface-muted': '#F4F4F4',
-    'surface-alt': '#FFFFFF',
-    'surface-glass': '#FFFFFF',
-    'surface-glass-strong': '#FFFFFF',
-    'surface-primary-050': '#F4F4F4',
-    'surface-primary-080': '#F4F4F4',
-    'surface-primary-100': '#F4F4F4',
-    'surface-primary-120': '#F4F4F4',
-    'surface-ice-050': '#F4F4F4',
-    'surface-ice-100': '#F4F4F4',
-    'surface-muted-contrast': '#F4F4F4',
-    'border-primary-strong': '#00A1C2',
-    'shadow-primary-600': '#00A1C2',
-    'text-neutral-strong': '#004A63',
-    'text-neutral-secondary': '#004A63',
-    'text-neutral-soft': '#004A63',
-    'text-on-accent': '#FFFFFF',
-    'accent-primary-highlight': '#00A1C2',
-    'accent-supporting': '#00DE9F',
-    'impact-score-active': '#00DE9F',
-    'impact-score-inactive': '#A7D1C8',
-    // Product page verdict tones (GOU fiche v3): tinted fill + text that passes 4.5:1.
-    'impact-tone-high-bg': '#DCFAE6',
-    'impact-tone-high-text': '#085D3A',
-    'impact-tone-mid-bg': '#FFEAD5',
-    'impact-tone-mid-text': '#93370D',
-    'impact-tone-low-bg': '#FEE4E2',
-    'impact-tone-low-text': '#912018',
-    'impact-tone-unrated-bg': '#F2F4F7',
-    'impact-tone-unrated-text': '#344054',
-    // EU energy label arrows (Regulation (EU) 2017/1369 scale colours).
-    'energy-class-a': '#00A651',
-    'energy-class-b': '#50B848',
-    'energy-class-c': '#BFD730',
-    'energy-class-d': '#FFF200',
-    'energy-class-e': '#FDB913',
-    'energy-class-f': '#F37021',
-    'energy-class-g': '#ED1C24',
-    'chart-range-bar': '#00A1C2',
-    'surface-callout-start': '#F4F4F4',
-    'surface-callout-end': '#F4F4F4',
-    'accent-callout': '#00A1C2',
-    'brand-gradient-start': '#00DE9F',
-    'brand-gradient-mid': '#00A1C2',
-    'brand-gradient-end': '#0088D6',
-    'link-on-surface': '#004A63',
-    'link-underline': '#00A1C2',
-    'brand-ink': '#004A63',
-  },
+// Palettes in production today. Their keys are read by the components through `--v-theme-<key>`.
+const legacyPalettes: Record<'dark' | 'nudger', ThemeColors> = {
   dark: {
     primary: '#90CAF9',
     secondary: '#EEEEEE',
@@ -203,4 +140,179 @@ export const vuetifyPalettes: Record<string, ThemeColors> = {
     'on-secondary': '#FFFFFF',
     'on-accent': '#004A63',
   },
+}
+
+// DA v1 (docs/design/couleurs.md): 38 colour roles, one source of truth, couleurs-roles.json. `nudger-v1` and
+// `dark-v1` become Vuetify themes behind runtimeConfig.public.designV1Enabled (GOU-3879, second slice).
+// Vuetify key of a role: dots become dashes (`surface.page` → `--v-theme-surface-page`).
+type DesignRole = keyof typeof designRoles.themes.clair
+
+export const DESIGN_ROLES = Object.keys(
+  designRoles.themes.clair
+) as DesignRole[]
+
+export const roleColorKey = (role: string): string => role.replaceAll('.', '-')
+
+const toRoleColors = (roles: Record<DesignRole, string>): ThemeColors =>
+  Object.fromEntries(
+    DESIGN_ROLES.map(role => [roleColorKey(role), roles[role]])
+  )
+
+// Old key → new role (couleurs.md § 5). v1 themes give each old key the value of its role, so a component
+// not migrated yet already renders v1; keys absent here (energy classes, charts, unrated note, brand
+// gradient, link underline) keep their current value. `on-secondary` and `on-accent` are dropped from v1:
+// Vuetify computes them (white on #00A1C2 is 3.05:1, dark blue on the v1 error red is unreadable).
+const LEGACY_KEY_ROLES: Record<string, DesignRole> = {
+  primary: 'action.bg',
+  secondary: 'gradient.end',
+  accent: 'state.error.text',
+  error: 'state.error.text',
+  red: 'state.error.text',
+  info: 'state.info.text',
+  success: 'state.success.text',
+  green: 'state.success.text',
+  warning: 'state.warning.text',
+  'hero-gradient-start': 'gradient.start',
+  'hero-gradient-mid': 'gradient.end',
+  'hero-gradient-end': 'gradient.end',
+  'hero-overlay-strong': 'text.on-gradient',
+  'hero-overlay-soft': 'text.on-gradient',
+  'hero-pill-on-dark': 'text.on-gradient',
+  'surface-default': 'surface.page',
+  'surface-muted': 'surface.page',
+  'surface-muted-contrast': 'surface.page',
+  'surface-ice-050': 'surface.page',
+  'surface-ice-100': 'surface.page',
+  'surface-primary-050': 'surface.band',
+  'surface-primary-080': 'surface.band',
+  'surface-primary-100': 'surface.band',
+  'surface-primary-120': 'surface.band',
+  'surface-callout-start': 'surface.band',
+  'surface-callout-end': 'surface.band',
+  'surface-alt': 'surface.card',
+  'surface-glass': 'surface.card',
+  'surface-glass-strong': 'surface.raised',
+  'border-primary-strong': 'border.subtle',
+  'text-neutral-strong': 'text.primary',
+  'text-neutral-secondary': 'text.secondary',
+  'text-neutral-soft': 'text.tertiary',
+  'text-on-accent': 'text.on-action',
+  'accent-primary-highlight': 'text.link',
+  'accent-callout': 'text.link',
+  'accent-supporting': 'text.accent',
+  'link-on-surface': 'text.link',
+  'brand-ink': 'text.on-action',
+  'on-primary': 'text.on-action',
+  'impact-tone-high-bg': 'score.high.bg',
+  'impact-tone-high-text': 'score.high.text',
+  'impact-tone-mid-bg': 'score.mid.bg',
+  'impact-tone-mid-text': 'score.mid.text',
+  'impact-tone-low-bg': 'score.low.bg',
+  'impact-tone-low-text': 'score.low.text',
+}
+
+const V1_DROPPED_KEYS = ['on-secondary', 'on-accent']
+
+// New role → old key whose value it takes in the current themes: a component moved from a hard-coded value
+// or an old key to a role renders the same while the flag is off.
+const LEGACY_ROLE_SOURCES: Record<DesignRole, string> = {
+  'surface.inverse': 'surface-default',
+  'text.on-inverse': 'hero-overlay-strong',
+  'surface.page': 'surface-default',
+  'surface.card': 'surface-alt',
+  'surface.raised': 'surface-glass-strong',
+  'surface.band': 'surface-primary-050',
+  'surface.sunken': 'surface-muted',
+  'surface.header': 'surface-alt',
+  'text.primary': 'text-neutral-strong',
+  'text.secondary': 'text-neutral-secondary',
+  'text.tertiary': 'text-neutral-soft',
+  'text.accent': 'accent-supporting',
+  'text.link': 'link-on-surface',
+  'text.link-visited': 'link-on-surface',
+  'text.on-action': 'brand-ink',
+  'text.on-gradient': 'hero-overlay-strong',
+  'action.bg': 'primary',
+  'action.bg-hover': 'primary',
+  'action.secondary': 'primary',
+  'border.subtle': 'border-primary-strong',
+  'border.control': 'border-primary-strong',
+  'focus.ring': 'info',
+  'gradient.start': 'hero-gradient-start',
+  'gradient.end': 'hero-gradient-mid',
+  'state.success.bg': 'success',
+  'state.success.text': 'success',
+  'state.warning.bg': 'warning',
+  'state.warning.text': 'warning',
+  'state.error.bg': 'error',
+  'state.error.text': 'error',
+  'state.info.bg': 'info',
+  'state.info.text': 'info',
+  'score.high.bg': 'impact-tone-high-bg',
+  'score.high.text': 'impact-tone-high-text',
+  'score.mid.bg': 'impact-tone-mid-bg',
+  'score.mid.text': 'impact-tone-mid-text',
+  'score.low.bg': 'impact-tone-low-bg',
+  'score.low.text': 'impact-tone-low-text',
+}
+
+const withLegacyRoles = (
+  palette: ThemeColors,
+  overrides: Partial<Record<DesignRole, string>> = {}
+): ThemeColors => ({
+  ...palette,
+  ...toRoleColors(
+    Object.fromEntries(
+      DESIGN_ROLES.map(role => [
+        role,
+        overrides[role] ?? palette[LEGACY_ROLE_SOURCES[role]],
+      ])
+    ) as Record<DesignRole, string>
+  ),
+})
+
+const buildV1Palette = (
+  roles: Record<DesignRole, string>,
+  legacy: ThemeColors,
+  shadowTint: string
+): ThemeColors => {
+  const colors: ThemeColors = Object.fromEntries(
+    Object.entries(legacy).filter(([key]) => !V1_DROPPED_KEYS.includes(key))
+  )
+
+  Object.entries(LEGACY_KEY_ROLES).forEach(([key, role]) => {
+    colors[key] = roles[role]
+  })
+
+  return {
+    ...colors,
+    background: roles['surface.page'],
+    'on-background': roles['text.primary'],
+    surface: roles['surface.card'],
+    'on-surface': roles['text.primary'],
+    // Shadow tint of the elevation tokens (docs/design/echelles.md, `--shadow-2` and `--shadow-3`).
+    'shadow-primary-600': shadowTint,
+    ...toRoleColors(roles),
+  }
+}
+
+export const vuetifyPalettes: Record<
+  'nudger' | 'dark' | 'nudger-v1' | 'dark-v1',
+  ThemeColors
+> = {
+  // The light footer is hard-coded #00657F today (TheMainFooter.vue).
+  nudger: withLegacyRoles(legacyPalettes.nudger, {
+    'surface.inverse': '#00657F',
+  }),
+  dark: withLegacyRoles(legacyPalettes.dark),
+  'nudger-v1': buildV1Palette(
+    designRoles.themes.clair,
+    legacyPalettes.nudger,
+    '#002B38'
+  ),
+  'dark-v1': buildV1Palette(
+    designRoles.themes['sombre-a'],
+    legacyPalettes.dark,
+    '#000000'
+  ),
 }
