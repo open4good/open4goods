@@ -63,9 +63,9 @@ public class ModelFamilyResolver {
 	 * Whether two family keys can name the same family, the rule P0-12 applies to link a registry token to a product. A
 	 * key of one code ({@code FA608}, {@code X1605VA}) is compatible with a code it starts, or that starts it: the
 	 * processor and graphics letters are added at the end. A key of several words ({@code THINKPAD T14 GEN 3}) is
-	 * compatible with the same words followed by more words only: {@code THINKPAD T14} goes with
-	 * {@code THINKPAD T14 GEN 3} but not with {@code THINKPAD T14S}, {@code ELITEBOOK 840 G1} not with
-	 * {@code ELITEBOOK 840 G10}.
+	 * compatible with the same key only: a key without generation or variant ({@code THINKPAD T14},
+	 * {@code LATITUDE 7310}) names no single model, so it goes neither with {@code THINKPAD T14 GEN 3} nor with
+	 * {@code LATITUDE 7310 2IN1}, and {@code ELITEBOOK 840 G1} not with {@code ELITEBOOK 840 G10}.
 	 *
 	 * @param a family key, may be {@code null}
 	 * @param b family key, may be {@code null}
@@ -80,8 +80,7 @@ public class ModelFamilyResolver {
 		if (longer.equals(shorter)) {
 			return true;
 		}
-		boolean oneCode = shorter.indexOf(' ') < 0 && longer.indexOf(' ') < 0;
-		return longer.startsWith(oneCode ? shorter : shorter + " ");
+		return longer.indexOf(' ') < 0 && longer.startsWith(shorter);
 	}
 
 	/**

@@ -27,8 +27,9 @@ class ModelFamilyResolverTest {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ModelFamilyResolverTest.class);
 
 	/**
-	 * Records whose title contradicts the measure: the merchant wrote "Latitude E7310 2in1" for a 2020 Latitude 7310,
-	 * and the Dell rule keeps the {@code E} written (README), so the key links to nothing rather than to a wrong family.
+	 * Records whose title contradicts the measure: the merchant wrote "Latitude E7310 2in1" for a 2020 Latitude 7310
+	 * 2-in-1, and the Dell rule keeps the {@code E} written (README), so the key links to nothing rather than to a wrong
+	 * family.
 	 */
 	private static final Set<String> TITLE_CONTRADICTS_MEASURE = Set.of("RANDOM 39");
 
@@ -133,16 +134,17 @@ class ModelFamilyResolverTest {
 			FA608UP             | FA608               | true
 			X1605VA             | X1605VA             | true
 			FA608UMI            | FA608UP             | false
-			THINKPAD T14        | THINKPAD T14 GEN 3  | true
-			THINKPAD T14 GEN 3  | THINKPAD T14        | true
+			THINKPAD T14        | THINKPAD T14 GEN 3  | false
+			THINKPAD T14 GEN 3  | THINKPAD T14        | false
+			ELITEBOOK 840       | ELITEBOOK 840 G6    | false
 			THINKPAD T14        | THINKPAD T14S       | false
 			ELITEBOOK 840 G1    | ELITEBOOK 840 G10   | false
 			ELITEBOOK 840 G1    | ELITEBOOK 840 G1    | true
 			LATITUDE 7440       | LATITUDE E7440      | false
-			LATITUDE 7310       | LATITUDE 7310 2     | true
+			LATITUDE 7310       | LATITUDE 7310 2IN1  | false
 			X1605VA             | -                   | false
 			""")
-	void compatibleKeysArePrefixesOfACodeOrOfWholeWords(String a, String b, boolean compatible) {
+	void compatibleKeysArePrefixesOfACodeOrEqual(String a, String b, boolean compatible) {
 		assertThat(ModelFamilyResolver.compatible(a, b)).isEqualTo(compatible);
 	}
 
@@ -152,8 +154,47 @@ class ModelFamilyResolverTest {
 				.isEqualTo(Outcome.AMBIGUOUS);
 		assertThat(resolver.resolve("Lenovo", List.of("ThinkPad T14", "ThinkPad T14s")).outcome())
 				.isEqualTo(Outcome.AMBIGUOUS);
-		assertThat(resolver.resolve("Lenovo", List.of("ThinkPad T14", "ThinkPad T14 Gen 3", "ThinkPad T14 Gen 3")).family())
-				.isEqualTo("THINKPAD T14 GEN 3");
+		assertThat(resolver.resolve("Lenovo", List.of("ThinkPad T14", "ThinkPad T14 Gen 3")).outcome())
+				.isEqualTo(Outcome.AMBIGUOUS);
+	}
+
+	/** Names of the ENERGY STAR laptop data set ({@code rxdj-2c88}, read on 07/12/2026) and their variant or generation. */
+	@ParameterizedTest(name = "{0} | {1}")
+	@CsvSource(delimiter = '|', textBlock = """
+			HP     | HP EliteBook 840 14 inch G11 Notebook PC (ENERGY STAR) | ELITEBOOK 840 G11
+			HP     | HP EliteBook 630 13.3 inch G11 Notebook PC (ENERGY STAR) | ELITEBOOK 630 G11
+			HP     | HP ProBook 445 14 inch G9 Notebook PC ENERGY STAR      | PROBOOK 445 G9
+			HP     | HP ZBook Studio 16 inch G11 Mobile Workstation PC      | ZBOOK STUDIO 16 G11
+			Lenovo | ThinkPad X1 2-in-1 Gen 9                               | THINKPAD X1 2IN1 GEN 9
+			Lenovo | ThinkPad T14s 2-in-1 Gen 1                             | THINKPAD T14S 2IN1 GEN 1
+			Lenovo | ThinkPad X13 Detachable Gen 1                          | THINKPAD X13 DETACHABLE GEN 1
+			Lenovo | ThinkPad X9-14 Gen 1                                   | THINKPAD X9 14 GEN 1
+			Lenovo | ThinkPad X9-15p Gen 1                                  | THINKPAD X9 15P GEN 1
+			Lenovo | ThinkPad X1 Carbon 9th Gen                             | THINKPAD X1 CARBON GEN 9
+			Lenovo | ThinkBook 14 2-in-1 G5 IAU                             | THINKBOOK 14 2IN1 G5 IAU
+			Lenovo | IdeaPad 5 2-in-1 14AHP9                                | IDEAPAD 5 2IN1 14AHP9
+			Dell   | Latitude 7310 2-in-1                                   | LATITUDE 7310 2IN1
+			Dell   | Latitude 5430 Chromebook                               | LATITUDE 5430 CHROMEBOOK
+			Dell   | Latitude 5430 Rugged                                   | LATITUDE 5430 RUGGED
+			Dell   | Inspiron 14 7445 2-in-1                                | INSPIRON 7445 2IN1
+			Dell   | PB13250 2-in-1                                         | PB13250 2IN1
+			""")
+	void registryNamesKeepTheirVariantAndGeneration(String brand, String name, String family) {
+		assertThat(resolver.resolve(brand, List.of(name)).family()).isEqualTo(family);
+	}
+
+	@Test
+	void graphicsProcessorAndRadioNamesAreNotAsusCodes() {
+		assertThat(resolver.resolve("ASUS", List.of("ASUS Vivobook 16 Intel Arc A370M X1605VA")).family()).isEqualTo("X1605VA");
+		assertThat(resolver.resolve("ASUS", List.of("ASUS Chromebook MT8183 Wi-Fi AC9560 CX1500CKA")).family())
+				.isEqualTo("CX1500CKA");
+	}
+
+	@Test
+	void aLongTextGivesAnOutcome() {
+		String text = "Lenovo IdeaPad" + " Slim".repeat(5_000) + " 15IRX10";
+
+		assertThat(resolver.resolve("Lenovo", List.of(text)).outcome()).isEqualTo(Outcome.NO_FAMILY_TOKEN);
 	}
 
 	@Test

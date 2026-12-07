@@ -600,15 +600,17 @@ désignent une **famille** : code ASUS (`X1605V`), série et génération (`Elit
 construction plusieurs SKU. À créer :
 
 - `ModelFamilyResolver` (dans `api`, paquet `services.reference`) : une règle par marque qui
-  tire la clé de famille du modèle du référentiel et des titres d'offres. ASUS : lettres + 4
+  tire la clé de famille du modèle du référentiel et des titres d'offres. ASUS : lettres + 3 ou 4
   chiffres + lettre du processeur, `TUF` lu `FA` ; le part number `90NB...` ne donne pas la
-  famille. HP, Dell, Lenovo : série + numéro + génération.
+  famille. HP, Dell, Lenovo : série + numéro + variante + génération (`EliteBook 840 14 inch G11`
+  donne `ELITEBOOK 840 G11`, `Latitude 7310 2-in-1` donne `LATITUDE 7310 2IN1`).
 - `ReferenceMatcher.matchFamily` : un enregistrement rattache **tous** les produits de la
   population dont la marque et la clé de famille correspondent (résultat `MATCHED_FAMILY`). Règle
   stricte, `ModelFamilyResolver.compatible` : sur un code, le jeton du registre est un préfixe du
-  code complet du produit, ou l'inverse (`FA608UMI` ne se relie pas à `FA608UP`) ; sur une clé de
-  plusieurs mots, la comparaison se fait mot à mot (`THINKPAD T14` se relie à `THINKPAD T14 GEN 3`,
-  pas à `THINKPAD T14S`). Deux enregistrements aux valeurs différentes pour un
+  code complet du produit, ou l'inverse (`FA608UMI` ne se relie pas à `FA608UP`) ; une clé de
+  plusieurs mots ne se relie qu'à la même clé : une clé sans génération ni variante ne désigne
+  aucun modèle (`THINKPAD T14` ne se relie ni à `THINKPAD T14 GEN 3` ni à `THINKPAD T14S`,
+  `LATITUDE 7310` pas à `LATITUDE 7310 2IN1`). Deux enregistrements aux valeurs différentes pour un
   même produit : pas de valeur, ligne au rapport.
 - La portée "famille" est écrite dans `SourceAttribution`.
 - Population : la verticale `laptop` quand elle existe (GOU-3826), même masquée ; sinon les 20

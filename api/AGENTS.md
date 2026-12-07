@@ -296,10 +296,12 @@ la prod attend sa propre PR après le contrôle en bêta. Preuve : `ReferencePro
 
 `ModelFamilyResolver` tire une clé de famille de la marque, du modèle et des titres d'une fiche, ou du modèle d'un
 registre (ENERGY STAR, EPEAT, TCO), avec la même normalisation des deux côtés. Une règle par marque dans
-`ModelFamilyRules` (ASUS `X1605VA`, `TUF` lu `FA` ; HP, Dell, Lenovo : série, numéro, génération ; MSI, Thomson,
+`ModelFamilyRules` (ASUS `X1605VA`, `TUF` lu `FA` ; HP, Dell, Lenovo : série, numéro, variante, génération, à travers la taille des noms HP
+G9+ ; MSI, Thomson,
 Medion) ; le modèle réglementaire (`HSN-Q38C-4`, `P192G`) reste à part. Apple, marque générique, textes vides : un
 `Outcome` explicite, jamais d'exception. L'appariement passe par `ModelFamilyResolver.compatible` : préfixe sur un code
-(`FA608` et `FA608UP`), mot à mot sur une clé de plusieurs mots (`THINKPAD T14` et non `THINKPAD T14S`) ; le `E` des
+(`FA608` et `FA608UP`), égalité sur une clé de plusieurs mots (`THINKPAD T14` ne va ni avec `THINKPAD T14 GEN 3` ni
+avec `THINKPAD T14S`) ; le `E` des
 anciennes Latitude reste dans la clé. Rien ne l'appelle encore en exécution (lots 3/4 et 4/4). Preuve :
 `ModelFamilyResolverTest` sur les 2 x 50 portables de GOU-3273 (`src/test/resources/model-family/`).
 
