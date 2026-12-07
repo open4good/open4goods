@@ -8,6 +8,7 @@ import type {
   ProductDto,
 } from '~~/shared/api-client'
 import ProductCard from '~/components/product/ProductCard.vue'
+import { slimSearchProduct } from '~/utils/_search-result-payload'
 import CategoryProductListView from './CategoryProductListView.vue'
 import CategoryProductTable from './CategoryProductTable.vue'
 
@@ -111,5 +112,43 @@ describe('listing card payload (GOU-2710)', () => {
 
     expect(fromCard).toBe(await render(fullProduct))
     expect(fromCard).toContain('LED')
+  })
+
+  // GOU-3610: the search page slims its results with the same projection
+  // before they reach its payload; they must render like the full product.
+  it('renders the same card, list row and table row from a slimmed search result', async () => {
+    const slim = slimSearchProduct(fullProduct)
+    const renders: Array<(product: ProductDto) => Promise<string>> = [
+      async product =>
+        (
+          await mountSuspended(ProductCard, {
+            props: { product, popularAttributes },
+          })
+        ).html(),
+      async product =>
+        (
+          await mountSuspended(CategoryProductListView, {
+            props: { products: [product], popularAttributes },
+          })
+        ).html(),
+      async product =>
+        (
+          await mountSuspended(CategoryProductTable, {
+            props: {
+              products: [product],
+              itemsPerPage: 10,
+              popularAttributes,
+              attributeKeys: tableAttributeKeys,
+            },
+          })
+        ).html(),
+    ]
+
+    expect(JSON.stringify(slim).length).toBeLessThan(
+      JSON.stringify(fullProduct).length / 4
+    )
+    for (const render of renders) {
+      expect(await render(slim)).toBe(await render(fullProduct))
+    }
   })
 })

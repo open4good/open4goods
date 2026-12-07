@@ -455,6 +455,8 @@ import {
   SORT_FIELD_PRIORITIES,
 } from '~/utils/_field-localization'
 import {
+  aggregationsOnlySearchResponse,
+  pickSearchVerticalFields,
   slimGlobalSearchResponse,
   slimProductSearchResponse,
 } from '~/utils/_search-result-payload'
@@ -753,12 +755,16 @@ const effectiveSortRequest = computed<SortRequestDto | undefined>(() => {
   return sortRequest.value
 })
 
+// With a query, the products shown come from the global search: the baseline
+// only feeds the filter counts. Ask for one product with its `base` component
+// (front-api turns a page size of 0 into 20) and drop it from the payload.
 const baselinePayload = computed(() => ({
   query: hasMinimumLength.value ? normalizedQuery.value : undefined,
   aggs: aggregationDefinition.value,
   sort: effectiveSortRequest.value,
-  pageNumber: pageNumber.value,
-  pageSize: pageSize.value,
+  ...(showLatestProducts.value
+    ? { pageNumber: pageNumber.value, pageSize: pageSize.value }
+    : { pageNumber: 0, pageSize: 1, include: ['base'] }),
 }))
 
 const {
@@ -789,7 +795,10 @@ const {
     ],
     immediate: true,
     lazy: true,
-    transform: slimProductSearchResponse,
+    transform: response =>
+      showLatestProducts.value
+        ? slimProductSearchResponse(response)
+        : aggregationsOnlySearchResponse(response),
   }
 )
 
@@ -973,7 +982,10 @@ const { data: verticalsData } = await useAsyncData<VerticalConfigDto[]>(
     $fetch<VerticalConfigDto[]>('/api/categories', {
       headers: requestHeaders,
       params: { onlyEnabled: true },
-    })
+    }),
+  // Fields read by the result groups and the category suggestions: the full
+  // configs (sub-categories, nudge tool) weigh about 100 kB in the payload.
+  { transform: verticals => (verticals ?? []).map(pickSearchVerticalFields) }
 )
 
 const verticals = computed(() => verticalsData.value ?? [])

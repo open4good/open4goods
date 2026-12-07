@@ -4,9 +4,12 @@ import type {
   GlobalSearchResponseDto,
   ProductDto,
   ProductSearchResponseDto,
+  VerticalConfigDto,
 } from '~~/shared/api-client'
 
 import {
+  aggregationsOnlySearchResponse,
+  pickSearchVerticalFields,
   slimGlobalSearchResponse,
   slimProductSearchResponse,
   slimSearchProduct,
@@ -21,7 +24,14 @@ const buildProduct = (gtin: number): ProductDto => ({
   names: { displayName: 'LG OLED55C3' },
   attributes: {
     referentialAttributes: { BRAND: 'LG' },
-    indexedAttributes: { DIAGONAL: { name: 'Diagonale', value: '55' } },
+    indexedAttributes: {
+      DIAGONAL: {
+        name: 'Diagonale',
+        value: '55',
+        numericValue: 55,
+        sourcing: { bestValue: '55', sources: new Set(), conflicts: false },
+      },
+    },
     allAttributes: { WEIGHT: { name: 'Poids', value: '18 kg' } },
   },
   resources: {
@@ -43,7 +53,14 @@ const buildProduct = (gtin: number): ProductDto => ({
   },
   offers: {
     offersCount: 2,
-    bestPrice: { price: 1404.57, datasourceName: 'darty.com' },
+    bestPrice: {
+      price: 1404.57,
+      datasourceName: 'darty.com',
+      offerName: 'LG OLED55C3 55 pouces',
+      compensation: 2.5,
+      shippingCost: 0,
+      timeStamp: 1796342804338,
+    },
     offersByCondition: {
       NEW: [
         { price: 1404.57, datasourceName: 'darty.com' },
@@ -94,6 +111,21 @@ describe('slimSearchProduct', () => {
     expect(slim).not.toHaveProperty('eprel')
     expect(slim).not.toHaveProperty('timeline')
     expect(slim).not.toHaveProperty('datasources')
+  })
+
+  it('keeps the card fields of indexed attributes and offers only (GOU-3610)', () => {
+    const slim = slimSearchProduct(buildProduct(8806098241927))
+
+    expect(slim.attributes?.indexedAttributes?.DIAGONAL).toEqual({
+      name: 'Diagonale',
+      value: '55',
+      numericValue: 55,
+    })
+    expect(slim.offers?.bestPrice).toEqual({
+      price: 1404.57,
+      datasourceName: 'darty.com',
+    })
+    expect(slim.offers).not.toHaveProperty('bestNewOffer')
   })
 
   it('does not mutate the source product', () => {
@@ -167,5 +199,43 @@ describe('slimProductSearchResponse', () => {
 
     expect(slimProductSearchResponse(response)).toBe(response)
     expect(slimProductSearchResponse(null)).toBeNull()
+  })
+})
+
+describe('aggregationsOnlySearchResponse', () => {
+  it('drops the products and keeps paging and aggregations (GOU-3610)', () => {
+    const response: ProductSearchResponseDto = {
+      products: { page: { totalElements: 1630 }, data: [buildProduct(1)] },
+      aggregations: [{ name: 'offersCount', field: 'offersCount' }],
+    }
+
+    const slim = aggregationsOnlySearchResponse(response)
+
+    expect(slim?.products?.data).toEqual([])
+    expect(slim?.products?.page?.totalElements).toBe(1630)
+    expect(slim?.aggregations).toEqual(response.aggregations)
+    expect(aggregationsOnlySearchResponse(null)).toBeNull()
+  })
+})
+
+describe('pickSearchVerticalFields', () => {
+  it('keeps the fields the search page reads (GOU-3610)', () => {
+    const popularAttributes = [{ key: 'DIAGONALE_POUCES', name: 'Diagonale' }]
+
+    expect(
+      pickSearchVerticalFields({
+        id: 'tv',
+        verticalHomeTitle: 'Téléviseurs',
+        verticalHomeUrl: 'televiseurs',
+        popularAttributes,
+        subCategories: [{ id: 'oled' }],
+        nudgeToolConfig: { mdiIcon: 'mdi-television' },
+      } as VerticalConfigDto)
+    ).toEqual({
+      id: 'tv',
+      verticalHomeTitle: 'Téléviseurs',
+      verticalHomeUrl: 'televiseurs',
+      popularAttributes,
+    })
   })
 })
