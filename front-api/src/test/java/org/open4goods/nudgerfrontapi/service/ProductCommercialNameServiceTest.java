@@ -209,6 +209,62 @@ class ProductCommercialNameServiceTest {
             "Smartphone 400 smart 4G 8Go RAM 256Go Or Caméra AI 108MP 6500mAh Ecran6.77",
             "Smartphone HONOR 400 Smart 4G 8Go RAM 256Go Doré Écran 6.77” 6500 mAh Caméra AI 108 Mpx - EU version");
 
+    /** galaxy-a57, GTIN 8806099028282: offer names copied from the production index on 2026-12-07. */
+    private static final List<String> GALAXY_A57 = List.of(
+            "A57 5G",
+            "Samsung Galaxy A57 - 128 Go - Bleu marine",
+            "Samsung Galaxy A57 5G",
+            "Samsung Galaxy A57 5G 17 cm (6.7\") Double SIM Android 16.0 USB Type-C 8 Go 128 Go 5000 mAh Marine",
+            "Smartphone Samsung Galaxy A57 128 Go Bleu Marine naval",
+            "Smartphone - SAMSUNG - Galaxy A57 SM-A576B - 8 Go RAM - 128 Go - 5G",
+            "Samsung Galaxy A57 5g 17 Cm (6.7\") Double Sim Android 16.0 Usb Type-c 8 Go 128 Go 5000 Mah Marine");
+
+    /** galaxy-s26, GTIN 8806097827436: offer names copied from the production index on 2026-12-07. */
+    private static final List<String> S26 = List.of(
+            "Galaxy S26",
+            "Samsung Galaxy S26 - 512 Go - Noir",
+            "SAMSUNG - GALAXYS26NOIR512",
+            "Smartphone Samsung Galaxy S26 Noir 512go",
+            "Samsung Galaxy S26 AI Smartphone 512 Go Noir",
+            "Smartphone SAMSUNG Galaxy S26 Noir 512Go",
+            "Smartphone SAMSUNG GALAXYS26NOIR512",
+            "Samsung Galaxy S26 16 cm (6.3\") Double SIM Android 16.0 5G USB Type-C 12 Go 512 Go 4300 mAh Noir",
+            "Smartphone Samsung Galaxy S26 512 Go, 12 Go de RAM Noir noir",
+            "Samsung Galaxy S26",
+            "Samsung Galaxy S26 SM-S942B Noir (12 Go / 512 Go)",
+            "Smartphone Galaxy S26 512Go NOIR SAMSUNG",
+            "Smartphone Samsung Galaxy S26 512 Go Noir",
+            "Samsung Galaxy S26 512 Go Noir",
+            "Smartphone Samsung Galaxy S26 6,3\" 5G Nano SIM 512 Go Noir",
+            "Version internationale - Samsung - Galaxy S26 AI Smartphone 512 Go Noir Single SIM",
+            "SAMSUNG Galaxy S26 AI Smartphone 512 Go Noir",
+            "Samsung Galaxy S26 Noir (12 Go / 512 Go)",
+            "Galaxy S26 512 Go Noir",
+            "Samsung - Smartphone Galaxy S26 Noir 512go");
+
+    /** s26-ultra black, GTIN 8806097827191: offer names copied from the production index on 2026-12-07. */
+    private static final List<String> S26_ULTRA_BLACK = List.of(
+            "Galaxy S26 Ultra",
+            "SAMSUNG - GALAXYS26ULTRANOIR512",
+            "Samsung Galaxy S26 Ultra",
+            "Smartphone Samsung Galaxy S26 Ultra 5G, AMOLED Dynamique 2X 6,9 120Hz, Quadruple Appareil Photo 200MP, Processeur Octa-Core Haut de Gamme Snapdragon, 5000mAh 12RAM+512GO noir",
+            "Samsung Galaxy S26 Ultra AI Smartphone 512 Go Noir",
+            "Smartphone Samsung S26 Ultra 12 Go de RAM 512 Go Noir noir",
+            "Smartphone SAMSUNG Galaxy S26 Ultra Noir 512Go",
+            "Samsung Galaxy S26 Ultra 17,5 cm (6.9\") Double SIM Android 16.0 5G USB Type-C 12 Go 512 Go 5000 mAh Noir",
+            "Samsung Galaxy S26 Ultra SM-S948B Noir (12 Go / 512 Go)",
+            "Smartphone Samsung Galaxy S26 Ultra Noir 512go",
+            "Smartphone SAMSUNG GALAXYS26ULTRANOIR512",
+            "Smartphone Galaxy S26 Ultra 512Go NOIR SAMSUNG",
+            "Smartphone Samsung Galaxy S26 Ultra 512 Go Noir",
+            "Samsung Galaxy S26 Ultra 512 Go Noir",
+            "Smartphone Samsung Galaxy S26 Ultra 6,9\" 5G Nano SIM 512 Go Noir",
+            "Version internationale - Samsung - Galaxy S26 Ultra AI Smartphone 512 Go Noir Single SIM",
+            "SAMSUNG Galaxy S26 Ultra AI Smartphone 512 Go Noir",
+            "Samsung Galaxy S26 Ultra Noir (12 Go / 512 Go)",
+            "Galaxy S26 Ultra 512 Go Noir",
+            "Samsung - Smartphone Galaxy S26 Ultra Noir 512go");
+
     private CommercialNameProperties properties;
     private ProductCommercialNameService service;
     private ProductSeoMetaService seoMetaService;
@@ -390,6 +446,89 @@ class ProductCommercialNameServiceTest {
                 "Spider-X1 Noir", "SpiderX1"))).isFalse();
         assertThat(ProductCommercialNameService.distinctOfferNames(List.of("SAMSUNG A17 Noir 128 Go",
                 "SAMSUNG A17  Noir 128 Go", "samsung a17 noir 128 go"))).hasSize(1);
+    }
+
+    @Test
+    void samsungPageTitleKeepsTheReference() {
+        properties.getReferenceSuffixBrands().add("samsung");
+        Product a57 = product("SAMSUNG", "SM-A576B/DS", 128.0, GALAXY_A57, List.of("SM-A576BDBBEUE", "TECHCARRE4", "SM-A576B"));
+        Product s26 = product("SAMSUNG", "SM-S942B/DS", 512.0, S26, List.of("YG01010003920", "SM-S942B", "SM-S942BZKHEUB", "CA8392700", "TECHCARRE4", "GALAXYS26NOIR512"));
+        Product s26Ultra = product("SAMSUNG", "SM-S948B/DS", 512.0, S26_ULTRA_BLACK, List.of("YG01010003902", "SM-S948B", "SM-S948BZKGEUB", "TECHCARRE4", "CA8392734", "GALAXYS26ULTRANOIR512", "AMSUNGALAXY26LTRA512512LACK"));
+
+        assertThat(pageTitle(a57)).isEqualTo("Samsung Galaxy A57 5G 128 Go SM-A576B/DS");
+        assertThat(pageTitle(s26)).isEqualTo("Samsung Galaxy S26 5G 512 Go SM-S942B/DS");
+        assertThat(pageTitle(s26Ultra)).isEqualTo("Samsung Galaxy S26 Ultra 5G 512 Go SM-S948B/DS");
+        for (Product product : List.of(a57, s26, s26Ultra)) {
+            // Display and card names stay short
+            assertThat(pageTitle(product)).isEqualTo(label(product) + " " + product.model());
+            // The meta title holds the reference and stays within the SERP limit, suffix shortened if needed
+            String metaTitle = seoMetaService.buildMetaTitle(product, null, smartphones, DomainLanguage.fr);
+            assertThat(metaTitle).startsWith(pageTitle(product)).hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_TITLE_LENGTH);
+            // The meta description keeps the short label
+            assertThat(seoMetaService.buildMetaDescription(product, null, smartphones, DomainLanguage.fr))
+                    .contains(label(product)).doesNotContain(product.model());
+        }
+        assertThat(seoMetaService.buildMetaTitle(a57, null, smartphones, DomainLanguage.fr))
+                .isEqualTo("Samsung Galaxy A57 5G 128 Go SM-A576B/DS – avis et prix");
+        assertThat(seoMetaService.buildMetaTitle(s26Ultra, null, smartphones, DomainLanguage.fr))
+                .isEqualTo("Samsung Galaxy S26 Ultra 5G 512 Go SM-S948B/DS");
+    }
+
+    @Test
+    void referenceIsKeptOnlyForListedBrandsAndOfferConsensus() {
+        properties.getReferenceSuffixBrands().addAll(List.of(" Samsung ", "apple"));
+        Product redmi = product("XIAOMI", "RN17PRO5G6256N", 256.0, REDMI_NOTE_17_PRO, List.of("REDMINOTE17PRONOIR", "80902 / MZB0OVIEU", "CA8478150", "2607DRA18G"));
+        Product moto = product("MOTOROLA", "PB9W0005PL", null,
+                List.of("Motorola moto g06 power Noir", "moto g06 power 64 Go", "Smartphone Motorola moto g06 power"),
+                List.of());
+        // Apple is listed: the alias table name and the regulatory number label still take no reference
+        Product partNumber = product("APPLE", "MU123SX/A", 128.0, IPHONE_MU123, List.of());
+        Product regulatory = product("APPLE", "A3094", 128.0, List.of("Apple iPhone 15 Plus 128 Go Jaune"), List.of());
+
+        assertThat(pageTitle(redmi)).isEqualTo("Xiaomi Redmi Note 17 Pro 5G 256 Go");
+        assertThat(pageTitle(moto)).isEqualTo("Motorola Moto G06 Power");
+        assertThat(pageTitle(partNumber)).isEqualTo("Apple iPhone 15 Plus 128 Go");
+        assertThat(pageTitle(regulatory)).isEqualTo("Apple iPhone 15 Plus 128 Go");
+        for (Product product : List.of(redmi, moto, partNumber, regulatory)) {
+            assertThat(pageTitle(product)).isEqualTo(label(product));
+            assertThat(seoMetaService.buildMetaTitle(product, null, smartphones, DomainLanguage.fr))
+                    .doesNotContain(product.model());
+        }
+    }
+
+    @Test
+    void referenceIsNotAddedTwiceNorWhenTheModelIsEmpty() {
+        properties.getReferenceSuffixBrands().add("samsung");
+        // Empty model: commercial name from the offers, no reference
+        Product noModel = product("SAMSUNG", null, 128.0, GALAXY_A57, List.of());
+        // Brand at the head of the model is dropped
+        Product brandedModel = product("SAMSUNG", "SAMSUNG SM-A576B/DS", 128.0, GALAXY_A57, List.of("SM-A576B"));
+
+        assertThat(pageTitle(noModel)).isEqualTo(label(noModel)).isEqualTo("Samsung Galaxy A57 5G 128 Go");
+        assertThat(pageTitle(brandedModel)).isEqualTo("Samsung Galaxy A57 5G 128 Go SM-A576B/DS");
+    }
+
+    @Test
+    void emptyPropertiesChangeNothing() {
+        Product a57 = product("SAMSUNG", "SM-A576B/DS", 128.0, GALAXY_A57, List.of("SM-A576BDBBEUE", "TECHCARRE4", "SM-A576B"));
+        properties.getEnabledVerticals().clear();
+
+        assertThat(pageTitle(a57)).isNull();
+        assertThat(seoMetaService.buildMetaTitle(a57, "SAMSUNG SM-A576B/DS", smartphones, DomainLanguage.fr))
+                .isEqualTo("Samsung SM-A576B/DS – avis, prix et impact");
+        // The brand alone does nothing outside the enabled verticals
+        properties.getReferenceSuffixBrands().add("samsung");
+        assertThat(pageTitle(a57)).isNull();
+        assertThat(seoMetaService.buildMetaTitle(a57, "SAMSUNG SM-A576B/DS", smartphones, DomainLanguage.fr))
+                .isEqualTo("Samsung SM-A576B/DS – avis, prix et impact");
+        // The vertical alone keeps the short form
+        properties.getReferenceSuffixBrands().clear();
+        properties.getEnabledVerticals().add("smartphones");
+        assertThat(pageTitle(a57)).isEqualTo(label(a57)).isEqualTo("Samsung Galaxy A57 5G 128 Go");
+    }
+
+    private String pageTitle(Product product) {
+        return seoMetaService.pageTitleLabel(product, null, smartphones, DomainLanguage.fr);
     }
 
     private String label(Product product) {

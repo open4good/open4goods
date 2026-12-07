@@ -398,6 +398,21 @@ doubt (the current name is kept):
    in English; none under 16 Go, a memory read in megabytes on feature phones);
    no colour (`Samsung Galaxy A17 4G 128 Go`).
 
+**Reference kept in the H1 (GOU-3792).** Samsung smartphones are searched by
+reference (`sm-a576b/ds`). For the brands listed, case-insensitive, in
+`front.commercial-name.reference-suffix-brands` (env
+`FRONT_COMMERCIAL_NAME_REFERENCE_SUFFIX_BRANDS`, **empty by default**, target
+value `samsung`), `names.pageTitle` (H1) and the label of `names.metaTitle` end
+with the reference: `Samsung Galaxy A57 128 Go SM-A576B/DS`
+(`ProductSeoMetaService.pageTitleLabel`). The reference is the cleaned model
+without the leading brand. Only a name from the offer consensus takes it (not
+an alias table name, not an Apple regulatory number), and only in the enabled
+verticals; no reference when the model is empty or the label already holds it.
+`names.displayName`, `names.cardName` and the meta description keep the short
+form. The meta title keeps its 60-character limit: the reference makes the
+`- avis, prix et impact` suffix give way to `- avis et prix` or to no suffix
+(`Samsung Galaxy S26 Ultra 5G 512 Go SM-S948B/DS`, 46 characters).
+
 A regulatory Apple number (`A3094`, GOU-3003) is always replaced, whatever the
 switch: it is the first rule of `commercialLabel`. Colour and country variants
 of a model keep the same label (`Redmi Note 17 5G` black, purple and blue), as

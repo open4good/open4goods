@@ -102,8 +102,10 @@ Product names of technical models (`SAMSUNG SM-A175F/DSB`, GOU-3016) are replace
 from the offers (`Samsung Galaxy A17 4G 128 Go`) only for the verticals of `front.commercial-name.enabled-verticals`
 (`CommercialNameProperties`, empty by default), in display name, card name, page title and meta title. Never store
 it, never change a URL; any product label goes through `ProductSeoMetaService.commercialLabel`. When the offers do
-not agree, keep the current name; the network (`4G`, `5G`) is kept only when they agree on it (GOU-3024). Rules in
-README "Commercial name of technical models".
+not agree, keep the current name; the network (`4G`, `5G`) is kept only when they agree on it (GOU-3024). For the
+brands of `front.commercial-name.reference-suffix-brands` (empty by default), the page title and meta title end with
+the reference (`... 128 Go SM-A576B/DS`, `ProductSeoMetaService.pageTitleLabel`, GOU-3792); display and card names
+stay short. Rules in README "Commercial name of technical models".
 
 `base.duplicateGroup` (GOU-2733) is mapped by `ProductDuplicateGroupService` from the group the batch stores on
 the product, only when the vertical YAML sets `masterCanonical.enabled` or `front.master-canonical.enabled-verticals`
