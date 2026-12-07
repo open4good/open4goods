@@ -12,7 +12,7 @@ criteriasPonderation:
   CLASSE_ENERGY_HDR: 0.04
   DIAGONALE_POUCES: 0.04
   POWER_CONSUMPTION_SDR: 0.16
-# ImpactScore V2 (GOU-1880), inactive while methodologyVersion is 1. Design: docs/impactscore/v2-design.md,
+# ImpactScore V2 (GOU-1880), active since wave 3 (methodologyVersion 2, GOU-1889). Design: docs/impactscore/v2-design.md,
 # sections 1.2 and 2.3. V1 matrix above without DATA_QUALITY (now the confidence indicator), renormalised to
 # 1 pro rata. The stored AI audit (aiResult, yamlPrompt) is the V1 one and was not rerun.
 # GOU-2041: REPAIRABILITY_INDEX is replaced, with its weight, by REPAIRABILITY_OR_DURABILITY_INDEX
@@ -25,6 +25,7 @@ criteriasPonderation:
 # density's advantage to large screens); CLASSE_ENERGY_HDR 0.04, unchanged (92 % of TVs in G). POWER_CONSUMPTION_HDR
 # leaves the matrix.
 # Weights below = V1 weights / 0.83 (V1 without DATA_QUALITY and DIAGONALE_POUCES).
+methodologyVersion: 2
 v2:
   criteriasPonderation:
     MINAVAILABILITYSPAREPARTSYEARS: 0.0963855

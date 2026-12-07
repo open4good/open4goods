@@ -48,11 +48,14 @@ class ImpactScoreMethodologyOverrideTest {
 
     @Test
     void versionOneOverrideIsApplied() {
+        // Documented rollback of wave 3 (GOU-3799): tv:1 brings the V1 matrix back
         VerticalsConfigService service = load("tv:1");
         var impactScore = service.getConfigById("tv").getImpactScoreConfig();
         assertThat(impactScore.getMethodologyVersionOverride()).isEqualTo(1);
         assertThat(impactScore.effectiveMethodologyVersion()).isEqualTo(1);
-        assertThat(impactScore.getMethodologyRevision()).isEqualTo(
+        assertThat(impactScore.activeCriteriasPonderation()).isEqualTo(impactScore.getCriteriasPonderation())
+                .containsKey("DATA_QUALITY");
+        assertThat(impactScore.getMethodologyRevision()).isNotEqualTo(
                 load(null).getConfigById("tv").getImpactScoreConfig().getMethodologyRevision());
     }
 
@@ -64,8 +67,10 @@ class ImpactScoreMethodologyOverrideTest {
         assertThat(impactScore.effectiveMethodologyVersion()).isEqualTo(2);
         assertThat(impactScore.activeCriteriasPonderation()).isEqualTo(impactScore.getV2().getCriteriasPonderation())
                 .doesNotContainKey("DATA_QUALITY");
-        assertThat(impactScore.getMethodologyRevision()).isNotEqualTo(
-                load(null).getConfigById("tv").getImpactScoreConfig().getMethodologyRevision());
+        // TVs are in V2 by configuration since wave 3 (GOU-3799): forcing V2 changes nothing
+        assertThat(impactScore.getMethodologyRevision()).isEqualTo(
+                load(null).getConfigById("tv").getImpactScoreConfig().getMethodologyRevision())
+                .isNotEqualTo(load("tv:1").getConfigById("tv").getImpactScoreConfig().getMethodologyRevision());
     }
 
     @Test
@@ -89,7 +94,7 @@ class ImpactScoreMethodologyOverrideTest {
         assertThat(dishwasher.effectiveMethodologyVersion()).isEqualTo(2);
         assertThat(fridge.isEprelRequired()).isFalse();
         assertThat(dishwasher.isEprelRequired()).isTrue();
-        assertThat(service.getConfigById("tv").getImpactScoreConfig().effectiveMethodologyVersion()).isEqualTo(1);
+        assertThat(service.getConfigById("tv").getImpactScoreConfig().effectiveMethodologyVersion()).isEqualTo(2);
         assertThat(load("dishwasher:1").getConfigById("dishwasher").getImpactScoreConfig()
                 .effectiveMethodologyVersion()).isEqualTo(1);
     }
