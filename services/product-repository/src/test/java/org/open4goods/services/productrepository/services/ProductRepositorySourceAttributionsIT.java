@@ -22,6 +22,7 @@ import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomCo
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.document.Document;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
+import org.springframework.data.elasticsearch.core.query.IndexQueryBuilder;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -143,5 +144,39 @@ class ProductRepositorySourceAttributionsIT {
 
         Product read = operations.get(String.valueOf(ID + 2), Product.class, legacy);
         assertThat(read.getSourceAttributions().get(SOURCE)).isEqualTo(ATTRIBUTION);
+    }
+
+    /** GOU-3859 (P0-12): a document stored before {@code scope} existed reads back unchanged, with the SKU scope. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void anAttributionStoredBeforeTheScopeReadsBackAsSku() throws Exception {
+        Document source = operations.getElasticsearchConverter().mapObject(attributedProduct(ID + 3));
+        ((Map<String, Object>) source.get("sourceAttributions")).values()
+                .forEach(attribution -> ((Map<String, Object>) attribution).remove("scope"));
+        assertThat(source.toJson()).doesNotContain("\"scope\"");
+        operations.index(new IndexQueryBuilder().withId(String.valueOf(ID + 3)).withSource(source.toJson()).build(),
+                ProductRepository.CURRENT_INDEX);
+        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+
+        Product read = repository.getById(ID + 3);
+
+        assertThat(read.getSourceAttributions()).isEqualTo(attributedProduct(ID + 3).getSourceAttributions());
+        assertThat(read.getSourceAttributions().values()).extracting(SourceAttribution::scope)
+                .containsOnly(SourceAttribution.Scope.SKU);
+    }
+
+    @Test
+    void aFamilyAttributionRoundTrips() throws Exception {
+        SourceAttribution family = new SourceAttribution("EPEAT-1234", null, null, 1_764_547_200_000L, "f00d",
+                SourceAttribution.Scope.FAMILY);
+        Product product = attributedProduct(ID + 4);
+        product.getSourceAttributions().put("epeat", family);
+        repository.forceIndex(product);
+        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+
+        Product read = repository.getById(ID + 4);
+
+        assertThat(read.getSourceAttributions().get("epeat")).isEqualTo(family);
+        assertThat(read.getSourceAttributions().get(SOURCE).scope()).isEqualTo(SourceAttribution.Scope.SKU);
     }
 }

@@ -18,7 +18,40 @@ package org.open4goods.model.product;
  *                        source does not state it
  * @param retrievedAt     when Nudger read the record, epoch milliseconds
  * @param contentHash     hash of the projected content, used to skip unchanged records
+ * @param scope           what the record describes: this product ({@link Scope#SKU}) or its family
+ *                        ({@link Scope#FAMILY}, P0-12); {@code null}, as in the documents written before the field,
+ *                        reads {@link Scope#SKU}
  */
 public record SourceAttribution(String sourceRecordId, String recordUrl, Long sourceUpdatedAt, Long retrievedAt,
-		String contentHash) {
+		String contentHash, Scope scope) {
+
+	/** What the record of the source describes. */
+	public enum Scope {
+		/** The product itself, attached by GTIN or by brand and model. */
+		SKU,
+		/**
+		 * The family of the product, attached by family key (P0-12, {@code docs/datasources/integration/README.md}):
+		 * a laptop registry record covers several configurations.
+		 */
+		FAMILY
+	}
+
+	/** Canonical constructor: a missing scope is {@link Scope#SKU}. */
+	public SourceAttribution {
+		scope = scope == null ? Scope.SKU : scope;
+	}
+
+	/**
+	 * An attribution of {@link Scope#SKU} scope, the scope of every attribution written before P0-12.
+	 *
+	 * @param sourceRecordId  identifier of the record at the source
+	 * @param recordUrl       public URL of the record, {@code null} when unknown
+	 * @param sourceUpdatedAt last update of the record as stated by the source, {@code null} when not stated
+	 * @param retrievedAt     when Nudger read the record
+	 * @param contentHash     hash of the projected content
+	 */
+	public SourceAttribution(String sourceRecordId, String recordUrl, Long sourceUpdatedAt, Long retrievedAt,
+			String contentHash) {
+		this(sourceRecordId, recordUrl, sourceUpdatedAt, retrievedAt, contentHash, Scope.SKU);
+	}
 }
