@@ -1,76 +1,196 @@
 import type {
   GlobalSearchResponseDto,
   GlobalSearchResultDto,
+  ProductAggregatedPriceDto,
+  ProductAttributesDto,
   ProductDto,
+  ProductOffersDto,
+  ProductResourcesDto,
+  ProductScoresDto,
   ProductSearchResponseDto,
+  VerticalConfigDto,
 } from '~~/shared/api-client'
 
-/**
- * Score entries the search result cards read (`resolvePrimaryImpactScore`,
- * `ECOSCORE_RELATIVE_FIELD`). Every other entry of `scores.scores` is dropped.
- */
-const KEPT_SCORE_KEYS = ['ECOSCORE'] as const
+/** Copy of `source` restricted to `keys`, without the absent values. */
+const pickDefined = <T extends object, K extends keyof T>(
+  source: T | null | undefined,
+  keys: readonly K[]
+): Pick<T, K> | undefined => {
+  if (!source) {
+    return undefined
+  }
+
+  return Object.fromEntries(
+    keys.flatMap(key => (source[key] === undefined ? [] : [[key, source[key]]]))
+  ) as Pick<T, K>
+}
+
+/** Offer fields of front-api `ProductCardOfferDto`. */
+const CARD_OFFER_KEYS = [
+  'datasourceName',
+  'favicon',
+  'url',
+  'condition',
+  'affiliationToken',
+  'price',
+  'currency',
+  'shortPrice',
+  'quantityInStock',
+] as const satisfies readonly (keyof ProductAggregatedPriceDto)[]
+
+const slimOffer = (offer: ProductAggregatedPriceDto | undefined) =>
+  pickDefined(offer, CARD_OFFER_KEYS)
+
+const slimOffers = (
+  offers: ProductOffersDto | undefined
+): ProductOffersDto | undefined => {
+  if (!offers) {
+    return undefined
+  }
+
+  const byCondition = offers.offersByCondition
+    ? Object.fromEntries(
+        Object.entries(offers.offersByCondition).map(([condition, list]) => [
+          condition,
+          list?.map(offer => slimOffer(offer) ?? {}),
+        ])
+      )
+    : undefined
+
+  return {
+    ...pickDefined(offers, [
+      'offersCount',
+      'newTrend',
+      'occasionTrend',
+    ] as const),
+    ...pickDefined(
+      {
+        bestPrice: slimOffer(offers.bestPrice),
+        bestNewOffer: slimOffer(offers.bestNewOffer),
+        bestOccasionOffer: slimOffer(offers.bestOccasionOffer),
+        offersByCondition: byCondition,
+      },
+      [
+        'bestPrice',
+        'bestNewOffer',
+        'bestOccasionOffer',
+        'offersByCondition',
+      ] as const
+    ),
+  } as ProductOffersDto
+}
+
+const slimAttributes = (
+  attributes: ProductAttributesDto | undefined
+): ProductAttributesDto | undefined => {
+  if (!attributes) {
+    return undefined
+  }
+
+  const indexed = attributes.indexedAttributes
+    ? Object.fromEntries(
+        Object.entries(attributes.indexedAttributes).map(([key, attribute]) => [
+          key,
+          pickDefined(attribute, ['name', 'value', 'numericValue'] as const),
+        ])
+      )
+    : undefined
+
+  return pickDefined(
+    {
+      referentialAttributes: attributes.referentialAttributes,
+      indexedAttributes: indexed,
+    },
+    ['referentialAttributes', 'indexedAttributes'] as const
+  ) as ProductAttributesDto
+}
+
+const slimResources = (
+  resources: ProductResourcesDto | undefined
+): ProductResourcesDto | undefined => {
+  if (!resources) {
+    return undefined
+  }
+
+  const firstImage = pickDefined(resources.images?.[0], [
+    'url',
+    'originalUrl',
+  ] as const)
+
+  return {
+    ...pickDefined(resources, ['coverImagePath', 'externalCover'] as const),
+    ...(firstImage ? { images: [firstImage] } : {}),
+  } as ProductResourcesDto
+}
+
+const slimScores = (
+  scores: ProductScoresDto | undefined
+): ProductScoresDto | undefined => {
+  if (!scores) {
+    return undefined
+  }
+
+  const ecoscore = pickDefined(scores.scores?.ECOSCORE, [
+    'id',
+    'value',
+  ] as const)
+
+  return {
+    ...(ecoscore ? { scores: { ECOSCORE: ecoscore } } : {}),
+    ...pickDefined(scores, ['impactScore'] as const),
+  } as ProductScoresDto
+}
 
 /**
- * Reduce a product to the fields the search result cards render.
+ * Reduce a product to the fields of a listing card.
  *
  * The search page is server-rendered, so every product it receives is
- * serialised into the HTML payload. A full `ProductDto` weighs about 35 kB,
- * mostly `attributes.allAttributes`, the price histories and the image
- * gallery, none of which a result card shows. Cards read the identity, names,
- * indexed and referential attributes, the cover image (or the first image),
- * the ECOSCORE and impact-score status, and the offers summary.
+ * serialised into the HTML payload. Its results render through the listing
+ * components (card grid, list, table), which only read the fields of front-api
+ * `ProductCardDto` (front-api `README.md`, "Listing cards"; checked by
+ * `ListingCardPayload.spec.ts`). This is the same projection as
+ * `ProductCardMappingService`, except that every indexed attribute is kept
+ * (without its sourcing): results span several verticals.
  *
  * @param product full product returned by the search API
- * @returns a shallow copy without the fields the result cards never read
+ * @returns the product with the card fields only
  */
-export const slimSearchProduct = (product: ProductDto): ProductDto => {
-  const {
-    eprel: _eprel,
-    timeline: _timeline,
-    datasources: _datasources,
-    ...rest
-  } = product
-
-  const slim: ProductDto = { ...rest }
-
-  if (product.attributes) {
-    const { allAttributes: _allAttributes, ...attributes } = product.attributes
-    slim.attributes = attributes
-  }
-
-  if (product.offers) {
-    const {
-      newHistory: _newHistory,
-      occasionHistory: _occasionHistory,
-      newMerchantHistory: _newMerchantHistory,
-      occasionMerchantHistory: _occasionMerchantHistory,
-      ...offers
-    } = product.offers
-    slim.offers = offers
-  }
-
-  if (product.resources) {
-    const firstImage = product.resources.images?.[0]
-    slim.resources = {
-      coverImagePath: product.resources.coverImagePath,
-      externalCover: product.resources.externalCover,
-      ...(firstImage ? { images: [firstImage] } : {}),
-    }
-  }
-
-  if (product.scores) {
-    const keptScores = Object.fromEntries(
-      KEPT_SCORE_KEYS.flatMap(key => {
-        const score = product.scores?.scores?.[key]
-        return score ? [[key, score]] : []
-      })
-    )
-    slim.scores = { ...product.scores, scores: keptScores }
-  }
-
-  return slim
-}
+export const slimSearchProduct = (product: ProductDto): ProductDto =>
+  pickDefined(
+    {
+      gtin: product.gtin,
+      slug: product.slug,
+      fullSlug: product.fullSlug,
+      base: pickDefined(product.base, [
+        'gtin',
+        'vertical',
+        'bestName',
+        'coverImagePath',
+      ] as const),
+      identity: pickDefined(product.identity, [
+        'brand',
+        'model',
+        'bestName',
+      ] as const),
+      names: pickDefined(product.names, ['displayName', 'cardName'] as const),
+      attributes: slimAttributes(product.attributes),
+      resources: slimResources(product.resources),
+      scores: slimScores(product.scores),
+      offers: slimOffers(product.offers),
+    },
+    [
+      'gtin',
+      'slug',
+      'fullSlug',
+      'base',
+      'identity',
+      'names',
+      'attributes',
+      'resources',
+      'scores',
+      'offers',
+    ] as const
+  ) as ProductDto
 
 const slimResults = (
   results: GlobalSearchResultDto[] | undefined
@@ -128,3 +248,38 @@ export const slimProductSearchResponse = (
     },
   }
 }
+
+/**
+ * Keep the aggregations and the paging of a product search response, without
+ * its products: the search page reads only those when a query is typed (the
+ * products shown come from the global search).
+ *
+ * @param response product search response, or null when no search ran
+ * @returns the same response with an empty product list
+ */
+export const aggregationsOnlySearchResponse = (
+  response: ProductSearchResponseDto | null
+): ProductSearchResponseDto | null => {
+  if (!response?.products?.data) {
+    return response
+  }
+
+  return { ...response, products: { ...response.products, data: [] } }
+}
+
+/**
+ * Vertical fields the search page reads: group title and link, card chips
+ * (`popularAttributes`), category suggestion link.
+ *
+ * @param vertical vertical config of `/api/categories`
+ * @returns the vertical restricted to those fields
+ */
+export const pickSearchVerticalFields = (
+  vertical: VerticalConfigDto
+): VerticalConfigDto =>
+  pickDefined(vertical, [
+    'id',
+    'verticalHomeTitle',
+    'verticalHomeUrl',
+    'popularAttributes',
+  ] as const) as VerticalConfigDto

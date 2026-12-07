@@ -201,6 +201,10 @@ paragraph, ancestors included).
   the field to the front-api card DTO.
 - `ListingCardPayload.spec.ts` renders the card, list and table views from the
   front-api fixtures (full DTO and its card) and requires identical HTML.
+- The search page (`/rechercher`) gets full products from `/api/products/search`
+  and the global search: before they reach its payload, `slimSearchProduct`
+  (`app/utils/_search-result-payload.ts`) keeps the same card fields (GOU-3610).
+  `ListingCardPayload.spec.ts` also requires identical HTML from a slimmed product.
 
 ## DomainLanguage injection
 
