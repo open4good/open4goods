@@ -50,6 +50,6 @@ Numérotation du document `fondations-v0` de GOU-3618.
 ## Pièces
 
 - [`maquettes/`](maquettes/) : maquettes HTML, captures et mesures (`couleurs`, `typographie`, `note-score`, `echelles`, `bandeau`). Les maquettes des lots A à D montrent les options proposées le 04/12 ; la maquette `couleurs/categorie-haut.html` montre le bandeau de catégorie retenu (v1).
-- [`outils/`](outils/) : scripts de mesure et de génération, dont `contraste-degrade.mjs` (contraste à chaque arrêt du dégradé), et la configuration de lint prête ([`outils/lint/`](outils/lint/)).
+- [`outils/`](outils/) : scripts de mesure et de génération, dont `contraste-degrade.mjs` (contraste à chaque arrêt du dégradé), et la documentation de la règle de lint ([`outils/lint/`](outils/lint/)), branchée dans `frontend/`.
 
 `frontend/docs/UX Color Brief.md` est remplacé par [`couleurs.md`](couleurs.md).

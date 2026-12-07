@@ -35,7 +35,7 @@ const SORTIE = path.resolve(
 
 // Fichiers de variables autorisés : ils portent les valeurs de référence (palettes, réglages
 // Vuetify, variables Sass). Leurs valeurs sont comptées à part et jamais comme "en dur".
-// Même liste que ignoreFiles dans docs/design/outils/lint/stylelint.config.mjs.
+// Même liste que ignoreFiles dans frontend/stylelint.config.mjs.
 const FICHIERS_DE_VARIABLES = [
   'config/theme/',
   'app/assets/sass/vuetify-settings.scss',

@@ -1,42 +1,32 @@
-# Garde-fou de lint de la DA (GOU-3625)
+# Garde-fou de lint de la DA (GOU-3625, GOU-3880)
 
-Lot D de la DA phase 3 ; aucun des 14 choix de Goulven du 07/12/2026 ne porte sur le lint, dont l'activation est planifiée au lot Fondations ([`../../lint.md`](../../lint.md)). Rien n'est branché sur le projet : ni `frontend/package.json`, ni la CI, ni `frontend/eslint.config.mjs` ne changent. Ce dossier donne une config prête, la mesure de départ et le plan d'activation.
+Lot D de la DA phase 3 ; aucun des 14 choix de Goulven du 07/12/2026 ne porte sur le lint ([`../../lint.md`](../../lint.md)). Le lot Fondations l'a branché en avertissement (GOU-3880, étape 1 du plan d'activation) : la config vit dans `frontend/`, ce dossier en garde la documentation, les mesures et le plan d'activation.
 
 ## Fichiers
 
 | Fichier | Rôle |
 | --- | --- |
-| `stylelint.config.mjs` | Config stylelint 16 : couleurs, tailles de police et espacements en dur dans `.vue`, `.scss`, `.sass`, `.css`. |
-| `syntaxe-vue.mjs` | Syntaxe des `.vue` : postcss-html, avec `syntaxe-sass.mjs` pour `lang="sass"` et postcss-scss pour `lang="scss"`. |
-| `syntaxe-sass.mjs` | Syntaxe du Sass indenté : conversion en SCSS ligne à ligne, puis postcss-scss. |
-| `eslint-design.mjs` | Bloc ESLint (config plate) : couleurs et longueurs en dur dans `style`, `:style`, props `*color` et scripts. |
-| `run-lint.mjs` | Installe les outils hors du projet, lance les deux linters sur `frontend/app`, compte les violations. |
+| `frontend/stylelint.config.mjs` | Config stylelint 16 : couleurs, tailles de police et espacements en dur dans `.vue`, `.scss`, `.sass`, `.css`. |
+| `frontend/config/lint/syntaxe-vue.mjs` | Syntaxe des `.vue` : postcss-html, avec `syntaxe-sass.mjs` pour `lang="sass"` et postcss-scss pour `lang="scss"`. |
+| `frontend/config/lint/syntaxe-sass.mjs` | Syntaxe du Sass indenté : conversion en SCSS ligne à ligne, puis postcss-scss. |
+| `frontend/config/lint/eslint-design.mjs` | Bloc ESLint (config plate) : couleurs et longueurs en dur dans `style`, `:style`, props `*color` et scripts. Ajouté à la fin de `sharedOverrides` dans `frontend/eslint.config.mjs`. |
+| `frontend/scripts/lint-design.mjs` | Compteur (`pnpm lint:design`) : lance les deux linters sur `frontend/app`, compte les avertissements. |
 
 Mesure du 2026-12-04 : `docs/design/maquettes/echelles/mesures/violations-lint-2026-12-04.json`. Inventaire des valeurs en dur : `docs/design/maquettes/echelles/mesures/inventaire-2026-12-04.md`.
 
 ## Lancer
 
-```bash
-node docs/design/outils/lint/run-lint.mjs
-# ou, pour réutiliser un dossier d'outils et choisir la sortie :
-node docs/design/outils/lint/run-lint.mjs --outils /tmp/nudger-design-lint --sortie /tmp/violations.json
-```
+Depuis `frontend/`, outils en devDependencies (versions figées dans `package.json`) :
 
-Le script installe les outils (versions figées dans `run-lint.mjs`) dans `--outils`, par défaut `<tmp>/nudger-design-lint`. Il lance stylelint puis ESLint en JSON, sans `--fix`. Il écrit le JSON des comptes et imprime les tableaux ci-dessous. Il faut Node 22 ou plus et un accès au registre npm.
+- `pnpm lint` : ESLint du projet, avertissements `[design/...]` compris. Il n'échoue que sur ses erreurs.
+- `pnpm lint:style` : stylelint sur `app/**/*.{vue,scss,sass,css}`, un avertissement par ligne, sans `--max-warnings` : code de sortie 0 tant qu'il n'y a que des avertissements.
+- `pnpm lint:design` : le compteur. Il lance stylelint, puis ESLint avec la config du projet réduite aux deux règles du bloc (`ruleFilter`). Il imprime les tableaux par famille, par étiquette et par répertoire, et les ajoute au résumé du job CI (`$GITHUB_STEP_SUMMARY`). `--json <fichier>` écrit aussi le JSON des comptes (mesure datée), `--summary <fichier>` choisit le fichier de résumé.
 
-Commandes équivalentes, à la main :
+`pnpm lint` ne lance pas stylelint : 2 500 avertissements à chaque lint noieraient les erreurs. Le compteur n'échoue jamais sur des avertissements. Il échoue si un outil plante, si une option stylelint est invalide ou si aucun fichier n'est lu. Une erreur d'analyse est listée dans le résumé et annoncée en `::warning::`, sans échec.
 
-```bash
-OUTILS=/tmp/nudger-design-lint
-NODE_PATH=$OUTILS/node_modules node $OUTILS/node_modules/stylelint/bin/stylelint.mjs \
-  --config docs/design/outils/lint/stylelint.config.mjs --formatter json \
-  --output-file /tmp/rapport-stylelint.json "$PWD/frontend/app/**/*.{vue,scss,sass,css}"
-# ESLint : run-lint.mjs écrit $OUTILS/eslint.design.config.mjs (analyseurs Vue et TS + designBlocks)
-cd frontend && node $OUTILS/node_modules/eslint/bin/eslint.js \
-  --config $OUTILS/eslint.design.config.mjs --no-inline-config --format json app
-```
+CI : l'étape "Design lint counter" du job `build` de `.github/workflows/frontend-pr.yml` lance `pnpm lint:design` après `pnpm lint`, à chaque PR qui touche le frontend.
 
-`NODE_PATH` : les modules de syntaxe chargent postcss-html et postcss-scss depuis le dossier d'outils. `--output-file` : stylelint 16 écrit son rapport sur la sortie d'erreur. `--no-inline-config` : les commentaires `eslint-disable` du code citent des règles que la config minimale ne charge pas.
+Avec la config du projet, un commentaire `eslint-disable` qui cite `no-restricted-syntax` ou `vue/no-restricted-syntax` masque l'avertissement : il sort alors du compteur.
 
 ## Ce que la config couvre
 
@@ -79,14 +69,14 @@ Le Sass indenté est couvert : 126 des 228 blocs `<style>` des `.vue` et les 8 f
 - Couleurs écrites en nombre dans le code (`0xffffff`) : non lues.
 - `font-size` en `em` ou `%` : permis (5 occurrences en `em`).
 - `inset`, `top`, `right`, `bottom`, `left` : positions, pas des espacements.
-- `--fix` : non prévu. Sur le Sass indenté, il écrirait du SCSS.
+- `--fix` : interdit, même quand stylelint annonce des avertissements "fixable". Sur le Sass indenté (`.sass`, `<style lang="sass">`), il réécrirait le fichier en SCSS.
 - `frontend/server`, `frontend/content` et les composants hors `frontend/app` ne sont pas lus.
 - Attributs `style="..."` statiques : lus par stylelint (postcss-html) et par ESLint. Une couleur peut donc compter deux fois (1 cas au 2026-12-04, `ProductPriceEmptyCard.vue`). Pour les longueurs, ESLint couvre toutes les propriétés, stylelint seulement espacements et polices.
 - Sass indenté : colonnes décalées sur les lignes `+mixin` et `=mixin` (réécrites en `@include` et `@mixin`). Les numéros de ligne restent justes.
 
 ## Fichiers de variables autorisés
 
-Ignorés par stylelint (`ignoreFiles`) et comptés à part par l'inventaire. Même liste dans `stylelint.config.mjs` et `docs/design/outils/inventaire-echelles.mjs` : garder les deux à jour.
+Ignorés par stylelint (`ignoreFiles`) et comptés à part par l'inventaire. Même liste dans `frontend/stylelint.config.mjs` et `docs/design/outils/inventaire-echelles.mjs` : garder les deux à jour.
 
 - `frontend/config/theme/**` (`palettes.ts`, `assets.ts`) ;
 - `frontend/app/assets/sass/vuetify-settings.scss` ;
@@ -94,6 +84,20 @@ Ignorés par stylelint (`ignoreFiles`) et comptés à part par l'inventaire. Mê
 - `frontend/app/assets/sass/base/_vuetify-colors.scss`.
 
 Le futur fichier de jetons (espacements, typographie, rayons) du lot Fondations s'ajoute à cette liste.
+
+## Compteur de départ (GOU-3880)
+
+Commit `c0632bf18d` (main du 2026-12-08), `pnpm lint:design` : 2 580 avertissements, dont 2 497 stylelint (215 fichiers touchés sur 275) et 83 ESLint (19 sur 642).
+
+| Famille | Étiquettes | Avertissements |
+| --- | --- | --- |
+| Espacements | `espacement-non-tokenise` (1 468), `espacement-hors-echelle` (263) | 1 731 |
+| Tailles de police | `police-taille` | 633 |
+| Couleurs | `couleur-fonction` (92), `couleur-hex` (35), `couleur-nom` (6), `design/couleur-style` (1) | 134 |
+| ECharts et scripts | `design/couleur-script` (61), `design/taille-script` (6) | 67 |
+| Longueurs en ligne | `design/taille-style` | 15 |
+
+L'ancien script de mesure donne les mêmes comptes sur ce commit, étiquette par étiquette et répertoire par répertoire. Écart avec la mesure du 2026-12-04 : +56 stylelint, tous dans `components/domains` (404 au lieu de 348), car main a changé 122 fichiers de `frontend/app` depuis `289040c0b3`. ESLint lit 642 fichiers au lieu de 643 : la config du projet ignore `app/public/contrib-gateway.js`, qui n'avait aucun avertissement.
 
 ## Mesure du 2026-12-04
 
@@ -179,12 +183,11 @@ Contrôles croisés avec l'inventaire : 35 hex, 6 noms et 102 `rgb()`/`rgba()` l
 
 ## Plan d'activation
 
-1. **Lot Fondations : avertissement, sans bloquer la CI.**
-   - Ajouter à `frontend/package.json` (devDependencies) : `stylelint@16`, `postcss-html`, `postcss-scss`, `stylelint-declaration-strict-value`.
-   - Déplacer `stylelint.config.mjs`, `syntaxe-vue.mjs` et `syntaxe-sass.mjs` dans `frontend/` ; changer `FRONTEND` en `ici('./')`.
-   - Ajouter un script `lint:style` : `stylelint "app/**/*.{vue,scss,sass,css}"`, sans `--max-warnings` : les avertissements ne font pas échouer la commande.
-   - Fusionner `designBlocks` à la fin de `sharedOverrides` dans `frontend/eslint.config.mjs`.
-   - Suivre le compteur : relancer `run-lint.mjs` à chaque lot (ou dans un job CI non bloquant) et garder un `violations-lint-AAAA-MM-JJ.json` daté. Le compteur ne doit pas monter.
+1. **Lot Fondations : avertissement, sans bloquer la CI.** Fait (GOU-3880).
+   - devDependencies de `frontend/package.json` : `stylelint` 16.26.1, `postcss-html` 2.0.1, `postcss-scss` 4.0.9, `stylelint-declaration-strict-value` 1.13.0.
+   - Config stylelint et syntaxes dans `frontend/`, scripts `lint:style` et `lint:design`.
+   - `designBlocks` à la fin de `sharedOverrides` dans `frontend/eslint.config.mjs`.
+   - Compteur dans le résumé du job CI de chaque PR frontend. Le compteur ne doit pas monter ; à chaque lot, garder une mesure datée : `pnpm lint:design --json ../docs/design/maquettes/echelles/mesures/violations-lint-AAAA-MM-JJ.json`.
    - Ordre conseillé : couleurs d'abord (133 violations stylelint et 62 ESLint, palette déjà en place), puis espacements hors échelle (251), puis tailles de police (616, il faut d'abord l'échelle typographique), puis espacements non tokenisés (1441, il faut les jetons `--space-*`).
 2. **Un répertoire à 0 passe en erreur pour la règle concernée.** Bloc `overrides` par répertoire dans la config stylelint (et bloc `files` dans ESLint), avec les mêmes options et `severity: 'error'`. En stylelint, une règle redéfinie dans `overrides` remplace ses options : recopier les options, pas seulement la sévérité. Exemple :
 

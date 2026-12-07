@@ -313,7 +313,10 @@ Notes :
 - `frontend-pr.yml` : `pnpm install --frozen-lockfile`, `pnpm lint`,
   `pnpm generate`, `pnpm test --run` et `pnpm build` dans `frontend/`, avec
   les mêmes versions pnpm/Node que `frontend-ci.yml`. **Aucune étape de
-  déploiement, aucun secret de déploiement.**
+  déploiement, aucun secret de déploiement.** Après `pnpm lint`,
+  `pnpm lint:design` écrit le compteur de la règle de lint de la DA dans le
+  résumé du job ; ses avertissements ne bloquent pas (GOU-3880,
+  `docs/design/outils/lint/README.md`).
 - Node 24 (GOU-394) : `frontend-ci.yml` et `frontend-pr.yml` fixent
   `actions/setup-node` en `node-version: "24"`, la version du conteneur
   `frontend-ssr` (`node:24`, ABI 137). `pnpm install` compile `better-sqlite3`

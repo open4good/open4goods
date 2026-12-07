@@ -1,5 +1,5 @@
-// GOU-3625 : bloc ESLint (config plate) de la DA, proposé pour frontend/eslint.config.mjs.
-// Pas encore branché : on le fusionne quand le lot Fondations décide de l'activer.
+// GOU-3625, GOU-3880 : bloc ESLint (config plate) de la DA, ajouté à la fin de sharedOverrides
+// dans frontend/eslint.config.mjs (pnpm lint l'affiche en avertissement).
 //
 // Signale en avertissement :
 // - templates Vue (vue/no-restricted-syntax) : couleurs et longueurs px/rem en dur dans
@@ -8,13 +8,13 @@
 //   hex, rgb() ou hsl(), et longueurs en dur sous les clés de style (fontSize, padding...),
 //   y compris les nombres des options ECharts (fontSize: 11).
 //
-// Aucun import : dans le projet, @nuxt/eslint-config charge déjà eslint-plugin-vue et
-// vue-eslint-parser. Fusion : ajouter ...designBlocks à la fin de sharedOverrides dans
-// frontend/eslint.config.mjs. Le projet n'utilise encore ni vue/no-restricted-syntax ni
-// no-restricted-syntax : s'il les utilise un jour, regrouper les options dans une seule entrée
-// (en config plate, la dernière entrée d'une règle remplace les options des précédentes).
+// Aucun import : @nuxt/eslint-config charge déjà eslint-plugin-vue et vue-eslint-parser. Le
+// projet n'utilise pas ailleurs vue/no-restricted-syntax ni no-restricted-syntax : s'il les
+// utilise un jour, regrouper les options dans une seule entrée (en config plate, la dernière
+// entrée d'une règle remplace les options des précédentes).
 //
-// Chaque message commence par une étiquette [design/...] : run-lint.mjs compte par étiquette.
+// Chaque message commence par une étiquette [design/...] : scripts/lint-design.mjs compte par
+// étiquette.
 
 // Couleur dans une chaîne : hex de 3, 4, 6 ou 8 chiffres (pas une entité HTML &#039;), ou
 // rgb()/hsl() à canaux littéraux.

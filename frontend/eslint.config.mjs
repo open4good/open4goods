@@ -5,6 +5,8 @@
  * configuration that keeps linting functional instead of throwing an error.
  */
 
+import { designBlocks } from './config/lint/eslint-design.mjs'
+
 const nuxtConfigModule = await import('@nuxt/eslint-config').catch(() => null)
 
 const apiServicesRestriction = {
@@ -102,6 +104,8 @@ const sharedOverrides = [
       ],
     },
   },
+  // Hard-coded design values (colours, lengths), warnings only (GOU-3880).
+  ...designBlocks,
 ]
 
 const config = await resolveConfig()

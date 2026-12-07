@@ -14,7 +14,7 @@
 // Limite : pas de --fix (la sortie serait du SCSS). Mixins abrégés : +x devient @include x,
 // =x devient @mixin x (colonnes décalées sur ces lignes seulement).
 //
-// Dépendance (à installer avec stylelint) : postcss-scss.
+// Dépendance : postcss-scss (devDependencies du frontend).
 
 import { createRequire } from 'node:module'
 

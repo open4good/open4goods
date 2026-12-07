@@ -1,4 +1,4 @@
-// GOU-3625 : garde-fou stylelint de la DA (proposition, pas encore branchée sur le projet).
+// GOU-3625, GOU-3880 : garde-fou stylelint de la DA, branché en avertissement.
 //
 // Interdit, hors fichiers de variables :
 // - les couleurs en dur : hex, rgb()/rgba()/hsl()/hsla() à canaux littéraux, noms CSS ;
@@ -8,18 +8,17 @@
 // - les espacements non tokenisés (cible finale : var(--...) ou variable Sass).
 //
 // Fichiers lus : .vue (postcss-html), .scss (postcss-scss), .sass et lang="sass" (conversion en SCSS,
-// via syntaxe-sass.mjs), .css. Toutes les règles sont en avertissement : voir README.md.
+// via config/lint/syntaxe-sass.mjs), .css. Toutes les règles sont en avertissement : voir
+// docs/design/outils/lint/README.md.
 //
-// Lancement : node docs/design/outils/lint/run-lint.mjs (installe les outils hors du projet).
-// Dépendances : stylelint@16, postcss-html, postcss-scss,
-// stylelint-declaration-strict-value.
+// Lancement : pnpm lint:style (liste) ou pnpm lint:design (compteur, résumé CI).
 
 import { fileURLToPath } from 'node:url'
 
 const ici = chemin => fileURLToPath(new URL(chemin, import.meta.url))
 
-// Racine du frontend. A changer si ce fichier est déplacé dans frontend/.
-const FRONTEND = ici('../../../../frontend/')
+// Racine du frontend.
+const FRONTEND = ici('./')
 
 // Fichiers de variables autorisés : ils portent les valeurs de référence. Même liste que
 // FICHIERS_DE_VARIABLES dans docs/design/outils/inventaire-echelles.mjs.
@@ -59,9 +58,9 @@ export default {
     '**/.output/**',
   ],
   overrides: [
-    { files: ['**/*.vue'], customSyntax: ici('./syntaxe-vue.mjs') },
+    { files: ['**/*.vue'], customSyntax: ici('./config/lint/syntaxe-vue.mjs') },
     { files: ['**/*.scss'], customSyntax: 'postcss-scss' },
-    { files: ['**/*.sass'], customSyntax: ici('./syntaxe-sass.mjs') },
+    { files: ['**/*.sass'], customSyntax: ici('./config/lint/syntaxe-sass.mjs') },
   ],
   rules: {
     'color-no-hex': [
