@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -500,17 +501,8 @@ public class SearchService {
 
     private List<FieldMetadataDto> mapImpactScores(VerticalConfig config, DomainLanguage domainLanguage) {
         LOGGER.info("Entering mapImpactScores(config={}, domainLanguage={})", config, domainLanguage);
-        if (config.getAvailableImpactScoreCriterias() == null || config.getAvailableImpactScoreCriterias().isEmpty()) {
-            return List.of();
-        }
-
         List<FieldMetadataDto> results = new ArrayList<>();
-        for (String key : config.getAvailableImpactScoreCriterias()) {
-            if (!StringUtils.hasText(key)) {
-                continue;
-            }
-
-            String normalizedKey = key.trim();
+        for (String normalizedKey : impactScoreCriteriaKeys(config)) {
             AttributeConfig attributeConfig = config.getAttributesConfig() == null
                     ? null
                     : config.getAttributesConfig().getAttributeConfigByKey(normalizedKey);
@@ -526,6 +518,31 @@ public class SearchService {
             results.add(new FieldMetadataDto("scores." + normalizedKey + ".relativ.value", title, description, VALUE_TYPE_NUMERIC, aggregation));
         }
         return List.copyOf(results);
+    }
+
+    /**
+     * Criteria whose {@code scores.<key>.value} is published and aggregatable: {@code availableImpactScoreCriterias}
+     * followed by the keys of the active ImpactScore matrix. In V2 the matrix holds criteria absent from the V1 list
+     * (e.g. {@code ENERGY_EFFICIENCY_INDEX}), which the product page aggregates (GOU-3803).
+     *
+     * @param config the vertical configuration
+     * @return the trimmed, non-blank keys, deduplicated, in that order
+     */
+    private Set<String> impactScoreCriteriaKeys(VerticalConfig config) {
+        Set<String> keys = new LinkedHashSet<>();
+        if (config.getAvailableImpactScoreCriterias() != null) {
+            config.getAvailableImpactScoreCriterias().forEach(key -> addTrimmedKey(keys, key));
+        }
+        if (config.getImpactScoreConfig() != null) {
+            config.getImpactScoreConfig().activeCriteriasPonderation().keySet().forEach(key -> addTrimmedKey(keys, key));
+        }
+        return keys;
+    }
+
+    private static void addTrimmedKey(Set<String> keys, String key) {
+        if (StringUtils.hasText(key)) {
+            keys.add(key.trim());
+        }
     }
 
     private String resolveImpactScoreTitle(AttributeConfig attributeConfig, String key, DomainLanguage domainLanguage) {
