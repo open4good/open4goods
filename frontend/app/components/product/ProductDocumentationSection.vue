@@ -872,7 +872,7 @@ const onPdfError = () => {
   background: rgba(var(--v-theme-surface-default), 0.92);
   color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
   font-size: 0.85rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition:
     transform 0.2s ease,

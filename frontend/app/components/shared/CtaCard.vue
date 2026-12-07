@@ -197,7 +197,7 @@ const onKeydown = (event: KeyboardEvent) => {
     font-size: 0.8rem
     color: rgba(var(--v-theme-text-neutral-secondary), 0.9)
     margin: 0
-    font-weight: 500
+    font-weight: 400
     white-space: nowrap
     overflow: hidden
     text-overflow: ellipsis

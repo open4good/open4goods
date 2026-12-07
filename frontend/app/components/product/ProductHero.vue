@@ -591,7 +591,7 @@ const heroBreadcrumbProps = computed(() => ({
 .product-hero__heading :deep(.product-hero__title) {
   margin: 0;
   font-size: clamp(1.6rem, 2.4vw, 2.15rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.12;
   /* Aligned with the breadcrumbs: a global rule centres h1 on phones. */
   text-align: left;

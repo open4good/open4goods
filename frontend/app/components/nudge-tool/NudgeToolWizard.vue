@@ -64,7 +64,7 @@
           <div
             class="nudge-wizard__corner-text text-white text-center d-flex flex-column align-center"
           >
-            <div class="nudge-wizard__corner-count font-weight-black lh-1">
+            <div class="nudge-wizard__corner-count font-weight-bold lh-1">
               {{ animatedMatches }}
             </div>
           </div>

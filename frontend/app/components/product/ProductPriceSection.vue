@@ -50,7 +50,7 @@
                     class="rounded"
                     :alt="item.datasourceName"
                   />
-                  <span class="font-weight-medium">{{
+                  <span class="font-weight-semibold">{{
                     item.datasourceName
                   }}</span>
                 </div>
@@ -87,7 +87,7 @@
                       : OCCASION_CONDITION_COLOR
                   "
                   variant="tonal"
-                  class="font-weight-medium"
+                  class="font-weight-semibold"
                 >
                   {{
                     $t(

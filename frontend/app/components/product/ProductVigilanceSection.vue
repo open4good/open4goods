@@ -568,6 +568,6 @@ function sanitize(content: string | null | undefined): string {
 
 .product-vigilance__min-attribute-label {
   color: rgba(var(--v-theme-text-neutral-strong), 0.9);
-  font-weight: 500;
+  font-weight: 600;
 }
 </style>

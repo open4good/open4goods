@@ -4,7 +4,9 @@
 
 Statut : **v1**. Source : lot B de la phase 3 de la DA (GOU-3623) ; Goulven a tranché les choix 5 à 8
 le 07/12/2026 (document `decisions` de GOU-3618, reportés par GOU-3853 ; liste en fin de document).
-Rien n'est encore appliqué au site : le lot Fondations code ces choix.
+Choix 5 et 6 appliqués au site par GOU-3881 (police variable 400 à 700 et son italique, repli
+ajusté, graisses 400, 600 et 700, hors drapeau) ; le choix 7 (échelle) reste à coder au lot
+Fondations, le choix 8 n'ajoute aucune police.
 
 Mesures du 04/12/2026 sur `main` @ `289040c0b` (accueil, catégorie, article), complétées
 le 07/12/2026 sur `main` @ `78a10070a` (sous-catégorie, fiche produit) : les cinq gabarits de GOU-3579.

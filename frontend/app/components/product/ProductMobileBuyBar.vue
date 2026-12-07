@@ -105,7 +105,7 @@ const caption = computed(() => {
 
 .product-mobile-buy-bar__price {
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -123,7 +123,7 @@ const caption = computed(() => {
   min-height: 46px;
   text-transform: none;
   letter-spacing: 0;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 @media (min-width: 960px) {

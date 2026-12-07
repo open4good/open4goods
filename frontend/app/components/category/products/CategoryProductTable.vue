@@ -449,7 +449,7 @@ const onRowClick = (
       background-color: rgba(var(--v-theme-surface-muted), 0.9)
 
   &__brand
-    font-weight: 500
+    font-weight: 400
     color: rgb(var(--v-theme-text-neutral-secondary))
 
   &__model

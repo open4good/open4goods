@@ -24,7 +24,7 @@
         class="brand-commitments__company"
         data-test="brand-commitment-company"
       >
-        <h3 class="text-subtitle-1 font-weight-medium">
+        <h3 class="text-subtitle-1 font-weight-semibold">
           {{ company.name ?? t('brands.page.unknownCompany') }}
         </h3>
         <ul class="brand-commitments__list">
@@ -178,7 +178,7 @@ const companies = computed<DisplayedCompany[]>(() => {
     color: rgb(var(--v-theme-text-neutral-strong))
 
   &__type
-    font-weight: 500
+    font-weight: 600
 
   &__source
     flex-basis: 100%

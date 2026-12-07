@@ -179,7 +179,7 @@ const productLink = computed(() => {
     text-decoration-thickness: 1px
     text-underline-offset: 2px
     color: rgb(var(--v-theme-primary))
-    font-weight: 500
+    font-weight: 600
 
     &:hover
       color: rgb(var(--v-theme-text-neutral-strong))

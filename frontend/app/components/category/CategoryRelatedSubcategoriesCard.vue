@@ -150,7 +150,7 @@ const items = computed(() => {
 
     :deep(.v-list-item-title)
       font-size: 0.9rem
-      font-weight: 650
+      font-weight: 600
 
     :deep(.v-list-item-subtitle)
       font-size: 0.76rem

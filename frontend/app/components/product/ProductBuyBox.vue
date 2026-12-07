@@ -239,7 +239,7 @@ const onOfferSelected = (offer: BuyBoxOffer) => {
 
 .product-buy-box__amount {
   font-size: 2.3rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 
@@ -285,7 +285,7 @@ const onOfferSelected = (offer: BuyBoxOffer) => {
   border-radius: 12px;
   text-transform: none;
   letter-spacing: 0;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.05rem;
 }
 

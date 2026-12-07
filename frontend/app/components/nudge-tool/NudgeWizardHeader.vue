@@ -95,7 +95,7 @@ const headerOffsetStyle = computed(() => {
 
   &__title-text {
     margin: 0;
-    font-weight: 800;
+    font-weight: 700;
     font-size: clamp(1.25rem, 1.8vw, 1.5rem);
     text-align: center;
   }

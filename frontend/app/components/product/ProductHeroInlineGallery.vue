@@ -346,7 +346,7 @@ watch(
 
 .product-inline-gallery__zoom-level {
   font-size: 0.85rem;
-  font-weight: 500;
+  font-weight: 400;
   min-width: 3ch;
   text-align: center;
   color: #666;
@@ -424,7 +424,7 @@ watch(
 }
 
 .product-inline-gallery__counter {
-  font-weight: 500;
+  font-weight: 400;
   color: #333;
 }
 </style>

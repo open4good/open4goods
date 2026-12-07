@@ -1818,7 +1818,7 @@ const productInitials = (title: string) => {
   border-radius: 999px
   background: rgba(var(--v-theme-hero-overlay-soft), 0.18)
   color: rgba(var(--v-theme-text-neutral-strong), 0.95)
-  font-weight: 500
+  font-weight: 400
 
 .compare-page__title
   font-size: clamp(2rem, 3vw, 2.75rem)

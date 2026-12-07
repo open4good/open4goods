@@ -513,7 +513,7 @@ const resolveAiSummaryStyle = () => {
             <v-icon size="56" color="secondary">mdi-creation</v-icon>
             <v-icon size="56" color="accent">mdi-star-four-points-outline</v-icon>
           </div>
-          <p class="text-h6 font-weight-medium mb-2">
+          <p class="text-h6 font-weight-semibold mb-2">
             {{ t('home.hero.aiSummary.dialog.description') }}
           </p>
         </v-card-text>

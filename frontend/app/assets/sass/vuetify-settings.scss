@@ -24,6 +24,23 @@
   $negative-spacers: (
     'n2': -8px,
   ),
+  // Three real weights only, from the variable Hanken Grotesk 400-700
+  // (docs/design/typographie.md, choice 6). Vuetify merges this map into its
+  // defaults, so the other keys are pinned to the nearest kept weight.
+  $font-weights: (
+    'thin': 400,
+    'light': 400,
+    'regular': 400,
+    'medium': 600,
+    'semibold': 600,
+    'bold': 700,
+    'black': 700,
+  ),
+  $badge-font-weight: 600,
+  $blockquote-font-weight: 400,
+  $button-font-weight: 600,
+  $list-item-nav-title-font-weight: 600,
+  $table-header-font-weight: 600,
   $misc: (
     hidden: false,
     'pointer-events': false,

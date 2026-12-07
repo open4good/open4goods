@@ -193,7 +193,7 @@
         <template #prepend>
           <v-icon :icon="accountIcon" class="me-4" />
         </template>
-        <v-list-item-title class="text-body-1 font-weight-medium">
+        <v-list-item-title class="text-body-1 font-weight-semibold">
           {{ displayName }}
         </v-list-item-title>
         <v-list-item-subtitle v-if="hasRoles" class="mt-2">

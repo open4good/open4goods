@@ -481,7 +481,7 @@ watch(groupedSubsets, () => {
     flex: 0 0 auto
 
   &__chip-label
-    font-weight: 500
+    font-weight: 600
 
   &__chip-group :deep(.v-chip--variant-flat)
     box-shadow: 0 12px 20px -14px rgba(var(--v-theme-shadow-primary-600), 0.45)

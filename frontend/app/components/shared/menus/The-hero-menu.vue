@@ -512,7 +512,7 @@
                     @click.stop
                     @update:model-value="setZoomed"
                   />
-                  <span class="text-body-2 font-weight-medium"
+                  <span class="text-body-2 font-weight-semibold"
                     >Mode Accessible</span
                   >
                 </div>
@@ -572,7 +572,7 @@
               >
                 <v-list density="comfortable">
                   <v-list-item>
-                    <v-list-item-title class="font-weight-medium text-truncate">
+                    <v-list-item-title class="font-weight-semibold text-truncate">
                       {{ displayName }}
                     </v-list-item-title>
                     <v-list-item-subtitle v-if="hasRoles" class="mt-2">
@@ -1393,13 +1393,13 @@ const isMenuItemActive = (item: MenuItem): boolean => {
   color: rgb(var(--v-theme-text-neutral-strong))
   font-size: 1rem
   cursor: pointer
-  font-weight: bolder
+  font-weight: 700
   transition: color 0.3s ease
   &:hover
     color: rgb(var(--v-theme-accent-supporting))
   &.active
     color: rgb(var(--v-theme-accent-supporting))
-    font-weight: 900
+    font-weight: 700
 
 .main-menu-items--community,
 .main-menu-items--products

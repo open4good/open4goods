@@ -201,14 +201,14 @@ const allSections = computed(() => [
 
 .product-section-bar__price {
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .product-section-bar__cta {
   text-transform: none;
   letter-spacing: 0;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* On phones the bottom buy bar carries the price: tabs only here. */

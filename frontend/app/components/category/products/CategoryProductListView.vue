@@ -367,7 +367,7 @@ const sortedFieldDisplay = (
     color: rgb(var(--v-theme-text-neutral-secondary))
 
   &__status-text
-    font-weight: 500
+    font-weight: 400
     color: rgb(var(--v-theme-text-neutral-strong))
 
   &__offers
@@ -408,7 +408,7 @@ const sortedFieldDisplay = (
     font-size: 0.82rem
 
   &__attribute-label
-    font-weight: 500
+    font-weight: 600
     color: rgb(var(--v-theme-text-neutral-strong))
 
   &__attribute-separator

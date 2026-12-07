@@ -220,7 +220,7 @@
     <div v-if="compareCount > 0" class="mt-2">
       <v-divider class="mb-3" />
       <div class="d-flex justify-space-between align-center">
-        <span class="text-caption font-weight-medium">{{
+        <span class="text-caption font-weight-semibold">{{
           t('siteIdentity.menu.account.privacy.compare.count', {
             count: compareCount,
           })
@@ -493,7 +493,7 @@ onMounted(() => {
     gap: 8px
 
   &__chip
-    font-weight: 500
+    font-weight: 600
 
   &__info-row
     font-size: 0.875rem

@@ -32,7 +32,7 @@
               :show-methodology="false"
             />
             <template v-else>
-              <span class="font-weight-medium">{{
+              <span class="font-weight-semibold">{{
                 t('brands.page.insufficientData')
               }}</span>
               <span class="brand-vertical-card__hint">{{

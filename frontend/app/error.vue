@@ -478,7 +478,7 @@ const handleContactSupport = () => {
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.8)
   background: rgb(var(--v-theme-surface-primary-050))
   color: rgb(var(--v-theme-primary))
-  font-weight: 500
+  font-weight: 600
   text-decoration: none
 
   &:hover, &:focus-visible

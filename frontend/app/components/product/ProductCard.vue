@@ -420,7 +420,7 @@ const shouldShowSortedField = computed(() => Boolean(sortedFieldDisplay.value))
     &__attribute
         background: rgba(var(--v-theme-surface-primary-080), 0.5) !important
         color: rgb(var(--v-theme-text-neutral-secondary)) !important
-        font-weight: 500
+        font-weight: 400
         border: 1px solid rgba(var(--v-theme-border-primary), 0.1)
 
     &__attribute--sorted

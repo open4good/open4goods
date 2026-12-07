@@ -251,12 +251,12 @@ export default defineNuxtConfig({
           href: '/pwa-assets/icons/ios/180.png',
         },
         { rel: 'manifest', href: '/site.webmanifest' },
-        // Preload primary font for LCP optimization
+        // Preload the variable font (every weight, docs/design/typographie.md)
         {
           rel: 'preload',
           as: 'font',
           type: 'font/woff2',
-          href: '/fonts/HankenGrotesk/HankenGrotesk-Regular.woff2',
+          href: '/fonts/HankenGrotesk/HankenGrotesk-var-400-700.woff2',
           crossorigin: 'anonymous',
         },
       ],

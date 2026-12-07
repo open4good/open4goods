@@ -440,7 +440,7 @@ const hasHeader = computed(() =>
     margin: 0;
     color: rgb(var(--v-theme-text-neutral-secondary));
     line-height: 1.35;
-    font-weight: 500;
+    font-weight: 400;
   }
 
   &__content {
