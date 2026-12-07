@@ -259,6 +259,15 @@ front:
   brands:
     enabled: false
 
+  # Commercial name of technical models (GOU-3016, README "Commercial name of technical models"), active on
+  # smartphones (GOU-3793): names only, no URL change, no reindexing. Samsung H1 and meta title keep the reference
+  # at their end (GOU-3792). Rollback: empty both lists.
+  commercial-name:
+    enabled-verticals:
+      - smartphones
+    reference-suffix-brands:
+      - samsung
+
   # Visitor questions answered by an agent (ADR 0023, GOU-2815). Disabled until activated on beta in open4goods-config.
   questions:
     enabled: false
