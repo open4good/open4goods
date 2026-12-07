@@ -410,7 +410,7 @@ an alias table name, not an Apple regulatory number), and only in the enabled
 verticals; no reference when the model is empty or the label already holds it.
 `names.displayName`, `names.cardName` and the meta description keep the short
 form. The meta title keeps its 60-character limit: the reference makes the
-`– avis, prix et impact` suffix give way to `– avis et prix` or to no suffix
+`- avis, prix et impact` suffix give way to `- avis et prix` or to no suffix
 (`Samsung Galaxy S26 Ultra 5G 512 Go SM-S948B/DS`, 46 characters).
 
 A regulatory Apple number (`A3094`, GOU-3003) is always replaced, whatever the
