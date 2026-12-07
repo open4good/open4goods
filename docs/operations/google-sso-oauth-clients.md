@@ -214,6 +214,51 @@ JSON) gets a bare 401 without `WWW-Authenticate`, so `publish-jars.sh` and the
 monitoring that expect a 401 on `/` are unchanged. API keys (`Authorization`
 header or parameter) are unchanged.
 
+## Beta access (GOU-3897)
+
+Method D2 of GOU-3820: the beta site `beta.nudger.fr` is gated by the site's
+own Google SSO instead of HTTP Basic. Caddy (fleet) calls
+`GET /_beta-access/check` of the frontend by `forward_auth` on each request,
+with the visitor's cookies, `X-Forwarded-Method` and `X-Forwarded-Uri`. No new
+OAuth client, allowlist or secret: the check verifies front-api's access token
+cookie with `FRONT_SECURITY_JWT_SECRET`, as `/api/metriks` does.
+
+| Session (cookies of the site's SSO)                                 | `/_beta-access/check` answers                              |
+| ------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Valid access token with a role of `NUXT_BETA_ACCESS_ROLES`          | 204: Caddy serves the request                              |
+| Access token expired or absent, refresh cookie present              | 302 to `/_beta-access/refresh?redirect=<uri>`              |
+| No session, `GET` navigation that accepts `text/html`               | 302 to `/auth/google?redirect=<uri>`                       |
+| Valid access token without the role                                 | 403                                                        |
+| Any other case (fetch or JSON call, forged token without HTML nav)  | 401                                                        |
+
+- `/_beta-access/refresh` calls front-api's `POST /auth/refresh` (same code as
+  `POST /auth/refresh` of the frontend), sets the new cookies and returns to
+  the page. When front-api rejects the refresh token (4xx), it drops both
+  cookies and sends the browser to `/auth/google`; on an outage (5xx,
+  network), it keeps them and sends the browser to `/auth/google` too.
+- `<uri>` comes from `X-Forwarded-Uri` (or the `redirect` parameter of the
+  refresh route) and passes `isSafeRedirectTarget`: anything else than a
+  same-origin path (`//host`, `https://...`, backslash, control character)
+  falls back to `/`.
+- Both routes answer 404 while `NUXT_BETA_ACCESS_ENABLED` is not `true`: the
+  code ships to production with the release train, switched off. Production
+  has no `forward_auth`.
+- `ROLE_BETA_ACCESS` is distinct from the edit roles: it is granted per
+  e-mail in front-api's [role allowlist](#role-allowlist-front-api), without
+  `ROLE_SITEEDITOR`.
+- A missing `FRONT_SECURITY_JWT_SECRET` makes the check answer 500 (logged):
+  the gate never opens without the key.
+
+| App      | Variable (runtime, pose this) | Default            | Purpose                                         |
+| -------- | ----------------------------- | ------------------ | ----------------------------------------------- |
+| frontend | `NUXT_BETA_ACCESS_ENABLED`    | `false`            | Turns `/_beta-access/*` on. Beta only.          |
+| frontend | `NUXT_BETA_ACCESS_ROLES`      | `ROLE_BETA_ACCESS` | Comma separated roles that open the beta.       |
+
+Both keys are server-only (not under `runtimeConfig.public`) and are set in
+`open4goods-config` `configs/beta/frontend/.env`. Caddy lets
+`/auth/google`, `/auth/google/callback` and `/_beta-access/*` through without
+the check, otherwise the login would loop.
+
 ## Where the secret lives
 
 `NUXT_GOOGLE_OAUTH_CLIENT_SECRET` comes from the `GOOGLE_SSO_CLIENT_SECRET`

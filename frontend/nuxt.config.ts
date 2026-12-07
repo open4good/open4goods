@@ -692,6 +692,13 @@ export default defineNuxtConfig({
     // frontend verify the access token's signature before trusting its roles
     // claim (GOU-438), instead of decoding it without verification.
     jwtSecret: process.env.FRONT_SECURITY_JWT_SECRET || '',
+    // Beta gate (GOU-3897, D2 of GOU-3820): Caddy's forward_auth calls /_beta-access/check,
+    // which answers 404 while this is off. Server-only, read at runtime:
+    // NUXT_BETA_ACCESS_ENABLED=true on beta only (open4goods-config), never on prod.
+    betaAccessEnabled: false,
+    // Roles of the front-api access token that open the beta, comma separated
+    // (NUXT_BETA_ACCESS_ROLES). Distinct from the edit roles: one is granted without the other.
+    betaAccessRoles: 'ROLE_BETA_ACCESS',
     // Extra user-agent substrings (comma separated, case-insensitive) refused on
     // /contrib/ in addition to isbot. Overridden by NUXT_AFFILIATION_BLOCKED_USER_AGENTS.
     affiliationBlockedUserAgents: '',

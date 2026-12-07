@@ -17,6 +17,12 @@ describe('isSafeRedirectTarget', () => {
     expect(isSafeRedirectTarget('//evil.example')).toBe(false)
   })
 
+  it('rejects backslashes and control characters read as a host by browsers', () => {
+    expect(isSafeRedirectTarget('/\\evil.example')).toBe(false)
+    expect(isSafeRedirectTarget('/\t/evil.example')).toBe(false)
+    expect(isSafeRedirectTarget('/\n/evil.example')).toBe(false)
+  })
+
   it('rejects non-string values', () => {
     expect(isSafeRedirectTarget(undefined)).toBe(false)
     expect(isSafeRedirectTarget(null)).toBe(false)

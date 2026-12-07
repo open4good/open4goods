@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto'
 
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 
-import { requireAdminAccess, verifyAccessToken } from './auth'
+import { checkAccessToken, requireAdminAccess, verifyAccessToken } from './auth'
 
 const getCookieMock = vi.hoisted(() => vi.fn())
 const createErrorMock = vi.hoisted(() => vi.fn())
@@ -34,9 +34,9 @@ const SECRET = 'test-jwt-secret-at-least-32-characters-long'
 const COOKIE_NAME = 'access_token'
 
 const base64Url = (value: object | string) =>
-  Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString(
-    'base64url'
-  )
+  Buffer.from(
+    typeof value === 'string' ? value : JSON.stringify(value)
+  ).toString('base64url')
 
 const sign = (
   payload: Record<string, unknown>,
@@ -63,7 +63,10 @@ describe('verifyAccessToken', () => {
   })
 
   it('rejects a token signed with a different secret', () => {
-    const token = sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() }, 'wrong-secret')
+    const token = sign(
+      { roles: ['XWIKIADMINGROUP'], exp: futureExp() },
+      'wrong-secret'
+    )
     expect(verifyAccessToken(token, SECRET)).toBeNull()
   })
 
@@ -86,6 +89,45 @@ describe('verifyAccessToken', () => {
   it('rejects when no secret is configured', () => {
     const token = sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() })
     expect(verifyAccessToken(token, '')).toBeNull()
+  })
+})
+
+describe('checkAccessToken', () => {
+  it('tells a missing, an expired and an invalid token apart', () => {
+    expect(checkAccessToken(undefined, SECRET)).toEqual({ status: 'missing' })
+    expect(checkAccessToken('', SECRET)).toEqual({ status: 'missing' })
+    expect(
+      checkAccessToken(
+        sign({ roles: ['ROLE_BETA_ACCESS'], exp: pastExp() }),
+        SECRET
+      )
+    ).toEqual({ status: 'expired' })
+    expect(
+      checkAccessToken(
+        sign(
+          { exp: futureExp() },
+          'another-secret-at-least-32-characters-long'
+        ),
+        SECRET
+      )
+    ).toEqual({ status: 'invalid' })
+    expect(checkAccessToken('not-a-jwt', SECRET)).toEqual({ status: 'invalid' })
+  })
+
+  it('never calls a token signed with another key expired', () => {
+    const foreign = sign(
+      { exp: pastExp() },
+      'another-secret-at-least-32-characters-long'
+    )
+    expect(checkAccessToken(foreign, SECRET)).toEqual({ status: 'invalid' })
+  })
+
+  it('returns the payload of a valid token', () => {
+    const payload = { roles: ['ROLE_BETA_ACCESS'], exp: futureExp() }
+    expect(checkAccessToken(sign(payload), SECRET)).toEqual({
+      status: 'valid',
+      payload,
+    })
   })
 })
 
@@ -123,7 +165,9 @@ describe('requireAdminAccess', () => {
   })
 
   it('throws 401 when the token signature is invalid', () => {
-    getCookieMock.mockReturnValue(sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() }, 'wrong-secret'))
+    getCookieMock.mockReturnValue(
+      sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() }, 'wrong-secret')
+    )
 
     expect(() =>
       requireAdminAccess(event, { cookieName: COOKIE_NAME, secret: SECRET })
@@ -139,7 +183,9 @@ describe('requireAdminAccess', () => {
   })
 
   it('does not throw when the token is valid and the role is admin', () => {
-    getCookieMock.mockReturnValue(sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() }))
+    getCookieMock.mockReturnValue(
+      sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() })
+    )
 
     expect(() =>
       requireAdminAccess(event, { cookieName: COOKIE_NAME, secret: SECRET })
@@ -149,29 +195,39 @@ describe('requireAdminAccess', () => {
   it('applies the editor roles of the runtime config instead of the defaults', () => {
     runtimeConfig.public.editRoles = ['CONTENT_EDITOR']
 
-    getCookieMock.mockReturnValue(sign({ roles: ['content_editor'], exp: futureExp() }))
+    getCookieMock.mockReturnValue(
+      sign({ roles: ['content_editor'], exp: futureExp() })
+    )
     expect(() =>
       requireAdminAccess(event, { cookieName: COOKIE_NAME, secret: SECRET })
     ).not.toThrow()
 
-    getCookieMock.mockReturnValue(sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() }))
+    getCookieMock.mockReturnValue(
+      sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() })
+    )
     expect(() =>
       requireAdminAccess(event, { cookieName: COOKIE_NAME, secret: SECRET })
     ).toThrow(expect.objectContaining({ statusCode: 403 }))
   })
 
   it('throws 500 when no secret is configured anywhere (runtime config nor env)', () => {
-    getCookieMock.mockReturnValue(sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() }))
-
-    expect(() => requireAdminAccess(event, { cookieName: COOKIE_NAME })).toThrow(
-      expect.objectContaining({ statusCode: 500 })
+    getCookieMock.mockReturnValue(
+      sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() })
     )
+
+    expect(() =>
+      requireAdminAccess(event, { cookieName: COOKIE_NAME })
+    ).toThrow(expect.objectContaining({ statusCode: 500 }))
   })
 
   it('falls back to FRONT_SECURITY_JWT_SECRET when runtime config has no jwtSecret baked in', () => {
     process.env.FRONT_SECURITY_JWT_SECRET = SECRET
-    getCookieMock.mockReturnValue(sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() }))
+    getCookieMock.mockReturnValue(
+      sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() })
+    )
 
-    expect(() => requireAdminAccess(event, { cookieName: COOKIE_NAME })).not.toThrow()
+    expect(() =>
+      requireAdminAccess(event, { cookieName: COOKIE_NAME })
+    ).not.toThrow()
   })
 })
