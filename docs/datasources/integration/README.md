@@ -66,8 +66,11 @@ Recouvrements avec les lots d'agrégation en cours (GOU-2272) :
 | 11 | [eBay Browse API](11-ebay-browse.md) | GTIN/ePID partiel | C + offres éphémères (P0-8) | smartphones (occasion) ; environ 1 250 produits frais au quota par défaut | P3 (P2 si alertes occasion) | M |
 | 12 | [Reconditionné via affiliation](12-reconditionne-affiliation.md) | GTIN 14 % | F + état `REFURBISHED` (P0-8) | smartphones | P2, après mesure état x stock x GTIN | M |
 | 13 | [Verified by GS1](13-verified-by-gs1.md) | GTIN | C (contrôle) | toutes ; 30 requêtes par jour en accès public | non recommandé | S |
-| 14 | [ENERGY STAR (US)](14-energy-star.md) | UPC (98 % de préfixes US/Canada) | R + bloc `labels` | 6 verticales, recouvrement quasi nul | non recommandé | S |
+| 14 | [ENERGY STAR (US)](14-energy-star.md) | UPC (98 % de préfixes US/Canada) ; portables : famille | R + bloc `labels` ; portables : appariement par famille (P0-12) | 6 verticales, recouvrement quasi nul ; portables : TEC de 64 % des modèles récents, 6 % du stock | non recommandé ; **P2 pour les portables** (section 11) | S ; portables S à M |
 | 15 | [Web Data Commons](15-web-data-commons.md) | GTIN schema.org (9 % des 570 M entités) | R+ hors ligne | masse ; crawl d'octobre 2024 | non recommandé en l'état | L (S pour la seule découverte de marchands) |
+| 16 | [EPEAT](16-epeat.md) | aucun GTIN ; nom commercial ou code de famille | R, appariement par famille (P0-12) | portables : 26 % des fiches au hasard | P2, après le cycle juridique | M |
+| 17 | [TCO Certified](17-tco-certified.md) | aucun GTIN ; nom commercial ou modèle réglementaire | R, appariement par famille (P0-12) | portables professionnels : 12 % des fiches au hasard | P2 | S |
+| 18 | [PCF fabricant](18-pcf-fabricant.md) | aucun ; PDF par famille et par marque | R, un provider par marque | portables | non pour l'instant (P3) | L |
 
 Hors périmètre de cette série (pas de GTIN ni d'ISBN dans la source) :
 
@@ -583,6 +586,41 @@ avant la première source en `CREATE` :
 - **Mesure** : nombre de produits créés par source et par import, dans le rapport de la
   projection, avec un plafond configurable par source (`max-created-per-run`) pour les
   sources volumineuses (mode R+, voir Q2 pour Open Library).
+
+### P0-12 Résolution de famille (portables)
+
+Mesure du 2026-12-07 (GOU-3827, document `mesure-registres`). Les registres des portables
+(ENERGY STAR, EPEAT, TCO, PCF fabricant) n'ont pas de GTIN utilisable : 1 GTIN avec offre sur 800
+UPC ENERGY STAR tirés au hasard, aucun des 100 GTIN des échantillons du POC GOU-3273. Ils
+désignent une **famille** : code ASUS (`X1605V`), série et génération (`EliteBook 840 G6`,
+`ThinkBook 16 G8 IRL`), code Dell (`MC16250`) ou modèle réglementaire (`HSN-Q38C-4`, `P192G`).
+
+`ReferenceMatcher.matchBrandModel` ne convient pas : il cherche un produit unique et rend
+`AMBIGUOUS` dès que plusieurs produits ont le même score, alors qu'une famille couvre par
+construction plusieurs SKU. À créer :
+
+- `ModelFamilyResolver` (dans `api`, paquet `services.reference`) : une règle par marque qui
+  tire la clé de famille du modèle du référentiel et des titres d'offres. ASUS : lettres + 4
+  chiffres + lettre du processeur, `TUF` lu `FA` ; le part number `90NB...` ne donne pas la
+  famille. HP, Dell, Lenovo : série + numéro + génération.
+- `ReferenceMatcher.matchFamily` : un enregistrement rattache **tous** les produits de la
+  population dont la marque et la clé de famille correspondent (résultat `MATCHED_FAMILY`). Règle
+  stricte : le jeton du registre est un préfixe du code complet du produit, ou l'inverse
+  (`FA608UMI` ne se relie pas à `FA608UP`). Deux enregistrements aux valeurs différentes pour un
+  même produit : pas de valeur, ligne au rapport.
+- La portée "famille" est écrite dans `SourceAttribution`.
+- Population : la verticale `laptop` quand elle existe (GOU-3826), même masquée ; sinon les 20
+  catégories marchandes du document `qualification-laptop` de GOU-3273 (53 296 fiches avec offre
+  le 2026-11-30).
+
+Mesure sur les échantillons : une clé pour 50 fiches sur 50 de la strate "indice FR" (ASUS) et
+32 sur 50 au hasard. Les fiches sans clé sont des Apple (10 : les registres parlent en numéros
+`A2179`, nos titres en "MacBook Pro 15 (2019)"), des génériques, des fiches sans titre et des
+fiches hors portable.
+
+Effort : 8 à 12 jours (document `integration` de GOU-3273), N3. Premier livrable : un **rapport
+de couverture sans écriture** sur les 53 296 fiches (clé obtenue, liens par registre,
+ambiguïtés), qui décide du go des plans 14 (portables), 16 et 17.
 
 ## 5. Gabarit d'un plan par source
 
