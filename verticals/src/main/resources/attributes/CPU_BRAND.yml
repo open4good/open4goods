@@ -1,0 +1,28 @@
+# CPU_BRAND: Marque du processeur. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+# Closed list: a value that names none of these brands is rejected.
+key: "CPU_BRAND"
+faIcon: "mdi-chip"
+name:
+  default: "Processor brand"
+  fr: "Marque du processeur"
+filteringType: "TEXT"
+asScore: false
+synonyms:
+  all:
+    - "CPU_BRAND"
+    - "MARQUE DU PROCESSEUR"
+    - "MARQUE PROCESSEUR"
+    - "FABRICANT DE PROCESSEUR"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+  tokenMatch:
+    - "INTEL"
+    - "AMD"
+    - "QUALCOMM"
+    - "APPLE"
+    - "MEDIATEK"

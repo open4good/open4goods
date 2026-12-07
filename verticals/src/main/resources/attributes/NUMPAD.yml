@@ -1,0 +1,29 @@
+# NUMPAD: Pavé numérique. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+key: "NUMPAD"
+faIcon: "mdi-dialpad"
+name:
+  default: "Numeric keypad"
+  fr: "Pavé numérique"
+filteringType: "BOOLEAN"
+asScore: false
+synonyms:
+  all:
+    - "NUMPAD"
+    - "PAVE NUMERIQUE"
+    - "PAVÉ NUMÉRIQUE"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+mappings:
+  "Y": "OUI"
+  "N": "NON"
+  "YES": "OUI"
+  "NO": "NON"
+  "TRUE": "OUI"
+  "FALSE": "NON"
+  "OUI": "OUI"
+  "NON": "NON"

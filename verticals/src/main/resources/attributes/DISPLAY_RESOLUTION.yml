@@ -1,0 +1,26 @@
+# DISPLAY_RESOLUTION: Résolution de l'écran. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+# Native width x height in pixels, normalised without spaces (1920X1200).
+key: "DISPLAY_RESOLUTION"
+faIcon: "mdi-monitor-screenshot"
+name:
+  default: "Screen resolution"
+  fr: "Résolution de l'écran"
+filteringType: "TEXT"
+asScore: false
+synonyms:
+  all:
+    - "DISPLAY_RESOLUTION"
+    - "RESOLUTION DE L'ECRAN"
+    - "RÉSOLUTION DE L'ÉCRAN"
+    - "RESOLUTION ECRAN"
+    - "RÉSOLUTION ÉCRAN"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+  deleteTokens:
+    - "PIXELS"
+    - " "

@@ -1,0 +1,28 @@
+# CHARGER_POWER_W: Puissance de l'adaptateur secteur. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+key: "CHARGER_POWER_W"
+faIcon: "mdi-power-plug"
+name:
+  default: "Power adapter output"
+  fr: "Puissance de l'adaptateur secteur"
+suffix:
+  default: "W"
+  fr: "W"
+filteringType: "NUMERIC"
+asScore: false
+synonyms:
+  all:
+    - "CHARGER_POWER_W"
+    - "PUISSANCE DE L'ADAPTATEUR SECTEUR"
+    - "PUISSANCE DE L'ADAPTATEUR"
+    - "PUISSANCE DU CHARGEUR"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+  deleteTokens:
+    - "WATTS"
+    - "WATT"
+    - "W"
