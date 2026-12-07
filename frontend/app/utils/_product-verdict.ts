@@ -4,8 +4,12 @@ import type {
   ProductPriceHistoryEntryDto,
 } from '~~/shared/api-client'
 
+/**
+ * `unranked` is only used by the Impact Score V2: the product is rated, but the
+ * front-api sends no position level.
+ */
 export type VerdictLevel =
-  'excellent' | 'good' | 'fair' | 'poor' | 'insufficient'
+  'excellent' | 'good' | 'fair' | 'poor' | 'insufficient' | 'unranked'
 
 export interface VerdictDimension {
   level: VerdictLevel

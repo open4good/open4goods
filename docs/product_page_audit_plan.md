@@ -399,7 +399,10 @@ replaces WP5 as a whole:
 - `ProductHeroVerdict`: one sentence on price and impact, then the Impact Score
   (`ImpactScore` `variant="badge"`), the EU energy arrow
   (`ProductEnergyClassArrow`) and the price against the usual price. It
-  replaces `ProductVerdictPanel` and the separate score card.
+  replaces `ProductVerdictPanel` and the separate score card. A V2 product
+  rated without a position level keeps its score: the sentence speaks of the
+  price only, and the detail reads "mieux que x %" or "Position dans la
+  catégorie non disponible" (GOU-3871).
 - `ProductBuyBox` (rendered by `ProductHeroPricing`, which keeps the data and the
   tracking): best price, one explicit "Voir l'offre chez {merchant}" button,
   two compact offer rows, the affiliate disclosure.

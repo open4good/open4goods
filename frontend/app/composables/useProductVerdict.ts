@@ -38,6 +38,18 @@ export function useProductVerdict(
     const v2 = resolveImpactScoreV2(product.scores)
     if (v2) {
       const positionLevel = resolvePositionLevel(v2.level)
+      if (v2.status === 'RATED' && score !== null && !positionLevel) {
+        // Rated, but the front-api sends no position level: keep the score,
+        // with a neutral colour since V2 never colours from score thresholds.
+        return {
+          level: 'unranked',
+          score,
+          scoreOutOf: 20,
+          labelKey: 'components.impactScore.v2.positionUnavailable',
+          color: 'grey',
+          icon: mdiPodium,
+        }
+      }
       if (isImpactScoreNotRated(v2) || score === null || !positionLevel) {
         return {
           level: 'insufficient',
