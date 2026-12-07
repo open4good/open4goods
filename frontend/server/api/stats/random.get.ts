@@ -5,6 +5,7 @@ import { StatsApi } from '~~/shared/api-client'
 import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
+import { setsToArrays } from '../../utils/sets-to-arrays'
 import { createBackendApiConfig } from '~~/shared/api-client/services/createBackendApiConfig'
 
 type RandomStatsCacheContext = {
@@ -62,8 +63,9 @@ const handler = async (event: H3Event): Promise<ProductDto[]> => {
       minOffersCount,
     })
 
-    // The API returns ProductDto but we expect an array
-    return Array.isArray(result) ? result : [result]
+    // The API returns ProductDto but we expect an array. Cached: the body is
+    // stored before the `json-sets` plugin runs.
+    return setsToArrays(Array.isArray(result) ? result : [result])
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)
 

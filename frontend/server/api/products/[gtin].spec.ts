@@ -5,6 +5,7 @@ import { defineComponent, h } from 'vue'
 import ProductAttributeSourcingLabel from '~~/app/components/product/attributes/ProductAttributeSourcingLabel.vue'
 import type { ProductDto } from '~~/shared/api-client'
 import type { DomainLanguage } from '~~/shared/utils/domain-language'
+import { setsToArrays } from '../../utils/sets-to-arrays'
 
 type ProductRouteHandler = (typeof import('./[gtin]'))['default']
 
@@ -237,6 +238,8 @@ describe('server/api/products/[gtin]', () => {
   })
 
   it('serialises sourcing sets to arrays consumable by the UI', async () => {
+    // The route returns the Sets of the generated client; the `json-sets`
+    // plugin writes them as arrays (GOU-3824).
     const event = {
       node: {
         req: {
@@ -300,7 +303,7 @@ describe('server/api/products/[gtin]', () => {
 
     getProductByGtinMock.mockResolvedValueOnce(productResponse)
 
-    const response = await handler(event)
+    const response = setsToArrays(await handler(event))
 
     const indexedSources =
       response.attributes?.indexedAttributes?.weight?.sourcing?.sources

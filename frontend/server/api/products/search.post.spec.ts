@@ -15,7 +15,6 @@ const resolveDomainLanguageMock = vi.hoisted(() =>
 )
 const extractBackendErrorDetailsMock = vi.hoisted(() => vi.fn())
 const setDomainLanguageCacheHeadersMock = vi.hoisted(() => vi.fn())
-const normaliseProductDtoMock = vi.hoisted(() => vi.fn())
 const logFacetQualityIssuesMock = vi.hoisted(() => vi.fn())
 const sanitizeFacetAggregationsMock = vi.hoisted(() =>
   vi.fn((aggregations: unknown) => aggregations)
@@ -45,10 +44,6 @@ vi.mock('../../utils/cache-headers', () => ({
   setDomainLanguageCacheHeaders: setDomainLanguageCacheHeadersMock,
 }))
 
-vi.mock('../../utils/normalise-product-sourcing', () => ({
-  normaliseProductDto: normaliseProductDtoMock,
-}))
-
 vi.mock('../../utils/facet-quality', () => ({
   logFacetQualityIssues: logFacetQualityIssuesMock,
   sanitizeFacetAggregations: sanitizeFacetAggregationsMock,
@@ -65,7 +60,6 @@ describe('server/api/products/search.post', () => {
     resolveDomainLanguageMock.mockClear()
     extractBackendErrorDetailsMock.mockReset()
     setDomainLanguageCacheHeadersMock.mockClear()
-    normaliseProductDtoMock.mockClear()
     logFacetQualityIssuesMock.mockClear()
     sanitizeFacetAggregationsMock.mockClear()
     sanitizeFacetAggregationsMock.mockImplementation(

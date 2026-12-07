@@ -5,7 +5,6 @@ import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
 
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
-import { normaliseProductDto } from '../../utils/normalise-product-sourcing'
 
 type ResolveQuery = {
   gtin?: string | string[]
@@ -86,7 +85,7 @@ export default defineEventHandler(
         const product = await productService.getProductByGtin(parsed)
 
         return {
-          product: normaliseProductDto(product),
+          product,
           resolvedBy: 'gtin',
           confidence: 'high',
         }
@@ -161,7 +160,7 @@ export default defineEventHandler(
       }
 
       return {
-        product: normaliseProductDto(exactMatch.product),
+        product: exactMatch.product,
         resolvedBy: 'brand-model',
         confidence: 'high',
       }
