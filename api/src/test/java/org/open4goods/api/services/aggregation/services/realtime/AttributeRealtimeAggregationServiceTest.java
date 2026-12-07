@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.lang.reflect.Method;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,12 +31,15 @@ import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.attribute.SourcableAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributeTitleExtractionConfig;
+import org.open4goods.model.vertical.AttributeValueDerivationConfig;
 import org.open4goods.model.vertical.matrix.AttributeGovernance;
 import org.open4goods.model.vertical.matrix.MatrixRange;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
@@ -1536,6 +1540,100 @@ class AttributeRealtimeAggregationServiceTest {
 
 		assertThat(product.getAttributes().getIndexed()).containsKeys("WEIGHT", "COLOR");
 		assertThat(service.rejectedValuesBySource()).isEmpty();
+	}
+
+	/**
+	 * ADR 0024: a value read from the offer titles needs TITLE_RULES in the sources of the matrix, and its range.
+	 * WEIGHT with sources [ICECAT, MERCHANT]: the title "15 kg" is not indexed.
+	 */
+	@Test
+	void onProductRejectsATitleValueTheMatrixDoesNotAdmit() throws Exception {
+		AttributeConfig weight = weight();
+		AttributeTitleExtractionConfig titleExtraction = new AttributeTitleExtractionConfig();
+		titleExtraction.setPatterns(List.of("(?<value>\\d+)\\s?kg"));
+		weight.setTitleExtraction(titleExtraction);
+		verticalConfig.getAttributesConfig().setConfigs(List.of(weight));
+		MatrixRange range = new MatrixRange(0.5, 6.0);
+
+		weight.setGovernance(governance(List.of(SourceClass.of(SourceKind.ICECAT), SourceClass.of(SourceKind.MERCHANT)),
+				range, null));
+		Product titleRulesNotListed = productWithOfferNames("Aspirateur traîneau 15 kg");
+		service.onProduct(titleRulesNotListed, verticalConfig);
+
+		weight.setGovernance(governance(List.of(SourceClass.of(SourceKind.ICECAT), SourceClass.of(SourceKind.MERCHANT),
+				SourceClass.of(SourceKind.TITLE_RULES)), range, null));
+		Product outsideRange = productWithOfferNames("Aspirateur traîneau 15 kg");
+		Product admitted = productWithOfferNames("Aspirateur traîneau 4 kg");
+		service.onProduct(outsideRange, verticalConfig);
+		service.onProduct(admitted, verticalConfig);
+
+		assertThat(titleRulesNotListed.getAttributes().getIndexed()).doesNotContainKey("WEIGHT");
+		assertThat(outsideRange.getAttributes().getIndexed()).doesNotContainKey("WEIGHT");
+		assertThat(admitted.getAttributes().getIndexed().get("WEIGHT").getNumericValue()).isEqualTo(4.0);
+		assertThat(service.rejectedValuesBySource())
+				.containsExactly(Map.entry(AttributeRealtimeAggregationService.OFFER_NAMES_DATASOURCE, 2L));
+	}
+
+	/** ADR 0024: a derived value (COMPUTED) outside the range of the matrix is rejected. */
+	@Test
+	void onProductRejectsADerivedValueOutsideTheRangeOfTheMatrix() throws Exception {
+		AttributeConfig weight = weight();
+		weight.setGovernance(governance(List.of(SourceClass.of(SourceKind.MERCHANT), SourceClass.of(SourceKind.COMPUTED)),
+				new MatrixRange(0.5, 6.0), null));
+		verticalConfig.getAttributesConfig().setConfigs(List.of(weight));
+
+		weight.setValueDerivation(new AttributeValueDerivationConfig("12", null, null, List.of("aspirateur"), null,
+				null, null));
+		Product outsideRange = productWithCategory("Aspirateurs traîneaux");
+		service.onProduct(outsideRange, verticalConfig);
+
+		weight.setValueDerivation(new AttributeValueDerivationConfig("4", null, null, List.of("aspirateur"), null,
+				null, null));
+		Product admitted = productWithCategory("Aspirateurs traîneaux");
+		service.onProduct(admitted, verticalConfig);
+
+		assertThat(outsideRange.getAttributes().getIndexed()).doesNotContainKey("WEIGHT");
+		assertThat(admitted.getAttributes().getIndexed().get("WEIGHT").getValue()).isEqualTo("4");
+		assertThat(service.rejectedValuesBySource()).containsExactly(Map.entry("CATEGORY", 1L));
+	}
+
+	/**
+	 * ADR 0024: a governed matrix [MERCHANT, ICECAT] compiles to the order ["*", "icecat.biz"]: the merchant value
+	 * is elected against Icecat, where the default order (eprel, icecat.biz) would elect Icecat.
+	 */
+	@Test
+	void onProductElectsInTheOrderOfAGovernedMatrix() throws Exception {
+		AttributeConfig config = indexAttribute(List.of(SourcableAttribute.OTHER_SOURCES, "icecat.biz"));
+		config.setGovernance(governance(List.of(SourceClass.of(SourceKind.MERCHANT), SourceClass.of(SourceKind.ICECAT)),
+				null, null));
+		verticalConfig.getAttributesConfig().setConfigs(List.of(config));
+		Product product = productWithAttributesInOrder(
+				new String[] { "C", "9", "icecat.biz" },
+				new String[] { "A", "5", "shop-a.com" });
+
+		service.onProduct(product, verticalConfig);
+
+		assertThat(product.getAttributes().getIndexed().get("INDEX").getValue()).isEqualTo("5");
+		assertThat(service.rejectedValuesBySource()).isEmpty();
+	}
+
+	private static AttributeConfig weight() {
+		AttributeConfig weight = new AttributeConfig();
+		weight.setKey("WEIGHT");
+		weight.setFilteringType(AttributeType.NUMERIC);
+		return weight;
+	}
+
+	private Product productWithOfferNames(String... offerNames) {
+		Product product = productWithAttributesInOrder();
+		product.setOfferNames(new HashSet<>(List.of(offerNames)));
+		return product;
+	}
+
+	private Product productWithCategory(String category) {
+		Product product = productWithAttributesInOrder();
+		product.setCategoriesByDatasources(new HashMap<>(Map.of("shop-a.com", category)));
+		return product;
 	}
 
 	private static AttributeGovernance governance(List<SourceClass> sources, MatrixRange range,

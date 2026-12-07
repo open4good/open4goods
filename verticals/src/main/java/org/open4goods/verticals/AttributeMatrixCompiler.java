@@ -6,12 +6,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
+import org.open4goods.model.attribute.SourcableAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.matrix.AttributeGovernance;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
 import org.open4goods.model.vertical.matrix.MatrixAttribute;
 import org.open4goods.model.vertical.matrix.MatrixSource;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.SourceClass;
 import org.open4goods.model.vertical.referential.IcecatFeatureReferential;
 
@@ -24,9 +26,11 @@ import tools.jackson.databind.ObjectMapper;
  * The featured values and exclusions of {@code matrices/_default.yml} apply before those of the vertical. Each
  * attribute is a copy of its catalogue entry, completed from the matrix:
  * <ul>
- * <li>{@code preferredSources}: the datasources of the sources, in matrix order, up to the first class that groups
- * several datasources ({@code MERCHANT}, {@code TITLE_AI}, {@code MANUFACTURER}, {@code ANY}): the sources after it
- * are admitted but not ranked, so that a named source never outranks a group listed before it;</li>
+ * <li>{@code preferredSources}: the datasources of the sources, in matrix order. In a {@code governed} matrix, a class
+ * that groups several datasources ({@code MERCHANT}, {@code TITLE_AI}, {@code MANUFACTURER}) ranks as
+ * {@link SourcableAttribute#OTHER_SOURCES}, so the order never falls back to the default one. In a {@code legacy}
+ * matrix, the order stops at the first such class or {@code ANY}, as the former {@code preferredSources} did: the
+ * sources after it are admitted but not ranked, and an order left empty is the default one;</li>
  * <li>{@code referentials.icecat}: the Icecat features of the {@code ICECAT} sources, in matrix order;</li>
  * <li>{@code numericMapping}: the catalogue scale of the vertical when {@code numericMappingByVertical} has one;</li>
  * <li>{@code governance}: the admitted source classes and values, read by the aggregation.</li>
@@ -90,6 +94,7 @@ final class AttributeMatrixCompiler {
 		List<SourceClass> classes = new ArrayList<>();
 		List<String> ranked = new ArrayList<>();
 		List<IcecatFeatureReferential> icecatFeatures = new ArrayList<>();
+		boolean governed = matrix.getStatus() == MatrixStatus.GOVERNED;
 		boolean ranking = true;
 		for (MatrixSource source : attribute.getSources()) {
 			SourceClass sourceClass = source.sourceClass();
@@ -101,6 +106,9 @@ final class AttributeMatrixCompiler {
 						source.getIcecatFeatureName(), source.getIcecatFeatureUnit()));
 			}
 			String datasource = SourceClassResolver.datasourceName(sourceClass);
+			if (datasource == null && governed) {
+				datasource = SourcableAttribute.OTHER_SOURCES;
+			}
 			if (datasource == null) {
 				ranking = false;
 			} else if (ranking && !ranked.contains(datasource)) {

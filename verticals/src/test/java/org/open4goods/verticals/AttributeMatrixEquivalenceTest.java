@@ -19,6 +19,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -35,8 +36,8 @@ import tools.jackson.databind.node.ObjectNode;
  * key by key: order of the attributes, every field of each attribute (sources, Icecat features, parser, mappings,
  * scoring...), featured values and exclusions, and the Icecat category of the vertical.
  * <p>
- * The former side is the snapshot {@code matrix-equivalence/<id>.json}, written by
- * {@code AttributesConfigSnapshotWriter} on {@code main} at d7625391e, before the migration. A {@code preferredSources}
+ * The former side is the snapshot {@code matrix-equivalence/<id>.json}, written on {@code main} at d7625391e, before
+ * the migration, by commit 7a1236ad86 (its writer was removed with the former loader). A {@code preferredSources}
  * left unset there means the default order {@code eprel}, {@code icecat.biz} ({@code SourcableAttribute}), which the
  * legacy matrices write out explicitly.
  */
@@ -64,12 +65,31 @@ class AttributeMatrixEquivalenceTest {
 				.sorted();
 	}
 
+	/** A snapshot proves a migrated matrix: every legacy one has its snapshot, a governed one has none. */
 	@Test
-	void everyLoadedVerticalHasASnapshot() throws IOException {
+	void everyLoadedLegacyVerticalHasASnapshot() throws IOException {
+		assertThat(snapshotIds()).contains(VerticalsConfigService.DEFAULT_MATRIX_ID);
+		assertThat(legacyVerticalsWithoutSnapshot(service)).isEmpty();
+	}
+
+	@Test
+	void aGovernedVerticalIsLoadedWithoutSnapshot() throws IOException {
+		VerticalsConfigService withGoverned = new VerticalsConfigService(serialisationService,
+				mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+		withGoverned.addConfigPath("classpath:/verticals_governed/*.yml");
+		withGoverned.loadConfigs();
+
+		assertThat(withGoverned.getConfigById("test_governed")).isNotNull();
+		assertThat(withGoverned.getMatrixStatus("test_governed")).isEqualTo(MatrixStatus.GOVERNED);
+		assertThat(snapshotIds()).doesNotContain("test_governed");
+		assertThat(legacyVerticalsWithoutSnapshot(withGoverned)).isEmpty();
+	}
+
+	private static List<String> legacyVerticalsWithoutSnapshot(VerticalsConfigService verticals) throws IOException {
 		Set<String> snapshotIds = new HashSet<>(snapshotIds().toList());
-		assertThat(snapshotIds).contains(VerticalsConfigService.DEFAULT_MATRIX_ID);
-		assertThat(service.getConfigsWithoutDefault()).extracting(VerticalConfig::getId)
-				.allSatisfy(id -> assertThat(snapshotIds).as("snapshot of %s", id).contains(id));
+		return verticals.getConfigsWithoutDefault().stream().map(VerticalConfig::getId)
+				.filter(id -> verticals.getMatrixStatus(id) == MatrixStatus.LEGACY)
+				.filter(id -> !snapshotIds.contains(id)).sorted().toList();
 	}
 
 	@ParameterizedTest

@@ -38,6 +38,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalSubCategory;
 import org.open4goods.model.vertical.VerticalSubset;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.services.serialisation.exception.SerialisationException;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.slf4j.Logger;
@@ -45,6 +46,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.ResourcePatternResolver;
 
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectReader;
 
@@ -187,6 +189,7 @@ public class VerticalsConfigService {
 
 		attributeCatalog = loadAttributeCatalog();
 		matrices = loadMatrices();
+		rejectUnknownVerticalScales();
 		byUrl.clear();
 		toLang.clear();
 		byTaxonomy.clear();
@@ -379,7 +382,7 @@ public class VerticalsConfigService {
 						continue;
 					}
 					try {
-						VerticalConfig config = getConfig(r.getInputStream(), getDefaultConfig());
+						VerticalConfig config = getConfig(r.getInputStream(), getDefaultConfig(), r.getDescription());
 
 						if (config.getId() == null) {
 							logger.error("Vertical config loaded from {} has no ID. Skipping.", r.getFilename());
@@ -797,10 +800,20 @@ public class VerticalsConfigService {
 	 */
 	public VerticalConfig getConfig(InputStream inputStream, VerticalConfig defaul)
 			throws SerialisationException, IOException {
+		return getConfig(inputStream, defaul, "vertical YAML");
+	}
+
+	/**
+	 * Same as {@link #getConfig(InputStream, VerticalConfig)}, for a named file.
+	 *
+	 * @param source name of the file, for the message of a refused field
+	 */
+	private VerticalConfig getConfig(InputStream inputStream, VerticalConfig defaul, String source)
+			throws SerialisationException, IOException {
 
 		byte[] yaml = inputStream.readAllBytes();
 		inputStream.close();
-		rejectRetiredFields(yaml, "vertical YAML");
+		rejectRetiredFields(yaml, source);
 
 		// TODO(p3,perf) : chould be cached
 		VerticalConfig copy = serialisationService.fromYaml(serialisationService.toYaml(defaul), VerticalConfig.class);
@@ -885,7 +898,9 @@ public class VerticalsConfigService {
 			String id = filename.substring(0, filename.length() - ".yml".length());
 			AttributeMatrix matrix;
 			try (InputStream inputStream = resource.getInputStream()) {
-				matrix = serialisationService.getYamlMapper().readValue(inputStream, AttributeMatrix.class);
+				// A misspelt field (allowedValue) must not leave the attribute without its rule
+				matrix = serialisationService.getYamlMapper().readerFor(AttributeMatrix.class)
+						.with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).readValue(inputStream);
 			} catch (Exception e) {
 				throw new AttributeMatrixException("Cannot read attribute matrix matrices/" + filename, e);
 			}
@@ -898,6 +913,31 @@ public class VerticalsConfigService {
 			}
 		}
 		return loaded;
+	}
+
+	/**
+	 * Refuses a {@code numericMappingByVertical} of {@code attributes/*.yml} that names a vertical without a matrix:
+	 * a misspelt id would silently leave that vertical on the catalogue scale.
+	 *
+	 * @throws AttributeMatrixException naming the attribute and the unknown vertical
+	 */
+	private void rejectUnknownVerticalScales() {
+		attributeCatalog.values().forEach(attribute -> attribute.getNumericMappingByVertical().keySet().stream()
+				.filter(vertical -> !matrices.containsKey(vertical)).findFirst()
+				.ifPresent(vertical -> {
+					throw new AttributeMatrixException("Attribute " + attribute.getKey()
+							+ " declares numericMappingByVertical for unknown vertical " + vertical
+							+ ": no matrices/" + vertical + ".yml (ADR 0024)");
+				}));
+	}
+
+	/**
+	 * @param verticalId id of a vertical, or {@link #DEFAULT_MATRIX_ID}
+	 * @return the status of its attribute matrix, or {@code null} when it has none
+	 */
+	public MatrixStatus getMatrixStatus(String verticalId) {
+		AttributeMatrix matrix = matrices.get(verticalId);
+		return matrix == null ? null : matrix.getStatus();
 	}
 
 	private void mergeDefaults(VerticalConfig defaults, VerticalConfig config) {

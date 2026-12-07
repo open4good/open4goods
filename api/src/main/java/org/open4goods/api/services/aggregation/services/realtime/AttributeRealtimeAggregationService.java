@@ -47,6 +47,7 @@ import org.open4goods.model.util.ProductModelCandidateHelper.TitleModelExtractio
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.matrix.AttributeGovernance;
 import org.open4goods.model.vertical.matrix.SourceClass;
+import org.open4goods.model.vertical.matrix.SourceKind;
 import org.open4goods.model.vertical.AttributeParser;
 import org.open4goods.model.vertical.AttributeTitleExtractionConfig;
 import org.open4goods.model.vertical.AttributeTitleExtractionConfig.TitleValueSelection;
@@ -308,7 +309,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 				if (attrConfig.getTitleExtraction() == null || indexed.containsKey(attrConfig.getKey())) {
 					continue;
 				}
-				IndexedAttribute fromTitles = extractFromOfferNames(data.getOfferNames(), attrConfig, vConf);
+				IndexedAttribute fromTitles = admittedProduced(
+						extractFromOfferNames(data.getOfferNames(), attrConfig, vConf),
+						SourceClass.of(SourceKind.TITLE_RULES), attrConfig, vConf, data.getId());
 				if (fromTitles != null) {
 					dedicatedLogger.info("{} of {} read from offer titles: {}", attrConfig.getKey(), data.getId(),
 							fromTitles.getValue());
@@ -320,7 +323,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 				if (attrConfig.getValueDerivation() == null || indexed.containsKey(attrConfig.getKey())) {
 					continue;
 				}
-				IndexedAttribute derived = AttributeValueDerivation.derive(data, attrConfig, attributesConfig);
+				IndexedAttribute derived = admittedProduced(
+						AttributeValueDerivation.derive(data, attrConfig, attributesConfig),
+						SourceClass.of(SourceKind.COMPUTED), attrConfig, vConf, data.getId());
 				if (derived != null) {
 					dedicatedLogger.info("{} of {} derived: {} from {}", attrConfig.getKey(), data.getId(),
 							derived.getValue(), derived.getSource());
@@ -495,6 +500,38 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		filtered.setIcecatTaxonomyIds(attr.getIcecatTaxonomyIds());
 		filtered.setValue(filtered.bestValue(attrConf.getPreferredSources()));
 		return filtered;
+	}
+
+	/**
+	 * Applies the matrix of the vertical to a value the aggregation produced itself (ADR 0024): read from the offer
+	 * titles ({@code TITLE_RULES}) or derived ({@code COMPUTED}). The value is rejected when the matrix does not list
+	 * that class for the attribute, or when it lies outside {@code range} or {@code allowedValues}; the rejection is
+	 * logged and counted under the datasource name of the class, as in
+	 * {@link #withoutRejectedSources(ProductAttribute, AttributeConfig, VerticalConfig, Long)}.
+	 *
+	 * @param produced    the produced attribute, possibly {@code null}
+	 * @param sourceClass class of the producer
+	 * @param attrConf    configuration of the attribute
+	 * @param vConf       vertical configuration, for the log
+	 * @param productId   GTIN, for the log
+	 * @return {@code produced}, or {@code null} when the matrix rejects it
+	 */
+	IndexedAttribute admittedProduced(IndexedAttribute produced, SourceClass sourceClass, AttributeConfig attrConf,
+			VerticalConfig vConf, Long productId) {
+		AttributeGovernance governance = attrConf.getGovernance();
+		if (produced == null || governance == null) {
+			return produced;
+		}
+		String rejection = governance.admits(sourceClass) ? governance.rejectionOf(produced.getValue())
+				: "source class " + sourceClass + " not admitted";
+		if (rejection == null) {
+			return produced;
+		}
+		String datasource = SourceClassResolver.datasourceName(sourceClass);
+		rejectedValuesBySource.computeIfAbsent(String.valueOf(datasource), ignored -> new LongAdder()).increment();
+		dedicatedLogger.info("Rejected {} value {} of {} for {} in {}: {}", attrConf.getKey(), produced.getValue(),
+				datasource, productId, vConf == null ? null : vConf.getId(), rejection);
+		return null;
 	}
 
 	/**

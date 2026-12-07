@@ -388,7 +388,8 @@ public class AttributeConfig {
 
 	/**
 	 * Ordered datasource names, most trusted first. When set, replaces the default order
-	 * ({@code eprel}, {@code icecat.biz}) for this attribute; a source not listed ranks after the listed ones.
+	 * ({@code eprel}, {@code icecat.biz}) for this attribute; a source not listed ranks after the listed ones, or at
+	 * the rank of {@link org.open4goods.model.attribute.SourcableAttribute#OTHER_SOURCES} when the list has it.
 	 * Compiled from the {@code sources} of the matrix of the vertical (ADR 0024), never read from the catalogue.
 	 */
 	private List<String> preferredSources;

@@ -35,7 +35,8 @@ The `verticals` module stores YAML configuration describing product verticals.
   copy of `attributes/{KEY}.yml`, with `preferredSources` and `referentials.icecat` taken from the `sources` of the
   matrix. A matrix entry never overrides a catalogue field: a category that needs another quantity gets another key.
   A vertical that rates the same quantity on another scale gets its `numericMapping` from
-  `numericMappingByVertical.{vertical-id}` of the catalogue entry (air-conditioner `CLASSE_ENERGY`, A+++ to D).
+  `numericMappingByVertical.{vertical-id}` of the catalogue entry (air-conditioner `CLASSE_ENERGY`, A+++ to D); the
+  loader refuses a vertical id there without its matrix. It also refuses an unknown field in a matrix.
 - The catalogue keeps names, synonyms, parser, mappings, scoring and comparison rules. `preferredSources` and
   `referentials.icecat` are refused there; EPREL, ETIM and Wikidata referentials stay.
 - `featuredValues` and `exclusions` of `matrices/_default.yml` apply to every vertical, before those of its matrix.
@@ -44,14 +45,18 @@ The `verticals` module stores YAML configuration describing product verticals.
   `fr-indice-durabilite`), `EPREL` (`eprel`), `ICECAT` (`icecat.biz`, one entry per `icecatFeatureId`), `WIKIDATA`
   (`wikidata.org`), `TITLE_RULES` (`offerNames`), `COMPUTED` (`CATEGORY`, `valueDerivation`), `MERCHANT` (any other
   datasource), `TITLE_AI`, `MANUFACTURER`, and `ANY` (legacy only, last). `SourceClassResolver` maps a datasource
-  name to its class. Only the classes of one datasource are ranked; the sources after the first `MERCHANT`,
-  `TITLE_AI` or `MANUFACTURER` are admitted without rank.
+  name to its class. In a governed matrix, a class grouping several datasources (`MERCHANT`, `TITLE_AI`,
+  `MANUFACTURER`) ranks every datasource the order does not name (`*` in the compiled `preferredSources`): with
+  `[MERCHANT, ICECAT]`, the merchants win. In a legacy matrix, as before, only the sources up to the first such class
+  are ranked; the next ones are admitted without rank.
 - The aggregation rejects a source whose class is not listed for the key, and a value outside `range` (NUMERIC) or
-  `allowedValues` (ENUM). Each rejection is logged and counted by datasource
+  `allowedValues` (ENUM), the values read from the offer titles (`TITLE_RULES`) and derived (`COMPUTED`) included.
+  Each rejection is logged and counted by datasource
   (`AttributeRealtimeAggregationService.rejectedValuesBySource`).
 - `status: legacy` (the 9 verticals migrated by GOU-3833): sources in the former order (`preferredSources`, else
   `EPREL` then `ICECAT`), then `ANY`; no definition, no admitted values. The behaviour is the former one,
-  `AttributeMatrixEquivalenceTest` compares it with the snapshot taken before the migration.
+  `AttributeMatrixEquivalenceTest` compares it with the snapshot taken before the migration. A governed matrix has
+  no snapshot.
 - `status: governed` (`laptop` and every new vertical): each attribute has a definition, a type, a unit when NUMERIC,
   its `uses`, explicit sources each with a `confidence` (`HIGH` with its `evidence`, `VERIFIED` for `REGISTRY` or
   `EPREL` only) and `scoreMinConfidence` when `uses` has `SCORE`. `AttributeMatrixRules` checks it at load and in
