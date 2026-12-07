@@ -136,6 +136,10 @@ paragraph, ancestors included).
   `documentElement.scrollWidth` exceeds `clientWidth`; the message names the rightmost elements.
 - `tests/ci/not-found-page.spec.ts` (GOU-3463) opens an unknown URL and fails unless it answers 404
   with the French title, the search form and links to the categories, without "Server Error".
+- `tests/ci/product-ssr-payload.spec.ts` (GOU-3610) opens a TV product page (fixture
+  `product-tv.json`) and fails when its `__NUXT_DATA__` carries the vertical config
+  (`categories-current`, `attributesConfig`) or more than the name of the latest release, or when
+  the H1, canonical or Product JSON-LD is missing.
 - `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
@@ -156,7 +160,9 @@ paragraph, ancestors included).
   tests and `*.test.ts` Vitest tests.
 - Add a guide: append its path and H1 to `GUIDES` in `tests/ci/guide-render.spec.ts`. For a new
   vertical, add its `/category/<id>` route to `ROUTES` in `tests/ci/record-front-api-fixtures.mjs`,
-  then run `node tests/ci/record-front-api-fixtures.mjs` and commit the fixtures.
+  then run `node tests/ci/record-front-api-fixtures.mjs` and commit the fixtures. File names as
+  arguments record only those (`... product-tv.json`). Read through the site routes, the `Set`
+  fields of the generated client arrive as `{}`: the script records them as empty arrays.
 
 ## Content readability report
 

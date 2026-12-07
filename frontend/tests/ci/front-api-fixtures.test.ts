@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import {
   CategoryNavigationDtoFromJSON,
   CategoryNavigationDtoToJSON,
+  ProductDtoFromJSON,
+  ProductDtoToJSON,
   VerticalConfigDtoFromJSON,
   VerticalConfigDtoToJSON,
   VerticalConfigFullDtoFromJSON,
@@ -49,6 +51,10 @@ const CODECS: Array<{ route: RegExp; decode: (body: unknown) => Json }> = [
       VerticalConfigFullDtoFromJSON,
       VerticalConfigFullDtoToJSON
     ),
+  },
+  {
+    route: /^\/products\/\d+$/,
+    decode: roundTrip(ProductDtoFromJSON, ProductDtoToJSON),
   },
 ]
 

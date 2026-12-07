@@ -190,6 +190,28 @@ describe('useCategories composable', () => {
     expect(activeCategoryId.value).toBeNull()
   })
 
+  it('leaves the serialized current category empty with setCurrent: false (GOU-3610)', async () => {
+    fetchMock.mockImplementation((request: string) =>
+      Promise.resolve(
+        request === '/api/categories'
+          ? [{ id: 'category-1', verticalHomeUrl: '/dish-washers' }]
+          : { id: 'category-1', attributesConfig: { configs: [] } }
+      )
+    )
+
+    const { useCategories } = await import('./useCategories')
+    const { selectCategoryBySlug, currentCategory, activeCategoryId } =
+      useCategories()
+
+    const detail = await selectCategoryBySlug('dish-washers', {
+      setCurrent: false,
+    })
+
+    expect(detail.id).toBe('category-1')
+    expect(currentCategory.value).toBeNull()
+    expect(activeCategoryId.value).toBeNull()
+  })
+
   it('keeps the caches out of the serialized state (GOU-2698)', async () => {
     fetchMock.mockImplementation((request: string) =>
       Promise.resolve(
