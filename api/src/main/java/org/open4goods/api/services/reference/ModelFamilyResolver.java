@@ -24,8 +24,10 @@ import org.open4goods.api.services.reference.ModelFamilyResolution.Outcome;
  * <p>The rule is the one of the declared brand; when that brand has none (merchant name, empty), the one of the only
  * brand whose series names appear in the texts. Each text gives at most one key. {@link #compatible(String, String)
  * Compatible} keys count together ({@code X1605V}, {@code X1605VA}): the group cited by most texts wins, then its most
- * cited key, the shortest when the most cited keys are compatible. Two groups cited as often, or most cited keys of one
- * group that are not compatible ({@code FA608UMI}, {@code FA608UP}), give {@link Outcome#AMBIGUOUS}. Never throws.
+ * cited key, the shortest when the most cited keys are compatible. The texts of one product name one model, so a key
+ * that another key completes word by word ({@code ELITEBOOK 840} for {@code ELITEBOOK 840 G6}) is never elected: its
+ * votes go to each group of the keys that complete it. Two groups cited as often, or most cited keys of one group that
+ * are not compatible ({@code FA608UMI}, {@code FA608UP}), give {@link Outcome#AMBIGUOUS}. Never throws.
  */
 public class ModelFamilyResolver {
 
@@ -118,16 +120,22 @@ public class ModelFamilyResolver {
 
 	/**
 	 * The most cited key of the group cited by most texts; empty when two groups tie, or when the most cited keys of the
-	 * winning group are not all compatible.
+	 * winning group are not all compatible. Keys completed by another key only add their votes to the groups of the keys
+	 * completing them.
 	 */
 	private static Optional<String> elect(List<String> keys) {
 		Map<String, Long> votes = keys.stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+		List<String> completed = votes.keySet().stream()
+				.filter(key -> votes.keySet().stream().anyMatch(other -> completes(other, key))).toList();
 		Map<String, List<String>> groups = new LinkedHashMap<>();
-		votes.keySet().stream().sorted(Comparator.comparingInt(String::length).thenComparing(Comparator.naturalOrder()))
+		votes.keySet().stream().filter(key -> !completed.contains(key))
+				.sorted(Comparator.comparingInt(String::length).thenComparing(Comparator.naturalOrder()))
 				.forEach(key -> groups.keySet().stream().filter(root -> compatible(root, key)).findFirst().ifPresentOrElse(
 						root -> groups.get(root).add(key), () -> groups.put(key, new ArrayList<>(List.of(key)))));
 		Map<String, Long> groupVotes = groups.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
-				entry -> entry.getValue().stream().mapToLong(votes::get).sum()));
+				entry -> entry.getValue().stream().mapToLong(votes::get).sum() + completed.stream()
+						.filter(key -> entry.getValue().stream().anyMatch(member -> completes(member, key)))
+						.mapToLong(votes::get).sum()));
 		long best = groupVotes.values().stream().mapToLong(Long::longValue).max().orElse(0);
 		List<String> winners = groupVotes.keySet().stream().filter(root -> groupVotes.get(root) == best).toList();
 		if (winners.size() != 1) {
@@ -140,5 +148,14 @@ public class ModelFamilyResolver {
 		boolean allCompatible = mostCited.stream()
 				.allMatch(key -> mostCited.stream().allMatch(other -> compatible(key, other)));
 		return allCompatible ? Optional.of(mostCited.getFirst()) : Optional.empty();
+	}
+
+	/**
+	 * Whether {@code precise} completes {@code key} word by word ({@code THINKBOOK 16 G8 IRL} completes
+	 * {@code THINKBOOK 16 G8}): only for the texts of one product, never to link a registry token, see
+	 * {@link #compatible(String, String)}.
+	 */
+	private static boolean completes(String precise, String key) {
+		return precise.startsWith(key + " ");
 	}
 }

@@ -154,13 +154,43 @@ class ModelFamilyResolverTest {
 				.isEqualTo(Outcome.AMBIGUOUS);
 		assertThat(resolver.resolve("Lenovo", List.of("ThinkPad T14", "ThinkPad T14s")).outcome())
 				.isEqualTo(Outcome.AMBIGUOUS);
-		assertThat(resolver.resolve("Lenovo", List.of("ThinkPad T14", "ThinkPad T14 Gen 3")).outcome())
-				.isEqualTo(Outcome.AMBIGUOUS);
 	}
 
-	/** Names of the ENERGY STAR laptop data set ({@code rxdj-2c88}, read on 07/12/2026) and their variant or generation. */
+	/** The texts of one product name one model: a key completed word by word gives its votes to the precise key. */
+	@ParameterizedTest(name = "{0}: {1}")
+	@CsvSource(delimiter = '|', nullValues = "-", textBlock = """
+			Lenovo | ThinkBook 16 G8 IRL 21SH - Core 5 ; ThinkBook 16 G8 - 16 pouces | THINKBOOK 16 G8 IRL
+			HP     | EliteBook 840 G6 i5-8265U ; HP EliteBook 840 reconditionné     | ELITEBOOK 840 G6
+			Lenovo | ThinkPad T14 ; ThinkPad T14 Gen 3                            | THINKPAD T14 GEN 3
+			HP     | EliteBook 840 G6 ; EliteBook 840 G8 ; EliteBook 840         | -
+			""")
+	void aKeyCompletedByAnotherTitleOfTheProductIsNotElected(String brand, String titles, String family) {
+		assertThat(resolver.resolve(brand, List.of(titles.split(" ; "))).family()).isEqualTo(family);
+	}
+
+	@Test
+	void tufReadsFaForAmdAndFxForIntel() {
+		assertThat(resolver.resolve("ASUS", List.of("ASUS TUF Gaming F16 TUF608JMR-RV048W")).family()).isEqualTo("FX608JMR");
+		assertThat(resolver.resolve("ASUS", List.of("ASUS TUF Gaming F15 TUF506HC-HN002W")).family()).isEqualTo("FX506HC");
+		assertThat(ModelFamilyResolver.compatible("FX608JMR", "FA608")).isFalse();
+		assertThat(resolver.resolve("ASUS", List.of("ASUS TUF Gaming F16 TUF607 i7")).outcome())
+				.isEqualTo(Outcome.NO_FAMILY_TOKEN);
+		assertThat(resolver.resolve("ASUS", List.of("FX507ZC4")).family()).isEqualTo("FX507ZC");
+	}
+
+	/** A generic product title does not link to the only registry record of one platform (Snapdragon QOY). */
+	@Test
+	void aTitleWithoutPlatformIsNotCompatibleWithAPlatformRecord() {
+		String title = resolver.resolve("Lenovo", List.of("LENOVO - ThinkBook 16 G7 - Ryzen 7 7735HS")).family();
+
+		assertThat(title).isEqualTo("THINKBOOK 16 G7");
+		assertThat(ModelFamilyResolver.compatible(title, "THINKBOOK 16 G7 QOY")).isFalse();
+	}
+
+	/** Registry names and their variant, generation or platform; no key when a platform is written but not read. */
 	@ParameterizedTest(name = "{0} | {1}")
-	@CsvSource(delimiter = '|', textBlock = """
+	@CsvSource(delimiter = '|', nullValues = "-", textBlock = """
+			# ENERGY STAR laptops (rxdj-2c88, read on 07/12/2026)
 			HP     | HP EliteBook 840 14 inch G11 Notebook PC (ENERGY STAR) | ELITEBOOK 840 G11
 			HP     | HP EliteBook 630 13.3 inch G11 Notebook PC (ENERGY STAR) | ELITEBOOK 630 G11
 			HP     | HP ProBook 445 14 inch G9 Notebook PC ENERGY STAR      | PROBOOK 445 G9
@@ -170,14 +200,21 @@ class ModelFamilyResolverTest {
 			Lenovo | ThinkPad X13 Detachable Gen 1                          | THINKPAD X13 DETACHABLE GEN 1
 			Lenovo | ThinkPad X9-14 Gen 1                                   | THINKPAD X9 14 GEN 1
 			Lenovo | ThinkPad X9-15p Gen 1                                  | THINKPAD X9 15P GEN 1
-			Lenovo | ThinkPad X1 Carbon 9th Gen                             | THINKPAD X1 CARBON GEN 9
 			Lenovo | ThinkBook 14 2-in-1 G5 IAU                             | THINKBOOK 14 2IN1 G5 IAU
 			Lenovo | IdeaPad 5 2-in-1 14AHP9                                | IDEAPAD 5 2IN1 14AHP9
+			Lenovo | ThinkBook 16 G7 QOY                                    | THINKBOOK 16 G7 QOY
+			Lenovo | ThinkBook 14 G9 Q8Y                                    | THINKBOOK 14 G9 Q8Y
+			Lenovo | Lenovo V15 G7 Q7X                                      | V15 G7 Q7X
+			Lenovo | Lenovo P16v IAX                                        | -
+			Dell   | Inspiron 14 7445 2-in-1                                | INSPIRON 7445 2IN1
+			Dell   | PB13250 2-in-1                                         | PB13250 2IN1
+			# EPEAT Latitudes (measure of GOU-3827)
 			Dell   | Latitude 7310 2-in-1                                   | LATITUDE 7310 2IN1
 			Dell   | Latitude 5430 Chromebook                               | LATITUDE 5430 CHROMEBOOK
 			Dell   | Latitude 5430 Rugged                                   | LATITUDE 5430 RUGGED
-			Dell   | Inspiron 14 7445 2-in-1                                | INSPIRON 7445 2IN1
-			Dell   | PB13250 2-in-1                                         | PB13250 2IN1
+			# Offer titles
+			Lenovo | ThinkPad X1 Carbon 9th Gen                             | THINKPAD X1 CARBON GEN 9
+			Dell   | Pro 14 Plus 2-in-1 PB14250                             | PB14250 2IN1
 			""")
 	void registryNamesKeepTheirVariantAndGeneration(String brand, String name, String family) {
 		assertThat(resolver.resolve(brand, List.of(name)).family()).isEqualTo(family);

@@ -601,9 +601,11 @@ construction plusieurs SKU. À créer :
 
 - `ModelFamilyResolver` (dans `api`, paquet `services.reference`) : une règle par marque qui
   tire la clé de famille du modèle du référentiel et des titres d'offres. ASUS : lettres + 3 ou 4
-  chiffres + lettre du processeur, `TUF` lu `FA` ; le part number `90NB...` ne donne pas la
+  chiffres + lettre du processeur, `TUF` lu `FA` devant une lettre AMD et `FX` devant une lettre
+  Intel, sans clé sinon (`TUF607`) ; le part number `90NB...` ne donne pas la
   famille. HP, Dell, Lenovo : série + numéro + variante + génération (`EliteBook 840 14 inch G11`
-  donne `ELITEBOOK 840 G11`, `Latitude 7310 2-in-1` donne `LATITUDE 7310 2IN1`).
+  donne `ELITEBOOK 840 G11`, `Latitude 7310 2-in-1` donne `LATITUDE 7310 2IN1`) et plateforme
+  Lenovo (`ThinkBook 16 G7 QOY`) ; une plateforme écrite mais non lue ne donne aucune clé.
 - `ReferenceMatcher.matchFamily` : un enregistrement rattache **tous** les produits de la
   population dont la marque et la clé de famille correspondent (résultat `MATCHED_FAMILY`). Règle
   stricte, `ModelFamilyResolver.compatible` : sur un code, le jeton du registre est un préfixe du
