@@ -276,6 +276,12 @@
       "defaultValue": []
     },
     {
+      "name": "front.commercial-name.reference-suffix-brands",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Brands, case-insensitive (samsung), whose page title (H1) and meta title keep the model reference after the commercial name deduced from the offers (Samsung Galaxy A57 128 Go SM-A576B/DS, GOU-3792). Display and card names stay short. Only applies in the verticals of front.commercial-name.enabled-verticals. Empty by default.",
+      "defaultValue": []
+    },
+    {
       "name": "front.factual-summary.enabled-verticals",
       "type": "java.util.Set<java.lang.String>",
       "description": "Vertical ids whose product pages get the factual summary (names.factualSummary) in this environment whatever their YAML flag factualSummary.enabled, for the beta check (GOU-2802). Empty by default.",

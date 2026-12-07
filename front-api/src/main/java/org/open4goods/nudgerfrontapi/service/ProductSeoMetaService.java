@@ -116,7 +116,7 @@ public class ProductSeoMetaService {
      */
     public String buildMetaTitle(Product product, String fallbackName, VerticalConfig vConfig,
             DomainLanguage domainLanguage) {
-        String label = resolveProductLabel(product, fallbackName, vConfig, domainLanguage);
+        String label = resolveProductLabel(product, fallbackName, vConfig, domainLanguage, true);
         if (!StringUtils.hasText(label)) {
             return null;
         }
@@ -288,10 +288,19 @@ public class ProductSeoMetaService {
      */
     String resolveProductLabel(Product product, String fallbackName, VerticalConfig vConfig,
             DomainLanguage domainLanguage) {
+        return resolveProductLabel(product, fallbackName, vConfig, domainLanguage, false);
+    }
+
+    /**
+     * Resolve the product label, with the reference kept after the commercial name when {@code withReference} is set
+     * (page title and meta title, GOU-3792). See {@link #pageTitleLabel}.
+     */
+    private String resolveProductLabel(Product product, String fallbackName, VerticalConfig vConfig,
+            DomainLanguage domainLanguage, boolean withReference) {
         if (product == null) {
             return null;
         }
-        String commercialLabel = commercialLabel(product, fallbackName, vConfig, domainLanguage);
+        String commercialLabel = commercialLabel(product, fallbackName, vConfig, domainLanguage, withReference);
         if (commercialLabel != null) {
             return commercialLabel;
         }
@@ -321,6 +330,8 @@ public class ProductSeoMetaService {
      * {@code front.commercial-name.enabled-verticals}: the name deduced by {@link ProductCommercialNameService},
      * with the display brand and the storage capacity ({@code Samsung Galaxy A17 128 Go}, GOU-3016).</li>
      * </ol>
+     * This short form is the one of the display name and card name; the page title and meta title use
+     * {@link #pageTitleLabel}.
      *
      * @param product        product being mapped
      * @param fallbackName   name searched first for an Apple commercial name
@@ -330,6 +341,29 @@ public class ProductSeoMetaService {
      */
     public String commercialLabel(Product product, String fallbackName, VerticalConfig vConfig,
             DomainLanguage domainLanguage) {
+        return commercialLabel(product, fallbackName, vConfig, domainLanguage, false);
+    }
+
+    /**
+     * Commercial label of the page title (H1) and meta title: the {@link #commercialLabel}, followed by the reference
+     * when the name comes from the offer consensus and the brand is listed in
+     * {@code front.commercial-name.reference-suffix-brands} ({@code Samsung Galaxy A57 128 Go SM-A576B/DS},
+     * GOU-3792). Users search these products by reference. No reference is added to an alias table name, to an Apple
+     * regulatory number label, when the model is empty or when the label already holds it.
+     *
+     * @param product        product being mapped
+     * @param fallbackName   name searched first for an Apple commercial name
+     * @param vConfig        vertical configuration, may be {@code null}
+     * @param domainLanguage requested domain language, drives the capacity unit
+     * @return the commercial label of the page title, or {@code null} to keep the current name
+     */
+    public String pageTitleLabel(Product product, String fallbackName, VerticalConfig vConfig,
+            DomainLanguage domainLanguage) {
+        return commercialLabel(product, fallbackName, vConfig, domainLanguage, true);
+    }
+
+    private String commercialLabel(Product product, String fallbackName, VerticalConfig vConfig,
+            DomainLanguage domainLanguage, boolean withReference) {
         if (product == null) {
             return null;
         }
@@ -337,12 +371,37 @@ public class ProductSeoMetaService {
         if (regulatoryLabel != null) {
             return regulatoryLabel;
         }
-        String name = productCommercialNameService.commercialName(product, vConfig);
+        ProductCommercialNameService.CommercialName name = productCommercialNameService.resolve(product, vConfig);
         if (name == null) {
             return null;
         }
         String capacity = storageLabel(product, domainLanguage);
-        return normalizeSpaces(displayBrand(product.brand()) + " " + name + (capacity == null ? "" : " " + capacity));
+        String label = normalizeSpaces(displayBrand(product.brand()) + " " + name.name()
+                + (capacity == null ? "" : " " + capacity));
+        if (!withReference || !name.fromOffers() || !productCommercialNameService.keepsReference(product.brand())) {
+            return label;
+        }
+        String reference = reference(product);
+        if (reference == null || label.toLowerCase(Locale.ROOT).contains(reference.toLowerCase(Locale.ROOT))) {
+            return label;
+        }
+        return label + " " + reference;
+    }
+
+    /**
+     * Reference shown after the commercial name: the cleaned model without the leading brand
+     * ({@code SAMSUNG SM-A576B/DS} gives {@code SM-A576B/DS}).
+     */
+    private static String reference(Product product) {
+        String model = trimToNull(cleanModel(product.model()));
+        String brand = trimToNull(product.brand());
+        if (model == null || brand == null) {
+            return model == null ? null : normalizeSpaces(model);
+        }
+        if (model.toLowerCase(Locale.ROOT).startsWith(brand.toLowerCase(Locale.ROOT) + " ")) {
+            model = trimToNull(model.substring(brand.length()));
+        }
+        return model == null ? null : normalizeSpaces(model);
     }
 
     /**

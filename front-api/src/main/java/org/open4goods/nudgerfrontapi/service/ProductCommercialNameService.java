@@ -148,6 +148,18 @@ public class ProductCommercialNameService {
      *         is not enabled, the product has no brand, its model is already commercial or the offers do not agree
      */
     public String commercialName(Product product, VerticalConfig vConfig) {
+        CommercialName name = resolve(product, vConfig);
+        return name == null ? null : name.name();
+    }
+
+    /**
+     * Deduce the commercial name of a product whose model is a technical reference, and tell where it comes from.
+     *
+     * @param product product being mapped
+     * @param vConfig vertical configuration of the product, may be {@code null}
+     * @return the commercial name, or {@code null} as for {@link #commercialName}
+     */
+    public CommercialName resolve(Product product, VerticalConfig vConfig) {
         if (product == null || !isEnabled(vConfig)) {
             return null;
         }
@@ -165,14 +177,29 @@ public class ProductCommercialNameService {
         }
         String aliasName = aliasName(brand, model, product.getAkaModels(), offers, vConfig);
         if (aliasName != null) {
-            return aliasName;
+            return new CommercialName(aliasName, false);
         }
         Set<String> references = new LinkedHashSet<>();
         addCompact(references, model);
         if (product.getAkaModels() != null) {
             product.getAkaModels().forEach(aka -> addCompact(references, aka));
         }
-        return consensusName(brand, references, offers);
+        String consensusName = consensusName(brand, references, offers);
+        return consensusName == null ? null : new CommercialName(consensusName, true);
+    }
+
+    /**
+     * Tell whether the page title and meta title of the brand keep the reference after the commercial name
+     * (GOU-3792).
+     *
+     * @param brand brand of the product, may be {@code null}
+     * @return {@code true} when the brand is listed, case-insensitive, in
+     *         {@code front.commercial-name.reference-suffix-brands}
+     */
+    public boolean keepsReference(String brand) {
+        String trimmed = trimToNull(brand);
+        return trimmed != null && properties.getReferenceSuffixBrands().stream()
+                .anyMatch(listed -> listed != null && listed.trim().equalsIgnoreCase(trimmed));
     }
 
     /**
@@ -407,6 +434,15 @@ public class ProductCommercialNameService {
     }
 
     /** A head word: original spelling, comparison key, joined to the previous word by a hyphen. */
+    /**
+     * Commercial name deduced for a product.
+     *
+     * @param name       commercial name without brand nor capacity ({@code Galaxy A17})
+     * @param fromOffers {@code true} when the offers agree on it, {@code false} when it comes from an alias table
+     */
+    public record CommercialName(String name, boolean fromOffers) {
+    }
+
     private record Token(String surface, String key, boolean glued) {
     }
 

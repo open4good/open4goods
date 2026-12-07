@@ -546,6 +546,34 @@ class ProductMappingServiceTest {
     }
 
     @Test
+    void referenceSuffixBrandsKeepTheReferenceInThePageTitleOnly() throws Exception {
+        VerticalConfig smartphones = new VerticalConfig();
+        smartphones.setId("smartphones");
+        when(verticalsConfigService.getConfigById("smartphones")).thenReturn(smartphones);
+        when(verticalsConfigService.getConfigByIdOrDefault("smartphones")).thenReturn(smartphones);
+        Product product = namedProduct(8806099028282L, "smartphones", "SAMSUNG", "SM-A576B/DS",
+                "SAMSUNG SM-A576B/DS", 128.0, "Samsung Galaxy A57 - 128 Go - Bleu marine",
+                "Smartphone Samsung Galaxy A57 128 Go Bleu Marine naval", "Samsung Galaxy A57 Noir 128 Go");
+
+        // Both properties empty: the stored names
+        commercialNameProperties.getEnabledVerticals().clear();
+        ProductNamesDto before = names(product);
+        assertThat(before.displayName()).isEqualTo("SAMSUNG SM-A576B/DS");
+        assertThat(before.cardName()).isEqualTo("SAMSUNG SM-A576B/DS");
+        assertThat(before.pageTitle()).isEqualTo("SAMSUNG SM-A576B/DS");
+        assertThat(before.metaTitle()).isEqualTo("Samsung SM-A576B/DS – avis, prix et impact");
+
+        commercialNameProperties.getEnabledVerticals().add("smartphones");
+        commercialNameProperties.getReferenceSuffixBrands().add("samsung");
+        ProductNamesDto after = names(product);
+
+        assertThat(after.displayName()).isEqualTo("Samsung Galaxy A57 128 Go");
+        assertThat(after.cardName()).isEqualTo("Samsung Galaxy A57 128 Go");
+        assertThat(after.pageTitle()).isEqualTo("Samsung Galaxy A57 128 Go SM-A576B/DS");
+        assertThat(after.metaTitle()).isEqualTo("Samsung Galaxy A57 128 Go SM-A576B/DS – avis, prix et impact");
+    }
+
+    @Test
     void scoresIncludeReferencedProducts() throws Exception {
         long gtin = 555L;
         Product product = new Product(gtin);
