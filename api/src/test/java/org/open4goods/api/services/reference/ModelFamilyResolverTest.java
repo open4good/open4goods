@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -24,6 +25,12 @@ import org.slf4j.LoggerFactory;
 class ModelFamilyResolverTest {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ModelFamilyResolverTest.class);
+
+	/**
+	 * Records whose title contradicts the measure: the merchant wrote "Latitude E7310 2in1" for a 2020 Latitude 7310,
+	 * and the Dell rule keeps the {@code E} written (README), so the key links to nothing rather than to a wrong family.
+	 */
+	private static final Set<String> TITLE_CONTRADICTS_MEASURE = Set.of("RANDOM 39");
 
 	private final ModelFamilyResolver resolver = new ModelFamilyResolver();
 
@@ -55,10 +62,11 @@ class ModelFamilyResolverTest {
 		switch (sample.category()) {
 		case "LAPTOP" -> {
 			assertThat(resolution.family()).isEqualTo(sample.expected());
-			// The measured key, read by the same rule as a registry value, is a prefix of the key or the reverse
+			// The measured key, read by the same rule as a registry value, is compatible with the key
 			String measured = resolver.resolve(sample.brand(), List.of(sample.measured())).family();
-			assertThat(measured.startsWith(resolution.family()) || resolution.family().startsWith(measured))
-					.as("%s compatible with %s", measured, resolution.family()).isTrue();
+			assertThat(ModelFamilyResolver.compatible(measured, resolution.family()))
+					.as("%s compatible with %s", measured, resolution.family())
+					.isNotEqualTo(TITLE_CONTRADICTS_MEASURE.contains(sample.stratum() + " " + sample.n()));
 		}
 		case "APPLE" -> assertThat(resolution.outcome()).isEqualTo(Outcome.APPLE);
 		case "NO_TITLE" -> assertThat(resolution.outcome()).isEqualTo(Outcome.NO_INPUT);
@@ -92,6 +100,8 @@ class ModelFamilyResolverTest {
 			HP                    | HSN-Q38C-4                                     | REGULATORY_MODEL_ONLY | -                   | HSN-Q38C-4
 			Dell Technologies     | MC16250                                        | FAMILY                | MC16250             | -
 			Dell                  | P192G                                          | REGULATORY_MODEL_ONLY | -                   | P192G
+			Dell                  | Latitude E7440                                 | FAMILY                | LATITUDE E7440      | -
+			Dell                  | Latitude 7440                                  | FAMILY                | LATITUDE 7440       | -
 			Lenovo                | ThinkBook 16 G8 IRL                            | FAMILY                | THINKBOOK 16 G8 IRL | -
 			Apple                 | MacBook Pro 14 (2023)                          | APPLE                 | -                   | -
 			MASNIESKI             | PC portable 15 pouces                          | UNSUPPORTED_BRAND     | -                   | -
@@ -110,11 +120,46 @@ class ModelFamilyResolverTest {
 		assertThat(resolver.resolve("ASUS", List.of("FA608UMI")).family())
 				.isNotEqualTo(resolver.resolve("ASUS", List.of("TUF608UP")).family());
 		assertThat(resolver.resolve("ASUS", List.of("FA608UMI", "FA608UP")).outcome()).isEqualTo(Outcome.AMBIGUOUS);
+		// One group (FA608U starts both), but its two most cited keys are two graphics
+		assertThat(resolver.resolve("ASUS", List.of("FA608U", "FA608UMI", "FA608UMI", "FA608UP", "FA608UP")).outcome())
+				.isEqualTo(Outcome.AMBIGUOUS);
+		// Compatible most cited keys: the shortest
+		assertThat(resolver.resolve("ASUS", List.of("X1605V", "X1605VA", "X1605V", "X1605VA")).family()).isEqualTo("X1605V");
+	}
+
+	@ParameterizedTest(name = "{0} ~ {1}: {2}")
+	@CsvSource(delimiter = '|', nullValues = "-", textBlock = """
+			FA608               | FA608UP             | true
+			FA608UP             | FA608               | true
+			X1605VA             | X1605VA             | true
+			FA608UMI            | FA608UP             | false
+			THINKPAD T14        | THINKPAD T14 GEN 3  | true
+			THINKPAD T14 GEN 3  | THINKPAD T14        | true
+			THINKPAD T14        | THINKPAD T14S       | false
+			ELITEBOOK 840 G1    | ELITEBOOK 840 G10   | false
+			ELITEBOOK 840 G1    | ELITEBOOK 840 G1    | true
+			LATITUDE 7440       | LATITUDE E7440      | false
+			LATITUDE 7310       | LATITUDE 7310 2     | true
+			X1605VA             | -                   | false
+			""")
+	void compatibleKeysArePrefixesOfACodeOrOfWholeWords(String a, String b, boolean compatible) {
+		assertThat(ModelFamilyResolver.compatible(a, b)).isEqualTo(compatible);
+	}
+
+	@Test
+	void keysOfOtherGenerationsOrModelsStayApart() {
+		assertThat(resolver.resolve("HP", List.of("EliteBook 840 G1", "EliteBook 840 G10")).outcome())
+				.isEqualTo(Outcome.AMBIGUOUS);
+		assertThat(resolver.resolve("Lenovo", List.of("ThinkPad T14", "ThinkPad T14s")).outcome())
+				.isEqualTo(Outcome.AMBIGUOUS);
+		assertThat(resolver.resolve("Lenovo", List.of("ThinkPad T14", "ThinkPad T14 Gen 3", "ThinkPad T14 Gen 3")).family())
+				.isEqualTo("THINKPAD T14 GEN 3");
 	}
 
 	@Test
 	void eachRuleReadsItsBrandAlone() {
-		assertThat(ModelFamilyRules.DELL.family(normalize("Dell E7440 reconditionné"))).contains("LATITUDE 7440");
+		assertThat(ModelFamilyRules.DELL.family(normalize("Dell E7440 reconditionné"))).contains("LATITUDE E7440");
+		assertThat(ModelFamilyRules.DELL.family(normalize("Dell Latitude 7440 i5-1345U"))).contains("LATITUDE 7440");
 		assertThat(ModelFamilyRules.LENOVO.family(normalize("Lenovo X230 - i5"))).contains("THINKPAD X230");
 		assertThat(ModelFamilyRules.HP.family(normalize("hp 840 g3 - core i5"))).contains("ELITEBOOK 840 G3");
 		assertThat(ModelFamilyRules.HP.family(normalize("HP OmniStudio X 32-c1006nf"))).isEmpty();

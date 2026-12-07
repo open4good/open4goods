@@ -22,12 +22,13 @@ registry measure of GOU-3827 (document `mesure-registres`, 07/12/2026).
 
 The measure kept the family stem (`X1605V`); the resolver keeps the most specific code written (`X1605VA`), so that
 P0-12 can tell `FA608UMI` from `FA608UP`. The test checks, for the 82 keys, that the measured key read by the same
-rule is a prefix of the expected key or the reverse. As written, 27 keys are equal, 49 measured keys are a prefix of
+rule is compatible with the expected key (`ModelFamilyResolver.compatible`: a code is a prefix of the other; a key of
+several words is the other followed by more words). As written, 29 keys are equal, 49 measured keys are a prefix of
 the expected one, and:
 
 - `FR` 4, `FR` 14, `RANDOM` 26 (`UX3407`, `X1607`, `X1704`): no title carries the processor letter, which the
   measure added by hand. The key is a prefix of the measured one.
-- `RANDOM` 39 (`LATITUDE 7310`, measured `LATITUDE 7310 2`): same, the measure kept the start of "2in1".
-- `RANDOM` 8 and 16 (`LATITUDE 5470`, `LATITUDE 7440`): the Dell rule drops the `E` of old Latitudes, because
-  merchants also write it on later models (`RANDOM` 39, "Latitude E7310 2in1"). Read by the same rule, the measured
-  keys give the expected ones.
+- `RANDOM` 39 (`LATITUDE E7310`, measured `LATITUDE 7310 2`): the merchant wrote "Latitude E7310 2in1" for a 2020
+  Latitude 7310. The Dell rule keeps the `E` written, because `LATITUDE E7440` (2014) and `LATITUDE 7440` (2023) are
+  two families: this key links to nothing rather than to a wrong family. The test asserts that it is not compatible
+  with the measured key (`TITLE_CONTRADICTS_MEASURE`).

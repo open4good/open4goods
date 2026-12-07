@@ -22,9 +22,10 @@ import org.open4goods.api.services.reference.ModelFamilyResolution.Outcome;
  * {@link ModelFamilyRules}, so a registry token and a title give the same key.
  *
  * <p>The rule is the one of the declared brand; when that brand has none (merchant name, empty), the one of the only
- * brand whose series names appear in the texts. Each text gives at most one key. Keys of which one is a prefix of
- * another count together ({@code X1605V}, {@code X1605VA}): the group cited by most texts wins, then its most cited key,
- * the shortest on a tie; two groups cited as often give {@link Outcome#AMBIGUOUS}. Never throws.
+ * brand whose series names appear in the texts. Each text gives at most one key. {@link #compatible(String, String)
+ * Compatible} keys count together ({@code X1605V}, {@code X1605VA}): the group cited by most texts wins, then its most
+ * cited key, the shortest when the most cited keys are compatible. Two groups cited as often, or most cited keys of one
+ * group that are not compatible ({@code FA608UMI}, {@code FA608UP}), give {@link Outcome#AMBIGUOUS}. Never throws.
  */
 public class ModelFamilyResolver {
 
@@ -56,6 +57,31 @@ public class ModelFamilyResolver {
 	public static String normalize(String text) {
 		String plain = text == null ? "" : DIACRITICS.matcher(Normalizer.normalize(text, Normalizer.Form.NFKD)).replaceAll("");
 		return NOT_LETTER_OR_DIGIT.matcher(plain.toUpperCase(Locale.ROOT)).replaceAll(" ").strip();
+	}
+
+	/**
+	 * Whether two family keys can name the same family, the rule P0-12 applies to link a registry token to a product. A
+	 * key of one code ({@code FA608}, {@code X1605VA}) is compatible with a code it starts, or that starts it: the
+	 * processor and graphics letters are added at the end. A key of several words ({@code THINKPAD T14 GEN 3}) is
+	 * compatible with the same words followed by more words only: {@code THINKPAD T14} goes with
+	 * {@code THINKPAD T14 GEN 3} but not with {@code THINKPAD T14S}, {@code ELITEBOOK 840 G1} not with
+	 * {@code ELITEBOOK 840 G10}.
+	 *
+	 * @param a family key, may be {@code null}
+	 * @param b family key, may be {@code null}
+	 * @return {@code true} when both are set and compatible, in either order
+	 */
+	public static boolean compatible(String a, String b) {
+		if (a == null || b == null || a.isEmpty() || b.isEmpty()) {
+			return false;
+		}
+		String shorter = a.length() <= b.length() ? a : b;
+		String longer = shorter == a ? b : a;
+		if (longer.equals(shorter)) {
+			return true;
+		}
+		boolean oneCode = shorter.indexOf(' ') < 0 && longer.indexOf(' ') < 0;
+		return longer.startsWith(oneCode ? shorter : shorter + " ");
 	}
 
 	/**
@@ -91,19 +117,29 @@ public class ModelFamilyResolver {
 				.orElseGet(() -> new ModelFamilyResolution(Outcome.AMBIGUOUS, rule.brand(), null, regulatory));
 	}
 
-	/** The key of the group cited by most texts, empty when two groups tie. */
+	/**
+	 * The most cited key of the group cited by most texts; empty when two groups tie, or when the most cited keys of the
+	 * winning group are not all compatible.
+	 */
 	private static Optional<String> elect(List<String> keys) {
 		Map<String, Long> votes = keys.stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
 		Map<String, List<String>> groups = new LinkedHashMap<>();
 		votes.keySet().stream().sorted(Comparator.comparingInt(String::length).thenComparing(Comparator.naturalOrder()))
-				.forEach(key -> groups.keySet().stream().filter(key::startsWith).findFirst().ifPresentOrElse(
+				.forEach(key -> groups.keySet().stream().filter(root -> compatible(root, key)).findFirst().ifPresentOrElse(
 						root -> groups.get(root).add(key), () -> groups.put(key, new ArrayList<>(List.of(key)))));
 		Map<String, Long> groupVotes = groups.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
 				entry -> entry.getValue().stream().mapToLong(votes::get).sum()));
 		long best = groupVotes.values().stream().mapToLong(Long::longValue).max().orElse(0);
 		List<String> winners = groupVotes.keySet().stream().filter(root -> groupVotes.get(root) == best).toList();
-		return winners.size() != 1 ? Optional.empty()
-				: groups.get(winners.getFirst()).stream().max(Comparator.comparingLong((String key) -> votes.get(key))
-						.thenComparing(Comparator.comparingInt(String::length).reversed()));
+		if (winners.size() != 1) {
+			return Optional.empty();
+		}
+		List<String> group = groups.get(winners.getFirst());
+		long top = group.stream().mapToLong(votes::get).max().orElse(0);
+		List<String> mostCited = group.stream().filter(key -> votes.get(key) == top)
+				.sorted(Comparator.comparingInt(String::length)).toList();
+		boolean allCompatible = mostCited.stream()
+				.allMatch(key -> mostCited.stream().allMatch(other -> compatible(key, other)));
+		return allCompatible ? Optional.of(mostCited.getFirst()) : Optional.empty();
 	}
 }

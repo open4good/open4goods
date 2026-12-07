@@ -605,8 +605,10 @@ construction plusieurs SKU. À créer :
   famille. HP, Dell, Lenovo : série + numéro + génération.
 - `ReferenceMatcher.matchFamily` : un enregistrement rattache **tous** les produits de la
   population dont la marque et la clé de famille correspondent (résultat `MATCHED_FAMILY`). Règle
-  stricte : le jeton du registre est un préfixe du code complet du produit, ou l'inverse
-  (`FA608UMI` ne se relie pas à `FA608UP`). Deux enregistrements aux valeurs différentes pour un
+  stricte, `ModelFamilyResolver.compatible` : sur un code, le jeton du registre est un préfixe du
+  code complet du produit, ou l'inverse (`FA608UMI` ne se relie pas à `FA608UP`) ; sur une clé de
+  plusieurs mots, la comparaison se fait mot à mot (`THINKPAD T14` se relie à `THINKPAD T14 GEN 3`,
+  pas à `THINKPAD T14S`). Deux enregistrements aux valeurs différentes pour un
   même produit : pas de valeur, ligne au rapport.
 - La portée "famille" est écrite dans `SourceAttribution`.
 - Population : la verticale `laptop` quand elle existe (GOU-3826), même masquée ; sinon les 20

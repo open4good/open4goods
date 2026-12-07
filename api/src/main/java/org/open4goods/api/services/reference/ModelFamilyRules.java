@@ -16,8 +16,9 @@ import org.open4goods.api.services.reference.ModelFamilyRule.Extractor;
  * normalised texts: upper case, letters and digits, single spaces.
  *
  * <p>A key keeps the most specific code written ({@code FA608UP}, not {@code FA608U}): P0-12 links a registry token to
- * a product when one is a prefix of the other, so {@code FA608UMI} and {@code FA608UP} stay apart. Series keys are
- * series, number and generation ({@code ELITEBOOK 840 G6}). Token shapes: plans 14 (section 11), 16 and 17 of
+ * a product when the keys are {@link ModelFamilyResolver#compatible(String, String) compatible}, a code being a prefix
+ * of the other, so {@code FA608UMI} and {@code FA608UP} stay apart. Series keys are series, number and generation
+ * ({@code ELITEBOOK 840 G6}), compared word by word. Token shapes: plans 14 (section 11), 16 and 17 of
  * {@code docs/datasources/integration}.
  */
 public final class ModelFamilyRules {
@@ -59,16 +60,17 @@ public final class ModelFamilyRules {
 					m -> join(m.group(1), m.group(2), m.group(3)).replace(' ', '-')));
 
 	/**
-	 * Dell: model code of the 2025 range ({@code MC16250}), else series and number without the size nor the {@code E}
-	 * of old Latitudes, which merchants also add to later models ({@code LATITUDE 7310} for "Latitude E7310 2in1"). A
-	 * bare {@code E7440} is a Latitude. Regulatory model: {@code P192G}.
+	 * Dell: model code of the 2025 range ({@code MC16250}), else series and number without the size. The {@code E} of
+	 * old Latitudes stays: {@code LATITUDE E7440} (2014) and {@code LATITUDE 7440} (2023) are two families, so a
+	 * merchant who adds it to a later model ("Latitude E7310 2in1") gives a key that links to nothing rather than to the
+	 * wrong family. A bare {@code E7440} is a Latitude. Regulatory model: {@code P192G}.
 	 */
 	public static final ModelFamilyRule DELL = new ModelFamilyRule("DELL", List.of("DELL"),
 			markers("LATITUDE|PRECISION|VOSTRO|INSPIRON|XPS|ALIENWARE", DELL_CODE), null,
 			List.of(extractor(DELL_CODE, MatchResult::group),
-					extractor("\\b(LATITUDE|PRECISION|VOSTRO|INSPIRON|XPS)(?: 1[0-8])? E?([0-9]{4})\\b",
+					extractor("\\b(LATITUDE|PRECISION|VOSTRO|INSPIRON|XPS)(?: 1[0-8])? (E?[0-9]{4})\\b",
 							m -> join(m.group(1), m.group(2))),
-					extractor("\\bE([4-7][0-9]{3})\\b", m -> join("LATITUDE", m.group(1)))),
+					extractor("\\bE[4-7][0-9]{3}\\b", m -> join("LATITUDE", m.group()))),
 			extractor("\\bP([0-9]{2,3})([A-Z])(?:[0-9]{3})?\\b", m -> "P" + m.group(1) + m.group(2)));
 
 	/**

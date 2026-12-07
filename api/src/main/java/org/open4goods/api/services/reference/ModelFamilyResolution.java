@@ -25,7 +25,7 @@ public record ModelFamilyResolution(Outcome outcome, String brand, String family
 		UNSUPPORTED_BRAND,
 		/** The brand rule found nothing (all-in-one, consumer line without rule, title without model). */
 		NO_FAMILY_TOKEN,
-		/** Texts cite as often families of which none is a prefix of the other. */
+		/** Texts cite as often families that are not {@link ModelFamilyResolver#compatible(String, String) compatible}. */
 		AMBIGUOUS
 	}
 
