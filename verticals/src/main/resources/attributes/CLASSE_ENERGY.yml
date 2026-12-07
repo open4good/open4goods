@@ -21,9 +21,6 @@ filteringType: "TEXT"
 asScore: true
 
 referentials:
-  icecat:
-    - featureId: 2705
-      name: "Energy efficiency class"
   eprel:
     - featureName: "cavities[0].energyClass"
       productGroup: "ovens"
@@ -123,3 +120,16 @@ numericMapping:
   E: 40.0
   F: 25.0
   G: 10.0
+
+# Scale of the verticals that rate the same quantity on another scale, applied by the matrix
+# compilation (ADR 0024). Air conditioners keep the A+++ to D scale of Delegated Regulation (EU)
+# 626/2011: A+++ is their best class, D their worst (GOU-2137).
+numericMappingByVertical:
+  "air-conditioner":
+    "A+++": 100.0
+    "A++": 85.0
+    "A+": 70.0
+    "A": 55.0
+    "B": 40.0
+    "C": 25.0
+    "D": 10.0

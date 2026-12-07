@@ -60,8 +60,6 @@ parsers:
 # SHOULD be set, it will then force this taxonomy for all products in this vertical
 # Source: Google taxonomy-with-ids.fr-FR.txt maps 2549 to Maison et jardin > Appareils électroménagers > Appareils de blanchisserie > Lave-linge.
 googleTaxonomyId: 2549
-# icecat taxonomy id for washing machines — set to -1 (unknown; icecat category "MACHINES A LAVER")
-icecatTaxonomyId: -1
 eprelGroupNames:
   # Source: EPREL fiches for Regulation (EU) 2019/2014 use the washingmachines2019 product-group path.
   - "washingmachines2019"
@@ -755,39 +753,3 @@ subsets:
     description:
       en: "For large families."
       fr: "Pour les grandes familles."
-
-####################################################################################
-# ATTRIBUTES CONFIGURATION
-####################################################################################
-attributesConfig:
-  ###################################################################################################################
-  # ATTRIBUTES MAPPINGS
-  # Those attributes will be availlable for all products if one is found.
-  # The line after configs: will be updated with the attribtes suggestion API, with commented attributes
-  ##################################################################################################################
-  configs:
-    - key: CLASSE_ENERGY
-    - key: INSTALLATION_TYPE
-    - key: WASHING_CAPACITY
-    - key: LOADING_TYPE
-    - key: SPIN_SPEED
-    - key: SPIN_CLASS
-    - key: ENERGY_CONSUMPTION_100_CYCLES
-    - key: ENERGY_EFFICIENCY_INDEX
-    - key: ENERGY_CONSUMPTION_PER_CYCLE
-    - key: WATER_CONSUMPTION
-    - key: NOISE_LEVEL
-    - key: NOISE_CLASS
-    - key: PROGRAM_COUNT
-    - key: REPAIRABILITY_INDEX
-    - key: DURABILITY_INDEX
-    - key: DURABILITY_INDEX_REPAIRABILITY
-    - key: DURABILITY_INDEX_RELIABILITY
-    - key: REPAIRABILITY_OR_DURABILITY_INDEX
-    - key: WARRANTY
-    - key: HEIGHT
-    - key: WIDTH
-    - key: DEPTH
-    - key: WEIGHT
-    - key: POWER_CONSUMPTION_OFF
-    - key: POWER_CONSUMPTION_TYPICAL

@@ -29,9 +29,6 @@ suffix:
 faIcon: "mdi-power-plug-off"
 
 referentials:
-  icecat:
-    - featureId: 2034
-    - featureId: 2036
   eprel:
     - featureName: "powerOffMode"
 

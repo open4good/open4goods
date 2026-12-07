@@ -17,11 +17,6 @@ name:
 filteringType: "TEXT"
 asScore: false
 
-referentials:
-  icecat:
-    - featureId: 248
-      name: "Security features"
-
 synonyms:
   all:
     - "DISPOSITIF DE SECURITE"

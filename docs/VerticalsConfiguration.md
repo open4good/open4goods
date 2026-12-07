@@ -10,9 +10,9 @@ Vertical configurations are split into two primary locations within the `vertica
 
 These files (e.g., `tv.yml`, `refrigerator.yml`) contain the core definition of a vertical:
 
-- **Identity**: ID, taxonomy mappings (Google, Icecat).
+- **Identity**: ID, Google taxonomy mapping (the Icecat category is in the attribute matrix).
 - **UI Configuration**: Images, icons, i18n texts (URLs, titles, meta tags).
-- **Attributes**: Definitions of attributes specific to the vertical, including filters and display options.
+- **Filters**: Which attributes are offered as filters, with their display options.
 - **Nudge Tool**: Configuration for the "Nudge" wizard (questions, subsets).
 - **Categories Matching**: Rules for mapping retailer categories to this vertical.
 
@@ -24,7 +24,23 @@ These files (e.g., `impactscores/tv.yml`) are dedicated to the Impact Score (Eco
 - **Texts**: Localized explanations for _why_ specific criteria are used, the method purpose, available data analysis, and critical reviews.
 - **AI Metadata**: Prompts and raw responses used to generate the configuration (useful for debugging and re-generation).
 
-**Note**: A `_default.yml` exists in both directories to provide fallback values (e.g., default constants or thresholds).
+### 3. Attribute Matrices (`/matrices/*.yml`)
+
+Since ADR 0024 (`docs/adr/0024-governed-attribute-matrices.md`), the attributes of a vertical live in
+`matrices/{id}.yml`, next to the catalogue `attributes/{KEY}.yml`:
+
+- **Matrix**: the attributes of the category, in display order, with for each one its admitted sources by rank
+  (`EPREL`, `ICECAT` with its `icecatFeatureId`, `REGISTRY:{dataset}`, `MERCHANT`...), and for a `governed` matrix
+  its definition, type, unit, plausible `range` or `allowedValues`, uses and source confidence.
+- **Catalogue**: how a key is extracted in every category (names, synonyms, parser, mappings, scoring).
+- **Loading**: `VerticalsConfigService` compiles both into the `AttributesConfig` of the vertical. A vertical YAML
+  that still declares `attributesConfig` or `icecatTaxonomyId`, or a vertical without matrix, stops the startup.
+- **Status**: the 9 verticals migrated by GOU-3833 are `legacy` (former behaviour, sources ending with `ANY`);
+  `laptop` and the next verticals are `governed`. Rules: `verticals/AGENTS.md`, "Attribute matrices".
+- **Migration**: `scripts/migrate/generate_attribute_matrices.py` wrote the legacy matrices from the former
+  `attributesConfig` (one-shot, kept for the record).
+
+**Note**: A `_default.yml` exists in the three directories to provide fallback values (e.g., default constants or thresholds).
 
 ## Hot Loading and Updates
 
@@ -52,6 +68,7 @@ The `VerticalsGenerationController` provides endpoints to generate and update th
 
 **Endpoint**: `GET /api/update/{vertical}` (and sub-resources)
 
-- **Attributes**: Analyzes product data to suggest relevant attributes and filters (`attributesConfig`).
+- **Attributes**: Analyzes product data to suggest relevant attributes and filters, to write in the matrix
+  `matrices/{vertical}.yml` (`GET /verticals/{vertical}/suggestions/attributes`).
 - **Categories**: Updates category matching rules based on product data analysis.
 - **Location**: These updates are written to the main `verticals/{vertical}.yml` file.

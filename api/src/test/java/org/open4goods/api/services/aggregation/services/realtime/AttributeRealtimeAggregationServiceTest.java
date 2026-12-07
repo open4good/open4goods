@@ -36,6 +36,11 @@ import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.MatrixRange;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
+import org.open4goods.model.vertical.matrix.SourceClass;
+import org.open4goods.model.vertical.matrix.SourceKind;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -1455,6 +1460,87 @@ class AttributeRealtimeAggregationServiceTest {
 		service.onProduct(product, verticalConfig);
 
 		assertThat(product.getAttributes().getIndexed().get("INDEX").getValue()).isEqualTo("9");
+	}
+
+	/** ADR 0024: a source class the matrix does not list for the key neither votes nor gives a value. */
+	@Test
+	void onProductRejectsASourceClassTheMatrixDoesNotAdmit() throws Exception {
+		AttributeConfig config = indexAttribute(List.of("eprel"));
+		config.setGovernance(governance(List.of(SourceClass.of(SourceKind.EPREL), SourceClass.of(SourceKind.ICECAT)),
+				null, null));
+		verticalConfig.getAttributesConfig().setConfigs(List.of(config));
+		Product product = productWithAttributesInOrder(
+				new String[] { "A", "5", "shop-a.com" },
+				new String[] { "B", "5", "shop-b.com" },
+				new String[] { "C", "9", "icecat.biz" });
+		Product merchantsOnly = productWithAttributesInOrder(new String[] { "A", "5", "shop-a.com" });
+
+		service.onProduct(product, verticalConfig);
+		service.onProduct(merchantsOnly, verticalConfig);
+
+		IndexedAttribute elected = product.getAttributes().getIndexed().get("INDEX");
+		assertThat(elected.getValue()).isEqualTo("9");
+		assertThat(elected.getSource()).extracting(SourcedAttribute::getDataSourcename).containsExactly("icecat.biz");
+		assertThat(merchantsOnly.getAttributes().getIndexed()).doesNotContainKey("INDEX");
+		assertThat(service.rejectedValuesBySource()).containsEntry("shop-a.com", 2L).containsEntry("shop-b.com", 1L)
+				.doesNotContainKey("icecat.biz");
+	}
+
+	/** ADR 0024: a numeric value outside the range of the matrix is rejected, the other sources still vote. */
+	@Test
+	void onProductRejectsANumericValueOutsideTheRangeOfTheMatrix() throws Exception {
+		AttributeConfig config = indexAttribute(null);
+		config.setFilteringType(AttributeType.NUMERIC);
+		config.setGovernance(governance(List.of(SourceClass.of(SourceKind.MERCHANT)), new MatrixRange(0.5, 6.0), null));
+		verticalConfig.getAttributesConfig().setConfigs(List.of(config));
+		Product product = productWithAttributesInOrder(
+				new String[] { "A", "45", "shop-a.com" },
+				new String[] { "B", "45", "shop-b.com" },
+				new String[] { "C", "2.1", "shop-c.com" });
+
+		service.onProduct(product, verticalConfig);
+
+		assertThat(product.getAttributes().getIndexed().get("INDEX").getValue()).isEqualTo("2.1");
+		assertThat(service.rejectedValuesBySource()).containsOnlyKeys("shop-a.com", "shop-b.com");
+	}
+
+	/** ADR 0024: a value outside the allowedValues of an ENUM is rejected; alone, the attribute stays absent. */
+	@Test
+	void onProductRejectsAValueOutsideTheAllowedValuesOfTheMatrix() throws Exception {
+		AttributeConfig config = indexAttribute(null);
+		config.setGovernance(governance(List.of(SourceClass.of(SourceKind.MERCHANT)), null, Set.of("IPS", "OLED")));
+		verticalConfig.getAttributesConfig().setConfigs(List.of(config));
+		Product allowed = productWithAttributesInOrder(new String[] { "A", "oled", "shop-a.com" },
+				new String[] { "B", "PLASMA", "shop-b.com" });
+		Product outside = productWithAttributesInOrder(new String[] { "A", "PLASMA", "shop-a.com" });
+
+		service.onProduct(allowed, verticalConfig);
+		service.onProduct(outside, verticalConfig);
+
+		assertThat(allowed.getAttributes().getIndexed().get("INDEX").getValue()).isEqualToIgnoringCase("OLED");
+		assertThat(outside.getAttributes().getIndexed()).doesNotContainKey("INDEX");
+	}
+
+	/** ADR 0024: the legacy matrices end with ANY and declare no admitted values: the aggregation is unchanged. */
+	@Test
+	void onProductRejectsNothingWithTheLegacyMatrices() throws Exception {
+		VerticalConfig tv = realVerticals.getConfigById("tv");
+		assertThat(tv.getAttributesConfig().getAttributeConfigByKey("WEIGHT").getGovernance().status())
+				.isEqualTo(MatrixStatus.LEGACY);
+		Product product = productWithAttributesInOrder(
+				new String[] { "POIDS", "12 kg", "shop-a.com" },
+				new String[] { "WEIGHT", "12000 g", "icecat.biz" },
+				new String[] { "COULEUR", "Noir", "rakuten.com" });
+
+		service.onProduct(product, tv);
+
+		assertThat(product.getAttributes().getIndexed()).containsKeys("WEIGHT", "COLOR");
+		assertThat(service.rejectedValuesBySource()).isEmpty();
+	}
+
+	private static AttributeGovernance governance(List<SourceClass> sources, MatrixRange range,
+			Set<String> allowedValues) {
+		return new AttributeGovernance(MatrixStatus.GOVERNED, sources, null, range, allowedValues, List.of(), null);
 	}
 
 	private static AttributeConfig indexAttribute(List<String> preferredSources) {

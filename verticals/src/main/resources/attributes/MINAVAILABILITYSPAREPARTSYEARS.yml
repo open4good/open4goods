@@ -2,11 +2,6 @@
 # MINAVAILABILITYSPAREPARTSYEARS
 ##################################
 key: "MINAVAILABILITYSPAREPARTSYEARS"
-preferredSources:
-  - "fr-indice-durabilite"
-  - "fr-indice-reparabilite"
-  - "eprel"
-  - "icecat.biz"
 userBetterIs: "GREATER"
 impactBetterIs: "GREATER"
 referentials:

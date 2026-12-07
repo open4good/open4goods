@@ -30,8 +30,6 @@ averageHoursPerDay: 24.0
 # node, so /categories lists the vertical.
 googleTaxonomyId: 4539
 
-icecatTaxonomyId: -1
-
 eprelGroupNames:
   - refrigeratingappliances2019
 
@@ -160,17 +158,6 @@ aggregationConfiguration:
   "attributes.indexed.NOISE_LEVEL":
     interval: 1
     buckets: 15
-
-attributesConfig:
-  configs:
-    - key: "CLASSE_ENERGY"
-    - key: "ENERGY_CONSUMPTION_ANNUAL"
-    - key: "WINE_STORAGE"
-    - key: "TOTAL_VOLUME"
-    - key: "NOISE_LEVEL"
-    - key: "NOISE_CLASS"
-    - key: "CLIMATE_CLASS"
-    - key: "INSTALLATION_TYPE"
 
 # Merchant categories measured on 24/11/2026 (mesure-purete, GOU-2630), not classified: accessory categories left out.
 # The categories under the first 100 of the measure (219 products) are not listed: to add after the first batch.

@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -44,12 +45,15 @@ import org.open4goods.model.util.ProductModelCandidateHelper;
 import org.open4goods.model.util.ProductModelCandidateHelper.ModelCandidateSource;
 import org.open4goods.model.util.ProductModelCandidateHelper.TitleModelExtraction;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.SourceClass;
 import org.open4goods.model.vertical.AttributeParser;
 import org.open4goods.model.vertical.AttributeTitleExtractionConfig;
 import org.open4goods.model.vertical.AttributeTitleExtractionConfig.TitleValueSelection;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalConfig.NumericBoundsConfig;
+import org.open4goods.verticals.SourceClassResolver;
 import org.slf4j.Logger;
 
 /**
@@ -143,6 +147,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 	private final BrandService brandService;
 	private final IcecatFeatureResolver featureResolver;
+
+	/** Source values rejected by the matrix of their vertical (ADR 0024), by datasource name. */
+	private final Map<String, LongAdder> rejectedValuesBySource = new ConcurrentHashMap<>();
 
 	/**
 	 * Builds the realtime attribute aggregation service.
@@ -249,7 +256,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		for (RawCandidate candidate : withCombinedFlags(data.getAttributes().getAll().values(), attributesConfig)) {
 
 			AttributeConfig attrConfig = candidate.config();
-			ProductAttribute attr = withoutExcludedSources(candidate.attr(), attrConfig);
+			ProductAttribute attr = withoutRejectedSources(
+					withoutExcludedSources(candidate.attr(), attrConfig), attrConfig, vConf, data.getId());
 
 			// We have a "raw" attribute that matches an aggregationconfig
 			if (attrConfig != null && attr != null) {
@@ -436,6 +444,80 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		filtered.setIcecatTaxonomyIds(attr.getIcecatTaxonomyIds());
 		filtered.setValue(filtered.bestValue(attrConf.getPreferredSources()));
 		return filtered;
+	}
+
+	/**
+	 * Leaves out the sources the matrix of the vertical does not admit for the attribute (ADR 0024): a source whose
+	 * class is not listed in its {@code sources}, or whose parsed value lies outside {@code range} or
+	 * {@code allowedValues}. Each rejection is logged and counted by datasource ({@link #rejectedValuesBySource()}).
+	 * A {@code legacy} matrix admits every source ({@code ANY}) and declares no admitted values: nothing is rejected.
+	 * Like {@link #withoutExcludedSources(ProductAttribute, AttributeConfig)}, the raw attribute is not modified.
+	 *
+	 * @param attr      raw attribute, or flags combined into one, possibly {@code null}
+	 * @param attrConf  configuration it resolves to, possibly {@code null}
+	 * @param vConf     vertical configuration, for the parser
+	 * @param productId GTIN, for the log
+	 * @return {@code attr} itself when every source is admitted, the copy without the rejected sources, or
+	 *         {@code null} when every source is rejected
+	 */
+	ProductAttribute withoutRejectedSources(ProductAttribute attr, AttributeConfig attrConf, VerticalConfig vConf,
+			Long productId) {
+		AttributeGovernance governance = attrConf == null ? null : attrConf.getGovernance();
+		if (attr == null || governance == null) {
+			return attr;
+		}
+		boolean checksValues = governance.range() != null || !governance.allowedValues().isEmpty();
+		Set<SourcedAttribute> kept = new LinkedHashSet<>();
+		for (SourcedAttribute source : attr.getSource()) {
+			SourceClass sourceClass = SourceClassResolver.resolve(source.getDataSourcename());
+			String rejection = governance.admits(sourceClass) ? null : "source class " + sourceClass + " not admitted";
+			if (rejection == null && checksValues) {
+				rejection = valueRejection(source, attr, attrConf, vConf, governance);
+			}
+			if (rejection == null) {
+				kept.add(source);
+			} else {
+				rejectedValuesBySource.computeIfAbsent(String.valueOf(source.getDataSourcename()),
+						ignored -> new LongAdder()).increment();
+				dedicatedLogger.info("Rejected {} value {} of {} for {} in {}: {}", attrConf.getKey(), source.getValue(),
+						source.getDataSourcename(), productId, vConf == null ? null : vConf.getId(), rejection);
+			}
+		}
+		if (kept.size() == attr.getSource().size()) {
+			return attr;
+		}
+		if (kept.isEmpty()) {
+			return null;
+		}
+		ProductAttribute filtered = new ProductAttribute();
+		filtered.setName(attr.getName());
+		filtered.setSource(kept);
+		filtered.setIcecatTaxonomyIds(attr.getIcecatTaxonomyIds());
+		filtered.setValue(filtered.bestValue(attrConf.getPreferredSources()));
+		return filtered;
+	}
+
+	/**
+	 * @return why the parsed value of a source is not admitted, or {@code null}; a value the parser rejects is left
+	 *         to the aggregation, which already leaves it out
+	 */
+	private String valueRejection(SourcedAttribute source, ProductAttribute attr, AttributeConfig attrConf,
+			VerticalConfig vConf, AttributeGovernance governance) {
+		try {
+			String name = source.getName() != null ? source.getName() : attr.getName();
+			return governance.rejectionOf(parseValue(source.getValue(), name, attrConf, vConf));
+		} catch (ValidationException | RuntimeException e) {
+			return null;
+		}
+	}
+
+	/**
+	 * @return the number of source values rejected by the matrices since the start, by datasource name
+	 */
+	public Map<String, Long> rejectedValuesBySource() {
+		Map<String, Long> counts = new TreeMap<>();
+		rejectedValuesBySource.forEach((datasource, count) -> counts.put(datasource, count.sum()));
+		return counts;
 	}
 
 	/** A raw attribute, or flags combined into one, with the configuration it resolves to ({@code null} for none). */

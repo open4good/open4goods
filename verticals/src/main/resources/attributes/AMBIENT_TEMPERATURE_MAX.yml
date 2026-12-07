@@ -20,11 +20,6 @@ suffix:
 filteringType: "NUMERIC"
 asScore: false
 
-referentials:
-  icecat:
-    - featureId: 18074
-      name: "Ambient temperature (max)"
-
 synonyms:
   all:
     - "MAXAMBIENTTEMP"

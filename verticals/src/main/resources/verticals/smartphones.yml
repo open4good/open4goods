@@ -33,10 +33,6 @@ verticalImage: https://nudger.fr/images/verticals/smartphones.png
 # (no separate Smartphones leaf in FR taxonomy as of 2024-07).
 googleTaxonomyId: 267
 
-# Unknown — do not guess. Refine via /icecat/categories/search once the
-# Icecat index is loaded locally.
-icecatTaxonomyId: -1
-
 # EU EPREL: smartphones+tablets are covered by Reg. (EU) 2023/1669 since 2025-06-20.
 # Source: docs/eprel_codes.md (SMARTPHONE_TABLET_2023_1669).
 eprelGroupNames:
@@ -607,34 +603,6 @@ commonAttributes:
   - WIDTH
   - HEIGHT
   - DEPTH
-
-attributesConfig:
-  configs:
-    - key: COLOR
-    - key: TYPE_DE_PRODUIT
-    - key: STORAGE_CAPACITY
-    - key: SIM_SLOTS
-    - key: OPERATING_SYSTEM
-    - key: MOBILE_NETWORK_GENERATION
-    - key: WARRANTY
-    - key: RAM_CAPACITY
-    - key: DIAGONALE_POUCES
-    - key: FREQUENCY_RATE
-    - key: REPAIRABILITY_INDEX
-    - key: CLASSE_ENERGY
-    - key: EU_REPAIRABILITY_CLASS
-    - key: EU_REPAIRABILITY_INDEX
-    - key: FREE_FALL_RELIABILITY_CLASS
-    - key: BATTERY_ENDURANCE_CYCLES
-    - key: BATTERY_ENDURANCE_PER_CYCLE
-    - key: IP_RATING
-    - key: BATTERY_USER_REPLACEABLE
-    - key: MINAVAILABILITYSOFTWAREUPDATESYEARS
-    - key: WEIGHT
-    - key: WIDTH
-    - key: HEIGHT
-    - key: DEPTH
-    - key: DATA_QUALITY
 
 # On top of the _default.yml tokens. Power banks filed under Darty "TELEPHONE MOBILE" (GOU-2317).
 # No CHARGEUR: merchants file real phones sold without charger under charger categories.

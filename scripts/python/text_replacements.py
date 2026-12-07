@@ -56,6 +56,9 @@ EXCLUDED_FILES = {
 EXCLUDED_PATHS = {
     Path("frontend/app/public/reports"),
     Path("frontend/tests/ci/fixtures"),
+    # Compiled attribute configurations before the ADR 0024 migration, compared value for value with the synonyms of
+    # the catalogue by AttributeMatrixEquivalenceTest (GOU-3833).
+    Path("verticals/src/test/resources/matrix-equivalence"),
 }
 
 TEXT_SUFFIXES = {".json", ".md"}

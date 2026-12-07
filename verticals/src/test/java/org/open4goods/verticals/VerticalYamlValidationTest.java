@@ -7,7 +7,9 @@ import static org.assertj.core.api.Assertions.within;
 
 import java.lang.reflect.Field;
 import java.io.IOException;
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.ArrayList;
@@ -29,6 +31,13 @@ import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.matrix.AttributeMatrix;
+import org.open4goods.model.vertical.matrix.AttributeUse;
+import org.open4goods.model.vertical.matrix.MatrixAttribute;
+import org.open4goods.model.vertical.matrix.MatrixSource;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
+import org.open4goods.model.vertical.matrix.MatrixValueType;
+import org.open4goods.model.vertical.matrix.SourceConfidence;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationParams;
@@ -196,6 +205,126 @@ class VerticalYamlValidationTest {
         } finally {
             setAttributeCatalog(originalCatalog);
         }
+    }
+
+    @Test
+    void everyMatrixFollowsTheRulesOfItsStatus() throws Exception {
+        // ADR 0024, section 4: the 9 migrated verticals are legacy, laptop and the next ones governed
+        Resource[] matrices = new PathMatchingResourcePatternResolver().getResources("classpath:/matrices/*.yml");
+        assertThat(matrices).isNotEmpty();
+        Set<String> catalogKeys = snapshotAttributeCatalog().keySet();
+        for (Resource resource : matrices) {
+            String id = resource.getFilename().replace(".yml", "");
+            try (InputStream inputStream = resource.getInputStream()) {
+                AttributeMatrix matrix = new SerialisationService().getYamlMapper().readValue(inputStream,
+                        AttributeMatrix.class);
+                assertThat(AttributeMatrixRules.violations(matrix, id, catalogKeys)).as("matrices/%s.yml", id)
+                        .isEmpty();
+            }
+        }
+        assertThat(verticalsConfigService.getConfigsWithoutDefault()).extracting(VerticalConfig::getId)
+            .allSatisfy(id -> assertThat(new PathMatchingResourcePatternResolver()
+                .getResource("classpath:/matrices/" + id + ".yml").exists()).as("matrix of %s", id).isTrue());
+    }
+
+    @Test
+    void aCompleteGovernedMatrixIsAccepted() {
+        assertThat(AttributeMatrixRules.violations(governedMatrix(), "laptop", Set.of("WEIGHT"))).isEmpty();
+    }
+
+    @Test
+    void aGovernedMatrixRequiresTheRulesOfSectionFour() {
+        assertGovernedRefused(attribute -> attribute.setDefinition(null), "WEIGHT: no definition");
+        assertGovernedRefused(attribute -> attribute.setType(null), "WEIGHT: no type");
+        assertGovernedRefused(attribute -> attribute.setUnit(" "), "WEIGHT: NUMERIC without unit");
+        assertGovernedRefused(attribute -> attribute.setUses(List.of()), "WEIGHT: no uses");
+        assertGovernedRefused(attribute -> attribute.setScoreMinConfidence(null),
+                "WEIGHT: SCORE use without scoreMinConfidence");
+        assertGovernedRefused(attribute -> attribute.getSources().get(0).setConfidence(null),
+                "WEIGHT: source ICECAT without confidence");
+        assertGovernedRefused(attribute -> attribute.getSources().get(0).setEvidence(null),
+                "WEIGHT: HIGH confidence of ICECAT without evidence");
+        assertGovernedRefused(attribute -> attribute.getSources().get(1).setConfidence(SourceConfidence.VERIFIED),
+                "WEIGHT: VERIFIED confidence on MERCHANT, which is not an official registry");
+        assertGovernedRefused(attribute -> attribute.getSources().add(source("ANY", null)),
+                "WEIGHT: ANY is only admitted in a legacy matrix");
+        assertGovernedRefused(attribute -> attribute.getSources().get(1).setIcecatFeatureId(94),
+                "WEIGHT: icecatFeatureId on a MERCHANT source");
+        assertGovernedRefused(attribute -> attribute.getSources().add(source("REGISTRY:fr-poids", SourceConfidence.LOW)),
+                "WEIGHT: unknown reference dataset REGISTRY:fr-poids");
+        assertGovernedRefused(attribute -> attribute.setKey("POIDS"),
+                "POIDS: missing attribute definition in attributes/*.yml");
+    }
+
+    @Test
+    void aLegacyMatrixEndsWithAny() {
+        AttributeMatrix matrix = governedMatrix();
+        matrix.setStatus(MatrixStatus.LEGACY);
+        assertThat(AttributeMatrixRules.violations(matrix, "laptop", Set.of("WEIGHT")))
+            .containsExactly("WEIGHT: the sources of a legacy matrix end with ANY");
+        matrix.getAttributes().get(0).getSources().add(0, source("ANY", null));
+        assertThat(AttributeMatrixRules.violations(matrix, "laptop", Set.of("WEIGHT")))
+            .contains("WEIGHT: ANY must be the last source");
+    }
+
+    @Test
+    void aVerticalYamlStillDeclaringAttributesConfigIsRefused() throws Exception {
+        for (String retired : List.of("attributesConfig:\n  configs:\n    - key: \"WEIGHT\"\n", "icecatTaxonomyId: 151\n")) {
+            String yaml = "id: \"tv\"\n" + retired;
+            try (InputStream inputStream = new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8))) {
+                assertThatThrownBy(() -> verticalsConfigService.getConfig(inputStream,
+                        verticalsConfigService.getDefaultConfig()))
+                    .isInstanceOf(AttributeMatrixException.class)
+                    .hasMessageContaining("matrices/<id>.yml");
+            }
+        }
+    }
+
+    @Test
+    void aVerticalWithoutMatrixIsRefused() throws Exception {
+        try (InputStream inputStream = new ByteArrayInputStream("id: \"no-matrix\"\n".getBytes(StandardCharsets.UTF_8))) {
+            assertThatThrownBy(() -> verticalsConfigService.getConfig(inputStream, verticalsConfigService.getDefaultConfig()))
+                .isInstanceOf(AttributeMatrixException.class)
+                .hasMessageContaining("No attribute matrix matrices/no-matrix.yml");
+        }
+    }
+
+    private static void assertGovernedRefused(Consumer<MatrixAttribute> breaker, String expected) {
+        AttributeMatrix matrix = governedMatrix();
+        breaker.accept(matrix.getAttributes().get(0));
+        assertThat(AttributeMatrixRules.violations(matrix, "laptop", Set.of("WEIGHT")))
+            .anySatisfy(violation -> assertThat(violation).startsWith(expected));
+    }
+
+    /** The WEIGHT entry of the laptop draft matrix (GOU-3826), with a HIGH Icecat source for the evidence rule. */
+    private static AttributeMatrix governedMatrix() {
+        MatrixAttribute weight = new MatrixAttribute();
+        weight.setKey("WEIGHT");
+        org.open4goods.model.Localisable<String, String> definition = new org.open4goods.model.Localisable<>();
+        definition.put("fr", "Masse de l'ordinateur seul, batterie incluse, sans chargeur ni accessoire.");
+        weight.setDefinition(definition);
+        weight.setType(MatrixValueType.NUMERIC);
+        weight.setUnit("kg");
+        weight.setUses(new ArrayList<>(List.of(AttributeUse.DISPLAY, AttributeUse.FILTER, AttributeUse.SCORE)));
+        weight.setScoreMinConfidence(SourceConfidence.HIGH);
+        MatrixSource icecat = source("ICECAT", SourceConfidence.HIGH);
+        icecat.setIcecatFeatureId(94);
+        icecat.setEvidence("justesse-icecat: 11/11");
+        weight.setSources(new ArrayList<>(List.of(icecat, source("MERCHANT", SourceConfidence.MEDIUM))));
+        AttributeMatrix matrix = new AttributeMatrix();
+        matrix.setVertical("laptop");
+        matrix.setMatrixVersion(1);
+        matrix.setStatus(MatrixStatus.GOVERNED);
+        matrix.setIcecatCategoryId(151);
+        matrix.setAttributes(new ArrayList<>(List.of(weight)));
+        return matrix;
+    }
+
+    private static MatrixSource source(String sourceClass, SourceConfidence confidence) {
+        MatrixSource source = new MatrixSource();
+        source.setSource(sourceClass);
+        source.setConfidence(confidence);
+        return source;
     }
 
     @Test

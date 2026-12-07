@@ -21,9 +21,6 @@ filteringType: "NUMERIC"
 asScore: false
 
 referentials:
-  icecat:
-    - featureId: 2599
-      name: "Cooling capacity"
   eprel:
     - featureName: "coolingCharacteristics.ratedCapacity"
       productGroup: "air-conditioners"

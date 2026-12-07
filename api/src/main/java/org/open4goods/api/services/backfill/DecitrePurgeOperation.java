@@ -27,7 +27,7 @@ public class DecitrePurgeOperation implements BackfillOperation {
 	public static final String NAME = "decitre-purge";
 
 	/**
-	 * The keys excluded at ingestion by GOU-2264 ({@code attributesConfig.exclusions} of {@code _default.yml}): the
+	 * The keys excluded at ingestion by GOU-2264 ({@code exclusions} of {@code matrices/_default.yml}): the
 	 * three Decitre classifications, the raw {@code ATTRIBUTS} blob that copies them, and the two keys whose value is
 	 * Decitre.
 	 */

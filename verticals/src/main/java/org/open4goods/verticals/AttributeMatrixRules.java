@@ -1,0 +1,171 @@
+package org.open4goods.verticals;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.open4goods.model.vertical.matrix.AttributeMatrix;
+import org.open4goods.model.vertical.matrix.AttributeUse;
+import org.open4goods.model.vertical.matrix.MatrixAttribute;
+import org.open4goods.model.vertical.matrix.MatrixSource;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
+import org.open4goods.model.vertical.matrix.MatrixValueType;
+import org.open4goods.model.vertical.matrix.SourceClass;
+import org.open4goods.model.vertical.matrix.SourceConfidence;
+import org.open4goods.model.vertical.matrix.SourceKind;
+
+/**
+ * Rules of an attribute matrix (ADR 0024). The loader refuses a matrix that breaks one of them, and
+ * {@code VerticalYamlValidationTest} checks every matrix of the repository against them.
+ */
+public final class AttributeMatrixRules {
+
+	private AttributeMatrixRules() {
+	}
+
+	/**
+	 * Every rule, for the status of the matrix.
+	 *
+	 * @param matrix      the matrix read from {@code matrices/<id>.yml}
+	 * @param expectedId  id of the vertical, from the file name
+	 * @param catalogKeys keys of {@code attributes/*.yml}
+	 * @return the violations, empty when the matrix is valid
+	 */
+	public static List<String> violations(AttributeMatrix matrix, String expectedId, Set<String> catalogKeys) {
+		List<String> violations = new ArrayList<>(structureViolations(matrix, expectedId, catalogKeys));
+		if (matrix.getStatus() == MatrixStatus.GOVERNED) {
+			violations.addAll(governedViolations(matrix));
+		}
+		return violations;
+	}
+
+	/**
+	 * Rules of every matrix: header, catalogue keys, readable sources, {@code ANY} last and in a {@code legacy}
+	 * matrix only, Icecat features on {@code ICECAT} sources only.
+	 */
+	static List<String> structureViolations(AttributeMatrix matrix, String expectedId, Set<String> catalogKeys) {
+		List<String> violations = new ArrayList<>();
+		if (!expectedId.equals(matrix.getVertical())) {
+			violations.add("vertical '" + matrix.getVertical() + "' differs from the file name '" + expectedId + "'");
+		}
+		if (matrix.getMatrixVersion() == null || matrix.getMatrixVersion() < 1) {
+			violations.add("matrixVersion must be an integer from 1");
+		}
+		if (matrix.getStatus() == null) {
+			violations.add("status must be governed or legacy");
+		}
+		Set<String> keys = new HashSet<>();
+		for (MatrixAttribute attribute : matrix.getAttributes()) {
+			String key = attribute.getKey();
+			if (key == null || key.isBlank()) {
+				violations.add("an attribute has no key");
+				continue;
+			}
+			if (!keys.add(key)) {
+				violations.add(key + ": listed twice");
+			}
+			if (!catalogKeys.contains(key)) {
+				violations.add(key + ": missing attribute definition in attributes/*.yml");
+			}
+			if (attribute.getRange() != null && attribute.getRange().min() != null && attribute.getRange().max() != null
+					&& attribute.getRange().min() > attribute.getRange().max()) {
+				violations.add(key + ": range min is above max");
+			}
+			violations.addAll(sourceViolations(key, attribute.getSources(), matrix.getStatus()));
+		}
+		return violations;
+	}
+
+	private static List<String> sourceViolations(String key, List<MatrixSource> sources, MatrixStatus status) {
+		List<String> violations = new ArrayList<>();
+		if (sources.isEmpty()) {
+			violations.add(key + ": no source");
+		}
+		for (int i = 0; i < sources.size(); i++) {
+			MatrixSource source = sources.get(i);
+			SourceClass sourceClass;
+			try {
+				sourceClass = source.sourceClass();
+			} catch (IllegalArgumentException e) {
+				violations.add(key + ": " + e.getMessage());
+				continue;
+			}
+			if (sourceClass.kind() == SourceKind.ANY) {
+				if (status != MatrixStatus.LEGACY) {
+					violations.add(key + ": ANY is only admitted in a legacy matrix");
+				}
+				if (i != sources.size() - 1) {
+					violations.add(key + ": ANY must be the last source");
+				}
+			}
+			if (sourceClass.kind() == SourceKind.REGISTRY
+					&& !SourceClassResolver.REGISTRY_DATASETS.contains(sourceClass.name())) {
+				violations.add(key + ": unknown reference dataset " + sourceClass + " (known: "
+						+ SourceClassResolver.REGISTRY_DATASETS + ")");
+			}
+			if (source.getIcecatFeatureId() != null && sourceClass.kind() != SourceKind.ICECAT) {
+				violations.add(key + ": icecatFeatureId on a " + sourceClass + " source");
+			}
+		}
+		if (status == MatrixStatus.LEGACY && !sources.isEmpty()
+				&& !"ANY".equalsIgnoreCase(String.valueOf(sources.get(sources.size() - 1).getSource()).trim())) {
+			violations.add(key + ": the sources of a legacy matrix end with ANY");
+		}
+		return violations;
+	}
+
+	/**
+	 * Rules of a {@code governed} matrix (ADR 0024, section 4): a definition, a type, a unit when numeric, the uses,
+	 * explicit sources each with a confidence, and {@code scoreMinConfidence} for a score use. A {@code HIGH}
+	 * confidence cites its measurement in {@code evidence}; {@code VERIFIED} is for an official registry only.
+	 *
+	 * @param matrix a matrix
+	 * @return the violations
+	 */
+	public static List<String> governedViolations(AttributeMatrix matrix) {
+		List<String> violations = new ArrayList<>();
+		for (MatrixAttribute attribute : matrix.getAttributes()) {
+			String key = attribute.getKey();
+			if (attribute.getDefinition().values().stream().allMatch(value -> value == null || value.isBlank())) {
+				violations.add(key + ": no definition");
+			}
+			if (attribute.getType() == null) {
+				violations.add(key + ": no type");
+			}
+			if (attribute.getType() == MatrixValueType.NUMERIC
+					&& (attribute.getUnit() == null || attribute.getUnit().isBlank())) {
+				violations.add(key + ": NUMERIC without unit");
+			}
+			if (attribute.getUses().isEmpty()) {
+				violations.add(key + ": no uses");
+			}
+			if (attribute.getUses().contains(AttributeUse.SCORE) && attribute.getScoreMinConfidence() == null) {
+				violations.add(key + ": SCORE use without scoreMinConfidence");
+			}
+			for (MatrixSource source : attribute.getSources()) {
+				if (source.getConfidence() == null) {
+					violations.add(key + ": source " + source.getSource() + " without confidence");
+				}
+				if (source.getConfidence() == SourceConfidence.HIGH
+						&& (source.getEvidence() == null || source.getEvidence().isBlank())) {
+					violations.add(key + ": HIGH confidence of " + source.getSource() + " without evidence");
+				}
+				if (source.getConfidence() == SourceConfidence.VERIFIED && !isOfficialRegistry(source)) {
+					violations.add(key + ": VERIFIED confidence on " + source.getSource()
+							+ ", which is not an official registry");
+				}
+			}
+		}
+		return violations;
+	}
+
+	private static boolean isOfficialRegistry(MatrixSource source) {
+		try {
+			SourceKind kind = source.sourceClass().kind();
+			return kind == SourceKind.REGISTRY || kind == SourceKind.EPREL;
+		} catch (IllegalArgumentException e) {
+			return false;
+		}
+	}
+}

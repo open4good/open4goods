@@ -20,9 +20,6 @@ filteringType: "TEXT"
 asScore: true
 
 referentials:
-  icecat:
-    - featureId: 42856
-      name: "Energy efficiency class (SDR)"
   eprel:
     - featureName: "energyClassSDR"
       productGroup: "televisions"

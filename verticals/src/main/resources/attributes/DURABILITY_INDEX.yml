@@ -4,8 +4,8 @@
 # Replaced the repairability index on 2025-01-08 for televisions and on
 # 2025-04-08 for washing machines.
 # Reads the merchant values only ("7,2/10", "7.2", "7,2 sur 10"). The official
-# values (data.gouv.fr, plan 01) must win over the merchant ones: they depend on
-# preferredSources per attribute (README P0-3).
+# values (data.gouv.fr, plan 01) must win over the merchant ones: the matrices rank
+# REGISTRY:fr-indice-durabilite first (ADR 0024).
 # Not weighted by any matrix itself: the V2 matrices of tv and washing-machine
 # read it through REPAIRABILITY_OR_DURABILITY_INDEX, before REPAIRABILITY_INDEX
 # (CTO decision, GOU-2041).
@@ -13,8 +13,6 @@
 # ============================================================================
 
 key: "DURABILITY_INDEX"
-preferredSources:
-  - "fr-indice-durabilite"
 userBetterIs: "GREATER"
 impactBetterIs: "GREATER"
 faIcon: "mdi-shield-check"

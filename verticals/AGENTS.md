@@ -14,6 +14,9 @@ This module is part of the open4goods multi-module Maven project.
 ## Directory structure
 
 - `src/main/resources/verticals` - vertical definitions
+- `src/main/resources/matrices/{vertical-id}.yml` - attribute matrix of each vertical (ADR 0024), `_default.yml` for
+  the products without vertical
+- `src/main/resources/attributes/{KEY}.yml` - attribute catalogue: extraction mechanics shared by every vertical
 - `src/main/resources/eprel-model-aliases/{vertical-id}/*.yml` - brand tables mapping commercial names and part
   numbers to the model registered in EPREL (for example Apple iPhone numbers), loaded into
   `VerticalConfig.eprelModelAliases`
@@ -22,6 +25,38 @@ This module is part of the open4goods multi-module Maven project.
 ## Purpose
 
 The `verticals` module stores YAML configuration describing product verticals.
+
+## Attribute matrices (ADR 0024)
+
+- The attributes of a vertical are listed in `matrices/{vertical-id}.yml`, never in the vertical YAML: the loader
+  refuses an `attributesConfig` or an `icecatTaxonomyId` there, and a vertical without matrix, and the application
+  does not start. `icecatCategoryId` of the matrix gives the Icecat category of the vertical.
+- `VerticalsConfigService` compiles matrix + catalogue into the `AttributesConfig` of the vertical: each entry is a
+  copy of `attributes/{KEY}.yml`, with `preferredSources` and `referentials.icecat` taken from the `sources` of the
+  matrix. A matrix entry never overrides a catalogue field: a category that needs another quantity gets another key.
+  A vertical that rates the same quantity on another scale gets its `numericMapping` from
+  `numericMappingByVertical.{vertical-id}` of the catalogue entry (air-conditioner `CLASSE_ENERGY`, A+++ to D).
+- The catalogue keeps names, synonyms, parser, mappings, scoring and comparison rules. `preferredSources` and
+  `referentials.icecat` are refused there; EPREL, ETIM and Wikidata referentials stay.
+- `featuredValues` and `exclusions` of `matrices/_default.yml` apply to every vertical, before those of its matrix.
+  The attributes of `_default.yml` do not: each matrix lists all its attributes.
+- `sources` are ranked, first wins a conflict. Source classes: `REGISTRY:{dataset}` (`fr-indice-reparabilite`,
+  `fr-indice-durabilite`), `EPREL` (`eprel`), `ICECAT` (`icecat.biz`, one entry per `icecatFeatureId`), `WIKIDATA`
+  (`wikidata.org`), `TITLE_RULES` (`offerNames`), `COMPUTED` (`CATEGORY`, `valueDerivation`), `MERCHANT` (any other
+  datasource), `TITLE_AI`, `MANUFACTURER`, and `ANY` (legacy only, last). `SourceClassResolver` maps a datasource
+  name to its class. Only the classes of one datasource are ranked; the sources after the first `MERCHANT`,
+  `TITLE_AI` or `MANUFACTURER` are admitted without rank.
+- The aggregation rejects a source whose class is not listed for the key, and a value outside `range` (NUMERIC) or
+  `allowedValues` (ENUM). Each rejection is logged and counted by datasource
+  (`AttributeRealtimeAggregationService.rejectedValuesBySource`).
+- `status: legacy` (the 9 verticals migrated by GOU-3833): sources in the former order (`preferredSources`, else
+  `EPREL` then `ICECAT`), then `ANY`; no definition, no admitted values. The behaviour is the former one,
+  `AttributeMatrixEquivalenceTest` compares it with the snapshot taken before the migration.
+- `status: governed` (`laptop` and every new vertical): each attribute has a definition, a type, a unit when NUMERIC,
+  its `uses`, explicit sources each with a `confidence` (`HIGH` with its `evidence`, `VERIFIED` for `REGISTRY` or
+  `EPREL` only) and `scoreMinConfidence` when `uses` has `SCORE`. `AttributeMatrixRules` checks it at load and in
+  `VerticalYamlValidationTest`. Moving a legacy matrix to governed is its own PR.
+- Increment `matrixVersion` on every change of a matrix.
 
 ## Numeric criteria of subsets and sub-categories
 
@@ -72,10 +107,11 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   titles found in at least `minTitles` distinct titles (GOU-3349). `excludedPatterns` remove a text before the
   other patterns are tried. No signal, no value: the opposite value is never deduced. Rules: `api/AGENTS.md`.
   `OVEN_STEAM_COOKING` uses it; steam is no longer an `OVEN_ENERGY_TYPE` token.
-- `preferredSources` in `attributes/{KEY}.yml` only ranks datasources: a source not listed still wins when it is
-  alone. To refuse a datasource for an attribute, list it in `excludedSources` (GOU-3830): its contributions
-  neither vote nor give a value, and the attribute stays absent when it is the only contributor.
-  `REPAIRABILITY_INDEX` excludes `icecat.biz` (wrong on 14 laptops out of 26 against the FR registry).
+- The ranked `sources` of a matrix only rank datasources in a legacy matrix: `ANY` still lets a source not listed
+  win when it is alone. To refuse a datasource for an attribute in every vertical, list it in `excludedSources` of
+  `attributes/{KEY}.yml` (GOU-3830): its contributions neither vote nor give a value, and the attribute stays absent
+  when it is the only contributor. `REPAIRABILITY_INDEX` excludes `icecat.biz` (wrong on 14 laptops out of 26
+  against the FR registry). A governed matrix refuses a source by not listing its class.
 
 ## Text values: mappings and tokenMatch
 

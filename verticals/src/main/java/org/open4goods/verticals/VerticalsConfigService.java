@@ -13,34 +13,31 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
-import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.model.product.ProductNature;
-import org.open4goods.model.vertical.AttributeComparisonRule;
 
 import org.open4goods.model.vertical.AttributeConfig;
-import org.open4goods.model.vertical.AttributeParserConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.NudgeToolConfig;
 import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.NudgeToolSubsetGroup;
-import org.open4goods.model.vertical.Order;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalSubCategory;
 import org.open4goods.model.vertical.VerticalSubset;
+import org.open4goods.model.vertical.matrix.AttributeMatrix;
 import org.open4goods.services.serialisation.exception.SerialisationException;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.slf4j.Logger;
@@ -48,6 +45,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.ResourcePatternResolver;
 
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectReader;
 
 import jakarta.annotation.PreDestroy;
@@ -78,6 +76,11 @@ public class VerticalsConfigService {
 
 	private static final String CLASSPATH_VERTICALS_DEFAULT = "classpath:verticals/_default.yml";
 	private static final String CLASSPATH_ATTRIBUTES = "classpath*:attributes/*.yml";
+	private static final String CLASSPATH_MATRICES = "classpath*:matrices/*.yml";
+	/** Matrix of the products without vertical ({@code matrices/_default.yml}). */
+	static final String DEFAULT_MATRIX_ID = "_default";
+	/** Fields of the vertical YAML replaced by the attribute matrix (ADR 0024): the loader refuses them. */
+	private static final List<String> RETIRED_VERTICAL_FIELDS = List.of("attributesConfig", "icecatTaxonomyId");
 	private static final String CLASSPATH_CATEGORIES = "classpath*:categories/*/*.yml";
 	private static final String CLASSPATH_GUIDES = "classpath*:guides/*/*.md";
 	private static final String CLASSPATH_EPREL_MODEL_ALIASES = "classpath*:eprel-model-aliases/*/*.yml";
@@ -108,6 +111,9 @@ public class VerticalsConfigService {
 	private Map<Integer, VerticalConfig> byIcecatCategoryId = new HashMap<>();
 
 	private Map<String, AttributeConfig> attributeCatalog = new HashMap<>();
+
+	/** Attribute matrices of {@code matrices/*.yml}, by vertical id (ADR 0024). */
+	private Map<String, AttributeMatrix> matrices = new HashMap<>();
 
 	private ResourcePatternResolver resourceResolver;
 
@@ -180,6 +186,7 @@ public class VerticalsConfigService {
 		Map<String, VerticalConfig> vConfs = new ConcurrentHashMap<>(100);
 
 		attributeCatalog = loadAttributeCatalog();
+		matrices = loadMatrices();
 		byUrl.clear();
 		toLang.clear();
 		byTaxonomy.clear();
@@ -188,8 +195,14 @@ public class VerticalsConfigService {
 		// Setting the default config
 		try {
 			Resource r = resourceResolver.getResource(CLASSPATH_VERTICALS_DEFAULT);
-			defaultConfig = serialisationService.fromYaml(r.getInputStream(), VerticalConfig.class);
-			resolveAttributeConfigs(defaultConfig);
+			byte[] yaml;
+			try (InputStream inputStream = r.getInputStream()) {
+				yaml = inputStream.readAllBytes();
+			}
+			rejectRetiredFields(yaml, DEFAULT_CONFIG_FILENAME);
+			defaultConfig = serialisationService.getYamlMapper().readValue(yaml, VerticalConfig.class);
+		} catch (AttributeMatrixException e) {
+			throw e;
 		} catch (Exception e) {
 			logger.error("Cannot load  default config from {}", CLASSPATH_VERTICALS_DEFAULT, e);
 		}
@@ -206,6 +219,11 @@ public class VerticalsConfigService {
 			vConfs.put(uc.getId(), uc);
 		}
 		applyImpactScoreMethodologies(vConfs);
+		// The default config is copied into each vertical before its matrix applies: it gets its own matrix last
+		applyMatrix(defaultConfig, DEFAULT_MATRIX_ID);
+		matrices.keySet().stream()
+				.filter(id -> !DEFAULT_MATRIX_ID.equals(id) && !vConfs.containsKey(id))
+				.forEach(id -> logger.warn("Attribute matrix matrices/{}.yml has no vertical", id));
 		// Switching confs
 		synchronized (configs) {
 			configs.clear();
@@ -387,6 +405,9 @@ public class VerticalsConfigService {
 						}
 
 						ret.add(config);
+					} catch (AttributeMatrixException e) {
+						// A vertical without its matrix, or with a retired field, must not start without its attributes
+						throw e;
 					} catch (Exception e) {
 						logger.error("Error loading vertical config from {}", r.getFilename(), e);
 					}
@@ -746,6 +767,12 @@ public class VerticalsConfigService {
 							"Attribute config defined in " + resource.getFilename() + " has no key");
 				}
 
+				if (attributeConfig.getPreferredSources() != null
+						|| !attributeConfig.getReferentials().getIcecat().isEmpty()) {
+					throw new IllegalStateException("Attribute " + attributeConfig.getKey()
+							+ " declares preferredSources or referentials.icecat: they belong to the matrices (ADR 0024)");
+				}
+
 				if (attributes.containsKey(attributeConfig.getKey())) {
 					logger.warn("Duplicate attribute config detected for key {}. Keeping last declared instance.",
 							attributeConfig.getKey());
@@ -771,13 +798,106 @@ public class VerticalsConfigService {
 	public VerticalConfig getConfig(InputStream inputStream, VerticalConfig defaul)
 			throws SerialisationException, IOException {
 
+		byte[] yaml = inputStream.readAllBytes();
+		inputStream.close();
+		rejectRetiredFields(yaml, "vertical YAML");
+
 		// TODO(p3,perf) : chould be cached
 		VerticalConfig copy = serialisationService.fromYaml(serialisationService.toYaml(defaul), VerticalConfig.class);
 		ObjectReader objectReader = serialisationService.getYamlMapper().readerForUpdating(copy);
-		VerticalConfig ret = objectReader.readValue(inputStream);
-		inputStream.close();
+		VerticalConfig ret = objectReader.readValue(yaml);
 		mergeDefaults(defaul, ret);
-		return resolveAttributeConfigs(ret);
+		if (ret.getId() != null) {
+			applyMatrix(ret, ret.getId());
+		}
+		return ret;
+	}
+
+	/**
+	 * Refuses a vertical YAML that still declares a field moved to the attribute matrices (ADR 0024).
+	 *
+	 * @param yaml   content of the vertical YAML
+	 * @param source name of the file, for the message
+	 * @throws AttributeMatrixException when {@code attributesConfig} or {@code icecatTaxonomyId} is present
+	 */
+	private void rejectRetiredFields(byte[] yaml, String source) {
+		JsonNode root = serialisationService.getYamlMapper().readTree(yaml);
+		if (root == null || !root.isObject()) {
+			return;
+		}
+		for (String field : RETIRED_VERTICAL_FIELDS) {
+			if (root.has(field)) {
+				throw new AttributeMatrixException(source + " (" + root.path("id").asString("no id") + ") declares "
+						+ field + ": the attributes of a vertical live in matrices/<id>.yml (ADR 0024)");
+			}
+		}
+	}
+
+	/**
+	 * Replaces the attribute configuration and the Icecat category of a config with the compiled matrix of its id.
+	 *
+	 * @param config   a vertical, or the default config
+	 * @param matrixId id of its matrix
+	 * @throws AttributeMatrixException when the matrix is missing
+	 */
+	private void applyMatrix(VerticalConfig config, String matrixId) {
+		if (config == null) {
+			return;
+		}
+		AttributeMatrix matrix = matrices.get(matrixId);
+		if (matrix == null) {
+			throw new AttributeMatrixException("No attribute matrix matrices/" + matrixId + ".yml for vertical "
+					+ matrixId + " (ADR 0024)");
+		}
+		AttributeMatrix defaults = DEFAULT_MATRIX_ID.equals(matrixId) ? null : matrices.get(DEFAULT_MATRIX_ID);
+		if (defaults == null && !DEFAULT_MATRIX_ID.equals(matrixId)) {
+			throw new AttributeMatrixException("No attribute matrix matrices/" + DEFAULT_MATRIX_ID + ".yml (ADR 0024)");
+		}
+		AttributesConfig attributesConfig = new AttributeMatrixCompiler(attributeCatalog,
+				serialisationService.getYamlMapper()).compile(matrix, defaults);
+		attributesConfig.getConfigs().stream().filter(attribute -> attribute.getName() == null)
+				.forEach(attribute -> logger.error(
+						"Invalid configuration for attribute '{}' in vertical '{}': Name is missing. This will cause issues in frontend.",
+						attribute.getKey(), matrixId));
+		config.setAttributesConfig(attributesConfig);
+		config.setIcecatTaxonomyId(matrix.getIcecatCategoryId());
+	}
+
+	/**
+	 * Loads and checks the attribute matrices ({@code matrices/*.yml}).
+	 *
+	 * @return the matrices by vertical id
+	 * @throws AttributeMatrixException when a matrix cannot be read or breaks a rule of {@link AttributeMatrixRules}
+	 */
+	private Map<String, AttributeMatrix> loadMatrices() {
+		Map<String, AttributeMatrix> loaded = new HashMap<>();
+		Resource[] resources;
+		try {
+			resources = resourceResolver.getResources(CLASSPATH_MATRICES);
+		} catch (IOException e) {
+			throw new AttributeMatrixException("Cannot list the attribute matrices " + CLASSPATH_MATRICES, e);
+		}
+		for (Resource resource : resources) {
+			String filename = resource.getFilename();
+			if (filename == null || !filename.endsWith(".yml")) {
+				continue;
+			}
+			String id = filename.substring(0, filename.length() - ".yml".length());
+			AttributeMatrix matrix;
+			try (InputStream inputStream = resource.getInputStream()) {
+				matrix = serialisationService.getYamlMapper().readValue(inputStream, AttributeMatrix.class);
+			} catch (Exception e) {
+				throw new AttributeMatrixException("Cannot read attribute matrix matrices/" + filename, e);
+			}
+			List<String> violations = AttributeMatrixRules.violations(matrix, id, attributeCatalog.keySet());
+			if (!violations.isEmpty()) {
+				throw new AttributeMatrixException("Invalid attribute matrix matrices/" + filename + ": " + violations);
+			}
+			if (loaded.put(id, matrix) != null) {
+				throw new AttributeMatrixException("Attribute matrix matrices/" + filename + " is declared twice");
+			}
+		}
+		return loaded;
 	}
 
 	private void mergeDefaults(VerticalConfig defaults, VerticalConfig config) {
@@ -821,17 +941,6 @@ public class VerticalsConfigService {
 			if (impactScoreConfig.getMinDistinctValuesForSigma() == null) {
 				impactScoreConfig.setMinDistinctValuesForSigma(defaultImpactScoreConfig.getMinDistinctValuesForSigma());
 			}
-		}
-
-		AttributesConfig attributesConfig = config.getAttributesConfig();
-		AttributesConfig defaultAttributesConfig = defaults.getAttributesConfig();
-		if (attributesConfig != null && defaultAttributesConfig != null) {
-			attributesConfig.setConfigs(mergeByKey(defaultAttributesConfig.getConfigs(), attributesConfig.getConfigs(),
-					AttributeConfig::getKey));
-			attributesConfig.setFeaturedValues(
-					mergeStringSet(defaultAttributesConfig.getFeaturedValues(), attributesConfig.getFeaturedValues()));
-			attributesConfig.setExclusions(
-					mergeStringSet(defaultAttributesConfig.getExclusions(), attributesConfig.getExclusions()));
 		}
 
 		NudgeToolConfig nudgeToolConfig = config.getNudgeToolConfig();
@@ -920,99 +1029,6 @@ public class VerticalsConfigService {
 			merged.putAll(overrides);
 		}
 		return merged;
-	}
-
-	private VerticalConfig resolveAttributeConfigs(VerticalConfig config) {
-		if (config == null || config.getAttributesConfig() == null
-				|| config.getAttributesConfig().getConfigs() == null) {
-			return config;
-		}
-
-		List<AttributeConfig> resolved = new ArrayList<>();
-		for (AttributeConfig attributeConfig : config.getAttributesConfig().getConfigs()) {
-			AttributeConfig resolvedConfig = resolveAttributeConfig(attributeConfig);
-			if (resolvedConfig != null && resolvedConfig.getName() == null) {
-				logger.error(
-						"Invalid configuration for attribute '{}' in vertical '{}': Name is missing. This will cause issues in frontend.",
-						resolvedConfig.getKey(), config.getId());
-			}
-			resolved.add(resolvedConfig);
-		}
-		config.getAttributesConfig().setConfigs(resolved);
-		return config;
-	}
-
-	private AttributeConfig resolveAttributeConfig(AttributeConfig attributeConfig) {
-		if (attributeConfig == null) {
-			return null;
-		}
-
-		applyAttributeScoringDefaults(attributeConfig);
-
-		if (!isKeyOnly(attributeConfig)) {
-			return attributeConfig;
-		}
-
-		AttributeConfig catalogConfig = attributeCatalog.get(attributeConfig.getKey());
-		if (catalogConfig == null) {
-			throw new IllegalStateException("Missing attribute definition for key " + attributeConfig.getKey());
-		}
-
-		AttributeConfig resolved = serialisationService.getYamlMapper().convertValue(catalogConfig, AttributeConfig.class);
-		applyAttributeScoringDefaults(resolved);
-		return resolved;
-	}
-
-	private void applyAttributeScoringDefaults(AttributeConfig attributeConfig) {
-		if (attributeConfig == null) {
-			return;
-		}
-	}
-
-	private boolean isKeyOnly(AttributeConfig attributeConfig) {
-		if (attributeConfig == null || attributeConfig.getKey() == null) {
-			return false;
-		}
-
-		AttributeParserConfig parser = attributeConfig.getParser();
-		return attributeConfig.getName() == null
-				&& attributeConfig.getUnit() == null
-				&& attributeConfig.getSuffix() == null
-				&& (attributeConfig.getSynonyms() == null || attributeConfig.getSynonyms().isEmpty())
-				&& (attributeConfig.getReferentials() == null || attributeConfig.getReferentials().isEmpty())
-				&& attributeConfig.getNumericMapping().isEmpty()
-				&& attributeConfig.getMappings().isEmpty()
-				&& attributeConfig.getTitleExtraction() == null
-				&& attributeConfig.getValueDerivation() == null
-				&& (attributeConfig.getFaIcon() == null || "fa-wrench".equals(attributeConfig.getFaIcon()))
-				&& AttributeComparisonRule.GREATER.equals(attributeConfig.getUserBetterIs())
-				&& AttributeComparisonRule.GREATER.equals(attributeConfig.getImpactBetterIs())
-				&& attributeConfig.getScoring() == null
-				&& !attributeConfig.isDerivedScore()
-				&& (attributeConfig.getFilteringType() == null
-						|| AttributeType.TEXT.equals(attributeConfig.getFilteringType()))
-				&& !attributeConfig.isAsScore()
-				&& (attributeConfig.getAttributeValuesOrdering() == null
-						|| Order.COUNT.equals(attributeConfig.getAttributeValuesOrdering()))
-				&& (attributeConfig.getAttributeValuesReverseOrder() == null
-						|| Boolean.FALSE.equals(attributeConfig.getAttributeValuesReverseOrder()))
-				&& hasDefaultParser(parser);
-	}
-
-	private boolean hasDefaultParser(AttributeParserConfig parser) {
-		AttributeParserConfig defaults = new AttributeParserConfig();
-		if (parser == null) {
-			return true;
-		}
-
-		return Objects.equals(parser.getNormalize(), defaults.getNormalize())
-				&& Objects.equals(parser.getTrim(), defaults.getTrim())
-				&& Objects.equals(parser.getLowerCase(), defaults.getLowerCase())
-				&& Objects.equals(parser.getUpperCase(), defaults.getUpperCase())
-				&& parser.isRemoveParenthesis() == defaults.isRemoveParenthesis()
-				&& Objects.equals(parser.getClazz(), defaults.getClazz())
-				&& (parser.getDeleteTokens() == null || parser.getDeleteTokens().isEmpty())
-				&& (parser.getTokenMatch() == null || parser.getTokenMatch().isEmpty());
 	}
 
 	/**

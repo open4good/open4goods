@@ -20,11 +20,6 @@ suffix:
 filteringType: "NUMERIC"
 asScore: false
 
-referentials:
-  icecat:
-    - featureId: 19610
-      name: "Ambient temperature (min)"
-
 synonyms:
   all:
     - "MINAMBIENTTEMP"

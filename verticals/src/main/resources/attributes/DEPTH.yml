@@ -18,10 +18,6 @@ asScore: false
 faIcon: "mdi-arrow-collapse-vertical"
 
 referentials:
-  icecat:
-    - featureId: 1650
-    - featureId: 33219
-    - featureId: 5486
   eprel:
     - featureName: "dimensionDepth"
       name: "Depth (mm)"

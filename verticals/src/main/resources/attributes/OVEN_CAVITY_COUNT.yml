@@ -1,11 +1,6 @@
 key: "OVEN_CAVITY_COUNT"
 faIcon: "mdi-view-grid-outline"
 referentials:
-  icecat:
-    - featureId: 37259
-      name: "Number of cavities"
-    - featureId: 7311
-      name: "Number of ovens"
   eprel:
     - featureName: "numberCavities"
       productGroup: "ovens"

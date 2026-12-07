@@ -6,11 +6,6 @@ unit:
 asScore: false
 faIcon: "mdi-arrow-expand-vertical"
 
-referentials:
-  icecat:
-    - featureId: 1464
-    - featureId: 5478
-
 name:
   default: "Height"
   fr: "Hauteur"
