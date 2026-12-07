@@ -52,9 +52,6 @@ parsers:
 # /categories lists the vertical.
 googleTaxonomyId: 681
 
-# Unknown
-icecatTaxonomyId: -1
-
 # Source: qualification-freezer (GOU-2628), group already read by refrigerator
 eprelGroupNames:
   - refrigeratingappliances2019
@@ -163,24 +160,6 @@ technicalFilters:
   - "NOISE_CLASS"
   - "CLIMATE_CLASS"
   - "INSTALLATION_TYPE"
-
-attributesConfig:
-  configs:
-    - key: "CLASSE_ENERGY"
-    - key: "ENERGY_CONSUMPTION_ANNUAL"
-    - key: "FREEZER_NET_CAPACITY"
-    - key: "FREEZER_STARS"
-    - key: "FAST_FREEZE"
-    - key: "CLIMATE_CLASS"
-    - key: "NOISE_LEVEL"
-    - key: "NOISE_CLASS"
-    - key: "INSTALLATION_TYPE"
-    - key: "HEIGHT"
-    - key: "WIDTH"
-    - key: "DEPTH"
-    - key: "WARRANTY"
-    - key: "WEIGHT"
-    - key: "DATA_QUALITY"
 
 # Unclassified categories seen in products-moustik on 23/11/2026 (qualification-freezer). The datasource is not
 # recorded, so they go under `all`, the only datasource-independent key that VerticalsConfigService reads.

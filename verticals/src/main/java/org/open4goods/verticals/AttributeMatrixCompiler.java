@@ -1,0 +1,125 @@
+package org.open4goods.verticals;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+
+import org.open4goods.model.attribute.SourcableAttribute;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.AttributeMatrix;
+import org.open4goods.model.vertical.matrix.MatrixAttribute;
+import org.open4goods.model.vertical.matrix.MatrixSource;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
+import org.open4goods.model.vertical.matrix.SourceClass;
+import org.open4goods.model.vertical.referential.IcecatFeatureReferential;
+
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Compiles an attribute matrix and the catalogue {@code attributes/*.yml} into the {@link AttributesConfig} of a
+ * vertical (ADR 0024, section 5), so that its consumers read the same configuration as before the matrices.
+ * <p>
+ * The featured values and exclusions of {@code matrices/_default.yml} apply before those of the vertical. Each
+ * attribute is a copy of its catalogue entry, completed from the matrix:
+ * <ul>
+ * <li>{@code preferredSources}: the datasources of the sources, in matrix order. In a {@code governed} matrix, a class
+ * that groups several datasources ({@code MERCHANT}, {@code TITLE_AI}, {@code MANUFACTURER}) ranks as
+ * {@link SourcableAttribute#OTHER_SOURCES}, so the order never falls back to the default one. In a {@code legacy}
+ * matrix, the order stops at the first such class or {@code ANY}, as the former {@code preferredSources} did: the
+ * sources after it are admitted but not ranked, and an order left empty is the default one;</li>
+ * <li>{@code referentials.icecat}: the Icecat features of the {@code ICECAT} sources, in matrix order;</li>
+ * <li>{@code numericMapping}: the catalogue scale of the vertical when {@code numericMappingByVertical} has one;</li>
+ * <li>{@code governance}: the admitted source classes and values, read by the aggregation.</li>
+ * </ul>
+ */
+final class AttributeMatrixCompiler {
+
+	private final Map<String, AttributeConfig> catalog;
+
+	private final ObjectMapper mapper;
+
+	/**
+	 * @param catalog attribute definitions of {@code attributes/*.yml}, by key
+	 * @param mapper  mapper used to deep-copy the catalogue entries
+	 */
+	AttributeMatrixCompiler(Map<String, AttributeConfig> catalog, ObjectMapper mapper) {
+		this.catalog = catalog;
+		this.mapper = mapper;
+	}
+
+	/**
+	 * @param matrix   a valid matrix
+	 * @param defaults the matrix of the products without vertical, whose featured values and exclusions apply before
+	 *                 those of {@code matrix}; {@code null} when compiling that matrix itself
+	 * @return the attribute configuration of its vertical
+	 * @throws IllegalStateException when a key of the matrix is missing from the catalogue
+	 */
+	AttributesConfig compile(AttributeMatrix matrix, AttributeMatrix defaults) {
+		List<AttributeConfig> configs = new ArrayList<>();
+		for (MatrixAttribute attribute : matrix.getAttributes()) {
+			configs.add(compile(matrix, attribute));
+		}
+		AttributesConfig attributesConfig = new AttributesConfig(configs);
+		LinkedHashSet<String> featuredValues = new LinkedHashSet<>();
+		LinkedHashSet<String> exclusions = new LinkedHashSet<>();
+		if (defaults != null) {
+			featuredValues.addAll(defaults.getFeaturedValues());
+			exclusions.addAll(defaults.getExclusions());
+		}
+		featuredValues.addAll(matrix.getFeaturedValues());
+		exclusions.addAll(matrix.getExclusions());
+		attributesConfig.setFeaturedValues(featuredValues);
+		attributesConfig.setExclusions(exclusions);
+		return attributesConfig;
+	}
+
+	private AttributeConfig compile(AttributeMatrix matrix, MatrixAttribute attribute) {
+		AttributeConfig catalogConfig = catalog.get(attribute.getKey());
+		if (catalogConfig == null) {
+			throw new IllegalStateException("Missing attribute definition for key " + attribute.getKey()
+					+ " of matrix " + matrix.getVertical());
+		}
+		AttributeConfig compiled = mapper.convertValue(catalogConfig, AttributeConfig.class);
+
+		Map<String, Double> verticalScale = compiled.getNumericMappingByVertical().get(matrix.getVertical());
+		if (verticalScale != null) {
+			compiled.setNumericMapping(new HashMap<>(verticalScale));
+		}
+		compiled.setNumericMappingByVertical(new HashMap<>());
+
+		List<SourceClass> classes = new ArrayList<>();
+		List<String> ranked = new ArrayList<>();
+		List<IcecatFeatureReferential> icecatFeatures = new ArrayList<>();
+		boolean governed = matrix.getStatus() == MatrixStatus.GOVERNED;
+		boolean ranking = true;
+		for (MatrixSource source : attribute.getSources()) {
+			SourceClass sourceClass = source.sourceClass();
+			if (!classes.contains(sourceClass)) {
+				classes.add(sourceClass);
+			}
+			if (source.getIcecatFeatureId() != null) {
+				icecatFeatures.add(new IcecatFeatureReferential(source.getIcecatFeatureId(),
+						source.getIcecatFeatureName(), source.getIcecatFeatureUnit()));
+			}
+			String datasource = SourceClassResolver.datasourceName(sourceClass);
+			if (datasource == null && governed) {
+				datasource = SourcableAttribute.OTHER_SOURCES;
+			}
+			if (datasource == null) {
+				ranking = false;
+			} else if (ranking && !ranked.contains(datasource)) {
+				ranked.add(datasource);
+			}
+		}
+		compiled.setPreferredSources(ranked.isEmpty() ? null : ranked);
+		compiled.getReferentials().setIcecat(icecatFeatures);
+		compiled.setGovernance(new AttributeGovernance(matrix.getStatus(), classes, attribute.getType(),
+				attribute.getRange(), new LinkedHashSet<>(attribute.getAllowedValues()), attribute.getUses(),
+				attribute.getScoreMinConfidence()));
+		return compiled;
+	}
+}

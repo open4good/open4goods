@@ -24,8 +24,6 @@ filteringType: "NUMERIC"
 asScore: true
 
 referentials:
-  icecat:
-    - featureId: 944
   eprel:
     - featureName: "diagonalInch"
       productGroup: "televisions"

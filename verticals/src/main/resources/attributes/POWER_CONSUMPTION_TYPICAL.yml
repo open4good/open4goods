@@ -28,11 +28,6 @@ suffix:
   fr: "W"
 faIcon: "mdi-power-plug"
 
-referentials:
-  icecat:
-    - featureId: 445
-    - featureId: 9137
-
 
 name:
     default: "Power consumption"

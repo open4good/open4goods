@@ -1,0 +1,23 @@
+# Governed matrix of the test vertical of AttributeMatrixEquivalenceTest (verticals_governed/test_governed.yml): a
+# governed vertical is loaded without a snapshot of a former attributesConfig (ADR 0024).
+vertical: "test_governed"
+matrixVersion: 1
+status: governed
+attributes:
+  - key: "WEIGHT"
+    definition:
+      fr: "Masse du produit seul, sans emballage ni accessoire."
+    type: NUMERIC
+    unit: "kg"
+    range:
+      min: 0.5
+      max: 6.0
+    uses: [DISPLAY, FILTER, SCORE]
+    scoreMinConfidence: HIGH
+    sources:
+      - source: "MERCHANT"
+        confidence: MEDIUM
+      - source: "ICECAT"
+        confidence: HIGH
+        icecatFeatureId: 94
+        evidence: "test fixture"

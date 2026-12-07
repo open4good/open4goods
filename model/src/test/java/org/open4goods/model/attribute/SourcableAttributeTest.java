@@ -53,6 +53,19 @@ class SourcableAttributeTest {
                 assertThat(SourcableAttribute.trustedSourcePriority("regulator", List.of("x", "regulator"))).isEqualTo(1);
         }
 
+        /** ADR 0024: a governed matrix [MERCHANT, ICECAT] compiles to ["*", "icecat.biz"]: the merchants win. */
+        @Test
+        void otherSourcesRankEveryDatasourceTheOrderDoesNotName() {
+                ProductAttribute attribute = buildAttribute("INDEX",
+                                sourced("INDEX", "9", "icecat.biz"),
+                                sourced("INDEX", "5", "shop-a.com"));
+
+                assertThat(attribute.bestValue(List.of(SourcableAttribute.OTHER_SOURCES, "icecat.biz"))).isEqualTo("5");
+                assertThat(attribute.bestValue(List.of("icecat.biz", SourcableAttribute.OTHER_SOURCES))).isEqualTo("9");
+                assertThat(SourcableAttribute.trustedSourcePriority("eprel", List.of("*", "icecat.biz"))).isZero();
+                assertThat(SourcableAttribute.trustedSourcePriority("eprel", List.of("icecat.biz"))).isEqualTo(Integer.MAX_VALUE);
+        }
+
         @Test
         void defaultOrderKeepsEprelThenIcecat() {
                 ProductAttribute attribute = buildAttribute("INDEX",

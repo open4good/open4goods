@@ -296,7 +296,7 @@ public class VerticalsGenerationController {
     @Operation(
             summary = "Attribute suggestions for a vertical",
             description = "Returns attribute candidates with coverage stats and a ymlExists flag. "
-                    + "Use this to assemble the attributesConfig.configs block of a VerticalConfig YAML "
+                    + "Use this to assemble the attributes of the matrix matrices/<id>.yml (ADR 0024) "
                     + "without server-side file mutations."
     )
     @ApiResponses({

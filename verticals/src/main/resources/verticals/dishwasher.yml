@@ -48,9 +48,6 @@ parsers:
 # SHOULD be set, it will then force this taxonomy for all products in this vertical
 googleTaxonomyId: 680
 
-#The icecat category id. Set -1 if unknown
-icecatTaxonomyId: -1
-
 # EPREL group code
 eprelGroupNames:
   - dishwashers2019
@@ -658,35 +655,6 @@ technicalFilters:
   - "PLACE_SETTINGS"
   - "PROGRAM_COUNT"
   - "INSTALLATION_TYPE"
-
-####################################################################################
-# ATTRIBUTES CONFIGURATION
-####################################################################################
-attributesConfig:
-  configs:
-    - key: "CLASSE_ENERGY"
-    - key: "ENERGY_CONSUMPTION_100_CYCLES"
-    - key: "ENERGY_EFFICIENCY_INDEX"
-    - key: "WATER_CONSUMPTION"
-    - key: "NOISE_LEVEL"
-    - key: "NOISE_CLASS"
-    - key: "PLACE_SETTINGS"
-    - key: "PROGRAM_COUNT"
-    - key: "INSTALLATION_TYPE"
-    - key: "HEIGHT"
-    - key: "WIDTH"
-    - key: "DEPTH"
-    - key: "WARRANTY"
-    - key: "YEAR"
-    - key: "COLOR"
-    - key: "REPAIRABILITY_INDEX"
-    - key: "DURABILITY_INDEX"
-    - key: "REPAIRABILITY_OR_DURABILITY_INDEX"
-    - key: "POWERDELAYSTART"
-    - key: "DRYINGPERFORMANCEINDEXV2"
-    - key: "CLEANINGPERFORMANCEINDEXV2"
-    - key: "POWER_CONSUMPTION_STANDBY"
-    - key: "POWER_CONSUMPTION_OFF"
 
 ####################################################################################
 # Product classification from categories (samples, will be overridden post-generation)

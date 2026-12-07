@@ -1,0 +1,1935 @@
+{
+  "attributesConfig" : {
+    "configs" : [ {
+      "asScore" : true,
+      "attributeValuesOrdering" : "MAPPED",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-flash",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "CLASSE_ENERGY",
+      "mappings" : {
+        "A ++" : "A++",
+        "A-40%" : "A",
+        "AP" : "A+",
+        "APP" : "A++",
+        "APPP" : "A+++"
+      },
+      "name" : {
+        "default" : "Energy class",
+        "fr" : "Classe énergétique"
+      },
+      "numericMapping" : {
+        "A" : 100.0,
+        "B" : 85.0,
+        "C" : 70.0,
+        "D" : 55.0,
+        "E" : 40.0,
+        "F" : 25.0,
+        "G" : 10.0
+      },
+      "parser" : {
+        "deleteTokens" : [ "CLASSE", "(ÉCHELLE A++ À E)", "NOT AVAILABLE", "N/A", "CLASS 3" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "tokenMatch" : [ "A+++", "A++", "A+", "A", "B", "C", "D", "E", "F", "G" ],
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "cavities[0].energyClass",
+          "name" : "Energy efficiency class (oven cavity)",
+          "productGroup" : "ovens"
+        }, {
+          "featureName" : "energyClass",
+          "name" : "Energy class",
+          "productGroup" : "dishwashers"
+        }, {
+          "featureName" : "energyClass",
+          "name" : "Energy class",
+          "productGroup" : "washing-machines"
+        }, {
+          "featureName" : "energyClass",
+          "name" : "Energy class",
+          "productGroup" : "washer-dryers"
+        }, {
+          "featureName" : "energyClass",
+          "name" : "Energy class",
+          "productGroup" : "refrigerators"
+        }, {
+          "featureName" : "energyClass",
+          "name" : "Energy class",
+          "productGroup" : "televisions"
+        } ],
+        "icecat" : [ {
+          "featureId" : 2705,
+          "name" : "Energy efficiency class"
+        } ]
+      },
+      "scoreDescription" : {
+        "en" : "Energy efficiency class",
+        "fr" : "La classe énergétique"
+      },
+      "scoreTitle" : {
+        "en" : "Energy class",
+        "fr" : "Classe énergétique"
+      },
+      "scoreUtility" : {
+        "en" : "Provides a quick signal of overall energy efficiency during daily use.",
+        "fr" : "Offre un repère immédiat sur l'efficacité globale de l'appareil pendant son utilisation quotidienne."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_FIXED",
+          "params" : {
+            "fixedMax" : 100.0,
+            "fixedMin" : 10.0,
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "CLASSE ÉNERGÉTIQUE", "COOLINGENERGYCLASS", "ENERGYCLASS", "COOLINGCHARACTERISTICS-ENERGYCLASS", "CLASSE ECO", "CLASSE ENERGÉTIQUE", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE", "CLASSE D'EFFICACITE ENERGETIQUE", "CAVITIES[0]-ENERGYCLASS", "CLASSE_ENERGY", "ENERGY EFFICIENCY CLASS" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "MAPPED",
+      "attributeValuesReverseOrder" : false,
+      "excludedSources" : [ "icecat.biz" ],
+      "faIcon" : "mdi-tools",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "REPAIRABILITY_INDEX",
+      "name" : {
+        "default" : "Repairability index",
+        "fr" : "Indice de réparabilité"
+      },
+      "parser" : {
+        "deleteTokens" : [ "/10" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "MANUFACTURING", "USE", "END_OF_LIFE" ],
+      "participateInScores" : [ "REPARABILITY" ],
+      "preferredSources" : [ "fr-indice-reparabilite", "eprel" ],
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "fr" : "L'indice de réparabilité de l'objet"
+      },
+      "scoreTitle" : {
+        "fr" : "Indice de réparabilité"
+      },
+      "scoreUtility" : {
+        "en" : "Higher repairability extends product life, reduces replacements, and cuts manufacturing and waste impacts.",
+        "fr" : "Un indice élevé prolonge la durée de vie, limite les remplacements et réduit les impacts de fabrication et de fin de vie."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "INDICE DE RÉPARABILITÉ", "REPAIRABILITY INDEX", "L’INDICE DE RÉPARABILITÉ", "REPAIRABILITY_INDEX", "INDICE DE RÉPARABILITÉ (NOTE SUR 10)" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-calendar",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "YEAR",
+      "name" : {
+        "default" : "Year",
+        "fr" : "Année de mise en service"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "maxValue" : 2100.0,
+        "minValue" : 1990.0,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "synonyms" : {
+        "all" : [ "ONMARKETSTARTDATETS", "ANNÉE DE MODÈLE", "YEAR", "ANNÉE DE LANCEMENT", "ANNEE DE SORTIE", "ANNÉE DE SORTIE", "ANNEE DE LANCEMENT" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-sitemap",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "HDMI_PORTS_QUANTITY",
+      "name" : {
+        "default" : "HDMI ports quantity",
+        "fr" : "Quantité de ports HDMI"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "icecat" : [ {
+          "featureId" : 3566
+        } ]
+      },
+      "synonyms" : {
+        "all" : [ "QUANTITE DE PORTS HDMI", "QTE DE PORTS HDMI", "HDMI_PORTS_QUANTITY" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-water",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "COLOR",
+      "mappings" : {
+        "ANTHRACITE" : "GRIS",
+        "ARGENT" : "ARGENT",
+        "ARGENTÉ" : "ARGENT",
+        "ARGENTÉE" : "ARGENT",
+        "BEIGE" : "BEIGE",
+        "BLACK" : "NOIR",
+        "BLANC" : "BLANC",
+        "BLANCHE" : "BLANC",
+        "BLAU" : "BLEU",
+        "BLEU" : "BLEU",
+        "BLEUE" : "BLEU",
+        "BLUE" : "BLEU",
+        "BOIS" : "MARRON",
+        "BORDEAUX" : "ROUGE",
+        "BRAUN" : "MARRON",
+        "BRONZE" : "OR",
+        "BROWN" : "MARRON",
+        "BRUN" : "MARRON",
+        "BUNT" : "MULTICOLORE",
+        "CAMEL" : "MARRON",
+        "CARBONE" : "NOIR",
+        "CRÈME" : "BEIGE",
+        "CYAN" : "BLEU",
+        "DORÉ" : "OR",
+        "DORÉE" : "OR",
+        "ECRU" : "BEIGE",
+        "GOLD" : "OR",
+        "GRAU" : "GRIS",
+        "GRAY" : "GRIS",
+        "GREEN" : "VERT",
+        "GREY" : "GRIS",
+        "GRIS" : "GRIS",
+        "GRISE" : "GRIS",
+        "GRÜN" : "VERT",
+        "JAUNE" : "JAUNE",
+        "KAKI" : "VERT",
+        "KRAFT" : "MARRON",
+        "MAGENTA" : "ROSE",
+        "MARINE" : "BLEU",
+        "MARRON" : "MARRON",
+        "MULTI-COLOR" : "MULTICOLORE",
+        "MULTICOLOR" : "MULTICOLORE",
+        "MULTICOLORE" : "MULTICOLORE",
+        "MULTICOULEUR" : "MULTICOLORE",
+        "NAVAL" : "BLEU",
+        "NAVY" : "BLEU",
+        "NOIR" : "NOIR",
+        "NOIRE" : "NOIR",
+        "OLIVE" : "VERT",
+        "OR" : "OR",
+        "PINK" : "ROSE",
+        "PURPLE" : "VIOLET",
+        "RED" : "ROUGE",
+        "ROSE" : "ROSE",
+        "ROT" : "ROUGE",
+        "ROUGE" : "ROUGE",
+        "SABLE" : "BEIGE",
+        "SCHWARZ" : "NOIR",
+        "SILVER" : "ARGENT",
+        "TAUPE" : "BEIGE",
+        "TITANIUM" : "GRIS",
+        "TRANSPARENT" : "TRANSPARENT",
+        "TURQUOISE" : "BLEU",
+        "VERT" : "VERT",
+        "VERTE" : "VERT",
+        "VIOLET" : "VIOLET",
+        "VIOLETTE" : "VIOLET",
+        "WEISS" : "BLANC",
+        "WHITE" : "BLANC",
+        "YELLOW" : "JAUNE",
+        "ÉCRU" : "BEIGE"
+      },
+      "name" : {
+        "default" : "Color",
+        "fr" : "Couleur"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "tokenMatch" : [ "NOIR", "BLACK", "BLANC", "WHITE", "ROUGE", "RED", "BLEU", "BLUE", "VERT", "GREEN", "JAUNE", "YELLOW", "ORANGE", "ROSE", "PINK", "VIOLET", "PURPLE", "MARRON", "BROWN", "GRIS", "GRAY", "GREY", "ARGENT", "SILVER", "OR", "GOLD", "BEIGE", "MULTICOLORE", "MULTICOLOR", "MULTI-COLOR", "TRANSPARENT", "SCHWARZ", "BLAU", "GRAU", "WEISS", "GRÜN", "BRAUN", "ROT", "ANTHRACITE", "BORDEAUX", "MARINE", "CRÈME", "DORÉ", "KAKI", "OLIVE", "TURQUOISE", "BRONZE", "CAMEL", "NOIRE", "BLANCHE", "GRISE", "VERTE", "BLEUE", "VIOLETTE", "ARGENTÉ", "ARGENTÉE", "DORÉE" ],
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "wikidata" : [ {
+          "name" : "color",
+          "pid" : "P462"
+        } ]
+      },
+      "synonyms" : {
+        "all" : [ "COULEUR DU PRODUIT", "CATEGORIE DE COULEUR", "COLOR", "COULEUR GÉNÉRIQUE", "COULEUR GENÉRIQUE", "CATÉGORIE DE COULEUR", "COLOUR", "COULEUR" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-weight",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "WEIGHT",
+      "name" : {
+        "default" : "Weight",
+        "fr" : "Poids"
+      },
+      "parser" : {
+        "clazz" : "org.open4goods.api.services.aggregation.services.realtime.parser.WeightParser",
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "EXTRACTION", "TRANSPORTATION" ],
+      "referentials" : {
+        "empty" : false,
+        "icecat" : [ {
+          "featureId" : 94
+        }, {
+          "featureId" : 33015
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "Le poids de l'objet"
+      },
+      "scoreTitle" : {
+        "fr" : "Poids de l'objet"
+      },
+      "scoreUtility" : {
+        "en" : "Weight signals material intensity and embodied energy, affecting extraction, manufacturing, and transport impacts.",
+        "fr" : "Le poids reflète la quantité de matière et l’énergie grise mobilisées, impactant l’extraction, la fabrication et le transport."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "kg",
+        "fr" : "kg"
+      },
+      "synonyms" : {
+        "all" : [ "POIDS", "WEIGHT" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-currency-eur",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "USAGE_COST_YEAR",
+      "name" : {
+        "default" : "Annual usage cost",
+        "fr" : "Coût d'usage annuel"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "suffix" : {
+        "default" : "€ / year",
+        "fr" : "€ / an"
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-power-plug",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "POWER_CONSUMPTION_TYPICAL",
+      "name" : {
+        "default" : "Power consumption",
+        "fr" : "Consommation électrique (typique/max)"
+      },
+      "parser" : {
+        "deleteTokens" : [ "W", "KW", "KWH/H", "KWH" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "sourceUnits" : {
+          "COOLINGCHARACTERISTICS-HOURLYELECTRICITYCONSUMPTION" : "kWh/h",
+          "HOURLY ELECTRICITY CONSUMPTION" : "kWh/h"
+        },
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "icecat" : [ {
+          "featureId" : 445
+        }, {
+          "featureId" : 9137
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "La consommation électrique de l'objet en fonctionnement"
+      },
+      "scoreTitle" : {
+        "fr" : "Consommation électrique (en marche)"
+      },
+      "scoreUtility" : {
+        "en" : "Directly measures energy use during operation, the main source of use-phase emissions.",
+        "fr" : "Mesure directe de l’énergie consommée en usage réel, principale source d’émissions pendant la phase d’utilisation."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "W",
+        "fr" : "W"
+      },
+      "synonyms" : {
+        "all" : [ "CONSOMMATION ELECTRIQUE TYPIQUE", "HOURLY ELECTRICITY CONSUMPTION", "COOLINGCHARACTERISTICS-HOURLYELECTRICITYCONSUMPTION", "POWER_CONSUMPTION_TYPICAL", "PUISSANCE (W)", "CONSOMMATION (MAX)" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-power-plug-off",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "POWER_CONSUMPTION_OFF",
+      "name" : {
+        "default" : "Power consumption (off)",
+        "fr" : "Consommation électrique (arrêt/veille)"
+      },
+      "parser" : {
+        "deleteTokens" : [ "W" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "powerOffMode"
+        } ],
+        "icecat" : [ {
+          "featureId" : 2034
+        }, {
+          "featureId" : 2036
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "La consommation électrique à l'arrêt, ou en veille"
+      },
+      "scoreTitle" : {
+        "fr" : "Consommation électrique (arrêt)"
+      },
+      "scoreUtility" : {
+        "en" : "Highlights residual losses when the device is off to reduce permanent waste.",
+        "fr" : "Met en lumière les pertes résiduelles quand l’appareil est éteint pour réduire le gaspillage permanent."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "W",
+        "fr" : "W"
+      },
+      "synonyms" : {
+        "all" : [ "POWEROFFMODE", "CONSOMMATION ELECTRIQUE (ARRET)", "CONSOMMATION D'ENERGIE (MODE VEILLE)", "POWER_CONSUMPTION_OFF" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-format-list-bulleted",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "FEATURES",
+      "name" : {
+        "default" : "Features",
+        "fr" : "Fonctionnalités"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-leaf",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "BRAND_CDP_SCORING",
+      "name" : {
+        "default" : "Brand CDP climate score",
+        "fr" : "Score climat CDP de la marque"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "en" : "Brand CDP climate disclosure score",
+        "fr" : "Score de transparence climatique CDP de la marque"
+      },
+      "scoreTitle" : {
+        "en" : "Brand CDP climate score",
+        "fr" : "Score climat CDP de la marque"
+      },
+      "scoreUtility" : {
+        "en" : "Reflects the climate transparency and action of the company owning the brand.",
+        "fr" : "Reflète la transparence et l'action climatique de l'entreprise propriétaire de la marque."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "CDP_CLIMATE", "CDP" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-certificate",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "BRAND_BCORP_SCORING",
+      "name" : {
+        "default" : "Brand B Corp score",
+        "fr" : "Score B Corp de la marque"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "en" : "Brand B Corp certification score",
+        "fr" : "Score de certification B Corp de la marque"
+      },
+      "scoreTitle" : {
+        "en" : "Brand B Corp score",
+        "fr" : "Score B Corp de la marque"
+      },
+      "scoreUtility" : {
+        "en" : "Reflects the social and environmental standards of the company owning the brand.",
+        "fr" : "Reflète les standards sociaux et environnementaux de l'entreprise propriétaire de la marque."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "BCORP", "B_CORP" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-database-sync",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "DATA_QUALITY",
+      "name" : {
+        "default" : "Data quality",
+        "fr" : "Qualité de la donnée"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "MANUFACTURING" ],
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "en" : "Product data completeness",
+        "fr" : "Complétude des données produit"
+      },
+      "scoreTitle" : {
+        "en" : "Data quality",
+        "fr" : "Qualité de la donnée"
+      },
+      "scoreUtility" : {
+        "en" : "Complete data improves score reliability and avoids unfair penalties or bonuses from missing values.",
+        "fr" : "Des données complètes améliorent la fiabilité du score et évitent de pénaliser ou favoriser un produit sur des valeurs manquantes."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "DATA_QUALITY" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-shield-check",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "WARRANTY",
+      "name" : {
+        "default" : "Warranty duration",
+        "fr" : "Durée de garantie"
+      },
+      "parser" : {
+        "clazz" : "org.open4goods.api.services.aggregation.services.realtime.parser.WarrantyParser",
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "MANUFACTURING", "USE" ],
+      "participateInScores" : [ "DURABILITY" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "minGuaranteedGuarantee"
+        } ],
+        "wikidata" : [ {
+          "name" : "warranty period",
+          "pid" : "P13635"
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "Durée de garantie du produit"
+      },
+      "scoreTitle" : {
+        "fr" : "Garantie"
+      },
+      "scoreUtility" : {
+        "en" : "Longer warranties encourage durable design, repairs, and fewer early replacements.",
+        "fr" : "Une garantie longue encourage la durabilité en incitant les fabricants à concevoir des produits plus fiables et réparables."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "SIGMA",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "Year(s)",
+        "fr" : "an(s)"
+      },
+      "synonyms" : {
+        "all" : [ "MINGUARANTEEDGUARANTEE", "GARANTIE", "WARRANTY", "GUARANTEEDURATION" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-scale-balance",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "ESG",
+      "name" : {
+        "default" : "ESG score",
+        "fr" : "Score ESG"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "default" : "Composite score reflecting environmental, social, and governance practices.",
+        "fr" : "Score composite reflétant les pratiques environnementales, sociales et de gouvernance."
+      },
+      "scoreTitle" : {
+        "default" : "ESG performance",
+        "fr" : "Performance ESG"
+      },
+      "scoreUtility" : {
+        "default" : "Highlights brands with robust ESG commitments contributing to lower lifecycle risks.",
+        "en" : "Highlights brands with strong ESG commitments that lower lifecycle risks.",
+        "fr" : "Met en avant les marques avec des engagements ESG solides, réduisant les risques sur le cycle de vie."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-tools",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "MINAVAILABILITYSPAREPARTSYEARS",
+      "name" : {
+        "default" : "Spare parts availability",
+        "fr" : "Disponibilité des pièces détachées"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE", "END_OF_LIFE" ],
+      "participateInScores" : [ "REPARABILITY" ],
+      "preferredSources" : [ "fr-indice-durabilite", "fr-indice-reparabilite", "eprel", "icecat.biz" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "minAvailabilitySparePartsYears"
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "Durée minimale de disponibilité des pièces détachées"
+      },
+      "scoreTitle" : {
+        "fr" : "Disponibilité pièces détachées"
+      },
+      "scoreUtility" : {
+        "en" : "Long spare-parts availability keeps products repairable, avoids premature replacement, and reduces end-of-life waste.",
+        "fr" : "Une longue disponibilité des pièces prolonge la réparabilité, évite le remplacement prématuré et limite les déchets en fin de vie."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "Year(s)",
+        "fr" : "an(s)"
+      },
+      "synonyms" : {
+        "all" : [ "MINAVAILABILITYSPAREPARTSYEARS", "SPARE_PARTS_YEARS" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-lifebuoy",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "MINGUARANTEEDSUPPORTYEARS",
+      "name" : {
+        "default" : "Guaranteed support duration",
+        "fr" : "Durée garantie du support"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE", "END_OF_LIFE" ],
+      "participateInScores" : [ "DURABILITY" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "minGuaranteedSupportYears"
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "Durée minimale du support garanti"
+      },
+      "scoreTitle" : {
+        "fr" : "Support garanti"
+      },
+      "scoreUtility" : {
+        "en" : "Guaranteed support keeps devices secure and functional for longer, reducing early replacement.",
+        "fr" : "Assure la maintenance et les correctifs nécessaires pour maintenir l’appareil sûr et fonctionnel sur la durée."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "Year(s)",
+        "fr" : "an(s)"
+      },
+      "synonyms" : {
+        "all" : [ "MINGUARANTEEDSUPPORTYEARS" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-update",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "MINAVAILABILITYSOFTWAREUPDATESYEARS",
+      "name" : {
+        "default" : "Software update availability",
+        "fr" : "Disponibilité des mises à jour logicielles"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE", "END_OF_LIFE" ],
+      "participateInScores" : [ "DURABILITY" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "minAvailabilitySoftwareUpdatesYears"
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "Durée minimale de disponibilité des mises à jour logicielles"
+      },
+      "scoreTitle" : {
+        "fr" : "Mises à jour logicielles"
+      },
+      "scoreUtility" : {
+        "en" : "Long update support keeps security and apps working, extending product life.",
+        "fr" : "Garantit la sécurité et la compatibilité du produit sur le long terme, prolongeant son usage et évitant un renouvellement prématuré."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "Year(s)",
+        "fr" : "an(s)"
+      },
+      "synonyms" : {
+        "all" : [ "SOFTWARE_UPDATES_YEARS", "MINAVAILABILITYSOFTWAREUPDATESYEARS" ],
+        "eprel" : [ "MINYEARSSOFTWAREUPDATES" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "MAPPED",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-shield-check",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "DURABILITY_INDEX",
+      "name" : {
+        "default" : "Durability index",
+        "fr" : "Indice de durabilité"
+      },
+      "parser" : {
+        "deleteTokens" : [ "/10", "/ 10", "SUR 10" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "preferredSources" : [ "fr-indice-durabilite" ],
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "fr" : "L'indice de durabilité de l'objet, note officielle sur 10"
+      },
+      "scoreTitle" : {
+        "en" : "Durability index",
+        "fr" : "Indice de durabilité"
+      },
+      "scoreUtility" : {
+        "en" : "A higher index means a more durable product: fewer replacements, so lower manufacturing and end-of-life impacts.",
+        "fr" : "Un indice élevé indique un produit plus durable : moins de remplacements, donc moins d'impacts de fabrication et de fin de vie."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_FIXED",
+          "params" : {
+            "fixedMax" : 10.0,
+            "fixedMin" : 0.0,
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "DURABILITY INDEX", "INDICE DE DURABILITE", "FRENCH DURABILITY INDEX", "L’INDICE DE DURABILITÉ", "DURABILITY_INDEX", "INDICE DE DURABILITÉ", "INDICE DE DURABILITÉ (NOTE SUR 10)", "INDICE DURABILITÉ" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-tools",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "DURABILITY_INDEX_REPAIRABILITY",
+      "name" : {
+        "default" : "Durability index: repairability",
+        "fr" : "Indice de durabilité : réparabilité"
+      },
+      "parser" : {
+        "deleteTokens" : [ "/10", "/ 10", "SUR 10" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "preferredSources" : [ "fr-indice-durabilite" ],
+      "referentials" : {
+        "empty" : true
+      },
+      "suffix" : {
+        "default" : "/10"
+      },
+      "synonyms" : {
+        "all" : [ "DURABILITY_INDEX_REPAIRABILITY" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-shield-check",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "DURABILITY_INDEX_RELIABILITY",
+      "name" : {
+        "default" : "Durability index: reliability",
+        "fr" : "Indice de durabilité : fiabilité"
+      },
+      "parser" : {
+        "deleteTokens" : [ "/10", "/ 10", "SUR 10" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "preferredSources" : [ "fr-indice-durabilite" ],
+      "referentials" : {
+        "empty" : true
+      },
+      "suffix" : {
+        "default" : "/10"
+      },
+      "synonyms" : {
+        "all" : [ "DURABILITY_INDEX_RELIABILITY" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "MAPPED",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-tools",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "REPAIRABILITY_OR_DURABILITY_INDEX",
+      "name" : {
+        "default" : "Repairability or durability index (official score out of 10)",
+        "fr" : "Indice de réparabilité ou de durabilité (note officielle sur 10)"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "MANUFACTURING", "USE", "END_OF_LIFE" ],
+      "participateInScores" : [ "REPARABILITY" ],
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "en" : "The durability index of the product when known, else its repairability index, official score out of 10",
+        "fr" : "L'indice de durabilité de l'objet s'il est connu, sinon son indice de réparabilité, note officielle sur 10"
+      },
+      "scoreSources" : [ "DURABILITY_INDEX", "REPAIRABILITY_INDEX" ],
+      "scoreTitle" : {
+        "en" : "Repairability or durability index (official score out of 10)",
+        "fr" : "Indice de réparabilité ou de durabilité (note officielle sur 10)"
+      },
+      "scoreUtility" : {
+        "en" : "Uses the durability index when published, else the repairability index, on the same 0 to 10 scale. A higher index extends product life and cuts manufacturing and end-of-life impacts.",
+        "fr" : "Reprend l'indice de durabilité s'il est publié, sinon l'indice de réparabilité, sur la même échelle de 0 à 10. Un indice élevé prolonge la durée de vie et réduit les impacts de fabrication et de fin de vie."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_FIXED",
+          "params" : {
+            "fixedMax" : 10.0,
+            "fixedMin" : 0.0,
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-arrow-top-right-bottom-left",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "DIAGONALE_POUCES",
+      "name" : {
+        "default" : "Screen size",
+        "fr" : "Diagonale (en pouces)"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "maxValue" : 120.0,
+        "minValue" : 1.0,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "unitFactors" : {
+          "cm" : 0.3937007874,
+          "mm" : 0.03937007874
+        },
+        "upperCase" : true
+      },
+      "participateInACV" : [ "EXTRACTION", "MANUFACTURING", "TRANSPORTATION", "USE", "END_OF_LIFE" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "diagonalInch",
+          "name" : "Screen diagonal (inches)",
+          "productGroup" : "televisions"
+        } ],
+        "icecat" : [ {
+          "featureId" : 944
+        } ],
+        "wikidata" : [ {
+          "name" : "display size (diagonal)",
+          "pid" : "P13749"
+        } ]
+      },
+      "scoreDescription" : {
+        "en" : "Screen diagonal in inches",
+        "fr" : "Diagonale de l'écran en pouces"
+      },
+      "scoreTitle" : {
+        "en" : "Screen size",
+        "fr" : "Taille de l'écran"
+      },
+      "scoreUtility" : {
+        "en" : "Screen size drives materials and energy; larger sizes usually raise manufacturing, transport, and use impacts.",
+        "fr" : "La diagonale influe sur matériaux et énergie : plus elle est grande, plus l'impact de fabrication, transport et usage augmente."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "\"",
+        "fr" : "\""
+      },
+      "synonyms" : {
+        "all" : [ "CALCULATEDDIAGONALINCH", "DIAGONALINCH", "DIAGONALE_POUCES", "DIAGONALE" ],
+        "eprel" : [ "DIAGONALINCH" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-television",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "DISPLAY_TECHNOLOGY",
+      "mappings" : {
+        "CRYSTAL" : "LED",
+        "DLED" : "LED",
+        "IPS" : "LCD",
+        "OLED EVO" : "OLED",
+        "QLED PRO" : "QLED",
+        "QNED MINILED" : "QNED",
+        "ULED" : "LED"
+      },
+      "name" : {
+        "default" : "Display technology",
+        "fr" : "Technologie d'affichage"
+      },
+      "parser" : {
+        "deleteTokens" : [ "TV", "_LCD" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "tokenMatch" : [ "QD-OLED", "MICRO_LED", "OLED EVO", "OLED", "NEO QLED", "QLED", "QNED MINILED", "QNED", "MINI LED", "NANOCELL", "PLASMA", "LCD", "LED" ],
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "panelTechnology",
+          "name" : "Panel technology",
+          "productGroup" : "televisions"
+        } ],
+        "icecat" : [ {
+          "featureId" : 9713,
+          "name" : "Display technology"
+        } ],
+        "wikidata" : [ {
+          "name" : "display technology",
+          "pid" : "P5307"
+        } ]
+      },
+      "synonyms" : {
+        "all" : [ "DISPLAY_TECHNOLOGY", "PANELTECHNOLOGY" ],
+        "eprel" : [ "PANELTECHNOLOGY" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-refresh-auto",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "FREQUENCY_RATE",
+      "name" : {
+        "default" : "Refresh rate",
+        "fr" : "Taux de rafraîchissement"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : true,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "frequencyRate"
+        } ]
+      },
+      "suffix" : {
+        "default" : "Hz",
+        "fr" : "Hz"
+      },
+      "synonyms" : {
+        "all" : [ "FREQUENCYRATE", "FREQUENCE", "TAUX DE RAFRAÎCHISSEMENT", "TAUX DE RAFRAICHISSEMENT", "FRÉQUENCE" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-microphone",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "VOICE_AVAILABLE",
+      "mappings" : {
+        "FALSE" : "NON",
+        "N" : "NON",
+        "NO" : "NON",
+        "TRUE" : "OUI",
+        "Y" : "OUI",
+        "YES" : "OUI"
+      },
+      "name" : {
+        "default" : "Voice control available",
+        "fr" : "Commande vocale disponible"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : true,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "voiceAvailable"
+        } ]
+      },
+      "synonyms" : {
+        "all" : [ "VOICEAVAILABLE" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-brightness-auto",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "AUTO_BRIGHTNESS_CONTROL_AVAILABLE",
+      "mappings" : {
+        "FALSE" : "NON",
+        "N" : "NON",
+        "NO" : "NON",
+        "TRUE" : "OUI",
+        "Y" : "OUI",
+        "YES" : "OUI"
+      },
+      "name" : {
+        "default" : "Automatic brightness control",
+        "fr" : "Contrôle automatique de la luminosité"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : true,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "autoBrightnessControlAvailable",
+          "name" : "Auto brightness control available",
+          "productGroup" : "televisions"
+        } ],
+        "icecat" : [ {
+          "featureId" : 8075,
+          "name" : "Automatic brightness control"
+        } ]
+      },
+      "synonyms" : {
+        "all" : [ "AUTOBRIGHTNESSCONTROLAVAILABLE" ],
+        "eprel" : [ "AUTOBRIGHTNESSCONTROLAVAILABLE" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-power-standby",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "POWER_CONSUMPTION_STANDBY",
+      "name" : {
+        "default" : "Power consumption (standby)",
+        "fr" : "Consommation en veille"
+      },
+      "parser" : {
+        "deleteTokens" : [ "W" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : true,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "powerStandby"
+        }, {
+          "featureName" : "powerStandbyMode"
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "La consommation électrique de l'appareil en mode veille"
+      },
+      "scoreTitle" : {
+        "fr" : "Consommation électrique (mode veille)"
+      },
+      "scoreUtility" : {
+        "en" : "Shows continuous standby draw and the savings from reducing passive energy use.",
+        "fr" : "Quantifie la consommation continue en veille et met en évidence les gains possibles en limitant l’énergie passive."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "W",
+        "fr" : "W"
+      },
+      "synonyms" : {
+        "all" : [ "POWERSTANDBYMODE", "POWERSTANDBY" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-power-plug-off",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "POWER_CONSUMPTION_STANDBY_NETWORKD",
+      "name" : {
+        "default" : "Power consumption (standby networked)",
+        "fr" : "Consommation électrique (arrêt/veille/réseau)"
+      },
+      "parser" : {
+        "deleteTokens" : [ "W" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "powerStandbyNetworked"
+        }, {
+          "featureName" : "powerNetworkStandby"
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "La consommation électrique de l'appareil en mode veille ou réseau"
+      },
+      "scoreTitle" : {
+        "fr" : "Consommation électrique (veille réseau)"
+      },
+      "scoreUtility" : {
+        "en" : "Captures energy used in networked standby, often continuous, to reduce cumulative lifetime impact.",
+        "fr" : "Capture l’énergie consommée en veille réseau, souvent continue, pour réduire l’impact cumulé sur toute la durée de vie."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "W",
+        "fr" : "W"
+      },
+      "synonyms" : {
+        "all" : [ "POWERSTANDBYNETWORKED" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-power-plug-off",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "POWER_CONSUMPTION_SDR",
+      "name" : {
+        "default" : "Power consumption (SDR)",
+        "fr" : "Consommation électrique (basse définition)"
+      },
+      "parser" : {
+        "deleteTokens" : [ "W" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "powerOnModeSDR"
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "La consommation électrique du téléviseur en mode SDR (basse définition)"
+      },
+      "scoreTitle" : {
+        "fr" : "Consommation électrique (SDR)"
+      },
+      "scoreUtility" : {
+        "en" : "Tracks SDR energy use, the most common viewing mode, to lower everyday impact.",
+        "fr" : "Reflète la dépense énergétique sur le mode SDR majoritaire, clé pour réduire l’impact d’usage quotidien."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "W",
+        "fr" : "W"
+      },
+      "synonyms" : {
+        "all" : [ "POWERONMODESDR" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-power-plug-off",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "POWER_DENSITY_SDR",
+      "name" : {
+        "default" : "Power consumption per screen area (SDR)",
+        "fr" : "Consommation électrique par surface d'écran (SDR)"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDerivation" : {
+        "aspectRatioHeight" : 9.0,
+        "aspectRatioWidth" : 16.0,
+        "method" : "SCREEN_AREA_DENSITY"
+      },
+      "scoreDescription" : {
+        "en" : "The SDR on-mode power of the television divided by its screen area (watts per square decimetre, 16:9 format)",
+        "fr" : "La consommation électrique du téléviseur en mode SDR, divisée par la surface de son écran (watts par décimètre carré, format 16:9)"
+      },
+      "scoreSources" : [ "POWER_CONSUMPTION_SDR", "DIAGONALE_POUCES" ],
+      "scoreTitle" : {
+        "en" : "Power consumption per screen area (SDR)",
+        "fr" : "Consommation électrique par surface d'écran (SDR)"
+      },
+      "scoreUtility" : {
+        "en" : "Relates power to screen area, so that a 32-inch and a 75-inch television compare on the same basis: a large screen is no longer penalised for its size alone.",
+        "fr" : "Rapporte la consommation à la surface d'écran, pour comparer un 32 pouces et un 75 pouces sur la même base : un grand écran n'est plus pénalisé pour sa seule taille."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "W/dm²",
+        "fr" : "W/dm²"
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-power-plug-off",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "POWER_CONSUMPTION_HDR",
+      "name" : {
+        "default" : "Power consumption (HDR)",
+        "fr" : "Consommation électrique (haute définition)"
+      },
+      "parser" : {
+        "deleteTokens" : [ "W" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "powerOnModeHDR"
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "La consommation électrique du téléviseur en mode HDR (haute définition)"
+      },
+      "scoreTitle" : {
+        "fr" : "Consommation électrique (HDR)"
+      },
+      "scoreUtility" : {
+        "en" : "Captures energy used in demanding HDR mode, which matters for heavy viewing and higher brightness peaks.",
+        "fr" : "Prend en compte l’énergie dépensée dans le mode HDR plus exigeant, important pour les usages intensifs."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "W",
+        "fr" : "W"
+      },
+      "synonyms" : {
+        "all" : [ "POWERONMODEHDR" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "MAPPED",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-flash",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "CLASSE_ENERGY_HDR",
+      "name" : {
+        "default" : "Energy class HDR",
+        "fr" : "Classe énergétique (HDR)"
+      },
+      "numericMapping" : {
+        "A" : 100.0,
+        "B" : 85.0,
+        "C" : 70.0,
+        "D" : 55.0,
+        "E" : 40.0,
+        "F" : 25.0,
+        "G" : 10.0
+      },
+      "parser" : {
+        "deleteTokens" : [ "CLASSE", "(ÉCHELLE A++ À E)", "NOT AVAILABLE", "NA" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "energyClassHDR",
+          "name" : "Energy class (HDR)",
+          "productGroup" : "televisions"
+        } ],
+        "icecat" : [ {
+          "featureId" : 42857,
+          "name" : "Energy efficiency class (HDR)"
+        } ]
+      },
+      "scoreDescription" : {
+        "en" : "Television energy class in HDR mode",
+        "fr" : "La classe énergétique du téléviseur en mode HDR"
+      },
+      "scoreTitle" : {
+        "en" : "Energy class (HDR)",
+        "fr" : "Classe énergétique (HDR)"
+      },
+      "scoreUtility" : {
+        "en" : "Shows energy efficiency in HDR mode, which can meaningfully raise usage impact.",
+        "fr" : "Met en avant la performance énergétique en HDR, un mode énergivore qui pèse sur l'empreinte d'usage des téléviseurs modernes."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_FIXED",
+          "params" : {
+            "fixedMax" : 100.0,
+            "fixedMin" : 10.0,
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE (HDR)", "ENERGYCLASSHDR" ],
+        "eprel" : [ "ENERGYCLASSHDR" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "MAPPED",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-flash",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "CLASSE_ENERGY_SDR",
+      "name" : {
+        "default" : "Energy class SDR",
+        "fr" : "Classe énergétique (SDR)"
+      },
+      "numericMapping" : {
+        "A" : 100.0,
+        "B" : 85.0,
+        "C" : 70.0,
+        "D" : 55.0,
+        "E" : 40.0,
+        "F" : 25.0,
+        "G" : 10.0
+      },
+      "parser" : {
+        "deleteTokens" : [ "CLASSE", "(ÉCHELLE A++ À E)", "NOT AVAILABLE" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "energyClassSDR",
+          "name" : "Energy class (SDR)",
+          "productGroup" : "televisions"
+        } ],
+        "icecat" : [ {
+          "featureId" : 42856,
+          "name" : "Energy efficiency class (SDR)"
+        } ]
+      },
+      "scoreDescription" : {
+        "en" : "Television energy class in SDR mode",
+        "fr" : "La classe énergétique du téléviseur en mode SDR"
+      },
+      "scoreTitle" : {
+        "en" : "Energy class (SDR)",
+        "fr" : "Classe énergétique (SDR)"
+      },
+      "scoreUtility" : {
+        "en" : "Summarises SDR energy efficiency, the most common mode, to compare models quickly and reduce lifetime electricity use.",
+        "fr" : "Résume l'efficacité énergétique en mode SDR, le plus utilisé, pour comparer les modèles et limiter la consommation sur la durée."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_FIXED",
+          "params" : {
+            "fixedMax" : 100.0,
+            "fixedMin" : 10.0,
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "ENERGYCLASSSDR", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE (SDR)" ],
+        "eprel" : [ "ENERGYCLASSSDR" ]
+      },
+      "userBetterIs" : "GREATER"
+    } ],
+    "exclusions" : [ "CATEGORY_ID", "PRICE_NOREBATE", "ETAT", "ETAT_PRODUIT", "ADVERT_RAKUPON_AMOUNT", "PRODUCT_MODEL", "MERCHANT_PRODUCT_THIRD_CATEGORY", "MPN", "DELIVERY_TIME", "MERCHANT_CATEGORY", "DELIVERY_COST", "PRIX", "CODEBARRE", "WEB_OFFER", "PRODUCT_GTIN", "MERCHANT_DEEP_LINK", "PRICE_NEW", "SOLDES", "CRAWLER", "CUSTOM_5", "DATEEXPEDITION", "REVIEWS", "LANGUAGE", "CUSTOM_4", "MERCHANT_IMAGE_URL", "IDPRODUIT", "CUSTOM_3", "CUSTOM_2", "SOUSCATEGORIE", "CUSTOM_1", "STOCK_STATUS", "PRICE", "SAVING", "CUSTOM_9", "CUSTOM_8", "CUSTOM_7", "DATA_FEED_ID", "MERCHANT_NAME", "CUSTOM_6", "PRODUCT_PRICE_OLD", "EAN", "ALTERNATE_IMAGE", "BASE_PRICE", "PROPRIÉTAIRE", "RATING", "CONDITION", "STOCK_QUANTITY", "SAVINGS_PERCENT", "LIVRES ORIGINE", "AW_DEEP_LINK", "TOP100", "IS_FOR_SALE", "MERCHANT_PRODUCT_ID", "URLFICHEPRODUIT", "STOCK", "EAN GGSHOPPING", "PRICE_WITH_RAKUPON", "BRAND_ID", "ATTRIBUTS", "ADVERT_RAKUPON_NAME", "SEARCH KEYWORDS", "LINK", "REFURBISHED", "AW_PRODUCT_ID", "PRE_ORDER", "CURRENCY", "CLASSIFICATION DECITRE 2", "FRAISDEPORT", "CLASSIFICATION DECITRE 3", "MERCHANT_PRODUCT_SECOND_CATEGORY", "DISPONIBILITE", "DELIVERY_WEIGHT", "FEED_URL", "ADVERT_RAKUPON_CONDITION", "PARENT_PRODUCT_ID", "AW_IMAGE_URL", "CLASSIFICATION DECITRE 1", "IN_STOCK", "SIZE_STOCK_STATUS", "CNET INLINE CONTENT", "MERCHANT_PRODUCT_CATEGORY_PATH", "PROPRIETAIRE", "PRODUCT_TYPE", "SEARCH_PRICE", "ADVERT_RAKUPON_END", "ADVERT_RAKUPON_DISCOUNT", "AW_THUMB_URL", "AVERAGE_RATING", "MERCHANT_ID" ],
+    "featuredValues" : [ "OUI", "YES", "Y" ]
+  },
+  "icecatTaxonomyId" : 1584,
+  "vertical" : "tv"
+}

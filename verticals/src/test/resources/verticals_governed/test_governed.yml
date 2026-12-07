@@ -1,0 +1,8 @@
+id: test_governed
+googleTaxonomyId: 12346
+i18n:
+  fr:
+    verticalHomeUrl: "test-governed-home"
+    designation: []
+genAiConfig:
+  enabled: false

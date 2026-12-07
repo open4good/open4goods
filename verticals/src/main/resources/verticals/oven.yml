@@ -53,9 +53,6 @@ averageHoursPerDay: 0.3
 # SHOULD be set, it will then force this taxonomy for all products in this vertical
 googleTaxonomyId: 683
 
-#The icecat category id. Set -1 if unknown
-icecatTaxonomyId: 2286
-
 # EPREL group code (correspond to url_code in /swagger-ui/index.html#/eprel-controller/eprel)
 # Source: docs/eprel_codes.md (DOMESTIC_OVEN -> ovens)
 eprelGroupNames:
@@ -736,39 +733,6 @@ technicalFilters:
   - "OVEN_ENERGY_CONSUMPTION_CYCLE"
   - "COOL_DOOR"
   - "CHILD_LOCK"
-
-####################################################################################
-# ATTRIBUTES CONFIGURATION
-####################################################################################
-attributesConfig:
-  configs:
-
-    #        - "..."
-    - key: "CLASSE_ENERGY"
-    - key: "POWER_CONSUMPTION_TYPICAL"
-    - key: "OVEN_CAPACITY"
-    - key: "OVEN_ENERGY_TYPE"
-    - key: "OVEN_INSTALLATION_TYPE"
-    - key: "OVEN_CLEANING_MODE"
-    - key: "OVEN_COOKING_MODES"
-    - key: "OVEN_STEAM_COOKING"
-    - key: "OVEN_CAVITY_COUNT"
-    - key: "OVEN_POWER"
-    - key: "OVEN_ENERGY_CONSUMPTION_CYCLE"
-    - key: "OVEN_ENERGY_EFFICIENCY_INDEX"
-    - key: "WARRANTY"
-    - key: "YEAR"
-    - key: "COLOR"
-    - key: "FEATURES"
-    - key: "DATA_QUALITY"
-    - key: "WIDTH"
-    - key: "HEIGHT"
-    - key: "DEPTH"
-    - key: "TYPE_DE_PRODUIT"
-    - key: "DISPOSITIF_DE_SECURITE"
-    - key: "COOL_DOOR"
-    - key: "CHILD_LOCK"
-    - key: "COULEUR_EXTERIEURE"
 
 ####################################################################################
 # Product classification from categories (samples, will be overridden post-generation)

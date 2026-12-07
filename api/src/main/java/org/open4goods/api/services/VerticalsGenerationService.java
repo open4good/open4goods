@@ -538,7 +538,7 @@ public class VerticalsGenerationService {
      * Returns structured attribute suggestions for the given vertical without
      * mutating any files. Each entry carries coverage stats and a flag for whether
      * the attribute YAML definition already exists on the classpath. Suitable for
-     * agents assembling {@code attributesConfig.configs} themselves.
+     * agents assembling the attributes of the matrix {@code matrices/<id>.yml} themselves (ADR 0024).
      *
      * @param vc          the vertical configuration
      * @param minCoverage minimum coverage percentage (0-100)

@@ -356,13 +356,13 @@ Une opération doit être idempotente : un produit déjà traité ne reçoit plu
 `CLASSIFICATION DECITRE 1`, `2`, `3`, `ATTRIBUTS`, `LIVRES ORIGINE`, `PROPRIETAIRE`, `PROPRIÉTAIRE`.
 
 - Ces 7 clés sont celles que GOU-2264 exclut à l'ingestion. `DecitrePurgeOperationTest` vérifie qu'elles figurent dans
-  `attributesConfig.exclusions` de `_default.yml`. Le paramètre `keys` permet d'en donner d'autres.
+  `exclusions` de `matrices/_default.yml` (ADR 0024). Le paramètre `keys` permet d'en donner d'autres.
 - `attributes.all` est `enabled:false` : aucune requête ne compte ces clés, c'est le dry-run qui sert de comptage
   " avant " et " après " (après = 0 `matchedProducts`).
 - Seules les clés visées sont lues (`attributes.all.<clé>`).
 - Le script ne touche à aucun autre champ, `lastChange` compris : aucun autre traitement ne se déclenche.
 - Chaque attribut retiré est sauvegardé entier. La restauration le remet dans `attributes.all`.
-- Une restauration ne tient que si l'exclusion de GOU-2264 est aussi retirée de `_default.yml`. Sinon, l'ingestion
+- Une restauration ne tient que si l'exclusion de GOU-2264 est aussi retirée de `matrices/_default.yml`. Sinon, l'ingestion
   retire de nouveau ces clés au passage suivant, et front-api les masque de toute façon.
 
 Appel Ops, hors de la fenêtre du batch : dry-run, état, écriture une fois le dry-run vérifié, arrêt, reprise et

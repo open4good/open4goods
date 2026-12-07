@@ -2,8 +2,6 @@
 # Emitted under its own key by fr-indice-durabilite (no per-source synonym needed).
 # No participateInScores, no asScore: it never enters a score (GOU-3296, plan 01 section 4).
 key: "DURABILITY_INDEX_RELIABILITY"
-preferredSources:
-  - "fr-indice-durabilite"
 userBetterIs: "GREATER"
 impactBetterIs: "GREATER"
 faIcon: "mdi-shield-check"

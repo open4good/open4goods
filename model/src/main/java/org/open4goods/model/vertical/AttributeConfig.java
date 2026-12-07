@@ -17,6 +17,7 @@ import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.vertical.lifecycle.LifecycleStage;
+import org.open4goods.model.vertical.matrix.AttributeGovernance;
 import org.open4goods.model.vertical.referential.AttributeReferentials;
 import org.open4goods.model.vertical.referential.EprelFeatureReferential;
 import org.open4goods.model.vertical.referential.IcecatFeatureReferential;
@@ -186,6 +187,20 @@ public class AttributeConfig {
 	 * If set, text attributes will be converted to numerics using this table conversion
 	 */
 	private Map<String,Double> numericMapping = new HashMap<>();
+
+	/**
+	 * Catalogue only: {@link #numericMapping} of the verticals that use another scale of the same quantity, by
+	 * vertical id (the A+++ to D energy classes of air conditioners). The matrix compilation applies the entry of its
+	 * vertical and leaves this map empty in the compiled configuration.
+	 */
+	private Map<String, Map<String, Double>> numericMappingByVertical = new HashMap<>();
+
+	/**
+	 * What the matrix of the vertical admits for this attribute (ADR 0024), set by the matrix compilation;
+	 * {@code null} on a catalogue entry. Not serialized: it is rebuilt from the matrix on every load.
+	 */
+	@JsonIgnore
+	private AttributeGovernance governance;
 
 
 	/**
@@ -373,7 +388,9 @@ public class AttributeConfig {
 
 	/**
 	 * Ordered datasource names, most trusted first. When set, replaces the default order
-	 * ({@code eprel}, {@code icecat.biz}) for this attribute; a source not listed ranks after the listed ones.
+	 * ({@code eprel}, {@code icecat.biz}) for this attribute; a source not listed ranks after the listed ones, or at
+	 * the rank of {@link org.open4goods.model.attribute.SourcableAttribute#OTHER_SOURCES} when the list has it.
+	 * Compiled from the {@code sources} of the matrix of the vertical (ADR 0024), never read from the catalogue.
 	 */
 	private List<String> preferredSources;
 
@@ -466,6 +483,22 @@ public class AttributeConfig {
 
 	public void setNumericMapping(final Map<String, Double> numericMapping) {
 		this.numericMapping = numericMapping;
+	}
+
+	public Map<String, Map<String, Double>> getNumericMappingByVertical() {
+		return numericMappingByVertical;
+	}
+
+	public void setNumericMappingByVertical(final Map<String, Map<String, Double>> numericMappingByVertical) {
+		this.numericMappingByVertical = numericMappingByVertical == null ? new HashMap<>() : numericMappingByVertical;
+	}
+
+	public AttributeGovernance getGovernance() {
+		return governance;
+	}
+
+	public void setGovernance(final AttributeGovernance governance) {
+		this.governance = governance;
 	}
 
         public boolean isAsScore() {

@@ -20,9 +20,6 @@ filteringType: "TEXT"
 asScore: true
 
 referentials:
-  icecat:
-    - featureId: 42857
-      name: "Energy efficiency class (HDR)"
   eprel:
     - featureName: "energyClassHDR"
       productGroup: "televisions"

@@ -110,14 +110,7 @@ technicalFilters:
 [(${matchingCategories})]
 
 ####################################################################################
-# ATTRIBUTES CONFIGURATION
+# ATTRIBUTES: verticals/src/main/resources/matrices/<id>.yml (ADR 0024)
+# The attributes and the Icecat category of a vertical live in its governed matrix, not in this file:
+# the loader refuses attributesConfig and icecatTaxonomyId here.
 ####################################################################################
-attributesConfig:
-   
-  ###################################################################################################################
-  # ATTRIBUTES MAPPINGS
-  # Those attributes will be availlable for all products if one is found.
-  # The line after configs: will be updated with the attribtes suggestion API, with commented attributes 
-  ##################################################################################################################      
-  configs: [] 
-  

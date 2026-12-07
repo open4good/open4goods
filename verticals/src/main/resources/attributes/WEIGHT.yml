@@ -1,10 +1,6 @@
 key: "WEIGHT"
 userBetterIs: "LOWER"
 impactBetterIs: "LOWER"
-referentials:
-  icecat:
-    - featureId: 94
-    - featureId: 33015
 faIcon: "mdi-weight"
 name:
   default: "Weight"

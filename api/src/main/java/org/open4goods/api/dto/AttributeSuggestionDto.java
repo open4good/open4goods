@@ -6,8 +6,8 @@ import java.util.Map;
 /**
  * A single attribute suggestion for a vertical, annotated with coverage stats and a flag
  * indicating whether the attribute YAML definition file already exists on the classpath.
- * Intended for agents building the {@code attributesConfig.configs} section of a
- * {@code VerticalConfig} YAML without server-side file mutations.
+ * Intended for agents building the attributes of the matrix {@code matrices/<id>.yml} of a vertical
+ * (ADR 0024) without server-side file mutations.
  */
 public record AttributeSuggestionDto(
         String key,

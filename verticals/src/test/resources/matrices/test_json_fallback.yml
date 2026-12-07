@@ -1,0 +1,5 @@
+# Matrix of the test vertical of VerticalsConfigServiceFallbackTest: every vertical needs one (ADR 0024).
+vertical: "test_json_fallback"
+matrixVersion: 1
+status: legacy
+attributes: []
