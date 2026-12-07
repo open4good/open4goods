@@ -1,0 +1,19 @@
+{
+  "id": 5,
+  "sourceAttributions": {
+    "fr-indice-durabilite": {
+      "sourceRecordId": "3600000000001",
+      "recordUrl": "https://www.data.gouv.fr/fr/datasets/indice-de-durabilite/",
+      "sourceUpdatedAt": 1764460800000,
+      "retrievedAt": 1764547200000,
+      "contentHash": "c0ffee"
+    },
+    "fr-indice-reparabilite": {
+      "sourceRecordId": "42",
+      "recordUrl": null,
+      "sourceUpdatedAt": null,
+      "retrievedAt": 1764547200000,
+      "contentHash": "beef"
+    }
+  }
+}

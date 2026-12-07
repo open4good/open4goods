@@ -97,4 +97,6 @@ the existing index by the same additive `PUT _mapping` (no reindexing); until
 then a product carrying it would be rejected by the strict root. Only the
 reference projection writes it, so no product carries it before that
 projection runs. `ProductRepositorySourceAttributionsIT` checks both on a real
-Elasticsearch.
+Elasticsearch. Its `scope` sub-field (GOU-3859, `SKU` or `FAMILY`) needs no
+mapping change for the same reason; a document stored before it reads back
+`SKU`.

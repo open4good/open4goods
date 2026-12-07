@@ -373,8 +373,13 @@ Détail :
 
   ```java
   public record SourceAttribution(String sourceRecordId, String recordUrl,
-          Long sourceUpdatedAt, Long retrievedAt, String contentHash) {}
+          Long sourceUpdatedAt, Long retrievedAt, String contentHash, Scope scope) {}
   ```
+
+  `scope` (GOU-3859, P0-12) vaut `SKU` (l'enregistrement décrit ce produit) ou `FAMILY` (il décrit
+  sa famille). Un document écrit avant le champ le relit `SKU`, et le constructeur à cinq
+  arguments donne `SKU`. Le champ est stocké dans `_source` sans changement de mapping, et
+  `ProductSourceDto` (front-api) ne le recopie pas.
 
   L'index produits est en **`"dynamic": "strict"`** à la racine de
   `model/src/main/resources/product-mappings.json` : un champ non mappé fait rejeter tout le
@@ -608,7 +613,7 @@ construction plusieurs SKU. À créer :
   stricte : le jeton du registre est un préfixe du code complet du produit, ou l'inverse
   (`FA608UMI` ne se relie pas à `FA608UP`). Deux enregistrements aux valeurs différentes pour un
   même produit : pas de valeur, ligne au rapport.
-- La portée "famille" est écrite dans `SourceAttribution`.
+- La portée "famille" est écrite dans `SourceAttribution.scope` (`FAMILY`, livré par GOU-3859).
 - Population : la verticale `laptop` quand elle existe (GOU-3826), même masquée ; sinon les 20
   catégories marchandes du document `qualification-laptop` de GOU-3273 (53 296 fiches avec offre
   le 2026-11-30).
