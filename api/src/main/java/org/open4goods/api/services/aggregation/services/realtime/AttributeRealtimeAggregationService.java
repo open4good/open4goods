@@ -58,6 +58,10 @@ import org.open4goods.model.vertical.VerticalConfig.NumericBoundsConfig;
 import org.open4goods.verticals.SourceClassResolver;
 import org.slf4j.Logger;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Metrics;
+
 /**
  * Merges, parses, and normalises product attributes from incoming
  * {@link DataFragment}s and from Icecat taxonomy data.
@@ -150,8 +154,17 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	private final BrandService brandService;
 	private final IcecatFeatureResolver featureResolver;
 
-	/** Source values rejected by the matrix of their vertical (ADR 0024), by datasource name. */
+	/** Micrometer counter of the values outside {@code range} or {@code allowedValues} of a matrix (ADR 0024). */
+	public static final String REJECTED_METRIC = "nudger.attributes.rejected";
+	/** {@code reason} tag of a value outside {@code range}. */
+	static final String RANGE_REASON = "range";
+	/** {@code reason} tag of a value outside {@code allowedValues}. */
+	static final String ALLOWED_VALUES_REASON = "allowedValues";
+
+	/** Values rejected by the matrix of their vertical (ADR 0024), by source class. */
 	private final Map<String, LongAdder> rejectedValuesBySource = new ConcurrentHashMap<>();
+
+	private final MeterRegistry meterRegistry;
 
 	/**
 	 * Builds the realtime attribute aggregation service.
@@ -162,9 +175,23 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	 */
 	public AttributeRealtimeAggregationService(final BrandService brandService, final Logger logger,
 			final IcecatFeatureResolver featureResolver) {
+		this(brandService, logger, featureResolver, Metrics.globalRegistry);
+	}
+
+	/**
+	 * Builds the realtime attribute aggregation service.
+	 *
+	 * @param brandService    brand alias/exclusion service
+	 * @param logger          logger dedicated to aggregation diagnostics
+	 * @param featureResolver Icecat feature-name resolver
+	 * @param meterRegistry   registry of {@link #REJECTED_METRIC}; the global one, which Spring Boot feeds, by default
+	 */
+	public AttributeRealtimeAggregationService(final BrandService brandService, final Logger logger,
+			final IcecatFeatureResolver featureResolver, final MeterRegistry meterRegistry) {
 		super(logger);
 		this.brandService = brandService;
 		this.featureResolver = featureResolver;
+		this.meterRegistry = meterRegistry;
 	}
 
 	@Override
@@ -312,7 +339,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		// An attribute that no datasource gave can be read from the offer titles (GOU-3033)
 		if (attributesConfig.getConfigs() != null) {
 			for (AttributeConfig attrConfig : attributesConfig.getConfigs()) {
-				if (attrConfig.getTitleExtraction() == null || indexed.containsKey(attrConfig.getKey())) {
+				if (attrConfig.getTitleExtraction() == null || indexed.containsKey(attrConfig.getKey())
+						|| !admitsProducer(attrConfig, SourceKind.TITLE_RULES)) {
 					continue;
 				}
 				IndexedAttribute fromTitles = admittedProduced(
@@ -326,7 +354,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			}
 			// Or derived from other attributes, merchant categories and offer titles (GOU-3349)
 			for (AttributeConfig attrConfig : attributesConfig.getConfigs()) {
-				if (attrConfig.getValueDerivation() == null || indexed.containsKey(attrConfig.getKey())) {
+				if (attrConfig.getValueDerivation() == null || indexed.containsKey(attrConfig.getKey())
+						|| !admitsProducer(attrConfig, SourceKind.COMPUTED)) {
 					continue;
 				}
 				IndexedAttribute derived = admittedProduced(
@@ -460,7 +489,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	/**
 	 * Leaves out the sources the matrix of the vertical does not admit for the attribute (ADR 0024): a source whose
 	 * class is not listed in its {@code sources}, or whose parsed value lies outside {@code range} or
-	 * {@code allowedValues}. Each rejection is logged and counted by datasource ({@link #rejectedValuesBySource()}).
+	 * {@code allowedValues}. A class not listed is the choice of the matrix: it is only logged at DEBUG. A value
+	 * outside {@code range} or {@code allowedValues} is counted by source class ({@link #countRejection}).
 	 * A {@code legacy} matrix admits every source ({@code ANY}) and declares no admitted values: nothing is rejected.
 	 * Like {@link #withoutExcludedSources(ProductAttribute, AttributeConfig)}, the raw attribute is not modified.
 	 *
@@ -481,16 +511,17 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		Set<SourcedAttribute> kept = new LinkedHashSet<>();
 		for (SourcedAttribute source : attr.getSource()) {
 			SourceClass sourceClass = SourceClassResolver.resolve(source.getDataSourcename());
-			String rejection = governance.admits(sourceClass) ? null : "source class " + sourceClass + " not admitted";
-			if (rejection == null && checksValues) {
-				rejection = valueRejection(source, attr, attrConf, vConf, governance);
+			if (!governance.admits(sourceClass)) {
+				dedicatedLogger.debug("Left out {} value {} of {} for {}: source class {} not admitted", attrConf.getKey(),
+						source.getValue(), source.getDataSourcename(), productId, sourceClass);
+				continue;
 			}
+			String rejection = checksValues ? valueRejection(source, attr, attrConf, vConf, governance) : null;
 			if (rejection == null) {
 				kept.add(source);
 			} else {
-				rejectedValuesBySource.computeIfAbsent(String.valueOf(source.getDataSourcename()),
-						ignored -> new LongAdder()).increment();
-				dedicatedLogger.info("Rejected {} value {} of {} for {} in {}: {}", attrConf.getKey(), source.getValue(),
+				countRejection(sourceClass, attrConf, rejection);
+				dedicatedLogger.debug("Rejected {} value {} of {} for {} in {}: {}", attrConf.getKey(), source.getValue(),
 						source.getDataSourcename(), productId, vConf == null ? null : vConf.getId(), rejection);
 			}
 		}
@@ -511,8 +542,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	/**
 	 * Applies the matrix of the vertical to a value the aggregation produced itself (ADR 0024): read from the offer
 	 * titles ({@code TITLE_RULES}) or derived ({@code COMPUTED}). The value is rejected when the matrix does not list
-	 * that class for the attribute, or when it lies outside {@code range} or {@code allowedValues}; the rejection is
-	 * logged and counted under the datasource name of the class, as in
+	 * that class for the attribute (no producer is called then: {@link #admitsProducer}), or when it lies outside
+	 * {@code range} or {@code allowedValues}; that rejection is counted under its own class, as in
 	 * {@link #withoutRejectedSources(ProductAttribute, AttributeConfig, VerticalConfig, Long)}.
 	 *
 	 * @param produced    the produced attribute, possibly {@code null}
@@ -528,16 +559,40 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		if (produced == null || governance == null) {
 			return produced;
 		}
-		String rejection = governance.admits(sourceClass) ? governance.rejectionOf(produced.getValue())
-				: "source class " + sourceClass + " not admitted";
+		if (!governance.admits(sourceClass)) {
+			return null;
+		}
+		String rejection = governance.rejectionOf(produced.getValue());
 		if (rejection == null) {
 			return produced;
 		}
-		String datasource = SourceClassResolver.datasourceName(sourceClass);
-		rejectedValuesBySource.computeIfAbsent(String.valueOf(datasource), ignored -> new LongAdder()).increment();
-		dedicatedLogger.info("Rejected {} value {} of {} for {} in {}: {}", attrConf.getKey(), produced.getValue(),
-				datasource, productId, vConf == null ? null : vConf.getId(), rejection);
+		countRejection(sourceClass, attrConf, rejection);
+		dedicatedLogger.debug("Rejected {} value {} of {} for {} in {}: {}", attrConf.getKey(), produced.getValue(),
+				sourceClass, productId, vConf == null ? null : vConf.getId(), rejection);
 		return null;
+	}
+
+	/**
+	 * @return whether the matrix of the attribute admits the values the aggregation reads from the titles or
+	 *         derives ({@code true} without matrix), so that a class it does not list is not even computed
+	 */
+	private static boolean admitsProducer(AttributeConfig attrConf, SourceKind producer) {
+		AttributeGovernance governance = attrConf.getGovernance();
+		return governance == null || governance.admits(SourceClass.of(producer));
+	}
+
+	/**
+	 * Counts a value outside {@code range} or {@code allowedValues}, in {@link #rejectedValuesBySource()} and in
+	 * {@link #REJECTED_METRIC}, tagged {@code sourceClass}, {@code key} and {@code reason}. The tags stay bounded: the
+	 * keys of the matrices, the source classes, two reasons.
+	 */
+	private void countRejection(SourceClass sourceClass, AttributeConfig attrConf, String rejection) {
+		String reason = rejection.contains(ALLOWED_VALUES_REASON) ? ALLOWED_VALUES_REASON : RANGE_REASON;
+		rejectedValuesBySource.computeIfAbsent(sourceClass.toString(), ignored -> new LongAdder()).increment();
+		Counter.builder(REJECTED_METRIC)
+				.description("Values outside the range or allowedValues of an attribute matrix (ADR 0024)")
+				.tags("sourceClass", sourceClass.toString(), "key", attrConf.getKey(), "reason", reason)
+				.register(meterRegistry).increment();
 	}
 
 	/**
@@ -555,7 +610,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	}
 
 	/**
-	 * @return the number of source values rejected by the matrices since the start, by datasource name
+	 * @return the number of values outside {@code range} or {@code allowedValues} since the start, by source class
 	 */
 	public Map<String, Long> rejectedValuesBySource() {
 		Map<String, Long> counts = new TreeMap<>();

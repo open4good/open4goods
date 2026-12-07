@@ -39,7 +39,10 @@ Since ADR 0024 (`docs/adr/0024-governed-attribute-matrices.md`), the attributes 
   startup.
 - **Aggregation**: a `governed` matrix ranks its sources in its own order, a group such as `MERCHANT` included,
   never in the default one; every value of a class it does not list, or outside `range` / `allowedValues`, is
-  rejected, the values read from the offer titles and derived included.
+  rejected, the values read from the offer titles and derived included. A class it does not list is left out
+  silently (no title extraction, no derivation, DEBUG log only); a value outside `range` / `allowedValues` is counted
+  by the Micrometer counter `nudger.attributes.rejected`, tagged `sourceClass` (`MERCHANT`, `TITLE_RULES`,
+  `COMPUTED`...), `key` and `reason` (`range` or `allowedValues`) (GOU-3908).
 - **Status**: the 9 verticals migrated by GOU-3833 are `legacy` (former behaviour, sources ending with `ANY`);
   `laptop` and the next verticals are `governed`. Rules: `verticals/AGENTS.md`, "Attribute matrices".
 - **Migration**: `scripts/migrate/generate_attribute_matrices.py` wrote the legacy matrices from the former
