@@ -9,7 +9,7 @@ Source : lot A de la phase 3 de la DA (GOU-3622). Maquettes, mesures et captures
 - **38 rôles de couleur** en trois thèmes (clair, sombre A, sombre B), nommés par rôle et pas par teinte. **201 couples mesurés** par script (WCAG 2.x) : **0 sous le seuil** en clair comme en sombre.
 - **Effet sur l'existant** (top 10 de GOU-3579, remesuré le 04/12 en **v1.0.98**, 1440 px) : 357 textes sous le seuil sur 2 446. Avec les rôles de ce lot : **156** restent (−56 %). Avec en plus les teintes de note de la fiche v3 (lot C) : **17** restent (−95 %), tous rattachables à un rôle (voir § 3).
 - **Recommandations** : dégradé cyan **B** (accueil seulement, catégories en aplat) ; mode sombre **A** (gris-bleu pétrole) ; **nouveau logo sombre** = forme actuelle avec le dégradé de marque #00DE9F → #00A1C2.
-- **4 décisions pour Goulven** à la fin (§ 8).
+- **4 décisions pour Goulven** : le périmètre du dégradé (§ 6 ci-dessous), la teinte du sombre, le logo sombre et le sombre automatique ([`mode-sombre.md`](mode-sombre.md) § 2).
 
 ## 1. Rôles proposés
 
@@ -104,7 +104,7 @@ Maquette `categorie-haut.html` (+ captures 390 / 1440), données de /televiseurs
 
 **Recommandation : B.** Le dégradé devient le moment de marque de l'accueil ; les catégories, d'où partent les visites vers les fiches, prennent la sobriété de la fiche v3 (" expert ") ; tous leurs textes deviennent mesurables par outil ; le sombre est plus simple. A reste cohérent avec la proposition initiale du brief et garde plus de couleur en catégorie. Dans les deux cas, le comparateur et la recherche quittent le dégradé (problèmes 6 et 9 de l'audit : le bandeau repousse les produits).
 
-## 6. Accord avec le brief couleur et `palettes.ts` (aucun des deux n'est modifié ici)
+## 5. Accord avec le brief couleur et `palettes.ts` (aucun des deux n'est modifié ici)
 
 ### Écarts relevés
 
@@ -153,7 +153,7 @@ Maquette `categorie-haut.html` (+ captures 390 / 1440), données de /televiseurs
 
 La palette `dark` est remplacée en entier par le thème sombre retenu (A ou B).
 
-## 7. Décision restante
+## 6. Décision restante
 
 **Périmètre du dégradé cyan** : A accueil et catégories, ou B accueil seulement, catégories en aplat menthe (recommandation : B ; comparateur et recherche quittent le dégradé dans les deux cas). Voir § 4.
 

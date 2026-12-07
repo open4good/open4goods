@@ -33,6 +33,8 @@ Le logo proposé est un fichier à créer au lot de code (même tracé que `ligh
 
 ## 2. Décisions ouvertes
 
+Numérotation de `fondations-v0` : la décision 1 (périmètre du dégradé) est dans [`couleurs.md`](couleurs.md) § 6.
+
 2. **Teinte du mode sombre.** Options : **A** gris-bleu pétrole ; **B** vert-cyan profond. Conséquences : A fait ressortir la marque et garde la note lisible sans biais ; B est plus " marqué " mais la surface verte brouille la note verte. **Recommandation : A.**
 3. **Logo en sombre.** Options : **nouveau fichier** (forme actuelle, dégradé #00DE9F → #00A1C2, 5,26:1 sur l'en-tête A) ; **`light/logo.svg` actuel** (3,47 à 4,04:1, plus terne) ; `logo-inversed.svg` (picto en miroir : déconseillé). Conséquences : le nouveau fichier est un asset de plus au lot de code ; les logos corail et pêche sont retirés dans les deux premiers cas. **Recommandation : nouveau fichier.**
 4. **Mode sombre automatique.** Aujourd'hui, un système réglé en sombre reçoit d'office le thème sombre, qui laisse des zones claires (fiche, filtres). Options : **garder l'automatique** et livrer le sombre complet en une fois ; **désactiver l'automatique** jusqu'à ce que le sombre couvre toutes les pages (choix manuel seulement). Conséquences : la 1ʳᵉ option demande que le lot de code couvre fiche, liste et filtres avant mise en production ; la 2ᵉ supprime tout de suite le sombre hors marque, au prix d'un réglage à faire par le visiteur. **Recommandation : garder l'automatique, sombre livré complet.**

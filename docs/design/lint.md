@@ -4,8 +4,6 @@
 
 Source : lot D de la phase 3 de la DA (GOU-3625). Configuration prête, **non branchée** : [`outils/lint/`](outils/lint/) (voir son README).
 
-La configuration est prête sous `docs/design/outils/lint/` et n'est pas branchée.
-
 **Outils et périmètre**
 - stylelint 16 : `.vue`, `.scss`, `.sass` indenté et `.css`.
 - Bloc ESLint : `style`, `:style`, props de couleur, chaînes de script.

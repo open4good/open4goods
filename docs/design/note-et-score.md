@@ -4,7 +4,7 @@
 
 Source : lot C de la phase 3 de la DA (GOU-3624). Maquettes : [`maquettes/note-score/`](maquettes/note-score/).
 
-Lot C de la phase 3 de la DA (GOU-3618, point 3). Proposition seulement :
+Proposition seulement :
 rien n'est modifié sur le site, ni dans `frontend/app/`, ni dans
 `palettes.ts`. Goulven choisit avant le code du lot Fondations.
 
