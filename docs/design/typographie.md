@@ -2,7 +2,8 @@
 
 Statut : **proposition**, rien n'est appliqué au site. Goulven choisit (liste des décisions en fin
 de document), puis le lot Fondations code le choix. Rassemblé par le CTO dans `fondations-v0`
-(GOU-3618). Mesures du 04/12/2026 sur `main` @ `289040c0b`.
+(GOU-3618). Mesures du 04/12/2026 sur `main` @ `289040c0b` (accueil, catégorie, article), complétées
+le 07/12/2026 sur `main` @ `78a10070a` (sous-catégorie, fiche produit) : les cinq gabarits de GOU-3579.
 
 ## En bref
 
@@ -10,8 +11,9 @@ de document), puis le lot Fondations code le choix. Rassemblé par le CTO dans `
   (32,0 Kio) : les 475 graisses de 500 à 900 demandées par le code sont **simulées** par le navigateur.
 - **Recommandé : Hanken Grotesk variable** (un fichier, axe 400 à 700, latin + latin-ext) :
   **27,2 Kio, moins que le Regular actuel**, pour toutes les graisses. LCP et CLS inchangés à la
-  précision de la mesure sur l'accueil et la catégorie ; +0,15 s sur l'article, dans l'écart
-  entre passages.
+  précision de la mesure sur les cinq gabarits (+0,07 à +0,15 s sur l'article et la fiche, dans
+  l'écart entre passages). Les statiques (B) déplacent la mise en page : CLS 0,21 sur la
+  sous-catégorie.
 - **3 graisses** au lieu de 11 valeurs : 400 (texte), 600 (titres 3, libellés, boutons), 700
   (titres 1 et 2, prix, notes).
 - **Échelle de 7 niveaux** (display, titres 1 à 3, corps, petit, légende), fluide entre 390 et
@@ -19,7 +21,8 @@ de document), puis le lot Fondations code le choix. Rassemblé par le CTO dans `
   `text-body-*`, `text-caption` du code **n'ont aujourd'hui aucun effet** (Vuetify 4 a renommé ces
   classes et la famille `typography` est désactivée).
 - **Police de titre : non recommandée pour l'instant.** Source Serif 4 (la meilleure des deux
-  candidates) ajoute 32 Kio et +0,25 s de LCP sur l'article ; Bricolage Grotesque 27 Kio et +0,39 s.
+  candidates) ajoute 32 Kio, +0,25 s de LCP sur l'article et +0,48 s sur la fiche produit ;
+  Bricolage Grotesque 27 Kio et +0,39 s sur l'article.
 
 ## 1. Graisses réelles : deux variantes chiffrées
 
@@ -91,9 +94,57 @@ Lecture :
   produits avec le stub. Seuls les écarts entre variantes comptent. Fiche produit, recherche et
   comparateur non mesurés (404 ou vides avec le stub, comme pour GOU-3589).
 
+#### Complément du 07/12 : sous-catégorie et fiche produit
+
+Les deux gabarits de GOU-3579 manquants. Même outillage, build local de `main` @ `78a10070a`. La
+fiche produit ne s'affiche pas avec le seul stub de la CI : le stub
+[`outils/stub-front-api-etendu.mjs`](outils/stub-front-api-etendu.mjs) lui ajoute le produit et sa
+catégorie, enregistrés le 07/12 par [`outils/enregistrer-fixture.py`](outils/enregistrer-fixture.py)
+depuis les relais publics de nudger.fr (deux requêtes). Les grilles de produits liés restent vides,
+comme sur la catégorie. Pages : `/televiseurs/televiseur-55-pouces` et la fiche du lave-vaisselle
+Electrolux E62LB200S (`/lave-vaisselles/7333394145372-...`, la plus cliquée selon GOU-3579). Statiques
+de B régénérées par `polices-typo.py` (±0,2 Kio par rapport au 04/12, même version 3.013) ; autres
+fichiers identiques à ceux du 04/12.
+
+L'hôte était chargé (charge moyenne de 7 à 16 pour 12 cœurs, job de CI en cours). Les variantes ont
+donc été mesurées en **tours alternés** (chaque tour passe les cinq variantes à la suite) : 5 tours
+sur la fiche, 3 sur la sous-catégorie, plus une première série de 3 passages par variante sur la
+sous-catégorie, comptée dans la médiane (6 passages).
+
+| LCP médian (passages) | Sous-catégorie (6 passages) | Fiche produit (5 passages) |
+|---|---|---|
+| Actuel | 1,63 s (1,62 à 3,71) | 6,93 s (6,72 · 6,25 · 7,20 · 7,34 · 6,93) |
+| A variable | 1,71 s (+0,08) | 7,01 s (+0,07) |
+| B statiques | 1,96 s (+0,33) | 6,85 s (−0,09) |
+| A + titre Source Serif 4 | 1,84 s (+0,21) | 7,42 s (**+0,48**) |
+| A + titre Bricolage | 1,77 s (+0,14) | 6,97 s (+0,04) |
+
+| CLS max des passages | Sous-catégorie | Fiche produit |
+|---|---|---|
+| Actuel, A | < 0,001 | 0 |
+| B statiques | **0,214** (0,077 et 0,214 sur 2 passages sur 6) | 0,002 |
+| Titres | **0,24** sur 1 passage sur 6 (charge de 15), < 0,001 sinon | 0 |
+
+Lecture :
+- Élément LCP : l'intro de la sous-catégorie (texte peint dans la police de repli), l'**image
+  principale** de la fiche (préchargée, ≈ 3,2 s de chargement en 4G lente simulée). En prod,
+  GOU-3579 relevait l'affiche de la vidéo de la galerie.
+- Sous-catégorie : la police ne peut pas retarder un texte peint en repli ; les écarts (+0,08 à
+  +0,33 s) viennent des passages aberrants (2,2 à 12,7 s) dus à la charge, présents dans toutes les
+  variantes, base comprise.
+- Fiche : l'image partage le débit avec les polices, comme l'image de une de l'article. A, B et
+  Bricolage restent dans l'écart entre passages de la base (6,25 à 7,34 s). Source Serif 4 fait
+  +0,48 s, dans le même sens que sur l'article (+0,25 s), au bord du bruit.
+- **B confirme son défaut de mise en page** : 0,21 sur la sous-catégorie (seuil "bon" de Google :
+  0,1), après 0,027 sur l'article. Les polices de titre, sans repli ajusté, ont déplacé les titres
+  une fois sous forte charge : il faudrait leur calculer un repli comme pour Hanken.
+- Valeurs absolues sans rapport avec la prod (10,3 s sur la fiche selon GOU-3579) : pas de latence
+  de front-api, grilles vides. Seuls les écarts comptent, à ±0,5 s près sur la fiche dans ces
+  conditions de charge.
+
 **Recommandation : A**, axe 400 à 700 (27,2 Kio). Moins d'octets qu'aujourd'hui, une requête,
-aucun CLS, toutes les graisses ; B ne gagne que sur le chemin critique (−12 Kio) et le reperd en
-CLS et en requêtes.
+aucun CLS, toutes les graisses, LCP inchangé sur les cinq gabarits ; B ne gagne que sur le chemin
+critique (−12 Kio) et le reperd en CLS (jusqu'à 0,21) et en requêtes.
 
 ## 2. Inventaire des graisses demandées
 
@@ -152,8 +203,8 @@ titre 3 et texte restent en Hanken Grotesk.
 | | Source Serif 4 (600, taille optique 32) | Bricolage Grotesque (700, taille optique 36) |
 |---|---|---|
 | Poids ajouté | 32,4 Kio (variable 600-700 : 52,5 Kio) | 27,1 Kio (variable 600-800 : 45,5 Kio) |
-| LCP article / accueil / catégorie | +0,25 s / ±0 / ±0 | +0,39 s / +0,13 s / ±0 |
-| CLS | 0 | 0 |
+| LCP article / fiche / accueil / catégorie | +0,25 s / +0,48 s / ±0 / ±0 | +0,39 s / +0,04 s / +0,13 s / ±0 |
+| CLS | 0 ; 0,24 une fois sous forte charge (sans repli ajusté) | idem |
 | Ton | presse, éditorial : "expert", "indépendant" | affiche, militant : "engagé", risque "gadget" (pièges à encre, formes irrégulières) |
 | Avec la fiche produit v3 | rupture (la fiche reste en Hanken) | proche de Hanken, différence peu lisible |
 
@@ -161,7 +212,7 @@ titre 3 et texte restent en Hanken Grotesk.
 déjà la hiérarchie sans octet de plus, et la fiche produit v3 (référence) reste homogène avec le
 reste du site. Si Goulven veut plus de personnalité éditoriale : **Source Serif 4, limitée aux
 titres des pages éditoriales** (blog, guides, méthode), sans préchargement, testée en A/B et
-mesurée sur le LCP de l'article. Bricolage Grotesque n'est pas recommandée (coût LCP le plus
+mesurée sur le LCP de l'article et de la fiche. Bricolage Grotesque n'est pas recommandée (coût LCP le plus
 élevé, risque "gadget").
 
 ## 5. Maquettes
@@ -188,10 +239,10 @@ locales sous `polices/` avec leur licence OFL) ; captures 390 et 1440 px dans `c
 
 | # | Question | Options | Conséquence |
 |---|---|---|---|
-| 1 | Comment charger les vraies graisses ? | **A, police variable** (recommandé) / B, trois fichiers statiques | A : 27 Kio, une requête, toutes les graisses, LCP et CLS inchangés. B : 48 Kio en trois requêtes, CLS 0,027 sur l'article. |
+| 1 | Comment charger les vraies graisses ? | **A, police variable** (recommandé) / B, trois fichiers statiques | A : 27 Kio, une requête, toutes les graisses, LCP et CLS inchangés. B : 48 Kio en trois requêtes, CLS 0,027 sur l'article et 0,21 sur la sous-catégorie. |
 | 2 | Combien de graisses ? | **3 : 400, 600, 700** (recommandé) / 4 : garder 500 ou 800 | 3 : moins de nuances à maintenir, le titre de fiche passe de 800 à 700. 4 : axe jusqu'à 800 (+0,5 Kio), une valeur de plus dans la règle de lint. |
 | 3 | Échelle : fluide ou à paliers ? | **A, fluide `clamp()`** (recommandé) / B, paliers à 960 px | A : tailles continues, pas de media query. B : deux valeurs par niveau, un saut à 960 px. Mêmes 7 niveaux dans les deux cas. |
-| 4 | Police de titre ? | **Hanken seule** (recommandé) / Source Serif 4 sur les titres éditoriaux / Bricolage Grotesque | Hanken seule : aucun octet ni LCP en plus. Source Serif 4 : ton presse, +32 Kio, +0,25 s de LCP sur l'article, à tester en A/B. Bricolage : ton affiche, +27 Kio, +0,39 s, risque "gadget". |
+| 4 | Police de titre ? | **Hanken seule** (recommandé) / Source Serif 4 sur les titres éditoriaux / Bricolage Grotesque | Hanken seule : aucun octet ni LCP en plus. Source Serif 4 : ton presse, +32 Kio, +0,25 s de LCP sur l'article et +0,48 s sur la fiche, à tester en A/B. Bricolage : ton affiche, +27 Kio, +0,39 s, risque "gadget". |
 
 ## Reproduire
 
@@ -204,4 +255,14 @@ CHROME_PATH=<chromium> node docs/design/outils/captures-maquettes.mjs
 # LCP : build local servi sur 127.0.0.1:4104 avec le stub de la CI sur 4102 (ports 4100 à 4109)
 LIGHTHOUSE_BIN=<lighthouse 12.8.2> CHROME_PATH=<chromium> node docs/design/outils/mesure-polices.mjs \
   http://127.0.0.1:4104 <dossier de sortie des polices> <dossier des rapports> actuel-mandataire A-variable B-statiques T1-source-serif T2-bricolage
+# Sous-catégorie et fiche (07/12) : fixtures enregistrées hors dépôt, stub étendu, build sur 4107
+python3 -I docs/design/outils/enregistrer-fixture.py /products/7333394145372 \
+  "https://nudger.fr/api/products/7333394145372?include=base,identity,names,resources,scores,offers,eprel,attributes,timeline,datasources" <fx>/produit.json
+python3 -I docs/design/outils/enregistrer-fixture.py /category/dishwasher https://nudger.fr/api/categories/dishwasher <fx>/categorie.json
+(cd frontend && node ../docs/design/outils/stub-front-api-etendu.mjs 4102 tests/ci/fixtures <fx>)
+(cd frontend && NODE_ENV=production NUXT_API_URL=http://127.0.0.1:4102 PORT=4107 HOST=127.0.0.1 node .output/server/index.mjs)
+PASSAGES=1 PAGES=/televiseurs/televiseur-55-pouces,/lave-vaisselles/7333394145372-lave-vaisselle-electrolux-e62lb200s \
+  node docs/design/outils/mesure-polices.mjs http://127.0.0.1:4107 ... <variante>   # une fois par variante et par tour
 ```
+
+Le build lit l'adresse de front-api dans `NUXT_API_URL` à l'exécution (`API_URL` ne sert qu'au build).
