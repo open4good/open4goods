@@ -40,6 +40,11 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   default, with a per-source write whitelist and one `SourceAttribution` per
   source. A `ref-<id>` index exists only when a source must be searched at
   scale. `BarcodeValidationService` is the single identifier gate.
+- [ADR 0024: Governed attribute matrices replace attributesConfig](0024-governed-attribute-matrices.md).
+  Each vertical has a versioned matrix (`verticals/.../matrices/<id>.yml`):
+  per attribute a definition, type, unit, admitted values, uses and an
+  ordered list of admitted source classes with a measured confidence. The
+  catalog keeps extraction mechanics only; a source not listed is rejected.
 
 ### Search and public surfaces
 
