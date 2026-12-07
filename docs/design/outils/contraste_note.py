@@ -2,8 +2,9 @@
 """Contrast of the score colours proposed by GOU-3624 (note and ImpactScore), WCAG 2.x formula.
 
 Each colour is measured on the real backgrounds where it is laid: card and page surfaces of the
-light theme (palette ``nudger``) and of the dark theme (palette ``dark``) of
-``frontend/config/theme/palettes.ts``. Thresholds: 3:1 for a graphical object (pastille, gauge
+light theme (palette ``nudger`` of ``frontend/config/theme/palettes.ts``) and page, card and raised
+surfaces of the dark theme retained by Goulven on 07/12/2026 (dark A, petrol grey-blue, choice 2 A,
+``couleurs-roles.json``; GOU-3853). Thresholds: 3:1 for a graphical object (pastille, gauge
 segment, energy arrow), 4.5:1 for text.
 
 Usage: ``python3 docs/design/outils/contraste_note.py [--json]``. Exit code 1 when a pair fails.
@@ -15,13 +16,13 @@ import argparse
 import json
 import sys
 
-# Backgrounds actually used under a score (palettes.ts, 04/12/2026).
+# Backgrounds under a score: light palettes.ts (04/12/2026); dark A surfaces of couleurs-roles.json (choice 2 A).
 BACKGROUNDS = {
     "clair": {"carte #FFFFFF": "#FFFFFF", "page #F4F4F4": "#F4F4F4"},
     "sombre": {
-        "page #0F172A": "#0F172A",
-        "carte #1E293B": "#1E293B",
-        "muted #111827": "#111827",
+        "page #0F1A1F": "#0F1A1F",
+        "carte #16232A": "#16232A",
+        "surelevee #1E2D35": "#1E2D35",
     },
 }
 

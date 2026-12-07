@@ -1,6 +1,6 @@
 # Garde-fou de lint de la DA (GOU-3625)
 
-Proposition du lot D de la DA phase 3. Rien n'est branché sur le projet : ni `frontend/package.json`, ni la CI, ni `frontend/eslint.config.mjs` ne changent. Ce dossier donne une config prête, la mesure de départ et le plan d'activation.
+Lot D de la DA phase 3 ; aucun des 14 choix de Goulven du 07/12/2026 ne porte sur le lint, dont l'activation est planifiée au lot Fondations ([`../../lint.md`](../../lint.md)). Rien n'est branché sur le projet : ni `frontend/package.json`, ni la CI, ni `frontend/eslint.config.mjs` ne changent. Ce dossier donne une config prête, la mesure de départ et le plan d'activation.
 
 ## Fichiers
 

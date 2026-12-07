@@ -2,8 +2,8 @@
   {
     "maquette": "categorie-haut",
     "largeur": 390,
-    "textes": 98,
-    "nonMesurables": 8,
+    "textes": 60,
+    "nonMesurables": 10,
     "echecs": 0,
     "exemples": []
   },
@@ -34,8 +34,8 @@
   {
     "maquette": "categorie-haut",
     "largeur": 1440,
-    "textes": 98,
-    "nonMesurables": 8,
+    "textes": 60,
+    "nonMesurables": 10,
     "echecs": 0,
     "exemples": []
   },

@@ -1,8 +1,8 @@
-# Règle de lint (v0)
+# Règle de lint (v1)
 
-> **Proposition v0, non validée ; les choix ouverts sont listés dans GOU-3618 `fondations-v0`.**
+> **v1 : choix de Goulven du 07/12/2026, à coder au lot Fondations.**
 
-Source : lot D de la phase 3 de la DA (GOU-3625). Configuration prête, **non branchée** : [`outils/lint/`](outils/lint/) (voir son README).
+Source : lot D de la phase 3 de la DA (GOU-3625). Aucun choix de Goulven ne porte sur cette page ; les jetons qu'elle protège suivent les choix 6, 7 et 10 à 12 ([`typographie.md`](typographie.md), [`echelles.md`](echelles.md)). Configuration prête, **non branchée** : [`outils/lint/`](outils/lint/) (voir son README).
 
 **Outils et périmètre**
 - stylelint 16 : `.vue`, `.scss`, `.sass` indenté et `.css`.

@@ -1,6 +1,8 @@
 # Bandeau d'en-tête : modèle unique, variantes A et B (GOU-3625)
 
-Proposition du lot D de la phase 3 DA (GOU-3618). Rien n'est appliqué au site : Goulven choisit, puis le lot Fondations code.
+> **Archive de la proposition du 04/12. Goulven a choisi le 07/12/2026 : bandeau A, blanc et filet (choix 9), et le dégradé garde le bandeau de catégorie (choix 1 A). Référence v1 : [`../../bandeau-en-tete.md`](../../bandeau-en-tete.md).**
+
+Proposition du lot D de la phase 3 DA (GOU-3618). Rien n'est encore appliqué au site : le lot Fondations code le choix.
 
 Ouvrir `index.html` : captures de la prod et des deux variantes côte à côte, à 390 et 1440 px, et tableau des mesures.
 
