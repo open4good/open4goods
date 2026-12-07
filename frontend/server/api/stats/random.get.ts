@@ -1,7 +1,8 @@
 import { cachedEventHandler } from 'nitropack/runtime'
+import { createError, getQuery } from 'h3'
 import type { H3Event } from 'h3'
 import type { ProductDto } from '~~/shared/api-client'
-import { StatsApi } from '~~/shared/api-client'
+import { ProductDtoFromJSON, StatsApi } from '~~/shared/api-client'
 import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
@@ -57,15 +58,22 @@ const handler = async (event: H3Event): Promise<ProductDto[]> => {
   const statsApi = new StatsApi(createBackendApiConfig())
 
   try {
-    const result = await statsApi.random({
+    // The generated client decodes this endpoint as a single ProductDto while
+    // the backend returns an array: read the raw body and map each item.
+    const response = await statsApi.randomRaw({
       domainLanguage: domainLanguage as 'fr' | 'en',
       num,
       minOffersCount,
     })
+    const body: unknown = await response.raw.json()
 
-    // The API returns ProductDto but we expect an array. Cached: the body is
-    // stored before the `json-sets` plugin runs.
-    return setsToArrays(Array.isArray(result) ? result : [result])
+    if (!Array.isArray(body)) {
+      console.error('Unexpected random products payload: not an array')
+      return []
+    }
+
+    // Cached: the body is stored before the `json-sets` plugin runs.
+    return setsToArrays(body.map(item => ProductDtoFromJSON(item)))
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)
 
