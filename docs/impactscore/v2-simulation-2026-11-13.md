@@ -5,6 +5,10 @@ de la porte n° 2 ([decisions.md](decisions.md), GOU-1877, appliquées par GOU-2
 `main` au commit `0f0ef122d` (TV par surface d'écran, GOU-1884, comprise). Rien n'est écrit en prod : V1 et V2 sont
 calculées hors ligne sur le même export.
 
+**Relance vague 3 du 07/12/2026 (TV et climatiseurs, export pris après le batch du 05/12)** : garde-fou des 10 % non
+dépassé, TV 105 notés V1 sur 2 134 passés en Non noté (4,9 %), climatiseurs 0 sur 54 (0,0 %). Détail dans la section
+[Relance vague 3](#relance-vague-3-après-le-batch-du-0512-gou-3791).
+
 ## Données
 
 - Export de prod d'Ops (GOU-1904) : `~paperclip/data/impactscore-sim/2026-11-13/`, index `products-moustik`, lu du
@@ -183,6 +187,96 @@ chacun, ce dernier en `MINMAX_QUANTILE` 0,02 / 0,98). `methodologyVersion` reste
 
 Le garde-fou des 10 % n'est dépassé ni en TV (5,2 %) ni en lave-linge (9,5 %). Le top 20 TV de la relance se lit dans le
 rapport régénéré ; les écrans de petite diagonale y reprennent la tête (24 à 43" pour 13 des 20).
+
+## Relance vague 3 (après le batch du 05/12, GOU-3791)
+
+**Garde-fou des 10 % non dépassé** : notés V1 passés en Non noté, TV **105 sur 2 134 (4,9 %)**, climatiseurs
+**0 sur 54 (0,0 %)**. Dénominateur : notés V1 de la cohorte de l'export (`offersCount > 0`, non exclus).
+
+- **Export** (GOU-3794) : `~paperclip/data/impactscore-sim/2026-12-07/`, `products-moustik` lu par Ops avec
+  `ops_readonly` le **07/12/2026 de 08:27:45 à 08:30:04 UTC**, même méthode que GOU-1904. Lignes = `count` ES (TV
+  13 668, climatiseurs 1 255), `SHA256SUMS` vérifié. Dernier `scoredAt` : TV 06/12 12:53 UTC, climatiseurs 06/12
+  14:36 UTC, donc après le batch lancé le 05/12. L'export n'est pas dans Git.
+- **Configuration** : `main` au commit `9d582fc97`. Pour la notation des TV et des climatiseurs, elle est identique à
+  v1.0.99, en prod : `v2.minRealCriteriaCount: 2` (GOU-3467), catégorie EPREL `OTHER` exclue des TV (GOU-3536). Les
+  gains d'appariement EPREL (GOU-3281, GOU-3282) et le chargement de toute la verticale (GOU-3417) sont dans les
+  données de l'export. TV : option B de la porte n° 3, seuil 0,50. `methodologyVersion` inchangée : 1 pour la TV,
+  2 pour les climatiseurs, en V2 en prod depuis le 29/11 (GOU-3096). Leur V1 est donc recalculée hors ligne.
+- **Commandes** : celles de la [méthode](#méthode-reproductible), avec l'export du 07/12,
+  `-Dimpactscore.simulation.verticals=tv,air-conditioner` et `-Dimpactscore.simulation.fidelity-waived=air-conditioner`
+  (voir la fidélité plus bas). Le manifeste de GOU-3794 n'a pas de ligne `Début :`, que le script lit pour l'offre
+  récente : on lui passe une copie qui commence par `- Début : 2026-12-07T08:27:45Z (UTC)`. CSV :
+  [simulation/vague3-2026-12-07/](simulation/vague3-2026-12-07/).
+
+| | TV | Climatiseurs |
+|---|---:|---:|
+| Notés V1 (`offersCount > 0`) | 2 134 | 54 |
+| Notés V2 | 2 029 | 54 |
+| **Notés V1 passés en Non noté** | **105 / 2 134 (4,9 %)** | **0 / 54 (0,0 %)** |
+| dont `LOW_COVERAGE` | 48 | 0 |
+| dont `FEW_CRITERIA` (moins de 2 critères réels) | 41 | 0 |
+| dont `NO_REAL_CRITERIA` | 16 | 0 |
+| Spearman V1/V2 (notés dans les deux versions) | 0,612 (2 029) | 0,808 (54) |
+| Top 20 V1 et V2 : produits communs | 9 | 13 |
+| V2 p5 / p50 / p95 | 6,94 / 9,10 / 11,35 | 8,72 / 15,94 / 18,50 |
+
+Le script ne compte que `LOW_COVERAGE` et `NO_REAL_CRITERIA` dans son tableau des effectifs : la répartition par
+motif ci-dessus est lue dans la colonne `v2_reason` de `<verticale>-products.csv`. Tous les Non noté de la cohorte V2
+sont des notés V1 (aucun entrant).
+
+### Constats
+
+1. **La règle des 2 critères réels ne retire aucune note de plus.** Les 41 TV `FEW_CRITERIA` ont un seul critère
+   réel et une couverture C de 0,04 à 0,17 : sous le seuil de 0,50, elles seraient Non noté sans la règle, au motif
+   `LOW_COVERAGE`, que `FEW_CRITERIA` précède. Liste : [tv-non-notes.csv](simulation/vague3-2026-12-07/tv-non-notes.csv).
+2. **TV, par rapport à la relance de la porte n° 3** (export du 13/11) : 105 Non noté au lieu de 111 (4,9 % au lieu
+   de 5,2 %), Spearman V1/V2 0,612 au lieu de 0,577, 2 029 notés V2 au lieu de 1 965. Les effets des règles et de la
+   cohorte du jour ne sont pas séparés ici.
+3. **Climatiseurs** : les 54 notés V1 restent notés en V2 (C de 0,52 à 0,95). La cohorte est passée de 81 à 54
+   notés V1 depuis le 13/11.
+
+### TV : top 20 V2 et taille d'écran
+
+| Place V2 | GTIN | Produit | Diagonale (") | Classe SDR | V2 | Place V1 |
+|---:|---|---|---:|---|---:|---:|
+| 1 | 3701542105884 | CONTINENTAL EDISON-CELED32HD26B7 | 32 | D | 14,64 | 7 |
+| 2 | 6976454834765 | HAIER-H65M92FUX | 65 | C | 14,22 | 6 |
+| 3 | 8718863021927 | PHILIPS-43HFL3014/12 | 43 | D | 13,80 | 98 |
+| 4 | 3701542103682 | CONTINENTAL EDISON-CELED32SGHD24B6 | 32 | E | 13,18 | 14 |
+| 5 | 682683991143 | TCL-65RP630KX7 | 65 | D | 13,01 | 37 |
+| 6 | 5025232965359 | PANASONIC-TS-24N30AEZ | 24 | E | 12,95 | 64 |
+| 7 | 8436606900390 | ENGEL-LE4066T2 | 40 | E | 12,88 | 302 |
+| 8 | 8427155024170 | NEVIR-NVR-8840-40FHWBT | 40 | E | 12,88 | 3 |
+| 9 | 8427155024163 | NEVIR-NVR-8430-32WBT | 32 | E | 12,83 | 1 |
+| 10 | 8436606900383 | ENGEL-LE3266T2 | 32 | E | 12,72 | 189 |
+| 10 | 8436606902813 | ENGEL-LE3295QLED | 32 | E | 12,72 | 188 |
+| 12 | 4061275240078 | MEDION AG-MD 840101 | 40 | D | 12,68 | 16 |
+| 13 | 810079228744 | SYLVOX-KT16K0KOGA | 16 | D | 12,66 | 9 |
+| 13 | 810079228768 | SYLVOX-KT16K0KOGA | 16 | D | 12,66 | 8 |
+| 15 | 8427155024200 | NEVIR-NVR-7803-32RD2S-N | 32 | E | 12,54 | 34 |
+| 16 | 8592344206566 | CHIQ-40D210M | 40 | E | 12,48 | 78 |
+| 17 | 8427155023852 | NEVIR-NVR-7713-24RD2-N | 24 | E | 12,44 | 20 |
+| 18 | 3760340885091 | SCHNEIDER-32A3G | 32 | E | 12,42 | 41 |
+| 19 | 5901421604035 | KIANO-ELEGANCE 40 VIDAA | 40 | E | 12,41 | 108 |
+| 20 | 5025232998944 | PANASONIC-TB-55W60CEZS | 55 | D | 12,38 | 367 |
+
+- **Écrans de 65" ou plus dans le top 20 V2 : 2 sur 20** (HAIER-H65M92FUX 2e, TCL-65RP630KX7 5e), contre 4 sur 20
+  à la relance de la porte n° 3 ; 17 écrans de 43" ou moins. Diagonale médiane du top 5 % : 40" (cohorte : 55").
+  Spearman note/diagonale : -0,61 en V1, -0,14 en V2.
+- **TCL-115C7K** (5901292525699, 115", 180 W en SDR, 750 W en HDR, classe E) : place V2 386 sur 2 029, centile 81,
+  V2 10,27, libellé `good` (relance de la porte n° 3 : 373 sur 1 965, centile 81, 10,31, `good`). En V1 : place
+  2 094 sur 2 134.
+
+### Contrôle de fidélité
+
+- **TV** : 2 155 notés par le dernier batch, **100 % reproduits à 0,05** (écart max 0,0000) ; cohorte de l'export
+  2 126 sur 2 132 (99,7 %, effet de cohorte). [fidelite.csv](simulation/vague3-2026-12-07/fidelite.csv).
+- **Climatiseurs** : l'ECOSCORE stocké est une note V2. Le contrôle V1 du harnais ne s'applique pas (1,9 % dans
+  `fidelite.csv`), d'où `fidelity-waived`. Contrôle V2 fait à la place, V2 hors ligne contre V2 stockée, sur les 54 :
+  statut identique pour 54 sur 54 (tous notés), valeurs relatives identiques pour 5 critères sur 6, note reproduite
+  à 0,05 pour 35 sur 54 (écart max 2,86). Les 19 écarts viennent tous de l'échelle de `POWER_CONSUMPTION_TYPICAL` :
+  600 à 2 000 W en prod, 600 à 1 400 W hors ligne. Le seul climatiseur à 2 000 W noté V2 par le batch du 06/12 (14:36 UTC),
+  3497674177515 (ESSENTIEL B 8010305 ECMR12B2), n'a plus d'offre dans l'export : il sort de la cohorte hors ligne. Effet de cohorte, sans effet sur le statut, donc sur le pourcentage du garde-fou.
 
 ## Relecture QA
 
