@@ -1,0 +1,77 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Spécimen de l&#x27;échelle typographique</title><style>
+@font-face{font-family:"HG-actuel";font-weight:400;font-style:normal;src:url(polices/HankenGrotesk-Regular.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-weight:400 800;font-style:normal;src:url(polices/HankenGrotesk-var-400-800.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-weight:400 700;font-style:italic;src:url(polices/HankenGrotesk-Italic-var-400-700.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4 titre";font-weight:600;src:url(polices/SourceSerif4-titre-600.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque titre";font-weight:700;src:url(polices/BricolageGrotesque-titre-700.woff2) format("woff2")}
+.t-display{font-size:clamp(2rem, 1.5357rem + 1.9048vw, 3.25rem);line-height:1.1;font-weight:700;letter-spacing:-0.02em}
+.t-h1{font-size:clamp(1.75rem, 1.4714rem + 1.1429vw, 2.5rem);line-height:1.2;font-weight:700;letter-spacing:-0.015em}
+.t-h2{font-size:clamp(1.375rem, 1.2357rem + 0.5714vw, 1.75rem);line-height:1.25;font-weight:700;letter-spacing:-0.01em}
+.t-h3{font-size:clamp(1.125rem, 1.0786rem + 0.1905vw, 1.25rem);line-height:1.35;font-weight:600;letter-spacing:0em}
+.t-corps{font-size:1rem;line-height:1.5;font-weight:400;letter-spacing:0em}
+.t-petit{font-size:0.875rem;line-height:1.45;font-weight:400;letter-spacing:0em}
+.t-legende{font-size:0.75rem;line-height:1.35;font-weight:400;letter-spacing:0.01em}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hanken Grotesk",sans-serif;color:#101828;background:#FFFFFF;font-size:1rem;line-height:1.5}
+.t-display,.t-h1,.t-h2{font-family:"Hanken Grotesk",sans-serif;margin:0}
+.t-h3{margin:0}
+.f600{font-weight:600} .f700{font-weight:700}
+.sec{color:#475467}
+a{color:#006B80}
+.page{max-width:1200px;margin:0 auto;padding:0 16px}
+.bandeau-maquette{background:#111;color:#fff;font:12px/1.4 sans-serif;padding:6px 16px}
+.entete{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #E4E7EC}
+.marque{font-weight:700;font-size:1.25rem;letter-spacing:-0.01em} .marque span{color:#00A1C2}
+.ariane{padding:12px 0 4px}
+.bandeau{background:linear-gradient(120deg,#00A1C2,#00DE9F);color:#062A33;padding:24px 16px;border-radius:16px;margin:8px 0 24px}
+.bandeau p{margin:8px 0 0;max-width:62ch}
+.grille{display:grid;grid-template-columns:1fr;gap:12px;margin:12px 0 32px}
+@media(min-width:720px){.grille{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1100px){.grille{grid-template-columns:repeat(4,1fr)}}
+.carte{background:#F4F6F8;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.ligne{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 8px}
+.note{font-variant-numeric:tabular-nums lining-nums}
+.prix{font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.energie{display:inline-block;border:1px solid #475467;border-radius:4px;padding:0 6px}
+.bouton{display:block;text-align:center;background:#00DE9F;color:#0B2A1F;border-radius:8px;padding:10px 12px;text-decoration:none;margin-top:6px}
+.article{max-width:720px}
+.article p,.article li{max-width:68ch}
+.article h2{margin:32px 0 8px}
+table{border-collapse:collapse;width:100%;margin:12px 0} th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #E4E7EC}
+th{font-weight:600}
+.specimen td{vertical-align:baseline}
+</style></head><body><div class="bandeau-maquette">Maquette GOU-3623 · spécimen de l échelle typographique · données de prod du 04/12/2026</div><header class="entete"><span class="marque">nud<span>ger</span></span><span class="t-petit sec">logo réel non reproduit dans la maquette</span></header><main class="page">
+<h1 class="t-h1" style="margin-top:16px">Échelle typographique proposée (7 niveaux)</h1>
+<p class="t-corps sec">Tailles à 390 px puis à 1440 px (taille / interligne). Entre les deux, variante fluide : <code>clamp()</code> ci-dessous ; variante à paliers : la valeur mobile sous 960 px, la valeur bureau au-dessus. Redimensionnez la fenêtre pour voir la variante fluide.</p>
+<div style="overflow-x:auto"><table class="specimen"><thead><tr><th>Niveau</th><th>Exemple</th><th>Mobile</th><th>Bureau</th><th>Graisse</th><th>Fluide</th><th>Vuetify 4</th></tr></thead><tbody><tr><td class="t-petit f600">Display</td>
+<td><span class="t-display" style="margin:0">Quelle taille de TV choisir ?</span></td>
+<td class="t-petit">32 / 35 px</td><td class="t-petit">52 / 57 px</td><td class="t-petit">700</td>
+<td class="t-legende"><code>clamp(2rem, 1.5357rem + 1.9048vw, 3.25rem)</code></td><td class="t-legende">text-display-medium<br><span class="sec">remplace —</span></td></tr><tr><td class="t-petit f600">Titre 1</td>
+<td><span class="t-h1" style="margin:0">Quelle taille de TV choisir ?</span></td>
+<td class="t-petit">28 / 34 px</td><td class="t-petit">40 / 48 px</td><td class="t-petit">700</td>
+<td class="t-legende"><code>clamp(1.75rem, 1.4714rem + 1.1429vw, 2.5rem)</code></td><td class="t-legende">text-headline-large<br><span class="sec">remplace text-h3</span></td></tr><tr><td class="t-petit f600">Titre 2</td>
+<td><span class="t-h2" style="margin:0">Quelle taille de TV choisir ?</span></td>
+<td class="t-petit">22 / 28 px</td><td class="t-petit">28 / 35 px</td><td class="t-petit">700</td>
+<td class="t-legende"><code>clamp(1.375rem, 1.2357rem + 0.5714vw, 1.75rem)</code></td><td class="t-legende">text-headline-small<br><span class="sec">remplace text-h4</span></td></tr><tr><td class="t-petit f600">Titre 3</td>
+<td><span class="t-h3" style="margin:0">Quelle taille de TV choisir ?</span></td>
+<td class="t-petit">18 / 24 px</td><td class="t-petit">20 / 27 px</td><td class="t-petit">600</td>
+<td class="t-legende"><code>clamp(1.125rem, 1.0786rem + 0.1905vw, 1.25rem)</code></td><td class="t-legende">text-title-large<br><span class="sec">remplace text-h5, text-h6, text-subtitle-1</span></td></tr><tr><td class="t-petit f600">Corps</td>
+<td><span class="t-corps" style="margin:0">Quelle taille de TV choisir ?</span></td>
+<td class="t-petit">16 / 24 px</td><td class="t-petit">16 / 24 px</td><td class="t-petit">400</td>
+<td class="t-legende"><code>1rem</code></td><td class="t-legende">text-body-large<br><span class="sec">remplace text-body-1</span></td></tr><tr><td class="t-petit f600">Petit</td>
+<td><span class="t-petit" style="margin:0">Quelle taille de TV choisir ?</span></td>
+<td class="t-petit">14 / 20 px</td><td class="t-petit">14 / 20 px</td><td class="t-petit">400</td>
+<td class="t-legende"><code>0.875rem</code></td><td class="t-legende">text-body-medium (600 : text-label-large)<br><span class="sec">remplace text-body-2, text-subtitle-2, text-button</span></td></tr><tr><td class="t-petit f600">Légende</td>
+<td><span class="t-legende" style="margin:0">Quelle taille de TV choisir ?</span></td>
+<td class="t-petit">12 / 16 px</td><td class="t-petit">12 / 16 px</td><td class="t-petit">400</td>
+<td class="t-legende"><code>0.75rem</code></td><td class="t-legende">text-body-small<br><span class="sec">remplace text-caption, text-overline</span></td></tr></tbody></table></div>
+<h2 class="t-h2">Graisses : simulées (actuel) et réelles</h2>
+<p class="t-corps sec">Colonne de gauche : seul le Regular est chargé, le navigateur épaissit le dessin (prod actuelle). Colonne de droite : Hanken Grotesk variable, vraies graisses. 500 et 800 sont montrés pour l'inventaire ; la proposition n'en garde que 400, 600 et 700.</p>
+<div style="overflow-x:auto"><table><thead><tr><th>Graisse</th><th>Actuel (simulé)</th><th>Proposé (réel)</th></tr></thead><tbody><tr><td class="t-petit f600">400</td><td style="font-family:HG-actuel;font-weight:400;font-size:1.5rem">Philips 32PFS6908 · 14,2/20 · 475,95 €</td><td style="font-family:'Hanken Grotesk';font-weight:400;font-size:1.5rem">Philips 32PFS6908 · 14,2/20 · 475,95 €</td></tr><tr><td class="t-petit f600">500</td><td style="font-family:HG-actuel;font-weight:500;font-size:1.5rem">Philips 32PFS6908 · 14,2/20 · 475,95 €</td><td style="font-family:'Hanken Grotesk';font-weight:500;font-size:1.5rem">Philips 32PFS6908 · 14,2/20 · 475,95 €</td></tr><tr><td class="t-petit f600">600</td><td style="font-family:HG-actuel;font-weight:600;font-size:1.5rem">Philips 32PFS6908 · 14,2/20 · 475,95 €</td><td style="font-family:'Hanken Grotesk';font-weight:600;font-size:1.5rem">Philips 32PFS6908 · 14,2/20 · 475,95 €</td></tr><tr><td class="t-petit f600">700</td><td style="font-family:HG-actuel;font-weight:700;font-size:1.5rem">Philips 32PFS6908 · 14,2/20 · 475,95 €</td><td style="font-family:'Hanken Grotesk';font-weight:700;font-size:1.5rem">Philips 32PFS6908 · 14,2/20 · 475,95 €</td></tr><tr><td class="t-petit f600">800</td><td style="font-family:HG-actuel;font-weight:800;font-size:1.5rem">Philips 32PFS6908 · 14,2/20 · 475,95 €</td><td style="font-family:'Hanken Grotesk';font-weight:800;font-size:1.5rem">Philips 32PFS6908 · 14,2/20 · 475,95 €</td></tr></tbody></table></div>
+<h2 class="t-h2">Police de titre : les trois variantes</h2>
+<table><tbody><tr><td class="t-petit f600">A · Hanken Grotesk 700</td><td style="font-family:'Hanken Grotesk';font-size:2rem;line-height:1.2;font-weight:700">Le score, même quand il est mauvais</td></tr><tr><td class="t-petit f600">B · Source Serif 4 600</td><td style="font-family:'Source Serif 4 titre';font-size:2rem;line-height:1.2;font-weight:600">Le score, même quand il est mauvais</td></tr><tr><td class="t-petit f600">C · Bricolage Grotesque 700</td><td style="font-family:'Bricolage Grotesque titre';font-size:2rem;line-height:1.2;font-weight:700">Le score, même quand il est mauvais</td></tr></tbody></table>
+<h2 class="t-h2">Autres produits de prod (bon et mauvais score)</h2><ul><li class='t-corps'>ASKO W7096XG (lave-linge) : <strong class='note'>17,3/20</strong>, classe A, 1 702,99 € chez darty.com</li><li class='t-corps'>LG F761TOWERB2 (lave-linge) : <strong class='note'>5,7/20</strong>, classe E, 1 780,99 € chez darty.com</li><li class='t-corps'>ELECTROLUX E82LX520T (lave-vaisselle) : <strong class='note'>16,8/20</strong>, classe A, 998,00 € chez Carrefour marketplace</li><li class='t-corps'>ELECTROLUX EEA12100L (lave-vaisselle) : <strong class='note'>3,3/20</strong>, classe F, 551,00 € chez manomano.fr</li></ul>
+<h2 class="t-h2">Contrastes des couleurs de texte des maquettes (WCAG 2.x, calculés par ce script)</h2>
+<p class="t-petit sec">Couleurs provisoires : le rôle des couleurs relève du lot A (GOU-3622).</p>
+<table class="t-petit"><thead><tr><th>Paire</th><th>Usage</th><th>Rapport</th><th>AA</th></tr></thead><tbody><tr><td><span style='color:#101828;background:#FFFFFF;padding:2px 6px'>#101828 sur #FFFFFF</span></td><td>titres et corps</td><td class='f600'>17.75:1</td><td>conforme (seuil 4.5:1)</td></tr><tr><td><span style='color:#475467;background:#FFFFFF;padding:2px 6px'>#475467 sur #FFFFFF</span></td><td>petit, légende</td><td class='f600'>7.69:1</td><td>conforme (seuil 4.5:1)</td></tr><tr><td><span style='color:#475467;background:#F4F6F8;padding:2px 6px'>#475467 sur #F4F6F8</span></td><td>légende sur carte</td><td class='f600'>7.10:1</td><td>conforme (seuil 4.5:1)</td></tr><tr><td><span style='color:#006B80;background:#FFFFFF;padding:2px 6px'>#006B80 sur #FFFFFF</span></td><td>liens</td><td class='f600'>6.15:1</td><td>conforme (seuil 4.5:1)</td></tr><tr><td><span style='color:#0B2A1F;background:#00DE9F;padding:2px 6px'>#0B2A1F sur #00DE9F</span></td><td>bouton « Voir l'offre »</td><td class='f600'>8.75:1</td><td>conforme (seuil 4.5:1)</td></tr><tr><td><span style='color:#062A33;background:#00A1C2;padding:2px 6px'>#062A33 sur #00A1C2</span></td><td>titre et intro du bandeau (début du dégradé)</td><td class='f600'>4.96:1</td><td>conforme (seuil 4.5:1)</td></tr><tr><td><span style='color:#062A33;background:#00DE9F;padding:2px 6px'>#062A33 sur #00DE9F</span></td><td>titre et intro du bandeau (fin du dégradé)</td><td class='f600'>8.62:1</td><td>conforme (seuil 4.5:1)</td></tr><tr><td><span style='color:#101828;background:#F4F6F8;padding:2px 6px'>#101828 sur #F4F6F8</span></td><td>texte sur carte</td><td class='f600'>16.38:1</td><td>conforme (seuil 4.5:1)</td></tr></tbody></table>
+</main></body></html>
