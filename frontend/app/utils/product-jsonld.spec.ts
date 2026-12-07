@@ -77,6 +77,27 @@ describe('product-jsonld', () => {
     expect(productNode!.offers.offers[0]?.url).toBe('https://nudger.fr/offer/1')
   })
 
+  it('publishes only a plausible mpn (GOU-3843)', () => {
+    const productNode = (mpn: string[]) => {
+      const graph = buildProductJsonLdGraph({
+        ...(mockInput as unknown as ProductJsonLdInput),
+        product: {
+          ...mockProduct,
+          base: { externalIds: { mpn } },
+          identity: { model: '65RP630KX7' },
+        } as unknown as ProductJsonLdInput['product'],
+      })
+      return (
+        graph?.['@graph'] as unknown as Array<Record<string, unknown>>
+      )?.find(node => node['@type'] === 'Product')
+    }
+
+    expect(
+      productNode(['TV LED/LCD', '65RP630 164 cm Reconditionné'])
+    ).not.toHaveProperty('mpn')
+    expect(productNode(['OCStore', 'CA8406038'])?.mpn).toBe('CA8406038')
+  })
+
   it('omits affiliation redirects from offer URLs', () => {
     const affiliationToken = 'secret-affiliation-token'
     const graph = buildProductJsonLdGraph({

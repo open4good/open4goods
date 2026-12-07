@@ -40,6 +40,7 @@ import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.rating.Rating;
 import org.open4goods.model.resource.Resource;
+import org.open4goods.model.util.ManufacturerPartNumbers;
 import org.open4goods.services.feedservice.model.FeedIndexingJobStat;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.Logger;
@@ -1298,7 +1299,8 @@ public class FeedIndexingWorker implements Runnable {
 	            String value = getFromCsvRow(item, key);
 	            if (!StringUtils.isEmpty(value)) {
 	                dataFragment.addReferentielAttribute(entry.getKey().name(), value);
-	                if (ReferentielKey.MODEL.equals(entry.getKey()) && isDefaultMpnColumn(key)) {
+	                if (ReferentielKey.MODEL.equals(entry.getKey()) && isDefaultMpnColumn(key)
+	                        && ManufacturerPartNumbers.isPlausible(value)) {
 	                    dataFragment.getExternalIds().getMpn().add(value);
 	                }
 	                removeFromSource(item, key);
@@ -1320,7 +1322,10 @@ public class FeedIndexingWorker implements Runnable {
 	    for (String key : candidateColumns(csvProperties.getMpn(), DEFAULT_MPN_COLUMNS)) {
 	        String value = getFromCsvRow(item, key);
 	        if (!StringUtils.isEmpty(value)) {
-	            dataFragment.getExternalIds().getMpn().add(value);
+	            // Some feeds fill these columns with a category, a title or a seller name (GOU-3843)
+	            if (ManufacturerPartNumbers.isPlausible(value)) {
+	                dataFragment.getExternalIds().getMpn().add(value.trim());
+	            }
 	            removeFromSource(item, key);
 	        }
 	    }
