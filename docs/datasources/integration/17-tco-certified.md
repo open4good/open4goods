@@ -1,0 +1,106 @@
+---
+title: "Plan d'intégration : TCO Certified (portables)"
+normative: false
+audience: PROJECT_SCOPED
+lang: fr
+---
+
+# Plan d'intégration : TCO Certified (portables)
+
+> Socle commun : [README](README.md). Prérequis propre aux portables :
+> [P0-12, résolution de famille](README.md#p0-12-résolution-de-famille-portables).
+> Mesures du 2026-12-07 (GOU-3827, document `mesure-registres`) sur le fichier
+> `certificates.json` du Product Finder TCO.
+
+## 0. Fiche
+
+**Verdict : oui, P2**, après P0-12. C'est le registre le moins cher : un seul fichier JSON.
+
+| Champ | Valeur |
+|---|---|
+| Identifiant | `tco-certified` |
+| Mode | R (référentiel compact), lecture en flux, appariement **par famille** (P0-12), `projection: ENRICH_EXISTING` |
+| Priorité | P2 |
+| Effort | S : 2 à 3 jours une fois P0-12 livré |
+| Périmètre | portables (numéro de certificat en `N`) ; écrans (`D`) et ordinateurs de bureau (`C`) hors de ce plan |
+| Volume | 3 252 certificats, dont 1 002 portables (502 actifs : 443 génération 10, 59 génération 9), certifiés du 2021-12-01 au 2026-11-29 |
+| Recouvrement mesuré | 6 fiches sur 50 au hasard (12 %, IC 95 % 6 à 24 %), soit environ 6 400 fiches ; 3 sur 50 dans la strate "indice FR" (ASUS grand public, peu certifié) |
+| Dépend de | P0-5, P0-4, P0-12, matrice `laptop` (GOU-3826) |
+
+## 1. Apport
+
+TCO Certified est une certification tierce (TCO Development) qui couvre la durabilité sociale et
+environnementale (conditions de travail, substances, durée de vie, reprise). La certification est
+vérifiée par un organisme indépendant.
+
+Ce qu'Icecat ouvert ne donne pas : la **génération** (9 ou 10) et les **dates** de validité.
+Icecat écrit seulement "TCO" dans "Certificats de durabilité".
+
+Couverture : gammes professionnelles (HP 131 certificats actifs, ASUS ExpertBook et Chromebook
+102, Dell 67, Lenovo ThinkPad et ThinkBook 118, Acer TravelMate). Notre stock de reconditionnés
+professionnels (ThinkPad, Latitude) en profite ; les portables grand public presque pas.
+
+## 2. Accès
+
+| Élément | Valeur | Statut |
+|---|---|---|
+| Portail | `https://tcocertified.com/product-finder/` | vérifié le 2026-12-07 |
+| Fichier | `https://tcocertified.com/product-finder-app/storage/certificates.json` (609 ko) | vérifié |
+| Champs | `status`, `number`, `model_name`, `sales_name` (liste), `certified_on`, `expiry_date` | vérifié |
+| Authentification | aucune | vérifié |
+| Génération | préfixe du numéro : `N10...` génération 10, `N92...` génération 9 (pas de champ dédié) | vérifié sur 1 002 certificats ; lecture confirmée par QA (GOU-3276) |
+| Conditions d'usage | cycle juridique séparé | hors de ce plan |
+
+## 3. Identifiants et appariement
+
+- Pas de GTIN. `model_name` porte le modèle réglementaire (`HSN-Q38C-4`, `P192G`) ou les codes
+  de famille ASUS (`CX5403CMA, CB5403CMA, ...`) ; `sales_name` porte le nom commercial
+  ("HP ProBook 4 G1iR 14 inch Notebook PC", "ThinkBook 16 G8 IRL").
+- Appariement par famille (P0-12) sur `sales_name`, puis sur `model_name` pour les codes ASUS.
+- Une famille peut avoir un certificat G9 et un G10 : on retient le certificat actif de plus
+  haute génération, sinon le plus récent.
+- Justesse sur le jeu QA : 3 valeurs sur 3 (H1 G10, H10 G9, H13 G10).
+
+## 4. Modèle cible
+
+| Clé | Type | Valeur |
+|---|---|---|
+| `TCO_CERTIFIED_GENERATION` | NUMERIC (9, 10) | génération du certificat retenu |
+| `TCO_CERTIFIED_VALID_UNTIL` | DATE ou TEXT ISO | `expiry_date` |
+
+Aucune n'entre dans un score avant la méthode (N4).
+
+## 5. Pipeline
+
+1. `TcoCertifiedProvider implements ReferenceDatasetProvider` (à créer) : un téléchargement, un
+   `ReferenceRecord` par certificat portable, `models` = jetons de `model_name` et noms de
+   `sales_name`.
+2. Projection `match: FAMILY` (P0-12), `ENRICH_EXISTING`.
+3. Scores, export, front : rien.
+
+## 6. Planification et volumétrie
+
+Hebdomadaire. Un fichier de 609 ko, 1 002 certificats portables.
+
+## 7. Sourcing transparent
+
+`open4goods-config/datasources/tco-certified.yml` : `name: "TCO Certified"`,
+`portalUrl: "https://tcocertified.com/product-finder/"`,
+`attribution: "TCO Certified, TCO Development"`. `SourceAttribution` : numéro de certificat,
+`retrievedAt`, portée "famille".
+
+## 8. Tests et critères d'acceptation
+
+- Fixture de 12 certificats : HP (modèle réglementaire), Lenovo (nom commercial), ASUS (codes),
+  même famille en G9 et G10, certificat archivé.
+- En bêta : rapport de rattachement ; contrôle QA de 30 liens, 95 % justes au moins.
+
+## 9. Découpage
+
+Après P0-12 : provider et tests (S), projection désactivée par configuration (S), activation
+en bêta avec contrôle QA (S).
+
+## 10. Risques, challenges, questions
+
+- Le chemin du fichier vient du code de l'application du Product Finder : il peut changer.
+- Le préfixe de génération est une convention lue, pas un champ documenté.

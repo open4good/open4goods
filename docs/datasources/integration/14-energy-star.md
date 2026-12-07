@@ -10,11 +10,16 @@ lang: fr
 > Socle commun : [README](README.md). Fiche source :
 > section 4.17 de l'inventaire interne des sources candidates (non publié).
 > Mesures du 2026-11-08 sur les jeux Socrata de `data.energystar.gov` (tous mis à jour le
-> 2026-11-08 selon le catalogue).
+> 2026-11-08 selon le catalogue). Ordinateurs portables : mesure du 2026-12-07 (GOU-3827,
+> document `mesure-registres`), section 11.
 
 ## 0. Fiche
 
-**Verdict : non recommandé**, parce que :
+**Verdict pour les portables (2026-12-07) : oui, P2**, par famille et non par GTIN, après
+[P0-12](README.md#p0-12-résolution-de-famille-portables) : voir la section 11. Les sections 0 à
+10 traitent de l'électroménager et des TV.
+
+**Verdict pour l'électroménager et les TV : non recommandé**, parce que :
 
 - les appareils de nos verticales sont certifiés pour le marché nord-américain seulement : la
   colonne `Markets` vaut "United States" et/ou "Canada" sur 100 % des lignes TV, réfrigérateurs,
@@ -246,6 +251,48 @@ Risques :
 Questions au propriétaire :
 
 1. Une verticale écrans ou ordinateurs portables est-elle envisagée ? C'est la seule condition
-   qui ferait passer ce plan de "non recommandé" à P3.
+   qui ferait passer ce plan de "non recommandé" à P3. Réponse du 2026-12-07 : pilote de la
+   matrice d'attributs sur les portables (GOU-3826) ; voir la section 11.
 2. Faut-il lancer la mesure `multiGet` de prod (une heure) pour clore le sujet, ou abandonner la
    source sur la base du sondage ?
+
+## 11. Ordinateurs portables (mesure du 2026-12-07)
+
+**Verdict : oui, P2**, pour la TEC (consommation annuelle typique, kWh/an), avec un appariement
+par famille. Le déclencheur 3 de la section 10 est atteint, avec une réserve : le jeu public ne
+couvre que les modèles récents.
+
+Ce qui change par rapport à l'électroménager :
+
+- **Marché** : 1 038 des 1 207 portables du jeu V9 (86 %) déclarent la Suisse dans `Markets`,
+  1 085 le Japon, 1 060 Taïwan. Les codes de famille sont mondiaux (`X1605V`, `UX3405C`,
+  `ThinkBook 16 G8 IRL`).
+- **TEC** : elle se mesure selon la même procédure partout (ENERGY STAR version 9). Elle sert
+  aussi à recalculer la phase d'usage du PCF (document `pcf` de GOU-3273).
+- **GTIN** : inutilisable. Sur 800 GTIN "Computers" tirés au hasard dans `8edu-y555`, 3 existent
+  dans `products-moustik` et 1 seul a une offre ; aucun des 100 GTIN des échantillons du POC
+  GOU-3273 n'est dans le jeu.
+
+| Élément | Valeur | Statut |
+|---|---|---|
+| Jeu | `rxdj-2c88` "ENERGY STAR Certified Computers V9.0", export CSV, mis à jour le 2026-12-07 | vérifié |
+| Volume | 1 853 modèles, dont 1 207 portables ; certifiés en 2025 (1 259) et 2026 (587) | vérifié |
+| Champs utiles | `Brand Name`, `Model Name`, `Model Number`, `Additional Model Information` (variantes de famille), `Type`, `TEC of Model (kWh)`, `Total Battery Capacity (watt-hours)`, `Markets`, `Date Certified` | vérifié |
+| Recouvrement | strate "indice FR" (ASUS récents) : 32 fiches sur 50 (64 %) ; strate au hasard : 3 sur 50 (6 %, IC 95 % 2 à 16 %), soit environ 3 200 des 53 296 fiches portables avec offre | mesuré sur échantillon |
+| Justesse (jeu QA GOU-3276) | 13 TEC trouvées sur 13 : 9 uniques et justes, 4 ambiguës (deux lignes de la même famille, dont la bonne), 0 fausse | mesuré |
+| Limite | seule la version 9 est publique : les modèles d'avant 2025, donc la plupart des reconditionnés, n'ont pas de TEC | vérifié |
+
+Modèle cible : `ENERGY_STAR_TEC_KWH` (NUMERIC, kWh/an) dans la matrice `laptop` (GOU-3826), avec
+la portée "famille" en provenance. Jamais dans `ENERGY_CONSUMPTION_*`. Pas de score avant la
+méthode (N4). Une famille à deux valeurs (`X1605V` 13,4 et `X1605VAP` 15,4) ne reçoit une
+valeur que si le code complet du produit départage les lignes ; sinon, rien.
+
+Pipeline : `EnergyStarComputersProvider` (à créer, sur `rxdj-2c88`), projection `match: FAMILY`
+(P0-12), `ENRICH_EXISTING`. Hebdomadaire.
+
+Découpage, après P0-12 :
+
+1. Provider et tests, fixture de 15 lignes (ASUS à variantes, Dell à modèle réglementaire, HP à
+   nom commercial, Lenovo) (S).
+2. Projection désactivée par configuration (S).
+3. Activation en bêta, contrôle QA de 30 liens, 95 % justes au moins (S).
