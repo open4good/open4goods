@@ -69,9 +69,11 @@
 - Always consider mutualising ui components
 - For example, impact score visualisation must render through `~/components/shared/ui/ImpactScore.vue` to keep the UX consistent across the application. If you need additional behaviour, extend the component via props instead of duplicating markup.
 
-### DA v1 roles (GOU-3854)
+### DA v1 roles and scales (GOU-3854)
 
 - `config/theme/palettes.ts` builds the palettes from `docs/design/outils/couleurs-roles.json` (single source, never copied): `nudger-v1` (light) and `dark-v1` (dark A) carry the 38 roles of `docs/design/couleurs.md`, dots turned into dashes (`surface.page` → `rgb(var(--v-theme-surface-page))`), and give the old keys below the value of their role. The current themes `light` and `dark` carry the same role keys with today's value: moving a component to a role changes nothing in production.
+- `runtimeConfig.public.designV1Enabled` (`NUXT_PUBLIC_DESIGN_V1_ENABLED=true`, beta only) makes `app/plugins/vuetify-theme.ts` render `nudger-v1` or `dark-v1` (the cookie still stores `light` or `dark`); off, the plugin drops the v1 themes so the HTML stays as before. Read the current theme through `themePreferenceFromVuetifyName`, not by comparing names to `light`.
+- Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the v1 themes only, so read them with today's value as fallback: `var(--radius-card, 24px)`.
 
 ### Design token glossary
 

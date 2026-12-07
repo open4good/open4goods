@@ -5,16 +5,20 @@ import { usePreferredDark } from '@vueuse/core'
 import type { Ref } from 'vue'
 
 import {
+  DESIGN_V1_THEME_NAMES,
   THEME_PREFERENCE_KEY,
   resolveThemeName,
+  resolveVuetifyThemeName,
   type ThemeName,
+  type VuetifyThemeName,
 } from '~~/shared/constants/theme'
 
 type VuetifyThemeBridge = {
   theme?: {
     global?: {
-      name?: Ref<ThemeName>
+      name?: Ref<VuetifyThemeName>
     }
+    themes?: Ref<Record<string, unknown>>
   }
 }
 
@@ -37,7 +41,7 @@ const resolveVuetifyInstance = (
   return undefined
 }
 
-const applyVuetifyTheme = (nuxtApp: NuxtApp, value: ThemeName) => {
+const applyVuetifyTheme = (nuxtApp: NuxtApp, value: VuetifyThemeName) => {
   const vuetify = resolveVuetifyInstance(nuxtApp)
   const globalThemeName = vuetify?.theme?.global?.name
 
@@ -46,11 +50,38 @@ const applyVuetifyTheme = (nuxtApp: NuxtApp, value: ThemeName) => {
   }
 }
 
+// Vuetify writes the CSS variables of every registered theme into each page: with the flag off, the v1
+// themes are dropped so that the rendered HTML stays as before (GOU-3879).
+const dropDesignV1Themes = (nuxtApp: NuxtApp) => {
+  const themes = resolveVuetifyInstance(nuxtApp)?.theme?.themes?.value
+
+  if (!themes) {
+    return
+  }
+
+  Object.values(DESIGN_V1_THEME_NAMES).forEach(name =>
+    Reflect.deleteProperty(themes, name)
+  )
+}
+
+// Server: the cookie only (no colour scheme in the request). Client: the system preference when no cookie.
+export const resolveInitialTheme = (
+  cookieValue: string | null | undefined,
+  prefersDark: boolean | undefined
+): ThemeName => {
+  if (!cookieValue && prefersDark !== undefined) {
+    return prefersDark ? 'dark' : 'light'
+  }
+
+  return resolveThemeName(cookieValue)
+}
+
 const themePlugin = defineNuxtPlugin({
   name: 'open4goods:vuetify-theme',
   enforce: 'pre',
   setup(nuxt) {
     const nuxtApp = nuxt as NuxtApp
+    const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
     const storedPreference = useCookie<string | null>(THEME_PREFERENCE_KEY, {
       sameSite: 'lax',
       path: '/',
@@ -58,14 +89,21 @@ const themePlugin = defineNuxtPlugin({
     })
 
     const isClient = typeof window !== 'undefined'
-    let themeName = resolveThemeName(storedPreference.value)
+    const themeName = resolveInitialTheme(
+      storedPreference.value,
+      !storedPreference.value && isClient ? usePreferredDark().value : undefined
+    )
 
-    if (!storedPreference.value && isClient) {
-      const prefersDark = usePreferredDark()
-      themeName = prefersDark.value ? 'dark' : 'light'
+    const syncTheme = () => {
+      if (!designV1Enabled) {
+        dropDesignV1Themes(nuxtApp)
+      }
+
+      applyVuetifyTheme(
+        nuxtApp,
+        resolveVuetifyThemeName(themeName, designV1Enabled)
+      )
     }
-
-    const syncTheme = () => applyVuetifyTheme(nuxtApp, themeName)
 
     // Ensure the preferred theme is already set before Vue renders on the server.
     syncTheme()

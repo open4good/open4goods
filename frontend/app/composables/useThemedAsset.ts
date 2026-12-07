@@ -6,7 +6,10 @@ import {
   themeAssets,
   type ThemeAssetKey,
 } from '~~/config/theme/assets'
-import { resolveThemeName, type ThemeName } from '~~/shared/constants/theme'
+import {
+  themePreferenceFromVuetifyName,
+  type ThemeName,
+} from '~~/shared/constants/theme'
 
 export type ThemedAssetIndex = Record<string, string>
 export type ThemedAssetLoaderIndex = Record<string, () => Promise<string>>
@@ -113,7 +116,10 @@ const useCurrentThemeName = () => {
   const vuetifyTheme = useTheme()
 
   return computed<ThemeName>(() =>
-    resolveThemeName(vuetifyTheme.global.name.value, THEME_ASSETS_FALLBACK)
+    themePreferenceFromVuetifyName(
+      vuetifyTheme.global.name.value,
+      THEME_ASSETS_FALLBACK
+    )
   )
 }
 

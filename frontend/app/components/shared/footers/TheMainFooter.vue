@@ -26,6 +26,11 @@
   background: #00657f !important;
 }
 
+.v-theme--nudger-v1.main-footer,
+.v-theme--dark-v1.main-footer {
+  background: rgb(var(--v-theme-surface-inverse)) !important;
+}
+
 .v-theme--dark.main-footer {
   background: linear-gradient(
     135deg,
