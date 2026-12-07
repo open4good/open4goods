@@ -143,7 +143,7 @@ const legacyPalettes: Record<'dark' | 'nudger', ThemeColors> = {
 }
 
 // DA v1 (docs/design/couleurs.md): 38 colour roles, one source of truth, couleurs-roles.json. `nudger-v1` and
-// `dark-v1` become Vuetify themes behind runtimeConfig.public.designV1Enabled (GOU-3879, second slice).
+// `dark-v1` become Vuetify themes behind runtimeConfig.public.designV1Enabled (GOU-3879).
 // Vuetify key of a role: dots become dashes (`surface.page` → `--v-theme-surface-page`).
 type DesignRole = keyof typeof designRoles.themes.clair
 

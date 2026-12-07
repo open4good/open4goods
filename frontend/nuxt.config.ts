@@ -509,6 +509,16 @@ export default defineNuxtConfig({
           dark: {
             colors: vuetifyPalettes.dark,
           },
+          // DA v1 (docs/design/), served instead of light and dark when designV1Enabled is on; otherwise
+          // app/plugins/vuetify-theme.ts drops them before the render.
+          'nudger-v1': {
+            dark: false,
+            colors: vuetifyPalettes['nudger-v1'],
+          },
+          'dark-v1': {
+            dark: true,
+            colors: vuetifyPalettes['dark-v1'],
+          },
         },
       },
     },
@@ -743,6 +753,10 @@ export default defineNuxtConfig({
       // Brand pages /marques/<slug> (GOU-3433 lot 1, GOU-3475). Off by default: the page and /api/brands answer 404;
       // NUXT_PUBLIC_BRAND_PAGES_ENABLED=true on beta only, with front.brands.enabled on front-api.
       brandPagesEnabled: false,
+      // DA v1 (GOU-3854, docs/design/): v1 Vuetify themes `nudger-v1` and `dark-v1` and the v1 radius and
+      // shadow tokens. Off by default: production keeps the current look; NUXT_PUBLIC_DESIGN_V1_ENABLED=true
+      // on beta only.
+      designV1Enabled: false,
       // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.
