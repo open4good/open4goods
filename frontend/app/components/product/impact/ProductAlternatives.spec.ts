@@ -260,6 +260,48 @@ describe('ProductAlternatives', () => {
       { hasAlternatives: true, hydrated: true },
     ])
   })
+
+  // GOU-3778: ProductPage hydrates the section on scroll, once the app
+  // hydration has ended; the server result must be reused, not refetched
+  // behind a skeleton (hydration mismatch).
+  it('reuses the server result when hydrated after the app hydration', async () => {
+    fetchMock.mockResolvedValue({
+      products: {
+        data: [1, 2, 3].map(gtin => ({ gtin, fullSlug: `/phones/${gtin}` })),
+      },
+    })
+    const mountLazy = () =>
+      mountSuspended(ProductAlternatives, {
+        props: { product, verticalId: 'phones-lazy', popularAttributes },
+        global: { plugins: [i18n] },
+      })
+
+    const serverRender = await mountLazy()
+    await flushPromises()
+    const key = Object.keys(nuxtApp.payload.data).find(candidate =>
+      candidate.startsWith('product-alternatives:phones-lazy:')
+    )
+    expect(key).toBeDefined()
+    const serverResult = nuxtApp.payload.data[key!]
+    serverRender.unmount()
+    await flushPromises()
+    // The browser only has the serialized payload, not the server asyncData.
+    nuxtApp._asyncData[key!] = undefined
+    nuxtApp.payload.data[key!] = serverResult
+    fetchMock.mockClear()
+    expect(nuxtApp.isHydrating).toBe(false)
+
+    const wrapper = await mountLazy()
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(wrapper.find('.v-skeleton-loader').exists()).toBe(false)
+    expect(
+      wrapper
+        .findAll('.category-product-card-grid-stub a')
+        .map(link => link.attributes('href'))
+    ).toEqual(['/phones/1', '/phones/2', '/phones/3'])
+  })
+
   describe('relaxation of the default filters (GOU-1215)', () => {
     const makeProducts = (count: number, offset = 1) => ({
       products: {

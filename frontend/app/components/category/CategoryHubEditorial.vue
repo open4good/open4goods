@@ -107,6 +107,7 @@ import {
   resolveImpactScoreV2,
 } from '~/utils/_impact-score-v2'
 import { resolvePrimaryImpactScore } from '~/utils/_product-scores'
+import { getLazyHydrationCachedData } from '~/utils/_lazy-hydration-cached-data'
 import { resolveProductShortName } from '~/utils/_product-title-resolver'
 import type {
   ImpactScoreStatsDto,
@@ -166,7 +167,11 @@ const { data } = await useAsyncData(
 
     return { hub, lastScoredAt }
   },
-  { server: true }
+  {
+    server: true,
+    // Hydrated on scroll (CategoryPage): reuse the server result (GOU-3778).
+    getCachedData: getLazyHydrationCachedData,
+  }
 )
 
 const hub = computed(() => data.value?.hub ?? null)
