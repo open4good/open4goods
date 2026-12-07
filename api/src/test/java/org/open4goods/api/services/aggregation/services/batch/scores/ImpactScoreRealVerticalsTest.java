@@ -90,7 +90,9 @@ class ImpactScoreRealVerticalsTest {
     static Stream<VerticalConfig> realVerticals() throws Exception {
         VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
-        List<VerticalConfig> verticals = new ArrayList<>(service.getConfigsWithoutDefault());
+        // A vertical without ImpactScore weights rates nothing (laptop, hidden launch of GOU-3834).
+        List<VerticalConfig> verticals = new ArrayList<>(service.getConfigsWithoutDefault().stream()
+                .filter(v -> !v.getImpactScoreConfig().getCriteriasPonderation().isEmpty()).toList());
         assertThat(verticals).isNotEmpty();
         // The V1 tests (snapshot, metadata) run every vertical in V1, including those switched to V2 by the
         // configuration (GOU-1889 wave 1); the V2 tests force version 2 and restore this override.

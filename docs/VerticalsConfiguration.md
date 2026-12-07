@@ -19,6 +19,8 @@ These files (e.g., `tv.yml`, `refrigerator.yml`) contain the core definition of 
 ### 2. Impact Score Configuration (`/verticals/impactscores/*.yml`)
 
 These files (e.g., `impactscores/tv.yml`) are dedicated to the Impact Score (Eco-Score) logic for the corresponding vertical. They are loaded separately and merged into the vertical configuration at runtime.
+A vertical without this file rates nothing: `laptop` is launched hidden with its governed matrix only (GOU-3834), and
+the tests list it in `VerticalYamlValidationTest.WITHOUT_IMPACT_SCORE`.
 
 - **Criteria Ponderation**: Weights for each attribute contributing to the score (must sum to 1.0).
 - **Texts**: Localized explanations for _why_ specific criteria are used, the method purpose, available data analysis, and critical reviews.
