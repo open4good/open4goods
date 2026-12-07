@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useHead, useRequestURL, useSeoMeta } from '#imports'
+import { navigateTo, useHead, useRequestURL, useSeoMeta } from '#imports'
 import { useLocalePath } from '#i18n'
 import type { BlogPost } from '~~/shared/utils/blog-post'
 import { _sanitizeHtml } from '~~/shared/utils/sanitizer'
@@ -19,6 +19,11 @@ import { useAuth } from '~/composables/useAuth'
 import { isOrganizationAuthor } from '~/utils/blog-author'
 import { buildBlogArticleJsonLd } from '~/utils/blog-jsonld'
 import { buildCanonicalUrl } from '~/utils/seo/canonical'
+import {
+  articleBodyLinkRoute,
+  decorateContribLinks,
+} from '~/utils/article-body-links'
+import { sanitizeAffiliationContentPath } from '~~/shared/utils/affiliation-content-path'
 
 import BlogArticleBody from '~/components/domains/blog/BlogArticleBody.vue'
 import ContentDraftBanner from '~/components/shared/ui/ContentDraftBanner.vue'
@@ -219,7 +224,32 @@ const handleScroll = () => {
   }
 }
 
+// Body links are plain `<a>` (v-html): open internal ones with the router so
+// the article kept for offer attribution survives (GOU-3785).
+const onBodyClick = (event: MouseEvent) => {
+  const route = articleBodyLinkRoute(event, window.location)
+  if (route) {
+    event.preventDefault()
+    navigateTo(route)
+  }
+}
+
+const articleContentPath = computed(() =>
+  article.value.url
+    ? sanitizeAffiliationContentPath(`/blog/${article.value.url}`)
+    : null
+)
+
+const decorateBodyLinks = () => {
+  if (bodyRoot.value) {
+    decorateContribLinks(bodyRoot.value, articleContentPath.value)
+  }
+}
+
+watch(bodyParts, decorateBodyLinks, { flush: 'post' })
+
 onMounted(async () => {
+  decorateBodyLinks()
   await nextTick()
   handleScroll()
   window.addEventListener('scroll', handleScroll, { passive: true })
@@ -587,6 +617,7 @@ useHead(() => ({
         itemprop="articleBody"
         aria-label="Article content"
         role="region"
+        @click="onBodyClick"
       >
         <div
           v-if="article.document"
