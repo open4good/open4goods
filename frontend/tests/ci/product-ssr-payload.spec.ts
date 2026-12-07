@@ -1,0 +1,78 @@
+import { expect, test } from '@playwright/test'
+
+/**
+ * The product page keeps out of its `__NUXT_DATA__` what it never reads back (GOU-3610): the
+ * vertical config (`categories-current`, about 80 kB) and the latest release note beyond its name
+ * (about 11 kB). Its SEO content stays server-rendered: H1, canonical, Product JSON-LD.
+ * The product is served by the stub from tests/ci/fixtures/product-tv.json.
+ */
+const PRODUCT_PATH =
+  '/televiseurs/8718863041000-television-philips-40pfs600912-2024'
+
+/** Devalue wrappers of the Nuxt payload whose value is the next index. */
+const WRAPPERS = new Set(['Reactive', 'ShallowReactive', 'Ref', 'ShallowRef'])
+
+/** Resolves an entry of the flattened `__NUXT_DATA__` array (devalue) to a plain value. */
+const decodePayload = (flat: unknown[]) => {
+  const resolve = (index: number): unknown => {
+    if (index < 0) {
+      return undefined
+    }
+    const value = flat[index]
+    if (Array.isArray(value)) {
+      if (typeof value[0] === 'string' && WRAPPERS.has(value[0])) {
+        return resolve(value[1] as number)
+      }
+      if (value[0] === 'EmptyRef' || value[0] === 'EmptyShallowRef') {
+        return undefined
+      }
+      return value.map(item => resolve(item as number))
+    }
+    if (value !== null && typeof value === 'object') {
+      return Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [
+          key,
+          resolve(item as number),
+        ])
+      )
+    }
+    return value
+  }
+  return resolve(0) as {
+    data: Record<string, unknown>
+    state: Record<string, unknown>
+  }
+}
+
+test('the product page payload keeps the vertical config and the release body out (GOU-3610)', async ({
+  page,
+}) => {
+  const response = await page.goto(PRODUCT_PATH)
+  expect(response?.status()).toBe(200)
+
+  const html = await response!.text()
+  await expect(page.locator('h1')).toContainText('40PFS6009/12')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    new RegExp(`${PRODUCT_PATH}$`)
+  )
+  const jsonLd = await page
+    .locator('script[type="application/ld+json"]')
+    .allTextContents()
+  expect(jsonLd.join('\n')).toContain('"gtin13":"8718863041000"')
+
+  const rawPayload = html.match(
+    /<script type="application\/json"[^>]*id="__NUXT_DATA__"[^>]*>(.*?)<\/script>/s
+  )?.[1]
+  expect(rawPayload).toBeDefined()
+  const payload = decodePayload(JSON.parse(rawPayload!))
+
+  expect(payload.data['product-8718863041000']).toBeDefined()
+  expect(payload.state['$scategories-current'] ?? null).toBeNull()
+  // The footer badge reads the name only; the notes come from the build (`reports/releases`).
+  expect(payload.data['latest-release']).toEqual({
+    name: expect.stringMatching(/^v\d/),
+  })
+  // The vertical config fields never reach the payload (`attributesConfig` is its largest part).
+  expect(rawPayload).not.toContain('"attributesConfig"')
+})

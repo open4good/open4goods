@@ -49,10 +49,7 @@
         </main>
       </div>
 
-      <div
-        v-else-if="product"
-        class="product-page__layout"
-      >
+      <div v-else-if="product" class="product-page__layout">
         <main class="product-page__content">
           <section
             :id="sectionIds.hero"
@@ -392,7 +389,6 @@ const { t, locale } = useI18n()
 const { isLoggedIn } = useAuth()
 const { y: scrollY } = useWindowScroll()
 
-
 const heroSectionRef = ref<HTMLElement | null>(null)
 
 // Every component the page needs is server-rendered so the whole product page —
@@ -644,7 +640,11 @@ const availableImpactCriteriaMap = computed(() => {
 
 if (categorySlug) {
   try {
-    categoryDetail.value = await selectCategoryBySlug(categorySlug)
+    // Kept in the local ref only: the shared `categories-current` state would
+    // serialize the whole vertical config (about 80 kB) in the page payload.
+    categoryDetail.value = await selectCategoryBySlug(categorySlug, {
+      setCurrent: false,
+    })
   } catch (categoryError) {
     if (
       !(categoryError instanceof Error) ||
@@ -686,9 +686,13 @@ const { data: aggregationsData } = await useAsyncData<
         '/api/products/search',
         {
           method: 'POST',
+          // Only the aggregations are read. front-api turns a page size of 0
+          // into its default of 20 full products (about 1.3 MB to parse on
+          // every render): ask for one product with its `base` component.
           body: {
             verticalId: categoryDetail.value.id,
-            pageSize: 0,
+            pageSize: 1,
+            include: ['base'],
             aggs: { aggs },
           },
         }
@@ -2549,9 +2553,7 @@ useHead(() => ({
 }))
 
 useHead(() => ({
-  link: [
-    { rel: 'canonical', href: seoCanonicalUrl.value },
-  ],
+  link: [{ rel: 'canonical', href: seoCanonicalUrl.value }],
 }))
 
 useHead(() => {

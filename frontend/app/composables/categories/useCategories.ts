@@ -188,10 +188,15 @@ export const useCategories = () => {
   /**
    * Select a category based on its slug and load its details
    * @param slug - Category slug to match against verticalHomeUrl
+   * @param options.setCurrent - store the detail in the `categories-current`
+   * state (default). That state is serialized in `__NUXT_DATA__`: a page that
+   * keeps the detail in a local ref (product page, about 80 kB) passes `false`.
    */
   const selectCategoryBySlug = async (
-    slug: string
+    slug: string,
+    options?: { setCurrent?: boolean }
   ): Promise<VerticalConfigFullDto> => {
+    const setCurrent = options?.setCurrent ?? true
     error.value = null
 
     if (categories.value.length === 0) {
@@ -212,8 +217,10 @@ export const useCategories = () => {
         throw fetchError
       }
 
-      activeCategoryId.value = null
-      currentCategory.value = null
+      if (setCurrent) {
+        activeCategoryId.value = null
+        currentCategory.value = null
+      }
       const notFoundError = new Error('Category not found')
       notFoundError.name = 'CategoryNotFoundError'
       error.value = notFoundError.message
@@ -221,8 +228,10 @@ export const useCategories = () => {
     }
 
     const detail = await fetchCategoryById(matchingCategory.id)
-    activeCategoryId.value = matchingCategory.id
-    currentCategory.value = detail
+    if (setCurrent) {
+      activeCategoryId.value = matchingCategory.id
+      currentCategory.value = detail
+    }
     return detail
   }
 
