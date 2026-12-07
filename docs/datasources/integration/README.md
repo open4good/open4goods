@@ -35,12 +35,12 @@ lang: fr
 | Élément | État |
 |---|---|
 | Plan 05 (EPREL smartphones) | avancé par le programme ImpactScore : hypothèse `productGroup` infirmée (GOU-2042), champs EPREL mappés dont les cycles de batterie x100 (GOU-1891, #3596), table Apple (#3606). Appariement au 2026-11-12 : 939 smartphones sur 14 589 (6,4 %), Apple 27 sur 1 689, Samsung 382 sur 3 668 ; mesure complète après le batch du 2026-11-17 (GOU-2048). Restent : règle Samsung `/DS`, filtre `deviceType`, attribution (P0-4), colonnes d'export. |
-| Lot 1 (GOU-3296) | en cours : plans 01 et 02, P0-5, P0-10 minimal (`project: [attributes]`), `ENRICH_EXISTING` pour 01 et 02 ; les deux sources activées en bêta et la matrice V2 lave-vaisselle passée à `REPAIRABILITY_OR_DURABILITY_INDEX` (GOU-3309), puis les deux sources activées en prod (GOU-3710). |
-| Plan 01 (indice de durabilité) | lecture marchande seulement : attribut `DURABILITY_INDEX` (GOU-1892), critère V2 `REPAIRABILITY_OR_DURABILITY_INDEX` (GOU-2041). L'import du fichier data.gouv n'est pas commencé. |
+| Lot 1 (GOU-3296) | livré (GOU-3296 `done`) : plans 01 et 02, P0-5, P0-10 minimal (`project: [attributes]`), `ENRICH_EXISTING` pour 01 et 02 ; les deux sources activées en bêta et la matrice V2 lave-vaisselle passée à `REPAIRABILITY_OR_DURABILITY_INDEX` (GOU-3309), puis les deux sources activées en prod (GOU-3710, train du 2026-12-08). |
+| Plan 01 (indice de durabilité) | livré avec le lot 1 : lecture en flux du fichier data.gouv et projection `ENRICH_EXISTING` sur l'attribut `DURABILITY_INDEX` (GOU-1892), critère V2 `REPAIRABILITY_OR_DURABILITY_INDEX` (GOU-2041) ; activé en bêta (GOU-3309) puis en prod (GOU-3710). |
 | P0-1 | livré (GOU-2296) : `BatchService.clean()` supprimé ; `POST /batch/tweak` et `cleanAiData()` supprimés ensuite. |
 | P0-4 | livré (GOU-2301, GOU-2302) : champ `sources`, licence des datasources, source des scores, licence et attribution affichées sur la fiche produit. Rien n'est affiché tant qu'aucune source ne déclare `license` ou `attribution` dans son YAML, ce qui est le cas aujourd'hui : l'affichage apparaîtra avec les sources de référence (EPREL, RappelConso...) qui les déclareront. `sourceAttributions` (lien et date de l'enregistrement) livré avec P0-5 (GOU-3302), vide tant que la projection ne l'écrit pas. |
 | P0-2, P0-3, P0-5 à P0-11 | aucun prérequis livré. P0-9 confirmé en exécutant le code (section 4). |
-| Plans 02 à 04, 06 à 15 | non démarrés ; 09 et 10 en attente (Q2). |
+| Plans 03 et 04, 06 à 15 | non démarrés (plan 02 livré avec le lot 1) ; 09 et 10 en attente (Q2). |
 
 Recouvrements avec les lots d'agrégation en cours (GOU-2272) :
 
