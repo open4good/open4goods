@@ -40,6 +40,7 @@ import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.util.ManufacturerPartNumbers;
 import org.open4goods.model.util.ProductModelCandidateHelper;
 import org.open4goods.model.util.ProductModelCandidateHelper.ModelCandidateSource;
 import org.open4goods.model.util.ProductModelCandidateHelper.TitleModelExtraction;
@@ -171,6 +172,11 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		Set<String> exclusions = vConf.getAttributesConfig().getExclusions();
 		if (exclusions != null && !exclusions.isEmpty()) {
 			data.getAttributes().getAll().keySet().removeAll(exclusions);
+		}
+
+		// Drops the categories, titles and seller names stored as MPN before GOU-3843
+		if (data.getExternalIds() != null && data.getExternalIds().getMpn() != null) {
+			data.getExternalIds().getMpn().removeIf(mpn -> !ManufacturerPartNumbers.isPlausible(mpn));
 		}
 
 		/////////////////////////////////////////////////
@@ -871,7 +877,10 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		if (dataFragment == null || dataFragment.getExternalIds() == null || product == null || product.getExternalIds() == null) {
 			return;
 		}
-		product.getExternalIds().getMpn().addAll(dataFragment.getExternalIds().getMpn());
+		dataFragment.getExternalIds().getMpn().stream()
+				.filter(ManufacturerPartNumbers::isPlausible)
+				.map(String::trim)
+				.forEach(product.getExternalIds().getMpn()::add);
 		product.getExternalIds().getSku().addAll(dataFragment.getExternalIds().getSku());
 	}
 

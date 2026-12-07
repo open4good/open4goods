@@ -548,6 +548,30 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(product.getAttributes().getAll()).doesNotContainKey("DESCRIPTION");
 	}
 	@Test
+	void onDataFragmentKeepsOnlyPlausibleMpns() throws Exception {
+		// Values read in externalIds.mpn of 0682683991143 and 3701542105884 (GOU-3843)
+		Product product = new Product(123L);
+		DataFragment fragment = new DataFragment();
+		fragment.setDatasourceName("source-a");
+		fragment.getExternalIds().getMpn().addAll(List.of("TV LED/LCD", "65RP630 164 cm Reconditionné", "OCStore",
+				"Super10count", " CA8406038 "));
+
+		service.onDataFragment(fragment, product, verticalConfig);
+
+		assertThat(product.getExternalIds().getMpn()).containsExactly("CA8406038");
+	}
+
+	@Test
+	void onProductDropsTheStoredMpnsThatAreLabelsOrSellerNames() throws Exception {
+		Product product = buildBaseProduct();
+		product.getExternalIds().getMpn().addAll(List.of("Stock Electronique", "TV LED/LCD", "Arboremedia", "MD840101"));
+
+		service.onProduct(product, verticalConfig);
+
+		assertThat(product.getExternalIds().getMpn()).containsExactly("MD840101");
+	}
+
+	@Test
 	void testColorMappingIdentity() throws Exception {
 		// Arrange
 		AttributeConfig attrConfig = new AttributeConfig();

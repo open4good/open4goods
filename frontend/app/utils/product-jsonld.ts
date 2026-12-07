@@ -1,3 +1,5 @@
+import { selectPublishableMpn } from './product-mpn'
+
 export type JsonLdValue =
   | string
   | number
@@ -882,7 +884,10 @@ export const buildProductJsonLdGraph = (
       : undefined,
     gtin13,
     model: normalizeString(product.identity?.model),
-    mpn: normalizeString(normalizeSet(product.base?.externalIds?.mpn)[0]),
+    mpn: selectPublishableMpn(
+      normalizeSet(product.base?.externalIds?.mpn),
+      product.identity?.model
+    ),
     sku: normalizeString(normalizeSet(product.base?.externalIds?.sku)[0]),
     color: resolveAttributeValue(referentialAttributes, indexedAttributes, [
       'COLOR',
