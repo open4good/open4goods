@@ -37,10 +37,12 @@ import tools.jackson.databind.JsonNode;
  * ({@code total_pages} or {@code last_page}), the following pages are read with {@code page=N}. Without it, the
  * answer is a single page.
  * <p>
- * Status mapping ({@code state}, case-insensitive):
+ * Status mapping ({@code state}, case-insensitive). The documented states are {@code approved},
+ * {@code pending_approval} and {@code rejected} (glossary "Conversion states" of developers.kwanko.com); the other
+ * accepted values are tolerated synonyms:
  * <ul>
  * <li>{@code approved}, {@code validated}, {@code accepted} &rarr; {@link AffiliationReportStatus#VALIDATED}</li>
- * <li>{@code pending}, {@code waiting}, {@code ongoing} &rarr; {@link AffiliationReportStatus#PENDING}</li>
+ * <li>{@code pending_approval}, {@code pending}, {@code waiting}, {@code ongoing} &rarr; {@link AffiliationReportStatus#PENDING}</li>
  * <li>{@code rejected}, {@code declined}, {@code refused}, {@code cancelled}, {@code canceled} &rarr;
  * {@link AffiliationReportStatus#DECLINED}</li>
  * <li>any other value &rarr; error</li>
@@ -200,7 +202,7 @@ public class KwankoReportClient extends AbstractAffiliationReportClient {
         }
         return switch (state.toLowerCase(Locale.ROOT)) {
             case "approved", "validated", "accepted" -> AffiliationReportStatus.VALIDATED;
-            case "pending", "waiting", "ongoing" -> AffiliationReportStatus.PENDING;
+            case "pending_approval", "pending", "waiting", "ongoing" -> AffiliationReportStatus.PENDING;
             case "rejected", "declined", "refused", "cancelled", "canceled" -> AffiliationReportStatus.DECLINED;
             default -> throw failure("statut inconnu : " + echo(state));
         };

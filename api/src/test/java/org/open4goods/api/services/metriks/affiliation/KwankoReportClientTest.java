@@ -77,6 +77,17 @@ class KwankoReportClientTest {
     }
 
     @Test
+    void parseTransactions_mapsThePendingApprovalStateToPending() throws Exception {
+        KwankoReportClient client = new KwankoReportClient("k", null);
+        List<AffiliationReportTransaction> transactions = client.parseTransactions(new tools.jackson.databind.ObjectMapper().readTree(
+                "[{\"state\":\"pending_approval\",\"completed_at\":\"2026-12-05T10:00:00+00:00\",\"earnings\":{\"value\":3.2},"
+                        + "\"campaign\":{\"id\":7,\"currency\":\"EUR\"}}]"), AffiliationMetriksService.ZONE);
+
+        assertThat(transactions).containsExactly(
+                new AffiliationReportTransaction(LocalDate.of(2026, 12, 5), AffiliationReportStatus.PENDING, new BigDecimal("3.2"), "EUR", "7", null, null));
+    }
+
+    @Test
     void fetchTransactions_failsOnAnUnknownState() {
         FakeHttp http = new FakeHttp(request -> response(200,
                 "{\"conversions\":[{\"state\":\"Bloque\",\"completed_at\":\"2026-10-16T09:00:00+00:00\"}]}"));
