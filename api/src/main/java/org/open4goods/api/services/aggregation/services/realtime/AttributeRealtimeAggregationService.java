@@ -248,11 +248,11 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 		for (RawCandidate candidate : withCombinedFlags(data.getAttributes().getAll().values(), attributesConfig)) {
 
-			ProductAttribute attr = candidate.attr();
 			AttributeConfig attrConfig = candidate.config();
+			ProductAttribute attr = withoutExcludedSources(candidate.attr(), attrConfig);
 
 			// We have a "raw" attribute that matches an aggregationconfig
-			if (attrConfig != null) {
+			if (attrConfig != null && attr != null) {
 
 				try {
 
@@ -406,6 +406,36 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		combined.setSource(sources);
 		combined.setValue(combined.bestValue(attrConf.getPreferredSources()));
 		return combined;
+	}
+
+	/**
+	 * Leaves out the sources listed in the {@code excludedSources} of the configuration (GOU-3830), so that they
+	 * neither vote nor provide a value. The raw attribute is not modified: a detached copy keeps the other sources and
+	 * the value they elect. Indexed attributes are rebuilt from the raw ones on each aggregation, so a value an excluded
+	 * source gave earlier disappears at the next one.
+	 *
+	 * @param attr     raw attribute, or flags combined into one
+	 * @param attrConf configuration it resolves to, possibly {@code null}
+	 * @return {@code attr} itself when no source is excluded, the copy without the excluded sources, or {@code null}
+	 *         when every source is excluded
+	 */
+	private static ProductAttribute withoutExcludedSources(ProductAttribute attr, AttributeConfig attrConf) {
+		if (attrConf == null || attrConf.getExcludedSources() == null || attrConf.getExcludedSources().isEmpty()
+				|| attr.getSource().stream().noneMatch(source -> attrConf.isExcludedSource(source.getDataSourcename()))) {
+			return attr;
+		}
+		Set<SourcedAttribute> kept = attr.getSource().stream()
+				.filter(source -> !attrConf.isExcludedSource(source.getDataSourcename()))
+				.collect(Collectors.toCollection(LinkedHashSet::new));
+		if (kept.isEmpty()) {
+			return null;
+		}
+		ProductAttribute filtered = new ProductAttribute();
+		filtered.setName(attr.getName());
+		filtered.setSource(kept);
+		filtered.setIcecatTaxonomyIds(attr.getIcecatTaxonomyIds());
+		filtered.setValue(filtered.bestValue(attrConf.getPreferredSources()));
+		return filtered;
 	}
 
 	/** A raw attribute, or flags combined into one, with the configuration it resolves to ({@code null} for none). */

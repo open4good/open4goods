@@ -1382,6 +1382,81 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(product.getAttributes().getIndexed().get("INDEX").getValue()).isEqualTo("9");
 	}
 
+	/**
+	 * GOU-3830: Icecat's repairability index differs from the FR registry (Rowenta 03221616093119: 9.5 against 9.8).
+	 * The shipped configuration excludes icecat.biz: the registry value wins, and Icecat alone gives no value.
+	 */
+	@Test
+	void onProductNeverTakesTheRepairabilityIndexFromIcecat() throws Exception {
+		VerticalConfig dishwasher = realVerticals.getConfigById("dishwasher");
+		Product both = productWithAttributesInOrder(
+				new String[] { "L’INDICE DE RÉPARABILITÉ", "9.5", "icecat.biz" },
+				new String[] { "REPAIRABILITY_INDEX", "9.8", "fr-indice-reparabilite" });
+		Product icecatOnly = productWithAttributesInOrder(
+				new String[] { "L’INDICE DE RÉPARABILITÉ", "9.5", "icecat.biz" });
+
+		service.onProduct(both, dishwasher);
+		service.onProduct(icecatOnly, dishwasher);
+
+		IndexedAttribute elected = both.getAttributes().getIndexed().get("REPAIRABILITY_INDEX");
+		assertThat(elected.getValue()).isEqualTo("9.8");
+		assertThat(elected.getSource()).extracting(SourcedAttribute::getDataSourcename)
+				.containsExactly("fr-indice-reparabilite");
+		assertThat(icecatOnly.getAttributes().getIndexed()).doesNotContainKey("REPAIRABILITY_INDEX");
+		// The raw attribute keeps the Icecat contribution: only the election ignores it.
+		assertThat(icecatOnly.getAttributes().getAll()).containsKey("L’INDICE DE RÉPARABILITÉ");
+	}
+
+	/** GOU-3830: an excluded source is left out even when it shares one raw attribute with an allowed source. */
+	@Test
+	void onProductLeavesOutAnExcludedSourceOfASharedRawAttribute() throws Exception {
+		AttributeConfig config = indexAttribute(null);
+		config.setExcludedSources(List.of("ICECAT.BIZ"));
+		verticalConfig.getAttributesConfig().setConfigs(List.of(config));
+		Product product = new Product(123L);
+		ProductAttribute attribute = new ProductAttribute();
+		attribute.setName("A");
+		attribute.addSourceAttribute(new SourcedAttribute(new Attribute("A", "9"), "icecat.biz"));
+		attribute.addSourceAttribute(new SourcedAttribute(new Attribute("A", "7"), "shop-a.com"));
+		product.getAttributes().getAll().put("A", attribute);
+
+		service.onProduct(product, verticalConfig);
+
+		assertThat(product.getAttributes().getIndexed().get("INDEX").getValue()).isEqualTo("7");
+		assertThat(attribute.getSource()).hasSize(2);
+	}
+
+	/**
+	 * GOU-3830: a product indexed with an Icecat value before the exclusion loses it at the next aggregation, since
+	 * indexed attributes are rebuilt from the raw ones.
+	 */
+	@Test
+	void onProductDropsAnIcecatValueIndexedBeforeTheExclusion() throws Exception {
+		AttributeConfig config = indexAttribute(null);
+		verticalConfig.getAttributesConfig().setConfigs(List.of(config));
+		Product product = productWithAttributesInOrder(new String[] { "A", "9", "icecat.biz" });
+		service.onProduct(product, verticalConfig);
+		assertThat(product.getAttributes().getIndexed().get("INDEX").getValue()).isEqualTo("9");
+
+		config.setExcludedSources(List.of("icecat.biz"));
+		service.onProduct(product, verticalConfig);
+
+		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("INDEX");
+	}
+
+	/** GOU-3830: without {@code excludedSources}, Icecat still contributes and wins over a lone merchant. */
+	@Test
+	void onProductKeepsIcecatWithoutExcludedSources() throws Exception {
+		verticalConfig.getAttributesConfig().setConfigs(List.of(indexAttribute(null)));
+		Product product = productWithAttributesInOrder(
+				new String[] { "A", "5", "shop-a.com" },
+				new String[] { "B", "9", "icecat.biz" });
+
+		service.onProduct(product, verticalConfig);
+
+		assertThat(product.getAttributes().getIndexed().get("INDEX").getValue()).isEqualTo("9");
+	}
+
 	private static AttributeConfig indexAttribute(List<String> preferredSources) {
 		AttributeConfig config = new AttributeConfig();
 		config.setKey("INDEX");

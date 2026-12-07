@@ -208,7 +208,8 @@ différentes : on ne les fusionne jamais dans un même attribut.
 Règles proposées :
 
 1. **Dans `REPAIRABILITY_INDEX`** : `fr-indice-reparabilite` gagne sur toute autre source
-   (`preferredSources`, P0-3), puis la liste actuelle (`eprel`, `icecat.biz`), puis les voix. Dans
+   (`preferredSources`, P0-3), puis `eprel`, puis les voix. `icecat.biz` est exclu
+   (`excludedSources`, GOU-3830 : faux sur 14 portables sur 26 face au registre). Dans
    la source elle-même, la règle de dédoublonnage de la section 3.2 s'applique.
 2. **Entre attributs, à l'affichage** : si `DURABILITY_INDEX` existe, `REPAIRABILITY_INDEX` est
    masqué (proposition de 01). Si la classe UE existe, elle prend le bloc impact, et l'indice

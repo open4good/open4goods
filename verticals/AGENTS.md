@@ -72,6 +72,10 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   titles found in at least `minTitles` distinct titles (GOU-3349). `excludedPatterns` remove a text before the
   other patterns are tried. No signal, no value: the opposite value is never deduced. Rules: `api/AGENTS.md`.
   `OVEN_STEAM_COOKING` uses it; steam is no longer an `OVEN_ENERGY_TYPE` token.
+- `preferredSources` in `attributes/{KEY}.yml` only ranks datasources: a source not listed still wins when it is
+  alone. To refuse a datasource for an attribute, list it in `excludedSources` (GOU-3830): its contributions
+  neither vote nor give a value, and the attribute stays absent when it is the only contributor.
+  `REPAIRABILITY_INDEX` excludes `icecat.biz` (wrong on 14 laptops out of 26 against the FR registry).
 
 ## Text values: mappings and tokenMatch
 
