@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -101,7 +102,7 @@ public class StatsController {
                                     description = "Resolved locale for textual payloads.",
                                     schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(mediaType = "application/json",
-                                    schema = @Schema(implementation = ProductDto.class))),
+                                    array = @ArraySchema(schema = @Schema(implementation = ProductDto.class)))),
                     @ApiResponse(responseCode = "500", description = "Internal server error")
             }
     )
