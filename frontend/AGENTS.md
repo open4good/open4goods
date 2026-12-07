@@ -47,6 +47,7 @@
 - Type everything: rely on interfaces/types; avoid `any`. Use discriminated unions or type guards when needed.
 - Keep code SSR-friendly (guard against `window`/`document`).
 - Format dates rendered during SSR with an explicit `timeZone` (`Intl.DateTimeFormat`, `getUTC*`): the server runs in UTC and the browser in the user's zone, so an implicit zone causes hydration mismatches.
+- A component hydrated late (`defineAsyncComponent({ hydrate: hydrateOnVisible() })`) runs its setup after the app hydration has ended, when Nuxt no longer reads the server payload by default. Its `useAsyncData` passes `getCachedData: getLazyHydrationCachedData` (`app/utils/_lazy-hydration-cached-data.ts`); otherwise it refetches and renders its loading state over the server HTML: "Hydration completed but contains mismatches" (GOU-3778).
 - Unsafe calls (`POST`, etc.) to `/api` that may run during SSR go through the CSRF-aware client of the request, captured at setup (`const { $fetch: csrfFetch } = useNuxtApp()`), not `globalThis.$fetch`, which is swapped on every SSR request. The client (`app/plugins/csrf-fetch.ts`) keeps working after an `await`, when the ambient Nuxt context is gone (GOU-1226). The server never sets the `csrf_token` cookie: SSR calls use a per-render token kept in `event.context`, and the browser client creates the cookie right before its first unsafe call (GOU-2700). Never set a cookie on a page response.
 - Keep composables thin; delegate heavy logic to server routes or shared utilities.
 - All static texts must be internationalised

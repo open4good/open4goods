@@ -95,6 +95,7 @@ import CategoryProductCardGrid from '~/components/category/products/CategoryProd
 import { resolveAttributeRawValueByKey } from '~/utils/_product-attributes'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import { formatPrice } from '~/utils/_product-pricing'
+import { getLazyHydrationCachedData } from '~/utils/_lazy-hydration-cached-data'
 
 const props = defineProps({
   product: {
@@ -766,6 +767,8 @@ const {
   {
     server: true,
     default: () => ({ products: [], errorMessage: null, appliedKeys: null }),
+    // Hydrated on scroll (ProductPage): reuse the server result (GOU-3778).
+    getCachedData: getLazyHydrationCachedData,
   }
 )
 
