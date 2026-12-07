@@ -10,6 +10,7 @@ import {
 
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setsToArrays } from '../../utils/sets-to-arrays'
 
 type NavigationCacheContext = {
   domainLanguage: DomainLanguage
@@ -77,7 +78,10 @@ const handler = async (event: H3Event): Promise<CategoryNavigationDto> => {
   const categoriesService = useCategoriesService(domainLanguage)
 
   try {
-    return await categoriesService.getNavigation({ googleCategoryId, path })
+    // Cached: the body is stored before the `json-sets` plugin runs.
+    return setsToArrays(
+      await categoriesService.getNavigation({ googleCategoryId, path })
+    )
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)
     console.error(

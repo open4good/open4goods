@@ -8,6 +8,7 @@ import {
 } from '~~/shared/utils/domain-language'
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
+import { setsToArrays } from '../../utils/sets-to-arrays'
 
 type CategoriesStatsCacheContext = {
   domainLanguage: DomainLanguage
@@ -44,7 +45,8 @@ const handler = async (event: H3Event): Promise<CategoriesStatsDto> => {
   const statsService = useStatsService(domainLanguage)
 
   try {
-    return await statsService.getCategoriesStats()
+    // Cached: the body is stored before the `json-sets` plugin runs.
+    return setsToArrays(await statsService.getCategoriesStats())
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)
 

@@ -39,10 +39,6 @@ vi.mock('../../utils/cache-headers', () => ({
   setDomainLanguageCacheHeaders: setDomainLanguageCacheHeadersMock,
 }))
 
-vi.mock('../../utils/normalise-product-sourcing', () => ({
-  normaliseProductDto: (product: unknown) => product,
-}))
-
 describe('server/api/products/resolve.get', () => {
   let handler: ResolveHandler
 

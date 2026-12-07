@@ -8,7 +8,6 @@ import {
   logBackendError,
 } from '../../utils/log-backend-error'
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
-import { normaliseProductDto } from '../../utils/normalise-product-sourcing'
 
 export default defineEventHandler(async (event): Promise<ProductDto> => {
   setDomainLanguageCacheHeaders(event, 'public, max-age=300, s-maxage=300')
@@ -38,13 +37,7 @@ export default defineEventHandler(async (event): Promise<ProductDto> => {
   const productService = useProductService(domainLanguage)
 
   try {
-    const product = await productService.getProductByGtin(parsedGtin)
-    try {
-      return normaliseProductDto(product)
-    } catch (normaliseError) {
-      console.error('Error normalising product response:', normaliseError)
-      return product
-    }
+    return await productService.getProductByGtin(parsedGtin)
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)
     logBackendError({
