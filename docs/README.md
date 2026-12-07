@@ -12,7 +12,7 @@ owned, and linked from this index when they become durable project knowledge.
 - `conventions/`: documentation and repository conventions.
 - `datasources/`: datasource onboarding guides.
 - `design/`: visual identity proposals (phase 3 of the nudger.fr redesign), with
-  their HTML mockups and measurement tools; see [typography](design/typographie.md).
+  their HTML mockups and measurement tools; see [the design index](design/README.md).
 - `operations/`: local tooling, MCP servers, deployment, and runbooks. See the
   [dependency maintenance and deployment runbook](operations/dependency-maintenance.md)
   for Renovate review and release policy.
