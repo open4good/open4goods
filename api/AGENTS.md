@@ -288,8 +288,8 @@ planifie les sources `enabled` qui ont un `cron`. Endpoints (clé admin, comme `
 si un passage de la source est déjà en file ou en cours) et `GET /reference-datasets` (réglages, état, 5 derniers
 rapports en mémoire ; en bêta, lisible sans la clé par le workflow `referenceDatasetsSnapshot.yml`,
 voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les deux sources à
-`enabled: false` ; `application-beta.yml` les active en bêta seulement (GOU-3309, `ReferenceDatasetsProfilesTest`),
-la prod attend sa propre PR après le contrôle en bêta. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`
+`enabled: false` ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
+vérifié par `ReferenceDatasetsProfilesTest`. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`
 (projection, retrait, puis réécriture par le batch de la verticale avec la chaîne standard complète, GOU-3419).
 
 ## Reprises de l'index produits par lots (backfill)

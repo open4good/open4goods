@@ -12,9 +12,10 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * GOU-3309: the data.gouv durability and repairability sources are enabled in beta only. Boots Spring with the config
- * location and the profiles of the deployment ({@code classpath:/application.yml}, {@code spring.profiles.active=nudger,<env>})
- * and binds the settings as the application does.
+ * GOU-3309, GOU-3710: the data.gouv durability and repairability sources are enabled in beta, then in prod, and stay
+ * disabled by default. Boots Spring with the config location and the profiles of the deployment
+ * ({@code classpath:/application.yml}, {@code spring.profiles.active=nudger,<env>}) and binds the settings as the
+ * application does.
  */
 class ReferenceDatasetsProfilesTest {
 
@@ -23,7 +24,23 @@ class ReferenceDatasetsProfilesTest {
 
 	@Test
 	void enabledInBeta() {
-		try (ConfigurableApplicationContext context = boot("nudger,beta")) {
+		assertEnabledWithDefaults("nudger,beta");
+	}
+
+	@Test
+	void enabledInProd() {
+		assertEnabledWithDefaults("nudger,prod");
+	}
+
+	@Test
+	void disabledByDefault() {
+		try (ConfigurableApplicationContext context = boot("nudger")) {
+			assertThat(ReferenceDatasetsProperties.bind(context.getEnvironment()).enabledSources()).isEmpty();
+		}
+	}
+
+	private static void assertEnabledWithDefaults(String profiles) {
+		try (ConfigurableApplicationContext context = boot(profiles)) {
 			ReferenceDatasetsProperties properties = ReferenceDatasetsProperties.bind(context.getEnvironment());
 			assertThat(properties.enabledSources()).containsExactly(DURABILITY, REPAIRABILITY);
 			// The other values stay the application.yml defaults
@@ -32,13 +49,6 @@ class ReferenceDatasetsProfilesTest {
 			assertThat(durability.getProjection().name()).isEqualTo("ENRICH_EXISTING");
 			assertThat(durability.getMatch().name()).isEqualTo("GTIN_THEN_BRAND_MODEL");
 			assertThat(properties.source(REPAIRABILITY).getCron()).isEqualTo("0 45 4 * * *");
-		}
-	}
-
-	@Test
-	void disabledInProd() {
-		try (ConfigurableApplicationContext context = boot("nudger,prod")) {
-			assertThat(ReferenceDatasetsProperties.bind(context.getEnvironment()).enabledSources()).isEmpty();
 		}
 	}
 
