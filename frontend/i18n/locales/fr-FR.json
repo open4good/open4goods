@@ -1034,6 +1034,7 @@
           "fair": "En dessous de la médiane",
           "poor": "Parmi les moins bien classés"
         },
+        "positionUnavailable": "Position dans la catégorie non disponible",
         "betterThan": "Mieux classé que {percent} % des produits notés par Nudger dans la catégorie {items}",
         "productsFallback": "produits",
         "onlyRated": "Seul produit noté de sa catégorie",
@@ -2763,6 +2764,7 @@
         "title": "Verdict Nudger",
         "sentence": "{price}, {impact}.",
         "sentenceImpactOnly": "{impact}.",
+        "sentencePriceOnly": "{price}.",
         "impactLabel": "Impact Score",
         "energyLabel": "Classe énergie",
         "priceLabel": "Prix",

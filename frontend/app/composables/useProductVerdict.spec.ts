@@ -60,4 +60,34 @@ describe('useProductVerdict impact dimension', () => {
     expect(verdict?.color).toBe('grey')
     expect(verdict?.score).toBeNull()
   })
+
+  it('keeps the score of a V2 product rated without a position level', () => {
+    // GOU-3871: rated product whose position fields come back null.
+    const verdict = impact(
+      build(12.3, {
+        status: 'RATED',
+        currentMethodologyVersion: 2,
+        level: null,
+        betterThanPercent: null,
+        ratedCount: null,
+      })
+    )
+    expect(verdict?.score).toBe(12.3)
+    expect(verdict?.level).toBe('unranked')
+    expect(verdict?.labelKey).toBe(
+      'components.impactScore.v2.positionUnavailable'
+    )
+    expect(verdict?.color).toBe('grey')
+  })
+
+  it('keeps "not rated" without a position level when the status is not RATED', () => {
+    const verdict = impact(
+      build(12.3, {
+        currentMethodologyVersion: 2,
+        level: null,
+      })
+    )
+    expect(verdict?.labelKey).toBe('components.impactScore.v2.notRated')
+    expect(verdict?.score).toBeNull()
+  })
 })

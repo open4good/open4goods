@@ -74,6 +74,7 @@ import {
   resolveBetterThanPercent,
   resolveImpactScoreV2,
   resolveNotRatedReasonKey,
+  resolvePositionLevel,
 } from '~/utils/_impact-score-v2'
 import { resolveAttributeRawValueByKey } from '~/utils/_product-attributes'
 import { resolveEnergyClass } from '~/utils/_product-energy-class'
@@ -109,15 +110,27 @@ const notRated = computed(
   () =>
     props.impactScore == null || isImpactScoreNotRated(impactStatus.value)
 )
+/** V2 position level; null when the front-api sends none (GOU-3871). */
+const positionLevel = computed(() =>
+  resolvePositionLevel(impactStatus.value?.level)
+)
 
-/** `v2.<position>` or `v1.<level>`: the wording family of the impact phrase. */
-const impactPhraseKey = computed(() => {
+/**
+ * `unrated`, `v2.<position>` or `v1.<level>`: the wording family of the impact
+ * phrase. Null for a V2 product rated without a position level: the score
+ * alone says nothing about its rank, so the sentence leaves the impact out.
+ */
+const impactPhraseKey = computed<string | null>(() => {
   if (notRated.value) return 'unrated'
-  const level = impactVerdict.value?.level
-  if (!level || level === 'insufficient') {
-    return impactStatus.value ? 'unrated' : 'v1.insufficient'
+  const status = impactStatus.value
+  if (status) {
+    if (positionLevel.value) return `v2.${positionLevel.value}`
+    return status.status === 'RATED' ? null : 'unrated'
   }
-  return impactStatus.value ? `v2.${level}` : `v1.${level}`
+  const level = impactVerdict.value?.level
+  if (level === 'unranked') return null
+  if (!level || level === 'insufficient') return 'v1.insufficient'
+  return `v1.${level}`
 })
 
 const priceLevel = computed(() => {
@@ -126,10 +139,18 @@ const priceLevel = computed(() => {
 })
 
 const sentence = computed(() => {
-  const impact = t(`product.hero.verdict.impact.${impactPhraseKey.value}`)
+  const phraseKey = impactPhraseKey.value
+  if (!phraseKey) {
+    return priceLevel.value
+      ? t('product.hero.verdict.sentencePriceOnly', {
+          price: t(`product.hero.verdict.price.${priceLevel.value}`),
+        })
+      : ''
+  }
+  const impact = t(`product.hero.verdict.impact.${phraseKey}`)
   if (!priceLevel.value) {
     return t('product.hero.verdict.sentenceImpactOnly', {
-      impact: t(`product.hero.verdict.impactLead.${impactPhraseKey.value}`),
+      impact: t(`product.hero.verdict.impactLead.${phraseKey}`),
     })
   }
   return t('product.hero.verdict.sentence', {
@@ -158,9 +179,13 @@ const impactDetail = computed(() => {
   const status = impactStatus.value
   if (status) {
     const percent = resolveBetterThanPercent(status)
-    return percent != null
-      ? t('product.hero.verdict.betterThan', { percent, items })
-      : t(`components.impactScore.v2.positionLevels.${impactVerdict.value?.level}`)
+    if (percent != null) {
+      return t('product.hero.verdict.betterThan', { percent, items })
+    }
+    // Neutral wording: the cause of the missing position is not known here.
+    return positionLevel.value
+      ? t(`components.impactScore.v2.positionLevels.${positionLevel.value}`)
+      : t('components.impactScore.v2.positionUnavailable')
   }
   const ranking = props.product.scores?.scores?.ECOSCORE?.ranking
   const count = props.product.scores?.scores?.ECOSCORE?.absolute?.count
