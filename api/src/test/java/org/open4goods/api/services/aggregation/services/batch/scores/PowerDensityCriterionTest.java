@@ -114,9 +114,9 @@ class PowerDensityCriterionTest {
         Properties fixtures = fixtures();
         long realId = Long.parseLong(fixtures.getProperty("tv.gtin"));
         List<Product> products = List.of(realProduct(fixtures, realId));
-        assertThat(tv.getImpactScoreConfig().effectiveMethodologyVersion()).isEqualTo(1);
 
-        score(products);
+        // TVs are in V2 since wave 3 (GOU-3799): V1 is forced by the rollback override
+        withV1(() -> score(products));
 
         Product real = products.getFirst();
         assertThat(real.getScores()).doesNotContainKey(CRITERION);
@@ -130,7 +130,7 @@ class PowerDensityCriterionTest {
     @Test
     void auditTelevisionLeavesTheTopOfTheV2Ranking() throws Exception {
         List<Product> v1 = sample();
-        score(v1);
+        withV1(() -> score(v1));
         assertThat(betterThan(v1, AUDIT_27_INCHES)).as("V1 share of the cohort the 27\" beats").isGreaterThan(0.95);
 
         List<Product> v2 = sample();
@@ -211,10 +211,18 @@ class PowerDensityCriterionTest {
         new ScoringBatchedAggregator(services).score(products, tv);
     }
 
+    private static void withV1(Runnable body) {
+        withVersion(ImpactScoreConfig.METHODOLOGY_V1, body);
+    }
+
     private static void withV2(Runnable body) {
+        withVersion(ImpactScoreConfig.METHODOLOGY_V2, body);
+    }
+
+    private static void withVersion(int version, Runnable body) {
         ImpactScoreConfig config = tv.getImpactScoreConfig();
         try {
-            config.setMethodologyVersionOverride(ImpactScoreConfig.METHODOLOGY_V2);
+            config.setMethodologyVersionOverride(version);
             body.run();
         } finally {
             config.setMethodologyVersionOverride(null);

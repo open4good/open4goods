@@ -19,6 +19,7 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.EcoScoreRanking;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
@@ -193,8 +194,8 @@ class ProductFactualSummaryServiceTest {
 
     @Test
     void scoreOfAnotherMethodologyIsNotCited() {
-        // The configuration is shared by the tests: restore it.
-        tv.getImpactScoreConfig().setMethodologyVersionOverride(2);
+        // The configuration is shared by the tests: restore it. The fixture is rated in V2: roll TVs back to V1.
+        tv.getImpactScoreConfig().setMethodologyVersionOverride(1);
         try {
             ProductFactualSummaryDto summary = service.build(fullTv(8806097120667L), tv, DomainLanguage.fr);
 
@@ -255,7 +256,8 @@ class ProductFactualSummaryServiceTest {
 
     /**
      * A rated TV with every fact: rank 707 of 2133, two strong and one weak criterion, energy, spare parts,
-     * warranty and a fresh best price of 768 EUR seen an hour ago (median 870 EUR).
+     * warranty and a fresh best price of 768 EUR seen an hour ago (median 870 EUR). Rated in V2, the TV methodology
+     * since wave 3 (GOU-3799).
      */
     private static Product fullTv(long gtin) {
         Product product = new Product(gtin);
@@ -266,6 +268,9 @@ class ProductFactualSummaryServiceTest {
         Score ecoscore = new Score(Product.ECOSCORE_NAME, 13.2868);
         ecoscore.setRanking(1426);
         product.getScores().put(Product.ECOSCORE_NAME, ecoscore);
+        ImpactScoreMeta meta = new ImpactScoreMeta();
+        meta.setMethodologyVersion(2);
+        product.setImpactScoreMeta(meta);
         EcoScoreRanking ranking = new EcoScoreRanking();
         ranking.setGlobalPosition(707);
         ranking.setGlobalCount(2133);

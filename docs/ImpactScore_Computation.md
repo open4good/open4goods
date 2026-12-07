@@ -12,12 +12,18 @@ This document details the computation of the **Impact Score** (often referred to
 > **Wave 2 (GOU-2605):** washing machines, ovens and smartphones also use
 > `methodologyVersion: 2` (wave date = merge date of the PR, 2026-11-23 if
 > merged today; production with the next release train; EPREL filter kept,
-> `v2.eprelRequired: true`). TVs stay in V1 (wave 3).
+> `v2.eprelRequired: true`).
 > **Air conditioners (GOU-3096, owner decision of 2026-11-29):** `methodologyVersion: 2`
 > without waiting for wave 3, with one GWP per refrigerant (`v2.criteriaValueTables`, see
-> [v2-design.md](impactscore/v2-design.md), 2.9); production with the next release train.
+> [v2-design.md](impactscore/v2-design.md), 2.9); in production since that release train.
+> **Wave 3 (GOU-3799):** TVs also use `methodologyVersion: 2` (switch date = the
+> release that ships the PR; production with the next release train). Energy block of
+> option B (`POWER_DENSITY_SDR` and `POWER_CONSUMPTION_SDR`), EPREL filter kept with the
+> excluded EPREL categories. Recount on production after the 2026-12-05 batch: 105 of
+> 2,134 rated TVs become "Not rated" (4.9 %, under the 10 % guard; GOU-3791). Every
+> vertical now uses V2.
 > EPREL filter per vertical: `v2.eprelRequired: false` for refrigerators,
-> `true` for dishwashers, washing machines, ovens, smartphones and air conditioners (kept; lifting it needs a
+> `true` for dishwashers, washing machines, ovens, smartphones, air conditioners and TVs (kept; lifting it needs a
 > separate decision).
 > Rollback: set `IMPACTSCORE_METHODOLOGY_OVERRIDES=<vertical>:1`
 > (for example `dishwasher:1`). Re-evaluation happens in the 13:00 batch after

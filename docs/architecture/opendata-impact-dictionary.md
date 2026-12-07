@@ -167,6 +167,8 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 | `diagonale_pouces_source` | - | Sources qui confirment la valeur publiée de Diagonale (en pouces), par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `DIAGONALE_POUCES` |
 | `power_consumption_sdr_w` | W | Consommation électrique (basse définition) | Attribut `POWER_CONSUMPTION_SDR` (EPREL, Icecat, marchands) |
 | `power_consumption_sdr_source` | - | Sources qui confirment la valeur publiée de Consommation électrique (basse définition), par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `POWER_CONSUMPTION_SDR` |
+| `durability_index` | - | Indice de durabilité | Attribut `DURABILITY_INDEX` (EPREL, Icecat, marchands) |
+| `durability_index_source` | - | Sources qui confirment la valeur publiée de Indice de durabilité, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `DURABILITY_INDEX` |
 
 ## washing-machine (`impact-washing-machine.zip`)
 

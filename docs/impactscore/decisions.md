@@ -70,6 +70,8 @@ Remplace les bornes provisoires 0,90 / 0,67 / 0,33 : avec 0,67, un produit mieux
 | 2 | Lave-linge, fours, smartphones | une semaine après la vague 1, suivi SEO sans alerte ; seuil lave-linge appliqué (GOU-2186) |
 | 3 | TV, climatiseurs | bloc énergie TV et nouvelle simulation TV (GOU-2186) |
 
+**Vague 3 lancée** (GOU-3799, 07/12/2026) : TV en `methodologyVersion: 2`, en prod avec le train de release qui porte la PR. Préalables levés : simulation TV relue (GOU-2186), relevé SEO J+7 de la vague 2 sans alerte (07/12), recomptage sur la prod après le batch du 05/12 : 105 TV notées sur 2 134 passent en "Non noté" (4,9 %, sous le garde-fou de 10 % ; GOU-3791, [`v2-simulation-2026-11-13.md`](v2-simulation-2026-11-13.md#relance-vague-3-après-le-batch-du-0512-gou-3791)). Valeurs du bloc `v2` de `tv.yml` inchangées (option B, `eprelRequired: true`). Climatiseurs déjà en V2 depuis GOU-3096 (décision du 29/11/2026). Retour arrière sans release : `IMPACTSCORE_METHODOLOGY_OVERRIDES=tv:1`.
+
 ### Décisions
 
 | # | Objet | Décision |

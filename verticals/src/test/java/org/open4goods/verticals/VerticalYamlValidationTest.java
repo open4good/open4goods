@@ -263,15 +263,15 @@ class VerticalYamlValidationTest {
     }
 
     @Test
-    void onlyWaveOneAndTwoVerticalsAreSwitchedToTheV2Methodology() {
+    void onlyRolledOutVerticalsAreSwitchedToTheV2Methodology() {
         // GOU-1889 wave 1: refrigerators and dishwashers; wave 2 (GOU-2605): washing machines, ovens, smartphones;
         // wine-cooler (GOU-2632) and freezer (GOU-2631) are V2 from their creation; air conditioners by the decision of
-        // 29/11/2026 (GOU-3096); the other verticals stay in V1 (wave 3)
+        // 29/11/2026 (GOU-3096); wave 3 (GOU-3799): TVs; any other vertical stays in V1
         assertThat(verticalsConfigService.getConfigsWithoutDefault())
             .allSatisfy(config -> assertThat(config.getImpactScoreConfig().effectiveMethodologyVersion())
                 .as("methodology version of %s", config.getId())
                 .isEqualTo(java.util.Set.of("refrigerator", "dishwasher", "washing-machine", "oven", "smartphones", "wine-cooler", "freezer",
-                    "air-conditioner").contains(config.getId()) ? 2
+                    "air-conditioner", "tv").contains(config.getId()) ? 2
                     : ImpactScoreConfig.METHODOLOGY_V1));
     }
 
