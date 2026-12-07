@@ -141,6 +141,7 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
 - `excludedEprelCategories()`: `v2.excludedEprelCategories` in V1 and V2, a scope
   rule of the vertical (3, GOU-3490);
 - `minRatedForPositionLabel()` (`null` in V1) and `positionLevel(betterThan, ratedCount)`, the label rule of 2.4.
+  `positionLevel` reads the `v2` block in V1 too (GOU-3883): the label only reads the rank.
 
 Current matrix readers to move to `activeCriteriasPonderation()`:
 `EcoScoreAggregationService`, `AbstractScoreAggregationService`,
@@ -248,7 +249,11 @@ ECOSCORE):
   read time by the front-api (`ProductMappingService`, through
   `ImpactScoreConfig.positionLevel`), where `level` is computed from the
   stored ranking: the label is never stored, so the rule follows the cohort
-  of the last batch without recomputation (GOU-2137).
+  of the last batch without recomputation (GOU-2137). A vertical still in V1
+  gets the same label, from the thresholds and minimum of its `v2` block
+  (GOU-3883): the colour of the score follows the rank in every vertical
+  (`docs/design/note-et-score.md`, section 3). In V1 ties do not share a rank,
+  so two tied products may get different labels.
 
 ### 2.5 Composites and out-of-batch recomputation
 
@@ -516,7 +521,7 @@ set for a product of a vertical:
 | `currentMethodologyVersion` | the vertical's effective version |
 | `realWeightCoverage`, `realCriteriaCount`, `totalCriteriaCount` | `impactScoreMeta` |
 | `position`, `ratedCount`, `betterThanPercent` | `EcoScoreRanking` and `scores.ECOSCORE` |
-| `level` | label computed from the position (2.4); **null in V1** and below `minRatedForPositionLabel` rated products |
+| `level` | label computed from the position (2.4), in V1 too with the thresholds of the `v2` block (GOU-3883); null below `minRatedForPositionLabel` rated products |
 
 `ImpactScoreConfigDto` (category) gains `methodologyVersion`,
 `minRealWeightCoverage` and `positionLabels`; its `criteriasPonderation`

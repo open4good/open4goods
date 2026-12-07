@@ -1264,7 +1264,21 @@ class ProductMappingServiceTest {
         assertThat(impactScore.position()).isEqualTo(2L);
         assertThat(impactScore.ratedCount()).isEqualTo(5L);
         assertThat(impactScore.betterThanPercent()).isEqualTo(75);
-        assertThat(impactScore.level()).as("no label in V1").isNull();
+        assertThat(impactScore.level()).as("GOU-3883: V1 gets the position label too").isEqualTo("good");
+    }
+
+    @Test
+    void v1VerticalShowsNoPositionLabelBelowTheMinimumRatedCohort() throws Exception {
+        // GOU-3883: same minimum as V2 (air conditioners, 51 rated products, stay without label)
+        VerticalConfig vertical = verticalWithMethodology(1);
+        vertical.getImpactScoreConfig().getV2().setMinRatedForPositionLabel(6);
+
+        ProductImpactScoreStatusDto impactScore = mapScoredProduct(scoredProduct(1), vertical).scores().impactScore();
+
+        assertThat(impactScore.status()).isEqualTo("RATED");
+        assertThat(impactScore.position()).as("the position stays").isEqualTo(2L);
+        assertThat(impactScore.betterThanPercent()).isEqualTo(75);
+        assertThat(impactScore.level()).as("5 rated products, 6 needed for a label").isNull();
     }
 
     @Test

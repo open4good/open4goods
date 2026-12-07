@@ -40,7 +40,7 @@ public record ProductImpactScoreStatusDto(
         @Schema(description = "Whole percent of the other rated products strictly worse than this product (ties are not counted), rounded down so that it agrees with level; null when position is null or the product is alone",
                 example = "97", minimum = "0", maximum = "100", nullable = true)
         Integer betterThanPercent,
-        @Schema(description = "Position label key (for example excellent) from the vertical's position labels; null in methodology version 1, when not rated, or when the vertical has fewer rated products than its minRatedForPositionLabel (100 by default)",
+        @Schema(description = "Position label key (for example excellent): level of the product's position among the rated products of its vertical, from the thresholds of the vertical's position labels, in every methodology version; null when not rated, when position is null, or when the vertical has fewer rated products than its minRatedForPositionLabel (100 by default)",
                 example = "excellent", nullable = true)
         String level
 ) {

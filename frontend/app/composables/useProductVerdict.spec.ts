@@ -34,6 +34,14 @@ describe('useProductVerdict impact dimension', () => {
     expect(impact(build(null))?.labelKey).toBe('product.verdict.levels.unrated')
   })
 
+  it('ignores the position level a V1 product now carries', () => {
+    // GOU-3883: the front-api sends `level` in V1 too; the V1 rendering stays.
+    const v1 = (level: string | null) =>
+      impact(build(5, { status: 'RATED', currentMethodologyVersion: 1, level }))
+    expect(v1('excellent')).toEqual(v1(null))
+    expect(v1('excellent')?.labelKey).toMatch(/^product\.verdict\.levels\./)
+  })
+
   it('labels a V2 product from its position, not from the score', () => {
     const verdict = impact(
       build(5, {

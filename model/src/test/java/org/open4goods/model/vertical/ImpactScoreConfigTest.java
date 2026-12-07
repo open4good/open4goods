@@ -168,11 +168,22 @@ class ImpactScoreConfigTest {
     }
 
     @Test
-    void noPositionLevelInV1() {
+    void positionLevelInV1UsesTheThresholdsOfTheV2Block() {
+        // GOU-3883: the level reads the rank only, so V1 verticals (TVs) get it too
         ImpactScoreConfig config = gateTwoLabels();
         config.setMethodologyVersion(1);
 
-        assertThat(config.minRatedForPositionLabel()).isNull();
+        assertThat(config.minRatedForPositionLabel()).as("the V1 methodology itself is unchanged").isNull();
+        assertThat(config.positionLabels()).isEmpty();
+        assertThat(config.positionLevel(0.95, 2_151)).isEqualTo("excellent");
+        assertThat(config.positionLevel(0.30, 2_151)).isEqualTo("fair");
+        assertThat(config.positionLevel(0.95, 99)).as("same minimum cohort as V2").isNull();
+    }
+
+    @Test
+    void noPositionLevelWithoutV2Block() {
+        ImpactScoreConfig config = new ImpactScoreConfig();
+
         assertThat(config.positionLevel(0.95, 2_151)).isNull();
     }
 }
