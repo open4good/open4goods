@@ -8,8 +8,8 @@
     <div class="question-waiting__orb mx-auto mb-4" aria-hidden="true">
       <v-icon :icon="icon" size="40" color="primary" />
     </div>
-    <h2 class="text-h6 mb-2">{{ title }}</h2>
-    <p class="text-body-2 text-medium-emphasis mb-4">{{ subtitle }}</p>
+    <h2 class="text-title-large mb-2">{{ title }}</h2>
+    <p class="text-body-medium text-medium-emphasis mb-4">{{ subtitle }}</p>
     <v-progress-linear
       indeterminate
       rounded
@@ -19,7 +19,7 @@
     />
     <p
       v-if="messages.length"
-      class="question-waiting__message text-body-2 mt-4"
+      class="question-waiting__message text-body-medium mt-4"
       data-test="question-waiting-message"
     >
       {{ messages[index] }}

@@ -75,7 +75,7 @@ const { t } = useI18n()
         </v-card>
       </div>
 
-      <figcaption class="text-caption text-medium-emphasis">
+      <figcaption class="text-body-small text-medium-emphasis">
         {{ t('aiAssistantPage.example.caption') }}
       </figcaption>
     </v-card-text>

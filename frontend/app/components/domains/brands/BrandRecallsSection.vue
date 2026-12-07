@@ -9,7 +9,7 @@
     data-test="brand-recalls"
   >
     <v-card-item>
-      <h2 id="brand-recalls-title" class="text-h6">
+      <h2 id="brand-recalls-title" class="text-title-large">
         {{ t('brands.recalls.title') }}
       </h2>
       <p class="brand-recalls__notice" data-test="brand-recalls-notice">

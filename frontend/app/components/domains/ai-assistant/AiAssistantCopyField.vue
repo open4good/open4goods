@@ -21,7 +21,9 @@ const { copy, copied } = useClipboard({ legacy: true })
 <template>
   <div class="ai-copy-field">
     <div class="ai-copy-field__header">
-      <span class="ai-copy-field__label text-caption">{{ props.label }}</span>
+      <span class="ai-copy-field__label text-body-small">{{
+        props.label
+      }}</span>
       <v-btn
         class="ai-copy-field__button"
         size="small"

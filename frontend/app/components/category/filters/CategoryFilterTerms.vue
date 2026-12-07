@@ -6,7 +6,7 @@
       </p>
       <p
         v-if="!hideTitle && field.mapping === COUNTRY_MAPPING"
-        class="category-filter-terms__help text-caption"
+        class="category-filter-terms__help text-body-small"
         data-test="filter-country-help"
       >
         {{ $t('category.filters.countryHelp') }}

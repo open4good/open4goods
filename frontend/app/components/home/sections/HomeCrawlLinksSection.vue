@@ -1,11 +1,11 @@
 <template>
   <section class="home-crawl-links" data-testid="home-crawl-links">
     <v-container fluid class="max_large mx-auto px-4 py-8">
-      <h2 class="text-h5 mb-4">{{ t('home.crawlLinks.title') }}</h2>
+      <h2 class="text-title-large mb-4">{{ t('home.crawlLinks.title') }}</h2>
 
       <v-row>
         <v-col v-if="guides.length" cols="12" md="6">
-          <h3 class="text-subtitle-1 mb-2">
+          <h3 class="text-title-large mb-2">
             {{ t('home.crawlLinks.guides') }}
           </h3>
           <ul class="home-crawl-links__list">
@@ -16,7 +16,7 @@
         </v-col>
 
         <v-col v-if="products.length" cols="12" md="6">
-          <h3 class="text-subtitle-1 mb-2">
+          <h3 class="text-title-large mb-2">
             {{ t('home.crawlLinks.products') }}
           </h3>
           <ul class="home-crawl-links__list">

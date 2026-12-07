@@ -158,7 +158,80 @@
     ),
     'overflow-wrap': false,
     'opacity': false,
-    'typography': false,
+    // Type scale (docs/design/typographie.md section 3, choice 7 A): seven levels
+    // plus label-large, fluid between 390 and 1440 px up to title 3, nothing
+    // under 12 px, no breakpoint variants. Each value lists font-size, weight,
+    // line-height, letter-spacing and family (false: the app font is inherited).
+    // `$typography` stays untouched: v-card-title, v-btn, v-alert... take their
+    // defaults from it. The other Material styles are not generated.
+    'typography': (
+      responsive: false,
+      values: (
+        'display-medium': (
+          clamp(2rem, 1.5357rem + 1.9048vw, 3.25rem),
+          700,
+          1.1,
+          normal,
+          false,
+        ),
+        'headline-large': (
+          clamp(1.75rem, 1.4714rem + 1.1429vw, 2.5rem),
+          700,
+          1.2,
+          -0.015em,
+          false,
+        ),
+        'headline-small': (
+          clamp(1.375rem, 1.2357rem + 0.5714vw, 1.75rem),
+          700,
+          1.25,
+          -0.01em,
+          false,
+        ),
+        'title-large': (
+          clamp(1.125rem, 1.0786rem + 0.1905vw, 1.25rem),
+          600,
+          1.35,
+          normal,
+          false,
+        ),
+        'body-large': (
+          1rem,
+          400,
+          1.5,
+          normal,
+          false,
+        ),
+        'body-medium': (
+          0.875rem,
+          400,
+          1.45,
+          normal,
+          false,
+        ),
+        'label-large': (
+          0.875rem,
+          600,
+          1.45,
+          normal,
+          false,
+        ),
+        'body-small': (
+          0.75rem,
+          400,
+          1.35,
+          normal,
+          false,
+        ),
+        'display-large': false,
+        'display-small': false,
+        'headline-medium': false,
+        'title-medium': false,
+        'title-small': false,
+        'label-medium': false,
+        'label-small': false,
+      ),
+    ),
     'font-italic': false,
     'text-mono': false,
     'position': false,

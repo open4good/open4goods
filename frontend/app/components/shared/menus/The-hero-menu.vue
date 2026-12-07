@@ -512,7 +512,7 @@
                     @click.stop
                     @update:model-value="setZoomed"
                   />
-                  <span class="text-body-2 font-weight-semibold"
+                  <span class="text-body-medium font-weight-semibold"
                     >Mode Accessible</span
                   >
                 </div>

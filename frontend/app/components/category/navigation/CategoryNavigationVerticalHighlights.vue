@@ -2,13 +2,13 @@
   <section v-if="linkedVerticals.length" class="category-navigation-verticals">
     <v-container class="py-12 px-4" max-width="xl">
       <header class="category-navigation-verticals__header">
-        <p class="text-overline text-primary mb-2">
+        <p class="text-body-small text-primary mb-2">
           {{ t('categories.navigation.verticals.eyebrow') }}
         </p>
-        <h2 class="text-h5 text-md-h4 font-weight-bold mb-2">
+        <h2 class="text-headline-small font-weight-bold mb-2">
           {{ t('categories.navigation.verticals.title') }}
         </h2>
-        <p class="text-body-2 text-neutral-secondary mb-0">
+        <p class="text-body-medium text-neutral-secondary mb-0">
           {{ t('categories.navigation.verticals.subtitle') }}
         </p>
       </header>
@@ -57,7 +57,7 @@
 
                 <div class="category-navigation-verticals__content">
                   <div class="category-navigation-verticals__text">
-                    <h3 class="text-h6 font-weight-semibold mb-0">
+                    <h3 class="text-title-large font-weight-semibold mb-0">
                       <NuxtLink
                         :to="verticalRoute(verticalCategory)"
                         class="category-navigation-verticals__title-link"

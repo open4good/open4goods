@@ -76,7 +76,7 @@
       <template v-else>
         <p
           v-if="tracking.reformulation"
-          class="text-body-1 mb-4"
+          class="text-body-large mb-4"
           data-test="tracking-reformulation"
         >
           <strong>{{ t('questions.tracking.reformulation') }}</strong>

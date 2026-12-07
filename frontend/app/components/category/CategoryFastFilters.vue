@@ -22,7 +22,7 @@
           :aria-label="group.label"
         >
           <span
-            class="text-caption font-weight-bold text-center w-100 text-uppercase"
+            class="text-body-small font-weight-bold text-center w-100 text-uppercase"
           >
             {{ group.label }}
           </span>

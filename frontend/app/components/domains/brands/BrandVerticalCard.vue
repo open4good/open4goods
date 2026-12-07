@@ -7,7 +7,7 @@
     :aria-labelledby="headingId"
   >
     <v-card-item>
-      <h2 :id="headingId" class="text-h6">{{ verticalLabel }}</h2>
+      <h2 :id="headingId" class="text-title-large">{{ verticalLabel }}</h2>
     </v-card-item>
 
     <v-card-text>

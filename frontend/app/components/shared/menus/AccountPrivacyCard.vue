@@ -41,7 +41,7 @@
               <v-icon icon="mdi-vote-outline" size="small" class="mr-2" />
             </template>
             <div class="d-flex align-center ga-2 w-100">
-              <span class="text-body-2">{{
+              <span class="text-body-medium">{{
                 t('siteIdentity.menu.account.privacy.quotas.votesRemaining')
               }}</span>
               <v-chip size="x-small" color="primary" variant="flat">{{
@@ -53,7 +53,7 @@
       </div>
 
       <div class="account-privacy-card__info-row d-flex align-center ga-2">
-        <span class="text-body-2">{{
+        <span class="text-body-medium">{{
           t('siteIdentity.menu.account.privacy.technicalOnly.label')
         }}</span>
         <v-tooltip location="top">
@@ -156,10 +156,12 @@
           >
             <tbody>
               <tr v-for="key in cookieKeys" :key="key">
-                <td class="text-caption text-neutral-secondary">{{ key }}</td>
+                <td class="text-body-small text-neutral-secondary">
+                  {{ key }}
+                </td>
               </tr>
               <tr v-if="cookieKeys.length === 0">
-                <td class="text-caption text-neutral-soft text-center py-2">
+                <td class="text-body-small text-neutral-soft text-center py-2">
                   {{ t('siteIdentity.menu.account.privacy.cookies.empty') }}
                 </td>
               </tr>
@@ -203,10 +205,12 @@
           >
             <tbody>
               <tr v-for="key in localStorageKeys" :key="key">
-                <td class="text-caption text-neutral-secondary">{{ key }}</td>
+                <td class="text-body-small text-neutral-secondary">
+                  {{ key }}
+                </td>
               </tr>
               <tr v-if="localStorageKeys.length === 0">
-                <td class="text-caption text-neutral-soft text-center py-2">
+                <td class="text-body-small text-neutral-soft text-center py-2">
                   {{ t('siteIdentity.menu.account.privacy.storage.empty') }}
                 </td>
               </tr>
@@ -220,7 +224,7 @@
     <div v-if="compareCount > 0" class="mt-2">
       <v-divider class="mb-3" />
       <div class="d-flex justify-space-between align-center">
-        <span class="text-caption font-weight-semibold">{{
+        <span class="text-body-small font-weight-semibold">{{
           t('siteIdentity.menu.account.privacy.compare.count', {
             count: compareCount,
           })

@@ -4,7 +4,7 @@
       <v-list-item
         class="px-6 py-4 border-bottom d-flex justify-space-between align-center"
       >
-        <v-list-item-title class="text-h6 font-weight-bold">
+        <v-list-item-title class="text-title-large font-weight-bold">
           {{ t('siteIdentity.menu.title') }}
         </v-list-item-title>
         <template #append>
@@ -70,7 +70,7 @@
         <template #prepend>
           <v-icon :icon="item.icon" class="me-4" />
         </template>
-        <v-list-item-title class="text-body-1">
+        <v-list-item-title class="text-body-large">
           {{ item.title }}
         </v-list-item-title>
       </v-list-item>
@@ -122,7 +122,7 @@
             <template #prepend>
               <v-icon icon="mdi-account-group" class="me-4" />
             </template>
-            <v-list-item-title class="text-body-1">
+            <v-list-item-title class="text-body-large">
               {{ communityLabel }}
             </v-list-item-title>
           </v-list-item>
@@ -193,7 +193,7 @@
         <template #prepend>
           <v-icon :icon="accountIcon" class="me-4" />
         </template>
-        <v-list-item-title class="text-body-1 font-weight-semibold">
+        <v-list-item-title class="text-body-large font-weight-semibold">
           {{ displayName }}
         </v-list-item-title>
         <v-list-item-subtitle v-if="hasRoles" class="mt-2">
@@ -225,7 +225,7 @@
         <template #prepend>
           <v-icon icon="mdi-refresh" class="me-4" />
         </template>
-        <v-list-item-title class="text-body-1">
+        <v-list-item-title class="text-body-large">
           {{
             isClearingCache
               ? t('siteIdentity.menu.account.clearingCache')
@@ -243,7 +243,7 @@
         <template #prepend>
           <v-icon icon="mdi-logout" class="me-4" />
         </template>
-        <v-list-item-title class="text-body-1">
+        <v-list-item-title class="text-body-large">
           {{ t('siteIdentity.menu.account.logout') }}
         </v-list-item-title>
       </v-list-item>
