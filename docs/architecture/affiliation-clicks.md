@@ -327,10 +327,11 @@ exception type only). A network that does not echo the click reference sends all
 `GET https://api.kwanko.com/publishers/conversions?completion_date_from=...&completion_date_to=...`
 (bearer token, dates as UTC ISO with `+00:00`) and feeds
 `affiliation.kwanko.commission.{validated,pending}.{7d,28d}` and
-`affiliation.kwanko.sales.*`, included in the totals. `state` maps to validated
-(`approved`, `validated`, `accepted`), pending (`pending`, `waiting`,
-`ongoing`) or declined (`rejected`, `declined`, `refused`, `cancelled`); any
-other value, a missing commission or a non-EUR currency is a network error.
+`affiliation.kwanko.sales.*`, included in the totals. Kwanko documents three
+states (`approved`, `pending_approval`, `rejected`); `state` maps to validated
+(`approved`, `validated`, `accepted`), pending (`pending_approval`, `pending`,
+`waiting`, `ongoing`) or declined (`rejected`, `declined`, `refused`,
+`cancelled`); any other value, a missing commission or a non-EUR currency is a network error.
 Further pages are read (`page=N`) only when the response announces
 `pagination.total_pages` or `last_page`.
 
