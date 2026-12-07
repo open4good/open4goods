@@ -211,18 +211,26 @@ public class ImpactScoreConfig {
 
 	/**
 	 * The position label of a rated product (design section 2.4): the first label, best first, whose threshold the
-	 * product reaches, provided the rated cohort reaches {@link #minRatedForPositionLabel()}.
+	 * product reaches, provided the rated cohort reaches {@code v2.minRatedForPositionLabel}. It only reads the
+	 * product's rank, not the score, so it also applies in V1, with the labels and minimum of the {@code v2} block
+	 * (GOU-3883, {@code docs/design/note-et-score.md} section 3): the colour of the score follows the rank in every
+	 * vertical.
 	 *
 	 * @param betterThan share of rated products ranked below the product, between 0 and 1
 	 * @param ratedCount number of rated products of the vertical
-	 * @return the label key, {@code null} in V1 or when the rated cohort is too small
+	 * @return the label key, {@code null} without {@code v2} block or when the rated cohort is too small
 	 */
 	public String positionLevel(double betterThan, long ratedCount) {
-		Integer minRated = minRatedForPositionLabel();
-		if (minRated == null || ratedCount < minRated) {
+		if (v2 == null || v2.getPositionLabels() == null) {
 			return null;
 		}
-		for (ImpactScorePositionLabel label : positionLabels()) {
+		int minRated = v2.getMinRatedForPositionLabel() == null
+				? ImpactScoreV2Config.DEFAULT_MIN_RATED_FOR_POSITION_LABEL
+				: v2.getMinRatedForPositionLabel();
+		if (ratedCount < minRated) {
+			return null;
+		}
+		for (ImpactScorePositionLabel label : v2.getPositionLabels()) {
 			if (label != null && label.getMinBetterThan() != null && label.getMinBetterThan() <= betterThan) {
 				return label.getLevel();
 			}
