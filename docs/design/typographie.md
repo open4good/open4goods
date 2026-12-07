@@ -1,5 +1,7 @@
 # Typographie : proposition de la phase 3 DA (lot B, GOU-3623)
 
+> **Proposition v0, non validée ; les choix ouverts sont listés dans GOU-3618 `fondations-v0`.**
+
 Statut : **proposition**, rien n'est appliqué au site. Goulven choisit (liste des décisions en fin
 de document), puis le lot Fondations code le choix. Rassemblé par le CTO dans `fondations-v0`
 (GOU-3618). Mesures du 04/12/2026 sur `main` @ `289040c0b` (accueil, catégorie, article), complétées
