@@ -127,7 +127,7 @@
                 class="d-flex justify-space-between align-center w-100 gap-4"
               >
                 <span
-                  class="text-caption font-weight-medium text-truncate"
+                  class="text-caption font-weight-semibold text-truncate"
                   style="max-width: 100px"
                 >
                   {{ alt.merchantName }}
@@ -495,7 +495,7 @@ const trackOfferClick = (
     flex: 1 1 0
     min-width: 0
     font-size: 0.75rem
-    font-weight: 500
+    font-weight: 600
     color: rgb(var(--v-theme-text-neutral-secondary))
     overflow: hidden
     text-overflow: ellipsis

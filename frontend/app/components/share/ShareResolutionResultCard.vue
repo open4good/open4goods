@@ -127,7 +127,7 @@ const formatPrice = (price?: ShareCandidateDto['bestPrice']) => {
 .share-result__title {
   margin: 0;
   font-size: 1.35rem;
-  font-weight: 800;
+  font-weight: 700;
   color: rgb(var(--v-theme-text-neutral-strong));
 }
 
@@ -147,7 +147,7 @@ const formatPrice = (price?: ShareCandidateDto['bestPrice']) => {
 .share-result__price-source {
   display: block;
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 400;
   color: rgb(var(--v-theme-text-neutral-secondary));
 }
 

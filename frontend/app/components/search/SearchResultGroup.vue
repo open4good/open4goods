@@ -87,7 +87,7 @@ withDefaults(
   &__mode
     margin: 0
     font-size: 0.9rem
-    font-weight: 500
+    font-weight: 600
     color: rgba(var(--v-theme-text-neutral-secondary), 0.95)
 
   &__link
@@ -98,7 +98,7 @@ withDefaults(
     padding: 0.25rem 0.6rem 0.25rem 0
     border-radius: 999px
     font-size: 0.95rem
-    font-weight: 500
+    font-weight: 600
     color: rgba(var(--v-theme-accent-primary-highlight), 0.95)
     text-decoration: none
     transition: color 0.2s ease, transform 0.2s ease

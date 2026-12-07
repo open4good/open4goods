@@ -18,7 +18,7 @@
         :key="item.id"
         class="question-grill__item mb-5"
       >
-        <legend class="text-subtitle-1 font-weight-medium mb-2">
+        <legend class="text-subtitle-1 font-weight-semibold mb-2">
           {{ item.text }}
         </legend>
         <v-radio-group

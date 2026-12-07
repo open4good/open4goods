@@ -1,22 +1,48 @@
 @use 'sass:map'
 
-$font-family-primary: 'Hanken Grotesk', sans-serif
-$font-family-signature: 'Hanken Grotesk', sans-serif
+// Hanken Grotesk 3.013 (OFL), variable on the weight axis 400-700, subset to
+// latin + latin-ext by docs/design/outils/polices-typo.py (GOU-3881). One file
+// serves every weight; only the roman one is preloaded (nuxt.config.ts).
+$font-fallback: 'Hanken Grotesk repli'
+$font-family-primary: 'Hanken Grotesk', $font-fallback, sans-serif
+$font-family-signature: $font-family-primary
 
 $font-weights: (
   regular: 400,
+  semibold: 600,
+  bold: 700,
 )
 
-@mixin font-face($name, $weight, $style, $file-base)
+$font-weight-range: map.get($font-weights, 'regular') map.get($font-weights, 'bold')
+
+@mixin font-face($name, $style, $file)
   @font-face
     font-family: $name
     font-style: $style
-    font-weight: $weight
+    font-weight: $font-weight-range
     font-display: swap
-    src: url('/fonts/HankenGrotesk/#{$file-base}.woff2') format('woff2'), url('/fonts/HankenGrotesk/#{$file-base}.woff') format('woff'), url('/fonts/HankenGrotesk/#{$file-base}.ttf') format('truetype')
+    src: url('/fonts/HankenGrotesk/#{$file}.woff2') format('woff2')
 
-@include font-face('Hanken Grotesk', map.get($font-weights, 'regular'), normal, 'HankenGrotesk-Regular')
-@include font-face('Hanken Grotesk', map.get($font-weights, 'regular'), italic, 'HankenGrotesk-Italic')
+@include font-face('Hanken Grotesk', normal, 'HankenGrotesk-var-400-700')
+@include font-face('Hanken Grotesk', italic, 'HankenGrotesk-Italic-var-400-700')
+
+// Local fallback with Hanken Grotesk metrics, so the swap does not shift the
+// layout (capsize method, values computed by polices-typo.py).
+@font-face
+  font-family: $font-fallback
+  src: local('Arial')
+  size-adjust: 100.94%
+  ascent-override: 99.07%
+  descent-override: 30.02%
+  line-gap-override: 0%
+
+@font-face
+  font-family: $font-fallback
+  src: local('Roboto')
+  size-adjust: 101.16%
+  ascent-override: 98.85%
+  descent-override: 29.95%
+  line-gap-override: 0%
 
 
 :root

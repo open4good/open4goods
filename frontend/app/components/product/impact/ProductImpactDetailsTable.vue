@@ -649,7 +649,7 @@ watch(
 
 .impact-details__virtual-toggle {
   text-transform: none;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: normal;
 }
 
@@ -669,7 +669,7 @@ watch(
 }
 
 .impact-details__table :deep(td) {
-  font-weight: 500;
+  font-weight: 400;
   color: rgb(var(--v-theme-text-neutral-strong));
   font-size: 1.1rem;
 }
@@ -713,7 +713,7 @@ watch(
 }
 
 .impact-details__value-text {
-  font-weight: 500;
+  font-weight: 400;
   color: rgb(var(--v-theme-text-neutral-strong));
 }
 

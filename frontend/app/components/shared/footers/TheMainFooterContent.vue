@@ -163,7 +163,7 @@ const isRecording = computed(() =>
     <v-row class="g-8 footer-upper justify-center">
       <v-col cols="12" md="3">
         <div class="footer-panel d-flex flex-column ga-4">
-          <div class="footer-section-title text-subtitle-1 font-weight-medium">
+          <div class="footer-section-title text-subtitle-1 font-weight-semibold">
             {{ t('siteIdentity.footer.feedback.title') }}
           </div>
 
@@ -288,7 +288,7 @@ const isRecording = computed(() =>
             {{ t('siteIdentity.footer.blogLink') }}
           </v-btn>
 
-          <div class="footer-section-title text-subtitle-1 font-weight-medium">
+          <div class="footer-section-title text-subtitle-1 font-weight-semibold">
             {{ t('siteIdentity.footer.community.title') }}
           </div>
           <nav

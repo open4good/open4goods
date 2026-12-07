@@ -152,5 +152,5 @@ const resolveWikiLinkProps = (page: WikiPageConfig): WikiLinkProps => {
     color: inherit
 
   :deep(.v-list-item-title)
-    font-weight: 500
+    font-weight: 600
 </style>

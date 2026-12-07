@@ -149,7 +149,7 @@ onMounted(loadPending)
             class="mb-4"
             data-test="failure"
           >
-            <p class="font-weight-medium">
+            <p class="font-weight-semibold">
               {{ t('adminQuestions.failureTitle') }}
             </p>
             <p class="text-body-2">{{ selected.failureReason }}</p>

@@ -241,7 +241,7 @@ const priceDetail = computed(() => {
 .product-hero-verdict__sentence {
   margin: 0.25rem 0 0.85rem;
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
   color: rgba(var(--v-theme-on-surface), 0.92);
 }
@@ -284,7 +284,7 @@ const priceDetail = computed(() => {
   min-width: 4.25rem;
   padding: 0.65rem 0.7rem;
   border-radius: 12px;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.05rem;
   line-height: 1;
   white-space: nowrap;

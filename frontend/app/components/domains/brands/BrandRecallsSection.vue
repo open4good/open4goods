@@ -152,7 +152,7 @@ const truncated = computed(
 
   &__date
     font-size: 0.875rem
-    font-weight: 500
+    font-weight: 400
 
   &__source
     font-size: 0.875rem

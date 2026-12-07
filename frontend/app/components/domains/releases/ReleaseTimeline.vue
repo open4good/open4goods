@@ -143,7 +143,7 @@ const legend = (release: ReleaseNoteSummary): string =>
 
 .release-timeline__name
   font-size: 1.125rem
-  font-weight: 800
+  font-weight: 700
   font-variant-numeric: tabular-nums
 
 .release-timeline__date,

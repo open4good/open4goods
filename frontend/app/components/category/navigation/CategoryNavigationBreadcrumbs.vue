@@ -160,7 +160,7 @@ const breadcrumbItems = computed<BreadcrumbRenderItem[]>(() => {
 }
 
 .category-navigation-breadcrumbs__label {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .category-navigation-breadcrumbs__item:last-child

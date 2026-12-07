@@ -291,7 +291,7 @@ const scrollToNext = () => {
             <v-slide-y-transition appear>
               <h1
                 id="home-hero-title"
-                class="home-hero__title home-reveal-item font-weight-black"
+                class="home-hero__title home-reveal-item font-weight-bold"
                 :style="{ '--reveal-delay': '0ms' }"
               >
                 {{ resolveString('home.hero.title') }}

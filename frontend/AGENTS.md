@@ -144,6 +144,10 @@ paragraph, ancestors included).
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
   filters column and the view toggle.
+- `tests/ci/font-loading.spec.ts` (GOU-3881) opens `/televiseurs` and fails unless the only font
+  requested is the preloaded variable Hanken Grotesk (`HankenGrotesk-var-400-700.woff2`, 28 KiB at
+  most) and the H1 renders in a real 700. Fonts: one variable file (axis 400 to 700) plus its
+  italic, not preloaded; weights are 400, 600 and 700 only (`docs/design/typographie.md`).
 - `tests/ci/blog-mdc-render.spec.ts` (GOU-3373) starts the same build a second time with
   `NUXT_PUBLIC_BLOG_MDC_RENDERER=true` (port 4109, `CI_APP_MDC_PORT`). It fails when title, meta,
   canonical, alternates, JSON-LD or the H2/H3 anchors (body and served `toc`, GOU-3388) differ

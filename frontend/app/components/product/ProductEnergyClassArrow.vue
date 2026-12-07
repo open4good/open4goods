@@ -40,7 +40,7 @@ const tone = computed(() => resolveEnergyClassTone(label.value))
   box-sizing: border-box;
   clip-path: polygon(0 0, 76% 0, 100% 50%, 76% 100%, 0 100%);
   font-size: 1.3rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   /* Dark text on every arrow: it passes 3:1 (large bold text) on all seven
      colours, white fails on the light C to E ones. */

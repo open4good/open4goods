@@ -511,7 +511,7 @@ await useAsyncData('blog-ssr-init', async () => {
       role="region"
       :aria-busy="tagsLoading"
     >
-      <div class="d-flex align-center gap-2 text-primary font-weight-medium">
+      <div class="d-flex align-center gap-2 text-primary font-weight-semibold">
         <v-icon
           icon="mdi-tag-multiple"
           size="small"
@@ -689,7 +689,7 @@ await useAsyncData('blog-ssr-init', async () => {
                     aria-hidden="true"
                     >mdi-account</v-icon
                   >
-                  <span class="text-primary font-weight-medium">{{
+                  <span class="text-primary font-weight-semibold">{{
                     article.author
                   }}</span>
                 </div>

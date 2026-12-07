@@ -90,7 +90,7 @@ defineProps<{ stats: StatItem[] }>()
 .opendata-stats__label
   margin: 0
   font-size: 0.95rem
-  font-weight: 500
+  font-weight: 400
   color: rgba(var(--v-theme-text-neutral-secondary), 0.95)
 
 .opendata-stats__description

@@ -226,7 +226,7 @@ const handleClick = () => {
 
 .product-hero-alternative__amount {
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 

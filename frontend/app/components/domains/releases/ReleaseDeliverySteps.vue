@@ -94,7 +94,7 @@ const { t } = useI18n()
   border-radius: 50%
   background: rgb(var(--v-theme-brand-gradient-start))
   color: rgb(var(--v-theme-brand-ink))
-  font-weight: 800
+  font-weight: 700
 
 .release-delivery__links
   display: flex

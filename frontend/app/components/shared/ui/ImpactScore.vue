@@ -532,7 +532,7 @@ const formattedDate = computed(() => {
   min-width: 4.25rem;
   padding: 0.55rem 0.7rem;
   border-radius: 12px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   background: rgb(var(--v-theme-impact-tone-unrated-bg));
@@ -768,7 +768,7 @@ const formattedDate = computed(() => {
 .impact-score-panel__score-value {
   font-size: 3.1rem;
   line-height: 1;
-  font-weight: 850;
+  font-weight: 700;
   color: var(--impact-accent);
 }
 
@@ -903,7 +903,7 @@ const formattedDate = computed(() => {
 
 .impact-score-panel__footer-category {
   opacity: 0.85;
-  font-weight: 500;
+  font-weight: 400;
   font-size: 0.75rem;
 }
 
@@ -920,7 +920,7 @@ const formattedDate = computed(() => {
 }
 
 .impact-score-panel__footer-brand {
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .impact-score-panel__footer-model {

@@ -189,7 +189,7 @@ watch(displayedCategories, () => {
   &__label
     flex: 0 0 auto
     font-size: 0.875rem
-    font-weight: 500
+    font-weight: 600
     color: rgb(var(--v-theme-text-neutral-secondary))
     white-space: nowrap
 
@@ -214,7 +214,7 @@ watch(displayedCategories, () => {
   &__chip
     flex: 0 0 auto
     text-decoration: none
-    font-weight: 500
+    font-weight: 600
     border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.15) !important
     background: rgba(var(--v-theme-surface-default), 0.9) !important
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1)
@@ -239,7 +239,7 @@ watch(displayedCategories, () => {
     align-items: center
     gap: 0.25rem
     font-size: 0.85rem
-    font-weight: 500
+    font-weight: 600
     color: rgb(var(--v-theme-secondary))
     text-decoration: none
     white-space: nowrap

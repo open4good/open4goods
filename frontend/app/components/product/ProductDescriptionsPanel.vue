@@ -126,7 +126,7 @@ const toggle = (source: string) => {
 .product-descriptions__title {
   margin: 0 0 0.5rem;
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 700;
   color: rgba(var(--v-theme-on-surface), 0.92);
 }
 

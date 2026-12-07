@@ -278,7 +278,7 @@ const verticals = computed(() => props.verticals)
 
 .pwa-landing__title
   font-size: clamp(1.35rem, 5vw, 1.85rem)
-  font-weight: 800
+  font-weight: 700
   margin: 0
   color: rgb(var(--v-theme-text-neutral-strong))
 

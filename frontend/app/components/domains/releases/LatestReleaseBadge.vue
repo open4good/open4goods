@@ -89,7 +89,7 @@ const handleClick = (event: Event) => {
     border-radius: 999px
     background: rgba(var(--v-theme-primary), 0.14)
     color: rgb(var(--v-theme-primary))
-    font-weight: 800
+    font-weight: 700
     letter-spacing: 0.08em
     text-transform: uppercase
     font-size: 0.75rem

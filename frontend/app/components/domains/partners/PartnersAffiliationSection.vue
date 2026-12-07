@@ -84,7 +84,7 @@
                       </div>
                       <div class="partners-affiliation__card-content">
                         <h3
-                          class="text-subtitle-1 font-weight-medium mb-1 text-center"
+                          class="text-subtitle-1 font-weight-semibold mb-1 text-center"
                         >
                           {{ partner.name }}
                         </h3>

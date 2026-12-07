@@ -49,7 +49,7 @@
         <v-col cols="12" md="4">
           <v-card class="opensource-version-card h-100" color="surface-glass">
             <v-card-title class="d-flex align-center justify-space-between">
-              <div class="text-body-1 text-uppercase font-weight-medium">
+              <div class="text-body-1 text-uppercase font-weight-semibold">
                 {{ t('opensource.live.version.title') }}
               </div>
               <v-chip color="primary" variant="tonal" size="small">
