@@ -946,7 +946,7 @@ function analyser() {
 
     // .vue : on vide les blocs <script> et <style> du template en gardant les retours à la ligne.
     let template = texte
-    for (const m of texte.matchAll(/<style([^>]*)>([\s\S]*?)<\/style>/g)) {
+    for (const m of texte.matchAll(/<style([^>]*)>([\s\S]*?)<\/style[^>]*>/gi)) {
       const langue = (m[1].match(/lang=["'](\w+)["']/)?.[1] ?? 'css').toLowerCase()
       const cle = langue === 'postcss' ? 'css' : langue
       incr(blocsStyle, cle)
@@ -954,7 +954,7 @@ function analyser() {
       analyserFeuille(m[2], cle, pos, ligneDe, ctxFichier)
       template = template.slice(0, m.index) + m[0].replace(/[^\n]/g, ' ') + template.slice(m.index + m[0].length)
     }
-    for (const m of texte.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
+    for (const m of texte.matchAll(/<script([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
       const pos = m.index + m[0].indexOf('>') + 1
       const ctxScript = { ...ctxFichier, source: 'script' }
       couleursDeScript(m[2], p => ligneDe(pos + p), ctxScript)
@@ -1133,7 +1133,7 @@ function synthese({ reglages, lus, blocsStyle }) {
 // Markdown
 // ---------------------------------------------------------------------------------------------
 
-const echapper = v => String(v).replace(/\|/g, '\\|')
+const echapper = v => String(v).replace(/[\\|]/g, '\\$&')
 function tableau(entetes, lignes) {
   if (!lignes.length) return '_Aucune valeur._\n'
   return [`| ${entetes.join(' | ')} |`, `| ${entetes.map(() => '---').join(' | ')} |`, ...lignes.map(l => `| ${l.map(echapper).join(' | ')} |`)].join('\n') + '\n'

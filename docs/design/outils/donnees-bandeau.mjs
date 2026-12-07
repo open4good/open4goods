@@ -165,5 +165,5 @@ sortie.produits = []
 await browser.close()
 // Remplacements typographiques du lint du depot (scripts/python/text_replacements.py) appliques au JSON versionne.
 const TYPO = { '\u2014': '-', '\u2013': '-', '\u00ab': '"', '\u00bb': '"', '\u2026': '...', '\u2018': "'", '\u2019': "'", '\u2022': '-', '\u25cf': '-' }
-const json = JSON.stringify(sortie, null, 2).replace(/[\u2014\u2013\u00ab\u00bb\u2026\u2018\u2019\u2022\u25cf]/g, (c) => TYPO[c].replace(/"/g, '\\"'))
+const json = JSON.stringify(sortie, null, 2).replace(/[\u2014\u2013\u00ab\u00bb\u2026\u2018\u2019\u2022\u25cf]/g, (c) => JSON.stringify(TYPO[c]).slice(1, -1))
 fs.writeFileSync(path.join(dir, 'donnees-prod.json'), json + '\n')
