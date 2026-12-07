@@ -75,7 +75,7 @@ jobs:
               *) backend=true ;;
             esac
             case "$f" in
-              frontend/* | verticals/src/main/resources/guides/* | .github/workflows/frontend-pr.yml | .github/workflows/frontend-ci.yml)
+              frontend/* | verticals/src/main/resources/guides/* | docs/design/outils/couleurs-roles.json | .github/workflows/frontend-pr.yml | .github/workflows/frontend-ci.yml)
                 frontend=true ;;
             esac
             case "$f" in
