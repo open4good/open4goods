@@ -2,6 +2,8 @@ key: "REPAIRABILITY_INDEX"
 preferredSources:
   - "fr-indice-reparabilite"
   - "eprel"
+# Icecat's index differs from the FR registry on 14 laptops out of 26 (GOU-3830): never used.
+excludedSources:
   - "icecat.biz"
 userBetterIs: "GREATER"
 impactBetterIs: "GREATER"

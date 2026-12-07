@@ -385,6 +385,31 @@ public class AttributeConfig {
 		this.preferredSources = preferredSources;
 	}
 
+	/**
+	 * Datasource names whose contributions are never candidates for this attribute (GOU-3830), compared ignoring
+	 * case. Unlike {@link #preferredSources}, which only ranks, an excluded source neither votes nor provides a value:
+	 * when it is the only contributor, the attribute stays absent. The filter applies before any election, so it holds
+	 * for the generic election and for custom parsers alike.
+	 */
+	private List<String> excludedSources;
+
+	public List<String> getExcludedSources() {
+		return excludedSources;
+	}
+
+	public void setExcludedSources(final List<String> excludedSources) {
+		this.excludedSources = excludedSources;
+	}
+
+	/**
+	 * @param datasource contributing datasource name, possibly {@code null}
+	 * @return {@code true} when the datasource is listed in {@link #excludedSources}
+	 */
+	public boolean isExcludedSource(final String datasource) {
+		return datasource != null && excludedSources != null
+				&& excludedSources.stream().anyMatch(datasource::equalsIgnoreCase);
+	}
+
 	public Map<String, Set<String>> getSynonyms() {
 		return synonyms;
 	}
