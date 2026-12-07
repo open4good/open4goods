@@ -128,6 +128,13 @@ offer link, and only when there is one: `/contrib/<token>?from=<path>`. The
 Nuxt route forwards it to front-api as `X-Affiliation-Content: <path>`
 (`X-Affiliation-Origin` is unchanged).
 
+The article is kept in memory only, so it survives SPA navigations, not a page
+reload (GOU-3785). The body of a blog article is HTML (`v-html`): a click on one
+of its internal links is opened with the router instead of reloading the page,
+and its `/contrib/` links get their `from` once mounted. The state is written
+after hydration, so offer links rendered by the server get their `from` without
+a hydration mismatch.
+
 front-api (`AffiliationService.sanitiseContentPath`) keeps the value only when
 it follows the `X-Affiliation-Origin` rules above **and** starts with `/blog/`,
 `/guides/` or `/mcp/`; anything else is ignored (`null`) and never blocks the

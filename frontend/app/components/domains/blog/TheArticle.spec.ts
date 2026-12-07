@@ -3,6 +3,9 @@ import { ref } from 'vue'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 const seoMetaSpy = vi.fn()
+const navigateToSpy = vi.fn()
+
+mockNuxtImport('navigateTo', () => (to: unknown) => navigateToSpy(to))
 
 mockNuxtImport('useHead', () => vi.fn())
 mockNuxtImport('useSeoMeta', () => (input: unknown) => seoMetaSpy(input))
@@ -345,6 +348,59 @@ describe('TheArticle.vue', () => {
 
       expect(fromHtml).toBe('Un Hello world ! Deux Trois Voir cet article .')
       expect(fromDocument).toBe(fromHtml)
+    })
+  })
+
+  describe('body links (GOU-3785)', () => {
+    const body =
+      '<p><a href="/televiseurs/haier-123">Haier</a> <a href="https://example.com/tv">ext</a> <a href="/contrib/tok">offer</a></p>'
+
+    const click = (
+      wrapper: { find: (s: string) => { element: Element } },
+      selector: string,
+      init: MouseEventInit = {}
+    ) => {
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        ...init,
+      })
+      wrapper.find(selector).element.dispatchEvent(event)
+      return event
+    }
+
+    test('opens internal body links with the router', async () => {
+      const wrapper = await mountComponent({ body })
+
+      const event = click(wrapper, 'a[href="/televiseurs/haier-123"]')
+
+      expect(event.defaultPrevented).toBe(true)
+      expect(navigateToSpy).toHaveBeenCalledWith('/televiseurs/haier-123')
+    })
+
+    test('leaves external links and modified clicks to the browser', async () => {
+      const wrapper = await mountComponent({ body })
+
+      const events = [
+        click(wrapper, 'a[href="https://example.com/tv"]'),
+        click(wrapper, 'a[href="/televiseurs/haier-123"]', { shiftKey: true }),
+        click(wrapper, 'a[href="/televiseurs/haier-123"]', { ctrlKey: true }),
+      ]
+
+      expect(events.map(e => e.defaultPrevented)).toEqual([false, false, false])
+      expect(navigateToSpy).not.toHaveBeenCalled()
+    })
+
+    test('adds the article to offer links once mounted', async () => {
+      const wrapper = await mountComponent({ body })
+
+      const offer = wrapper.find('a[href^="/contrib/"]')
+      expect(offer.attributes('href')).toBe(
+        '/contrib/tok?from=%2Fblog%2Ftest-article'
+      )
+      const event = click(wrapper, 'a[href^="/contrib/"]')
+      expect(event.defaultPrevented).toBe(false)
     })
   })
 })
