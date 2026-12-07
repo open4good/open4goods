@@ -1,0 +1,1142 @@
+{
+  "attributesConfig" : {
+    "configs" : [ {
+      "asScore" : true,
+      "attributeValuesOrdering" : "MAPPED",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-flash",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "CLASSE_ENERGY",
+      "mappings" : {
+        "A ++" : "A++",
+        "A-40%" : "A",
+        "AP" : "A+",
+        "APP" : "A++",
+        "APPP" : "A+++"
+      },
+      "name" : {
+        "default" : "Energy class",
+        "fr" : "Classe énergétique"
+      },
+      "numericMapping" : {
+        "A" : 100.0,
+        "B" : 85.0,
+        "C" : 70.0,
+        "D" : 55.0,
+        "E" : 40.0,
+        "F" : 25.0,
+        "G" : 10.0
+      },
+      "parser" : {
+        "deleteTokens" : [ "CLASSE", "(ÉCHELLE A++ À E)", "NOT AVAILABLE", "N/A", "CLASS 3" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "tokenMatch" : [ "A+++", "A++", "A+", "A", "B", "C", "D", "E", "F", "G" ],
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "cavities[0].energyClass",
+          "name" : "Energy efficiency class (oven cavity)",
+          "productGroup" : "ovens"
+        }, {
+          "featureName" : "energyClass",
+          "name" : "Energy class",
+          "productGroup" : "dishwashers"
+        }, {
+          "featureName" : "energyClass",
+          "name" : "Energy class",
+          "productGroup" : "washing-machines"
+        }, {
+          "featureName" : "energyClass",
+          "name" : "Energy class",
+          "productGroup" : "washer-dryers"
+        }, {
+          "featureName" : "energyClass",
+          "name" : "Energy class",
+          "productGroup" : "refrigerators"
+        }, {
+          "featureName" : "energyClass",
+          "name" : "Energy class",
+          "productGroup" : "televisions"
+        } ],
+        "icecat" : [ {
+          "featureId" : 2705,
+          "name" : "Energy efficiency class"
+        } ]
+      },
+      "scoreDescription" : {
+        "en" : "Energy efficiency class",
+        "fr" : "La classe énergétique"
+      },
+      "scoreTitle" : {
+        "en" : "Energy class",
+        "fr" : "Classe énergétique"
+      },
+      "scoreUtility" : {
+        "en" : "Provides a quick signal of overall energy efficiency during daily use.",
+        "fr" : "Offre un repère immédiat sur l'efficacité globale de l'appareil pendant son utilisation quotidienne."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_FIXED",
+          "params" : {
+            "fixedMax" : 100.0,
+            "fixedMin" : 10.0,
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "CLASSE ÉNERGÉTIQUE", "COOLINGENERGYCLASS", "ENERGYCLASS", "COOLINGCHARACTERISTICS-ENERGYCLASS", "CLASSE ECO", "CLASSE ENERGÉTIQUE", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE", "CLASSE D'EFFICACITE ENERGETIQUE", "CAVITIES[0]-ENERGYCLASS", "CLASSE_ENERGY", "ENERGY EFFICIENCY CLASS" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "MAPPED",
+      "attributeValuesReverseOrder" : false,
+      "excludedSources" : [ "icecat.biz" ],
+      "faIcon" : "mdi-tools",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "REPAIRABILITY_INDEX",
+      "name" : {
+        "default" : "Repairability index",
+        "fr" : "Indice de réparabilité"
+      },
+      "parser" : {
+        "deleteTokens" : [ "/10" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "MANUFACTURING", "USE", "END_OF_LIFE" ],
+      "participateInScores" : [ "REPARABILITY" ],
+      "preferredSources" : [ "fr-indice-reparabilite", "eprel" ],
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "fr" : "L'indice de réparabilité de l'objet"
+      },
+      "scoreTitle" : {
+        "fr" : "Indice de réparabilité"
+      },
+      "scoreUtility" : {
+        "en" : "Higher repairability extends product life, reduces replacements, and cuts manufacturing and waste impacts.",
+        "fr" : "Un indice élevé prolonge la durée de vie, limite les remplacements et réduit les impacts de fabrication et de fin de vie."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "INDICE DE RÉPARABILITÉ", "REPAIRABILITY INDEX", "L’INDICE DE RÉPARABILITÉ", "REPAIRABILITY_INDEX", "INDICE DE RÉPARABILITÉ (NOTE SUR 10)" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-calendar",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "YEAR",
+      "name" : {
+        "default" : "Year",
+        "fr" : "Année de mise en service"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "maxValue" : 2100.0,
+        "minValue" : 1990.0,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "synonyms" : {
+        "all" : [ "ONMARKETSTARTDATETS", "ANNÉE DE MODÈLE", "YEAR", "ANNÉE DE LANCEMENT", "ANNEE DE SORTIE", "ANNÉE DE SORTIE", "ANNEE DE LANCEMENT" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-sitemap",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "HDMI_PORTS_QUANTITY",
+      "name" : {
+        "default" : "HDMI ports quantity",
+        "fr" : "Quantité de ports HDMI"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "icecat" : [ {
+          "featureId" : 3566
+        } ]
+      },
+      "synonyms" : {
+        "all" : [ "QUANTITE DE PORTS HDMI", "QTE DE PORTS HDMI", "HDMI_PORTS_QUANTITY" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-water",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "COLOR",
+      "mappings" : {
+        "ANTHRACITE" : "GRIS",
+        "ARGENT" : "ARGENT",
+        "ARGENTÉ" : "ARGENT",
+        "ARGENTÉE" : "ARGENT",
+        "BEIGE" : "BEIGE",
+        "BLACK" : "NOIR",
+        "BLANC" : "BLANC",
+        "BLANCHE" : "BLANC",
+        "BLAU" : "BLEU",
+        "BLEU" : "BLEU",
+        "BLEUE" : "BLEU",
+        "BLUE" : "BLEU",
+        "BOIS" : "MARRON",
+        "BORDEAUX" : "ROUGE",
+        "BRAUN" : "MARRON",
+        "BRONZE" : "OR",
+        "BROWN" : "MARRON",
+        "BRUN" : "MARRON",
+        "BUNT" : "MULTICOLORE",
+        "CAMEL" : "MARRON",
+        "CARBONE" : "NOIR",
+        "CRÈME" : "BEIGE",
+        "CYAN" : "BLEU",
+        "DORÉ" : "OR",
+        "DORÉE" : "OR",
+        "ECRU" : "BEIGE",
+        "GOLD" : "OR",
+        "GRAU" : "GRIS",
+        "GRAY" : "GRIS",
+        "GREEN" : "VERT",
+        "GREY" : "GRIS",
+        "GRIS" : "GRIS",
+        "GRISE" : "GRIS",
+        "GRÜN" : "VERT",
+        "JAUNE" : "JAUNE",
+        "KAKI" : "VERT",
+        "KRAFT" : "MARRON",
+        "MAGENTA" : "ROSE",
+        "MARINE" : "BLEU",
+        "MARRON" : "MARRON",
+        "MULTI-COLOR" : "MULTICOLORE",
+        "MULTICOLOR" : "MULTICOLORE",
+        "MULTICOLORE" : "MULTICOLORE",
+        "MULTICOULEUR" : "MULTICOLORE",
+        "NAVAL" : "BLEU",
+        "NAVY" : "BLEU",
+        "NOIR" : "NOIR",
+        "NOIRE" : "NOIR",
+        "OLIVE" : "VERT",
+        "OR" : "OR",
+        "PINK" : "ROSE",
+        "PURPLE" : "VIOLET",
+        "RED" : "ROUGE",
+        "ROSE" : "ROSE",
+        "ROT" : "ROUGE",
+        "ROUGE" : "ROUGE",
+        "SABLE" : "BEIGE",
+        "SCHWARZ" : "NOIR",
+        "SILVER" : "ARGENT",
+        "TAUPE" : "BEIGE",
+        "TITANIUM" : "GRIS",
+        "TRANSPARENT" : "TRANSPARENT",
+        "TURQUOISE" : "BLEU",
+        "VERT" : "VERT",
+        "VERTE" : "VERT",
+        "VIOLET" : "VIOLET",
+        "VIOLETTE" : "VIOLET",
+        "WEISS" : "BLANC",
+        "WHITE" : "BLANC",
+        "YELLOW" : "JAUNE",
+        "ÉCRU" : "BEIGE"
+      },
+      "name" : {
+        "default" : "Color",
+        "fr" : "Couleur"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "tokenMatch" : [ "NOIR", "BLACK", "BLANC", "WHITE", "ROUGE", "RED", "BLEU", "BLUE", "VERT", "GREEN", "JAUNE", "YELLOW", "ORANGE", "ROSE", "PINK", "VIOLET", "PURPLE", "MARRON", "BROWN", "GRIS", "GRAY", "GREY", "ARGENT", "SILVER", "OR", "GOLD", "BEIGE", "MULTICOLORE", "MULTICOLOR", "MULTI-COLOR", "TRANSPARENT", "SCHWARZ", "BLAU", "GRAU", "WEISS", "GRÜN", "BRAUN", "ROT", "ANTHRACITE", "BORDEAUX", "MARINE", "CRÈME", "DORÉ", "KAKI", "OLIVE", "TURQUOISE", "BRONZE", "CAMEL", "NOIRE", "BLANCHE", "GRISE", "VERTE", "BLEUE", "VIOLETTE", "ARGENTÉ", "ARGENTÉE", "DORÉE" ],
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "wikidata" : [ {
+          "name" : "color",
+          "pid" : "P462"
+        } ]
+      },
+      "synonyms" : {
+        "all" : [ "COULEUR DU PRODUIT", "CATEGORIE DE COULEUR", "COLOR", "COULEUR GÉNÉRIQUE", "COULEUR GENÉRIQUE", "CATÉGORIE DE COULEUR", "COLOUR", "COULEUR" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-weight",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "WEIGHT",
+      "name" : {
+        "default" : "Weight",
+        "fr" : "Poids"
+      },
+      "parser" : {
+        "clazz" : "org.open4goods.api.services.aggregation.services.realtime.parser.WeightParser",
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "EXTRACTION", "TRANSPORTATION" ],
+      "referentials" : {
+        "empty" : false,
+        "icecat" : [ {
+          "featureId" : 94
+        }, {
+          "featureId" : 33015
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "Le poids de l'objet"
+      },
+      "scoreTitle" : {
+        "fr" : "Poids de l'objet"
+      },
+      "scoreUtility" : {
+        "en" : "Weight signals material intensity and embodied energy, affecting extraction, manufacturing, and transport impacts.",
+        "fr" : "Le poids reflète la quantité de matière et l’énergie grise mobilisées, impactant l’extraction, la fabrication et le transport."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "kg",
+        "fr" : "kg"
+      },
+      "synonyms" : {
+        "all" : [ "POIDS", "WEIGHT" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-currency-eur",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "USAGE_COST_YEAR",
+      "name" : {
+        "default" : "Annual usage cost",
+        "fr" : "Coût d'usage annuel"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "suffix" : {
+        "default" : "€ / year",
+        "fr" : "€ / an"
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-power-plug",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "POWER_CONSUMPTION_TYPICAL",
+      "name" : {
+        "default" : "Power consumption",
+        "fr" : "Consommation électrique (typique/max)"
+      },
+      "parser" : {
+        "deleteTokens" : [ "W", "KW", "KWH/H", "KWH" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "sourceUnits" : {
+          "COOLINGCHARACTERISTICS-HOURLYELECTRICITYCONSUMPTION" : "kWh/h",
+          "HOURLY ELECTRICITY CONSUMPTION" : "kWh/h"
+        },
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "icecat" : [ {
+          "featureId" : 445
+        }, {
+          "featureId" : 9137
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "La consommation électrique de l'objet en fonctionnement"
+      },
+      "scoreTitle" : {
+        "fr" : "Consommation électrique (en marche)"
+      },
+      "scoreUtility" : {
+        "en" : "Directly measures energy use during operation, the main source of use-phase emissions.",
+        "fr" : "Mesure directe de l’énergie consommée en usage réel, principale source d’émissions pendant la phase d’utilisation."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "W",
+        "fr" : "W"
+      },
+      "synonyms" : {
+        "all" : [ "CONSOMMATION ELECTRIQUE TYPIQUE", "HOURLY ELECTRICITY CONSUMPTION", "COOLINGCHARACTERISTICS-HOURLYELECTRICITYCONSUMPTION", "POWER_CONSUMPTION_TYPICAL", "PUISSANCE (W)", "CONSOMMATION (MAX)" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-power-plug-off",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "POWER_CONSUMPTION_OFF",
+      "name" : {
+        "default" : "Power consumption (off)",
+        "fr" : "Consommation électrique (arrêt/veille)"
+      },
+      "parser" : {
+        "deleteTokens" : [ "W" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "powerOffMode"
+        } ],
+        "icecat" : [ {
+          "featureId" : 2034
+        }, {
+          "featureId" : 2036
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "La consommation électrique à l'arrêt, ou en veille"
+      },
+      "scoreTitle" : {
+        "fr" : "Consommation électrique (arrêt)"
+      },
+      "scoreUtility" : {
+        "en" : "Highlights residual losses when the device is off to reduce permanent waste.",
+        "fr" : "Met en lumière les pertes résiduelles quand l’appareil est éteint pour réduire le gaspillage permanent."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "W",
+        "fr" : "W"
+      },
+      "synonyms" : {
+        "all" : [ "POWEROFFMODE", "CONSOMMATION ELECTRIQUE (ARRET)", "CONSOMMATION D'ENERGIE (MODE VEILLE)", "POWER_CONSUMPTION_OFF" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-format-list-bulleted",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "FEATURES",
+      "name" : {
+        "default" : "Features",
+        "fr" : "Fonctionnalités"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-leaf",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "BRAND_CDP_SCORING",
+      "name" : {
+        "default" : "Brand CDP climate score",
+        "fr" : "Score climat CDP de la marque"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "en" : "Brand CDP climate disclosure score",
+        "fr" : "Score de transparence climatique CDP de la marque"
+      },
+      "scoreTitle" : {
+        "en" : "Brand CDP climate score",
+        "fr" : "Score climat CDP de la marque"
+      },
+      "scoreUtility" : {
+        "en" : "Reflects the climate transparency and action of the company owning the brand.",
+        "fr" : "Reflète la transparence et l'action climatique de l'entreprise propriétaire de la marque."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "CDP_CLIMATE", "CDP" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-certificate",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "BRAND_BCORP_SCORING",
+      "name" : {
+        "default" : "Brand B Corp score",
+        "fr" : "Score B Corp de la marque"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "en" : "Brand B Corp certification score",
+        "fr" : "Score de certification B Corp de la marque"
+      },
+      "scoreTitle" : {
+        "en" : "Brand B Corp score",
+        "fr" : "Score B Corp de la marque"
+      },
+      "scoreUtility" : {
+        "en" : "Reflects the social and environmental standards of the company owning the brand.",
+        "fr" : "Reflète les standards sociaux et environnementaux de l'entreprise propriétaire de la marque."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "BCORP", "B_CORP" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-database-sync",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "DATA_QUALITY",
+      "name" : {
+        "default" : "Data quality",
+        "fr" : "Qualité de la donnée"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "MANUFACTURING" ],
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "en" : "Product data completeness",
+        "fr" : "Complétude des données produit"
+      },
+      "scoreTitle" : {
+        "en" : "Data quality",
+        "fr" : "Qualité de la donnée"
+      },
+      "scoreUtility" : {
+        "en" : "Complete data improves score reliability and avoids unfair penalties or bonuses from missing values.",
+        "fr" : "Des données complètes améliorent la fiabilité du score et évitent de pénaliser ou favoriser un produit sur des valeurs manquantes."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "synonyms" : {
+        "all" : [ "DATA_QUALITY" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-shield-check",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "WARRANTY",
+      "name" : {
+        "default" : "Warranty duration",
+        "fr" : "Durée de garantie"
+      },
+      "parser" : {
+        "clazz" : "org.open4goods.api.services.aggregation.services.realtime.parser.WarrantyParser",
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "MANUFACTURING", "USE" ],
+      "participateInScores" : [ "DURABILITY" ],
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "minGuaranteedGuarantee"
+        } ],
+        "wikidata" : [ {
+          "name" : "warranty period",
+          "pid" : "P13635"
+        } ]
+      },
+      "scoreDescription" : {
+        "fr" : "Durée de garantie du produit"
+      },
+      "scoreTitle" : {
+        "fr" : "Garantie"
+      },
+      "scoreUtility" : {
+        "en" : "Longer warranties encourage durable design, repairs, and fewer early replacements.",
+        "fr" : "Une garantie longue encourage la durabilité en incitant les fabricants à concevoir des produits plus fiables et réparables."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "SIGMA",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "Year(s)",
+        "fr" : "an(s)"
+      },
+      "synonyms" : {
+        "all" : [ "MINGUARANTEEDGUARANTEE", "GARANTIE", "WARRANTY", "GUARANTEEDURATION" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-scale-balance",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "ESG",
+      "name" : {
+        "default" : "ESG score",
+        "fr" : "Score ESG"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "default" : "Composite score reflecting environmental, social, and governance practices.",
+        "fr" : "Score composite reflétant les pratiques environnementales, sociales et de gouvernance."
+      },
+      "scoreTitle" : {
+        "default" : "ESG performance",
+        "fr" : "Performance ESG"
+      },
+      "scoreUtility" : {
+        "default" : "Highlights brands with robust ESG commitments contributing to lower lifecycle risks.",
+        "en" : "Highlights brands with strong ESG commitments that lower lifecycle risks.",
+        "fr" : "Met en avant les marques avec des engagements ESG solides, réduisant les risques sur le cycle de vie."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-flash",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "ENERGY_CONSUMPTION_ANNUAL",
+      "name" : {
+        "default" : "Annual energy consumption",
+        "fr" : "Consommation d'énergie annuelle"
+      },
+      "parser" : {
+        "deleteTokens" : [ "KWH", "KWH/AN", "KWH PAR AN", "KWH/YEAR", "KWH PER YEAR" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDescription" : {
+        "fr" : "Consommation d'énergie annuelle en kWh"
+      },
+      "scoreTitle" : {
+        "fr" : "Consommation annuelle d'énergie"
+      },
+      "scoreUtility" : {
+        "en" : "Annual consumption directly measures the use-phase environmental impact, the main contributor to the carbon footprint.",
+        "fr" : "La consommation annuelle mesure directement l'impact environnemental en phase d'usage, principal contributeur à l'empreinte carbone."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "kWh/year",
+        "fr" : "kWh/an"
+      },
+      "synonyms" : {
+        "all" : [ "CONSOMMATION ANNUELLE D'ÉNERGIE", "ENERGYCONSANNUALV2", "CONSOMMATION ANNUELLE D'ENERGIE", "CONSOLIDATEDENERGYCONSANNUAL", "ENERGY CONSUMPTION ANNUAL", "ENERGYCONSANNUAL" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-glass-wine",
+      "filteringType" : "BOOLEAN",
+      "impactBetterIs" : "GREATER",
+      "key" : "WINE_STORAGE",
+      "mappings" : {
+        "FALSE" : "NON",
+        "TRUE" : "OUI"
+      },
+      "name" : {
+        "default" : "Wine storage",
+        "fr" : "Cave à vin"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "synonyms" : {
+        "all" : [ "WINESTORAGEAPPLIANCE" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-cube-outline",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "TOTAL_VOLUME",
+      "name" : {
+        "default" : "Total volume",
+        "fr" : "Volume total"
+      },
+      "parser" : {
+        "deleteTokens" : [ "L", "L.", "LITRE", "LITRES" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "suffix" : {
+        "default" : "L",
+        "fr" : "L"
+      },
+      "synonyms" : {
+        "all" : [ "TOTALVOLUME", "CAPACITE NETTE TOTALE", "CAPACITÉ NETTE TOTALE", "CAPACITE BRUTE TOTALE", "VOLUME UTILE TOTAL", "CAPACITÉ BRUTE TOTALE" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-volume-high",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "NOISE_LEVEL",
+      "name" : {
+        "default" : "Noise level",
+        "fr" : "Niveau sonore"
+      },
+      "parser" : {
+        "deleteTokens" : [ "DB", "DB(A)", "DECIBEL", "DECIBELS", "326368128", "326369388" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "dB",
+        "fr" : "dB"
+      },
+      "synonyms" : {
+        "all" : [ "INDOORSOUNDPOWERCOOLING", "OUTDOORSOUNDPOWERCOOLING", "DECIBELS", "NIVEAU SONORE MAXIMUM", "NOISE", "COOLINGCHARACTERISTICS-OUTDOORSOUNDPOWER", "DECIBELS_MAX", "NIVEAU SONORE", "COOLINGCHARACTERISTICS-INDOORSOUNDPOWER" ]
+      },
+      "userBetterIs" : "LOWER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "MAPPED",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-volume-medium",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "NOISE_CLASS",
+      "name" : {
+        "default" : "Noise class",
+        "fr" : "Classe sonore"
+      },
+      "numericMapping" : {
+        "A" : 4.0,
+        "B" : 3.0,
+        "C" : 2.0,
+        "D" : 1.0,
+        "E" : 0.0
+      },
+      "parser" : {
+        "deleteTokens" : [ "CLASSE" ],
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "synonyms" : {
+        "all" : [ "CLASSE SONORE", "NOISECLASS", "CLASSE DE BRUIT", "CLASSE DE PERCEPTION SONORE" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-thermometer-lines",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "CLIMATE_CLASS",
+      "name" : {
+        "default" : "Climate class",
+        "fr" : "Classe climatique"
+      },
+      "parser" : {
+        "flagValues" : {
+          "CLIMATECLASSN" : "N",
+          "CLIMATECLASSSN" : "SN",
+          "CLIMATECLASSST" : "ST",
+          "CLIMATECLASST" : "T"
+        },
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "tokenMatch" : [ "SN", "N", "ST", "T" ],
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "climateClass",
+          "name" : "Climate class",
+          "productGroup" : "refrigerators"
+        } ],
+        "icecat" : [ {
+          "featureId" : 2471,
+          "name" : "Climate class"
+        } ]
+      },
+      "synonyms" : {
+        "all" : [ "CLIMATECLASS", "CLIMATECLASSN", "CLIMATECLASSSN", "CLIMATE CLASS", "CLIMATECLASST", "CLASSE CLIMATIQUE", "CLIMATECLASSST" ],
+        "eprel" : [ "CLIMATECLASS" ]
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-wrench-outline",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "INSTALLATION_TYPE",
+      "mappings" : {
+        "AUTONOME" : "POSE LIBRE",
+        "BUILT_IN" : "ENCASTRABLE",
+        "ENCASTRABLE SOUS PLAN" : "ENCASTRABLE",
+        "ENCASTRABLE SOUS-PLAN" : "ENCASTRABLE",
+        "ENTIÈREMENT INTÉGRÉ" : "INTÉGRÉ",
+        "FREESTANDING/COMPACT" : "POSE LIBRE",
+        "FREE_STANDING" : "POSE LIBRE",
+        "INT?GR?" : "INTÉGRÉ",
+        "SOUS COMPTOIR" : "ENCASTRABLE",
+        "TOUT INTÉGRABLE" : "INTÉGRÉ"
+      },
+      "name" : {
+        "default" : "Installation type",
+        "fr" : "Type de pose"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "tokenMatch" : [ "POSE LIBRE", "ENCASTRABLE", "INTÉGRÉ", "SEMI-INTÉGRÉ", "PORTABLE" ],
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "synonyms" : {
+        "all" : [ "BUILT_IN", "BUILTIN", "TYPE", "TYPE DE POSE", "DESIGNTYPE" ]
+      },
+      "userBetterIs" : "GREATER"
+    } ],
+    "exclusions" : [ "CATEGORY_ID", "PRICE_NOREBATE", "ETAT", "ETAT_PRODUIT", "ADVERT_RAKUPON_AMOUNT", "PRODUCT_MODEL", "MERCHANT_PRODUCT_THIRD_CATEGORY", "MPN", "DELIVERY_TIME", "MERCHANT_CATEGORY", "DELIVERY_COST", "PRIX", "CODEBARRE", "WEB_OFFER", "PRODUCT_GTIN", "MERCHANT_DEEP_LINK", "PRICE_NEW", "SOLDES", "CRAWLER", "CUSTOM_5", "DATEEXPEDITION", "REVIEWS", "LANGUAGE", "CUSTOM_4", "MERCHANT_IMAGE_URL", "IDPRODUIT", "CUSTOM_3", "CUSTOM_2", "SOUSCATEGORIE", "CUSTOM_1", "STOCK_STATUS", "PRICE", "SAVING", "CUSTOM_9", "CUSTOM_8", "CUSTOM_7", "DATA_FEED_ID", "MERCHANT_NAME", "CUSTOM_6", "PRODUCT_PRICE_OLD", "EAN", "ALTERNATE_IMAGE", "BASE_PRICE", "PROPRIÉTAIRE", "RATING", "CONDITION", "STOCK_QUANTITY", "SAVINGS_PERCENT", "LIVRES ORIGINE", "AW_DEEP_LINK", "TOP100", "IS_FOR_SALE", "MERCHANT_PRODUCT_ID", "URLFICHEPRODUIT", "STOCK", "EAN GGSHOPPING", "PRICE_WITH_RAKUPON", "BRAND_ID", "ATTRIBUTS", "ADVERT_RAKUPON_NAME", "SEARCH KEYWORDS", "LINK", "REFURBISHED", "AW_PRODUCT_ID", "PRE_ORDER", "CURRENCY", "CLASSIFICATION DECITRE 2", "FRAISDEPORT", "CLASSIFICATION DECITRE 3", "MERCHANT_PRODUCT_SECOND_CATEGORY", "DISPONIBILITE", "DELIVERY_WEIGHT", "FEED_URL", "ADVERT_RAKUPON_CONDITION", "PARENT_PRODUCT_ID", "AW_IMAGE_URL", "CLASSIFICATION DECITRE 1", "IN_STOCK", "SIZE_STOCK_STATUS", "CNET INLINE CONTENT", "MERCHANT_PRODUCT_CATEGORY_PATH", "PROPRIETAIRE", "PRODUCT_TYPE", "SEARCH_PRICE", "ADVERT_RAKUPON_END", "ADVERT_RAKUPON_DISCOUNT", "AW_THUMB_URL", "AVERAGE_RATING", "MERCHANT_ID" ],
+    "featuredValues" : [ "OUI", "YES", "Y" ]
+  },
+  "icecatTaxonomyId" : -1,
+  "vertical" : "wine-cooler"
+}
