@@ -1,0 +1,81 @@
+# Search-intent subcategory for the refrigerator vertical.
+# Maintained: 2026-12-04 by Growth (GOU-3551).
+# Intent: choosing a static-cold refrigerator.
+# Evidence:
+#   - GSC: not measured on 2026-12-04 (Search Console connection down, Google
+#     token endpoint HTTP 400, report GOU-3552). Re-check queries "froid ventile
+#     ou statique", "no frost ou froid statique" 8 weeks after publication.
+#   - Google Autocomplete: not measured (no direct access); web search
+#     (2026-12-04) shows the question "froid ventile ou statique" answered by
+#     Electroguide, Ubaldi, Megdiffusion and others. No nudger.fr page answers it
+#     (no occurrence of "froid ventile" or "froid statique" in the blog).
+# Feasibility:
+#   - Matching products with at least one offer: 188 (Elasticsearch
+#     products-moustik, vertical refrigerator, offersCount >= 1,
+#     COOLING_SYSTEM.value "FROID STATIQUE", TOTAL_VOLUME >= 100 and
+#     ENERGY_CONSUMPTION_ANNUAL present, checked 2026-12-04).
+#   - The two extra filters keep out mini-fridges below 100 L and listings with a
+#     single scored criterion, which topped the ranking before (GOU-3059): the
+#     unfiltered "FROID STATIQUE" top 3 held a 40606 JUSKYS listing without
+#     volume nor consumption and a 34 L Smeg mini-fridge.
+# Rationale:
+#   - Answers the cooling-technology question with a deterministic attribute
+#     filter, so the practical sheet can link each answer to a matching listing.
+id: "refrigerator_static_cold"
+slug:
+  en: "static-cold-refrigerator"
+  fr: "refrigerateur-froid-statique"
+h1Title:
+  en: "Static-cold refrigerators"
+  fr: "Réfrigérateurs à froid statique"
+description:
+  en: |-
+    Compare **static-cold refrigerators**, simple and quiet, with energy use, noise and Impact Score data.
+  fr: |-
+    Comparez les **réfrigérateurs à froid statique**, simples et silencieux, avec la consommation, le bruit et l'Impact Score.
+metaTitle:
+  en: "Static-cold refrigerators: compare models | Nudger"
+  fr: "Réfrigérateurs à froid statique : comparer les modèles | Nudger"
+metaDescription:
+  en: "Compare static-cold refrigerators by energy use, noise, warranty and Impact Score before choosing."
+  fr: "Comparez les réfrigérateurs à froid statique selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir."
+metaOpenGraphTitle:
+  en: "Compare static-cold refrigerators"
+  fr: "Comparer les réfrigérateurs à froid statique"
+metaOpenGraphDescription:
+  en: "A focused selection of static-cold refrigerators with practical comparison data."
+  fr: "Une sélection ciblée de réfrigérateurs à froid statique avec les données utiles pour comparer."
+heroBlock:
+  mdiIcon: "mdi-fridge-outline"
+  title:
+    en: "Simple, defrost by hand"
+    fr: "Simple, à dégivrer à la main"
+  body:
+    en: |-
+      With no fan, cold air sinks by convection: the appliance is simple, but frost builds up and is removed by hand.
+    fr: |-
+      Sans ventilateur, l'air froid descend par convection : l'appareil est simple, mais le givre se forme et se retire à la main.
+readMore:
+  title:
+    en: "Static cooling: when to choose it?"
+    fr: "Froid statique : quand le choisir ?"
+  shortText:
+    en: |-
+      Once the cooling type is set, compare yearly energy use, noise and warranty. A frosted static model uses more energy: defrost it.
+    fr: |-
+      Une fois le type de froid choisi, comparez la consommation annuelle, le bruit et la garantie. Un statique givré consomme davantage : dégivrez-le.
+  longText:
+    en: |-
+      Nudger keeps this page on static-cold models of at least 100 litres with a known consumption. Each product stays comparable on Impact Score, offers and technical attributes.
+    fr: |-
+      Nudger garde cette page sur les modèles à froid statique d'au moins 100 litres dont la consommation est renseignée. Chaque produit reste comparable sur l'Impact Score, les offres et les caractéristiques techniques.
+activatedFilters:
+  - field: "attributes.indexed.COOLING_SYSTEM.value"
+    operator: "EQUALS"
+    value: "FROID STATIQUE"
+  - field: "attributes.indexed.TOTAL_VOLUME.numericValue"
+    operator: "GREATER_THAN_OR_EQUAL"
+    value: "100"
+  - field: "attributes.indexed.ENERGY_CONSUMPTION_ANNUAL.numericValue"
+    operator: "GREATER_THAN_OR_EQUAL"
+    value: "1"
