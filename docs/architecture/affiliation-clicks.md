@@ -131,9 +131,14 @@ Nuxt route forwards it to front-api as `X-Affiliation-Content: <path>`
 The article is kept in memory only, so it survives SPA navigations, not a page
 reload (GOU-3785). The body of a blog article is HTML (`v-html`): a click on one
 of its internal links is opened with the router instead of reloading the page,
-and its `/contrib/` links get their `from` once mounted. The state is written
-after hydration, so offer links rendered by the server get their `from` without
-a hydration mismatch.
+and its `/contrib/` links get their `from` once mounted. The state is written by
+a global route middleware (`app/middleware/affiliation-content.global.ts`) on the
+server and before each client navigation, ahead of the page render: on the
+article page itself, the server HTML and the hydration read the same value from
+the payload, so every offer link of the article (product widget included) has
+its `from`, whatever the moment an async child hydrates (GOU-3795). Elsewhere the
+middleware keeps the last article. Never a cookie nor web storage; product pages
+rendered by the server never carry `from` (fresh state per request).
 
 front-api (`AffiliationService.sanitiseContentPath`) keeps the value only when
 it follows the `X-Affiliation-Origin` rules above **and** starts with `/blog/`,
