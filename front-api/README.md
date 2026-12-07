@@ -360,7 +360,8 @@ placeholders is missing (never filled):
 Many smartphones carry a reference as model (`SAMSUNG SM-A175F/DSB`,
 `XIAOMI RN17PRO5G6256N`, `CROSSCALL SPX1.BO.NN000`). For the verticals listed
 in `front.commercial-name.enabled-verticals` (`CommercialNameProperties`, env
-`FRONT_COMMERCIAL_NAME_ENABLED_VERTICALS`, **empty by default**),
+`FRONT_COMMERCIAL_NAME_ENABLED_VERTICALS`, **`smartphones`** in `application.yml`
+since GOU-3793; empty when the property is unset),
 `ProductSeoMetaService.commercialLabel` replaces it by
 `Brand CommercialName Capacity` (`Samsung Galaxy A17 128 Go`) in
 `names.displayName`, `names.cardName`, `names.pageTitle` (H1) and the label of
@@ -401,8 +402,8 @@ doubt (the current name is kept):
 **Reference kept in the H1 (GOU-3792).** Samsung smartphones are searched by
 reference (`sm-a576b/ds`). For the brands listed, case-insensitive, in
 `front.commercial-name.reference-suffix-brands` (env
-`FRONT_COMMERCIAL_NAME_REFERENCE_SUFFIX_BRANDS`, **empty by default**, target
-value `samsung`), `names.pageTitle` (H1) and the label of `names.metaTitle` end
+`FRONT_COMMERCIAL_NAME_REFERENCE_SUFFIX_BRANDS`, **`samsung`** in
+`application.yml` since GOU-3793; empty when the property is unset), `names.pageTitle` (H1) and the label of `names.metaTitle` end
 with the reference: `Samsung Galaxy A57 128 Go SM-A576B/DS`
 (`ProductSeoMetaService.pageTitleLabel`). The reference is the cleaned model
 without the leading brand. Only a name from the offer consensus takes it (not
@@ -412,6 +413,11 @@ verticals; no reference when the model is empty or the label already holds it.
 form. The meta title keeps its 60-character limit: the reference makes the
 `- avis, prix et impact` suffix give way to `- avis et prix` or to no suffix
 (`Samsung Galaxy S26 Ultra 5G 512 Go SM-S948B/DS`, 46 characters).
+
+**Rollback**: empty both lists (`application.yml`, or
+`FRONT_COMMERCIAL_NAME_ENABLED_VERTICALS=` and
+`FRONT_COMMERCIAL_NAME_REFERENCE_SUFFIX_BRANDS=` in the environment); the
+previous names come back at the next restart, without reindexing.
 
 A regulatory Apple number (`A3094`, GOU-3003) is always replaced, whatever the
 switch: it is the first rule of `commercialLabel`. Colour and country variants

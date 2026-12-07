@@ -59,10 +59,10 @@ product `<title>` and meta description; the page renders them as-is.
   way to `Brand CommercialName Capacity` in the H1, card name and title: an
   Apple regulatory number (`A3094`, always), or a technical reference
   (`SM-A175F/DSB`) in the verticals of `front.commercial-name.enabled-verticals`
-  (GOU-3016, none by default; `4G`/`5G` kept when the offers agree, GOU-3024;
+  (GOU-3016, `smartphones` since GOU-3793; `4G`/`5G` kept when the offers agree, GOU-3024;
   see front-api `README.md`). For the brands of
-  `front.commercial-name.reference-suffix-brands` (none by default, `samsung`
-  targeted), the H1 and title end with the reference
+  `front.commercial-name.reference-suffix-brands` (`samsung` since
+  GOU-3793), the H1 and title end with the reference
   (`Samsung Galaxy A57 128 Go SM-A576B/DS`, GOU-3792); the card name stays short.
 
 ### Factual summary (GOU-2802)
