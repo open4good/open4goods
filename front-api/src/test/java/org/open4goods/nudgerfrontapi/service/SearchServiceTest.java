@@ -27,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
@@ -34,6 +35,8 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.MasterCanonicalConfig;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -356,6 +359,90 @@ class SearchServiceTest {
         assertThat(response.impact()).anyMatch(field -> field.mapping().equals("scores.ECOSCORE.value"));
         // Verify that the relativ.value mapping is ALSO present
         assertThat(response.impact()).anyMatch(field -> field.mapping().equals("scores.ECOSCORE.relativ.value"));
+    }
+
+    @Test
+    void impactAggregations_shouldAcceptTheV2MatrixCriteria_absentFromTheAvailableCriteria() {
+        // GIVEN a V2 vertical (washing machines, GOU-3803): ENERGY_EFFICIENCY_INDEX weighs in the V2 matrix but is not
+        // in availableImpactScoreCriterias, and the product page aggregates every key of the active matrix
+        VerticalConfig config = washingMachineConfig(ImpactScoreConfig.METHODOLOGY_V2);
+        when(verticalsConfigService.getConfigById("washing-machine")).thenReturn(config);
+
+        // WHEN
+        SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities("washing-machine",
+                DomainLanguage.fr, Collections.emptyList());
+        org.open4goods.nudgerfrontapi.dto.product.ProductFieldOptionsResponse response = searchService
+                .resolveVerticalFields(config, DomainLanguage.fr, Collections.emptyList());
+
+        // THEN its score is aggregatable, as a value and a relative value, and the V1 list stays published
+        assertThat(capabilities.allowedAggregations()).contains("scores.ENERGY_EFFICIENCY_INDEX.value",
+                "scores.ENERGY_EFFICIENCY_INDEX.relativ.value", "scores.WATER_CONSUMPTION.value",
+                "scores.WARRANTY.value");
+        // THEN the impact filter keeps the attribute title, not the raw key, and is published once
+        assertThat(response.impact()).filteredOn(field -> "scores.ENERGY_EFFICIENCY_INDEX.value".equals(field.mapping()))
+                .singleElement().satisfies(field -> assertThat(field.title()).isEqualTo("Indice d'efficacité énergétique"));
+        assertThat(response.impact()).filteredOn(field -> "scores.WATER_CONSUMPTION.value".equals(field.mapping()))
+                .hasSize(1);
+    }
+
+    @Test
+    void impactAggregations_shouldIgnoreTheInactiveV2Matrix_inV1() {
+        // GIVEN the same vertical still in V1: its v2 block is not the active matrix
+        VerticalConfig config = washingMachineConfig(ImpactScoreConfig.METHODOLOGY_V1);
+        when(verticalsConfigService.getConfigById("washing-machine")).thenReturn(config);
+
+        // WHEN
+        SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities("washing-machine",
+                DomainLanguage.fr, Collections.emptyList());
+
+        // THEN only the V1 criteria are aggregatable, as before
+        assertThat(capabilities.allowedAggregations()).contains("scores.WATER_CONSUMPTION.value",
+                "scores.WARRANTY.value", "scores.WARRANTY.relativ.value")
+                .doesNotContain("scores.ENERGY_EFFICIENCY_INDEX.value", "scores.ENERGY_EFFICIENCY_INDEX.relativ.value");
+    }
+
+    @Test
+    void impactAggregations_shouldFollowTheActiveMatrix_whenNoAvailableCriteriaAreListed() {
+        // GIVEN a V2 vertical without availableImpactScoreCriterias
+        VerticalConfig config = washingMachineConfig(ImpactScoreConfig.METHODOLOGY_V2);
+        config.setAvailableImpactScoreCriterias(List.of());
+        when(verticalsConfigService.getConfigById("washing-machine")).thenReturn(config);
+
+        // WHEN
+        SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities("washing-machine",
+                DomainLanguage.fr, Collections.emptyList());
+
+        // THEN the matrix keys are still aggregatable
+        assertThat(capabilities.allowedAggregations()).contains("scores.ENERGY_EFFICIENCY_INDEX.value",
+                "scores.WATER_CONSUMPTION.value");
+    }
+
+    private static VerticalConfig washingMachineConfig(int methodologyVersion) {
+        VerticalConfig config = new VerticalConfig();
+        config.setId("washing-machine");
+        config.setAvailableImpactScoreCriterias(List.of("WATER_CONSUMPTION", "WARRANTY"));
+
+        ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
+        impactScoreConfig.setMethodologyVersion(methodologyVersion);
+        impactScoreConfig.setCriteriasPonderation(Map.of("WATER_CONSUMPTION", 0.5, "WARRANTY", 0.5));
+        ImpactScoreV2Config v2 = new ImpactScoreV2Config();
+        java.util.LinkedHashMap<String, Double> v2Weights = new java.util.LinkedHashMap<>();
+        v2Weights.put(" ENERGY_EFFICIENCY_INDEX ", 0.25);
+        v2Weights.put("WATER_CONSUMPTION", 0.75);
+        v2.setCriteriasPonderation(v2Weights);
+        impactScoreConfig.setV2(v2);
+        config.setImpactScoreConfig(impactScoreConfig);
+
+        AttributesConfig attributesConfig = new AttributesConfig();
+        AttributeConfig energyEfficiency = new AttributeConfig();
+        energyEfficiency.setKey("ENERGY_EFFICIENCY_INDEX");
+        energyEfficiency.setFilteringType(AttributeType.NUMERIC);
+        Localisable<String, String> scoreTitle = new Localisable<>();
+        scoreTitle.put("fr", "Indice d'efficacité énergétique");
+        energyEfficiency.setScoreTitle(scoreTitle);
+        attributesConfig.setConfigs(List.of(energyEfficiency));
+        config.setAttributesConfig(attributesConfig);
+        return config;
     }
 
     @Test
