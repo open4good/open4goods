@@ -1,0 +1,135 @@
+package org.open4goods.api.services.reference;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.open4goods.api.services.reference.ModelFamilyRule.Extractor;
+
+/**
+ * Laptop brand rules of {@link ModelFamilyResolver}, one constant per brand, each usable alone. Patterns read
+ * normalised texts: upper case, letters and digits, single spaces.
+ *
+ * <p>A key keeps the most specific code written ({@code FA608UP}, not {@code FA608U}): P0-12 links a registry token to
+ * a product when one is a prefix of the other, so {@code FA608UMI} and {@code FA608UP} stay apart. Series keys are
+ * series, number and generation ({@code ELITEBOOK 840 G6}). Token shapes: plans 14 (section 11), 16 and 17 of
+ * {@code docs/datasources/integration}.
+ */
+public final class ModelFamilyRules {
+
+	private static final Set<String> NOT_ASUS_PREFIXES = Set.of("N", "U", "AX", "BE", "HX", "MX", "RX");
+
+	private static final Set<String> NOT_LENOVO_PLATFORMS = Set.of("AMD", "IPS");
+
+	private static final String DELL_CODE = "\\b[A-Z]{2}1[3-8]2[5-9][0-9]\\b";
+
+	/**
+	 * ASUS: letters, 3 or 4 digits not starting with 0, the processor letter and up to two letters more
+	 * ({@code X1605VA}, {@code G815JMR}, {@code UX3407} when the title stops there); {@code TUF} reads {@code FA}. The
+	 * first code of a text wins: configuration suffixes ({@code SH2056W}) follow it. Part numbers ({@code 90NB...}) are
+	 * removed first; processor, graphics and radio names ({@code N100}, {@code RX7600S}, {@code AX201}) are not codes.
+	 */
+	public static final ModelFamilyRule ASUS = new ModelFamilyRule("ASUS", List.of("ASUS", "ASUSTEK"),
+			markers("VIVOBOOK|ZENBOOK|EXPERTBOOK|PROART|ROG|TUF"),
+			Pattern.compile("\\b90N[A-Z][A-Z0-9]{4}(?: [A-Z0-9]{6})?\\b"),
+			List.of(extractor("\\b(TUF ?|[A-Z]{1,2})([1-9][0-9]{2,3})(?:([A-Z]{1,3})|\\b)", m -> {
+				String prefix = m.group(1).strip();
+				return NOT_ASUS_PREFIXES.contains(prefix) ? null
+						: ("TUF".equals(prefix) ? "FA" : prefix) + m.group(2) + Objects.toString(m.group(3), "");
+			})), null);
+
+	/**
+	 * HP business lines: series, number, generation ({@code ELITEBOOK 8 G1I}, {@code PROBOOK 4 G1IR}) or a number of 3
+	 * digits at least ({@code ELITEBOOK 8460P}). A bare {@code 840 G3} is an EliteBook. Consumer lines and all-in-ones
+	 * give no key. Regulatory model: {@code HSN-Q38C-4}.
+	 */
+	public static final ModelFamilyRule HP = new ModelFamilyRule("HP", List.of("HP", "HEWLETT PACKARD"),
+			markers("ELITEBOOK|PROBOOK|ZBOOK"), null,
+			List.of(extractor("\\b(ELITEBOOK|PROBOOK|ZBOOK)((?: (?:X360|FURY|FIREFLY|STUDIO|POWER|DRAGONFLY|FOLIO))?)"
+					+ " ([0-9]{1,4}[A-Z]?)(?: (G[0-9]{1,2}[A-Z]{0,2}))?\\b",
+					m -> m.group(4) == null && m.group(3).length() < 3 ? null
+							: join(m.group(1) + m.group(2), m.group(3), m.group(4))),
+					extractor("\\b(8[2-5][05]|10[34]0) (G[0-9]{1,2})\\b", m -> join("ELITEBOOK", m.group(1), m.group(2)))),
+			extractor("\\b(HSN|TPN) ([A-Z][0-9]{2,3}[A-Z]?)(?: ([0-9]{1,2}))?\\b",
+					m -> join(m.group(1), m.group(2), m.group(3)).replace(' ', '-')));
+
+	/**
+	 * Dell: model code of the 2025 range ({@code MC16250}), else series and number without the size nor the {@code E}
+	 * of old Latitudes, which merchants also add to later models ({@code LATITUDE 7310} for "Latitude E7310 2in1"). A
+	 * bare {@code E7440} is a Latitude. Regulatory model: {@code P192G}.
+	 */
+	public static final ModelFamilyRule DELL = new ModelFamilyRule("DELL", List.of("DELL"),
+			markers("LATITUDE|PRECISION|VOSTRO|INSPIRON|XPS|ALIENWARE", DELL_CODE), null,
+			List.of(extractor(DELL_CODE, MatchResult::group),
+					extractor("\\b(LATITUDE|PRECISION|VOSTRO|INSPIRON|XPS)(?: 1[0-8])? E?([0-9]{4})\\b",
+							m -> join(m.group(1), m.group(2))),
+					extractor("\\bE([4-7][0-9]{3})\\b", m -> join("LATITUDE", m.group(1)))),
+			extractor("\\bP([0-9]{2,3})([A-Z])(?:[0-9]{3})?\\b", m -> "P" + m.group(1) + m.group(2)));
+
+	/**
+	 * Lenovo: ThinkPad model and generation ({@code THINKPAD E14 GEN 3}; a bare {@code X230} is a ThinkPad), ThinkBook
+	 * and V series with generation and platform ({@code THINKBOOK 16 G8 IRL}, {@code V15 G4 IRU}), consumer series with
+	 * their platform code ({@code LOQ 15IRX10}).
+	 */
+	public static final ModelFamilyRule LENOVO = new ModelFamilyRule("LENOVO", List.of("LENOVO"),
+			markers("THINKPAD|THINKBOOK|IDEAPAD|LEGION|LOQ|YOGA"), null,
+			List.of(extractor("\\bTHINKPAD ([A-Z][0-9]{1,3}[A-Z]?)((?: (?:CARBON|YOGA|NANO|EXTREME|TITANIUM|FOLD))?)"
+					+ "(?: (?:GEN|G) ?([0-9]{1,2}))?\\b", m -> thinkPad(m.group(1) + m.group(2), m.group(3))),
+					extractor("\\b(THINKBOOK [0-9]{2}[A-Z]?(?: YOGA| PLUS| FLIP)?|V1[0-9]) (G[0-9]{1,2})(?: ([IA][A-Z]{2}))?\\b",
+							m -> join(m.group(1), m.group(2), m.group(3) == null || NOT_LENOVO_PLATFORMS.contains(m.group(3)) ? null : m.group(3))),
+					extractor("\\b(IDEAPAD|LEGION|YOGA|LOQ)((?: (?:SLIM|PRO|FLEX|GAMING|DUET|PLUS|[0-9]I?))*) ([0-9]{2}[A-Z]{2,4}[0-9]{1,2}H?)\\b",
+							m -> join(m.group(1) + m.group(2), m.group(3))),
+					extractor("\\b([TXLPE][0-9]{2,3}[A-Z]?)(?: (?:GEN|G) ?([0-9]{1,2}))?\\b", m -> thinkPad(m.group(1), m.group(2)))),
+			null);
+
+	/**
+	 * MSI: model, series and platform of the former naming ({@code P65 CREATOR 9SD}), or series, size and platform
+	 * ({@code CYBORG 15 B2R} for "Cyborg 15 B2RWFKG").
+	 */
+	public static final ModelFamilyRule MSI = new ModelFamilyRule("MSI", List.of("MSI", "MICRO STAR"),
+			markers("CYBORG|KATANA|PRESTIGE|STEALTH|RAIDER"), null,
+			List.of(extractor("\\b(?!W1[01]\\b)([A-Z]{1,2}[0-9]{2})((?: (?:CREATOR|STEALTH|RAIDER|LEOPARD|TITAN|THIN|PRESTIGE|SWORD|BRAVO|ALPHA))?)"
+					+ " ([0-9]{1,2}[A-Z]{2,3})\\b", m -> join(m.group(1) + m.group(2), m.group(3))),
+					extractor("\\b(CYBORG|KATANA|SWORD|PULSE|CROSSHAIR|VECTOR|RAIDER|STEALTH|TITAN|MODERN|PRESTIGE|SUMMIT|VENTURE|BRAVO|ALPHA)"
+							+ "(?: ([0-9]{2}))? ([A-Z][0-9]{1,2}[A-Z])", m -> join(m.group(1), m.group(2), m.group(3)))),
+			null);
+
+	/** Thomson: the Neo model ({@code N17R5} for "N17R5-16BK512"). */
+	public static final ModelFamilyRule THOMSON = new ModelFamilyRule("THOMSON", List.of("THOMSON"), null, null,
+			List.of(extractor("\\bN[0-9]{2}[A-Z][0-9]{1,2}\\b", MatchResult::group)), null);
+
+	/** Medion and its Erazer range: series, size and model ({@code BEAST 16 X1}). */
+	public static final ModelFamilyRule MEDION = new ModelFamilyRule("MEDION", List.of("MEDION", "ERAZER"),
+			markers("ERAZER|MEDION|AKOYA"), null,
+			List.of(extractor("\\b(BEAST|DEFENDER|CRAWLER|SCOUT|MAJOR|DEPUTY|HUNTER)(?: ([0-9]{2}))? ([A-Z][0-9]{1,2})\\b",
+					m -> join(m.group(1), m.group(2), m.group(3)))),
+			null);
+
+	/** All rules, in the order used to recognise the brand of a text. */
+	public static final List<ModelFamilyRule> ALL = List.of(ASUS, HP, DELL, LENOVO, MSI, THOMSON, MEDION);
+
+	private ModelFamilyRules() {
+	}
+
+	private static String thinkPad(String model, String generation) {
+		return join("THINKPAD", model, generation == null ? null : "GEN " + generation);
+	}
+
+	private static String join(String... parts) {
+		return Stream.of(parts).filter(part -> part != null && !part.isBlank()).collect(Collectors.joining(" "));
+	}
+
+	private static Pattern markers(String series, String... codes) {
+		return Pattern.compile(Stream.concat(Stream.of("\\b(?:" + series + ")\\b"), Stream.of(codes))
+				.collect(Collectors.joining("|")));
+	}
+
+	private static Extractor extractor(String regex, Function<MatchResult, String> key) {
+		return new Extractor(Pattern.compile(regex), key);
+	}
+}

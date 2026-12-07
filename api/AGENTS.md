@@ -292,6 +292,15 @@ voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `re
 la prod attend sa propre PR après le contrôle en bêta. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`
 (projection, retrait, puis réécriture par le batch de la verticale avec la chaîne standard complète, GOU-3419).
 
+### Clé de famille des portables (P0-12, GOU-3858)
+
+`ModelFamilyResolver` tire une clé de famille de la marque, du modèle et des titres d'une fiche, ou du modèle d'un
+registre (ENERGY STAR, EPEAT, TCO), avec la même normalisation des deux côtés. Une règle par marque dans
+`ModelFamilyRules` (ASUS `X1605VA`, `TUF` lu `FA` ; HP, Dell, Lenovo : série, numéro, génération ; MSI, Thomson,
+Medion) ; le modèle réglementaire (`HSN-Q38C-4`, `P192G`) reste à part. Apple, marque générique, textes vides : un
+`Outcome` explicite, jamais d'exception. Rien ne l'appelle encore en exécution (lots 3/4 et 4/4). Preuve :
+`ModelFamilyResolverTest` sur les 2 x 50 portables de GOU-3273 (`src/test/resources/model-family/`).
+
 ## Reprises de l'index produits par lots (backfill)
 
 GOU-2266. Le paquet `services/backfill` réécrit quelques champs de beaucoup de produits sans relire ni réécrire les
