@@ -8,8 +8,8 @@ Source : lot A de la phase 3 de la DA (GOU-3622) ; décisions de Goulven du 07/1
 
 - **38 rôles de couleur** en deux thèmes, clair et sombre A (gris-bleu pétrole, choix 2 A), nommés par rôle et pas par teinte. **201 couples mesurés** par script (WCAG 2.x, sur trois thèmes dont le sombre B écarté) : **0 sous le seuil** en clair comme en sombre.
 - **Effet sur l'existant** (top 10 de GOU-3579, remesuré le 04/12 en **v1.0.98**, 1440 px) : 357 textes sous le seuil sur 2 446. Avec les rôles de ce lot : **156** restent (−56 %). Avec en plus les teintes de note de la fiche v3 (lot C) : **17** restent (−95 %), tous rattachables à un rôle (voir § 3).
-- **Décisions de Goulven (07/12/2026)** : dégradé cyan sur l'accueil **et** le bandeau de catégorie (choix 1 A, § 4) ; bandeau blanc à filet sur toutes les autres pages (choix 9 A, [`bandeau-en-tete.md`](bandeau-en-tete.md)) ; sombre A gris-bleu pétrole (choix 2 A) ; nouveau logo sombre = forme actuelle avec le dégradé de marque #00DE9F → #00A1C2 (choix 3) ; sombre automatique gardé, livré complet (choix 4). Choix 2 à 4 : [`mode-sombre.md`](mode-sombre.md) § 2.
-- **Textes et puces sur le dégradé, mesurés à chaque arrêt** (§ 4.3) : 3 échecs dans la maquette du 04/12 (forme des puces en clair et en sombre, anneau de focus en clair), **0 avec la correction retenue** (contour de puce et anneau de focus en `text.on-gradient`).
+- **Décisions de Goulven (07/12/2026)** : dégradé cyan sur l'accueil **et** le bandeau de catégorie, sous-catégories comprises (choix 1 A, § 4) ; bandeau blanc à filet sur toutes les autres pages (choix 9 A, [`bandeau-en-tete.md`](bandeau-en-tete.md)) ; sombre A gris-bleu pétrole (choix 2 A) ; nouveau logo sombre = forme actuelle avec le dégradé de marque #00DE9F → #00A1C2 (choix 3) ; sombre automatique gardé, livré complet (choix 4). Choix 2 à 4 : [`mode-sombre.md`](mode-sombre.md) § 2.
+- **Textes et puces sur le dégradé, mesurés à chaque arrêt** (§ 4.3) : 3 échecs dans la maquette du 04/12 (forme des puces en clair et en sombre, anneau de focus en clair), **0 avec la correction retenue** (contour 1 px de puce, exigé, et anneau de focus en `text.on-gradient`).
 
 ## 1. Rôles
 
@@ -58,13 +58,13 @@ Les trois niveaux de texte sont **distincts** (aujourd'hui tous à #004A63). Auc
 
 ## 2. Règles
 
-1. **#00DE9F et #00A1C2 jamais en texte sur fond clair** (1,76:1 et 3,05:1 sur blanc ; 1,60:1 et 2,78:1 sur #F4F4F4). Le vert en texte passe par `text.accent` (#00785F) ; le cyan en texte par `text.link` (#006A86). En sombre, #00DE9F est permis en texte (7,3 à 10,6:1).
+1. **#00DE9F et #00A1C2 jamais en texte sur fond clair** (1,76:1 et 3,05:1 sur blanc ; 1,60:1 et 2,78:1 sur #F4F4F4). Le vert en texte passe par `text.accent` (#00785F) ; le cyan en texte par `text.link` (#006A86). En sombre, #00DE9F est permis en texte (7,9 à 10,6:1).
 2. **Une seule couleur d'action** : fond #00DE9F, texte #004A63, dans les deux thèmes (le bouton ne change pas de couleur en sombre : repère de marque).
 3. Le texte sur la couleur d'action est **foncé** (blanc sur #00DE9F : 1,76:1).
 4. **Liens soulignés** dans le texte courant : #006A86 et #004A63 sont proches, la couleur seule ne suffit pas (WCAG 1.4.1). Hors texte (menus, cartes), le contexte suffit.
 5. **États toujours avec un libellé et une icône**, jamais la couleur seule ; texte et icône de la même couleur, sur fond teinté.
 6. **Focus visible** partout : anneau `focus.ring` 2 px, décalé de 2 px (mesuré contre la surface, pas contre le bouton) ; sur le dégradé, l'anneau prend `text.on-gradient` (§ 4.2).
-7. **Dégradé à deux arrêts** #00DE9F → #00A1C2 seulement (sombre A : #00624C → #005670), **sur l'accueil et le bandeau de catégorie seulement** (§ 4.1) : le 3ᵉ arrêt actuel #0088D6 fait tomber le texte foncé à 3,92:1 et le blanc à 3,82:1. Tout ce qui est posé sur le dégradé (texte, lien, contour de puce, anneau de focus) prend `text.on-gradient` : #002B38 en clair (4,90:1 au point le plus sombre), #FFFFFF en sombre (7,36:1). Ni opacité, ni deuxième couleur de texte sur le dégradé.
+7. **Dégradé à deux arrêts** #00DE9F → #00A1C2 seulement (sombre A : #00624C → #005670), **sur l'accueil et le bandeau de catégorie (sous-catégories comprises) seulement** (§ 4.1) : le 3ᵉ arrêt actuel #0088D6 fait tomber le texte foncé à 3,92:1 et le blanc à 3,82:1. Tout ce qui est posé sur le dégradé (texte, lien, contour de puce, anneau de focus) prend `text.on-gradient` : #002B38 en clair (4,90:1 au point le plus sombre), #FFFFFF en sombre (7,36:1). Ni opacité, ni deuxième couleur de texte sur le dégradé.
 8. Couleurs vives (#5BDB3B, #FFCD90, #FF8479, #A6E242, #00D1CE) réservées aux **graphiques et décors**, jamais au texte.
 
 ## 3. Matrice de contraste et comparaison avec l'existant
@@ -106,12 +106,14 @@ Méthode simulée : #00DE9F sur fond clair → `text.accent` ; tout texte sur fo
 | Page | Haut de page |
 |---|---|
 | Accueil | dégradé |
-| Catégorie | bandeau de catégorie sur le dégradé (§ 4.2) |
-| Comparateur, recherche, pages ImpactScore, contenus (articles, guides, pages éditoriales) | bandeau blanc à filet (choix 9 A) |
+| Catégorie et sous-catégorie | bandeau de catégorie sur le dégradé (§ 4.2) ; les sous-catégories prennent le même bandeau (réponse de Goulven du 07/12/2026) |
+| Comparateur, recherche, pages ImpactScore (y compris la page ImpactScore d'une catégorie, `/{catégorie}/ecoscore`), contenus (articles, guides, pages éditoriales) | bandeau blanc à filet (choix 9 A) |
 | Toute autre page, hors fiche produit | bandeau blanc à filet (choix 9 A) |
-| Fiche produit v3 | inchangée (gel), sauf le bloc de note de l'en-tête, remplacé par la pastille ronde (choix 14, [`note-et-score.md`](note-et-score.md) § 2) |
+| Fiche produit v3 | inchangée (gel), sauf deux exceptions acceptées par Goulven : le bloc de note de l'en-tête, remplacé par la pastille ronde (choix 14), et le titre de la fiche en 700 au lieu de 800 (choix 6) ; voir [`note-et-score.md`](note-et-score.md) § 2 |
 
-Le bandeau de catégorie est aujourd'hui un seul composant, `CategoryHero`, que `frontend/app/components/pages/CategoryPage.vue` affiche pour une catégorie et pour ses sous-catégories.
+Le bandeau de catégorie est aujourd'hui un seul composant, `CategoryHero`. `frontend/app/components/pages/CategoryPage.vue` l'affiche pour une catégorie et pour ses sous-catégories : les deux prennent le dégradé (réponse de Goulven du 07/12/2026). `frontend/app/pages/[categorySlug]/ecoscore.vue` l'affiche aussi, pour la page ImpactScore d'une catégorie, qui garde le bandeau blanc à filet (pages ImpactScore, choix 9 A). Le dégradé se choisit donc par page (prop ou variante de `CategoryHero`), jamais dans le composant pour tous ses usages.
+
+Sur une sous-catégorie, le bandeau n'a pas de puces, comme aujourd'hui (`CategoryPage.vue` ne les passe pas) ; le fil d'Ariane ramène à la catégorie. La carte d'information d'une sous-catégorie (`heroBlock`, passée à `CategoryHero` en `right-info-card`) tombe en revanche sur le dégradé : elle n'est ni maquettée ni mesurée ici. Le lot Fondations (GOU-3854) la mesure avant de la livrer, avec la même règle que la puce (fond `surface.card` opaque, contour 1 px `text.on-gradient`).
 
 ### 4.2 Bandeau de catégorie sur le dégradé
 
@@ -121,8 +123,8 @@ Modèle commun de [`bandeau-en-tete.md`](bandeau-en-tete.md) (fil d'Ariane, titr
 |---|---|---|
 | Fond | `linear-gradient(120deg, #00DE9F, #00A1C2)` | `linear-gradient(120deg, #00624C, #005670)` |
 | Fil d'Ariane (liens soulignés, page courante), titre, ligne de méta, intro | `text.on-gradient` #002B38 | `text.on-gradient` #FFFFFF |
-| Puce de sous-catégorie | fond `surface.card` #FFFFFF, texte `text.primary` #004A63, contour 1 px `text.on-gradient` #002B38 | fond `surface.card` #16232A, texte `text.primary` #E9F0F2, contour 1 px `text.on-gradient` #FFFFFF |
-| Puce active (" Tous " ou la sous-catégorie courante) | fond `text.on-gradient` #002B38, texte `surface.card` #FFFFFF | fond `text.on-gradient` #FFFFFF, texte `surface.card` #16232A |
+| Puce de sous-catégorie | fond `surface.card` #FFFFFF, texte `text.primary` #004A63, contour 1 px `text.on-gradient` #002B38 (exigé) | fond `surface.card` #16232A, texte `text.primary` #E9F0F2, contour 1 px `text.on-gradient` #FFFFFF (exigé) |
+| Puce active (" Tous " sur une catégorie) | fond `text.on-gradient` #002B38, texte `surface.card` #FFFFFF | fond `text.on-gradient` #FFFFFF, texte `surface.card` #16232A |
 | Anneau de focus | 2 px `text.on-gradient`, décalé de 2 px | idem |
 
 L'accueil n'est pas maquetté ici : ses textes en `text.on-gradient` relèvent des mêmes mesures ; tout autre élément posé sur son dégradé (champ, bouton, image) se mesure de la même façon, arrêt par arrêt, dans le lot qui le dessine.
@@ -152,7 +154,7 @@ Bilan : 24 couples (élément × thème), 72 mesures aux arrêts. **3 échecs en
 
 **Corrections retenues** (mesurées dans le tableau) :
 
-1. **Puce** : contour 1 px `text.on-gradient` ; au plus faible 4,90:1 en clair (contre #00A1C2) et 7,36:1 en sombre (contre #00624C), au lieu de 1,66:1 et 1,96:1 sans contour. Fond opaque `surface.card` au lieu du blanc à 92 %, pour que le texte de la puce se mesure sur un fond fixe (9,72:1 en clair, 13,92:1 en sombre). WCAG 1.4.11 n'exige pas de contour à un bouton dont le libellé suffit à l'identifier ; GOU-3853 retient tout de même 3:1 pour la forme des puces, et le contour distingue la puce de la puce active.
+1. **Puce** : contour 1 px `text.on-gradient` ; au plus faible 4,90:1 en clair (contre #00A1C2) et 7,36:1 en sombre (contre #00624C), au lieu de 1,66:1 et 1,96:1 sans contour. Fond opaque `surface.card` au lieu du blanc à 92 %, pour que le texte de la puce se mesure sur un fond fixe (9,72:1 en clair, 13,92:1 en sombre). Le contour est **exigé** (Goulven, 07/12/2026), même si WCAG 1.4.11 exempte un bouton identifié par son libellé : la forme de chaque puce posée sur le dégradé tient 3:1 contre chaque arrêt, et le contour distingue la puce de la puce active.
 2. **Anneau de focus** : `text.on-gradient` au lieu de `focus.ring` sur le dégradé ; au plus faible 4,90:1 en clair au lieu de 2,02:1. En sombre, `focus.ring` (#67D2EC) passait déjà (4,21:1) ; `text.on-gradient` (7,36:1) garde une seule règle pour les deux thèmes.
 
 Écartée, mesure à l'appui : **déplacer l'arrêt** pour que la puce blanche sans contour passe 3:1. Le blanc pur n'atteint 3:1 que sur un fond de luminance relative 0,30 au plus ; #00DE9F est à 0,55 et #00A1C2 à 0,29 (3,05:1 avec le blanc pur, 2,79:1 avec le blanc à 92 %). Il faudrait assombrir l'arrêt de départ jusqu'à la luminance de #00A1C2, ce qui retire le vert de la marque du dégradé. Un voile sous les puces n'est pas proposé : le contour corrige sans toucher au dégradé.

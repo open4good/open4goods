@@ -16,7 +16,7 @@ Source : lot A de la phase 3 de la DA (GOU-3622) ; décisions de Goulven du 07/1
 | Surfaces page / carte / surélevée | #0F1A1F / #16232A / #1E2D35 |
 | Texte 1 / 2 / 3 | #E9F0F2 / #B4C4CA / #93A7AE |
 | Action, liens | #00DE9F texte #004A63 ; liens #67D2EC |
-| Dégradé (accueil, bandeau de catégorie) | #00624C → #005670, texte, contour de puce et anneau de focus #FFFFFF ([`couleurs.md`](couleurs.md) § 4) |
+| Dégradé (accueil, bandeau de catégorie et de sous-catégorie) | #00624C → #005670, texte, contour de puce et anneau de focus #FFFFFF ([`couleurs.md`](couleurs.md) § 4) |
 | Note | teintes de la fiche v3 en sombre : 7,18 à 8,64:1 ; pastille du composant de note ([`note-et-score.md`](note-et-score.md) § 5) : 5,50 à 10,64:1 sur les surfaces page, carte et surélevée |
 
 Pourquoi A : les couleurs de marque (bouton, accent, logo) ressortent sur un neutre ; les teintes de note vert / orange / rouge restent lues sans biais ; aspect plus " expert ".

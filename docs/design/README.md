@@ -19,7 +19,7 @@ Numérotation du document `fondations-v0` de GOU-3618.
 
 | N° | Choix | Décision | Page |
 |---|---|---|---|
-| 1 | Périmètre du dégradé cyan | A : accueil et bandeau de catégorie | [`couleurs.md`](couleurs.md) § 4 |
+| 1 | Périmètre du dégradé cyan | A : accueil et bandeau de catégorie (sous-catégories comprises) | [`couleurs.md`](couleurs.md) § 4 |
 | 2 | Teinte du mode sombre | A : gris-bleu pétrole | [`mode-sombre.md`](mode-sombre.md) § 2 |
 | 3 | Logo en sombre | nouveau fichier au dégradé de marque | [`mode-sombre.md`](mode-sombre.md) § 2 |
 | 4 | Sombre automatique | gardé, sombre livré complet | [`mode-sombre.md`](mode-sombre.md) § 2 |
@@ -27,12 +27,12 @@ Numérotation du document `fondations-v0` de GOU-3618.
 | 6 | Graisses | 3 (400, 600, 700) | [`typographie.md`](typographie.md) |
 | 7 | Échelle typographique | A : fluide (`clamp()`) | [`typographie.md`](typographie.md) |
 | 8 | Police de titre | Hanken Grotesk seule | [`typographie.md`](typographie.md) |
-| 9 | Bandeau des pages | A : blanc et filet, partout hors accueil, catégories et fiche | [`bandeau-en-tete.md`](bandeau-en-tete.md) |
+| 9 | Bandeau des pages | A : blanc et filet, partout hors accueil, catégories, sous-catégories et fiche | [`bandeau-en-tete.md`](bandeau-en-tete.md) |
 | 10 | Arrondis | A : doux (contrôle 8 px, carte 16 px) | [`echelles.md`](echelles.md) |
 | 11 | Ombres | A : cartes à plat avec filet | [`echelles.md`](echelles.md) |
 | 12 | Icônes | garder MDI | [`echelles.md`](echelles.md) |
 | 13 | Couleur de la note | B : rang dans la catégorie | [`note-et-score.md`](note-et-score.md) § 3 |
-| 14 | Forme de la note | pastille ronde, y compris l'en-tête de la fiche v3 (seule exception au gel) | [`note-et-score.md`](note-et-score.md) § 2 |
+| 14 | Forme de la note | pastille ronde, y compris l'en-tête de la fiche v3 (exception au gel, avec le titre de fiche en 700 du choix 6) | [`note-et-score.md`](note-et-score.md) § 2 |
 
 ## Sommaire
 

@@ -26,7 +26,8 @@ au moins une offre, 9 verticales.
   peut changer d'un batch à l'autre (écrit dans la méthodologie publique).
   Écarté, pour mémoire : A, seuils fixes sur /20.
 - **Choix 14, forme : pastille ronde**, qui remplace aussi le bloc de note de
-  l'en-tête de la fiche v3, seule exception au gel de la fiche (§ 2). Écarté,
+  l'en-tête de la fiche v3 (§ 2) : l'une des deux exceptions au gel de la fiche,
+  avec le titre en 700 (choix 6). Écarté,
   pour mémoire : B, jauge segmentée.
 - Classes énergie (couleurs UE inchangées) et badges (neutres) suivent une
   grammaire commune ; #00DE9F reste réservé aux actions.
@@ -95,13 +96,14 @@ une carte de 160 px.
 couleur, mais 50 à 100 px de plus, passe à la ligne dans une carte de 160 px,
 registre "gadget").
 
-### En-tête de la fiche v3 : seule exception au gel
+### En-tête de la fiche v3 : les deux exceptions au gel
 
 La pastille ronde, en taille "en-tête" (tableau ci-dessus), **remplace le bloc
-de note de l'en-tête de la fiche v3**. C'est la seule exception au gel de la
-fiche v3 (choix 14). Maquette : `04-en-tete-fiche.html`. Le titre de la fiche
-passe par ailleurs de 800 à 700, conséquence du choix 6 (trois graisses,
-[`typographie.md`](typographie.md) § 2).
+de note de l'en-tête de la fiche v3** (choix 14). Maquette : `04-en-tete-fiche.html`.
+Le titre de la fiche passe de 800 à 700 (choix 6, trois graisses,
+[`typographie.md`](typographie.md) § 2). Ce sont les deux seules exceptions au
+gel de la fiche v3, acceptées par Goulven le 07/12/2026 ; rien d'autre ne change
+sur la fiche.
 
 ## 3. Une seule règle de couleur : rang dans la catégorie (choix 13 B)
 
@@ -245,7 +247,7 @@ Numérotation du document `fondations-v0` de GOU-3618 (entre parenthèses, celle
 | N° | Choix | Décision | Écarté, pour mémoire |
 |---|---|---|---|
 | 13 (1) | Que dit la couleur de la note ? | **B : le rang dans la catégorie** (sens de l'ImpactScore). 10 % excellents et 10 % faibles dans chaque catégorie, la couleur suit le verdict V2 ; pastille neutre sous 100 produits notés ; cadre toujours écrit ; `positionLevel` exposé aussi en V1 ; couleur qui peut changer d'un batch à l'autre, écrit dans la méthodologie publique (§ 3). | A : seuil fixe sur /20 (15, 12, 8). |
-| 14 (2) | Quelle forme, et quelle place sur la fiche v3 ? | **A : pastille ronde**, qui remplace aussi le bloc de note de l'en-tête de la fiche v3, seule exception au gel (§ 2). | B : jauge de 4 segments. |
+| 14 (2) | Quelle forme, et quelle place sur la fiche v3 ? | **A : pastille ronde**, qui remplace aussi le bloc de note de l'en-tête de la fiche v3, exception au gel, avec le titre en 700 du choix 6 (§ 2). | B : jauge de 4 segments. |
 
 La grammaire de la section 4 (rond, flèche, pilule, bouton) ne dépend pas de
 ces choix.

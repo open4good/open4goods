@@ -6,7 +6,7 @@ Source : lot D de la phase 3 de la DA (GOU-3625) ; décisions de Goulven du 07/1
 
 ## Décision de Goulven (07/12/2026)
 
-**Choix 9 A (D1 du lot D) : fond blanc et filet**, sur toutes les pages hors accueil, catégories et fiche produit. Avec le choix 1 A, le bandeau de catégorie garde le dégradé cyan ([`couleurs.md`](couleurs.md) § 4) ; le produit en tête peut devenir le premier élément de la liste.
+**Choix 9 A (D1 du lot D) : fond blanc et filet**, sur toutes les pages hors accueil, catégories et sous-catégories, et fiche produit. Avec le choix 1 A, le bandeau de catégorie garde le dégradé cyan ([`couleurs.md`](couleurs.md) § 4) ; le produit en tête peut devenir le premier élément de la liste.
 
 Écartée, pour mémoire : B, aplat menthe `surface.band`, avec en catégorie sur ordinateur la carte du produit en tête du classement (première offre à 227 px au lieu de 522, mais une image produit revient dans le premier écran, candidate LCP). L'aplat menthe reste disponible pour les encarts.
 
@@ -15,12 +15,14 @@ Source : lot D de la phase 3 de la DA (GOU-3625) ; décisions de Goulven du 07/1
 | Page | Haut de page |
 |---|---|
 | Accueil | dégradé cyan |
-| Catégorie | **bandeau de catégorie sur le dégradé** : modèle commun ci-dessous, couleurs de [`couleurs.md`](couleurs.md) § 4.2 (texte `text.on-gradient`, puces à contour) |
-| Comparateur, recherche, pages ImpactScore, contenus (articles, guides, pages éditoriales) | **bandeau blanc à filet** (A) |
+| Catégorie et sous-catégorie | **bandeau de catégorie sur le dégradé** : modèle commun ci-dessous, couleurs de [`couleurs.md`](couleurs.md) § 4.2 (texte `text.on-gradient`, puces à contour 1 px `text.on-gradient`, exigé) |
+| Comparateur, recherche, pages ImpactScore (y compris la page ImpactScore d'une catégorie, `/{catégorie}/ecoscore`), contenus (articles, guides, pages éditoriales) | **bandeau blanc à filet** (A) |
 | Toute autre page, hors fiche produit | bandeau blanc à filet (A) |
-| Fiche produit v3 | inchangée (gel), sauf le bloc de note de l'en-tête (choix 14, [`note-et-score.md`](note-et-score.md) § 2) |
+| Fiche produit v3 | inchangée (gel), sauf deux exceptions acceptées par Goulven : le bloc de note de l'en-tête, remplacé par la pastille ronde (choix 14), et le titre de la fiche en 700 au lieu de 800 (choix 6) ; voir [`note-et-score.md`](note-et-score.md) § 2 |
 
-Le bandeau de catégorie est aujourd'hui un seul composant, `CategoryHero`, que `frontend/app/components/pages/CategoryPage.vue` affiche pour une catégorie et pour ses sous-catégories.
+Le bandeau de catégorie est aujourd'hui un seul composant, `CategoryHero`. `frontend/app/components/pages/CategoryPage.vue` l'affiche pour une catégorie et pour ses sous-catégories : les deux prennent le dégradé (réponse de Goulven du 07/12/2026). `frontend/app/pages/[categorySlug]/ecoscore.vue` l'affiche aussi, pour la page ImpactScore d'une catégorie, qui garde le bandeau blanc à filet (pages ImpactScore, choix 9 A). Le dégradé se choisit donc par page (prop ou variante de `CategoryHero`), jamais dans le composant pour tous ses usages.
+
+Sur une sous-catégorie, le bandeau n'a pas de puces, comme aujourd'hui (`CategoryPage.vue` ne les passe pas) ; le fil d'Ariane ramène à la catégorie. La carte d'information d'une sous-catégorie (`heroBlock`, passée à `CategoryHero` en `right-info-card`) tombe en revanche sur le dégradé : elle n'est ni maquettée ni mesurée ici. Le lot Fondations (GOU-3854) la mesure avant de la livrer, avec la même règle que la puce (fond `surface.card` opaque, contour 1 px `text.on-gradient`).
 
 ## Constat et modèle
 

@@ -170,9 +170,9 @@ distinctes** de `font-size` sur 539 déclarations (`0.95rem` 68 fois, `0.85rem` 
 `1.05rem` 30...), à ramener aux 7 niveaux ci-dessous.
 
 Réduction retenue à **3 graisses** (choix 6) : 400, 600, 700. La fiche produit v3 (référence) y perd
-son titre en 800, rendu en 700 : écart visible seulement côte à côte (spécimen) ; `fondations-v0`
-compte ce titre en 700 avec le bloc de note dans l'exception au gel de la fiche v3 (choix 14). Une
-règle de lint ([`lint.md`](lint.md)) refusera toute autre valeur. Écarté, pour mémoire : 4 graisses
+son titre en 800, rendu en 700 : écart visible seulement côte à côte (spécimen). C'est la deuxième
+exception au gel de la fiche v3, avec la pastille de note (choix 14), acceptée par Goulven le
+07/12/2026. Une règle de lint ([`lint.md`](lint.md)) refusera toute autre valeur. Écarté, pour mémoire : 4 graisses
 (garder 500 ou 800).
 
 ## 3. Échelle typographique (7 niveaux)
@@ -250,7 +250,7 @@ Numérotation du document `fondations-v0` de GOU-3618 (entre parenthèses, celle
 | N° | Choix | Décision | Écarté, pour mémoire |
 |---|---|---|---|
 | 5 (1) | Comment charger les vraies graisses ? | **A, police variable** : 27 Kio, une requête, toutes les graisses, LCP et CLS inchangés. | B, trois fichiers statiques (48 Kio en trois requêtes, CLS 0,027 sur l'article et 0,21 sur la sous-catégorie). |
-| 6 (2) | Combien de graisses ? | **3 : 400, 600, 700** ; le titre de fiche passe de 800 à 700. | 4 : garder 500 ou 800 (+0,5 Kio, une valeur de plus au lint). |
+| 6 (2) | Combien de graisses ? | **3 : 400, 600, 700** ; le titre de fiche passe de 800 à 700 (exception au gel de la fiche v3, acceptée). | 4 : garder 500 ou 800 (+0,5 Kio, une valeur de plus au lint). |
 | 7 (3) | Échelle : fluide ou à paliers ? | **A, fluide `clamp()`** : 7 niveaux, tailles continues, pas de media query. | B, paliers à 960 px. |
 | 8 (4) | Police de titre ? | **Hanken Grotesk seule** : aucun octet ni LCP en plus. | Source Serif 4 sur les titres éditoriaux ; Bricolage Grotesque. |
 
