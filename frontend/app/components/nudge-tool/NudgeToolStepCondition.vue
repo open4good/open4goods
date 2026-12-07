@@ -154,7 +154,6 @@ const toggleOption = (choice: ProductConditionChoice) => {
       font-weight: 700;
       font-size: 1.15rem;
       line-height: 1.35;
-      color: rgb(var(--v-theme-text-primary));
     }
 
     &__body {
