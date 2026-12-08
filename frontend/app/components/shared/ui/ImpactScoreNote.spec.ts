@@ -1,0 +1,186 @@
+import { describe, it, expect } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import ImpactScoreNote from './ImpactScoreNote.vue'
+import frFR from '~~/i18n/locales/fr-FR.json'
+import { vuetifyPalettes } from '~~/config/theme/palettes'
+
+const i18n = createI18n({
+  legacy: false,
+  locale: 'fr-FR',
+  messages: { 'fr-FR': frFR },
+})
+
+const mountNote = (props: Record<string, unknown>) =>
+  mount(ImpactScoreNote, { props, global: { plugins: [i18n] } })
+
+// Visible parts, in order, one space between them.
+const visibleText = (wrapper: ReturnType<typeof mountNote>) =>
+  Array.from((wrapper.element as HTMLElement).children)
+    .map(child => child.textContent?.trim())
+    .filter(Boolean)
+    .join(' ')
+
+describe('ImpactScoreNote', () => {
+  it.each([
+    ['excellent', 'Top 10 %'],
+    ['good', 'Moitié haute'],
+    ['fair', 'Moitié basse'],
+    ['poor', 'Bas du classement'],
+  ])('colours the %s level and writes its word', (level, word) => {
+    const wrapper = mountNote({ score: 16.3, level, category: 'lave-linge' })
+
+    expect(wrapper.classes()).toContain(`impact-score-note--${level}`)
+    expect(wrapper.attributes('data-level')).toBe(level)
+    expect(visibleText(wrapper)).toBe(`16,3 /20 ${word}`)
+    expect(wrapper.attributes('aria-label')).toBe(
+      `ImpactScore 16,3 sur 20. ${word} dans les lave-linge notés.`
+    )
+  })
+
+  it('writes the rank and the category in the accessible label and tooltip', () => {
+    const wrapper = mountNote({
+      score: 16.3,
+      level: 'excellent',
+      category: 'lave-linge',
+      betterThanPercent: 97,
+      size: 'list',
+    })
+
+    const label =
+      'ImpactScore 16,3 sur 20. Top 10 % : mieux que 97 % des lave-linge notés.'
+    expect(wrapper.attributes('role')).toBe('img')
+    expect(wrapper.attributes('aria-label')).toBe(label)
+    expect(wrapper.attributes('title')).toBe(label)
+  })
+
+  it('renders the neutral pastille, number alone, without a level', () => {
+    const wrapper = mountNote({ score: 12, size: 'header' })
+
+    expect(wrapper.classes()).toContain('impact-score-note--neutral')
+    expect(visibleText(wrapper)).toBe('12 /20')
+    expect(wrapper.attributes('aria-label')).toBe('ImpactScore 12 sur 20.')
+  })
+
+  it.each(['', '   '])(
+    'never shows a level without its category (category %j)',
+    category => {
+      const wrapper = mountNote({
+        score: 14.2,
+        level: 'excellent',
+        category,
+        betterThanPercent: 99,
+        size: 'header',
+      })
+
+      expect(wrapper.classes()).toContain('impact-score-note--neutral')
+      expect(visibleText(wrapper)).toBe('14,2 /20')
+      expect(wrapper.attributes('aria-label')).toBe('ImpactScore 14,2 sur 20.')
+    }
+  )
+
+  it('renders not rated with a dashed pastille and a dash, whatever the level', () => {
+    const wrapper = mountNote({
+      score: null,
+      level: 'poor',
+      category: 'lave-linge',
+    })
+
+    expect(wrapper.classes()).toContain('impact-score-note--unrated')
+    expect(wrapper.find('.impact-score-note__max').exists()).toBe(false)
+    expect(visibleText(wrapper)).toBe('– Non noté')
+    expect(wrapper.attributes('aria-label')).toBe('ImpactScore : non noté.')
+  })
+
+  it('keeps the list size to the pastille and the number', () => {
+    const wrapper = mountNote({
+      score: 5.8,
+      level: 'poor',
+      category: 'lave-linge',
+      size: 'list',
+    })
+
+    expect(wrapper.classes()).toContain('impact-score-note--list')
+    expect(visibleText(wrapper)).toBe('5,8 /20')
+    expect(wrapper.attributes('aria-label')).toContain('Bas du classement')
+  })
+
+  it('keeps the word line of the card size, empty when neutral', () => {
+    const wrapper = mountNote({ score: 10, size: 'card' })
+
+    expect(wrapper.classes()).toContain('impact-score-note--card')
+    expect(wrapper.find('.impact-score-note__word').text()).toBe('')
+    expect(wrapper.find('.impact-score-note__frame').exists()).toBe(false)
+  })
+
+  it('writes the category frame under the word in the header size', () => {
+    const wrapper = mountNote({
+      score: 13.2,
+      level: 'fair',
+      category: 'lave-linge',
+      size: 'header',
+    })
+
+    expect(wrapper.classes()).toContain('impact-score-note--header')
+    expect(wrapper.find('.impact-score-note__word').text()).toBe('Moitié basse')
+    expect(wrapper.find('.impact-score-note__frame').text()).toBe(
+      'dans les lave-linge notés'
+    )
+  })
+
+  it('keeps every visible part out of the accessibility tree', () => {
+    const wrapper = mountNote({
+      score: 16.3,
+      level: 'excellent',
+      category: 'lave-linge',
+      size: 'header',
+    })
+
+    const children = (wrapper.element as HTMLElement).children
+    expect(children.length).toBeGreaterThan(0)
+    for (const child of Array.from(children)) {
+      expect(child.getAttribute('aria-hidden')).toBe('true')
+    }
+  })
+})
+
+// note-et-score.md § 5: pastille 3:1 (graphic object), ink 4.5:1 (text), on the surfaces of the light theme
+// and dark theme A.
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map(i => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi! + 0.05) / (lo! + 0.05)
+}
+
+describe('ImpactScoreNote contrasts', () => {
+  const surfaces = ['surface-page', 'surface-card', 'surface-raised']
+  const dots = ['excellent', 'good', 'fair', 'poor', 'unrated']
+
+  it.each(['nudger-v1', 'dark-v1'] as const)(
+    '%s: pastilles at 3:1 and ink at 4.5:1 on every surface',
+    theme => {
+      const colors = vuetifyPalettes[theme] as Record<string, string>
+      for (const surface of surfaces) {
+        const bg = colors[surface]!
+        for (const dot of dots) {
+          expect(
+            contrast(colors[`score-dot-${dot}`]!, bg),
+            `${dot} on ${surface}`
+          ).toBeGreaterThanOrEqual(3)
+        }
+        for (const ink of ['text-primary', 'text-secondary']) {
+          expect(
+            contrast(colors[ink]!, bg),
+            `${ink} on ${surface}`
+          ).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+  )
+})

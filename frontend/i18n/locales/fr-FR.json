@@ -1087,6 +1087,20 @@
         "notRatedNotLower": "Ce produit n'est pas moins bien noté : il n'est pas noté. Il apparaît après les produits notés dans les listes triées par Impact Score."
       }
     },
+    "impactScoreNote": {
+      "levels": {
+        "excellent": "Top 10 %",
+        "good": "Moitié haute",
+        "fair": "Moitié basse",
+        "poor": "Bas du classement"
+      },
+      "frame": "dans les {category} notés",
+      "notRated": "Non noté",
+      "ariaRanked": "ImpactScore {score} sur 20. {level} : mieux que {percent} % des {category} notés.",
+      "ariaLevel": "ImpactScore {score} sur 20. {level} dans les {category} notés.",
+      "ariaNeutral": "ImpactScore {score} sur 20.",
+      "ariaNotRated": "ImpactScore : non noté."
+    },
     "pageLoadingOverlay": {
       "label": "Chargement du contenu"
     }
