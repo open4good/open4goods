@@ -374,11 +374,11 @@ const formatOptionLabel = (key?: string) => {
 
   &__count
     font-size: 0.75rem
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
     margin-inline-start: 0.5rem
 
   &__empty
     font-size: 0.875rem
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
     margin: 0.5rem 0
 </style>

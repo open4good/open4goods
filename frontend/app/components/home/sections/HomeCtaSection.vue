@@ -74,7 +74,7 @@ const handleProductSelect = (value: ProductSuggestionItem) => {
     <NudgerCard
       class="home-cta__content home-reveal-group"
       :class="{ 'is-ready': true, 'is-visible': isVisible }"
-      background="rgba(var(--v-theme-surface-default), 0.96)"
+      background="rgba(var(--v-theme-surface-page), 0.96)"
       padding="clamp(2rem, 5vw, 3rem)"
       base-radius="clamp(1.75rem, 4vw, 2.5rem)"
     >
@@ -164,7 +164,7 @@ const handleProductSelect = (value: ProductSuggestionItem) => {
 
 .home-hero__search-input
   border-radius: clamp(1.25rem, 3vw, 1.75rem)
-  background: rgba(var(--v-theme-surface-default), 0.7) !important
+  background: rgba(var(--v-theme-surface-page), 0.7) !important
   backdrop-filter: blur(12px)
   box-shadow: 0 14px 22px rgba(var(--v-theme-shadow-primary-600), 0.12)
   border: 1px solid rgba(255, 255, 255, 0.1)

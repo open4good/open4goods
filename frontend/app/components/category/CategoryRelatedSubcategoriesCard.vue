@@ -113,8 +113,8 @@ const items = computed(() => {
 
 <style scoped lang="sass">
 .category-related-subcategories
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.38)
-  background: rgba(var(--v-theme-surface-default), 0.82)
+  border: 1px solid rgba(var(--v-theme-border-subtle), 0.38)
+  background: rgba(var(--v-theme-surface-page), 0.82)
   box-shadow: 0 14px 30px -26px rgba(var(--v-theme-shadow-primary-600), 0.42)
   overflow: hidden
 
@@ -128,11 +128,11 @@ const items = computed(() => {
     font-size: 0.95rem
     font-weight: 700
     line-height: 1.3
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__subtitle
     opacity: 1
-    color: rgba(var(--v-theme-text-neutral-secondary), 0.88)
+    color: rgba(var(--v-theme-text-secondary), 0.88)
     font-size: 0.8rem
     line-height: 1.35
 
@@ -154,7 +154,7 @@ const items = computed(() => {
 
     :deep(.v-list-item-subtitle)
       font-size: 0.76rem
-      color: rgba(var(--v-theme-text-neutral-secondary), 0.82)
+      color: rgba(var(--v-theme-text-secondary), 0.82)
 
 @media (prefers-reduced-motion: reduce)
   .category-related-subcategories__list

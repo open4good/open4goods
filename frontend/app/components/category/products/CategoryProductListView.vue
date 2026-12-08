@@ -284,8 +284,8 @@ const sortedFieldDisplay = (
 
   &__item
     position: relative
-    background: rgb(var(--v-theme-surface-default))
-    border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.22)
+    background: rgb(var(--v-theme-surface-page))
+    border: 1px solid rgba(var(--v-theme-border-subtle), 0.22)
     border-radius: 8px
     margin-bottom: 0
     padding: 0.65rem 0.75rem
@@ -293,7 +293,7 @@ const sortedFieldDisplay = (
     transition: border-color 0.2s ease, box-shadow 0.2s ease
 
     &:hover
-      border-color: rgba(var(--v-theme-border-primary-strong), 0.45)
+      border-color: rgba(var(--v-theme-border-subtle), 0.45)
       box-shadow: 0 10px 24px -20px rgba(21, 46, 73, 0.22)
 
   &__overlay-link
@@ -337,7 +337,7 @@ const sortedFieldDisplay = (
     font-weight: 600
     font-size: 1rem
     line-height: 1.3
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
     flex: 1 1 auto
     min-width: 0
     display: -webkit-box
@@ -350,7 +350,7 @@ const sortedFieldDisplay = (
     gap: 1rem
     flex-wrap: wrap
     font-size: 0.82rem
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__prices-column
     display: flex
@@ -364,11 +364,11 @@ const sortedFieldDisplay = (
     align-items: center
     gap: 0.5rem
     font-size: 0.82rem
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__status-text
     font-weight: 400
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__offers
     display: inline-flex
@@ -391,7 +391,7 @@ const sortedFieldDisplay = (
   &__score-fallback
     font-size: 0.82rem
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__attributes
     display: flex
@@ -409,20 +409,20 @@ const sortedFieldDisplay = (
 
   &__attribute-label
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__attribute-separator
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
     font-weight: 600
 
   &__attribute-value
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__attribute--sorted
     .category-product-list__attribute-label,
     .category-product-list__attribute-value
       font-weight: 700
-      color: rgb(var(--v-theme-text-neutral-strong))
+      color: rgb(var(--v-theme-text-primary))
 
   &__sorted-attribute
     margin-top: 0.15rem
@@ -433,11 +433,11 @@ const sortedFieldDisplay = (
 
   &__sorted-attribute-label
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__sorted-attribute-value
     font-weight: 700
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__compare-button
     justify-self: end

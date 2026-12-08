@@ -17,5 +17,5 @@
 <style scoped lang="sass">
 .home-hero-fallback
   min-height: 100dvh
-  background: rgb(var(--v-theme-surface-default))
+  background: rgb(var(--v-theme-surface-page))
 </style>

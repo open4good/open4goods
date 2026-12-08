@@ -97,7 +97,7 @@ const isVisible = computed(() => Boolean(props.reveal))
 
 .home-section__subtitle
   // margin now handled by utility class: ma-0
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 
 .home-faq__panels
   border-radius: clamp(1.25rem, 3vw, 1.75rem)
@@ -107,7 +107,7 @@ const isVisible = computed(() => Boolean(props.reveal))
 
 .home-faq__panel-text
   //background: rgba(var(--v-theme-surface-primary-080), 0.4)
-  background: rgb(var(--v-theme-surface-default))
+  background: rgb(var(--v-theme-surface-page))
 
 .home-faq__text-content
   padding-block: 0.5rem

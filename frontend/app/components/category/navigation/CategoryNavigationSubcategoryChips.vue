@@ -10,7 +10,7 @@
       :to="chip.to"
       size="small"
       variant="outlined"
-      color="primary"
+      color="action-secondary"
       class="subcategory-chips__chip"
       @click.stop
     >
@@ -21,7 +21,7 @@
       v-if="overflowCount > 0 && !isExpanded"
       size="small"
       variant="outlined"
-      color="primary"
+      color="action-secondary"
       class="subcategory-chips__chip subcategory-chips__chip--toggle"
       @click.stop="isExpanded = true"
     >
@@ -31,7 +31,7 @@
       v-else-if="isExpanded && allChips.length > props.max"
       size="small"
       variant="outlined"
-      color="primary"
+      color="action-secondary"
       class="subcategory-chips__chip subcategory-chips__chip--toggle"
       @click.stop="isExpanded = false"
     >

@@ -571,12 +571,12 @@ const resolveAiSummaryStyle = () => {
 
 .home-hero-highlights__title
   // margin, font-weight now handled by utility classes: ma-0 font-weight-bold
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
   font-size: 1rem
 
 .home-hero-highlights__description
   // margin now handled by utility class: ma-0
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
   line-height: 1.5
   font-size: 0.95rem
   overflow-wrap: anywhere
@@ -590,7 +590,7 @@ const resolveAiSummaryStyle = () => {
 
 
 .home-hero-highlights__link
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
   font-weight: 600
   text-decoration: underline
   text-decoration-thickness: 0.08em
@@ -648,7 +648,7 @@ const resolveAiSummaryStyle = () => {
 
 .home-hero-highlights__ai-summary-description
   // margin now handled by utility class: ma-0
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
   font-size: 0.85rem
   line-height: 1.4
   overflow-wrap: anywhere
@@ -660,9 +660,9 @@ const resolveAiSummaryStyle = () => {
 
 .home-hero-highlights__ai-summary-secondary-info
   // d-inline-flex align-center px-3 py-1 rounded-pill now handled by utility classes
-  background: rgba(var(--v-theme-surface-default), 0.6)
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.3)
+  background: rgba(var(--v-theme-surface-page), 0.6)
+  border: 1px solid rgba(var(--v-theme-border-subtle), 0.3)
   font-size: 0.8rem
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
   backdrop-filter: blur(4px)
 </style>

@@ -72,8 +72,7 @@ const unlockImageTilt = () => {
                 :shadow="true"
                 :style="{
                   '--reveal-delay': `${index * 90}ms`,
-                  border:
-                    '1px solid rgba(var(--v-theme-border-primary-strong), 0.7)',
+                  border: '1px solid rgba(var(--v-theme-border-subtle), 0.7)',
                 }"
               >
                 <v-avatar
@@ -159,13 +158,13 @@ const unlockImageTilt = () => {
 
 .home-solution__description
   // margin now handled by utility class: ma-0
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
   font-size: 0.95rem
 
 .home-solution__label
   // margin, font-weight now handled by utility classes: ma-0 font-weight-bold
   font-size: clamp(1.05rem, 2.4vw, 1.25rem)
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .home-solution__image
   position: relative

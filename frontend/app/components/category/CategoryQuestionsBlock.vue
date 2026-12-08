@@ -63,6 +63,6 @@ const hubPath = computed(() => buildQuestionHubPath(props.verticalId))
 .category-questions__all
   display: inline-block
   margin-top: 16px
-  color: rgb(var(--v-theme-primary))
+  color: rgb(var(--v-theme-action-secondary))
   font-weight: 600
 </style>

@@ -4,7 +4,7 @@
       v-if="canScrollPrev"
       icon
       variant="text"
-      color="primary"
+      color="action-secondary"
       class="category-fast-filters__nav"
       data-testid="category-fast-filters-prev"
       :aria-label="t('category.fastFilters.navigation.previous')"
@@ -98,7 +98,7 @@
       v-if="canScrollNext"
       icon
       variant="text"
-      color="primary"
+      color="action-secondary"
       class="category-fast-filters__nav"
       data-testid="category-fast-filters-next"
       :aria-label="t('category.fastFilters.navigation.next')"
@@ -425,7 +425,7 @@ watch(groupedSubsets, () => {
   align-items: center
   gap: 0.75rem
   width: 100%
-  background: rgb(var(--v-theme-surface-glass))
+  background: rgb(var(--v-theme-surface-card))
   border-radius: 999px
   padding: 0.75rem 1rem
   box-shadow: 0 14px 34px -26px rgba(var(--v-theme-shadow-primary-600), 0.32)
@@ -436,7 +436,7 @@ watch(groupedSubsets, () => {
     align-items: center
     overflow-x: auto
     scrollbar-width: thin
-    scrollbar-color: rgba(var(--v-theme-border-primary-strong), 0.6) transparent
+    scrollbar-color: rgba(var(--v-theme-border-subtle), 0.6) transparent
     scroll-behavior: smooth
     padding: 0.25rem 0
 
@@ -447,7 +447,7 @@ watch(groupedSubsets, () => {
       background: transparent
 
     &::-webkit-scrollbar-thumb
-      background-color: rgba(var(--v-theme-border-primary-strong), 0.6)
+      background-color: rgba(var(--v-theme-border-subtle), 0.6)
       border-radius: 999px
 
   &__inner
@@ -490,7 +490,7 @@ watch(groupedSubsets, () => {
 
   &__nav
     flex: 0 0 auto
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__chip--white-text
     color: #ffffff !important

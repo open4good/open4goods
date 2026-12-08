@@ -88,13 +88,13 @@ const onToggle = (next: string[]) => {
   gap: 0.5rem
   padding: 1rem
   border-radius: 0.75rem
-  background: rgb(var(--v-theme-surface-default))
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.3)
+  background: rgb(var(--v-theme-surface-page))
+  border: 1px solid rgba(var(--v-theme-border-subtle), 0.3)
 
   &__label
     font-weight: 600
     font-size: 1rem
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__group
     width: 100%

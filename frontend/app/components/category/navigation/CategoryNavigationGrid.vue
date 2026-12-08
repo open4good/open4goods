@@ -128,7 +128,7 @@
                   <v-btn
                     v-if="category.vertical?.verticalHomeUrl"
                     :to="`/${category.vertical.verticalHomeUrl}`"
-                    color="primary"
+                    color="action-secondary"
                     variant="text"
                     append-icon="mdi-open-in-new"
                     :aria-label="
@@ -189,7 +189,7 @@ defineExpose({
 
 <style scoped>
 .category-navigation-grid {
-  background: rgb(var(--v-theme-surface-default));
+  background: rgb(var(--v-theme-surface-page));
 }
 
 .category-navigation-grid__header {
@@ -205,7 +205,7 @@ defineExpose({
   padding: 4rem 1rem;
   border-radius: 1.5rem;
   background: rgba(var(--v-theme-surface-primary-080), 0.6);
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.4);
+  border: 1px solid rgba(var(--v-theme-border-subtle), 0.4);
 }
 
 .category-navigation-grid__card-body {
@@ -214,8 +214,8 @@ defineExpose({
 }
 
 .category-navigation-grid__surface {
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.22);
-  background: rgb(var(--v-theme-surface-default));
+  border: 1px solid rgba(var(--v-theme-border-subtle), 0.22);
+  background: rgb(var(--v-theme-surface-page));
   border-radius: 18px;
   overflow: hidden;
   transition:
@@ -254,7 +254,7 @@ defineExpose({
   margin: 0;
   display: grid;
   gap: 0.35rem;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
   font-size: 0.9rem;
 }
 

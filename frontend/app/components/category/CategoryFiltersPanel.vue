@@ -108,7 +108,7 @@
             <v-btn
               variant="text"
               density="comfortable"
-              color="primary"
+              color="action-secondary"
               @click="toggleImpactExpansion"
             >
               {{
@@ -169,7 +169,7 @@
             <v-btn
               variant="text"
               density="comfortable"
-              color="primary"
+              color="action-secondary"
               @click="toggleTechnicalExpansion"
             >
               {{
@@ -413,8 +413,8 @@ const toggleTechnicalExpansion = () => {
   &__section
     padding: 1rem
     border-radius: 0.75rem
-    background: rgb(var(--v-theme-surface-default))
-    border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.3)
+    background: rgb(var(--v-theme-surface-page))
+    border: 1px solid rgba(var(--v-theme-border-subtle), 0.3)
     display: flex
     flex-direction: column
     gap: 1rem
@@ -436,7 +436,7 @@ const toggleTechnicalExpansion = () => {
     gap: 0.5rem
     font-weight: 600
     font-size: 1rem
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__title-icon
     color: rgba(var(--v-theme-primary), 0.85)

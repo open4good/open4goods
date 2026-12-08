@@ -177,7 +177,7 @@ const onPostNavigate = (id: string) => {
 .guide-sticky-sidebar
   position: relative
   display: block
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 
   &__inner
     position: sticky
@@ -195,7 +195,7 @@ const onPostNavigate = (id: string) => {
     gap: 0.75rem
     padding: 1rem
     border-radius: 20px
-    background: rgba(var(--v-theme-surface-glass), 0.9)
+    background: rgba(var(--v-theme-surface-card), 0.9)
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08)
     backdrop-filter: blur(10px)
 
@@ -203,7 +203,7 @@ const onPostNavigate = (id: string) => {
     margin: 0
     font-size: 0.95rem
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
 @media (max-width: 960px)
   .guide-sticky-sidebar
@@ -217,5 +217,5 @@ const onPostNavigate = (id: string) => {
       padding: 0.75rem
       border-radius: 16px
       box-shadow: none
-      background: rgba(var(--v-theme-surface-glass), 0.85)
+      background: rgba(var(--v-theme-surface-card), 0.85)
 </style>

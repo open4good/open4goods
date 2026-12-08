@@ -83,7 +83,7 @@ const handleContactRedirect = () => {
             hide-details="auto"
             clearable
             rows="3"
-            color="primary"
+            color="action-secondary"
           />
           <div class="home-contact-redirect__actions">
             <v-btn
@@ -117,7 +117,7 @@ const handleContactRedirect = () => {
 <style scoped lang="sass">
 .home-contact-redirect__card
   border: 1px solid rgb(var(--v-theme-surface-primary-080))
-  background: linear-gradient(135deg, rgba(var(--v-theme-surface-glass), 0.35) 0%, rgb(var(--v-theme-surface-default)) 100%)
+  background: linear-gradient(135deg, rgba(var(--v-theme-surface-card), 0.35) 0%, rgb(var(--v-theme-surface-page)) 100%)
 
 .home-contact-redirect__content
   display: flex
@@ -143,7 +143,7 @@ const handleContactRedirect = () => {
 
 .home-contact-redirect__helper
   margin: 0
-  color: rgba(var(--v-theme-text-neutral-strong), 0.72)
+  color: rgba(var(--v-theme-text-primary), 0.72)
   font-size: 0.85rem
   text-align: center
 </style>

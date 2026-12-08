@@ -114,7 +114,7 @@ const breadcrumbItems = computed<BreadcrumbRenderItem[]>(() => {
   justify-content: center;
   width: 100%;
   font-size: 0.875rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .category-navigation-breadcrumbs__list {
@@ -151,7 +151,7 @@ const breadcrumbItems = computed<BreadcrumbRenderItem[]>(() => {
 
 .category-navigation-breadcrumbs__link--interactive:hover,
 .category-navigation-breadcrumbs__link--interactive:focus-visible {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
   text-decoration: underline;
 }
 
@@ -166,7 +166,7 @@ const breadcrumbItems = computed<BreadcrumbRenderItem[]>(() => {
 .category-navigation-breadcrumbs__item:last-child
   .category-navigation-breadcrumbs__label {
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .category-navigation-breadcrumbs__divider {
