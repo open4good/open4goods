@@ -56,6 +56,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 class AttributeRealtimeAggregationServiceTest {
 
         /** Verticals and attributes as shipped in the {@code verticals} module. */
@@ -65,6 +68,7 @@ class AttributeRealtimeAggregationServiceTest {
         private VerticalConfig verticalConfig;
         private IcecatFeatureResolver icecatFeatureResolver;
         private BrandService brandService;
+        private SimpleMeterRegistry meterRegistry;
 
         @BeforeAll
         static void loadRealVerticals() {
@@ -79,7 +83,9 @@ class AttributeRealtimeAggregationServiceTest {
                 Mockito.when(brandService.resolve(Mockito.anyString(), Mockito.anyMap()))
                                 .thenAnswer(invocation -> new Brand(invocation.getArgument(0, String.class).toUpperCase()));
                 icecatFeatureResolver = Mockito.mock(IcecatFeatureResolver.class);
-                service = new AttributeRealtimeAggregationService(brandService, logger, icecatFeatureResolver);
+                meterRegistry = new SimpleMeterRegistry();
+                service = new AttributeRealtimeAggregationService(brandService, logger, icecatFeatureResolver,
+                                meterRegistry);
 
                 verticalConfig = new VerticalConfig();
                 verticalConfig.setRequiredAttributes(Set.of("required_attr"));
@@ -1490,7 +1496,10 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(product.getAttributes().getIndexed().get("INDEX").getValue()).isEqualTo("9");
 	}
 
-	/** ADR 0024: a source class the matrix does not list for the key neither votes nor gives a value. */
+	/**
+	 * ADR 0024: a source class the matrix does not list for the key neither votes nor gives a value. It is the
+	 * choice of the matrix, not a rejection: nothing is counted (GOU-3908).
+	 */
 	@Test
 	void onProductRejectsASourceClassTheMatrixDoesNotAdmit() throws Exception {
 		AttributeConfig config = indexAttribute(List.of("eprel"));
@@ -1510,8 +1519,8 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(elected.getValue()).isEqualTo("9");
 		assertThat(elected.getSource()).extracting(SourcedAttribute::getDataSourcename).containsExactly("icecat.biz");
 		assertThat(merchantsOnly.getAttributes().getIndexed()).doesNotContainKey("INDEX");
-		assertThat(service.rejectedValuesBySource()).containsEntry("shop-a.com", 2L).containsEntry("shop-b.com", 1L)
-				.doesNotContainKey("icecat.biz");
+		assertThat(service.rejectedValuesBySource()).isEmpty();
+		assertThat(meterRegistry.find(AttributeRealtimeAggregationService.REJECTED_METRIC).counters()).isEmpty();
 	}
 
 	/** ADR 0024: a numeric value outside the range of the matrix is rejected, the other sources still vote. */
@@ -1529,7 +1538,8 @@ class AttributeRealtimeAggregationServiceTest {
 		service.onProduct(product, verticalConfig);
 
 		assertThat(product.getAttributes().getIndexed().get("INDEX").getValue()).isEqualTo("2.1");
-		assertThat(service.rejectedValuesBySource()).containsOnlyKeys("shop-a.com", "shop-b.com");
+		assertThat(service.rejectedValuesBySource()).containsExactly(Map.entry("MERCHANT", 2L));
+		assertThat(rejected("MERCHANT", "INDEX", "range")).isEqualTo(2.0);
 	}
 
 	/** ADR 0024: a value outside the allowedValues of an ENUM is rejected; alone, the attribute stays absent. */
@@ -1547,6 +1557,8 @@ class AttributeRealtimeAggregationServiceTest {
 
 		assertThat(allowed.getAttributes().getIndexed().get("INDEX").getValue()).isEqualToIgnoringCase("OLED");
 		assertThat(outside.getAttributes().getIndexed()).doesNotContainKey("INDEX");
+		assertThat(rejected("MERCHANT", "INDEX", "allowedValues")).isEqualTo(2.0);
+		assertThat(meterRegistry.find(AttributeRealtimeAggregationService.REJECTED_METRIC).counters()).hasSize(1);
 	}
 
 	/** ADR 0024: the legacy matrices end with ANY and declare no admitted values: the aggregation is unchanged. */
@@ -1594,8 +1606,32 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(titleRulesNotListed.getAttributes().getIndexed()).doesNotContainKey("WEIGHT");
 		assertThat(outsideRange.getAttributes().getIndexed()).doesNotContainKey("WEIGHT");
 		assertThat(admitted.getAttributes().getIndexed().get("WEIGHT").getNumericValue()).isEqualTo(4.0);
-		assertThat(service.rejectedValuesBySource())
-				.containsExactly(Map.entry(AttributeRealtimeAggregationService.OFFER_NAMES_DATASOURCE, 2L));
+		assertThat(service.rejectedValuesBySource()).containsExactly(Map.entry("TITLE_RULES", 1L));
+		assertThat(rejected("TITLE_RULES", "WEIGHT", "range")).isEqualTo(1.0);
+	}
+
+	/**
+	 * GOU-3908: a governed matrix without TITLE_RULES does not even read the offer titles, so there is no rejection
+	 * to count or log for each product.
+	 */
+	@Test
+	void onProductDoesNotReadTheTitlesWhenTheMatrixDoesNotListTitleRules() throws Exception {
+		AttributeConfig weight = weight();
+		AttributeTitleExtractionConfig titleExtraction = new AttributeTitleExtractionConfig();
+		titleExtraction.setPatterns(List.of("(?<value>\\d+)\\s?kg"));
+		weight.setTitleExtraction(titleExtraction);
+		weight.setGovernance(governance(List.of(SourceClass.of(SourceKind.ICECAT), SourceClass.of(SourceKind.MERCHANT)),
+				new MatrixRange(0.5, 6.0), null));
+		verticalConfig.getAttributesConfig().setConfigs(List.of(weight));
+		AttributeRealtimeAggregationService spied = Mockito.spy(service);
+		Product product = productWithOfferNames("Aspirateur traîneau 15 kg");
+
+		spied.onProduct(product, verticalConfig);
+
+		Mockito.verify(spied, Mockito.never()).extractFromOfferNames(Mockito.any(), Mockito.any(), Mockito.any());
+		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("WEIGHT");
+		assertThat(spied.rejectedValuesBySource()).isEmpty();
+		assertThat(meterRegistry.find(AttributeRealtimeAggregationService.REJECTED_METRIC).counters()).isEmpty();
 	}
 
 	/** ADR 0024: a derived value (COMPUTED) outside the range of the matrix is rejected. */
@@ -1618,7 +1654,10 @@ class AttributeRealtimeAggregationServiceTest {
 
 		assertThat(outsideRange.getAttributes().getIndexed()).doesNotContainKey("WEIGHT");
 		assertThat(admitted.getAttributes().getIndexed().get("WEIGHT").getValue()).isEqualTo("4");
-		assertThat(service.rejectedValuesBySource()).containsExactly(Map.entry("CATEGORY", 1L));
+		assertThat(service.rejectedValuesBySource()).containsExactly(Map.entry("COMPUTED", 1L));
+		assertThat(rejected("COMPUTED", "WEIGHT", "range")).isEqualTo(1.0);
+		assertThat(meterRegistry.find(AttributeRealtimeAggregationService.REJECTED_METRIC)
+				.tag("sourceClass", "CATEGORY").counters()).isEmpty();
 	}
 
 	/**
@@ -1639,6 +1678,13 @@ class AttributeRealtimeAggregationServiceTest {
 
 		assertThat(product.getAttributes().getIndexed().get("INDEX").getValue()).isEqualTo("5");
 		assertThat(service.rejectedValuesBySource()).isEmpty();
+	}
+
+	/** @return the count of {@code nudger.attributes.rejected} for these tags, 0 when never incremented */
+	private double rejected(String sourceClass, String key, String reason) {
+		Counter counter = meterRegistry.find(AttributeRealtimeAggregationService.REJECTED_METRIC)
+				.tags("sourceClass", sourceClass, "key", key, "reason", reason).counter();
+		return counter == null ? 0 : counter.count();
 	}
 
 	private static AttributeConfig weight() {
