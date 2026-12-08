@@ -1137,6 +1137,10 @@
     },
     "errors": {
       "clientToast": "Something went wrong. Please try again or reload the page."
+    },
+    "navigation": {
+      "previous": "Previous",
+      "next": "Next"
     }
   },
   "components": {
