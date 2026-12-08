@@ -9,6 +9,8 @@ const APP_PORT = Number(process.env.CI_APP_PORT ?? 4108)
 const APP_URL = `http://127.0.0.1:${APP_PORT}`
 // Same build with the blog MDC chain on (GOU-3260), read by tests/ci/blog-mdc-render.spec.ts.
 const MDC_APP_PORT = Number(process.env.CI_APP_MDC_PORT ?? 4109)
+// Same build with the DA v1 themes on (GOU-3961), read by tests/ci/theme-color-scheme.spec.ts.
+const DESIGN_V1_APP_PORT = Number(process.env.CI_APP_DESIGN_V1_PORT ?? 4106)
 
 export default defineConfig({
   testDir: 'tests/ci',
@@ -58,6 +60,20 @@ export default defineConfig({
         NODE_ENV: 'production',
         NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
         NUXT_PUBLIC_BLOG_MDC_RENDERER: 'true',
+      },
+    },
+    {
+      command:
+        'mkdir -p test-results && node .output/server/index.mjs > test-results/ci-app-design-v1-server.log 2>&1',
+      url: `http://127.0.0.1:${DESIGN_V1_APP_PORT}/robots.txt`,
+      reuseExistingServer: false,
+      timeout: 60000,
+      env: {
+        HOST: '127.0.0.1',
+        PORT: String(DESIGN_V1_APP_PORT),
+        NODE_ENV: 'production',
+        NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
+        NUXT_PUBLIC_DESIGN_V1_ENABLED: 'true',
       },
     },
   ],

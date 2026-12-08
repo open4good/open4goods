@@ -55,7 +55,7 @@ couverte par la clé de cache ou par un contournement du cache :
 | Langue et textes | `app/plugins/i18n-hostname.ts` : locale choisie par `Host` / `X-Forwarded-Host`. Ni `Accept-Language`, ni cookie i18n | Clé de cache (l'hôte en fait partie) |
 | Mise en page mobile ou bureau de la page catégorie | `CategoryPage.vue`, `shared/utils/ssr-device.ts` : `CF-Device-Type` d'abord, puis le User-Agent | Clé de cache par type d'appareil |
 | État connecté : menu du compte, section admin et audit de la fiche, filtres admin, catégories désactivées visibles, assistant du blog, verticales désactivées du NudgeTool | cookie `access_token` lu par `app/plugins/auth-init.server.ts` | Contournement (cookie) et `private, no-store` |
-| Thème sombre | cookie `open4goods-preferred-theme` lu au SSR (`app/plugins/vuetify-theme.ts`). Sans cookie ou en `light`, le rendu est le même (clair) | Contournement si `=dark` |
+| Thème sombre | cookie `open4goods-preferred-theme` lu au SSR (`app/plugins/vuetify-theme.ts`). Sans cookie ou en `light`, le rendu est le même (clair). Sans cookie, un système sombre bascule la page après l'hydratation et écrit le cookie `dark` (GOU-3961) : ses pages suivantes contournent le cache | Contournement si `=dark` |
 | Filtres repliés de la page catégorie | cookie `category-page-filters-collapsed` lu au SSR, écrit par le client seulement (action de l'utilisateur). Sans cookie ou en `false`, rendu par défaut (dépliés) | Contournement si `=true` |
 | Pastille "enregistrement" du pied de page | cookie `hotjar_record` | Contournement |
 | Requête de recherche | paramètre `q` de `/search` | Clé de cache (chaîne de requête) |

@@ -72,7 +72,7 @@
 ### DA v1 roles and scales (GOU-3854)
 
 - `config/theme/palettes.ts` builds the palettes from `docs/design/outils/couleurs-roles.json` (single source, never copied): `nudger-v1` (light) and `dark-v1` (dark A) carry the 38 roles of `docs/design/couleurs.md`, dots turned into dashes (`surface.page` → `rgb(var(--v-theme-surface-page))`), and give the old keys below the value of their role. The current themes `light` and `dark` carry the same role keys with today's value: moving a component to a role changes nothing in production.
-- `runtimeConfig.public.designV1Enabled` (`NUXT_PUBLIC_DESIGN_V1_ENABLED=true`, beta only) makes `app/plugins/vuetify-theme.ts` render `nudger-v1` or `dark-v1` (the cookie still stores `light` or `dark`); off, the plugin drops the v1 themes so the HTML stays as before. Read the current theme through `themePreferenceFromVuetifyName`, not by comparing names to `light`.
+- `runtimeConfig.public.designV1Enabled` (`NUXT_PUBLIC_DESIGN_V1_ENABLED=true`, beta only) makes `app/plugins/vuetify-theme.ts` render `nudger-v1` or `dark-v1` (the cookie still stores `light` or `dark`); off, the plugin drops the v1 themes so the HTML stays as before. Automatic dark theme (GOU-3961): server and client start from the cookie only (light without it), so hydration matches the HTML. Once hydrated (`app:suspense:resolve`), a visitor without a cookie whose system preference differs gets the whole page switched and the cookie written (one year), marked `system` in `localStorage` (`open4goods-preferred-theme-source`) so that it keeps following the system; a cookie without that mark is the visitor's choice. Never change the Vuetify theme before hydration: Vue does not patch the class of `.v-application` on a mismatch. Read the current theme through `themePreferenceFromVuetifyName`, not by comparing names to `light`.
 - Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the v1 themes only, so read them with today's value as fallback: `var(--radius-card, 24px)`.
 
 ### Design token glossary
@@ -154,6 +154,12 @@ paragraph, ancestors included).
   requested is the preloaded variable Hanken Grotesk (`HankenGrotesk-var-400-700.woff2`, 28 KiB at
   most) and the H1 renders in a real 700. Fonts: one variable file (axis 400 to 700) plus its
   italic, not preloaded; weights are 400, 600 and 700 only (`docs/design/typographie.md`).
+- `tests/ci/theme-color-scheme.spec.ts` (GOU-3961) starts the same build a third time with
+  `NUXT_PUBLIC_DESIGN_V1_ENABLED=true` (port 4106, `CI_APP_DESIGN_V1_PORT`). With the flag off and
+  on, it fails when a dark system without cookie leaves the home page or `/televiseurs` (390 and
+  1440 px) with another theme class on `.v-application` or a `--v-theme-background` different from
+  `:root`, when the cookie is not stored, when a light system changes anything, or when a `light`
+  or `dark` cookie is not rendered as is.
 - `tests/ci/blog-mdc-render.spec.ts` (GOU-3373) starts the same build a second time with
   `NUXT_PUBLIC_BLOG_MDC_RENDERER=true` (port 4109, `CI_APP_MDC_PORT`). It fails when title, meta,
   canonical, alternates, JSON-LD or the H2/H3 anchors (body and served `toc`, GOU-3388) differ

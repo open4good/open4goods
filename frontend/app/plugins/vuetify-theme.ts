@@ -6,6 +6,7 @@ import type { Ref } from 'vue'
 
 import {
   DESIGN_V1_THEME_NAMES,
+  THEME_NAMES,
   THEME_PREFERENCE_KEY,
   resolveThemeName,
   resolveVuetifyThemeName,
@@ -64,16 +65,51 @@ const dropDesignV1Themes = (nuxtApp: NuxtApp) => {
   )
 }
 
-// Server: the cookie only (no colour scheme in the request). Client: the system preference when no cookie.
-export const resolveInitialTheme = (
+// The cookie was written by this plugin from the system preference, not chosen by the visitor: it
+// keeps following the system (GOU-3961).
+export const THEME_SOURCE_STORAGE_KEY = 'open4goods-preferred-theme-source'
+const SYSTEM_SOURCE = 'system'
+const COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
+
+/**
+ * Theme to switch to once the page is hydrated, or `null` to keep the rendered one. Without a valid
+ * cookie, or with a cookie written from the system preference, the system preference wins.
+ */
+export const resolveSystemTheme = (
   cookieValue: string | null | undefined,
-  prefersDark: boolean | undefined
-): ThemeName => {
-  if (!cookieValue && prefersDark !== undefined) {
-    return prefersDark ? 'dark' : 'light'
+  cookieFromSystem: boolean,
+  prefersDark: boolean
+): ThemeName | null => {
+  const hasChoice = (
+    THEME_NAMES as readonly (string | null | undefined)[]
+  ).includes(cookieValue)
+
+  if (hasChoice && !cookieFromSystem) {
+    return null
   }
 
-  return resolveThemeName(cookieValue)
+  const systemTheme: ThemeName = prefersDark ? 'dark' : 'light'
+  return systemTheme === resolveThemeName(cookieValue) ? null : systemTheme
+}
+
+const readThemeSource = () => {
+  try {
+    return window.localStorage.getItem(THEME_SOURCE_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+// The server only sees the cookie: writing it makes the next pages render in the system theme.
+const storeSystemTheme = (value: ThemeName) => {
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${THEME_PREFERENCE_KEY}=${value}; Path=/; Max-Age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax${secure}`
+
+  try {
+    window.localStorage.setItem(THEME_SOURCE_STORAGE_KEY, SYSTEM_SOURCE)
+  } catch {
+    // Storage blocked: the cookie stays, it is then read as the visitor's choice.
+  }
 }
 
 const themePlugin = defineNuxtPlugin({
@@ -88,11 +124,10 @@ const themePlugin = defineNuxtPlugin({
       watch: false,
     })
 
-    const isClient = typeof window !== 'undefined'
-    const themeName = resolveInitialTheme(
-      storedPreference.value,
-      !storedPreference.value && isClient ? usePreferredDark().value : undefined
-    )
+    // Server and client start from the cookie: the client hydrates the HTML the server rendered (or
+    // the edge cached, light for every visitor without a dark cookie). Switching before hydration left
+    // the class of `.v-application` in the rendered theme while the rest followed the new one (GOU-3961).
+    let themeName = resolveThemeName(storedPreference.value)
 
     const syncTheme = () => {
       if (!designV1Enabled) {
@@ -111,8 +146,21 @@ const themePlugin = defineNuxtPlugin({
     nuxtApp.hooks.hook('app:created', syncTheme)
     nuxtApp.hooks.hook('app:mounted', syncTheme)
 
-    if (!storedPreference.value && isClient) {
-      storedPreference.value = themeName
+    if (import.meta.client) {
+      const systemTheme = resolveSystemTheme(
+        storedPreference.value,
+        readThemeSource() === SYSTEM_SOURCE,
+        usePreferredDark().value
+      )
+
+      if (systemTheme) {
+        // Once hydrated, the whole page re-renders in the system theme, root class included.
+        nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {
+          themeName = systemTheme
+          syncTheme()
+          storeSystemTheme(systemTheme)
+        })
+      }
     }
 
     if (import.meta.server) {
