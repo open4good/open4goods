@@ -160,6 +160,62 @@ class ProductCommercialNameServiceTest {
             "Apple iPhone 15 Plus 128Go - Jaune",
             "Apple iPhone 15 Plus - 128 Go - Jaune");
 
+    /**
+     * iphone-16-mye73, GTIN 195949821967: offer names copied from the production index on 2026-12-08. One feed
+     * attaches iPhone 17, 17 Pro, 17 Pro Max and Air offers to this GTIN: no model has a majority (GOU-4032).
+     */
+    private static final List<String> IPHONE_16_MYE73 = List.of(
+            "Apple - iPhone 17 - 256 Go - Reconditionné - Premium - Brume",
+            "Apple - iPhone 17 - 256 Go - Reconditionné - Correct - Sauge",
+            "Apple - iPhone 17 - 256 Go - Reconditionné - Très bon état - Sauge",
+            "Apple - iPhone 17 - 256 Go - Reconditionné - Parfait état - Sauge",
+            "Apple - iPhone 17 - 256 Go - Reconditionné - Premium - Sauge",
+            "Apple - iPhone 17 - 256 Go - Reconditionné - Correct - Noir",
+            "Apple - iPhone 17 - 256 Go - Reconditionné - Très bon état - Noir",
+            "Apple - iPhone 17 - 256 Go - Reconditionné - Parfait état - Noir",
+            "Apple - iPhone 17 - 256 Go - Reconditionné - Premium - Noir",
+            "Apple - iPhone 17 - 512 Go - Reconditionné - Premium - Noir",
+            "Apple - iPhone 17 - 256 Go - Reconditionné - Correct - Brume",
+            "Apple - iPhone 17 - 256 Go - Reconditionné - Très bon état - Brume",
+            "Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Parfait état - Argent",
+            "Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Très bon état - Bleu intense",
+            "Apple - iPhone Air - 256 Go - Reconditionné - Premium - Blanc nuage",
+            "Apple - iPhone Air - 256 Go - Reconditionné - Parfait état - Blanc nuage",
+            "APPLE iPhone 16 Noir - 128Go",
+            "Apple iPhone 16 6,1\" 5G 128 Go Double SIM Noir",
+            "iPhone Apple iPhone 16 128Go Noir",
+            "Apple iPhone 16 128 Go Noir",
+            "iPhone 16 128 Go Noir",
+            "APPLE iPhone 16 128GB Black",
+            "Apple - Smartphone Iphone 16 5g 128go Noir",
+            "iPhone 16 128 Go - Noir - Débloqué",
+            "iPhone 16 - 128Go - État quasi-parfait",
+            "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Premium - Orange cosmique",
+            "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Parfait état - Orange cosmique",
+            "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Très bon état - Orange cosmique",
+            "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Correct - Argent",
+            "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Très bon état - Argent",
+            "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Très bon état - Bleu intense",
+            "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Correct - Bleu intense",
+            "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Parfait état - Bleu intense",
+            "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Premium - Argent",
+            "Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Premium - Argent",
+            "Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Parfait état - Orange cosmique",
+            "Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Premium - Bleu intense",
+            "Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Parfait état - Bleu intense",
+            "Apple - iPhone 17 Pro Max - 512 Go - Reconditionné - Correct - Bleu intense",
+            "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Parfait état - Argent",
+            "Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Très bon état - Orange cosmique",
+            "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Premium - Bleu intense",
+            "Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Premium - Orange cosmique",
+            "APPLE - MYE73ZD/A",
+            "iPhone 16 128Go Noir",
+            "Apple iPhone 16 15,5 cm (6.1\") Double SIM iOS 18 5G USB Type-C 128 Go Noir",
+            "APPLE iPhone 16 128GB Black (2024) - Reconditionné - Excellent état",
+            "APPLE iPhone 16 128GB Black (2024) - Reconditionné - Très bon état",
+            "APPLE iPhone 16 128GB Black (2024) - Reconditionné - Etat correct",
+            "APPLE iPhone 16 128GB Black - eSIM (2024) - Reconditionné - Excellent état");
+
     /** iphone-no-model, GTIN 2610100049090: offer names copied from the production index on 2026-11-29. */
     private static final List<String> IPHONE_NO_MODEL = List.of(
             "Apple iPhone 15 Plus 5G e-SIM 128 Go 6.7\" Jaune",
@@ -363,6 +419,16 @@ class ProductCommercialNameServiceTest {
                 .isEqualTo("Apple iPhone 15 Plus 128 Go");
         assertThat(label(product("APPLE", null, null, IPHONE_NO_MODEL, List.of())))
                 .isEqualTo("Apple iPhone 15 Plus");
+    }
+
+    @Test
+    void applePartNumberWinsOverOffersOfOtherModels() {
+        List<String> akaModels = List.of("TECHCARRE4", "MYE73QN/A");
+        Product iphone16 = product("APPLE", "MYE73ZD/A", 128.0, IPHONE_16_MYE73, akaModels);
+        assertThat(pageTitle(iphone16)).isEqualTo(label(iphone16)).isEqualTo("Apple iPhone 16 128 Go");
+        // Without its part number, the offer names alone do not agree on a model
+        assertThat(service.commercialName(product("APPLE", null, null, IPHONE_16_MYE73, List.of()), smartphones))
+                .isNull();
     }
 
     @Test

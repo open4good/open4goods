@@ -35,6 +35,7 @@ models:
   - eprelModel: A3287
     otherModels: [A3081, A3286, A3288]
     names: ["iPhone 16"]
+    mpnBases: [MYE73]
   - eprelModel: A3290
     otherModels: [A3082, A3289, A3291]
     names: ["iPhone 16 Plus"]
