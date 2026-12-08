@@ -41,6 +41,11 @@ describe('PageHeader', () => {
           meta: '3 produits comparés',
           background: 'image',
           backgroundImageAssetKey: 'searchBackground',
+          primaryCta: {
+            label: 'Comparer',
+            href: '/comparer',
+            ariaLabel: 'Comparer',
+          },
         },
         slots: { default: () => h('form', { class: 'search-form' }) },
       })
@@ -60,6 +65,8 @@ describe('PageHeader', () => {
       expect(banner.find('.page-banner__action .search-form').exists()).toBe(
         true
       )
+      // The default slot wins over the primaryCta fallback: one action only.
+      expect(banner.text()).not.toContain('Comparer')
       expect(wrapper.text()).not.toContain('Explorer le catalogue')
       expect(wrapper.find('img').exists()).toBe(false)
 

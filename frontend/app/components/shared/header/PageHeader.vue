@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { computed, useSlots, type CSSProperties, type MaybeRef } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  useSlots,
+  type CSSProperties,
+  type MaybeRef,
+} from 'vue'
 import HeroSurface from '~/components/shared/hero/HeroSurface.vue'
-import PageBanner from '~/components/shared/hero/PageBanner.vue'
 import ParallaxWidget from '~/components/shared/ui/ParallaxWidget.vue'
 import HeroEducationCard from '~/components/shared/ui/HeroEducationCard.vue'
 import TextContent from '~/components/domains/content/TextContent.vue'
@@ -11,6 +16,11 @@ import { useHeaderA11y } from './composables/useHeaderA11y'
 import { useHeaderLayout } from './composables/useHeaderLayout'
 import { useThemeAsset } from '~/composables/useThemedAsset'
 import type { ThemeAssetKey } from '~~/config/theme/assets'
+
+// Async: keeps the banner stylesheet out of the pages that never render it (flag off).
+const PageBanner = defineAsyncComponent(
+  () => import('~/components/shared/hero/PageBanner.vue')
+)
 
 /**
  * Unified Page Header Component
@@ -250,21 +260,21 @@ const handleIntersection = (
         </slot>
       </template>
       <template v-if="hasBannerAction" #action>
-        <slot name="actions">
-          <v-btn
-            v-if="primaryCta"
-            :href="primaryCta.href"
-            :aria-label="primaryCta.ariaLabel"
-            :target="primaryCta.target"
-            :rel="primaryCta.rel"
-            color="primary"
-            variant="flat"
-            @click="handlePrimaryCta"
-          >
-            {{ primaryCta.label }}
-          </v-btn>
-        </slot>
-        <slot />
+        <!-- One action only: actions slot, then default slot, then primaryCta. -->
+        <slot v-if="$slots.actions" name="actions" />
+        <slot v-else-if="$slots.default" />
+        <v-btn
+          v-else-if="primaryCta"
+          :href="primaryCta.href"
+          :aria-label="primaryCta.ariaLabel"
+          :target="primaryCta.target"
+          :rel="primaryCta.rel"
+          color="primary"
+          variant="flat"
+          @click="handlePrimaryCta"
+        >
+          {{ primaryCta.label }}
+        </v-btn>
       </template>
     </PageBanner>
     <v-container v-if="hasBannerMedia" class="page-header__v1-media">

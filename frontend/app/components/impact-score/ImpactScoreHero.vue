@@ -48,8 +48,12 @@
 </template>
 
 <script setup lang="ts">
-import PageBanner from '~/components/shared/hero/PageBanner.vue'
 import { useThemedAsset } from '~/composables/useThemedAsset'
+
+// Async: keeps the banner stylesheet out of the page when the flag is off.
+const PageBanner = defineAsyncComponent(
+  () => import('~/components/shared/hero/PageBanner.vue')
+)
 
 const { t } = useI18n()
 // DA v1: common white banner with a rule (docs/design/bandeau-en-tete.md, pages ImpactScore).
