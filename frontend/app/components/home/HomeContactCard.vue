@@ -122,22 +122,22 @@ const handleContactRedirect = () => {
 .home-contact-redirect__content
   display: flex
   flex-direction: column
-  gap: 1.25rem
-  padding: 1.5rem
+  gap: var(--space-16)
+  padding: var(--space-24)
 
 .home-contact-redirect__texts
   display: flex
   flex-direction: column
-  gap: 0.5rem
+  gap: var(--space-8)
 
 .home-contact-redirect__form
   display: flex
   flex-direction: column
-  gap: 0.75rem
+  gap: var(--space-12)
 
 .home-contact-redirect__actions
   display: flex
-  gap: 0.75rem
+  gap: var(--space-12)
   flex-wrap: wrap
   align-items: center
 

@@ -284,7 +284,7 @@ const resolveAiSummaryStyle = () => {
     }"
     role="list"
   >
-    <v-row align="stretch" class="mb-10" justify="center">
+    <v-row align="stretch" class="mb-8" justify="center">
       <v-col
         v-for="(item, index) in heroHighlightItems"
         :key="`hero-highlight-${index}`"
@@ -511,7 +511,9 @@ const resolveAiSummaryStyle = () => {
           <div class="d-flex justify-center gap-6 mb-8">
             <v-icon size="56" color="primary">mdi-robot</v-icon>
             <v-icon size="56" color="secondary">mdi-creation</v-icon>
-            <v-icon size="56" color="accent">mdi-star-four-points-outline</v-icon>
+            <v-icon size="56" color="accent"
+              >mdi-star-four-points-outline</v-icon
+            >
           </div>
           <p class="text-title-large font-weight-semibold mb-2">
             {{ t('home.hero.aiSummary.dialog.description') }}
@@ -582,7 +584,7 @@ const resolveAiSummaryStyle = () => {
   overflow-wrap: anywhere
 
 .home-hero-highlights__icon-main
-  transition: transform 0.3s ease
+  transition: transform var(--duration-long) var(--ease-standard)
   filter: drop-shadow(0 2px 4px rgba(var(--v-theme-shadow-primary-600), 0.1))
 
 .home-hero-highlights__card:hover .home-hero-highlights__icon-main
@@ -599,7 +601,7 @@ const resolveAiSummaryStyle = () => {
 .home-hero-highlights__icon
   display: inline-flex
   align-items: center
-  margin-inline: 0.15rem
+  margin-inline: var(--space-4)
   vertical-align: text-bottom
 
   img
@@ -609,7 +611,7 @@ const resolveAiSummaryStyle = () => {
     vertical-align: middle
 
 .home-hero-highlights__ai-summary
-  margin-top: 1.25rem
+  margin-top: var(--space-16)
 
 .home-hero-highlights--section
   margin-top: clamp(1rem, 3vw, 1.5rem)
@@ -634,8 +636,8 @@ const resolveAiSummaryStyle = () => {
   /* Styles are now handled by RoundedCornerCard props */
 
 .home-hero-highlights__ai-summary-content
-  padding: 0.9rem 1.1rem
-  row-gap: 0.35rem
+  padding: var(--space-16)
+  row-gap: var(--space-4)
 
 // .home-hero-highlights__ai-summary-icon styles now handled by utility classes: d-flex justify-center
 

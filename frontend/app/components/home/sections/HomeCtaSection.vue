@@ -155,7 +155,7 @@ const handleProductSelect = (value: ProductSuggestionItem) => {
   display: flex
   flex-direction: column
   gap: clamp(0.875rem, 2vw, 1.25rem)
-  box-shadow: 0 24px 36px rgba(var(--v-theme-shadow-primary-600), 0.15)
+  box-shadow: var(--shadow-1, 0 24px 36px rgba(var(--v-theme-shadow-primary-600), 0.15))
 
 .home-hero__search
   // d-flex flex-column ga-2 w-100 now handled by utility classes
@@ -163,10 +163,10 @@ const handleProductSelect = (value: ProductSuggestionItem) => {
   width: 100%
 
 .home-hero__search-input
-  border-radius: clamp(1.25rem, 3vw, 1.75rem)
+  border-radius: var(--radius-control, clamp(1.25rem, 3vw, 1.75rem))
   background: rgba(var(--v-theme-surface-page), 0.7) !important
   backdrop-filter: blur(12px)
-  box-shadow: 0 14px 22px rgba(var(--v-theme-shadow-primary-600), 0.12)
+  box-shadow: var(--shadow-1, 0 14px 22px rgba(var(--v-theme-shadow-primary-600), 0.12))
   border: 1px solid rgba(255, 255, 255, 0.1)
 
 .home-hero__search-submit
