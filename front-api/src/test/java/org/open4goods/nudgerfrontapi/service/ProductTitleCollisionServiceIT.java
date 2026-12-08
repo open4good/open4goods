@@ -40,7 +40,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * ({@link ProductTitleCollisionService#SOURCE_FIELDS}) carry everything the page title label needs (GTIN, brand,
  * model, offer names, capacity, colour), against a real Elasticsearch with the production {@code product-mappings.json}.
  * Three colour variants of an iPhone named by its offers share their label; another capacity and another vertical do
- * not. Run by failsafe (profile {@code it}): {@code mvn -Pit verify -pl front-api -Dit.test=ProductTitleCollisionServiceIT
+ * not. Two Galaxy A17 named by their offers (commercial name), one with {@code "akaModels": [null]} as in production, share their
+ * label too (GOU-4054). Run by failsafe (profile {@code it}): {@code mvn -Pit verify -pl front-api -Dit.test=ProductTitleCollisionServiceIT
  * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @Testcontainers
@@ -51,6 +52,8 @@ class ProductTitleCollisionServiceIT {
     private static final long GREEN = 3_000_000_004_003L;
     private static final long LARGER = 3_000_000_004_004L;
     private static final long OTHER_VERTICAL = 3_000_000_004_005L;
+    private static final long GALAXY_BLACK = 3_000_000_004_006L;
+    private static final long GALAXY_BLUE = 3_000_000_004_007L;
 
     @Container
     static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
@@ -75,10 +78,15 @@ class ProductTitleCollisionServiceIT {
         operations = new ElasticsearchTemplate(client, converter);
         operations.indexOps(Product.class).createWithMapping();
 
+        // "akaModels": [null], as 88 of 500 smartphones of the production index (GOU-4054)
+        Product blueGalaxy = galaxyA17(GALAXY_BLUE, "BLEU");
+        blueGalaxy.getAkaModels().add(null);
         operations.save(List.of(
                 iPhone(BLACK, "smartphones", "NOIR", 128.0),
                 iPhone(BLUE, "smartphones", "BLEU", 128.0),
                 iPhone(GREEN, "smartphones", "VERT", 128.0),
+                galaxyA17(GALAXY_BLACK, "NOIR"),
+                blueGalaxy,
                 iPhone(LARGER, "smartphones", "NOIR", 256.0),
                 iPhone(OTHER_VERTICAL, "tablets", "NOIR", 128.0)),
                 ProductRepository.CURRENT_INDEX);
@@ -94,13 +102,15 @@ class ProductTitleCollisionServiceIT {
         when(verticals.getConfigById("smartphones")).thenReturn(smartphones);
         TitleColorSuffixProperties properties = new TitleColorSuffixProperties();
         properties.getEnabledVerticals().add("smartphones");
+        CommercialNameProperties commercialNames = new CommercialNameProperties();
+        commercialNames.getEnabledVerticals().add("smartphones");
         ProductSeoMetaService[] seoMeta = new ProductSeoMetaService[1];
         ObjectProvider<ProductSeoMetaService> provider = mock(ObjectProvider.class);
         when(provider.getObject()).thenAnswer(invocation -> seoMeta[0]);
         ProductTitleCollisionService collisions = new ProductTitleCollisionService(properties,
                 new ProductRepository(operations), verticals, provider);
         seoMeta[0] = new ProductSeoMetaService(new OfferFreshnessService(new OfferFreshnessProperties()),
-                new ProductCommercialNameService(new CommercialNameProperties()), collisions);
+                new ProductCommercialNameService(commercialNames), collisions);
 
         collisions.refresh();
 
@@ -110,6 +120,25 @@ class ProductTitleCollisionServiceIT {
         assertThat(collisions.isSharedTitle(iPhone(LARGER, "smartphones", "NOIR", 256.0), smartphones)).isFalse();
         assertThat(seoMeta[0].pageTitleLabel(black, null, smartphones, DomainLanguage.fr))
                 .isEqualTo("Apple iPhone 15 128 Go Noir");
+        Product blueGalaxy = galaxyA17(GALAXY_BLUE, "BLEU");
+        assertThat(collisions.isSharedTitle(galaxyA17(GALAXY_BLACK, "NOIR"), smartphones)).isTrue();
+        assertThat(collisions.isSharedTitle(blueGalaxy, smartphones)).isTrue();
+        assertThat(seoMeta[0].pageTitleLabel(blueGalaxy, null, smartphones, DomainLanguage.fr))
+                .startsWith("Samsung Galaxy A17").endsWith("Bleu");
+    }
+
+    /** Samsung Galaxy A17 named by its technical reference and its offers. */
+    private static Product galaxyA17(long gtin, String colour) {
+        Product product = new Product(gtin);
+        product.setVertical("smartphones");
+        product.setExcluded(false);
+        product.setOfferNames(Set.of("Samsung Galaxy A17 4 Go 128 Go " + colour, "Smartphone Samsung Galaxy A17 128 Go",
+                "Galaxy A17 4G 128 Go"));
+        product.getAttributes().getReferentielAttributes().put(ReferentielKey.GTIN, String.valueOf(gtin));
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "SAMSUNG");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "SM-A175F/DSB");
+        product.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", colour));
+        return product;
     }
 
     /** iPhone 15 with a regulatory model ({@code A3090}), named by its offers. */

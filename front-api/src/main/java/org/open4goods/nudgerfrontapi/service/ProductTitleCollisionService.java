@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -36,7 +37,8 @@ import org.springframework.util.StringUtils;
  * <p>
  * Computed one minute after startup, then every {@code front.title-color-suffix.refresh-interval}. Until a vertical is
  * computed, or when its first computation fails, no product of it is reported: titles stay unchanged and the page
- * never fails. A later failure keeps the previous result of the vertical.
+ * never fails. A later failure keeps the previous result of the vertical. A product whose label fails is left out of
+ * the comparison and counted in one warning per vertical.
  * </p>
  */
 @Service
@@ -103,8 +105,7 @@ public class ProductTitleCollisionService {
             try {
                 next.put(vertical, scan(vertical));
             } catch (RuntimeException e) {
-                LOGGER.warn("Shared page titles of vertical {} not computed, previous result kept: {}", vertical,
-                        e.getMessage());
+                LOGGER.warn("Shared page titles of vertical {} not computed, previous result kept", vertical, e);
                 if (previous.containsKey(vertical)) {
                     next.put(vertical, previous.get(vertical));
                 }
@@ -125,15 +126,29 @@ public class ProductTitleCollisionService {
         ProductSeoMetaService labels = seoMetaService.getObject();
         long start = System.nanoTime();
         AtomicInteger read = new AtomicInteger();
+        AtomicInteger failed = new AtomicInteger();
+        AtomicReference<RuntimeException> firstFailure = new AtomicReference<>();
         Map<String, List<Long>> gtinsByLabel = new HashMap<>();
         try (Stream<Product> products = repository.exportAllInVerticals(List.of(vertical), SOURCE_FIELDS, PAGE_SIZE)) {
             products.forEach(product -> {
                 read.incrementAndGet();
-                String key = normalise(labels.titleLabel(product, vConfig));
+                String key;
+                try {
+                    key = normalise(labels.titleLabel(product, vConfig));
+                } catch (RuntimeException e) {
+                    // A product whose label fails is left out; the others of the vertical are still compared
+                    failed.incrementAndGet();
+                    firstFailure.compareAndSet(null, e);
+                    return;
+                }
                 if (key != null && product.getId() != null) {
                     gtinsByLabel.computeIfAbsent(key, k -> new ArrayList<>(2)).add(product.getId());
                 }
             });
+        }
+        if (failed.get() > 0) {
+            LOGGER.warn("Shared page titles of vertical {}: label of {} products not computed, left out; first error:",
+                    vertical, failed.get(), firstFailure.get());
         }
         Set<Long> shared = gtinsByLabel.values().stream()
                 .filter(gtins -> gtins.size() >= 2)
