@@ -107,7 +107,7 @@ const viewportColumns = computed(() => {
       opacity: 0.6
 
 .category-product-card-col
-  animation: card-entrance var(--duration-long) var(--ease-enter) both
+  animation: card-entrance 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both
 
 @container (min-width: 504px)
   .category-product-card-grid--layout-container > .category-product-card-col

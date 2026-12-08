@@ -148,7 +148,7 @@ const backgroundAsset = useThemeAsset('categoriesBackground')
 .category-navigation-hero__header
   display: flex
   flex-direction: column
-  gap: var(--space-16)
+  gap: 0.9rem
 
 .category-navigation-hero__title
   margin: 0
@@ -171,13 +171,13 @@ const backgroundAsset = useThemeAsset('categoriesBackground')
   background: rgba(var(--v-theme-surface-glass), 0.18)
   border: 1px solid rgba(var(--v-theme-hero-overlay-strong), 0.28)
   backdrop-filter: blur(14px)
-  box-shadow: var(--shadow-1, 0 20px 60px rgba(var(--v-theme-shadow-primary-600), 0.14))
+  box-shadow: 0 20px 60px rgba(var(--v-theme-shadow-primary-600), 0.14)
 
 .category-navigation-hero__search-card-inner
   padding: clamp(1.25rem, 3vw, 1.75rem)
   display: flex
   flex-direction: column
-  gap: var(--space-12)
+  gap: 0.75rem
 
 .category-navigation-hero__search-label
   margin: 0
@@ -187,7 +187,7 @@ const backgroundAsset = useThemeAsset('categoriesBackground')
   color: rgba(var(--v-theme-text-neutral-strong), 0.9)
 
 .category-navigation-hero__search-field :deep(.v-field)
-  border-radius: var(--radius-control, 16px)
+  border-radius: 16px
   background: rgba(var(--v-theme-surface-default), 0.92)
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.35)
 

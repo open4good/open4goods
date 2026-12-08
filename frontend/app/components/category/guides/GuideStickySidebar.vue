@@ -184,7 +184,7 @@ const onPostNavigate = (id: string) => {
     top: clamp(80px, 12vw, 104px)
     display: flex
     flex-direction: column
-    gap: var(--space-24)
+    gap: 1.5rem
 
   &__back
     text-decoration: none
@@ -192,11 +192,11 @@ const onPostNavigate = (id: string) => {
   &__panel
     display: flex
     flex-direction: column
-    gap: var(--space-12)
-    padding: var(--space-16)
-    border-radius: var(--radius-card, 20px)
+    gap: 0.75rem
+    padding: 1rem
+    border-radius: 20px
     background: rgba(var(--v-theme-surface-card), 0.9)
-    box-shadow: var(--shadow-2, 0 10px 30px rgba(15, 23, 42, 0.08))
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08)
     backdrop-filter: blur(10px)
 
   &__title
@@ -207,15 +207,15 @@ const onPostNavigate = (id: string) => {
 
 @media (max-width: 960px)
   .guide-sticky-sidebar
-    margin-bottom: var(--space-24)
+    margin-bottom: 1.5rem
 
     &__inner
       position: static
-      gap: var(--space-16)
+      gap: 1rem
 
     &__panel
-      padding: var(--space-12)
-      border-radius: var(--radius-card, 16px)
+      padding: 0.75rem
+      border-radius: 16px
       box-shadow: none
       background: rgba(var(--v-theme-surface-card), 0.85)
 </style>
