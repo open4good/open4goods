@@ -1016,6 +1016,10 @@
     },
     "errors": {
       "clientToast": "Une erreur est survenue. Merci de réessayer ou de recharger la page."
+    },
+    "navigation": {
+      "previous": "Précédent",
+      "next": "Suivant"
     }
   },
   "components": {
