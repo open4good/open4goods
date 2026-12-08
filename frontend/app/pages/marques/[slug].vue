@@ -18,7 +18,14 @@
     </v-row>
     <p v-else data-test="brand-empty">{{ t('brands.page.empty') }}</p>
 
-    <!-- Information only, under the score blocks and apart from them (GOU-3733). -->
+    <!-- Information only, under the score blocks and apart from them (GOU-3733, GOU-4001). -->
+    <BrandServiceBarometerSection
+      v-if="serviceBarometer.length"
+      :barometer="serviceBarometer"
+      :brand-name="brandName"
+      :publisher-brand="data?.barometerPublisherBrand === true"
+      class="mt-8"
+    />
     <BrandCommitmentsSection
       v-if="commitments.length"
       :commitments="commitments"
@@ -39,6 +46,7 @@ import { useI18n } from 'vue-i18n'
 
 import BrandCommitmentsSection from '~/components/domains/brands/BrandCommitmentsSection.vue'
 import BrandRecallsSection from '~/components/domains/brands/BrandRecallsSection.vue'
+import BrandServiceBarometerSection from '~/components/domains/brands/BrandServiceBarometerSection.vue'
 import BrandVerticalCard from '~/components/domains/brands/BrandVerticalCard.vue'
 import type { BrandDto } from '~~/shared/api-client'
 
@@ -78,6 +86,7 @@ const brandName = computed(() => data.value?.name ?? slug)
 const verticals = computed(() => data.value?.verticals ?? [])
 const commitments = computed(() => data.value?.commitments ?? [])
 const recalls = computed(() => data.value?.recalls ?? [])
+const serviceBarometer = computed(() => data.value?.serviceBarometer ?? [])
 
 const seoTitle = computed(() =>
   t('brands.page.metaTitle', { brand: brandName.value })

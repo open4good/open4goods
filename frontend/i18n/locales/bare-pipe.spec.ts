@@ -8,6 +8,7 @@ import frFR from './fr-FR.json'
 // here are real plurals (called with a count); any other message must write
 // the separator as a literal: {'|'}.
 const PLURAL_KEYS = new Set([
+  'brands.barometer.edition',
   'brands.page.productsLink',
   'brands.page.rankValue',
   'brands.recalls.total',

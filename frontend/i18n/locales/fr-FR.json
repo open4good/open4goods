@@ -4566,6 +4566,45 @@
         "rappelconso": "RappelConso",
         "safetyGate": "Safety Gate"
       }
+    },
+    "barometer": {
+      "title": "Baromètre SAV Fnac Darty",
+      "notice": "Notes publiées par Fnac Darty d'après les pannes et réparations de son service après-vente, sur 200. Elles ne modifient ni l'ImpactScore ni le score de la marque.",
+      "publisherBrand": "{brand} est une marque du distributeur qui publie le baromètre.",
+      "edition": "{number}ᵉ édition, {year} | {number}ʳᵉ édition, {year} | {number}ᵉ édition, {year}",
+      "editionWithoutNumber": "Édition {year}",
+      "publishedAt": "Publiée le",
+      "notes": {
+        "reliability": "Fiabilité",
+        "repairability": "Réparabilité",
+        "durability": "Durabilité"
+      },
+      "noteLabel": "{label} :",
+      "noteValue": "{value}/200",
+      "notPublished": "non publiée",
+      "sourceLink": "Voir la source Fnac Darty ({family})",
+      "retrievedAt": "relevé le",
+      "families": {
+        "televiseur": "Téléviseur",
+        "tv-led": "TV LED",
+        "tv-oled": "TV OLED",
+        "lave-linge-hublot": "Lave-linge hublot",
+        "lave-linge-top": "Lave-linge top",
+        "lave-vaisselle": "Lave-vaisselle",
+        "lave-vaisselle-pose-libre": "Lave-vaisselle pose libre",
+        "lave-vaisselle-encastrable": "Lave-vaisselle encastrable",
+        "refrigerateur": "Réfrigérateur",
+        "refrigerateur-combine": "Réfrigérateur combiné",
+        "refrigerateur-americain": "Réfrigérateur américain",
+        "refrigerateur-1-porte": "Réfrigérateur 1 porte",
+        "congelateur-armoire": "Congélateur armoire",
+        "congelateur-coffre": "Congélateur coffre",
+        "four-encastrable": "Four encastrable",
+        "cuisiniere": "Cuisinière",
+        "smartphone": "Smartphone",
+        "cave-a-vin": "Cave à vin",
+        "climatiseur-mobile": "Climatiseur mobile"
+      }
     }
   }
 }
