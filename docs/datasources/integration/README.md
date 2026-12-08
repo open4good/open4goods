@@ -317,6 +317,9 @@ et écrire d'abord un test unitaire qui échoue.
 Toute autre source ne gagne qu'au nombre de votes : un indice de durabilité réglementaire
 perdrait contre trois marchands qui recopient une ancienne valeur. Proposition : un champ
 `preferredSources` par `AttributeConfig` (YAML d'attribut), avec repli sur la liste actuelle.
+Remplacé depuis par [ADR 0024](../../adr/0024-governed-attribute-matrices.md) : la priorité des
+sources se déclare dans la matrice de la verticale (`matrices/<id>.yml`, `sources[]`), plus dans le
+YAML d'attribut.
 
 ### P0-4 Attribution de source (sourcing transparent)
 

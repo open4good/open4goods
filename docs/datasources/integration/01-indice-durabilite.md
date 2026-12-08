@@ -7,6 +7,11 @@ lang: fr
 
 # Plan d'intégration : indice de durabilité (téléviseurs, lave-linge)
 
+> **Remplacé par [ADR 0024](../../adr/0024-governed-attribute-matrices.md)** pour les attributs : les
+> `preferredSources`, `referentials.icecat` et la liste des attributs d'une verticale
+> (`attributesConfig.configs`) vivent désormais dans la matrice `verticals/src/main/resources/matrices/<id>.yml`
+> (`sources[]`). Les passages qui les placent dans le YAML d'attribut ou de verticale sont historiques.
+
 > Socle commun : [README](README.md). Fiche source :
 > section 4.2 de l'inventaire interne des sources candidates (non publié).
 > Mesures du 2026-11-08 sur les fichiers consolidés du 2026-11-07.

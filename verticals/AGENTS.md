@@ -51,6 +51,9 @@ The `verticals` module stores YAML configuration describing product verticals.
   `MANUFACTURER`) ranks every datasource the order does not name (`*` in the compiled `preferredSources`): with
   `[MERCHANT, ICECAT]`, the merchants win. In a legacy matrix, as before, only the sources up to the first such class
   are ranked; the next ones are admitted without rank.
+- `TITLE_RULES` and `COMPUTED` are fallbacks whatever their rank in `sources`: the title extraction
+  (`titleExtraction`) and the derivation (`valueDerivation`) fill a key only when no other source indexed it
+  (`AttributeRealtimeAggregationService`). Ranking them first does not make them win over a feed, EPREL or Icecat.
 - The aggregation rejects a source whose class is not listed for the key, and a value outside `range` (NUMERIC) or
   `allowedValues` (ENUM), the values read from the offer titles (`TITLE_RULES`) and derived (`COMPUTED`) included.
   Each rejection is logged and counted by datasource
