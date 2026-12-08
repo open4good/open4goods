@@ -13,24 +13,22 @@
       </div>
       <div class="product-price-verdict__content flex-grow-1">
         <p
-          class="product-price-verdict__eyebrow text-uppercase text-caption font-weight-bold mb-0 text-grey-darken-1"
+          class="product-price-verdict__eyebrow text-uppercase font-weight-bold mb-0 text-grey-darken-1"
         >
           {{ t('product.verdict.priceVerdictTitle') }}
         </p>
         <h4
-          class="product-price-verdict__title font-weight-bold text-h6 mb-1"
+          class="product-price-verdict__title font-weight-bold mb-1"
           :style="{ color: `var(--v-theme-${verdict.color})` }"
         >
           {{ t(verdict.labelKey) }}
         </h4>
-        <p
-          class="product-price-verdict__description text-body-2 mb-0 text-grey-darken-3"
-        >
+        <p class="product-price-verdict__description mb-0 text-grey-darken-3">
           {{ verdictDescription }}
         </p>
         <div
           v-if="verdict.currentPrice !== null && verdict.medianPrice !== null"
-          class="product-price-verdict__details text-caption text-grey mt-2 d-flex align-center gap-3"
+          class="product-price-verdict__details text-grey mt-2 d-flex align-center gap-3"
         >
           <span
             >{{ t('product.verdict.currentPriceLabel') }}:

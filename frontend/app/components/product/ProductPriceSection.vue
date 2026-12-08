@@ -56,7 +56,7 @@
                 </div>
               </template>
               <template #[`item.price`]="{ item }">
-                <span class="font-weight-bold text-body-1">{{
+                <span class="font-weight-bold">{{
                   formatCurrency(item.price, item.currency)
                 }}</span>
               </template>
@@ -65,7 +65,7 @@
                   v-if="
                     resolveShipping(item).cost || resolveShipping(item).delay
                   "
-                  class="product-price__shipping text-body-2"
+                  class="product-price__shipping"
                 >
                   <div v-if="resolveShipping(item).cost">
                     {{ resolveShipping(item).cost }}

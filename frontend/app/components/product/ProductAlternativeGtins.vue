@@ -1,7 +1,7 @@
 <template>
   <p
     v-if="list.length"
-    class="product-alternative-gtins text-body-2 mb-0"
+    class="product-alternative-gtins mb-0"
     data-testid="product-alternative-gtins"
   >
     {{ t('product.alternativeGtins.label', { gtins: list.join(', ') }) }}

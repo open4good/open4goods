@@ -18,7 +18,7 @@
         v-for="source in sources"
         :key="source"
         :value="source"
-        class="text-body-2 font-weight-bold"
+        class="font-weight-bold"
       >
         <img
           v-if="favicons[source]"
@@ -36,7 +36,7 @@
       <v-window-item v-for="source in sources" :key="source" :value="source">
         <!-- eslint-disable vue/no-v-html -->
         <div
-          class="text-body-2 product-descriptions__body"
+          class="product-descriptions__body"
           v-html="displayDescription(source)"
         />
         <!-- eslint-enable vue/no-v-html -->

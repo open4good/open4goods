@@ -5,7 +5,7 @@
     variant="flat"
     data-testid="product-related-links"
   >
-    <v-card-title class="text-h6">
+    <v-card-title>
       {{ t('product.relatedLinks.title') }}
     </v-card-title>
     <v-card-text>
@@ -36,7 +36,7 @@
       </nav>
 
       <template v-if="products.length">
-        <h3 class="text-subtitle-1 mb-2">
+        <h3 class="mb-2">
           {{ productsHeading }}
         </h3>
         <ul class="product-related-links__list">
@@ -49,7 +49,7 @@
       </template>
 
       <template v-if="guideLinks.length">
-        <h3 class="text-subtitle-1 mt-4 mb-2">
+        <h3 class="mt-4 mb-2">
           {{ t('product.relatedLinks.guides') }}
         </h3>
         <ul class="product-related-links__list">

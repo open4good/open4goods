@@ -204,6 +204,8 @@ exception au gel de la fiche v3, avec la pastille de note (choix 14), acceptée 
   les aurait changés hors des classes migrées. Les paires v3 `text-h4 text-md-h3` et
   `text-h5 text-md-h4` prennent la classe du grand écran, l'échelle étant fluide. Ces classes
   n'ayant aucun effet avant, leur migration change le rendu : captures avant/après en revue.
+- Fiche v3 (`components/product`, GOU-3934) : ses classes v3 sont retirées sans remplacement
+  (décision de Goulven du 08/12), sans changement de rendu.
 - Article : corps à 16 px / 1,5, colonne de 68 caractères au plus.
 
 ## 4. Police de titre : Hanken Grotesk seule (choix 8)
