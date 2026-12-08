@@ -1,6 +1,7 @@
 package org.open4goods.api.services.reference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 
 import java.util.List;
@@ -63,10 +64,9 @@ class ReferenceMatcherFamilyTest {
 	@Test
 	void aProductOfAnotherBrandIsNotLinked() {
 		FamilyPopulation population = population(laptop(1, "ACER", null, "Zenbook 14 UX3405CA Core Ultra 5"),
-				laptop(2, "FNAC FR", null, "ASUS Zenbook 14 UX3405CA"), laptop(3, "LENOVO", null, "X1605VA"));
+				laptop(2, "FNAC FR", null, "ASUS Zenbook 14 UX3405CA"));
 
 		assertThat(matcher.matchFamily(record("ASUS", "UX3405C"), population).products()).isEmpty();
-		assertThat(matcher.matchFamily(record("ASUS", "X1605V"), population).products()).isEmpty();
 	}
 
 	@Test
@@ -79,10 +79,14 @@ class ReferenceMatcherFamilyTest {
 				new FamilyRecord<>("vap", record("ASUS", "X1605VAP"), 15.4),
 				new FamilyRecord<>("x17", record("ASUS", "X1704V"), 12.0),
 				new FamilyRecord<>("x17p", record("ASUS", "X1704VAP"), 12.0),
-				new FamilyRecord<>("m16", record("ASUS", "M1605Y"), 20.1)), population);
+				new FamilyRecord<>("m16", record("ASUS", "M1605Y"), 20.1),
+				new FamilyRecord<>("m16-none", record("ASUS", "M1605YA"), null)), population);
 
 		assertThat(result.conflicts()).containsOnly(entry(1L, Map.of("v", 13.4, "vap", 15.4)));
 		assertThat(result.values()).containsOnly(entry(2L, 12.0), entry(3L, 20.1));
+		assertThatThrownBy(() -> matcher.matchFamilies(List.of(new FamilyRecord<>("v", record("ASUS", "X1605V"), 13.4),
+				new FamilyRecord<>("v", record("ASUS", "X1605VAP"), 15.4)), population))
+				.isInstanceOf(IllegalArgumentException.class);
 	}
 
 	/** CTO, GOU-3860: a variant the key does not read is read beside it, or nothing is linked. */
@@ -103,19 +107,49 @@ class ReferenceMatcherFamilyTest {
 		assertThat(result.conflicts()).isEmpty();
 	}
 
-	/** Same name, two processors: a Ryzen title links the AMD record only, an Intel title the other one. */
+	/**
+	 * Same name, several processors: each side states its processor, in its titles or in the processor column given
+	 * beside the registry names (ENERGY STAR leaves "AMD" out of 25 AMD ThinkPads out of 31), or nothing is linked.
+	 */
 	@Test
 	void theProcessorOfAThinkPadChoosesItsRecord() {
 		FamilyPopulation population = population(
 				laptop(1, "Lenovo", null, "Lenovo ThinkPad P14s Gen 6 21QL Ryzen 7 PRO 8840HS"),
-				laptop(2, "Lenovo", "21QT0001FR", "ThinkPad P14s Gen 6 Core Ultra 7 255H"));
+				laptop(2, "Lenovo", "21QT0001FR", "ThinkPad P14s Gen 6 Core Ultra 7 255H"),
+				laptop(3, "Lenovo", null, "Lenovo ThinkPad P14s Gen 6 21QL 14 WUXGA 32 Go"),
+				laptop(4, "Lenovo", null, "ThinkPad T14s Gen 6 X Elite X1E-78-100"),
+				laptop(5, "Lenovo", null, "ThinkPad T14s Gen 6 Core Ultra 5 125U"),
+				laptop(6, "Lenovo", null, "ThinkPad L14 Gen 5 16 Go"),
+				laptop(7, "Lenovo", null, "ThinkPad E14 Gen 7 Core i5-1335U"),
+				laptop(8, "Lenovo", null, "ThinkPad E14 Gen 7 16 Go"));
 
-		FamilyValues<Double> result = matcher.matchFamilies(
-				List.of(new FamilyRecord<>("21QT", record("Lenovo", "ThinkPad P14s Gen 6"), 21.0),
-						new FamilyRecord<>("21QL", record("Lenovo", "ThinkPad P14s Gen 6 AMD"), 17.5)),
+		FamilyValues<Double> result = matcher.matchFamilies(List.of(
+				new FamilyRecord<>("21QT", record("Lenovo", "ThinkPad P14s Gen 6", "Intel"), 21.0),
+				new FamilyRecord<>("21QL", record("Lenovo", "ThinkPad P14s Gen 6 AMD", "AMD"), 17.5),
+				new FamilyRecord<>("21QX", record("Lenovo", "ThinkPad T14s Gen 6", "Intel"), 12.0),
+				new FamilyRecord<>("21N1", record("Lenovo", "ThinkPad T14s Gen 6", "Qualcomm"), 9.5),
+				new FamilyRecord<>("21L1", record("Lenovo", "ThinkPad L14 Gen 5", "Intel"), 16.0),
+				// No processor column: the name alone does not tell Intel
+				new FamilyRecord<>("21SX", record("Lenovo", "ThinkPad E14 Gen 7"), 14.0)), population);
+
+		assertThat(result.values()).containsOnly(entry(1L, 17.5), entry(2L, 21.0), entry(4L, 9.5), entry(5L, 12.0));
+		assertThat(result.conflicts()).isEmpty();
+	}
+
+	/** A ZBook names its AMD "G11 A" in the registry, "AMD Ryzen" in titles. */
+	@Test
+	void theAmdOfAZBookIsReadInItsMarkAndInTitles() {
+		FamilyPopulation population = population(laptop(1, "HP", null, "HP ZBook Power 16 G11 AMD Ryzen 7 8845HS"),
+				laptop(2, "HP", null, "HP ZBook Power 16 G11 Core Ultra 7 155H"),
+				laptop(3, "HP", null, "HP ZBook Power 16 G11 32 Go"));
+
+		FamilyValues<Double> result = matcher.matchFamilies(List.of(
+				new FamilyRecord<>("Q40C", record("HP", "HP ZBook Power 16 inch G11 (ENERGY STAR)", "Intel"), 30.0),
+				new FamilyRecord<>("Q41C", record("HP", "HP ZBook Power 16 inch G11 A (ENERGY STAR)"), 25.0)),
 				population);
 
-		assertThat(result.values()).containsOnly(entry(1L, 17.5), entry(2L, 21.0));
+		assertThat(result.values()).containsOnly(entry(1L, 25.0), entry(2L, 30.0));
+		assertThat(result.conflicts()).isEmpty();
 	}
 
 	/** ENERGY STAR writes the Dell regulatory model in model_name and the commercial name in model_number. */

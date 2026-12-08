@@ -360,8 +360,9 @@ public class ReferenceMatcher {
 	 * values: ENERGY STAR writes the Dell commercial name in {@code model_number}, the regulatory model in
 	 * {@code model_name}. Two guards make it stricter than {@code compatible}: a product code that stops at its digits
 	 * ({@code UX3407}, without processor letter) links an equal record code only, and both sides must write the same
-	 * {@link ModelFamilyResolver#variants variant words} (no AMD on either side of a ThinkPad link). The vertical of
-	 * the record is not read: the population is the caller's.
+	 * {@link ModelFamilyResolver#variants variant words}, the record {@link ModelFamilyResolver#processorKnown knowing
+	 * its processor}: a ThinkPad record without processor word nor processor column links nothing, a ThinkPad title
+	 * without processor no record. The vertical of the record is not read: the population is the caller's.
 	 *
 	 * @param record     the record
 	 * @param population the products
@@ -378,25 +379,35 @@ public class ReferenceMatcher {
 		}
 		String family = resolution.family();
 		Set<String> variants = ModelFamilyResolver.variants(family, record.models());
-		List<Product> products = population.byBrand().getOrDefault(resolution.brand(), List.of()).stream()
-				.filter(entry -> linksFamily(family, entry.family()) && variants.equals(entry.variants()))
-				.map(FamilyEntry::product).toList();
+		List<Product> products = !ModelFamilyResolver.processorKnown(family, variants) ? List.of()
+				: population.byBrand().getOrDefault(resolution.brand(), List.of()).stream()
+						.filter(entry -> linksFamily(family, entry.family()) && variants.equals(entry.variants()))
+						.map(FamilyEntry::product).toList();
 		return new FamilyMatch(products.isEmpty() ? ReferenceMatchStatus.NO_MATCH : ReferenceMatchStatus.MATCHED_FAMILY,
 				family, products);
 	}
 
 	/**
 	 * Links each record with {@link #matchFamily} and keeps, for each product, the value of the records that link it
-	 * when they all carry the same; records of different values give no value, and the conflict is listed.
+	 * when they all carry the same; records of different values give no value, and the conflict is listed. Records
+	 * without value are skipped.
 	 *
 	 * @param <V>        value type
 	 * @param records    the records
 	 * @param population the products
 	 * @return values and conflicts, by product id
+	 * @throws IllegalArgumentException when two records share an id, the second hiding the value of the first
 	 */
 	public <V> FamilyValues<V> matchFamilies(Collection<FamilyRecord<V>> records, FamilyPopulation population) {
 		Map<Long, Map<String, V>> byProduct = new LinkedHashMap<>();
+		Set<String> ids = new HashSet<>();
 		for (FamilyRecord<V> record : records) {
+			if (!ids.add(record.id())) {
+				throw new IllegalArgumentException("Family record " + record.id() + " given twice");
+			}
+			if (record.value() == null) {
+				continue;
+			}
 			for (Product product : matchFamily(record.request(), population).products()) {
 				byProduct.computeIfAbsent(product.getId(), id -> new LinkedHashMap<>()).put(record.id(),
 						record.value());
