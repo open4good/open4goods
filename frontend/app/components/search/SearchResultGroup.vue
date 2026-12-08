@@ -58,7 +58,7 @@ withDefaults(
   flex-direction: column
   gap: 1.5rem
   padding-block: 1.5rem
-  border-bottom: 1px solid rgba(var(--v-theme-border-primary-strong), 0.5)
+  border-bottom: 1px solid rgba(var(--v-theme-border-subtle), 0.5)
 
   &:last-of-type
     border-bottom: none
@@ -82,13 +82,13 @@ withDefaults(
     margin: 0
     font-size: clamp(1.5rem, 1.1rem + 0.9vw, 2rem)
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__mode
     margin: 0
     font-size: 0.9rem
     font-weight: 600
-    color: rgba(var(--v-theme-text-neutral-secondary), 0.95)
+    color: rgba(var(--v-theme-text-secondary), 0.95)
 
   &__link
     display: inline-flex
@@ -105,13 +105,13 @@ withDefaults(
 
     &:hover,
     &:focus-visible
-      color: rgb(var(--v-theme-primary))
+      color: rgb(var(--v-theme-action-secondary))
       transform: translateX(2px)
 
   &__count
     margin: 0
     font-size: 0.95rem
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__grid
     padding-bottom: 0.5rem

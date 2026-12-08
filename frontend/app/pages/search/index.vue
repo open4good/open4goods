@@ -155,7 +155,7 @@
           </div>
         </div>
         <template #append>
-          <v-btn color="primary" variant="text" @click="handleRetry">
+          <v-btn color="action-secondary" variant="text" @click="handleRetry">
             {{ t('common.actions.retry') }}
           </v-btn>
         </template>
@@ -177,8 +177,9 @@
           <v-btn
             v-if="isFiltered"
             variant="tonal"
-            color="primary"
+            color="action-secondary"
             size="large"
+            class="search-page__clear-filters"
             @click="clearFilters"
           >
             {{ t('category.filters.reset') }}
@@ -259,7 +260,7 @@
                         v-if="group.verticalHomeUrl"
                         :to="group.verticalHomeUrl"
                         variant="text"
-                        color="primary"
+                        color="action-secondary"
                         class="px-0"
                         :aria-label="
                           t('search.groups.viewCategoryAria', {
@@ -358,7 +359,7 @@
                 <v-btn
                   v-if="isFiltered"
                   variant="text"
-                  color="primary"
+                  color="action-secondary"
                   class="mt-4"
                   @click="clearFilters"
                 >
@@ -1400,10 +1401,10 @@ function formatFallbackVerticalTitle(verticalId: string): string {
 
   &__filters-drawer
      border-left: 1px solid rgba(var(--v-theme-border-primary), 0.12)
-     background-color: rgb(var(--v-theme-surface-default))
+     background-color: rgb(var(--v-theme-surface-page))
 
      :deep(.v-navigation-drawer__content)
-        background-color: rgb(var(--v-theme-surface-default))
+        background-color: rgb(var(--v-theme-surface-page))
 
   &__alert-content
     display: flex
@@ -1428,25 +1429,25 @@ function formatFallbackVerticalTitle(verticalId: string): string {
     min-height: 400px
 
   &__no-results-icon
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
     opacity: 0.5
 
   &__empty
     text-align: center
     padding: 3rem 1rem
-    background: rgba(var(--v-theme-surface-muted), 0.6)
+    background: rgba(var(--v-theme-surface-sunken), 0.6)
     border-radius: 1.5rem
 
   &__empty-title
     margin: 0
     font-size: clamp(1.5rem, 1.2rem + 0.8vw, 2rem)
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__empty-description
     margin: 1rem auto 0
     max-width: 28rem
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__layout
     row-gap: 2.5rem
@@ -1483,26 +1484,20 @@ function formatFallbackVerticalTitle(verticalId: string): string {
     width: 100%
 
   &__column-heading-icon
-    color: rgba(var(--v-theme-primary), 0.85)
+    color: rgba(var(--v-theme-action-secondary), 0.85)
 
   &__column-subtitle
     margin: 0
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
     font-size: 0.95rem
-
-  &__column-actions
-    display: flex
-    flex-wrap: wrap
-    gap: 0.75rem
-    align-items: center
 
   &__panels
     border-radius: 1rem
     overflow: hidden
-    border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.4)
+    border: 1px solid rgba(var(--v-theme-border-subtle), 0.4)
 
     :deep(.v-expansion-panel)
-      background: rgb(var(--v-theme-surface-default))
+      background: rgb(var(--v-theme-surface-page))
 
   &__panel-title
     display: flex
@@ -1510,11 +1505,11 @@ function formatFallbackVerticalTitle(verticalId: string): string {
     justify-content: space-between
     width: 100%
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__panel-count
     font-size: 0.9rem
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__panel-meta
     display: flex
@@ -1522,68 +1517,6 @@ function formatFallbackVerticalTitle(verticalId: string): string {
     margin-bottom: 0.5rem
 
 .search-hero
-  position: relative
-  width: 100%
-  background: linear-gradient(
-    135deg,
-    rgb(var(--v-theme-hero-gradient-start)) 0%,
-    rgba(var(--v-theme-hero-gradient-mid), 0.92) 55%,
-    rgb(var(--v-theme-hero-gradient-end)) 100%
-  )
-  color: rgb(255, 255, 255)
-  padding-block: clamp(1.75rem, 4vw, 3rem)
-  margin-bottom: clamp(1.5rem, 4vw, 2.75rem)
-  overflow: hidden
-  box-shadow: 0 18px 40px -24px rgba(var(--v-theme-shadow-primary-600), 0.45)
-
-  &::after
-    content: ''
-    position: absolute
-    inset: 0
-    background: radial-gradient(circle at 20% 20%, rgba(var(--v-theme-hero-overlay-strong), 0.2), transparent 60%)
-    pointer-events: none
-
-  &__container
-    position: relative
-    z-index: 1
-    padding-block: clamp(1rem, 3vw, 1.75rem)
-
-  &__content
-    display: flex
-    flex-direction: column
-    gap: 0.85rem
-    max-width: min(52rem, 100%)
-
-  &__eyebrow
-    display: inline-flex
-    align-items: center
-    align-self: flex-start
-    padding: 0.4rem 0.9rem
-    border-radius: 999px
-    background-color: rgba(var(--v-theme-hero-pill-on-dark), 0.16)
-    font-weight: 600
-    letter-spacing: 0.08em
-    text-transform: uppercase
-    font-size: 0.75rem
-    line-height: 1.1
-
-  &__copy
-    display: flex
-    flex-direction: column
-    gap: 0.5rem
-
-  &__title
-    font-weight: 700
-    font-size: clamp(1.95rem, 4.5vw, 2.65rem)
-    line-height: 1.2
-    margin: 0
-
-  &__subtitle
-    margin: 0
-    --subtitle-size: clamp(1rem, 2.2vw, 1.2rem)
-    --subtitle-color: rgba(var(--v-theme-hero-overlay-soft), 0.85)
-    line-height: 1.55
-
   &__form
     display: flex
     flex-direction: column
@@ -1601,32 +1534,6 @@ function formatFallbackVerticalTitle(verticalId: string): string {
   &__field
     flex: 1 1 auto
 
-  &__submit
-    align-self: stretch
-    text-transform: none
-    font-weight: 600
-    letter-spacing: 0
-    border-radius: 999px
-
-    @media (min-width: 640px)
-      align-self: center
-      min-width: 8rem
-
-    :deep(.v-btn)
-      background-color: rgba(var(--v-theme-hero-overlay-soft), 0.18)
-      color: rgb(var(--v-theme-hero-overlay-soft))
-      border-radius: 999px
-      padding-inline: 1.75rem
-      backdrop-filter: blur(6px)
-      transition: background-color 0.2s ease, transform 0.2s ease
-
-      &:hover
-        background-color: rgba(var(--v-theme-hero-overlay-soft), 0.28)
-        transform: translateY(-1px)
-
-      &:focus-visible
-        box-shadow: 0 0 0 3px rgba(var(--v-theme-hero-overlay-soft), 0.35)
-
   &__submit-icon
     border-radius: 50% !important
 
@@ -1639,31 +1546,8 @@ function formatFallbackVerticalTitle(verticalId: string): string {
     &--warning
       color: rgba(var(--v-theme-hero-overlay-soft), 0.95)
 
-  &__filters
-    margin-top: 1rem
-    padding: 1.25rem
-    border-radius: 1.25rem
-    background: rgba(var(--v-theme-hero-overlay-soft), 0.12)
-    border: 1px solid rgba(var(--v-theme-hero-overlay-soft), 0.25)
-    backdrop-filter: blur(6px)
-    display: flex
-    flex-direction: column
-    gap: 1rem
-
-  &__filters-header
-    display: flex
-    align-items: center
-    justify-content: space-between
-    flex-wrap: wrap
-    gap: 0.75rem
-
-  &__filters-title
-    margin: 0
-    font-weight: 600
-    font-size: 1rem
-    color: rgba(var(--v-theme-hero-overlay-soft), 0.9)
-
-  &__filters-content
-    :deep(.category-filter-list)
-      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr))
+// DA v1: action.secondary on its 12 % tonal underlay is 4.21:1 on surface.page (docs/design/couleurs.md § 1), so the
+// light v1 theme writes the label in text.primary.
+.v-theme--nudger-v1 .search-page__clear-filters
+  color: rgb(var(--v-theme-text-primary)) !important
 </style>
