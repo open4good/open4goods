@@ -24,6 +24,7 @@ import { useElementSize } from '@vueuse/core'
 import type { EChartsOption } from 'echarts'
 import { useI18n } from 'vue-i18n'
 import { ensureECharts } from '~/utils/echarts-loader'
+import { useChartColors } from '~/composables/useChartColors'
 
 let echartsRegistered = false
 
@@ -80,6 +81,7 @@ const VueECharts = defineAsyncComponent(async () => {
 })
 
 const { t } = useI18n()
+const { chartColor } = useChartColors()
 const titleId = useId()
 
 const ariaLabel = computed(() =>
@@ -197,7 +199,10 @@ const option = computed<EChartsOption | null>(() => {
       },
       splitArea: {
         areaStyle: {
-          color: ['rgba(33, 150, 243, 0.12)', 'rgba(33, 150, 243, 0.05)'],
+          color: [
+            chartColor('chart-radar-grid', 0.12),
+            chartColor('chart-radar-grid', 0.05),
+          ],
         },
       },
       center: ['50%', '40%'],

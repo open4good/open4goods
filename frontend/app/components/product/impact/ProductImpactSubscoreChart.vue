@@ -23,6 +23,11 @@ import { useI18n } from 'vue-i18n'
 import type { BarSeriesOption, EChartsOption } from 'echarts'
 import type { DistributionBucket } from './impact-types'
 import { ensureECharts } from '~/utils/echarts-loader'
+import {
+  rgbaColor,
+  useChartColors,
+  type RgbChannels,
+} from '~/composables/useChartColors'
 
 let echartsRegistered = false
 
@@ -216,15 +221,13 @@ const resolveProductName = computed(() => {
     : t('product.impact.subscoreChart.unknownProduct')
 })
 
-const COLOR_BAD: [number, number, number] = [239, 68, 68]
-const COLOR_AVG: [number, number, number] = [33, 150, 243]
-const COLOR_GOOD: [number, number, number] = [34, 197, 94]
+const { chartColor, chartChannels, isDesignV1 } = useChartColors()
 
 const interpolateColor = (
-  color1: [number, number, number],
-  color2: [number, number, number],
+  color1: RgbChannels,
+  color2: RgbChannels,
   factor: number
-): [number, number, number] => {
+): RgbChannels => {
   return [
     Math.round(color1[0] + (color2[0] - color1[0]) * factor),
     Math.round(color1[1] + (color2[1] - color1[1]) * factor),
@@ -237,7 +240,11 @@ const resolveProductColor = (
   averageIndex: number | null,
   count: number,
   betterIs: string | null | undefined
-): [number, number, number] => {
+): RgbChannels => {
+  const colorBad = chartChannels('chart-score-bad')
+  const colorAvg = chartChannels('chart-score-mid')
+  const colorGood = chartChannels('chart-score-good')
+
   if (averageIndex == null) {
     // Fallback: simple gradient Red -> Green
     const isLowerBetter = betterIs === 'LOWER'
@@ -245,7 +252,7 @@ const resolveProductColor = (
     const worstIndex = isLowerBetter ? count - 1 : 0
     const total = Math.abs(bestIndex - worstIndex) || 1
     const factor = Math.abs(index - worstIndex) / total
-    return interpolateColor(COLOR_BAD, COLOR_GOOD, factor)
+    return interpolateColor(colorBad, colorGood, factor)
   }
 
   const isLowerBetter = betterIs === 'LOWER'
@@ -264,8 +271,8 @@ const resolveProductColor = (
   const min1 = Math.min(worstIndex, averageIndex)
   const max1 = Math.max(worstIndex, averageIndex)
   if (index >= min1 && index <= max1) {
-    if (spanToAvg === 0) return COLOR_AVG
-    return interpolateColor(COLOR_BAD, COLOR_AVG, distToWorst / spanToAvg)
+    if (spanToAvg === 0) return colorAvg
+    return interpolateColor(colorBad, colorAvg, distToWorst / spanToAvg)
   }
 
   // Gradient 2: Average -> Best (Blue -> Green)
@@ -273,13 +280,13 @@ const resolveProductColor = (
   const max2 = Math.max(averageIndex, bestIndex)
   if (index >= min2 && index <= max2) {
     const spanToBest = Math.abs(bestIndex - averageIndex)
-    if (spanToBest === 0) return COLOR_AVG
+    if (spanToBest === 0) return colorAvg
     const distFromAvg = Math.abs(index - averageIndex)
-    return interpolateColor(COLOR_AVG, COLOR_GOOD, distFromAvg / spanToBest)
+    return interpolateColor(colorAvg, colorGood, distFromAvg / spanToBest)
   }
 
   // Fallback if somehow outside (should not happen with inclusive ranges covering 0 to count-1)
-  return COLOR_AVG
+  return colorAvg
 }
 
 const chartOption = computed<EChartsOption | null>(() => {
@@ -351,26 +358,27 @@ const chartOption = computed<EChartsOption | null>(() => {
           displayDistribution.length,
           props.impactBetterIs
         )
-      : COLOR_BAD
+      : chartChannels('chart-score-bad')
 
   const markerSeries = [
     buildMarkerSeries(
       'average',
       averageIndex,
-      'rgba(148, 163, 184, 0.35)',
+      chartColor('chart-neutral', 0.35),
       'product.impact.subscoreChart.markerAverage',
       { scoreLabel: props.label },
       t('product.impact.subscoreChart.averageLabel'),
-      '#64748b'
+      chartColor('chart-label')
     ),
     buildMarkerSeries(
       'product',
       productIndex,
-      `rgba(${productBaseColor.join(', ')}, 0.35)`,
+      rgbaColor(productBaseColor, 0.35),
       'product.impact.subscoreChart.markerProduct',
       { productName: resolveProductName.value },
       t('product.impact.subscoreChart.productLabel'),
-      `rgb(${productBaseColor.join(', ')})`
+      // v1: a label is text, never a vivid chart colour (couleurs.md rule 8).
+      isDesignV1.value ? chartColor('chart-label') : rgbaColor(productBaseColor)
     ),
   ].filter(
     (series): series is NonNullable<ReturnType<typeof buildMarkerSeries>> =>
@@ -392,7 +400,7 @@ const chartOption = computed<EChartsOption | null>(() => {
         name: props.label,
         data: dataValues,
         itemStyle: {
-          color: 'rgba(33, 150, 243, 0.75)',
+          color: chartColor('chart-distribution-bar', 0.75),
         },
         z: 2,
       },

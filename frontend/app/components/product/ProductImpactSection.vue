@@ -51,6 +51,8 @@ import { useI18n } from 'vue-i18n'
 import ProductImpactWhyThisScore from './impact/ProductImpactWhyThisScore.vue'
 import type { ScoreView } from './impact/impact-types'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
+import type { ChartColorKey } from '~~/config/theme/palettes'
+import { useChartColors } from '~/composables/useChartColors'
 import type {
   ProductEprelDto,
   ProductImpactScoreStatusDto,
@@ -195,25 +197,21 @@ const availableSeries = computed<RadarSeriesEntry[]>(
   () => radarData.value.series ?? []
 )
 
-const radarSeriesStyles: Record<
-  RadarSeriesKey,
-  { line: string; area: string; symbol: string }
-> = {
-  current: {
-    line: 'rgba(25, 118, 210, 0.85)',
-    area: 'rgba(25, 118, 210, 0.25)',
-    symbol: 'rgba(25, 118, 210, 1)',
-  },
-  best: {
-    line: 'rgba(46, 125, 50, 0.85)',
-    area: 'rgba(46, 125, 50, 0.25)',
-    symbol: 'rgba(46, 125, 50, 1)',
-  },
-  worst: {
-    line: 'rgba(198, 40, 40, 0.85)',
-    area: 'rgba(198, 40, 40, 0.2)',
-    symbol: 'rgba(198, 40, 40, 1)',
-  },
+const { chartColor } = useChartColors()
+
+const RADAR_SERIES_COLOR_KEYS: Record<RadarSeriesKey, ChartColorKey> = {
+  current: 'chart-radar-current',
+  best: 'chart-radar-best',
+  worst: 'chart-radar-worst',
+}
+
+const radarSeriesStyle = (key: RadarSeriesKey) => {
+  const colorKey = RADAR_SERIES_COLOR_KEYS[key]
+  return {
+    line: chartColor(colorKey, 0.85),
+    area: chartColor(colorKey, key === 'worst' ? 0.2 : 0.25),
+    symbol: chartColor(colorKey),
+  }
 }
 
 const translationKeys: Record<RadarSeriesKey, string> = {
@@ -229,7 +227,7 @@ const chartSeries = computed<ChartSeriesEntry[]>(() => {
 
   return availableSeries.value
     .map((entry): ChartSeriesEntry | null => {
-      const style = radarSeriesStyles[entry.key]
+      const style = radarSeriesStyle(entry.key)
       const values = radarAxes.value.map((_, index) => {
         const value = entry.values[index]
         return typeof value === 'number' && Number.isFinite(value)

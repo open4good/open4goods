@@ -296,25 +296,107 @@ const buildV1Palette = (
   }
 }
 
+// Chart colours of the product page (ECharts options, GOU-3970). Vivid colours are reserved for charts and
+// decoration, never for text (couleurs.md rule 8): a label drawn on a chart takes a text role.
+const CHART_ROLES = {
+  clair: {
+    'chart.series': '#00A1C2',
+    'chart.good': '#5BDB3B',
+    'chart.bad': '#FF8479',
+    'chart.neutral': '#7D8F96',
+    'chart.event-1': '#00D1CE',
+    'chart.event-2': '#A6E242',
+    'chart.event-3': '#FFCD90',
+    'chart.event-4': '#FF8479',
+  },
+  'sombre-a': {
+    'chart.series': '#00D1CE',
+    'chart.good': '#5BDB3B',
+    'chart.bad': '#FF8479',
+    'chart.neutral': '#6E848D',
+    'chart.event-1': '#00D1CE',
+    'chart.event-2': '#A6E242',
+    'chart.event-3': '#FFCD90',
+    'chart.event-4': '#FF8479',
+  },
+}
+
+type ChartRole = keyof typeof CHART_ROLES.clair
+
+// Chart key read by the components → its role in the v1 themes, and the value hard-coded until GOU-3970,
+// kept in `nudger` and `dark` (the same in both) so that the charts render the same while the flag is off.
+const CHART_KEYS = {
+  'chart-price-line': { role: 'chart.series', legacy: '#2563EB' },
+  'chart-price-overview': { role: 'chart.series', legacy: '#3B82F6' },
+  'chart-zoom-handle': { role: 'surface.card', legacy: '#FFFFFF' },
+  'chart-neutral': { role: 'chart.neutral', legacy: '#94A3B8' },
+  'chart-label': { role: 'text.secondary', legacy: '#64748B' },
+  'chart-distribution-bar': { role: 'chart.series', legacy: '#2196F3' },
+  'chart-score-bad': { role: 'chart.bad', legacy: '#EF4444' },
+  'chart-score-mid': { role: 'chart.series', legacy: '#2196F3' },
+  'chart-score-good': { role: 'chart.good', legacy: '#22C55E' },
+  'chart-radar-grid': { role: 'chart.neutral', legacy: '#2196F3' },
+  'chart-radar-current': { role: 'chart.series', legacy: '#1976D2' },
+  'chart-radar-best': { role: 'chart.good', legacy: '#2E7D32' },
+  'chart-radar-worst': { role: 'chart.bad', legacy: '#C62828' },
+  'chart-event-1': { role: 'chart.event-1', legacy: '#0EA5E9' },
+  'chart-event-2': { role: 'chart.event-2', legacy: '#14B8A6' },
+  'chart-event-3': { role: 'chart.event-3', legacy: '#F97316' },
+  'chart-event-4': { role: 'chart.event-4', legacy: '#A855F7' },
+} satisfies Record<string, { role: ChartRole | DesignRole; legacy: string }>
+
+export type ChartColorKey = keyof typeof CHART_KEYS
+
+export const CHART_COLOR_KEYS = Object.keys(CHART_KEYS) as ChartColorKey[]
+
+const legacyChartColors: ThemeColors = Object.fromEntries(
+  CHART_COLOR_KEYS.map(key => [key, CHART_KEYS[key].legacy])
+)
+
+const v1ChartColors = (
+  roles: Record<DesignRole, string>,
+  chartRoles: Record<ChartRole, string>
+): ThemeColors =>
+  Object.fromEntries(
+    CHART_COLOR_KEYS.map(key => {
+      const role: ChartRole | DesignRole = CHART_KEYS[key].role
+      return [
+        key,
+        role in chartRoles
+          ? chartRoles[role as ChartRole]
+          : roles[role as DesignRole],
+      ]
+    })
+  )
+
 export const vuetifyPalettes: Record<
   'nudger' | 'dark' | 'nudger-v1' | 'dark-v1',
   ThemeColors
 > = {
   // The light footer is hard-coded #00657F today (TheMainFooter.vue).
-  nudger: withLegacyRoles(legacyPalettes.nudger, {
-    'surface.inverse': '#00657F',
-  }),
-  dark: withLegacyRoles(legacyPalettes.dark),
-  'nudger-v1': buildV1Palette(
-    designRoles.themes.clair,
-    legacyPalettes.nudger,
-    '#002B38'
-  ),
-  'dark-v1': buildV1Palette(
-    designRoles.themes['sombre-a'],
-    legacyPalettes.dark,
-    '#000000'
-  ),
+  nudger: {
+    ...withLegacyRoles(legacyPalettes.nudger, {
+      'surface.inverse': '#00657F',
+    }),
+    ...legacyChartColors,
+  },
+  dark: { ...withLegacyRoles(legacyPalettes.dark), ...legacyChartColors },
+  'nudger-v1': {
+    ...buildV1Palette(
+      designRoles.themes.clair,
+      legacyPalettes.nudger,
+      '#002B38'
+    ),
+    ...v1ChartColors(designRoles.themes.clair, CHART_ROLES.clair),
+  },
+  'dark-v1': {
+    ...buildV1Palette(
+      designRoles.themes['sombre-a'],
+      legacyPalettes.dark,
+      '#000000'
+    ),
+    ...v1ChartColors(designRoles.themes['sombre-a'], CHART_ROLES['sombre-a']),
+  },
 }
 
 // Vuetify themes registered by nuxt.config.ts. `nudger-v1` and `dark-v1` are served instead of light and dark

@@ -66,6 +66,7 @@ Les trois niveaux de texte sont **distincts** (aujourd'hui tous à #004A63). Auc
 6. **Focus visible** partout : anneau `focus.ring` 2 px, décalé de 2 px (mesuré contre la surface, pas contre le bouton) ; sur le dégradé, l'anneau prend `text.on-gradient` (§ 4.2).
 7. **Dégradé à deux arrêts** #00DE9F → #00A1C2 seulement (sombre A : #00624C → #005670), **sur l'accueil et le bandeau de catégorie (sous-catégories comprises) seulement** (§ 4.1) : le 3ᵉ arrêt actuel #0088D6 fait tomber le texte foncé à 3,92:1 et le blanc à 3,82:1. Tout ce qui est posé sur le dégradé (texte, lien, contour de puce, anneau de focus) prend `text.on-gradient` : #002B38 en clair (4,90:1 au point le plus sombre), #FFFFFF en sombre (7,36:1). Ni opacité, ni deuxième couleur de texte sur le dégradé.
 8. Couleurs vives (#5BDB3B, #FFCD90, #FF8479, #A6E242, #00D1CE) réservées aux **graphiques et décors**, jamais au texte.
+   Mise en œuvre (GOU-3970) : rôles `chart.*` de `frontend/config/theme/palettes.ts` (`chart.series` #00A1C2 en clair, #00D1CE en sombre A ; `chart.good` #5BDB3B ; `chart.bad` #FF8479 ; `chart.neutral` = `border.control` ; `chart.event-1` à `-4`). Les graphiques ECharts de la fiche lisent des clés `chart-*` du thème actif par `useChartColors()` ; une étiquette posée sur un graphique prend `text.secondary`. Drapeau éteint, ces clés gardent les anciennes valeurs en dur.
 
 ## 3. Matrice de contraste et comparaison avec l'existant
 
