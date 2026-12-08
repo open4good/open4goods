@@ -216,8 +216,14 @@ const onOfferSelected = (offer: BuyBoxOffer) => {
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-theme-on-surface), 0.18);
   box-shadow:
-    0 1px 2px rgba(16, 24, 40, 0.06),
-    0 8px 24px rgba(16, 24, 40, 0.06);
+    0 1px 2px rgba(var(--v-theme-legacy-gray-ink), 0.06),
+    0 8px 24px rgba(var(--v-theme-legacy-gray-ink), 0.06);
+}
+
+/* DA v1, shadow level 1: the border alone at rest. */
+.v-theme--nudger-v1 .product-buy-box,
+.v-theme--dark-v1 .product-buy-box {
+  box-shadow: none;
 }
 
 .product-buy-box__head {

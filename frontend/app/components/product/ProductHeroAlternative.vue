@@ -57,7 +57,7 @@
       <v-btn
         :to="alternative.product.fullSlug ?? undefined"
         variant="outlined"
-        color="secondary"
+        :color="linkColor"
         class="product-hero-alternative__link"
         :aria-label="
           t('product.hero.alternative.linkAria', { name: productName })
@@ -93,13 +93,17 @@ const props = defineProps<{
 const { t, n } = useI18n()
 const { trackEvent } = useAnalytics()
 const titleId = useId()
+// DA v1 (designV1Enabled): outlined text takes action.secondary, secondary (gradient.end) is under AA.
+const linkColor =
+  useRuntimeConfig().public.designV1Enabled === true
+    ? 'action-secondary'
+    : 'secondary'
 
 const card = computed(() => props.alternative.product)
 
 const productName = computed(() => {
   const named =
-    card.value.names?.cardName?.trim() ||
-    card.value.identity?.bestName?.trim()
+    card.value.names?.cardName?.trim() || card.value.identity?.bestName?.trim()
   if (named) return named
   return [card.value.identity?.brand, card.value.identity?.model]
     .filter(Boolean)

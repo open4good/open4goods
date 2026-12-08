@@ -84,7 +84,10 @@ const caption = computed(() => {
   padding: 0.6rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
   background: rgb(var(--v-theme-surface));
   border-top: 1px solid rgba(var(--v-theme-on-surface), 0.16);
-  box-shadow: 0 -6px 18px rgba(16, 24, 40, 0.08);
+  box-shadow: var(
+    --shadow-2,
+    0 -6px 18px rgba(var(--v-theme-legacy-gray-ink), 0.08)
+  );
   transform: translateY(110%);
   visibility: hidden;
   transition:

@@ -8,7 +8,11 @@
         </p>
       </header>
 
-      <v-tabs v-model="activeTab" bg-color="transparent" color="action-secondary">
+      <v-tabs
+        v-model="activeTab"
+        bg-color="transparent"
+        color="action-secondary"
+      >
         <v-tab value="local">{{
           $t('product.admin.sections.productJson.tab')
         }}</v-tab>
@@ -111,7 +115,11 @@
             </p>
 
             <div class="product-admin__yaml">
-              <v-tabs v-model="yamlTab" bg-color="transparent" color="action-secondary">
+              <v-tabs
+                v-model="yamlTab"
+                bg-color="transparent"
+                color="action-secondary"
+              >
                 <v-tab value="product">{{
                   $t('product.admin.sections.datasources.yaml.product')
                 }}</v-tab>
@@ -405,13 +413,16 @@ watch(
 }
 
 .product-admin__block {
-  background: rgba(15, 23, 42, 0.92);
+  background: rgba(var(--v-theme-legacy-slate), 0.92);
   border-radius: 18px;
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+  box-shadow: var(
+    --shadow-1,
+    0 18px 42px rgba(var(--v-theme-legacy-slate), 0.28)
+  );
 }
 
 .product-admin__block-header {
@@ -437,7 +448,7 @@ watch(
   margin: 0;
   padding: 1rem;
   border-radius: 14px;
-  background: rgba(15, 23, 42, 0.94);
+  background: rgba(var(--v-theme-legacy-slate), 0.94);
   border: 1px solid rgba(148, 163, 184, 0.35);
   overflow-x: auto;
   max-height: 540px;
@@ -458,7 +469,7 @@ watch(
 }
 
 .product-admin__table {
-  background: rgba(15, 23, 42, 0.92);
+  background: rgba(var(--v-theme-legacy-slate), 0.92);
   border-radius: 12px;
   color: #e2e8f0;
 }
@@ -467,6 +478,32 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+/* DA v1: the admin panel is an inverse surface (surface.inverse, text.on-inverse). */
+.v-theme--nudger-v1 .product-admin__block,
+.v-theme--dark-v1 .product-admin__block,
+.v-theme--nudger-v1 .product-admin__code,
+.v-theme--dark-v1 .product-admin__code,
+.v-theme--nudger-v1 .product-admin__table,
+.v-theme--dark-v1 .product-admin__table {
+  background: rgb(var(--v-theme-surface-inverse));
+  border-color: rgba(var(--v-theme-text-on-inverse), 0.35);
+  color: rgb(var(--v-theme-text-on-inverse));
+}
+
+.v-theme--nudger-v1 .product-admin__block-title,
+.v-theme--dark-v1 .product-admin__block-title,
+.v-theme--nudger-v1 .product-admin__code :deep(.hljs),
+.v-theme--dark-v1 .product-admin__code :deep(.hljs),
+.v-theme--nudger-v1 .product-admin__code-fallback,
+.v-theme--dark-v1 .product-admin__code-fallback {
+  color: rgb(var(--v-theme-text-on-inverse));
+}
+
+.v-theme--nudger-v1 .product-admin__block-helper,
+.v-theme--dark-v1 .product-admin__block-helper {
+  color: rgba(var(--v-theme-text-on-inverse), 0.78);
 }
 
 @media (max-width: 960px) {

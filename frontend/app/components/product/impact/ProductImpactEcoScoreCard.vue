@@ -4,7 +4,11 @@
       {{ $t('components.impactScore.v2.disclaimer') }}
     </p>
     <div v-if="aiImpactText" class="impact-ecoscore__ai-text mb-6">
-      <v-icon :icon="mdiRobot" size="small" class="mr-2 text-action-secondary" />
+      <v-icon
+        :icon="mdiRobot"
+        size="small"
+        class="mr-2 text-action-secondary"
+      />
       <span>{{ aiImpactText }}</span>
     </div>
 
@@ -266,7 +270,10 @@ defineExpose({})
   font-size: 0.95rem;
   color: rgb(var(--v-theme-action-secondary));
   background: rgba(var(--v-theme-surface-default), 0.9);
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+  box-shadow: var(
+    --shadow-1,
+    0 10px 28px rgba(var(--v-theme-legacy-slate), 0.12)
+  );
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
@@ -277,7 +284,10 @@ defineExpose({})
 .impact-ecoscore__cta:focus-visible {
   transform: translateY(-2px);
   background: rgba(var(--v-theme-surface-default), 1);
-  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.18);
+  box-shadow: var(
+    --shadow-2,
+    0 16px 32px rgba(var(--v-theme-legacy-slate), 0.18)
+  );
 }
 
 .impact-ecoscore__cta:focus-visible {

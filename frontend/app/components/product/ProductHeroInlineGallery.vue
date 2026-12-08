@@ -398,6 +398,43 @@ watch(
   z-index: 15;
 }
 
+/* DA v1: the zoom chrome takes the card surface and the text roles (readable in dark too); the stage
+   stays light behind the product photos. */
+.v-theme--nudger-v1 .product-inline-gallery,
+.v-theme--dark-v1 .product-inline-gallery,
+.v-theme--nudger-v1 .product-inline-gallery__nav:hover,
+.v-theme--dark-v1 .product-inline-gallery__nav:hover {
+  background: rgb(var(--v-theme-surface-card));
+}
+
+.v-theme--nudger-v1 .product-inline-gallery__toolbar,
+.v-theme--dark-v1 .product-inline-gallery__toolbar,
+.v-theme--nudger-v1 .product-inline-gallery__footer,
+.v-theme--dark-v1 .product-inline-gallery__footer {
+  background: rgba(var(--v-theme-surface-card), 0.9);
+  border-color: rgb(var(--v-theme-border-subtle));
+}
+
+.v-theme--nudger-v1 .product-inline-gallery__nav,
+.v-theme--dark-v1 .product-inline-gallery__nav {
+  background: rgba(var(--v-theme-surface-card), 0.8);
+  border-color: rgb(var(--v-theme-border-subtle));
+}
+
+.v-theme--nudger-v1 .product-inline-gallery__nav,
+.v-theme--dark-v1 .product-inline-gallery__nav,
+.v-theme--nudger-v1 .product-inline-gallery__counter,
+.v-theme--dark-v1 .product-inline-gallery__counter {
+  color: rgb(var(--v-theme-text-primary));
+}
+
+.v-theme--nudger-v1 .product-inline-gallery__zoom-level,
+.v-theme--dark-v1 .product-inline-gallery__zoom-level,
+.v-theme--nudger-v1 .product-inline-gallery__footer,
+.v-theme--dark-v1 .product-inline-gallery__footer {
+  color: rgb(var(--v-theme-text-secondary));
+}
+
 .product-inline-gallery__nav:hover {
   background: white;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);

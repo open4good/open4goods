@@ -456,8 +456,14 @@ const hasFilteredFarFutureEndDate = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  box-shadow: 0 14px 35px -20px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 14px 35px -20px rgba(var(--v-theme-legacy-slate), 0.25);
   width: 100%;
+}
+
+/* DA v1, shadow level 1: the border alone at rest. */
+.v-theme--nudger-v1 .product-life-timeline,
+.v-theme--dark-v1 .product-life-timeline {
+  box-shadow: none;
 }
 
 .product-life-timeline__header {
@@ -597,7 +603,10 @@ const hasFilteredFarFutureEndDate = computed(() => {
 .product-life-timeline__event-point:hover,
 .product-life-timeline__event-point:focus-visible {
   transform: translateY(-2px);
-  box-shadow: 0 10px 25px -18px rgba(15, 23, 42, 0.35);
+  box-shadow: var(
+    --shadow-2,
+    0 10px 25px -18px rgba(var(--v-theme-legacy-slate), 0.35)
+  );
 }
 
 .product-life-timeline__event-dot {
@@ -636,7 +645,10 @@ const hasFilteredFarFutureEndDate = computed(() => {
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.35);
   border-radius: 12px;
   padding: 0.75rem 0.9rem;
-  box-shadow: 0 14px 32px -24px rgba(15, 23, 42, 0.5);
+  box-shadow: var(
+    --shadow-3,
+    0 14px 32px -24px rgba(var(--v-theme-legacy-slate), 0.5)
+  );
 }
 
 .product-life-timeline__tooltip-title {

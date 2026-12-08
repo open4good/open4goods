@@ -692,7 +692,10 @@ const onPdfError = () => {
 
 .product-docs__nav-arrow:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12);
+  box-shadow: var(
+    --shadow-2,
+    0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12)
+  );
 }
 
 .product-docs__nav-arrow:focus-visible {
@@ -882,7 +885,10 @@ const onPdfError = () => {
 
 .product-docs__control:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.12);
+  box-shadow: var(
+    --shadow-2,
+    0 10px 20px rgba(var(--v-theme-legacy-slate), 0.12)
+  );
 }
 
 .product-docs__control:focus-visible {
@@ -905,7 +911,10 @@ const onPdfError = () => {
 .product-docs__viewer-surface {
   border-radius: 18px;
   background: rgba(var(--v-theme-surface-default), 0.96);
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18);
+  box-shadow: var(
+    --shadow-3,
+    0 20px 40px rgba(var(--v-theme-legacy-slate), 0.18)
+  );
 }
 
 .product-docs__viewer-scroll {
@@ -935,7 +944,10 @@ const onPdfError = () => {
 .product-docs__viewer-frame :deep(canvas) {
   display: block;
   margin: 0 auto 1.5rem;
-  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+  box-shadow: var(
+    --shadow-2,
+    0 12px 24px rgba(var(--v-theme-legacy-slate), 0.08)
+  );
   border-radius: 12px;
 }
 
