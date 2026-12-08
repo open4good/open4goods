@@ -233,5 +233,3 @@ export const useFooterLogoAsset = () => useThemeAsset('footerLogo')
 export const useFaviconAsset = () => useThemeAsset('favicon')
 
 export const useHeroBackgroundAsset = () => useThemeAsset('heroBackground')
-
-export const useIllustrationAsset = () => useThemeAsset('illustration')

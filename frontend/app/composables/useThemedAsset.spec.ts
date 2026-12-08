@@ -6,7 +6,9 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import {
   resolveThemeAssetPath,
   THEME_ASSETS_FALLBACK,
+  type ThemeAssetKey,
 } from '~~/config/theme/assets'
+import type { ThemeName } from '~~/shared/constants/theme'
 import {
   resolveThemedAssetLoaderFromIndex,
   resolveThemedAssetUrlFromIndex,
@@ -94,9 +96,7 @@ describe('useThemeAsset', () => {
 describe('resolveThemeAssetPath (GOU-3888)', () => {
   it('keeps the current dark logos while designV1Enabled is off', () => {
     expect(resolveThemeAssetPath('logo', 'dark', false)).toBe('logo.svg')
-    expect(resolveThemeAssetPath('footerLogo', 'dark', false)).toBe(
-      'placeholders/logo-footer.svg'
-    )
+    expect(resolveThemeAssetPath('footerLogo', 'dark', false)).toBe('logo.svg')
   })
 
   it('uses the brand gradient logo in dark when designV1Enabled is on', () => {
@@ -116,40 +116,88 @@ describe('resolveThemeAssetPath (GOU-3888)', () => {
   })
 })
 
-describe('useLogoAsset under designV1Enabled (GOU-3888)', () => {
-  const mountLogo = async (designV1Enabled: boolean) => {
-    const config = useRuntimeConfig()
-    const previous = config.public.designV1Enabled
-    config.public.designV1Enabled = designV1Enabled
-    let asset: ReturnType<typeof useThemeAsset> | undefined
-    const Probe = defineComponent({
-      setup() {
-        useTheme().global.name.value = 'dark'
-        asset = useThemeAsset('logo')
-        return () => h('span', asset?.value)
-      },
-    })
+// Small SVGs are inlined as data URIs: URL-encoded, or base64 when they hold <text>
+// (asset-missing.svg), so the file content can be checked.
+const svgFromDataUri = (url: string) => {
+  const base64Prefix = 'data:image/svg+xml;base64,'
+  return url.startsWith(base64Prefix)
+    ? atob(url.slice(base64Prefix.length))
+    : decodeURIComponent(url)
+}
 
-    try {
-      await mountSuspended(Probe)
-      await vi.waitFor(() => expect(asset?.value).not.toBe(''))
-      await nextTick()
-      return asset?.value ?? ''
-    } finally {
-      config.public.designV1Enabled = previous
+// Mounts useThemeAsset(key) in a theme, flag designV1Enabled set, and returns the loaded SVG.
+const mountThemeAsset = async (
+  key: ThemeAssetKey,
+  themeName: ThemeName,
+  designV1Enabled: boolean
+) => {
+  const config = useRuntimeConfig()
+  const previous = config.public.designV1Enabled
+  config.public.designV1Enabled = designV1Enabled
+  let previousTheme = ''
+  let theme: ReturnType<typeof useTheme> | undefined
+  let asset: ReturnType<typeof useThemeAsset> | undefined
+  const Probe = defineComponent({
+    setup() {
+      theme = useTheme()
+      previousTheme = theme.global.name.value
+      void theme.change(themeName)
+      asset = useThemeAsset(key)
+      return () => h('span', asset?.value)
+    },
+  })
+
+  try {
+    await mountSuspended(Probe)
+    await vi.waitFor(() => expect(asset?.value).not.toBe(''))
+    await nextTick()
+    return svgFromDataUri(asset?.value ?? '').toLowerCase()
+  } finally {
+    config.public.designV1Enabled = previous
+    if (theme && previousTheme) {
+      await theme.change(previousTheme)
     }
   }
+}
+
+describe('useLogoAsset under designV1Enabled (GOU-3888)', () => {
+  const mountLogo = (designV1Enabled: boolean) =>
+    mountThemeAsset('logo', 'dark', designV1Enabled)
 
   it('loads the brand gradient file in dark when the flag is on', async () => {
-    const url = decodeURIComponent(await mountLogo(true)).toLowerCase()
+    const url = await mountLogo(true)
     expect(url).toContain('#00de9f')
     expect(url).toContain('#00a1c2')
     expect(url).not.toContain('#ff8479')
   })
 
   it('loads the current dark logo when the flag is off', async () => {
-    const url = decodeURIComponent(await mountLogo(false)).toLowerCase()
+    const url = await mountLogo(false)
     expect(url).toContain('#ff8479')
     expect(url).not.toContain('#00de9f')
   })
+})
+
+// Before GOU-3963, footerLogo pointed to placeholders/logo-footer.svg, absent from every theme:
+// the footer showed common/placeholders/asset-missing.svg ("MISSING ASSET", #d1434b).
+describe('useFooterLogoAsset (GOU-3963)', () => {
+  it.each([
+    { themeName: 'light', designV1Enabled: false, stop: '#00d19f' },
+    { themeName: 'light', designV1Enabled: true, stop: '#00d19f' },
+    { themeName: 'dark', designV1Enabled: false, stop: '#ff8479' },
+    { themeName: 'dark', designV1Enabled: true, stop: '#00de9f' },
+  ] as const)(
+    'loads a logo, never the missing-asset placeholder ($themeName, designV1Enabled $designV1Enabled)',
+    async ({ themeName, designV1Enabled, stop }) => {
+      const url = await mountThemeAsset(
+        'footerLogo',
+        themeName,
+        designV1Enabled
+      )
+
+      expect(url).not.toContain('missing asset')
+      expect(url).not.toContain('#d1434b')
+      expect(url).toContain(stop)
+    }
+  )
 })
