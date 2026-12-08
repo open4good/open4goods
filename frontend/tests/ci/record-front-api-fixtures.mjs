@@ -43,6 +43,12 @@ const ROUTES = [
     route: '/products/8718863041000',
     siteRoute: '/api/products/8718863041000',
   },
+  {
+    // Counts of the search banner meta line (tests/ci/page-banner-v1.spec.ts, GOU-3887).
+    file: 'stats-categories.json',
+    route: '/stats/categories',
+    siteRoute: '/api/stats/categories',
+  },
 ]
 
 const only = process.argv.slice(2)

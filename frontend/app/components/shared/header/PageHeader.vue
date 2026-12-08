@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { computed, type CSSProperties, type MaybeRef } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  useSlots,
+  type CSSProperties,
+  type MaybeRef,
+} from 'vue'
 import HeroSurface from '~/components/shared/hero/HeroSurface.vue'
 import ParallaxWidget from '~/components/shared/ui/ParallaxWidget.vue'
 import HeroEducationCard from '~/components/shared/ui/HeroEducationCard.vue'
@@ -10,6 +16,11 @@ import { useHeaderA11y } from './composables/useHeaderA11y'
 import { useHeaderLayout } from './composables/useHeaderLayout'
 import { useThemeAsset } from '~/composables/useThemedAsset'
 import type { ThemeAssetKey } from '~~/config/theme/assets'
+
+// Async: keeps the banner stylesheet out of the pages that never render it (flag off).
+const PageBanner = defineAsyncComponent(
+  () => import('~/components/shared/hero/PageBanner.vue')
+)
 
 /**
  * Unified Page Header Component
@@ -36,6 +47,7 @@ const props = withDefaults(defineProps<PageHeaderProps>(), {
   subtitle: undefined,
   descriptionBlocId: undefined,
   descriptionHtml: undefined,
+  meta: undefined,
 
   // Background defaults
   background: 'surface-variant',
@@ -120,6 +132,39 @@ const {
   paddingY: props.paddingY,
 })
 
+// === DA v1 banner (docs/design/bandeau-en-tete.md, choice 9 A) ===
+// With designV1Enabled, every PageHeader renders the common white banner with a rule: no eyebrow, no
+// background, one action; the media column moves under the banner. Off, the markup below stays as it is.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+const { t } = useI18n()
+const slots = useSlots()
+
+const bannerBreadcrumbs = computed(() =>
+  props.breadcrumbs.length
+    ? props.breadcrumbs.map(item => ({ title: item.label, link: item.href }))
+    : [{ title: t('navigation.home'), link: '/' }, { title: props.title }]
+)
+const hasBannerIntro = computed(() =>
+  Boolean(
+    slots.subtitle ||
+    slots.description ||
+    props.subtitle ||
+    props.descriptionBlocId ||
+    props.descriptionHtml
+  )
+)
+const hasBannerAction = computed(() =>
+  Boolean(slots.actions || slots.default || props.primaryCta)
+)
+// Same condition as the media column below: shown, in a 2 or 3 columns layout.
+const hasBannerMedia = computed(
+  () =>
+    props.showMedia &&
+    hasMediaColumn.value &&
+    (Boolean(slots.media) ||
+      (props.mediaType === 'card' && Boolean(props.heroCard)))
+)
+
 // === Computed ===
 const HeadingTag = computed(() => props.headingLevel)
 
@@ -196,8 +241,51 @@ const handleIntersection = (
 </script>
 
 <template>
+  <div v-if="designV1Enabled" class="page-header--v1">
+    <PageBanner
+      :title="title"
+      :heading-id="headingLabelId"
+      :breadcrumbs="bannerBreadcrumbs"
+      :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
+      :meta="meta"
+    >
+      <template v-if="hasBannerIntro" #intro>
+        <slot name="subtitle">
+          <p v-if="subtitle">{{ subtitle }}</p>
+        </slot>
+        <slot name="description">
+          <TextContent v-if="descriptionBlocId" :bloc-id="descriptionBlocId" />
+          <!-- eslint-disable-next-line vue/no-v-html -->
+          <div v-else-if="descriptionHtml" v-html="descriptionHtml" />
+        </slot>
+      </template>
+      <template v-if="hasBannerAction" #action>
+        <!-- One action only: actions slot, then default slot, then primaryCta. -->
+        <slot v-if="$slots.actions" name="actions" />
+        <slot v-else-if="$slots.default" />
+        <v-btn
+          v-else-if="primaryCta"
+          :href="primaryCta.href"
+          :aria-label="primaryCta.ariaLabel"
+          :target="primaryCta.target"
+          :rel="primaryCta.rel"
+          color="primary"
+          variant="flat"
+          @click="handlePrimaryCta"
+        >
+          {{ primaryCta.label }}
+        </v-btn>
+      </template>
+    </PageBanner>
+    <v-container v-if="hasBannerMedia" class="page-header__v1-media">
+      <slot name="media">
+        <HeroEducationCard v-if="heroCard" v-bind="heroCard" />
+      </slot>
+    </v-container>
+  </div>
   <component
     :is="showSurfaceVariant ? HeroSurface : 'section'"
+    v-else
     v-intersect="animateOnScroll ? handleIntersection : undefined"
     :class="containerClasses"
     :style="[containerStyles, backgroundStyles]"

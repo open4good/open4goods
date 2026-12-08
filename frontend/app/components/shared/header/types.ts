@@ -161,6 +161,8 @@ export interface PageHeaderProps {
   descriptionBlocId?: string
   /** Fallback HTML description */
   descriptionHtml?: string
+  /** One meta line of the DA v1 banner (designV1Enabled only), e.g. a count */
+  meta?: string
 
   // === Background & Style ===
   /** Background type */
