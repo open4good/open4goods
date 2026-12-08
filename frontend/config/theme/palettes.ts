@@ -375,11 +375,25 @@ export const vuetifyPalettes: Record<
   },
 }
 
+// Vuetify reads `text-medium-emphasis` and input hints as `on-surface` at `medium-emphasis-opacity` (0.6), and
+// field labels at `high-emphasis-opacity` (0.87) times that: 3.2:1 to 3.4:1, and 2.6:1 for a label, with
+// `text.primary` on the light surfaces (GOU-4011). For `nudger-v1` only, high emphasis is the role itself (1, as
+// in Vuetify's dark theme) and medium emphasis passes 4.5:1 on `surface.sunken`; `dark-v1` keeps Vuetify's dark
+// values, which pass.
+export const designV1LightVariables = {
+  'high-emphasis-opacity': 1,
+  'medium-emphasis-opacity': 0.8,
+}
+
 // Vuetify themes registered by nuxt.config.ts. `nudger-v1` and `dark-v1` are served instead of light and dark
 // when designV1Enabled is on; otherwise app/plugins/vuetify-theme.ts drops them before the render.
 export const vuetifyThemes = {
   light: { colors: vuetifyPalettes.nudger },
   dark: { colors: vuetifyPalettes.dark },
-  'nudger-v1': { dark: false, colors: vuetifyPalettes['nudger-v1'] },
+  'nudger-v1': {
+    dark: false,
+    colors: vuetifyPalettes['nudger-v1'],
+    variables: designV1LightVariables,
+  },
   'dark-v1': { dark: true, colors: vuetifyPalettes['dark-v1'] },
 }

@@ -843,6 +843,19 @@ const onPdfError = () => {
     box-shadow 0.2s ease;
 }
 
+/* v1: `text-on-accent` is `text.on-action` (#004A63), 1.57:1 on `text.link` (GOU-4011); the button takes the
+   action roles instead. */
+.v-theme--nudger-v1 .product-docs__download,
+.v-theme--dark-v1 .product-docs__download {
+  color: rgb(var(--v-theme-text-on-action));
+  background: rgb(var(--v-theme-action-bg));
+}
+
+.v-theme--nudger-v1 .product-docs__download:hover,
+.v-theme--dark-v1 .product-docs__download:hover {
+  background: rgb(var(--v-theme-action-bg-hover));
+}
+
 .product-docs__download-icon {
   color: currentColor;
 }
