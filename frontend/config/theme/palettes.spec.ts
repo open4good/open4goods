@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest'
 
 import { createVuetify } from 'vuetify'
 
-import { roleColorKey, vuetifyPalettes, vuetifyThemes } from './palettes'
+import {
+  CHART_COLOR_KEYS,
+  roleColorKey,
+  vuetifyPalettes,
+  vuetifyThemes,
+} from './palettes'
 
 // Read from disk: the test checks the themes against the source of truth, not against the import.
 const designRoles = JSON.parse(
@@ -40,8 +45,8 @@ const contrastRatio = (foreground: string, background: string): number => {
 }
 
 describe('DA v1 theme roles', () => {
-  it('covers the 38 roles of couleurs-roles.json', () => {
-    expect(roles).toHaveLength(38)
+  it('covers the 45 roles of couleurs-roles.json', () => {
+    expect(roles).toHaveLength(45)
   })
 
   it.each(['nudger', 'dark', 'nudger-v1', 'dark-v1'] as const)(
@@ -125,6 +130,32 @@ describe('DA v1 theme roles', () => {
       const colors = vuetifyPalettes[theme]
       expect(
         contrastRatio(colors['text-on-inverse']!, colors['surface-inverse']!)
+      ).toBeGreaterThanOrEqual(4.5)
+    }
+  )
+
+  // GOU-3970: the chart colours were hard-coded, the same in light and dark.
+  it('keeps the hard-coded chart colours while the flag is off', () => {
+    CHART_COLOR_KEYS.forEach(key => {
+      expect(vuetifyPalettes.nudger[key], key).toMatch(/^#[0-9A-F]{6}$/)
+      expect(vuetifyPalettes.dark[key], key).toBe(vuetifyPalettes.nudger[key])
+    })
+    expect(vuetifyPalettes.nudger['chart-price-line']).toBe('#2563EB')
+  })
+
+  it.each(['nudger-v1', 'dark-v1'] as const)(
+    'gives %s chart colours from its roles, a text role for labels',
+    theme => {
+      const colors = vuetifyPalettes[theme]
+      CHART_COLOR_KEYS.forEach(key =>
+        expect(colors[key], key).toMatch(/^#[0-9A-F]{6}$/)
+      )
+      expect(colors['chart-label']).toBe(colors['text-secondary'])
+      expect(colors['chart-zoom-handle']).toBe(colors['surface-card'])
+      expect(colors['chart-price-line']).toBe(colors['chart-series'])
+      expect(colors['chart-neutral']).toBe(colors['border-control'])
+      expect(
+        contrastRatio(colors['chart-label']!, colors['surface-card']!)
       ).toBeGreaterThanOrEqual(4.5)
     }
   )

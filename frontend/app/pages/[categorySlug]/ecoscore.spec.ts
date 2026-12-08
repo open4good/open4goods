@@ -12,7 +12,8 @@ const localeRef = ref('en-US')
 
 const messages: Record<string, string> = {
   'siteIdentity.siteName': 'Nudger',
-  'category.ecoscorePage.breadcrumbLeaf': 'impactscore',
+  'navigation.home': 'Home',
+  'category.ecoscorePage.breadcrumbLeaf': 'Impact Score',
   'category.ecoscorePage.navigation.ariaLabel':
     'Impact Score section navigation',
   'category.ecoscorePage.navigation.availableCriteria': 'Available criteria',
@@ -233,6 +234,7 @@ vi.mock('~/composables/categories/useCategories', () => ({
 const categoryFixture = {
   id: 'tv',
   verticalHomeTitle: 'Televisions',
+  verticalHomeUrl: 'televisions',
   verticalMetaTitle: 'TV',
   verticalHomeDescription: 'Find eco responsible televisions.',
   verticalMetaDescription: 'Eco score methodology for televisions.',
@@ -413,7 +415,8 @@ describe('Category ecosystem Impact Score page', () => {
     expect(selectCategoryBySlugMock).toHaveBeenCalledWith('televisions')
 
     const breadcrumbText = wrapper.get('[data-test="hero-breadcrumbs"]').text()
-    expect(breadcrumbText).toContain('impactscore')
+    // Same trail as the category page: home, vertical, then the i18n leaf.
+    expect(breadcrumbText).toBe('Home / Televisions / Impact Score')
 
     const navItems = wrapper.findAll('.sticky-nav-stub__item')
     expect(navItems).toHaveLength(4)

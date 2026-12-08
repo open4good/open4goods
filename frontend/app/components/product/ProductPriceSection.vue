@@ -626,6 +626,8 @@ import type {
 } from '~~/shared/api-client'
 import { ProductAggregatedPriceDtoConditionEnum } from '~~/shared/api-client'
 import { ensureECharts } from '~/utils/echarts-loader'
+import type { ChartColorKey } from '~~/config/theme/palettes'
+import { useChartColors } from '~/composables/useChartColors'
 import ProductPriceEmptyCard from '~/components/product/ProductPriceEmptyCard.vue'
 import ProductPriceVerdict from '~/components/product/ProductPriceVerdict.vue'
 import ProductAmazonSearchLink from '~/components/product/ProductAmazonSearchLink.vue'
@@ -766,12 +768,17 @@ type ResolvedCommercialEvent = {
   label: string
   start: number
   end: number
-  color: string
+  colorKey: ChartColorKey
 }
 
 type PackedCommercialEvent = ResolvedCommercialEvent & { rowIndex: number }
 
-const EVENT_COLOR_PALETTE = ['#0ea5e9', '#14b8a6', '#f97316', '#a855f7']
+const EVENT_COLOR_KEYS: ChartColorKey[] = [
+  'chart-event-1',
+  'chart-event-2',
+  'chart-event-3',
+  'chart-event-4',
+]
 const EVENT_LABEL_ROW_HEIGHT = 26
 
 const EVENT_BAND_PADDING = 6
@@ -781,13 +788,15 @@ const EVENT_MIN_WIDTH = 2
 const hashLabel = (label: string) =>
   label.split('').reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) | 0, 0)
 
-const resolveEventColor = (label: string, index: number) => {
+const { chartColor } = useChartColors()
+
+const resolveEventColorKey = (label: string, index: number) => {
   if (!label) {
-    return EVENT_COLOR_PALETTE[index % EVENT_COLOR_PALETTE.length]
+    return EVENT_COLOR_KEYS[index % EVENT_COLOR_KEYS.length]!
   }
 
   const hash = Math.abs(hashLabel(label))
-  return EVENT_COLOR_PALETTE[hash % EVENT_COLOR_PALETTE.length]
+  return EVENT_COLOR_KEYS[hash % EVENT_COLOR_KEYS.length]!
 }
 
 const formatAxisLabel = (value: number) => {
@@ -819,7 +828,7 @@ const resolvedEvents = computed<ResolvedCommercialEvent[]>(() =>
         label,
         start,
         end,
-        color: resolveEventColor(label, index),
+        colorKey: resolveEventColorKey(label, index),
       }
     })
     .filter((event): event is ResolvedCommercialEvent => event !== null)
@@ -853,7 +862,9 @@ const formatEventDate = (value: number) =>
     locale: locale.value.startsWith('fr') ? fr : enUS,
   })
 
-const formatEventDateRange = (event: ResolvedCommercialEvent) => {
+const formatEventDateRange = (
+  event: Pick<ResolvedCommercialEvent, 'start' | 'end'>
+) => {
   if (event.start === event.end) {
     return t('product.price.events.singleDay', {
       date: formatEventDate(event.start),
@@ -1374,22 +1385,22 @@ const buildChartOption = (
         type: 'slider',
         height: 18,
         backgroundColor: 'transparent',
-        fillerColor: 'rgba(37, 99, 235, 0)',
-        borderColor: 'rgba(148, 163, 184, 0.38)',
+        fillerColor: chartColor('chart-price-line', 0),
+        borderColor: chartColor('chart-neutral', 0.38),
         handleStyle: {
-          color: '#ffffff',
-          borderColor: '#2563eb',
+          color: chartColor('chart-zoom-handle'),
+          borderColor: chartColor('chart-price-line'),
           borderWidth: 2,
         },
         moveHandleStyle: {
-          color: '#2563eb',
+          color: chartColor('chart-price-line'),
         },
         dataBackground: {
           lineStyle: {
-            color: 'rgba(59, 130, 246, 0.35)',
+            color: chartColor('chart-price-overview', 0.35),
           },
           areaStyle: {
-            color: 'rgba(59, 130, 246, 0)',
+            color: chartColor('chart-price-overview', 0),
           },
         },
       },
@@ -1403,10 +1414,10 @@ const buildChartOption = (
     showSymbol: false,
     lineStyle: {
       width: 3,
-      color: '#2563eb',
+      color: chartColor('chart-price-line'),
     },
     areaStyle: {
-      color: 'rgba(37, 99, 235, 0.12)',
+      color: chartColor('chart-price-line', 0.12),
     },
     emphasis: { focus: 'series' },
   }
@@ -1446,7 +1457,7 @@ const buildChartOption = (
       event.end,
       event.rowIndex,
       event.label,
-      event.color,
+      event.colorKey,
       event.id,
     ],
   }))
@@ -1506,22 +1517,22 @@ const buildChartOption = (
         type: 'slider',
         height: 18,
         backgroundColor: 'transparent',
-        fillerColor: 'rgba(37, 99, 235, 0)',
-        borderColor: 'rgba(148, 163, 184, 0.38)',
+        fillerColor: chartColor('chart-price-line', 0),
+        borderColor: chartColor('chart-neutral', 0.38),
         handleStyle: {
-          color: '#ffffff',
-          borderColor: '#2563eb',
+          color: chartColor('chart-zoom-handle'),
+          borderColor: chartColor('chart-price-line'),
           borderWidth: 2,
         },
         moveHandleStyle: {
-          color: '#2563eb',
+          color: chartColor('chart-price-line'),
         },
         dataBackground: {
           lineStyle: {
-            color: 'rgba(59, 130, 246, 0.35)',
+            color: chartColor('chart-price-overview', 0.35),
           },
           areaStyle: {
-            color: 'rgba(59, 130, 246, 0)',
+            color: chartColor('chart-price-overview', 0),
           },
         },
         xAxisIndex: [0, 1],
@@ -1543,7 +1554,7 @@ const buildChartOption = (
           const start = Number(api.value(0))
           const end = Number(api.value(1))
           const rowIndex = Number(api.value(2))
-          const color = String(api.value(4))
+          const colorKey = String(api.value(4)) as ChartColorKey
           const eventId = String(api.value(5))
           const isSelected = eventId === config.selectedEventId
 
@@ -1583,8 +1594,8 @@ const buildChartOption = (
               r: 4,
             },
             style: {
-              fill: `rgba(${hexToRgb(color)}, ${fillOpacity})`,
-              stroke: `rgba(${hexToRgb(color)}, ${borderOpacity})`,
+              fill: chartColor(colorKey, fillOpacity),
+              stroke: chartColor(colorKey, borderOpacity),
               lineWidth: isSelected ? 2 : 1,
             },
           }
@@ -1600,13 +1611,7 @@ const buildChartOption = (
             const end = Number(params.value?.[1])
             const dateRange =
               Number.isFinite(start) && Number.isFinite(end)
-                ? formatEventDateRange({
-                    id: '',
-                    label,
-                    start,
-                    end,
-                    color: '',
-                  })
+                ? formatEventDateRange({ start, end })
                 : ''
             return `<strong>${label}</strong><br/>${dateRange}`
           },
@@ -1614,15 +1619,6 @@ const buildChartOption = (
       },
     ],
   }
-}
-
-const hexToRgb = (hexColor: string) => {
-  const normalized = hexColor.replace('#', '')
-  const parsed = parseInt(normalized, 16)
-  const r = (parsed >> 16) & 255
-  const g = (parsed >> 8) & 255
-  const b = parsed & 255
-  return `${r}, ${g}, ${b}`
 }
 
 const handleNewChartClick = (params: ECElementEvent) => {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 
 /**
  * Automatic dark theme (GOU-3961). The server only sees the theme cookie: without it, it renders the
@@ -49,6 +49,34 @@ const themeCookie = async (page: Page) =>
 const renderedRootClass = (html: string) =>
   /class="v-application([^"]*)"/.exec(html)?.[1] ?? ''
 
+// Navigates and returns the HTML the server sent for the document. The body is kept from the
+// intercepted fetch, not read from the browser afterwards: Chromium drops the body of a document the
+// page has navigated away from, and `response.text()` after `networkidle` then fails (GOU-3995).
+const gotoAndReadHtml = async (page: Page, path: string) => {
+  let html: string | undefined
+  const handler = async (route: Route) => {
+    const request = route.request()
+    if (
+      html !== undefined ||
+      !request.isNavigationRequest() ||
+      request.frame() !== page.mainFrame()
+    ) {
+      return route.fallback()
+    }
+    const response = await route.fetch()
+    html = await response.text()
+    await route.fulfill({ response })
+  }
+  const matcher = (url: URL) => url.pathname === path
+  await page.route(matcher, handler)
+  try {
+    const response = await page.goto(path, { waitUntil: 'networkidle' })
+    return { status: response?.status(), html: html ?? '' }
+  } finally {
+    await page.unroute(matcher, handler)
+  }
+}
+
 for (const [flag, baseURL] of [
   ['off', undefined],
   ['on', DESIGN_V1_URL],
@@ -65,12 +93,10 @@ for (const [flag, baseURL] of [
           await page.setViewportSize(viewport)
           await page.emulateMedia({ colorScheme: 'dark' })
 
-          const response = await page.goto(path, { waitUntil: 'networkidle' })
-          expect(response?.status()).toBe(200)
+          const first = await gotoAndReadHtml(page, path)
+          expect(first.status).toBe(200)
           // The server cannot know the system preference: the first page is rendered light.
-          expect(renderedRootClass(await response!.text())).toContain(
-            themes.light
-          )
+          expect(renderedRootClass(first.html)).toContain(themes.light)
           await expectWholePage(page, themes.dark)
           expect(await themeCookie(page)).toBe('dark')
           await testInfo.attach(
@@ -82,8 +108,8 @@ for (const [flag, baseURL] of [
           )
 
           // The cookie now gets the next page rendered dark by the server, without any switch.
-          const next = await page.goto(path, { waitUntil: 'networkidle' })
-          expect(renderedRootClass(await next!.text())).toContain(themes.dark)
+          const next = await gotoAndReadHtml(page, path)
+          expect(renderedRootClass(next.html)).toContain(themes.dark)
           await expectWholePage(page, themes.dark)
         })
       }
@@ -116,10 +142,8 @@ for (const [flag, baseURL] of [
         ])
         await page.emulateMedia({ colorScheme: system })
 
-        const response = await page.goto('/', { waitUntil: 'networkidle' })
-        expect(renderedRootClass(await response!.text())).toContain(
-          themes[cookie]
-        )
+        const { html } = await gotoAndReadHtml(page, '/')
+        expect(renderedRootClass(html)).toContain(themes[cookie])
         await expectWholePage(page, themes[cookie])
         expect(await themeCookie(page)).toBe(cookie)
       })

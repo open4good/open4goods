@@ -708,7 +708,7 @@
       "postsAria": "Related blog posts about {category}"
     },
     "ecoscorePage": {
-      "breadcrumbLeaf": "impactscore",
+      "breadcrumbLeaf": "Impact Score",
       "description": "We are crafting dedicated eco score insights for {category}. Check back soon!",
       "primaryScoreLabel": "Impact Score",
       "showVirtualScores": "Show virtual scores",

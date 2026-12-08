@@ -1,15 +1,26 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
+import { createVuetify } from 'vuetify'
+import { vuetifyPalettes, vuetifyThemes } from '~~/config/theme/palettes'
 import ProductImpactRadarChart from './ProductImpactRadarChart.vue'
 
 interface RadarChartInstance {
   option: {
     radar: {
       indicator: Array<{ name: string; max: number }>
+      splitArea: { areaStyle: { color: string[] } }
     }
   } | null
 }
+
+const createTestVuetify = () =>
+  createVuetify({ theme: { defaultTheme: 'light', themes: vuetifyThemes } })
+
+// '#RRGGBB' → 'rgba(r, g, b, alpha)', as the chart writes it.
+const rgba = (hex: string, alpha: number) =>
+  `rgba(${[1, 3, 5].map(start => Number.parseInt(hex.slice(start, start + 2), 16)).join(', ')}, ${alpha})`
 
 // Mock echarts since we don't need to render the actual canvas for logic testing
 vi.mock('vue-echarts', () => ({
@@ -75,7 +86,7 @@ describe('ProductImpactRadarChart', () => {
         productName: 'Test Product',
       },
       global: {
-        plugins: [i18n],
+        plugins: [i18n, createTestVuetify()],
       },
     })
 
@@ -118,7 +129,7 @@ describe('ProductImpactRadarChart', () => {
         productName: 'Test Product',
       },
       global: {
-        plugins: [i18n],
+        plugins: [i18n, createTestVuetify()],
       },
     })
 
@@ -135,5 +146,33 @@ describe('ProductImpactRadarChart', () => {
 
     // Second axis has 5 -> 5.5
     expect(indicators[1]!.max).toBe(5.5)
+  })
+
+  // GOU-3970: the grid colours come from the active theme, not from the code.
+  it('reads the grid colours from the active theme and follows a theme change', async () => {
+    const vuetify = createTestVuetify()
+    const wrapper = mount(ProductImpactRadarChart, {
+      props: { axes, series, productName: 'Test Product' },
+      global: { plugins: [i18n, vuetify] },
+    })
+    const gridColors = () =>
+      (wrapper.vm as unknown as RadarChartInstance).option!.radar.splitArea
+        .areaStyle.color
+
+    // Flag off (light theme): the colours hard-coded until GOU-3970.
+    expect(gridColors()).toEqual([
+      'rgba(33, 150, 243, 0.12)',
+      'rgba(33, 150, 243, 0.05)',
+    ])
+
+    for (const theme of ['nudger-v1', 'dark-v1'] as const) {
+      vuetify.theme.change(theme)
+      await nextTick()
+      const grid = vuetifyPalettes[theme]['chart-radar-grid']!
+      expect(gridColors(), theme).toEqual([rgba(grid, 0.12), rgba(grid, 0.05)])
+    }
+    expect(vuetifyPalettes['nudger-v1']['chart-radar-grid']).not.toBe(
+      vuetifyPalettes['dark-v1']['chart-radar-grid']
+    )
   })
 })

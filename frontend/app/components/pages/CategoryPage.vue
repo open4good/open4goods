@@ -583,6 +583,7 @@ import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import CategoryActiveFilters from '~/components/category/CategoryActiveFilters.vue'
 import CategoryFastFilters from '~/components/category/CategoryFastFilters.vue'
 import CategoryHero from '~/components/category/CategoryHero.vue'
+import { buildCategoryBreadcrumbs } from '~/utils/category-breadcrumbs'
 import CategoryQuestionsBlock from '~/components/category/CategoryQuestionsBlock.vue'
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'
 import CategorySizeGuideLink from '~/components/category/CategorySizeGuideLink.vue'
@@ -677,8 +678,7 @@ type FilterChangeOverrides = Partial<Parameters<typeof trackFilterChange>[0]>
 const { editRoles } = useRuntimeConfig().public
 const isAdmin = computed(
   () =>
-    isLoggedIn.value &&
-    hasAdminAccess(roles.value, { allowedRoles: editRoles })
+    isLoggedIn.value && hasAdminAccess(roles.value, { allowedRoles: editRoles })
 )
 const ADMIN_EXCLUDED_FIELD = 'excludedCauses'
 
@@ -780,10 +780,7 @@ if (categoryError.value && import.meta.server) {
   if (resolvedError.statusCode !== 404) {
     // Backend failure while rendering: 503 + Retry-After, never a 200 page
     // (nor a noindex) built from a missing category detail.
-    throw createBackendUnavailableError(
-      categoryError.value,
-      useRequestEvent()
-    )
+    throw createBackendUnavailableError(categoryError.value, useRequestEvent())
   }
 
   throw createError({
@@ -870,33 +867,19 @@ const hasReadMore = computed(
 const pageEyebrow = computed(
   () => category.value?.verticalMetaTitle ?? category.value?.verticalHomeTitle
 )
-// Home → vertical → sub-category. The taxonomy `/categories/**` is left out: those pages are
-// thin and not indexed.
-const pageBreadcrumbs = computed(() => {
-  const breadcrumbs: Array<{ title?: string; link?: string }> = [
-    { title: t('navigation.home'), link: '/' },
-  ]
-
-  const verticalUrl = category.value?.verticalHomeUrl?.trim()
-  if (verticalUrl) {
-    breadcrumbs.push({
-      title:
-        category.value?.verticalHomeTitle ??
-        category.value?.verticalMetaTitle ??
-        verticalUrl,
-      link: verticalUrl.startsWith('/') ? verticalUrl : `/${verticalUrl}`,
-    })
-  }
-
-  if (activeSubCategory.value) {
-    breadcrumbs.push({
-      title: activeSubCategory.value.h1Title ?? activeSubCategory.value.slug,
-      link: route.path,
-    })
-  }
-
-  return breadcrumbs
-})
+const pageBreadcrumbs = computed(() =>
+  buildCategoryBreadcrumbs({
+    homeTitle: t('navigation.home'),
+    category: category.value,
+    leaf: activeSubCategory.value
+      ? {
+          title:
+            activeSubCategory.value.h1Title ?? activeSubCategory.value.slug,
+          link: route.path,
+        }
+      : null,
+  })
+)
 const categoryDisplayName = computed(
   () =>
     activeSubCategory.value?.h1Title ??
