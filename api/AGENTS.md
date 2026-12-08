@@ -723,7 +723,9 @@ titre, modèle court comme `G7` seulement à côté de la marque, variante sœur
 la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en mémoire) et GOU-4047
 (`smartphone-references`, après GOU-3283, groupe `smartphonestablets20231669` seulement : code Samsung `SM-XnnnL` lu
 dans le modèle, les références ou les titres, région `B` par défaut, vers `SM-XnnnL/DS` puis `SM-XnnnL`, marque
-catalogue nommant Samsung, plusieurs codes = rejet) ont chacune leur interrupteur
+catalogue nommant Samsung, plusieurs codes = rejet ; sinon nom commercial lu juste après une marque de
+`commercial-name-brands` (Ulefone, Doogee, Cubot) dans un titre, suivi de la fin, d'une ponctuation, d'un mot
+générique ou d'une quantité, plusieurs noms = rejet) ont chacune leur interrupteur
 sous `eprel-matching` (ADR 0001). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).
