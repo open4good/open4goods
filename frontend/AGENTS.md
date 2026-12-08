@@ -68,7 +68,7 @@
 
 - Always consider mutualising ui components
 - For example, impact score visualisation must render through `~/components/shared/ui/ImpactScore.vue` to keep the UX consistent across the application. If you need additional behaviour, extend the component via props instead of duplicating markup.
-- DA v1 note (`docs/design/note-et-score.md` § 2, 3 and 5): `~/components/shared/ui/ImpactScoreNote.vue` (round pastille, sizes `list`, `card`, `header`, colour from `positionLevel` through the `score.dot.*` roles; neutral without a category, dashed when not rated). Not wired into pages yet (GOU-3884): the v1 integration replaces the `ImpactScore.vue` renderings with it, under `designV1Enabled`.
+- DA v1 note (`docs/design/note-et-score.md` § 2, 3 and 5): `~/components/shared/ui/ImpactScoreNote.vue` (round pastille, sizes `list`, `card`, `header`, colour from `positionLevel` through the `score.dot.*` roles; neutral without a category, dashed when not rated). With `designV1Enabled` on, it replaces `ImpactScore.vue` in the category and search rows, the table (size `list`) and `ProductCard` (size `card`, under the title, GOU-3885); the pages pass `verticalPluralNames` (vertical id → plural name, the frame of the level), and `~/utils/_impact-score-note.ts` reads score, `positionLevel` (V1 included) and rank from the product. Suggestions, comparator and product header follow.
 
 ### DA v1 roles and scales (GOU-3854)
 

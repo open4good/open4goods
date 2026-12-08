@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
@@ -40,8 +40,15 @@ const VDataTableStub = defineComponent({
     },
   },
   emits: ['update:sort-by', 'click:row'],
-  setup(_props, { slots }) {
-    return () => h('div', { 'data-test': 'data-table-stub' }, slots.default?.())
+  setup(props, { slots }) {
+    // Renders the score cell of each row, as the real table does.
+    return () =>
+      h('div', { 'data-test': 'data-table-stub' }, [
+        slots.default?.(),
+        ...(props.items as Array<{ impactScore: number | null }>).map(item =>
+          slots['item.impactScore']?.({ value: item.impactScore, item })
+        ),
+      ])
   },
 })
 
@@ -254,5 +261,42 @@ describe('CategoryProductTable', () => {
     const table = wrapper.getComponent(VDataTableStub)
 
     expect(table.props('hideDefaultFooter')).toBe(true)
+  })
+
+  describe('DA v1 note (designV1Enabled)', () => {
+    const ranked = buildProduct({
+      base: { vertical: 'tv' },
+      scores: {
+        scores: { ECOSCORE: { value: 10 } },
+        impactScore: { status: 'RATED', level: 'poor' },
+      } as ProductDto['scores'],
+    })
+
+    afterEach(() => {
+      useRuntimeConfig().public.designV1Enabled = false
+    })
+
+    it('renders the list pastille when the flag is on', async () => {
+      useRuntimeConfig().public.designV1Enabled = true
+      const wrapper = await mountTable({
+        products: [ranked],
+        verticalPluralNames: { tv: 'téléviseurs' },
+      })
+
+      const note = wrapper.get('.impact-score-note--list')
+      expect(note.attributes('data-level')).toBe('poor')
+      expect(wrapper.find('[data-test="impact-score-stub"]').exists()).toBe(
+        false
+      )
+    })
+
+    it('keeps the current rendering when the flag is off', async () => {
+      const wrapper = await mountTable({ products: [ranked] })
+
+      expect(wrapper.find('.impact-score-note').exists()).toBe(false)
+      expect(wrapper.find('[data-test="impact-score-stub"]').exists()).toBe(
+        true
+      )
+    })
   })
 })

@@ -8,7 +8,9 @@ Source : lot C de la phase 3 de la DA (GOU-3624) ; choix 13 B et 14 de Goulven d
 
 Le lot Fondations code ces choix. Fait : rôles `score.dot.*` (§ 5) et composant
 `frontend/app/components/shared/ui/ImpactScoreNote.vue` (§ 2 et 3, GOU-3884),
-pas encore branché dans les pages.
+branché derrière `designV1Enabled` dans les rangées de catégorie et de
+recherche, le tableau et les cartes (GOU-3885) ; suggestions, comparateur et
+en-tête de fiche à suivre.
 
 Données : prod nudger.fr, index `products-moustik`, lu le 04/12/2026 par le
 connecteur Elasticsearch en lecture. Population : 11 264 produits notés avec

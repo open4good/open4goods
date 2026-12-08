@@ -29,6 +29,9 @@
         :disabled="isDisabledCategory"
         :nofollow-links="nofollowLinks"
         :is-priority="index < 4"
+        :vertical-plural-name="
+          resolveNoteCategory(product, verticalPluralNames)
+        "
       />
     </v-col>
   </v-row>
@@ -42,6 +45,7 @@ import type {
   ProductCardDto,
 } from '~~/shared/api-client'
 import ProductCard from '~/components/product/ProductCard.vue'
+import { resolveNoteCategory } from '~/utils/_impact-score-note'
 import { resolveProductCardName } from '~/utils/_product-title-resolver'
 
 const props = defineProps<{
@@ -61,6 +65,8 @@ const props = defineProps<{
    * column (blog article, buying guide).
    */
   layout?: 'viewport' | 'container'
+  /** Plural names of the verticals by id, frame of the v1 note level. */
+  verticalPluralNames?: Record<string, string>
 }>()
 
 const { locale } = useI18n()

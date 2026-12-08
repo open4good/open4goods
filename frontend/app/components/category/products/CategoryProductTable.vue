@@ -39,9 +39,15 @@
       </div>
     </template>
 
-    <template #[`item.impactScore`]="{ value }">
+    <template #[`item.impactScore`]="{ value, item }">
+      <ImpactScoreNote
+        v-if="designV1Enabled"
+        size="list"
+        v-bind="resolveImpactScoreNote(item.product)"
+        :category="resolveNoteCategory(item.product, verticalPluralNames)"
+      />
       <ImpactScore
-        v-if="value != null"
+        v-else-if="value != null"
         :score="value ?? 0"
         :max="20"
         size="xxs"
@@ -77,6 +83,11 @@ import type {
   ProductCardDto,
 } from '~~/shared/api-client'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
+import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
+import {
+  resolveImpactScoreNote,
+  resolveNoteCategory,
+} from '~/utils/_impact-score-note'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
 import {
   formatAttributeValue,
@@ -125,7 +136,11 @@ const props = defineProps<{
   attributeKeys?: string[]
   attributeConfigs?: Record<string, AttributeConfigDto>
   fieldMetadata?: Record<string, FieldMetadataDto>
+  /** Plural names of the verticals by id, frame of the v1 note level. */
+  verticalPluralNames?: Record<string, string>
 }>()
+
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const emit = defineEmits<{
   (event: 'update:sort-field', field: string | null): void
@@ -356,7 +371,8 @@ const internalSortBy = computed(() => {
   ]
 })
 
-const bestPriceLabel = (product: ProductCardDto) => formatBestPrice(product, t, n)
+const bestPriceLabel = (product: ProductCardDto) =>
+  formatBestPrice(product, t, n)
 const offersCountLabel = (product: ProductCardDto) =>
   formatOffersCount(product, translatePlural)
 

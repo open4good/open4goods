@@ -591,6 +591,7 @@ import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar
 import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
 import CategoryProductListView from '~/components/category/products/CategoryProductListView.vue'
 import { shouldShowNotRatedAfterRatedNotice } from '~/utils/_impact-score-v2'
+import { toVerticalPluralName } from '~/utils/_impact-score-note'
 import CategoryProductTable from '~/components/category/products/CategoryProductTable.vue'
 import {
   CATEGORY_DEFAULT_VIEW_MODE,
@@ -2116,10 +2117,21 @@ const attributeConfigMap = computed<Record<string, AttributeConfigDto>>(() => {
   )
 })
 
+// Frame of the v1 note level ("dans les lave-linge notés").
+const verticalPluralNames = computed<Record<string, string>>(() => {
+  const id = verticalId.value
+  const name = toVerticalPluralName(
+    category.value?.verticalHomeTitle,
+    locale.value
+  )
+  return id && name ? { [id]: name } : {}
+})
+
 const viewComponentProps = computed(() => {
   const base = {
     products: currentProducts.value,
     popularAttributes: popularAttributes.value,
+    verticalPluralNames: verticalPluralNames.value,
   }
 
   if (isDesktop.value) {
@@ -3099,7 +3111,10 @@ const clearAllFilters = () => {
   }
 
   .shadow-primary {
-    box-shadow: var(--shadow-1, 0 12px 24px -8px rgba(var(--v-theme-primary), 0.5)) !important;
+    box-shadow: var(
+      --shadow-1,
+      0 12px 24px -8px rgba(var(--v-theme-primary), 0.5)
+    ) !important;
   }
 }
 </style>
