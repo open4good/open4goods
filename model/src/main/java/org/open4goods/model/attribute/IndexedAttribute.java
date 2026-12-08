@@ -19,6 +19,12 @@ public class IndexedAttribute extends SourcableAttribute{
 	 */
 	private Double numericValue;
 
+	/**
+	 * Where the elected value comes from (GOU-3941), set by the aggregation; {@code null} on a document written before
+	 * it, or when no source holds the elected value.
+	 */
+	private ValueProvenance provenance;
+
 
 	public IndexedAttribute() {
 		super();
@@ -289,6 +295,14 @@ public class IndexedAttribute extends SourcableAttribute{
 
 	public void setNumericValue(Double numericValue) {
 		this.numericValue = numericValue;
+	}
+
+	public ValueProvenance getProvenance() {
+		return provenance;
+	}
+
+	public void setProvenance(ValueProvenance provenance) {
+		this.provenance = provenance;
 	}
 
 }

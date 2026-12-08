@@ -562,6 +562,8 @@ public class Product implements Standardisable {
 			String bestValue = attribute.bestValue();
 			attribute.setValue(bestValue);
 			attribute.setNumericValue(parseNumericOrNull(bestValue));
+			// Re-elected without the vertical configuration: the next aggregation gives the provenance again
+			attribute.setProvenance(null);
 		}
 		return changed;
 	}
