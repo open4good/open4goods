@@ -39,18 +39,25 @@ public class ModelFamilyResolver {
 
 	private static final Pattern APPLE_MARKERS = Pattern.compile("\\b(?:MACBOOK|IMAC)\\b");
 
-	/** Processors of a ThinkPad, that its key does not carry ("ThinkPad P14s Gen 6 AMD", "T14s Gen 6 Snapdragon"). */
-	private static final Map<String, Pattern> THINKPAD_PROCESSORS = Map.of("AMD",
-			Pattern.compile("\\b(?:AMD|RYZEN)\\b"), "SNAPDRAGON", Pattern.compile("\\b(?:SNAPDRAGON|QUALCOMM)\\b"));
+	/**
+	 * Processors that a ThinkPad or a ZBook key leaves out, read in titles ("Ryzen 7", "X Elite X1E-78-100",
+	 * "Core Ultra 7"), in the HP AMD mark ("ZBook Power 16 inch G11 A") or in the processor column of a registry
+	 * ({@code AMD}, {@code Qualcomm}, {@code Intel}). Not a bare "Core" (8-core Ryzen) nor "Ultra" (ZBook Ultra, AMD).
+	 */
+	private static final Map<String, Pattern> PROCESSORS = Map.of(
+			"AMD", Pattern.compile("\\b(?:AMD|RYZEN)\\b|\\bG[0-9]{1,2} A\\b"),
+			"SNAPDRAGON", Pattern.compile("\\b(?:SNAPDRAGON|QUALCOMM|X ELITE|X PLUS|X1E|X1P)\\b"),
+			"INTEL", Pattern.compile("\\b(?:INTEL|CORE (?:I[3579]|ULTRA|[3579])|I[3579]|ULTRA [579]|CELERON|PENTIUM|XEON)\\b"));
 
 	private static final Pattern HP_SERIES = Pattern.compile("^(?:ELITEBOOK|PROBOOK|ZBOOK)\\b");
 
+	/** HP keys whose number is a size and whose generation has no processor letter ({@code ZBOOK POWER 16 G11}). */
+	private static final Pattern HP_PROCESSOR_LEFT_OUT = Pattern
+			.compile("^(?:ELITEBOOK|PROBOOK|ZBOOK)(?: [A-Z0-9]+)? [0-9]{1,2}[A-Z]? G[0-9]{1,2}$");
+
 	/** Screen size after the generation of a one-digit HP series ("EliteBook 8 G1i 14 inch"), not a memory size. */
 	private static final Pattern HP_SERIES_SIZE = Pattern.compile("\\b(?:ELITEBOOK|PROBOOK|ZBOOK)(?: [A-Z0-9]+)? [0-9]"
-			+ " G[0-9]{1,2}[A-Z]{0,2} (1[0-8])\\b(?! (?:GO|GB|TO|TB)\\b)");
-
-	/** AMD mark after an HP generation ("ZBook Power 16 inch G11 A"). */
-	private static final Pattern HP_AMD_MARK = Pattern.compile("\\bG[0-9]{1,2} A\\b");
+			+ " G[0-9]{1,2}[A-Z]{0,2} (1[0-8])\\b(?! (?:GO|GB|TO|TB|RAM)\\b)");
 
 	private final List<ModelFamilyRule> rules;
 
@@ -77,13 +84,14 @@ public class ModelFamilyResolver {
 	}
 
 	/**
-	 * Whether two family keys can name the same family, the rule P0-12 applies to link a registry token to a product. A
-	 * key of one code ({@code FA608}, {@code X1605VA}) is compatible with a code it starts, or that starts it, when the
-	 * longer code goes on with a letter: the processor and graphics letters are added at the end, a digit makes another
-	 * number ({@code S410} and {@code S4100VA} are two models). A key of several words ({@code THINKPAD T14 GEN 3}) is
-	 * compatible with the same key only: a key without generation or variant ({@code THINKPAD T14},
-	 * {@code LATITUDE 7310}) names no single model, so it goes neither with {@code THINKPAD T14 GEN 3} nor with
-	 * {@code LATITUDE 7310 2IN1}, and {@code ELITEBOOK 840 G1} not with {@code ELITEBOOK 840 G10}.
+	 * Whether two family keys can name the same family, the base of the P0-12 link of a registry token to a product,
+	 * which also compares their {@link #variants variant words}. A key of one code ({@code FA608}, {@code X1605VA}) is
+	 * compatible with a code it starts, or that starts it, when the longer code goes on with a letter: the processor
+	 * and graphics letters are added at the end, a digit makes another number ({@code S410} and {@code S4100VA} are
+	 * two models). A key of several words ({@code THINKPAD T14 GEN 3}) is compatible with the same key only: a key
+	 * without generation or variant ({@code THINKPAD T14}, {@code LATITUDE 7310}) names no single model, so it goes
+	 * neither with {@code THINKPAD T14 GEN 3} nor with {@code LATITUDE 7310 2IN1}, and {@code ELITEBOOK 840 G1} not
+	 * with {@code ELITEBOOK 840 G10}.
 	 *
 	 * @param a family key, may be {@code null}
 	 * @param b family key, may be {@code null}
@@ -103,12 +111,12 @@ public class ModelFamilyResolver {
 	}
 
 	/**
-	 * Variant words that a family key leaves out, read anywhere in the texts: the processor of a ThinkPad
-	 * ({@code AMD} for AMD or Ryzen, {@code SNAPDRAGON} for Snapdragon or Qualcomm), and for HP the screen size
-	 * written after the generation of a one-digit series ({@code 14} for "EliteBook 8 G1i 14 inch", where {@code 840}
-	 * tells the size) and the AMD mark ({@code A} for "ZBook Power 16 inch G11 A"). Codes carry their variant
-	 * (processor letter of ASUS, last digit of a Dell code), HP numbers their processor ({@code 845}): none. P0-12
-	 * links a registry record to a product when both write the same variant words, none on both sides included.
+	 * Variant words that a family key leaves out, read anywhere in the texts: the processor of a ThinkPad, or of an HP
+	 * key whose number is a size ({@code ZBOOK POWER 16 G11}): {@code AMD}, {@code INTEL} or {@code SNAPDRAGON}; and
+	 * the screen size written after the generation of a one-digit HP series ({@code 14} for "EliteBook 8 G1i 14 inch",
+	 * where {@code 840} tells the size). Codes carry their variant (processor letter of ASUS, last digit of a Dell
+	 * code), HP numbers and generation letters their processor ({@code 845}, {@code G1I}): none. P0-12 links a registry
+	 * record to a product when both write the same variant words and {@link #processorKnown know their processor}.
 	 *
 	 * @param family family key of the texts
 	 * @param texts  texts the key was read from
@@ -117,16 +125,31 @@ public class ModelFamilyResolver {
 	public static Set<String> variants(String family, Collection<String> texts) {
 		Set<String> variants = new TreeSet<>();
 		List<String> normalized = texts.stream().map(ModelFamilyResolver::normalize).toList();
-		if (family.startsWith("THINKPAD ")) {
-			THINKPAD_PROCESSORS.forEach((processor, pattern) -> normalized.stream()
+		if (leavesProcessorOut(family)) {
+			PROCESSORS.forEach((processor, pattern) -> normalized.stream()
 					.filter(text -> pattern.matcher(text).find()).findAny().ifPresent(text -> variants.add(processor)));
-		} else if (HP_SERIES.matcher(family).find()) {
-			normalized.forEach(text -> {
-				HP_SERIES_SIZE.matcher(text).results().forEach(size -> variants.add(size.group(1)));
-				HP_AMD_MARK.matcher(text).results().forEach(mark -> variants.add("A"));
-			});
+		}
+		if (HP_SERIES.matcher(family).find()) {
+			normalized.forEach(text -> HP_SERIES_SIZE.matcher(text).results().forEach(size -> variants.add(size.group(1))));
 		}
 		return variants;
+	}
+
+	/**
+	 * Whether the variant words of a key tell its processor: always for a key that carries it, one processor read
+	 * otherwise ({@link #variants}). A name without processor word is not read as Intel: ENERGY STAR leaves "AMD" out
+	 * of most AMD ThinkPads (21QJ is "ThinkPad T14 Gen 6"), so a registry gives its processor column beside the names.
+	 *
+	 * @param family   family key
+	 * @param variants its {@link #variants}
+	 * @return {@code false} when P0-12 must not link the key, its processor being unknown or contradictory
+	 */
+	public static boolean processorKnown(String family, Set<String> variants) {
+		return !leavesProcessorOut(family) || variants.stream().filter(PROCESSORS::containsKey).count() == 1;
+	}
+
+	private static boolean leavesProcessorOut(String family) {
+		return family.startsWith("THINKPAD ") || HP_PROCESSOR_LEFT_OUT.matcher(family).matches();
 	}
 
 	/**

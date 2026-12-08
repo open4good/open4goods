@@ -149,22 +149,38 @@ class ModelFamilyResolverTest {
 		assertThat(ModelFamilyResolver.compatible(a, b)).isEqualTo(compatible);
 	}
 
-	/** Words a key leaves out: ThinkPad processor, size of a one-digit HP series, HP AMD mark; none for codes. */
+	/**
+	 * Words a key leaves out: processor of a ThinkPad or a ZBook, from titles or a registry column, size of a one-digit
+	 * HP series; none for codes. A processor unknown or contradictory is not known.
+	 */
 	@ParameterizedTest(name = "{0} | {1}")
 	@CsvSource(delimiter = '|', nullValues = "-", textBlock = """
-			THINKPAD P14S GEN 6 | Lenovo ThinkPad P14s Gen 6 21QL Ryzen 7 PRO 8840HS | AMD
-			THINKPAD T14S GEN 6 | ThinkPad T14s Gen 6 Snapdragon                     | SNAPDRAGON
-			THINKPAD E14 GEN 7  | ThinkPad E14 Gen 7 Core i5                         | -
-			ELITEBOOK 8 G1I     | HP EliteBook 8 G1i 14 inch Notebook AI PC          | 14
-			ELITEBOOK 8 G1I     | HP EliteBook 8 G1i 16 Go Core Ultra 5              | -
-			ELITEBOOK 840 G11   | HP EliteBook 840 14 inch G11 Notebook PC           | -
-			ELITEBOOK 845 G9    | HP EliteBook 845 G9 AMD Ryzen 5                    | -
-			ZBOOK POWER 16 G11  | HP ZBook Power 16 inch G11 A (ENERGY STAR)         | A
-			M1605YA             | ASUS Vivobook 16 M1605YA AMD Ryzen 7               | -
+			THINKPAD P14S GEN 6 | Lenovo ThinkPad P14s Gen 6 21QL Ryzen 7 PRO 8840HS | AMD        | true
+			THINKPAD P14S GEN 6 | ThinkPad P14s Gen 6 Core Ultra 7 255H              | INTEL      | true
+			THINKPAD P14S GEN 6 | Lenovo ThinkPad P14s Gen 6 21QL 14 WUXGA 32 Go     | -          | false
+			THINKPAD P14S GEN 6 | ThinkPad P14s Gen 6 AMD Ryzen 7 8-core            | AMD        | true
+			THINKPAD L14 GEN 5  | ThinkPad L14 Gen 5 Intel Core i5 AMD Radeon        | AMD INTEL  | false
+			THINKPAD T14S GEN 6 | ThinkPad T14s Gen 6 Snapdragon                     | SNAPDRAGON | true
+			THINKPAD T14S GEN 6 | ThinkPad T14s Gen 6 X Elite X1E-78-100             | SNAPDRAGON | true
+			THINKPAD T14S GEN 6 | Lenovo ThinkPad T14s Gen 6 X Plus X1P-42-100      | SNAPDRAGON | true
+			THINKPAD E14 GEN 7  | ThinkPad E14 Gen 7 Core i5                         | INTEL      | true
+			THINKPAD T14 GEN 6  | Intel                                              | INTEL      | true
+			THINKPAD T14 GEN 6  | AMD                                                | AMD        | true
+			THINKPAD T14S GEN 7 | Qualcomm                                           | SNAPDRAGON | true
+			ZBOOK POWER 16 G11  | HP ZBook Power 16 inch G11 A (ENERGY STAR)         | AMD        | true
+			ZBOOK POWER 16 G11  | HP ZBook Power 16 G11 AMD Ryzen 7 8845HS           | AMD        | true
+			ZBOOK POWER 16 G11  | HP ZBook Power 16 inch G11 (ENERGY STAR)           | -          | false
+			ELITEBOOK 8 G1I     | HP EliteBook 8 G1i 14 inch Notebook AI PC          | 14         | true
+			ELITEBOOK 8 G1I     | HP EliteBook 8 G1i 16 Go Core Ultra 5              | -          | true
+			ELITEBOOK 8 G1I     | HP EliteBook 8 G1i 16 RAM                          | -          | true
+			ELITEBOOK 840 G11   | HP EliteBook 840 14 inch G11 Notebook PC           | -          | true
+			ELITEBOOK 845 G9    | HP EliteBook 845 G9 AMD Ryzen 5                    | -          | true
+			M1605YA             | ASUS Vivobook 16 M1605YA AMD Ryzen 7               | -          | true
 			""")
-	void variantsAreTheWordsTheKeyLeavesOut(String family, String text, String variant) {
-		assertThat(ModelFamilyResolver.variants(family, List.of(text)))
-				.isEqualTo(variant == null ? Set.of() : Set.of(variant));
+	void variantsAreTheWordsTheKeyLeavesOut(String family, String text, String variants, boolean processorKnown) {
+		Set<String> read = ModelFamilyResolver.variants(family, List.of(text));
+		assertThat(read).isEqualTo(variants == null ? Set.of() : Set.of(variants.split(" ")));
+		assertThat(ModelFamilyResolver.processorKnown(family, read)).isEqualTo(processorKnown);
 	}
 
 	@Test

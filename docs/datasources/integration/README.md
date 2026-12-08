@@ -627,9 +627,15 @@ construction plusieurs SKU. À créer :
     clé (`THINKPAD T14` ne se relie ni à `THINKPAD T14 GEN 3` ni à `THINKPAD T14S`,
     `LATITUDE 7310` pas à `LATITUDE 7310 2IN1`).
   - Variantes que la clé ne lit pas (`ModelFamilyResolver.variants`) : processeur des ThinkPad
-    (`AMD` ou `Ryzen`, `Snapdragon`), taille des séries HP à un chiffre
-    (`EliteBook 8 G1i 14 inch`), marque AMD de HP (`G11 A`). Les deux côtés doivent écrire les
-    mêmes : un seul enregistrement d'une autre variante ne relie rien.
+    et des ZBook dont le numéro est une taille (`AMD`, `Ryzen` ou `G11 A` ; `Snapdragon`,
+    `X Elite`, `X1E` ; `Intel`, `Core i5`, `Core Ultra 7`), taille des séries HP à un chiffre
+    (`EliteBook 8 G1i 14 inch`). Les deux côtés doivent écrire les mêmes : un seul enregistrement
+    d'une autre variante ne relie rien.
+  - Processeur inconnu ou contradictoire d'un côté (`ModelFamilyResolver.processorKnown`) : pas
+    de lien. Un nom sans processeur n'est pas lu Intel : 25 des 31 ThinkPad AMD d'ENERGY STAR
+    (relevé du 08/12/2026) n'écrivent pas « AMD ». Le fournisseur du lot 4/4 passe dans `models`
+    `model_name`, `model_number` et la colonne processeur du registre (Intel, AMD, Qualcomm), pas
+    `Additional Model Information`, qui cite d'autres familles.
   - Deux enregistrements aux valeurs différentes pour un même produit : pas de valeur, ligne au
     rapport.
 - La portée "famille" est écrite dans `SourceAttribution.scope` (`FAMILY`, livré par GOU-3859).

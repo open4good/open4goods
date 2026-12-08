@@ -317,9 +317,10 @@ plusieurs mots (`THINKPAD T14` ne va ni avec `THINKPAD T14 GEN 3` ni avec `THINK
 même fiche seulement, une clé complétée mot à mot par une autre (`ELITEBOOK 840`, `ELITEBOOK 840 G6`) lui donne ses
 voix. Le `E` des anciennes Latitude reste dans la clé. Pour le lien (GOU-3860) : `compatible` exige une lettre après
 le préfixe (`S410` ne va pas avec `S4100VA`), `variants` donne les mots de variante que la clé laisse (processeur
-ThinkPad, taille des séries HP à un chiffre, `G11 A`), `resolveDeclared` ne lit que la règle de la marque déclarée,
-sans emprunt de marqueurs. Rien ne l'appelle encore en exécution (lots 3/4 et 4/4). Preuve : `ModelFamilyResolverTest`
-sur les 2 x 50 portables de GOU-3273 (`src/test/resources/model-family/`).
+des ThinkPad et des ZBook à taille, taille des séries HP à un chiffre), `processorKnown` refuse un processeur inconnu
+ou contradictoire (un nom sans processeur n'est pas lu Intel), `resolveDeclared` ne lit que la règle de la marque
+déclarée, sans emprunt de marqueurs. Rien ne l'appelle encore en exécution (lots 3/4 et 4/4). Preuve :
+`ModelFamilyResolverTest` sur les 2 x 50 portables de GOU-3273 (`src/test/resources/model-family/`).
 
 ## Reprises de l'index produits par lots (backfill)
 

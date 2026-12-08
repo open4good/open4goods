@@ -17,10 +17,10 @@ import org.open4goods.api.services.reference.ModelFamilyRule.Extractor;
  *
  * <p>A key keeps the most specific code written ({@code FA608UP}, not {@code FA608U}): P0-12 links a registry token to
  * a product when the keys are {@link ModelFamilyResolver#compatible(String, String) compatible}, a code being a prefix
- * of the other, so {@code FA608UMI} and {@code FA608UP} stay apart. Series keys are series, number, variant and
- * generation ({@code ELITEBOOK 840 G6}, {@code THINKPAD X1 2IN1 GEN 9}), read through the screen size of the HP names
- * ({@code 840 14 INCH G11}), and must be equal. Token shapes: plans 14 (section 11), 16 and 17 of
- * {@code docs/datasources/integration}.
+ * of the other followed by a letter, so {@code FA608UMI} and {@code FA608UP} stay apart, and {@code S410} and
+ * {@code S4100VA}. Series keys are series, number, variant and generation ({@code ELITEBOOK 840 G6},
+ * {@code THINKPAD X1 2IN1 GEN 9}), read through the screen size of the HP names ({@code 840 14 INCH G11}), and must be
+ * equal. Token shapes: plans 14 (section 11), 16 and 17 of {@code docs/datasources/integration}.
  */
 public final class ModelFamilyRules {
 
