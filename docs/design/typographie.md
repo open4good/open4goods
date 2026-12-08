@@ -222,6 +222,11 @@ exception au gel de la fiche v3, avec la pastille de note (choix 14), acceptée 
   échoue sur toute classe v3 (`text-h1` à `text-h6`, `text-body-1`, `text-body-2`, `text-caption`,
   `text-overline`, `text-subtitle-*`, `text-button`) dans `frontend/app`. Un changement d'échelle met
   à jour ce tableau et `TYPE_LEVELS` ensemble.
+- Jetons CSS (GOU-3969) : `--font-size-display`, `--font-size-title-1` à `-3`, `--font-size-body`,
+  `--font-size-small` et `--font-size-caption`, dans `base/_tokens.sass`, pour les feuilles de style des
+  composants (`font-size: var(--font-size-small)`). Ils valent les tailles de ce tableau ; le même test
+  de `vuetify-utilities.spec.ts` le vérifie. Une taille en dur passe au niveau le plus proche (écart
+  cumulé à 390 et à 1440 px), à égalité le niveau inférieur.
 - Article : corps à 16 px / 1,5, colonne de 68 caractères au plus.
 
 ## 4. Police de titre : Hanken Grotesk seule (choix 8)
