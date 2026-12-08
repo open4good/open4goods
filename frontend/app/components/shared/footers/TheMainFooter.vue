@@ -18,7 +18,7 @@
     rgba(var(--v-theme-hero-gradient-mid), 0.9) 45%,
     rgba(var(--v-theme-hero-gradient-end), 0.92) 100%
   );
-  color: rgb(var(--v-theme-hero-overlay-strong));
+  color: rgb(var(--v-theme-text-on-inverse));
   border-top: 1px solid rgba(var(--v-theme-border-primary-strong), 0.4);
   box-shadow: 0 -18px 48px rgba(var(--v-theme-shadow-primary-600), 0.22);
 }

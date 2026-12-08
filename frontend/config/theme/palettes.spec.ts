@@ -118,6 +118,17 @@ describe('DA v1 theme roles', () => {
     }
   )
 
+  // The footer is surface-inverse with text-on-inverse text (TheMainFooter.vue, GOU-3962).
+  it.each(['nudger', 'dark', 'nudger-v1', 'dark-v1'] as const)(
+    'renders a readable footer in %s',
+    theme => {
+      const colors = vuetifyPalettes[theme]
+      expect(
+        contrastRatio(colors['text-on-inverse']!, colors['surface-inverse']!)
+      ).toBeGreaterThanOrEqual(4.5)
+    }
+  )
+
   it('removes the unused light palette', () => {
     expect(Object.keys(vuetifyPalettes)).not.toContain('light')
   })
