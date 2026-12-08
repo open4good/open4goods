@@ -86,8 +86,8 @@ final class AttributeValueDerivation {
 		if (names.contains(IdHelper.normalizeAttributeName(attr.getName()))) {
 			return true;
 		}
-		AttributeConfig resolved = attributesConfig.resolveFromProductAttribute(attr);
-		return resolved != null && names.contains(resolved.getKey());
+		return attributesConfig.resolveAllFromProductAttribute(attr).stream()
+				.anyMatch(resolved -> names.contains(resolved.getKey()));
 	}
 
 	/**

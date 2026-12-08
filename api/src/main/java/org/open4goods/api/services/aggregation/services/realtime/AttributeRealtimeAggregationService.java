@@ -47,6 +47,7 @@ import org.open4goods.model.util.ProductModelCandidateHelper.ModelCandidateSourc
 import org.open4goods.model.util.ProductModelCandidateHelper.TitleModelExtraction;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.SourceClass;
 import org.open4goods.model.vertical.matrix.SourceKind;
 import org.open4goods.model.vertical.AttributeParser;
@@ -55,6 +56,7 @@ import org.open4goods.model.vertical.AttributeTitleExtractionConfig.TitleValueSe
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalConfig.NumericBoundsConfig;
+import org.open4goods.model.vertical.referential.IcecatFeatureReferential;
 import org.open4goods.verticals.SourceClassResolver;
 import org.slf4j.Logger;
 
@@ -387,34 +389,65 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	}
 
 	/**
-	 * Resolves the configuration of each raw attribute, then replaces the yes/no flags listed in the
+	 * Resolves the configurations of each raw attribute, then replaces the yes/no flags listed in the
 	 * {@code parser.flagValues} of their configuration by one attribute per configuration (GOU-3031). Without it, each
 	 * flag of EPREL ({@code CLIMATECLASSN}, {@code CLIMATECLASSST}...) is parsed alone, "true" is rejected and the
 	 * indexed attribute keeps a single source per datasource, so one flag hides the others.
+	 * <p>
+	 * An Icecat feature listed by several configurations gives one candidate to each (GOU-3950). In a {@code governed}
+	 * matrix, the Icecat
+	 * features of a key come in the order of its {@code sources}: the first one that gives a value wins, the next
+	 * ones share its datasource and are not added. The other candidates keep their order.
 	 *
 	 * @param rawAttributes    raw attributes of the product
 	 * @param attributesConfig attribute configurations of the vertical
-	 * @return each attribute to aggregate with its configuration, {@code null} when none matches
+	 * @return each attribute to aggregate with a configuration it resolves to
 	 */
 	private static List<RawCandidate> withCombinedFlags(Collection<ProductAttribute> rawAttributes,
 			AttributesConfig attributesConfig) {
 		List<RawCandidate> candidates = new ArrayList<>();
 		Map<AttributeConfig, List<ProductAttribute>> flagsByConfig = new LinkedHashMap<>();
 		for (ProductAttribute attr : rawAttributes) {
-			AttributeConfig attrConfig = attributesConfig.resolveFromProductAttribute(attr);
-			if (flagValue(attrConfig, attr.getName()) != null) {
-				flagsByConfig.computeIfAbsent(attrConfig, ignored -> new ArrayList<>()).add(attr);
-			} else {
-				candidates.add(new RawCandidate(attr, attrConfig));
+			for (AttributeConfig attrConfig : attributesConfig.resolveAllFromProductAttribute(attr)) {
+				if (flagValue(attrConfig, attr.getName()) != null) {
+					flagsByConfig.computeIfAbsent(attrConfig, ignored -> new ArrayList<>()).add(attr);
+				} else {
+					candidates.add(new RawCandidate(attr, attrConfig, icecatRank(icecatFeature(attr, attrConfig), attrConfig)));
+				}
 			}
 		}
 		flagsByConfig.forEach((attrConfig, flags) -> {
 			ProductAttribute combined = combinedFlags(flags, attrConfig);
 			if (combined != null) {
-				candidates.add(new RawCandidate(combined, attrConfig));
+				candidates.add(new RawCandidate(combined, attrConfig, Integer.MAX_VALUE));
 			}
 		});
+		candidates.sort(Comparator.comparingInt(RawCandidate::rank));
 		return candidates;
+	}
+
+	/** @return the Icecat feature of the configuration that the raw attribute carries, or {@code null} */
+	private static IcecatFeatureReferential icecatFeature(ProductAttribute attr, AttributeConfig attrConfig) {
+		for (SourcedAttribute source : attr.getSource()) {
+			for (IcecatFeatureReferential feature : attrConfig.getReferentials().getIcecat()) {
+				if (source.getIcecatTaxonomyId() != null && source.getIcecatTaxonomyId().equals(feature.getFeatureId())) {
+					return feature;
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * @return the rank of the Icecat feature among the {@code sources} of a {@code governed} configuration, else
+	 *         {@link Integer#MAX_VALUE}, which keeps the order of the raw attributes
+	 */
+	private static int icecatRank(IcecatFeatureReferential feature, AttributeConfig attrConfig) {
+		if (feature == null || attrConfig.getGovernance() == null
+				|| attrConfig.getGovernance().status() != MatrixStatus.GOVERNED) {
+			return Integer.MAX_VALUE;
+		}
+		return attrConfig.getReferentials().getIcecat().indexOf(feature);
 	}
 
 	/**
@@ -624,8 +657,11 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		return counts;
 	}
 
-	/** A raw attribute, or flags combined into one, with the configuration it resolves to ({@code null} for none). */
-	private record RawCandidate(ProductAttribute attr, AttributeConfig config) {
+	/**
+	 * A raw attribute, or flags combined into one, with a configuration it resolves to, and the aggregation rank of
+	 * its Icecat feature ({@link #icecatRank}).
+	 */
+	private record RawCandidate(ProductAttribute attr, AttributeConfig config, int rank) {
 	}
 
 	/**
