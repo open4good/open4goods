@@ -72,6 +72,70 @@ const TYPE_SCALE = [
   'text-title-large',
 ]
 
+// The levels of docs/design/typographie.md section 3: size, weight, line-height, letter-spacing.
+const TITLE_3 = [
+  'clamp(1.125rem, 1.0786rem + 0.1905vw, 1.25rem)',
+  '600',
+  '1.35',
+  'normal',
+]
+const TYPE_LEVELS: Record<string, string[]> = {
+  'text-display-medium': [
+    'clamp(2rem, 1.5357rem + 1.9048vw, 3.25rem)',
+    '700',
+    '1.1',
+    'normal',
+  ],
+  'text-headline-large': [
+    'clamp(1.75rem, 1.4714rem + 1.1429vw, 2.5rem)',
+    '700',
+    '1.2',
+    '-0.015em',
+  ],
+  'text-headline-small': [
+    'clamp(1.375rem, 1.2357rem + 0.5714vw, 1.75rem)',
+    '700',
+    '1.25',
+    '-0.01em',
+  ],
+  'text-title-large': TITLE_3,
+  'text-body-large': ['1rem', '400', '1.5', 'normal'],
+  'text-body-medium': ['0.875rem', '400', '1.45', 'normal'],
+  'text-label-large': ['0.875rem', '600', '1.45', 'normal'],
+  'text-body-small': ['0.75rem', '400', '1.35', 'normal'],
+}
+
+const TYPE_PROPERTIES = [
+  'font-size',
+  'font-weight',
+  'line-height',
+  'letter-spacing',
+]
+
+// Font declarations of the rules whose selector is exactly `selector` (Vuetify
+// splits a component rule in several blocks); the last value wins.
+const fontOf = (css: string, selector: string): string[] => {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const body = Array.from(
+    css.matchAll(
+      new RegExp(`(?:^|[}\\n])\\s*${escaped}\\s*\\{([^}]*)\\}`, 'g')
+    ),
+    match => match[1]
+  ).join(';')
+  return TYPE_PROPERTIES.map(
+    property =>
+      Array.from(
+        body.matchAll(new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]+);`, 'g')),
+        match => match[1]!.trim()
+      ).at(-1) ?? ''
+  )
+}
+
+const compileComponent = (path: string): string =>
+  compileCss(
+    `@use 'app/assets/sass/vuetify-settings';@use 'vuetify/lib/components/${path}';`
+  )
+
 // Classes Vuetify builds from props: `rounded="lg"` -> `rounded-lg`, `border="thin"` -> `border-thin`...
 const PROP_CLASS =
   /\s(rounded|border|align|justify|align-content|align-self|order)="([^"]+)"/g
@@ -122,5 +186,39 @@ describe('Vuetify utility classes (GOU-2934)', () => {
 
     expect([...classesOf(typography)].sort()).toEqual(TYPE_SCALE)
     expect(typography).not.toContain('font-family')
+  })
+
+  it('gives each class of the type scale its level (GOU-3939)', () => {
+    const css = compileCss(
+      `@use 'app/assets/sass/vuetify-settings';@use 'vuetify/lib/styles/utilities';`
+    )
+    for (const [name, level] of Object.entries(TYPE_LEVELS)) {
+      expect(fontOf(css, `.${name}`), name).toEqual(level)
+    }
+  })
+
+  it('takes the component defaults from the type scale (GOU-3939)', () => {
+    const card = compileComponent('VCard/VCard.sass')
+    expect(fontOf(card, '.v-card-title').slice(0, 2)).toEqual(
+      TITLE_3.slice(0, 2)
+    )
+    expect(fontOf(card, '.v-card-text')).toEqual(
+      expect.arrayContaining(['0.875rem', '400', 'normal'])
+    )
+    expect(
+      fontOf(compileComponent('VAlert/VAlert.sass'), '.v-alert-title')
+    ).toEqual(TITLE_3)
+    expect(
+      fontOf(compileComponent('VList/VListItem.sass'), '.v-list-item-title')
+    ).toEqual(['1rem', '400', '1.5', 'normal'])
+    expect(
+      fontOf(compileComponent('VBtn/VBtn.sass'), '.v-btn').slice(1, 4)
+    ).toEqual(['600', 'normal', '0'])
+    expect(
+      fontOf(
+        compileComponent('VSlider/VSliderThumb.sass'),
+        '.v-slider-thumb__label'
+      )[0]
+    ).toBe('0.75rem')
   })
 })

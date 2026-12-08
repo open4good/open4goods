@@ -6,7 +6,8 @@ Statut : **v1**. Source : lot B de la phase 3 de la DA (GOU-3623) ; Goulven a tr
 le 07/12/2026 (document `decisions` de GOU-3618, reportés par GOU-3853 ; liste en fin de document).
 Choix 5 et 6 appliqués au site par GOU-3881 (police variable 400 à 700 et son italique, repli
 ajusté, graisses 400, 600 et 700, hors drapeau) ; le choix 7 (échelle) est codé par GOU-3882
-(hors drapeau, classes v3 migrées en deux tranches), le choix 8 n'ajoute aucune police.
+(hors drapeau, classes v3 migrées en deux tranches) et étendu aux tailles par défaut des
+composants Vuetify par GOU-3939 ; le choix 8 n'ajoute aucune police.
 
 Mesures du 04/12/2026 sur `main` @ `289040c0b` (accueil, catégorie, article), complétées
 le 07/12/2026 sur `main` @ `78a10070a` (sous-catégorie, fiche produit) : les cinq gabarits de GOU-3579.
@@ -199,13 +200,23 @@ exception au gel de la fiche v3, avec la pastille de note (choix 14), acceptée 
   bureau au-dessus ; un saut de taille à 960 px).
 - Mise en œuvre (GOU-3882) : dans `vuetify-settings.scss`, la famille `typography` est réactivée
   avec ces 7 niveaux (plus `text-label-large`), sans `font-family` (la police est héritée) ni
-  variantes de point d'arrêt ; les 7 autres styles Material ne sont pas générés. `$typography`
-  reste celui de Vuetify : v-card-title, v-btn, v-alert... en tirent leurs tailles, le surcharger
-  les aurait changés hors des classes migrées. Les paires v3 `text-h4 text-md-h3` et
-  `text-h5 text-md-h4` prennent la classe du grand écran, l'échelle étant fluide. Ces classes
-  n'ayant aucun effet avant, leur migration change le rendu : captures avant/après en revue.
+  variantes de point d'arrêt ; les 7 autres styles Material ne sont pas générés. Les paires v3
+  `text-h4 text-md-h3` et `text-h5 text-md-h4` prennent la classe du grand écran, l'échelle étant
+  fluide. Ces classes n'ayant aucun effet avant, leur migration change le rendu : captures
+  avant/après en revue.
 - Fiche v3 (`components/product`, GOU-3934) : ses classes v3 sont retirées sans remplacement
   (décision de Goulven du 08/12), sans changement de rendu.
+- Tailles par défaut des composants Vuetify (GOU-3939) : `$typography`, d'où Vuetify tire les
+  classes `text-*` et les tailles de ses composants, est construit depuis ces 7 niveaux dans
+  `vuetify-settings.scss`. Titre de carte et d'état vide : titre 3 (au lieu de 22 px en 400) ; texte
+  de carte, sous-titre de liste, snackbar, tableau : petit ; titre de liste, champ : corps ; bouton,
+  onglet : petit en 600 ; puce : petit (graisse 400 de Vuetify). Les 7 styles Material hors échelle
+  sont ramenés au niveau voisin (`label-small`, 11 px, passe à 12 px). Écarts au rôle Material,
+  fixés à part : titre d'alerte en titre 3 (et non titre 2), titre de barre d'outils en titre 3,
+  titre de panneau d'accordéon en corps (au lieu de 15 px), titre de liste `nav` en petit (au lieu
+  de 13 px), puces et boutons `x-small` à 12 px (au lieu de 10 px, `main.sass`). Interlettrage
+  `normal` partout sauf titres 1 et 2. Sur la fiche v3, deux titres de carte et deux puces changent
+  (écart listé en revue). Tableau complet et captures : PR de GOU-3939.
 - Article : corps à 16 px / 1,5, colonne de 68 caractères au plus.
 
 ## 4. Police de titre : Hanken Grotesk seule (choix 8)

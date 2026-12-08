@@ -5,6 +5,70 @@
 // pack is replaced by the few colours in `base/_vuetify-colors.scss`.
 // `tests/vuetify-utilities.spec.ts` fails when a template uses a class dropped here:
 // add the family, value or breakpoint back in this file.
+@use 'sass:map';
+
+// Type scale (docs/design/typographie.md section 3, choice 7 A): seven levels plus
+// label-large, fluid between 390 and 1440 px up to title 3, nothing under 12 px.
+// Each level gives size, weight, line-height, letter-spacing and family (false:
+// the app font is inherited). `$typography` below is built from these levels, so
+// the `text-*` classes and the component defaults that Vuetify reads from it
+// (v-card-title, v-btn, v-list-item, v-chip...) share the same values (GOU-3939).
+$type-display: (
+  'size': clamp(2rem, 1.5357rem + 1.9048vw, 3.25rem),
+  'weight': 700,
+  'line-height': 1.1,
+  'letter-spacing': normal,
+  'font-family': false,
+);
+$type-title-1: (
+  'size': clamp(1.75rem, 1.4714rem + 1.1429vw, 2.5rem),
+  'weight': 700,
+  'line-height': 1.2,
+  'letter-spacing': -0.015em,
+  'font-family': false,
+);
+$type-title-2: (
+  'size': clamp(1.375rem, 1.2357rem + 0.5714vw, 1.75rem),
+  'weight': 700,
+  'line-height': 1.25,
+  'letter-spacing': -0.01em,
+  'font-family': false,
+);
+$type-title-3: (
+  'size': clamp(1.125rem, 1.0786rem + 0.1905vw, 1.25rem),
+  'weight': 600,
+  'line-height': 1.35,
+  'letter-spacing': normal,
+  'font-family': false,
+);
+$type-body: (
+  'size': 1rem,
+  'weight': 400,
+  'line-height': 1.5,
+  'letter-spacing': normal,
+  'font-family': false,
+);
+$type-small: (
+  'size': 0.875rem,
+  'weight': 400,
+  'line-height': 1.45,
+  'letter-spacing': normal,
+  'font-family': false,
+);
+$type-label: map.merge(
+  $type-small,
+  (
+    'weight': 600,
+  )
+);
+$type-caption: (
+  'size': 0.75rem,
+  'weight': 400,
+  'line-height': 1.35,
+  'letter-spacing': normal,
+  'font-family': false,
+);
+
 @use 'vuetify/settings' with (
   $color-pack: false,
   $spacers: (
@@ -36,6 +100,59 @@
     'bold': 700,
     'black': 700,
   ),
+  // The 15 Material styles mapped onto the scale. The 8 kept levels name their
+  // `text-*` class; the 7 others are not generated as classes (see the
+  // `typography` utility) but some components read them: label-small (11 px:
+  // slider thumb label) and label-medium are raised to the caption size.
+  $typography: (
+    'display-large': $type-display,
+    'display-medium': $type-display,
+    'display-small': $type-title-1,
+    'headline-large': $type-title-1,
+    'headline-medium': $type-title-2,
+    'headline-small': $type-title-2,
+    'title-large': $type-title-3,
+    'title-medium': map.merge(
+        $type-body,
+        (
+          'weight': 600,
+        )
+      ),
+    'title-small': $type-label,
+    'body-large': $type-body,
+    'body-medium': $type-small,
+    'body-small': $type-caption,
+    'label-large': $type-label,
+    'label-medium': map.merge(
+        $type-caption,
+        (
+          'weight': 600,
+        )
+      ),
+    'label-small': map.merge(
+        $type-caption,
+        (
+          'weight': 600,
+        )
+      ),
+  ),
+  // Component defaults the Material roles would put off the scale: an alert
+  // title is a title 3, not a title 2 (headline-small); toolbar titles,
+  // expansion panel titles (15 px) and nav list titles (13 px) are hard-coded.
+  $alert-title-font-size: map.get($type-title-3, 'size'),
+  $alert-title-font-weight: map.get($type-title-3, 'weight'),
+  $alert-title-letter-spacing: map.get($type-title-3, 'letter-spacing'),
+  $alert-title-line-height: map.get($type-title-3, 'line-height'),
+  $toolbar-title-font-size: map.get($type-title-3, 'size'),
+  $toolbar-title-font-weight: map.get($type-title-3, 'weight'),
+  $toolbar-title-line-height: map.get($type-title-3, 'line-height'),
+  $toolbar-prominent-title-font-size: map.get($type-title-2, 'size'),
+  $toolbar-prominent-title-font-weight: map.get($type-title-2, 'weight'),
+  $toolbar-prominent-title-line-height: map.get($type-title-2, 'line-height'),
+  $expansion-panel-title-font-size: map.get($type-body, 'size'),
+  $list-item-nav-title-font-size: map.get($type-small, 'size'),
+  // VBtn also writes this value into `text-indent`, where `normal` is invalid.
+  $button-text-letter-spacing: 0,
   $badge-font-weight: 600,
   $blockquote-font-weight: 400,
   $button-font-weight: 600,
@@ -158,71 +275,11 @@
     ),
     'overflow-wrap': false,
     'opacity': false,
-    // Type scale (docs/design/typographie.md section 3, choice 7 A): seven levels
-    // plus label-large, fluid between 390 and 1440 px up to title 3, nothing
-    // under 12 px, no breakpoint variants. Each value lists font-size, weight,
-    // line-height, letter-spacing and family (false: the app font is inherited).
-    // `$typography` stays untouched: v-card-title, v-btn, v-alert... take their
-    // defaults from it. The other Material styles are not generated.
+    // Type scale: the 8 kept levels come from `$typography` above (no
+    // breakpoint variants); the other Material styles are not generated.
     'typography': (
       responsive: false,
       values: (
-        'display-medium': (
-          clamp(2rem, 1.5357rem + 1.9048vw, 3.25rem),
-          700,
-          1.1,
-          normal,
-          false,
-        ),
-        'headline-large': (
-          clamp(1.75rem, 1.4714rem + 1.1429vw, 2.5rem),
-          700,
-          1.2,
-          -0.015em,
-          false,
-        ),
-        'headline-small': (
-          clamp(1.375rem, 1.2357rem + 0.5714vw, 1.75rem),
-          700,
-          1.25,
-          -0.01em,
-          false,
-        ),
-        'title-large': (
-          clamp(1.125rem, 1.0786rem + 0.1905vw, 1.25rem),
-          600,
-          1.35,
-          normal,
-          false,
-        ),
-        'body-large': (
-          1rem,
-          400,
-          1.5,
-          normal,
-          false,
-        ),
-        'body-medium': (
-          0.875rem,
-          400,
-          1.45,
-          normal,
-          false,
-        ),
-        'label-large': (
-          0.875rem,
-          600,
-          1.45,
-          normal,
-          false,
-        ),
-        'body-small': (
-          0.75rem,
-          400,
-          1.35,
-          normal,
-          false,
-        ),
         'display-large': false,
         'display-small': false,
         'headline-medium': false,

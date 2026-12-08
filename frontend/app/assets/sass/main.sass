@@ -88,6 +88,15 @@
         transition-duration: 0.01ms !important
         scroll-behavior: auto !important
 
+// Vuetify sizes x-small chips and buttons 4 px under label-large (10 px):
+// raised to the caption level, nothing under 12 px (GOU-3939). Icon buttons
+// keep their size, their icon is sized from it.
+.v-chip.v-chip--size-x-small
+    font-size: $font-size-caption
+
+.v-btn.v-btn--size-x-small:not(.v-btn--icon)
+    --v-btn-size: #{$font-size-caption}
+
 html, body, .v-application
     line-height: $line-height-root !important
 
