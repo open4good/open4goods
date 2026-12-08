@@ -115,6 +115,19 @@ class SampleSitemapUrlsCheckTest(unittest.TestCase):
         with unittest.mock.patch.dict("os.environ", {}, clear=True):
             self.assertNotIn("Authorization", sampler.request_headers())
 
+    def test_access_token_header_comes_from_environment(self) -> None:
+        with unittest.mock.patch.dict("os.environ", {sampler.ACCESS_TOKEN_ENV: "tok-123"}, clear=True):
+            headers = sampler.request_headers()
+        self.assertEqual(headers["X-Nudger-Beta-Access"], "tok-123")
+        self.assertNotIn("Authorization", headers)
+        env = {sampler.ACCESS_TOKEN_ENV: "tok-123", sampler.BETA_BASIC_AUTH_ENV: "qa:secret"}
+        with unittest.mock.patch.dict("os.environ", env, clear=True):
+            headers = sampler.request_headers()
+        self.assertEqual(headers["X-Nudger-Beta-Access"], "tok-123")
+        self.assertEqual(headers["Authorization"], "Basic cWE6c2VjcmV0")
+        with unittest.mock.patch.dict("os.environ", {}, clear=True):
+            self.assertNotIn("X-Nudger-Beta-Access", sampler.request_headers())
+
     def test_beta_basic_auth_is_a_fallback(self) -> None:
         with unittest.mock.patch.dict("os.environ", {sampler.BETA_BASIC_AUTH_ENV: "qa:secret"}, clear=True):
             self.assertEqual(sampler.request_headers()["Authorization"], "Basic cWE6c2VjcmV0")

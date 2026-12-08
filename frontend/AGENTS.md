@@ -350,8 +350,10 @@ Output: `<slug>-desktop.png`, `<slug>-mobile.png`, `<slug>-mobile-table-N.png`, 
   `note:` line per context (desktop, mobile); it does not fail the URL.
 
 - Node 22.18 or later: `node cli.ts` relies on default type stripping (`engines` still accepts `>=20`).
-- Beta (HTTP basic auth): export `BETA_BASIC_AUTH=user:password` (same secret as `scripts/sample_sitemap_urls.py`). It
-  is sent as `httpCredentials` only to `https://beta.nudger.fr` and never printed in logs or reports.
+- Beta: export `BETA_ACCESS_TOKEN` (sent as the `X-Nudger-Beta-Access` header) and/or `BETA_BASIC_AUTH=user:password`
+  (sent as `httpCredentials`), the same secrets as the smoke scripts; both are used together during the transition
+  (GOU-3902). They go only to `https://beta.nudger.fr` (`scripts/content-review/beta-access.ts`) and are never printed
+  in logs or reports.
 - Mobile overflow compares `scrollWidth` to the profile width (390 px), not `innerWidth`, which grows with the content
   on a mobile profile. The cited element is the rightmost one within `scrollWidth` (clipped carousels are ignored).
 

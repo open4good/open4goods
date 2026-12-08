@@ -221,8 +221,9 @@ jobs:
     # JSON-LD whose AggregateOffer carries a numeric lowPrice (GOU-3083, #3750). Skipped with the deploy.
     needs: deploy
     runs-on: ubuntu-latest
-    # BETA_BASIC_AUTH (beta basic auth) comes from the `beta` GitHub Environment. While it is not set, the
-    # check is skipped with a warning (docs/operations/ci-workflows-status.md).
+    # BETA_ACCESS_TOKEN (X-Nudger-Beta-Access header) and BETA_BASIC_AUTH (fallback) come from the `beta`
+    # GitHub Environment; both are sent during the transition (GOU-3902). Without either, the check fails
+    # (docs/operations/ci-workflows-status.md).
     environment: beta
     permissions:
       contents: read
@@ -234,7 +235,8 @@ jobs:
         # Waits 10 min at most for the first page (services restarting), then checks every page before the
         # verdict; the failures table is in the job summary.
         env:
+          BETA_ACCESS_TOKEN: ${{ secrets.BETA_ACCESS_TOKEN }}
           BETA_BASIC_AUTH: ${{ secrets.BETA_BASIC_AUTH }}
         run: >-
           python3 scripts/check_beta_product_pages.py --base-url https://beta.nudger.fr
-          --wait-timeout 600 --skip-without-auth
+          --wait-timeout 600 --require-auth

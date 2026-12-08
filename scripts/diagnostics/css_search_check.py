@@ -28,10 +28,11 @@ a price and a merchant.
     python3 scripts/diagnostics/css_search_check.py \\
         --base-url https://beta.nudger.fr --json-out /tmp/css-search.json
 
-The protected beta is reached by exporting ``BETA_BASIC_AUTH=user:password``:
-every request then carries ``Authorization: Basic ...``. The value is read from
-the environment only (no command-line option) and is never printed or written
-to ``--json-out``.
+The protected beta is reached by exporting ``BETA_ACCESS_TOKEN`` (every request
+then carries ``X-Nudger-Beta-Access``, GOU-3902) and/or
+``BETA_BASIC_AUTH=user:password`` (``Authorization: Basic ...``); both are sent
+when both are set. The values are read from the environment only (no
+command-line option) and are never printed or written to ``--json-out``.
 
 Read-only: one GET of the search page and one POST to the public search API
 per query, as a browser does. Standard library only.
@@ -63,6 +64,8 @@ CSRF_COOKIE = "csrf_token"
 CSRF_HEADER = "x-csrf-token"
 USER_AGENT = "Mozilla/5.0 (compatible; nudger-css-search-check/1.0)"
 BASIC_AUTH_ENV = "BETA_BASIC_AUTH"
+ACCESS_TOKEN_ENV = "BETA_ACCESS_TOKEN"
+ACCESS_TOKEN_HEADER = "X-Nudger-Beta-Access"
 VERTICAL_RESULTS_LIMIT = 4  # frontend/app/pages/search/index.vue
 NO_RESULT_MARKERS = ("Aucun résultat pour", "No results for")
 PRODUCT_LINK_RE = re.compile(r'href="(/(?:[a-z0-9-]+/)?\d{8,14}-[^"]*)"')
@@ -148,6 +151,9 @@ def build_opener() -> tuple[urllib.request.OpenerDirector, http.cookiejar.Cookie
     jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
     opener.addheaders = [("User-Agent", USER_AGENT)]
+    access_token = os.environ.get(ACCESS_TOKEN_ENV)
+    if access_token:
+        opener.addheaders.append((ACCESS_TOKEN_HEADER, access_token))
     credentials = os.environ.get(BASIC_AUTH_ENV)
     if credentials:
         token = base64.b64encode(credentials.encode("utf-8")).decode("ascii")
