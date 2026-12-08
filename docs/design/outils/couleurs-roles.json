@@ -39,7 +39,14 @@
       "score.mid.bg": "#FFEAD5",
       "score.mid.text": "#93370D",
       "score.low.bg": "#FEE4E2",
-      "score.low.text": "#912018"
+      "score.low.text": "#912018",
+      "chart.series": "#00A1C2",
+      "chart.good": "#5BDB3B",
+      "chart.bad": "#FF8479",
+      "chart.event-1": "#00D1CE",
+      "chart.event-2": "#A6E242",
+      "chart.event-3": "#FFCD90",
+      "chart.event-4": "#FF8479"
     },
     "sombre-a": {
       "surface.inverse": "#0B1418",
@@ -79,7 +86,14 @@
       "score.mid.bg": "#4E1D09",
       "score.mid.text": "#FDB022",
       "score.low.bg": "#55160C",
-      "score.low.text": "#FDA29B"
+      "score.low.text": "#FDA29B",
+      "chart.series": "#00D1CE",
+      "chart.good": "#5BDB3B",
+      "chart.bad": "#FF8479",
+      "chart.event-1": "#00D1CE",
+      "chart.event-2": "#A6E242",
+      "chart.event-3": "#FFCD90",
+      "chart.event-4": "#FF8479"
     },
     "sombre-b": {
       "surface.inverse": "#071715",
@@ -119,7 +133,14 @@
       "score.mid.bg": "#4E1D09",
       "score.mid.text": "#FDB022",
       "score.low.bg": "#55160C",
-      "score.low.text": "#FDA29B"
+      "score.low.text": "#FDA29B",
+      "chart.series": "#00D1CE",
+      "chart.good": "#5BDB3B",
+      "chart.bad": "#FF8479",
+      "chart.event-1": "#00D1CE",
+      "chart.event-2": "#A6E242",
+      "chart.event-3": "#FFCD90",
+      "chart.event-4": "#FF8479"
     }
   },
   "couples": [

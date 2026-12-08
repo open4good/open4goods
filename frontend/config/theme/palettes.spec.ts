@@ -45,8 +45,8 @@ const contrastRatio = (foreground: string, background: string): number => {
 }
 
 describe('DA v1 theme roles', () => {
-  it('covers the 38 roles of couleurs-roles.json', () => {
-    expect(roles).toHaveLength(38)
+  it('covers the 45 roles of couleurs-roles.json', () => {
+    expect(roles).toHaveLength(45)
   })
 
   it.each(['nudger', 'dark', 'nudger-v1', 'dark-v1'] as const)(
@@ -152,6 +152,8 @@ describe('DA v1 theme roles', () => {
       )
       expect(colors['chart-label']).toBe(colors['text-secondary'])
       expect(colors['chart-zoom-handle']).toBe(colors['surface-card'])
+      expect(colors['chart-price-line']).toBe(colors['chart-series'])
+      expect(colors['chart-neutral']).toBe(colors['border-control'])
       expect(
         contrastRatio(colors['chart-label']!, colors['surface-card']!)
       ).toBeGreaterThanOrEqual(4.5)
