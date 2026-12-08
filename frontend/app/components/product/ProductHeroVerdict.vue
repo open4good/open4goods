@@ -260,7 +260,7 @@ const priceDetail = computed(() => {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-hero-verdict__sentence {
@@ -318,13 +318,13 @@ const priceDetail = computed(() => {
 }
 
 .product-hero-verdict__chip--high {
-  background: rgb(var(--v-theme-impact-tone-high-bg));
-  color: rgb(var(--v-theme-impact-tone-high-text));
+  background: rgb(var(--v-theme-score-high-bg));
+  color: rgb(var(--v-theme-score-high-text));
 }
 
 .product-hero-verdict__chip--mid {
-  background: rgb(var(--v-theme-impact-tone-mid-bg));
-  color: rgb(var(--v-theme-impact-tone-mid-text));
+  background: rgb(var(--v-theme-score-mid-bg));
+  color: rgb(var(--v-theme-score-mid-text));
 }
 
 .product-hero-verdict__chip--unrated {
@@ -339,7 +339,7 @@ const priceDetail = computed(() => {
   font: inherit;
   font-size: 0.88rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
   text-decoration: underline;
   cursor: pointer;
 }

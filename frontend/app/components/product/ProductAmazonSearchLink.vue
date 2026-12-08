@@ -81,7 +81,7 @@ const handleClick = () => {
 }
 
 .product-amazon-search__link {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -97,6 +97,6 @@ const handleClick = () => {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.4;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
 }
 </style>

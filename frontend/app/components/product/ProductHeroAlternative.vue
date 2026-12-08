@@ -164,7 +164,7 @@ const handleClick = () => {
   padding: 0.9rem 1rem;
   border-radius: 16px;
   background: rgb(var(--v-theme-surface));
-  border: 1px solid rgba(var(--v-theme-impact-tone-high-text), 0.35);
+  border: 1px solid rgba(var(--v-theme-score-high-text), 0.35);
 }
 
 .product-hero-alternative__title {
@@ -173,7 +173,7 @@ const handleClick = () => {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-impact-tone-high-text));
+  color: rgb(var(--v-theme-score-high-text));
 }
 
 .product-hero-alternative__row {
@@ -233,7 +233,7 @@ const handleClick = () => {
 .product-hero-alternative__saving {
   font-size: 0.82rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-impact-tone-high-text));
+  color: rgb(var(--v-theme-score-high-text));
   white-space: nowrap;
 }
 

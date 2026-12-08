@@ -4,7 +4,7 @@
       {{ $t('components.impactScore.v2.disclaimer') }}
     </p>
     <div v-if="aiImpactText" class="impact-ecoscore__ai-text mb-6">
-      <v-icon :icon="mdiRobot" size="small" class="mr-2 text-primary" />
+      <v-icon :icon="mdiRobot" size="small" class="mr-2 text-action-secondary" />
       <span>{{ aiImpactText }}</span>
     </div>
 
@@ -223,7 +223,7 @@ defineExpose({})
 
 .impact-ecoscore__description {
   margin: 0.5rem 0 0;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
   font-size: 0.95rem;
 }
 
@@ -264,7 +264,7 @@ defineExpose({})
   text-decoration: none;
   font-weight: 600;
   font-size: 0.95rem;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
   background: rgba(var(--v-theme-surface-default), 0.9);
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
   transition:
@@ -293,7 +293,7 @@ defineExpose({})
 
 .impact-ecoscore__placeholder {
   font-size: 0.95rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
 }
 
 .impact-ecoscore__empty-content {
@@ -312,7 +312,7 @@ defineExpose({})
 
 .impact-ecoscore__empty-desc {
   font-size: 1rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
   margin: 0;
 }
 

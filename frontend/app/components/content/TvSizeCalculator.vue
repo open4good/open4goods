@@ -260,7 +260,7 @@ const onLinkClick = () => track('clic_sous_categorie')
     opacity: 0.8
 
     &--error
-      color: rgb(var(--v-theme-error))
+      color: rgb(var(--v-theme-state-error-text))
       opacity: 1
 
   &__radios label

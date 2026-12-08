@@ -21,7 +21,7 @@
         v-if="visiblePanels.length > 1"
         v-model="activeTab"
         density="compact"
-        color="primary"
+        color="action-secondary"
         grow
         class="product-hero__pricing-tabs"
         :aria-label="t('product.hero.offerConditionsToggleAria')"
@@ -475,7 +475,7 @@ watch(visiblePanels, panels => {
   border-radius: 24px;
   background: rgba(var(--v-theme-surface-primary-050), 0.6);
   border: 1px dashed rgba(var(--v-theme-border-primary-strong), 0.25);
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
   text-align: center;
 }
 

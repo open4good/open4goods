@@ -302,7 +302,7 @@ const hasEprelData = computed(() => !!productEprelData.value?.eprelDatas)
 }
 
 .product-impact__end-of-life-icon {
-  color: rgba(var(--v-theme-warning));
+  color: rgb(var(--v-theme-state-warning-text));
 }
 
 .product-impact__end-of-life-content {
@@ -315,12 +315,12 @@ const hasEprelData = computed(() => !!productEprelData.value?.eprelDatas)
   font-size: 1.15rem;
   font-weight: 700;
   margin: 0;
-  color: rgba(var(--v-theme-text-neutral-strong), 0.95);
+  color: rgba(var(--v-theme-text-primary), 0.95);
 }
 
 .product-impact__end-of-life-description {
   margin: 0;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
   line-height: 1.5;
 }
 
@@ -338,7 +338,7 @@ const hasEprelData = computed(() => !!productEprelData.value?.eprelDatas)
 
 .product-impact__end-of-life-label {
   font-size: 0.95rem;
-  color: rgba(var(--v-theme-text-neutral-strong), 0.85);
+  color: rgba(var(--v-theme-text-primary), 0.85);
   min-width: 12rem;
 }
 

@@ -468,7 +468,7 @@ const hasFilteredFarFutureEndDate = computed(() => {
 }
 
 .product-life-timeline__header-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
 }
 
 .product-life-timeline__body {
@@ -507,7 +507,7 @@ const hasFilteredFarFutureEndDate = computed(() => {
 .product-life-timeline__year-label {
   font-size: 1.1rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
   letter-spacing: 0.01em;
 }
 
@@ -549,7 +549,7 @@ const hasFilteredFarFutureEndDate = computed(() => {
 
 .product-life-timeline__month-label {
   font-size: 0.85rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
   font-weight: 700;
 }
 
@@ -617,7 +617,7 @@ const hasFilteredFarFutureEndDate = computed(() => {
 
 .product-life-timeline__event-title {
   font-size: 0.9rem;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
   font-weight: 600;
   line-height: 1.2;
   max-width: 22ch;
@@ -632,7 +632,7 @@ const hasFilteredFarFutureEndDate = computed(() => {
 
 .product-life-timeline__tooltip-surface {
   background: rgb(var(--v-theme-surface-default)) !important;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.35);
   border-radius: 12px;
   padding: 0.75rem 0.9rem;
@@ -642,12 +642,12 @@ const hasFilteredFarFutureEndDate = computed(() => {
 .product-life-timeline__tooltip-title {
   margin: 0;
   font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-life-timeline__tooltip-description {
   margin: 0;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
   line-height: 1.4;
 }
 
@@ -656,12 +656,12 @@ const hasFilteredFarFutureEndDate = computed(() => {
   flex-direction: column;
   gap: 0.2rem;
   font-size: 0.9rem;
-  color: rgba(var(--v-theme-text-neutral-soft), 0.95);
+  color: rgba(var(--v-theme-text-tertiary), 0.95);
 }
 
 .product-life-timeline__empty {
   margin: 0;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
   font-style: italic;
 }
 
@@ -670,7 +670,7 @@ const hasFilteredFarFutureEndDate = computed(() => {
   margin-left: auto;
   text-align: right;
   font-size: 0.82rem;
-  color: rgba(var(--v-theme-text-neutral-soft), 0.95);
+  color: rgba(var(--v-theme-text-tertiary), 0.95);
   max-width: 54ch;
 }
 

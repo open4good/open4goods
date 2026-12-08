@@ -34,6 +34,6 @@ const templateVersion = computed(
 <style scoped>
 .product-factual-summary {
   max-width: 72ch;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
 }
 </style>
