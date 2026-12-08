@@ -58,6 +58,13 @@ The `verticals` module stores YAML configuration describing product verticals.
   `["*", "icecat.biz", "TITLE_AI"]` and the merchants win over Icecat, Icecat over `TITLE_AI`. In a legacy matrix, as
   before, only the sources up to the first class without a single datasource are ranked; the next ones are admitted
   without rank.
+- One Icecat feature may feed several keys: every key whose `sources` list its `icecatFeatureId` gets it
+  (`AttributesConfig.resolveAllFromProductAttribute`, GOU-3950); laptop reads 427 for `RAM_TYPE` and for the LPDDR
+  rule of `RAM_UPGRADEABLE`. In a governed matrix, the Icecat features of one key are ranked by their order in
+  `sources`: the first one that gives a value wins, the next ones share its datasource (`icecat.biz`) and do not
+  vote. In a legacy matrix, the order of the raw attributes still decides. laptop: `GPU_MODEL` reads 9018 (dedicated
+  card) before 9016 (integrated graphics); the "Not available" of 9018 is a `deleteTokens` of the catalogue, so 9016
+  gives the value of a laptop without a dedicated card.
 - `TITLE_RULES` and `COMPUTED` are fallbacks whatever their rank in `sources`: the title extraction
   (`titleExtraction`) and the derivation (`valueDerivation`) fill a key only when no other source indexed it
   (`AttributeRealtimeAggregationService`). Ranking them first does not make them win over a feed, EPREL or Icecat.

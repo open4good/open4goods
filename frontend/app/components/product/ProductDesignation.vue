@@ -92,7 +92,7 @@ const rootClass = computed(() =>
 
   &__description {
     margin: 0;
-    color: rgb(var(--v-theme-text-neutral-secondary));
+    color: rgb(var(--v-theme-text-secondary));
     font-size: 0.95rem;
   }
 }

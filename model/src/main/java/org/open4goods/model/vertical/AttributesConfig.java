@@ -97,40 +97,49 @@ public class AttributesConfig {
 
 
 	/**
-	 * Resolve a product attribute against the Icecat feature ids, then the synonyms of its datasources, then the
-	 * synonyms shared by all datasources.
+	 * Resolve a product attribute to a single config: the first of {@link #resolveAllFromProductAttribute}.
 	 *
 	 * @param attr the product attribute to resolve
 	 * @return the matching attribute config, or {@code null}
 	 */
 	public AttributeConfig resolveFromProductAttribute(ProductAttribute attr) {
+		List<AttributeConfig> resolved = resolveAllFromProductAttribute(attr);
+		return resolved.isEmpty() ? null : resolved.getFirst();
+	}
+
+	/**
+	 * Resolve a product attribute against the Icecat feature ids, then the synonyms of its datasources, then the
+	 * synonyms shared by all datasources. An Icecat feature listed by several configs resolves to all of them, in
+	 * the order of {@link #getConfigs()} (GOU-3950: 427 gives RAM_TYPE and the LPDDR rule of RAM_UPGRADEABLE).
+	 *
+	 * @param attr the product attribute to resolve
+	 * @return the matching attribute configs, empty when none
+	 */
+	public List<AttributeConfig> resolveAllFromProductAttribute(ProductAttribute attr) {
 
 		final Index idx = index();
 		final String name = IdHelper.normalizeAttributeName(attr.getName());
-		AttributeConfig ret = null;
 
 		// 1 - Checking from icecat taxonomy
 		for (SourcedAttribute source : attr.getSource()) {
-
 			if (null != source.getIcecatTaxonomyId()) {
-				ret = idx.byIcecatFeatureId().get(source.getIcecatTaxonomyId());
-			}
-
-			if (null != ret) {
-				break;
+				List<AttributeConfig> byFeature = idx.byIcecatFeatureId().get(source.getIcecatTaxonomyId());
+				if (null != byFeature) {
+					return byFeature;
+				}
 			}
 		}
 
-		// 2 - Looking by specific datasource name
-		if (null == ret) {
-			for (SourcedAttribute source : attr.getSource()) {
-				Map<String, String> specSynonyms = idx.synonymsByProvider().get(source.getDataSourcename());
+		AttributeConfig ret = null;
 
-				if (null != specSynonyms) {
-					ret = idx.byKey().get(specSynonyms.get(name));
-					if (null != ret) {
-						break;
-					}
+		// 2 - Looking by specific datasource name
+		for (SourcedAttribute source : attr.getSource()) {
+			Map<String, String> specSynonyms = idx.synonymsByProvider().get(source.getDataSourcename());
+
+			if (null != specSynonyms) {
+				ret = idx.byKey().get(specSynonyms.get(name));
+				if (null != ret) {
+					break;
 				}
 			}
 		}
@@ -144,9 +153,7 @@ public class AttributesConfig {
 				}
 		}
 
-		return ret;
-
-
+		return null == ret ? List.of() : List.of(ret);
 	}
 
 
@@ -236,24 +243,24 @@ public class AttributesConfig {
 
 	/**
 	 * Immutable lookup indexes of the attribute configs. The maps are unmodifiable views of {@link HashMap}s, so a
-	 * {@code null} lookup key returns {@code null} instead of throwing. When two configs share a synonym or an Icecat
-	 * feature id, the last one in the list wins. Synonyms are stored in their
+	 * {@code null} lookup key returns {@code null} instead of throwing. When two configs share a synonym, the last one
+	 * in the list wins; an Icecat feature id keeps every config that lists it, in the list order. Synonyms are stored in their
 	 * {@link IdHelper#normalizeAttributeName(String)} form, so two synonyms differing only by accents or case share
 	 * an entry.
 	 *
 	 * @param byKey              attribute configs by key
 	 * @param synonymsByProvider synonym to key, by datasource name ({@code all} for every datasource)
 	 * @param keyByValue         key for each synonym, and for the key of each config that declares synonyms
-	 * @param byIcecatFeatureId  attribute configs by Icecat feature id
+	 * @param byIcecatFeatureId  attribute configs by Icecat feature id, unmodifiable lists
 	 */
 	private record Index(Map<String, AttributeConfig> byKey, Map<String, Map<String, String>> synonymsByProvider,
-			Map<String, String> keyByValue, Map<Integer, AttributeConfig> byIcecatFeatureId) {
+			Map<String, String> keyByValue, Map<Integer, List<AttributeConfig>> byIcecatFeatureId) {
 
 		private static Index of(List<AttributeConfig> configs) {
 			final Map<String, AttributeConfig> byKey = new HashMap<>();
 			final Map<String, Map<String, String>> synonymsByProvider = new HashMap<>();
 			final Map<String, String> keyByValue = new HashMap<>();
-			final Map<Integer, AttributeConfig> byIcecatFeatureId = new HashMap<>();
+			final Map<Integer, List<AttributeConfig>> byIcecatFeatureId = new HashMap<>();
 
 			if (null != configs) {
 				for (final AttributeConfig ac : configs) {
@@ -263,7 +270,7 @@ public class AttributesConfig {
 					byKey.put(ac.getKey(), ac);
 
 					for (Integer id : ac.icecatFeatureIds()) {
-						byIcecatFeatureId.put(id, ac);
+						byIcecatFeatureId.computeIfAbsent(id, k -> new ArrayList<>()).add(ac);
 					}
 
 					// A config without synonyms must not prevent the lookups by key of the whole vertical.
@@ -290,6 +297,7 @@ public class AttributesConfig {
 			}
 
 			synonymsByProvider.replaceAll((provider, values) -> Collections.unmodifiableMap(values));
+			byIcecatFeatureId.replaceAll((id, list) -> Collections.unmodifiableList(list));
 			return new Index(Collections.unmodifiableMap(byKey), Collections.unmodifiableMap(synonymsByProvider),
 					Collections.unmodifiableMap(keyByValue), Collections.unmodifiableMap(byIcecatFeatureId));
 		}

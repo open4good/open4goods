@@ -3,9 +3,10 @@
 # GOU-3835 justesse-icecat-elargie); SCORE marks an attribute for the scoring layer, nothing is rated in this version.
 # Differences with the document, for the loader rules: units of the counts (CPU_CORES, HDMI_PORTS_QUANTITY,
 # DATA_QUALITY), DATA_QUALITY MEDIUM (VERIFIED is for a registry), no REGISTRY:epeat|tco|energystar source until
-# GOU-3827, Icecat 42513 on EPEAT_TIER only. Increment matrixVersion on every change of this file.
+# GOU-3827, Icecat 42513 on EPEAT_TIER only. Version 2 (GOU-3950): LPDDR rule of RAM_UPGRADEABLE (427 read for two
+# keys, ranked before 7696) and GPU_MODEL from 9018 before 9016. Increment matrixVersion on every change of this file.
 vertical: laptop
-matrixVersion: 1
+matrixVersion: 2
 status: governed
 icecatCategoryId: 151
 attributes:
@@ -122,10 +123,12 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 427, confidence: MEDIUM }
   - key: RAM_UPGRADEABLE
     definition: { fr: "La mémoire vive s'étend ou se remplace par l'utilisateur (au moins un emplacement SO-DIMM ou CAMM). Faux si toute la mémoire est soudée." }
-    type: BOOLEAN       # dérivé de 7696 : « Intégré » → faux ; contient « SO-DIMM » → vrai, sauf si 427 contient « LPDDR » → faux (GOU-3835)
+    type: BOOLEAN       # 427 en LPDDR → faux, rang 1 ; sinon 7696 : « Intégré » → faux, « SO-DIMM » ou « CAMM » → vrai (GOU-3835, GOU-3950)
     uses: [DISPLAY, FILTER, SCORE]
     scoreMinConfidence: HIGH
     sources:
+      # LPDDR is soldered. Limit: LPDDR on an LPCAMM2 module also gives faux.
+      - { source: ICECAT, icecatFeatureId: 427, confidence: MEDIUM }   # an LPDDR type gives faux, any other type no value
       - { source: ICECAT, icecatFeatureId: 7696, confidence: MEDIUM }
   - key: RAM_MAX
     definition: { fr: "Mémoire vive maximale supportée par la machine." }
@@ -162,7 +165,7 @@ attributes:
       - { source: MERCHANT, confidence: MEDIUM }
   - key: GPU_MODEL
     definition: { fr: "Modèle de la carte graphique dédiée, sinon du graphique intégré." }
-    type: TEXT          # 9018 si GPU_DEDICATED, sinon 9016
+    type: TEXT          # 9018 au rang 1 ; « Not available » supprimé, 9016 prend le relais (GOU-3950)
     uses: [DISPLAY]
     sources:
       - { source: ICECAT, icecatFeatureId: 9018, confidence: MEDIUM }
@@ -341,8 +344,9 @@ attributes:
     sources:
       - { source: MANUFACTURER, confidence: MEDIUM }   # PCF ASUS, Dell, HP, Lenovo par famille (GOU-3273 pcf)
       - { source: ICECAT, icecatFeatureId: 45795, confidence: LOW, evidence: "3 valeurs, aucune vérifiable" }
-  # TCO_CERTIFIED and ENERGY_STAR_CERTIFIED (catalogue keys) wait for their registry sources (GOU-3827): Icecat
-  # 42513 is read for EPEAT_TIER, and one Icecat feature feeds one key only.
+  # TCO_CERTIFIED and ENERGY_STAR_CERTIFIED (catalogue keys) wait for their registry sources (GOU-3827). Icecat 42513
+  # could feed them too (GOU-3950), but it gives neither the TCO generation nor the ENERGY STAR version, and no
+  # measurement backs it: they stay out of the matrix.
   - key: WARRANTY
     definition: { fr: "Durée de la garantie commerciale du fabricant, en années (hors garantie légale)." }
     type: NUMERIC

@@ -67,6 +67,15 @@
             }
         },
         {
+            "disable_indexed_provenance": {
+                "path_match": "attributes.indexed.*.provenance",
+                "mapping": {
+                    "enabled": false,
+                    "type": "object"
+                }
+            }
+        },
+        {
             "name_as_keyword_in_indexedAttributes": {
                 "path_match": "attributes.indexed.*.name",
                 "mapping": {

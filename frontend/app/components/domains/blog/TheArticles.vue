@@ -511,11 +511,11 @@ await useAsyncData('blog-ssr-init', async () => {
       role="region"
       :aria-busy="tagsLoading"
     >
-      <div class="d-flex align-center gap-2 text-primary font-weight-semibold">
+      <div class="d-flex align-center gap-2 text-action-secondary font-weight-semibold">
         <v-icon
           icon="mdi-tag-multiple"
           size="small"
-          color="primary"
+          color="action-secondary"
           aria-hidden="true"
         />
         <span class="text-title-large">{{ t('blog.list.tagsTitle') }}</span>
@@ -534,7 +534,7 @@ await useAsyncData('blog-ssr-init', async () => {
         <v-chip
           :value="allTagValue"
           size="small"
-          color="primary"
+          color="action-secondary"
           variant="tonal"
           class="me-2 mb-2"
           :aria-label="t('blog.list.tagsAll')"
@@ -546,7 +546,7 @@ await useAsyncData('blog-ssr-init', async () => {
           :key="tag.name"
           :value="tag.name"
           size="small"
-          color="primary"
+          color="action-secondary"
           variant="tonal"
           class="me-2 mb-2"
           :aria-label="tag.name"
@@ -575,7 +575,7 @@ await useAsyncData('blog-ssr-init', async () => {
           color="primary"
           aria-hidden="true"
         />
-        <span class="ms-2 text-body-medium text-primary">{{
+        <span class="ms-2 text-body-medium text-action-secondary">{{
           t('blog.list.tagsLoading')
         }}</span>
       </div>
@@ -604,7 +604,7 @@ await useAsyncData('blog-ssr-init', async () => {
       <v-alert type="error" variant="tonal" role="alert">
         {{ error }}
       </v-alert>
-      <v-btn color="primary" variant="tonal" @click="fetchArticles">
+      <v-btn color="action-secondary" variant="tonal" @click="fetchArticles">
         {{ t('common.actions.retry') }}
       </v-btn>
     </v-sheet>
@@ -684,12 +684,12 @@ await useAsyncData('blog-ssr-init', async () => {
                 >
                   <v-icon
                     size="small"
-                    color="primary"
+                    color="action-secondary"
                     class="me-2"
                     aria-hidden="true"
                     >mdi-account</v-icon
                   >
-                  <span class="text-primary font-weight-semibold">{{
+                  <span class="text-action-secondary font-weight-semibold">{{
                     article.author
                   }}</span>
                 </div>
@@ -718,7 +718,7 @@ await useAsyncData('blog-ssr-init', async () => {
               <v-btn
                 variant="outlined"
                 size="small"
-                color="primary"
+                color="action-secondary"
                 type="button"
                 :disabled="!hasArticleLink(article.url)"
                 data-test="article-read-more"
@@ -781,7 +781,7 @@ await useAsyncData('blog-ssr-init', async () => {
     rgba(var(--v-theme-hero-gradient-mid), 0.92) 55%,
     rgb(var(--v-theme-hero-gradient-end)) 100%
   )
-  color: rgb(255, 255, 255)
+  color: rgb(var(--v-theme-text-on-gradient))
   padding-block: clamp(1.5rem, 3.5vw, 2.5rem)
   margin-bottom: clamp(1.5rem, 4vw, 2.5rem)
   overflow: hidden

@@ -9,7 +9,7 @@
         variant="text"
         density="compact"
         class="impact-details__virtual-toggle"
-        color="primary"
+        color="action-secondary"
         :prepend-icon="
           showVirtualScores ? mdiCheckCircleOutline : mdiCircleOutline
         "
@@ -661,13 +661,13 @@ watch(
 
 .impact-details__table :deep(th) {
   font-weight: 600;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
   font-size: 1.1rem;
 }
 
 .impact-details__table :deep(td) {
   font-weight: 400;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
   font-size: 1.1rem;
 }
 
@@ -691,7 +691,7 @@ watch(
   padding-left: 1.75rem;
   font-size: 0.95rem;
   font-weight: 400;
-  color: rgba(var(--v-theme-text-neutral-strong), 0.85);
+  color: rgba(var(--v-theme-text-primary), 0.85);
 }
 
 .impact-details__toggle {
@@ -711,11 +711,11 @@ watch(
 
 .impact-details__value-text {
   font-weight: 400;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-details__coefficient-empty {
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.6);
+  color: rgba(var(--v-theme-text-secondary), 0.6);
 }
 
 .impact-details__coefficient {
@@ -736,7 +736,7 @@ watch(
 
 .impact-details__empty {
   margin: 0;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
   font-size: 0.95rem;
 }
 
@@ -778,7 +778,7 @@ watch(
     display: block;
     font-size: 0.85rem;
     font-weight: 400;
-    color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+    color: rgba(var(--v-theme-text-secondary), 0.95);
   }
 
   .impact-details__label--child {

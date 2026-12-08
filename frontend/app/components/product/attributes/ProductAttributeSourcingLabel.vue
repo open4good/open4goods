@@ -484,13 +484,13 @@ const sourceKey = (source: ProductSourcedAttributeDto) => {
 .product-attribute-sourcing__tooltip-title {
   margin: 0;
   font-size: 0.85rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .product-attribute-sourcing__tooltip-highlight {
   margin: 0;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-attribute-sourcing__tooltip-chip {
@@ -500,7 +500,7 @@ const sourceKey = (source: ProductSourcedAttributeDto) => {
 .product-attribute-sourcing__tooltip-count {
   margin: 0;
   font-size: 0.85rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
 }
 
 .product-attribute-sourcing__sources {
@@ -512,24 +512,24 @@ const sourceKey = (source: ProductSourcedAttributeDto) => {
   text-align: left;
   font-weight: 600;
   font-size: 0.8rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
   padding: 0.5rem 0.75rem;
 }
 
 .product-attribute-sourcing__sources tbody td {
   padding: 0.45rem 0.75rem;
   font-size: 0.85rem;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-attribute-sourcing__source-link {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
 }
 
 .product-attribute-sourcing__source-license {
   display: block;
   font-size: 0.75rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .product-attribute-sourcing__source-license a {
@@ -541,11 +541,11 @@ const sourceKey = (source: ProductSourcedAttributeDto) => {
   flex-wrap: wrap;
   gap: 0 0.5rem;
   font-size: 0.75rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .product-attribute-sourcing__source-record a {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
 }
 
 .product-attribute-sourcing__sources tbody tr:nth-child(odd) {
@@ -555,7 +555,7 @@ const sourceKey = (source: ProductSourcedAttributeDto) => {
 .product-attribute-sourcing__tooltip-empty {
   margin: 0;
   font-style: italic;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
 }
 
 @media (max-width: 600px) {

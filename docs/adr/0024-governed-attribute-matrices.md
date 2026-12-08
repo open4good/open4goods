@@ -68,6 +68,9 @@ attributes:
         confidence: MEDIUM
 ```
 
+One Icecat feature may be listed by several keys, and the Icecat features of one key are ranked by their order in
+`sources[]` (added by GOU-3950: 427 gives `RAM_TYPE` and, ranked before 7696, the LPDDR rule of `RAM_UPGRADEABLE`; 9018 ranked before 9016 for `GPU_MODEL`).
+
 ### 2. The catalog keeps mechanics, the matrix owns governance
 
 - The catalog (`attributes/*.yml`) keeps `key`, names, icons, `synonyms`, `parser`, `mappings`, `numericMapping`,
@@ -135,9 +138,49 @@ It is level N3, gate CTO then QA. `laptop` arrives after it, as a new vertical w
 
 - **Per-value provenance and confidence** (which source gave this value, when, with which confidence) is the
   next step and is not decided here. `ProductAttribute.source` already keeps the datasource; adding confidence
-  touches the `products-moustik` mapping, which is `strict`: a sensitive migration with its own card.
+  touches the `products-moustik` mapping, which is `strict`: a sensitive migration with its own card. See
+  "Per-value provenance" below (GOU-3941).
 - The front shows a mention on `LOW` values once per-value confidence exists; until then no display change.
 - The scoring layer ("Extended EPREL") reads `uses: SCORE` and `scoreMinConfidence`; the ImpactScore registry
   (`docs/impactscore/decisions.md`) is not reopened by this ADR.
 - Documentation: `docs/VerticalsConfiguration.md` and `verticals/AGENTS.md` describe the matrix in the migration
   PR; the `nouvelle-verticale` skill asks for a `governed` matrix.
+
+## Per-value provenance (GOU-3941, addendum)
+
+Each elected value of `attributes.indexed` carries a `provenance` object (`ValueProvenance`), set by the
+aggregation (`AttributeProvenance`, second PR of lot A):
+
+| Field | Content |
+| --- | --- |
+| `sourceClass` | class of the source, matrix notation (`ICECAT`, `MERCHANT`, `REGISTRY:<id>`, `TITLE_RULES`, `COMPUTED`) |
+| `datasource` | contributing datasource (`icecat.biz`, `amazon.fr`, `fr-indice-reparabilite`) |
+| `path` | field read at the source: Icecat feature name, registry column, merchant field |
+| `icecatFeatureId` | Icecat feature, on an `ICECAT` value only |
+| `date` | epoch ms: registry record read (`sourceAttributions.retrievedAt`); last successful EPREL, Icecat or Wikidata call (`datasourceCodes`); latest offer of the merchant; the aggregation for `TITLE_RULES` and `COMPUTED` |
+| `confidence` | `sources[].confidence` of the matrix for this class (and Icecat feature) |
+
+Rules:
+
+- The source of the value is the best ranked source (order of the matrix) among those holding the elected value,
+  compared as the election does (case, spaces, numbers). No source holds it: no provenance.
+- No confidence is invented: a source admitted through `ANY`, a class or an Icecat feature the matrix does not
+  list, or a `legacy` matrix (no `confidence`) leaves `confidence` absent. An Icecat value whose feature is unknown
+  takes the confidence of its class only when every Icecat source of the attribute declares the same one.
+- Nothing reads it yet: neither the election, nor the scores, nor the ImpactScore. The product page shows it in a
+  later lot.
+
+Mapping: one dynamic template, `attributes.indexed.*.provenance` → `{"type": "object", "enabled": false}`, like
+`source`. Kept in `_source`, never searched, one mapping field per attribute key. Additive: existing documents read
+back without it, no reindexing (`docs/operations/product-index-mapping.md`).
+
+Options set aside, to confirm in the CTO review:
+
+- **Typed sub-fields** (`keyword` and `long`, `index: false`): about 6 mapping fields per attribute key instead of
+  one, against the limit of 1,500 fields of the index (424 under `attributes.indexed` in production on
+  2026-12-08, 88 keys), for no query today. To add later if a filter or an aggregation on the confidence is needed.
+- **A product-level map** (`attributeProvenance.<KEY>`, `dynamic: false`, like `sourceAttributions`): one field in
+  total, but the provenance is then read apart from its value and can drift from it (`Product.removeDatasourceData`
+  re-elects `indexed` values; there it clears the `provenance` of the re-elected attribute).
+- **Provenance per contributing source** (in `source[]`): keeps every candidate, not the elected one, which is what
+  the page and the scores need.

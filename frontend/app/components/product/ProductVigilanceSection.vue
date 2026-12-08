@@ -506,15 +506,15 @@ function sanitize(content: string | null | undefined): string {
 }
 
 .product-vigilance__card--eol .product-vigilance__card-icon {
-  color: rgba(var(--v-theme-warning));
+  color: rgb(var(--v-theme-state-warning-text));
 }
 
 .product-vigilance__card--conflicts .product-vigilance__card-icon {
-  color: rgba(var(--v-theme-error));
+  color: rgb(var(--v-theme-state-error-text));
 }
 
 .product-vigilance__card--quality .product-vigilance__card-icon {
-  color: rgba(var(--v-theme-warning));
+  color: rgb(var(--v-theme-state-warning-text));
 }
 
 .product-vigilance__card-content {
@@ -528,12 +528,12 @@ function sanitize(content: string | null | undefined): string {
   font-size: 1.1em;
   font-weight: 700;
   margin: 0;
-  color: rgba(var(--v-theme-text-neutral-strong), 0.95);
+  color: rgba(var(--v-theme-text-primary), 0.95);
 }
 
 .product-vigilance__card-description {
   margin: 0;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
   line-height: 1.5;
 }
 
@@ -546,7 +546,7 @@ function sanitize(content: string | null | undefined): string {
 
 .product-vigilance__conflict-item {
   font-size: 0.95rem;
-  color: rgba(var(--v-theme-text-neutral-strong), 0.95);
+  color: rgba(var(--v-theme-text-primary), 0.95);
 }
 
 .product-vigilance__min-attributes {
@@ -567,7 +567,7 @@ function sanitize(content: string | null | undefined): string {
 }
 
 .product-vigilance__min-attribute-label {
-  color: rgba(var(--v-theme-text-neutral-strong), 0.9);
+  color: rgba(var(--v-theme-text-primary), 0.9);
   font-weight: 600;
 }
 </style>

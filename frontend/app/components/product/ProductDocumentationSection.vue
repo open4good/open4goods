@@ -681,7 +681,7 @@ const onPdfError = () => {
   border-radius: 999px;
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.4);
   background: rgba(var(--v-theme-surface-default), 0.85);
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
   font-size: 1.2rem;
   cursor: pointer;
   transition:
@@ -780,7 +780,7 @@ const onPdfError = () => {
 
 .product-docs__tab-meta {
   font-size: 0.9rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
 }
 
 .product-docs__viewer-pane {
@@ -814,7 +814,7 @@ const onPdfError = () => {
 
 .product-docs__viewer-meta {
   font-size: 0.95rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .product-docs__viewer-actions {
@@ -870,7 +870,7 @@ const onPdfError = () => {
   border-radius: 12px;
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.35);
   background: rgba(var(--v-theme-surface-default), 0.92);
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -899,7 +899,7 @@ const onPdfError = () => {
 .product-docs__control[aria-pressed='true'] {
   background: rgba(var(--v-theme-surface-primary-080), 0.95);
   border-color: rgba(var(--v-theme-accent-primary-highlight), 0.7);
-  color: rgba(var(--v-theme-text-neutral-strong), 0.95);
+  color: rgba(var(--v-theme-text-primary), 0.95);
 }
 
 .product-docs__viewer-surface {
@@ -953,7 +953,7 @@ const onPdfError = () => {
   padding: 2.5rem 1.5rem;
   text-align: center;
   font-size: 0.95rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
   background: rgba(var(--v-theme-surface-glass), 0.85);
   border: 1px dashed rgba(var(--v-theme-border-primary-strong), 0.5);
   border-radius: 18px;
@@ -963,7 +963,7 @@ const onPdfError = () => {
   padding: 1.5rem;
   border-radius: 20px;
   background: rgba(var(--v-theme-surface-glass), 0.85);
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
 }
 
 @media (min-width: 960px) {

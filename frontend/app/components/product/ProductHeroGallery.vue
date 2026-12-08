@@ -582,7 +582,7 @@ defineExpose({
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.7);
-  color: #fff;
+  color: rgb(var(--v-theme-text-on-inverse));
   font-size: 0.9rem;
   font-weight: 600;
   border: none;
@@ -602,7 +602,7 @@ defineExpose({
   border: none;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.85);
-  color: #fff;
+  color: rgb(var(--v-theme-text-on-inverse));
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -664,7 +664,7 @@ defineExpose({
 }
 
 .product-gallery__stage-icon {
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(var(--v-theme-text-on-inverse), 0.9);
   filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
 }
 
@@ -725,7 +725,7 @@ defineExpose({
 .product-gallery__thumbnails-arrow {
   border: none;
   background: rgba(var(--v-theme-surface-default), 1);
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
   width: 40px; /* Standard accessible size */
   height: 40px;
   border-radius: 50%;
@@ -801,7 +801,7 @@ defineExpose({
   border-radius: 999px;
   padding: 0.15rem;
   background: rgba(15, 23, 42, 0.75);
-  color: #fff;
+  color: rgb(var(--v-theme-text-on-inverse));
   transform: scale(0.9);
 }
 

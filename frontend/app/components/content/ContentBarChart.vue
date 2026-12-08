@@ -140,7 +140,7 @@ const sourceLine = computed(() => {
   font-size: 1rem
   text-align: left
   font-weight: 600
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .content-bar-chart__svg
   display: block
@@ -148,10 +148,10 @@ const sourceLine = computed(() => {
   font-size: 0.9rem
 
 .content-bar-chart__label
-  fill: rgb(var(--v-theme-text-neutral-secondary))
+  fill: rgb(var(--v-theme-text-secondary))
 
 .content-bar-chart__value
-  fill: rgb(var(--v-theme-text-neutral-strong))
+  fill: rgb(var(--v-theme-text-primary))
   font-weight: 600
 
 .content-bar-chart__track
@@ -163,5 +163,5 @@ const sourceLine = computed(() => {
 .content-bar-chart__source
   margin: 0.5rem 0 0
   font-size: 0.875rem
-  color: rgb(var(--v-theme-text-neutral-soft))
+  color: rgb(var(--v-theme-text-tertiary))
 </style>

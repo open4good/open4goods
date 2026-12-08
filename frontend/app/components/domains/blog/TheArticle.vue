@@ -475,7 +475,7 @@ useHead(() => ({
           >
             <v-chip
               class="article-category"
-              color="primary"
+              color="action-secondary"
               variant="tonal"
               size="small"
               :to="buildTagLink(category)"

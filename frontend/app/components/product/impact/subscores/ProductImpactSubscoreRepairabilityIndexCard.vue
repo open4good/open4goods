@@ -115,6 +115,6 @@ function parseLocalizedNumber(
   font-size: clamp(2.25rem, 2.2rem + 0.5vw, 2.75rem);
   font-weight: 700;
   line-height: 1.1;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 </style>

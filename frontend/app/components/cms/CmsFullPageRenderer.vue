@@ -70,7 +70,7 @@
             <v-alert type="error" variant="tonal" border="start" prominent>
               {{ t('cms.page.error') }}
             </v-alert>
-            <v-btn color="primary" variant="tonal" @click="refresh">
+            <v-btn color="action-secondary" variant="tonal" @click="refresh">
               {{ t('common.actions.retry') }}
             </v-btn>
           </div>

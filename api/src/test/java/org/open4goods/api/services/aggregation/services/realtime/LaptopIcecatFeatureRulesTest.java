@@ -1,0 +1,180 @@
+package org.open4goods.api.services.aggregation.services.realtime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.Mockito;
+import org.open4goods.api.config.ShippedSourceClasses;
+import org.open4goods.brand.service.BrandService;
+import org.open4goods.icecat.model.IcecatLiveApiResponse;
+import org.open4goods.icecat.model.IcecatLiveApiResponse.Feature;
+import org.open4goods.icecat.model.IcecatLiveApiResponse.FeaturesGroups;
+import org.open4goods.icecat.services.IcecatFeatureResolver;
+import org.open4goods.icecat.util.IcecatConstants;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.product.Product;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * GOU-3950: rules of the shipped laptop matrix that read an Icecat feature for several keys, or rank the Icecat
+ * features of a key, on real Open Icecat fiches (live API, user openIcecat-live, fr, read on 08/12/2026, cut down to
+ * the Memory, Graphics and Sustainability groups). Some cases change one raw value of a real fiche: they say so.
+ */
+class LaptopIcecatFeatureRulesTest {
+
+	/** ASUS Zenbook 14: LPDDR5x-SDRAM "On-board", 9018 "Not available" (27905 = N), Intel Arc 140T. */
+	private static final String ZENBOOK = "4711636364959";
+
+	/** ASUS ProArt P16: LPDDR5x-SDRAM "On-board", NVIDIA GeForce RTX 5060 (27905 = Y), AMD Radeon 890M. */
+	private static final String PROART = "4711636213226";
+
+	/** ASUS Vivobook 17: DDR4-SDRAM, no memory slot feature (7696), 9018 "Not available", Intel UHD Graphics. */
+	private static final String VIVOBOOK = "4711636013680";
+
+	private static VerticalConfig laptop;
+
+	private AttributeRealtimeAggregationService service;
+
+	@BeforeAll
+	static void loadLaptop() {
+		laptop = new VerticalsConfigService(new SerialisationService(), Mockito.mock(GoogleTaxonomyService.class),
+				new PathMatchingResourcePatternResolver()).getConfigById("laptop");
+	}
+
+	@BeforeEach
+	void setUp() {
+		service = new AttributeRealtimeAggregationService(Mockito.mock(BrandService.class),
+				LoggerFactory.getLogger(LaptopIcecatFeatureRulesTest.class), Mockito.mock(IcecatFeatureResolver.class),
+				ShippedSourceClasses.RESOLVER, new SimpleMeterRegistry());
+	}
+
+	/** One feature, two keys: 427 gives the memory type and, being LPDDR, the soldered memory. */
+	@ParameterizedTest
+	@ValueSource(strings = { ZENBOOK, PROART })
+	void theMemoryTypeFeedsRamTypeAndRamUpgradeable(String gtin) throws Exception {
+		Map<String, IndexedAttribute> indexed = aggregate(gtin, false, Map.of());
+
+		assertThat(indexed.get("RAM_TYPE").getValue()).isEqualTo("LPDDR5X");
+		assertThat(indexed.get("RAM_UPGRADEABLE").getValue()).isEqualTo("NON");
+		assertThat(indexed.get("RAM_UPGRADEABLE").getSource()).extracting(SourcedAttribute::getValue)
+				.containsExactly("LPDDR5x-SDRAM");
+	}
+
+	/** LPDDR wins over a SO-DIMM slot, whatever the order of the raw attributes (7696 changed to "2x SO-DIMM"). */
+	@ParameterizedTest
+	@ValueSource(booleans = { false, true })
+	void lpddrMemoryIsNotUpgradeableEvenWithASlot(boolean reversed) throws Exception {
+		Map<String, IndexedAttribute> indexed = aggregate(ZENBOOK, reversed, Map.of("7696", "2x SO-DIMM"));
+
+		assertThat(indexed.get("RAM_UPGRADEABLE").getValue()).isEqualTo("NON");
+	}
+
+	@Test
+	void lpddrMemoryWithoutSlotFeatureIsNotUpgradeable() throws Exception {
+		Map<String, IndexedAttribute> indexed = aggregate(ZENBOOK, false, mapOf("7696", null));
+
+		assertThat(indexed.get("RAM_UPGRADEABLE").getValue()).isEqualTo("NON");
+	}
+
+	/** DDR4 is no signal: without 7696 the key stays absent, with a slot (7696 added) it is upgradeable. */
+	@Test
+	void ddrMemoryLeavesTheSlotsDecide() throws Exception {
+		Map<String, IndexedAttribute> ddr4 = aggregate(VIVOBOOK, false, Map.of());
+		assertThat(ddr4).doesNotContainKey("RAM_UPGRADEABLE");
+		assertThat(ddr4.get("RAM_TYPE").getValue()).isEqualTo("DDR4");
+		assertThat(aggregate(ZENBOOK, false, Map.of("427", "DDR5-SDRAM", "7696", "2x SO-DIMM"))
+				.get("RAM_UPGRADEABLE").getValue()).isEqualTo("OUI");
+	}
+
+	@Test
+	void withoutMemoryTypeTheSlotsDecide() throws Exception {
+		assertThat(aggregate(ZENBOOK, false, mapOf("427", null)).get("RAM_UPGRADEABLE").getValue()).isEqualTo("NON");
+		assertThat(aggregate(ZENBOOK, false, mapOf("427", null, "7696", null))).doesNotContainKey("RAM_UPGRADEABLE");
+	}
+
+	/** 9018 ranks before 9016: the dedicated card when Icecat names one, else the integrated graphics. */
+	@ParameterizedTest
+	@ValueSource(booleans = { false, true })
+	void theGraphicsModelPrefersTheDedicatedCard(boolean reversed) throws Exception {
+		assertThat(aggregate(PROART, reversed, Map.of()).get("GPU_MODEL").getValue())
+				.isEqualTo("NVIDIA GEFORCE RTX 5060");
+		assertThat(aggregate(ZENBOOK, reversed, Map.of()).get("GPU_MODEL").getValue()).isEqualTo("INTEL ARC 140T");
+		assertThat(aggregate(VIVOBOOK, reversed, Map.of()).get("GPU_MODEL").getValue())
+				.isEqualTo("INTEL UHD GRAPHICS");
+	}
+
+	@Test
+	void withoutGraphicsFeaturesTheOtherOneOrNothingIsRead() throws Exception {
+		assertThat(aggregate(PROART, false, mapOf("9018", null)).get("GPU_MODEL").getValue())
+				.isEqualTo("AMD RADEON 890M");
+		assertThat(aggregate(PROART, false, mapOf("9018", null, "9016", null))).doesNotContainKey("GPU_MODEL");
+	}
+
+	/**
+	 * Aggregates the features of a fiche as {@code IcecatCompletionService.completeFeaturesGroup} gives them (name,
+	 * raw value, language, feature id), through the shipped laptop configuration.
+	 *
+	 * @param gtin     fixture under {@code /icecat/live}
+	 * @param reversed whether the raw attributes come in the reverse order of the fiche
+	 * @param replaced raw value by feature id, {@code null} to remove the feature
+	 * @return the indexed attributes
+	 */
+	private Map<String, IndexedAttribute> aggregate(String gtin, boolean reversed, Map<String, String> replaced)
+			throws Exception {
+		IcecatLiveApiResponse response;
+		try (InputStream in = getClass().getResourceAsStream("/icecat/live/" + gtin + ".json")) {
+			response = new ObjectMapper().readValue(in, IcecatLiveApiResponse.class);
+		}
+		List<Feature> features = new ArrayList<>();
+		for (FeaturesGroups group : response.data.featuresGroups) {
+			features.addAll(group.features);
+		}
+		if (reversed) {
+			Collections.reverse(features);
+		}
+		DataFragment fragment = new DataFragment();
+		fragment.setDatasourceName(IcecatConstants.DATASOURCE_NAME);
+		for (Feature f : features) {
+			String id = f.featureDetail.id;
+			String value = replaced.containsKey(id) ? replaced.get(id) : f.rawValue;
+			if (value != null) {
+				fragment.addAttribute(f.featureDetail.name.value, value, f.featureDetail.name.language, id);
+			}
+		}
+		Product product = new Product(Long.valueOf(gtin));
+		product.getAttributes().setAll(new LinkedHashMap<>());
+		service.onDataFragment(fragment, product, laptop);
+		assertThat(product.getAttributes().getIndexed()).as("indexed attributes of %s", gtin).isNotEmpty();
+		return product.getAttributes().getIndexed();
+	}
+
+	/** @return a map that admits {@code null} values, from key/value pairs */
+	private static Map<String, String> mapOf(String... keysAndValues) {
+		Map<String, String> map = new LinkedHashMap<>();
+		for (int i = 0; i < keysAndValues.length; i += 2) {
+			map.put(keysAndValues[i], keysAndValues[i + 1]);
+		}
+		return map;
+	}
+}

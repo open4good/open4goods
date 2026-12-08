@@ -106,7 +106,7 @@
                   icon
                   variant="text"
                   size="small"
-                  color="primary"
+                  color="action-secondary"
                   @click="
                     handleOfferRedirectClick(
                       item,
@@ -1660,7 +1660,7 @@ onBeforeUnmount(() => {
 .product-price__subtitle-h3 {
   font-size: 1.25rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-price__best-offer-card {
@@ -1774,19 +1774,19 @@ onBeforeUnmount(() => {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
 }
 
 .product-price__competition-title {
   margin: 0;
   font-size: 1.1rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-price__competition-subtitle {
   margin: 0;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
   font-size: 0.95rem;
 }
 
@@ -1839,19 +1839,19 @@ onBeforeUnmount(() => {
 
 :deep(.product-price__events-toggle .v-label) {
   font-size: 0.9rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .product-price__chart-heading h4 {
   margin: 0;
   font-size: 1.1rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-price__trend {
   font-size: 0.95rem;
-  color: rgba(var(--v-theme-accent-supporting), 0.9);
+  color: rgba(var(--v-theme-text-accent), 0.9);
 }
 
 .product-price__chart {
@@ -1898,7 +1898,7 @@ onBeforeUnmount(() => {
 
 .product-price__metrics-stat-label {
   font-size: 0.85rem;
-  color: rgba(var(--v-theme-text-neutral-soft), 0.9);
+  color: rgba(var(--v-theme-text-tertiary), 0.9);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -1906,7 +1906,7 @@ onBeforeUnmount(() => {
 .product-price__metrics-stat-value {
   margin: 0;
   font-weight: 600;
-  color: rgba(var(--v-theme-text-neutral-strong), 1);
+  color: rgba(var(--v-theme-text-primary), 1);
 }
 
 .product-price__event-card {
@@ -1928,19 +1928,19 @@ onBeforeUnmount(() => {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.8);
+  color: rgba(var(--v-theme-text-secondary), 0.8);
 }
 
 .product-price__event-card-label {
   margin: 0.2rem 0 0;
   font-size: 1rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-price__event-card-dates {
   margin: 0.75rem 0 0;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
   font-size: 0.9rem;
 }
 
@@ -1948,7 +1948,7 @@ onBeforeUnmount(() => {
   padding: 1.25rem 1.5rem;
   border-radius: 18px;
   background: rgba(var(--v-theme-surface-primary-050), 0.9);
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
   border: 1px dashed rgba(var(--v-theme-border-primary-strong), 0.4);
 }
 
@@ -2035,12 +2035,12 @@ onBeforeUnmount(() => {
 .product-price__history-cta-price {
   font-size: 1.2rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
 }
 
 .product-price__history-cta-merchant {
   font-size: 0.85rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

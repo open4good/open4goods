@@ -308,7 +308,7 @@ const onWidgetClick = (event: MouseEvent) => {
     font-size: 1.25rem
     font-weight: 700
     line-height: 1.3
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   // Reserves the height of one card row so the grid does not shift the page when it loads.
   &__skeletons
@@ -319,7 +319,7 @@ const onWidgetClick = (event: MouseEvent) => {
     text-align: center
 
   &__see-all-link
-    color: rgb(var(--v-theme-primary))
+    color: rgb(var(--v-theme-action-secondary))
     font-weight: 600
     text-decoration: underline
     text-underline-offset: 3px
@@ -327,5 +327,5 @@ const onWidgetClick = (event: MouseEvent) => {
   &__empty
     font-size: 0.85rem
     font-style: italic
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 </style>

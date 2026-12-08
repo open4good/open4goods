@@ -285,7 +285,7 @@ const lines = computed(() => {
 
 .impact-why__link {
   font-size: 0.85rem;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
   text-decoration: underline;
 }
 </style>

@@ -20,7 +20,7 @@
           :rel="AFFILIATE_LINK_REL"
           :referrerpolicy="AFFILIATE_LINK_REFERRER_POLICY"
           variant="text"
-          color="primary"
+          color="action-secondary"
           density="compact"
           slim
           class="product-price-rows__content"
@@ -132,7 +132,7 @@
                 >
                   {{ alt.merchantName }}
                 </span>
-                <span class="font-weight-bold text-primary">
+                <span class="font-weight-bold text-action-secondary">
                   {{ alt.priceLabel }}
                 </span>
               </div>
@@ -438,17 +438,17 @@ const trackOfferClick = (
 
     &--new
       .product-price-rows__label
-         color: rgb(var(--v-theme-primary))
+         color: rgb(var(--v-theme-action-secondary))
       .product-price-rows__amount
          font-weight: 700
-         color: rgb(var(--v-theme-text-neutral-strong))
+         color: rgb(var(--v-theme-text-primary))
 
     &--occasion
       .product-price-rows__label
-         color: rgb(var(--v-theme-accent-supporting))
+         color: rgb(var(--v-theme-text-accent))
       .product-price-rows__amount
          font-weight: 700
-         color: rgb(var(--v-theme-text-neutral-strong))
+         color: rgb(var(--v-theme-text-primary))
 
   &__label
     font-size: 0.7rem
@@ -496,7 +496,7 @@ const trackOfferClick = (
     min-width: 0
     font-size: 0.75rem
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
     overflow: hidden
     text-overflow: ellipsis
     white-space: nowrap

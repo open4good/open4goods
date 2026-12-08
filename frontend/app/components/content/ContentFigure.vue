@@ -46,8 +46,8 @@ const { t } = useI18n()
   gap: 0.25rem
   margin-top: 0.5rem
   font-size: 0.875rem
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 
 .content-figure__credit
-  color: rgb(var(--v-theme-text-neutral-soft))
+  color: rgb(var(--v-theme-text-tertiary))
 </style>
