@@ -66,8 +66,6 @@ public class DataFragmentStoreService {
 
 	private final BarcodeValidationService barcodeValidationService;
 
-	PriceAggregationService priceService = new PriceAggregationService(logger);
-
 	/** Dates the last offer of each datasource (GOU-2037). */
 	private final DatasourceOfferActivityService offerActivityService;
 
@@ -263,7 +261,7 @@ public class DataFragmentStoreService {
 					// We can proceed to partial update, we just update lasttimechange and prices
 					logger.info("Proceeding to partial update for {}",data.getId());
 					// Updating price
-					priceService.onDataFragment(df, data, null);
+					generationService.updatePrices(df, data);
 					// Updating lastChange
 					data.setLastChange(System.currentTimeMillis());
 					

@@ -44,6 +44,13 @@ public class AttributeTitleExtractionConfig {
 	/** Minimum number of titles, or of merchants of the current offers, that must vote for the elected value. */
 	private int minVotes = 1;
 
+	/**
+	 * When true, the price aggregation drops a current offer whose title gives another value than the one indexed on
+	 * its product, provided a datasource other than the merchant of the offer carries the indexed value (GOU-4045).
+	 * Off by default.
+	 */
+	private boolean excludeMismatchedOffers = false;
+
 	/** Value of a title that votes when several matches are read from it. */
 	public enum TitleValueSelection {
 		/** The largest value, for a capacity written next to a smaller one ("6Go/128Go" gives 128). */
@@ -98,5 +105,13 @@ public class AttributeTitleExtractionConfig {
 
 	public void setMinVotes(int minVotes) {
 		this.minVotes = minVotes;
+	}
+
+	public boolean isExcludeMismatchedOffers() {
+		return excludeMismatchedOffers;
+	}
+
+	public void setExcludeMismatchedOffers(boolean excludeMismatchedOffers) {
+		this.excludeMismatchedOffers = excludeMismatchedOffers;
 	}
 }

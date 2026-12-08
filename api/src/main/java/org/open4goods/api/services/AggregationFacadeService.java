@@ -88,6 +88,8 @@ public class AggregationFacadeService {
 
 	/** Identity and taxonomy services only, to (re-)classify products. */
 	private final StandardAggregator classificationOnlyAggregator;
+	/** Price service of {@link #standardAggregator}, also run alone on an unchanged fragment ({@link #updatePrices}). */
+	private final PriceAggregationService priceAggregation;
 
 	public AggregationFacadeService(final ProductRepository aggregatedDataRepository,
 			final ApiProperties apiProperties,
@@ -105,14 +107,17 @@ public class AggregationFacadeService {
 		this.brandService = brandService;
 
 		Logger standardLog = aggregationLogger(STANDARD_LOG);
+		AttributeRealtimeAggregationService attributeAggregation = new AttributeRealtimeAggregationService(
+				brandService, standardLog, icecatFeatureResolver, sourceClassResolver);
+		// Reads the offer titles as the attributes do, to drop an offer of another model (GOU-4045)
+		this.priceAggregation = new PriceAggregationService(standardLog, attributeAggregation);
 		this.standardAggregator = new StandardAggregator(List.of(
 				new IdentityAggregationService(standardLog, gs1prefixService, barcodeValidationService, barcodeForensicsService),
 				new TaxonomyRealTimeAggregationService(standardLog, configService),
-				new AttributeRealtimeAggregationService(brandService, standardLog, icecatFeatureResolver,
-						sourceClassResolver),
+				attributeAggregation,
 				new UsageCostAggregationService(standardLog),
 				new NamesAggregationService(standardLog, blablaService),
-				new PriceAggregationService(standardLog),
+				priceAggregation,
 				new MediaAggregationService(standardLog)), configService);
 
 		Logger classificationLog = aggregationLogger(CLASSIFICATION_LOG);
@@ -317,6 +322,20 @@ public class AggregationFacadeService {
 	 */
 	public Product updateOne(final DataFragment df, final Product data) throws AggregationSkipException {
 		return getStandardAggregator().onDatafragment(df, data);
+	}
+
+	/**
+	 * Adds the offer of an unchanged fragment to its product and recomputes its prices, without the other services:
+	 * the partial update of {@code DataFragmentStoreService}. The price service is the one of the standard chain, with
+	 * the configuration of the vertical of the product, so that an offer of another model is dropped there as well
+	 * ({@code excludeMismatchedOffers}, GOU-4045).
+	 *
+	 * @param df   incoming data fragment, unchanged since the last full aggregation of its datasource
+	 * @param data existing product; its {@code price} and {@code offersCount} are updated in place
+	 * @throws AggregationSkipException never thrown by the price service, declared by its contract
+	 */
+	public void updatePrices(final DataFragment df, final Product data) throws AggregationSkipException {
+		priceAggregation.onDataFragment(df, data, verticalConfigService.getConfigByIdOrDefault(data.getVertical()));
 	}
 
 	/**

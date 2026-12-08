@@ -920,6 +920,7 @@
         "all" : [ "MÉMOIRE DE SMARTPHONE", "ROM", "MEMOIRE INTERNE", "MÉMOIRE INTERNE", "CAPACITÉ DE STOCKAGE", "MEMOIRE DE SMARTPHONE", "STORAGE_CAPACITY", "CAPACITE DE STOCKAGE", "M?MOIRE DE SMARTPHONE", "DISQUE DUR / CAPACITE" ]
       },
       "titleExtraction" : {
+        "excludeMismatchedOffers" : false,
         "ignoredWordsAfter" : [ "RAM" ],
         "ignoredWordsBefore" : [ "RAM", "SD", "MICROSD" ],
         "linkingWords" : [ "DE", "D", "OF" ],
