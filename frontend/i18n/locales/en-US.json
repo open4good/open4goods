@@ -2662,7 +2662,8 @@
         },
         "attributes": {
           "empty": "Indexed attributes will appear here when available.",
-          "outOfTen": "{value}/10"
+          "outOfTen": "{value}/10",
+          "unverified": "not verified"
         }
       },
       "timeline": {

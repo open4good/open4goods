@@ -2556,7 +2556,8 @@
         },
         "attributes": {
           "empty": "Les attributs indexés apparaîtront ici dès qu'ils seront disponibles.",
-          "outOfTen": "{value}\u00a0/10"
+          "outOfTen": "{value}\u00a0/10",
+          "unverified": "non vérifiée"
         }
       },
       "timeline": {

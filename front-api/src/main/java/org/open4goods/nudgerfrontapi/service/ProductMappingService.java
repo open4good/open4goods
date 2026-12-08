@@ -27,6 +27,7 @@ import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ProductAttributes;
 import org.open4goods.model.attribute.SourcableAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.price.AggregatedPrice;
@@ -53,6 +54,8 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.SourceConfidence;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.dto.PageDto;
 import org.open4goods.nudgerfrontapi.dto.PageMetaDto;
@@ -86,6 +89,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductResourcesDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductScoreDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductScoresDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductSourcedAttributeDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductValueProvenanceDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductTimelineDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductVideoDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto;
@@ -1371,11 +1375,34 @@ public class ProductMappingService {
         }
 
         ProductAttributeSourceDto sourcing = mapAttributeSourcing(attribute, attribute.getValue());
+        ValueProvenance provenance = attribute.getProvenance();
         return new ProductIndexedAttributeDto(
                 displayName,
                 attribute.getValue(),
                 attribute.getNumericValue(),
-                sourcing);
+                sourcing,
+                provenance == null ? null
+                        : new ProductValueProvenanceDto(provenance.sourceClass(), provenance.date(),
+                                provenance.confidence()),
+                isUnverified(provenance, config == null ? null : config.getGovernance()));
+    }
+
+    /**
+     * A value is not verified when its confidence is {@code LOW}, or weaker than the {@code scoreMinConfidence} of the
+     * attribute in the matrix (GOU-3942). An unknown confidence (document aggregated before the provenance, source the
+     * matrix does not rate) is never marked: nothing is guessed.
+     */
+    static boolean isUnverified(ValueProvenance provenance, AttributeGovernance governance) {
+        SourceConfidence confidence = provenance == null ? null : provenance.confidence();
+        if (confidence == null) {
+            return false;
+        }
+        if (confidence == SourceConfidence.LOW) {
+            return true;
+        }
+        SourceConfidence threshold = governance == null ? null : governance.scoreMinConfidence();
+        // SourceConfidence is declared from the most to the least trusted level
+        return threshold != null && confidence.compareTo(threshold) > 0;
     }
 
     /**

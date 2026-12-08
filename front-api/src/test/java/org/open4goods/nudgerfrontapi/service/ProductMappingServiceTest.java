@@ -28,6 +28,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.icecat.services.IcecatService;
 import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ValueProvenance;
+import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
+import org.open4goods.model.vertical.matrix.SourceConfidence;
+import org.open4goods.nudgerfrontapi.dto.product.ProductIndexedAttributeDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductValueProvenanceDto;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.price.AggregatedPrice;
@@ -158,6 +164,76 @@ class ProductMappingServiceTest {
         assertThat(dto.attributes().indexedAttributes().get("REPAIRABILITY_INDEX").name())
                 .isEqualTo("Indice de réparabilité");
         assertThat(dto.attributes().indexedAttributes().get("UNKNOWN_KEY").name()).isEqualTo("UNKNOWN_KEY");
+    }
+
+    @Test
+    void indexedValueIsUnverifiedWhenLowOrBelowScoreMinConfidence() throws Exception {
+        // GOU-3942: LOW is never verified; MEDIUM is below a HIGH threshold; HIGH meets it.
+        long gtin = 4711387831862L;
+        Product product = new Product(gtin);
+        product.setVertical("laptop");
+        product.getAttributes().getIndexed().put("GPU_MODEL", provenanced("GPU_MODEL", SourceConfidence.LOW));
+        product.getAttributes().getIndexed().put("RAM", provenanced("RAM", SourceConfidence.MEDIUM));
+        product.getAttributes().getIndexed().put("WEIGHT", provenanced("WEIGHT", SourceConfidence.HIGH));
+        product.getAttributes().getIndexed().put("CPU", provenanced("CPU", SourceConfidence.MEDIUM));
+
+        VerticalConfig laptop = new VerticalConfig();
+        laptop.setId("laptop");
+        org.open4goods.model.vertical.AttributesConfig attrsConfig = new org.open4goods.model.vertical.AttributesConfig();
+        attrsConfig.setConfigs(List.of(governed("GPU_MODEL", null), governed("RAM", SourceConfidence.HIGH),
+                governed("WEIGHT", SourceConfidence.HIGH), governed("CPU", SourceConfidence.MEDIUM)));
+        laptop.setAttributesConfig(attrsConfig);
+        when(verticalsConfigService.getConfigById("laptop")).thenReturn(laptop);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        Map<String, ProductIndexedAttributeDto> indexed = service
+                .getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr).attributes()
+                .indexedAttributes();
+
+        assertThat(indexed.get("GPU_MODEL").unverified()).isTrue();
+        assertThat(indexed.get("RAM").unverified()).isTrue();
+        assertThat(indexed.get("WEIGHT").unverified()).isFalse();
+        assertThat(indexed.get("CPU").unverified()).isFalse();
+        assertThat(indexed.get("RAM").provenance())
+                .isEqualTo(new ProductValueProvenanceDto("ICECAT", 1765180800000L, SourceConfidence.MEDIUM));
+    }
+
+    @Test
+    void indexedValueWithoutProvenanceKeepsItsResponse() throws Exception {
+        // GOU-3942: a document aggregated before the provenance is not marked, and only the two fields are added.
+        long gtin = 4711387831863L;
+        Product product = new Product(gtin);
+        IndexedAttribute weight = new IndexedAttribute("WEIGHT", "1.4");
+        weight.setNumericValue(1.4);
+        product.getAttributes().getIndexed().put("WEIGHT", weight);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        ProductIndexedAttributeDto dto = service
+                .getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr).attributes()
+                .indexedAttributes().get("WEIGHT");
+
+        assertThat(dto.unverified()).isFalse();
+        assertThat(dto.provenance()).isNull();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> json = new ObjectMapper().convertValue(dto, Map.class);
+        assertThat(json).containsOnlyKeys("name", "value", "numericValue", "sourcing", "provenance", "unverified");
+        assertThat(json.get("name")).isEqualTo("WEIGHT");
+        assertThat(json.get("value")).isEqualTo("1.4");
+        assertThat(json.get("numericValue")).isEqualTo(1.4);
+    }
+
+    private static IndexedAttribute provenanced(String key, SourceConfidence confidence) {
+        IndexedAttribute attribute = new IndexedAttribute(key, "value");
+        attribute.setProvenance(new ValueProvenance("ICECAT", "icecat.biz", key, 1, 1765180800000L, confidence));
+        return attribute;
+    }
+
+    private static org.open4goods.model.vertical.AttributeConfig governed(String key, SourceConfidence scoreMin) {
+        org.open4goods.model.vertical.AttributeConfig config = new org.open4goods.model.vertical.AttributeConfig();
+        config.setKey(key);
+        config.setGovernance(new AttributeGovernance(MatrixStatus.GOVERNED, List.of(), null, null, Set.of(), List.of(),
+                scoreMin));
+        return config;
     }
 
     @Test
