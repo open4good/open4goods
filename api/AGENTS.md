@@ -652,6 +652,11 @@ Les noms (`displayName`, `cardName`, `pageTitle`, `seoName`) qui commencent par 
 même figés ; le slug, lui, reste figé. Les noms d'annonceurs Awin (`MANOMANO FR`, `FNAC FR`...) y figurent depuis
 GOU-3006 : `merchant_name` a servi de marque jusqu'à GOU-2991.
 
+Une marque élue inconnue du référentiel de marques (`BrandService.reviewedCanonicalName` vide) cède la place à une
+marque revue proposée par une autre source (`akaBrands`, première source par ordre de nom), sauf si elle vient d'EPREL
+(GOU-4052) : un vendeur joom.com proposé en premier (`MULAN COSMETIC`, `SUPERMERCHANTPL`) gardait sinon la marque face au
+fabricant nommé par les autres sources. Sans marque revue en face, la marque élue reste.
+
 ## Batch des verticales et indexation temps réel
 
 `BatchService.batch(vertical)` (13 h) charge les produits de la verticale, les complète, les agrège et les note, puis

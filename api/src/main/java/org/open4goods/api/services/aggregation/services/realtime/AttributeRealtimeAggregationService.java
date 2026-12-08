@@ -249,6 +249,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 					resolveBrandName(data.getEprelDatas().getSupplierOrTrademark(), vConf), vConf.getBrandsExclusion(),
 					vConf.getBrandsAlias());
 		}
+		String eprelBrand = data.brand();
 
 		// NOTE : No datasource for first, cause first will be set as referentiel brand
 		data.addBrand(null, resolveBrandName(actualBrand, vConf), vConf.getBrandsExclusion(), vConf.getBrandsAlias());
@@ -259,6 +260,11 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 				.forEach(e -> {
 			data.addBrand(e.getKey(), resolveBrandName(e.getValue(), vConf), vConf.getBrandsExclusion(), vConf.getBrandsAlias());
 		});
+
+		// The EPREL brand keeps its precedence; any other elected brand gives way to a reviewed one (GOU-4052).
+		if (StringUtils.isBlank(eprelBrand)) {
+			preferReviewedBrand(data);
+		}
 
 		// The EPREL model identifier is a strong candidate, but it is elected by
 		// addModel rather than written straight into the referentiel attributes.
@@ -1768,6 +1774,30 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		}
 		return sources.stream()
 				.anyMatch(source -> IcecatConstants.DATASOURCE_NAME.equalsIgnoreCase(source.getDataSourcename()));
+	}
+
+	/**
+	 * Replaces an elected brand unknown to the brand referential by a reviewed brand that another datasource
+	 * offers (GOU-4052). The first brand offered takes the referentiel slot, so a marketplace seller name
+	 * ("MULAN COSMETIC", "SUPERMERCHANTPL" on joom.com) kept it against the manufacturer named by every other
+	 * source. As when EPREL leaves (GOU-3106), the reviewed brand of the first datasource in name order wins.
+	 * The seller name is dropped: it has no datasource key, and its source re-asserts it on its next fragment.
+	 *
+	 * @param data product whose brand was just elected
+	 */
+	void preferReviewedBrand(Product data) {
+		String elected = data.brand();
+		if (StringUtils.isBlank(elected) || brandService.reviewedCanonicalName(elected).isPresent()) {
+			return;
+		}
+		data.getAkaBrands().entrySet().stream()
+				.filter(e -> StringUtils.isNotBlank(e.getValue()) && !e.getValue().equals(elected))
+				.filter(e -> brandService.reviewedCanonicalName(e.getValue()).isPresent())
+				.min(Map.Entry.comparingByKey())
+				.ifPresent(e -> {
+					dedicatedLogger.info("Replacing unreviewed brand {} by {} for {}", elected, e.getValue(), data.getId());
+					data.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, e.getValue());
+				});
 	}
 
 	private String resolveBrandName(String rawBrand, VerticalConfig vConf) {
