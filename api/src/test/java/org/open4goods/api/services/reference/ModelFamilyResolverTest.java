@@ -134,6 +134,7 @@ class ModelFamilyResolverTest {
 			FA608UP             | FA608               | true
 			X1605VA             | X1605VA             | true
 			FA608UMI            | FA608UP             | false
+			S410                | S4100VA             | false
 			THINKPAD T14        | THINKPAD T14 GEN 3  | false
 			THINKPAD T14 GEN 3  | THINKPAD T14        | false
 			ELITEBOOK 840       | ELITEBOOK 840 G6    | false
@@ -146,6 +147,24 @@ class ModelFamilyResolverTest {
 			""")
 	void compatibleKeysArePrefixesOfACodeOrEqual(String a, String b, boolean compatible) {
 		assertThat(ModelFamilyResolver.compatible(a, b)).isEqualTo(compatible);
+	}
+
+	/** Words a key leaves out: ThinkPad processor, size of a one-digit HP series, HP AMD mark; none for codes. */
+	@ParameterizedTest(name = "{0} | {1}")
+	@CsvSource(delimiter = '|', nullValues = "-", textBlock = """
+			THINKPAD P14S GEN 6 | Lenovo ThinkPad P14s Gen 6 21QL Ryzen 7 PRO 8840HS | AMD
+			THINKPAD T14S GEN 6 | ThinkPad T14s Gen 6 Snapdragon                     | SNAPDRAGON
+			THINKPAD E14 GEN 7  | ThinkPad E14 Gen 7 Core i5                         | -
+			ELITEBOOK 8 G1I     | HP EliteBook 8 G1i 14 inch Notebook AI PC          | 14
+			ELITEBOOK 8 G1I     | HP EliteBook 8 G1i 16 Go Core Ultra 5              | -
+			ELITEBOOK 840 G11   | HP EliteBook 840 14 inch G11 Notebook PC           | -
+			ELITEBOOK 845 G9    | HP EliteBook 845 G9 AMD Ryzen 5                    | -
+			ZBOOK POWER 16 G11  | HP ZBook Power 16 inch G11 A (ENERGY STAR)         | A
+			M1605YA             | ASUS Vivobook 16 M1605YA AMD Ryzen 7               | -
+			""")
+	void variantsAreTheWordsTheKeyLeavesOut(String family, String text, String variant) {
+		assertThat(ModelFamilyResolver.variants(family, List.of(text)))
+				.isEqualTo(variant == null ? Set.of() : Set.of(variant));
 	}
 
 	@Test
@@ -208,6 +227,10 @@ class ModelFamilyResolverTest {
 			Lenovo | Lenovo P16v IAX                                        | -
 			Dell   | Inspiron 14 7445 2-in-1                                | INSPIRON 7445 2IN1
 			Dell   | PB13250 2-in-1                                         | PB13250 2IN1
+			Dell   | Dell Pro Rugged 14 PR514260                            | PR514260
+			Dell   | Dell Pro Precision 7 16 PW716260                       | PW716260
+			Dell   | Dell Pro 7 13 P713265                                  | P713265
+			Dell   | Dell 15 D15261                                         | D15261
 			# EPEAT Latitudes (measure of GOU-3827)
 			Dell   | Latitude 7310 2-in-1                                   | LATITUDE 7310 2IN1
 			Dell   | Latitude 5430 Chromebook                               | LATITUDE 5430 CHROMEBOOK
@@ -242,5 +265,6 @@ class ModelFamilyResolverTest {
 		assertThat(ModelFamilyRules.HP.family(normalize("hp 840 g3 - core i5"))).contains("ELITEBOOK 840 G3");
 		assertThat(ModelFamilyRules.HP.family(normalize("HP OmniStudio X 32-c1006nf"))).isEmpty();
 		assertThat(ModelFamilyRules.ASUS.family(normalize("Zenbook S 16 RK021W"))).isEmpty();
+		assertThat(ModelFamilyRules.DELL.recognises(normalize("Acer Swift 3 SF314-71 i5-1240P"))).isFalse();
 	}
 }
