@@ -143,7 +143,7 @@ const legacyPalettes: Record<'dark' | 'nudger', ThemeColors> = {
 }
 
 // DA v1 (docs/design/couleurs.md): 38 colour roles, one source of truth, couleurs-roles.json. `nudger-v1` and
-// `dark-v1` become Vuetify themes behind runtimeConfig.public.designV1Enabled (GOU-3879, second slice).
+// `dark-v1` become Vuetify themes behind runtimeConfig.public.designV1Enabled (GOU-3879).
 // Vuetify key of a role: dots become dashes (`surface.page` → `--v-theme-surface-page`).
 type DesignRole = keyof typeof designRoles.themes.clair
 
@@ -160,8 +160,7 @@ const toRoleColors = (roles: Record<DesignRole, string>): ThemeColors =>
 
 // Old key → new role (couleurs.md § 5). v1 themes give each old key the value of its role, so a component
 // not migrated yet already renders v1; keys absent here (energy classes, charts, unrated note, brand
-// gradient, link underline) keep their current value. `on-secondary` and `on-accent` are dropped from v1:
-// Vuetify computes them (white on #00A1C2 is 3.05:1, dark blue on the v1 error red is unreadable).
+// gradient, link underline) keep their current value. `on-secondary` and `on-accent` are set by buildV1Palette.
 const LEGACY_KEY_ROLES: Record<string, DesignRole> = {
   primary: 'action.bg',
   secondary: 'gradient.end',
@@ -210,8 +209,6 @@ const LEGACY_KEY_ROLES: Record<string, DesignRole> = {
   'impact-tone-low-bg': 'score.low.bg',
   'impact-tone-low-text': 'score.low.text',
 }
-
-const V1_DROPPED_KEYS = ['on-secondary', 'on-accent']
 
 // New role → old key whose value it takes in the current themes: a component moved from a hard-coded value
 // or an old key to a role renders the same while the flag is off.
@@ -276,9 +273,7 @@ const buildV1Palette = (
   legacy: ThemeColors,
   shadowTint: string
 ): ThemeColors => {
-  const colors: ThemeColors = Object.fromEntries(
-    Object.entries(legacy).filter(([key]) => !V1_DROPPED_KEYS.includes(key))
-  )
+  const colors: ThemeColors = { ...legacy }
 
   Object.entries(LEGACY_KEY_ROLES).forEach(([key, role]) => {
     colors[key] = roles[role]
@@ -290,6 +285,11 @@ const buildV1Palette = (
     'on-background': roles['text.primary'],
     surface: roles['surface.card'],
     'on-surface': roles['text.primary'],
+    // Set, not left to Vuetify: it merges every light theme with `light`, whose #FFFFFF and #004A63 would
+    // come back (3.05:1 on #00A1C2, 1.33:1 on #A3271C). `secondary` is `gradient.end`, so its text is
+    // `text.on-gradient`; `accent` is the error text colour, readable on `surface.card` and so the reverse.
+    'on-secondary': roles['text.on-gradient'],
+    'on-accent': roles['surface.card'],
     // Shadow tint of the elevation tokens (docs/design/echelles.md, `--shadow-2` and `--shadow-3`).
     'shadow-primary-600': shadowTint,
     ...toRoleColors(roles),
@@ -315,4 +315,13 @@ export const vuetifyPalettes: Record<
     legacyPalettes.dark,
     '#000000'
   ),
+}
+
+// Vuetify themes registered by nuxt.config.ts. `nudger-v1` and `dark-v1` are served instead of light and dark
+// when designV1Enabled is on; otherwise app/plugins/vuetify-theme.ts drops them before the render.
+export const vuetifyThemes = {
+  light: { colors: vuetifyPalettes.nudger },
+  dark: { colors: vuetifyPalettes.dark },
+  'nudger-v1': { dark: false, colors: vuetifyPalettes['nudger-v1'] },
+  'dark-v1': { dark: true, colors: vuetifyPalettes['dark-v1'] },
 }

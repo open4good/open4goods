@@ -199,8 +199,9 @@ Bilan : 24 couples (élément × thème), 72 mesures aux arrêts. **3 échecs en
 | `text-on-accent` | #FFFFFF | `text.on-action` (#004A63) |
 | `accent-primary-highlight`, `accent-callout` | #00A1C2 | `text.link` en texte ; filet de `surface.band` → `action.bg` |
 | `accent-supporting` | #00DE9F | `action.bg` ou `text.accent` |
-| `on-primary`, `on-accent` | #004A63 | `text.on-action` (inchangé) |
-| `on-secondary` | #FFFFFF | à retirer (blanc sur #00A1C2 : 3,05:1) |
+| `on-primary` | #004A63 | `text.on-action` (inchangé) |
+| `on-accent` | #004A63 | `surface.card` : texte sur `accent` (= `state.error.text`), 7,33:1 en clair, 8,24:1 en sombre ; #004A63 sur #A3271C ferait 1,33:1 |
+| `on-secondary` | #FFFFFF | `text.on-gradient` : texte sur `secondary` (= `gradient.end`), 4,90:1 en clair, 8,19:1 en sombre ; le blanc ferait 3,05:1 |
 | `impact-score-active` / `-inactive`, `impact-tone-*` | | `score.*` : composant de note de [`note-et-score.md`](note-et-score.md) |
 | `energy-class-a` à `-g` | couleurs réglementaires UE | inchangées : [`note-et-score.md`](note-et-score.md) § 4 |
 | `chart-range-bar` | #00A1C2 | graphiques, inchangé (3,05:1 sur blanc) |

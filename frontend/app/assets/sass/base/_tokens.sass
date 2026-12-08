@@ -1,0 +1,51 @@
+// DA v1 scales (docs/design/echelles.md, GOU-3879). Spacing tokens are named in px (`--space-24` is 24 px):
+// Vuetify `$spacers` keep their numbering (`pa-6` is 24 px).
+:root
+  --space-4: 4px
+  --space-8: 8px
+  --space-12: 12px
+  --space-16: 16px
+  --space-24: 24px
+  --space-32: 32px
+  --space-48: 48px
+  --space-64: 64px
+  --duration-short: 120ms
+  --duration-medium: 200ms
+  --duration-long: 300ms
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1)
+  --ease-enter: cubic-bezier(0, 0, 0, 1)
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1)
+  --icon-16: 16px
+  --icon-20: 20px
+  --icon-24: 24px
+  --icon-32: 32px
+
+// Radius, shadows and reduced motion apply under the v1 themes only (designV1Enabled). Read radius and
+// shadows with the current value as fallback, `border-radius: var(--radius-card, 24px)`: the render does
+// not change while the flag is off.
+.v-theme--nudger-v1,
+.v-theme--dark-v1
+  --radius-small: 4px
+  --radius-control: 8px
+  --radius-card: 16px
+  --radius-pill: 999px
+  // Level 1 is the border alone; levels 2 and 3 take `surface-raised` in dark.
+  --shadow-1: 0 0 0 1px rgb(var(--v-theme-border-subtle))
+  --shadow-2: 0 4px 12px rgba(var(--v-theme-shadow-primary-600), 0.1)
+  --shadow-3: 0 12px 32px rgba(var(--v-theme-shadow-primary-600), 0.18)
+
+.v-theme--dark-v1
+  --shadow-2: 0 4px 12px rgba(var(--v-theme-shadow-primary-600), 0.35)
+  --shadow-3: 0 12px 32px rgba(var(--v-theme-shadow-primary-600), 0.63)
+
+@media (prefers-reduced-motion: reduce)
+  .v-theme--nudger-v1,
+  .v-theme--dark-v1
+    &,
+    *,
+    *::before,
+    *::after
+      animation-duration: 0.01ms !important
+      animation-iteration-count: 1 !important
+      transition-duration: 0.01ms !important
+      scroll-behavior: auto !important

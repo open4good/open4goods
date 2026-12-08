@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { roleColorKey, vuetifyPalettes } from './palettes'
+import { createVuetify } from 'vuetify'
+
+import { roleColorKey, vuetifyPalettes, vuetifyThemes } from './palettes'
 
 // Read from disk: the test checks the themes against the source of truth, not against the import.
 const designRoles = JSON.parse(
@@ -13,6 +15,29 @@ const designRoles = JSON.parse(
 ) as { themes: Record<string, Record<string, string>> }
 
 const roles = Object.keys(designRoles.themes.clair!)
+
+// WCAG 2 contrast ratio; Vuetify writes the `on-*` keys it computes as #FFF or #000.
+const luminance = (hex: string): number => {
+  const digits = hex.slice(1)
+  const full =
+    digits.length === 3
+      ? [...digits].map(digit => digit + digit).join('')
+      : digits
+  const [red, green, blue] = [0, 2, 4].map(start => {
+    const channel = Number.parseInt(full.slice(start, start + 2), 16) / 255
+    return channel <= 0.03928
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!
+}
+
+const contrastRatio = (foreground: string, background: string): number => {
+  const [light, dark] = [luminance(foreground), luminance(background)].sort(
+    (a, b) => b - a
+  )
+  return (light! + 0.05) / (dark! + 0.05)
+}
 
 describe('DA v1 theme roles', () => {
   it('covers the 38 roles of couleurs-roles.json', () => {
@@ -56,9 +81,9 @@ describe('DA v1 theme roles', () => {
     const v1Light = vuetifyPalettes['nudger-v1']
     const v1Dark = vuetifyPalettes['dark-v1']
 
-    Object.keys(vuetifyPalettes.nudger)
-      .filter(key => !['on-secondary', 'on-accent'].includes(key))
-      .forEach(key => expect(v1Light, key).toHaveProperty(key))
+    Object.keys(vuetifyPalettes.nudger).forEach(key =>
+      expect(v1Light, key).toHaveProperty(key)
+    )
     expect(v1Light['text-neutral-soft']).toBe('#576B73')
     expect(v1Light.background).toBe('#F4F4F4')
     expect(v1Dark['surface-default']).toBe('#0F1A1F')
@@ -68,6 +93,30 @@ describe('DA v1 theme roles', () => {
       vuetifyPalettes.nudger['energy-class-a']
     )
   })
+
+  // Vuetify merges every light theme with `light` (and dark one with `dark`) and computes the missing `on-*`
+  // keys: check what it renders, not the palette objects alone.
+  it.each(['nudger-v1', 'dark-v1'] as const)(
+    'renders readable text on the Vuetify colours of %s',
+    theme => {
+      const { colors } = createVuetify({
+        theme: { themes: vuetifyThemes },
+      }).theme.computedThemes.value[theme]!
+      const base = ['primary', 'secondary', 'accent', 'error', 'info']
+      const more = ['success', 'warning', 'background', 'surface']
+
+      ;[...base, ...more].forEach(key => {
+        expect(
+          contrastRatio(colors[`on-${key}`]!, colors[key]!),
+          `on-${key} on ${key}`
+        ).toBeGreaterThanOrEqual(4.5)
+      })
+      expect(colors['on-secondary']).toBe(
+        vuetifyPalettes[theme]['text-on-gradient']
+      )
+      expect(colors['on-accent']).toBe(vuetifyPalettes[theme]['surface-card'])
+    }
+  )
 
   it('removes the unused light palette', () => {
     expect(Object.keys(vuetifyPalettes)).not.toContain('light')

@@ -4,6 +4,7 @@
 @use 'base/mixins' as *
 @use 'base/fonts'
 @use 'base/vuetify-colors'
+@use 'base/tokens'
 @use 'components/hero-surfaces'
 @use 'components/docs'
 @use 'components/subtitles'
@@ -31,12 +32,12 @@
     &--radius_top-left_0
         border-top-left-radius: 0!important
 
-.v-theme--light
+.v-theme--light, .v-theme--nudger-v1
     .v-main
         top: 0!important
         --v-layout-top: 0!important
 
-.v-theme--light
+.v-theme--light, .v-theme--nudger-v1
     .main-menu-app-bar
         .v-list
             background: transparent!important
