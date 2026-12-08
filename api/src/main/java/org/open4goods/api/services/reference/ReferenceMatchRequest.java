@@ -3,8 +3,8 @@ package org.open4goods.api.services.reference;
 import java.util.Set;
 
 /**
- * Identifiers of a source record, as read by its provider, given to {@link ReferenceMatcher#matchGtin} and
- * {@link ReferenceMatcher#matchBrandModel}.
+ * Identifiers of a source record, as read by its provider, given to {@link ReferenceMatcher#matchGtin},
+ * {@link ReferenceMatcher#matchBrandModel} and {@link ReferenceMatcher#matchFamily}.
  *
  * @param gtins    GTINs of the record, empty when it has none
  * @param brand    raw brand, resolved at matching by the resolver of the {@link ReferenceMatcher.VerticalCatalogue}

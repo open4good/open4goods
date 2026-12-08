@@ -477,6 +477,7 @@ public class ReferenceProjectionService {
 			case AMBIGUOUS -> Outcome.AMBIGUOUS;
 			case CATEGORY_CONFLICT -> Outcome.CATEGORY_CONFLICT;
 			case NO_MATCH -> Outcome.PENDING;
+			case MATCHED_FAMILY -> throw new IllegalStateException("Family links are not projected yet: " + id);
 		};
 		Product product = match.isMatched() ? pass.page.getOrDefault(match.candidate().getId(), match.candidate()) : null;
 		if (product != null && isTaken(pass, product, id)) {
