@@ -201,15 +201,15 @@ const itemInitials = (name: string) => {
 
   &__card
     background: rgb(var(--v-theme-surface-card))
-    box-shadow: var(--shadow-3, 0 24px 40px rgba(15, 35, 65, 0.18))
-    border-radius: var(--radius-card, 1.25rem)
-    padding: var(--space-16)
+    box-shadow: 0 24px 40px rgba(15, 35, 65, 0.18)
+    border-radius: 1.25rem
+    padding: 1.25rem
 
   &__header
     display: flex
     align-items: flex-start
     justify-content: space-between
-    gap: var(--space-8)
+    gap: 0.5rem
 
   &__title
     margin: 0
@@ -218,7 +218,7 @@ const itemInitials = (name: string) => {
     color: rgb(var(--v-theme-text-primary))
 
   &__count
-    margin: var(--space-4) 0 0
+    margin: 0.25rem 0 0
     font-size: 0.9rem
     color: rgb(var(--v-theme-text-secondary))
 
@@ -227,15 +227,15 @@ const itemInitials = (name: string) => {
     text-transform: none
 
   &__body
-    margin-top: var(--space-16)
+    margin-top: 1rem
     display: flex
     flex-direction: column
-    gap: var(--space-16)
+    gap: 1rem
 
   &__items
     display: flex
     flex-direction: column
-    gap: var(--space-12)
+    gap: 0.75rem
     margin: 0
     padding: 0
     list-style: none
@@ -243,7 +243,7 @@ const itemInitials = (name: string) => {
   &__item
     display: flex
     align-items: center
-    gap: var(--space-12)
+    gap: 0.75rem
 
   &__item-avatar
     flex-shrink: 0
@@ -263,7 +263,7 @@ const itemInitials = (name: string) => {
   &__item-content
     display: flex
     flex-direction: column
-    gap: var(--space-4)
+    gap: 0.25rem
     min-width: 0
 
   &__item-name
@@ -277,7 +277,7 @@ const itemInitials = (name: string) => {
       display: inline-block
       color: rgb(var(--v-theme-action-secondary))
       text-decoration: none
-      transition: text-decoration-color var(--duration-medium) var(--ease-standard)
+      transition: text-decoration-color 0.2s ease
 
       &:hover,
       &:focus-visible
@@ -303,13 +303,13 @@ const itemInitials = (name: string) => {
     // width handled by container
 
     &__card
-      border-radius: var(--radius-card, 1.25rem) var(--radius-card, 1.25rem) 0 0
-      box-shadow: var(--shadow-3, 0 -18px 32px rgba(15, 35, 65, 0.16))
-      padding: var(--space-16) var(--space-16) calc(var(--space-16) + env(safe-area-inset-bottom, 0px))
+      border-radius: 1.25rem 1.25rem 0 0
+      box-shadow: 0 -18px 32px rgba(15, 35, 65, 0.16)
+      padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px))
 
     &__body
-      gap: var(--space-12)
+      gap: 0.75rem
 
     &__items
-      gap: var(--space-8)
+      gap: 0.5rem
 </style>
