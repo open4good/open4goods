@@ -144,11 +144,13 @@ python3 scripts/sample_sitemap_urls.py \
   --n 200 --check --max-lastmod-age-hours 48
 ```
 
-Beta is behind HTTP basic auth: export
+Beta is protected: export `BETA_ACCESS_TOKEN` (sent as the
+`X-Nudger-Beta-Access` header) and/or
 `SITEMAP_SAMPLER_BASIC_AUTH=user:password` before running the script (the
-value is sent on every request and never printed). `BETA_BASIC_AUTH` (the
-shared beta secret, same format) is used when it is unset; the CSS search
-check `scripts/diagnostics/css_search_check.py` reads that one too. The URLs of a sitemap come
+values are sent on every request and never printed). `BETA_BASIC_AUTH` (the
+shared beta secret, same format) is used when `SITEMAP_SAMPLER_BASIC_AUTH`
+is unset; the CSS search check `scripts/diagnostics/css_search_check.py`
+reads `BETA_ACCESS_TOKEN` and `BETA_BASIC_AUTH` too. The URLs of a sitemap come
 from the ui `namings.base-urls`, so on beta they must start with
 `https://beta.nudger.fr/` for the check to test beta.
 

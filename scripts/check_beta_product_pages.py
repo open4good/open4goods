@@ -21,13 +21,15 @@ Before the check, ``--wait-timeout`` seconds at most are spent waiting for the f
 200 (services restarting after the deploy). Requests are sequential and spaced by ``--delay``
 seconds; a 403 or 429 stops the run instead of retrying.
 
-The protected beta is reached by exporting ``BETA_BASIC_AUTH=user:password`` (secret of the ``beta``
-GitHub Environment); the value is never printed. With ``--skip-without-auth`` and no such variable,
-the check is skipped with a warning instead of failing on HTTP 401.
+The protected beta is reached with the secrets of the ``beta`` GitHub Environment (GOU-3902):
+``BETA_ACCESS_TOKEN`` is sent as the ``X-Nudger-Beta-Access`` header and ``BETA_BASIC_AUTH=user:password``
+as ``Authorization: Basic``; both are sent when both are set (transition to the site SSO, GOU-3897).
+The values are never printed. With ``--require-auth`` and neither variable set, the run fails at once
+with an explicit error instead of checking pages that would answer 401.
 
 Example::
 
-    BETA_BASIC_AUTH=... python3 scripts/check_beta_product_pages.py --base-url https://beta.nudger.fr
+    BETA_ACCESS_TOKEN=... python3 scripts/check_beta_product_pages.py --base-url https://beta.nudger.fr
 """
 
 from __future__ import annotations
@@ -51,6 +53,8 @@ from urllib.parse import urljoin, urlsplit
 
 USER_AGENT = "open4goods-beta-product-check/1.0"
 BASIC_AUTH_ENV = "BETA_BASIC_AUTH"
+ACCESS_TOKEN_ENV = "BETA_ACCESS_TOKEN"
+ACCESS_TOKEN_HEADER = "X-Nudger-Beta-Access"
 DEFAULT_PAGES = Path(__file__).resolve().parent / "beta-product-pages.json"
 JSON_LD_TYPE = "application/ld+json"
 REDIRECT_STATUSES = (301, 308)
@@ -190,12 +194,20 @@ def evaluate(page: Page, response: Response) -> CheckResult:
     return CheckResult(page, 200, tuple(problems))
 
 
-def request_headers() -> dict[str, str]:
-    headers = {"User-Agent": USER_AGENT, "Accept": "text/html", "Cache-Control": "no-cache"}
+def beta_auth_headers() -> dict[str, str]:
+    """Beta access headers: the access token first, Basic auth as the fallback, both during the transition."""
+    headers = {}
+    token = os.environ.get(ACCESS_TOKEN_ENV)
+    if token:
+        headers[ACCESS_TOKEN_HEADER] = token
     credentials = os.environ.get(BASIC_AUTH_ENV)
     if credentials:
         headers["Authorization"] = "Basic " + base64.b64encode(credentials.encode("utf-8")).decode("ascii")
     return headers
+
+
+def request_headers() -> dict[str, str]:
+    return {"User-Agent": USER_AGENT, "Accept": "text/html", "Cache-Control": "no-cache", **beta_auth_headers()}
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -363,18 +375,18 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None, sleep=time.s
     parser.add_argument("--wait-timeout", type=float, default=0.0, help="Seconds to wait for the first page.")
     parser.add_argument("--wait-interval", type=float, default=15.0, help="Seconds between two readiness probes.")
     parser.add_argument(
-        "--skip-without-auth",
+        "--require-auth",
         action="store_true",
-        help=f"Skip with a warning, exit 0, when {BASIC_AUTH_ENV} is not set.",
+        help=f"Fail at once when neither {ACCESS_TOKEN_ENV} nor {BASIC_AUTH_ENV} is set.",
     )
     args = parser.parse_args(argv)
     base_url = args.base_url.rstrip("/")
 
-    if args.skip_without_auth and not os.environ.get(BASIC_AUTH_ENV):
-        message = f"{BASIC_AUTH_ENV} is not set: beta product pages were not checked."
-        print(f"::warning title=Beta product pages check skipped::{message}")
-        publish(f"### Beta product pages check\n\nSkipped: {message}\n")
-        return 0
+    if args.require_auth and not beta_auth_headers():
+        message = f"neither {ACCESS_TOKEN_ENV} nor {BASIC_AUTH_ENV} is set: beta product pages cannot be checked."
+        print(f"::error title=Beta product pages check failed::{message}")
+        publish(f"### Beta product pages check\n\nFailed: {message}\n")
+        return 1
 
     pages = load_pages(args.pages)
     fetch = fetch or http_fetch(args.timeout)
@@ -387,7 +399,7 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None, sleep=time.s
         if ready.status not in (200, *REDIRECT_STATUSES):
             stopped = f"{pages[0].path} not ready after {args.wait_timeout:.0f} s: {ready.status or ready.error}"
             if ready.status == 401:
-                stopped = f"HTTP 401 on {pages[0].path}: set {BASIC_AUTH_ENV} (beta basic auth)"
+                stopped = f"HTTP 401 on {pages[0].path}: set {ACCESS_TOKEN_ENV} or {BASIC_AUTH_ENV} (beta access)"
             publish(report(base_url, [], stopped))
             return 1
     results, stopped = check_pages(base_url, pages, fetch, args.delay, sleep)
