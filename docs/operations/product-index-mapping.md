@@ -26,7 +26,7 @@ that proxy and never wrote this mapping.
 A new field of `product-mappings.json` therefore reaches the production index
 when the `api` restarts, not when `ui` restarts.
 
-### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`)
+### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`)
 
 The root of the mapping is `strict`: a document carrying a field the index
 mapping does not know yet is **rejected**. When a release adds a field that
@@ -100,3 +100,21 @@ projection runs. `ProductRepositorySourceAttributionsIT` checks both on a real
 Elasticsearch. Its `scope` sub-field (GOU-3859, `SKU` or `FAMILY`) needs no
 mapping change for the same reason; a document stored before it reads back
 `SKU`.
+
+`attributes.indexed.<KEY>.provenance` (GOU-3941, ADR 0024 "Per-value
+provenance") is declared by the dynamic template `disable_indexed_provenance`
+(`{"type": "object", "enabled": false}`), not by `properties`: `indexed` is
+`"dynamic": "true"` and its keys are not known in advance. It is kept in
+`_source` and read back, never searched; one mapping field per attribute key.
+No reindexing: a document without it reads back with no provenance, and the
+batch writes it when it rewrites a product. The deploy order matters more than
+for a field of the strict root: a batch running **before** the `api` restart
+is not rejected, `indexed` maps the object dynamically (`path` as `text` +
+`keyword`, `date` as `long`...), and that mapping stays until a reindex. So:
+restart the `api`, check `GET products-moustik/_mapping/field/attributes.indexed.WEIGHT.provenance`
+(an existing key, `"enabled": false` once a product carrying it is written)
+and `GET products-moustik/_mapping?filter_path=**.dynamic_templates` (lists
+`disable_indexed_provenance`), then let the batch run; beta first, then
+production. `ProductRepositoryValueProvenanceIT` checks the template, the
+read-back of an older document and the additive update on a real
+Elasticsearch.
