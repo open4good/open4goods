@@ -4372,6 +4372,45 @@
         "rappelconso": "RappelConso",
         "safetyGate": "Safety Gate"
       }
+    },
+    "barometer": {
+      "title": "Fnac Darty after-sales barometer",
+      "notice": "Scores out of 200 published by Fnac Darty from the breakdowns and repairs of its after-sales service. They change neither the ImpactScore nor the brand score.",
+      "publisherBrand": "{brand} is a brand of the retailer that publishes the barometer.",
+      "edition": "Edition {number}, {year}",
+      "editionWithoutNumber": "Edition {year}",
+      "publishedAt": "Published on",
+      "notes": {
+        "reliability": "Reliability",
+        "repairability": "Repairability",
+        "durability": "Durability"
+      },
+      "noteLabel": "{label}:",
+      "noteValue": "{value}/200",
+      "notPublished": "not published",
+      "sourceLink": "See the Fnac Darty source ({family})",
+      "retrievedAt": "read on",
+      "families": {
+        "televiseur": "Television",
+        "tv-led": "LED TV",
+        "tv-oled": "OLED TV",
+        "lave-linge-hublot": "Front-loading washing machine",
+        "lave-linge-top": "Top-loading washing machine",
+        "lave-vaisselle": "Dishwasher",
+        "lave-vaisselle-pose-libre": "Freestanding dishwasher",
+        "lave-vaisselle-encastrable": "Built-in dishwasher",
+        "refrigerateur": "Refrigerator",
+        "refrigerateur-combine": "Fridge freezer",
+        "refrigerateur-americain": "American-style refrigerator",
+        "refrigerateur-1-porte": "Single-door refrigerator",
+        "congelateur-armoire": "Upright freezer",
+        "congelateur-coffre": "Chest freezer",
+        "four-encastrable": "Built-in oven",
+        "cuisiniere": "Cooker",
+        "smartphone": "Smartphone",
+        "cave-a-vin": "Wine cooler",
+        "climatiseur-mobile": "Portable air conditioner"
+      }
     }
   }
 }

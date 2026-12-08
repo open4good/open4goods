@@ -471,6 +471,240 @@ describe('/marques/[slug] page, commitments and recalls', () => {
   })
 })
 
+// Baromètre SAV Fnac Darty (GOU-4001): one entry per edition and family, most
+// recent edition first, apart from the score blocks. Dates as ISO strings.
+const BAROMETER_2026 = {
+  edition: '2026',
+  editionNumber: 9,
+  publishedAt: '2026-10-08',
+}
+
+const SAMSUNG_WITH_BAROMETER = {
+  ...SAMSUNG_WITH_INFO,
+  serviceBarometer: [
+    {
+      ...BAROMETER_2026,
+      family: 'lave-linge-hublot',
+      verticalIds: ['washing-machine'],
+      reliability: 160,
+      repairability: 142,
+      durability: 151,
+      url: 'https://www.darty.com/barometre-sav/lave-linge-hublot',
+      retrievedAt: '2026-12-09',
+    },
+    {
+      ...BAROMETER_2026,
+      family: 'televiseur',
+      verticalIds: ['tv'],
+      reliability: 155,
+      repairability: null,
+      durability: 120,
+      url: 'https://www.darty.com/barometre-sav/televiseur',
+      retrievedAt: '2026-12-09',
+    },
+    {
+      edition: '2025',
+      editionNumber: 8,
+      publishedAt: '2025-10-09',
+      family: 'lave-linge-hublot',
+      verticalIds: ['washing-machine'],
+      reliability: 150,
+      repairability: 130,
+      durability: 140,
+      url: 'https://www.darty.com/barometre-sav/2025/lave-linge-hublot',
+      retrievedAt: null,
+    },
+  ],
+  barometerPublisherBrand: false,
+} as unknown as BrandDto
+
+describe('/marques/[slug] page, Baromètre SAV Fnac Darty', () => {
+  beforeEach(() => {
+    useRuntimeConfig().public.brandPagesEnabled = true
+    brandFetch.mockReset()
+  })
+  afterEach(async () => {
+    useRuntimeConfig().public.brandPagesEnabled = false
+    clearNuxtData()
+    await clearError()
+  })
+
+  it('renders the notes of two families, by edition, below the score blocks', async () => {
+    brandFetch.mockReturnValue(SAMSUNG_WITH_BAROMETER)
+    const wrapper = await mountBrandPage()
+
+    const section = wrapper.get('[data-test="brand-barometer"]')
+    expect(section.get('h2').text()).toBe('Baromètre SAV Fnac Darty')
+    expect(
+      section.get('[data-test="brand-barometer-notice"]').text()
+    ).toContain("ne modifient ni l'ImpactScore ni le score de la marque")
+    expect(
+      section.find('[data-test="brand-barometer-publisher"]').exists()
+    ).toBe(false)
+
+    // Below the score blocks, never inside one, before the other information blocks.
+    const html = wrapper.html()
+    const position = html.indexOf('data-test="brand-barometer"')
+    expect(position).toBeGreaterThan(
+      html.lastIndexOf('data-test="brand-vertical"')
+    )
+    expect(position).toBeLessThan(html.indexOf('data-test="brand-commitments"'))
+    for (const block of wrapper.findAll('[data-test="brand-vertical"]')) {
+      expect(block.find('[data-test="brand-barometer-family"]').exists()).toBe(
+        false
+      )
+    }
+    // No Nudger score look on these notes.
+    expect(section.find('.impact-score-badge').exists()).toBe(false)
+    expect(section.find('.v-chip').exists()).toBe(false)
+    expect(section.find('.v-icon').exists()).toBe(false)
+
+    const editions = section.findAll('[data-test="brand-barometer-edition"]')
+    expect(
+      editions.map(edition =>
+        edition.get('[data-test="brand-barometer-edition-label"]').text()
+      )
+    ).toEqual(['9ᵉ édition, 2026', '8ᵉ édition, 2025'])
+    const published = editions[0]!.get(
+      '[data-test="brand-barometer-published-at"]'
+    )
+    expect(published.text()).toBe('8 octobre 2026')
+    expect(published.attributes('datetime')).toBe('2026-10-08')
+
+    const families = editions[0]!.findAll(
+      '[data-test="brand-barometer-family"]'
+    )
+    expect(
+      families.map(family =>
+        family.get('[data-test="brand-barometer-family-name"]').text()
+      )
+    ).toEqual(['Lave-linge hublot', 'Téléviseur'])
+
+    const notesOf = (index: number) =>
+      ['reliability', 'repairability', 'durability'].map(key => {
+        const note = families[index]!.get(
+          `[data-test="brand-barometer-${key}"]`
+        )
+        return `${note.get('dt').text()} ${note.get('dd').text()}`
+      })
+    expect(notesOf(0)).toEqual([
+      'Fiabilité : 160/200',
+      'Réparabilité : 142/200',
+      'Durabilité : 151/200',
+    ])
+    // A note the barometer does not publish stays absent, never 0.
+    expect(notesOf(1)).toEqual([
+      'Fiabilité : 155/200',
+      'Réparabilité : non publiée',
+      'Durabilité : 120/200',
+    ])
+    expect(
+      families[0]!.get('[data-test="brand-barometer-retrieved-at"]').text()
+    ).toBe('9 décembre 2026')
+
+    // One source link per family, external and explicit.
+    const links = section.findAll('[data-test="brand-barometer-source"]')
+    expect(links.map(link => link.attributes('href'))).toEqual([
+      'https://www.darty.com/barometre-sav/lave-linge-hublot',
+      'https://www.darty.com/barometre-sav/televiseur',
+      'https://www.darty.com/barometre-sav/2025/lave-linge-hublot',
+    ])
+    for (const link of links) {
+      expect(link.attributes('rel')).toContain('noopener')
+      expect(link.attributes('target')).toBe('_blank')
+      expect(link.text()).toMatch(/^Voir la source Fnac Darty \(.+\)$/)
+    }
+    expect(
+      editions[1]!.find('[data-test="brand-barometer-retrieved-at"]').exists()
+    ).toBe(false)
+  })
+
+  it('mentions a brand of the distributor that publishes the barometer', async () => {
+    brandFetch.mockReturnValue({
+      ...SAMSUNG_WITH_BAROMETER,
+      name: 'PROLINE',
+      barometerPublisherBrand: true,
+    })
+    const wrapper = await mountBrandPage()
+
+    expect(wrapper.get('[data-test="brand-barometer-publisher"]').text()).toBe(
+      'PROLINE est une marque du distributeur qui publie le baromètre.'
+    )
+  })
+
+  it('renders no block without barometer notes', async () => {
+    brandFetch.mockReturnValue({
+      ...SAMSUNG,
+      serviceBarometer: [],
+      barometerPublisherBrand: true,
+    })
+    const empty = await mountBrandPage()
+    expect(empty.find('[data-test="brand-barometer"]').exists()).toBe(false)
+    expect(empty.text()).not.toContain('Baromètre SAV')
+    expect(empty.findAll('[data-test="brand-vertical"]')).toHaveLength(2)
+
+    clearNuxtData()
+    brandFetch.mockReturnValue(SAMSUNG)
+    const missing = await mountBrandPage()
+    expect(missing.find('[data-test="brand-barometer"]').exists()).toBe(false)
+  })
+
+  it('drops an entry without http(s) source or note, and labels any family and edition', async () => {
+    brandFetch.mockReturnValue({
+      ...SAMSUNG,
+      serviceBarometer: [
+        {
+          edition: '2026',
+          editionNumber: null,
+          publishedAt: null,
+          family: 'seche-linge-pompe-a-chaleur',
+          reliability: 170,
+          url: 'https://www.darty.com/barometre-sav/seche-linge',
+        },
+        {
+          edition: '2026',
+          family: 'four-encastrable',
+          reliability: 140,
+          url: 'javascript:alert(1)',
+        },
+        {
+          edition: '2026',
+          family: 'cave-a-vin',
+          reliability: null,
+          repairability: null,
+          durability: null,
+          url: 'https://www.darty.com/barometre-sav/cave-a-vin',
+        },
+        {
+          edition: '2018',
+          editionNumber: 1,
+          family: 'smartphone',
+          durability: 90,
+          url: 'https://www.darty.com/barometre-sav/2018/smartphone',
+        },
+      ],
+    })
+    const wrapper = await mountBrandPage()
+
+    expect(wrapper.html()).not.toContain('javascript:')
+    expect(wrapper.text()).not.toContain('Four encastrable')
+    expect(wrapper.text()).not.toContain('Cave à vin')
+    expect(
+      wrapper
+        .findAll('[data-test="brand-barometer-edition-label"]')
+        .map(label => label.text())
+    ).toEqual(['Édition 2026', '1ʳᵉ édition, 2018'])
+    expect(
+      wrapper
+        .findAll('[data-test="brand-barometer-family-name"]')
+        .map(name => name.text())
+    ).toEqual(['Seche linge pompe a chaleur', 'Smartphone'])
+    expect(
+      wrapper.find('[data-test="brand-barometer-published-at"]').exists()
+    ).toBe(false)
+  })
+})
+
 describe('/marques/[slug] page, unknown brand', () => {
   afterEach(async () => {
     useRuntimeConfig().public.brandPagesEnabled = false

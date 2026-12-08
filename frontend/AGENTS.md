@@ -327,6 +327,12 @@ Every downstream call should be wrapped in a thin service that:
   `url` shows nothing) and `BrandRecallsSection` ("Rappels de produits": date, product, RappelConso or Safety Gate,
   link to the official page, "N most recent out of `recallCount`" when truncated; no chip, icon or colour). Each block
   is absent when its list is empty. Dates are formatted in UTC so the server and the client render the same label.
+- `BrandServiceBarometerSection` (GOU-4001), first of these blocks: "Baromètre SAV Fnac Darty" from `serviceBarometer`,
+  by edition ("9ᵉ édition, 2026", publication date) then family, the three notes on 200 shown apart ("non publiée"
+  when null, never 0), read date and one source link per family; no chip, icon or Nudger colour. Mention for a brand
+  of `barometerPublisherBrand` (Proline). Family labels: `brands.barometer.families.<id>`, else the id with hyphens
+  read as spaces; add the label of a new family id there. An entry without http(s) `url` or without any note shows
+  nothing.
 - Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
 
 ## Plausible return-visit marker (GOU-3241)
