@@ -1,7 +1,9 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
+import { createVuetify } from 'vuetify'
+import { vuetifyPalettes, vuetifyThemes } from '~~/config/theme/palettes'
 import type { CommercialEvent, ProductDto } from '~~/shared/api-client'
 import ProductPriceSection from './ProductPriceSection.vue'
 import {
@@ -210,7 +212,8 @@ describe('ProductPriceSection', () => {
 
   const mountComponent = async (
     overrides?: Partial<NonNullable<ProductDto['offers']>>,
-    extraProps: Record<string, unknown> = {}
+    extraProps: Record<string, unknown> = {},
+    vuetify?: ReturnType<typeof createVuetify>
   ) => {
     const i18n = createI18n({
       legacy: false,
@@ -228,7 +231,7 @@ describe('ProductPriceSection', () => {
         ...extraProps,
       },
       global: {
-        plugins: [[i18n]],
+        plugins: vuetify ? [[i18n], [vuetify]] : [[i18n]],
         components: {
           ClientOnly: defineComponent({
             name: 'ClientOnlyStub',
@@ -601,6 +604,40 @@ describe('ProductPriceSection', () => {
     expect(card.text()).toContain(
       'Beaucoup d’offres pour décrocher le meilleur prix.'
     )
+
+    await wrapper.unmount()
+  })
+
+  // GOU-3970: the chart colours come from the active theme (light or dark, v1 or not), not from the code.
+  it('reads the chart colours from the active theme and follows a theme change', async () => {
+    const vuetify = createVuetify({
+      theme: { defaultTheme: 'light', themes: vuetifyThemes },
+    })
+    const wrapper = await mountComponent({}, {}, vuetify)
+    const lineSeries = () => {
+      const option = JSON.parse(
+        wrapper.find('.echart-stub').attributes('data-option') ?? '{}'
+      )
+      return option.series.find(
+        (series: { type?: string }) => series.type === 'line'
+      )
+    }
+    const channels = (hex: string) =>
+      [1, 3, 5]
+        .map(start => Number.parseInt(hex.slice(start, start + 2), 16))
+        .join(', ')
+
+    // Flag off: the values hard-coded until GOU-3970.
+    expect(lineSeries().lineStyle.color).toBe('rgb(37, 99, 235)')
+    expect(lineSeries().areaStyle.color).toBe('rgba(37, 99, 235, 0.12)')
+
+    for (const theme of ['nudger-v1', 'dark-v1'] as const) {
+      vuetify.theme.change(theme)
+      await nextTick()
+      const line = channels(vuetifyPalettes[theme]['chart-price-line']!)
+      expect(lineSeries().lineStyle.color, theme).toBe(`rgb(${line})`)
+      expect(lineSeries().areaStyle.color, theme).toBe(`rgba(${line}, 0.12)`)
+    }
 
     await wrapper.unmount()
   })
