@@ -128,6 +128,8 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 - `titleExtraction` in `attributes/{KEY}.yml` reads a numeric attribute from the offer titles when no
   datasource gives a value that can be indexed (GOU-3033). Each distinct title votes with one value
   read by the parser of the attribute; the value needs a strict majority of the titles that voted.
+  When the current offers give a value, each merchant votes once instead, with the majority of its own
+  titles (GOU-4036).
   The indexed source is named `offerNames`. Rules and options: `api/AGENTS.md`. `STORAGE_CAPACITY`
   uses it, stored in Go (`1 To` gives 1024, plausible range 2 to 4096).
 - `valueDerivation` in `attributes/{KEY}.yml` gives a fixed value (`OUI`) to an attribute that no datasource

@@ -55,6 +55,9 @@ mappings:
 # "12 Go / 1 To" gives 1024, "6GB128GB" gives 128); the RAM and a memory card (SD) do not vote. The value
 # needs a strict majority of the titles that voted, otherwise the attribute stays absent. The indexed source is
 # named "offerNames".
+# When the current offers give a capacity, each merchant votes once, with the majority of its own titles (GOU-4036):
+# Certideal gave the GTIN of the iPhone 16 128 Go (195949821967) to some thirty "iPhone 17 ... 256 Go" rows, which
+# outvoted the 128 Go titles of ten other merchants. The offerNames titles vote only when no current offer does.
 titleExtraction:
   patterns:
     - "(?:(?<![\\p{L}\\d.,])|(?<=\\d(?:GO|GB|TO|TB)))(?<value>\\d{1,4})[\\s\u00a0\u202f]?(?<unit>GO|GB|TO|TB)(?!\\p{L})"

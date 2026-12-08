@@ -23,6 +23,8 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.exceptions.ValidationException;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -37,6 +39,59 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
  * the datasources (terabytes, plausible range) and, when none gives it, from the offer titles.
  */
 class AttributeTitleExtractionTest {
+
+	/** The 50 offer titles of 195949821967 in prod (connector, 2026-12-08), in their indexed order. */
+	private static final List<String> IPHONE_16_OFFER_NAMES = List.of(
+			"Apple - iPhone 17 - 256 Go - Reconditionné - Premium - Brume",
+			"Apple - iPhone 17 - 256 Go - Reconditionné - Correct - Sauge",
+			"Apple - iPhone 17 - 256 Go - Reconditionné - Très bon état - Sauge",
+			"Apple - iPhone 17 - 256 Go - Reconditionné - Parfait état - Sauge",
+			"Apple - iPhone 17 - 256 Go - Reconditionné - Premium - Sauge",
+			"Apple - iPhone 17 - 256 Go - Reconditionné - Correct - Noir",
+			"Apple - iPhone 17 - 256 Go - Reconditionné - Très bon état - Noir",
+			"Apple - iPhone 17 - 256 Go - Reconditionné - Parfait état - Noir",
+			"Apple - iPhone 17 - 256 Go - Reconditionné - Premium - Noir",
+			"Apple - iPhone 17 - 512 Go - Reconditionné - Premium - Noir",
+			"Apple - iPhone 17 - 256 Go - Reconditionné - Correct - Brume",
+			"Apple - iPhone 17 - 256 Go - Reconditionné - Très bon état - Brume",
+			"Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Parfait état - Argent",
+			"Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Très bon état - Bleu intense",
+			"Apple - iPhone Air - 256 Go - Reconditionné - Premium - Blanc nuage",
+			"Apple - iPhone Air - 256 Go - Reconditionné - Parfait état - Blanc nuage",
+			"APPLE iPhone 16 Noir - 128Go",
+			"Apple iPhone 16 6,1\" 5G 128 Go Double SIM Noir",
+			"iPhone Apple iPhone 16 128Go Noir",
+			"Apple iPhone 16 128 Go Noir",
+			"iPhone 16 128 Go Noir",
+			"APPLE iPhone 16 128GB Black",
+			"Apple - Smartphone Iphone 16 5g 128go Noir",
+			"iPhone 16 128 Go - Noir - Débloqué",
+			"iPhone 16 - 128Go - État quasi-parfait",
+			"Apple - iPhone 17 Pro - 256 Go - Reconditionné - Premium - Orange cosmique",
+			"Apple - iPhone 17 Pro - 256 Go - Reconditionné - Parfait état - Orange cosmique",
+			"Apple - iPhone 17 Pro - 256 Go - Reconditionné - Très bon état - Orange cosmique",
+			"Apple - iPhone 17 Pro - 256 Go - Reconditionné - Correct - Argent",
+			"Apple - iPhone 17 Pro - 256 Go - Reconditionné - Très bon état - Argent",
+			"Apple - iPhone 17 Pro - 256 Go - Reconditionné - Très bon état - Bleu intense",
+			"Apple - iPhone 17 Pro - 256 Go - Reconditionné - Correct - Bleu intense",
+			"Apple - iPhone 17 Pro - 256 Go - Reconditionné - Parfait état - Bleu intense",
+			"Apple - iPhone 17 Pro - 256 Go - Reconditionné - Premium - Argent",
+			"Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Premium - Argent",
+			"Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Parfait état - Orange cosmique",
+			"Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Premium - Bleu intense",
+			"Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Parfait état - Bleu intense",
+			"Apple - iPhone 17 Pro Max - 512 Go - Reconditionné - Correct - Bleu intense",
+			"Apple - iPhone 17 Pro - 256 Go - Reconditionné - Parfait état - Argent",
+			"Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Très bon état - Orange cosmique",
+			"Apple - iPhone 17 Pro - 256 Go - Reconditionné - Premium - Bleu intense",
+			"Apple - iPhone 17 Pro Max - 256 Go - Reconditionné - Premium - Orange cosmique",
+			"APPLE - MYE73ZD/A",
+			"iPhone 16 128Go Noir",
+			"Apple iPhone 16 15,5 cm (6.1\") Double SIM iOS 18 5G USB Type-C 128 Go Noir",
+			"APPLE iPhone 16 128GB Black (2024) - Reconditionné - Excellent état",
+			"APPLE iPhone 16 128GB Black (2024) - Reconditionné - Très bon état",
+			"APPLE iPhone 16 128GB Black (2024) - Reconditionné - Etat correct",
+			"APPLE iPhone 16 128GB Black - eSIM (2024) - Reconditionné - Excellent état");
 
 	private static VerticalsConfigService realVerticals;
 
@@ -208,9 +263,124 @@ class AttributeTitleExtractionTest {
 		assertThat(product.getAttributes().getIndexed()).containsOnlyKeys("STORAGE_CAPACITY");
 	}
 
+	/**
+	 * GOU-4036: iPhone 16 128 Go 195949821967 in prod (connector, 2026-12-08). Certideal gives its GTIN to rows of
+	 * the iPhone 17, 17 Pro, 17 Pro Max and Air: 34 distinct "256 Go" or "512 Go" titles against 15 "128 Go" titles of
+	 * ten other merchants. Each title voting once elected 256; each merchant voting once elects 128, ten to one.
+	 */
+	@Test
+	void certidealIphone17TitlesDoNotOutvoteTheOtherMerchants() throws Exception {
+		Product product = product(IPHONE_16_OFFER_NAMES.toArray(String[]::new));
+		offer(product, "Villatech", "APPLE - MYE73ZD/A", 969.61);
+		offer(product, "cdiscount.com", "APPLE iPhone 16 128GB Black", 979);
+		offer(product, "certideal.com", "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Correct - Bleu intense", 997.99);
+		offer(product, "rueducommerce.fr", "iPhone 16 128 Go Noir", 699);
+		offer(product, "e.leclerc", "Apple iPhone 16 15,5 cm (6.1\") Double SIM iOS 18 5G USB Type-C 128 Go Noir", 979.5);
+		offer(product, "Carrefour - marketplace", "iPhone 16 128 Go Noir (MYE73ZD/A) APPLE", 745);
+		offer(product, "mobile24.fr", "iPhone 16 - 128Go - État quasi-parfait", 534.58);
+		offer(product, "fnac.com", "Apple iPhone 16 6,1\" 5G 128 Go Double SIM Noir", 1019.98);
+		offer(product, "Boulanger", "Apple - Smartphone Iphone 16 5g 128go Noir", 679.99);
+		offer(product, "cdiscount.com", "APPLE iPhone 16 128GB Black (2024) - Reconditionné - Excellent état", 577.43);
+		offer(product, "backmarket.fr", "iPhone 16 128 Go - Noir - Débloqué", 589);
+		offer(product, "MDA Electromenager ", "APPLE iPhone 16 Noir - 128Go", 979.01);
+		offer(product, "fnac.com", "Apple iPhone 16 6,1\" 5G 128 Go Double SIM Noir", 599);
+		offer(product, "darty.com", "iPhone 16 128Go Noir", 619);
+		offer(product, "darty.com", "iPhone 16 128Go Noir", 1019.99);
+
+		assertThat(fromTitles(IPHONE_16_OFFER_NAMES.toArray(String[]::new))).as("one vote per title").isEqualTo("256");
+
+		service.onProduct(product, smartphones);
+
+		IndexedAttribute capacity = product.getAttributes().getIndexed().get("STORAGE_CAPACITY");
+		assertThat(capacity.getNumericValue()).isEqualTo(128.0);
+		assertThat(capacity.getSource()).singleElement().satisfies(source -> {
+			assertThat(source.getDataSourcename()).isEqualTo(AttributeRealtimeAggregationService.OFFER_NAMES_DATASOURCE);
+			assertThat(source.getCleanedValue()).isEqualTo("128");
+		});
+	}
+
+	/** A merchant in the minority does not win, whatever the number of its titles. */
+	@Test
+	void aMerchantInTheMinorityDoesNotWin() {
+		Product product = product();
+		offer(product, "certideal.com", "Apple - iPhone 17 - 256 Go - Reconditionné - Premium - Noir", 1);
+		offer(product, "certideal.com", "Apple - iPhone 17 - 256 Go - Reconditionné - Correct - Sauge", 2);
+		offer(product, "certideal.com", "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Premium - Argent", 3);
+		offer(product, "fnac.com", "Apple iPhone 16 128 Go Noir", 4);
+		offer(product, "darty.com", "iPhone 16 128Go Noir", 5);
+
+		assertThat(fromOffers(product)).isEqualTo("128");
+	}
+
+	/** As many merchants on each side: no value, and the offer titles of the past are not read instead. */
+	@Test
+	void merchantsTiedGiveNoValue() {
+		Product product = product("iPhone 16 128 Go Noir", "Apple iPhone 16 128GB Black", "iPhone 16 128Go Noir 2024");
+		offer(product, "fnac.com", "Apple iPhone 16 128 Go Noir", 1);
+		offer(product, "certideal.com", "Apple - iPhone 17 - 256 Go - Reconditionné - Premium - Noir", 2);
+
+		assertThat(fromOffers(product)).isNull();
+	}
+
+	@Test
+	void theMajorityOfTheMerchantsWins() {
+		Product product = product("Galaxy A15 128 Go Noir", "Galaxy A15 128GB Black");
+		offer(product, "fnac.com", "Galaxy A15 256 Go Noir", 1);
+		offer(product, "darty.com", "Samsung Galaxy A15 256Go", 2);
+		offer(product, "boulanger.com", "Galaxy A15 128 Go Noir", 3);
+
+		assertThat(fromOffers(product)).isEqualTo("256");
+	}
+
+	/** A merchant whose own titles contradict each other does not vote. */
+	@Test
+	void aMerchantWithoutItsOwnMajorityDoesNotVote() {
+		Product product = product();
+		offer(product, "cdiscount.com", "Galaxy A15 256 Go Noir", 1);
+		offer(product, "cdiscount.com", "Galaxy A15 512 Go Noir", 2);
+		offer(product, "fnac.com", "Galaxy A15 128 Go Noir", 3);
+
+		assertThat(fromOffers(product)).isEqualTo("128");
+	}
+
+	/** Without a current offer that names the capacity, the titles of offerNames vote as before. */
+	@Test
+	void offerNamesVoteWhenNoCurrentOfferNamesTheCapacity() {
+		Product noOffer = product("Galaxy A15 128 Go Noir", "Galaxy A15 128GB Black", "Galaxy A15 256 Go Noir");
+		Product silentOffers = product("Galaxy A15 128 Go Noir", "Galaxy A15 128GB Black", "Galaxy A15 256 Go Noir");
+		offer(silentOffers, "villatech.fr", "SAMSUNG - SM-A155FZKDEUB", 1);
+
+		assertThat(fromOffers(noOffer)).isEqualTo("128");
+		assertThat(fromOffers(silentOffers)).isEqualTo("128");
+	}
+
+	/** Non-regression: coherent offers keep the capacity of their titles. */
+	@Test
+	void coherentOffersKeepTheirCapacity() throws Exception {
+		Product product = product("iPhone 15 Plus 128 Go - Jaune - Débloqué", "APPLE iPhone 15 Plus 128GB Yellow");
+		offer(product, "backmarket.fr", "iPhone 15 Plus 128 Go - Jaune - Débloqué", 1);
+		offer(product, "cdiscount.com", "APPLE iPhone 15 Plus 128GB Yellow", 2);
+
+		service.onProduct(product, smartphones);
+
+		assertThat(numeric(product)).isEqualTo(128.0);
+	}
+
 	private String fromTitles(String... titles) {
 		IndexedAttribute attribute = service.extractFromOfferNames(List.of(titles), storage, smartphones);
 		return attribute == null ? null : attribute.getValue();
+	}
+
+	private String fromOffers(Product product) {
+		IndexedAttribute attribute = service.extractFromTitles(product, storage, smartphones);
+		return attribute == null ? null : attribute.getValue();
+	}
+
+	private static void offer(Product product, String datasourceName, String offerName, double price) {
+		AggregatedPrice offer = new AggregatedPrice(price, Currency.EUR);
+		offer.setDatasourceName(datasourceName);
+		offer.setOfferName(offerName);
+		product.getPrice().getOffers().add(offer);
 	}
 
 	private static Double numeric(Product product) {
