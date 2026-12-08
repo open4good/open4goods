@@ -1,7 +1,7 @@
 <template>
   <div>
     <v-container class="questions-ask" max-width="900">
-      <h1 class="text-h4 mb-2" data-test="questions-h1">
+      <h1 class="text-headline-small mb-2" data-test="questions-h1">
         {{ t('questions.hub.h1') }}
       </h1>
       <section id="poser-ma-question" aria-labelledby="question-form-title">

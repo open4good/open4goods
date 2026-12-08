@@ -1,6 +1,6 @@
 <template>
   <v-container class="py-6 py-md-10" max-width="760">
-    <h1 class="text-h4 text-md-h3 mb-6">{{ t('questions.tracking.h1') }}</h1>
+    <h1 class="text-headline-large mb-6">{{ t('questions.tracking.h1') }}</h1>
     <QuestionTrackingView
       :tracking="tracking"
       :failure="failure"

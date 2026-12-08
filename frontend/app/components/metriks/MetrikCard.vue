@@ -125,21 +125,21 @@ const trendLabel = computed(() => {
     <v-card-text class="d-flex align-center ga-3 pa-3">
       <v-icon :icon="icon" size="28" color="primary" />
       <div class="flex-grow-1">
-        <div class="text-caption text-medium-emphasis text-truncate">
+        <div class="text-body-small text-medium-emphasis text-truncate">
           {{ metrik.name }}
         </div>
         <div
-          class="text-h6 font-weight-bold"
+          class="text-title-large font-weight-bold"
           :class="{ 'text-error': isError }"
         >
           {{ formattedValue }}
         </div>
-        <div v-if="isError" class="text-caption text-error metrik-error">
+        <div v-if="isError" class="text-body-small text-error metrik-error">
           {{ errorMessage }}
         </div>
         <div
           v-else-if="previousWindowLabel"
-          class="text-caption text-medium-emphasis"
+          class="text-body-small text-medium-emphasis"
         >
           {{ previousWindowLabel }}
         </div>
@@ -178,21 +178,21 @@ const trendLabel = computed(() => {
       <v-avatar size="64" color="primary" variant="tonal" class="mb-3">
         <v-icon :icon="icon" size="36" />
       </v-avatar>
-      <div class="text-body-2 text-medium-emphasis mb-1">
+      <div class="text-body-medium text-medium-emphasis mb-1">
         {{ metrik.name }}
       </div>
       <div
-        class="text-h4 font-weight-bold mb-2"
+        class="text-headline-small font-weight-bold mb-2"
         :class="{ 'text-error': isError }"
       >
         {{ formattedValue }}
       </div>
-      <div v-if="isError" class="text-caption text-error metrik-error mb-2">
+      <div v-if="isError" class="text-body-small text-error metrik-error mb-2">
         {{ errorMessage }}
       </div>
       <div
         v-else-if="previousWindowLabel"
-        class="text-caption text-medium-emphasis mb-2"
+        class="text-body-small text-medium-emphasis mb-2"
       >
         {{ previousWindowLabel }}
       </div>
@@ -206,7 +206,7 @@ const trendLabel = computed(() => {
       >
         {{ trendLabel }}
       </v-chip>
-      <div class="text-caption text-medium-emphasis">
+      <div class="text-body-small text-medium-emphasis">
         {{ compareLabel }}
       </div>
     </v-card-text>

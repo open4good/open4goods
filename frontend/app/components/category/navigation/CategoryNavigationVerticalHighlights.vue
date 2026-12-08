@@ -87,7 +87,7 @@
                         v-for="guide in guidesForVertical(verticalCategory)"
                         :key="guide.path"
                         :to="guidePublicUrl(verticalCategory, guide)"
-                        size="x-small"
+                        size="small"
                         variant="tonal"
                         color="secondary"
                         prepend-icon="mdi-book-open-outline"
@@ -196,6 +196,7 @@ const guidePublicUrl = (
 .category-navigation-verticals__title-link {
   color: inherit;
   text-decoration: none;
+  hyphens: auto;
 }
 
 .category-navigation-verticals__title-link::after {
@@ -227,8 +228,10 @@ const guidePublicUrl = (
 
 .category-navigation-verticals__media {
   position: relative;
-  width: 132px;
-  flex: 0 0 132px;
+  /* Mobile width on every screen: in the three-column grid, 132px left about
+     100px to the title and chips. */
+  width: 108px;
+  flex: 0 0 108px;
   overflow: hidden;
 }
 
@@ -248,6 +251,7 @@ const guidePublicUrl = (
   justify-content: space-between;
   gap: 1rem;
   flex: 1;
+  min-width: 0;
 }
 
 .category-navigation-verticals__text {
@@ -271,16 +275,17 @@ const guidePublicUrl = (
 
 .category-navigation-verticals__guide-chip {
   text-decoration: none;
+  /* Long guide titles wrap inside the card instead of being cut by its edge. */
+  max-width: 100%;
+  height: auto;
+  min-height: var(--v-chip-height);
+  padding-block: 0.25rem;
+  white-space: normal;
 }
 
 @media (max-width: 599px) {
   .category-navigation-verticals__sheet {
     min-height: 112px;
-  }
-
-  .category-navigation-verticals__media {
-    width: 108px;
-    flex-basis: 108px;
   }
 }
 </style>

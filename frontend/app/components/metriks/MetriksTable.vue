@@ -166,7 +166,7 @@ function trendColor(m: MetrikWithTrend): string {
       <template #[`item.value`]="{ item }">
         <div class="text-right font-weight-bold">
           <v-tooltip location="top" activator="parent">
-            <div class="text-caption font-weight-bold mb-1">
+            <div class="text-body-small font-weight-bold mb-1">
               {{ t('metriks.table.historyTooltipTitle') }}
             </div>
             <table class="history-table">
@@ -193,12 +193,12 @@ function trendColor(m: MetrikWithTrend): string {
           </span>
           <template v-else>
             <span>{{ formatMetrikValue(item.value, item.unit, locale) }}</span>
-            <span class="text-caption text-medium-emphasis ml-1">{{
+            <span class="text-body-small text-medium-emphasis ml-1">{{
               item.unit
             }}</span>
             <div
               v-if="getParamsPreviousValue(item.params) !== null"
-              class="text-caption text-medium-emphasis font-weight-normal"
+              class="text-body-small text-medium-emphasis font-weight-normal"
             >
               {{
                 t('metriks.previousWindow', {
@@ -219,7 +219,7 @@ function trendColor(m: MetrikWithTrend): string {
           {{ t('metriks.table.trend') }}
           <div
             v-if="compareLabel"
-            class="text-caption text-medium-emphasis font-weight-normal"
+            class="text-body-small text-medium-emphasis font-weight-normal"
           >
             {{ compareLabel }}
           </div>

@@ -152,7 +152,7 @@ onMounted(() => {
     <!-- No data -->
     <div
       v-else
-      class="d-flex justify-center align-center text-medium-emphasis text-caption"
+      class="d-flex justify-center align-center text-medium-emphasis text-body-small"
       :style="{ height: `${height}px` }"
     >
       {{ $t('metriks.chart.empty') }}
