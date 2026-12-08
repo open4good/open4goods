@@ -1,6 +1,6 @@
 ---
-title: "Pyrolyse ou catalyse : 4 € d'électricité par an, 129 € d'écart de prix"
-description: 'Un four à pyrolyse coûte 1,80 à 4 € d''électricité par an pour son nettoyage, mais 129 € de plus à l''achat qu''un four à catalyse (médianes au 25/11/2026).'
+title: "Pyrolyse ou catalyse : la différence, et ce que le nettoyage coûte"
+description: 'Différence entre pyrolyse et catalyse : 3 à 4 cycles de pyrolyse coûtent 4 € d''électricité par an au plus. Prix et classes des fours du catalogue Nudger au 08/12/2026.'
 author: "l'équipe Nudger"
 language: fr
 tags:
@@ -9,8 +9,8 @@ tags:
   - "Impact environnemental"
   - "Pouvoir d'achat"
 date: 2026-02-18T06:46:35Z
-updatedAt: 2026-12-01T09:00:00Z
-draft: false
+updatedAt: 2026-12-08T09:00:00Z
+draft: true
 published: true
 image: /images/blog/quel-systeme-choisir-entre-four-pyrolyse-et-catalyse/cover.png
 cover:
@@ -18,84 +18,102 @@ cover:
   title: 'Pyrolyse ou catalyse : ce que le nettoyage coûte'
   figure: '4 €'
   caption: "d'électricité par an au plus pour 4 cycles de pyrolyse"
-  source: 'Selectra 14/09/2026 ; Nudger 25/11/2026'
+  source: 'Selectra 21/07/2026 ; Nudger 08/12/2026'
   icon: oven
 ---
 
-Un cycle de pyrolyse consomme 3 à 5 kWh, soit 0,60 à 1,00 € au tarif de l'électricité de novembre 2026 : à 3 ou 4 cycles par an, le nettoyage coûte 1,80 à 4 € d'électricité par an. Ce n'est donc pas la facture qui sépare la pyrolyse de la catalyse, c'est le prix d'achat : au 25/11/2026, la médiane des fours à pyrolyse avec offre en ligne est de 632 €, contre 503 € pour la catalyse.
-
-Voici les chiffres du catalogue Nudger, un exemple chiffré (imaginaire, signalé comme tel) et la façon de choisir selon votre cuisine.
+La pyrolyse nettoie le four lors d'un cycle dédié à environ 500 °C ; la catalyse utilise des parois qui absorbent les graisses pendant les cuissons. Côté facture, la différence est faible : 3 à 4 cycles de pyrolyse par an coûtent 4 € d'électricité au plus (Selectra, 21/07/2026), et c'est surtout le prix d'achat qui sépare les deux.
 
 ::key-takeaways
-- Un cycle de pyrolyse coûte 0,60 à 1,00 €, soit 1,80 à 4 € par an pour 3 à 4 cycles (Selectra, 14/09/2026).
-- Écart de prix : 632 € contre 503 € en médiane, soit 129 € (catalogue Nudger, 25/11/2026).
-- En cuisson, 0,85 kWh par cycle pour la pyrolyse contre 1,01 kWh pour la catalyse : écart de moyennes, pas à modèle égal.
-- Cuisinez-vous des plats qui projettent ? Pyrolyse. Petit budget ? Catalyse.
+- Un cycle de pyrolyse consomme 3 à 5 kWh, soit 0,60 à 1,00 € (tarif réglementé de 0,2001 €/kWh au 08/12/2026).
+- Au rythme conseillé de 3 à 4 cycles par an, le nettoyage coûte 4 € au plus.
+- Prix médian des offres : environ 614 € en pyrolyse, 560 € en catalyse (catalogue Nudger, 08/12/2026).
+- Cuisinez-vous souvent des plats qui projettent ? Pyrolyse. Petit budget ? Catalyse.
 ::
 
-## Combien coûte vraiment un cycle de pyrolyse ?
+## Quelle différence entre pyrolyse et catalyse ?
 
-La pyrolyse chauffe le four vide à environ 500 °C pour réduire les graisses en cendres. Selon le guide de Selectra publié le 14/09/2026, un cycle consomme **3 à 5 kWh**. Au tarif de base de 0,2001 €/kWh TTC (6 kVA, au 01/11/2026), cela fait **0,60 à 1,00 € par cycle**. Selectra juge que 3 à 4 cycles par an suffisent à un foyer qui cuisine normalement.
+La **pyrolyse** chauffe le four vide à environ 500 °C : les graisses se réduisent en cendres, à passer d'un coup d'éponge. La **catalyse** repose sur un revêtement poreux des parois, qui décompose les graisses pendant les cuissons ordinaires, sans cycle dédié. La porte et la sole restent à nettoyer à la main.
 
-Le calcul est simple : 3 cycles à 0,60 € font 1,80 € par an, 4 cycles à 1,00 € font 4,00 € par an. Même un cycle par mois ne dépasserait pas 12 € par an. À titre de repère, une cuisson ordinaire consomme beaucoup moins : environ 0,85 kWh dans les données du catalogue (voir plus bas), soit 0,17 € au même tarif.
+Un troisième système existe, l'**hydrolyse** : de la vapeur d'eau ramollit les graisses, qu'on essuie ensuite.
 
-## Que montre le catalogue Nudger au 25/11/2026 ?
+## Combien coûte un cycle de pyrolyse ?
 
-Parmi les 383 fours du catalogue qui ont une offre active et un mode de nettoyage renseigné :
+Selon Selectra (article du 21/07/2026), un cycle consomme **3 à 5 kWh**, soit **0,60 à 1,00 €** au tarif réglementé. Le tarif retenu est celui de l'option Base : 0,2001 €/kWh TTC pour 3 et 6 kVA, en vigueur depuis le 01/08/2026. Selectra recommande trois à quatre cycles par an pour un usage courant.
 
-- **226 sont à pyrolyse** (59 %), **68 à catalyse** (18 %) et 74 à hydrolyse ;
-- **46 fours à pyrolyse sont en classe A++**, contre aucun four à catalyse : 52 des 68 fours à catalyse sont en classe A ;
-- la consommation par cycle de cuisson déclarée dans la base européenne EPREL est **plus basse en moyenne pour les fours à pyrolyse (0,85 kWh) que pour les fours à catalyse (1,01 kWh)**, avec des capacités proches (75 litres en moyenne contre 71 litres).
+Le graphique montre le coût annuel au plus haut de la fourchette, 1 € par cycle, selon le rythme de nettoyage.
 
-Cette dernière ligne surprend : le four qui se nettoie à 500 °C cuit en moyenne avec moins d'énergie. Il s'agit d'un écart de moyennes entre deux groupes de modèles, pas d'une comparaison à modèle égal. Et la consommation d'un cycle de pyrolyse n'est pas renseignée dans le catalogue : le chiffre de 3 à 5 kWh vient de Selectra.
+::bar-chart
+---
+title: Coût annuel du nettoyage par pyrolyse, selon le nombre de cycles
+unit: '€'
+label-header: Cycles par an
+source: Selectra 21/07/2026 (3 à 5 kWh par cycle) ; tarif Base 0,2001 €/kWh au 08/12/2026 ; calcul Nudger à 1 € par cycle
+date: '2026-12-08'
+data:
+  - label: 3 cycles (usage courant)
+    value: 3
+  - label: 4 cycles (usage courant)
+    value: 4
+  - label: 12 cycles (un par mois)
+    value: 12
+  - label: 52 cycles (un par semaine)
+    value: 52
+---
+::
 
-Les fours à pyrolyse les mieux notés par l'Impact Score (le score environnemental de Nudger, qui compile plusieurs critères pour chaque catégorie de produit), avec une offre en ligne :
+À 4 cycles, la pyrolyse coûte 4 € par an. Elle ne devient un poste de dépense qu'avec un cycle par semaine, soit 31 à 52 €.
+
+Avec l'option heures creuses (0,1589 €/kWh au lieu de 0,2142 € en heures pleines, relevé du 08/12/2026), un cycle de 3 à 5 kWh coûte 0,48 à 0,79 € : vérifiez vos horaires avant de lancer un cycle de deux heures.
+
+## Que montre le catalogue Nudger au 08/12/2026 ?
+
+Le catalogue compte 3 201 fours avec une offre active de 50 € et plus. Seuls 401 ont un mode de nettoyage renseigné (13 %) : la comparaison ci-dessous porte sur eux, pas sur tous les fours.
+
+| Système | Fours | Prix médian | Classe A++ |
+|---|---|---|---|
+| Pyrolyse | 239 | 614 € | 44 |
+| Catalyse | 83 | 560 € | 0 |
+| Hydrolyse | 79 | 677 € | 8 |
+
+Le prix est celui de l'offre la plus basse de chaque four. La pyrolyse est le système le plus répandu (60 % des 401 fours). Seules la pyrolyse et l'hydrolyse comptent des fours A++ : 64 des 83 fours à catalyse sont en classe A.
+
+La consommation par cuisson déclarée dans la base européenne EPREL est de 0,84 kWh en moyenne pour la pyrolyse (226 fours), 0,99 kWh pour la catalyse (68 fours) et 0,87 kWh pour l'hydrolyse (65 fours). C'est un écart de moyennes entre groupes de modèles, pas une comparaison à modèle égal.
+
+La consommation du cycle de pyrolyse n'est pas renseignée dans le catalogue : le chiffre de 3 à 5 kWh vient de Selectra.
+
+Voici les fours à pyrolyse les mieux notés par l'Impact Score (le score environnemental de Nudger, calculé à partir de plusieurs critères propres à chaque catégorie), avec une offre en ligne :
 
 ::guide-product-grid{vertical="oven" subcategory="oven_pyrolysis" top="3"}
 ::
 
-## Quel est le vrai écart : le prix d'achat ?
+## Quel système choisir pour quelle cuisine ?
 
-Sur les mêmes 383 fours, le prix de l'offre la plus basse de chaque produit donne une **médiane de 632 € pour la pyrolyse et de 503 € pour la catalyse**, soit 129 € d'écart (prix relevés le 25/11/2026, offres actives de 50 € et plus). Un quart des fours à catalyse coûtent 399 € ou moins, un quart des fours à pyrolyse 436 € ou moins : on trouve de la pyrolyse abordable, mais pas au niveau des premiers prix de la catalyse.
+- **Vous cuisinez souvent des plats qui projettent** (gratins, rôtis, pâtisseries) : la pyrolyse remplace le récurage et les produits d'entretien. Lancez le cycle quand le four est vraiment sale, pas par habitude.
+- **Vous cuisinez peu, ou le budget est serré** : la catalyse suffit, avec un prix médian inférieur de 54 € dans le catalogue.
+- **Dans tous les cas** : la taille compte aussi, voir [quel volume de four choisir](/blog/quel-volume-de-four-choisir) et la page [fours](/fours).
 
-Les 129 € d'écart représentent plus de trente ans d'électricité de nettoyage au maximum (4 € par an). La pyrolyse ne se justifie donc pas par l'économie : elle se justifie par le temps passé à nettoyer.
+::our-pick
+Notre choix : un four à pyrolyse classé A+ ou A++, comme ceux en tête du widget ci-dessus au 08/12/2026, si vous cuisinez souvent des plats qui projettent. Le classement suit l'Impact Score et les offres actives.
+::
 
-## Scénario imaginaire : que donnent 150 cuissons par an ?
-
-Prenons un foyer imaginaire qui fait 150 cuissons par an dans un four, et applique les moyennes du catalogue :
-
-- four à catalyse : 150 x 1,01 kWh, soit 151,5 kWh par an ;
-- four à pyrolyse : 150 x 0,85 kWh, soit 127,5 kWh, plus 4 cycles de nettoyage à 3 à 5 kWh (12 à 20 kWh), soit 139,5 à 147,5 kWh par an.
-
-Dans ce scénario, les deux systèmes consomment à peu près autant, avec un léger avantage à la pyrolyse : elle n'économise pas, mais ne coûte pas plus cher en électricité. Votre cas réel dépend du modèle précis : comparez sa consommation par cycle sur sa fiche.
-
-## Quel système pour quelle cuisine ?
-
-- **Vous cuisinez souvent des plats qui projettent** (gratins, rôtis, pâtisseries) : la pyrolyse remplace le récurage et les produits d'entretien. Choisissez un modèle classé A+ ou A++, et lancez le cycle quand le four est vraiment sale, pas par habitude.
-- **Vous cuisinez peu ou vous avez un budget serré** : un four à catalyse suffit. Les parois absorbent les graisses pendant la cuisson ; la porte et la sole restent à nettoyer à la main.
-- **Dans tous les cas** : la fabrication pèse plus lourd que l'usage dans l'impact d'un four. Le geste le plus utile reste de garder son appareil longtemps, et de choisir la bonne taille, voir les fours sur la page [fours](/fours).
-
-Pour comparer, voici les fours à catalyse les mieux notés par l'Impact Score, avec une offre en ligne (la page [fours](/fours) permet de filtrer par mode de nettoyage) :
+Pour comparer, voici les fours à catalyse les mieux notés par l'Impact Score, avec une offre en ligne (leur prix varie fortement, de 269 € à plus de 3 000 € selon le modèle) :
 
 ::guide-product-grid{vertical="oven" subcategory="oven_catalysis" top="3"}
 ::
 
 ## FAQ
 
-### Quelle est la différence entre pyrolyse et catalyse ?
+### Un four à pyrolyse consomme-t-il beaucoup d'électricité ?
 
-La pyrolyse nettoie le four lors d'un cycle dédié à environ 500 °C, qui réduit les graisses en cendres. La catalyse utilise un revêtement poreux sur les parois qui décompose les graisses pendant les cuissons classiques.
-
-### Un cycle de pyrolyse coûte-t-il cher ?
-
-Selon Selectra (14/09/2026), 0,60 à 1,00 € par cycle au tarif de base de 0,2001 €/kWh, soit 1,80 à 4 € par an pour 3 à 4 cycles.
+Un cycle consomme 3 à 5 kWh et coûte 0,60 à 1,00 € (Selectra, 21/07/2026). À 3 ou 4 cycles par an, comptez 4 € au plus.
 
 ### Un four à pyrolyse est-il plus cher qu'un four à catalyse ?
 
-Au 25/11/2026, la médiane des prix les plus bas est de 632 € pour la pyrolyse et de 503 € pour la catalyse dans le catalogue Nudger.
+Au 08/12/2026, la médiane des offres les plus basses est d'environ 614 € en pyrolyse contre 560 € en catalyse dans le catalogue Nudger, soit 54 € d'écart.
 
-### Un four à pyrolyse consomme-t-il plus en cuisson ?
+### Quand lancer une pyrolyse pour payer moins ?
 
-Pas en moyenne dans le catalogue : 0,85 kWh par cycle de cuisson contre 1,01 kWh pour la catalyse (EPREL, 25/11/2026). C'est un écart de moyennes, pas une comparaison à modèle égal.
+En heures creuses si vous avez l'option : 0,1589 €/kWh contre 0,2142 € en heures pleines (relevé du 08/12/2026). Les plages varient selon les communes, et Selectra conseille de les vérifier avant un cycle de deux heures.
 
-Écrit par l'équipe Nudger, avec l'aide d'une IA, à partir des données Nudger au 25/11/2026.
+Écrit par l'équipe Nudger, avec l'aide d'une IA, à partir des données Nudger au 08/12/2026.
