@@ -146,6 +146,11 @@ paragraph, ancestors included).
 - `tests/ci/min-font-size.spec.ts` (GOU-3960) opens `/impact-score` and
   `/docs/impact-score/overview` at 390 and 1440 px and fails on any visible text under 12 px
   (`docs/design/typographie.md` § 3); the message names the elements and their size.
+- `tests/ci/docs-page-headings.spec.ts` (GOU-3993) opens four docs pages from different folders
+  and fails on more than one `<h1>` in the server HTML or at 390 and 1440 px: `DocsPageRenderer`
+  leaves the Markdown `# Title` out of the body (`withoutTitleHeading`, `app/utils/_docs-body.ts`),
+  the header renders the title. At 1440 px "Sur cette page" must list every h2 and h3 with its
+  visible label and anchor.
 - `tests/ci/not-found-page.spec.ts` (GOU-3463) opens an unknown URL and fails unless it answers 404
   with the French title, the search form and links to the categories, without "Server Error".
 - `tests/ci/product-ssr-payload.spec.ts` (GOU-3610) opens a TV product page (fixture
