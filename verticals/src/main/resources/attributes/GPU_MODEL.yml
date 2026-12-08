@@ -1,0 +1,20 @@
+# GPU_MODEL: Modèle de la carte graphique. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+key: "GPU_MODEL"
+faIcon: "mdi-expansion-card"
+name:
+  default: "Graphics model"
+  fr: "Modèle de la carte graphique"
+filteringType: "TEXT"
+asScore: false
+synonyms:
+  all:
+    - "GPU_MODEL"
+    - "MODELE DE CARTE GRAPHIQUE"
+    - "MODÈLE DE CARTE GRAPHIQUE"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false

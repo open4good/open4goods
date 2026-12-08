@@ -655,6 +655,43 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(service.parseValue("eur", attrConfig, verticalConfig)).isNotEmpty();
 	}
 
+	/**
+	 * GOU-3834: the catalogue keys of laptop normalise the Icecat wordings to the admitted values of
+	 * matrices/laptop.yml, through the shipped catalogue (attributes/*.yml), before any vertical uses them.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"RAM_UPGRADEABLE | 2x SO-DIMM | OUI",
+			"RAM_UPGRADEABLE | 1x SO-DIMM, Intégré | OUI",
+			"RAM_UPGRADEABLE | Intégré | NON",
+			"RAM_TYPE | LPDDR5x-SDRAM | LPDDR5X",
+			"RAM_TYPE | DDR5-SDRAM | DDR5",
+			"STORAGE_TYPE | eMMC | EMMC",
+			"STORAGE_TYPE | SSD | SSD",
+			"EPEAT_TIER | ENERGY STAR, EPEAT Gold | GOLD",
+			"CPU_BRAND | Intel | INTEL",
+			"MARKET_POSITION | Business | PROFESSIONNEL",
+			"TOUCHSCREEN | Y | OUI",
+			"DISPLAY_RESOLUTION | 1920 x 1200 pixels | 1920X1200" })
+	void laptopCatalogueKeysNormaliseTheIcecatWordings(String key, String raw, String expected) throws Exception {
+		VerticalConfig noVertical = realVerticals.getConfigByIdOrDefault(null);
+		AttributeConfig attrConfig = realVerticals.getCatalogAttributeConfig(key);
+
+		assertThat(service.parseValue(raw, attrConfig, noVertical)).isEqualTo(expected);
+	}
+
+	@Test
+	void laptopClosedListsRejectAnUnknownValue() {
+		VerticalConfig noVertical = realVerticals.getConfigByIdOrDefault(null);
+
+		assertThatThrownBy(() -> service.parseValue("Samsung",
+				realVerticals.getCatalogAttributeConfig("CPU_BRAND"), noVertical))
+				.isInstanceOf(ValidationException.class);
+		assertThatThrownBy(() -> service.parseValue("ENERGY STAR",
+				realVerticals.getCatalogAttributeConfig("EPEAT_TIER"), noVertical))
+				.isInstanceOf(ValidationException.class);
+	}
+
 	@Test
 	void parseValueRejectsNullRawValueWithValidationException() {
 		AttributeConfig attrConfig = new AttributeConfig();

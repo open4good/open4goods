@@ -1,0 +1,26 @@
+# CPU_CORES: Cœurs du processeur. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+key: "CPU_CORES"
+faIcon: "mdi-cpu-64-bit"
+name:
+  default: "Processor cores"
+  fr: "Cœurs du processeur"
+filteringType: "NUMERIC"
+asScore: false
+synonyms:
+  all:
+    - "CPU_CORES"
+    - "NOMBRE DE COEURS"
+    - "NOMBRE DE CŒURS"
+    - "NOMBRE DE COEURS DE PROCESSEUR"
+    - "NOMBRE DE CŒURS DE PROCESSEUR"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+  deleteTokens:
+    - "COEURS"
+    - "CŒURS"
+    - "CORES"

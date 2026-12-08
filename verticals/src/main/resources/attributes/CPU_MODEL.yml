@@ -1,0 +1,22 @@
+# CPU_MODEL: Modèle du processeur. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+key: "CPU_MODEL"
+faIcon: "mdi-chip"
+name:
+  default: "Processor model"
+  fr: "Modèle du processeur"
+filteringType: "TEXT"
+asScore: false
+synonyms:
+  all:
+    - "CPU_MODEL"
+    - "MODELE DU PROCESSEUR"
+    - "MODÈLE DU PROCESSEUR"
+    - "MODELE PROCESSEUR"
+    - "MODÈLE PROCESSEUR"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
