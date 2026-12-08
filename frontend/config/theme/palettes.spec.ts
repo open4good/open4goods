@@ -147,6 +147,48 @@ describe('DA v1 theme roles', () => {
     }
   )
 
+  // GOU-4011: `text-medium-emphasis` and hints are `on-surface` at `medium-emphasis-opacity`, field labels at
+  // `high-emphasis-opacity` times that.
+  it.each(['nudger-v1', 'dark-v1'] as const)(
+    'renders readable medium-emphasis text in %s',
+    theme => {
+      const { colors, variables } = createVuetify({
+        theme: { themes: vuetifyThemes },
+      }).theme.computedThemes.value[theme]!
+      const opacity =
+        Number(variables['high-emphasis-opacity']) *
+        Number(variables['medium-emphasis-opacity'])
+      const blend = (foreground: string, background: string): string =>
+        `#${[1, 3, 5]
+          .map(start => {
+            const channel = (hex: string) =>
+              Number.parseInt(hex.slice(start, start + 2), 16)
+            return Math.round(
+              opacity * channel(foreground) +
+                (1 - opacity) * channel(background)
+            )
+              .toString(16)
+              .padStart(2, '0')
+          })
+          .join('')}`
+
+      ;[
+        'surface-card',
+        'surface-page',
+        'surface-band',
+        'surface-sunken',
+      ].forEach(key => {
+        expect(
+          contrastRatio(
+            blend(colors['on-surface']!, colors[key]!),
+            colors[key]!
+          ),
+          key
+        ).toBeGreaterThanOrEqual(4.5)
+      })
+    }
+  )
+
   // The footer is surface-inverse with text-on-inverse text (TheMainFooter.vue, GOU-3962).
   it.each(['nudger', 'dark', 'nudger-v1', 'dark-v1'] as const)(
     'renders a readable footer in %s',

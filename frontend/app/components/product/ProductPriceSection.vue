@@ -1899,6 +1899,12 @@ onBeforeUnmount(() => {
   letter-spacing: 0.06em;
 }
 
+/* At 0.9, `text.tertiary` gives 4.23:1 on the `surface.band` tint of the v1 light theme (GOU-4011). */
+.v-theme--nudger-v1 .product-price__metrics-stat-label,
+.v-theme--dark-v1 .product-price__metrics-stat-label {
+  color: rgb(var(--v-theme-text-tertiary));
+}
+
 .product-price__metrics-stat-value {
   margin: 0;
   font-weight: 600;

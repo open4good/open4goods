@@ -37,6 +37,13 @@
         text-decoration: underline
         text-underline-offset: 3px
 
+    // `primary` is the action fill in the v1 themes (#00DE9F, 1.75:1 on white, GOU-4011): links take `text.link`.
+    :is(.v-theme--nudger-v1, .v-theme--dark-v1) & a
+        color: rgb(var(--v-theme-text-link))
+
+    :is(.v-theme--nudger-v1, .v-theme--dark-v1) & :is(h1, h2, h3, h4, h5, h6) a
+        color: inherit
+
     :is(h1, h2, h3, h4, h5, h6) a
         color: inherit
         font-weight: inherit
