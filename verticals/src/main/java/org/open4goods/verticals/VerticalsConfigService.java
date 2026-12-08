@@ -1258,11 +1258,36 @@ public class VerticalsConfigService {
 	public VerticalConfig getVerticalForProduct(Map<String, String> categoriesByDatasource,
 			Collection<String> offerNames, String eprelProductGroup, String eprelApplianceType,
 			Collection<String> eprelCompartmentTypes) {
+		return getVerticalForProduct(categoriesByDatasource, offerNames, eprelProductGroup, eprelApplianceType,
+				eprelCompartmentTypes, null);
+	}
+
+	/**
+	 * {@link #getVerticalForProduct(Map, Collection, String, String, Collection)}, with the Icecat category of the
+	 * product (GOU-3919), see {@link #isExcludedByIcecatCategory(VerticalConfig, Integer)}.
+	 *
+	 * @param categoriesByDatasource product categories keyed by datasource, may be null
+	 * @param offerNames             offer names of the product, may be null
+	 * @param eprelProductGroup      EPREL product group of the product, or null
+	 * @param eprelApplianceType     EPREL appliance type of the product, or null
+	 * @param eprelCompartmentTypes  EPREL compartment types of the product, or null
+	 * @param icecatCategoryId       Icecat category id of the product ({@code externalIds.icecatCategoryId}), or
+	 *                               null when the product was not found in Icecat
+	 * @return the matching vertical, or null
+	 */
+	public VerticalConfig getVerticalForProduct(Map<String, String> categoriesByDatasource,
+			Collection<String> offerNames, String eprelProductGroup, String eprelApplianceType,
+			Collection<String> eprelCompartmentTypes, Integer icecatCategoryId) {
 		if (categoriesByDatasource == null) {
 			return null;
 		}
 		VerticalConfig vertical = getVerticalForCategories(categoriesByDatasource, eprelProductGroup,
 				eprelApplianceType, eprelCompartmentTypes);
+		if (isExcludedByIcecatCategory(vertical, icecatCategoryId)) {
+			logger.debug("Vertical {} dropped: Icecat category {} differs from {}", vertical.getId(),
+					icecatCategoryId, vertical.getIcecatTaxonomyId());
+			return null;
+		}
 		if (vertical != null
 				&& !isConfirmedByEprel(vertical, eprelProductGroup, eprelApplianceType, eprelCompartmentTypes)
 				&& isExcludedByTitles(vertical, offerNames)) {
@@ -1271,6 +1296,23 @@ public class VerticalsConfigService {
 			return null;
 		}
 		return vertical;
+	}
+
+	/**
+	 * Tells whether the Icecat category of a product takes it out of a vertical (GOU-3919). Only a vertical with
+	 * {@code icecatCategoryRequired} applies the rule: the product is excluded when Icecat files it in another
+	 * category than the {@code icecatCategoryId} of the matrix (an all-in-one PC, category 2282, sold in a laptop
+	 * merchant category). Neither EPREL nor the excluding tokens can keep it. A product without Icecat category (not
+	 * found in Icecat, or not completed yet) is not excluded: absence is not a contrary signal. The Icecat category
+	 * never assigns a vertical on its own.
+	 *
+	 * @param vertical         the vertical resolved from the categories, may be null
+	 * @param icecatCategoryId Icecat category id of the product, may be null
+	 * @return true when the vertical requires its Icecat category and the product has another one
+	 */
+	public boolean isExcludedByIcecatCategory(VerticalConfig vertical, Integer icecatCategoryId) {
+		return vertical != null && vertical.isIcecatCategoryRequired() && icecatCategoryId != null
+				&& !icecatCategoryId.equals(vertical.getIcecatTaxonomyId());
 	}
 
 	/**

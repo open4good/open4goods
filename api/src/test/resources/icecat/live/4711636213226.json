@@ -1,0 +1,21 @@
+{
+  "msg": "OK",
+  "data": {
+    "GeneralInfo": {
+      "IcecatId": 133605564,
+      "Title": "ASUS ProArt P16 H7606WM-DRSC110W Copilot+ PC AMD Ryzen AI 9 HX 370 Ordinateur portable 40,6 cm (16\") Écran tactile WQUXGA 32 Go LPDDR5x-SDRAM 1 To SSD NVIDIA GeForce RTX 5060 Wi-Fi 7 (802.11be) Windows 11 Home Noir",
+      "Brand": "ASUS",
+      "BrandPartCode": "90NB15L1-M007B0",
+      "GTIN": [
+        "4711636213226"
+      ],
+      "Category": {
+        "CategoryID": "151",
+        "Name": {
+          "Value": "Laptops",
+          "Language": "FR"
+        }
+      }
+    }
+  }
+}

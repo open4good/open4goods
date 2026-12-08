@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.time.Duration;
@@ -16,6 +17,7 @@ import org.mockito.Mockito;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.icecat.config.yml.IcecatCompletionConfig;
+import org.open4goods.icecat.model.IcecatLiveApiResponse;
 import org.open4goods.icecat.model.IcecatLiveApiResponse.BulletPoints;
 import org.open4goods.icecat.model.IcecatLiveApiResponse.Category;
 import org.open4goods.icecat.model.IcecatLiveApiResponse.FeatureLogos;
@@ -33,6 +35,8 @@ import org.open4goods.icecat.services.IcecatLiveLookupResult;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
+
+import tools.jackson.databind.ObjectMapper;
 
 class IcecatCompletionServiceTest {
 
@@ -324,5 +328,61 @@ class IcecatCompletionServiceTest {
                 assertThat(product.getDatasourceCodes()).containsKey(service.getDatasourceName());
                 assertThat(product.getDatasourceCodes()).doesNotContainKey(missKey());
                 assertThat(product.getExternalIds().getIcecat()).isEqualTo("7");
+        }
+
+        /**
+         * Open Icecat fiches read on 08/12/2026 (live API, user openIcecat-live, fr), cut down to their GeneralInfo
+         * header: three ASUS laptops (151 "Laptops") and an ASUS ExpertCenter all-in-one (2282).
+         */
+        private static IceDataItem fixture(String gtin) throws Exception {
+                try (InputStream in = IcecatCompletionServiceTest.class.getResourceAsStream("/icecat/live/" + gtin + ".json")) {
+                        return new ObjectMapper().readValue(in, IcecatLiveApiResponse.class).data;
+                }
+        }
+
+        @Test
+        void categoryIdIsReadFromRealIcecatFiches() throws Exception {
+                assertThat(IcecatCompletionService.categoryId(fixture("4711636364959").generalInfo)).isEqualTo(151);
+                assertThat(IcecatCompletionService.categoryId(fixture("4711636013680").generalInfo)).isEqualTo(151);
+                assertThat(IcecatCompletionService.categoryId(fixture("4711636213226").generalInfo)).isEqualTo(151);
+                assertThat(IcecatCompletionService.categoryId(fixture("4711636009836").generalInfo)).isEqualTo(2282);
+        }
+
+        @Test
+        void categoryIdIsAbsentWithoutANumericCategory() throws Exception {
+                GeneralInfo withoutCategory = fixture("4711636364959").generalInfo;
+                withoutCategory.category = null;
+                GeneralInfo blank = new GeneralInfo();
+                blank.category = new Category();
+                blank.category.categoryID = " ";
+                GeneralInfo notANumber = new GeneralInfo();
+                notANumber.category = new Category();
+                notANumber.category.categoryID = "Laptops";
+
+                assertThat(IcecatCompletionService.categoryId(null)).isNull();
+                assertThat(IcecatCompletionService.categoryId(withoutCategory)).isNull();
+                assertThat(IcecatCompletionService.categoryId(blank)).isNull();
+                assertThat(IcecatCompletionService.categoryId(notANumber)).isNull();
+        }
+
+        @Test
+        void processProductStoresTheIcecatCategoryBeforeTheAggregation() throws Exception {
+                IcecatLiveClient liveClient = Mockito.mock(IcecatLiveClient.class);
+                StandardAggregator aggregator = Mockito.mock(StandardAggregator.class);
+                inject(service, "liveClient", liveClient);
+                inject(service, "aggregator", aggregator);
+                Mockito.when(liveClient.fetchProduct(anyLong(), any(DomainLanguage.class)))
+                        .thenReturn(IcecatLiveLookupResult.found(fixture("4711636009836")));
+                // The vertical resolution runs inside the aggregation: the category must already be on the product
+                Integer[] seenByAggregation = new Integer[1];
+                Mockito.when(aggregator.onDatafragment(any(), any())).thenAnswer(invocation -> {
+                        seenByAggregation[0] = product.getExternalIds().getIcecatCategoryId();
+                        return product;
+                });
+
+                service.processProduct(vertical, product);
+
+                assertThat(seenByAggregation[0]).isEqualTo(2282);
+                assertThat(product.getExternalIds().getIcecat()).isEqualTo("129774338");
         }
 }

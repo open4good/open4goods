@@ -32,7 +32,10 @@ The `verticals` module stores YAML configuration describing product verticals.
   refuses an `attributesConfig` or an `icecatTaxonomyId` there, and a vertical without matrix, and the application
   does not start. `icecatCategoryId` of the matrix gives the Icecat category of the vertical. When the vertical YAML
   also lists `referentials.icecat`, `icecatCategoryId` must be one of their `categoryId`, else the loader refuses
-  the vertical (`-1` or absent means no category and is not checked).
+  the vertical (`-1` or absent means no category and is not checked). `icecatCategoryRequired: true` in the vertical
+  YAML drops the vertical of a product that Icecat files in another category (`externalIds.icecatCategoryId`,
+  GOU-3919); the loader refuses it without `icecatCategoryId` in the matrix. Rule: `README.md`, "Icecat category
+  rule".
 - `VerticalsConfigService` compiles matrix + catalogue into the `AttributesConfig` of the vertical: each entry is a
   copy of `attributes/{KEY}.yml`, with `preferredSources` and `referentials.icecat` taken from the `sources` of the
   matrix. A matrix entry never overrides a catalogue field: a category that needs another quantity gets another key.

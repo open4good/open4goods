@@ -317,6 +317,14 @@ EPREL group belongs to the vertical is never excluded (GOU-1700): an indoor unit
 FTXM35A, stays. A majority and not one title: one merchant writing "unite interieure" in the title of a complete
 air conditioner does not remove it, and the decision is stable since offer names accumulate (the 50 most recent).
 
+**Icecat category rule (GOU-3919).** A vertical with `icecatCategoryRequired: true` (`laptop`) is dropped when
+Icecat files the product in another category than the `icecatCategoryId` of its matrix (151 "Laptops"): an
+all-in-one PC (Icecat 2282) sold in a laptop merchant category is not a laptop. The Icecat completion stores the id in
+`externalIds.icecatCategoryId` (`_source` only), before the aggregation. Neither EPREL nor the vote keeps the
+vertical. A product not found in Icecat, or not completed yet, keeps the rule of its categories: absence is not a
+contrary signal. The Icecat category never assigns a vertical on its own. The loader refuses the flag on a vertical
+without Icecat category. Tests: `IcecatCategoryPurityTest`.
+
 No volume threshold: the volume attribute is aggregated after the vertical, and Regulation 2019/2016 excludes mobile
 refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) whatever their volume.
 
