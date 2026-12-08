@@ -163,7 +163,9 @@ const isRecording = computed(() =>
     <v-row class="g-8 footer-upper justify-center">
       <v-col cols="12" md="3">
         <div class="footer-panel d-flex flex-column ga-4">
-          <div class="footer-section-title text-title-large font-weight-semibold">
+          <div
+            class="footer-section-title text-title-large font-weight-semibold"
+          >
             {{ t('siteIdentity.footer.feedback.title') }}
           </div>
 
@@ -279,7 +281,7 @@ const isRecording = computed(() =>
             :to="blogPath"
             variant="text"
             :append-icon="mdiArrowRight"
-            color="hero-overlay-strong"
+            color="text-on-inverse"
             class="footer-link-btn px-0"
           >
             <template #prepend>
@@ -288,7 +290,9 @@ const isRecording = computed(() =>
             {{ t('siteIdentity.footer.blogLink') }}
           </v-btn>
 
-          <div class="footer-section-title text-title-large font-weight-semibold">
+          <div
+            class="footer-section-title text-title-large font-weight-semibold"
+          >
             {{ t('siteIdentity.footer.community.title') }}
           </div>
           <nav
@@ -362,7 +366,7 @@ const isRecording = computed(() =>
       </v-row>
     </nav>
 
-    <v-divider class="my-8 footer-divider" color="hero-overlay-strong" />
+    <v-divider class="my-8 footer-divider" color="text-on-inverse" />
 
     <v-row class="justify-center text-center footer-bottom">
       <v-col cols="12" class="d-flex flex-column align-center ga-4">
@@ -405,7 +409,7 @@ const isRecording = computed(() =>
   max-width: none;
   width: 100%;
   padding-inline: clamp(24px, 6vw, 96px);
-  color: rgb(var(--v-theme-hero-overlay-strong));
+  color: rgb(var(--v-theme-text-on-inverse));
 }
 
 .footer-upper {
@@ -416,8 +420,8 @@ const isRecording = computed(() =>
 .footer-panel {
   padding: 24px;
   border-radius: 20px;
-  background: rgba(var(--v-theme-hero-overlay-soft), 0.08);
-  border: 1px solid rgba(var(--v-theme-hero-overlay-soft), 0.16);
+  background: rgba(var(--v-theme-text-on-inverse), 0.08);
+  border: 1px solid rgba(var(--v-theme-text-on-inverse), 0.16);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 18px 42px -24px rgba(var(--v-theme-shadow-primary-600), 0.35);
@@ -426,7 +430,7 @@ const isRecording = computed(() =>
 
 .footer-mission {
   line-height: 1.6;
-  color: rgba(var(--v-theme-hero-overlay-strong), 0.96);
+  color: rgba(var(--v-theme-text-on-inverse), 0.96);
 }
 
 .footer-link-btn {
@@ -445,11 +449,11 @@ const isRecording = computed(() =>
   align-items: center;
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: rgb(var(--v-theme-hero-overlay-strong));
+  color: rgb(var(--v-theme-text-on-inverse));
 }
 
 .footer-section-title {
-  color: rgb(var(--v-theme-hero-overlay-strong));
+  color: rgb(var(--v-theme-text-on-inverse));
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -481,7 +485,7 @@ const isRecording = computed(() =>
 }
 
 .footer-list-item:hover > a {
-  background-color: rgba(var(--v-theme-hero-overlay-soft), 0.1);
+  background-color: rgba(var(--v-theme-text-on-inverse), 0.1);
   text-decoration: none;
 }
 
@@ -508,7 +512,13 @@ const isRecording = computed(() =>
 }
 
 .footer-meta {
-  color: rgba(var(--v-theme-hero-overlay-strong), 0.72);
+  color: rgba(var(--v-theme-text-on-inverse), 0.72);
+}
+
+/* DA v1: text.on-inverse opaque, 72 % is 4.25:1 on surface.inverse (docs/design/couleurs.md § 5). */
+.v-theme--nudger-v1 .footer-meta,
+.v-theme--dark-v1 .footer-meta {
+  color: rgb(var(--v-theme-text-on-inverse));
 }
 
 .sr-only {

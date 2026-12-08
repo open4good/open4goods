@@ -138,7 +138,9 @@ const activeTab = ref(tabSections.value[0]?.key)
   justify-self: start
   padding: 2px 10px
   border-radius: 999px
-  background: rgb(var(--v-theme-hero-overlay-strong))
+  // text.on-inverse: #FFFFFF in the current themes, as hero-overlay-strong was; under light v1
+  // hero-overlay-strong is #002B38, under the brand-ink text (1.54:1).
+  background: rgb(var(--v-theme-text-on-inverse))
   color: rgb(var(--v-theme-brand-ink))
   font-size: 0.75rem
   font-weight: 700
