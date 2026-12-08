@@ -64,7 +64,7 @@ function onChartTypeChange(val: MetrikChartType): void {
       <v-row dense align="center">
         <!-- Compare period selector -->
         <v-col cols="12" sm="6" md="auto">
-          <div class="text-caption text-medium-emphasis mb-1">
+          <div class="text-body-small text-medium-emphasis mb-1">
             {{ t('metriks.toolbar.compareTo') }}
           </div>
           <v-btn-toggle
@@ -84,7 +84,7 @@ function onChartTypeChange(val: MetrikChartType): void {
 
         <!-- Chart type -->
         <v-col cols="12" sm="6" md="auto">
-          <div class="text-caption text-medium-emphasis mb-1">
+          <div class="text-body-small text-medium-emphasis mb-1">
             {{ t('metriks.toolbar.chartType') }}
           </div>
           <v-btn-toggle

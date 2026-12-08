@@ -17,7 +17,7 @@ const view = computed(() => readQuestionArticle(props.article))
 
 <template>
   <article class="question-article" data-test="question-article">
-    <h2 class="text-h5 font-weight-bold mb-2">
+    <h2 class="text-title-large font-weight-bold mb-2">
       {{ view.title || reformulation }}
     </h2>
     <p v-if="reformulation && view.title" class="text-medium-emphasis mb-3">
@@ -39,7 +39,7 @@ const view = computed(() => readQuestionArticle(props.article))
       :key="index"
       class="mb-4"
     >
-      <h3 v-if="section.heading" class="text-h6 mb-1">{{ section.heading }}</h3>
+      <h3 v-if="section.heading" class="text-title-large mb-1">{{ section.heading }}</h3>
       <p v-if="section.body" class="mb-0">{{ section.body }}</p>
     </section>
 
@@ -56,7 +56,7 @@ const view = computed(() => readQuestionArticle(props.article))
     </v-table>
 
     <div v-if="view.gtins.length" class="mb-4">
-      <span class="text-subtitle-2 mr-2">{{
+      <span class="text-label-large mr-2">{{
         t('adminQuestions.preview.products')
       }}</span>
       <v-chip v-for="gtin in view.gtins" :key="gtin" size="small" class="mr-1">
@@ -65,7 +65,7 @@ const view = computed(() => readQuestionArticle(props.article))
     </div>
 
     <div v-if="view.sources.length">
-      <h3 class="text-subtitle-1 mb-1">
+      <h3 class="text-title-large mb-1">
         {{ t('adminQuestions.preview.sources') }}
       </h3>
       <ul>
@@ -82,7 +82,7 @@ const view = computed(() => readQuestionArticle(props.article))
       </ul>
     </div>
 
-    <p class="text-caption text-medium-emphasis mt-4">
+    <p class="text-body-small text-medium-emphasis mt-4">
       {{ t('adminQuestions.preview.notice') }}
     </p>
   </article>

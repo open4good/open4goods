@@ -64,7 +64,7 @@ function evolutionOf(row: ReturnType<typeof parseTopRows>[number]) {
     rounded="lg"
     :data-testid="`metriks-top-${metrik.id}`"
   >
-    <v-card-title class="d-flex align-center ga-2 text-subtitle-1">
+    <v-card-title class="d-flex align-center ga-2 text-title-large">
       <v-icon icon="mdi-google" color="primary" />
       <span>{{ metrik.name }}</span>
     </v-card-title>

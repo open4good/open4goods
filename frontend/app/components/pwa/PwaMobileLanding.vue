@@ -23,7 +23,7 @@
                 variant="elevated"
                 rounded="lg"
               >
-                <v-card-title class="text-subtitle-1 font-weight-bold pb-1">
+                <v-card-title class="text-title-large font-weight-bold pb-1">
                   {{ t('pwa.landing.search.title') }}
                 </v-card-title>
                 <v-card-text class="pt-0">
@@ -125,7 +125,7 @@
       >
         <v-card rounded="xl" class="pwa-landing__dialog-card">
           <v-card-title class="d-flex align-center justify-space-between">
-            <span class="text-h6 font-weight-bold">
+            <span class="text-title-large font-weight-bold">
               {{ t('pwa.landing.actions.scan.title') }}
             </span>
             <v-btn
@@ -135,7 +135,7 @@
             />
           </v-card-title>
           <v-card-text>
-            <p class="text-body-2 text-neutral-secondary mb-3">
+            <p class="text-body-medium text-neutral-secondary mb-3">
               {{ t('pwa.landing.actions.scan.helper') }}
             </p>
             <PwaBarcodeScanner
@@ -156,7 +156,7 @@
       >
         <v-card rounded="xl" class="pwa-landing__dialog-card">
           <v-card-title class="d-flex align-center justify-space-between">
-            <span class="text-h6 font-weight-bold">
+            <span class="text-title-large font-weight-bold">
               {{ t('pwa.landing.actions.wizard.title') }}
             </span>
             <v-btn

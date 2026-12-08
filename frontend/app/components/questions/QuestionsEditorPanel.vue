@@ -118,12 +118,12 @@ onMounted(loadPending)
             <v-list-item-subtitle class="text-wrap">
               {{ item.reformulation }}
             </v-list-item-subtitle>
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-body-small text-medium-emphasis">
               {{ item.verticalId }} · {{ formatDate(item.createdAt) }}
             </div>
             <div
               v-if="item.status === 'failed'"
-              class="text-caption text-error"
+              class="text-body-small text-error"
               :data-test="`failed-${item.id}`"
             >
               {{ t('adminQuestions.failedBadge', { n: item.runAttempt ?? 0 }) }}
@@ -134,9 +134,9 @@ onMounted(loadPending)
 
       <v-col v-if="selected" cols="12" md="7">
         <v-card variant="outlined" class="pa-4" data-test="question-detail">
-          <p class="text-subtitle-2">{{ t('adminQuestions.original') }}</p>
+          <p class="text-label-large">{{ t('adminQuestions.original') }}</p>
           <p class="mb-4">{{ selected.question }}</p>
-          <p v-if="selected.regenerationNote" class="text-caption mb-2">
+          <p v-if="selected.regenerationNote" class="text-body-small mb-2">
             {{
               t('adminQuestions.lastNote', { note: selected.regenerationNote })
             }}
@@ -152,8 +152,8 @@ onMounted(loadPending)
             <p class="font-weight-semibold">
               {{ t('adminQuestions.failureTitle') }}
             </p>
-            <p class="text-body-2">{{ selected.failureReason }}</p>
-            <p class="text-caption">
+            <p class="text-body-medium">{{ selected.failureReason }}</p>
+            <p class="text-body-small">
               {{
                 t('adminQuestions.attempts', { n: selected.runAttempt ?? 0 })
               }}
@@ -230,7 +230,7 @@ onMounted(loadPending)
           t(`adminQuestions.${pendingAction}Title`)
         }}</v-card-title>
         <v-card-text>
-          <p class="text-body-2 mb-3">
+          <p class="text-body-medium mb-3">
             {{ t(`adminQuestions.${pendingAction}Hint`) }}
           </p>
           <v-textarea

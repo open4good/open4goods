@@ -215,7 +215,7 @@ onMounted(() => {
       <!-- Page header -->
       <v-row class="mb-4">
         <v-col>
-          <h1 class="text-h4 font-weight-bold d-flex align-center ga-2">
+          <h1 class="text-headline-small font-weight-bold d-flex align-center ga-2">
             <v-icon
               icon="mdi-chart-box-multiple-outline"
               color="primary"
@@ -223,7 +223,7 @@ onMounted(() => {
             />
             {{ t('metriks.pageTitle') }}
           </h1>
-          <p class="text-body-1 text-medium-emphasis mt-1">
+          <p class="text-body-large text-medium-emphasis mt-1">
             {{ t('metriks.pageSubtitle') }}
           </p>
         </v-col>

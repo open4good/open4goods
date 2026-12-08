@@ -8,7 +8,7 @@
       v-for="chip in visibleChips"
       :key="chip.id"
       :to="chip.to"
-      size="x-small"
+      size="small"
       variant="outlined"
       color="primary"
       class="subcategory-chips__chip"
@@ -19,7 +19,7 @@
 
     <v-chip
       v-if="overflowCount > 0 && !isExpanded"
-      size="x-small"
+      size="small"
       variant="outlined"
       color="primary"
       class="subcategory-chips__chip subcategory-chips__chip--toggle"
@@ -29,7 +29,7 @@
     </v-chip>
     <v-chip
       v-else-if="isExpanded && allChips.length > props.max"
-      size="x-small"
+      size="small"
       variant="outlined"
       color="primary"
       class="subcategory-chips__chip subcategory-chips__chip--toggle"
@@ -100,6 +100,12 @@ const overflowCount = computed(() =>
 .subcategory-chips__chip {
   transition: transform 0.15s ease;
   text-decoration: none;
+  /* Long labels wrap inside the card instead of being cut by its edge. */
+  max-width: 100%;
+  height: auto;
+  min-height: var(--v-chip-height);
+  padding-block: 0.25rem;
+  white-space: normal;
 }
 
 .subcategory-chips__chip:hover {
