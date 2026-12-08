@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.service.BrandService;
@@ -61,7 +62,8 @@ class TvEprelCategoryExclusionTest {
 		Mockito.when(brandService.resolve(Mockito.anyString(), Mockito.anyMap()))
 				.thenAnswer(invocation -> new Brand(invocation.getArgument(0, String.class).toUpperCase()));
 		return new StandardAggregator(List.of(new AttributeRealtimeAggregationService(brandService,
-				LoggerFactory.getLogger(TvEprelCategoryExclusionTest.class), Mockito.mock(IcecatFeatureResolver.class))),
+				LoggerFactory.getLogger(TvEprelCategoryExclusionTest.class), Mockito.mock(IcecatFeatureResolver.class),
+				ShippedSourceClasses.RESOLVER)),
 				realVerticals);
 	}
 

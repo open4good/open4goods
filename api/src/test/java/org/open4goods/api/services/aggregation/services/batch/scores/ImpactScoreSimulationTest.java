@@ -26,6 +26,7 @@ import java.util.zip.GZIPInputStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.aggregation.services.realtime.ExclusionRules;
@@ -525,7 +526,8 @@ class ImpactScoreSimulationTest {
 
 		return new AggregationFacadeService(mock(ProductRepository.class), apiProperties, mock(Gs1PrefixService.class),
 				mock(VerticalsConfigService.class), mock(BarcodeValidationService.class), brandService,
-				mock(BlablaService.class), mock(IcecatFeatureResolver.class), mock(BarcodeForensicsService.class));
+				mock(BlablaService.class), mock(IcecatFeatureResolver.class), mock(BarcodeForensicsService.class),
+				ShippedSourceClasses.RESOLVER);
 	}
 
 	/** What the export holds for a product, read before any scoring. */

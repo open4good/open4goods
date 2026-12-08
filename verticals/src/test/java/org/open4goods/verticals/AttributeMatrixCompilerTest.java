@@ -13,12 +13,16 @@ import org.open4goods.model.vertical.matrix.AttributeMatrix;
 import org.open4goods.model.vertical.matrix.MatrixAttribute;
 import org.open4goods.model.vertical.matrix.MatrixSource;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
+import org.open4goods.model.vertical.matrix.SourceClass;
+import org.open4goods.model.vertical.matrix.SourceKind;
 import org.open4goods.services.serialisation.service.SerialisationService;
 
 /**
  * ADR 0024: the election order compiled from the {@code sources} of a matrix ({@code preferredSources}).
  */
 class AttributeMatrixCompilerTest {
+
+	private static final SourceClassResolver RESOLVER = new SourceClassResolver(List.of());
 
 	private final AttributeMatrixCompiler compiler = new AttributeMatrixCompiler(Map.of("WEIGHT", weight()),
 			new SerialisationService().getYamlMapper());
@@ -32,6 +36,29 @@ class AttributeMatrixCompilerTest {
 				.containsExactly("icecat.biz", SourcableAttribute.OTHER_SOURCES, "eprel");
 		assertThat(preferredSources(MatrixStatus.GOVERNED, "MERCHANT"))
 				.containsExactly(SourcableAttribute.OTHER_SOURCES);
+	}
+
+	/** One rank per class (GOU-3909): TITLE_AI, listed after Icecat, does not share the merchants' rank. */
+	@Test
+	void eachClassOfAGovernedMatrixHasItsOwnRank() {
+		List<String> order = preferredSources(MatrixStatus.GOVERNED, "MERCHANT", "ICECAT", "TITLE_AI");
+		assertThat(order).containsExactly(SourcableAttribute.OTHER_SOURCES, "icecat.biz", "TITLE_AI");
+
+		int merchant = SourcableAttribute.trustedSourcePriority("amazon.fr", order);
+		int icecat = SourcableAttribute.trustedSourcePriority("icecat.biz", order);
+		int titleAi = SourcableAttribute.trustedSourcePriority(
+				SourceClassResolver.rankKey(SourceClass.of(SourceKind.TITLE_AI)), order);
+		assertThat(merchant).isLessThan(icecat);
+		assertThat(titleAi).isGreaterThan(icecat);
+	}
+
+	/** A datasource without name is classed MERCHANT and takes its rank, not the last one. */
+	@Test
+	void aDatasourceWithoutNameTakesTheRankOfTheMerchants() {
+		List<String> order = preferredSources(MatrixStatus.GOVERNED, "ICECAT", "MERCHANT", "EPREL");
+		assertThat(RESOLVER.resolve(null)).isEqualTo(SourceClass.of(SourceKind.MERCHANT));
+		assertThat(SourcableAttribute.trustedSourcePriority(null, order))
+				.isEqualTo(SourcableAttribute.trustedSourcePriority("amazon.fr", order)).isEqualTo(1);
 	}
 
 	/** A legacy matrix compiles to the former preferredSources: ranked up to the first group, else the default. */

@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
 import org.open4goods.model.attribute.ProductAttribute;
@@ -41,7 +42,7 @@ class DecitreExclusionTest {
 		VerticalConfig config = configService.getConfigByIdOrDefault(null);
 		AttributeRealtimeAggregationService service = new AttributeRealtimeAggregationService(
 				mock(BrandService.class), LoggerFactory.getLogger(DecitreExclusionTest.class),
-				mock(IcecatFeatureResolver.class));
+				mock(IcecatFeatureResolver.class), ShippedSourceClasses.RESOLVER);
 
 		Product product = new Product(9782017148654L);
 		DECITRE_KEYS.forEach(k -> put(product, k));

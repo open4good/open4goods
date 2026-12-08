@@ -43,14 +43,18 @@ The `verticals` module stores YAML configuration describing product verticals.
   `referentials.icecat` are refused there; EPREL, ETIM and Wikidata referentials stay.
 - `featuredValues` and `exclusions` of `matrices/_default.yml` apply to every vertical, before those of its matrix.
   The attributes of `_default.yml` do not: each matrix lists all its attributes.
-- `sources` are ranked, first wins a conflict. Source classes: `REGISTRY:{dataset}` (`fr-indice-reparabilite`,
-  `fr-indice-durabilite`), `EPREL` (`eprel`), `ICECAT` (`icecat.biz`, one entry per `icecatFeatureId`), `WIKIDATA`
-  (`wikidata.org`), `TITLE_RULES` (`offerNames`), `COMPUTED` (`CATEGORY`, `valueDerivation`), `MERCHANT` (any other
-  datasource), `TITLE_AI`, `MANUFACTURER`, and `ANY` (legacy only, last). `SourceClassResolver` maps a datasource
-  name to its class. In a governed matrix, a class grouping several datasources (`MERCHANT`, `TITLE_AI`,
-  `MANUFACTURER`) ranks every datasource the order does not name (`*` in the compiled `preferredSources`): with
-  `[MERCHANT, ICECAT]`, the merchants win. In a legacy matrix, as before, only the sources up to the first such class
-  are ranked; the next ones are admitted without rank.
+- `sources` are ranked, first wins a conflict. Source classes: `REGISTRY:{dataset}` (a reference dataset declared
+  under `reference-datasets.{id}` in the api `application.yml`: `fr-indice-reparabilite`, `fr-indice-durabilite`),
+  `EPREL` (`eprel`), `ICECAT` (`icecat.biz`, one entry per `icecatFeatureId`), `WIKIDATA` (`wikidata.org`),
+  `TITLE_RULES` (`offerNames`), `COMPUTED` (`CATEGORY`, `valueDerivation`), `MERCHANT` (any other datasource, a
+  missing name included), `TITLE_AI` and `MANUFACTURER` (no datasource yet), and `ANY` (legacy only, last).
+  `SourceClassResolver` maps a datasource name to its class; the api builds it from `reference-datasets` and does not
+  start when a matrix lists an undeclared `REGISTRY:{dataset}`. In a governed matrix, each class has its own rank:
+  `MERCHANT` ranks every datasource the order does not name (`*` in the compiled `preferredSources`), `TITLE_AI` and
+  `MANUFACTURER` hold their rank by their notation, so `[MERCHANT, ICECAT, TITLE_AI]` compiles to
+  `["*", "icecat.biz", "TITLE_AI"]` and the merchants win over Icecat, Icecat over `TITLE_AI`. In a legacy matrix, as
+  before, only the sources up to the first class without a single datasource are ranked; the next ones are admitted
+  without rank.
 - `TITLE_RULES` and `COMPUTED` are fallbacks whatever their rank in `sources`: the title extraction
   (`titleExtraction`) and the derivation (`valueDerivation`) fill a key only when no other source indexed it
   (`AttributeRealtimeAggregationService`). Ranking them first does not make them win over a feed, EPREL or Icecat.

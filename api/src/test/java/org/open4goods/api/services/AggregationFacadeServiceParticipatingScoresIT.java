@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
 import org.open4goods.commons.services.BarcodeForensicsService;
@@ -65,7 +66,8 @@ class AggregationFacadeServiceParticipatingScoresIT {
                 mock(BrandService.class),
                 mock(BlablaService.class),
                 mock(IcecatFeatureResolver.class),
-                mock(BarcodeForensicsService.class));
+                mock(BarcodeForensicsService.class),
+                ShippedSourceClasses.RESOLVER);
     }
 
     private VerticalConfig verticalConfig() {

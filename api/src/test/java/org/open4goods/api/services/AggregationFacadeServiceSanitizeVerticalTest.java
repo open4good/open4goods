@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InOrder;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
 import org.open4goods.brand.service.BrandService;
@@ -102,7 +103,8 @@ class AggregationFacadeServiceSanitizeVerticalTest {
 		apiProperties.setRootFolder(logs + "/");
 		facade = spy(new AggregationFacadeService(repository, apiProperties, mock(Gs1PrefixService.class),
 				verticalsConfigService, mock(BarcodeValidationService.class), mock(BrandService.class),
-				mock(BlablaService.class), mock(IcecatFeatureResolver.class), mock(BarcodeForensicsService.class)));
+				mock(BlablaService.class), mock(IcecatFeatureResolver.class), mock(BarcodeForensicsService.class),
+				ShippedSourceClasses.RESOLVER));
 		aggregator = mock(StandardAggregator.class);
 		doReturn(aggregator).when(facade).getStandardAggregator();
 	}

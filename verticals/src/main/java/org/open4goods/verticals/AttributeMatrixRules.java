@@ -149,11 +149,6 @@ public final class AttributeMatrixRules {
 					violations.add(key + ": ANY must be the last source");
 				}
 			}
-			if (sourceClass.kind() == SourceKind.REGISTRY
-					&& !SourceClassResolver.REGISTRY_DATASETS.contains(sourceClass.name())) {
-				violations.add(key + ": unknown reference dataset " + sourceClass + " (known: "
-						+ SourceClassResolver.REGISTRY_DATASETS + ")");
-			}
 			if (source.getIcecatFeatureId() != null && sourceClass.kind() != SourceKind.ICECAT) {
 				violations.add(key + ": icecatFeatureId on a " + sourceClass + " source");
 			}

@@ -25,6 +25,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
@@ -771,6 +772,7 @@ class ImpactScoreRealVerticalsTest {
                 brandService,
                 mock(BlablaService.class),
                 mock(IcecatFeatureResolver.class),
-                mock(BarcodeForensicsService.class));
+                mock(BarcodeForensicsService.class),
+                ShippedSourceClasses.RESOLVER);
     }
 }
