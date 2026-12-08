@@ -82,11 +82,10 @@
             !(v2Status && !v2Level) &&
             (isUnrated || (normalizedSize !== 'xxs' && normalizedSize !== 'xs'))
           "
-          class="impact-score-panel__qualitative text-center font-weight-bold mt-1"
+          class="impact-score-panel__qualitative text-body-small text-center font-weight-bold mt-1"
           style="
             color: var(--impact-accent);
             text-transform: uppercase;
-            font-size: 0.7rem;
             letter-spacing: 0.05em;
           "
         >
@@ -655,7 +654,7 @@ const formattedDate = computed(() => {
 }
 
 .impact-score-panel--xxs .impact-score-panel__score-out {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .impact-score-panel--xxs .impact-score-panel__bar {

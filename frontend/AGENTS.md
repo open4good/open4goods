@@ -138,8 +138,12 @@ Every code that is produced MUST me validated using :
 paragraph, ancestors included).
 
 - `tests/ci/mobile-overflow.spec.ts` (GOU-3117) opens the home page, `/blog`, an article, a
-  category, the guides and `/impact-score` at 390 and 360 px (mobile profile) and fails when
-  `documentElement.scrollWidth` exceeds `clientWidth`; the message names the rightmost elements.
+  category, the guides, `/impact-score` and `/docs/impact-score/overview` at 390 and 360 px
+  (mobile profile) and fails when `documentElement.scrollWidth` exceeds `clientWidth`; the message
+  names the rightmost elements.
+- `tests/ci/min-font-size.spec.ts` (GOU-3960) opens `/impact-score` and
+  `/docs/impact-score/overview` at 390 and 1440 px and fails on any visible text under 12 px
+  (`docs/design/typographie.md` § 3); the message names the elements and their size.
 - `tests/ci/not-found-page.spec.ts` (GOU-3463) opens an unknown URL and fails unless it answers 404
   with the French title, the search form and links to the categories, without "Server Error".
 - `tests/ci/product-ssr-payload.spec.ts` (GOU-3610) opens a TV product page (fixture

@@ -14,6 +14,8 @@ const PAGES = [
   '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir',
   // Implicit `auto` grid tracks widened the sections to 486 px (GOU-3463).
   '/impact-score',
+  // The tags row of the header widened the implicit `auto` track of the header grid (GOU-3960).
+  '/docs/impact-score/overview',
 ]
 
 const WIDTHS = [390, 360]
