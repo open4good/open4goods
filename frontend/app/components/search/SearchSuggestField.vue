@@ -46,7 +46,7 @@
               variant="plain"
               rounded="0"
               icon
-              :color="isVoiceListening ? 'primary' : undefined"
+              :color="isVoiceListening ? 'action-secondary' : undefined"
               :title="
                 voiceError ||
                 (isVoiceListening
@@ -1047,7 +1047,7 @@ const handleScannerDecode = (rawValue: string | null) => {
     width: 100%
 
   :deep(.v-field)
-    background-color: rgba(var(--v-theme-surface-glass-strong), 0.96)
+    background-color: rgba(var(--v-theme-surface-raised), 0.96)
     border-radius: 1rem
     cursor: text
     transition: transform 0.25s ease, background-color 0.25s ease
@@ -1124,7 +1124,7 @@ const handleScannerDecode = (rawValue: string | null) => {
   margin: 0
   font-size: 0.8rem
   font-weight: 600
-  color: rgba(var(--v-theme-text-neutral-strong), 0.72)
+  color: rgba(var(--v-theme-text-primary), 0.72)
   text-transform: uppercase
   letter-spacing: 0.08em
   background: transparent /* fix for v-list-subheader */
@@ -1155,24 +1155,24 @@ const handleScannerDecode = (rawValue: string | null) => {
 
 .search-suggest-field__avatar
   background-color: rgba(var(--v-theme-surface-glass), 0.8)
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.4)
+  border: 1px solid rgba(var(--v-theme-border-subtle), 0.4)
 
 .search-suggest-field__title
   font-weight: 600
   font-size: 1.05rem
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .search-suggest-field__product-title
   display: flex
   flex-direction: column
   font-size: 0.95rem
   font-weight: 600
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .search-suggest-field__product-price
   font-size: 0.85rem
   font-weight: 600
-  color: rgb(var(--v-theme-text-neutral-soft))
+  color: rgb(var(--v-theme-text-tertiary))
 
 .search-suggest-field__impact
   margin-inline-start: 0.5rem
@@ -1180,12 +1180,12 @@ const handleScannerDecode = (rawValue: string | null) => {
 .search-suggest-field__empty
   padding: 1rem 1.25rem
   text-align: center
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 
 .search-suggest-field__empty-text
   margin: 0
   font-size: 0.9rem
 
   &--error
-    color: rgb(var(--v-theme-error))
+    color: rgb(var(--v-theme-state-error-text))
 </style>

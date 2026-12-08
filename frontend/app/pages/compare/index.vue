@@ -245,7 +245,7 @@
                 <v-btn
                   variant="text"
                   size="small"
-                  color="error"
+                  color="state-error-text"
                   class="compare-grid__product-remove"
                   :aria-label="
                     t('compare.actions.remove', { name: product.title })
@@ -1754,41 +1754,6 @@ const productInitials = (title: string) => {
   gap: 2.5rem
   padding-bottom: 3rem
 
-.compare-page__hero
-  position: relative
-  overflow: hidden
-  background: radial-gradient(
-    circle at top left,
-    rgba(var(--v-theme-hero-gradient-start), 0.75),
-    rgba(var(--v-theme-hero-gradient-end), 0.9)
-  )
-  color: rgba(var(--v-theme-hero-overlay-strong), 0.95)
-
-.compare-page__hero-surface
-  position: relative
-  isolation: isolate
-
-.compare-page__hero-surface::after
-  content: ''
-  position: absolute
-  inset: 0
-  background: linear-gradient(135deg, rgba(var(--v-theme-hero-overlay-soft), 0.12), rgba(var(--v-theme-hero-overlay-soft), 0.04))
-  z-index: 0
-
-.compare-page__hero-container
-  position: relative
-  z-index: 1
-  padding-block: clamp(3rem, 6vw, 5rem)
-
-.compare-page__hero-content
-  display: flex
-  flex-direction: column
-  align-items: center
-  gap: 1.25rem
-  text-align: center
-  max-width: 720px
-  margin: 0 auto
-
 .compare-page__hero-back
   display: inline-flex
   align-items: center
@@ -1796,7 +1761,7 @@ const productInitials = (title: string) => {
   padding: 0.4rem 0.95rem
   border-radius: 999px
   background: rgba(var(--v-theme-hero-overlay-soft), 0.18)
-  color: rgba(var(--v-theme-text-neutral-strong), 0.96)
+  color: rgba(var(--v-theme-text-primary), 0.96)
   font-weight: 600
   text-decoration: none
   transition: background 0.2s ease, transform 0.2s ease
@@ -1810,27 +1775,6 @@ const productInitials = (title: string) => {
   outline: 2px solid rgba(var(--v-theme-hero-overlay-strong), 0.4)
   outline-offset: 3px
 
-.compare-page__hero-meta
-  display: inline-flex
-  align-items: center
-  gap: 0.5rem
-  padding: 0.5rem 0.75rem
-  border-radius: 999px
-  background: rgba(var(--v-theme-hero-overlay-soft), 0.18)
-  color: rgba(var(--v-theme-text-neutral-strong), 0.95)
-  font-weight: 400
-
-.compare-page__title
-  font-size: clamp(2rem, 3vw, 2.75rem)
-  font-weight: 700
-  margin-bottom: 0.75rem
-  color: rgba(var(--v-theme-text-neutral-strong), 1)
-
-.compare-page__subtitle
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95)
-  max-width: 720px
-  margin: 0 auto
-
 .compare-page__content
   display: flex
   flex-direction: column
@@ -1843,15 +1787,15 @@ const productInitials = (title: string) => {
   text-align: center
   gap: 1rem
   padding-block: 4rem
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85)
+  color: rgba(var(--v-theme-text-secondary), 0.85)
 
 .compare-page__empty-icon
-  color: rgb(var(--v-theme-accent-supporting))
+  color: rgb(var(--v-theme-text-accent))
 
 .compare-page__empty-title
   font-size: 1.5rem
   font-weight: 600
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .compare-page__empty-text
   max-width: 480px
@@ -1864,7 +1808,7 @@ const productInitials = (title: string) => {
 .compare-section__title
   font-size: clamp(1.5rem, 2.2vw, 2rem)
   font-weight: 600
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .compare-grid
   position: relative
@@ -1898,7 +1842,7 @@ const productInitials = (title: string) => {
   top: var(--compare-grid-sticky-offset)
   z-index: 4
   background: rgba(var(--v-theme-surface-glass), 0.94)
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.2)
+  border: 1px solid rgba(var(--v-theme-border-subtle), 0.2)
   border-radius: 16px
   padding: 1rem
   box-shadow: 0 22px 48px -32px rgba(var(--v-theme-shadow-primary-600), 0.35)
@@ -1927,7 +1871,7 @@ const productInitials = (title: string) => {
   justify-content: center
   width: 100%
   height: 180px
-  background: rgb(var(--v-theme-surface-default))
+  background: rgb(var(--v-theme-surface-page))
   border-radius: 16px
   overflow: hidden
 
@@ -1948,7 +1892,7 @@ const productInitials = (title: string) => {
   box-shadow: 0 12px 30px rgba(var(--v-theme-shadow-primary-600), 0.18)
 
 .compare-grid__product-link:focus-visible
-  outline: 2px solid rgba(var(--v-theme-accent-supporting), 0.6)
+  outline: 2px solid rgba(var(--v-theme-text-accent), 0.6)
   outline-offset: 2px
 
 .compare-grid__product-image
@@ -1959,7 +1903,7 @@ const productInitials = (title: string) => {
 .compare-grid__product-placeholder
   font-size: 2rem
   font-weight: 600
-  color: rgba(var(--v-theme-text-neutral-soft), 0.75)
+  color: rgba(var(--v-theme-text-tertiary), 0.75)
 
 .compare-grid__product-impact
   margin-top: 0.25rem
@@ -1967,7 +1911,12 @@ const productInitials = (title: string) => {
 .compare-grid__product-criteria
   margin: 0.25rem 0 0
   font-size: 0.75rem
-  color: rgba(var(--v-theme-text-neutral-soft), 0.9)
+  color: rgba(var(--v-theme-text-tertiary), 0.9)
+
+// DA v1: text.tertiary at 90 % is 4.49:1 on surface.card (docs/design/couleurs.md § 1), so the v1 themes use the full role.
+.v-theme--nudger-v1 .compare-grid__product-criteria,
+.v-theme--dark-v1 .compare-grid__product-criteria
+  color: rgb(var(--v-theme-text-tertiary))
 
 .compare-grid__criteria-warning
   margin-bottom: 0.75rem
@@ -1978,15 +1927,15 @@ const productInitials = (title: string) => {
 
 .compare-grid__product-model--link
   text-decoration: none
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
   transition: color 0.2s ease
 
 .compare-grid__product-model--link:hover,
 .compare-grid__product-model--link:focus-visible
-  color: rgb(var(--v-theme-accent-supporting))
+  color: rgb(var(--v-theme-text-accent))
 
 .compare-grid__product-brand
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85)
+  color: rgba(var(--v-theme-text-secondary), 0.85)
   margin: 0
 
 .compare-grid__product-country
@@ -1997,7 +1946,7 @@ const productInitials = (title: string) => {
   display: inline-flex
   align-items: center
   gap: 0.5rem
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 
 .compare-grid__flag
   border-radius: 4px
@@ -2016,12 +1965,12 @@ const productInitials = (title: string) => {
   flex-direction: column
   gap: 0.75rem
   padding-top: 1rem
-  border-top: 1px solid rgba(var(--v-theme-border-primary-strong), 0.4)
+  border-top: 1px solid rgba(var(--v-theme-border-subtle), 0.4)
 
 .compare-grid__group-title
   font-size: 1.1rem
   font-weight: 600
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
   margin: 0
 
 .compare-grid__feature
@@ -2029,10 +1978,10 @@ const productInitials = (title: string) => {
   align-items: flex-start
   gap: 0.75rem
   font-weight: 600
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .compare-grid__feature-icon
-  color: rgb(var(--v-theme-accent-supporting))
+  color: rgb(var(--v-theme-text-accent))
 
 .compare-grid__values
   display: grid
@@ -2040,7 +1989,7 @@ const productInitials = (title: string) => {
   gap: 1rem
 
 .compare-grid__value
-  background: rgb(var(--v-theme-surface-default))
+  background: rgb(var(--v-theme-surface-page))
   border-radius: 16px
   padding: 1rem 1.25rem
   min-height: 100%
@@ -2071,7 +2020,7 @@ const productInitials = (title: string) => {
   width: 72px
   height: 72px
   border-radius: 16px
-  background: rgb(var(--v-theme-surface-default))
+  background: rgb(var(--v-theme-surface-page))
   overflow: hidden
 
 .compare-grid__value-mobile-media--link
@@ -2090,7 +2039,7 @@ const productInitials = (title: string) => {
   height: 100%
   border-radius: inherit
   background: rgba(var(--v-theme-surface-primary-080), 0.7)
-  color: rgb(var(--v-theme-text-neutral-soft))
+  color: rgb(var(--v-theme-text-tertiary))
   font-weight: 600
   font-size: 1rem
   text-transform: uppercase
@@ -2104,13 +2053,13 @@ const productInitials = (title: string) => {
 .compare-grid__value-mobile-brand
   margin: 0
   font-size: 0.85rem
-  color: rgb(var(--v-theme-text-neutral-soft))
+  color: rgb(var(--v-theme-text-tertiary))
 
 .compare-grid__value-mobile-model
   margin: 0
   font-weight: 600
   font-size: 1rem
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .compare-grid__value-inner
   display: inline-flex
@@ -2120,15 +2069,15 @@ const productInitials = (title: string) => {
   width: 100%
 
 .compare-grid__value-badge
-  color: rgb(var(--v-theme-accent-supporting))
+  color: rgb(var(--v-theme-text-accent))
 
 .compare-grid__value--highlight
-  border: 2px solid rgba(var(--v-theme-accent-supporting), 0.6)
-  box-shadow: 0 0 0 2px rgba(var(--v-theme-accent-supporting), 0.2)
+  border: 2px solid rgba(var(--v-theme-text-accent), 0.6)
+  box-shadow: 0 0 0 2px rgba(var(--v-theme-text-accent), 0.2)
 
 .compare-grid__value-text
   margin: 0
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 
 .compare-grid__values > .compare-grid__value
   min-height: 120px
@@ -2145,10 +2094,6 @@ const productInitials = (title: string) => {
   border: 0
 
 @media (min-width: 960px)
-  .compare-page__hero-content
-    align-items: flex-start
-    text-align: left
-
   .compare-page__hero-back
     align-self: flex-start
 
