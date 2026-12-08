@@ -14,6 +14,9 @@ import org.open4goods.brand.model.CommitmentType;
 import org.open4goods.brand.model.Company;
 import org.open4goods.brand.model.CompanyCommitment;
 import org.open4goods.brand.model.ManufacturingSite;
+import org.open4goods.brand.model.ServiceBarometerEdition;
+import org.open4goods.brand.model.ServiceBarometerFamily;
+import org.open4goods.brand.model.ServiceBarometerRating;
 import org.open4goods.brand.model.SiteConfidence;
 import org.open4goods.brand.model.SiteType;
 import org.open4goods.brand.model.XMetaType;
@@ -25,14 +28,16 @@ import tools.jackson.databind.JsonNode;
 /**
  * The loader reads the referential shape on {@code main} of
  * open4good/brands-company-mapping unchanged, and the additive shape of the
- * brand lot 2 (site confidence, optional coordinates, commitments). Unknown
- * enum values never fail a company load.
+ * brand lot 2 (site confidence, optional coordinates, commitments, Baromètre
+ * SAV notes). Unknown enum values and incomplete barometer entries never fail a
+ * load.
  */
 class BrandReferentialCompatibilityTest {
 
-    /** Verbatim copy of {@code main} at 499115cd (2026-12-04), see SOURCE.md. */
-    private static final String MAIN_FIXTURE = "/brands-company-mapping/main-2026-12-04-499115cd/";
-    private static final List<String> MAIN_COMPANIES = List.of("acer-inc", "arcelik-as", "tp-vision-europe-bv");
+    /** Verbatim copy of {@code main} at f7ab406d (2026-12-08, lot 2 schema), see SOURCE.md. */
+    private static final String MAIN_FIXTURE = "/brands-company-mapping/main-2026-12-08-f7ab406d/";
+    private static final List<String> MAIN_COMPANIES = List.of("acer-inc", "arcelik-as", "electrolux-ab",
+            "samsung-electronics-co-ltd", "tp-vision-europe-bv");
 
     private final RemoteFileCachingService remoteFileCachingService = mock(RemoteFileCachingService.class);
     private final SerialisationService serialisationService = new SerialisationService();
@@ -52,8 +57,14 @@ class BrandReferentialCompatibilityTest {
             Company company = service.getCompany(id).orElseThrow();
             assertSameValues(id, serialisationService.jsonMapper().readTree(resource("brands/" + id + ".json")),
                     serialisationService.jsonMapper().valueToTree(company));
-            assertThat(company.getCommitments()).isEmpty();
         }
+        assertThat(service.getCompany("arcelik-as").orElseThrow().getCommitments())
+                .extracting(CompanyCommitment::getType)
+                .containsExactly(CommitmentType.SBTI_VALIDATED, CommitmentType.CDP_SCORE);
+        assertThat(service.getReferential().getServiceBarometerEditions()).isEmpty();
+        assertThat(service.getReferential().getBrands()).allSatisfy(
+                entry -> assertThat(entry.getServiceBarometer()).isEmpty());
+        assertThat(service.serviceBarometer("SAMSUNG")).isEmpty();
 
         Company acer = service.resolve("ACER").getCompany();
         assertThat(acer.getId()).isEqualTo("acer-inc");
@@ -145,6 +156,129 @@ class BrandReferentialCompatibilityTest {
         assertThat(company.getXmetas().get(1).getType()).isEqualTo(XMetaType.FACT);
         assertThat(company.getCommitments()).singleElement()
                 .satisfies(commitment -> assertThat(commitment.getDetail()).isEqualTo("B"));
+    }
+
+    @Test
+    void newShapeExposesServiceBarometerNotesEditionsAndPublisherBrands() throws Exception {
+        BrandService service = referential("""
+                { "version": 3,
+                  "serviceBarometerEditions": [
+                    { "edition": "2026", "number": 9, "period": "2024-2025", "publishedAt": "2026-03-12",
+                      "url": "https://example.org/barometre-2026", "methodologyUrl": "https://example.org/methodo",
+                      "publisherBrands": ["Proline"],
+                      "families": [
+                        { "family": "lave-linge-hublot", "verticalIds": ["washing-machine"],
+                          "routing": { "attribute": "LOADING_TYPE", "values": ["FRONT"] } },
+                        { "family": "televiseur", "verticalIds": ["tv"] }
+                      ] }
+                  ],
+                  "brands": [
+                    { "canonicalName": "ACME", "company-id": "acme",
+                      "serviceBarometer": [
+                        { "edition": "2026", "family": "lave-linge-hublot", "reliability": 160, "repairability": 0,
+                          "durability": 200, "url": "https://example.org/acme-ll", "retrievedAt": "2026-12-07" },
+                        { "edition": "2026", "family": "televiseur", "reliability": 151, "durability": 148,
+                          "url": "https://example.org/acme-tv", "retrievedAt": "2026-12-07" }
+                      ] },
+                    { "canonicalName": "PROLINE", "company-id": "acme", "synonyms": ["Proline Darty"] }
+                  ] }
+                """);
+
+        List<ServiceBarometerRating> notes = service.serviceBarometer("acme");
+        assertThat(notes).extracting(ServiceBarometerRating::getFamily)
+                .containsExactly("lave-linge-hublot", "televiseur");
+        ServiceBarometerRating washing = notes.get(0);
+        assertThat(washing.getEdition()).isEqualTo("2026");
+        assertThat(washing.getReliability()).isEqualTo(160);
+        assertThat(washing.getRepairability()).isZero();
+        assertThat(washing.getDurability()).isEqualTo(200);
+        assertThat(washing.getUrl()).isEqualTo("https://example.org/acme-ll");
+        assertThat(washing.getRetrievedAt()).isEqualTo("2026-12-07");
+        ServiceBarometerRating tv = notes.get(1);
+        assertThat(tv.getReliability()).isEqualTo(151);
+        assertThat(tv.getRepairability()).as("absent note stays absent, never 0").isNull();
+        assertThat(tv.getDurability()).isEqualTo(148);
+
+        ServiceBarometerEdition edition = service.getReferential().serviceBarometerEdition("2026").orElseThrow();
+        assertThat(edition.getNumber()).isEqualTo(9);
+        assertThat(edition.getPeriod()).isEqualTo("2024-2025");
+        assertThat(edition.getPublishedAt()).isEqualTo("2026-03-12");
+        assertThat(edition.getUrl()).isEqualTo("https://example.org/barometre-2026");
+        assertThat(edition.getMethodologyUrl()).isEqualTo("https://example.org/methodo");
+        assertThat(edition.getPublisherBrands()).containsExactly("Proline");
+        ServiceBarometerFamily family = edition.family("LAVE-LINGE-HUBLOT").orElseThrow();
+        assertThat(family.getVerticalIds()).containsExactly("washing-machine");
+        assertThat(family.getRouting().getAttribute()).isEqualTo("LOADING_TYPE");
+        assertThat(family.getRouting().getValues()).containsExactly("FRONT");
+        assertThat(edition.family("televiseur").orElseThrow().getRouting()).isNull();
+
+        assertThat(service.isServiceBarometerPublisherBrand("Proline")).isTrue();
+        assertThat(service.isServiceBarometerPublisherBrand("proline darty")).as("through its synonym").isTrue();
+        assertThat(service.isServiceBarometerPublisherBrand("ACME")).isFalse();
+        assertThat(service.isServiceBarometerPublisherBrand(null)).isFalse();
+    }
+
+    @Test
+    void incompleteServiceBarometerEntriesFallBackWithoutFailingTheBrand() throws Exception {
+        BrandService service = referential("""
+                { "version": 3,
+                  "serviceBarometerEditions": [
+                    { "edition": "2026", "families": [ { "family": "televiseur", "verticalIds": ["tv"] },
+                                                       { "verticalIds": ["oven"] } ] },
+                    { "number": 8 }
+                  ],
+                  "brands": [
+                    { "canonicalName": "ACME", "company-id": "acme",
+                      "serviceBarometer": [
+                        { "edition": "2026", "family": "televiseur", "reliability": 201, "repairability": -1,
+                          "durability": 150.5, "url": "https://example.org/acme-tv" },
+                        { "edition": "2026", "family": "televiseur", "reliability": "n/a", "durability": 120,
+                          "url": "https://example.org/acme-tv-bis" },
+                        { "edition": "2026", "family": "televiseur", "reliability": 150 },
+                        { "family": "televiseur", "reliability": 150, "url": "https://example.org/no-edition" },
+                        { "edition": "2026", "reliability": 150, "url": "https://example.org/no-family" },
+                        { "edition": "2026", "family": "aspirateur", "reliability": 90,
+                          "url": "https://example.org/unknown-family" },
+                        { "edition": "2019", "family": "televiseur", "reliability": 80,
+                          "url": "https://example.org/unknown-edition" }
+                      ] }
+                  ] }
+                """);
+
+        assertThat(service.getCompany("acme").orElseThrow().getName()).isEqualTo("Acme");
+        assertThat(service.resolve("acme").getCompany().getName()).isEqualTo("Acme");
+
+        List<ServiceBarometerRating> notes = service.serviceBarometer("ACME");
+        assertThat(notes).extracting(ServiceBarometerRating::getUrl).containsExactly(
+                "https://example.org/acme-tv", "https://example.org/acme-tv-bis",
+                "https://example.org/unknown-family", "https://example.org/unknown-edition");
+        ServiceBarometerRating outOfBounds = notes.get(0);
+        assertThat(outOfBounds.getReliability()).isNull();
+        assertThat(outOfBounds.getRepairability()).isNull();
+        assertThat(outOfBounds.getDurability()).isNull();
+        ServiceBarometerRating notANumber = notes.get(1);
+        assertThat(notANumber.getReliability()).isNull();
+        assertThat(notANumber.getDurability()).as("other notes of the entry are kept").isEqualTo(120);
+        assertThat(notes.get(2).getReliability()).isEqualTo(90);
+
+        assertThat(service.getReferential().getServiceBarometerEditions())
+                .extracting(ServiceBarometerEdition::getEdition).containsExactly("2026");
+        ServiceBarometerEdition edition = service.getReferential().serviceBarometerEdition("2026").orElseThrow();
+        assertThat(edition.getFamilies()).extracting(ServiceBarometerFamily::getFamily).containsExactly("televiseur");
+        assertThat(edition.family("aspirateur")).isEmpty();
+        assertThat(service.getReferential().serviceBarometerEdition("2019")).isEmpty();
+        assertThat(service.serviceBarometer("UNKNOWN BRAND")).isEmpty();
+    }
+
+    /**
+     * Loads a referential through {@link BrandService}, every company being
+     * {@code Acme}.
+     */
+    private BrandService referential(String json) throws Exception {
+        return new BrandService(remoteFileCachingService, serialisationService, () -> json,
+                id -> """
+                        { "schemaVersion": 3, "id": "acme", "name": "Acme" }
+                        """);
     }
 
     /**

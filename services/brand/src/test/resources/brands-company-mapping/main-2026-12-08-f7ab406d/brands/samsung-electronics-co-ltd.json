@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 3,
+  "id": "samsung-electronics-co-ltd",
+  "name": "Samsung Electronics Co., Ltd.",
+  "aliases": [],
+  "parentCompanyId": null,
+  "identifiers": {},
+  "hq": null,
+  "manufacturing": [],
+  "scores": {},
+  "xmetas": [],
+  "commitments": [
+    {
+      "type": "cdp_score",
+      "value": true,
+      "detail": "B (2026)",
+      "url": "https://www.cdp.net/en/data/scores",
+      "retrievedAt": "2026-12-06"
+    }
+  ],
+  "provenance": {
+    "maintainedBy": "maintenance-marques",
+    "batch": "004",
+    "updatedAt": "2026-12-06"
+  }
+}

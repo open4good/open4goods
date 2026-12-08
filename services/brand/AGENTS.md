@@ -21,6 +21,18 @@
   - `commitments`: `[{ "type", "value", "detail"?, "url", "retrievedAt", "validUntil"? }]` with `type` among
     `sbti_validated`, `cdp_score`, `csrd_report`, `bcorp`; `value` is a boolean, `detail` a short text
     (e.g. the CDP grade `A-`). Display only: commitments never enter the ImpactScore.
+- Baromètre SAV Fnac Darty (display only, never part of the ImpactScore; no product routing here), additively:
+  - on a brand entry (the commercial brand, not its company), `serviceBarometer`:
+    `[{ "edition", "family", "reliability"?, "repairability"?, "durability"?, "url", "retrievedAt" }]`. Each note is an
+    integer from 0 to 200, stored separately and optional: a missing note stays `null`, never 0. A note out of bounds
+    or not an integer is dropped alone; an entry without `url`, `edition` or `family` is dropped, with a warning.
+    `BrandService.serviceBarometer(brand)` returns the kept entries.
+  - at the top level, `serviceBarometerEditions`: `[{ "edition", "number", "period", "publishedAt", "url",
+    "methodologyUrl", "publisherBrands": [], "families": [{ "family", "verticalIds": [], "routing"?: { "attribute",
+    "values": [] } }] }]`: the family → vertical table, data only. An edition or a family without id is dropped; a note
+    of an unknown edition or family is kept (logged) and never prevents the brand from loading.
+    `BrandService.isServiceBarometerPublisherBrand(brand)` is true for a brand listed in `publisherBrands` (a brand of
+    the distributor that publishes the barometer, e.g. Proline).
 - Enum values are read leniently (case-insensitive, `-` or `_`) so a new value on `main` never fails a company
   load: an unknown site `type` or `confidence` reads as `unknown` and the site is kept; an x-meta of unknown
   `type` and a commitment of unknown `type` or without `url` are dropped with a warning.

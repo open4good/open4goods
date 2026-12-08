@@ -24,6 +24,8 @@ import org.open4goods.brand.model.BrandSuggestion;
 import org.open4goods.brand.model.Company;
 import org.open4goods.brand.model.ManufacturerResolution;
 import org.open4goods.brand.model.ManufacturingSite;
+import org.open4goods.brand.model.ServiceBarometerEdition;
+import org.open4goods.brand.model.ServiceBarometerRating;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.slf4j.Logger;
@@ -52,6 +54,7 @@ public class BrandService {
     private final Map<String, Company> companiesById = new ConcurrentHashMap<>();
     private final Map<String, List<CategoryManufacturer>> manufacturersByCanonicalName = new ConcurrentHashMap<>();
     private final Map<String, Company> groupsById = new ConcurrentHashMap<>();
+    private final Map<String, List<ServiceBarometerRating>> serviceBarometerByCanonicalName = new ConcurrentHashMap<>();
     private Map<String, String> brandsAlias = new HashMap<>();
     private BrandReferential referential = new BrandReferential();
 
@@ -332,6 +335,37 @@ public class BrandService {
         return Optional.of(new ManufacturerResolution(company, groupOf(company), false, List.of()));
     }
 
+    /**
+     * Baromètre SAV notes of a commercial brand, per edition and family, as
+     * published (display only, never part of the ImpactScore). Ratings whose
+     * edition or family is not declared in {@code serviceBarometerEditions} are
+     * kept: they only lack a vertical. No product is routed here.
+     *
+     * @param brandName raw brand text, resolved through {@link #resolve(String)}
+     * @return the notes of the brand, empty when it has none or is unknown
+     */
+    public List<ServiceBarometerRating> serviceBarometer(String brandName) {
+        return serviceBarometerByCanonicalName.getOrDefault(resolve(brandName).getBrandName(), List.of());
+    }
+
+    /**
+     * @param brandName raw brand text, resolved through {@link #resolve(String)}
+     * @return true when the brand is listed in the {@code publisherBrands} of a
+     *         Baromètre SAV edition: a brand of the distributor that publishes
+     *         the barometer (e.g. Darty's Proline)
+     */
+    public boolean isServiceBarometerPublisherBrand(String brandName) {
+        String raw = sanitizeBrand(brandName);
+        if (StringUtils.isBlank(raw)) {
+            return false;
+        }
+        String canonical = resolve(brandName).getBrandName();
+        return referential.getServiceBarometerEditions().stream()
+                .flatMap(edition -> edition.getPublisherBrands().stream())
+                .map(this::sanitizeBrand)
+                .anyMatch(publisher -> publisher.equals(raw) || publisher.equals(canonical));
+    }
+
     public Map<String, Company> getCompaniesById() {
         return Map.copyOf(companiesById);
     }
@@ -360,6 +394,7 @@ public class BrandService {
         companiesById.clear();
         manufacturersByCanonicalName.clear();
         groupsById.clear();
+        serviceBarometerByCanonicalName.clear();
 
         for (BrandReferentialEntry entry : loaded.getBrands()) {
             String canonical = sanitizeBrand(StringUtils.defaultIfBlank(entry.getCanonicalName(), entry.getNormalizedName()));
@@ -393,6 +428,7 @@ public class BrandService {
             }
 
             indexManufacturers(canonical, entry);
+            indexServiceBarometer(canonical, entry, loaded);
             brandsByName.put(canonical, brand);
             indexName(canonical, canonical);
             indexName(entry.getCanonicalName(), canonical);
@@ -423,6 +459,28 @@ public class BrandService {
         if (!scoped.isEmpty()) {
             manufacturersByCanonicalName.put(canonical, List.copyOf(scoped));
         }
+    }
+
+    /**
+     * Indexes the Baromètre SAV notes of a brand. A note of an edition or a
+     * family that the referential does not declare is kept and logged: it
+     * never prevents the brand from loading.
+     */
+    private void indexServiceBarometer(String canonical, BrandReferentialEntry entry, BrandReferential loaded) {
+        if (entry.getServiceBarometer().isEmpty()) {
+            return;
+        }
+        for (ServiceBarometerRating rating : entry.getServiceBarometer()) {
+            Optional<ServiceBarometerEdition> edition = loaded.serviceBarometerEdition(rating.getEdition());
+            if (edition.isEmpty()) {
+                LOGGER.warn("Baromètre SAV note of brand {} references unknown edition {}", canonical,
+                        rating.getEdition());
+            } else if (edition.get().family(rating.getFamily()).isEmpty()) {
+                LOGGER.warn("Baromètre SAV note of brand {} references unknown family {} of edition {}", canonical,
+                        rating.getFamily(), rating.getEdition());
+            }
+        }
+        serviceBarometerByCanonicalName.put(canonical, List.copyOf(entry.getServiceBarometer()));
     }
 
     private Company loadManufacturer(String companyId) {

@@ -2,6 +2,10 @@ package org.open4goods.brand.model;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -12,9 +16,15 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * {@code manufacturers} array overrides it for the verticals it lists (see
  * {@link BrandManufacturer}); when absent or empty, every vertical resolves to
  * {@code company-id}.
+ *
+ * <p>The optional {@code serviceBarometer} array lists the notes of this
+ * commercial brand (not of its company) in the Fnac Darty Baromètre SAV, per
+ * edition and product family (see {@link ServiceBarometerRating}).
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class BrandReferentialEntry {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(BrandReferentialEntry.class);
 
     private String canonicalName;
     private String normalizedName;
@@ -30,6 +40,8 @@ public class BrandReferentialEntry {
     private List<String> synonyms = new ArrayList<>();
     private List<BrandSourceEvidence> sources = new ArrayList<>();
     private List<BrandManufacturer> manufacturers = new ArrayList<>();
+    /** Baromètre SAV notes of the brand per edition and family; display only, never part of the ImpactScore. */
+    private List<ServiceBarometerRating> serviceBarometer = new ArrayList<>();
 
     public String getCanonicalName() {
         return canonicalName;
@@ -105,5 +117,32 @@ public class BrandReferentialEntry {
 
     public void setManufacturers(List<BrandManufacturer> manufacturers) {
         this.manufacturers = manufacturers == null ? new ArrayList<>() : manufacturers;
+    }
+
+    /**
+     * @return Baromètre SAV notes of the brand, never {@code null}
+     */
+    public List<ServiceBarometerRating> getServiceBarometer() {
+        return serviceBarometer;
+    }
+
+    /**
+     * @param serviceBarometer notes read from the referential; entries without
+     *        {@code url}, {@code edition} or {@code family} are dropped (see
+     *        {@link ServiceBarometerRating#isUsable()})
+     */
+    public void setServiceBarometer(List<ServiceBarometerRating> serviceBarometer) {
+        List<ServiceBarometerRating> kept = new ArrayList<>();
+        if (serviceBarometer != null) {
+            for (ServiceBarometerRating rating : serviceBarometer) {
+                if (rating == null || !rating.isUsable()) {
+                    LOGGER.warn("Ignoring Baromètre SAV entry of brand {}: missing url, edition or family",
+                            canonicalName);
+                    continue;
+                }
+                kept.add(rating);
+            }
+        }
+        this.serviceBarometer = kept;
     }
 }

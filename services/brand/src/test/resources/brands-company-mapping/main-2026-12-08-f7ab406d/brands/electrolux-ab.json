@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 3,
+  "id": "electrolux-ab",
+  "name": "Electrolux AB",
+  "aliases": [],
+  "parentCompanyId": null,
+  "identifiers": {},
+  "hq": null,
+  "manufacturing": [],
+  "scores": {},
+  "xmetas": [],
+  "commitments": [
+    {
+      "type": "sbti_validated",
+      "value": true,
+      "detail": "1.5°C, net zero",
+      "url": "https://sciencebasedtargets.org/target-dashboard",
+      "retrievedAt": "2026-12-06"
+    },
+    {
+      "type": "cdp_score",
+      "value": true,
+      "detail": "A- (2026)",
+      "url": "https://www.cdp.net/en/data/scores",
+      "retrievedAt": "2026-12-06"
+    },
+    {
+      "type": "csrd_report",
+      "value": true,
+      "detail": "ESRS, 2025",
+      "url": "https://mb.cision.com/Main/1853/4309679/3941763.pdf",
+      "retrievedAt": "2026-12-06"
+    }
+  ],
+  "provenance": {
+    "maintainedBy": "maintenance-marques",
+    "batch": "004",
+    "updatedAt": "2026-12-06"
+  }
+}
