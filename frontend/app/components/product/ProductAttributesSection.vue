@@ -206,6 +206,12 @@
                     :value="attribute.value"
                     :name="attribute.label"
                   />
+                  <span
+                    v-if="attribute.unverified"
+                    class="product-attributes__unverified"
+                  >
+                    {{ $t('product.attributes.main.attributes.unverified') }}
+                  </span>
                 </td>
               </tr>
             </tbody>
@@ -1060,6 +1066,8 @@ interface MainAttributeRow {
   label: string
   value: string
   sourcing?: ProductAttributeSourceDto | null
+  /** Confidence below the matrix threshold, computed by the front-api (GOU-3942). */
+  unverified: boolean
 }
 
 const resolveDisplayValue = (
@@ -1169,6 +1177,7 @@ const mainAttributes = computed<MainAttributeRow[]>(() => {
         label,
         value: displayValue,
         sourcing: attribute?.sourcing ?? null,
+        unverified: attribute?.unverified === true,
       })
       return accumulator
     },
@@ -1818,6 +1827,13 @@ const toggleDetailGroup = (id: string) => {
 .product-attributes__table--main {
   max-height: 420px;
   overflow: auto;
+}
+
+.product-attributes__unverified {
+  margin-left: 0.5rem;
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: rgba(var(--v-theme-text-secondary), 0.95);
 }
 
 .product-attributes__block-header--detailed {

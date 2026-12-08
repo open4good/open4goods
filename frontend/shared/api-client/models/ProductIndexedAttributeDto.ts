@@ -20,6 +20,13 @@ import {
   ProductAttributeSourceDtoToJSON,
   ProductAttributeSourceDtoToJSONTyped,
 } from './ProductAttributeSourceDto'
+import type { ProductValueProvenanceDto } from './ProductValueProvenanceDto'
+import {
+  ProductValueProvenanceDtoFromJSON,
+  ProductValueProvenanceDtoFromJSONTyped,
+  ProductValueProvenanceDtoToJSON,
+  ProductValueProvenanceDtoToJSONTyped,
+} from './ProductValueProvenanceDto'
 
 /**
  *
@@ -43,6 +50,14 @@ export interface ProductIndexedAttributeDto {
    * Sourcing metadata attached to the indexed attribute
    */
   sourcing?: ProductAttributeSourceDto
+  /**
+   * Source, date and confidence of the value; null on a document aggregated before it
+   */
+  provenance?: ProductValueProvenanceDto
+  /**
+   * True when the confidence of the value is LOW, or below the scoreMinConfidence of the attribute in the matrix: the value is shown as not verified. False when the confidence is unknown.
+   */
+  unverified?: boolean
 }
 
 /**
@@ -80,6 +95,11 @@ export function ProductIndexedAttributeDtoFromJSONTyped(
       json['sourcing'] == null
         ? undefined
         : ProductAttributeSourceDtoFromJSON(json['sourcing']),
+    provenance:
+      json['provenance'] == null
+        ? undefined
+        : ProductValueProvenanceDtoFromJSON(json['provenance']),
+    unverified: json['unverified'] == null ? undefined : json['unverified'],
   }
 }
 
@@ -102,5 +122,7 @@ export function ProductIndexedAttributeDtoToJSONTyped(
     value: value['value'],
     numericValue: value['numericValue'],
     sourcing: ProductAttributeSourceDtoToJSON(value['sourcing']),
+    provenance: ProductValueProvenanceDtoToJSON(value['provenance']),
+    unverified: value['unverified'],
   }
 }

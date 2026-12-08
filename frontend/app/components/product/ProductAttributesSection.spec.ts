@@ -4,6 +4,8 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import { defineComponent, h, ref } from 'vue'
 import type { ProductDto } from '~~/shared/api-client'
+import enUS from '~~/i18n/locales/en-US.json'
+import frFR from '~~/i18n/locales/fr-FR.json'
 
 const runtimeConfigMock = vi.hoisted(() => ({
   public: { staticServer: 'https://static.example' },
@@ -450,6 +452,7 @@ const i18n = createI18n({
             attributes: {
               empty: 'Indexed attributes will appear here when available.',
               outOfTen: '{value}\u00a0/10',
+              unverified: 'not verified',
             },
           },
           detailed: {
@@ -635,6 +638,49 @@ describe('ProductAttributesSection', () => {
     expect(mainText).not.toContain('DURABILITY_INDEX')
     expect(mainText).not.toContain('REPAIRABILITY_INDEX')
     expect(mainText).toContain('59.5')
+  })
+
+  it('marks the values the front-api flags as unverified (GOU-3942)', async () => {
+    const product = buildProduct()
+    product.attributes = {
+      ...product.attributes,
+      indexedAttributes: {
+        GPU_MODEL: {
+          name: 'GPU',
+          value: 'GeForce RTX 4060',
+          provenance: { sourceClass: 'MERCHANT', confidence: 'LOW' },
+          unverified: true,
+        },
+        WEIGHT: {
+          name: 'Weight',
+          value: '1.4 kg',
+          provenance: { sourceClass: 'ICECAT', confidence: 'HIGH' },
+          unverified: false,
+        },
+        WIDTH: { name: 'Width', value: '35 cm' },
+      },
+    } as ProductDto['attributes']
+
+    const wrapper = await mountComponent(product)
+
+    const rows = wrapper.findAll('table.v-table-stub tbody tr')
+    const rowOf = (label: string) =>
+      rows.find(row => row.text().includes(label))
+    expect(rowOf('GPU')?.find('.product-attributes__unverified').text()).toBe(
+      'not verified'
+    )
+    expect(
+      rowOf('Weight')?.find('.product-attributes__unverified').exists()
+    ).toBe(false)
+    expect(
+      rowOf('Width')?.find('.product-attributes__unverified').exists()
+    ).toBe(false)
+    expect(frFR.product.attributes.main.attributes.unverified).toBe(
+      'non vérifiée'
+    )
+    expect(enUS.product.attributes.main.attributes.unverified).toBe(
+      'not verified'
+    )
   })
 
   it('formats identity dates in UTC whatever the runtime time zone (SSR/client hydration)', async () => {

@@ -13,6 +13,12 @@ public record ProductIndexedAttributeDto(
         @Schema(description = "Numeric interpretation when available", nullable = true, example = "12.5")
         Double numericValue,
         @Schema(description = "Sourcing metadata attached to the indexed attribute")
-        ProductAttributeSourceDto sourcing
+        ProductAttributeSourceDto sourcing,
+        @Schema(description = "Source, date and confidence of the value; null on a document aggregated before it",
+                nullable = true)
+        ProductValueProvenanceDto provenance,
+        @Schema(description = "True when the confidence of the value is LOW, or below the scoreMinConfidence of the "
+                + "attribute in the matrix: the value is shown as not verified. False when the confidence is unknown.")
+        boolean unverified
 ) {
 }

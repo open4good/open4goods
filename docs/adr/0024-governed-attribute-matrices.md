@@ -167,8 +167,11 @@ Rules:
 - No confidence is invented: a source admitted through `ANY`, a class or an Icecat feature the matrix does not
   list, or a `legacy` matrix (no `confidence`) leaves `confidence` absent. An Icecat value whose feature is unknown
   takes the confidence of its class only when every Icecat source of the attribute declares the same one.
-- Nothing reads it yet: neither the election, nor the scores, nor the ImpactScore. The product page shows it in a
-  later lot.
+- Neither the election, nor the scores, nor the ImpactScore read it. The product page reads it (GOU-3942): the
+  front-api exposes `provenance` (`sourceClass`, `date`, `confidence`) on each `indexedAttributes` entry and
+  computes `unverified`, true when the confidence is `LOW` or below the `scoreMinConfidence` of the attribute; an
+  unknown confidence is never marked. The key specifications table shows the text "non vérifiée" next to such a
+  value.
 
 Mapping: one dynamic template, `attributes.indexed.*.provenance` → `{"type": "object", "enabled": false}`, like
 `source`. Kept in `_source`, never searched, one mapping field per attribute key. Additive: existing documents read
