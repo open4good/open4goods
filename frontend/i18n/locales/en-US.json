@@ -2900,6 +2900,12 @@
         "betterThan": "better than {percent}% of {items}",
         "notRatedBadge": "Not rated",
         "notRatedDetail": "not rated in its category yet",
+        "note": {
+          "label": "ImpactScore",
+          "betterThan": "Ranked better than {percent}% of the {items} rated by Nudger.",
+          "poor": "Among the 10% lowest ranked {items}.",
+          "betterRatedLink": "See better rated {items} at a similar price"
+        },
         "energyPerYear": "{value} kWh/year",
         "vsUsual": "vs usual price {price}",
         "methodLink": "How Nudger reaches this verdict",

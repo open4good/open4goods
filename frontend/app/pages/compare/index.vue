@@ -183,8 +183,15 @@
                 class="compare-grid__product"
                 role="columnheader"
               >
+                <ImpactScoreNote
+                  v-if="designV1Enabled"
+                  size="card"
+                  class="compare-grid__product-impact"
+                  v-bind="resolveImpactScoreNote(product.product)"
+                  :category="noteCategory"
+                />
                 <ImpactScoreNotRated
-                  v-if="isNotRated(product)"
+                  v-else-if="isNotRated(product)"
                   :status="impactStatusOf(product)!"
                   class="compare-grid__product-impact"
                 />
@@ -963,6 +970,8 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import ImpactScoreNotRated from '~/components/shared/ui/ImpactScoreNotRated.vue'
+import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
+import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import {
   haveDifferentCriteriaSets,
   isImpactScoreNotRated,
@@ -1175,6 +1184,11 @@ const hasMixedVerticals = computed(() =>
 )
 
 const productEntries = computed(() => products.value)
+
+// Mixed verticals have no common frame: the v1 note then stays neutral.
+const noteCategory = computed(() =>
+  hasMixedVerticals.value ? '' : normalizedVerticalTitle.value
+)
 
 // V1 products have no V2 status: every helper below then returns nothing.
 const impactStatusOf = (entry: { product: ProductDto }) =>

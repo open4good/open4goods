@@ -162,6 +162,7 @@
             <ProductAlternatives
               :product="product"
               :vertical-id="categoryDetail?.id ?? ''"
+              :vertical-plural-name="normalizedVerticalTitle"
               :popular-attributes="categoryDetail?.popularAttributes ?? []"
               :subtitle-params="alternativesSubtitleParams"
               @alternatives-updated="handleAlternativesUpdated"

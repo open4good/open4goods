@@ -11,7 +11,38 @@
       {{ sentence }}
     </p>
     <ul class="product-hero-verdict__facts" role="list">
-      <li class="product-hero-verdict__fact">
+      <!-- DA v1: the round pastille in header size replaces the note block (note-et-score.md § 2, choice 14). -->
+      <li
+        v-if="designV1Enabled"
+        class="product-hero-verdict__fact product-hero-verdict__fact--note"
+        data-test="product-hero-verdict-note"
+      >
+        <strong class="product-hero-verdict__note-label">
+          {{ t('product.hero.verdict.note.label') }}
+        </strong>
+        <ImpactScoreNote
+          size="header"
+          v-bind="note"
+          :category="verticalPluralName?.trim() ?? ''"
+          :frame-text="noteFrame"
+        />
+        <span v-if="notRated" class="product-hero-verdict__fact-text">
+          {{ impactDetail }}
+        </span>
+        <a
+          v-else-if="note.level === 'poor' && verticalPluralName?.trim()"
+          href="#alternatives"
+          class="product-hero-verdict__note-link"
+          @click.prevent="emit('navigate', 'alternatives')"
+        >
+          {{
+            t('product.hero.verdict.note.betterRatedLink', {
+              items: verticalPluralName.trim(),
+            })
+          }}
+        </a>
+      </li>
+      <li v-else class="product-hero-verdict__fact">
         <ImpactScore
           v-if="impactScore != null && !notRated"
           :score="impactScore"
@@ -67,6 +98,8 @@ import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ProductDto } from '~~/shared/api-client'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
+import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
+import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import ProductEnergyClassArrow from '~/components/product/ProductEnergyClassArrow.vue'
 import { useProductVerdict } from '~/composables/useProductVerdict'
 import {
@@ -95,7 +128,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'navigate', section: 'impact' | 'price'): void
+  (e: 'navigate', section: 'impact' | 'price' | 'alternatives'): void
 }>()
 
 const { t, n } = useI18n()
@@ -107,9 +140,29 @@ const { impactVerdict, priceVerdict } = useProductVerdict(
 
 const impactStatus = computed(() => resolveImpactScoreV2(props.product.scores))
 const notRated = computed(
-  () =>
-    props.impactScore == null || isImpactScoreNotRated(impactStatus.value)
+  () => props.impactScore == null || isImpactScoreNotRated(impactStatus.value)
 )
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+
+/** DA v1 note: position level in every method version (GOU-3883), same score as the page. */
+const note = computed(() => ({
+  ...resolveImpactScoreNote(props.product),
+  score: notRated.value ? null : props.impactScore,
+}))
+
+/** Frame sentence of the header note: a low score is shown as it is, with its rank. */
+const noteFrame = computed(() => {
+  const items = props.verticalPluralName?.trim()
+  if (!items) return ''
+  if (note.value.level === 'poor') {
+    return t('product.hero.verdict.note.poor', { items })
+  }
+  const percent = note.value.betterThanPercent
+  return percent === null
+    ? ''
+    : t('product.hero.verdict.note.betterThan', { percent, items })
+})
+
 /** V2 position level; null when the front-api sends none (GOU-3871). */
 const positionLevel = computed(() =>
   resolvePositionLevel(impactStatus.value?.level)
@@ -329,6 +382,26 @@ const priceDetail = computed(() => {
 
 .product-hero-verdict__chip--unrated {
   font-size: 0.85rem;
+}
+
+/* DA v1 note block: full row, the header pastille is 280 px wide. */
+.product-hero-verdict__fact--note {
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.product-hero-verdict__note-label {
+  font-size: 0.88rem;
+  color: rgb(var(--v-theme-text-primary));
+}
+
+.product-hero-verdict__note-link {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: rgb(var(--v-theme-text-primary));
+  text-decoration: underline;
 }
 
 .product-hero-verdict__link {

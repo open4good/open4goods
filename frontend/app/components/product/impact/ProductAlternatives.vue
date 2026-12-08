@@ -51,6 +51,11 @@
             :popular-attributes="normalizedPopularAttributes"
             size="medium"
             variant="compact-tile"
+            :vertical-plural-names="
+              verticalId && verticalPluralName
+                ? { [verticalId]: verticalPluralName }
+                : undefined
+            "
           />
         </div>
         <div
@@ -103,6 +108,11 @@ const props = defineProps({
     default: null,
   },
   verticalId: {
+    type: String,
+    default: '',
+  },
+  /** Plural name of the vertical ("lave-linge"), frame of the v1 note level. */
+  verticalPluralName: {
     type: String,
     default: '',
   },

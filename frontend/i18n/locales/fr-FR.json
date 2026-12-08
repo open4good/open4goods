@@ -2794,6 +2794,12 @@
         "betterThan": "mieux que {percent} % des {items}",
         "notRatedBadge": "Non noté",
         "notRatedDetail": "pas encore noté dans sa catégorie",
+        "note": {
+          "label": "ImpactScore",
+          "betterThan": "Mieux classé que {percent} % des {items} notés par Nudger.",
+          "poor": "Parmi les 10 % les moins bien classés des {items} notés.",
+          "betterRatedLink": "Voir des {items} mieux notés à prix proche"
+        },
         "energyPerYear": "{value} kWh/an",
         "vsUsual": "vs prix habituel {price}",
         "methodLink": "Comment Nudger arrive à ce verdict",

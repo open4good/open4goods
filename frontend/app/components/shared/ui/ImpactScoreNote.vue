@@ -42,7 +42,7 @@ import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
 // v1 note component (docs/design/note-et-score.md § 2, 3 and 5, choices 13 B and 14): round pastille,
 // number in ink, "/20" in secondary ink, level word. The colour carries only the rank in the category
 // (`positionLevel`); a level is never shown without its category. Server rendered, CSS only, fixed width
-// per size. Not wired into pages yet (GOU-3884).
+// per size. Rendered in place of `ImpactScore` when `designV1Enabled` is on (GOU-3885).
 export type ImpactScoreNoteSize = 'list' | 'card' | 'header'
 
 const props = defineProps({
@@ -67,6 +67,12 @@ const props = defineProps({
   size: {
     type: String as PropType<ImpactScoreNoteSize>,
     default: 'card',
+  },
+  // Header size: frame sentence of the page ("Mieux classé que 97 % des lave-linge notés"), shown only
+  // with a level, in place of the default frame.
+  frameText: {
+    type: String,
+    default: '',
   },
 })
 
@@ -110,7 +116,8 @@ const word = computed(() => {
 
 const frame = computed(() =>
   props.size === 'header' && rankedLevel.value
-    ? t('components.impactScoreNote.frame', { category: category.value })
+    ? props.frameText.trim() ||
+      t('components.impactScoreNote.frame', { category: category.value })
     : ''
 )
 
