@@ -633,7 +633,7 @@ construction plusieurs SKU. À créer :
     d'une autre variante ne relie rien.
   - Processeur inconnu ou contradictoire d'un côté (`ModelFamilyResolver.processorKnown`) : pas
     de lien. Un nom sans processeur n'est pas lu Intel : 25 des 31 ThinkPad AMD d'ENERGY STAR
-    (relevé du 08/12/2026) n'écrivent pas « AMD ». Le fournisseur du lot 4/4 passe dans `models`
+    (relevé du 08/12/2026) n'écrivent pas "AMD". Le fournisseur du lot 4/4 passe dans `models`
     `model_name`, `model_number` et la colonne processeur du registre (Intel, AMD, Qualcomm), pas
     `Additional Model Information`, qui cite d'autres familles.
   - Deux enregistrements aux valeurs différentes pour un même produit : pas de valeur, ligne au
