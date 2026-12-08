@@ -35,6 +35,6 @@ const list = computed(() =>
 
 <style scoped>
 .product-alternative-gtins {
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
 }
 </style>

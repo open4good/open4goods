@@ -272,11 +272,11 @@ const onOfferSelected = (offer: BuyBoxOffer) => {
 
 /* Tone of the price trend, computed by ProductHeroPricing. */
 .product-hero__price-trend--decrease {
-  color: rgb(var(--v-theme-impact-tone-high-text));
+  color: rgb(var(--v-theme-score-high-text));
 }
 
 .product-hero__price-trend--increase {
-  color: rgb(var(--v-theme-impact-tone-mid-text));
+  color: rgb(var(--v-theme-score-mid-text));
 }
 
 .product-buy-box__cta {
@@ -338,7 +338,7 @@ const onOfferSelected = (offer: BuyBoxOffer) => {
   font: inherit;
   font-size: 0.92rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
   text-decoration: underline;
   cursor: pointer;
 }

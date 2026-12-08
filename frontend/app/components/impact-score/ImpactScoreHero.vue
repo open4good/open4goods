@@ -108,13 +108,13 @@ const backgroundAsset = useThemedAsset('backgrounds/impact-score.svg')
 .impact-score-hero__title {
   font-size: clamp(2.1rem, 2vw + 1rem, 2.8rem);
   line-height: 1.15;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
   margin: 0;
 }
 
 .impact-score-hero__subtitle {
   font-size: 1.05rem;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
   margin: 0;
 }
 </style>

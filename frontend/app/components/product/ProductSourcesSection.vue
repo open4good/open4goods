@@ -166,11 +166,11 @@ const displayedSources = computed<DisplayedSource[]>(() =>
 
 .product-sources__name {
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 a.product-sources__name {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
 }
 
 .product-sources__attribution,
@@ -178,7 +178,7 @@ a.product-sources__name {
 .product-sources__record {
   margin: 0;
   font-size: 0.85rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .product-sources__license a {
@@ -192,6 +192,6 @@ a.product-sources__name {
 }
 
 .product-sources__record-link {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
 }
 </style>

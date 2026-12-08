@@ -8,7 +8,7 @@
         </p>
       </header>
 
-      <v-tabs v-model="activeTab" bg-color="transparent" color="primary">
+      <v-tabs v-model="activeTab" bg-color="transparent" color="action-secondary">
         <v-tab value="local">{{
           $t('product.admin.sections.productJson.tab')
         }}</v-tab>
@@ -111,7 +111,7 @@
             </p>
 
             <div class="product-admin__yaml">
-              <v-tabs v-model="yamlTab" bg-color="transparent" color="primary">
+              <v-tabs v-model="yamlTab" bg-color="transparent" color="action-secondary">
                 <v-tab value="product">{{
                   $t('product.admin.sections.datasources.yaml.product')
                 }}</v-tab>
@@ -389,7 +389,7 @@ watch(
   margin: 0;
   font-size: 1.6rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-admin__header {
@@ -401,7 +401,7 @@ watch(
 .product-admin__subtitle {
   margin: 0;
   font-size: 0.95rem;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
 }
 
 .product-admin__block {

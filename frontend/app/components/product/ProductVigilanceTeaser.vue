@@ -98,7 +98,7 @@ const { alerts, hasAlerts } = useProductVigilance(productRef)
 }
 
 .product-vigilance-teaser__icon {
-  color: rgb(var(--v-theme-warning));
+  color: rgb(var(--v-theme-state-warning-text));
 }
 
 .product-vigilance-teaser__info {
@@ -109,7 +109,7 @@ const { alerts, hasAlerts } = useProductVigilance(productRef)
 .product-vigilance-teaser__title {
   font-size: 0.95rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-vigilance-teaser__cta {

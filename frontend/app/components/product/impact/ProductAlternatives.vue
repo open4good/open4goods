@@ -58,7 +58,7 @@
           class="product-alternatives__empty product-alternatives__empty--error"
         >
           <p>{{ errorMessage }}</p>
-          <v-btn color="primary" variant="text" @click="retryFetch">
+          <v-btn color="action-secondary" variant="text" @click="retryFetch">
             {{ t('product.impact.alternatives.retry') }}
           </v-btn>
         </div>
@@ -834,7 +834,7 @@ const retryFetch = () => {
   border-radius: 999px;
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.18);
   background-color: transparent;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
   font-size: 0.95rem;
   font-weight: 600;
   transition:
@@ -853,7 +853,7 @@ const retryFetch = () => {
 .product-alternatives__chip--active {
   background-color: rgba(var(--v-theme-surface-default), 0.5);
   border-color: rgba(var(--v-theme-primary), 0.8);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
 }
 
 .product-alternatives__chip--disabled {
@@ -885,12 +885,12 @@ const retryFetch = () => {
   gap: 0.75rem;
   align-items: flex-start;
   justify-content: center;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
   font-size: 0.95rem;
 }
 
 .product-alternatives__empty--error {
-  color: rgb(var(--v-theme-error));
+  color: rgb(var(--v-theme-state-error-text));
 }
 
 .product-alternatives__empty-card {
@@ -900,7 +900,7 @@ const retryFetch = () => {
   padding: 1.5rem;
   border-radius: 20px;
   background: rgba(var(--v-theme-surface-primary-080), 0.7);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
   font-weight: 600;
   font-size: 1.05rem;
   justify-content: center;
@@ -909,12 +909,12 @@ const retryFetch = () => {
 }
 
 .product-alternatives__empty-icon {
-  color: rgba(var(--v-theme-primary), 0.85);
+  color: rgba(var(--v-theme-action-secondary), 0.85);
 }
 
 .product-alternatives__empty-message {
   margin: 0;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
 }
 
 @media (max-width: 960px) {

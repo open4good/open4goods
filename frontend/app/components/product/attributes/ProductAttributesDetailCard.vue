@@ -3,7 +3,7 @@
     <v-card class="product-attributes__detail-card" variant="flat">
       <header class="product-attributes__detail-header">
         <h4 class="product-attributes__detail-title">{{ group.name }}</h4>
-        <v-chip size="small" variant="tonal" color="primary">
+        <v-chip size="small" variant="tonal" color="action-secondary">
           {{ group.totalCount }}
         </v-chip>
       </header>
@@ -112,7 +112,7 @@ const { group } = toRefs(props)
   font-size: clamp(1rem, 1.4vw, 1.2rem);
   font-weight: 600;
   margin: 0;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-attributes__chip-list {
@@ -146,20 +146,20 @@ const { group } = toRefs(props)
 }
 
 .product-attributes__chip-icon {
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
 }
 
 .product-attributes__chip-icon--positive {
-  color: rgb(var(--v-theme-success));
+  color: rgb(var(--v-theme-state-success-text));
 }
 
 .product-attributes__chip-icon--negative {
-  color: rgb(var(--v-theme-error));
+  color: rgb(var(--v-theme-state-error-text));
 }
 
 .product-attributes__chip-label {
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-attributes__table {
@@ -174,12 +174,12 @@ const { group } = toRefs(props)
 .product-attributes__table th {
   text-align: left;
   font-weight: 600;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
   padding: 0.6rem 0.75rem;
 }
 
 .product-attributes__table td {
   padding: 0.6rem 0.75rem;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 </style>

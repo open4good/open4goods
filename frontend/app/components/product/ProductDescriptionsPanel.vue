@@ -10,7 +10,7 @@
     <v-tabs
       v-model="activeTab"
       density="compact"
-      color="primary"
+      color="action-secondary"
       align-tabs="start"
       class="product-descriptions__tabs"
     >
@@ -44,7 +44,7 @@
           v-if="shouldShowToggle(descriptions[source] ?? '')"
           variant="text"
           size="small"
-          color="primary"
+          color="action-secondary"
           class="mt-2"
           data-test="product-descriptions-toggle"
           @click="toggle(source)"

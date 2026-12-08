@@ -86,7 +86,7 @@
                   })
                 "
                 variant="text"
-                color="primary"
+                color="action-secondary"
                 type="button"
                 :to="item.categoryLink"
                 @click.stop
@@ -201,12 +201,12 @@ const navigateToEcoscore = (link: string) => {
 .impact-score-methodology__title {
   margin: 0;
   font-size: clamp(1.6rem, 1.4vw + 1rem, 2rem);
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-score-methodology__intro {
   margin: 0;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
 }
 
 .impact-score-methodology__capsules {
@@ -219,7 +219,7 @@ const navigateToEcoscore = (link: string) => {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
 }
 
 .impact-score-methodology__card {
@@ -258,7 +258,7 @@ const navigateToEcoscore = (link: string) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgb(var(--v-theme-text-neutral-soft));
+  color: rgb(var(--v-theme-text-tertiary));
 }
 
 .impact-score-methodology__card-body {
@@ -273,14 +273,14 @@ const navigateToEcoscore = (link: string) => {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
 }
 
 .impact-score-methodology__card-title {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-score-methodology__card-cta {
@@ -301,7 +301,7 @@ const navigateToEcoscore = (link: string) => {
 
 .impact-score-methodology__empty {
   margin: 0;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
 }
 
 .impact-score-methodology__carousel :deep(.responsive-carousel__slide) {

@@ -86,7 +86,7 @@
                 v-if="criterion.icon"
                 :icon="criterion.icon"
                 size="22"
-                color="primary"
+                color="action-secondary"
               />
               <span v-else class="impact-score-criteria-panel__icon-fallback">
                 {{ criterion.name.charAt(0).toUpperCase() }}
@@ -235,7 +235,7 @@ watch(
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
 }
 
 .impact-score-criteria-panel__filters-group {
@@ -247,7 +247,7 @@ watch(
 }
 
 .impact-score-criteria-panel__filters-chip--active {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
 }
 
 .impact-score-criteria-panel__grid {
@@ -271,12 +271,12 @@ watch(
   margin: 0;
   font-size: 1.05rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-score-criteria-panel__card-utility {
   margin: 0.85rem 0 0;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
   line-height: 1.5;
 }
 
@@ -288,7 +288,7 @@ watch(
 
 .impact-score-criteria-panel__icon-fallback {
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
 }
 
 .impact-score-criteria-panel__table {
@@ -305,7 +305,7 @@ watch(
 
 .impact-score-criteria-panel__empty {
   margin: 0;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
   font-style: italic;
 }
 </style>

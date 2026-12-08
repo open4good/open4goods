@@ -355,7 +355,7 @@ const shouldShowSortedField = computed(() => Boolean(sortedFieldDisplay.value))
         font-weight: 700
         letter-spacing: 0.05em
         text-transform: uppercase
-        color: rgba(var(--v-theme-text-neutral-secondary), 0.9)
+        color: rgba(var(--v-theme-text-secondary), 0.9)
         text-align: center
         line-height: 1.1
         transform: rotate(-12deg)
@@ -386,7 +386,7 @@ const shouldShowSortedField = computed(() => Boolean(sortedFieldDisplay.value))
     &__title
         font-size: 0.85rem
         font-weight: 700
-        color: rgb(var(--v-theme-text-neutral-strong))
+        color: rgb(var(--v-theme-text-primary))
         margin: 0
         line-height: 1.2
         white-space: nowrap
@@ -411,21 +411,21 @@ const shouldShowSortedField = computed(() => Boolean(sortedFieldDisplay.value))
 
     &__sorted-attribute-label
         font-weight: 600
-        color: rgb(var(--v-theme-text-neutral-secondary))
+        color: rgb(var(--v-theme-text-secondary))
 
     &__sorted-attribute-value
         font-weight: 700
-        color: rgb(var(--v-theme-text-neutral-strong))
+        color: rgb(var(--v-theme-text-primary))
 
     &__attribute
         background: rgba(var(--v-theme-surface-primary-080), 0.5) !important
-        color: rgb(var(--v-theme-text-neutral-secondary)) !important
+        color: rgb(var(--v-theme-text-secondary)) !important
         font-weight: 400
         border: 1px solid rgba(var(--v-theme-border-primary), 0.1)
 
     &__attribute--sorted
         font-weight: 700
-        color: rgb(var(--v-theme-text-neutral-strong)) !important
+        color: rgb(var(--v-theme-text-primary)) !important
         border-color: rgba(var(--v-theme-border-primary-strong), 0.4)
 
     &__pricing-table

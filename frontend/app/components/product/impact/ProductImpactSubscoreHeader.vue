@@ -4,7 +4,7 @@
       <v-icon
         v-if="icon"
         :icon="icon"
-        color="primary"
+        color="action-secondary"
         class="impact-subscore-header__icon"
         size="32"
       />
@@ -109,7 +109,7 @@ const lifecycleColors: Record<string, string> = {
   margin: 0;
   font-size: 1.1rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-subscore-header__chips {
@@ -121,7 +121,7 @@ const lifecycleColors: Record<string, string> = {
 .impact-subscore-header__subtitle {
   margin: 0;
   font-size: 0.95rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
 }
 
 .impact-subscore-header__score {
@@ -129,7 +129,7 @@ const lifecycleColors: Record<string, string> = {
   align-items: flex-end;
   gap: 0.25rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-accent-supporting));
+  color: rgb(var(--v-theme-text-accent));
 }
 
 .impact-subscore-header__score-value {
@@ -139,7 +139,7 @@ const lifecycleColors: Record<string, string> = {
 
 .impact-subscore-header__score-scale {
   font-size: 1rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.75);
+  color: rgba(var(--v-theme-text-secondary), 0.75);
 }
 
 @media (max-width: 600px) {

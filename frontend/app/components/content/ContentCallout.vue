@@ -33,7 +33,7 @@ const titleId = `content-callout-${useId()}`
   border-left: 4px solid rgb(var(--v-theme-accent-primary-highlight))
   border-radius: 8px
   background: rgb(var(--v-theme-surface-primary-050))
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
   &--our-pick
     border-left-color: rgb(var(--v-theme-accent-supporting))
@@ -52,5 +52,5 @@ const titleId = `content-callout-${useId()}`
 .content-callout__footer
   margin: 0.75rem 0 0
   font-size: 0.875rem
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 </style>
