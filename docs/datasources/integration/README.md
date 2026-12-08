@@ -613,15 +613,31 @@ construction plusieurs SKU. À créer :
   Intel, sans clé sinon (`TUF607`) ; le part number `90NB...` ne donne pas la
   famille. HP, Dell, Lenovo : série + numéro + variante + génération (`EliteBook 840 14 inch G11`
   donne `ELITEBOOK 840 G11`, `Latitude 7310 2-in-1` donne `LATITUDE 7310 2IN1`) et plateforme
-  Lenovo (`ThinkBook 16 G7 QOY`) ; une plateforme écrite mais non lue ne donne aucune clé.
+  Lenovo (`ThinkBook 16 G7 QOY`) ; une plateforme écrite mais non lue ne donne aucune clé. Code
+  Dell des gammes 2025 et 2026 : `MC16250`, `PR514260`, `D15261`.
 - `ReferenceMatcher.matchFamily` : un enregistrement rattache **tous** les produits de la
-  population dont la marque et la clé de famille correspondent (résultat `MATCHED_FAMILY`). Règle
-  stricte, `ModelFamilyResolver.compatible` : sur un code, le jeton du registre est un préfixe du
-  code complet du produit, ou l'inverse (`FA608UMI` ne se relie pas à `FA608UP`) ; une clé de
-  plusieurs mots ne se relie qu'à la même clé : une clé sans génération ni variante ne désigne
-  aucun modèle (`THINKPAD T14` ne se relie ni à `THINKPAD T14 GEN 3` ni à `THINKPAD T14S`,
-  `LATITUDE 7310` pas à `LATITUDE 7310 2IN1`). Deux enregistrements aux valeurs différentes pour un
-  même produit : pas de valeur, ligne au rapport.
+  population dont la marque et la clé de famille correspondent (résultat `MATCHED_FAMILY`).
+  - Marque comparée : la marque déclarée de chaque côté, résolue par `BrandService`, puis lue par
+    la règle qui la nomme (`ModelFamilyResolver.resolveDeclared`). Une fiche dont la marque ne
+    nomme aucune règle (marchand comme `FNAC FR`, autre fabricant) n'est pas reliée, même si ses
+    titres citent une série connue.
+  - Règle stricte, `ModelFamilyResolver.compatible` : sur un code, le jeton du registre est un
+    préfixe du code complet du produit, ou l'inverse, suivi d'une lettre (`FA608UMI` ne se relie
+    pas à `FA608UP`, `S410` pas à `S4100VA`). Une clé de plusieurs mots ne se relie qu'à la même
+    clé (`THINKPAD T14` ne se relie ni à `THINKPAD T14 GEN 3` ni à `THINKPAD T14S`,
+    `LATITUDE 7310` pas à `LATITUDE 7310 2IN1`).
+  - Variantes que la clé ne lit pas (`ModelFamilyResolver.variants`) : processeur des ThinkPad
+    et des ZBook dont le numéro est une taille (`AMD`, `Ryzen` ou `G11 A` ; `Snapdragon`,
+    `X Elite`, `X1E` ; `Intel`, `Core i5`, `Core Ultra 7`), taille des séries HP à un chiffre
+    (`EliteBook 8 G1i 14 inch`). Les deux côtés doivent écrire les mêmes : un seul enregistrement
+    d'une autre variante ne relie rien.
+  - Processeur inconnu ou contradictoire d'un côté (`ModelFamilyResolver.processorKnown`) : pas
+    de lien. Un nom sans processeur n'est pas lu Intel : 25 des 31 ThinkPad AMD d'ENERGY STAR
+    (relevé du 08/12/2026) n'écrivent pas "AMD". Le fournisseur du lot 4/4 passe dans `models`
+    `model_name`, `model_number` et la colonne processeur du registre (Intel, AMD, Qualcomm), pas
+    `Additional Model Information`, qui cite d'autres familles.
+  - Deux enregistrements aux valeurs différentes pour un même produit : pas de valeur, ligne au
+    rapport.
 - La portée "famille" est écrite dans `SourceAttribution.scope` (`FAMILY`, livré par GOU-3859).
 - Population : la verticale `laptop` quand elle existe (GOU-3826), même masquée ; sinon les 20
   catégories marchandes du document `qualification-laptop` de GOU-3273 (53 296 fiches avec offre
