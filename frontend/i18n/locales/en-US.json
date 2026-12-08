@@ -993,6 +993,7 @@
     "hero": {
       "breadcrumbAriaLabel": "Category navigation breadcrumb",
       "breadcrumbDivider": "/",
+      "allSubcategories": "All",
       "missingBreadcrumbTitle": "Category",
       "nudge": {
         "cta": "Get tailored picks",

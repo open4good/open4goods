@@ -872,6 +872,7 @@
     "hero": {
       "breadcrumbAriaLabel": "Fil d'Ariane des catégories",
       "breadcrumbDivider": "/",
+      "allSubcategories": "Tous",
       "missingBreadcrumbTitle": "Catégorie",
       "nudge": {
         "cta": "Assistant",

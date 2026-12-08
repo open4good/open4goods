@@ -1,0 +1,229 @@
+<template>
+  <section
+    class="page-banner"
+    :class="`page-banner--${tone}`"
+    :aria-labelledby="headingId"
+    data-testid="page-banner"
+  >
+    <div
+      class="page-banner__inner"
+      :class="{ 'page-banner__inner--aside': hasAside }"
+    >
+      <div class="page-banner__copy">
+        <CategoryNavigationBreadcrumbs
+          v-if="breadcrumbs.length"
+          v-bind="{ items: breadcrumbs, ariaLabel: breadcrumbAriaLabel }"
+          separator="›"
+          class="page-banner__breadcrumbs text-body-medium"
+        />
+        <h1 :id="headingId" class="page-banner__title text-headline-large">
+          {{ title }}
+        </h1>
+        <p v-if="meta" class="page-banner__meta text-body-medium">
+          {{ meta }}
+        </p>
+        <div v-if="$slots.intro" class="page-banner__intro text-body-large">
+          <slot name="intro" />
+        </div>
+        <nav
+          v-if="chips.length"
+          class="page-banner__chips"
+          :aria-label="chipsAriaLabel"
+        >
+          <NuxtLink
+            v-for="chip in chips"
+            :key="chip.to"
+            :to="chip.to"
+            class="page-banner__chip text-body-medium"
+            :class="{ 'page-banner__chip--current': chip.current }"
+            :aria-current="chip.current ? 'page' : undefined"
+          >
+            {{ chip.label }}
+          </NuxtLink>
+        </nav>
+      </div>
+
+      <aside v-if="hasAside" class="page-banner__aside">
+        <slot name="aside" />
+      </aside>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, useSlots } from 'vue'
+
+import CategoryNavigationBreadcrumbs from '~/components/category/navigation/CategoryNavigationBreadcrumbs.vue'
+
+// Common page banner of the DA v1 (docs/design/bandeau-en-tete.md): breadcrumb, h1 on the left, one meta
+// line, an intro of 2 lines at most and one action. `plain` is the white banner with a rule (choice 9 A);
+// `gradient` the category banner on the brand gradient (docs/design/couleurs.md § 4.2), chosen by the page.
+export type PageBannerChip = { label: string; to: string; current?: boolean }
+
+withDefaults(
+  defineProps<{
+    title: string
+    headingId: string
+    tone?: 'plain' | 'gradient'
+    breadcrumbs?: Array<{ title: string; link?: string }>
+    breadcrumbAriaLabel?: string
+    meta?: string | null
+    chips?: PageBannerChip[]
+    chipsAriaLabel?: string
+  }>(),
+  {
+    tone: 'plain',
+    breadcrumbs: () => [],
+    breadcrumbAriaLabel: '',
+    meta: null,
+    chips: () => [],
+    chipsAriaLabel: '',
+  }
+)
+
+const slots = useSlots()
+const hasAside = computed(() => Boolean(slots.aside))
+</script>
+
+<style scoped lang="sass">
+.page-banner
+  display: block
+  padding: var(--space-16)
+  background: rgb(var(--v-theme-surface-card))
+  border-bottom: 1px solid rgb(var(--v-theme-border-subtle))
+  color: rgb(var(--v-theme-text-secondary))
+
+  &__inner
+    display: grid
+    grid-template-columns: minmax(0, 1fr)
+    gap: var(--space-16)
+
+  &__copy
+    min-width: 0
+
+  // The breadcrumb root carries both classes: doubled to outrank its own scoped style.
+  &__breadcrumbs.category-navigation-breadcrumbs
+    justify-content: flex-start
+    margin-bottom: var(--space-8)
+    color: inherit
+
+  &__breadcrumbs
+
+    :deep(.category-navigation-breadcrumbs__link)
+      color: inherit
+      text-decoration: underline
+      text-underline-offset: 2px
+
+    :deep(.category-navigation-breadcrumbs__link--current),
+    :deep(.category-navigation-breadcrumbs__item:last-child .category-navigation-breadcrumbs__label)
+      color: rgb(var(--v-theme-text-primary))
+      text-decoration: none
+
+    :deep(.category-navigation-breadcrumbs__divider)
+      opacity: 1
+
+  &__title
+    margin: 0
+    color: rgb(var(--v-theme-text-primary))
+
+  &__meta
+    margin: var(--space-4) 0 0
+    overflow: hidden
+    white-space: nowrap
+    text-overflow: ellipsis
+
+  &__intro
+    margin-top: var(--space-12)
+    max-width: 72ch
+
+    :deep(p)
+      display: -webkit-box
+      margin: 0
+      overflow: hidden
+      -webkit-line-clamp: 2
+      -webkit-box-orient: vertical
+
+    :deep(strong)
+      color: rgb(var(--v-theme-text-primary))
+
+  &__chips
+    display: flex
+    flex-wrap: nowrap
+    gap: var(--space-8)
+    margin-top: var(--space-12)
+    // Room for the 2 px focus ring offset by 2 px, cut otherwise by the scroll container.
+    padding: var(--space-4)
+    overflow-x: auto
+    scrollbar-width: none
+
+  &__chip
+    flex: none
+    display: inline-flex
+    align-items: center
+    min-height: 32px
+    padding: var(--space-4) var(--space-12)
+    border: 1px solid rgb(var(--v-theme-border-control))
+    border-radius: var(--radius-pill, 999px)
+    background: rgb(var(--v-theme-surface-card))
+    color: rgb(var(--v-theme-text-primary))
+    text-decoration: none
+
+  &__chip--current
+    background: rgb(var(--v-theme-text-primary))
+    border-color: rgb(var(--v-theme-text-primary))
+    color: rgb(var(--v-theme-surface-card))
+
+  &__aside
+    align-self: center
+    padding: var(--space-16)
+    border: 1px solid rgb(var(--v-theme-border-subtle))
+    border-radius: var(--radius-control, 8px)
+    background: rgb(var(--v-theme-surface-card))
+    color: rgb(var(--v-theme-text-secondary))
+
+  :deep(a:focus-visible),
+  :deep(.category-navigation-breadcrumbs__link:focus-visible),
+  &__chip:focus-visible
+    outline: 2px solid rgb(var(--v-theme-focus-ring))
+    outline-offset: 2px
+
+// Category banner on the gradient: two stops, #0088D6 retired. Every text takes `text.on-gradient`; chips and
+// the sub-category card keep an opaque `surface.card` with a 1 px `text.on-gradient` outline (required).
+.page-banner--gradient
+  background: linear-gradient(120deg, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end)))
+  border-bottom: 0
+  color: rgb(var(--v-theme-text-on-gradient))
+
+  .page-banner__title,
+  .page-banner__intro :deep(strong),
+  .page-banner__breadcrumbs :deep(.category-navigation-breadcrumbs__link--current),
+  .page-banner__breadcrumbs :deep(.category-navigation-breadcrumbs__item:last-child .category-navigation-breadcrumbs__label)
+    color: inherit
+
+  .page-banner__breadcrumbs :deep(.category-navigation-breadcrumbs__link--interactive:hover)
+    color: inherit
+
+  .page-banner__chip,
+  .page-banner__aside
+    border-color: rgb(var(--v-theme-text-on-gradient))
+
+  .page-banner__chip--current
+    background: rgb(var(--v-theme-text-on-gradient))
+    color: rgb(var(--v-theme-surface-card))
+
+  :deep(a:focus-visible),
+  :deep(.category-navigation-breadcrumbs__link:focus-visible),
+  .page-banner__chip:focus-visible
+    outline-color: rgb(var(--v-theme-text-on-gradient))
+
+@media (min-width: 960px)
+  .page-banner
+    padding: var(--space-24)
+
+  .page-banner__inner--aside
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px)
+    gap: var(--space-32)
+
+  .page-banner__chips
+    flex-wrap: wrap
+</style>

@@ -32,6 +32,12 @@ const ELEMENTS = [
   { nom: 'Puce active v1 : texte `surface.card` sur `text.on-gradient`', type: 'texte', v: 'v1', fg: (t) => t['surface.card'], bg: (t) => t['text.on-gradient'] },
   { nom: 'Anneau de focus v0 : `focus.ring` contre le dégradé', type: 'composant', v: 'v0', fg: (t) => t['focus.ring'] },
   { nom: 'Anneau de focus v1 : `text.on-gradient` contre le dégradé', type: 'composant', v: 'v1', fg: (t) => t['text.on-gradient'] },
+  // GOU-3886 : carte d'information d'une sous-categorie (`heroBlock`), meme regle que la puce : fond `surface.card`
+  // opaque, contour 1 px `text.on-gradient` ; titre `text.primary`, corps `text.secondary`, icone `text.accent`.
+  { nom: 'Carte de sous-catégorie : contour 1 px `text.on-gradient` contre le dégradé', type: 'composant', v: 'v1', fg: (t) => t['text.on-gradient'] },
+  { nom: 'Carte de sous-catégorie : titre `text.primary` sur `surface.card`', type: 'texte', v: 'v1', fg: (t) => t['text.primary'], bg: (t) => t['surface.card'] },
+  { nom: 'Carte de sous-catégorie : corps `text.secondary` sur `surface.card`', type: 'texte', v: 'v1', fg: (t) => t['text.secondary'], bg: (t) => t['surface.card'] },
+  { nom: 'Carte de sous-catégorie : icône `text.accent` sur `surface.card`', type: 'composant', v: 'v1', fg: (t) => t['text.accent'], bg: (t) => t['surface.card'] },
 ]
 const puceV0 = (t, arret, theme) => (theme === 'clair' ? surFond('#FFFFFF', 0.92, arret) : t['surface.card'])
 
