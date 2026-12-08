@@ -7,6 +7,11 @@ lang: fr
 
 # Plan d'intégration : Open Library (livres, ISBN)
 
+> **Remplacé par [ADR 0024](../../adr/0024-governed-attribute-matrices.md)** pour les attributs : les
+> `preferredSources`, `referentials.icecat` et la liste des attributs d'une verticale
+> (`attributesConfig.configs`) vivent désormais dans la matrice `verticals/src/main/resources/matrices/<id>.yml`
+> (`sources[]`). Les passages qui les placent dans le YAML d'attribut ou de verticale sont historiques.
+
 > Socle commun : [README](README.md). Fiche source :
 > section 4.13 de l'inventaire interne des sources candidates (non publié).
 > Plan jumeau : [09-data-bnf.md](09-data-bnf.md), qui livre la chaîne ISBN commune et les

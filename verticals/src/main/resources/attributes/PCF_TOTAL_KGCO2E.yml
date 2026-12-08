@@ -1,0 +1,27 @@
+# PCF_TOTAL_KGCO2E: Empreinte carbone (fabricant). Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+# Total life cycle footprint published by the manufacturer (product carbon footprint).
+key: "PCF_TOTAL_KGCO2E"
+faIcon: "mdi-molecule-co2"
+name:
+  default: "Carbon footprint (manufacturer)"
+  fr: "Empreinte carbone (fabricant)"
+suffix:
+  default: "kg CO2e"
+  fr: "kg CO2e"
+filteringType: "NUMERIC"
+asScore: false
+synonyms:
+  all:
+    - "PCF_TOTAL_KGCO2E"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+  deleteTokens:
+    - "KGCO2E"
+    - "KG CO2E"
+    - "KG CO2-EQ"
+    - "KG"

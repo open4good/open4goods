@@ -1,0 +1,39 @@
+# RAM_UPGRADEABLE: Mémoire vive extensible. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+# Read from the memory slots (Icecat 7696, GOU-3826): a SO-DIMM or CAMM slot gives OUI, even next to soldered
+# memory; soldered memory only gives NON (OUI and NON are tokens because the mappings apply before tokenMatch).
+# The LPDDR exception of the matrix needs code (GOU-3834).
+key: "RAM_UPGRADEABLE"
+faIcon: "mdi-memory"
+name:
+  default: "Upgradeable memory"
+  fr: "Mémoire vive extensible"
+filteringType: "BOOLEAN"
+asScore: false
+synonyms:
+  all:
+    - "RAM_UPGRADEABLE"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+  tokenMatch:
+    - "SO-DIMM"
+    - "SODIMM"
+    - "CAMM"
+    - "INTEGRE"
+    - "INTÉGRÉ"
+    - "ON-BOARD"
+    - "ONBOARD"
+    - "OUI"
+    - "NON"
+mappings:
+  "SO-DIMM": "OUI"
+  "SODIMM": "OUI"
+  "CAMM": "OUI"
+  "INTEGRE": "NON"
+  "INTÉGRÉ": "NON"
+  "ON-BOARD": "NON"
+  "ONBOARD": "NON"

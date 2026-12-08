@@ -1,0 +1,21 @@
+# CPU_FAMILY: Famille de processeur. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+key: "CPU_FAMILY"
+faIcon: "mdi-chip"
+name:
+  default: "Processor family"
+  fr: "Famille de processeur"
+filteringType: "TEXT"
+asScore: false
+synonyms:
+  all:
+    - "CPU_FAMILY"
+    - "FAMILLE DE PROCESSEUR"
+    - "FAMILLE PROCESSEUR"
+    - "FAMILLE DU PROCESSEUR"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false

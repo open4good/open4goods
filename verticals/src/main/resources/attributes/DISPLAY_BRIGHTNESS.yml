@@ -1,0 +1,29 @@
+# DISPLAY_BRIGHTNESS: Luminosité de l'écran. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+key: "DISPLAY_BRIGHTNESS"
+faIcon: "mdi-brightness-6"
+name:
+  default: "Screen brightness"
+  fr: "Luminosité de l'écran"
+suffix:
+  default: "cd/m²"
+  fr: "cd/m²"
+filteringType: "NUMERIC"
+asScore: false
+synonyms:
+  all:
+    - "DISPLAY_BRIGHTNESS"
+    - "LUMINOSITE DE L'ECRAN"
+    - "LUMINOSITÉ DE L'ÉCRAN"
+    - "LUMINOSITE ECRAN"
+    - "LUMINOSITÉ ÉCRAN"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+  deleteTokens:
+    - "CD/M²"
+    - "CD/M2"
+    - "NITS"

@@ -3,11 +3,15 @@ package org.open4goods.verticals;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.VerticalConfig.NumericBoundsConfig;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
 import org.open4goods.model.vertical.matrix.AttributeUse;
 import org.open4goods.model.vertical.matrix.MatrixAttribute;
+import org.open4goods.model.vertical.matrix.MatrixRange;
 import org.open4goods.model.vertical.matrix.MatrixSource;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.MatrixValueType;
@@ -42,7 +46,8 @@ public final class AttributeMatrixRules {
 
 	/**
 	 * Rules of every matrix: header, catalogue keys, readable sources, {@code ANY} last and in a {@code legacy}
-	 * matrix only, Icecat features on {@code ICECAT} sources only.
+	 * matrix only, Icecat features on {@code ICECAT} sources only, no {@code range} nor {@code allowedValues} in a
+	 * {@code legacy} matrix.
 	 */
 	static List<String> structureViolations(AttributeMatrix matrix, String expectedId, Set<String> catalogKeys) {
 		List<String> violations = new ArrayList<>();
@@ -72,7 +77,52 @@ public final class AttributeMatrixRules {
 					&& attribute.getRange().min() > attribute.getRange().max()) {
 				violations.add(key + ": range min is above max");
 			}
+			if (matrix.getStatus() == MatrixStatus.LEGACY && attribute.getRange() != null) {
+				violations.add(key + ": range in the legacy matrix of " + matrix.getVertical()
+						+ ", admitted in a governed matrix only");
+			}
+			if (matrix.getStatus() == MatrixStatus.LEGACY && !attribute.getAllowedValues().isEmpty()) {
+				violations.add(key + ": allowedValues in the legacy matrix of " + matrix.getVertical()
+						+ ", admitted in a governed matrix only");
+			}
 			violations.addAll(sourceViolations(key, attribute.getSources(), matrix.getStatus()));
+		}
+		return violations;
+	}
+
+	/**
+	 * Rules between a matrix and the YAML of its vertical, both loaded:
+	 * <ul>
+	 * <li>the {@code range} of an attribute and {@code parsers.bounds} of the vertical, when both are set, are
+	 * equal: {@code range} is the plausible range, a different bound would filter the values twice, with two
+	 * ranges;</li>
+	 * <li>{@code icecatCategoryId} of the matrix is one of the {@code referentials.icecat[].categoryId} of the
+	 * vertical, when both are set. A missing or negative id ({@code -1}) means no Icecat category.</li>
+	 * </ul>
+	 *
+	 * @param matrix   the matrix of the vertical
+	 * @param vertical the vertical, its YAML merged with the default config
+	 * @return the violations, empty when they agree
+	 */
+	public static List<String> verticalViolations(AttributeMatrix matrix, VerticalConfig vertical) {
+		List<String> violations = new ArrayList<>();
+		for (MatrixAttribute attribute : matrix.getAttributes()) {
+			MatrixRange range = attribute.getRange();
+			NumericBoundsConfig bounds = vertical.getParsers() == null ? null
+					: vertical.getParsers().boundsFor(attribute.getKey());
+			if (range != null && bounds != null
+					&& (!Objects.equals(range.min(), bounds.getMin()) || !Objects.equals(range.max(), bounds.getMax()))) {
+				violations.add(attribute.getKey() + ": range [" + range.min() + ", " + range.max()
+						+ "] of the matrix differs from parsers.bounds [" + bounds.getMin() + ", " + bounds.getMax()
+						+ "] of the vertical " + vertical.getId() + " (the range prevails: remove or align the bounds)");
+			}
+		}
+		Integer categoryId = matrix.getIcecatCategoryId();
+		List<Integer> referentialIds = vertical.getReferentials().getIcecat().stream()
+				.map(referential -> referential.getCategoryId()).filter(id -> id != null && id >= 0).toList();
+		if (categoryId != null && categoryId >= 0 && !referentialIds.isEmpty() && !referentialIds.contains(categoryId)) {
+			violations.add("icecatCategoryId " + categoryId + " of the matrix differs from referentials.icecat "
+					+ referentialIds + " of the vertical " + vertical.getId());
 		}
 		return violations;
 	}

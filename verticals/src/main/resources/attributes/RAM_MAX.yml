@@ -1,0 +1,29 @@
+# RAM_MAX: Mémoire vive maximale. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+key: "RAM_MAX"
+faIcon: "mdi-memory"
+name:
+  default: "Maximum memory"
+  fr: "Mémoire vive maximale"
+suffix:
+  default: "GB"
+  fr: "Go"
+filteringType: "NUMERIC"
+asScore: false
+synonyms:
+  all:
+    - "RAM_MAX"
+    - "MEMOIRE INTERNE MAXIMUM"
+    - "MÉMOIRE INTERNE MAXIMUM"
+    - "MEMOIRE VIVE MAXIMALE"
+    - "MÉMOIRE VIVE MAXIMALE"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: true
+  deleteTokens:
+    - "GO"
+    - "GB"
+    - "G"

@@ -1,0 +1,36 @@
+# RAM_TYPE: Type de mémoire vive. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+# Closed list; the longest generation wins (LPDDR5X-SDRAM gives LPDDR5X, not DDR5).
+key: "RAM_TYPE"
+faIcon: "mdi-memory"
+name:
+  default: "Memory type"
+  fr: "Type de mémoire vive"
+filteringType: "TEXT"
+asScore: false
+synonyms:
+  all:
+    - "RAM_TYPE"
+    - "TYPE DE MEMOIRE"
+    - "TYPE DE MÉMOIRE"
+    - "TYPE DE MEMOIRE INTERNE"
+    - "TYPE DE MÉMOIRE INTERNE"
+    - "TYPE DE RAM"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+  tokenMatch:
+    - "LPDDR5X"
+    - "LPDDR5"
+    - "LPDDR4X"
+    - "DDR5"
+    - "DDR4"
+    - "UNIFIED"
+    - "UNIFIEE"
+    - "UNIFIÉE"
+mappings:
+  "UNIFIEE": "UNIFIED"
+  "UNIFIÉE": "UNIFIED"

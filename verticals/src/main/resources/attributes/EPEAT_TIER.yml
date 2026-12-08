@@ -1,0 +1,31 @@
+# EPEAT_TIER: Niveau EPEAT. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+# Read in the Icecat sustainability certificates (42513, a list such as "ENERGY STAR, EPEAT Gold"). The mapped
+# values are tokens too: the mappings apply before tokenMatch.
+key: "EPEAT_TIER"
+faIcon: "mdi-leaf"
+name:
+  default: "EPEAT tier"
+  fr: "Niveau EPEAT"
+filteringType: "TEXT"
+asScore: false
+synonyms:
+  all:
+    - "EPEAT_TIER"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+  tokenMatch:
+    - "EPEAT GOLD"
+    - "EPEAT SILVER"
+    - "EPEAT BRONZE"
+    - "GOLD"
+    - "SILVER"
+    - "BRONZE"
+mappings:
+  "EPEAT GOLD": "GOLD"
+  "EPEAT SILVER": "SILVER"
+  "EPEAT BRONZE": "BRONZE"
