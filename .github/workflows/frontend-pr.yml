@@ -56,6 +56,11 @@ jobs:
         working-directory: frontend
       - run: pnpm lint
         working-directory: frontend
+      # Hard-coded design values (GOU-3880): counts per family, label and directory in the step summary.
+      # Warnings never fail this step; a crash of stylelint or ESLint does (docs/design/outils/lint/README.md).
+      - name: Design lint counter (warnings only, step summary)
+        run: pnpm lint:design
+        working-directory: frontend
       # Types of app, server, shared and nuxt.config: 0 error since GOU-3178.
       - run: pnpm typecheck
         working-directory: frontend

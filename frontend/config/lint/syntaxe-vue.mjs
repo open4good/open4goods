@@ -4,7 +4,7 @@
 // On remplace la syntaxe par défaut de lang="sass" (postcss-sass, qui plante) par
 // syntaxe-sass.mjs ; lang="scss" passe par postcss-scss.
 //
-// Dépendances (à installer avec stylelint) : postcss-html, postcss-scss.
+// Dépendances : postcss-html, postcss-scss (devDependencies du frontend).
 
 import { createRequire } from 'node:module'
 import syntaxeSass from './syntaxe-sass.mjs'

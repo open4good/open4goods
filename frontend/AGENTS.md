@@ -178,6 +178,15 @@ paragraph, ancestors included).
 - Thresholds live in `config/content-readability.json` (provisional, final values come from the Growth writing skill, GOU-3060).
 - Report mode only: the `content-readability` job of `frontend-pr.yml` writes the table in the step summary and the JSON as an artifact, and always exits 0. `--strict` (exit 1 over a threshold) is available but not enabled in CI.
 
+## Design lint (hard-coded values, warnings)
+
+- Rule of `docs/design/lint.md` (GOU-3880): colours, font sizes and spacings written by hand instead of theme tokens.
+  Config: `stylelint.config.mjs` and `config/lint/` (syntaxes, ESLint block merged in `eslint.config.mjs`).
+- `pnpm lint` shows the `[design/...]` ESLint warnings; `pnpm lint:style` lists the stylelint ones; `pnpm lint:design`
+  prints the counter per family, label and directory (step summary of the `build` job of `frontend-pr.yml`).
+- Warnings only: they never fail lint or CI. Do not add new ones; prefer `var(--...)` or theme colours.
+- Never run stylelint with `--fix`, even if it says "fixable": it would rewrite indented Sass as SCSS.
+
 ## Documentation Expectations
 
 - Keep comments in English; translate legacy ones as you touch the file.
