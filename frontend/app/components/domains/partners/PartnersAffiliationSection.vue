@@ -4,10 +4,13 @@
       <header class="partners-affiliation__header d-flex flex-column gap-4">
         <div class="partners-affiliation__titles">
           <div class="d-flex flex-column gap-2">
-            <h2 :id="headingId" class="text-h4 text-wrap font-weight-bold">
+            <h2
+              :id="headingId"
+              class="text-headline-small text-wrap font-weight-bold"
+            >
               {{ title }}
             </h2>
-            <p class="text-body-1 text-neutral-secondary mb-0">
+            <p class="text-body-large text-neutral-secondary mb-0">
               {{ subtitle }}
             </p>
           </div>
@@ -84,7 +87,7 @@
                       </div>
                       <div class="partners-affiliation__card-content">
                         <h3
-                          class="text-subtitle-1 font-weight-semibold mb-1 text-center"
+                          class="text-title-large font-weight-semibold mb-1 text-center"
                         >
                           {{ partner.name }}
                         </h3>

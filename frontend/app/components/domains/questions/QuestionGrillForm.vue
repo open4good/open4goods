@@ -5,10 +5,10 @@
     elevation="4"
     data-test="question-grill"
   >
-    <h2 ref="titleRef" tabindex="-1" class="text-h5 mb-1">
+    <h2 ref="titleRef" tabindex="-1" class="text-title-large mb-1">
       {{ t('questions.tracking.grill.title') }}
     </h2>
-    <p class="text-body-2 text-medium-emphasis mb-4">
+    <p class="text-body-medium text-medium-emphasis mb-4">
       {{ t('questions.tracking.grill.subtitle') }}
     </p>
 
@@ -18,7 +18,7 @@
         :key="item.id"
         class="question-grill__item mb-5"
       >
-        <legend class="text-subtitle-1 font-weight-semibold mb-2">
+        <legend class="text-title-large font-weight-semibold mb-2">
           {{ item.text }}
         </legend>
         <v-radio-group

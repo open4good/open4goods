@@ -82,7 +82,7 @@
           </v-tooltip>
           <span
             v-if="isDesktop"
-            class="category-page__fast-filters-label text-button font-weight-bold text-medium-emphasis cursor-pointer text-no-wrap"
+            class="category-page__fast-filters-label text-label-large font-weight-bold text-medium-emphasis cursor-pointer text-no-wrap"
             role="button"
             tabindex="0"
             @click="onToggleFiltersVisibility"
@@ -375,7 +375,7 @@
           <template v-else-if="!productError">
             <p
               v-if="showNotRatedAfterRatedNotice"
-              class="category-page__not-rated-notice text-body-2 text-medium-emphasis mb-3"
+              class="category-page__not-rated-notice text-body-medium text-medium-emphasis mb-3"
               role="note"
             >
               {{ t('components.impactScore.v2.notRatedAfterRated') }}
@@ -402,11 +402,11 @@
                   class="category-page__empty-icon"
                 />
               </div>
-              <h3 class="text-h5 font-weight-bold mt-6 mb-2">
+              <h3 class="text-title-large font-weight-bold mt-6 mb-2">
                 {{ $t('category.products.noResults') }}
               </h3>
               <p
-                class="text-body-1 text-medium-emphasis mb-6 max-width-400 mx-auto"
+                class="text-body-large text-medium-emphasis mb-6 max-width-400 mx-auto"
               >
                 {{ $t('category.products.noResultsHelper') }}
               </p>

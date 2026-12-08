@@ -9,7 +9,7 @@
     data-test="brand-commitments"
   >
     <v-card-item>
-      <h2 id="brand-commitments-title" class="text-h6">
+      <h2 id="brand-commitments-title" class="text-title-large">
         {{ t('brands.commitments.title') }}
       </h2>
       <p class="brand-commitments__notice" data-test="brand-commitments-notice">
@@ -24,7 +24,7 @@
         class="brand-commitments__company"
         data-test="brand-commitment-company"
       >
-        <h3 class="text-subtitle-1 font-weight-semibold">
+        <h3 class="text-title-large font-weight-semibold">
           {{ company.name ?? t('brands.page.unknownCompany') }}
         </h3>
         <ul class="brand-commitments__list">

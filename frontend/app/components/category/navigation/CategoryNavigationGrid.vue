@@ -3,10 +3,10 @@
     <v-container class="py-12 px-4" max-width="xl">
       <div class="category-navigation-grid__header">
         <div>
-          <h2 class="text-h4 text-md-h3 font-weight-bold mb-2">
+          <h2 class="text-headline-large font-weight-bold mb-2">
             {{ t('categories.navigation.grid.title') }}
           </h2>
-          <p class="text-body-2 text-neutral-secondary mb-0">
+          <p class="text-body-medium text-neutral-secondary mb-0">
             {{ t('categories.navigation.grid.subtitle') }}
           </p>
         </div>
@@ -14,10 +14,10 @@
 
       <div v-if="!categories.length" class="category-navigation-grid__empty">
         <v-icon icon="mdi-folder-search-outline" size="48" class="mb-4" />
-        <p class="text-h6 text-center mb-2">
+        <p class="text-title-large text-center mb-2">
           {{ t('categories.navigation.grid.emptyTitle') }}
         </p>
-        <p class="text-body-2 text-neutral-secondary text-center mb-5">
+        <p class="text-body-medium text-neutral-secondary text-center mb-5">
           {{ t('categories.navigation.grid.emptySubtitle') }}
         </p>
         <v-btn
@@ -84,13 +84,13 @@
                     </v-chip>
                   </div>
 
-                  <h3 class="text-h5 font-weight-semibold mb-2">
+                  <h3 class="text-title-large font-weight-semibold mb-2">
                     {{ category.title }}
                   </h3>
 
                   <p
                     v-if="category.vertical?.verticalHomeDescription"
-                    class="text-body-2 mb-4 text-neutral-secondary category-navigation-grid__description"
+                    class="text-body-medium mb-4 text-neutral-secondary category-navigation-grid__description"
                   >
                     {{ category.vertical.verticalHomeDescription }}
                   </p>

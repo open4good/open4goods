@@ -1,5 +1,5 @@
 <template>
-  <div class="text-h5 font-weight-bold lh-1 text-high-emphasis">
+  <div class="text-title-large font-weight-bold lh-1 text-high-emphasis">
     <span class="d-inline-block" :class="variantClass">🤘</span>
   </div>
   <div

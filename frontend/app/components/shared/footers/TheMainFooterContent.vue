@@ -163,11 +163,11 @@ const isRecording = computed(() =>
     <v-row class="g-8 footer-upper justify-center">
       <v-col cols="12" md="3">
         <div class="footer-panel d-flex flex-column ga-4">
-          <div class="footer-section-title text-subtitle-1 font-weight-semibold">
+          <div class="footer-section-title text-title-large font-weight-semibold">
             {{ t('siteIdentity.footer.feedback.title') }}
           </div>
 
-          <div class="footer-action-title text-subtitle-1">
+          <div class="footer-action-title text-title-large">
             <span>{{ t('siteIdentity.footer.feedback.cta') }}</span>
           </div>
 
@@ -195,7 +195,7 @@ const isRecording = computed(() =>
                     size="18"
                     class="me-2"
                   />
-                  <span class="text-body-2">{{ link.label }}</span>
+                  <span class="text-body-medium">{{ link.label }}</span>
                 </NuxtLink>
               </li>
             </ul>
@@ -205,7 +205,7 @@ const isRecording = computed(() =>
 
       <v-col cols="12" md="4">
         <div class="footer-panel d-flex flex-column ga-4">
-          <div class="footer-action-title text-subtitle-1">
+          <div class="footer-action-title text-title-large">
             <span>{{ t('siteIdentity.footer.highlightLinks.title') }}</span>
           </div>
           <nav
@@ -230,13 +230,13 @@ const isRecording = computed(() =>
                     size="18"
                     class="me-2"
                   />
-                  <span class="text-body-2">{{ link.label }}</span>
+                  <span class="text-body-medium">{{ link.label }}</span>
                 </NuxtLink>
               </li>
             </ul>
           </nav>
 
-          <div class="footer-action-title text-subtitle-1">
+          <div class="footer-action-title text-title-large">
             <span>{{ t('siteIdentity.footer.comparator.title') }}</span>
           </div>
           <nav
@@ -261,7 +261,7 @@ const isRecording = computed(() =>
                     size="18"
                     class="me-2"
                   />
-                  <span class="text-body-2">{{ link.label }}</span>
+                  <span class="text-body-medium">{{ link.label }}</span>
                 </NuxtLink>
               </li>
             </ul>
@@ -271,7 +271,7 @@ const isRecording = computed(() =>
 
       <v-col cols="12" md="4">
         <div class="footer-panel d-flex flex-column ga-4">
-          <p class="footer-mission text-body-1 mb-0">
+          <p class="footer-mission text-body-large mb-0">
             {{ t('siteIdentity.footer.mission') }}
           </p>
 
@@ -288,7 +288,7 @@ const isRecording = computed(() =>
             {{ t('siteIdentity.footer.blogLink') }}
           </v-btn>
 
-          <div class="footer-section-title text-subtitle-1 font-weight-semibold">
+          <div class="footer-section-title text-title-large font-weight-semibold">
             {{ t('siteIdentity.footer.community.title') }}
           </div>
           <nav
@@ -313,7 +313,7 @@ const isRecording = computed(() =>
                     size="18"
                     class="me-2"
                   />
-                  <span class="text-body-2">{{ link.label }}</span>
+                  <span class="text-body-medium">{{ link.label }}</span>
                 </NuxtLink>
               </li>
             </ul>
@@ -327,7 +327,7 @@ const isRecording = computed(() =>
       class="footer-verticals mt-8"
       :aria-label="t('siteIdentity.footer.verticals.title')"
     >
-      <div class="footer-action-title text-subtitle-1 mb-2">
+      <div class="footer-action-title text-title-large mb-2">
         {{ t('siteIdentity.footer.verticals.title') }}
       </div>
       <v-row dense>
@@ -340,7 +340,7 @@ const isRecording = computed(() =>
         >
           <NuxtLink
             :to="vertical.href"
-            class="footer-vertical-link text-body-2 font-weight-bold text-decoration-none"
+            class="footer-vertical-link text-body-medium font-weight-bold text-decoration-none"
           >
             {{ vertical.title }}
           </NuxtLink>
@@ -354,7 +354,7 @@ const isRecording = computed(() =>
                 :to="subCategory.href"
                 class="py-1 px-2 d-flex align-center text-decoration-none"
               >
-                <span class="text-body-2">{{ subCategory.title }}</span>
+                <span class="text-body-medium">{{ subCategory.title }}</span>
               </NuxtLink>
             </li>
           </ul>
@@ -376,7 +376,7 @@ const isRecording = computed(() =>
           />
         </NuxtLink>
 
-        <p class="footer-meta mb-0 text-body-2">
+        <p class="footer-meta mb-0 text-body-medium">
           {{ t('siteIdentity.footer.copyright', { year: currentYear }) }}
         </p>
         <LatestReleaseBadge

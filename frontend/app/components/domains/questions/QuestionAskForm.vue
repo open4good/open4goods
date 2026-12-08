@@ -6,7 +6,7 @@
     aria-labelledby="question-form-title"
   >
     <v-card-text class="pa-4 pa-sm-6">
-      <h2 id="question-form-title" class="text-h5 mb-2">
+      <h2 id="question-form-title" class="text-title-large mb-2">
         {{ t('questions.form.title') }}
       </h2>
 
@@ -66,7 +66,7 @@
 
         <v-expand-transition>
           <div v-if="suggestions.length" data-test="question-suggestions">
-            <p class="text-subtitle-2 mb-1">
+            <p class="text-label-large mb-1">
               {{ t('questions.form.suggestions.title') }}
             </p>
             <v-list

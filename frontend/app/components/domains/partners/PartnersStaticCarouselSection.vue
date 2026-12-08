@@ -5,10 +5,13 @@
   >
     <v-container class="partners-static__container" max-width="xl">
       <header class="partners-static__header">
-        <h2 :id="headingId" class="text-h4 text-wrap font-weight-bold mb-3">
+        <h2
+          :id="headingId"
+          class="text-headline-small text-wrap font-weight-bold mb-3"
+        >
           {{ title }}
         </h2>
-        <p class="text-body-1 text-neutral-secondary mb-0">
+        <p class="text-body-large text-neutral-secondary mb-0">
           {{ subtitle }}
         </p>
       </header>
@@ -55,7 +58,7 @@
                     </div>
                   </div>
                   <div class="partners-static__card-body">
-                    <h3 class="text-h6 font-weight-semibold mb-3">
+                    <h3 class="text-title-large font-weight-semibold mb-3">
                       {{ partner.name }}
                     </h3>
                     <TextContent
@@ -65,7 +68,7 @@
                       :allow-generated-placeholder="false"
                       :fallback-text="fallbackDescription"
                     />
-                    <p v-else class="text-body-2 text-neutral-secondary">
+                    <p v-else class="text-body-medium text-neutral-secondary">
                       {{ fallbackDescription }}
                     </p>
                   </div>

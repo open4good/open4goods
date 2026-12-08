@@ -4,13 +4,16 @@
       <v-sheet elevation="6" class="partners-cta__sheet" rounded="xl">
         <v-row class="align-center" no-gutters>
           <v-col cols="12" md="8" class="partners-cta__content">
-            <p class="text-overline text-uppercase mb-2 text-neutral-soft">
+            <p class="text-body-small text-uppercase mb-2 text-neutral-soft">
               {{ eyebrow }}
             </p>
-            <h2 :id="headingId" class="text-h4 font-weight-bold mb-3">
+            <h2
+              :id="headingId"
+              class="text-headline-small font-weight-bold mb-3"
+            >
               {{ title }}
             </h2>
-            <p class="text-body-1 text-neutral-secondary mb-0">
+            <p class="text-body-large text-neutral-secondary mb-0">
               {{ description }}
             </p>
           </v-col>

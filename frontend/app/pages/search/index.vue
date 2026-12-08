@@ -11,7 +11,7 @@
     >
       <template #description>
         <div
-          class="text-body-1"
+          class="text-body-large"
           style="font-size: 1.05rem; line-height: 1.6; opacity: 0.9"
         >
           <i18n-t keypath="search.hero.subtitle" tag="span">
@@ -55,7 +55,7 @@
         </SearchSuggestField>
       </form>
 
-      <p class="search-hero__hint mt-2 text-body-2">
+      <p class="search-hero__hint mt-2 text-body-medium">
         {{ t('search.form.hint') }}
       </p>
 
@@ -87,7 +87,7 @@
         class="search-page__filters-drawer"
       >
         <div class="pa-4 d-flex align-center justify-space-between">
-          <h3 class="text-h6 font-weight-bold mb-0">
+          <h3 class="text-title-large font-weight-bold mb-0">
             {{ t('category.filters.title') }}
           </h3>
           <v-btn
@@ -147,7 +147,7 @@
             {{ t('search.states.error.description') }}
           </p>
           <!-- Debug info in development -->
-          <div v-if="isDev" class="mt-4 text-caption" style="opacity: 0.7">
+          <div v-if="isDev" class="mt-4 text-body-small" style="opacity: 0.7">
             <p v-if="error">Global search error: {{ error }}</p>
             <p v-if="productsError">Products error: {{ productsError }}</p>
             <p v-if="baselineError">Baseline error: {{ baselineError }}</p>
@@ -168,10 +168,10 @@
             size="80"
             class="search-page__no-results-icon mb-6"
           />
-          <h2 class="text-h4 font-weight-bold mb-4">
+          <h2 class="text-headline-small font-weight-bold mb-4">
             {{ t('search.states.empty.title', { query: normalizedQuery }) }}
           </h2>
-          <p class="text-body-1 mb-6">
+          <p class="text-body-large mb-6">
             {{ t('search.states.empty.description') }}
           </p>
           <v-btn
@@ -206,7 +206,7 @@
                     class="search-page__column-heading-icon"
                     aria-hidden="true"
                   />
-                  <h2 class="text-h5 font-weight-bold mb-0">
+                  <h2 class="text-title-large font-weight-bold mb-0">
                     {{
                       t('search.columns.verticals.title', {
                         count: evaluatedProductsCount,
@@ -298,7 +298,7 @@
                       class="search-page__column-heading-icon"
                       aria-hidden="true"
                     />
-                    <h2 class="text-h5 font-weight-bold mb-0">
+                    <h2 class="text-title-large font-weight-bold mb-0">
                       {{
                         t('search.columns.products.title', {
                           count: rightColumnResultsCount,

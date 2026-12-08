@@ -45,18 +45,32 @@ const listSourceFiles = (dir: string): string[] =>
       : []
   })
 
-const compileClasses = (source: string): Set<string> => {
-  const { css } = compileString(source, {
+const compileCss = (source: string): string =>
+  compileString(source, {
     loadPaths: [FRONTEND_DIR, join(FRONTEND_DIR, 'node_modules')],
     silenceDeprecations: ['import'],
-  })
-  return new Set(
-    Array.from(css.matchAll(/\.([a-z][\w-]*)/g), match => match[1]!)
-  )
-}
+  }).css
+
+const classesOf = (css: string): Set<string> =>
+  new Set(Array.from(css.matchAll(/\.([a-z][\w-]*)/g), match => match[1]!))
+
+const compileClasses = (source: string): Set<string> =>
+  classesOf(compileCss(source))
 
 const COLORS = `@use 'vuetify/lib/styles/generic/colors';`
 const UTILITIES = `@use 'vuetify/lib/styles/utilities';${COLORS}`
+
+// The seven-level type scale plus label-large (docs/design/typographie.md, choice 7 A).
+const TYPE_SCALE = [
+  'text-body-large',
+  'text-body-medium',
+  'text-body-small',
+  'text-display-medium',
+  'text-headline-large',
+  'text-headline-small',
+  'text-label-large',
+  'text-title-large',
+]
 
 // Classes Vuetify builds from props: `rounded="lg"` -> `rounded-lg`, `border="thin"` -> `border-thin`...
 const PROP_CLASS =
@@ -95,5 +109,18 @@ describe('Vuetify utility classes (GOU-2934)', () => {
       .sort()
 
     expect(missing).toEqual([])
+  })
+
+  it('generates only the type scale, without breakpoints or font family (GOU-3882)', () => {
+    const css = compileCss(
+      `@use 'app/assets/sass/vuetify-settings';@use 'vuetify/lib/styles/utilities';`
+    )
+    // The rules of the typography layer, without the layer name itself.
+    const typography =
+      css.match(/@layer vuetify-utilities\.typography \{([\s\S]*?)\n\}/)?.[1] ??
+      ''
+
+    expect([...classesOf(typography)].sort()).toEqual(TYPE_SCALE)
+    expect(typography).not.toContain('font-family')
   })
 })

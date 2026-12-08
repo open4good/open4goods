@@ -518,7 +518,7 @@ await useAsyncData('blog-ssr-init', async () => {
           color="primary"
           aria-hidden="true"
         />
-        <span class="text-subtitle-1">{{ t('blog.list.tagsTitle') }}</span>
+        <span class="text-title-large">{{ t('blog.list.tagsTitle') }}</span>
       </div>
 
       <v-chip-group
@@ -575,7 +575,7 @@ await useAsyncData('blog-ssr-init', async () => {
           color="primary"
           aria-hidden="true"
         />
-        <span class="ms-2 text-body-2 text-primary">{{
+        <span class="ms-2 text-body-medium text-primary">{{
           t('blog.list.tagsLoading')
         }}</span>
       </div>
@@ -590,7 +590,7 @@ await useAsyncData('blog-ssr-init', async () => {
       aria-live="polite"
     >
       <v-progress-circular indeterminate aria-hidden="true" />
-      <p class="text-body-1 text-medium-emphasis">
+      <p class="text-body-large text-medium-emphasis">
         {{ t('blog.list.loading') }}
       </p>
     </v-sheet>
@@ -657,7 +657,7 @@ await useAsyncData('blog-ssr-init', async () => {
 
             <v-card-title
               :id="buildArticleTitleId(index)"
-              class="text-h6 font-weight-semibold text-high-emphasis px-4 pt-4 pb-2"
+              class="text-title-large font-weight-semibold text-high-emphasis px-4 pt-4 pb-2"
             >
               <span class="text-high-emphasis" data-test="article-title-link">
                 {{ article.title }}
@@ -668,7 +668,7 @@ await useAsyncData('blog-ssr-init', async () => {
               :id="buildArticleSummaryId(index)"
               class="px-4 pb-4 flex-grow-1"
             >
-              <p class="text-body-2 text-medium-emphasis mb-0">
+              <p class="text-body-medium text-medium-emphasis mb-0">
                 {{ article.summary }}
               </p>
             </v-card-text>
@@ -680,7 +680,7 @@ await useAsyncData('blog-ssr-init', async () => {
               >
                 <div
                   v-if="article.author"
-                  class="d-flex align-center text-body-2"
+                  class="d-flex align-center text-body-medium"
                 >
                   <v-icon
                     size="small"
@@ -695,7 +695,7 @@ await useAsyncData('blog-ssr-init', async () => {
                 </div>
                 <div
                   v-if="article.createdMs"
-                  class="d-flex align-center text-body-2"
+                  class="d-flex align-center text-body-medium"
                 >
                   <v-icon
                     size="small"
@@ -751,7 +751,7 @@ await useAsyncData('blog-ssr-init', async () => {
         </nav>
 
         <p
-          class="text-body-2 text-medium-emphasis text-center"
+          class="text-body-medium text-medium-emphasis text-center"
           aria-live="polite"
         >
           {{ paginationInfoMessage }}
