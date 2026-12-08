@@ -294,3 +294,25 @@ Not covered, left to other levers: models registered with an article code (`ECV2
 `990737 SBS 592 A X625C` at Valberg), descriptions in another language (`WINECOOLER XXL - Vinoteca refrigerada 70
 botellas` at Create), regulatory codes absent from the titles (Xiaomi, Honor), truncated or seller brands (`GU`,
 `DEL`), seller codes or GTIN taken for the model (Cecotec `A01_EU01_100461`, Klarstein).
+
+## Amendment (GOU-4047, 09/12/2026): deterministic smartphone references, Samsung code
+
+First step of lever 9 (GOU-4025 trial, §4), without web search. Samsung offers carry the regulatory code with a
+colour and market suffix (`SM-F966BDBBEUE`), in lower case in a title (`Sm-f966b`) or without the region letter
+(`SM-S948`), while EPREL registers `SM-F966B/DS`, `SM-S948B/DS`.
+
+Switch `eprel-matching.smartphone-references` (default `true`), group `smartphone-reference-group`
+(`smartphonestablets20231669`): last fallback, after the title references, never after an ambiguity rejection, for a
+vertical whose EPREL groups contain that group. `SmartphoneReferenceMatcher.samsungCode` reads in the model, the
+alternate models, MPN, SKU and offer titles the series letter, three digits and the region letter (`B`, the
+European variant, when absent; four digits such as `SM-S9480` are no code). Several codes give no match. The record
+`SM-XnnnL/DS`, else `SM-XnnnL`, is searched in that group only, supplier `Samsung` in compact form, catalogue brand
+naming Samsung in whole words (a marketplace brand such as `MULAN COSMETIC` or `SUPERMERCHANTPL` is refused: data
+quality, axis 5.2), naming no other GTIN. The product model is not replaced.
+
+The search signature gains a `smartphone-references` marker for the verticals of that group: the smartphones left
+without match are searched again once at the next batch after the deployment.
+
+`EprelSmartphoneReferenceMatchingTest` freezes the Samsung cases of the trial (8806097424413 → 2284559,
+8033779085673 → 2488593, 8806099028244 → 2526633, the first and the last only under the brand Samsung) and the
+rejections: other region (`SM-A576U`), two codes, marketplace brand, other EPREL group, switch off.

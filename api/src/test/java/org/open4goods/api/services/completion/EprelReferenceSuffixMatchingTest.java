@@ -181,10 +181,12 @@ class EprelReferenceSuffixMatchingTest {
 
 	@Test
 	void everyCaseStaysUnmatchedWithTheRuleOff() {
-		// The title references (GOU-3283) read KWT 6722 iGS-1 in the long Miele model: off too.
+		// The title references (GOU-3283) read KWT 6722 iGS-1 in the long Miele model, the smartphone references
+		// (GOU-4047) the Samsung code SM-F966B: off too.
 		EprelMatchingProperties off = matching(p -> {
 			p.setReferenceSuffixes(false);
 			p.setTitleReferences(false);
+			p.setSmartphoneReferences(false);
 		});
 
 		assertThat(Stream.of(

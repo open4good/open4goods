@@ -112,6 +112,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 			"(?i)[A-Z]\\d{2}_([A-Z]{2}\\d{2}_\\d{5,})");
 	/** Model input of the search signature of a product the title references can match (GOU-3283). */
 	private static final String TITLE_REFERENCES_SIGNATURE = "title-references";
+
+	private static final String SMARTPHONE_REFERENCES_SIGNATURE = "smartphone-references";
+
+	/** EPREL supplier of the Samsung codes ({@link SmartphoneReferenceMatcher#samsungCode}). */
+	private static final String SAMSUNG = "Samsung";
 	/** Lists of brand models in memory beyond which the expired ones are dropped. */
 	private static final int BRAND_MODEL_CACHE_SWEEP_SIZE = 5_000;
 
@@ -237,22 +242,24 @@ public class EprelCompletionService extends AbstractCompletionService {
 		List<String> models = withEprelModelAlias(vertical, data, modelCandidates(data));
 		return searchSignature(data.gtin(),
 				signatureModels(models, numericModelCandidates(data), suffixlessModelCandidates(data, models),
-						titleReferenceInputs(data)),
+						titleReferenceInputs(data), smartphoneReferenceInputs(vertical)),
 				vertical == null ? null : vertical.getEprelGroupNames());
 	}
 
 	/**
 	 * Model inputs of the signature: the model candidates, then the numeric references, then the references without
-	 * suffix, then the title references marker. A product without numeric reference, suffix nor title reference keeps
-	 * the signature it had before GOU-3281; the marker makes a product left without match searched again once when
-	 * the title references are turned on or off.
+	 * suffix, then the title and smartphone references markers. A product without numeric reference, suffix nor
+	 * marker keeps the signature it had before GOU-3281; a marker makes a product left without match searched again
+	 * once when its rule is turned on or off.
 	 */
 	private static List<String> signatureModels(List<String> models, List<String> numericModels,
-			List<String> suffixlessModels, List<String> titleReferences) {
-		if (numericModels.isEmpty() && suffixlessModels.isEmpty() && titleReferences.isEmpty()) {
+			List<String> suffixlessModels, List<String> titleReferences, List<String> smartphoneReferences) {
+		if (numericModels.isEmpty() && suffixlessModels.isEmpty() && titleReferences.isEmpty()
+				&& smartphoneReferences.isEmpty()) {
 			return models;
 		}
-		return Stream.of(models, numericModels, suffixlessModels, titleReferences).flatMap(List::stream).toList();
+		return Stream.of(models, numericModels, suffixlessModels, titleReferences, smartphoneReferences)
+				.flatMap(List::stream).toList();
 	}
 
 	/**
@@ -266,6 +273,17 @@ public class EprelCompletionService extends AbstractCompletionService {
 			return List.of();
 		}
 		return List.of(TITLE_REFERENCES_SIGNATURE);
+	}
+
+	/** Smartphone references input of the signature: a marker when the rule reads the EPREL groups of the vertical. */
+	private List<String> smartphoneReferenceInputs(VerticalConfig vertical) {
+		return isSmartphoneReferenceVertical(vertical) ? List.of(SMARTPHONE_REFERENCES_SIGNATURE) : List.of();
+	}
+
+	private boolean isSmartphoneReferenceVertical(VerticalConfig vertical) {
+		EprelMatchingProperties matching = apiProperties.getEprelMatching();
+		return matching.isSmartphoneReferences() && vertical != null && vertical.getEprelGroupNames() != null
+				&& vertical.getEprelGroupNames().contains(matching.getSmartphoneReferenceGroup());
 	}
 
 	private static long searchSignature(String gtin, List<String> models, Collection<String> groups) {
@@ -293,7 +311,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 		List<String> numericModels = numericModelCandidates(data);
 		List<String> suffixlessModels = suffixlessModelCandidates(data, models);
 		data.getDatasourceCodes().put(EPREL_SEARCH_SIGNATURE_CODE, searchSignature(data.gtin(),
-				signatureModels(models, numericModels, suffixlessModels, titleReferenceInputs(data)),
+				signatureModels(models, numericModels, suffixlessModels, titleReferenceInputs(data),
+						smartphoneReferenceInputs(vertical)),
 				vertical.getEprelGroupNames()));
 
 		List<EprelProduct> results = eprelSearchService.search(data.gtin(), models, vertical.getEprelGroupNames());
@@ -339,6 +358,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 			selected = selectTitleReference(data, vertical);
 			titleMatch = selected.isPresent();
 		}
+		boolean smartphoneMatch = false;
+		if (selected.isEmpty() && !rejectedAsAmbiguous && isSmartphoneReferenceVertical(vertical)) {
+			selected = selectSmartphoneReference(data, vertical);
+			smartphoneMatch = selected.isPresent();
+		}
 
 		if (selected.isEmpty() && noResult) {
 			logger.warn("No EPREL results when completing {}-{}", data.brand(), data.model());
@@ -364,10 +388,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 			data.setEprelDatas(eprelData);
 			data.getExternalIds().setEprel(eprelData.getEprelRegistrationNumber());
 			// A numeric match equals a product reference already; a suffix match is equal without suffixes only; a
-			// title match proves the record, not a product reference.
-			if (numericMatch || suffixMatch || titleMatch) {
+			// title or smartphone reference match proves the record, not a product reference.
+			if (numericMatch || suffixMatch || titleMatch || smartphoneMatch) {
 				logger.info("Keeping {} model of {}: matched EPREL {} of the same brand",
-						numericMatch ? "numeric" : suffixMatch ? "suffixed" : "titled", data,
+						numericMatch ? "numeric" : suffixMatch ? "suffixed" : titleMatch ? "titled" : "smartphone", data,
 						eprelData.getEprelRegistrationNumber());
 			} else if (strongEvidence || !apiProperties.getEprelMatching().isPromoteModelOnStrongEvidenceOnly()) {
 				data.promoteModel(eprelData.getModelIdentifier(), ModelCandidateSource.EPREL);
@@ -1297,6 +1321,58 @@ public class EprelCompletionService extends AbstractCompletionService {
     }
 
     /**
+     * Matches a smartphone left without match by a deterministic reference (GOU-4047), see
+     * {@link SmartphoneReferenceMatcher}: the Samsung code of its labels gives the {@code /DS} record, else the record
+     * without suffix. The catalogue brand must name Samsung, the supplier must be Samsung in compact form, and the
+     * records must name no other GTIN. Among them, {@link #candidatePreference} decides.
+     *
+     * @param product product being completed
+     * @param vertical vertical whose EPREL groups contain {@code eprel-matching.smartphone-reference-group}
+     * @return the record, or empty without catalogue brand, without reference or when several are named
+     */
+    private Optional<EprelProduct> selectSmartphoneReference(Product product, VerticalConfig vertical)
+    {
+        String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
+        if (StringUtils.isBlank(brand) || !namesSupplier(brand, SAMSUNG))
+        {
+            return Optional.empty();
+        }
+        List<String> groups = List.of(apiProperties.getEprelMatching().getSmartphoneReferenceGroup());
+        List<String> labels = Stream.concat(catalogueReferences(product, true),
+                product.getOfferNames() == null ? Stream.empty() : product.getOfferNames().stream()).toList();
+        SmartphoneReferenceMatcher.Outcome outcome = SmartphoneReferenceMatcher.samsungCode(labels);
+        if (!outcome.matched())
+        {
+            logger.info("No EPREL smartphone reference kept for {}: {}", product, outcome.reason());
+            return Optional.empty();
+        }
+        String compactSupplier = ProductModelCandidateHelper.compactModel(SAMSUNG);
+        ReferenceMatcher.CandidateView<EprelProduct> view = candidateView(vertical);
+        Long productGtin = ReferenceMatcher.numericGtin(product.gtin());
+        for (String model : List.of(outcome.model() + "/DS", outcome.model()))
+        {
+            String compactModel = ProductModelCandidateHelper.compactModel(model);
+            Optional<EprelProduct> selected = eprelSearchService.searchByExactModel(model, groups).stream()
+                    .filter(Objects::nonNull)
+                    .filter(candidate -> compactModel.equals(
+                            ProductModelCandidateHelper.compactModel(candidate.getModelIdentifier())))
+                    .filter(candidate -> compactSupplier.equals(
+                            ProductModelCandidateHelper.compactModel(candidate.getSupplierOrTrademark())))
+                    .filter(candidate -> !ReferenceMatcher.hasConflictingGtin(productGtin, candidate, view))
+                    .max(candidatePreference(vertical));
+            if (selected.isPresent())
+            {
+                logger.info("EPREL {} ({}) matched {} by its smartphone reference {}: {}",
+                        selected.get().getEprelRegistrationNumber(), selected.get().getModelIdentifier(), product,
+                        outcome.model(), outcome.reason());
+                return selected;
+            }
+        }
+        logger.info("No EPREL record left for smartphone reference {} of {}", outcome.model(), product);
+        return Optional.empty();
+    }
+
+    /**
      * Returns the distinct EPREL models the brand registers in the groups, kept in memory for
      * {@code eprel-matching.title-reference-cache-hours}. A brand with more records than
      * {@code eprel-matching.title-reference-brand-model-limit} gives no model, as a failed read, which is not kept.
@@ -1517,9 +1593,20 @@ public class EprelCompletionService extends AbstractCompletionService {
      * @return true when the brand is blank or matches the EPREL supplier
      */
     private boolean hasCompatibleBrand(String brand, EprelProduct candidate) {
+        return namesSupplier(brand, candidate == null ? null : candidate.getSupplierOrTrademark());
+    }
+
+    /**
+     * Checks whether the catalogue brand and the EPREL supplier contain one another as whole words
+     * ({@code DOOGEE OFFICIAL STORE} names {@code DOOGEE}).
+     *
+     * @param brand catalogue brand
+     * @param supplier EPREL supplier or trademark
+     * @return true when the brand is blank or names the supplier
+     */
+    private boolean namesSupplier(String brand, String supplier) {
         String normalizedBrand = ProductModelCandidateHelper.normalizePhrase(brand);
-        String normalizedSupplier = ProductModelCandidateHelper.normalizePhrase(
-                candidate == null ? null : candidate.getSupplierOrTrademark());
+        String normalizedSupplier = ProductModelCandidateHelper.normalizePhrase(supplier);
         if (normalizedBrand == null) {
             return true;
         }
