@@ -626,9 +626,11 @@ export default defineNuxtConfig({
   image: {
     dir: fileURLToPath(new URL('./app/public', import.meta.url)),
     // Product images live on the static host (api.resource-root-path of front-api):
-    // IPX only resizes remote images from allowed hosts.
+    // IPX only resizes remote images from allowed hosts. The beta host is listed as such, not through a
+    // build variable: the release train promotes to prod the artefact built for the beta (GOU-4034).
     domains: [
       'static.nudger.fr',
+      'beta.static.nudger.fr',
       ...resourceHostnames(process.env.FRONT_RESOURCE_ROOT_PATH),
     ],
     // The screen sizes predefined by `@nuxt/image`:

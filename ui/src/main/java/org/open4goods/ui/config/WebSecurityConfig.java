@@ -63,6 +63,8 @@ public class WebSecurityConfig {
 				.requestMatchers("/actuator", "/actuator/**").hasRole(RolesConstants.ACTUATOR_ADMIN_ROLE)
 				.requestMatchers(HttpMethod.DELETE, "/favicon/**").hasRole(RolesConstants.ACTUATOR_ADMIN_ROLE)
 				.requestMatchers("/login/**", "/oauth2/**").permitAll()
+				// The front's IPX reads the resources server side, without a session (GOU-4034).
+				.requestMatchers(HttpMethod.GET, "/images/**", "/videos/**", "/pdfs/**").permitAll()
 				.requestMatchers("/").denyAll()
 				.anyRequest().authenticated());
 		} else {
