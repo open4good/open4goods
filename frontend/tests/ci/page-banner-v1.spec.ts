@@ -25,6 +25,8 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ]
 const SEARCH_BANNER_MAX_HEIGHT = 213
+// Without a query, the longer title takes two lines in the 1 200 px page column (measured, GOU-4010).
+const SEARCH_NO_QUERY_BANNER_MAX_HEIGHT = 259
 
 test.use({ baseURL: DESIGN_V1_URL })
 
@@ -61,10 +63,14 @@ for (const theme of ['light', 'dark'] as const) {
             /11\s876/
           )
         }
-        // The 213 px of bandeau-en-tete.md are measured on the " lave-linge " search. Without a query, the
-        // longer title takes two lines in the 1 200 px page column (GOU-4010).
+        // The 213 px of bandeau-en-tete.md are measured on the " lave-linge " search (GOU-4010).
         if (path === '/rechercher?q=lave-linge' && viewport.width === 1440) {
           expect(box!.height).toBeLessThanOrEqual(SEARCH_BANNER_MAX_HEIGHT)
+        }
+        if (path === '/rechercher' && viewport.width === 1440) {
+          expect(box!.height).toBeLessThanOrEqual(
+            SEARCH_NO_QUERY_BANNER_MAX_HEIGHT
+          )
         }
 
         // Every visible text of the banner (WCAG 2.x), its colour blended with its alpha and the opacity of
@@ -141,10 +147,10 @@ for (const theme of ['light', 'dark'] as const) {
 
 /**
  * Page column of the banner (GOU-4010): its background and rule span the window, its content sits on the
- * content edge of the 1 200 px page column with a 16 px gutter (mockups of bandeau-en-tete.md, search
- * results), 136 px at 1440 px. Under 1 216 px the banner padding still sets the edge, as before: 16 px, then
- * 24 px from 960 px. Fails when a block of the banner is more than 1 px off that edge, on the category banner
- * (gradient) and on the white banner, or when the page scrolls sideways.
+ * content edge of `search-page__results` (1 200 px column, 16 px gutter), 136 px at 1440 px. Under 1 216 px
+ * the banner padding still sets the edge, as before: 16 px, then 24 px from 960 px. The category banner
+ * (gradient) keeps the padding edge at every width while the category content stays fluid (until GOU-4020).
+ * Fails when a block of the banner is more than 1 px off that edge, or when the page scrolls sideways.
  */
 const COLUMN_WIDTH = 1200
 const COLUMN_GUTTER = 16
@@ -164,8 +170,11 @@ const BANNER_BLOCKS = [
   '.page-banner__chip',
   '.page-banner__action > *',
 ]
-const contentEdge = (width: number) =>
-  Math.max(width >= 960 ? 24 : 16, (width - COLUMN_WIDTH) / 2 + COLUMN_GUTTER)
+const paddingEdge = (width: number) => (width >= 960 ? 24 : 16)
+const contentEdge = (width: number, fluid: boolean) =>
+  fluid
+    ? paddingEdge(width)
+    : Math.max(paddingEdge(width), (width - COLUMN_WIDTH) / 2 + COLUMN_GUTTER)
 
 for (const width of [360, 960, 1440]) {
   for (const path of ALIGNMENT_PAGES) {
@@ -211,13 +220,15 @@ for (const width of [360, 960, 1440]) {
       )
       for (const block of layout.blocks) {
         expect(
-          Math.abs(block.left - contentEdge(layout.viewport)),
+          Math.abs(
+            block.left - contentEdge(layout.viewport, path === '/televiseurs')
+          ),
           `${block.selector} at ${block.left} px`
         ).toBeLessThanOrEqual(1)
       }
       if (layout.results !== null && layout.viewport >= 1216) {
         expect(
-          Math.abs(layout.results - contentEdge(layout.viewport))
+          Math.abs(layout.results - contentEdge(layout.viewport, false))
         ).toBeLessThanOrEqual(1)
       }
     })
