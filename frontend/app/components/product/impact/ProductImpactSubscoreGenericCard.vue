@@ -321,7 +321,10 @@ const coefficientValue = computed(() => {
 .impact-subscore__energy-image {
   max-width: min(100%, 180px);
   border-radius: 12px;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+  box-shadow: var(
+    --shadow-1,
+    0 10px 24px rgba(var(--v-theme-legacy-slate), 0.18)
+  );
 }
 
 .impact-subscore__energy {
@@ -336,6 +339,13 @@ const coefficientValue = computed(() => {
   background: linear-gradient(135deg, #22c55e, #f97316);
   color: #ffffff;
   text-transform: uppercase;
+}
+
+/* DA v1: neutral inverse badge, the energy label image next to it carries the class colour. */
+.v-theme--nudger-v1 .impact-subscore__energy,
+.v-theme--dark-v1 .impact-subscore__energy {
+  background: rgb(var(--v-theme-surface-inverse));
+  color: rgb(var(--v-theme-text-on-inverse));
 }
 
 .impact-subscore__details {

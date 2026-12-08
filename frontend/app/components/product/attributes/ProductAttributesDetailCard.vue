@@ -93,12 +93,18 @@ const { group } = toRefs(props)
   border-radius: 20px;
   background: rgba(var(--v-theme-surface-glass-strong), 0.96);
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.6);
-  box-shadow: 0 10px 25px -12px rgba(15, 23, 42, 0.15);
+  box-shadow: 0 10px 25px -12px rgba(var(--v-theme-legacy-slate), 0.15);
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   height: 100%;
+}
+
+/* DA v1, shadow level 1: the border alone at rest. */
+.v-theme--nudger-v1 .product-attributes__detail-card,
+.v-theme--dark-v1 .product-attributes__detail-card {
+  box-shadow: none;
 }
 
 .product-attributes__detail-header {

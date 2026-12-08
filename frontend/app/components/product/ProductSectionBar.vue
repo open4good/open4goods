@@ -130,7 +130,10 @@ const allSections = computed(() => [
   z-index: 20;
   background: rgb(var(--v-theme-surface));
   border-block: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.05);
+  box-shadow: var(
+    --shadow-2,
+    0 4px 12px rgba(var(--v-theme-legacy-gray-ink), 0.05)
+  );
 }
 
 .product-section-bar__inner {

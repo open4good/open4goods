@@ -70,6 +70,10 @@ const legacyPalettes: Record<'dark' | 'nudger', ThemeColors> = {
     'link-on-surface': '#7FEFD0',
     'link-underline': '#00DE9F',
     'brand-ink': '#004A63',
+    // Hard-coded slate of the product page shadows and dark veils, same in both themes (GOU-3968): only read
+    // as the fallback of `--shadow-*` and under the current themes, the v1 themes take their roles.
+    'legacy-slate': '#0F172A',
+    'legacy-gray-ink': '#101828',
   },
   nudger: {
     primary: '#00DE9F',
@@ -139,6 +143,8 @@ const legacyPalettes: Record<'dark' | 'nudger', ThemeColors> = {
     'on-primary': '#004A63',
     'on-secondary': '#FFFFFF',
     'on-accent': '#004A63',
+    'legacy-slate': '#0F172A',
+    'legacy-gray-ink': '#101828',
   },
 }
 

@@ -532,7 +532,7 @@ defineExpose({
   overflow: hidden;
   width: 100%;
   max-width: 100%;
-  background: rgba(15, 23, 42, 0.04);
+  background: rgba(var(--v-theme-legacy-slate), 0.04);
   flex: 1 1 auto;
   aspect-ratio: 4 / 3;
   min-height: 0;
@@ -581,7 +581,7 @@ defineExpose({
   gap: 0.35rem;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.7);
+  background: rgba(var(--v-theme-legacy-slate), 0.7);
   color: rgb(var(--v-theme-text-on-inverse));
   font-size: 0.9rem;
   font-weight: 600;
@@ -601,14 +601,17 @@ defineExpose({
   top: auto;
   border: none;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(var(--v-theme-legacy-slate), 0.85);
   color: rgb(var(--v-theme-text-on-inverse));
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   padding: 0.5rem 1rem;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.35);
+  box-shadow: var(
+    --shadow-2,
+    0 8px 20px rgba(var(--v-theme-legacy-slate), 0.35)
+  );
   transition:
     background-color 0.2s ease,
     transform 0.2s ease;
@@ -617,7 +620,7 @@ defineExpose({
 
 .product-gallery__video-gallery-btn:hover,
 .product-gallery__video-gallery-btn:focus-visible {
-  background: rgba(15, 23, 42, 0.95);
+  background: rgba(var(--v-theme-legacy-slate), 0.95);
   transform: translateY(-1px);
 }
 
@@ -654,8 +657,8 @@ defineExpose({
 .product-gallery__stage--video .product-gallery__stage-overlay {
   background: linear-gradient(
     0deg,
-    rgba(15, 23, 42, 0.75),
-    rgba(15, 23, 42, 0.25)
+    rgba(var(--v-theme-legacy-slate), 0.75),
+    rgba(var(--v-theme-legacy-slate), 0.25)
   );
 }
 
@@ -800,9 +803,45 @@ defineExpose({
   justify-content: center;
   border-radius: 999px;
   padding: 0.15rem;
-  background: rgba(15, 23, 42, 0.75);
+  background: rgba(var(--v-theme-legacy-slate), 0.75);
   color: rgb(var(--v-theme-text-on-inverse));
   transform: scale(0.9);
+}
+
+/* DA v1: the dark veils of the gallery take surface.inverse, under text.on-inverse. */
+.v-theme--nudger-v1 .product-gallery__video-badge,
+.v-theme--dark-v1 .product-gallery__video-badge {
+  background: rgba(var(--v-theme-surface-inverse), 0.7);
+}
+
+.v-theme--nudger-v1 .product-gallery__video-gallery-btn,
+.v-theme--dark-v1 .product-gallery__video-gallery-btn {
+  background: rgba(var(--v-theme-surface-inverse), 0.85);
+}
+
+.v-theme--nudger-v1 .product-gallery__video-gallery-btn:hover,
+.v-theme--dark-v1 .product-gallery__video-gallery-btn:hover,
+.v-theme--nudger-v1 .product-gallery__video-gallery-btn:focus-visible,
+.v-theme--dark-v1 .product-gallery__video-gallery-btn:focus-visible {
+  background: rgba(var(--v-theme-surface-inverse), 0.95);
+}
+
+.v-theme--nudger-v1
+  .product-gallery__stage--video
+  .product-gallery__stage-overlay,
+.v-theme--dark-v1
+  .product-gallery__stage--video
+  .product-gallery__stage-overlay {
+  background: linear-gradient(
+    0deg,
+    rgba(var(--v-theme-surface-inverse), 0.75),
+    rgba(var(--v-theme-surface-inverse), 0.25)
+  );
+}
+
+.v-theme--nudger-v1 .product-gallery__thumbnail-badge,
+.v-theme--dark-v1 .product-gallery__thumbnail-badge {
+  background: rgba(var(--v-theme-surface-inverse), 0.75);
 }
 
 /* Lightbox styles are removed as it is now inline */
