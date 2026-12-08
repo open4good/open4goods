@@ -220,8 +220,9 @@ public class IcecatController {
 	@Operation(
 			summary = "Assign an Icecat category to a vertical",
 			description = "Sets the icecatTaxonomyId field on the in-memory VerticalConfig for the given vertical "
-					+ "and returns the updated config. This does NOT persist to disk — write the returned config "
-					+ "back to the vertical YAML file to make the change durable.")
+					+ "and returns the updated config. This does NOT persist to disk: "
+					+ "to make the change durable, set icecatCategoryId in "
+					+ "verticals/src/main/resources/matrices/<verticalId>.yml (ADR 0024).")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Updated VerticalConfig with the new Icecat category ID"),
 			@ApiResponse(responseCode = "404", description = "Vertical not found")

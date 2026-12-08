@@ -84,6 +84,9 @@ A source class groups datasources: `REGISTRY:<reference-dataset name>` (for exam
 `EPREL`, `ICECAT`, `MERCHANT` (any feed), `TITLE_RULES`, `TITLE_AI`, `MANUFACTURER`. The resolver from a
 datasource name to its class lives next to the loader and is unit-tested.
 
+`TITLE_RULES` and `COMPUTED` stay fallbacks whatever their rank in `sources[]`: they fill a key only when no
+other source indexed it. Listing them only lets the key admit their values.
+
 Confidence is declared per attribute and per source, from a measurement cited in `evidence`:
 
 | Level | Meaning | Use |
