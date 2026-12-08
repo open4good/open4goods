@@ -541,6 +541,7 @@ import CategoryHero from '~/components/category/CategoryHero.vue'
 import CategoryImpactMethod from '~/components/category/CategoryImpactMethod.vue'
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
 import { useCategories } from '~/composables/categories/useCategories'
+import { buildCategoryBreadcrumbs } from '~/utils/category-breadcrumbs'
 import { buildCanonicalUrl } from '~/utils/seo/canonical'
 import { resolveCategoryEcoscoreSeoMeta } from '~/utils/seo/category-meta'
 import type {
@@ -623,12 +624,13 @@ const categorySeoTitle = computed(
   () => category.value?.verticalHomeTitle ?? siteName.value
 )
 
-const heroBreadcrumbs = computed<CategoryBreadcrumbItemDto[]>(() => {
-  const base = (category.value?.breadCrumb ?? []).map(item => ({ ...item }))
-  const leafTitle = t('category.ecoscorePage.breadcrumbLeaf')
-
-  return leafTitle ? [...base, { title: leafTitle }] : base
-})
+const heroBreadcrumbs = computed<CategoryBreadcrumbItemDto[]>(() =>
+  buildCategoryBreadcrumbs({
+    homeTitle: t('navigation.home'),
+    category: category.value,
+    leaf: { title: t('category.ecoscorePage.breadcrumbLeaf') },
+  })
+)
 
 const impactScoreConfig = computed<ImpactScoreConfigDto | null>(
   () => category.value?.impactScoreConfig ?? null
@@ -1102,6 +1104,20 @@ useSeoMeta({
 
 .category-ecoscore__nav
   position: relative
+
+// Mobile: the four entries wrap onto full rows instead of squeezing into one line, where
+// `word-break: break-word` of the shared navigation split labels letter by letter.
+.category-ecoscore__nav--mobile :deep(.sticky-section-navigation__list)
+  flex-wrap: wrap
+  overflow-x: visible
+
+.category-ecoscore__nav--mobile :deep(.sticky-section-navigation__link)
+  flex: 1 1 auto
+  width: auto
+
+.category-ecoscore__nav--mobile :deep(.sticky-section-navigation__label)
+  word-break: normal
+  overflow-wrap: normal
 
 .category-ecoscore__section-toggle :deep(.sticky-section-navigation__link)
   color: rgb(var(--v-theme-text-neutral-strong))
