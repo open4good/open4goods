@@ -293,6 +293,105 @@ class BrandRecallServiceTest {
         assertThat(brandService.getMissCounter()).isEmpty();
     }
 
+    /**
+     * GOU-3997: two toy recalls whose raw brand is exactly {@code LG} (RappelConso {@code 2022-08-0002}, model
+     * "lg 9341"; Safety Gate {@code A12/01292/24}, model "LG4866"), fields as published on 2026-12-08, are not LG
+     * Electronics; the Safety Gate alert {@code INFO/00147/23} on an LG TV remote control is.
+     */
+    @Test
+    void doesNotAttachToyOrChildcareRecallsOfAReferentialBrand() throws Exception {
+        List<RecallFeed> feeds = lgRecallFeeds();
+
+        BrandRecallService service = new BrandRecallService(brandService, Instant::now, feeds);
+        assertThat(service.recallsForBrand("LG"))
+                .extracting(ProductRecall::source, ProductRecall::reference, ProductRecall::productCategory)
+                .containsExactly(tuple(RecallSource.SAFETY_GATE, "INFO/00147/23",
+                        "Appareils et équipements électriques"));
+
+        // Without the exclusion, the exact brand attaches all three
+        BrandRecallService unfiltered = new BrandRecallService(brandService, Instant::now, List.of(), feeds);
+        assertThat(unfiltered.recallsForBrand("LG")).extracting(ProductRecall::reference)
+                .containsExactly("A12/01292/24", "INFO/00147/23", "2022-08-0002");
+        assertThat(brandService.getMissCounter()).isEmpty();
+    }
+
+    @Test
+    void excludedCategoriesAreConfigurableAndIgnoreCaseAccentsAndSpacing() throws Exception {
+        assertThat(new BrandServiceProperties().getRecalls().getExcludedCategories()).containsExactly(
+                "bébés-enfants (hors alimentaire)", "Jouets", "Articles de puériculture et équipement pour enfants");
+        assertThat(BrandRecallService.categoryKey(" Bébés-enfants  (HORS alimentaire) "))
+                .isEqualTo(BrandRecallService.categoryKey("bebes-enfants (hors alimentaire)"));
+        assertThat(BrandRecallService.categoryKey(null)).isEmpty();
+
+        // Only the toy category excluded: the childcare recall of RappelConso is attached again
+        BrandRecallService service = new BrandRecallService(brandService, Instant::now, List.of(" JOUETS ", ""),
+                lgRecallFeeds());
+        assertThat(service.recallsForBrand("LG")).extracting(ProductRecall::reference)
+                .containsExactly("INFO/00147/23", "2022-08-0002");
+    }
+
+    /**
+     * @return a RappelConso export holding recall {@code 2022-08-0002} and Safety Gate weekly reports holding alerts
+     *         {@code A12/01292/24} (Report-2024-21) and {@code INFO/00147/23} (Report-2023-46), all with the raw
+     *         brand {@code LG}, loaded in the calling thread
+     */
+    private List<RecallFeed> lgRecallFeeds() throws Exception {
+        File rappelConso = tmp.resolve("rappelconso-lg.json").toFile();
+        Files.writeString(rappelConso.toPath(), """
+                [
+                 {
+                  "numero_fiche": "2022-08-0002",
+                  "date_publication": "2022-08-04T10:19:10+00:00",
+                  "marque_produit": "lg",
+                  "libelle": "girls doctorset",
+                  "categorie_produit": "bébés-enfants (hors alimentaire)",
+                  "sous_categorie_produit": "jouets",
+                  "risques_encourus": "arrêt respiratoire|intoxication",
+                  "lien_vers_la_fiche_rappel": "https://rappel.conso.gouv.fr/fiche-rappel/7760/interne"
+                 }
+                ]
+                """);
+        String listUrl = "https://ec.europa.eu/safety-gate-alerts/api/download/weeklyReport/list/xml/fr";
+        File list = tmp.resolve("safetygate-lg-reports.xml").toFile();
+        Files.writeString(list.toPath(), """
+                <Safety-Gate>
+                  <weeklyReport><reference>Report-2024-21</reference><publicationDate>24/05/2024</publicationDate>
+                    <URL>https://ec.europa.eu/safety-gate-alerts/api/download/weeklyReport/detail/xml/10000202</URL>
+                  </weeklyReport>
+                  <weeklyReport><reference>Report-2023-46</reference><publicationDate>17/11/2023</publicationDate>
+                    <URL>https://ec.europa.eu/safety-gate-alerts/api/download/weeklyReport/detail/xml/10000176</URL>
+                  </weeklyReport>
+                </Safety-Gate>
+                """);
+        File toy = tmp.resolve("safetygate-lg-10000202.xml").toFile();
+        Files.writeString(toy.toPath(), """
+                <Safety-Gate><notifications>
+                  <caseNumber>A12/01292/24</caseNumber><publicationDate>16-05-2024</publicationDate>
+                  <reference><![CDATA[https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/10013098]]></reference>
+                  <category><![CDATA[Jouets]]></category><product><![CDATA[Boule gonflable]]></product>
+                  <brand><![CDATA[LG]]></brand><type_numberOfModel><![CDATA[LG4866]]></type_numberOfModel>
+                  <riskType><![CDATA[Risque chimique]]></riskType>
+                </notifications></Safety-Gate>
+                """);
+        File remote = tmp.resolve("safetygate-lg-10000176.xml").toFile();
+        Files.writeString(remote.toPath(), """
+                <Safety-Gate><notifications>
+                  <caseNumber>INFO/00147/23</caseNumber><publicationDate>09-11-2023</publicationDate>
+                  <reference><![CDATA[https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/10010766]]></reference>
+                  <category><![CDATA[Appareils et équipements électriques]]></category>
+                  <product><![CDATA[Télécommande ]]></product><brand><![CDATA[LG]]></brand><name><![CDATA[]]></name>
+                  <riskType><![CDATA[Environnement]]></riskType>
+                </notifications></Safety-Gate>
+                """);
+        SafetyGateRecalls.ResourceFetcher fetcher = (url, days, label) -> url.equals(listUrl) ? list
+                : url.endsWith("/10000202") ? toy : remote;
+        return List.of(
+                new RecallFeed("RappelConso", BrandRecallService.rappelConso(() -> rappelConso, serialisationService),
+                        Duration.ofDays(1), Runnable::run),
+                new RecallFeed("Safety Gate", new SafetyGateRecalls(fetcher, listUrl, 2, 1), Duration.ofDays(1),
+                        Runnable::run));
+    }
+
     @Test
     void readsOnlyTheMostRecentWeeklyReports() {
         List<String> fetched = new ArrayList<>();

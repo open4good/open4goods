@@ -9,11 +9,14 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -22,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.brand.config.BrandServiceProperties;
@@ -51,8 +55,10 @@ import tools.jackson.core.type.TypeReference;
  *
  * <p>The raw brand of a recall is attached through
  * {@link BrandService#reviewedCanonicalName(String)}: normalized, then looked up among
- * the reviewed brands and their synonyms, with no fuzzy matching. Other recalls are
- * ignored and only counted in the logs.
+ * the reviewed brands and their synonyms, with no fuzzy matching. A recall whose category is
+ * one of the configured {@code excludedCategories} (toys, childcare: no vertical covers them,
+ * and an exact brand there is mostly a namesake, such as toys branded {@code LG}) is not
+ * attached either. Other recalls are ignored and only counted in the logs.
  *
  * <p>Each source is loaded lazily on the first {@link #recallsForBrand(String)} call,
  * through {@link RemoteFileCachingService}, then reloaded at most once per
@@ -77,6 +83,8 @@ public class BrandRecallService implements AutoCloseable {
 
     private final BrandService brandService;
     private final Supplier<Instant> clock;
+    /** Excluded recall categories, as {@link #categoryKey(String)} keys. */
+    private final Set<String> excludedCategories;
     private final List<Feed> feeds;
     /** Pool owned by this service and stopped by {@link #close()}, or {@code null}. */
     private final ExecutorService loader;
@@ -138,7 +146,7 @@ public class BrandRecallService implements AutoCloseable {
      */
     BrandRecallService(RemoteFileCachingService remoteFileCachingService, SerialisationService serialisationService,
             BrandService brandService, BrandServiceProperties.Recalls properties, ExecutorService loader) {
-        this(brandService, Instant::now, List.of(
+        this(brandService, Instant::now, properties.getExcludedCategories(), List.of(
                 new RecallFeed("RappelConso",
                         rappelConso(() -> remoteFileCachingService.getResource(properties.getRappelConsoUrl(),
                                 properties.getRefreshInDays(), "RappelConso"), serialisationService),
@@ -151,16 +159,42 @@ public class BrandRecallService implements AutoCloseable {
                 loader);
     }
 
+    /**
+     * Excludes the default categories of {@link BrandServiceProperties.Recalls#getExcludedCategories()}.
+     */
     BrandRecallService(BrandService brandService, Supplier<Instant> clock, List<RecallFeed> feeds) {
-        this(brandService, clock, feeds, null);
+        this(brandService, clock, new BrandServiceProperties().getRecalls().getExcludedCategories(), feeds);
     }
 
-    private BrandRecallService(BrandService brandService, Supplier<Instant> clock, List<RecallFeed> feeds,
-            ExecutorService loader) {
+    BrandRecallService(BrandService brandService, Supplier<Instant> clock, Collection<String> excludedCategories,
+            List<RecallFeed> feeds) {
+        this(brandService, clock, excludedCategories, feeds, null);
+    }
+
+    private BrandRecallService(BrandService brandService, Supplier<Instant> clock,
+            Collection<String> excludedCategories, List<RecallFeed> feeds, ExecutorService loader) {
         this.brandService = brandService;
         this.clock = clock;
+        this.excludedCategories = excludedCategories == null ? Set.of()
+                : excludedCategories.stream().map(BrandRecallService::categoryKey).filter(StringUtils::isNotEmpty)
+                        .collect(Collectors.toUnmodifiableSet());
         this.feeds = feeds.stream().map(Feed::new).toList();
         this.loader = loader;
+    }
+
+    /**
+     * @return the key a recall category is compared on: lower case, without accents, spaces normalized; empty for
+     *         a blank category
+     */
+    static String categoryKey(String category) {
+        if (category == null) {
+            return "";
+        }
+        return StringUtils.stripAccents(StringUtils.normalizeSpace(category)).toLowerCase(Locale.ROOT);
+    }
+
+    private boolean isExcluded(ProductRecall recall) {
+        return excludedCategories.contains(categoryKey(recall.productCategory()));
     }
 
     /**
@@ -280,6 +314,7 @@ public class BrandRecallService implements AutoCloseable {
             Map<String, List<ProductRecall>> byBrand = new HashMap<>();
             int incomplete = 0;
             int unattached = 0;
+            int excluded = 0;
             for (SourcedRecall row : rows) {
                 if (row.recall() == null) {
                     incomplete++;
@@ -290,13 +325,21 @@ public class BrandRecallService implements AutoCloseable {
                     unattached++;
                     continue;
                 }
+                // Counted apart from "not attached": that count stays the one of the brand lookup alone
+                if (isExcluded(row.recall())) {
+                    excluded++;
+                    LOGGER.debug("{} recall {} of brand {} not attached, excluded category: {}", config.name(),
+                            row.recall().reference(), canonical.get(), row.recall().productCategory());
+                    continue;
+                }
                 byBrand.computeIfAbsent(canonical.get(), ignored -> new ArrayList<>()).add(row.recall());
             }
 
             byBrand.replaceAll((brand, recalls) -> List.copyOf(recalls));
-            LOGGER.info("Loaded {} {} recalls: {} attached to {} brands, {} not attached, {} incomplete",
-                    rows.size(), config.name(), rows.size() - unattached - incomplete, byBrand.size(), unattached,
-                    incomplete);
+            LOGGER.info("Loaded {} {} recalls: {} attached to {} brands, {} not attached, {} incomplete, "
+                    + "{} excluded by category", rows.size(), config.name(),
+                    rows.size() - unattached - incomplete - excluded, byBrand.size(), unattached, incomplete,
+                    excluded);
             return Map.copyOf(byBrand);
         }
     }
