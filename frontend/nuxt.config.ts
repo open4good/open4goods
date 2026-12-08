@@ -25,7 +25,7 @@ import {
   buildI18nPagesConfig,
 } from './shared/utils/localized-routes'
 import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
-import { vuetifyPalettes } from './config/theme/palettes'
+import { vuetifyThemes } from './config/theme/palettes'
 import { stripHeavyChunkPreloads } from './config/manifest-preload'
 import { createStyleChunkResolver } from './config/style-chunks'
 import { addImageDimensions } from './config/content-image-dimensions'
@@ -502,24 +502,7 @@ export default defineNuxtConfig({
       },
       theme: {
         defaultTheme: 'light',
-        themes: {
-          light: {
-            colors: vuetifyPalettes.nudger,
-          },
-          dark: {
-            colors: vuetifyPalettes.dark,
-          },
-          // DA v1 (docs/design/), served instead of light and dark when designV1Enabled is on; otherwise
-          // app/plugins/vuetify-theme.ts drops them before the render.
-          'nudger-v1': {
-            dark: false,
-            colors: vuetifyPalettes['nudger-v1'],
-          },
-          'dark-v1': {
-            dark: true,
-            colors: vuetifyPalettes['dark-v1'],
-          },
-        },
+        themes: vuetifyThemes,
       },
     },
   },
