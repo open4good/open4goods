@@ -59,6 +59,12 @@ class VerticalYamlValidationTest {
     private static final String DEFAULT_CONFIG_FILENAME = "_default.yml";
     private static final String CLASSPATH_VERTICALS = "classpath:/verticals/*.yml";
 
+    /**
+     * Verticals without ImpactScore: {@code laptop} is launched hidden with its governed attribute matrix only, the
+     * scoring layer ("Extended EPREL") comes later (GOU-3826, GOU-3834). They have no {@code impactscores/<id>.yml}.
+     */
+    private static final Set<String> WITHOUT_IMPACT_SCORE = Set.of("laptop");
+
     private static VerticalsConfigService verticalsConfigService;
     private static List<Resource> verticalResources;
 
@@ -81,9 +87,16 @@ class VerticalYamlValidationTest {
             .collect(Collectors.toList());
     }
 
+    /** The verticals that carry an ImpactScore, every real vertical but {@link #WITHOUT_IMPACT_SCORE}. */
+    private static List<VerticalConfig> scoredVerticals() {
+        return verticalsConfigService.getConfigsWithoutDefault().stream()
+            .filter(config -> !WITHOUT_IMPACT_SCORE.contains(config.getId()))
+            .toList();
+    }
+
     @Test
     void shouldLoadSameNumberOfConfigsAsYamlFiles() {
-        assertThat(verticalsConfigService.getConfigsWithoutDefault())
+        assertThat(scoredVerticals())
             .as("Each YAML file should be represented in VerticalsConfigService")
             //.hasSameSizeAs(verticalResources)
             .allSatisfy(config -> assertVerticalConfig(config, config.getId()));
@@ -103,7 +116,9 @@ class VerticalYamlValidationTest {
                     config.setAvailableImpactScoreCriterias(loadedConfig.getAvailableImpactScoreCriterias());
                 }
 
-                assertVerticalConfig(config, resource.getFilename());
+                if (!WITHOUT_IMPACT_SCORE.contains(config.getId())) {
+                    assertVerticalConfig(config, resource.getFilename());
+                }
             }
         }
     }
@@ -227,6 +242,30 @@ class VerticalYamlValidationTest {
         assertThat(verticalsConfigService.getConfigsWithoutDefault()).extracting(VerticalConfig::getId)
             .allSatisfy(id -> assertThat(new PathMatchingResourcePatternResolver()
                 .getResource("classpath:/matrices/" + id + ".yml").exists()).as("matrix of %s", id).isTrue());
+    }
+
+    /**
+     * GOU-3834: laptop is hidden, its matrix is governed (ADR 0024), and nothing is rated: no ImpactScore weight, no
+     * criterion but the DATA_QUALITY of _default.yml.
+     */
+    @Test
+    void laptopIsHiddenGovernedAndNotRated() throws IOException {
+        VerticalConfig laptop = verticalsConfigService.getConfigById("laptop");
+        assertThat(laptop.isEnabled()).isFalse();
+        assertThat(laptop.getImpactScoreConfig().getCriteriasPonderation()).isNullOrEmpty();
+        assertThat(laptop.getImpactScoreConfig().getV2()).isNull();
+        assertThat(laptop.getAvailableImpactScoreCriterias()).containsExactly("DATA_QUALITY");
+        assertThat(new PathMatchingResourcePatternResolver().getResource("classpath:/verticals/impactscores/laptop.yml")
+            .exists()).isFalse();
+        try (InputStream inputStream = new PathMatchingResourcePatternResolver()
+            .getResource("classpath:/matrices/laptop.yml").getInputStream()) {
+            AttributeMatrix matrix = new SerialisationService().getYamlMapper().readValue(inputStream,
+                AttributeMatrix.class);
+            assertThat(matrix.getStatus()).isEqualTo(MatrixStatus.GOVERNED);
+            assertThat(matrix.getIcecatCategoryId()).isEqualTo(151);
+        }
+        assertThat(laptop.getAttributesConfig().getConfigs()).extracting(AttributeConfig::getKey)
+            .contains("RAM_UPGRADEABLE", "GPU_MODEL", "GPU_DEDICATED", "BATTERY_CAPACITY_WH");
     }
 
     @Test
@@ -501,7 +540,7 @@ class VerticalYamlValidationTest {
      */
     @Test
     void everyRealVerticalHasAV2MatrixWithoutDataQuality() {
-        assertThat(verticalsConfigService.getConfigsWithoutDefault()).allSatisfy(config -> {
+        assertThat(scoredVerticals()).allSatisfy(config -> {
             ImpactScoreConfig impactScore = config.getImpactScoreConfig();
             assertThat(impactScore.getV2()).as("v2 block of %s", config.getId()).isNotNull();
             assertThat(ImpactScoreMethodology.validate(impactScore, config)).as("v2 errors of %s", config.getId()).isEmpty();
@@ -561,9 +600,9 @@ class VerticalYamlValidationTest {
      */
     @Test
     void v2BlocksCarryTheGateTwoValues() {
-        assertThat(verticalsConfigService.getConfigsWithoutDefault()).extracting(VerticalConfig::getId)
+        assertThat(scoredVerticals()).extracting(VerticalConfig::getId)
             .containsExactlyInAnyOrderElementsOf(GATE_TWO_FILTER.keySet());
-        assertThat(verticalsConfigService.getConfigsWithoutDefault()).allSatisfy(config -> {
+        assertThat(scoredVerticals()).allSatisfy(config -> {
             ImpactScoreV2Config v2 = config.getImpactScoreConfig().getV2();
             Object[] filter = GATE_TWO_FILTER.get(config.getId());
             assertThat(v2.getEprelRequired()).as("eprelRequired of %s", config.getId()).isEqualTo(filter[0]);
@@ -890,7 +929,7 @@ class VerticalYamlValidationTest {
      */
     @Test
     void onlyTvExcludesEprelCategories() {
-        assertThat(verticalsConfigService.getConfigsWithoutDefault()).allSatisfy(config -> {
+        assertThat(scoredVerticals()).allSatisfy(config -> {
             List<String> excluded = config.getImpactScoreConfig().getV2().getExcludedEprelCategories();
             if ("tv".equals(config.getId())) {
                 assertThat(excluded).containsExactly("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE", "OTHER");

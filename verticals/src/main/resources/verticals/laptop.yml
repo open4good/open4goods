@@ -1,0 +1,114 @@
+# Laptops (ordinateurs portables). Hidden launch (GOU-3834), pilot of the governed attribute matrices (GOU-3826,
+# ADR 0024); board approval "lancement masqué" 3e91c4c4. Inherits _default.yml. No ImpactScore in this lot: there is
+# no impactscores/laptop.yml and no criterion of its own, the scoring layer ("Extended EPREL") comes later.
+id: laptop
+
+# Hidden (enabled: false): out of the sitemap and Google CSS, category page and products in noindex. The batch loads
+# the products without vertical whose merchant category is listed below (GOU-3413), so the Icecat completion visits
+# them (GOU-3826, cadrage step 3).
+enabled: false
+
+# Free order (the displayed verticals use 1 to 10).
+order: 11
+
+# No image yet (frontend/app/public/images/verticals/): the icon stands in for it.
+mdiIcon: mdi-laptop
+
+# Unit inference range of the weight parser, kept equal to the WEIGHT range of matrices/laptop.yml.
+parsers:
+  weight:
+    minKg: 0.5
+    maxKg: 6.0
+  bounds:
+    WEIGHT:
+      min: 0.5
+      max: 6.0
+
+i18n:
+  fr:
+    url:
+      prefix: "|| ordinateur portable | pc portable ||"
+      attrs:
+        - BRAND
+        - MODEL
+    designation:
+      - "de l'ordinateur portable"
+      - "de cet ordinateur portable"
+      - "de cet appareil"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "ordinateurs-portables"
+    verticalHomeTitle: "Ordinateurs portables"
+    verticalMetaTitle: "Comparatif ordinateurs portables : prix et caractéristiques | Nudger"
+    verticalMetaDescription: "Comparez les ordinateurs portables par prix, processeur, mémoire, stockage, écran, poids et batterie."
+    verticalHomeDescription: "Comparez les ordinateurs portables selon leurs caractéristiques vérifiées : processeur, mémoire vive et possibilité de l'étendre, stockage, écran, poids, batterie et prix."
+  en:
+    url:
+      prefix: "|| laptop | notebook ||"
+      attrs:
+        - BRAND
+        - MODEL
+    designation:
+      - "of the laptop"
+      - "of this laptop"
+      - "of the device"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "laptops"
+    verticalHomeTitle: "Laptops"
+    verticalMetaTitle: "Laptops comparison: price and specifications | Nudger"
+    verticalMetaDescription: "Compare laptops by price, processor, memory, storage, screen, weight and battery."
+    verticalHomeDescription: "Compare laptops by processor, memory, storage, screen, weight, battery and price."
+
+popularAttributes:
+  - DIAGONALE_POUCES
+  - RAM_CAPACITY
+  - STORAGE_CAPACITY
+
+commonAttributes:
+  - CPU_FAMILY
+  - RAM_CAPACITY
+  - STORAGE_CAPACITY
+  - DIAGONALE_POUCES
+  - WEIGHT
+  - BATTERY_CAPACITY_WH
+
+technicalFilters:
+  - "DIAGONALE_POUCES"
+  - "RAM_CAPACITY"
+  - "STORAGE_CAPACITY"
+  - "CPU_BRAND"
+  - "GPU_DEDICATED"
+  - "RAM_UPGRADEABLE"
+  - "WEIGHT"
+
+# Products filed by merchants in a laptop category but that are not laptops (GOU-3273, qualification-laptop: 1 all-in-one
+# PC in 50; Icecat files it in its all-in-one category, not in 151). Accessories and spare parts are already marked by
+# the accessoryCategoryMarkers of _default.yml.
+excludingTokensFromCategoriesMatching:
+  - TOUT-EN-UN
+  - SACOCHE
+  - CHARGEUR
+
+# Merchant categories read on 07/12/2026 (products-moustik, prod connector, GOU-3834): the laptop categories of
+# qualification-laptop (GOU-3273, section 5). With an offer: 54 524 products, 54 505 without vertical, 18 in smartphones
+# and 1 in tv. Left out: "PC" (desktops too), "LAPTOP SETS" (bundles), "BATTERIE PC PORTABLE" (accessory).
+matchingCategories:
+  all:
+    - "65 | INPUT DEVICES | INFORMATIQUE | INFORMATIQUE > ORDINATEUR PORTABLE - NETBOOK > ORDINATEUR PORTABLE | ORDINATEUR PORTABLE - NETBOOK | ORDINATEUR PORTABLE"
+    - "65 | INPUT DEVICES | INFORMATIQUE | INFORMATIQUE > ORDINATEUR PORTABLE - NETBOOK > ORDINATEUR CONVERTIBLE - ORDINATEUR 2 EN 1 | ORDINATEUR PORTABLE - NETBOOK | ORDINATEUR CONVERTIBLE - ORDINATEUR 2 EN 1"
+    - "INFORMATIQUE | ORDINATEUR-PORTABLE"
+    - "INFORMATIQUE | ORDINATEUR PORTABLE"
+    - "INFORMATIQUE / ORDINATEUR PORTABLE / PC PORTABLE | INFORMATIQUE>ORDINATEUR PORTABLE>PC PORTABLE | ORDINATEUR PORTABLE | PC PORTABLE"
+    - "INFORMATIQUE / ORDINATEUR PORTABLE / PC PORTABLE | ORDINATEUR PORTABLE | PC PORTABLE"
+    - "INFORMATIQUE / ORDINATEUR PORTABLE / MACBOOK | INFORMATIQUE>ORDINATEUR PORTABLE>MACBOOK | ORDINATEUR PORTABLE | MACBOOK"
+    - "INFORMATIQUE / ORDINATEUR PORTABLE / MACBOOK | ORDINATEUR PORTABLE | MACBOOK"
+    - "INFORMATIQUE ORDINATEUR PORTABLE | APPAREILS ELECTRONIQUES > ORDINATEURS > ORDINATEURS PORTABLES"
+    - "INFORMATIQUE - ORDINATEUR PORTABLE | APPAREILS ELECTRONIQUES > ORDINATEURS > ORDINATEURS PORTABLES"
+    - "84 | LAPTOPS | INFORMATIQUE ORDINATEUR PORTABLE | APPAREILS ELECTRONIQUES > ORDINATEURS > ORDINATEURS PORTABLES"
+    - "84 | LAPTOPS | INFORMATIQUE - ORDINATEUR PORTABLE | APPAREILS ELECTRONIQUES > ORDINATEURS > ORDINATEURS PORTABLES"
+    - "84 | LAPTOPS | INFORMATIQUE - ORDINATEUR PORTABLE | APPAREILS ELECTRONIQUES > ORDINATEURS > ORDINATEURS PORTABLES | APPAREILS ELECTRONIQUES > ORDINATEURS > ORDINATEURS PORTABLES"
+    - "INFORMATIQUE ET BUREAU > ORDINATEURS PORTABLES > PC PORTABLES"
+    - "IT | PC PORTABLE | PC PORTABLE"
+    - "ELECTRONICS > COMPUTERS > LAPTOPS"
+    - "PC PORTABLE"
+    - "LAPTOPS"
+    - "MACBOOK"
