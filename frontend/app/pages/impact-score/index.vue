@@ -8,7 +8,10 @@
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-what-title"
       >
-        <h2 id="impact-score-what-title" class="text-headline-small font-weight-bold">
+        <h2
+          id="impact-score-what-title"
+          class="text-headline-small font-weight-bold"
+        >
           {{ t('impactScorePage.what.title') }}
         </h2>
         <!-- eslint-disable vue/no-v-html -->
@@ -30,7 +33,10 @@
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-not-title"
       >
-        <h2 id="impact-score-not-title" class="text-headline-small font-weight-bold">
+        <h2
+          id="impact-score-not-title"
+          class="text-headline-small font-weight-bold"
+        >
           {{ t('impactScorePage.not.title') }}
         </h2>
         <ul class="impact-score-page__list text-body-large">
@@ -52,7 +58,10 @@
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-read-title"
       >
-        <h2 id="impact-score-read-title" class="text-headline-small font-weight-bold">
+        <h2
+          id="impact-score-read-title"
+          class="text-headline-small font-weight-bold"
+        >
           {{ t('impactScorePage.read.title') }}
         </h2>
         <p class="text-body-large">{{ t('impactScorePage.read.intro') }}</p>
@@ -85,7 +94,10 @@
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-limits-title"
       >
-        <h2 id="impact-score-limits-title" class="text-headline-small font-weight-bold">
+        <h2
+          id="impact-score-limits-title"
+          class="text-headline-small font-weight-bold"
+        >
           {{ t('impactScorePage.limits.title') }}
         </h2>
         <ul class="impact-score-page__list text-body-large">
@@ -110,7 +122,10 @@
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-history-title"
       >
-        <h2 id="impact-score-history-title" class="text-headline-small font-weight-bold">
+        <h2
+          id="impact-score-history-title"
+          class="text-headline-small font-weight-bold"
+        >
           {{ t('impactScorePage.history.title') }}
         </h2>
         <p class="text-body-large">{{ t('impactScorePage.history.intro') }}</p>
@@ -120,7 +135,10 @@
           </NuxtLink>
         </p>
         <!-- eslint-disable vue/no-v-html -->
-        <p class="text-body-large" v-html="t('impactScorePage.history.why')"></p>
+        <p
+          class="text-body-large"
+          v-html="t('impactScorePage.history.why')"
+        ></p>
         <!-- eslint-enable vue/no-v-html -->
       </section>
 
@@ -239,27 +257,27 @@ useHead(() => ({
 .impact-score-page__section {
   padding: clamp(1.8rem, 2vw + 1rem, 2.4rem);
   background: rgb(var(--v-theme-surface-default));
-  border-radius: 26px;
+  border-radius: var(--radius-card, 26px);
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.24);
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-1, 0 24px 60px rgba(15, 23, 42, 0.08));
 }
 
 .impact-score-page__block {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--space-16);
 }
 
 .impact-score-page__list {
   display: grid;
-  gap: 0.75rem;
-  padding-left: 1.25rem;
+  gap: var(--space-12);
+  padding-left: var(--space-16);
 }
 
 .impact-score-page__example {
   margin: 0;
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-8);
   justify-items: start;
 }
 </style>

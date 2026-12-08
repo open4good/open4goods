@@ -33,15 +33,15 @@ const sourceText = computed(() => {
 
 <style scoped lang="sass">
 .key-figure
-  margin: 1.5rem 0
-  padding: 1rem 1.25rem
-  border-radius: 8px
+  margin: var(--space-24) 0
+  padding: var(--space-16)
+  border-radius: var(--radius-card, 8px)
   background: rgb(var(--v-theme-surface-primary-050))
   text-align: center
 
 .key-figure__value
   margin: 0
-  font-size: 2.25rem
+  font-size: var(--font-size-title-1)
   font-weight: 700
   line-height: 1.2
   color: rgb(var(--v-theme-accent-primary-highlight))
@@ -50,13 +50,13 @@ const sourceText = computed(() => {
 .key-figure__caption
   display: flex
   flex-direction: column
-  gap: 0.25rem
-  margin-top: 0.5rem
+  gap: var(--space-4)
+  margin-top: var(--space-8)
 
 .key-figure__label
   color: rgb(var(--v-theme-text-primary))
 
 .key-figure__source
-  font-size: 0.875rem
+  font-size: var(--font-size-small)
   color: rgb(var(--v-theme-text-secondary))
 </style>

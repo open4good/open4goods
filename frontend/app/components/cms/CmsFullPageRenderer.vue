@@ -254,11 +254,11 @@ useHead(() => ({
   position: relative
   display: grid
   grid-template-columns: minmax(0, 1fr)
-  gap: 1.5rem
+  gap: var(--space-24)
   overflow: hidden
   min-height: clamp(180px, 28vw, 260px)
   background: inherit
-  border-radius: clamp(18px, 3vw, 28px)
+  border-radius: var(--radius-card, clamp(18px, 3vw, 28px))
   color: inherit
 
 .cms-page__hero-media
@@ -266,7 +266,7 @@ useHead(() => ({
   position: relative
   align-items: center
   justify-content: center
-  border-radius: clamp(16px, 3vw, 24px)
+  border-radius: var(--radius-card, clamp(16px, 3vw, 24px))
   overflow: hidden
 
 .cms-page__hero-image,
@@ -277,7 +277,7 @@ useHead(() => ({
 .cms-page__hero-content
   display: flex
   flex-direction: column
-  gap: 1rem
+  gap: var(--space-16)
   align-items: center
 
 .cms-page__hero-breadcrumbs
@@ -303,18 +303,18 @@ useHead(() => ({
 .cms-page__hero-copy
   display: flex
   flex-direction: column
-  gap: 0.75rem
+  gap: var(--space-12)
   align-items: center
 
 .cms-page__hero-title
   margin: 0
-  font-size: clamp(2.25rem, 4vw, 3.25rem)
+  font-size: var(--font-size-display)
   font-weight: 700
   line-height: 1.1
 
 .cms-page__hero-description
   margin: 0
-  font-size: clamp(1.05rem, 1.8vw, 1.25rem)
+  font-size: var(--font-size-title-3)
   color: rgba(var(--v-theme-hero-overlay-soft), 0.92)
 
 .cms-page__loader
@@ -344,7 +344,7 @@ useHead(() => ({
   display: grid
   // Without a sidebar, an implicit column grew to the longest word of the content (431 px on a 390 px screen, GOU-3580)
   grid-template-columns: minmax(0, 1fr)
-  gap: 1.5rem
+  gap: var(--space-24)
 
 .cms-page__layout--with-sidebar
   grid-template-columns: minmax(0, 1fr)
@@ -358,18 +358,18 @@ useHead(() => ({
   min-height: 320px
   display: flex
   flex-direction: column
-  gap: 1.5rem
+  gap: var(--space-24)
 
 .cms-page__error
   display: flex
   flex-direction: column
-  gap: 1rem
+  gap: var(--space-16)
   align-items: flex-start
 
 .cms-page__html
   display: flex
   flex-direction: column
-  gap: 1.5rem
+  gap: var(--space-24)
   overflow-wrap: anywhere
 
 @media (min-width: 960px)
@@ -380,7 +380,7 @@ useHead(() => ({
     display: flex
 
   .cms-page__layout
-    gap: 2.5rem
+    gap: var(--space-32)
 
   .cms-page__layout--with-sidebar
     grid-template-columns: clamp(220px, 26vw, 320px) minmax(0, 1fr)
@@ -400,9 +400,9 @@ useHead(() => ({
 
 @media (max-width: 959px)
   .cms-page__hero-wrapper
-    border-radius: clamp(12px, 4vw, 20px)
+    border-radius: var(--radius-card, clamp(12px, 4vw, 20px))
 
   .cms-page__sidebar
-    margin-bottom: 1.5rem
+    margin-bottom: var(--space-24)
     order: 0
 </style>

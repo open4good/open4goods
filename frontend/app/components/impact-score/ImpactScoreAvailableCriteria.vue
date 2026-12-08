@@ -29,12 +29,12 @@ const { t } = useI18n()
 <style scoped>
 .impact-score-available-criteria {
   display: grid;
-  gap: 1.5rem;
+  gap: var(--space-24);
 }
 
 .impact-score-available-criteria__header {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-12);
 }
 
 .impact-score-available-criteria__eyebrow {
@@ -46,7 +46,7 @@ const { t } = useI18n()
 
 .impact-score-available-criteria__title {
   margin: 0;
-  font-size: clamp(1.6rem, 1.4vw + 1rem, 2rem);
+  font-size: var(--font-size-title-2);
   color: rgb(var(--v-theme-text-primary));
 }
 

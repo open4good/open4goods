@@ -218,25 +218,25 @@ const onLinkClick = () => track('clic_sous_categorie')
 
 <style scoped lang="sass">
 .tv-size-calculator
-  margin: 1.5rem 0
-  padding: 1rem 1.25rem
+  margin: var(--space-24) 0
+  padding: var(--space-16)
   border: 1px solid rgba(var(--v-theme-on-surface), 0.2)
-  border-radius: 12px
+  border-radius: var(--radius-card, 12px)
   background: rgb(var(--v-theme-surface))
   color: rgb(var(--v-theme-on-surface))
 
   &__title
-    margin: 0 0 0.75rem
+    margin: 0 0 var(--space-12)
 
   &__form
     display: flex
     flex-wrap: wrap
-    gap: 1rem 2rem
+    gap: var(--space-16) var(--space-32)
 
   &__field
     display: flex
     flex-direction: column
-    gap: 0.25rem
+    gap: var(--space-4)
     border: 0
     padding: 0
     margin: 0
@@ -244,9 +244,9 @@ const onLinkClick = () => track('clic_sous_categorie')
   &__input
     min-height: 44px
     width: 8rem
-    padding: 0 0.75rem
+    padding: 0 var(--space-12)
     border: 1px solid rgba(var(--v-theme-on-surface), 0.5)
-    border-radius: 8px
+    border-radius: var(--radius-control, 8px)
     background: transparent
     color: inherit
     font: inherit
@@ -256,7 +256,7 @@ const onLinkClick = () => track('clic_sous_categorie')
 
   &__hint
     margin: 0
-    font-size: 0.875rem
+    font-size: var(--font-size-small)
     opacity: 0.8
 
     &--error
@@ -266,17 +266,17 @@ const onLinkClick = () => track('clic_sous_categorie')
   &__radios label
     display: flex
     align-items: center
-    gap: 0.5rem
+    gap: var(--space-8)
     min-height: 44px
 
   &__result
-    margin-top: 1rem
+    margin-top: var(--space-16)
 
     p
-      margin: 0.25rem 0
+      margin: var(--space-4) 0
 
   &__link
     display: inline-block
-    margin-top: 0.5rem
+    margin-top: var(--space-8)
     font-weight: 600
 </style>

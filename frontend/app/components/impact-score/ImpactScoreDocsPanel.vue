@@ -29,11 +29,11 @@ const { t } = useI18n()
 .impact-score-docs {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
+  gap: var(--space-24);
 }
 
 .impact-score-docs__header {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-8);
 }
 </style>

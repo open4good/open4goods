@@ -133,11 +133,11 @@ const sourceLine = computed(() => {
 <style scoped lang="sass">
 .content-bar-chart
   max-width: 42rem
-  margin: 2rem 0
+  margin: var(--space-32) 0
 
 .content-bar-chart__title
-  margin: 0 0 0.75rem
-  font-size: 1rem
+  margin: 0 0 var(--space-12)
+  font-size: var(--font-size-body)
   text-align: left
   font-weight: 600
   color: rgb(var(--v-theme-text-primary))
@@ -145,7 +145,7 @@ const sourceLine = computed(() => {
 .content-bar-chart__svg
   display: block
   overflow: visible
-  font-size: 0.9rem
+  font-size: var(--font-size-small)
 
 .content-bar-chart__label
   fill: rgb(var(--v-theme-text-secondary))
@@ -161,7 +161,7 @@ const sourceLine = computed(() => {
   fill: rgb(var(--v-theme-primary))
 
 .content-bar-chart__source
-  margin: 0.5rem 0 0
-  font-size: 0.875rem
+  margin: var(--space-8) 0 0
+  font-size: var(--font-size-small)
   color: rgb(var(--v-theme-text-tertiary))
 </style>
