@@ -1,5 +1,5 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import enUS from '../../../i18n/locales/en-US.json'
@@ -65,6 +65,43 @@ describe.each([
     expect(wrapper.find('#v1').exists()).toBe(true)
     expect(wrapper.text()).not.toMatch(
       /pas encore en vigueur|not yet in force|annoncée|announced/i
+    )
+  })
+})
+
+describe('/impact-score/versions page banner (GOU-4006)', () => {
+  afterEach(() => {
+    useRuntimeConfig().public.designV1Enabled = false
+  })
+
+  it('keeps the back link and its h1 when designV1Enabled is off', async () => {
+    state.locale = 'fr-FR'
+    const wrapper = await mountPage()
+
+    expect(wrapper.find('[data-testid="page-banner"]').exists()).toBe(false)
+    expect(wrapper.get('nav a').attributes('href')).toBe('/impact-score')
+    expect(wrapper.findAll('h1')).toHaveLength(1)
+  })
+
+  it('renders the white banner with a rule when designV1Enabled is on', async () => {
+    state.locale = 'fr-FR'
+    useRuntimeConfig().public.designV1Enabled = true
+    const wrapper = await mountPage()
+
+    const banner = wrapper.get('[data-testid="page-banner"]')
+    expect(banner.classes()).toContain('page-banner--plain')
+    expect(wrapper.findAll('h1')).toHaveLength(1)
+    expect(banner.get('h1').text()).toBe(
+      lookup(frFR as MessageTree, 'impactScoreVersionsPage.title')
+    )
+    const crumbs = banner.findAll('.category-navigation-breadcrumbs__item')
+    expect(crumbs.map(crumb => crumb.text().replace('›', '').trim())).toEqual([
+      'Accueil',
+      "L'Impact Score",
+      lookup(frFR as MessageTree, 'impactScoreVersionsPage.title'),
+    ])
+    expect(wrapper.text()).not.toContain(
+      lookup(frFR as MessageTree, 'impactScoreVersionsPage.backLink')
     )
   })
 })

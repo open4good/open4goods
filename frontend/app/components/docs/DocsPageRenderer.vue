@@ -22,9 +22,25 @@
         </v-alert>
       </div>
 
-      <div v-else-if="doc" class="docs-page__layout">
+      <div
+        v-else-if="doc"
+        class="docs-page__layout"
+        :class="{ 'docs-page__layout--banner': designV1Enabled }"
+      >
         <header class="docs-page__header">
-          <slot name="header">
+          <PageBanner
+            v-if="designV1Enabled"
+            :title="doc.title ?? ''"
+            :heading-id="headingId"
+            :breadcrumbs="bannerBreadcrumbs"
+            :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
+            :meta="bannerMeta"
+          >
+            <template v-if="doc.description" #intro>
+              <p>{{ doc.description }}</p>
+            </template>
+          </PageBanner>
+          <slot v-else name="header">
             <p class="docs-page__eyebrow">
               {{ t('docs.labels.documentation') }}
             </p>
@@ -124,7 +140,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 
 import { SafeDocsContentLink } from '~/components/docs/content-components'
 import { flattenDocsToc, withoutTitleHeading } from '~/utils/_docs-body'
@@ -136,6 +152,11 @@ import {
   useDocsContent,
   type DocsLocale,
 } from '~/composables/useDocsContent'
+
+// Async: keeps the banner stylesheet out of the docs when the flag is off.
+const PageBanner = defineAsyncComponent(
+  () => import('~/components/shared/hero/PageBanner.vue')
+)
 
 const props = withDefaults(
   defineProps<{
@@ -274,6 +295,24 @@ const formatDate = (value: string) => {
   }).format(parsed)
 }
 
+// DA v1: white banner with a rule (docs/design/bandeau-en-tete.md) over the page and its table of contents:
+// Accueil › Documentation › title, the update date as meta line, the description as intro. Its h1 replaces
+// the header one: the banner adds no h1.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+const headingId = useId()
+
+const bannerBreadcrumbs = computed(() => [
+  { title: t('navigation.home'), link: '/' },
+  { title: t('docs.labels.documentation'), link: resolvedBasePath.value },
+  { title: doc.value?.title ?? '' },
+])
+
+const bannerMeta = computed(() =>
+  props.showMeta && doc.value?.updatedAt
+    ? `${t('docs.labels.updated')} ${formatDate(doc.value.updatedAt)}`
+    : null
+)
+
 const canonicalUrl = computed(() =>
   buildCanonicalUrl({
     baseUrl: requestURL?.origin ?? null,
@@ -372,6 +411,15 @@ useHead(() => ({
       'body toc';
     grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
     align-items: start;
+  }
+}
+
+/* DA v1: the banner spans the content and the table of contents. */
+@media (min-width: 960px) {
+  .docs-page__layout--banner {
+    grid-template-areas:
+      'header header'
+      'body toc';
   }
 }
 

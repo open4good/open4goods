@@ -1,6 +1,17 @@
 <template>
   <div class="cms-page" :class="{ 'cms-page--wide': isWideLayout }">
-    <section class="cms-page__hero" role="banner">
+    <PageBanner
+      v-if="designV1Enabled"
+      :title="effectivePageTitle"
+      :heading-id="headingId"
+      :breadcrumbs="bannerBreadcrumbs"
+      :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
+    >
+      <template v-if="effectiveMetaDescription" #intro>
+        <p>{{ effectiveMetaDescription }}</p>
+      </template>
+    </PageBanner>
+    <section v-else class="cms-page__hero" role="banner">
       <v-container class="cms-page__hero-container" fluid>
         <v-sheet class="cms-page__hero-wrapper" elevation="0">
           <div
@@ -91,11 +102,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useSlots } from 'vue'
+import { computed, defineAsyncComponent, useSlots } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import CategoryNavigationBreadcrumbs from '~/components/category/navigation/CategoryNavigationBreadcrumbs.vue'
 import { useFullPage } from '~/composables/cms/useFullPage'
+
+// Async: keeps the banner stylesheet out of the page when the flag is off.
+const PageBanner = defineAsyncComponent(
+  () => import('~/components/shared/hero/PageBanner.vue')
+)
 
 type BreadcrumbInput = {
   title?: string | null
@@ -160,6 +176,20 @@ const heroBreadcrumbProps = computed(() => ({
   items: heroBreadcrumbs.value,
   ariaLabel: t('category.hero.breadcrumbAriaLabel'),
 }))
+
+// DA v1: white banner with a rule (docs/design/bandeau-en-tete.md): the page breadcrumb, else Accueil › title,
+// and the description as intro; no hero image.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+const headingId = useId()
+
+const bannerBreadcrumbs = computed(() =>
+  hasHeroBreadcrumbs.value
+    ? heroBreadcrumbs.value
+    : [
+        { title: t('navigation.home'), link: '/' },
+        { title: effectivePageTitle.value },
+      ]
+)
 
 const hasSidebar = computed(() => Boolean(slots.sidebar))
 
