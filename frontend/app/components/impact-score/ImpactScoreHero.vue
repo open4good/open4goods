@@ -1,5 +1,19 @@
 <template>
-  <section class="impact-score-hero">
+  <PageBanner
+    v-if="designV1Enabled"
+    :title="t('impactScorePage.hero.title')"
+    :heading-id="headingId"
+    :breadcrumbs="[
+      { title: t('navigation.home'), link: '/' },
+      { title: t('impactScorePage.hero.title') },
+    ]"
+    :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
+  >
+    <template #intro>
+      <p>{{ t('impactScorePage.hero.intro') }}</p>
+    </template>
+  </PageBanner>
+  <section v-else class="impact-score-hero">
     <div
       v-if="backgroundAsset"
       class="impact-score-hero__background"
@@ -34,9 +48,13 @@
 </template>
 
 <script setup lang="ts">
+import PageBanner from '~/components/shared/hero/PageBanner.vue'
 import { useThemedAsset } from '~/composables/useThemedAsset'
 
 const { t } = useI18n()
+// DA v1: common white banner with a rule (docs/design/bandeau-en-tete.md, pages ImpactScore).
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+const headingId = useId()
 
 const backgroundAsset = useThemedAsset('backgrounds/impact-score.svg')
 </script>

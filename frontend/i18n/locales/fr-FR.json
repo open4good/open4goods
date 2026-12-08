@@ -2256,7 +2256,9 @@
     "hero": {
       "eyebrow": "Explorer le catalogue",
       "title": "Recherchez un produit, comparez les prix des marchands partenaires",
-      "subtitle": "Recherchez parmi {reviewed} produits évalués... et {others} autres !"
+      "subtitle": "Recherchez parmi {reviewed} produits évalués... et {others} autres !",
+      "breadcrumb": "Recherche",
+      "resultsTitle": "Résultats pour \"{query}\""
     },
     "form": {
       "label": "Rechercher dans le catalogue",
@@ -3855,7 +3857,8 @@
     "empty": "Aucun candidat n'est encore disponible."
   },
   "navigation": {
-    "home": "Accueil"
+    "home": "Accueil",
+    "breadcrumbAriaLabel": "Fil d'Ariane"
   },
   "impactScoreCriteriaPanel": {
     "filters": {

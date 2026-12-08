@@ -1,0 +1,89 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/stats/categories",
+  "source": "https://nudger.fr/api/stats/categories",
+  "body": {
+    "enabledVerticalConfigs": 9,
+    "affiliationPartnersCount": 151,
+    "activeMerchantDomains": {
+      "count": 96,
+      "computedAt": "2026-12-08T12:22:35.020Z",
+      "franceOnly": false
+    },
+    "gtinOpenDataItemsCount": 122011033,
+    "isbnOpenDataItemsCount": 10417785,
+    "impactScoreProductsCount": 11876,
+    "productsWithoutVerticalCount": 37018941,
+    "productsCountByCategory": {
+      "air-conditioner": 258,
+      "dishwasher": 1575,
+      "freezer": 872,
+      "oven": 3229,
+      "refrigerator": 3763,
+      "smartphones": 13346,
+      "tv": 3010,
+      "washing-machine": 3132,
+      "wine-cooler": 941
+    },
+    "productsCountSum": 30126,
+    "totalProductsCount": 132857588,
+    "excludedProductsCount": 132835438,
+    "ratedProductsCount": 11876,
+    "detailedStats": {
+      "air-conditioner": {
+        "totalProducts": 1254,
+        "excludedProducts": 1024,
+        "validProducts": 258,
+        "ratedProducts": 56
+      },
+      "dishwasher": {
+        "totalProducts": 4521,
+        "excludedProducts": 2471,
+        "validProducts": 1575,
+        "ratedProducts": 1127
+      },
+      "freezer": {
+        "totalProducts": 2203,
+        "excludedProducts": 1661,
+        "validProducts": 872,
+        "ratedProducts": 421
+      },
+      "oven": {
+        "totalProducts": 8110,
+        "excludedProducts": 5205,
+        "validProducts": 3229,
+        "ratedProducts": 1865
+      },
+      "refrigerator": {
+        "totalProducts": 11165,
+        "excludedProducts": 6197,
+        "validProducts": 3763,
+        "ratedProducts": 2452
+      },
+      "smartphones": {
+        "totalProducts": 73836,
+        "excludedProducts": 71347,
+        "validProducts": 13346,
+        "ratedProducts": 1632
+      },
+      "tv": {
+        "totalProducts": 13671,
+        "excludedProducts": 9200,
+        "validProducts": 3010,
+        "ratedProducts": 2221
+      },
+      "washing-machine": {
+        "totalProducts": 10022,
+        "excludedProducts": 6444,
+        "validProducts": 3132,
+        "ratedProducts": 1662
+      },
+      "wine-cooler": {
+        "totalProducts": 1909,
+        "excludedProducts": 1364,
+        "validProducts": 941,
+        "ratedProducts": 438
+      }
+    }
+  }
+}

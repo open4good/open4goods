@@ -3,6 +3,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  CategoriesStatsDtoFromJSON,
+  CategoriesStatsDtoToJSON,
   CategoryNavigationDtoFromJSON,
   CategoryNavigationDtoToJSON,
   ProductDtoFromJSON,
@@ -55,6 +57,10 @@ const CODECS: Array<{ route: RegExp; decode: (body: unknown) => Json }> = [
   {
     route: /^\/products\/\d+$/,
     decode: roundTrip(ProductDtoFromJSON, ProductDtoToJSON),
+  },
+  {
+    route: /^\/stats\/categories$/,
+    decode: roundTrip(CategoriesStatsDtoFromJSON, CategoriesStatsDtoToJSON),
   },
 ]
 

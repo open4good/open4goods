@@ -2,14 +2,16 @@
   <div class="search-page">
     <PageHeader
       :eyebrow="t('search.hero.eyebrow')"
-      :title="t('search.hero.title')"
+      :title="heroTitle"
+      :meta="heroMeta"
+      :breadcrumbs="heroBreadcrumbs"
       layout="single-column"
       container="lg"
       background="image"
       background-image-asset-key="searchBackground"
       class="mb-8"
     >
-      <template #description>
+      <template v-if="!designV1Enabled" #description>
         <div
           class="text-body-large"
           style="font-size: 1.05rem; line-height: 1.6; opacity: 0.9"
@@ -55,7 +57,10 @@
         </SearchSuggestField>
       </form>
 
-      <p class="search-hero__hint mt-2 text-body-medium">
+      <p
+        v-if="!designV1Enabled"
+        class="search-hero__hint mt-2 text-body-medium"
+      >
         {{ t('search.form.hint') }}
       </p>
 
@@ -504,6 +509,31 @@ const countEvaluated = computed(
 const countOthers = computed(
   () => stats.value?.productsWithoutVerticalCount ?? 0
 )
+
+// DA v1 banner (docs/design/bandeau-en-tete.md): the h1 names the query, the counts move to the meta
+// line without count-up, the hint and the eyebrow go. Off, the hero stays as it is.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+const heroTitle = computed(() =>
+  designV1Enabled && routeQuery.value.trim()
+    ? t('search.hero.resultsTitle', { query: routeQuery.value.trim() })
+    : t('search.hero.title')
+)
+const heroMeta = computed(() => {
+  if (!designV1Enabled || !countEvaluated.value) {
+    return undefined
+  }
+  const format = new Intl.NumberFormat(locale.value)
+  return t('search.hero.subtitle', {
+    reviewed: format.format(countEvaluated.value),
+    others: format.format(countOthers.value),
+  })
+})
+const heroBreadcrumbs = designV1Enabled
+  ? [
+      { label: t('navigation.home'), href: '/' },
+      { label: t('search.hero.breadcrumb') },
+    ]
+  : undefined
 const filtersOpen = ref(false)
 // Client-only fetches (aggregations, filtered search) report pending while the
 // page hydrates; showing the loader only once mounted keeps the hydrated DOM
@@ -1545,6 +1575,11 @@ function formatFallbackVerticalTitle(verticalId: string): string {
 
     &--warning
       color: rgba(var(--v-theme-hero-overlay-soft), 0.95)
+
+// DA v1: the helper sits on the white banner (surface.card), no longer on the hero image.
+.v-theme--nudger-v1 .search-hero__helper,
+.v-theme--dark-v1 .search-hero__helper
+  color: rgb(var(--v-theme-text-secondary))
 
 // DA v1: action.secondary on its 12 % tonal underlay is 4.21:1 on surface.page (docs/design/couleurs.md § 1), so the
 // light v1 theme writes the label in text.primary.

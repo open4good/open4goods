@@ -2381,7 +2381,9 @@
     "hero": {
       "eyebrow": "Discover the catalogue",
       "title": "Search for a product, compare partner merchants' prices",
-      "subtitle": "Find products, brands and references curated by Nudger across every vertical."
+      "subtitle": "Find products, brands and references curated by Nudger across every vertical.",
+      "breadcrumb": "Search",
+      "resultsTitle": "Results for \"{query}\""
     },
     "form": {
       "label": "Search the catalogue",
@@ -3910,7 +3912,8 @@
     "empty": "No candidates were returned yet."
   },
   "navigation": {
-    "home": "Home"
+    "home": "Home",
+    "breadcrumbAriaLabel": "Breadcrumb"
   },
   "impactScoreCriteriaPanel": {
     "filters": {
