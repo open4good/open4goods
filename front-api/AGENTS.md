@@ -107,6 +107,10 @@ title and meta title. Never store it, never change a URL; any product label goes
 `front.commercial-name.reference-suffix-brands` (`samsung`), the page title and meta title end with the reference
 (`... 128 Go SM-A576B/DS`, `ProductSeoMetaService.pageTitleLabel`, GOU-3792); display and card names stay short.
 Rules in README "Commercial name of technical models".
+The H1 and meta title of colour variants sharing their title end with the `COLOR` attribute
+(`ProductSeoMetaService.withColorSuffix`, GOU-4033) only in the verticals of `front.title-color-suffix.enabled-verticals`
+(`TitleColorSuffixProperties`, empty by default); `ProductTitleCollisionService` keeps the shared labels in memory, never
+throws and reports nothing until computed. Rules in README "Colour suffix of shared page titles".
 
 `base.duplicateGroup` (GOU-2733) is mapped by `ProductDuplicateGroupService` from the group the batch stores on
 the product, only when the vertical YAML sets `masterCanonical.enabled` or `front.master-canonical.enabled-verticals`

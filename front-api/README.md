@@ -419,6 +419,40 @@ form. The meta title keeps its 60-character limit: the reference makes the
 `FRONT_COMMERCIAL_NAME_REFERENCE_SUFFIX_BRANDS=` in the environment); the
 previous names come back at the next restart, without reindexing.
 
+## Colour suffix of shared page titles (GOU-4033)
+
+Colour variants of a same model are distinct products, each its own canonical
+page, and often get the same H1 and meta title (`Xiaomi Redmi Note 17 5G 128 Go`
+three times). For the verticals listed in
+`front.title-color-suffix.enabled-verticals` (`TitleColorSuffixProperties`, env
+`FRONT_TITLE_COLOR_SUFFIX_ENABLED_VERTICALS`, **empty** in `application.yml`),
+`names.pageTitle` (H1) and the label of `names.metaTitle` end with the colour
+when another product of the vertical shares the label:
+`Xiaomi Redmi Note 17 5G 128 Go Noir`. Display name, card name, meta
+description, URLs and canonicals never change.
+
+- `ProductTitleCollisionService` reads the products of each enabled vertical
+  (source limited to `id`, `akaModels`, `offerNames`,
+  `attributes.referentielAttributes`, `attributes.indexed.STORAGE_CAPACITY`,
+  `attributes.indexed.COLOR`; pages of 1,000 products), computes their label
+  (`ProductSeoMetaService.titleLabel`: the page title label, or brand and model),
+  compares it case- and space-insensitively, and keeps in memory the GTINs of
+  the labels shared by at least 2 products. It runs one minute after startup,
+  then every `front.title-color-suffix.refresh-interval` (`PT6H`). Before its
+  first computation, or when it fails, no title changes; a later failure keeps
+  the previous result. The scan logs its products read, products sharing a
+  label and duration.
+- The colour is the `COLOR` attribute in sentence case (`NOIR` gives `Noir`),
+  only when it holds a single colour, never invented when missing, and not added
+  when the label already names it. The meta title keeps its 60-character limit.
+- Brands of `front.title-color-suffix.excluded-brands` (**`samsung`**, GOU-3025
+  observation until the measure of 05/01/2027, removable by PR after it) never
+  get the suffix.
+
+**Rollback**: empty `enabled-verticals` (`application.yml`, or
+`FRONT_TITLE_COLOR_SUFFIX_ENABLED_VERTICALS=` in the environment); the previous
+titles come back at the next restart.
+
 A regulatory Apple number (`A3094`, GOU-3003) is always replaced, whatever the
 switch: it is the first rule of `commercialLabel`. Colour and country variants
 of a model keep the same label (`Redmi Note 17 5G` black, purple and blue), as

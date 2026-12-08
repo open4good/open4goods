@@ -30,6 +30,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.PrefixedAttrText;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -88,20 +89,40 @@ public class ProductSeoMetaService {
     /** Smallest storage capacity, in gigabytes, shown in a commercial label. */
     private static final int MIN_LABEL_STORAGE_GB = 16;
 
+    /** A single colour value ({@code NOIR}, {@code BLEU NUIT}), not a list ({@code NOIR/BLANC}). */
+    private static final Pattern SINGLE_COLOUR = Pattern.compile("\\p{L}+(?:[ -]\\p{L}+)*");
+
     private static final int MAX_TITLE_FEATURES = 2;
     private static final int MAX_DESCRIPTION_FEATURES = 2;
 
     private final OfferFreshnessService offerFreshnessService;
     private final ProductCommercialNameService productCommercialNameService;
+    private final ProductTitleCollisionService productTitleCollisionService;
 
     /**
+     * Service without colour suffix on the page title and meta title.
+     *
      * @param offerFreshnessService        filter keeping only the offers that can be served
      * @param productCommercialNameService commercial name deduced from the offers when the model is a reference
      */
     public ProductSeoMetaService(OfferFreshnessService offerFreshnessService,
             ProductCommercialNameService productCommercialNameService) {
+        this(offerFreshnessService, productCommercialNameService, null);
+    }
+
+    /**
+     * @param offerFreshnessService        filter keeping only the offers that can be served
+     * @param productCommercialNameService commercial name deduced from the offers when the model is a reference
+     * @param productTitleCollisionService products whose page title is shared by a colour variant (GOU-4033), may be
+     *                                     {@code null} for no colour suffix
+     */
+    @Autowired
+    public ProductSeoMetaService(OfferFreshnessService offerFreshnessService,
+            ProductCommercialNameService productCommercialNameService,
+            ProductTitleCollisionService productTitleCollisionService) {
         this.offerFreshnessService = offerFreshnessService;
         this.productCommercialNameService = productCommercialNameService;
+        this.productTitleCollisionService = productTitleCollisionService;
     }
 
     /**
@@ -116,7 +137,8 @@ public class ProductSeoMetaService {
      */
     public String buildMetaTitle(Product product, String fallbackName, VerticalConfig vConfig,
             DomainLanguage domainLanguage) {
-        String label = resolveProductLabel(product, fallbackName, vConfig, domainLanguage, true);
+        String label = withColorSuffix(product, vConfig,
+                resolveProductLabel(product, fallbackName, vConfig, domainLanguage, true));
         if (!StringUtils.hasText(label)) {
             return null;
         }
@@ -349,7 +371,8 @@ public class ProductSeoMetaService {
      * when the name comes from the offer consensus and the brand is listed in
      * {@code front.commercial-name.reference-suffix-brands} ({@code Samsung Galaxy A57 128 Go SM-A576B/DS},
      * GOU-3792). Users search these products by reference. No reference is added to an alias table name, to an Apple
-     * regulatory number label, when the model is empty or when the label already holds it.
+     * regulatory number label, when the model is empty or when the label already holds it. A colour variant sharing
+     * its label ends with its colour ({@link #withColorSuffix}, GOU-4033).
      *
      * @param product        product being mapped
      * @param fallbackName   name searched first for an Apple commercial name
@@ -359,7 +382,57 @@ public class ProductSeoMetaService {
      */
     public String pageTitleLabel(Product product, String fallbackName, VerticalConfig vConfig,
             DomainLanguage domainLanguage) {
-        return commercialLabel(product, fallbackName, vConfig, domainLanguage, true);
+        return withColorSuffix(product, vConfig, commercialLabel(product, fallbackName, vConfig, domainLanguage, true));
+    }
+
+    /**
+     * Label of the meta title before its colour suffix: the {@link #pageTitleLabel}, or brand and model when there is
+     * none. {@link ProductTitleCollisionService} compares it between the products of a vertical.
+     *
+     * @param product product read with the fields of {@link ProductTitleCollisionService}
+     * @param vConfig its vertical configuration
+     * @return the label, or {@code null} when the product has no brand or model
+     */
+    public String titleLabel(Product product, VerticalConfig vConfig) {
+        return resolveProductLabel(product, null, vConfig, DomainLanguage.fr, true);
+    }
+
+    /**
+     * Add the colour at the end of a page title label shared by another product of the vertical
+     * ({@code Xiaomi Redmi Note 17 5G 128 Go} gives {@code Xiaomi Redmi Note 17 5G 128 Go Noir}, GOU-4033). The label
+     * is unchanged when the product is not reported by {@link ProductTitleCollisionService#isSharedTitle}, when its
+     * {@code COLOR} attribute is missing or holds several colours, or when the label already names the colour.
+     *
+     * @param product product being mapped
+     * @param vConfig its vertical configuration, may be {@code null}
+     * @param label   page title label, may be {@code null}
+     * @return the label, followed by the colour when it tells apart colour variants
+     */
+    public String withColorSuffix(Product product, VerticalConfig vConfig, String label) {
+        if (!StringUtils.hasText(label) || productTitleCollisionService == null
+                || !productTitleCollisionService.isSharedTitle(product, vConfig)) {
+            return label;
+        }
+        String colour = colourLabel(product);
+        if (colour == null || Pattern.compile("(?<![\\p{L}\\d])" + Pattern.quote(colour) + "(?![\\p{L}\\d])",
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(label).find()) {
+            return label;
+        }
+        return label + " " + colour;
+    }
+
+    /** Readable single colour of the {@code COLOR} attribute ({@code NOIR} gives {@code Noir}), or {@code null}. */
+    private static String colourLabel(Product product) {
+        if (product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
+            return null;
+        }
+        IndexedAttribute attribute = product.getAttributes().getIndexed().get("COLOR");
+        String value = attribute == null ? null : normalizeSpaces(trimToNull(attribute.getValue()));
+        if (value == null || !SINGLE_COLOUR.matcher(value).matches()) {
+            return null;
+        }
+        String lower = value.toLowerCase(Locale.FRENCH);
+        return lower.substring(0, 1).toUpperCase(Locale.FRENCH) + lower.substring(1);
     }
 
     private String commercialLabel(Product product, String fallbackName, VerticalConfig vConfig,
