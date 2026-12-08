@@ -270,7 +270,7 @@ class EprelTitleReferenceMatchingTest {
 	void failedBrandModelReadLeavesTheProductUnmatchedAndIsNotKept() {
 		AtomicInteger failures = new AtomicInteger(1);
 		EprelCompletionService service = service(matching(p -> {
-		}), new FrozenEprelSearchService() {
+		}), new FrozenEprelSearchService(RECORDS) {
 			@Override
 			public Optional<List<EprelProduct>> searchModelsBySupplier(Collection<String> suppliers,
 					Collection<String> eprelCategories, int limit) {
@@ -317,13 +317,13 @@ class EprelTitleReferenceMatchingTest {
 				.as("names without digit and plain numbers are no reference").isFalse();
 	}
 
-	private static EprelMatchingProperties matching(Consumer<EprelMatchingProperties> customizer) {
+	static EprelMatchingProperties matching(Consumer<EprelMatchingProperties> customizer) {
 		EprelMatchingProperties matching = new EprelMatchingProperties();
 		customizer.accept(matching);
 		return matching;
 	}
 
-	private static Product product(String gtin, String brand, String model, String... offerNames) {
+	static Product product(String gtin, String brand, String model, String... offerNames) {
 		Product product = new Product(Long.valueOf(gtin));
 		product.getAttributes().addReferentielAttribute(ReferentielKey.GTIN, gtin);
 		product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, brand);
@@ -332,7 +332,7 @@ class EprelTitleReferenceMatchingTest {
 		return product;
 	}
 
-	private static EprelProduct record(String number, String supplier, String model, String group, Long modelCoreId) {
+	static EprelProduct record(String number, String supplier, String model, String group, Long modelCoreId) {
 		EprelProduct record = new EprelProduct();
 		record.setEprelRegistrationNumber(number);
 		record.setSupplierOrTrademark(supplier);
@@ -344,17 +344,17 @@ class EprelTitleReferenceMatchingTest {
 		return record;
 	}
 
-	private static VerticalConfig vertical(String eprelGroup) {
+	static VerticalConfig vertical(String eprelGroup) {
 		VerticalConfig vertical = new VerticalConfig();
 		vertical.setEprelGroupNames(List.of(eprelGroup));
 		return vertical;
 	}
 
-	private static EprelCompletionService service(EprelMatchingProperties matching) {
-		return service(matching, new FrozenEprelSearchService());
+	static EprelCompletionService service(EprelMatchingProperties matching) {
+		return service(matching, new FrozenEprelSearchService(RECORDS));
 	}
 
-	private static EprelCompletionService service(EprelMatchingProperties matching, EprelSearchService search) {
+	static EprelCompletionService service(EprelMatchingProperties matching, EprelSearchService search) {
 		ApiProperties apiProperties = mock(ApiProperties.class);
 		when(apiProperties.logsFolder()).thenReturn(System.getProperty("java.io.tmpdir"));
 		when(apiProperties.aggLogLevel()).thenReturn(Level.WARN);
@@ -370,13 +370,16 @@ class EprelTitleReferenceMatchingTest {
 		return product;
 	}
 
-	/** EPREL search over {@link #RECORDS}: exact then compact model, brand lookup by case-insensitive supplier. */
-	private static class FrozenEprelSearchService extends EprelSearchService {
+	/** EPREL search over fixed records: exact then compact model, brand lookup by case-insensitive supplier. */
+	static class FrozenEprelSearchService extends EprelSearchService {
 
 		private static final EprelServiceProperties PROPERTIES = new EprelServiceProperties();
 
-		FrozenEprelSearchService() {
+		private final List<EprelProduct> records;
+
+		FrozenEprelSearchService(List<EprelProduct> records) {
 			super(null, PROPERTIES);
+			this.records = records;
 		}
 
 		@Override
@@ -435,8 +438,8 @@ class EprelTitleReferenceMatchingTest {
 			return records.size() > limit ? Optional.empty() : Optional.of(records);
 		}
 
-		private static Stream<EprelProduct> inGroups(Collection<String> eprelCategories) {
-			return RECORDS.stream().filter(r -> eprelCategories == null || eprelCategories.contains(r.getProductGroup()));
+		private Stream<EprelProduct> inGroups(Collection<String> eprelCategories) {
+			return records.stream().filter(r -> eprelCategories == null || eprelCategories.contains(r.getProductGroup()));
 		}
 	}
 }

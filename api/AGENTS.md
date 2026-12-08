@@ -732,7 +732,10 @@ séparateur de la référence, puis, pour une marque à suffixes EPREL, modèle 
 de la marque : Sharp, Comfee, Teka) et GOU-3283 (`title-references`, dernier repli après GOU-3640 : seul modèle
 EPREL de la marque catalogue lu en mots entiers dans une majorité de titres ou dans un MODEL long qui n'est pas un
 titre, modèle court comme `G7` seulement à côté de la marque, variante sœur nommée par un titre = rejet ; modèles de
-la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en mémoire) ont chacune leur interrupteur
+la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en mémoire) et GOU-4047
+(`smartphone-references`, après GOU-3283, groupe `smartphonestablets20231669` seulement : code Samsung `SM-XnnnL` lu
+dans le modèle, les références ou les titres, région `B` par défaut, vers `SM-XnnnL/DS` puis `SM-XnnnL`, marque
+catalogue nommant Samsung, plusieurs codes = rejet) ont chacune leur interrupteur
 sous `eprel-matching` (ADR 0001). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).

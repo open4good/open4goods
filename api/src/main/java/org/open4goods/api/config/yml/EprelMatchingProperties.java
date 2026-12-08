@@ -153,6 +153,17 @@ public class EprelMatchingProperties {
 	private int titleReferenceCacheHours = 12;
 
 	/**
+	 * When true, a smartphone left without match, in the {@link #smartphoneReferenceGroup}, is matched by the
+	 * deterministic references of GOU-4047 (lever 9, without web search): the Samsung code read in its labels
+	 * ({@code SM-F966BDBBEUE}, {@code SM-S948}) for the {@code SM-F966B/DS} record. The catalogue brand must name the
+	 * EPREL supplier; several codes give no match. The product model is not replaced.
+	 */
+	private boolean smartphoneReferences = true;
+
+	/** EPREL product group of the smartphones, the only one {@link #smartphoneReferences} reads. */
+	private String smartphoneReferenceGroup = "smartphonestablets20231669";
+
+	/**
 	 * Closed list of reference suffixes per brand, read by {@link #referenceSuffixes} and
 	 * {@link #marketSuffixPreference}. Sources: GOU-3271 annex {@code analyse-echantillons} and GOU-3413 (02/12).
 	 * Setting the list in {@code application.yml} replaces these defaults entirely.
@@ -305,6 +316,22 @@ public class EprelMatchingProperties {
 
 	public void setTitleReferenceCacheHours(int titleReferenceCacheHours) {
 		this.titleReferenceCacheHours = titleReferenceCacheHours;
+	}
+
+	public boolean isSmartphoneReferences() {
+		return smartphoneReferences;
+	}
+
+	public void setSmartphoneReferences(boolean smartphoneReferences) {
+		this.smartphoneReferences = smartphoneReferences;
+	}
+
+	public String getSmartphoneReferenceGroup() {
+		return smartphoneReferenceGroup;
+	}
+
+	public void setSmartphoneReferenceGroup(String smartphoneReferenceGroup) {
+		this.smartphoneReferenceGroup = smartphoneReferenceGroup;
 	}
 
 	public boolean isMarketSuffixPreference() {

@@ -166,6 +166,10 @@ eprel-matching:
   # A product left without match is matched to the only EPREL model of its brand named by a strict majority of its
   # offer titles, or by a long catalogue model that is not a title; same brand, no brand group (GOU-3283).
   title-references: true
+  # Still without match, a smartphone of the group below is matched by its Samsung code (SM-F966BDBBEUE or SM-S948 for
+  # SM-F966B/DS, SM-S948B/DS); catalogue brand naming Samsung, no match if several codes (GOU-4047).
+  smartphone-references: true
+  smartphone-reference-group: smartphonestablets20231669
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
 # Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.
