@@ -221,17 +221,17 @@ watch(
 <style scoped>
 .impact-score-criteria-panel {
   display: grid;
-  gap: 1.5rem;
+  gap: var(--space-24);
 }
 
 .impact-score-criteria-panel__filters {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-12);
 }
 
 .impact-score-criteria-panel__filters-label {
-  font-size: 0.85rem;
+  font-size: var(--font-size-small);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 700;
@@ -239,7 +239,7 @@ watch(
 }
 
 .impact-score-criteria-panel__filters-group {
-  gap: 0.5rem;
+  gap: var(--space-8);
 }
 
 .impact-score-criteria-panel__filters-chip {
@@ -255,7 +255,7 @@ watch(
 }
 
 .impact-score-criteria-panel__card {
-  padding: 1.25rem;
+  padding: var(--space-16);
   height: 100%;
   background: rgba(var(--v-theme-surface-glass), 0.92);
   border-color: rgba(var(--v-theme-border-primary-strong), 0.2);
@@ -264,18 +264,18 @@ watch(
 .impact-score-criteria-panel__card-header {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: var(--space-12);
 }
 
 .impact-score-criteria-panel__card-title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--font-size-body);
   font-weight: 600;
   color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-score-criteria-panel__card-utility {
-  margin: 0.85rem 0 0;
+  margin: var(--space-12) 0 0;
   color: rgb(var(--v-theme-text-secondary));
   line-height: 1.5;
 }
@@ -293,13 +293,13 @@ watch(
 
 .impact-score-criteria-panel__table {
   background: rgba(var(--v-theme-surface-glass), 0.9);
-  border-radius: 16px;
+  border-radius: var(--radius-card, 16px);
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.12);
 }
 
 .impact-score-criteria-panel__table :deep(th),
 .impact-score-criteria-panel__table :deep(td) {
-  padding: 0.75rem;
+  padding: var(--space-12);
   border-bottom: 1px solid rgba(var(--v-theme-border-primary-strong), 0.08);
 }
 

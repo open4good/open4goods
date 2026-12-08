@@ -197,6 +197,29 @@ describe('Vuetify utility classes (GOU-2934)', () => {
     }
   })
 
+  it('gives each font size token the size of its level (GOU-3969)', () => {
+    const tokens = compileCss(`@use 'app/assets/sass/base/tokens';`)
+    const sizeOf = (name: string) =>
+      tokens.match(new RegExp(`--font-size-${name}:\\s*([^;]+);`))?.[1]
+    expect({
+      display: sizeOf('display'),
+      'title-1': sizeOf('title-1'),
+      'title-2': sizeOf('title-2'),
+      'title-3': sizeOf('title-3'),
+      body: sizeOf('body'),
+      small: sizeOf('small'),
+      caption: sizeOf('caption'),
+    }).toEqual({
+      display: TYPE_LEVELS['text-display-medium']![0],
+      'title-1': TYPE_LEVELS['text-headline-large']![0],
+      'title-2': TYPE_LEVELS['text-headline-small']![0],
+      'title-3': TYPE_LEVELS['text-title-large']![0],
+      body: TYPE_LEVELS['text-body-large']![0],
+      small: TYPE_LEVELS['text-body-medium']![0],
+      caption: TYPE_LEVELS['text-body-small']![0],
+    })
+  })
+
   it('takes the component defaults from the type scale (GOU-3939)', () => {
     const card = compileComponent('VCard/VCard.sass')
     expect(fontOf(card, '.v-card-title').slice(0, 2)).toEqual(

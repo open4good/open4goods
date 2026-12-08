@@ -38,14 +38,14 @@ const { t } = useI18n()
 
 <style scoped lang="sass">
 .content-figure
-  margin: 2rem 0
+  margin: var(--space-32) 0
 
 .content-figure__caption
   display: flex
   flex-direction: column
-  gap: 0.25rem
-  margin-top: 0.5rem
-  font-size: 0.875rem
+  gap: var(--space-4)
+  margin-top: var(--space-8)
+  font-size: var(--font-size-small)
   color: rgb(var(--v-theme-text-secondary))
 
 .content-figure__credit

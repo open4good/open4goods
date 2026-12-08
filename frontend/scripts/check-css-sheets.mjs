@@ -1,4 +1,4 @@
-// Fails when a page family links too many blocking stylesheets or outgrows its gzip budget (GOU-2849, GOU-2915, GOU-2934, GOU-3589).
+// Fails when a page family links too many blocking stylesheets or outgrows its gzip budget (GOU-2849, GOU-2915, GOU-2934, GOU-3589, GOU-3969).
 // Styles are grouped into CSS-only chunks by `config/style-chunks.ts`. The sheets of a family are those the SSR links for
 // the entry, the default layout and the family's route components (client manifest, after `pnpm build`).
 // Budgets are the measured gzip size plus 2 KB; product and category pages must stay at or below 70 KB.
@@ -44,10 +44,11 @@ const FAMILIES = [
       { src: 'components/cms/CmsFullPageRenderer.vue' },
     ],
   },
-  // Content page that lists products: core, content and listing (GOU-3589).
+  // Content page that lists products: core, content and listing (GOU-3589). 78 KB: 76.2 KB measured once the
+  // ImpactScore and content pages read the DA v1 tokens, `var(--space-*)` being longer than the literals (GOU-3969).
   {
     name: 'search',
-    budget: 76 * KB,
+    budget: 78 * KB,
     chunks: [{ src: 'pages/search/index.vue' }],
   },
 ]

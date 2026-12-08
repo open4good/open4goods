@@ -119,7 +119,7 @@ const assistantCategoryId = computed(() =>
   width: 100%
   max-width: 1904px
   margin: 0 auto
-  padding: 0.5rem 0.75rem 1.5rem
+  padding: var(--space-8) var(--space-12) var(--space-24)
 
 .blog-page__layout
   display: grid
@@ -135,5 +135,5 @@ const assistantCategoryId = computed(() =>
 
 @media (min-width: 960px)
   .blog-page
-    padding: 2.5rem 1rem
+    padding: var(--space-32) var(--space-16)
 </style>

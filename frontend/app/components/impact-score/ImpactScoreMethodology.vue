@@ -183,12 +183,12 @@ const navigateToEcoscore = (link: string) => {
 .impact-score-methodology {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
+  gap: var(--space-24);
 }
 
 .impact-score-methodology__header {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-12);
 }
 
 .impact-score-methodology__eyebrow {
@@ -200,7 +200,7 @@ const navigateToEcoscore = (link: string) => {
 
 .impact-score-methodology__title {
   margin: 0;
-  font-size: clamp(1.6rem, 1.4vw + 1rem, 2rem);
+  font-size: var(--font-size-title-2);
   color: rgb(var(--v-theme-text-primary));
 }
 
@@ -211,11 +211,11 @@ const navigateToEcoscore = (link: string) => {
 
 .impact-score-methodology__capsules {
   display: grid;
-  gap: 0.9rem;
+  gap: var(--space-16);
 }
 
 .impact-score-methodology__label {
-  font-size: 0.85rem;
+  font-size: var(--font-size-small);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-weight: 700;
@@ -229,8 +229,8 @@ const navigateToEcoscore = (link: string) => {
   background: rgba(var(--v-theme-surface-default), 0.98);
   border-color: rgba(var(--v-theme-border-primary-strong), 0.6);
   transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease;
+    transform var(--duration-medium) var(--ease-standard),
+    box-shadow var(--duration-medium) var(--ease-standard);
   cursor: pointer;
 }
 
@@ -241,16 +241,19 @@ const navigateToEcoscore = (link: string) => {
 
 .impact-score-methodology__card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 28px -24px rgba(var(--v-theme-shadow-primary-600), 0.4);
+  box-shadow: var(
+    --shadow-2,
+    0 16px 28px -24px rgba(var(--v-theme-shadow-primary-600), 0.4)
+  );
 }
 
 .impact-score-methodology__card-media {
-  padding: 1.1rem 1.1rem 0;
+  padding: var(--space-16) var(--space-16) 0;
 }
 
 .impact-score-methodology__card-image {
   height: 160px;
-  border-radius: 18px;
+  border-radius: var(--radius-card, 18px);
   background: rgba(var(--v-theme-surface-primary-080), 0.7);
 }
 
@@ -263,13 +266,13 @@ const navigateToEcoscore = (link: string) => {
 
 .impact-score-methodology__card-body {
   display: grid;
-  gap: 0.5rem;
-  padding: 1.1rem;
+  gap: var(--space-8);
+  padding: var(--space-16);
 }
 
 .impact-score-methodology__card-label {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--font-size-caption);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-weight: 700;
@@ -278,7 +281,7 @@ const navigateToEcoscore = (link: string) => {
 
 .impact-score-methodology__card-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--font-size-title-3);
   font-weight: 700;
   color: rgb(var(--v-theme-text-primary));
 }
@@ -287,16 +290,16 @@ const navigateToEcoscore = (link: string) => {
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 0.35rem;
+  gap: var(--space-4);
   font-weight: 600;
   text-transform: none;
-  padding-inline: 0.25rem;
+  padding-inline: var(--space-4);
   align-self: flex-start;
   text-align: left;
 }
 
 .impact-score-methodology__card-cta :deep(.v-icon) {
-  margin-left: 0.15rem;
+  margin-left: var(--space-4);
 }
 
 .impact-score-methodology__empty {

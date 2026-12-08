@@ -9,7 +9,9 @@
       <h1 class="text-headline-large font-weight-bold mb-4">
         {{ t('impactScoreVersionsPage.title') }}
       </h1>
-      <p class="text-body-large mb-8">{{ t('impactScoreVersionsPage.intro') }}</p>
+      <p class="text-body-large mb-8">
+        {{ t('impactScoreVersionsPage.intro') }}
+      </p>
 
       <ol class="impact-score-versions__list">
         <li
@@ -58,7 +60,7 @@
         </li>
       </ol>
 
-      <h2 class="text-title-large font-weight-bold mt-10 mb-2">
+      <h2 class="text-title-large font-weight-bold mt-8 mb-2">
         {{ t('impactScoreVersionsPage.howToRead.title') }}
       </h2>
       <p class="text-body-large">
@@ -120,14 +122,14 @@ useHead(() => ({
   list-style: none
   padding: 0
   display: grid
-  gap: 2rem
+  gap: var(--space-32)
 
 .impact-score-versions__entry
-  padding: 1.5rem
+  padding: var(--space-24)
   background: rgb(var(--v-theme-surface-default))
-  border-radius: 16px
+  border-radius: var(--radius-card, 16px)
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.24)
 
 .impact-score-versions__changes
-  padding-left: 1.2rem
+  padding-left: var(--space-16)
 </style>

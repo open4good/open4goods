@@ -12,7 +12,7 @@
       />
       <div class="impact-score-hero__background-overlay" />
     </div>
-    <v-container class="impact-score-hero__content py-10 py-md-14">
+    <v-container class="impact-score-hero__content py-8 py-md-14">
       <div class="impact-score-hero__intro">
         <v-chip
           class="impact-score-hero__eyebrow"
@@ -93,7 +93,7 @@ const backgroundAsset = useThemedAsset('backgrounds/impact-score.svg')
 
 .impact-score-hero__intro {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-16);
   height: 100%;
   align-content: center;
 }
@@ -106,14 +106,14 @@ const backgroundAsset = useThemedAsset('backgrounds/impact-score.svg')
 }
 
 .impact-score-hero__title {
-  font-size: clamp(2.1rem, 2vw + 1rem, 2.8rem);
+  font-size: var(--font-size-display);
   line-height: 1.15;
   color: rgb(var(--v-theme-text-primary));
   margin: 0;
 }
 
 .impact-score-hero__subtitle {
-  font-size: 1.05rem;
+  font-size: var(--font-size-body);
   color: rgb(var(--v-theme-text-secondary));
   margin: 0;
 }
