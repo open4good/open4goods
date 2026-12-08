@@ -6,8 +6,9 @@ Source : lot C de la phase 3 de la DA (GOU-3624) ; choix 13 B et 14 de Goulven d
 (document `decisions` de GOU-3618), reportés par GOU-3853. Maquettes :
 [`maquettes/note-score/`](maquettes/note-score/).
 
-Rien n'est encore modifié sur le site, ni dans `frontend/app/`, ni dans
-`palettes.ts` : le lot Fondations code ces choix.
+Le lot Fondations code ces choix. Fait : rôles `score.dot.*` (§ 5) et composant
+`frontend/app/components/shared/ui/ImpactScoreNote.vue` (§ 2 et 3, GOU-3884),
+pas encore branché dans les pages.
 
 Données : prod nudger.fr, index `products-moustik`, lu le 04/12/2026 par le
 connecteur Elasticsearch en lecture. Population : 11 264 produits notés avec
