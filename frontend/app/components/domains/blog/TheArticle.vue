@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import { navigateTo, useHead, useRequestURL, useSeoMeta } from '#imports'
 import { useLocalePath } from '#i18n'
@@ -31,6 +39,11 @@ import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigat
 import GuideProductGrid from '~/components/product/GuideProductGrid.vue'
 import TvSizeCalculator from '~/components/content/TvSizeCalculator.vue'
 import NudgeToolAssistantWizard from '~/components/nudge-tool/NudgeToolAssistantWizard.vue'
+
+// Async: keeps the banner stylesheet out of the article when the flag is off.
+const PageBanner = defineAsyncComponent(
+  () => import('~/components/shared/hero/PageBanner.vue')
+)
 
 interface BlogArticle extends BlogPost {
   /**
@@ -296,6 +309,34 @@ const headingId = computed(
   () => `blog-article-${article.value.url ?? 'detail'}`
 )
 
+// DA v1: white banner with a rule (docs/design/bandeau-en-tete.md, mockup `article-a.html`): Accueil › Blog,
+// the title, one meta line (author · date · reading time) and the summary as intro; no category chips.
+// A computed, not a plain const: vue-tsc 3.3 reads this v-if binding as a ref in this component.
+const publicConfig = useRuntimeConfig().public
+const designV1Enabled = computed(() => publicConfig.designV1Enabled === true)
+
+const bannerBreadcrumbs = computed(() => [
+  {
+    title: t('blog.breadcrumbs.home'),
+    link: localePath({ name: 'index' }) ?? '/',
+  },
+  { title: t('blog.breadcrumbs.blog'), link: localePath('/blog') ?? '/blog' },
+])
+
+const bannerMeta = computed(() =>
+  [
+    article.value.author?.trim(),
+    (updatedDate.value ?? publishedDate.value)?.label,
+    readingTimeMinutes.value
+      ? t('blog.article.readingTimeShort', {
+          minutes: readingTimeMinutes.value,
+        })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+)
+
 const metaDescription = computed(() => {
   const summary = articleSummary.value
   if (summary) {
@@ -461,7 +502,43 @@ useHead(() => ({
       :message="t('blog.article.draftBanner')"
     />
 
-    <header class="article-header">
+    <header v-if="designV1Enabled" class="article-banner">
+      <PageBanner
+        class="article-banner__banner"
+        :title="articleTitle"
+        :heading-id="headingId"
+        :breadcrumbs="bannerBreadcrumbs"
+        :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
+        :meta="bannerMeta"
+      >
+        <template v-if="articleSummary" #intro>
+          <p itemprop="description" data-test="article-summary">
+            {{ articleSummary }}
+          </p>
+        </template>
+      </PageBanner>
+      <meta itemprop="headline" :content="articleTitle" />
+      <meta
+        v-if="publishedDate"
+        itemprop="datePublished"
+        :content="publishedDate.iso"
+      />
+      <meta
+        v-if="updatedDate"
+        itemprop="dateModified"
+        :content="updatedDate.iso"
+      />
+      <span
+        v-if="article.author"
+        itemprop="author"
+        itemscope
+        :itemtype="authorItemType"
+        hidden
+      >
+        <meta itemprop="name" :content="article.author" />
+      </span>
+    </header>
+    <header v-else class="article-header">
       <nav
         v-if="categories.length"
         class="article-categories"
@@ -812,6 +889,10 @@ useHead(() => ({
 .article-body :deep(.article-product-widget)
   min-width: 0
   max-width: 100%
+
+// The article card already pads its content: the banner keeps only its rule and the gap above it.
+.article-banner__banner
+  padding: 0 0 var(--space-16)
 
 @media (max-width: 960px)
   .blog-article

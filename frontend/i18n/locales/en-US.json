@@ -58,6 +58,7 @@
       },
       "progressAria": "Article reading progress",
       "readingTime": "Approx. {minutes} min read",
+      "readingTimeShort": "{minutes} min",
       "toc": "Contents",
       "tocAria": "Article contents",
       "updated": "Updated on {date}"

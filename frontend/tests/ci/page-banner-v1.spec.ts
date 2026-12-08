@@ -13,6 +13,12 @@ const PAGES = [
   '/comparer',
   '/impact-score',
   '/blog',
+  // Contents (GOU-4006): article, guide, CMS page, docs and the ImpactScore versions.
+  '/blog/quelle-taille-de-tv-choisir-pour-son-salon',
+  '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir',
+  '/mentions-legales',
+  '/docs/impact-score/overview',
+  '/impact-score/versions',
 ]
 const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -43,6 +49,7 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(banner).toHaveCount(1)
         await expect(banner).toHaveClass(/page-banner--plain/)
         await expect(banner.locator('h1')).toHaveCount(1)
+        await expect(page.locator('h1:visible')).toHaveCount(1)
         await expect(
           page.locator('.page-header__background-image, .impact-score-hero')
         ).toHaveCount(0)

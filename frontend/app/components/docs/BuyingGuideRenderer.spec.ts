@@ -1,5 +1,5 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
 import type { DocsDoc } from '~/composables/useDocsContent'
@@ -265,5 +265,31 @@ describe('BuyingGuideRenderer', () => {
     expect(published.find('[data-test="guide-draft-banner"]').exists()).toBe(
       false
     )
+  })
+
+  describe('with designV1Enabled (bandeau-en-tete.md, GOU-4006)', () => {
+    afterEach(() => {
+      useRuntimeConfig().public.designV1Enabled = false
+    })
+
+    it('renders the white banner with a rule: no eyebrow, tags nor hero image', async () => {
+      useRuntimeConfig().public.designV1Enabled = true
+      const wrapper = await mountRenderer()
+
+      const banner = wrapper.get('[data-testid="page-banner"]')
+      expect(banner.classes()).toContain('page-banner--plain')
+      expect(wrapper.findAll('h1')).toHaveLength(1)
+      expect(banner.get('h1').text()).toBe('Best quiet dishwasher')
+      expect(banner.get('.page-banner__meta').text()).toMatch(
+        /^Updated .+ · Approx\. 2 min read$/
+      )
+      expect(banner.get('.page-banner__intro').text()).toBe(
+        'A calm guide for repeat reading.'
+      )
+      expect(wrapper.find('.buying-guide__hero').exists()).toBe(false)
+      expect(wrapper.find('img').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('Buying guide')
+      expect(wrapper.text()).not.toContain('kitchen')
+    })
   })
 })

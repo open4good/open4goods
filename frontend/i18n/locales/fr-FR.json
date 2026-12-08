@@ -58,6 +58,7 @@
       },
       "progressAria": "Progression de lecture de l'article",
       "readingTime": "Env. {minutes} min de lecture",
+      "readingTimeShort": "{minutes} min",
       "toc": "Sommaire",
       "tocAria": "Sommaire de l'article",
       "updated": "Mis à jour le {date}"

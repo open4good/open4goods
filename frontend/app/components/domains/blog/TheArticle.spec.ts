@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 const seoMetaSpy = vi.fn()
 const navigateToSpy = vi.fn()
@@ -67,6 +67,8 @@ vi.mock('vue-i18n', () => ({
           return 'Home'
         case 'blog.breadcrumbs.blog':
           return 'Blog'
+        case 'blog.article.readingTimeShort':
+          return `${params.minutes} min`
         case 'siteIdentity.siteName':
           return 'Nudger'
         case 'siteIdentity.links.linkedin':
@@ -79,10 +81,19 @@ vi.mock('vue-i18n', () => ({
   }),
 }))
 
+// The component reads the flag in setup: set it on the test app's runtime config.
+const setDesignV1 = (enabled: boolean) => {
+  useRuntimeConfig().public.designV1Enabled = enabled
+}
+
 describe('TheArticle.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     isLoggedInRef.value = true
+  })
+
+  afterEach(() => {
+    setDesignV1(false)
   })
 
   const baseArticle = {
@@ -124,6 +135,47 @@ describe('TheArticle.vue', () => {
       },
     })
   }
+
+  test('keeps the article header without the banner when designV1Enabled is off', async () => {
+    const wrapper = await mountComponent()
+
+    expect(wrapper.find('[data-testid="page-banner"]').exists()).toBe(false)
+    expect(wrapper.find('.article-header').exists()).toBe(true)
+  })
+
+  test('renders the white banner with a rule when designV1Enabled is on (GOU-4006)', async () => {
+    setDesignV1(true)
+    const wrapper = await mountComponent({
+      body: '<p>' + 'word '.repeat(450) + '</p>',
+    })
+
+    const banner = wrapper.get('[data-testid="page-banner"]')
+    expect(banner.classes()).toContain('page-banner--plain')
+    expect(wrapper.findAll('h1')).toHaveLength(1)
+    expect(banner.get('h1').text()).toBe(baseArticle.title)
+    expect(banner.get('h1').attributes('id')).toBe('blog-article-test-article')
+    expect(banner.get('.page-banner__meta').text()).toMatch(
+      /^Jane Doe · .+ · 2 min$/
+    )
+    expect(banner.get('.page-banner__intro').text()).toBe(baseArticle.summary)
+    const crumbs = banner.findAll('.category-navigation-breadcrumbs__item')
+    expect(crumbs.map(crumb => crumb.text().replace('›', '').trim())).toEqual([
+      'Home',
+      'Blog',
+    ])
+
+    // No category chips nor old header; the BlogPosting microdata stays.
+    expect(wrapper.find('.article-header').exists()).toBe(false)
+    expect(wrapper.find('[data-test="article-category"]').exists()).toBe(false)
+    expect(wrapper.get('meta[itemprop="headline"]').attributes('content')).toBe(
+      baseArticle.title
+    )
+    expect(
+      wrapper
+        .get('[itemprop="author"] meta[itemprop="name"]')
+        .attributes('content')
+    ).toBe(baseArticle.author)
+  })
 
   test('renders title, metadata and body content', async () => {
     const wrapper = await mountComponent()

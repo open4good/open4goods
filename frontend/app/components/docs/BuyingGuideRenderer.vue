@@ -8,7 +8,26 @@
       :aria-label="t('buyingGuide.article.progressAria')"
     />
 
-    <v-fade-transition appear>
+    <template v-if="designV1Enabled">
+      <v-container v-if="doc.draft" class="pb-0">
+        <ContentDraftBanner
+          data-test="guide-draft-banner"
+          :message="t('buyingGuide.article.draftBanner')"
+        />
+      </v-container>
+      <PageBanner
+        :title="doc.title ?? ''"
+        :heading-id="headingId"
+        :breadcrumbs="bannerBreadcrumbs"
+        :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
+        :meta="bannerMeta"
+      >
+        <template v-if="doc.description" #intro>
+          <p>{{ doc.description }}</p>
+        </template>
+      </PageBanner>
+    </template>
+    <v-fade-transition v-else appear>
       <section class="buying-guide__hero">
         <v-container class="buying-guide__hero-container">
           <ContentDraftBanner
@@ -152,7 +171,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+} from 'vue'
 
 import { createContentComponents } from '~/components/docs/content-components'
 import ContentDraftBanner from '~/components/shared/ui/ContentDraftBanner.vue'
@@ -163,6 +189,11 @@ import {
 } from '~/composables/useGuideContext'
 import type { DocsDoc } from '~/composables/useDocsContent'
 import { SECTION_SCROLL_OFFSET_PX } from '~/constants/scroll'
+
+// Async: keeps the banner stylesheet out of the guide when the flag is off.
+const PageBanner = defineAsyncComponent(
+  () => import('~/components/shared/hero/PageBanner.vue')
+)
 
 type TocItem = {
   id: string
@@ -201,6 +232,29 @@ const breadcrumbItems = computed(() =>
     to: item.to ?? item.link,
     disabled: !item.to && !item.link,
   }))
+)
+
+// DA v1: white banner with a rule (docs/design/bandeau-en-tete.md): the page breadcrumb, the title, one meta
+// line (update · reading time) and the description; no eyebrow, tags, hero image nor entrance animation.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+const headingId = useId()
+
+const bannerBreadcrumbs = computed(() =>
+  props.breadcrumbs.map(item => ({
+    title: item.title ?? '',
+    link: item.to ?? item.link,
+  }))
+)
+
+const bannerMeta = computed(() =>
+  [
+    props.doc.updatedAt
+      ? t('buyingGuide.article.updated', { date: formattedDate.value })
+      : null,
+    readingTimeLabel.value,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 )
 
 const visibleTags = computed(() =>
