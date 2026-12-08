@@ -42,7 +42,7 @@ import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
 // v1 note component (docs/design/note-et-score.md § 2, 3 and 5, choices 13 B and 14): round pastille,
 // number in ink, "/20" in secondary ink, level word. The colour carries only the rank in the category
 // (`positionLevel`); a level is never shown without its category. Server rendered, CSS only, fixed width
-// per size. Not wired into pages yet (GOU-3884).
+// per size. Wired into the pages under `designV1Enabled` (GOU-3885).
 export type ImpactScoreNoteSize = 'list' | 'card' | 'header'
 
 const props = defineProps({
@@ -55,10 +55,11 @@ const props = defineProps({
     type: String as PropType<ImpactScorePositionLevel | null>,
     default: null,
   },
-  // Plural name of the category, written in the frame: "lave-linge".
-  category: {
-    type: String,
-    default: '',
+  // Vertical id ("washing-machine"): its plural name and agreement come from
+  // `components.impactScoreNote.categories.<id>`. Unknown id: neutral pastille.
+  verticalId: {
+    type: String as PropType<string | null>,
+    default: null,
   },
   betterThanPercent: {
     type: Number as PropType<number | null>,
@@ -70,12 +71,17 @@ const props = defineProps({
   },
 })
 
-const { t, n } = useI18n()
+const { t, te, n } = useI18n()
 
 const isRated = computed(
   () => typeof props.score === 'number' && Number.isFinite(props.score)
 )
-const category = computed(() => props.category.trim())
+// Plural name and agreed participle of the category: "caves à vin", "notées".
+const category = computed(() => {
+  const key = `components.impactScoreNote.categories.${props.verticalId?.trim()}`
+  if (!props.verticalId?.trim() || !te(`${key}.name`)) return null
+  return { category: t(`${key}.name`), rated: t(`${key}.rated`) }
+})
 
 // No level without its category: a level alone renders the neutral pastille.
 const tone = computed<ImpactScorePositionLevel | 'neutral' | 'unrated'>(() => {
@@ -110,7 +116,7 @@ const word = computed(() => {
 
 const frame = computed(() =>
   props.size === 'header' && rankedLevel.value
-    ? t('components.impactScoreNote.frame', { category: category.value })
+    ? t('components.impactScoreNote.frame', { ...category.value })
     : ''
 )
 
@@ -123,7 +129,7 @@ const ariaLabel = computed(() => {
   const params = {
     score,
     level: levelWord.value,
-    category: category.value,
+    ...category.value,
   }
   return typeof props.betterThanPercent === 'number'
     ? t('components.impactScoreNote.ariaRanked', {

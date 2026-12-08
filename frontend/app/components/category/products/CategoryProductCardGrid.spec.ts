@@ -140,7 +140,6 @@ const mountGrid = async (
             showAttributeIcons: Boolean,
             disabled: Boolean,
             nofollowLinks: Boolean,
-            verticalPluralName: String,
           },
           components: {
             ImpactScore: {
@@ -363,19 +362,6 @@ describe('CategoryProductCardGrid', () => {
     expect(impactScore.exists()).toBe(true)
     expect(impactScore.props('score')).toBe(12) // value passed directly, already on 0-20 scale
     expect(impactScore.props('max')).toBe(20)
-  })
-
-  it('gives each card the plural name of its vertical, frame of the v1 note', async () => {
-    const wrapper = await mountGrid(
-      [buildProduct({ base: { vertical: 'tv' } })],
-      {
-        verticalPluralNames: { tv: 'téléviseurs' },
-      }
-    )
-
-    expect(
-      wrapper.findComponent({ name: 'ProductCard' }).props('verticalPluralName')
-    ).toBe('téléviseurs')
   })
 
   it('follows the window breakpoints by default', async () => {

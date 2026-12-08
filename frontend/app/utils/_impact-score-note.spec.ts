@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProductDto } from '~~/shared/api-client'
-import {
-  resolveImpactScoreNote,
-  resolveNoteCategory,
-  toVerticalPluralName,
-} from './_impact-score-note'
+import { resolveImpactScoreNote } from './_impact-score-note'
 
 const product = (scores: ProductDto['scores']): ProductDto =>
   ({ base: { vertical: 'tv' }, scores }) as ProductDto
@@ -28,6 +24,7 @@ describe('_impact-score-note', () => {
       score: 14.2,
       level: 'excellent',
       betterThanPercent: 99,
+      verticalId: 'tv',
     })
   })
 
@@ -43,20 +40,20 @@ describe('_impact-score-note', () => {
       } as ProductDto['scores'])
     )
 
-    expect(note).toEqual({ score: null, level: null, betterThanPercent: null })
+    expect(note).toEqual({
+      score: null,
+      level: null,
+      betterThanPercent: null,
+      verticalId: 'tv',
+    })
   })
 
-  it('ignores an unknown level and resolves the vertical name by id', () => {
+  it('ignores an unknown level', () => {
     const rated = product({
       scores: { ECOSCORE: { value: 9 } },
       impactScore: { status: 'RATED', level: 'top' },
     } as ProductDto['scores'])
 
     expect(resolveImpactScoreNote(rated).level).toBeNull()
-    expect(resolveNoteCategory(rated, { tv: 'téléviseurs' })).toBe(
-      'téléviseurs'
-    )
-    expect(resolveNoteCategory(rated, undefined)).toBe('')
-    expect(toVerticalPluralName(' Lave-linge ', 'fr-FR')).toBe('lave-linge')
   })
 })

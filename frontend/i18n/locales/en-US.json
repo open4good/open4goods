@@ -1217,12 +1217,54 @@
         "fair": "Lower half",
         "poor": "Bottom of the ranking"
       },
-      "frame": "among rated {category}",
+      "frame": "among {rated} {category}",
       "notRated": "Not rated",
-      "ariaRanked": "ImpactScore {score} out of 20. {level}: better than {percent}% of rated {category}.",
-      "ariaLevel": "ImpactScore {score} out of 20. {level} among rated {category}.",
+      "ariaRanked": "ImpactScore {score} out of 20. {level}: better than {percent}% of {rated} {category}.",
+      "ariaLevel": "ImpactScore {score} out of 20. {level} among {rated} {category}.",
       "ariaNeutral": "ImpactScore {score} out of 20.",
-      "ariaNotRated": "ImpactScore: not rated."
+      "ariaNotRated": "ImpactScore: not rated.",
+      "categories": {
+        "air-conditioner": {
+          "name": "air conditioners",
+          "rated": "rated"
+        },
+        "dishwasher": {
+          "name": "dishwashers",
+          "rated": "rated"
+        },
+        "freezer": {
+          "name": "freezers",
+          "rated": "rated"
+        },
+        "laptop": {
+          "name": "laptops",
+          "rated": "rated"
+        },
+        "oven": {
+          "name": "ovens",
+          "rated": "rated"
+        },
+        "refrigerator": {
+          "name": "refrigerators",
+          "rated": "rated"
+        },
+        "smartphones": {
+          "name": "smartphones",
+          "rated": "rated"
+        },
+        "tv": {
+          "name": "TVs",
+          "rated": "rated"
+        },
+        "washing-machine": {
+          "name": "washing machines",
+          "rated": "rated"
+        },
+        "wine-cooler": {
+          "name": "wine coolers",
+          "rated": "rated"
+        }
+      }
     },
     "pageLoadingOverlay": {
       "label": "Loading page content"

@@ -12,6 +12,7 @@ vi.mock('~/composables/usePluralizedTranslation', () => ({
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key: string) => key,
+    te: () => true,
     n: (value: number) => String(value),
     locale: { value: 'en-US' },
   }),
@@ -68,10 +69,7 @@ const VImgStub = defineComponent({
   },
 })
 
-const mountList = async (
-  products: ProductDto[],
-  verticalPluralNames?: Record<string, string>
-) => {
+const mountList = async (products: ProductDto[]) => {
   const module = await import('./CategoryProductListView.vue')
   const CategoryProductListView = module.default
   const popularAttributes: AttributeConfigDto[] = [
@@ -94,7 +92,6 @@ const mountList = async (
           title: 'Screen size',
         },
       },
-      verticalPluralNames,
     },
     global: {
       stubs: {
@@ -239,7 +236,7 @@ describe('CategoryProductListView', () => {
 
     it('renders the list pastille with its level when the flag is on', async () => {
       useRuntimeConfig().public.designV1Enabled = true
-      const wrapper = await mountList([ranked], { tv: 'téléviseurs' })
+      const wrapper = await mountList([ranked])
 
       const note = wrapper.get('.impact-score-note')
       expect(note.classes()).toContain('impact-score-note--list')
@@ -248,7 +245,7 @@ describe('CategoryProductListView', () => {
     })
 
     it('keeps the current rendering when the flag is off', async () => {
-      const wrapper = await mountList([ranked], { tv: 'téléviseurs' })
+      const wrapper = await mountList([ranked])
 
       expect(wrapper.find('.impact-score-note').exists()).toBe(false)
       expect(wrapper.find('[data-test="impact-score"]').exists()).toBe(true)

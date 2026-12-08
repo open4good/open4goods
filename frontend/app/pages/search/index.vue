@@ -284,7 +284,6 @@
                     <CategoryProductListView
                       :products="group.products"
                       :popular-attributes="group.popularAttributes"
-                      :vertical-plural-names="verticalPluralNames"
                     />
                   </v-expansion-panel-text>
                 </v-expansion-panel>
@@ -448,7 +447,6 @@ import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar
 import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
 import CategoryProductListView from '~/components/category/products/CategoryProductListView.vue'
 import CategoryProductTable from '~/components/category/products/CategoryProductTable.vue'
-import { toVerticalPluralName } from '~/utils/_impact-score-note'
 import CategoryFilterList from '~/components/category/filters/CategoryFilterList.vue'
 import {
   CATEGORY_DEFAULT_VIEW_MODE,
@@ -1186,21 +1184,10 @@ const viewComponent = computed(() => {
   return CategoryProductCardGrid
 })
 
-// Frame of the v1 note level, by vertical id ("dans les lave-linge notés").
-const verticalPluralNames = computed<Record<string, string>>(() => {
-  const names: Record<string, string> = {}
-  verticalById.value.forEach((vertical, id) => {
-    const name = toVerticalPluralName(vertical.verticalHomeTitle, locale.value)
-    if (name) names[id] = name
-  })
-  return names
-})
-
 const viewComponentProps = computed(() => {
   const base = {
     products: rightColumnProducts.value,
     popularAttributes: [] as AttributeConfigDto[],
-    verticalPluralNames: verticalPluralNames.value,
     sortField: sortField.value,
     fieldMetadata: filterFieldMap.value,
   }

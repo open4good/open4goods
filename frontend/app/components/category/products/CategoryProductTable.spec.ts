@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
+import frFR from '~~/i18n/locales/fr-FR.json'
 import { createVuetify } from 'vuetify'
 import { defineComponent, h } from 'vue'
 import type { Component } from 'vue'
@@ -95,6 +96,9 @@ const mountTable = async (props?: Record<string, unknown>) => {
             priceUnavailable: 'Price unavailable',
             notRatedYet: 'Not rated yet',
           },
+        },
+        components: {
+          impactScoreNote: frFR.components.impactScoreNote,
         },
         common: {
           boolean: {
@@ -278,10 +282,7 @@ describe('CategoryProductTable', () => {
 
     it('renders the list pastille when the flag is on', async () => {
       useRuntimeConfig().public.designV1Enabled = true
-      const wrapper = await mountTable({
-        products: [ranked],
-        verticalPluralNames: { tv: 'téléviseurs' },
-      })
+      const wrapper = await mountTable({ products: [ranked] })
 
       const note = wrapper.get('.impact-score-note--list')
       expect(note.attributes('data-level')).toBe('poor')

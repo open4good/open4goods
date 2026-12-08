@@ -14,6 +14,8 @@ export interface ImpactScoreNoteData {
   score: number | null
   level: ImpactScorePositionLevel | null
   betterThanPercent: number | null
+  /** Vertical id: the component reads its plural name in the i18n table. */
+  verticalId: string | null
 }
 
 /**
@@ -33,27 +35,6 @@ export const resolveImpactScoreNote = (
     level: score === null ? null : resolvePositionLevel(status?.level),
     betterThanPercent:
       score === null || !status ? null : resolveBetterThanPercent(status),
+    verticalId: product.base?.vertical ?? null,
   }
-}
-
-/** Plural name of the vertical written in the frame ("lave-linge"), from its home title. */
-export const toVerticalPluralName = (
-  title: string | null | undefined,
-  locale?: string
-): string => {
-  const trimmed = title?.trim() ?? ''
-  try {
-    return trimmed.toLocaleLowerCase(locale)
-  } catch {
-    return trimmed.toLowerCase()
-  }
-}
-
-/** Plural name of the product's vertical, from a map keyed by vertical id. */
-export const resolveNoteCategory = (
-  product: ProductDto | ProductCardDto,
-  pluralNames: Readonly<Record<string, string>> | undefined
-): string => {
-  const verticalId = product.base?.vertical
-  return (verticalId && pluralNames?.[verticalId]) || ''
 }

@@ -76,7 +76,6 @@
         class="product-card__note"
         size="card"
         v-bind="note"
-        :category="verticalPluralName"
       />
     </div>
 
@@ -174,8 +173,6 @@ const props = withDefaults(
     isPriority?: boolean
     /** Product type label used in the image alt (« Lave-linge »). */
     productType?: string | null
-    /** Plural name of the vertical ("lave-linge"), frame of the v1 note level. */
-    verticalPluralName?: string
   }>(),
   {
     popularAttributes: () => [],
@@ -188,7 +185,6 @@ const props = withDefaults(
     nofollowLinks: false,
     isPriority: false,
     productType: null,
-    verticalPluralName: '',
   }
 )
 

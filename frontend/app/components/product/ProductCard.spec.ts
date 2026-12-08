@@ -21,7 +21,7 @@ const product = {
 
 const mountCard = () =>
   mountSuspended(ProductCard, {
-    props: { product, verticalPluralName: 'lave-linge' },
+    props: { product },
     global: {
       stubs: {
         ProductImage: true,

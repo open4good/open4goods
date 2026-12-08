@@ -44,7 +44,6 @@
         v-if="designV1Enabled"
         size="list"
         v-bind="resolveImpactScoreNote(item.product)"
-        :category="resolveNoteCategory(item.product, verticalPluralNames)"
       />
       <ImpactScore
         v-else-if="value != null"
@@ -84,10 +83,7 @@ import type {
 } from '~~/shared/api-client'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
-import {
-  resolveImpactScoreNote,
-  resolveNoteCategory,
-} from '~/utils/_impact-score-note'
+import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
 import {
   formatAttributeValue,
@@ -136,8 +132,6 @@ const props = defineProps<{
   attributeKeys?: string[]
   attributeConfigs?: Record<string, AttributeConfigDto>
   fieldMetadata?: Record<string, FieldMetadataDto>
-  /** Plural names of the verticals by id, frame of the v1 note level. */
-  verticalPluralNames?: Record<string, string>
 }>()
 
 const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true

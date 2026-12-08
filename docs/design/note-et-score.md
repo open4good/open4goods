@@ -10,7 +10,9 @@ Le lot Fondations code ces choix. Fait : rôles `score.dot.*` (§ 5) et composan
 `frontend/app/components/shared/ui/ImpactScoreNote.vue` (§ 2 et 3, GOU-3884),
 branché derrière `designV1Enabled` dans les rangées de catégorie et de
 recherche, le tableau et les cartes (GOU-3885) ; suggestions, comparateur et
-en-tête de fiche à suivre.
+en-tête de fiche à suivre. Le nom pluriel de la catégorie et son accord
+("notés", "notées") viennent d'une table i18n du front indexée par l'id de
+verticale ; une verticale absente de la table a la pastille neutre.
 
 Données : prod nudger.fr, index `products-moustik`, lu le 04/12/2026 par le
 connecteur Elasticsearch en lecture. Population : 11 264 produits notés avec
