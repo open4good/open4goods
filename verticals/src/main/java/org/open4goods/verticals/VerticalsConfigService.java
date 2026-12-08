@@ -851,7 +851,8 @@ public class VerticalsConfigService {
 	 *
 	 * @param config   a vertical, or the default config
 	 * @param matrixId id of its matrix
-	 * @throws AttributeMatrixException when the matrix is missing
+	 * @throws AttributeMatrixException when the matrix is missing or disagrees with the vertical
+	 *                                  ({@link AttributeMatrixRules#verticalViolations})
 	 */
 	private void applyMatrix(VerticalConfig config, String matrixId) {
 		if (config == null) {
@@ -872,6 +873,11 @@ public class VerticalsConfigService {
 				.forEach(attribute -> logger.error(
 						"Invalid configuration for attribute '{}' in vertical '{}': Name is missing. This will cause issues in frontend.",
 						attribute.getKey(), matrixId));
+		List<String> violations = AttributeMatrixRules.verticalViolations(matrix, config);
+		if (!violations.isEmpty()) {
+			throw new AttributeMatrixException("Vertical " + matrixId + " disagrees with matrices/" + matrixId + ".yml: "
+					+ violations);
+		}
 		config.setAttributesConfig(attributesConfig);
 		config.setIcecatTaxonomyId(matrix.getIcecatCategoryId());
 	}

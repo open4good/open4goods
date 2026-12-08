@@ -34,10 +34,12 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
 import org.open4goods.model.vertical.matrix.AttributeUse;
 import org.open4goods.model.vertical.matrix.MatrixAttribute;
+import org.open4goods.model.vertical.matrix.MatrixRange;
 import org.open4goods.model.vertical.matrix.MatrixSource;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.MatrixValueType;
 import org.open4goods.model.vertical.matrix.SourceConfidence;
+import org.open4goods.model.vertical.referential.IcecatReferential;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationParams;
@@ -265,6 +267,64 @@ class VerticalYamlValidationTest {
         matrix.getAttributes().get(0).getSources().add(0, source("ANY", null));
         assertThat(AttributeMatrixRules.violations(matrix, "laptop", Set.of("WEIGHT")))
             .contains("WEIGHT: ANY must be the last source");
+    }
+
+    @Test
+    void aLegacyMatrixRefusesRangeAndAllowedValues() {
+        AttributeMatrix matrix = governedMatrix();
+        matrix.setStatus(MatrixStatus.LEGACY);
+        matrix.getAttributes().get(0).getSources().add(source("ANY", null));
+        assertThat(AttributeMatrixRules.violations(matrix, "laptop", Set.of("WEIGHT"))).isEmpty();
+        matrix.getAttributes().get(0).setRange(new MatrixRange(0.5, 5.0));
+        assertThat(AttributeMatrixRules.violations(matrix, "laptop", Set.of("WEIGHT")))
+            .containsExactly("WEIGHT: range in the legacy matrix of laptop, admitted in a governed matrix only");
+        matrix.getAttributes().get(0).setRange(null);
+        matrix.getAttributes().get(0).setAllowedValues(List.of("LIGHT"));
+        assertThat(AttributeMatrixRules.violations(matrix, "laptop", Set.of("WEIGHT")))
+            .containsExactly("WEIGHT: allowedValues in the legacy matrix of laptop, admitted in a governed matrix only");
+    }
+
+    @Test
+    void aRangeDifferentFromTheVerticalBoundsIsRefused() {
+        AttributeMatrix matrix = governedMatrix();
+        VerticalConfig vertical = new VerticalConfig();
+        vertical.setId("laptop");
+        matrix.getAttributes().get(0).setRange(new MatrixRange(0.5, 5.0));
+        assertThat(AttributeMatrixRules.verticalViolations(matrix, vertical)).as("range only").isEmpty();
+        vertical.getParsers().getBounds().put("WEIGHT", new VerticalConfig.NumericBoundsConfig(0.5, 5.0));
+        assertThat(AttributeMatrixRules.verticalViolations(matrix, vertical)).as("same bounds").isEmpty();
+        vertical.getParsers().getBounds().put("WEIGHT", new VerticalConfig.NumericBoundsConfig(0.5, 8.0));
+        assertThat(AttributeMatrixRules.verticalViolations(matrix, vertical)).containsExactly(
+                "WEIGHT: range [0.5, 5.0] of the matrix differs from parsers.bounds [0.5, 8.0] of the vertical laptop"
+                        + " (the range prevails: remove or align the bounds)");
+        matrix.getAttributes().get(0).setRange(null);
+        assertThat(AttributeMatrixRules.verticalViolations(matrix, vertical)).as("bounds only").isEmpty();
+    }
+
+    @Test
+    void anIcecatCategoryDifferentFromTheVerticalReferentialIsRefused() {
+        AttributeMatrix matrix = governedMatrix();
+        VerticalConfig vertical = new VerticalConfig();
+        vertical.setId("laptop");
+        assertThat(AttributeMatrixRules.verticalViolations(matrix, vertical)).as("no referential").isEmpty();
+        vertical.getReferentials().getIcecat().add(new IcecatReferential(151, "Notebooks"));
+        assertThat(AttributeMatrixRules.verticalViolations(matrix, vertical)).as("same category").isEmpty();
+        vertical.getReferentials().getIcecat().set(0, new IcecatReferential(152, "Tablets"));
+        assertThat(AttributeMatrixRules.verticalViolations(matrix, vertical))
+            .containsExactly("icecatCategoryId 151 of the matrix differs from referentials.icecat [152] of the vertical laptop");
+        matrix.setIcecatCategoryId(-1);
+        assertThat(AttributeMatrixRules.verticalViolations(matrix, vertical)).as("no matrix category").isEmpty();
+    }
+
+    @Test
+    void theLoaderRefusesAVerticalWhoseIcecatCategoryDiffersFromItsMatrix() throws Exception {
+        String yaml = "id: \"tv\"\nreferentials:\n  icecat:\n    - categoryId: 999\n      name: \"Other\"\n";
+        try (InputStream inputStream = new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8))) {
+            assertThatThrownBy(() -> verticalsConfigService.getConfig(inputStream,
+                    verticalsConfigService.getDefaultConfig()))
+                .isInstanceOf(AttributeMatrixException.class)
+                .hasMessageContaining("icecatCategoryId 1584 of the matrix differs from referentials.icecat [999]");
+        }
     }
 
     @Test

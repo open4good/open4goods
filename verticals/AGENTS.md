@@ -30,7 +30,9 @@ The `verticals` module stores YAML configuration describing product verticals.
 
 - The attributes of a vertical are listed in `matrices/{vertical-id}.yml`, never in the vertical YAML: the loader
   refuses an `attributesConfig` or an `icecatTaxonomyId` there, and a vertical without matrix, and the application
-  does not start. `icecatCategoryId` of the matrix gives the Icecat category of the vertical.
+  does not start. `icecatCategoryId` of the matrix gives the Icecat category of the vertical. When the vertical YAML
+  also lists `referentials.icecat`, `icecatCategoryId` must be one of their `categoryId`, else the loader refuses
+  the vertical (`-1` or absent means no category and is not checked).
 - `VerticalsConfigService` compiles matrix + catalogue into the `AttributesConfig` of the vertical: each entry is a
   copy of `attributes/{KEY}.yml`, with `preferredSources` and `referentials.icecat` taken from the `sources` of the
   matrix. A matrix entry never overrides a catalogue field: a category that needs another quantity gets another key.
@@ -54,7 +56,8 @@ The `verticals` module stores YAML configuration describing product verticals.
   Each rejection is logged and counted by datasource
   (`AttributeRealtimeAggregationService.rejectedValuesBySource`).
 - `status: legacy` (the 9 verticals migrated by GOU-3833): sources in the former order (`preferredSources`, else
-  `EPREL` then `ICECAT`), then `ANY`; no definition, no admitted values. The behaviour is the former one,
+  `EPREL` then `ICECAT`), then `ANY`; no definition, no admitted values: the loader refuses a `range` or
+  `allowedValues` there (GOU-3910). The behaviour is the former one,
   `AttributeMatrixEquivalenceTest` compares it with the snapshot taken before the migration. A governed matrix has
   no snapshot.
 - `status: governed` (`laptop` and every new vertical): each attribute has a definition, a type, a unit when NUMERIC,
@@ -97,6 +100,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   the attribute. A source outside it does not vote; an elected value outside it is not indexed, so
   neither the product page nor the ImpactScore uses it, and the aggregation log records it. Without a
   vertical bound, `parser.minValue` / `parser.maxValue` of the attribute apply.
+- In a governed matrix, `range` of the attribute is the plausible range. When `parsers.bounds.{KEY}` is also set,
+  both must be equal (`min` and `max`), else the loader refuses the vertical (GOU-3910): remove the bound or align
+  it, never keep two different ranges.
 - `parsers.warranty.eprelOnlyWhenPresent: true` (smartphones only, GOU-3097) makes a readable EPREL warranty the
   only source of WARRANTY: every GTIN of a model gets the warranty of the model. Without one, and in the other
   verticals, the longest warranty of the sources wins.
