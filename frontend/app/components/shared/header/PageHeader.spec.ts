@@ -28,6 +28,8 @@ describe('PageHeader', () => {
     expect(img.attributes('fetchpriority')).toBe('high')
     expect(img.attributes('alt')).toBe('')
     expect(wrapper.find('[data-testid="page-banner"]').exists()).toBe(false)
+    // Flag off: no page column of the banner either (GOU-4010).
+    expect(wrapper.find('.page-banner__inner').exists()).toBe(false)
   })
 
   describe('with designV1Enabled (bandeau-en-tete.md, choice 9 A)', () => {
@@ -69,6 +71,20 @@ describe('PageHeader', () => {
       expect(banner.text()).not.toContain('Comparer')
       expect(wrapper.text()).not.toContain('Explorer le catalogue')
       expect(wrapper.find('img').exists()).toBe(false)
+
+      // Every block sits in the page column, `.page-banner__inner`, centred in the 1 200 px column of the
+      // page while the banner background stays full width (GOU-4010; measured by tests/ci/page-banner-v1).
+      const column = banner.get('.page-banner__inner')
+      expect(column.element.parentElement).toBe(banner.element)
+      for (const block of [
+        '.page-banner__breadcrumbs',
+        'h1',
+        '.page-banner__meta',
+        '.page-banner__intro',
+        '.page-banner__action',
+      ]) {
+        expect(column.find(block).exists()).toBe(true)
+      }
 
       // Without breadcrumbs from the page, the trail is Accueil › page title.
       const crumbs = banner.findAll('.category-navigation-breadcrumbs__item')
