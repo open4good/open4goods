@@ -40,7 +40,8 @@ import org.springframework.util.StringUtils;
  * <li>The model is technical when it is empty or appears, as words, in at most half of the distinct offer
  * names.</li>
  * <li>A brand alias table of the vertical ({@code eprel-model-aliases/{vertical}/*.yml}, e.g. the Apple part
- * number base {@code MU123} for the iPhone 15 Plus) is read first; its first name wins.</li>
+ * number base {@code MU123} for the iPhone 15 Plus) is read first, on the part numbers of the product alone, then
+ * with the offer names; its first name wins.</li>
  * <li>Otherwise each offer name gives its head: the words after the leading brand and generic words, up to the
  * first brand, colour, capacity, network, dimension, generic word or punctuation. The longest head prefix shared
  * by at least two distinct offers and half of them is the commercial name, unless another candidate as frequent
@@ -223,19 +224,37 @@ public class ProductCommercialNameService {
     }
 
     /**
-     * Read the commercial name in the brand alias tables of the vertical (Apple part numbers, GOU-2986).
+     * Read the commercial name in the brand alias tables of the vertical (Apple part numbers, GOU-2986). The part
+     * numbers of the product (model and alternate models) are read alone first: an offer feed that attaches other
+     * models to the GTIN must not outvote them (GOU-4032). Without an answer, they vote with the offer names.
      */
     private static String aliasName(String brand, String model, Collection<String> akaModels, List<String> offers,
             VerticalConfig vConfig) {
         if (vConfig.getEprelModelAliases() == null) {
             return null;
         }
-        List<String> labels = new ArrayList<>(offers);
+        List<String> references = new ArrayList<>();
         if (model != null) {
-            labels.add(model);
+            references.add(model);
         }
         if (akaModels != null) {
-            labels.addAll(new TreeSet<>(akaModels));
+            references.addAll(new TreeSet<>(akaModels));
+        }
+        String referenceName = aliasName(brand, references, vConfig);
+        if (referenceName != null) {
+            return referenceName;
+        }
+        List<String> labels = new ArrayList<>(offers);
+        labels.addAll(references);
+        return aliasName(brand, labels, vConfig);
+    }
+
+    /**
+     * First name of the model that the labels resolve to in the brand alias tables, or {@code null}.
+     */
+    private static String aliasName(String brand, List<String> labels, VerticalConfig vConfig) {
+        if (labels.isEmpty()) {
+            return null;
         }
         for (EprelModelAliasTable table : vConfig.getEprelModelAliases()) {
             Optional<String> eprelModel = table.resolveEprelModel(brand, labels);

@@ -376,7 +376,10 @@ doubt (the current name is kept):
    at most half of the distinct offer names.
 2. **Alias table** first: the brand tables of the vertical
    (`verticals/.../eprel-model-aliases/<vertical>/*.yml`, Apple `mpnBases`:
-   `MU123SX/A` gives `iPhone 15 Plus`), resolved by strict majority.
+   `MU123SX/A` gives `iPhone 15 Plus`). The part numbers of the product (model
+   and alternate models) are read alone first, so that a feed attaching other
+   models to the GTIN cannot outvote them (GOU-4032); otherwise they vote with
+   the offer names, resolved by strict majority.
 3. **Offer consensus**: the head of each offer name is the words after the
    leading brand and generic words (`Smartphone`, `Téléphone mobile`...), up to
    the first brand, colour, capacity or RAM (`128 Go`, `8/256`), network
