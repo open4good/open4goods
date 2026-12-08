@@ -94,10 +94,9 @@ export type ParallaxPackConfig = Partial<
 export const themeAssets: Record<ThemeName | 'common', ThemeAssetConfig> = {
   light: {
     logo: 'logo.svg',
-    footerLogo: 'placeholders/logo-footer.svg',
+    footerLogo: 'logo.svg',
     favicon: 'placeholders/favicon.svg',
     heroBackground: 'hero-background.webp',
-    illustration: 'placeholders/illustration.svg',
     productBackground: 'product-background.svg',
     contactBackground: 'contact-background.svg',
     blogBackground: 'blog-background.svg',
@@ -115,10 +114,9 @@ export const themeAssets: Record<ThemeName | 'common', ThemeAssetConfig> = {
   },
   dark: {
     logo: 'logo.svg',
-    footerLogo: 'placeholders/logo-footer.svg',
+    footerLogo: 'logo.svg',
     favicon: 'placeholders/favicon.svg',
     heroBackground: 'hero-background.svg',
-    illustration: 'placeholders/illustration.svg',
     productBackground: 'product-background.svg',
     contactBackground: 'contact-background.svg',
     blogBackground: 'blog-background.svg',
