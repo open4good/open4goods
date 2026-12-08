@@ -374,9 +374,9 @@ const isRecording = computed(() =>
           <v-img
             :src="footerLogo"
             :alt="t('siteIdentity.footer.logoAlt')"
+            width="40"
             height="40"
             class="footer-logo"
-            cover
           />
         </NuxtLink>
 

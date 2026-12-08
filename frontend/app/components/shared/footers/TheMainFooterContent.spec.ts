@@ -1,0 +1,35 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { computed, ref } from 'vue'
+import TheMainFooterContent from './TheMainFooterContent.vue'
+
+vi.mock('~/composables/categories/useVerticalsLinks', () => ({
+  useVerticalsLinks: async () => computed(() => []),
+}))
+
+vi.mock('~~/app/composables/useThemedAsset', () => ({
+  useFooterLogoAsset: () => ref('/footer-logo.svg'),
+}))
+
+describe('TheMainFooterContent', () => {
+  // GOU-3982: inside the `d-inline-flex` link, a v-img with a height only had no
+  // intrinsic width and rendered at 0 px. The logos are square (300×300 viewBox).
+  it('gives the footer logo an explicit square size, contained rather than cropped', async () => {
+    const wrapper = await mountSuspended(TheMainFooterContent, {
+      global: { stubs: { LatestReleaseBadge: true } },
+    })
+    await flushPromises()
+
+    const logo = wrapper
+      .findAllComponents({ name: 'VImg' })
+      .find(image => image.classes().includes('footer-logo'))
+
+    expect(logo).toBeDefined()
+    expect(logo!.props('src')).toBe('/footer-logo.svg')
+    expect(Number(logo!.props('width'))).toBe(40)
+    expect(Number(logo!.props('height'))).toBe(40)
+    expect(logo!.props('cover')).toBe(false)
+    expect(logo!.attributes('style')).toContain('width: 40px')
+  })
+})
