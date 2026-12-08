@@ -37,7 +37,7 @@
       <v-chip
         v-if="activeFiltersCount"
         class="category-results-toolbar__active-count"
-        color="text-accent"
+        color="primary"
         variant="tonal"
         size="small"
         prepend-icon="mdi-filter-check-outline"

@@ -2,7 +2,7 @@
   <section v-if="linkedVerticals.length" class="category-navigation-verticals">
     <v-container class="py-12 px-4" max-width="xl">
       <header class="category-navigation-verticals__header">
-        <p class="text-body-small text-text-accent mb-2">
+        <p class="text-body-small text-primary mb-2">
           {{ t('categories.navigation.verticals.eyebrow') }}
         </p>
         <h2 class="text-headline-small font-weight-bold mb-2">

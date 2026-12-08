@@ -11,7 +11,7 @@
         </p>
         <v-chip
           v-if="activeFiltersCount"
-          color="text-accent"
+          color="primary"
           variant="tonal"
           size="small"
           prepend-icon="mdi-filter-check-outline"

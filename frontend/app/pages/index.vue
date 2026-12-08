@@ -957,7 +957,7 @@ useHead(() => ({
   padding: 0.3rem 0.9rem
   border-radius: 999px
   background: rgb(var(--v-theme-surface-primary-120))
-  color: rgb(var(--v-theme-text-accent))
+  color: rgb(var(--v-theme-primary))
   letter-spacing: 0.08em
   text-transform: uppercase
   font-weight: 700
