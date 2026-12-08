@@ -1,14 +1,13 @@
 # Beta-only overrides (profile `beta`, set by jvm-launch.sh of open4goods-config: spring.profiles.active=nudger,beta).
 
 api:
-  # GOU-3114: the expired price sweep (GOU-3099) runs in beta first. Prod keeps the application.yml default (false)
-  # until its own PR, after the beta check. Other values stay the application.yml defaults.
+  # GOU-3114: the expired price sweep (GOU-3099) ran in beta first, then in prod (GOU-3125, application-prod.yml).
+  # Other values stay the application.yml defaults.
   price-expiry-sweep:
     enabled: true
 
-# GOU-3309: the two data.gouv reference sources (plans 01 and 02) are projected in beta first. Prod keeps the
-# application.yml default (false) until its own PR, after the beta check. Cron, projection, match and project stay the
-# application.yml values.
+# GOU-3309: the two data.gouv reference sources (plans 01 and 02), projected in beta first, then in prod (GOU-3710,
+# application-prod.yml). Cron, projection, match and project stay the application.yml values.
 reference-datasets:
   fr-indice-durabilite:
     enabled: true

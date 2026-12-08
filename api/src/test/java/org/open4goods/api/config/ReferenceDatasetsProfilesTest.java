@@ -3,6 +3,8 @@ package org.open4goods.api.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.services.referencedatasets.config.yml.ProjectionMode;
+import org.open4goods.services.referencedatasets.config.yml.ProjectionPart;
 import org.open4goods.services.referencedatasets.config.yml.ReferenceDatasetsProperties;
 import org.open4goods.services.referencedatasets.config.yml.ReferenceSourceProperties;
 import org.springframework.boot.Banner;
@@ -16,6 +18,10 @@ import org.springframework.context.annotation.Configuration;
  * disabled by default. Boots Spring with the config location and the profiles of the deployment
  * ({@code classpath:/application.yml}, {@code spring.profiles.active=nudger,<env>}) and binds the settings as the
  * application does.
+ * <p>
+ * Limit: only the jar classpath is read. The config repository ({@code configs/<env>/api/application-active.yml} of
+ * open4goods-config) is loaded on top of it in beta and prod and wins over {@code application-<env>.yml}: a value set
+ * there is not seen by this test (rollback, api/AGENTS.md, GOU-3907).
  */
 class ReferenceDatasetsProfilesTest {
 
@@ -43,12 +49,16 @@ class ReferenceDatasetsProfilesTest {
 		try (ConfigurableApplicationContext context = boot(profiles)) {
 			ReferenceDatasetsProperties properties = ReferenceDatasetsProperties.bind(context.getEnvironment());
 			assertThat(properties.enabledSources()).containsExactly(DURABILITY, REPAIRABILITY);
-			// The other values stay the application.yml defaults
+			// The other values stay the application.yml defaults: enrich existing products, attributes only (P0-10, P0-11)
 			ReferenceSourceProperties durability = properties.source(DURABILITY);
+			ReferenceSourceProperties repairability = properties.source(REPAIRABILITY);
 			assertThat(durability.getCron()).isEqualTo("0 30 4 * * *");
-			assertThat(durability.getProjection().name()).isEqualTo("ENRICH_EXISTING");
 			assertThat(durability.getMatch().name()).isEqualTo("GTIN_THEN_BRAND_MODEL");
-			assertThat(properties.source(REPAIRABILITY).getCron()).isEqualTo("0 45 4 * * *");
+			assertThat(repairability.getCron()).isEqualTo("0 45 4 * * *");
+			for (ReferenceSourceProperties source : new ReferenceSourceProperties[] { durability, repairability }) {
+				assertThat(source.getProjection()).isEqualTo(ProjectionMode.ENRICH_EXISTING);
+				assertThat(source.getProject()).containsExactly(ProjectionPart.ATTRIBUTES);
+			}
 		}
 	}
 

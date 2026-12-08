@@ -21,6 +21,10 @@ api:
 # GOU-3710: the two data.gouv reference sources (plans 01 and 02), checked in beta (GOU-3309, GOU-3310) and accepted by
 # Goulven on 05/12 (GOU-3296). Datasource YAMLs (licence, attribution) are in the prod config (open4goods-config#263).
 # Cron, projection, match and project stay the application.yml values.
+# Rollback (api/AGENTS.md, "Projection des sources de référence"): the config repository wins, its
+# configs/prod/api/application-active.yml overrides this file. To stop the passes without a release, set
+# reference-datasets.<source>.enabled: false there, then restart the api. Removing the values already projected is
+# POST /batch/purge-datasource?datasource=<source>&scope=ALL, dry run first; it deletes prod data: board approval first.
 reference-datasets:
   fr-indice-durabilite:
     enabled: true

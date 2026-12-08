@@ -177,10 +177,10 @@ Propriétés `api.price-expiry-sweep.*` (`PriceExpirySweepProperties`) :
 | `page-size` | `500` | fiches lues et mises à jour par page |
 | `max-products-per-pass` | `20000` | plafond de fiches par passe |
 
-Activé en bêta seulement (GOU-3114) par `application-beta.yml`, chargé avec le profil `beta` que `jvm-launch.sh`
-(open4goods-config) pose en bêta (`spring.profiles.active=nudger,beta`). La prod garde `false` ; son activation passe
-par une PR distincte, après contrôle en bêta. `PriceExpirySweepProfilesTest` démarre Spring avec ces profils et
-vérifie `true` en bêta, `false` en prod.
+Activé en bêta (GOU-3114) par `application-beta.yml`, chargé avec le profil `beta` que `jvm-launch.sh`
+(open4goods-config) pose en bêta (`spring.profiles.active=nudger,beta`), puis en prod (GOU-3125) par
+`application-prod.yml`. `PriceExpirySweepProfilesTest` démarre Spring avec ces profils et vérifie `true` en bêta et en
+prod.
 
 **Limite connue** : une offre périmée qui n'est pas la meilleure n'est pas sélectionnée. Elle reste dans `price.offers`
 et dans `offersCount` jusqu'à la prochaine agrégation : il n'y a pas de `price.oldestOfferAt` (option C1 de GOU-2987,
@@ -286,11 +286,23 @@ Passages un par un, sur un seul thread (deux sources enrichissent les mêmes pro
 planifie les sources `enabled` qui ont un `cron`. Endpoints (clé admin, comme `BatchController`) :
 `POST /reference-datasets/{id}/project?dryRun=true` (202 ; `dryRun=false` exige une source activée, 400 sinon ; 409
 si un passage de la source est déjà en file ou en cours) et `GET /reference-datasets` (réglages, état, 5 derniers
-rapports en mémoire ; en bêta, lisible sans la clé par le workflow `referenceDatasetsSnapshot.yml`,
+rapports en mémoire ; en bêta et en prod, lisible sans détenir la clé par le workflow `referenceDatasetsSnapshot.yml`,
 voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les deux sources à
 `enabled: false` ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
-vérifié par `ReferenceDatasetsProfilesTest`. Preuve : `ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT`
-(projection, retrait, puis réécriture par le batch de la verticale avec la chaîne standard complète, GOU-3419).
+vérifié par `ReferenceDatasetsProfilesTest` (classpath seulement : il ne voit pas le dépôt de config). Preuve :
+`ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT` (projection, retrait, puis réécriture par le batch de
+la verticale avec la chaîne standard complète, GOU-3419).
+
+Retour arrière en prod (GOU-3907) :
+
+- le dépôt de config prime : `configs/prod/api/application-active.yml` (open4goods-config) l'emporte sur
+  `application-prod.yml` ;
+- arrêter les passages sans release : `reference-datasets.<source>.enabled: false` dans ce fichier du dépôt de config,
+  puis redémarrage de l'api. Les valeurs déjà projetées restent sur les produits ;
+- retirer les valeurs déjà projetées : `POST /batch/purge-datasource?datasource=<source>&scope=ALL`, en dry run
+  d'abord (voir "Purge d'une datasource retirée"). `Product.removeDatasourceData` retire les sources d'attributs, la
+  clé de `datasourceCodes` et `sourceAttributions.<source>`. C'est une suppression en prod : approbation board avant le
+  run réel. Sans arrêt préalable des passages, le passage suivant reprojette la source.
 
 ## Reprises de l'index produits par lots (backfill)
 
