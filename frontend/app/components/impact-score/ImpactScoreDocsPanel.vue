@@ -1,10 +1,10 @@
 <template>
   <section class="impact-score-docs">
     <div class="impact-score-docs__header">
-      <h2 class="text-h4 font-weight-bold">
+      <h2 class="text-headline-small font-weight-bold">
         {{ t('impactScorePage.docs.title') }}
       </h2>
-      <p class="text-body-1 text-medium-emphasis">
+      <p class="text-body-large text-medium-emphasis">
         {{ t('impactScorePage.docs.description') }}
       </p>
     </div>

@@ -49,7 +49,7 @@
         <v-col cols="12" md="4">
           <v-card class="opensource-version-card h-100" color="surface-glass">
             <v-card-title class="d-flex align-center justify-space-between">
-              <div class="text-body-1 text-uppercase font-weight-semibold">
+              <div class="text-body-large text-uppercase font-weight-semibold">
                 {{ t('opensource.live.version.title') }}
               </div>
               <v-chip color="primary" variant="tonal" size="small">
@@ -59,12 +59,12 @@
             <v-card-text>
               <div
                 v-if="currentVersion"
-                class="text-h4 font-weight-bold"
+                class="text-headline-small font-weight-bold"
                 data-testid="opensource-current-version"
               >
                 {{ currentVersion }}
               </div>
-              <div class="text-body-2 mt-2 text-medium-emphasis">
+              <div class="text-body-medium mt-2 text-medium-emphasis">
                 {{ t('opensource.live.version.subtitle') }}
               </div>
               <v-divider class="my-4" />
@@ -78,7 +78,7 @@
                   <template #prepend>
                     <v-icon icon="mdi-source-repository" size="32" />
                   </template>
-                  <span class="text-body-2">
+                  <span class="text-body-medium">
                     {{ t('opensource.live.version.description') }}
                   </span>
                 </v-btn>
@@ -90,13 +90,13 @@
         <v-col cols="12" md="8">
           <v-card class="opensource-reports-card h-100" color="surface-glass">
             <v-card-title class="d-flex flex-column align-start">
-              <div class="text-overline text-uppercase">
+              <div class="text-body-small text-uppercase">
                 {{ t('opensource.live.eyebrow') }}
               </div>
-              <div class="text-h6 font-weight-bold">
+              <div class="text-title-large font-weight-bold">
                 {{ t('opensource.live.title') }}
               </div>
-              <div class="text-body-2 text-medium-emphasis">
+              <div class="text-body-medium text-medium-emphasis">
                 {{ t('opensource.live.subtitle') }}
               </div>
             </v-card-title>
@@ -126,7 +126,7 @@
               >
                 <v-card flat>
                   <v-card-text>
-                    <div class="text-body-2 text-medium-emphasis mb-3">
+                    <div class="text-body-medium text-medium-emphasis mb-3">
                       {{ report.description }}
                     </div>
                     <div class="opensource-report-frame">

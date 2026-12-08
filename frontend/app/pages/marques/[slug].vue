@@ -1,6 +1,6 @@
 <template>
   <v-container class="py-6 py-md-10" max-width="1100">
-    <h1 class="text-h4 text-md-h3 mb-4">{{ brandName }}</h1>
+    <h1 class="text-headline-large mb-4">{{ brandName }}</h1>
     <p class="brand-page__intro mb-8">
       {{ t('brands.page.intro', { brand: brandName }) }}
     </p>

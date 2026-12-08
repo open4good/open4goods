@@ -1,10 +1,10 @@
 <template>
   <v-container class="docs-browser-page py-12 py-md-16">
     <header class="docs-browser-page__header">
-      <h1 class="text-h3 font-weight-bold">
+      <h1 class="text-headline-large font-weight-bold">
         {{ t('docs.browser.title') }}
       </h1>
-      <p class="text-body-1 text-medium-emphasis">
+      <p class="text-body-large text-medium-emphasis">
         {{ t('docs.browser.description') }}
       </p>
     </header>

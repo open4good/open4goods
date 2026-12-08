@@ -1,7 +1,7 @@
 <template>
   <div class="doc-browser-filters">
     <div class="doc-browser-filters__header">
-      <h3 class="text-subtitle-1 font-weight-semibold">
+      <h3 class="text-title-large font-weight-semibold">
         {{ t('docs.search.filtersTitle') }}
       </h3>
       <v-progress-circular
@@ -19,7 +19,7 @@
     </div>
 
     <div v-if="tagFilterEnabled" class="doc-browser-filters__tags">
-      <p class="text-body-2 font-weight-semibold mb-2">
+      <p class="text-body-medium font-weight-semibold mb-2">
         {{ t('docs.search.tagsLabel') }}
       </p>
       <v-chip-group

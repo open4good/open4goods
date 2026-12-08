@@ -6,10 +6,10 @@
           {{ t('impactScoreVersionsPage.backLink') }}
         </NuxtLink>
       </nav>
-      <h1 class="text-h3 font-weight-bold mb-4">
+      <h1 class="text-headline-large font-weight-bold mb-4">
         {{ t('impactScoreVersionsPage.title') }}
       </h1>
-      <p class="text-body-1 mb-8">{{ t('impactScoreVersionsPage.intro') }}</p>
+      <p class="text-body-large mb-8">{{ t('impactScoreVersionsPage.intro') }}</p>
 
       <ol class="impact-score-versions__list">
         <li
@@ -18,10 +18,10 @@
           :key="entry.id"
           class="impact-score-versions__entry"
         >
-          <h2 class="text-h5 font-weight-bold mb-1">
+          <h2 class="text-title-large font-weight-bold mb-1">
             {{ t(`impactScoreVersionsPage.entries.${entry.id}.title`) }}
           </h2>
-          <p class="text-body-2 text-medium-emphasis mb-1">
+          <p class="text-body-medium text-medium-emphasis mb-1">
             <time v-if="entry.date" :datetime="entry.date">
               {{ formatDate(entry.date) }}
             </time>
@@ -30,7 +30,7 @@
               · {{ t('impactScoreVersionsPage.partial') }}
             </span>
           </p>
-          <p class="text-body-2 mb-3">
+          <p class="text-body-medium mb-3">
             <strong>{{ t('impactScoreVersionsPage.scopeLabel') }}</strong>
             {{ t(`impactScoreVersionsPage.entries.${entry.id}.scope`) }}
           </p>
@@ -58,10 +58,10 @@
         </li>
       </ol>
 
-      <h2 class="text-h5 font-weight-bold mt-10 mb-2">
+      <h2 class="text-title-large font-weight-bold mt-10 mb-2">
         {{ t('impactScoreVersionsPage.howToRead.title') }}
       </h2>
-      <p class="text-body-1">
+      <p class="text-body-large">
         {{ t('impactScoreVersionsPage.howToRead.body') }}
       </p>
     </v-container>

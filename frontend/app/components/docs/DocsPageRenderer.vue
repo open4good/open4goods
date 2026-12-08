@@ -98,7 +98,7 @@
         <aside v-if="showToc && tocItems.length" class="docs-page__toc">
           <slot name="aside">
             <v-card variant="outlined" class="docs-page__toc-card" rounded="xl">
-              <v-card-title class="text-subtitle-1 font-weight-semibold">
+              <v-card-title class="text-title-large font-weight-semibold">
                 {{ t('docs.labels.toc') }}
               </v-card-title>
               <v-divider />

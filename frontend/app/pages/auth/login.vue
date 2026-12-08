@@ -1,6 +1,6 @@
 <template>
   <v-container style="max-width: 400px">
-    <h1 class="text-h5 font-weight-bold mb-6 text-center">
+    <h1 class="text-title-large font-weight-bold mb-6 text-center">
       {{ $t('auth.login.title') }}
     </h1>
     <template v-if="isGoogleSsoEnabled">
