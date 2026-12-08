@@ -225,6 +225,8 @@ valeur du comparateur est signalée par un cadre en encre et un texte, plus par
 Mesure : `python3 docs/design/outils/contraste_note.py` (formule WCAG 2.x,
 code de sortie 1 si une paire proposée échoue). Seuil 3:1 pour la pastille
 (objet graphique), 4,5:1 pour le texte.
+Rôles de `couleurs-roles.json` : `score.dot.excellent`, `.good`, `.fair`,
+`.poor` et `.unrated` (non noté et neutre), mesurés aussi par `contraste-roles.mjs`.
 
 | Niveau | Clair | sur #FFFFFF | sur #F4F4F4 | Sombre A | sur #0F1A1F (page) | sur #16232A (carte) | sur #1E2D35 (surélevée) |
 |---|---|---|---|---|---|---|---|
