@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { NuxtApp } from 'nuxt/app'
 
-import plugin, { resolveInitialTheme } from '~/plugins/vuetify-theme'
+import plugin, {
+  THEME_SOURCE_STORAGE_KEY,
+  resolveSystemTheme,
+} from '~/plugins/vuetify-theme'
 import {
   resolveVuetifyThemeName,
   themePreferenceFromVuetifyName,
@@ -23,8 +26,21 @@ vi.mock('@vueuse/core', async importOriginal => ({
   usePreferredDark: () => prefersDark,
 }))
 
+const COOKIE_NAME = 'open4goods-preferred-theme'
+
+const clearThemeCookie = () => {
+  document.cookie = `${COOKIE_NAME}=; Path=/; Max-Age=0`
+}
+
+const readThemeCookie = () =>
+  document.cookie
+    .split('; ')
+    .find(entry => entry.startsWith(`${COOKIE_NAME}=`))
+    ?.split('=')[1] || null
+
 const runPlugin = () => {
   const name = ref('light')
+  const hooks: Record<string, () => void> = {}
   const themes = ref<Record<string, unknown>>({
     light: {},
     dark: {},
@@ -34,13 +50,24 @@ const runPlugin = () => {
   const nuxtApp = {
     $vuetify: { theme: { global: { name }, themes } },
     vueApp: { config: { globalProperties: {} } },
-    hooks: { hook: vi.fn() },
+    hooks: {
+      hook: vi.fn(),
+      hookOnce: vi.fn((hookName: string, callback: () => void) => {
+        hooks[hookName] = callback
+      }),
+    },
     payload: { state: {} },
   }
   ;(plugin as unknown as { setup: (app: NuxtApp) => void }).setup(
     nuxtApp as unknown as NuxtApp
   )
-  return { name: name.value, themes: Object.keys(themes.value) }
+  const rendered = name.value
+  hooks['app:suspense:resolve']?.()
+  return {
+    rendered,
+    name: name.value,
+    themes: Object.keys(themes.value),
+  }
 }
 
 describe('vuetify-theme plugin', () => {
@@ -48,23 +75,28 @@ describe('vuetify-theme plugin', () => {
     cookie.value = null
     prefersDark.value = false
     runtimeConfig.public.designV1Enabled = false
+    clearThemeCookie()
+    window.localStorage.removeItem(THEME_SOURCE_STORAGE_KEY)
   })
 
-  // Server render: no system preference in the request, the cookie decides.
   it.each([
-    [null, 'light'],
-    ['light', 'light'],
-    ['dark', 'dark'],
-    ['unknown', 'light'],
-  ])('resolves cookie %s to %s on the server', (value, expected) => {
-    expect(resolveInitialTheme(value, undefined)).toBe(expected)
-  })
-
-  it('follows the system preference on the client without a cookie only', () => {
-    expect(resolveInitialTheme(null, true)).toBe('dark')
-    expect(resolveInitialTheme(null, false)).toBe('light')
-    expect(resolveInitialTheme('light', true)).toBe('light')
-  })
+    // cookie, cookie written from the system, system dark, theme after hydration
+    [null, false, false, null],
+    [null, false, true, 'dark'],
+    ['light', false, true, null],
+    ['dark', false, false, null],
+    ['unknown', false, true, 'dark'],
+    ['dark', true, false, 'light'],
+    ['dark', true, true, null],
+    ['light', true, true, 'dark'],
+  ] as const)(
+    'cookie %s (from system: %s), system dark %s: switches to %s',
+    (cookieValue, fromSystem, systemDark, expected) => {
+      expect(resolveSystemTheme(cookieValue, fromSystem, systemDark)).toBe(
+        expected
+      )
+    }
+  )
 
   it.each([
     [false, 'light', 'light'],
@@ -79,25 +111,45 @@ describe('vuetify-theme plugin', () => {
     }
   )
 
+  // The client hydrates the theme the server rendered from the cookie, then switches the whole page.
   it.each([
-    // flag, cookie, system dark, Vuetify theme
-    [false, 'dark', false, 'dark'],
-    [false, null, true, 'dark'],
-    [false, null, false, 'light'],
-    [true, 'dark', false, 'dark-v1'],
-    [true, 'light', true, 'nudger-v1'],
-    [true, null, true, 'dark-v1'],
-    [true, null, false, 'nudger-v1'],
+    // flag, cookie, system dark, rendered theme, theme after hydration
+    [false, 'dark', false, 'dark', 'dark'],
+    [false, null, true, 'light', 'dark'],
+    [false, null, false, 'light', 'light'],
+    [true, 'dark', false, 'dark-v1', 'dark-v1'],
+    [true, 'light', true, 'nudger-v1', 'nudger-v1'],
+    [true, null, true, 'nudger-v1', 'dark-v1'],
+    [true, null, false, 'nudger-v1', 'nudger-v1'],
   ] as const)(
-    'flag %s, cookie %s, system dark %s: %s',
-    (flag, cookieValue, systemDark, expected) => {
+    'flag %s, cookie %s, system dark %s: renders %s, then %s',
+    (flag, cookieValue, systemDark, rendered, expected) => {
       runtimeConfig.public.designV1Enabled = flag
       cookie.value = cookieValue
       prefersDark.value = systemDark
 
-      expect(runPlugin().name).toBe(expected)
+      expect(runPlugin()).toMatchObject({ rendered, name: expected })
     }
   )
+
+  it('stores the system theme it switched to, marked as coming from the system', () => {
+    prefersDark.value = true
+
+    runPlugin()
+
+    expect(readThemeCookie()).toBe('dark')
+    expect(window.localStorage.getItem(THEME_SOURCE_STORAGE_KEY)).toBe('system')
+  })
+
+  it('leaves the cookie alone when the rendered theme already matches', () => {
+    cookie.value = 'light'
+    prefersDark.value = true
+
+    runPlugin()
+
+    expect(readThemeCookie()).toBeNull()
+    expect(window.localStorage.getItem(THEME_SOURCE_STORAGE_KEY)).toBeNull()
+  })
 
   it('drops the v1 themes from the render while the flag is off', () => {
     expect(runPlugin().themes).toEqual(['light', 'dark'])
