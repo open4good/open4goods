@@ -1,5 +1,46 @@
 <template>
+  <PageBanner
+    v-if="designV1Enabled"
+    class="category-hero--v1"
+    data-testid="category-hero"
+    :tone="banner"
+    :title="title"
+    :heading-id="headingId"
+    :breadcrumbs="heroBreadcrumbs"
+    :breadcrumb-aria-label="t('category.hero.breadcrumbAriaLabel')"
+    :meta="meta"
+    :chips="bannerChips"
+    :chips-aria-label="
+      t('categories.navigation.verticals.subcategoriesAriaLabel')
+    "
+  >
+    <template v-if="description" #intro>
+      <MDC :value="description" />
+    </template>
+    <template v-if="hasInfoCard" #aside>
+      <div class="category-hero__info-heading">
+        <v-icon
+          class="category-hero__info-icon"
+          :icon="infoCardIcon"
+          size="24"
+        />
+        <h2
+          v-if="rightInfoCard?.title"
+          class="category-hero__info-title text-title-large"
+        >
+          {{ rightInfoCard.title }}
+        </h2>
+      </div>
+      <div
+        v-if="rightInfoCard?.body"
+        class="category-hero__info-body text-body-medium"
+      >
+        <MDC :value="rightInfoCard.body" />
+      </div>
+    </template>
+  </PageBanner>
   <HeroSurface
+    v-else
     tag="section"
     class="category-hero"
     :class="`category-hero--${variant}`"
@@ -101,6 +142,8 @@ import type {
 
 import CategoryNavigationBreadcrumbs from '~/components/category/navigation/CategoryNavigationBreadcrumbs.vue'
 import CategoryNavigationSubcategoryChips from '~/components/category/navigation/CategoryNavigationSubcategoryChips.vue'
+import PageBanner from '~/components/shared/hero/PageBanner.vue'
+import type { PageBannerChip } from '~/components/shared/hero/PageBanner.vue'
 
 type HeroBreadcrumbItem = {
   title: string
@@ -119,6 +162,9 @@ const props = withDefaults(
     subcategories?: VerticalSubCategoryDto[] | null
     parentUrl?: string | null
     variant?: 'editorial' | 'browser'
+    // DA v1 only (designV1Enabled): the page picks the gradient, never the component for all its uses.
+    banner?: 'plain' | 'gradient'
+    meta?: string | null
   }>(),
   {
     description: null,
@@ -130,11 +176,14 @@ const props = withDefaults(
     subcategories: null,
     parentUrl: null,
     variant: 'editorial',
+    banner: 'plain',
+    meta: null,
   }
 )
 
 const headingId = useId()
 const { t } = useI18n()
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const breadcrumbs = computed(() => props.breadcrumbs ?? [])
 const hasInfoCard = computed(
@@ -170,6 +219,28 @@ const heroBreadcrumbs = computed<HeroBreadcrumbItem[]>(() => {
   }))
 })
 
+// v1 chips: « Tous » (current page) then every sub-category, scrolled sideways on mobile.
+const bannerChips = computed<PageBannerChip[]>(() => {
+  const parentUrl = props.parentUrl?.trim().replace(/\/+$/, '')
+  if (!parentUrl || !props.subcategories?.length) {
+    return []
+  }
+
+  return [
+    {
+      label: t('category.hero.allSubcategories'),
+      to: parentUrl,
+      current: true,
+    },
+    ...props.subcategories
+      .filter(sub => Boolean(sub.slug?.trim()))
+      .map(sub => ({
+        label: sub.h1Title?.trim() || sub.slug || '',
+        to: `${parentUrl}/${sub.slug?.trim().replace(/^\/+/, '')}`,
+      })),
+  ]
+})
+
 const heroBreadcrumbProps = computed(() => ({
   items: heroBreadcrumbs.value,
   ariaLabel: t('category.hero.breadcrumbAriaLabel'),
@@ -179,6 +250,27 @@ defineExpose({ headingId, t })
 </script>
 
 <style scoped lang="sass">
+.category-hero--v1
+  .category-hero__info-heading
+    display: flex
+    align-items: center
+    gap: var(--space-8)
+    margin-bottom: var(--space-8)
+
+  .category-hero__info-icon
+    flex: none
+    color: rgb(var(--v-theme-text-accent))
+
+  .category-hero__info-title
+    color: rgb(var(--v-theme-text-primary))
+
+  .category-hero__info-body
+    display: -webkit-box
+    overflow: hidden
+    -webkit-line-clamp: 3
+    -webkit-box-orient: vertical
+    color: rgb(var(--v-theme-text-secondary))
+
 .category-hero
   position: relative
   display: block

@@ -113,7 +113,7 @@ Méthode simulée : #00DE9F sur fond clair → `text.accent` ; tout texte sur fo
 
 Le bandeau de catégorie est aujourd'hui un seul composant, `CategoryHero`. `frontend/app/components/pages/CategoryPage.vue` l'affiche pour une catégorie et pour ses sous-catégories : les deux prennent le dégradé (réponse de Goulven du 07/12/2026). `frontend/app/pages/[categorySlug]/ecoscore.vue` l'affiche aussi, pour la page ImpactScore d'une catégorie, qui garde le bandeau blanc à filet (pages ImpactScore, choix 9 A). Le dégradé se choisit donc par page (prop ou variante de `CategoryHero`), jamais dans le composant pour tous ses usages.
 
-Sur une sous-catégorie, le bandeau n'a pas de puces, comme aujourd'hui (`CategoryPage.vue` ne les passe pas) ; le fil d'Ariane ramène à la catégorie. La carte d'information d'une sous-catégorie (`heroBlock`, passée à `CategoryHero` en `right-info-card`) tombe en revanche sur le dégradé : elle n'est ni maquettée ni mesurée ici. Le lot Fondations (GOU-3854) la mesure avant de la livrer, avec la même règle que la puce (fond `surface.card` opaque, contour 1 px `text.on-gradient`).
+Sur une sous-catégorie, le bandeau n'a pas de puces, comme aujourd'hui (`CategoryPage.vue` ne les passe pas) ; le fil d'Ariane ramène à la catégorie. La carte d'information d'une sous-catégorie (`heroBlock`, passée à `CategoryHero` en `right-info-card`) tombe en revanche sur le dégradé : elle n'est ni maquettée ni mesurée ici. Le lot Fondations (GOU-3854) la mesure avant de la livrer, avec la même règle que la puce (fond `surface.card` opaque, contour 1 px `text.on-gradient`). **Mesurée par GOU-3886** (`contraste-degrade.mjs`, [`matrice-degrade.md`](maquettes/couleurs/matrice-degrade.md)) : contour 1 px `text.on-gradient` au plus faible 4,90:1 en clair et 7,36:1 en sombre A ; titre `text.primary` 9,72:1 et 13,92:1, corps `text.secondary` 7,40:1 et 8,94:1, icône `text.accent` 5,45:1 et 9,14:1 sur `surface.card` ; 0 échec.
 
 ### 4.2 Bandeau de catégorie sur le dégradé
 
@@ -150,7 +150,7 @@ Un texte posé sur un dégradé ne se mesure pas au pixel : chaque couleur de pr
 | v1 : puce active, texte `surface.card` sur `text.on-gradient` | 4,5 | 14,97 | 14,97 | 14,97 | 16,06 | 16,06 | 16,06 | ok |
 | v1 : anneau de focus, `text.on-gradient` | 3 | 8,52 | 6,54 | 4,90 | 7,36 | 7,80 | 8,19 | ok |
 
-Bilan : 24 couples (élément × thème), 72 mesures aux arrêts. **3 échecs en v0, 0 en v1.** Détail par élément et par thème : [`maquettes/couleurs/matrice-degrade.md`](maquettes/couleurs/matrice-degrade.md).
+Bilan : 24 couples (élément × thème), 72 mesures aux arrêts. **3 échecs en v0, 0 en v1.** Avec la carte de sous-catégorie ajoutée par GOU-3886 : 32 couples, 96 mesures, toujours 0 échec en v1. Détail par élément et par thème : [`maquettes/couleurs/matrice-degrade.md`](maquettes/couleurs/matrice-degrade.md).
 
 **Corrections retenues** (mesurées dans le tableau) :
 

@@ -9,6 +9,7 @@
       :eyebrow="pageEyebrow"
       :show-image="false"
       variant="browser"
+      banner="gradient"
       :right-info-card="activeSubCategory?.heroBlock ?? null"
       :subcategories="!isSubCategoryPage ? relatedSubCategories : null"
       :parent-url="
