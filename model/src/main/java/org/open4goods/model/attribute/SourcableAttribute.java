@@ -19,9 +19,9 @@ public abstract class SourcableAttribute {
 	private static final List<String> DEFAULT_TRUSTED_SOURCE_PRIORITY = List.of("eprel", "icecat.biz");
 
 	/**
-	 * Entry of an explicit trusted order that stands for every datasource the order does not name: written where a
-	 * governed matrix lists a class grouping several datasources ({@code MERCHANT}, {@code TITLE_AI}...), so that
-	 * {@code [MERCHANT, ICECAT]} compiles to {@code ["*", "icecat.biz"]} and the merchants outrank Icecat (ADR 0024).
+	 * Entry of an explicit trusted order that stands for every datasource the order does not name, a missing name
+	 * included: written where a governed matrix lists {@code MERCHANT}, so that {@code [MERCHANT, ICECAT]} compiles
+	 * to {@code ["*", "icecat.biz"]} and the merchants outrank Icecat (ADR 0024).
 	 */
 	public static final String OTHER_SOURCES = "*";
 
@@ -161,14 +161,15 @@ public abstract class SourcableAttribute {
 	 * @param datasource contributing datasource name, possibly {@code null}
 	 * @param priority   ordered datasource names, most trusted first; {@code null} or empty falls back to the default;
 	 *                   {@link #OTHER_SOURCES} gives its rank to every datasource the order does not name
-	 * @return its index in the order, else the index of {@link #OTHER_SOURCES}, else {@link Integer#MAX_VALUE} (the
-	 *         datasource is unknown or absent)
+	 * @return its index in the order, else the index of {@link #OTHER_SOURCES} (a missing name included, classed as a
+	 *         merchant), else {@link Integer#MAX_VALUE} (the datasource is unknown or absent)
 	 */
 	public static int trustedSourcePriority(String datasource, List<String> priority) {
-		if (datasource == null) {
-			return Integer.MAX_VALUE;
-		}
 		List<String> order = (priority == null || priority.isEmpty()) ? DEFAULT_TRUSTED_SOURCE_PRIORITY : priority;
+		if (datasource == null) {
+			int others = order.indexOf(OTHER_SOURCES);
+			return others < 0 ? Integer.MAX_VALUE : others;
+		}
 		Optional<Integer> index = java.util.stream.IntStream.range(0, order.size()).filter(i -> datasource.equalsIgnoreCase(order.get(i))).boxed().findFirst();
 		if (index.isPresent()) {
 			return index.get();

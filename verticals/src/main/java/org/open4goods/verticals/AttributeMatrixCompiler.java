@@ -26,11 +26,13 @@ import tools.jackson.databind.ObjectMapper;
  * The featured values and exclusions of {@code matrices/_default.yml} apply before those of the vertical. Each
  * attribute is a copy of its catalogue entry, completed from the matrix:
  * <ul>
- * <li>{@code preferredSources}: the datasources of the sources, in matrix order. In a {@code governed} matrix, a class
- * that groups several datasources ({@code MERCHANT}, {@code TITLE_AI}, {@code MANUFACTURER}) ranks as
- * {@link SourcableAttribute#OTHER_SOURCES}, so the order never falls back to the default one. In a {@code legacy}
- * matrix, the order stops at the first such class or {@code ANY}, as the former {@code preferredSources} did: the
- * sources after it are admitted but not ranked, and an order left empty is the default one;</li>
+ * <li>{@code preferredSources}: the datasources of the sources, in matrix order. In a {@code governed} matrix, each
+ * class keeps its own rank ({@link SourceClassResolver#rankKey}): {@code MERCHANT} ranks as
+ * {@link SourcableAttribute#OTHER_SOURCES}, {@code TITLE_AI} and {@code MANUFACTURER}, without datasource yet, by
+ * their notation, so {@code [MERCHANT, ICECAT, TITLE_AI]} compiles to {@code ["*", "icecat.biz", "TITLE_AI"]} and
+ * the order never falls back to the default one. In a {@code legacy} matrix, the order stops at the first class
+ * without a single datasource or {@code ANY}, as the former {@code preferredSources} did: the sources after it are
+ * admitted but not ranked, and an order left empty is the default one;</li>
  * <li>{@code referentials.icecat}: the Icecat features of the {@code ICECAT} sources, in matrix order;</li>
  * <li>{@code numericMapping}: the catalogue scale of the vertical when {@code numericMappingByVertical} has one;</li>
  * <li>{@code governance}: the admitted source classes and values, read by the aggregation.</li>
@@ -105,10 +107,8 @@ final class AttributeMatrixCompiler {
 				icecatFeatures.add(new IcecatFeatureReferential(source.getIcecatFeatureId(),
 						source.getIcecatFeatureName(), source.getIcecatFeatureUnit()));
 			}
-			String datasource = SourceClassResolver.datasourceName(sourceClass);
-			if (datasource == null && governed) {
-				datasource = SourcableAttribute.OTHER_SOURCES;
-			}
+			String datasource = governed ? SourceClassResolver.rankKey(sourceClass)
+					: SourceClassResolver.datasourceName(sourceClass);
 			if (datasource == null) {
 				ranking = false;
 			} else if (ranking && !ranked.contains(datasource)) {

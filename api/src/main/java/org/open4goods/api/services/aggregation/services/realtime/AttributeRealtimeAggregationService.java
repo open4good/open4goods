@@ -166,16 +166,19 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 	private final MeterRegistry meterRegistry;
 
+	private final SourceClassResolver sourceClassResolver;
+
 	/**
 	 * Builds the realtime attribute aggregation service.
 	 *
 	 * @param brandService    brand alias/exclusion service
 	 * @param logger          logger dedicated to aggregation diagnostics
 	 * @param featureResolver Icecat feature-name resolver
+	 * @param sourceClassResolver source class of a datasource, the declared reference datasets included
 	 */
 	public AttributeRealtimeAggregationService(final BrandService brandService, final Logger logger,
-			final IcecatFeatureResolver featureResolver) {
-		this(brandService, logger, featureResolver, Metrics.globalRegistry);
+			final IcecatFeatureResolver featureResolver, final SourceClassResolver sourceClassResolver) {
+		this(brandService, logger, featureResolver, sourceClassResolver, Metrics.globalRegistry);
 	}
 
 	/**
@@ -184,13 +187,16 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	 * @param brandService    brand alias/exclusion service
 	 * @param logger          logger dedicated to aggregation diagnostics
 	 * @param featureResolver Icecat feature-name resolver
+	 * @param sourceClassResolver source class of a datasource, the declared reference datasets included
 	 * @param meterRegistry   registry of {@link #REJECTED_METRIC}; the global one, which Spring Boot feeds, by default
 	 */
 	public AttributeRealtimeAggregationService(final BrandService brandService, final Logger logger,
-			final IcecatFeatureResolver featureResolver, final MeterRegistry meterRegistry) {
+			final IcecatFeatureResolver featureResolver, final SourceClassResolver sourceClassResolver,
+			final MeterRegistry meterRegistry) {
 		super(logger);
 		this.brandService = brandService;
 		this.featureResolver = featureResolver;
+		this.sourceClassResolver = sourceClassResolver;
 		this.meterRegistry = meterRegistry;
 	}
 
@@ -510,7 +516,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		boolean checksValues = governance.range() != null || !governance.allowedValues().isEmpty();
 		Set<SourcedAttribute> kept = new LinkedHashSet<>();
 		for (SourcedAttribute source : attr.getSource()) {
-			SourceClass sourceClass = SourceClassResolver.resolve(source.getDataSourcename());
+			SourceClass sourceClass = sourceClassResolver.resolve(source.getDataSourcename());
 			if (!governance.admits(sourceClass)) {
 				dedicatedLogger.debug("Left out {} value {} of {} for {}: source class {} not admitted", attrConf.getKey(),
 						source.getValue(), source.getDataSourcename(), productId, sourceClass);

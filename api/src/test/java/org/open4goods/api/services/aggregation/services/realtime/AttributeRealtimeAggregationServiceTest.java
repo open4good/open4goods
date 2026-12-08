@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.service.BrandService;
@@ -85,7 +86,7 @@ class AttributeRealtimeAggregationServiceTest {
                 icecatFeatureResolver = Mockito.mock(IcecatFeatureResolver.class);
                 meterRegistry = new SimpleMeterRegistry();
                 service = new AttributeRealtimeAggregationService(brandService, logger, icecatFeatureResolver,
-                                meterRegistry);
+                                ShippedSourceClasses.RESOLVER, meterRegistry);
 
                 verticalConfig = new VerticalConfig();
                 verticalConfig.setRequiredAttributes(Set.of("required_attr"));

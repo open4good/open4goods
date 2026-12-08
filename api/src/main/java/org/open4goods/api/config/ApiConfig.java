@@ -4,8 +4,11 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import org.open4goods.api.config.yml.ApiProperties;
@@ -53,6 +56,7 @@ import org.open4goods.model.exceptions.TechnicalException;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
 import org.open4goods.model.vertical.LegacyPromptConfig;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.contribution.service.AffiliationClickStatsService;
 import org.open4goods.services.eprelservice.client.EprelApiClient;
 import org.open4goods.services.wikidataservice.client.RestWikidataApiClient;
@@ -84,10 +88,12 @@ import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.imageprocessing.service.ImageMagickService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.prompt.service.PromptService;
+import org.open4goods.services.referencedatasets.config.yml.ReferenceDatasetsProperties;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.SourceClassResolver;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -477,9 +483,33 @@ public class ApiConfig {
 	AggregationFacadeService realtimeAggregationService(ProductRepository aggregatedDataRepository, ApiProperties apiProperties,
 			Gs1PrefixService gs1prefixService, VerticalsConfigService configService, BarcodeValidationService barcodeValidationService,
 			BrandService brandservice, BlablaService blablaService, IcecatFeatureResolver icecatFeatureResolver,
-			BarcodeForensicsService barcodeForensicsService) {
+			BarcodeForensicsService barcodeForensicsService, SourceClassResolver sourceClassResolver) {
 		return new AggregationFacadeService(aggregatedDataRepository, apiProperties, gs1prefixService, configService,
-				barcodeValidationService, brandservice, blablaService, icecatFeatureResolver, barcodeForensicsService);
+				barcodeValidationService, brandservice, blablaService, icecatFeatureResolver, barcodeForensicsService,
+				sourceClassResolver);
+	}
+
+	/**
+	 * Source classes of the datasources (ADR 0024), the reference datasets being those declared under
+	 * {@code reference-datasets}. A matrix listing a {@code REGISTRY:<id>} source not declared there stops the start.
+	 */
+	@Bean
+	SourceClassResolver sourceClassResolver(ReferenceDatasetsProperties referenceDatasetsProperties,
+			VerticalsConfigService configService) {
+		return sourceClassResolver(referenceDatasetsProperties.getSources().keySet(), configService);
+	}
+
+	static SourceClassResolver sourceClassResolver(Collection<String> registryDatasets,
+			VerticalsConfigService configService) {
+		SourceClassResolver resolver = new SourceClassResolver(registryDatasets);
+		List<VerticalConfig> configs = new ArrayList<>(configService.getConfigs().values());
+		configs.add(configService.getDefaultConfig());
+		Set<String> undeclared = resolver.undeclaredRegistries(configs);
+		if (!undeclared.isEmpty()) {
+			throw new IllegalStateException("Matrix sources of a reference dataset not declared under reference-datasets "
+					+ resolver.registryDatasets() + ": " + undeclared);
+		}
+		return resolver;
 	}
 
 	//////////////////////////////////////////////////////////

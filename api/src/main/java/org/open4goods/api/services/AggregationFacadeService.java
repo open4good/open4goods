@@ -37,6 +37,7 @@ import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.verticals.SourceClassResolver;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -96,7 +97,8 @@ public class AggregationFacadeService {
 			final BrandService brandService,
 			final BlablaService blablaService,
 			final IcecatFeatureResolver icecatFeatureResolver,
-			final BarcodeForensicsService barcodeForensicsService) {
+			final BarcodeForensicsService barcodeForensicsService,
+			final SourceClassResolver sourceClassResolver) {
 		this.dataRepository = aggregatedDataRepository;
 		this.apiProperties = apiProperties;
 		this.verticalConfigService = configService;
@@ -106,7 +108,8 @@ public class AggregationFacadeService {
 		this.standardAggregator = new StandardAggregator(List.of(
 				new IdentityAggregationService(standardLog, gs1prefixService, barcodeValidationService, barcodeForensicsService),
 				new TaxonomyRealTimeAggregationService(standardLog, configService),
-				new AttributeRealtimeAggregationService(brandService, standardLog, icecatFeatureResolver),
+				new AttributeRealtimeAggregationService(brandService, standardLog, icecatFeatureResolver,
+						sourceClassResolver),
 				new UsageCostAggregationService(standardLog),
 				new NamesAggregationService(standardLog, blablaService),
 				new PriceAggregationService(standardLog),

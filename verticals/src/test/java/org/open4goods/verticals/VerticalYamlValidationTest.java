@@ -291,8 +291,6 @@ class VerticalYamlValidationTest {
                 "WEIGHT: ANY is only admitted in a legacy matrix");
         assertGovernedRefused(attribute -> attribute.getSources().get(1).setIcecatFeatureId(94),
                 "WEIGHT: icecatFeatureId on a MERCHANT source");
-        assertGovernedRefused(attribute -> attribute.getSources().add(source("REGISTRY:fr-poids", SourceConfidence.LOW)),
-                "WEIGHT: unknown reference dataset REGISTRY:fr-poids");
         assertGovernedRefused(attribute -> attribute.setKey("POIDS"),
                 "POIDS: missing attribute definition in attributes/*.yml");
     }

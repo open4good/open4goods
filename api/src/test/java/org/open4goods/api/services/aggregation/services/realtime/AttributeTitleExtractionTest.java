@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
@@ -55,7 +56,8 @@ class AttributeTitleExtractionTest {
 		Mockito.when(brandService.resolve(Mockito.anyString(), Mockito.anyMap()))
 				.thenAnswer(invocation -> new Brand(invocation.getArgument(0, String.class).toUpperCase()));
 		service = new AttributeRealtimeAggregationService(brandService,
-				LoggerFactory.getLogger(AttributeTitleExtractionTest.class), Mockito.mock(IcecatFeatureResolver.class));
+				LoggerFactory.getLogger(AttributeTitleExtractionTest.class), Mockito.mock(IcecatFeatureResolver.class),
+				ShippedSourceClasses.RESOLVER);
 		smartphones = realVerticals.getConfigById("smartphones");
 		storage = smartphones.getAttributesConfig().getAttributeConfigByKey("STORAGE_CAPACITY");
 		assertThat(storage.getTitleExtraction()).isNotNull();

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
@@ -122,7 +123,8 @@ class ReferenceProjectionServiceIT {
 		Mockito.when(brandService.resolve(Mockito.anyString(), Mockito.anyMap()))
 				.thenAnswer(invocation -> new Brand(invocation.getArgument(0, String.class).toUpperCase()));
 		aggregator = new StandardAggregator(List.of(new AttributeRealtimeAggregationService(brandService,
-				LoggerFactory.getLogger(ReferenceProjectionServiceIT.class), Mockito.mock(IcecatFeatureResolver.class))),
+				LoggerFactory.getLogger(ReferenceProjectionServiceIT.class), Mockito.mock(IcecatFeatureResolver.class),
+				ShippedSourceClasses.RESOLVER)),
 				verticals);
 
 		Product withOffer = product(WITH_OFFER);
@@ -236,7 +238,7 @@ class ReferenceProjectionServiceIT {
 		Gs1PrefixService gs1 = Mockito.mock(Gs1PrefixService.class);
 		AggregationFacadeService facade = new AggregationFacadeService(repository, apiProperties, gs1, verticals,
 				barcodes, brandService, Mockito.mock(BlablaService.class), Mockito.mock(IcecatFeatureResolver.class),
-				new BarcodeForensicsService(barcodes, gs1));
+				new BarcodeForensicsService(barcodes, gs1), ShippedSourceClasses.RESOLVER);
 		TestReferenceProvider provider = new TestReferenceProvider();
 		provider.records = List.of(TestReferenceProvider.record("batched", BATCHED, "washing-machine", "6.8"));
 		ReferenceSourceProperties source = new ReferenceSourceProperties();
