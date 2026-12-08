@@ -378,6 +378,8 @@ useHead(() => ({
   display: grid;
   gap: 0.75rem;
   grid-area: header;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 }
 
 .docs-page__eyebrow {
@@ -390,6 +392,7 @@ useHead(() => ({
 
 .docs-page__title {
   font-size: clamp(2rem, 3vw, 2.8rem);
+  overflow-wrap: break-word;
   font-weight: 700;
   color: rgb(var(--v-theme-text-neutral-strong));
 }
@@ -409,6 +412,8 @@ useHead(() => ({
 
 .docs-page__meta-item {
   display: inline-flex;
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
   align-items: center;
   gap: 0.35rem;
   color: rgb(var(--v-theme-text-neutral-secondary));
@@ -418,6 +423,7 @@ useHead(() => ({
   display: grid;
   gap: 1.5rem;
   grid-area: body;
+  min-width: 0;
 }
 
 .docs-page__content {
