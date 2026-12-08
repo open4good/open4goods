@@ -534,4 +534,10 @@ const trackOfferClick = (
   .product-price-rows__favicon
     width: 14px
     height: 14px
+
+// DA v1: the 0.85 opacity drops the label (action.secondary / text.accent on the translucent row) under 4.5:1 in the
+// light theme (GOU-3977), so the v1 themes write it fully opaque.
+.v-theme--nudger-v1 .product-price-rows__label,
+.v-theme--dark-v1 .product-price-rows__label
+  opacity: 1
 </style>
