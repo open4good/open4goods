@@ -167,6 +167,7 @@ class ModelFamilyResolverTest {
 			THINKPAD T14 GEN 6  | Intel                                              | INTEL      | true
 			THINKPAD T14 GEN 6  | AMD                                                | AMD        | true
 			THINKPAD T14S GEN 7 | Qualcomm                                           | SNAPDRAGON | true
+			THINKPAD T14 GEN 4  | Lenovo ThinkPad T14 G4 A+ reconditionné 16 Go      | -          | false
 			ZBOOK POWER 16 G11  | HP ZBook Power 16 inch G11 A (ENERGY STAR)         | AMD        | true
 			ZBOOK POWER 16 G11  | HP ZBook Power 16 G11 AMD Ryzen 7 8845HS           | AMD        | true
 			ZBOOK POWER 16 G11  | HP ZBook Power 16 inch G11 (ENERGY STAR)           | -          | false

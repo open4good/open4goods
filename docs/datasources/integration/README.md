@@ -631,8 +631,9 @@ construction plusieurs SKU. À créer :
     clé (`THINKPAD T14` ne se relie ni à `THINKPAD T14 GEN 3` ni à `THINKPAD T14S`,
     `LATITUDE 7310` pas à `LATITUDE 7310 2IN1`).
   - Variantes que la clé ne lit pas (`ModelFamilyResolver.variants`) : processeur des ThinkPad
-    et des ZBook dont le numéro est une taille (`AMD`, `Ryzen` ou `G11 A` ; `Snapdragon`,
-    `X Elite`, `X1E` ; `Intel`, `Core i5`, `Core Ultra 7`), taille des séries HP à un chiffre
+    et des ZBook dont le numéro est une taille (`AMD`, `Ryzen`, ou `G11 A` sur une clé HP
+    seulement, car "G4 A+" note un ThinkPad reconditionné ; `Snapdragon`, `X Elite`, `X1E` ;
+    `Intel`, `Core i5`, `Core Ultra 7`), taille des séries HP à un chiffre
     (`EliteBook 8 G1i 14 inch`). Les deux côtés doivent écrire les mêmes : un seul enregistrement
     d'une autre variante ne relie rien.
   - Processeur inconnu ou contradictoire d'un côté (`ModelFamilyResolver.processorKnown`) : pas

@@ -41,15 +41,21 @@ public class ModelFamilyResolver {
 
 	/**
 	 * Processors that a ThinkPad or a ZBook key leaves out, read in titles ("Ryzen 7", "X Elite X1E-78-100",
-	 * "Core Ultra 7"), in the HP AMD mark ("ZBook Power 16 inch G11 A") or in the processor column of a registry
-	 * ({@code AMD}, {@code Qualcomm}, {@code Intel}). Not a bare "Core" (8-core Ryzen) nor "Ultra" (ZBook Ultra, AMD).
+	 * "Core Ultra 7") or in the processor column of a registry ({@code AMD}, {@code Qualcomm}, {@code Intel}). Not a
+	 * bare "Core" (8-core Ryzen) nor "Ultra" (ZBook Ultra, AMD).
 	 */
 	private static final Map<String, Pattern> PROCESSORS = Map.of(
-			"AMD", Pattern.compile("\\b(?:AMD|RYZEN)\\b|\\bG[0-9]{1,2} A\\b"),
+			"AMD", Pattern.compile("\\b(?:AMD|RYZEN)\\b"),
 			"SNAPDRAGON", Pattern.compile("\\b(?:SNAPDRAGON|QUALCOMM|X ELITE|X PLUS|X1E|X1P)\\b"),
 			"INTEL", Pattern.compile("\\b(?:INTEL|CORE (?:I[3579]|ULTRA|[3579])|I[3579]|ULTRA [579]|CELERON|PENTIUM|XEON)\\b"));
 
 	private static final Pattern HP_SERIES = Pattern.compile("^(?:ELITEBOOK|PROBOOK|ZBOOK)\\b");
+
+	/**
+	 * HP AMD mark after the generation ("ZBook Power 16 inch G11 A"), read for HP keys only: a ThinkPad title writes
+	 * "G4 A+" for a refurbished grade.
+	 */
+	private static final Pattern HP_AMD_MARK = Pattern.compile("\\bG[0-9]{1,2} A\\b");
 
 	/** HP keys whose number is a size and whose generation has no processor letter ({@code ZBOOK POWER 16 G11}). */
 	private static final Pattern HP_PROCESSOR_LEFT_OUT = Pattern
@@ -125,11 +131,15 @@ public class ModelFamilyResolver {
 	public static Set<String> variants(String family, Collection<String> texts) {
 		Set<String> variants = new TreeSet<>();
 		List<String> normalized = texts.stream().map(ModelFamilyResolver::normalize).toList();
+		boolean hp = HP_SERIES.matcher(family).find();
 		if (leavesProcessorOut(family)) {
 			PROCESSORS.forEach((processor, pattern) -> normalized.stream()
 					.filter(text -> pattern.matcher(text).find()).findAny().ifPresent(text -> variants.add(processor)));
+			if (hp && normalized.stream().anyMatch(text -> HP_AMD_MARK.matcher(text).find())) {
+				variants.add("AMD");
+			}
 		}
-		if (HP_SERIES.matcher(family).find()) {
+		if (hp) {
 			normalized.forEach(text -> HP_SERIES_SIZE.matcher(text).results().forEach(size -> variants.add(size.group(1))));
 		}
 		return variants;

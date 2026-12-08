@@ -326,8 +326,9 @@ déclarée, sans emprunt de marqueurs. Preuve : `ModelFamilyResolverTest` sur le
 (`familyPopulation`) : marque déclarée lue par sa propre règle, clé `compatible`, code de fiche sans lettre de
 processeur relié au même code seulement, mêmes `variants` des deux côtés, processeur de l'enregistrement connu
 (`processorKnown`). `matchFamilies` garde la valeur commune des enregistrements d'un produit et liste les conflits ;
-il refuse un identifiant d'enregistrement en double et ignore un enregistrement sans valeur. Rien n'est écrit sur `Product` : la projection lève une exception
-sur `MATCHED_FAMILY` tant que la portée famille n'est pas projetée. Preuve : `ReferenceMatcherFamilyTest`.
+il refuse un identifiant d'enregistrement en double et ignore un enregistrement sans valeur. Rien n'est écrit sur
+`Product` : la projection lève une exception sur `MATCHED_FAMILY` tant que la portée famille n'est pas projetée.
+Preuve : `ReferenceMatcherFamilyTest`.
 
 ## Reprises de l'index produits par lots (backfill)
 
