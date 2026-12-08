@@ -588,7 +588,7 @@
       "postsAria": "Articles de blog liés à {category}"
     },
     "ecoscorePage": {
-      "breadcrumbLeaf": "impactscore",
+      "breadcrumbLeaf": "Impact Score",
       "description": "Nous préparons un contenu dédié à l'Impact Score pour {category}. C'est pour bientôt !",
       "primaryScoreLabel": "Impact Score",
       "showVirtualScores": "Afficher les scores virtuels",
