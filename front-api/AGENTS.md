@@ -106,6 +106,9 @@ title and meta title. Never store it, never change a URL; any product label goes
 `5G`) is kept only when they agree on it (GOU-3024). For the brands of
 `front.commercial-name.reference-suffix-brands` (`samsung`), the page title and meta title end with the reference
 (`... 128 Go SM-A576B/DS`, `ProductSeoMetaService.pageTitleLabel`, GOU-3792); display and card names stay short.
+`ProductTitleCollisionService` (GOU-4033) keeps in memory the GTINs whose meta title label is shared by another product
+of a vertical of `front.title-color-suffix.enabled-verticals` (`TitleColorSuffixProperties`, empty by default); it never
+throws and reports nothing until computed. Titles do not use it yet. Rules in README "Shared page titles".
 Rules in README "Commercial name of technical models".
 
 `base.duplicateGroup` (GOU-2733) is mapped by `ProductDuplicateGroupService` from the group the batch stores on

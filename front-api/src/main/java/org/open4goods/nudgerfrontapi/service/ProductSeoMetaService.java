@@ -362,6 +362,18 @@ public class ProductSeoMetaService {
         return commercialLabel(product, fallbackName, vConfig, domainLanguage, true);
     }
 
+    /**
+     * Label of the meta title: the {@link #pageTitleLabel}, or brand and model when there is none.
+     * {@link ProductTitleCollisionService} compares it between the products of a vertical (GOU-4033).
+     *
+     * @param product product read with the fields of {@link ProductTitleCollisionService}
+     * @param vConfig its vertical configuration
+     * @return the label, or {@code null} when the product has no brand or model
+     */
+    public String titleLabel(Product product, VerticalConfig vConfig) {
+        return resolveProductLabel(product, null, vConfig, DomainLanguage.fr, true);
+    }
+
     private String commercialLabel(Product product, String fallbackName, VerticalConfig vConfig,
             DomainLanguage domainLanguage, boolean withReference) {
         if (product == null) {
