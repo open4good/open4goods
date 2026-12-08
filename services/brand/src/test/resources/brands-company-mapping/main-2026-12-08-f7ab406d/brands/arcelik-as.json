@@ -55,9 +55,25 @@
       "lang": "en"
     }
   ],
+  "commitments": [
+    {
+      "type": "sbti_validated",
+      "value": true,
+      "detail": "1.5°C, net zero",
+      "url": "https://sciencebasedtargets.org/target-dashboard",
+      "retrievedAt": "2026-12-06"
+    },
+    {
+      "type": "cdp_score",
+      "value": true,
+      "detail": "A (2026)",
+      "url": "https://www.cdp.net/en/data/scores",
+      "retrievedAt": "2026-12-06"
+    }
+  ],
   "provenance": {
-    "maintainedBy": "brands-maintenance",
-    "batch": "001",
-    "updatedAt": "2026-06-12"
+    "maintainedBy": "maintenance-marques",
+    "batch": "004",
+    "updatedAt": "2026-12-06"
   }
 }
