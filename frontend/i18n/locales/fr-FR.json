@@ -3905,8 +3905,8 @@
       "notFound": "Documentation introuvable."
     },
     "search": {
-      "label": "Rechercher dans la documentation",
-      "placeholder": "Rechercher par titre, contenu ou tags",
+      "label": "Rechercher",
+      "placeholder": "Rechercher dans la documentation",
       "filtersTitle": "Filtres",
       "tagsLabel": "Tags",
       "results": "{count} résultat(s)",

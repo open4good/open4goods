@@ -3960,8 +3960,8 @@
       "notFound": "Documentation not found."
     },
     "search": {
-      "label": "Search documentation",
-      "placeholder": "Search by title, content, or tags",
+      "label": "Search",
+      "placeholder": "Search documentation",
       "filtersTitle": "Filters",
       "tagsLabel": "Tags",
       "results": "{count} result(s)",
