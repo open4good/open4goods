@@ -148,7 +148,7 @@ const legacyPalettes: Record<'dark' | 'nudger', ThemeColors> = {
   },
 }
 
-// DA v1 (docs/design/couleurs.md): 45 colour roles, one source of truth, couleurs-roles.json. `nudger-v1` and
+// DA v1 (docs/design/couleurs.md): 50 colour roles, one source of truth, couleurs-roles.json. `nudger-v1` and
 // `dark-v1` become Vuetify themes behind runtimeConfig.public.designV1Enabled (GOU-3879).
 // Vuetify key of a role: dots become dashes (`surface.page` → `--v-theme-surface-page`).
 type DesignRole = keyof typeof designRoles.themes.clair
@@ -216,9 +216,22 @@ const LEGACY_KEY_ROLES: Record<string, DesignRole> = {
   'impact-tone-low-text': 'score.low.text',
 }
 
+// The note pastille roles (note-et-score.md § 5) have no current equivalent and nothing renders them yet
+// (choice 14 lifts the freeze of the score block): the current themes take their v1 value as overrides.
+type ScoreDotRole = Extract<DesignRole, `score.dot.${string}`>
+type LegacyRole = Exclude<DesignRole, ScoreDotRole>
+
+const scoreDotColors = (roles: Record<DesignRole, string>) =>
+  Object.fromEntries(
+    DESIGN_ROLES.filter(role => role.startsWith('score.dot.')).map(role => [
+      role,
+      roles[role],
+    ])
+  ) as Record<ScoreDotRole, string>
+
 // New role → old key whose value it takes in the current themes: a component moved from a hard-coded value
 // or an old key to a role renders the same while the flag is off.
-const LEGACY_ROLE_SOURCES: Record<DesignRole, string> = {
+const LEGACY_ROLE_SOURCES: Record<LegacyRole, string> = {
   'surface.inverse': 'surface-default',
   'text.on-inverse': 'hero-overlay-strong',
   'surface.page': 'surface-default',
@@ -268,14 +281,15 @@ const LEGACY_ROLE_SOURCES: Record<DesignRole, string> = {
 
 const withLegacyRoles = (
   palette: ThemeColors,
-  overrides: Partial<Record<DesignRole, string>> = {}
+  overrides: Partial<Record<DesignRole, string>> & Record<ScoreDotRole, string>
 ): ThemeColors => ({
   ...palette,
   ...toRoleColors(
     Object.fromEntries(
       DESIGN_ROLES.map(role => [
         role,
-        overrides[role] ?? palette[LEGACY_ROLE_SOURCES[role]],
+        // A pastille role always has its override (type of `overrides`).
+        overrides[role] ?? palette[LEGACY_ROLE_SOURCES[role as LegacyRole]],
       ])
     ) as Record<DesignRole, string>
   ),
@@ -354,9 +368,15 @@ export const vuetifyPalettes: Record<
   // The light footer is hard-coded #00657F today (TheMainFooter.vue).
   nudger: withLegacyRoles(
     { ...legacyPalettes.nudger, ...legacyChartColors },
-    { 'surface.inverse': '#00657F' }
+    {
+      'surface.inverse': '#00657F',
+      ...scoreDotColors(designRoles.themes.clair),
+    }
   ),
-  dark: withLegacyRoles({ ...legacyPalettes.dark, ...legacyChartColors }),
+  dark: withLegacyRoles(
+    { ...legacyPalettes.dark, ...legacyChartColors },
+    scoreDotColors(designRoles.themes['sombre-a'])
+  ),
   'nudger-v1': {
     ...buildV1Palette(
       designRoles.themes.clair,
