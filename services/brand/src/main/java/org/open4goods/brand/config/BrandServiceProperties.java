@@ -85,14 +85,13 @@ public class BrandServiceProperties {
         /**
          * Categories of recalls never attached to a brand, as written by their source and compared ignoring case,
          * accents and spacing. No vertical covers these products: on them, exact brand matching mostly meets
-         * namesakes, such as toys branded {@code LG} (GOU-3997). Defaults: the toy and childcare categories of
-         * RappelConso ({@code bébés-enfants (hors alimentaire)}) and Safety Gate ({@code Jouets},
-         * {@code Articles de puériculture et équipement pour enfants}).
+         * namesakes, such as toys branded {@code LG} (GOU-3997). Defaults: the categories that carried such
+         * namesakes in five years of data, RappelConso's top-level {@code bébés-enfants (hors alimentaire)} (toys
+         * and childcare) and Safety Gate's {@code Jouets}.
          */
         private List<String> excludedCategories = new ArrayList<>(List.of(
                 "bébés-enfants (hors alimentaire)",
-                "Jouets",
-                "Articles de puériculture et équipement pour enfants"));
+                "Jouets"));
 
         public String getRappelConsoUrl() {
             return rappelConsoUrl;

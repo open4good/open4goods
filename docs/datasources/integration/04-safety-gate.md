@@ -16,8 +16,8 @@ lang: fr
 > Usage par marque livré (GOU-3731, hors bloc `recalls`) : `BrandRecallService` du module
 > `services/brand` lit les rapports hebdomadaires en français des cinq dernières années et
 > fournit à la page marque les alertes dont la marque est exactement une marque revue du
-> référentiel, hors catégories exclues (jouets et puériculture, où la marque exacte est surtout
-> un homonyme : GOU-3997) (voir `services/brand/AGENTS.md`).
+> référentiel, hors catégories exclues (`Jouets` par défaut, où la marque exacte est surtout un
+> homonyme : GOU-3997) (voir `services/brand/AGENTS.md`).
 
 ## 0. Fiche
 

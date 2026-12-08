@@ -315,10 +315,15 @@ public class BrandRecallService implements AutoCloseable {
             int incomplete = 0;
             int unattached = 0;
             int excluded = 0;
+            int inExcludedCategory = 0;
             for (SourcedRecall row : rows) {
                 if (row.recall() == null) {
                     incomplete++;
                     continue;
+                }
+                boolean excludedCategory = isExcluded(row.recall());
+                if (excludedCategory) {
+                    inExcludedCategory++;
                 }
                 Optional<String> canonical = brandService.reviewedCanonicalName(row.brand());
                 if (canonical.isEmpty()) {
@@ -326,7 +331,7 @@ public class BrandRecallService implements AutoCloseable {
                     continue;
                 }
                 // Counted apart from "not attached": that count stays the one of the brand lookup alone
-                if (isExcluded(row.recall())) {
+                if (excludedCategory) {
                     excluded++;
                     LOGGER.debug("{} recall {} of brand {} not attached, excluded category: {}", config.name(),
                             row.recall().reference(), canonical.get(), row.recall().productCategory());
@@ -340,6 +345,11 @@ public class BrandRecallService implements AutoCloseable {
                     + "{} excluded by category", rows.size(), config.name(),
                     rows.size() - unattached - incomplete - excluded, byBrand.size(), unattached, incomplete,
                     excluded);
+            // Toys are about a fifth of each source: none read means a category was likely renamed at the source
+            if (!excludedCategories.isEmpty() && rows.size() > incomplete && inExcludedCategory == 0) {
+                LOGGER.warn("None of the {} {} recalls read is in an excluded category {}: check that the source has "
+                        + "not renamed them", rows.size() - incomplete, config.name(), excludedCategories);
+            }
             return Map.copyOf(byBrand);
         }
     }

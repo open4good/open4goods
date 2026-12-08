@@ -45,6 +45,12 @@ import org.open4goods.brand.service.BrandRecallService.RecallFeed;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * Recalls read from extracts of the sources downloaded on 2026-12-06:
@@ -317,9 +323,9 @@ class BrandRecallServiceTest {
 
     @Test
     void excludedCategoriesAreConfigurableAndIgnoreCaseAccentsAndSpacing() throws Exception {
-        assertThat(new BrandServiceProperties().getRecalls().getExcludedCategories()).containsExactly(
-                "bébés-enfants (hors alimentaire)", "Jouets", "Articles de puériculture et équipement pour enfants");
-        assertThat(BrandRecallService.categoryKey(" Bébés-enfants  (HORS alimentaire) "))
+        assertThat(new BrandServiceProperties().getRecalls().getExcludedCategories())
+                .containsExactly("bébés-enfants (hors alimentaire)", "Jouets");
+        assertThat(BrandRecallService.categoryKey(" Bébés-enfants  (HORS alimentaire)\u00a0"))
                 .isEqualTo(BrandRecallService.categoryKey("bebes-enfants (hors alimentaire)"));
         assertThat(BrandRecallService.categoryKey(null)).isEmpty();
 
@@ -328,6 +334,32 @@ class BrandRecallServiceTest {
                 lgRecallFeeds());
         assertThat(service.recallsForBrand("LG")).extracting(ProductRecall::reference)
                 .containsExactly("INFO/00147/23", "2022-08-0002");
+    }
+
+    @Test
+    void warnsWhenNoRecallReadIsInAnExcludedCategory() throws Exception {
+        Logger logger = (Logger) LoggerFactory.getLogger(BrandRecallService.class);
+        ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            // Default categories: the toy recall of each source is in one of them
+            new BrandRecallService(brandService, Instant::now, lgRecallFeeds()).recallsForBrand("LG");
+            assertThat(logs.list).extracting(ILoggingEvent::getLevel).doesNotContain(Level.WARN);
+
+            // A category renamed at the source: no recall read matches the list any more
+            new BrandRecallService(brandService, Instant::now, List.of("Jouets et jeux"), lgRecallFeeds())
+                    .recallsForBrand("LG");
+            assertThat(logs.list).filteredOn(event -> event.getLevel() == Level.WARN)
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .containsExactly(
+                            "None of the 1 RappelConso recalls read is in an excluded category [jouets et jeux]: "
+                                    + "check that the source has not renamed them",
+                            "None of the 2 Safety Gate recalls read is in an excluded category [jouets et jeux]: "
+                                    + "check that the source has not renamed them");
+        } finally {
+            logger.detachAppender(logs);
+        }
     }
 
     /**
