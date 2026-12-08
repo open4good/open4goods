@@ -3,7 +3,7 @@
 Theme-specific assets live under `app/assets/themes/<theme>/` with shared fallbacks in `app/assets/themes/common/`.
 
 ## Conventions
-- Mirror filenames across themes (e.g., `logo.png`, `logo-footer.svg`, `favicon.svg`, `hero-background.svg`).
+- Mirror filenames across themes (e.g., `logo.svg`, `hero-background.webp`, `product-background.svg`, `backgrounds/search.svg`).
 - When a themed asset is missing, the resolver falls back to `common`, then to the light theme.
 - Keep assets optimised (SVG when possible) and sized for mobile-first layouts.
 - Prefer descriptive filenames by purpose rather than brand (e.g., `hero-background.svg`, `illustration-generic.svg`).
