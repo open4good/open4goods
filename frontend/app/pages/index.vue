@@ -930,7 +930,7 @@ useHead(() => ({
   margin: 0 auto
   opacity: 0
   transform: translateY(20px)
-  transition: opacity 300ms ease, transform 300ms ease
+  transition: opacity var(--duration-long) var(--ease-standard), transform var(--duration-long) var(--ease-standard)
 
 .home-page__promises-content--visible
   opacity: 1
@@ -943,19 +943,19 @@ useHead(() => ({
 .home-contact-redirect__content
   display: grid
   grid-template-columns: 1fr
-  gap: 1.25rem
+  gap: var(--space-16)
   align-items: center
   padding: clamp(1.5rem, 4vw, 2.25rem)
 
 .home-contact-redirect__texts
   display: flex
   flex-direction: column
-  gap: 0.5rem
+  gap: var(--space-8)
 
 .home-contact-redirect__eyebrow
   align-self: flex-start
-  padding: 0.3rem 0.9rem
-  border-radius: 999px
+  padding: var(--space-4) var(--space-16)
+  border-radius: var(--radius-pill, 999px)
   background: rgb(var(--v-theme-surface-primary-120))
   color: rgb(var(--v-theme-primary))
   letter-spacing: 0.08em
@@ -978,11 +978,11 @@ useHead(() => ({
 .home-contact-redirect__form
   display: flex
   flex-direction: column
-  gap: 0.75rem
+  gap: var(--space-12)
 
 .home-contact-redirect__actions
   display: flex
-  gap: 0.75rem
+  gap: var(--space-12)
   flex-wrap: wrap
   align-items: center
 

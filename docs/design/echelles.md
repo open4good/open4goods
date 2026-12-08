@@ -25,6 +25,7 @@ Détail et inventaires : [`maquettes/echelles/README.md`](maquettes/echelles/REA
 **Espacements : 8 crans**
 - Valeurs : 4, 8, 12, 16, 24, 32, 48 et 64 px. Ce sont les classes Vuetify 1, 2, 3, 4, 6, 8, 12 et 16.
 - Crans retirés : 20, 40 et 56 px (122 usages), ramenés au cran voisin au lot Fondations.
+  - Règle appliquée (GOU-3943) : cran le plus proche, à égalité le cran inférieur (20 → 16, 40 → 32, 56 → 48 px, `pa-5` → `pa-4`). Hors grille aussi : `0.35rem` → 4 px, `0.9rem` → 16 px. Les espacements fluides (`clamp()`) restent tels quels : l'échelle n'a pas encore de règle fluide.
 - Existant : 168 valeurs distinctes, 87 % sur la grille de 4 px.
 - Hors grille : surtout `0.35rem` (5,6 px, 50 usages) et `0.6rem`.
 

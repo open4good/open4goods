@@ -100,7 +100,7 @@ const isVisible = computed(() => Boolean(props.reveal))
   color: rgb(var(--v-theme-text-secondary))
 
 .home-faq__panels
-  border-radius: clamp(1.25rem, 3vw, 1.75rem)
+  border-radius: var(--radius-card, clamp(1.25rem, 3vw, 1.75rem))
   overflow: hidden
   border: 1px solid rgb(var(--v-theme-primary))
 
@@ -110,5 +110,5 @@ const isVisible = computed(() => Boolean(props.reveal))
   background: rgb(var(--v-theme-surface-page))
 
 .home-faq__text-content
-  padding-block: 0.5rem
+  padding-block: var(--space-8)
 </style>

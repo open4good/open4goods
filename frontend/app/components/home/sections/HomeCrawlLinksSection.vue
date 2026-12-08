@@ -80,5 +80,5 @@ const guides = computed(() =>
   padding: 0
 
   li
-    padding-block: 4px
+    padding-block: var(--space-4)
 </style>

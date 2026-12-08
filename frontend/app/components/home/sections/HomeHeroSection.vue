@@ -552,18 +552,18 @@ const scrollToNext = () => {
   // box-shadow: 0 12px 30px rgba(var(--v-theme-shadow-primary-600), 0.1)
   // padding: 0.75rem 0.5rem 0.25rem
   // border: 1px solid rgba(var(--v-theme-border-subtle), 0.15)
-  gap: 0.5rem
+  gap: var(--space-8)
 
 .home-hero__search-input
-  border-radius: clamp(1.5rem, 4vw, 2rem)
+  border-radius: var(--radius-control, clamp(1.5rem, 4vw, 2rem))
   background: rgba(var(--v-theme-surface-page), 0.7) !important
   backdrop-filter: blur(12px)
-  box-shadow: 0 18px 30px rgba(var(--v-theme-shadow-primary-600), 0.15)
+  box-shadow: var(--shadow-1, 0 18px 30px rgba(var(--v-theme-shadow-primary-600), 0.15))
   border: 1px solid rgba(255, 255, 255, 0.1)
 
 
 .home-hero__badges
-  padding-inline: 1rem
+  padding-inline: var(--space-16)
   // padding-bottom removed as card container is gone
 
 .home-hero__search-submit
@@ -571,10 +571,10 @@ const scrollToNext = () => {
 
 .home-hero__panel
   background: rgb(var(--v-theme-surface-page))
-  border-radius: clamp(1.5rem, 4vw, 2rem)
-  box-shadow: 0 4px 12px rgba(var(--v-theme-shadow-primary-600), 0.05)
+  border-radius: var(--radius-card, clamp(1.5rem, 4vw, 2rem))
+  box-shadow: var(--shadow-1, 0 4px 12px rgba(var(--v-theme-shadow-primary-600), 0.05))
   padding: clamp(2rem, 5vw, 3rem)
-  margin-block-start: 1rem
+  margin-block-start: var(--space-16)
   width: 100%
   max-width: clamp(56rem, 82vw, 72rem)
   margin-inline: auto
@@ -642,7 +642,7 @@ const scrollToNext = () => {
     grid-template-columns: auto 1fr
 
   .home-hero__helpers
-    margin-inline-start: 1.5rem
+    margin-inline-start: var(--space-24)
 
   .home-hero__inner
     height: 100%
@@ -675,7 +675,7 @@ const scrollToNext = () => {
 
 .home-hero__scroll-btn
   opacity: 0.8
-  transition: opacity 0.3s ease
+  transition: opacity var(--duration-long) var(--ease-standard)
   &:hover
     opacity: 1
 

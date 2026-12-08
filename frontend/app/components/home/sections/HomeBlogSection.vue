@@ -175,12 +175,12 @@ const resolveCardStyle = (index: number) => {
   max-width: 760px
   display: flex
   flex-direction: column
-  gap: 0.75rem
+  gap: var(--space-12)
 
 .home-section__cta
   align-self: flex-start
-  margin-top: 0.35rem
-  border-radius: 999px
+  margin-top: var(--space-4)
+  border-radius: var(--radius-pill, 999px)
   font-weight: 600
 
 .home-section__subtitle
@@ -207,12 +207,12 @@ const resolveCardStyle = (index: number) => {
   height: 100%
   background: rgba(var(--v-theme-surface-page), 0.96)
   border: 1px solid rgba(var(--v-theme-border-subtle), 0.28)
-  box-shadow: 0 18px 28px rgba(var(--v-theme-shadow-primary-600), 0.12)
-  transition: transform 0.25s ease, box-shadow 0.25s ease
+  box-shadow: var(--shadow-1, 0 18px 28px rgba(var(--v-theme-shadow-primary-600), 0.12))
+  transition: transform var(--duration-medium) var(--ease-standard), box-shadow var(--duration-medium) var(--ease-standard)
 
 .home-blog__item:hover .home-blog__card
   transform: translateY(-6px)
-  box-shadow: 0 26px 40px rgba(var(--v-theme-shadow-primary-600), 0.16)
+  box-shadow: var(--shadow-2, 0 26px 40px rgba(var(--v-theme-shadow-primary-600), 0.16))
 
 .home-blog__media
   position: relative
@@ -254,5 +254,5 @@ const resolveCardStyle = (index: number) => {
   color: rgba(var(--v-theme-hero-gradient-end), 0.95)
 
 .home-blog__empty
-  border-radius: clamp(1.25rem, 3vw, 1.75rem)
+  border-radius: var(--radius-card, clamp(1.25rem, 3vw, 1.75rem))
 </style>
