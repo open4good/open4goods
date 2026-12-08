@@ -2,6 +2,7 @@ import { computed, shallowRef, toValue, watchEffect, type MaybeRef } from 'vue'
 import { useTheme } from 'vuetify'
 
 import {
+  resolveThemeAssetPath,
   THEME_ASSETS_FALLBACK,
   themeAssets,
   type ThemeAssetKey,
@@ -169,6 +170,7 @@ export const useThemedAsset = (
 
 export const useThemeAsset = (assetKey: MaybeRef<ThemeAssetKey>) => {
   const themeName = useCurrentThemeName()
+  const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
   const assetUrl = shallowRef('')
   let requestId = 0
 
@@ -182,7 +184,11 @@ export const useThemeAsset = (assetKey: MaybeRef<ThemeAssetKey>) => {
 
     const candidates: string[] = []
 
-    const fromTheme = themeAssets[themeName.value]?.[key]
+    const fromTheme = resolveThemeAssetPath(
+      key,
+      themeName.value,
+      designV1Enabled
+    )
     const fromCommon = themeAssets.common?.[key]
     const fallback = themeAssets[THEME_ASSETS_FALLBACK]?.[key]
 

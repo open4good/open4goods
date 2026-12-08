@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
+import { useTheme } from 'vuetify'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 
-import { THEME_ASSETS_FALLBACK } from '~~/config/theme/assets'
+import {
+  resolveThemeAssetPath,
+  THEME_ASSETS_FALLBACK,
+} from '~~/config/theme/assets'
 import {
   resolveThemedAssetLoaderFromIndex,
   resolveThemedAssetUrlFromIndex,
@@ -84,5 +88,68 @@ describe('useThemeAsset', () => {
     await mountSuspended(Probe)
 
     expect(urlAtSetup).toMatch(/search.*\.svg/)
+  })
+})
+
+describe('resolveThemeAssetPath (GOU-3888)', () => {
+  it('keeps the current dark logos while designV1Enabled is off', () => {
+    expect(resolveThemeAssetPath('logo', 'dark', false)).toBe('logo.svg')
+    expect(resolveThemeAssetPath('footerLogo', 'dark', false)).toBe(
+      'placeholders/logo-footer.svg'
+    )
+  })
+
+  it('uses the brand gradient logo in dark when designV1Enabled is on', () => {
+    expect(resolveThemeAssetPath('logo', 'dark', true)).toBe(
+      'logo-brand-gradient.svg'
+    )
+    expect(resolveThemeAssetPath('footerLogo', 'dark', true)).toBe(
+      'logo-brand-gradient.svg'
+    )
+  })
+
+  it('leaves the light theme and other assets unchanged', () => {
+    expect(resolveThemeAssetPath('logo', 'light', true)).toBe('logo.svg')
+    expect(resolveThemeAssetPath('favicon', 'dark', true)).toBe(
+      'placeholders/favicon.svg'
+    )
+  })
+})
+
+describe('useLogoAsset under designV1Enabled (GOU-3888)', () => {
+  const mountLogo = async (designV1Enabled: boolean) => {
+    const config = useRuntimeConfig()
+    const previous = config.public.designV1Enabled
+    config.public.designV1Enabled = designV1Enabled
+    let asset: ReturnType<typeof useThemeAsset> | undefined
+    const Probe = defineComponent({
+      setup() {
+        useTheme().global.name.value = 'dark'
+        asset = useThemeAsset('logo')
+        return () => h('span', asset?.value)
+      },
+    })
+
+    try {
+      await mountSuspended(Probe)
+      await vi.waitFor(() => expect(asset?.value).not.toBe(''))
+      await nextTick()
+      return asset?.value ?? ''
+    } finally {
+      config.public.designV1Enabled = previous
+    }
+  }
+
+  it('loads the brand gradient file in dark when the flag is on', async () => {
+    const url = decodeURIComponent(await mountLogo(true)).toLowerCase()
+    expect(url).toContain('#00de9f')
+    expect(url).toContain('#00a1c2')
+    expect(url).not.toContain('#ff8479')
+  })
+
+  it('loads the current dark logo when the flag is off', async () => {
+    const url = decodeURIComponent(await mountLogo(false)).toLowerCase()
+    expect(url).toContain('#ff8479')
+    expect(url).not.toContain('#00de9f')
   })
 })
