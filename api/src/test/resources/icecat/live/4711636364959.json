@@ -18,6 +18,22 @@
           "Language": "FR"
         }
       }
-    }
+    },
+    "FeaturesGroups": [
+      {"ID": 106, "FeatureGroup": {"ID": "3", "Name": {"Value": "Mémoire", "Language": "FR"}}, "Features": [
+          {"ID": 1000413576, "Value": "32", "PresentationValue": "32 Go", "RawValue": "32", "Feature": {"ID": "11381", "Name": {"Value": "Mémoire interne", "Language": "FR"}}},
+          {"ID": 1000413573, "Value": "LPDDR5x-SDRAM", "PresentationValue": "LPDDR5x-SDRAM", "RawValue": "LPDDR5x-SDRAM", "Feature": {"ID": "427", "Name": {"Value": "Type de mémoire interne", "Language": "FR"}}},
+          {"ID": 1000413574, "Value": "On-board", "PresentationValue": "Intégré", "RawValue": "On-board", "Feature": {"ID": "7696", "Name": {"Value": "Support de mémoire", "Language": "FR"}}},
+          {"ID": 1000413572, "Value": "32", "PresentationValue": "32 Go", "RawValue": "32", "Feature": {"ID": "1452", "Name": {"Value": "Mémoire interne maximale", "Language": "FR"}}}
+        ]},
+      {"ID": 8602, "FeatureGroup": {"ID": "163", "Name": {"Value": "Graphique", "Language": "FR"}}, "Features": [
+          {"ID": 1000414107, "Value": "Not available", "PresentationValue": "Indisponible", "RawValue": "Not available", "Feature": {"ID": "9018", "Name": {"Value": "Modèle d'adaptateur graphique distinct", "Language": "FR"}}},
+          {"ID": 1000414106, "Value": "N", "PresentationValue": "Non", "RawValue": "N", "Feature": {"ID": "27905", "Name": {"Value": "Adaptateur de carte graphique distinct", "Language": "FR"}}},
+          {"ID": 1000414108, "Value": "Intel Arc 140T", "PresentationValue": "Intel Arc 140T", "RawValue": "Intel Arc 140T", "Feature": {"ID": "9016", "Name": {"Value": "Modèle d'adaptateur graphique inclus", "Language": "FR"}}}
+        ]},
+      {"ID": 72246, "FeatureGroup": {"ID": "279", "Name": {"Value": "Durabilité", "Language": "FR"}}, "Features": [
+          {"ID": 1000414113, "Value": "ENERGY STAR,EPEAT Gold", "PresentationValue": "ENERGY STAR, EPEAT Gold", "RawValue": "ENERGY STAR,EPEAT Gold", "Feature": {"ID": "42513", "Name": {"Value": "Certificats de durabilité", "Language": "FR"}}}
+        ]}
+    ]
   }
 }

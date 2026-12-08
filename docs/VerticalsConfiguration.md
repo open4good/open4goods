@@ -33,7 +33,8 @@ Since ADR 0024 (`docs/adr/0024-governed-attribute-matrices.md`), the attributes 
 
 - **Matrix**: the attributes of the category, in display order, with for each one its admitted sources by rank
   (`EPREL`, `ICECAT` with its `icecatFeatureId`, `REGISTRY:{dataset}`, `MERCHANT`...), and for a `governed` matrix
-  its definition, type, unit, plausible `range` or `allowedValues`, uses and source confidence.
+  its definition, type, unit, plausible `range` or `allowedValues`, uses and source confidence. One Icecat feature
+  may feed several keys.
 - **Catalogue**: how a key is extracted in every category (names, synonyms, parser, mappings, scoring).
 - **Loading**: `VerticalsConfigService` compiles both into the `AttributesConfig` of the vertical. A vertical YAML
   that still declares `attributesConfig` or `icecatTaxonomyId` (the message names the file), a vertical without

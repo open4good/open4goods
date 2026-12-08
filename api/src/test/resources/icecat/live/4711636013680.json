@@ -16,6 +16,21 @@
           "Language": "FR"
         }
       }
-    }
+    },
+    "FeaturesGroups": [
+      {"ID": 106, "FeatureGroup": {"ID": "3", "Name": {"Value": "Mémoire", "Language": "FR"}}, "Features": [
+          {"ID": 774213582, "Value": "8", "PresentationValue": "8 Go", "RawValue": "8", "Feature": {"ID": "11381", "Name": {"Value": "Mémoire interne", "Language": "FR"}}},
+          {"ID": 774213522, "Value": "DDR4-SDRAM", "PresentationValue": "DDR4-SDRAM", "RawValue": "DDR4-SDRAM", "Feature": {"ID": "427", "Name": {"Value": "Type de mémoire interne", "Language": "FR"}}},
+          {"ID": 774213544, "Value": "16", "PresentationValue": "16 Go", "RawValue": "16", "Feature": {"ID": "1452", "Name": {"Value": "Mémoire interne maximale", "Language": "FR"}}}
+        ]},
+      {"ID": 8602, "FeatureGroup": {"ID": "163", "Name": {"Value": "Graphique", "Language": "FR"}}, "Features": [
+          {"ID": 774213576, "Value": "Not available", "PresentationValue": "Indisponible", "RawValue": "Not available", "Feature": {"ID": "9018", "Name": {"Value": "Modèle d'adaptateur graphique distinct", "Language": "FR"}}},
+          {"ID": 774213597, "Value": "N", "PresentationValue": "Non", "RawValue": "N", "Feature": {"ID": "27905", "Name": {"Value": "Adaptateur de carte graphique distinct", "Language": "FR"}}},
+          {"ID": 774213575, "Value": "Intel UHD Graphics", "PresentationValue": "Intel® UHD Graphics", "RawValue": "Intel UHD Graphics", "Feature": {"ID": "9016", "Name": {"Value": "Modèle d'adaptateur graphique inclus", "Language": "FR"}}}
+        ]},
+      {"ID": 72246, "FeatureGroup": {"ID": "279", "Name": {"Value": "Durabilité", "Language": "FR"}}, "Features": [
+          {"ID": 774213606, "Value": "EPEAT Silver", "PresentationValue": "EPEAT Silver", "RawValue": "EPEAT Silver", "Feature": {"ID": "42513", "Name": {"Value": "Certificats de durabilité", "Language": "FR"}}}
+        ]}
+    ]
   }
 }
