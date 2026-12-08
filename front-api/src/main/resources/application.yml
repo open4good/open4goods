@@ -268,6 +268,15 @@ front:
     reference-suffix-brands:
       - samsung
 
+  # Colour variants sharing their H1 and meta title (GOU-4033, README "Shared page titles"). Empty: no request, no
+  # effect. Rollback: empty enabled-verticals.
+  title-color-suffix:
+    enabled-verticals: []
+    # Samsung titles in observation (GOU-3025) until the measure of 05/01/2027; removable by PR after it.
+    excluded-brands:
+      - samsung
+    refresh-interval: PT6H
+
   # Visitor questions answered by an agent (ADR 0023, GOU-2815). Disabled until activated on beta in open4goods-config.
   questions:
     enabled: false

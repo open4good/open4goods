@@ -282,6 +282,24 @@
       "defaultValue": []
     },
     {
+      "name": "front.title-color-suffix.enabled-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Vertical ids whose colour variants sharing a page title (H1) and meta title get their COLOR attribute at the end of both (Xiaomi Redmi Note 17 5G 128 Go Noir, GOU-4033). Products with a unique title are unchanged; URLs and canonicals never change. Empty by default.",
+      "defaultValue": []
+    },
+    {
+      "name": "front.title-color-suffix.excluded-brands",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Brands, case-insensitive (samsung), whose page title and meta title never get the colour suffix (GOU-3025 observation until 05/01/2027).",
+      "defaultValue": []
+    },
+    {
+      "name": "front.title-color-suffix.refresh-interval",
+      "type": "java.time.Duration",
+      "description": "Delay between two computations of the shared page titles, as an ISO-8601 duration (first computation one minute after startup).",
+      "defaultValue": "PT6H"
+    },
+    {
       "name": "front.factual-summary.enabled-verticals",
       "type": "java.util.Set<java.lang.String>",
       "description": "Vertical ids whose product pages get the factual summary (names.factualSummary) in this environment whatever their YAML flag factualSummary.enabled, for the beta check (GOU-2802). Empty by default.",

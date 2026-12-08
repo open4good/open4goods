@@ -427,6 +427,36 @@ switch: it is the first rule of `commercialLabel`. Colour and country variants
 of a model keep the same label (`Redmi Note 17 5G` black, purple and blue), as
 with GOU-3003.
 
+## Shared page titles (GOU-4033)
+
+Colour variants of a same model are distinct products, each its own canonical
+page, and often get the same H1 and meta title (`Xiaomi Redmi Note 17 5G 128 Go`
+three times). `ProductTitleCollisionService` finds them for the verticals of
+`front.title-color-suffix.enabled-verticals` (`TitleColorSuffixProperties`, env
+`FRONT_TITLE_COLOR_SUFFIX_ENABLED_VERTICALS`, **empty** in `application.yml`:
+no request, no effect). Titles do not use it yet: the colour suffix of the H1
+and meta title comes with the second PR of GOU-4033.
+
+- It reads the products of each enabled vertical (source limited to `id`,
+  `akaModels`, `offerNames`, `attributes.referentielAttributes`,
+  `attributes.indexed.STORAGE_CAPACITY`, `attributes.indexed.COLOR`; pages of
+  1,000 products), computes their label (`ProductSeoMetaService.titleLabel`:
+  the page title label, or brand and model), compares it case- and
+  space-insensitively, and keeps in memory the GTINs of the labels shared by at
+  least 2 products.
+- It runs one minute after startup, then every
+  `front.title-color-suffix.refresh-interval` (`PT6H`). Before its first
+  computation, or when it fails, it reports no product; a later failure keeps
+  the previous result. The scan logs its products read, products sharing a
+  label and duration.
+- Brands of `front.title-color-suffix.excluded-brands` (**`samsung`**, GOU-3025
+  observation until the measure of 05/01/2027, removable by PR after it) are
+  never reported.
+
+**Rollback**: empty `enabled-verticals` (`application.yml`, or
+`FRONT_TITLE_COLOR_SUFFIX_ENABLED_VERTICALS=` in the environment), effective at
+the next restart.
+
 ## Brand score per vertical (GOU-3473)
 
 `BrandScoreService` computes, for one vertical, the brand score of the brand pages (GOU-3433, lot 1). The
