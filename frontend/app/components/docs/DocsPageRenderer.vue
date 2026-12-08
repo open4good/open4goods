@@ -64,7 +64,10 @@
             role="article"
             :aria-label="t('docs.labels.article')"
           >
-            <ContentRenderer :value="doc" :components="resolvedComponents" />
+            <ContentRenderer
+              :value="renderedDoc"
+              :components="resolvedComponents"
+            />
           </article>
 
           <footer v-if="showMeta" class="docs-page__footer">
@@ -107,8 +110,9 @@
                   v-for="item in tocItems"
                   :key="item.id"
                   :href="`#${item.id}`"
-                  :title="item.title"
+                  :title="item.text"
                   class="docs-page__toc-item"
+                  :class="`docs-page__toc-item--depth-${item.depth}`"
                 />
               </v-list>
             </v-card>
@@ -123,6 +127,7 @@
 import { computed } from 'vue'
 
 import { SafeDocsContentLink } from '~/components/docs/content-components'
+import { flattenDocsToc, withoutTitleHeading } from '~/utils/_docs-body'
 import {
   normalizeBasePath,
   normalizeDocsLocale,
@@ -131,12 +136,6 @@ import {
   useDocsContent,
   type DocsLocale,
 } from '~/composables/useDocsContent'
-
-type TocItem = {
-  id: string
-  title: string
-  depth: number
-}
 
 const props = withDefaults(
   defineProps<{
@@ -249,12 +248,14 @@ const nextDoc = computed(() => {
   return docsByPath.value[currentIndex.value + 1] ?? null
 })
 
-const tocItems = computed<TocItem[]>(() => {
-  const toc = doc.value?.body as { toc?: { links?: TocItem[] } } | undefined
-  const items = toc?.toc?.links ?? []
+const tocItems = computed(() => flattenDocsToc(doc.value?.body, props.tocDepth))
 
-  return items.filter(item => item.depth <= props.tocDepth)
-})
+// The header renders doc.title as the page's single <h1>: the `# Title` that starts the Markdown
+// is left out of the body, on the server as in the browser (GOU-3993).
+const renderedDoc = computed(() => ({
+  ...doc.value,
+  body: withoutTitleHeading(doc.value?.body),
+}))
 
 const resolvedComponents = computed(() => ({
   ...(props.mdcComponents ?? {}),
@@ -437,6 +438,10 @@ useHead(() => ({
   grid-area: toc;
   position: sticky;
   top: 1.5rem;
+}
+
+.docs-page__toc-item--depth-3 {
+  padding-inline-start: 2rem;
 }
 
 .docs-page__toc-card {

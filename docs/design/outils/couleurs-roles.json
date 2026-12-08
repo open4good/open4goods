@@ -46,7 +46,12 @@
       "chart.event-1": "#00D1CE",
       "chart.event-2": "#A6E242",
       "chart.event-3": "#FFCD90",
-      "chart.event-4": "#FF8479"
+      "chart.event-4": "#FF8479",
+      "score.dot.excellent": "#067A50",
+      "score.dot.good": "#4D7C0F",
+      "score.dot.fair": "#B45309",
+      "score.dot.poor": "#B93815",
+      "score.dot.unrated": "#667085"
     },
     "sombre-a": {
       "surface.inverse": "#0B1418",
@@ -93,7 +98,12 @@
       "chart.event-1": "#00D1CE",
       "chart.event-2": "#A6E242",
       "chart.event-3": "#FFCD90",
-      "chart.event-4": "#FF8479"
+      "chart.event-4": "#FF8479",
+      "score.dot.excellent": "#3CCB8C",
+      "score.dot.good": "#A3D95B",
+      "score.dot.fair": "#F5B544",
+      "score.dot.poor": "#F7895E",
+      "score.dot.unrated": "#98A2B3"
     },
     "sombre-b": {
       "surface.inverse": "#071715",
@@ -140,7 +150,12 @@
       "chart.event-1": "#00D1CE",
       "chart.event-2": "#A6E242",
       "chart.event-3": "#FFCD90",
-      "chart.event-4": "#FF8479"
+      "chart.event-4": "#FF8479",
+      "score.dot.excellent": "#3CCB8C",
+      "score.dot.good": "#A3D95B",
+      "score.dot.fair": "#F5B544",
+      "score.dot.poor": "#F7895E",
+      "score.dot.unrated": "#98A2B3"
     }
   },
   "couples": [
@@ -166,6 +181,11 @@
     { "fg": "score.high.text", "bg": ["score.high.bg"], "type": "texte" },
     { "fg": "score.mid.text", "bg": ["score.mid.bg"], "type": "texte" },
     { "fg": "score.low.text", "bg": ["score.low.bg"], "type": "texte" },
-    { "fg": "score.high.bg", "bg": ["surface.card", "surface.page"], "type": "info", "note": "pastille de note : la valeur ecrite porte l'information (lot C)" }
+    { "fg": "score.high.bg", "bg": ["surface.card", "surface.page"], "type": "info", "note": "pastille de note : la valeur ecrite porte l'information (lot C)" },
+    { "fg": "score.dot.excellent", "bg": ["surface.page", "surface.card", "surface.raised"], "type": "composant", "note": "pastille ronde de la note, un rôle par niveau (note-et-score.md § 5)" },
+    { "fg": "score.dot.good", "bg": ["surface.page", "surface.card", "surface.raised"], "type": "composant" },
+    { "fg": "score.dot.fair", "bg": ["surface.page", "surface.card", "surface.raised"], "type": "composant" },
+    { "fg": "score.dot.poor", "bg": ["surface.page", "surface.card", "surface.raised"], "type": "composant" },
+    { "fg": "score.dot.unrated", "bg": ["surface.page", "surface.card", "surface.raised"], "type": "composant", "note": "non noté et neutre" }
   ]
 }

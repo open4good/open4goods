@@ -6,7 +6,7 @@ Source : lot A de la phase 3 de la DA (GOU-3622) ; décisions de Goulven du 07/1
 
 ## Résultat en bref
 
-- **38 rôles de couleur** (plus 7 rôles `chart.*` réservés aux graphiques, règle 8) en deux thèmes, clair et sombre A (gris-bleu pétrole, choix 2 A), nommés par rôle et pas par teinte. **201 couples mesurés** par script (WCAG 2.x, sur trois thèmes dont le sombre B écarté) : **0 sous le seuil** en clair comme en sombre.
+- **38 rôles de couleur** (plus 7 rôles `chart.*` réservés aux graphiques, règle 8, et 5 rôles `score.dot.*` de la pastille de note, [`note-et-score.md`](note-et-score.md) § 5) en deux thèmes, clair et sombre A (gris-bleu pétrole, choix 2 A), nommés par rôle et pas par teinte. **246 couples mesurés** par script (WCAG 2.x, sur trois thèmes dont le sombre B écarté) : **0 sous le seuil** en clair comme en sombre.
 - **Effet sur l'existant** (top 10 de GOU-3579, remesuré le 04/12 en **v1.0.98**, 1440 px) : 357 textes sous le seuil sur 2 446. Avec les rôles de ce lot : **156** restent (−56 %). Avec en plus les teintes de note de la fiche v3 (lot C) : **17** restent (−95 %), tous rattachables à un rôle (voir § 3).
 - **Décisions de Goulven (07/12/2026)** : dégradé cyan sur l'accueil **et** le bandeau de catégorie, sous-catégories comprises (choix 1 A, § 4) ; bandeau blanc à filet sur toutes les autres pages (choix 9 A, [`bandeau-en-tete.md`](bandeau-en-tete.md)) ; sombre A gris-bleu pétrole (choix 2 A) ; nouveau logo sombre = forme actuelle avec le dégradé de marque #00DE9F → #00A1C2 (choix 3) ; sombre automatique gardé, livré complet (choix 4). Choix 2 à 4 : [`mode-sombre.md`](mode-sombre.md) § 2.
 - **Textes et puces sur le dégradé, mesurés à chaque arrêt** (§ 4.3) : 3 échecs dans la maquette du 04/12 (forme des puces en clair et en sombre, anneau de focus en clair), **0 avec la correction retenue** (contour 1 px de puce, exigé, et anneau de focus en `text.on-gradient`).
@@ -52,7 +52,7 @@ Valeur de chaque rôle, et entre parenthèses le **contraste le plus faible** me
 | info : fond / texte | #E3F0F8 / #005B8A (6,32) | #0F3045 / #82CBF4 (7,72) |
 | note (pastille, teintes de la fiche v3) haute / moyenne / basse | #DCFAE6/#085D3A (7,15) · #FFEAD5/#93370D (6,44) · #FEE4E2/#912018 (7,18) | #053321/#75E0A7 (8,64) · #4E1D09/#FDB022 (7,59) · #55160C/#FDA29B (7,18) |
 
-Les trois niveaux de texte sont **distincts** (aujourd'hui tous à #004A63). Aucun noir pur en sombre. La ligne " note " reprend les teintes de la fiche v3, qui ont servi à mesurer l'existant (§ 3) ; la règle de couleur de la note (rang dans la catégorie, choix 13 B) et les couleurs de la pastille ronde (choix 14) sont dans [`note-et-score.md`](note-et-score.md).
+Les trois niveaux de texte sont **distincts** (aujourd'hui tous à #004A63). Aucun noir pur en sombre. La ligne " note " reprend les teintes de la fiche v3, qui ont servi à mesurer l'existant (§ 3) ; la règle de couleur de la note (rang dans la catégorie, choix 13 B) et les couleurs de la pastille ronde (choix 14), rôles `score.dot.*`, sont dans [`note-et-score.md`](note-et-score.md) § 5.
 
 Écarté, pour mémoire : sombre B, vert-cyan profond (choix 2) ; ses valeurs restent dans `couleurs-roles.json` et dans la matrice (§ 3).
 
@@ -70,7 +70,7 @@ Les trois niveaux de texte sont **distincts** (aujourd'hui tous à #004A63). Auc
 
 ## 3. Matrice de contraste et comparaison avec l'existant
 
-**Matrice des rôles** : `docs/design/maquettes/couleurs/matrice-contrastes.md` (et `roles.html` avec nuanciers), générée par `contraste-roles.mjs` depuis le JSON : 201 couples (67 par thème, dont 59 soumis à un seuil ; le sombre B, écarté, y reste pour mémoire), **0 échec**. Le script sort en code 1 si un couple passe sous son seuil : il peut servir de garde-fou au lot de code.
+**Matrice des rôles** : `docs/design/maquettes/couleurs/matrice-contrastes.md` (et `roles.html` avec nuanciers), générée par `contraste-roles.mjs` depuis le JSON : 246 couples (82 par thème, dont 74 soumis à un seuil ; le sombre B, écarté, y reste pour mémoire), **0 échec**. Le script sort en code 1 si un couple passe sous son seuil : il peut servir de garde-fou au lot de code.
 
 **Matrice du dégradé** : `docs/design/maquettes/couleurs/matrice-degrade.md`, générée par `contraste-degrade.mjs` : chaque texte et puce du bandeau de catégorie contre chaque arrêt du dégradé, en clair et en sombre A ; résumé et corrections au § 4.3. Code 1 si un couple retenu (v1) passe sous son seuil.
 

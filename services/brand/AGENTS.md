@@ -55,8 +55,18 @@
     case number; URL: its public alert page. A published report is cached for a year: once the cache is warm, a
     refresh downloads the list and the new report only.
 - A recall is attached only when its raw brand, normalized, is a reviewed brand or synonym
-  (`BrandService.reviewedCanonicalName`, no fuzzy matching, no miss counted); the others are counted in the load log.
-  Exact matching keeps namesakes (a toy branded `LG`): the source text is shown as is.
+  (`BrandService.reviewedCanonicalName`, no fuzzy matching, no miss counted) and its category is not one of
+  `excludedCategories`; the others are counted in the load log (`not attached` for the brand lookup alone, then
+  `excluded by category`). The source text is shown as is.
+- Exact matching keeps namesakes outside the excluded categories: in the data of 2026-12-08, a circular saw blade
+  branded `Black`, an eau de toilette branded `Tom`, leather shoes branded `Create`, a RappelConso `5s` branded `pro`
+  are attached to the referential brands BLACK, TOM, CREATE and PRO.
+- `excludedCategories` (`BrandServiceProperties.Recalls`, compared ignoring case, accents and spacing) lists the source
+  categories that no vertical covers and that carried namesakes in five years of data (GOU-3997: toys branded `LG` by
+  a toy importer): by default `bébés-enfants (hors alimentaire)` (RappelConso, top-level category: the sub-category is
+  not read) and `Jouets` (Safety Gate). The rule is per category, not per brand: it also drops the genuine toy
+  recalls of a referential brand (a vidaXL playset). A load that reads recalls but none in an excluded category logs
+  a warning: the source has likely renamed a category, and the exclusion no longer applies.
 - Each source is loaded lazily on the first call through `RemoteFileCachingService`, then at most once per
   `refreshInDays`, never at startup. Loads run on a bounded pool of the service (one daemon thread per source,
   `brand-recalls-<n>`), never in the calling thread (GOU-3740): a call never waits and gets the last loaded recalls

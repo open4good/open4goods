@@ -51,4 +51,23 @@ describe('opensource page', () => {
       wrapper.find('[data-testid="opensource-current-version"]').exists()
     ).toBe(false)
   })
+
+  // GOU-4014: v-card-title is nowrap + overflow hidden, so the subtitle was cut at 390 px
+  it('lets the live reports title and subtitle wrap', async () => {
+    const wrapper = await mountPage()
+    const card = wrapper.find('.opensource-reports-card')
+    const title = card.find('.v-card-title')
+    const subtitle = card.find('[data-testid="opensource-live-subtitle"]')
+
+    expect(title.classes()).toContain('text-wrap')
+    expect(subtitle.exists()).toBe(true)
+    expect(subtitle.classes()).toEqual(
+      expect.arrayContaining(['v-card-subtitle', 'text-wrap'])
+    )
+    expect(subtitle.text()).not.toBe('')
+    expect(
+      title.find('[data-testid="opensource-live-subtitle"]').exists()
+    ).toBe(false)
+    expect(title.text()).not.toContain(subtitle.text())
+  })
 })

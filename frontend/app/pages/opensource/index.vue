@@ -89,17 +89,22 @@
 
         <v-col cols="12" md="8">
           <v-card class="opensource-reports-card h-100" color="surface-glass">
-            <v-card-title class="d-flex flex-column align-start">
+            <!-- v-card-title and v-card-subtitle are nowrap by default: text-wrap lets them wrap at 390 px (GOU-4014) -->
+            <v-card-title class="d-flex flex-column align-start text-wrap pb-0">
               <div class="text-body-small text-uppercase">
                 {{ t('opensource.live.eyebrow') }}
               </div>
               <div class="text-title-large font-weight-bold">
                 {{ t('opensource.live.title') }}
               </div>
-              <div class="text-body-medium text-medium-emphasis">
-                {{ t('opensource.live.subtitle') }}
-              </div>
             </v-card-title>
+            <!-- The subtitle already renders at medium emphasis (opacity): no text-medium-emphasis on top -->
+            <v-card-subtitle
+              class="text-body-medium text-wrap pb-2"
+              data-testid="opensource-live-subtitle"
+            >
+              {{ t('opensource.live.subtitle') }}
+            </v-card-subtitle>
 
             <v-tabs
               v-model="activeReportTab"

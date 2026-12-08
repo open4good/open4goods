@@ -1,5 +1,8 @@
 package org.open4goods.brand.config;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Configuration for {@link org.open4goods.brand.service.BrandService}: where the
  * brand/company referential is fetched from and how often the local cache is
@@ -79,6 +82,17 @@ public class BrandServiceProperties {
 
         private int refreshInDays = 1;
 
+        /**
+         * Categories of recalls never attached to a brand, as written by their source and compared ignoring case,
+         * accents and spacing. No vertical covers these products: on them, exact brand matching mostly meets
+         * namesakes, such as toys branded {@code LG} (GOU-3997). Defaults: the categories that carried such
+         * namesakes in five years of data, RappelConso's top-level {@code bébés-enfants (hors alimentaire)} (toys
+         * and childcare) and Safety Gate's {@code Jouets}.
+         */
+        private List<String> excludedCategories = new ArrayList<>(List.of(
+                "bébés-enfants (hors alimentaire)",
+                "Jouets"));
+
         public String getRappelConsoUrl() {
             return rappelConsoUrl;
         }
@@ -109,6 +123,14 @@ public class BrandServiceProperties {
 
         public void setRefreshInDays(int refreshInDays) {
             this.refreshInDays = refreshInDays;
+        }
+
+        public List<String> getExcludedCategories() {
+            return excludedCategories;
+        }
+
+        public void setExcludedCategories(List<String> excludedCategories) {
+            this.excludedCategories = excludedCategories;
         }
     }
 }

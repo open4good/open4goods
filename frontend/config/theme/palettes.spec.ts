@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createVuetify } from 'vuetify'
 
+import { ratio } from '../../../docs/design/outils/contraste-roles.mjs'
 import {
   CHART_COLOR_KEYS,
   roleColorKey,
@@ -45,8 +46,8 @@ const contrastRatio = (foreground: string, background: string): number => {
 }
 
 describe('DA v1 theme roles', () => {
-  it('covers the 45 roles of couleurs-roles.json', () => {
-    expect(roles).toHaveLength(45)
+  it('covers the 50 roles of couleurs-roles.json', () => {
+    expect(roles).toHaveLength(50)
   })
 
   it.each(['nudger', 'dark', 'nudger-v1', 'dark-v1'] as const)(
@@ -80,6 +81,29 @@ describe('DA v1 theme roles', () => {
     expect(nudger['action-bg']).toBe(nudger.primary)
     expect(dark['surface-page']).toBe(dark['surface-default'])
     expect(dark['text-secondary']).toBe(dark['text-neutral-secondary'])
+  })
+
+  // The pastille is not live yet: every theme takes its v1 colours, 3:1 on the surfaces of note-et-score.md § 5.
+  it.each([
+    ['nudger', 'clair', ['surface-card', 'surface-page']],
+    ['dark', 'sombre-a', ['surface-page', 'surface-card', 'surface-raised']],
+    ['nudger-v1', 'clair', ['surface-card', 'surface-page']],
+    ['dark-v1', 'sombre-a', ['surface-page', 'surface-card', 'surface-raised']],
+  ] as const)('gives %s the %s pastille colours', (theme, source, surfaces) => {
+    const palette = vuetifyPalettes[theme]
+    const dots = roles.filter(role => role.startsWith('score.dot.'))
+
+    expect(dots).toHaveLength(5)
+    dots.forEach(role => {
+      const colour = palette[roleColorKey(role)]!
+      expect(colour, role).toBe(designRoles.themes[source]![role])
+      surfaces.forEach(surface =>
+        expect(
+          ratio(colour, palette[surface]!),
+          `${role} / ${surface}`
+        ).toBeGreaterThanOrEqual(3)
+      )
+    })
   })
 
   it('renders the old keys with v1 values under the v1 themes', () => {

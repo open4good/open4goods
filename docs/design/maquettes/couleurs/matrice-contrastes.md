@@ -71,6 +71,21 @@ Genere par `docs/design/outils/contraste-roles.mjs` depuis `couleurs-roles.json`
 | `score.low.text` / `score.low.bg` | texte | #912018 / #FEE4E2 : **7,18** ok | #FDA29B / #55160C : **7,18** ok | #FDA29B / #55160C : **7,18** ok |
 | `score.high.bg` / `surface.card` | info | #DCFAE6 / #FFFFFF : **1,11** (info) | #053321 / #16232A : **1,15** (info) | #053321 / #102A27 : **1,09** (info) |
 | `score.high.bg` / `surface.page` | info | #DCFAE6 / #F4F4F4 : **1,01** (info) | #053321 / #0F1A1F : **1,26** (info) | #053321 / #0A1F1D : **1,22** (info) |
+| `score.dot.excellent` / `surface.page` | composant | #067A50 / #F4F4F4 : **4,89** ok | #3CCB8C / #0F1A1F : **8,51** ok | #3CCB8C / #0A1F1D : **8,24** ok |
+| `score.dot.excellent` / `surface.card` | composant | #067A50 / #FFFFFF : **5,37** ok | #3CCB8C / #16232A : **7,73** ok | #3CCB8C / #102A27 : **7,32** ok |
+| `score.dot.excellent` / `surface.raised` | composant | #067A50 / #FFFFFF : **5,37** ok | #3CCB8C / #1E2D35 : **6,82** ok | #3CCB8C / #173632 : **6,28** ok |
+| `score.dot.good` / `surface.page` | composant | #4D7C0F / #F4F4F4 : **4,54** ok | #A3D95B / #0F1A1F : **10,64** ok | #A3D95B / #0A1F1D : **10,30** ok |
+| `score.dot.good` / `surface.card` | composant | #4D7C0F / #FFFFFF : **4,99** ok | #A3D95B / #16232A : **9,66** ok | #A3D95B / #102A27 : **9,14** ok |
+| `score.dot.good` / `surface.raised` | composant | #4D7C0F / #FFFFFF : **4,99** ok | #A3D95B / #1E2D35 : **8,52** ok | #A3D95B / #173632 : **7,85** ok |
+| `score.dot.fair` / `surface.page` | composant | #B45309 / #F4F4F4 : **4,57** ok | #F5B544 / #0F1A1F : **9,74** ok | #F5B544 / #0A1F1D : **9,44** ok |
+| `score.dot.fair` / `surface.card` | composant | #B45309 / #FFFFFF : **5,02** ok | #F5B544 / #16232A : **8,85** ok | #F5B544 / #102A27 : **8,37** ok |
+| `score.dot.fair` / `surface.raised` | composant | #B45309 / #FFFFFF : **5,02** ok | #F5B544 / #1E2D35 : **7,81** ok | #F5B544 / #173632 : **7,19** ok |
+| `score.dot.poor` / `surface.page` | composant | #B93815 / #F4F4F4 : **5,25** ok | #F7895E / #0F1A1F : **7,32** ok | #F7895E / #0A1F1D : **7,09** ok |
+| `score.dot.poor` / `surface.card` | composant | #B93815 / #FFFFFF : **5,77** ok | #F7895E / #16232A : **6,65** ok | #F7895E / #102A27 : **6,29** ok |
+| `score.dot.poor` / `surface.raised` | composant | #B93815 / #FFFFFF : **5,77** ok | #F7895E / #1E2D35 : **5,87** ok | #F7895E / #173632 : **5,40** ok |
+| `score.dot.unrated` / `surface.page` | composant | #667085 / #F4F4F4 : **4,52** ok | #98A2B3 / #0F1A1F : **6,86** ok | #98A2B3 / #0A1F1D : **6,65** ok |
+| `score.dot.unrated` / `surface.card` | composant | #667085 / #FFFFFF : **4,97** ok | #98A2B3 / #16232A : **6,23** ok | #98A2B3 / #102A27 : **5,90** ok |
+| `score.dot.unrated` / `surface.raised` | composant | #667085 / #FFFFFF : **4,97** ok | #98A2B3 / #1E2D35 : **5,50** ok | #98A2B3 / #173632 : **5,06** ok |
 
 ## Couples interdits (regle : #00DE9F et #00A1C2 jamais en texte sur fond clair)
 
@@ -81,4 +96,4 @@ Genere par `docs/design/outils/contraste-roles.mjs` depuis `couleurs-roles.json`
 | #00A1C2 | `surface.card` #FFFFFF | 3,05 |
 | #00A1C2 | `surface.page` #F4F4F4 | 2,78 |
 
-Couples mesures : 201 ; sous le seuil : 0.
+Couples mesures : 246 ; sous le seuil : 0.
