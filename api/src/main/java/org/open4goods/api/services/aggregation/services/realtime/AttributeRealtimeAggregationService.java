@@ -40,6 +40,7 @@ import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.util.ManufacturerPartNumbers;
 import org.open4goods.model.util.ProductModelCandidateHelper;
@@ -344,7 +345,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			}
 		}
 
-		// An attribute that no datasource gave can be read from the offer titles (GOU-3033)
+		// An attribute that no datasource gave can be read from the offer titles (GOU-3033), one vote per merchant of
+		// the current offers (GOU-4036)
 		if (attributesConfig.getConfigs() != null) {
 			for (AttributeConfig attrConfig : attributesConfig.getConfigs()) {
 				if (attrConfig.getTitleExtraction() == null || indexed.containsKey(attrConfig.getKey())
@@ -352,7 +354,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 					continue;
 				}
 				IndexedAttribute fromTitles = admittedProduced(
-						extractFromOfferNames(data.getOfferNames(), attrConfig, vConf),
+						extractFromTitles(data, attrConfig, vConf),
 						SourceClass.of(SourceKind.TITLE_RULES), attrConfig, vConf, data.getId());
 				if (fromTitles != null) {
 					dedicatedLogger.info("{} of {} read from offer titles: {}", attrConfig.getKey(), data.getId(),
@@ -849,6 +851,60 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	}
 
 	/**
+	 * Reads a {@code NUMERIC} attribute from the offer titles of a product, one vote per merchant (GOU-4036).
+	 *
+	 * <p>The titles of the current offers ({@code price.offers}) are grouped by datasource. A datasource votes with the
+	 * value that holds a strict majority of its own titles, read as {@link #extractFromOfferNames} reads them; the
+	 * value elected holds a strict majority of the datasources that voted and at least {@code minVotes} of them. A
+	 * merchant that lists one product in many conditions and colours, or that gives the GTIN of one product to rows of
+	 * other models (Certideal: some thirty "iPhone 17 ... 256 Go" titles on the iPhone 16 128 Go 195949821967), thus
+	 * weighs as much as any other merchant, not once per title.
+	 *
+	 * <p>When no current offer votes (no offer, or titles without the attribute), the titles of {@code offerNames}
+	 * vote, one per distinct title, as {@link #extractFromOfferNames} says.
+	 *
+	 * @param data     product, with its current offers and its offer titles
+	 * @param attrConf configuration of the attribute, with a {@code titleExtraction} block
+	 * @param vConf    vertical configuration owning the attribute
+	 * @return the indexed attribute, or {@code null} when the titles elect no value
+	 */
+	IndexedAttribute extractFromTitles(Product data, AttributeConfig attrConf, VerticalConfig vConf) {
+		AttributeTitleExtractionConfig conf = attrConf.getTitleExtraction();
+		if (!readsTitles(conf, attrConf)) {
+			return null;
+		}
+		Map<String, List<String>> titlesByDatasource = new TreeMap<>();
+		if (data.getPrice() != null && data.getPrice().getOffers() != null) {
+			for (AggregatedPrice offer : data.getPrice().getOffers()) {
+				if (offer != null && StringUtils.isNotBlank(offer.getDatasourceName())
+						&& StringUtils.isNotBlank(offer.getOfferName())) {
+					titlesByDatasource.computeIfAbsent(offer.getDatasourceName(), k -> new ArrayList<>())
+							.add(offer.getOfferName());
+				}
+			}
+		}
+
+		TitleTally byDatasource = new TitleTally();
+		for (Map.Entry<String, List<String>> titles : titlesByDatasource.entrySet()) {
+			TitleTally own = tally(titles.getValue(), conf, attrConf, vConf);
+			String ownValue = own.majority(1);
+			if (ownValue != null) {
+				byDatasource.vote(ownValue, own.matchedTexts.get(ownValue));
+			}
+		}
+		if (byDatasource.voters == 0) {
+			return extractFromOfferNames(data.getOfferNames(), attrConf, vConf);
+		}
+		String elected = byDatasource.majority(conf.getMinVotes());
+		if (elected == null) {
+			dedicatedLogger.debug("No majority among the merchants of {} for {}: {} of {} merchants", data.getId(),
+					attrConf.getKey(), byDatasource.votes, byDatasource.voters);
+			return null;
+		}
+		return titleAttribute(attrConf, elected, byDatasource.matchedTexts.get(elected));
+	}
+
+	/**
 	 * Reads a {@code NUMERIC} attribute from the offer titles, as its {@code titleExtraction} block says.
 	 *
 	 * <p>Each distinct title (compared without case) gives at most one vote: among the matches of the patterns that
@@ -865,48 +921,81 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	IndexedAttribute extractFromOfferNames(Collection<String> offerNames, AttributeConfig attrConf,
 			VerticalConfig vConf) {
 		AttributeTitleExtractionConfig conf = attrConf.getTitleExtraction();
-		if (conf == null || offerNames == null || conf.getPatterns().isEmpty()
-				|| !AttributeType.NUMERIC.equals(attrConf.getFilteringType())) {
+		if (!readsTitles(conf, attrConf) || offerNames == null) {
 			return null;
 		}
+		TitleTally tally = tally(offerNames, conf, attrConf, vConf);
+		String elected = tally.majority(conf.getMinVotes());
+		if (elected == null) {
+			if (!tally.votes.isEmpty()) {
+				dedicatedLogger.debug("No majority in offer titles for {}: {} of {} titles", attrConf.getKey(),
+						tally.votes, tally.voters);
+			}
+			return null;
+		}
+		return titleAttribute(attrConf, elected, tally.matchedTexts.get(elected));
+	}
+
+	private static boolean readsTitles(AttributeTitleExtractionConfig conf, AttributeConfig attrConf) {
+		return conf != null && !conf.getPatterns().isEmpty()
+				&& AttributeType.NUMERIC.equals(attrConf.getFilteringType());
+	}
+
+	/** @return the votes of the distinct titles (compared without case), one per title that holds a value */
+	private TitleTally tally(Collection<String> titles, AttributeTitleExtractionConfig conf, AttributeConfig attrConf,
+			VerticalConfig vConf) {
 		Set<String> ignoredBefore = foldWords(conf.getIgnoredWordsBefore());
 		Set<String> ignoredAfter = foldWords(conf.getIgnoredWordsAfter());
 		Set<String> linking = foldWords(conf.getLinkingWords());
 
 		Set<String> seenTitles = new HashSet<>();
-		Map<String, Integer> votes = new HashMap<>();
-		Map<String, String> matchedTexts = new HashMap<>();
-		int voters = 0;
-		for (String title : offerNames) {
+		TitleTally tally = new TitleTally();
+		for (String title : titles) {
 			if (StringUtils.isBlank(title)
 					|| !seenTitles.add(StringUtils.normalizeSpace(title).toLowerCase(Locale.ROOT))) {
 				continue;
 			}
 			String[] vote = titleVote(title, conf, ignoredBefore, ignoredAfter, linking, attrConf, vConf);
 			if (vote != null) {
-				voters++;
-				votes.merge(vote[0], 1, Integer::sum);
-				matchedTexts.putIfAbsent(vote[0], vote[1]);
+				tally.vote(vote[0], vote[1]);
 			}
 		}
+		return tally;
+	}
 
-		Map.Entry<String, Integer> best = votes.entrySet().stream().max(Map.Entry.comparingByValue()).orElse(null);
-		if (best == null || best.getValue() * 2 <= voters || best.getValue() < conf.getMinVotes()) {
-			if (best != null) {
-				dedicatedLogger.debug("No majority in offer titles for {}: {} of {} titles", attrConf.getKey(), votes,
-						voters);
-			}
-			return null;
-		}
-
-		IndexedAttribute indexedAttr = new IndexedAttribute(attrConf.getKey(), best.getKey());
+	/** @return the attribute read from titles, with its single {@value #OFFER_NAMES_DATASOURCE} source */
+	private static IndexedAttribute titleAttribute(AttributeConfig attrConf, String value, String matchedText) {
+		IndexedAttribute indexedAttr = new IndexedAttribute(attrConf.getKey(), value);
 		SourcedAttribute source = new SourcedAttribute();
 		source.setDataSourcename(OFFER_NAMES_DATASOURCE);
 		source.setName(attrConf.getKey());
-		source.setValue(matchedTexts.get(best.getKey()));
-		source.setCleanedValue(best.getKey());
+		source.setValue(matchedText);
+		source.setCleanedValue(value);
 		indexedAttr.getSource().add(source);
 		return indexedAttr;
+	}
+
+	/** Votes for the values read from titles, with the text matched by the first voter of each value. */
+	private static final class TitleTally {
+
+		private final Map<String, Integer> votes = new HashMap<>();
+		private final Map<String, String> matchedTexts = new HashMap<>();
+		private int voters;
+
+		private void vote(String value, String matchedText) {
+			voters++;
+			votes.merge(value, 1, Integer::sum);
+			matchedTexts.putIfAbsent(value, matchedText);
+		}
+
+		/** @return the value with a strict majority of the voters and at least {@code minVotes}, or {@code null} */
+		private String majority(int minVotes) {
+			Map.Entry<String, Integer> best = votes.entrySet().stream().max(Map.Entry.comparingByValue()).orElse(null);
+			if (best == null || best.getValue() * 2 <= voters || best.getValue() < minVotes) {
+				return null;
+			}
+			return best.getKey();
+		}
 	}
 
 	/**

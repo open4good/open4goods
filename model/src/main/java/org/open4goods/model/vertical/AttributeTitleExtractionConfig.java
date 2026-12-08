@@ -11,6 +11,8 @@ import java.util.List;
  * read by the parser of the attribute (unit factors, tokens, bounds), so that "1 To" gives 1024 like a datasource
  * value would. The value elected must hold a strict majority of the titles that gave a value, and at least
  * {@link #minVotes} of them; otherwise the attribute stays absent.
+ * <p>When the current offers of the product give a value, each merchant votes once instead, with the majority of its
+ * own titles, and {@link #minVotes} counts merchants (GOU-4036).
  */
 public class AttributeTitleExtractionConfig {
 
@@ -39,7 +41,7 @@ public class AttributeTitleExtractionConfig {
 	/** Value of a title that votes when several matches are read from it. */
 	private TitleValueSelection selection = TitleValueSelection.LARGEST;
 
-	/** Minimum number of titles that must vote for the elected value. */
+	/** Minimum number of titles, or of merchants of the current offers, that must vote for the elected value. */
 	private int minVotes = 1;
 
 	/** Value of a title that votes when several matches are read from it. */

@@ -603,7 +603,11 @@ dans une source. Un mot ignoré juste avant ou juste après un motif l'écarte (
 séparateurs et les `linkingWords` (DE, D, OF) entre eux étant sautés ("6 Go de RAM"). Un mot des deux listes placé
 entre deux valeurs qualifie la plus petite, la plus grande vote : 128 dans "6 Go RAM 128 Go", 512 dans
 "512Go RAM 12 Go" et "12 Go de RAM + 512 Go" (GOU-3206). La valeur retenue doit avoir la majorité stricte des titres qui ont
-voté, sinon l'attribut reste absent. Sa source unique s'appelle `offerNames` (`dataSourcename`), avec le texte lu
+voté, sinon l'attribut reste absent. Quand les offres en cours (`price.offers`) donnent une valeur, chaque marchand
+vote une fois, avec la majorité stricte de ses propres titres, et `minVotes` compte des marchands (GOU-4036) : un
+marchand qui donne le GTIN d'un produit à des lignes d'autres modèles (Certideal, iPhone 17 sur l'iPhone 16
+195949821967) ne pèse plus un vote par titre. Les titres de `offerNames` ne votent que si aucune offre en cours ne
+vote. Sa source unique s'appelle `offerNames` (`dataSourcename`), avec le texte lu
 dans le premier titre qui l'a donnée. `STORAGE_CAPACITY` (smartphones) l'utilise, avec des bornes de 2 à 4096 Go et
 les To convertis en Go.
 
