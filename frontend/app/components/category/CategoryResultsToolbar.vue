@@ -313,28 +313,28 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
   z-index: 4
   display: flex
   flex-direction: column
-  gap: 0.75rem
-  margin-bottom: 0.9rem
+  gap: var(--space-12)
+  margin-bottom: var(--space-16)
   width: 100%
   background: rgba(var(--v-theme-surface-page), 0.96)
-  padding: 0.75rem
-  border-radius: 8px
+  padding: var(--space-12)
+  border-radius: var(--radius-card, 8px)
   border: 1px solid rgba(var(--v-theme-border-subtle), 0.32)
-  box-shadow: 0 10px 24px -20px rgba(var(--v-theme-shadow-primary-600), 0.36)
+  box-shadow: var(--shadow-2, 0 10px 24px -20px rgba(var(--v-theme-shadow-primary-600), 0.36))
   backdrop-filter: blur(10px)
 
   &__loading
     position: absolute
     inset-inline: 0
     top: 0
-    border-radius: 8px 8px 0 0
+    border-radius: var(--radius-card, 8px) var(--radius-card, 8px) 0 0
     overflow: hidden
 
   &__section
     display: flex
     flex-wrap: wrap
     align-items: center
-    gap: 0.75rem
+    gap: var(--space-12)
 
   &__section--left
     justify-content: flex-start
@@ -350,7 +350,7 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     display: flex
     flex-wrap: nowrap
     align-items: center
-    gap: 0.5rem
+    gap: var(--space-8)
 
   &__sort-select
     flex: 0 1 220px
@@ -359,14 +359,14 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
   &__sort-order
     flex-shrink: 0
     overflow: visible
-    border-radius: 8px
+    border-radius: var(--radius-control, 8px)
     border: 1px solid rgba(var(--v-theme-border-primary), 0.15)
     background: rgba(var(--v-theme-surface-page), 0.4)
 
   &__ranking-link
     display: inline-flex
     align-items: center
-    gap: 0.25rem
+    gap: var(--space-4)
     font-size: 0.8125rem
     color: rgb(var(--v-theme-text-secondary))
     text-decoration: underline
@@ -385,7 +385,7 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     width: 100%
 
   &__view-toggle
-    border-radius: 8px
+    border-radius: var(--radius-control, 8px)
     border: 1px solid rgba(var(--v-theme-border-primary), 0.15)
     background: rgba(var(--v-theme-surface-page), 0.4)
 
@@ -398,7 +398,7 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     overflow: hidden
 
     :deep(.category-active-filters)
-      gap: 0.35rem
+      gap: var(--space-4)
 
     :deep(.category-active-filters__list)
       max-height: 2.5rem
@@ -409,7 +409,7 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     display: grid
     grid-template-columns: minmax(280px, auto) minmax(260px, 1fr) auto
     align-items: center
-    gap: 0.85rem
+    gap: var(--space-12)
 
   .category-results-toolbar__section
     flex-wrap: nowrap
@@ -428,8 +428,8 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     position: sticky
     top: 64px
     border-radius: 0
-    margin-inline: -12px
-    width: calc(100% + 24px)
+    margin-inline: calc(-1 * var(--space-12))
+    width: calc(100% + 2 * var(--space-12))
 
   .category-results-toolbar__section--center
     justify-content: center
@@ -458,5 +458,5 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
   color: rgb(var(--v-theme-text-tertiary))
 
 :deep(.category-results-toolbar__sort-menu .v-divider)
-  margin: 0.25rem 0
+  margin: var(--space-4) 0
 </style>

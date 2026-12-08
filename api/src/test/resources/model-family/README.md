@@ -22,8 +22,8 @@ registry measure of GOU-3827 (document `mesure-registres`, 07/12/2026).
 
 The measure kept the family stem (`X1605V`); the resolver keeps the most specific code written (`X1605VA`), so that
 P0-12 can tell `FA608UMI` from `FA608UP`. The test checks, for the 82 keys, that the measured key read by the same
-rule is compatible with the expected key (`ModelFamilyResolver.compatible`: a code is a prefix of the other; a key of
-several words equals the other). As written, 29 keys are equal, 49 measured keys are a prefix of
+rule is compatible with the expected key (`ModelFamilyResolver.compatible`: a code is a prefix of the other, followed
+by a letter; a key of several words equals the other). As written, 29 keys are equal, 49 measured keys are a prefix of
 the expected one, and:
 
 - `FR` 4, `FR` 14, `RANDOM` 26 (`UX3407`, `X1607`, `X1704`): no title carries the processor letter, which the

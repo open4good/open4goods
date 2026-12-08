@@ -17,10 +17,10 @@ import org.open4goods.api.services.reference.ModelFamilyRule.Extractor;
  *
  * <p>A key keeps the most specific code written ({@code FA608UP}, not {@code FA608U}): P0-12 links a registry token to
  * a product when the keys are {@link ModelFamilyResolver#compatible(String, String) compatible}, a code being a prefix
- * of the other, so {@code FA608UMI} and {@code FA608UP} stay apart. Series keys are series, number, variant and
- * generation ({@code ELITEBOOK 840 G6}, {@code THINKPAD X1 2IN1 GEN 9}), read through the screen size of the HP names
- * ({@code 840 14 INCH G11}), and must be equal. Token shapes: plans 14 (section 11), 16 and 17 of
- * {@code docs/datasources/integration}.
+ * of the other followed by a letter, so {@code FA608UMI} and {@code FA608UP} stay apart, and {@code S410} and
+ * {@code S4100VA}. Series keys are series, number, variant and generation ({@code ELITEBOOK 840 G6},
+ * {@code THINKPAD X1 2IN1 GEN 9}), read through the screen size of the HP names ({@code 840 14 INCH G11}), and must be
+ * equal. Token shapes: plans 14 (section 11), 16 and 17 of {@code docs/datasources/integration}.
  */
 public final class ModelFamilyRules {
 
@@ -37,7 +37,8 @@ public final class ModelFamilyRules {
 	/** Lenovo platform: processor family and generation ({@code IRL}, {@code AHP}, {@code QOY} for a Snapdragon). */
 	private static final String LENOVO_PLATFORM = "([IAQ][A-Z0-9]{2})";
 
-	private static final String DELL_CODE = "\\b[A-Z]{2}1[3-8]2[5-9][0-9]\\b";
+	/** Letters, tier digit since 2026, size, year, variant digit: {@code MC16250}, {@code PR514260}, {@code D15261}. */
+	private static final String DELL_CODE = "\\b[A-Z]{1,2}[0-9]?1[3-8]2[5-9][0-9]\\b";
 
 	/** "2-in-1", "2in1": a variant of its own, written {@code 2IN1} in the key. */
 	private static final String TWO_IN_ONE = "2 ?IN ?1";
@@ -82,7 +83,7 @@ public final class ModelFamilyRules {
 					m -> join(m.group(1), m.group(2), m.group(3)).replace(' ', '-')));
 
 	/**
-	 * Dell: model code of the 2025 range ({@code MC16250}) and its variant, written before or after it
+	 * Dell: model code of the 2025-2026 ranges ({@code MC16250}, {@code P713265}) and its variant, before or after it
 	 * ({@code PB14250 2IN1} for "Pro 14 Plus 2-in-1 PB14250"), else series and number without the size, then the variant
 	 * ({@code LATITUDE 5430 CHROMEBOOK}, {@code LATITUDE 7310 2IN1}, {@code LATITUDE 5430 RUGGED}). The {@code E} of
 	 * old Latitudes stays: {@code LATITUDE E7440} (2014) and {@code LATITUDE 7440} (2023) are two families, so a

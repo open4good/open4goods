@@ -315,8 +315,20 @@ générique, textes vides, plateforme écrite mais non lue : un `Outcome` explic
 passe par `ModelFamilyResolver.compatible` : préfixe sur un code (`FA608` et `FA608UP`), égalité sur une clé de
 plusieurs mots (`THINKPAD T14` ne va ni avec `THINKPAD T14 GEN 3` ni avec `THINKPAD T14S`). Entre les titres d'une
 même fiche seulement, une clé complétée mot à mot par une autre (`ELITEBOOK 840`, `ELITEBOOK 840 G6`) lui donne ses
-voix. Le `E` des anciennes Latitude reste dans la clé. Rien ne l'appelle encore en exécution (lots 3/4 et 4/4).
-Preuve : `ModelFamilyResolverTest` sur les 2 x 50 portables de GOU-3273 (`src/test/resources/model-family/`).
+voix. Le `E` des anciennes Latitude reste dans la clé. Pour le lien (GOU-3860) : `compatible` exige une lettre après
+le préfixe (`S410` ne va pas avec `S4100VA`), `variants` donne les mots de variante que la clé laisse (processeur
+des ThinkPad et des ZBook à taille, taille des séries HP à un chiffre), `processorKnown` refuse un processeur inconnu
+ou contradictoire (un nom sans processeur n'est pas lu Intel), `resolveDeclared` ne lit que la règle de la marque
+déclarée, sans emprunt de marqueurs. Preuve : `ModelFamilyResolverTest` sur les 2 x 50 portables de GOU-3273
+(`src/test/resources/model-family/`).
+
+`ReferenceMatcher.matchFamily` (GOU-3860) relie un enregistrement de registre à tous les produits d'une population
+(`familyPopulation`) : marque déclarée lue par sa propre règle, clé `compatible`, code de fiche sans lettre de
+processeur relié au même code seulement, mêmes `variants` des deux côtés, processeur de l'enregistrement connu
+(`processorKnown`). `matchFamilies` garde la valeur commune des enregistrements d'un produit et liste les conflits ;
+il refuse un identifiant d'enregistrement en double et ignore un enregistrement sans valeur. Rien n'est écrit sur
+`Product` : la projection lève une exception sur `MATCHED_FAMILY` tant que la portée famille n'est pas projetée.
+Preuve : `ReferenceMatcherFamilyTest`.
 
 ## Reprises de l'index produits par lots (backfill)
 

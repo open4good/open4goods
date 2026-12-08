@@ -1,7 +1,8 @@
 package org.open4goods.api.services.reference;
 
 /**
- * Outcome of a {@link ReferenceMatcher} attempt. Only the two {@code MATCHED_*} values attach a record to a product.
+ * Outcome of a {@link ReferenceMatcher} attempt. {@link #isMatched() MATCHED_GTIN and MATCHED_BRAND_MODEL} attach a
+ * record to one product; {@link #MATCHED_FAMILY} links it to the products of its family.
  */
 public enum ReferenceMatchStatus {
 
@@ -10,6 +11,12 @@ public enum ReferenceMatchStatus {
 
 	/** One candidate only carries the brand and the model, within one vertical. */
 	MATCHED_BRAND_MODEL,
+
+	/**
+	 * The record names a family (P0-12): it links every product of the population whose brand and family key match
+	 * ({@link ReferenceMatcher#matchFamily}), no single candidate.
+	 */
+	MATCHED_FAMILY,
 
 	/**
 	 * Several candidates remain equally likely (sibling variants, several products for one model): rejected rather
@@ -24,7 +31,8 @@ public enum ReferenceMatchStatus {
 	CATEGORY_CONFLICT;
 
 	/**
-	 * @return {@code true} when the record is attached to the candidate
+	 * @return {@code true} when the record is attached to its single candidate, {@code false} for
+	 *         {@link #MATCHED_FAMILY}
 	 */
 	public boolean isMatched() {
 		return this == MATCHED_GTIN || this == MATCHED_BRAND_MODEL;

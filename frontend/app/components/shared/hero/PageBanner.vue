@@ -41,6 +41,9 @@
             {{ chip.label }}
           </NuxtLink>
         </nav>
+        <div v-if="$slots.action" class="page-banner__action">
+          <slot name="action" />
+        </div>
       </div>
 
       <aside v-if="hasAside" class="page-banner__aside">
@@ -155,6 +158,23 @@ const hasAside = computed(() => Boolean(slots.aside))
     padding: var(--space-4)
     overflow-x: auto
     scrollbar-width: none
+
+  // One action besides the chips: search field, link to the article products, back link.
+  &__action
+    margin-top: var(--space-12)
+    max-width: 720px
+
+    // The banner sets the gaps around the action, not the margins the page gave it.
+    > :deep(:first-child)
+      margin-top: 0
+
+    > :deep(:last-child)
+      margin-bottom: 0
+
+    // Vuetify fades the field label to 4.29:1 on surface.card: full opacity in text.secondary (AA).
+    :deep(.v-field-label)
+      color: rgb(var(--v-theme-text-secondary))
+      opacity: 1
 
   &__chip
     flex: none

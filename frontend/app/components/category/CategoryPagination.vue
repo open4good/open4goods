@@ -72,11 +72,11 @@ const items = computed(() => buildPaginationItems(props.length, props.current))
   flex-wrap: wrap
   justify-content: center
   align-items: center
-  gap: 4px
+  gap: var(--space-4)
   list-style: none
   margin: 0
   padding: 0
 
 .category-pagination__ellipsis
-  padding-inline: 8px
+  padding-inline: var(--space-8)
 </style>

@@ -7,12 +7,13 @@
       container="lg"
       background="image"
       background-image-asset-key="compareBackground"
+      :meta="productCount ? compareSummary : undefined"
       class="mb-8"
     >
       <template #subtitle>
         <p class="page-header__subtitle">{{ heroSubtitle }}</p>
         <p
-          v-if="productCount"
+          v-if="productCount && !designV1Enabled"
           class="d-flex align-center justify-center gap-2 mt-2 text-medium-emphasis"
         >
           <v-icon
@@ -1052,6 +1053,8 @@ const comparePath = computed(() =>
 )
 
 const productCount = computed(() => products.value.length)
+// DA v1: the count moves to the banner meta line (PageHeader `meta`).
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const canDisplayComparison = computed(() => productCount.value >= 2)
 

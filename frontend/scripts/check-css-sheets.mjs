@@ -1,4 +1,4 @@
-// Fails when a page family links too many blocking stylesheets or outgrows its gzip budget (GOU-2849, GOU-2915, GOU-2934, GOU-3589, GOU-3969).
+// Fails when a page family links too many blocking stylesheets or outgrows its gzip budget (GOU-2849, GOU-2915, GOU-2934, GOU-3589, GOU-3969, GOU-4008).
 // Styles are grouped into CSS-only chunks by `config/style-chunks.ts`. The sheets of a family are those the SSR links for
 // the entry, the default layout and the family's route components (client manifest, after `pnpm build`).
 // Budgets are the measured gzip size plus 2 KB; product and category pages must stay at or below 70 KB.
@@ -25,20 +25,22 @@ const FAMILIES = [
       { src: 'components/pages/CategoryPage.vue' },
     ],
   },
+  // home, blog and content share the core and content sheets. 75 KB: 72.04 KB measured once the category
+  // components read the DA v1 tokens, `var(--…)` being longer than the literals (GOU-4008, GOU-4009).
   // pages/index.vue has no `src` in the manifest: its chunk is the one that loads the home hero.
   {
     name: 'home',
-    budget: 72 * KB,
+    budget: 75 * KB,
     chunks: [{ dynamicImport: 'components/home/sections/HomeHeroSection.vue' }],
   },
   {
     name: 'blog',
-    budget: 72 * KB,
+    budget: 75 * KB,
     chunks: [{ src: 'pages/blog/index.vue' }, { src: 'pages/blog/[slug].vue' }],
   },
   {
     name: 'content',
-    budget: 72 * KB,
+    budget: 75 * KB,
     chunks: [
       { src: 'pages/[...slug].vue' },
       { src: 'components/cms/CmsFullPageRenderer.vue' },

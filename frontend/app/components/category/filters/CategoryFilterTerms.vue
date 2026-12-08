@@ -341,13 +341,13 @@ const formatOptionLabel = (key?: string) => {
 .category-filter-terms
   display: flex
   flex-direction: column
-  gap: 0.75rem
+  gap: var(--space-12)
   height: 100%
 
   &__header
     display: flex
     flex-direction: column
-    gap: 0.5rem
+    gap: var(--space-8)
 
   &__search
     width: 100%
@@ -361,10 +361,10 @@ const formatOptionLabel = (key?: string) => {
   &__options
     max-height: 320px
     overflow-y: auto
-    padding-right: 0.5rem
+    padding-right: var(--space-8)
     display: flex
     flex-direction: column
-    gap: 0.25rem
+    gap: var(--space-4)
 
   &__checkbox--zero
     opacity: 0.6
@@ -375,10 +375,10 @@ const formatOptionLabel = (key?: string) => {
   &__count
     font-size: 0.75rem
     color: rgb(var(--v-theme-text-secondary))
-    margin-inline-start: 0.5rem
+    margin-inline-start: var(--space-8)
 
   &__empty
     font-size: 0.875rem
     color: rgb(var(--v-theme-text-secondary))
-    margin: 0.5rem 0
+    margin: var(--space-8) 0
 </style>

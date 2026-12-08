@@ -171,7 +171,7 @@ const guidePublicUrl = (
 
 .category-navigation-verticals__header {
   max-width: 760px;
-  margin-bottom: 2rem;
+  margin-bottom: var(--space-32);
 }
 
 .category-navigation-verticals__card {
@@ -190,9 +190,9 @@ const guidePublicUrl = (
   text-decoration: none;
   color: rgb(var(--v-theme-text-primary));
   transition:
-    transform 0.22s ease,
-    border-color 0.22s ease,
-    box-shadow 0.22s ease;
+    transform var(--duration-medium) var(--ease-standard),
+    border-color var(--duration-medium) var(--ease-standard),
+    box-shadow var(--duration-medium) var(--ease-standard);
 }
 
 /* One link per card (GOU-3580): the title link covers the card, the chip links
@@ -250,11 +250,11 @@ const guidePublicUrl = (
 }
 
 .category-navigation-verticals__content {
-  padding: 1.1rem;
+  padding: var(--space-16);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-16);
   flex: 1;
   min-width: 0;
 }
@@ -274,8 +274,8 @@ const guidePublicUrl = (
 .category-navigation-verticals__guides {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
-  margin-top: 0.4rem;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
 }
 
 .category-navigation-verticals__guide-chip {
@@ -284,7 +284,7 @@ const guidePublicUrl = (
   max-width: 100%;
   height: auto;
   min-height: var(--v-chip-height);
-  padding-block: 0.25rem;
+  padding-block: var(--space-4);
   white-space: normal;
 }
 

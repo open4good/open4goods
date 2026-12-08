@@ -525,7 +525,7 @@
       </div>
     </v-container>
 
-    <v-container v-else fluid class="py-10">
+    <v-container v-else fluid class="py-8">
       <v-skeleton-loader type="image, article" />
     </v-container>
 
@@ -2750,13 +2750,13 @@ const clearAllFilters = () => {
   &__fast-filters
     display: flex
     flex-direction: column
-    gap: 0.75rem
-    margin-top: 0.75rem
+    gap: var(--space-12)
+    margin-top: var(--space-12)
 
   &__fast-filters-row
     display: flex
     align-items: center
-    gap: 0.75rem
+    gap: var(--space-12)
 
   &__fast-filters-toggle
     flex: 0 0 auto
@@ -2764,14 +2764,14 @@ const clearAllFilters = () => {
     width: 48px
     height: 48px
     min-width: 48px
-    border-radius: 999px
+    border-radius: var(--radius-pill, 999px)
     background: rgb(var(--v-theme-surface-card))
-    box-shadow: 0 14px 28px -24px rgba(var(--v-theme-shadow-primary-600), 0.4)
+    box-shadow: var(--shadow-1, 0 14px 28px -24px rgba(var(--v-theme-shadow-primary-600), 0.4))
     color: rgb(var(--v-theme-text-secondary))
     display: inline-flex
     align-items: center
     justify-content: center
-    transition: background-color 0.24s ease, box-shadow 0.24s ease, transform 0.2s ease
+    transition: background-color var(--duration-medium) var(--ease-standard), box-shadow var(--duration-medium) var(--ease-standard), transform var(--duration-medium) var(--ease-standard)
 
     :deep(.v-btn__overlay)
       opacity: 0
@@ -2796,7 +2796,7 @@ const clearAllFilters = () => {
   &__fast-filters-toggle-icon
     color: inherit
     transform-origin: center
-    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1)
+    transition: transform var(--duration-long) var(--ease-standard)
     will-change: transform
 
   &__fast-filters-toggle-icon--collapsed
@@ -2829,7 +2829,7 @@ const clearAllFilters = () => {
   &__sort
     display: flex
     align-items: center
-    gap: 0.5rem
+    gap: var(--space-8)
     flex-wrap: wrap
 
   &__sort-select
@@ -2837,10 +2837,10 @@ const clearAllFilters = () => {
     min-width: 200px
 
   &__sort-order
-    border-radius: 999px
+    border-radius: var(--radius-pill, 999px)
 
   &__view-toggle
-    border-radius: 999px
+    border-radius: var(--radius-pill, 999px)
 
   &__results-count
     margin: 0
@@ -2850,11 +2850,11 @@ const clearAllFilters = () => {
   &__layout
     display: grid
     position: relative
-    row-gap: 1rem
-    column-gap: 1rem
+    row-gap: var(--space-16)
+    column-gap: var(--space-16)
     grid-template-columns: minmax(0, 1fr)
     align-items: start
-    transition: grid-template-columns 0.3s cubic-bezier(0.4, 0, 0.2, 1), column-gap 0.3s cubic-bezier(0.4, 0, 0.2, 1)
+    transition: grid-template-columns var(--duration-long) var(--ease-standard), column-gap var(--duration-long) var(--ease-standard)
 
   &__filters-drawer
     :deep(.v-navigation-drawer__content)
@@ -2867,13 +2867,13 @@ const clearAllFilters = () => {
     max-height: calc(100vh - 92px)
     display: flex
     flex-direction: column
-    border-radius: 8px
+    border-radius: var(--radius-card, 8px)
     border: 1px solid rgba(var(--v-theme-border-subtle), 0.28)
     background: rgba(var(--v-theme-surface-page), 0.96)
-    box-shadow: 0 14px 28px -24px rgba(var(--v-theme-shadow-primary-600), 0.32)
+    box-shadow: var(--shadow-2, 0 14px 28px -24px rgba(var(--v-theme-shadow-primary-600), 0.32))
     overflow: hidden
     overscroll-behavior: contain
-    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.24s ease, box-shadow 0.24s ease
+    transition: width var(--duration-long) var(--ease-standard), opacity var(--duration-medium) var(--ease-standard), box-shadow var(--duration-medium) var(--ease-standard)
     opacity: 1
     visibility: visible
 
@@ -2892,14 +2892,14 @@ const clearAllFilters = () => {
     transform: translateX(-50%)
     width: var(--filters-resizer-hitbox, 12px)
     cursor: col-resize
-    border-radius: 999px
+    border-radius: var(--radius-pill, 999px)
     background: transparent
     justify-content: center
     align-items: center
     outline: none
     touch-action: none
     z-index: 1
-    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.24s ease, width 0.3s cubic-bezier(0.4, 0, 0.2, 1)
+    transition: left var(--duration-long) var(--ease-standard), opacity var(--duration-medium) var(--ease-standard), width var(--duration-long) var(--ease-standard)
     opacity: 1
 
     &::before
@@ -2909,10 +2909,10 @@ const clearAllFilters = () => {
       top: 20%
       bottom: 20%
       width: 2px
-      border-radius: 999px
+      border-radius: var(--radius-pill, 999px)
       background: rgba(var(--v-theme-border-subtle), 0.6)
       transform: translateX(-50%)
-      transition: background-color 0.2s ease
+      transition: background-color var(--duration-medium) var(--ease-standard)
 
     &:hover::before
       background: rgb(var(--v-theme-border-subtle))
@@ -2929,57 +2929,57 @@ const clearAllFilters = () => {
   &__filters-content
     display: flex
     flex-direction: column
-    gap: 1rem
+    gap: var(--space-16)
     flex: 1 1 auto
-    padding: 1rem
+    padding: var(--space-16)
     overflow-y: auto
 
   &__filters-actions
-    padding: 0.5rem 0.75rem 0
+    padding: var(--space-8) var(--space-12) 0
 
   &__filters-extra
     display: flex
     flex-direction: column
-    gap: 1rem
+    gap: var(--space-16)
 
   &__filters-cta
     display: flex
     flex-direction: column
-    gap: 0.75rem
+    gap: var(--space-12)
 
   &__assistant-cta
-    box-shadow: 0 14px 28px -22px rgba(var(--v-theme-shadow-primary-600), 0.45)
+    box-shadow: var(--shadow-1, 0 14px 28px -22px rgba(var(--v-theme-shadow-primary-600), 0.45))
 
   &__results
     min-height: 420px
     min-width: 0
     display: flex
     flex-direction: column
-    gap: 0.9rem
+    gap: var(--space-16)
 
   &__empty-state
     display: flex
     flex-direction: column
     align-items: center
     justify-content: center
-    padding: 5rem 2rem
+    padding: var(--space-64) var(--space-32)
     text-align: center
     background: rgba(var(--v-theme-surface-card), 0.4)
     backdrop-filter: blur(8px)
-    border-radius: 8px
+    border-radius: var(--radius-card, 8px)
     border: 1px dashed rgba(var(--v-theme-border-subtle), 0.25)
     min-height: 400px
-    animation: fade-in 0.6s ease-out both
+    animation: fade-in var(--duration-long) var(--ease-enter) both
 
   &__empty-icon-wrapper
     background: rgba(var(--v-theme-surface-primary-050), 0.8)
-    padding: 2.5rem
+    padding: var(--space-32)
     border-radius: 50%
     display: flex
     align-items: center
     justify-content: center
-    box-shadow: 0 20px 40px -20px rgba(var(--v-theme-shadow-primary-600), 0.3)
-    margin-bottom: 1rem
+    box-shadow: var(--shadow-1, 0 20px 40px -20px rgba(var(--v-theme-shadow-primary-600), 0.3))
+    margin-bottom: var(--space-16)
 
   &__empty-icon
     color: rgb(var(--v-theme-primary))
@@ -2989,24 +2989,24 @@ const clearAllFilters = () => {
     justify-content: center
 
   &__read-more
-    margin-top: 2rem
-    padding: 1.5rem
+    margin-top: var(--space-32)
+    padding: var(--space-24)
     border: 1px solid rgba(var(--v-theme-border-subtle), 0.38)
-    border-radius: 8px
+    border-radius: var(--radius-card, 8px)
     background: rgba(var(--v-theme-surface-page), 0.82)
-    box-shadow: 0 14px 30px -26px rgba(var(--v-theme-shadow-primary-600), 0.42)
+    box-shadow: var(--shadow-1, 0 14px 30px -26px rgba(var(--v-theme-shadow-primary-600), 0.42))
     color: rgb(var(--v-theme-text-primary))
 
   &__read-more-header
     display: flex
     align-items: center
-    gap: 0.75rem
-    margin-bottom: 1rem
+    gap: var(--space-12)
+    margin-bottom: var(--space-16)
 
   &__read-more-icon
     color: rgb(var(--v-theme-primary))
     flex: 0 0 auto
-    box-shadow: 0 10px 24px -18px rgba(var(--v-theme-shadow-primary-600), 0.55)
+    box-shadow: var(--shadow-1, 0 10px 24px -18px rgba(var(--v-theme-shadow-primary-600), 0.55))
 
   &__read-more-title
     margin: 0
@@ -3024,29 +3024,29 @@ const clearAllFilters = () => {
       margin: 0
 
     :deep(p + p)
-      margin-top: 0.85rem
+      margin-top: var(--space-12)
 
     :deep(ul),
     :deep(ol)
-      margin: 0.85rem 0 0
-      padding-left: 1.25rem
+      margin: var(--space-12) 0 0
+      padding-left: var(--space-16)
 
     :deep(strong)
       color: rgb(var(--v-theme-text-primary))
       font-weight: 700
 
   &__read-more-copy--long
-    margin-top: 0.85rem
+    margin-top: var(--space-12)
 
   &__read-more-toggle
-    margin-top: 0.75rem
+    margin-top: var(--space-12)
     padding-inline: 0
 
   &__documentation-block
     width: 100%
     display: flex
     flex-direction: column
-    gap: 1.5rem
+    gap: var(--space-24)
 
 // Desktop and mobile controls follow the viewport, not `isDesktop` alone: the
 // server guesses the device from the User-Agent, so a desktop render can reach
@@ -3081,23 +3081,25 @@ const clearAllFilters = () => {
     grid-template-columns: minmax(0, 1fr)
 
   .category-page__filters-content
-    padding: 1.25rem 1rem 1.5rem
+    padding: var(--space-16) var(--space-16) var(--space-24)
     overflow-y: visible
 
   .category-page__filters-actions
-    padding: 0.5rem 0
+    padding: var(--space-8) 0
 </style>
 
 <style scoped lang="scss">
 .category-page {
   &__assistant-cta {
-    box-shadow:
+    box-shadow: var(
+      --shadow-1,
       0 4px 6px -1px rgba(0, 0, 0, 0.1),
-      0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      0 2px 4px -1px rgba(0, 0, 0, 0.06)
+    );
   }
 
   .shadow-primary {
-    box-shadow: 0 12px 24px -8px rgba(var(--v-theme-primary), 0.5) !important;
+    box-shadow: var(--shadow-1, 0 12px 24px -8px rgba(var(--v-theme-primary), 0.5)) !important;
   }
 }
 </style>

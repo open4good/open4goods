@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import org.open4goods.brand.model.ProductRecall;
@@ -44,18 +45,34 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
  * from a referential excerpt: disabled flag (404 on both routes), unknown brand and category (404), brand below the
  * threshold ({@code score} null), ranked category, manufacturer and group resolved per category; since GOU-3732, the
  * commitments of the manufacturers and groups, the brand's recalls (limited, with their total), empty lists when nothing
- * is known and a failing recall service, and the lot 1 response kept field for field.
+ * is known and a failing recall service, and the lot 1 response kept field for field; since GOU-4000, the Baromètre SAV
+ * notes (two families and two editions, sorted; none; publisher brand) and the lot 1 and lot 2 fields unchanged by them.
  */
 class BrandsControllerTest {
 
     /**
      * Excerpt of {@code brands-company-mapping.json} with the {@code manufacturers} field of card B: PHILIPS is made by
-     * TP Vision for {@code tv}, by Philips elsewhere.
+     * TP Vision for {@code tv}, by Philips elsewhere. Baromètre SAV (GOU-3998 shape): BOSCH has notes in two families of
+     * the 2026 edition, one of the 2025 edition and one of an edition the referential does not describe, listed out of
+     * order; PROLINE is a publisher brand of the 2026 edition.
      */
     private static final String REFERENTIAL = """
             {
               "version": 3,
               "updatedAt": "2026-12-03",
+              "serviceBarometerEditions": [
+                { "edition": "2025", "number": 8, "publishedAt": "2025-03-10", "url": "https://example.org/barometre-2025",
+                  "publisherBrands": ["PROLINE"],
+                  "families": [ { "family": "lave-linge-hublot", "verticalIds": ["washing-machine"] } ] },
+                { "edition": "2026", "number": 9, "publishedAt": "2026-03-12", "url": "https://example.org/barometre-2026",
+                  "methodologyUrl": "https://example.org/methodologie", "publisherBrands": ["Proline"],
+                  "families": [
+                    { "family": "lave-vaisselle", "verticalIds": ["dishwasher"] },
+                    { "family": "lave-linge-hublot", "verticalIds": ["washing-machine"],
+                      "routing": { "attribute": "LOADING_TYPE", "values": ["FRONT"] } },
+                    { "family": "televiseur", "verticalIds": ["tv"] }
+                  ] }
+              ],
               "brands": [
                 { "canonicalName": "PHILIPS", "normalizedName": "PHILIPS",
                   "company-id": "koninklijke-philips-nv", "status": "reviewed",
@@ -75,7 +92,24 @@ class BrandsControllerTest {
                   "synonyms": [], "sources": [], "official-domains": ["brandt.com"] },
                 { "canonicalName": "BOSCH", "normalizedName": "BOSCH",
                   "company-id": "bsh-hausgerate-gmbh", "status": "reviewed",
-                  "synonyms": [], "sources": [], "official-domains": ["bosch-home.fr"] }
+                  "synonyms": [], "sources": [], "official-domains": ["bosch-home.fr"],
+                  "serviceBarometer": [
+                    { "edition": "2025", "family": "lave-linge-hublot", "reliability": 150, "repairability": 130,
+                      "durability": 140, "url": "https://example.org/bosch-ll-2025", "retrievedAt": "2026-12-07" },
+                    { "edition": "2019", "family": "four", "reliability": 250, "repairability": 120,
+                      "url": "https://example.org/bosch-four-2019" },
+                    { "edition": "2026", "family": "lave-vaisselle", "reliability": 170, "durability": 160,
+                      "url": "https://example.org/bosch-lv-2026", "retrievedAt": "2026-12-07" },
+                    { "edition": "2026", "family": "lave-linge-hublot", "reliability": 160, "repairability": 142,
+                      "durability": 151, "url": "https://example.org/bosch-ll-2026", "retrievedAt": "2026-12-07" }
+                  ] },
+                { "canonicalName": "PROLINE", "normalizedName": "PROLINE",
+                  "company-id": null, "status": "reviewed",
+                  "synonyms": [], "sources": [], "official-domains": [],
+                  "serviceBarometer": [
+                    { "edition": "2026", "family": "televiseur", "reliability": 155, "repairability": 101,
+                      "durability": 149, "url": "https://example.org/proline-tv-2026", "retrievedAt": "2026-12-07" }
+                  ] }
               ],
               "suggestions": []
             }
@@ -119,38 +153,33 @@ class BrandsControllerTest {
     private BrandsProperties properties;
     private BrandScoreService brandScoreService;
     private BrandRecallService brandRecallService;
+    private VerticalsConfigService verticals;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() throws Exception {
         properties = new BrandsProperties();
         properties.setEnabled(true);
-        BrandService brandService = new BrandService(mock(RemoteFileCachingService.class), new SerialisationService(),
-                () -> REFERENTIAL, id -> {
-                    String json = COMPANIES.get(id);
-                    if (json == null) {
-                        throw new IllegalArgumentException("Not found: " + id);
-                    }
-                    return json;
-                });
+        BrandService brandService = brandService(REFERENTIAL);
 
         VerticalConfig tv = vertical("tv", 1, "Téléviseurs", "televiseurs", true);
         VerticalConfig oven = vertical("oven", 2, "Fours", "fours", true);
         VerticalConfig hidden = vertical("wine-cooler", 3, "Caves à vin", "caves-a-vin", false);
-        VerticalsConfigService verticals = mock(VerticalsConfigService.class);
+        verticals = mock(VerticalsConfigService.class);
         when(verticals.getConfigsWithoutDefault(true)).thenReturn(List.of(tv, oven));
         when(verticals.getConfigById("tv")).thenReturn(tv);
         when(verticals.getConfigById("oven")).thenReturn(oven);
         when(verticals.getConfigById("wine-cooler")).thenReturn(hidden);
 
         brandScoreService = mock(BrandScoreService.class);
-        // tv: 3 ranked brands, PHILIPS 2nd; CONTINENTAL EDISON below the threshold.
+        // tv: 3 ranked brands, PHILIPS 2nd; CONTINENTAL EDISON and PROLINE below the threshold.
         when(brandScoreService.scores("tv")).thenReturn(Optional.of(new VerticalBrandScores("tv", 63, 11.02, 3, List.of(
                 new BrandScore("SAMSUNG", 30, 13.5, 1, List.of("SAMSUNG")),
                 new BrandScore("PHILIPS", 20, 12.25, 2, List.of("PHILIPS", "Philips")),
                 new BrandScore("BRANDT", 10, 9.1, 3, List.of("BRANDT")),
                 new BrandScore("CONTINENTAL EDISON", 3, null, null, List.of("CONTINENTAL EDISON")),
-                new BrandScore("BOSCH", 4, null, null, List.of("BOSCH"))))));
+                new BrandScore("BOSCH", 4, null, null, List.of("BOSCH")),
+                new BrandScore("PROLINE", 2, null, null, List.of("PROLINE"))))));
         // oven: PHILIPS below the threshold, BRANDT alone ranked.
         when(brandScoreService.scores("oven")).thenReturn(Optional.of(new VerticalBrandScores("oven", 14, 10.4, 1,
                 List.of(new BrandScore("BRANDT", 12, 10.6, 1, List.of("BRANDT")),
@@ -172,11 +201,26 @@ class BrandsControllerTest {
                         "https://rappel.conso.gouv.fr/fiche-rappel/10007/Interne", RETRIEVED)));
         properties.setMaxRecalls(2);
 
+        mockMvc = mockMvc(brandService);
+    }
+
+    private MockMvc mockMvc(BrandService brandService) {
         BrandPageService service = new BrandPageService(brandScoreService, brandService, verticals,
                 brandRecallService, properties);
-        mockMvc = MockMvcBuilders.standaloneSetup(new BrandsController(service, properties))
+        return MockMvcBuilders.standaloneSetup(new BrandsController(service, properties))
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
+    }
+
+    private static BrandService brandService(String referential) throws Exception {
+        return new BrandService(mock(RemoteFileCachingService.class), new SerialisationService(),
+                () -> referential, id -> {
+                    String json = COMPANIES.get(id);
+                    if (json == null) {
+                        throw new IllegalArgumentException("Not found: " + id);
+                    }
+                    return json;
+                });
     }
 
     private static VerticalConfig vertical(String id, int order, String title, String homeUrl, boolean enabled) {
@@ -308,7 +352,9 @@ class BrandsControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.commitments.length()").value(0))
                 .andExpect(jsonPath("$.recalls.length()").value(0))
-                .andExpect(jsonPath("$.recallCount").value(0));
+                .andExpect(jsonPath("$.recallCount").value(0))
+                .andExpect(jsonPath("$.serviceBarometer.length()").value(0))
+                .andExpect(jsonPath("$.barometerPublisherBrand").value(false));
     }
 
     @Test
@@ -325,7 +371,8 @@ class BrandsControllerTest {
 
     /**
      * The lot 1 fields of {@code GET /brands/{slug}} are unchanged, field for field: the response without the lot 2
-     * fields ({@code commitments}, {@code recalls}, {@code recallCount}) equals, strictly, the lot 1 response.
+     * fields ({@code commitments}, {@code recalls}, {@code recallCount}) and the Baromètre SAV fields equals, strictly,
+     * the lot 1 response.
      */
     @Test
     void lot1Fields_areUnchangedFieldForField() throws Exception {
@@ -336,9 +383,13 @@ class BrandsControllerTest {
         assertThat(actual.getJSONArray("commitments").length()).isZero();
         assertThat(actual.getJSONArray("recalls").length()).isZero();
         assertThat(actual.getInt("recallCount")).isZero();
+        assertThat(actual.getJSONArray("serviceBarometer").length()).isZero();
+        assertThat(actual.getBoolean("barometerPublisherBrand")).isFalse();
         actual.remove("commitments");
         actual.remove("recalls");
         actual.remove("recallCount");
+        actual.remove("serviceBarometer");
+        actual.remove("barometerPublisherBrand");
 
         JSONAssert.assertEquals("""
                 {"slug":"philips","name":"PHILIPS","verticals":[
@@ -353,6 +404,101 @@ class BrandsControllerTest {
                    "group":null,"productCount":2,"brandValues":["PHILIPS"],"score":null,
                    "verticalAverage":10.4,"minRatedProducts":5}]}
                 """, actual, true);
+    }
+
+    @Test
+    void brandWithTwoFamilies_givesSeparateNotesMostRecentEditionFirstThenByFamily() throws Exception {
+        mockMvc.perform(get("/brands/bosch").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.barometerPublisherBrand").value(false))
+                .andExpect(jsonPath("$.serviceBarometer.length()").value(4))
+                // 2026, two families in alphabetical order.
+                .andExpect(jsonPath("$.serviceBarometer[0].edition").value("2026"))
+                .andExpect(jsonPath("$.serviceBarometer[0].editionNumber").value(9))
+                .andExpect(jsonPath("$.serviceBarometer[0].publishedAt").value("2026-03-12"))
+                .andExpect(jsonPath("$.serviceBarometer[0].family").value("lave-linge-hublot"))
+                .andExpect(jsonPath("$.serviceBarometer[0].verticalIds.length()").value(1))
+                .andExpect(jsonPath("$.serviceBarometer[0].verticalIds[0]").value("washing-machine"))
+                .andExpect(jsonPath("$.serviceBarometer[0].reliability").value(160))
+                .andExpect(jsonPath("$.serviceBarometer[0].repairability").value(142))
+                .andExpect(jsonPath("$.serviceBarometer[0].durability").value(151))
+                .andExpect(jsonPath("$.serviceBarometer[0].url").value("https://example.org/bosch-ll-2026"))
+                .andExpect(jsonPath("$.serviceBarometer[0].retrievedAt").value("2026-12-07"))
+                .andExpect(jsonPath("$.serviceBarometer[1].edition").value("2026"))
+                .andExpect(jsonPath("$.serviceBarometer[1].family").value("lave-vaisselle"))
+                .andExpect(jsonPath("$.serviceBarometer[1].verticalIds[0]").value("dishwasher"))
+                .andExpect(jsonPath("$.serviceBarometer[1].reliability").value(170))
+                // Not published: null, never 0.
+                .andExpect(jsonPath("$.serviceBarometer[1].repairability").value(nullValue()))
+                .andExpect(jsonPath("$.serviceBarometer[1].durability").value(160))
+                // 2025.
+                .andExpect(jsonPath("$.serviceBarometer[2].edition").value("2025"))
+                .andExpect(jsonPath("$.serviceBarometer[2].editionNumber").value(8))
+                .andExpect(jsonPath("$.serviceBarometer[2].publishedAt").value("2025-03-10"))
+                .andExpect(jsonPath("$.serviceBarometer[2].family").value("lave-linge-hublot"))
+                .andExpect(jsonPath("$.serviceBarometer[2].reliability").value(150))
+                .andExpect(jsonPath("$.serviceBarometer[2].url").value("https://example.org/bosch-ll-2025"))
+                // Edition the referential does not describe: kept last, without number, date nor vertical; the note
+                // out of bounds is dropped alone.
+                .andExpect(jsonPath("$.serviceBarometer[3].edition").value("2019"))
+                .andExpect(jsonPath("$.serviceBarometer[3].editionNumber").value(nullValue()))
+                .andExpect(jsonPath("$.serviceBarometer[3].publishedAt").value(nullValue()))
+                .andExpect(jsonPath("$.serviceBarometer[3].family").value("four"))
+                .andExpect(jsonPath("$.serviceBarometer[3].verticalIds.length()").value(0))
+                .andExpect(jsonPath("$.serviceBarometer[3].reliability").value(nullValue()))
+                .andExpect(jsonPath("$.serviceBarometer[3].repairability").value(120))
+                .andExpect(jsonPath("$.serviceBarometer[3].durability").value(nullValue()))
+                .andExpect(jsonPath("$.serviceBarometer[3].retrievedAt").value(nullValue()))
+                // No aggregated note and no link with the brand score.
+                .andExpect(jsonPath("$.serviceBarometer[0].score").doesNotExist())
+                .andExpect(jsonPath("$.serviceBarometer[0].average").doesNotExist())
+                .andExpect(jsonPath("$.verticals[0].score").value(nullValue()));
+    }
+
+    @Test
+    void publisherBrand_isFlagged() throws Exception {
+        mockMvc.perform(get("/brands/proline").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("PROLINE"))
+                .andExpect(jsonPath("$.barometerPublisherBrand").value(true))
+                .andExpect(jsonPath("$.serviceBarometer.length()").value(1))
+                .andExpect(jsonPath("$.serviceBarometer[0].family").value("televiseur"))
+                .andExpect(jsonPath("$.serviceBarometer[0].verticalIds[0]").value("tv"))
+                .andExpect(jsonPath("$.serviceBarometer[0].reliability").value(155));
+    }
+
+    /**
+     * The Baromètre SAV changes no other field: for each brand, the response without {@code serviceBarometer} and
+     * {@code barometerPublisherBrand} equals, strictly, the response served from the same referential without any
+     * Baromètre SAV data (lot 1 and lot 2 fields: score, manufacturers, commitments, recalls).
+     */
+    @Test
+    void serviceBarometer_leavesLot1AndLot2FieldsUnchanged() throws Exception {
+        JSONObject stripped = new JSONObject(REFERENTIAL);
+        stripped.remove("serviceBarometerEditions");
+        JSONArray brands = stripped.getJSONArray("brands");
+        for (int i = 0; i < brands.length(); i++) {
+            brands.getJSONObject(i).remove("serviceBarometer");
+        }
+        MockMvc withoutBarometer = mockMvc(brandService(stripped.toString()));
+
+        for (String slug : List.of("bosch", "proline", "philips", "samsung")) {
+            JSONObject actual = new JSONObject(body(mockMvc, slug));
+            JSONObject expected = new JSONObject(body(withoutBarometer, slug));
+            assertThat(expected.getJSONArray("serviceBarometer").length()).isZero();
+            assertThat(expected.getBoolean("barometerPublisherBrand")).isFalse();
+            for (JSONObject response : List.of(actual, expected)) {
+                response.remove("serviceBarometer");
+                response.remove("barometerPublisherBrand");
+            }
+            JSONAssert.assertEquals(slug, expected, actual, true);
+        }
+    }
+
+    private static String body(MockMvc mvc, String slug) throws Exception {
+        return mvc.perform(get("/brands/" + slug).param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
     }
 
     @Test

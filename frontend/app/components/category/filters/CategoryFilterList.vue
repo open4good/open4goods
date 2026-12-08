@@ -166,7 +166,7 @@ const onFilterChange = (field: FieldMetadataDto, filter: Filter | null) => {
 .category-filter-list
   display: flex
   flex-direction: column
-  gap: 1.5rem
+  gap: var(--space-24)
 
   &--grid
     display: grid
@@ -176,7 +176,7 @@ const onFilterChange = (field: FieldMetadataDto, filter: Filter | null) => {
   &--bar
     flex-direction: row
     flex-wrap: wrap
-    gap: 0.75rem
+    gap: var(--space-12)
     align-items: center
     justify-content: center
 
@@ -205,5 +205,5 @@ const onFilterChange = (field: FieldMetadataDto, filter: Filter | null) => {
     :deep(.v-btn)
       text-transform: none
       font-weight: 600
-      padding-inline: 1.25rem
+      padding-inline: var(--space-16)
 </style>

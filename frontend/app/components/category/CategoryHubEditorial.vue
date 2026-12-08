@@ -268,28 +268,28 @@ useHead(() => ({
 
 <style scoped lang="sass">
 .category-hub
-  margin-top: 2rem
-  padding: 1.5rem
-  border-radius: 24px
+  margin-top: var(--space-32)
+  padding: var(--space-24)
+  border-radius: var(--radius-card, 24px)
   background: rgb(var(--v-theme-surface-muted))
   color: rgb(var(--v-theme-text-primary))
 
 .category-hub__title
   font-size: 1.5rem
   font-weight: 700
-  margin-bottom: 1rem
+  margin-bottom: var(--space-16)
 
 .category-hub__subtitle
   font-size: 1.125rem
   font-weight: 700
-  margin-bottom: 0.75rem
+  margin-bottom: var(--space-12)
 
 .category-hub__intro
   color: rgb(var(--v-theme-text-secondary))
-  margin-bottom: 1rem
+  margin-bottom: var(--space-16)
 
   :deep(p)
-    margin-bottom: 0.75rem
+    margin-bottom: var(--space-12)
 
 .category-hub__top
   list-style: none
@@ -299,8 +299,8 @@ useHead(() => ({
 .category-hub__top-item
   display: flex
   align-items: center
-  gap: 0.75rem
-  padding: 0.5rem 0
+  gap: var(--space-12)
+  padding: var(--space-8) 0
   border-bottom: 1px solid rgba(var(--v-theme-border-subtle), 0.5)
 
 .category-hub__top-rank
@@ -319,17 +319,17 @@ useHead(() => ({
   flex: 0 0 auto
 
 .category-hub__top-date
-  margin-top: 0.75rem
+  margin-top: var(--space-12)
   font-size: 0.875rem
   color: rgb(var(--v-theme-text-tertiary))
 
 .category-hub__faq-item
-  margin-bottom: 1rem
+  margin-bottom: var(--space-16)
 
 .category-hub__faq-question
   font-size: 1rem
   font-weight: 700
-  margin-bottom: 0.25rem
+  margin-bottom: var(--space-4)
 
 .category-hub__faq-answer
   color: rgb(var(--v-theme-text-secondary))
@@ -338,9 +338,9 @@ useHead(() => ({
 .category-hub__link
   display: inline-flex
   align-items: center
-  gap: 0.375rem
-  padding: 0.375rem 0.875rem
-  border-radius: 999px
+  gap: var(--space-4)
+  padding: var(--space-4) var(--space-12)
+  border-radius: var(--radius-pill, 999px)
   background: rgb(var(--v-theme-surface-primary-100))
   color: rgb(var(--v-theme-action-secondary))
   font-weight: 600
@@ -353,7 +353,7 @@ useHead(() => ({
 .category-hub__links-list
   display: flex
   flex-wrap: wrap
-  gap: 0.5rem
+  gap: var(--space-8)
   list-style: none
   padding: 0
   margin: 0

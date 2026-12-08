@@ -4,15 +4,19 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 import org.apache.commons.lang3.StringUtils;
+import org.open4goods.api.services.reference.ModelFamilyResolution.Outcome;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.util.ProductModelCandidateHelper;
@@ -31,6 +35,9 @@ import org.slf4j.LoggerFactory;
  * <li>{@link #matchBrandModel}: reverse search for a record without GTIN, among the products of its vertical
  * ({@link #catalogue}). The brands of both sides go through the same resolution; one product only must carry the
  * best model evidence.</li>
+ * <li>{@link #matchFamily}: every product of a population whose brand and family key match a registry record that
+ * names a family (P0-12); {@link #matchFamilies} keeps the value of the records for each product, none on a
+ * conflict.</li>
  * <li>{@link #selectUnique}: choice among the candidates of a search made for one product: GTIN, then brand, then
  * model label contained in a whole catalogue label. It is the selection of {@code EprelCompletionService}, extracted
  * unchanged (GOU-3303). What is specific to a source (brand equivalences, preferences between records, rule
@@ -46,6 +53,8 @@ public class ReferenceMatcher {
 
 	/** Evidence score of an equal model (normalized or compact), see {@link #modelEvidenceScore}. */
 	public static final int EQUAL_MODEL_SCORE = 3;
+
+	private final ModelFamilyResolver familyResolver = new ModelFamilyResolver();
 
 	/**
 	 * Checks whether a catalogue brand is compatible with a candidate.
@@ -257,6 +266,171 @@ public class ReferenceMatcher {
 			return null;
 		}
 		return ProductModelCandidateHelper.normalizePhrase(brandResolver.apply(brand));
+	}
+
+	/**
+	 * A product of a {@link FamilyPopulation}.
+	 *
+	 * @param product  the product
+	 * @param family   family key of its model and offer titles
+	 * @param variants variant words of these texts ({@link ModelFamilyResolver#variants})
+	 */
+	public record FamilyEntry(Product product, String family, Set<String> variants) {
+	}
+
+	/**
+	 * Products with a family key, for {@link #matchFamily}. Build it once per pass with {@link #familyPopulation}.
+	 *
+	 * @param brandResolver resolution applied to the brands of the products and of the records
+	 * @param byBrand       products by brand of the rule that read their key ({@code ASUS})
+	 */
+	public record FamilyPopulation(UnaryOperator<String> brandResolver, Map<String, List<FamilyEntry>> byBrand) {
+	}
+
+	/**
+	 * Result of {@link #matchFamily}.
+	 *
+	 * @param status   {@link ReferenceMatchStatus#MATCHED_FAMILY}, {@link ReferenceMatchStatus#AMBIGUOUS} or
+	 *                 {@link ReferenceMatchStatus#NO_MATCH}
+	 * @param family   family key of the record, {@code null} when it has none
+	 * @param products products linked, empty unless {@link ReferenceMatchStatus#MATCHED_FAMILY}
+	 */
+	public record FamilyMatch(ReferenceMatchStatus status, String family, List<Product> products) {
+	}
+
+	/**
+	 * A registry record and the value it gives to the products of its family, for {@link #matchFamilies}.
+	 *
+	 * @param <V>     value type, compared with {@link Object#equals}
+	 * @param id      identifier of the record in its source
+	 * @param request brand and model values of the record
+	 * @param value   the value
+	 */
+	public record FamilyRecord<V>(String id, ReferenceMatchRequest request, V value) {
+	}
+
+	/**
+	 * Values of family records for the products they link. Nothing is written.
+	 *
+	 * @param <V>       value type
+	 * @param values    by product id, the value of the records that link the product, when they all carry it
+	 * @param conflicts by product id, the products linked by records of different values, which get no value: the value
+	 *                  of each record, by record id
+	 */
+	public record FamilyValues<V>(Map<Long, V> values, Map<Long, Map<String, V>> conflicts) {
+	}
+
+	/**
+	 * Reads the family key of each product once, from its model and offer titles, with the rule of its catalogue
+	 * brand resolved by {@code brandResolver} ({@link ModelFamilyResolver#resolveDeclared}). Products without a
+	 * catalogue brand (blank, or borrowed from an EPREL match), whose brand names no rule (merchant name, other maker)
+	 * or without key are left out. The caller chooses the population: the {@code laptop} vertical, or the merchant
+	 * categories of GOU-3273.
+	 *
+	 * @param products      the products
+	 * @param brandResolver brand resolution, applied here to the product brands and by {@link #matchFamily} to the
+	 *                      record brands; {@link #brandResolver(BrandService, Map)} in production
+	 * @return the population
+	 */
+	public FamilyPopulation familyPopulation(Collection<Product> products, UnaryOperator<String> brandResolver) {
+		Map<String, List<FamilyEntry>> byBrand = new HashMap<>();
+		for (Product product : products) {
+			if (product == null || StringUtils.isBlank(product.brand()) || product.isBrandOnlyFromEprel()) {
+				continue;
+			}
+			List<String> texts = new ArrayList<>();
+			texts.add(product.model());
+			if (product.getOfferNames() != null) {
+				texts.addAll(product.getOfferNames());
+			}
+			ModelFamilyResolution resolution = familyResolver.resolveDeclared(brandResolver.apply(product.brand()),
+					texts);
+			if (resolution.hasFamily()) {
+				byBrand.computeIfAbsent(resolution.brand(), key -> new ArrayList<>()).add(new FamilyEntry(product,
+						resolution.family(), ModelFamilyResolver.variants(resolution.family(), texts)));
+			}
+		}
+		return new FamilyPopulation(brandResolver, byBrand);
+	}
+
+	/**
+	 * Products a registry record names by family (P0-12): those of the population whose brand reads its key with the
+	 * same rule as the record's, both brands resolved by {@link FamilyPopulation#brandResolver()}, and whose key is
+	 * {@link ModelFamilyResolver#compatible compatible} with the record's. The record key is read from all its model
+	 * values: ENERGY STAR writes the Dell commercial name in {@code model_number}, the regulatory model in
+	 * {@code model_name}. Two guards make it stricter than {@code compatible}: a product code that stops at its digits
+	 * ({@code UX3407}, without processor letter) links an equal record code only, and both sides must write the same
+	 * {@link ModelFamilyResolver#variants variant words}, the record {@link ModelFamilyResolver#processorKnown knowing
+	 * its processor}: a ThinkPad record without processor word nor processor column links nothing, a ThinkPad title
+	 * without processor no record. The vertical of the record is not read: the population is the caller's.
+	 *
+	 * @param record     the record
+	 * @param population the products
+	 * @return {@link ReferenceMatchStatus#MATCHED_FAMILY} with the products, {@link ReferenceMatchStatus#AMBIGUOUS}
+	 *         when the model values of the record name several families, {@link ReferenceMatchStatus#NO_MATCH}
+	 *         otherwise
+	 */
+	public FamilyMatch matchFamily(ReferenceMatchRequest record, FamilyPopulation population) {
+		String brand = StringUtils.isBlank(record.brand()) ? null : population.brandResolver().apply(record.brand());
+		ModelFamilyResolution resolution = familyResolver.resolveDeclared(brand, record.models());
+		if (!resolution.hasFamily()) {
+			return new FamilyMatch(resolution.outcome() == Outcome.AMBIGUOUS ? ReferenceMatchStatus.AMBIGUOUS
+					: ReferenceMatchStatus.NO_MATCH, null, List.of());
+		}
+		String family = resolution.family();
+		Set<String> variants = ModelFamilyResolver.variants(family, record.models());
+		List<Product> products = !ModelFamilyResolver.processorKnown(family, variants) ? List.of()
+				: population.byBrand().getOrDefault(resolution.brand(), List.of()).stream()
+						.filter(entry -> linksFamily(family, entry.family()) && variants.equals(entry.variants()))
+						.map(FamilyEntry::product).toList();
+		return new FamilyMatch(products.isEmpty() ? ReferenceMatchStatus.NO_MATCH : ReferenceMatchStatus.MATCHED_FAMILY,
+				family, products);
+	}
+
+	/**
+	 * Links each record with {@link #matchFamily} and keeps, for each product, the value of the records that link it
+	 * when they all carry the same; records of different values give no value, and the conflict is listed. Records
+	 * without value are skipped.
+	 *
+	 * @param <V>        value type
+	 * @param records    the records
+	 * @param population the products
+	 * @return values and conflicts, by product id
+	 * @throws IllegalArgumentException when two records share an id, the second hiding the value of the first
+	 */
+	public <V> FamilyValues<V> matchFamilies(Collection<FamilyRecord<V>> records, FamilyPopulation population) {
+		Map<Long, Map<String, V>> byProduct = new LinkedHashMap<>();
+		Set<String> ids = new HashSet<>();
+		for (FamilyRecord<V> record : records) {
+			if (!ids.add(record.id())) {
+				throw new IllegalArgumentException("Family record " + record.id() + " given twice");
+			}
+			if (record.value() == null) {
+				continue;
+			}
+			for (Product product : matchFamily(record.request(), population).products()) {
+				byProduct.computeIfAbsent(product.getId(), id -> new LinkedHashMap<>()).put(record.id(),
+						record.value());
+			}
+		}
+		Map<Long, V> values = new LinkedHashMap<>();
+		Map<Long, Map<String, V>> conflicts = new LinkedHashMap<>();
+		byProduct.forEach((id, byRecord) -> {
+			if (new HashSet<>(byRecord.values()).size() == 1) {
+				values.put(id, byRecord.values().iterator().next());
+			} else {
+				conflicts.put(id, byRecord);
+			}
+		});
+		if (!conflicts.isEmpty()) {
+			LOGGER.info("{} products linked by family records of different values get no value", conflicts.size());
+		}
+		return new FamilyValues<>(values, conflicts);
+	}
+
+	private static boolean linksFamily(String recordFamily, String productFamily) {
+		return ModelFamilyResolver.compatible(recordFamily, productFamily) && (productFamily.length() >= recordFamily
+				.length() || !Character.isDigit(productFamily.charAt(productFamily.length() - 1)));
 	}
 
 	/**

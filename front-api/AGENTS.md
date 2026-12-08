@@ -123,7 +123,9 @@ The `/brands` endpoints (GOU-3474 and GOU-3497, `BrandsController` and `BrandPag
 is `false` (default). The brand slug derives from the canonical name of `BrandService.resolve` only, never from a
 `company-id`; the manufacturer and group per vertical come from `BrandService.manufacturer`. The commitments of these
 companies and the brand's recalls (`BrandRecallService`, GOU-3732) are display only: never derive a score or a rating
-from them, and a failing recall source must give an empty list, never a 5xx. Rules in README "Brand pages endpoints".
+from them, and a failing recall source must give an empty list, never a 5xx. The Baromètre SAV notes of the brand
+(`serviceBarometer`, `barometerPublisherBrand`, GOU-4000) are display only too: three separate notes, `null` when not
+published (never 0), no aggregated note. Rules in README "Brand pages endpoints".
 
 Global search relevance is configured via `front.global-search.*` mapped by
 `GlobalSearchProperties` (accessory terms, ranking weights, long tail filter).
