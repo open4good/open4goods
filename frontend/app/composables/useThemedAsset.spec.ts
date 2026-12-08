@@ -141,7 +141,7 @@ const mountThemeAsset = async (
     setup() {
       theme = useTheme()
       previousTheme = theme.global.name.value
-      theme.global.name.value = themeName
+      void theme.change(themeName)
       asset = useThemeAsset(key)
       return () => h('span', asset?.value)
     },
@@ -155,7 +155,7 @@ const mountThemeAsset = async (
   } finally {
     config.public.designV1Enabled = previous
     if (theme && previousTheme) {
-      theme.global.name.value = previousTheme
+      await theme.change(previousTheme)
     }
   }
 }
