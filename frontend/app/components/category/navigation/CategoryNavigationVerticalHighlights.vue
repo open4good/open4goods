@@ -174,6 +174,11 @@ const guidePublicUrl = (
   margin-bottom: 2rem;
 }
 
+.category-navigation-verticals__card {
+  height: 100%;
+  container: verticals-card / inline-size;
+}
+
 .category-navigation-verticals__sheet {
   position: relative;
   display: flex;
@@ -281,6 +286,25 @@ const guidePublicUrl = (
   min-height: var(--v-chip-height);
   padding-block: 0.25rem;
   white-space: normal;
+}
+
+/* Narrow card (three per row, GOU-3951): beside a 108px media the text column
+   kept about 125px and the titles broke inside words. The media goes above the
+   text. The 390px mobile card (358px wide) keeps the media on the left. */
+@container verticals-card (width < 340px) {
+  .category-navigation-verticals__sheet {
+    flex-direction: column;
+  }
+
+  .category-navigation-verticals__media {
+    width: 100%;
+    height: 140px;
+    flex: 0 0 auto;
+  }
+
+  .category-navigation-verticals__content {
+    flex: 1 1 auto;
+  }
 }
 
 @media (max-width: 599px) {
