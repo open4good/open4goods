@@ -332,6 +332,12 @@ brandsExclusion:
   - E.LECLERC FR
   - CASTORAMA FR
   - RUEDUCOMMERCE FR
+  # Marketplace seller names taken as brand (Joom sellers, SuperMerchant
+  # accounts), which then kept the slot over the maker's brand (GOU-4051)
+  - MULAN COSMETIC
+  - TECHSALES
+  - SUPERMERCHANTPL
+  - SUPERMERCHANTEU
 
 brandsAlias:
   "LG ELECTRONICS": LG

@@ -1400,6 +1400,35 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(product.getAkaBrands()).isEmpty();
 	}
 
+	/**
+	 * GOU-4051: a marketplace seller taken as brand by the first source (0840023259609, a Motorola Razr stored as
+	 * MULAN COSMETIC; 0840353922273, a Google Pixel stored as SUPERMERCHANTPL) gives the slot to the maker's brand
+	 * offered by another merchant.
+	 */
+	@Test
+	void onProductDropsAStoredMarketplaceSellerBrand() throws Exception {
+		VerticalConfig smartphones = realVerticals.getConfigById("smartphones");
+		Product razr = new Product(840023259609L);
+		razr.addBrand(null, "MULAN COSMETIC", null, null);
+		razr.addBrand("rueducommerce.fr", "Motorola", null, null);
+		Product pixel = new Product(840353922273L);
+		pixel.addBrand(null, "SUPERMERCHANTPL", null, null);
+		pixel.addBrand("e.leclerc", "Google", null, null);
+		Product sellerOnly = new Product(8445648341085L);
+		sellerOnly.addBrand(null, "SuperMerchantEU", null, null);
+		sellerOnly.addBrand("joom.com", "TechSales", null, null);
+
+		service.onProduct(razr, smartphones);
+		service.onProduct(pixel, smartphones);
+		service.onProduct(sellerOnly, realVerticals.getConfigByIdOrDefault(null));
+
+		assertThat(razr.brand()).isEqualTo("MOTOROLA");
+		assertThat(razr.getAkaBrands()).isEmpty();
+		assertThat(pixel.brand()).isEqualTo("GOOGLE");
+		assertThat(sellerOnly.brand()).isNullOrEmpty();
+		assertThat(sellerOnly.getAkaBrands()).isEmpty();
+	}
+
 	/** GOU-3006: verticals inherit the default merchant exclusions, and a real brand is kept. */
 	@Test
 	void onProductKeepsARealBrandWithTheVerticalExclusions() throws Exception {
