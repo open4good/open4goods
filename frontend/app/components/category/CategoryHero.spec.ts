@@ -1,8 +1,15 @@
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createVuetify } from 'vuetify'
 import type { CategoryBreadcrumbItemDto } from '~~/shared/api-client'
+
+const runtimeConfig = vi.hoisted(() => ({
+  public: { designV1Enabled: false as boolean },
+}))
+
+mockNuxtImport('useRuntimeConfig', () => () => runtimeConfig)
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -10,6 +17,7 @@ vi.mock('vue-i18n', () => ({
       const map: Record<string, string> = {
         'category.hero.breadcrumbAriaLabel': 'Category navigation breadcrumb',
         'category.hero.missingBreadcrumbTitle': 'Category',
+        'category.hero.allSubcategories': 'All',
       }
 
       return map[key] ?? key
@@ -25,6 +33,9 @@ interface MountProps {
   eyebrow?: string | null
   showImage?: boolean
   rightInfoCard?: { title?: string; body?: string; mdiIcon?: string } | null
+  subcategories?: Array<{ id?: string; slug?: string; h1Title?: string }>
+  parentUrl?: string | null
+  banner?: 'plain' | 'gradient'
 }
 
 describe('CategoryHero', () => {
@@ -178,5 +189,89 @@ describe('CategoryHero', () => {
       .classes()
     expect(infoWrapperClasses).not.toContain('category-hero__wrapper--solo')
     expect(infoWrapperClasses).toContain('category-hero__wrapper--info')
+  })
+
+  describe('with designV1Enabled', () => {
+    afterEach(() => {
+      runtimeConfig.public.designV1Enabled = false
+    })
+
+    it('keeps the current hero while the flag is off', async () => {
+      const wrapper = await mountComponent({ title: 'TVs', banner: 'gradient' })
+
+      expect(wrapper.find('.page-banner').exists()).toBe(false)
+      expect(wrapper.find('.category-hero__wrapper').exists()).toBe(true)
+    })
+
+    it('renders the plain banner by default: breadcrumb before the h1, no image', async () => {
+      runtimeConfig.public.designV1Enabled = true
+      const wrapper = await mountComponent({
+        title: 'TVs ImpactScore',
+        description: 'How we rate **TVs**.',
+        image: 'https://example.com/image.jpg',
+        breadcrumbs: [
+          { title: 'Home', link: '/' },
+          { title: 'TVs', link: '/televiseurs' },
+        ],
+      })
+
+      const banner = wrapper.get('.page-banner')
+      expect(banner.classes()).toContain('page-banner--plain')
+      expect(banner.attributes('aria-labelledby')).toBe(
+        wrapper.get('h1').attributes('id')
+      )
+      expect(wrapper.find('.category-hero__media').exists()).toBe(false)
+      expect(wrapper.find('.animate-in-up').exists()).toBe(false)
+      expect(wrapper.get('.page-banner__intro strong').text()).toBe('TVs')
+      expect(
+        wrapper
+          .get('.page-banner__breadcrumbs')
+          .element.compareDocumentPosition(wrapper.get('h1').element) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+
+    it('renders the gradient banner picked by the page, with « All » as the current chip', async () => {
+      runtimeConfig.public.designV1Enabled = true
+      const wrapper = await mountComponent({
+        title: 'TVs',
+        banner: 'gradient',
+        parentUrl: '/televiseurs/',
+        subcategories: [
+          { id: '1', slug: 'tv-32-pouces', h1Title: '32 inches' },
+          { id: '2', slug: '', h1Title: 'No slug' },
+        ],
+      })
+
+      expect(wrapper.get('.page-banner').classes()).toContain(
+        'page-banner--gradient'
+      )
+      const chips = wrapper.findAll('.page-banner__chip')
+      expect(chips.map(chip => chip.text())).toEqual(['All', '32 inches'])
+      expect(chips.map(chip => chip.attributes('to'))).toEqual([
+        '/televiseurs',
+        '/televiseurs/tv-32-pouces',
+      ])
+      expect(chips[0]?.attributes('aria-current')).toBe('page')
+      expect(chips[1]?.attributes('aria-current')).toBeUndefined()
+    })
+
+    it('puts the sub-category card in the banner aside', async () => {
+      runtimeConfig.public.designV1Enabled = true
+      const wrapper = await mountComponent({
+        title: '32 inch TVs',
+        banner: 'gradient',
+        rightInfoCard: { title: 'Did you know?', body: 'Small **screens**.' },
+      })
+
+      const aside = wrapper.get('.page-banner__aside')
+      expect(aside.get('.category-hero__info-title').text()).toBe(
+        'Did you know?'
+      )
+      expect(aside.get('.category-hero__info-body strong').text()).toBe(
+        'screens'
+      )
+      expect(wrapper.find('.page-banner__chips').exists()).toBe(false)
+    })
   })
 })

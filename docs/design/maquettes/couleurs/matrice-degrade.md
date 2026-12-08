@@ -20,6 +20,10 @@ Milieu : moyenne sRGB des deux arrêts, arrondie à l'entier par canal (un dégr
 | Puce active v1 : texte `surface.card` sur `text.on-gradient` | v1 | texte (4,50) | #FFFFFF | 14,97 (sur #002B38) | 14,97 (sur #002B38) | 14,97 (sur #002B38) | 14,97 (0) | ok |
 | Anneau de focus v0 : `focus.ring` contre le dégradé | v0 | composant (3,00) | #006A86 | 3,51 | 2,69 | 2,02 | 2,02 (100) | **ÉCHEC** |
 | Anneau de focus v1 : `text.on-gradient` contre le dégradé | v1 | composant (3,00) | #002B38 | 8,52 | 6,54 | 4,90 | 4,90 (100) | ok |
+| Carte de sous-catégorie : contour 1 px `text.on-gradient` contre le dégradé | v1 | composant (3,00) | #002B38 | 8,52 | 6,54 | 4,90 | 4,90 (100) | ok |
+| Carte de sous-catégorie : titre `text.primary` sur `surface.card` | v1 | texte (4,50) | #004A63 | 9,72 (sur #FFFFFF) | 9,72 (sur #FFFFFF) | 9,72 (sur #FFFFFF) | 9,72 (0) | ok |
+| Carte de sous-catégorie : corps `text.secondary` sur `surface.card` | v1 | texte (4,50) | #3B5A65 | 7,40 (sur #FFFFFF) | 7,40 (sur #FFFFFF) | 7,40 (sur #FFFFFF) | 7,40 (0) | ok |
+| Carte de sous-catégorie : icône `text.accent` sur `surface.card` | v1 | composant (3,00) | #00785F | 5,45 (sur #FFFFFF) | 5,45 (sur #FFFFFF) | 5,45 (sur #FFFFFF) | 5,45 (0) | ok |
 
 ## Sombre A (gris-bleu pétrole) : #00624C → #005670
 
@@ -37,6 +41,10 @@ Milieu : moyenne sRGB des deux arrêts, arrondie à l'entier par canal (un dégr
 | Puce active v1 : texte `surface.card` sur `text.on-gradient` | v1 | texte (4,50) | #16232A | 16,06 (sur #FFFFFF) | 16,06 (sur #FFFFFF) | 16,06 (sur #FFFFFF) | 16,06 (0) | ok |
 | Anneau de focus v0 : `focus.ring` contre le dégradé | v0 | composant (3,00) | #67D2EC | 4,21 | 4,46 | 4,68 | 4,21 (2) | ok |
 | Anneau de focus v1 : `text.on-gradient` contre le dégradé | v1 | composant (3,00) | #FFFFFF | 7,36 | 7,80 | 8,19 | 7,36 (2) | ok |
+| Carte de sous-catégorie : contour 1 px `text.on-gradient` contre le dégradé | v1 | composant (3,00) | #FFFFFF | 7,36 | 7,80 | 8,19 | 7,36 (2) | ok |
+| Carte de sous-catégorie : titre `text.primary` sur `surface.card` | v1 | texte (4,50) | #E9F0F2 | 13,92 (sur #16232A) | 13,92 (sur #16232A) | 13,92 (sur #16232A) | 13,92 (0) | ok |
+| Carte de sous-catégorie : corps `text.secondary` sur `surface.card` | v1 | texte (4,50) | #B4C4CA | 8,94 (sur #16232A) | 8,94 (sur #16232A) | 8,94 (sur #16232A) | 8,94 (0) | ok |
+| Carte de sous-catégorie : icône `text.accent` sur `surface.card` | v1 | composant (3,00) | #00DE9F | 9,14 (sur #16232A) | 9,14 (sur #16232A) | 9,14 (sur #16232A) | 9,14 (0) | ok |
 
-Couples mesurés : 24 (élément × thème), chacun aux 3 arrêts (72 mesures) et sur 101 points. Sous le seuil : 3 sur 10 en v0, 0 sur 18 en v1.
+Couples mesurés : 32 (élément × thème), chacun aux 3 arrêts (96 mesures) et sur 101 points. Sous le seuil : 3 sur 10 en v0, 0 sur 26 en v1.
 Le minimum du balayage tombe sur un arrêt d'extrémité, à l'arrondi 8 bits près (positions 2 et 96 en sombre : même valeur que l'arrêt au centième).
