@@ -83,6 +83,13 @@ class OpenApiDocsIT {
                         .value(true))
                 .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.score").exists())
                 .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.brandValues.type")
+                        .value("array"))
+                .andExpect(jsonPath("$.components.schemas.BrandDto.properties.serviceBarometer.type").value("array"))
+                .andExpect(jsonPath("$.components.schemas.BrandDto.properties.barometerPublisherBrand.type")
+                        .value("boolean"))
+                .andExpect(jsonPath("$.components.schemas.BrandServiceBarometerDto.properties.reliability.maximum")
+                        .value(200))
+                .andExpect(jsonPath("$.components.schemas.BrandServiceBarometerDto.properties.verticalIds.type")
                         .value("array"));
     }
 }

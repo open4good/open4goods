@@ -7,11 +7,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * A brand page: the brand and, for each vertical where it has rated products, its manufacturer, group and score; the
- * public commitments of these companies and the product recalls of the brand (GOU-3433, lot 2). Commitments and
- * recalls are information only: they never enter the ImpactScore nor the brand score.
+ * public commitments of these companies and the product recalls of the brand (GOU-3433, lot 2); its Fnac Darty
+ * Baromètre SAV notes (GOU-3725). Commitments, recalls and barometer notes are information only: they never enter the
+ * ImpactScore nor the brand score.
  */
 @Schema(description = "Brand with its manufacturer, group and score in each category where it has rated products, "
-        + "the public commitments of these companies and the product recalls of the brand")
+        + "the public commitments of these companies, the product recalls and the Baromètre SAV notes of the brand")
 public record BrandDto(
         @Schema(description = "Stable slug derived from the canonical brand name of the referential",
                 example = "continental-edison")
@@ -37,5 +38,15 @@ public record BrandDto(
 
         @Schema(description = "Total number of known product recalls of the brand; recalls lists the most recent ones",
                 example = "3", minimum = "0")
-        int recallCount) {
+        int recallCount,
+
+        @ArraySchema(arraySchema = @Schema(description = "Fnac Darty Baromètre SAV notes of the brand, one entry per "
+                + "edition and product family, most recent edition first then by family; empty when the brand has "
+                + "none. Information only, never part of a score"),
+                schema = @Schema(implementation = BrandServiceBarometerDto.class))
+        List<BrandServiceBarometerDto> serviceBarometer,
+
+        @Schema(description = "Whether the brand belongs to the distributor that publishes the Baromètre SAV (e.g. "
+                + "Darty's Proline), to be mentioned next to its notes", example = "false")
+        boolean barometerPublisherBrand) {
 }
