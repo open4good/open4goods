@@ -90,7 +90,7 @@
       <i18n-t
         keypath="contact.directEmail"
         tag="p"
-        class="text-body-1 text-center mb-0"
+        class="text-body-large text-center mb-0"
         data-test="contact-direct-email"
       >
         <template #email>

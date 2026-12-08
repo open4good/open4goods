@@ -8,15 +8,15 @@
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-what-title"
       >
-        <h2 id="impact-score-what-title" class="text-h4 font-weight-bold">
+        <h2 id="impact-score-what-title" class="text-headline-small font-weight-bold">
           {{ t('impactScorePage.what.title') }}
         </h2>
         <!-- eslint-disable vue/no-v-html -->
-        <p class="text-body-1" v-html="t('impactScorePage.what.scope')"></p>
+        <p class="text-body-large" v-html="t('impactScorePage.what.scope')"></p>
         <!-- eslint-enable vue/no-v-html -->
-        <p class="text-body-1">{{ t('impactScorePage.what.criteria') }}</p>
-        <p class="text-body-1">{{ t('impactScorePage.what.data') }}</p>
-        <p class="text-body-1">{{ t('impactScorePage.what.rating') }}</p>
+        <p class="text-body-large">{{ t('impactScorePage.what.criteria') }}</p>
+        <p class="text-body-large">{{ t('impactScorePage.what.data') }}</p>
+        <p class="text-body-large">{{ t('impactScorePage.what.rating') }}</p>
       </section>
 
       <ImpactScoreMethodology
@@ -30,10 +30,10 @@
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-not-title"
       >
-        <h2 id="impact-score-not-title" class="text-h4 font-weight-bold">
+        <h2 id="impact-score-not-title" class="text-headline-small font-weight-bold">
           {{ t('impactScorePage.not.title') }}
         </h2>
-        <ul class="impact-score-page__list text-body-1">
+        <ul class="impact-score-page__list text-body-large">
           <!-- eslint-disable vue/no-v-html -->
           <li
             v-for="key in NOT_ITEM_KEYS"
@@ -42,7 +42,7 @@
           ></li>
           <!-- eslint-enable vue/no-v-html -->
         </ul>
-        <p class="text-body-2 text-medium-emphasis">
+        <p class="text-body-medium text-medium-emphasis">
           {{ t('components.impactScore.v2.disclaimer') }}
         </p>
       </section>
@@ -52,10 +52,10 @@
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-read-title"
       >
-        <h2 id="impact-score-read-title" class="text-h4 font-weight-bold">
+        <h2 id="impact-score-read-title" class="text-headline-small font-weight-bold">
           {{ t('impactScorePage.read.title') }}
         </h2>
-        <p class="text-body-1">{{ t('impactScorePage.read.intro') }}</p>
+        <p class="text-body-large">{{ t('impactScorePage.read.intro') }}</p>
         <figure class="impact-score-page__example">
           <ImpactScore
             :score="DEMO_SCORE"
@@ -65,11 +65,11 @@
             :show-range="false"
             :show-methodology="false"
           />
-          <figcaption class="text-caption text-medium-emphasis">
+          <figcaption class="text-body-small text-medium-emphasis">
             {{ t('impactScorePage.read.exampleCaption') }}
           </figcaption>
         </figure>
-        <ul class="impact-score-page__list text-body-1">
+        <ul class="impact-score-page__list text-body-large">
           <!-- eslint-disable vue/no-v-html -->
           <li
             v-for="key in READ_ITEM_KEYS"
@@ -85,10 +85,10 @@
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-limits-title"
       >
-        <h2 id="impact-score-limits-title" class="text-h4 font-weight-bold">
+        <h2 id="impact-score-limits-title" class="text-headline-small font-weight-bold">
           {{ t('impactScorePage.limits.title') }}
         </h2>
-        <ul class="impact-score-page__list text-body-1">
+        <ul class="impact-score-page__list text-body-large">
           <!-- eslint-disable vue/no-v-html -->
           <li
             v-for="key in LIMIT_ITEM_KEYS"
@@ -97,7 +97,7 @@
           ></li>
           <!-- eslint-enable vue/no-v-html -->
         </ul>
-        <p class="text-body-1">
+        <p class="text-body-large">
           {{ t('impactScorePage.limits.error') }}
           <NuxtLink :to="contactPath">
             {{ t('impactScorePage.limits.errorLink') }}
@@ -110,17 +110,17 @@
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-history-title"
       >
-        <h2 id="impact-score-history-title" class="text-h4 font-weight-bold">
+        <h2 id="impact-score-history-title" class="text-headline-small font-weight-bold">
           {{ t('impactScorePage.history.title') }}
         </h2>
-        <p class="text-body-1">{{ t('impactScorePage.history.intro') }}</p>
-        <p class="text-body-1">
+        <p class="text-body-large">{{ t('impactScorePage.history.intro') }}</p>
+        <p class="text-body-large">
           <NuxtLink :to="versionsPath">
             {{ t('impactScorePage.history.link') }}
           </NuxtLink>
         </p>
         <!-- eslint-disable vue/no-v-html -->
-        <p class="text-body-1" v-html="t('impactScorePage.history.why')"></p>
+        <p class="text-body-large" v-html="t('impactScorePage.history.why')"></p>
         <!-- eslint-enable vue/no-v-html -->
       </section>
 

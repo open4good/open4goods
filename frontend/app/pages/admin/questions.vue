@@ -42,7 +42,7 @@ useHead({
 
 <template>
   <v-container fluid class="pa-4 pa-md-6">
-    <h1 class="text-h4 font-weight-bold mb-4">
+    <h1 class="text-headline-small font-weight-bold mb-4">
       {{ t('adminQuestions.title') }}
     </h1>
     <QuestionsEditorPanel />
