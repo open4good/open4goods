@@ -553,7 +553,8 @@ public class ProductMappingService {
      * a technical reference ({@code SAMSUNG SM-A175F/DSB}, GOU-3016), the display name, card name and page title take
      * the commercial label of {@link ProductSeoMetaService#commercialLabel}; the page title keeps the reference after it
      * for the brands of {@code front.commercial-name.reference-suffix-brands} ({@link ProductSeoMetaService#pageTitleLabel},
-     * GOU-3792). {@code factualSummary} is built by
+     * GOU-3792). The page title and meta title of a colour variant sharing its title end with its colour
+     * ({@link ProductSeoMetaService#withColorSuffix}, GOU-4033). {@code factualSummary} is built by
      * {@link ProductFactualSummaryService} when the vertical flag is on (GOU-2802).
      * </p>
      *
@@ -578,9 +579,10 @@ public class ProductMappingService {
                 commercialLabel != null ? commercialLabel
                         : safeCanonicalName(product, resolveLocalisedString(product.getNames().getCardName(), domainLanguage, locale)),
                 pageTitleLabel != null ? pageTitleLabel
-                        : productSeoMetaService.stripManufacturerReference(
-                                safeCanonicalName(product, resolveLocalisedString(product.getNames().getPageTitle(), domainLanguage, locale)),
-                                product),
+                        : productSeoMetaService.withColorSuffix(product, vConfig,
+                                productSeoMetaService.stripManufacturerReference(
+                                        safeCanonicalName(product, resolveLocalisedString(product.getNames().getPageTitle(), domainLanguage, locale)),
+                                        product)),
                 safeCanonicalName(product, resolveLocalisedString(product.getNames().getSeoName(), domainLanguage, locale)),
                 productSeoMetaService.buildMetaTitle(product, seoName, vConfig, domainLanguage),
                 metaDescription != null ? metaDescription

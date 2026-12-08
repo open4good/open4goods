@@ -268,8 +268,8 @@ front:
     reference-suffix-brands:
       - samsung
 
-  # Colour variants sharing their H1 and meta title (GOU-4033, README "Shared page titles"). Empty: no request, no
-  # effect. Rollback: empty enabled-verticals.
+  # Colour at the end of the H1 and meta title of colour variants sharing their title (GOU-4033, README "Shared page
+  # titles"). Empty: no request, no effect. Rollback: empty enabled-verticals.
   title-color-suffix:
     enabled-verticals: []
     # Samsung titles in observation (GOU-3025) until the measure of 05/01/2027; removable by PR after it.

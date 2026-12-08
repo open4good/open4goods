@@ -434,8 +434,10 @@ page, and often get the same H1 and meta title (`Xiaomi Redmi Note 17 5G 128 Go`
 three times). `ProductTitleCollisionService` finds them for the verticals of
 `front.title-color-suffix.enabled-verticals` (`TitleColorSuffixProperties`, env
 `FRONT_TITLE_COLOR_SUFFIX_ENABLED_VERTICALS`, **empty** in `application.yml`:
-no request, no effect). Titles do not use it yet: the colour suffix of the H1
-and meta title comes with the second PR of GOU-4033.
+no request, no effect). For these products, `names.pageTitle` (H1) and the
+label of `names.metaTitle` end with the colour:
+`Xiaomi Redmi Note 17 5G 128 Go Noir` (`ProductSeoMetaService.withColorSuffix`).
+Display name, card name, meta description, URLs and canonicals never change.
 
 - It reads the products of each enabled vertical (source limited to `id`,
   `akaModels`, `offerNames`, `attributes.referentielAttributes`,
@@ -451,11 +453,15 @@ and meta title comes with the second PR of GOU-4033.
   label and duration.
 - Brands of `front.title-color-suffix.excluded-brands` (**`samsung`**, GOU-3025
   observation until the measure of 05/01/2027, removable by PR after it) are
-  never reported.
+  never reported and never get the suffix.
+- The colour is the `COLOR` attribute in sentence case (`NOIR` gives `Noir`),
+  only when it holds a single colour (`NOIR/BLANC` adds nothing), never
+  invented when missing, and not added when the label already names it. The
+  meta title keeps its 60-character limit.
 
 **Rollback**: empty `enabled-verticals` (`application.yml`, or
-`FRONT_TITLE_COLOR_SUFFIX_ENABLED_VERTICALS=` in the environment), effective at
-the next restart.
+`FRONT_TITLE_COLOR_SUFFIX_ENABLED_VERTICALS=` in the environment); the previous
+titles come back at the next restart.
 
 ## Brand score per vertical (GOU-3473)
 
