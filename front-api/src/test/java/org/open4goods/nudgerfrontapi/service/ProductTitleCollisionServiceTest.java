@@ -50,6 +50,8 @@ class ProductTitleCollisionServiceTest {
         properties.getEnabledVerticals().add("smartphones");
         properties.getExcludedBrands().add("samsung");
         smartphones.setId("smartphones");
+        CommercialNameProperties commercialNames = new CommercialNameProperties();
+        commercialNames.getEnabledVerticals().add("smartphones");
         index.addAll(List.of(black, blue, green, alone));
         when(repository.exportAllInVerticals(eq(List.of("smartphones")), any(), anyInt()))
                 .thenAnswer(invocation -> index.stream());
@@ -57,7 +59,7 @@ class ProductTitleCollisionServiceTest {
         when(verticals.getConfigById("smartphones")).thenReturn(smartphones);
         ProductSeoMetaService seoMeta = new ProductSeoMetaService(
                 new OfferFreshnessService(new OfferFreshnessProperties()),
-                new ProductCommercialNameService(new CommercialNameProperties()));
+                new ProductCommercialNameService(commercialNames));
         ObjectProvider<ProductSeoMetaService> provider = mock(ObjectProvider.class);
         when(provider.getObject()).thenReturn(seoMeta);
         collisions = new ProductTitleCollisionService(properties, repository, verticals, provider);
@@ -106,6 +108,34 @@ class ProductTitleCollisionServiceTest {
     }
 
     @Test
+    void nullAlternateModelStillSharesTheLabel() {
+        // Commercial name read in the alias tables, with "akaModels": [null] as in the production index (GOU-4054)
+        properties.getExcludedBrands().clear();
+        Product black = galaxyA17(10L, "NOIR");
+        Product blue = galaxyA17(11L, "BLEU");
+        blue.getAkaModels().add(null);
+        index.addAll(List.of(black, blue));
+        collisions.refresh();
+
+        assertThat(collisions.isSharedTitle(black, smartphones)).isTrue();
+        assertThat(collisions.isSharedTitle(blue, smartphones)).isTrue();
+    }
+
+    @Test
+    void failingProductIsLeftOut_othersAreStillCompared() {
+        Product broken = mock(Product.class, invocation -> {
+            if ("getId".equals(invocation.getMethod().getName())) {
+                return 5L;
+            }
+            throw new IllegalStateException("broken");
+        });
+        index.add(0, broken);
+        collisions.refresh();
+
+        assertThat(List.of(black, blue, green)).allMatch(product -> collisions.isSharedTitle(product, smartphones));
+    }
+
+    @Test
     void laterFailureKeepsThePreviousResult() {
         collisions.refresh();
         when(repository.exportAllInVerticals(any(), any(), anyInt())).thenThrow(new IllegalStateException("down"));
@@ -143,6 +173,15 @@ class ProductTitleCollisionServiceTest {
         IndexedAttribute capacity = new IndexedAttribute("STORAGE_CAPACITY", String.valueOf(gigabytes));
         capacity.setNumericValue(gigabytes);
         product.getAttributes().getIndexed().put("STORAGE_CAPACITY", capacity);
+        return product;
+    }
+
+    /** Samsung Galaxy A17 named by its technical reference and its offers. */
+    private static Product galaxyA17(long gtin, String colour) {
+        Product product = product(gtin, "SAMSUNG", "SM-A175F/DSB");
+        product.setOfferNames(new LinkedHashSet<>(List.of("Samsung Galaxy A17 4 Go 128 Go " + colour,
+                "Smartphone Samsung Galaxy A17 128 Go", "Galaxy A17 4G 128 Go")));
+        product.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", colour));
         return product;
     }
 

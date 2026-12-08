@@ -340,6 +340,15 @@ class ProductCommercialNameServiceTest {
     }
 
     @Test
+    void nullAlternateModelIsIgnored() {
+        // "akaModels": [null] in the production index (GOU-4054): the alias tables are read without it
+        Product product = product("SAMSUNG", "SM-A175F/DSB", 128.0, GALAXY_A17, List.of("SM-A175FZKBEUB"));
+        product.getAkaModels().add(null);
+
+        assertThat(label(product)).isEqualTo("Samsung Galaxy A17 4G 128 Go");
+    }
+
+    @Test
     void samsungReferencesTakeTheCommercialNameAndCapacity() {
         assertThat(label(product("SAMSUNG", "SM-A175F/DSB", 128.0, GALAXY_A17, List.of("SM-A175FZKBEUB", "TECHCARRE4", "GALAXYA17NOIR", "CA8304983", "EET_8806097651192", "YG01010005418"))))
                 .isEqualTo("Samsung Galaxy A17 4G 128 Go");
