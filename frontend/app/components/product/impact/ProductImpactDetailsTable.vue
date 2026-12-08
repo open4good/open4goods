@@ -155,13 +155,10 @@
             {{ formatScoreOn20(item.scoreOn20) }}
             <span class="impact-details__score-max">/ 20</span>
           </v-chip>
-          <span
-            v-else-if="item.notFilled"
-            class="text-caption text-medium-emphasis"
-          >
+          <span v-else-if="item.notFilled" class="text-medium-emphasis">
             {{ $t('components.impactScore.v2.criterionNotFilled') }}
           </span>
-          <span v-else class="text-caption text-disabled">—</span>
+          <span v-else class="text-disabled">—</span>
         </div>
       </template>
 

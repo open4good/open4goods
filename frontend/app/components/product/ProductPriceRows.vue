@@ -127,12 +127,12 @@
                 class="d-flex justify-space-between align-center w-100 gap-4"
               >
                 <span
-                  class="text-caption font-weight-semibold text-truncate"
+                  class="font-weight-semibold text-truncate"
                   style="max-width: 100px"
                 >
                   {{ alt.merchantName }}
                 </span>
-                <span class="text-caption font-weight-bold text-primary">
+                <span class="font-weight-bold text-primary">
                   {{ alt.priceLabel }}
                 </span>
               </div>

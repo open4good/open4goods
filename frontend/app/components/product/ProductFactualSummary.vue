@@ -1,7 +1,7 @@
 <template>
   <p
     v-if="text"
-    class="product-factual-summary text-body-1 mb-0"
+    class="product-factual-summary mb-0"
     :data-template-version="templateVersion"
   >
     {{ text }}

@@ -1,11 +1,11 @@
 <template>
   <article v-if="score" class="impact-ecoscore">
-    <p v-if="impactStatus" class="impact-ecoscore__disclaimer text-caption">
+    <p v-if="impactStatus" class="impact-ecoscore__disclaimer">
       {{ $t('components.impactScore.v2.disclaimer') }}
     </p>
     <div v-if="aiImpactText" class="impact-ecoscore__ai-text mb-6">
       <v-icon :icon="mdiRobot" size="small" class="mr-2 text-primary" />
-      <span class="text-body-2">{{ aiImpactText }}</span>
+      <span>{{ aiImpactText }}</span>
     </div>
 
     <v-row v-if="hasDetailContent" class="ma-n2">
@@ -54,7 +54,7 @@
       :status="impactStatus"
       :methodology-href="normalizedVerticalEcoscorePath ?? ''"
     />
-    <p class="impact-ecoscore__disclaimer text-caption">
+    <p class="impact-ecoscore__disclaimer">
       {{ $t('components.impactScore.v2.disclaimer') }}
     </p>
   </article>

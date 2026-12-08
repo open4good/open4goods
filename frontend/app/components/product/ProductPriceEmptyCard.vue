@@ -4,10 +4,14 @@
     style="border: 1px dashed rgba(0, 0, 0, 0.08)"
   >
     <v-icon :icon="icon" color="grey-lighten-1" class="mb-2" />
-    <span class="text-caption font-weight-bold text-uppercase text-grey ls-1">
+    <span class="font-weight-bold text-uppercase text-grey ls-1">
       {{ label }}
     </span>
-    <span v-if="hint" class="text-caption text-grey-darken-1 mt-1">
+    <span
+      v-if="hint"
+      class="text-grey-darken-1 mt-1"
+      data-testid="price-empty-card-hint"
+    >
       {{ hint }}
     </span>
   </div>

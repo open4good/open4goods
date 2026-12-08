@@ -4,7 +4,7 @@
       <template #prepend>
         <v-icon icon="mdi-ruler" aria-hidden="true" />
       </template>
-      <v-card-title class="text-subtitle-1">
+      <v-card-title>
         {{ $t(`${guide.i18nPrefix}.productTitle`) }}
       </v-card-title>
     </v-card-item>

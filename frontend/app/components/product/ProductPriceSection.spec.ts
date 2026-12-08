@@ -381,7 +381,7 @@ describe('ProductPriceSection', () => {
 
     expect(wrapper.text()).toContain("Pas d'offres actuellement !")
     const emptyCard = wrapper
-      .findAll('.text-caption')
+      .findAll('[data-testid="price-empty-card-hint"]')
       .find(node => node.text().startsWith('Dernier prix relevé'))
     expect(emptyCard?.text()).toMatch(
       /^Dernier prix relevé : 499[\s\u202f,0]*€ le 12 septembre 2026$/
@@ -411,7 +411,7 @@ describe('ProductPriceSection', () => {
     })
 
     const emptyCard = wrapper
-      .findAll('.text-caption')
+      .findAll('[data-testid="price-empty-card-hint"]')
       .find(node => node.text().startsWith('Dernier prix relevé'))
     expect(emptyCard?.text()).toMatch(
       /^Dernier prix relevé : 849,99[\s\u202f]*€ le 3 novembre 2026$/
