@@ -531,25 +531,25 @@ const sourceLabel = (source: ImpactScoreAuditSourceDto) =>
 .impact-method
   display: flex
   flex-direction: column
-  gap: 2rem
+  gap: var(--space-32)
 
 .impact-method__title
   font-size: 1.25rem
-  margin-bottom: 0.5rem
+  margin-bottom: var(--space-8)
 
 .impact-method__subtitle
   font-size: 1.05rem
-  margin: 1rem 0 0.25rem
+  margin: var(--space-16) 0 var(--space-4)
 
 .impact-method__text
-  margin-bottom: 0.75rem
+  margin-bottom: var(--space-12)
 
 .impact-method__list
-  padding-left: 1.25rem
-  margin-bottom: 0.75rem
+  padding-left: var(--space-16)
+  margin-bottom: var(--space-12)
 
 .impact-method__alert
-  margin-bottom: 0.75rem
+  margin-bottom: var(--space-12)
 
 .impact-method__count
   font-size: 1.1rem
@@ -566,7 +566,7 @@ const sourceLabel = (source: ImpactScoreAuditSourceDto) =>
   td
     text-align: left
     vertical-align: top
-    padding: 0.5rem
+    padding: var(--space-8)
     border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity))
 
 .impact-method__sr
@@ -579,19 +579,19 @@ const sourceLabel = (source: ImpactScoreAuditSourceDto) =>
 .impact-method__bars
   list-style: none
   padding: 0
-  margin: 0 0 0.75rem
+  margin: 0 0 var(--space-12)
 
   li
     display: grid
     grid-template-columns: minmax(6rem, 12rem) 1fr 3.5rem
     align-items: center
-    gap: 0.75rem
-    padding: 0.25rem 0
+    gap: var(--space-12)
+    padding: var(--space-4) 0
 
 .impact-method__bar
   display: block
   height: 0.75rem
-  border-radius: 0.375rem
+  border-radius: var(--radius-small, 0.375rem)
   background: rgba(var(--v-theme-on-surface), 0.12)
   overflow: hidden
 

@@ -163,7 +163,7 @@ const onBandClick = (band: BandDefinition) => {
 .category-filter-competition
   display: flex
   flex-direction: column
-  gap: 0.75rem
+  gap: var(--space-12)
 
   &__title
     margin: 0
@@ -173,17 +173,17 @@ const onBandClick = (band: BandDefinition) => {
   &__bands
     display: flex
     flex-wrap: wrap
-    gap: 0.5rem
+    gap: var(--space-8)
 
   &__band
-    transition: transform 0.15s ease, background-color 0.15s ease
+    transition: transform var(--duration-short) var(--ease-standard), background-color var(--duration-short) var(--ease-standard)
     cursor: pointer
 
     &:hover
       transform: translateY(-1px)
 
   &__count
-    margin-inline-start: 0.4rem
+    margin-inline-start: var(--space-8)
     font-size: 0.7rem
     font-weight: 600
     opacity: 0.8

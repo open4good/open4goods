@@ -423,12 +423,12 @@ watch(groupedSubsets, () => {
 .category-fast-filters
   display: flex
   align-items: center
-  gap: 0.75rem
+  gap: var(--space-12)
   width: 100%
   background: rgb(var(--v-theme-surface-card))
-  border-radius: 999px
-  padding: 0.75rem 1rem
-  box-shadow: 0 14px 34px -26px rgba(var(--v-theme-shadow-primary-600), 0.32)
+  border-radius: var(--radius-pill, 999px)
+  padding: var(--space-12) var(--space-16)
+  box-shadow: var(--shadow-1, 0 14px 34px -26px rgba(var(--v-theme-shadow-primary-600), 0.32))
 
   &__scroller
     flex: 1 1 auto
@@ -438,7 +438,7 @@ watch(groupedSubsets, () => {
     scrollbar-width: thin
     scrollbar-color: rgba(var(--v-theme-border-subtle), 0.6) transparent
     scroll-behavior: smooth
-    padding: 0.25rem 0
+    padding: var(--space-4) 0
 
     &::-webkit-scrollbar
       height: 6px
@@ -448,30 +448,30 @@ watch(groupedSubsets, () => {
 
     &::-webkit-scrollbar-thumb
       background-color: rgba(var(--v-theme-border-subtle), 0.6)
-      border-radius: 999px
+      border-radius: var(--radius-pill, 999px)
 
   &__inner
     display: flex
     align-items: center
-    gap: 1.5rem
+    gap: var(--space-24)
     margin: auto
 
   &__group
     flex: 0 0 auto
     display: flex
     align-items: center
-    gap: 0.5rem
+    gap: var(--space-8)
     min-width: 0
 
     &--column
       flex-direction: column
       align-items: flex-start
-      gap: 0.25rem
+      gap: var(--space-4)
 
   &__chip-group
     display: flex
     flex-wrap: nowrap
-    gap: 0.5rem
+    gap: var(--space-8)
     min-width: 0
 
     :deep(.v-chip-group__container)
@@ -484,7 +484,7 @@ watch(groupedSubsets, () => {
     font-weight: 600
 
   &__chip-group :deep(.v-chip--variant-flat)
-    box-shadow: 0 12px 20px -14px rgba(var(--v-theme-shadow-primary-600), 0.45)
+    box-shadow: var(--shadow-1, 0 12px 20px -14px rgba(var(--v-theme-shadow-primary-600), 0.45))
     font-weight: 600
     color: rgb(var(--v-theme-on-primary))
 
@@ -500,12 +500,12 @@ watch(groupedSubsets, () => {
 @media (max-width: 959px)
 @media (max-width: 959px)
   .category-fast-filters
-    gap: 0.75rem
-    border-radius: 999px
+    gap: var(--space-12)
+    border-radius: var(--radius-pill, 999px)
 
 
     &__scroller
-      gap: 1rem
+      gap: var(--space-16)
       padding: 0
 
     &__group

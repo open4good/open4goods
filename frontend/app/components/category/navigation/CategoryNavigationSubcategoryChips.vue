@@ -93,18 +93,18 @@ const overflowCount = computed(() =>
 .subcategory-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
-  margin-top: 0.5rem;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
 }
 
 .subcategory-chips__chip {
-  transition: transform 0.15s ease;
+  transition: transform var(--duration-short) var(--ease-standard);
   text-decoration: none;
   /* Long labels wrap inside the card instead of being cut by its edge. */
   max-width: 100%;
   height: auto;
   min-height: var(--v-chip-height);
-  padding-block: 0.25rem;
+  padding-block: var(--space-4);
   white-space: normal;
 }
 

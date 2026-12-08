@@ -408,32 +408,32 @@ const toggleTechnicalExpansion = () => {
 .category-filters
   display: flex
   flex-direction: column
-  gap: 1rem
+  gap: var(--space-16)
 
   &__section
-    padding: 1rem
-    border-radius: 0.75rem
+    padding: var(--space-16)
+    border-radius: var(--radius-card, 0.75rem)
     background: rgb(var(--v-theme-surface-page))
     border: 1px solid rgba(var(--v-theme-border-subtle), 0.3)
     display: flex
     flex-direction: column
-    gap: 1rem
+    gap: var(--space-16)
 
   &__section-body
     display: flex
     flex-direction: column
-    gap: 1rem
+    gap: var(--space-16)
 
   &__see-more
-    margin-top: 1rem
+    margin-top: var(--space-16)
     display: flex
     flex-direction: column
-    gap: 0.75rem
+    gap: var(--space-12)
 
   &__title
     display: inline-flex
     align-items: center
-    gap: 0.5rem
+    gap: var(--space-8)
     font-weight: 600
     font-size: 1rem
     color: rgb(var(--v-theme-text-primary))
@@ -443,5 +443,5 @@ const toggleTechnicalExpansion = () => {
 
 @media (max-width: 959px)
   .category-filters__section
-    padding: 0.75rem
+    padding: var(--space-12)
 </style>

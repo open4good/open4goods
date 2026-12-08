@@ -455,7 +455,7 @@ const onRowClick = (
   &__model
     display: flex
     flex-direction: column
-    gap: 0.25rem
+    gap: var(--space-4)
 
   &__model-name
     font-weight: 600
