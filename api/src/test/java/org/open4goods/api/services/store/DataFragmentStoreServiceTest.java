@@ -325,6 +325,8 @@ class DataFragmentStoreServiceTest {
 		service.aggregateAndstore(List.of(pricedOffer(String.valueOf(GTIN), 1_800_000_000_000L)));
 
 		verify(generationService, never()).updateOne(any(), any());
+		// The prices are recomputed by the price service of the standard chain, with the vertical (GOU-4045)
+		verify(generationService).updatePrices(any(), any());
 		verify(offerActivity).record("manomano.fr", 1_800_000_000_000L);
 	}
 

@@ -1,6 +1,7 @@
 
 package org.open4goods.api.services.aggregation.services.realtime;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -16,6 +17,8 @@ import java.util.Set;
 
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.commons.exceptions.AggregationSkipException;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
@@ -23,6 +26,8 @@ import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributeTitleExtractionConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
@@ -33,6 +38,8 @@ import org.slf4j.Logger;
  *
  * <p>Processing steps:
  * <ol>
+ *   <li>Drop the offers whose title gives another value than their product, for an attribute whose
+ *       {@code titleExtraction} has {@code excludeMismatchedOffers} ({@link #dropMismatchedOffers}, GOU-4045).</li>
  *   <li>Add the fragment's price to the product's offer set, unless the
  *       fragment is explicitly out of stock (merchants such as Back Market
  *       publish placeholder prices, e.g. 1 EUR, on out-of-stock rows).</li>
@@ -78,8 +85,29 @@ public class PriceAggregationService extends AbstractAggregationService {
 	static final long FEED_RUN_WINDOW = Duration.ofHours(12).toMillis();
 
 
+	/** Reads the attribute values of the offer titles; {@code null} when no offer is dropped for its title. */
+	private final AttributeRealtimeAggregationService titleReader;
+
+	/**
+	 * Builds a price aggregation that drops no offer for its title.
+	 *
+	 * @param logger logger dedicated to aggregation diagnostics
+	 */
 	public PriceAggregationService(final Logger logger) {
+		this(logger, null);
+	}
+
+	/**
+	 * Builds a price aggregation that drops the offers whose title gives another value than their product
+	 * ({@link #dropMismatchedOffers}), where the configuration of the attribute asks for it.
+	 *
+	 * @param logger      logger dedicated to aggregation diagnostics
+	 * @param titleReader reads an attribute in the offer titles, as the attribute aggregation does; {@code null}
+	 *                    drops no offer
+	 */
+	public PriceAggregationService(final Logger logger, final AttributeRealtimeAggregationService titleReader) {
 		super(logger);
+		this.titleReader = titleReader;
 	}
 
 	@Override
@@ -112,11 +140,23 @@ public class PriceAggregationService extends AbstractAggregationService {
 
 	@Override
 	public void onProduct(Product data, VerticalConfig vConf) throws AggregationSkipException {
-		refreshPrices(data, System.currentTimeMillis());
+		refreshPrices(data, vConf, System.currentTimeMillis());
 	}
 
 	/**
-	 * Recomputes the prices of a product from its offers, as of {@code now}: drops the offers older than
+	 * Same as {@link #refreshPrices(Product, VerticalConfig, long)} without a vertical: no offer is dropped for its
+	 * title.
+	 *
+	 * @param data the product, updated in place
+	 * @param now  current time, epoch millis
+	 */
+	public void refreshPrices(Product data, long now) {
+		refreshPrices(data, null, now);
+	}
+
+	/**
+	 * Recomputes the prices of a product from its offers, as of {@code now}: drops the offers whose title contradicts
+	 * the product ({@link #dropMismatchedOffers}), then the offers older than
 	 * {@code ProductRepository.VALID_UNTIL_DURATION}, keeps one offer per (datasource, condition) pair
 	 * ({@link #currentOffer}), then sets the best offer ({@code price.minPrice}, null when no offer is left),
 	 * {@code offersCount}, the price history, the trends and {@code price.conditions}. It reads and writes
@@ -125,14 +165,18 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * <p>This is the whole of {@link #onProduct}, also replayed between two aggregations by the expired price sweep
 	 * ({@code PriceExpirySweepService}, GOU-3099) on products whose best offer has expired.
 	 *
-	 * @param data the product, updated in place
-	 * @param now  current time, epoch millis
+	 * @param data  the product, updated in place
+	 * @param vConf configuration of the vertical of the product, {@code null} to drop no offer for its title
+	 * @param now   current time, epoch millis
 	 */
-	public void refreshPrices(Product data, long now) {
+	public void refreshPrices(Product data, VerticalConfig vConf, long now) {
 
 		///////////////////
 		// Filtering :
 		//////////////////
+
+		// Offers of another model than the product, by their title (GOU-4045)
+		dropMismatchedOffers(data, vConf);
 
 		// Remembering when an offer of each condition was last seen, before outdated offers are dropped
 		recordLastOfferSeen(data.getPrice());
@@ -189,6 +233,101 @@ public class PriceAggregationService extends AbstractAggregationService {
 		aggPrices.getOffers().forEach(i -> aggPrices.getConditions().add(i.getProductState()));
 	}
 
+
+	/**
+	 * Drops the offers whose title gives another value than the one indexed on their product, for each attribute of
+	 * the vertical whose {@code titleExtraction} block has {@code excludeMismatchedOffers} (off by default, GOU-4045).
+	 * A merchant that gives the GTIN of a product to rows of other models (Certideal: "iPhone 17 Pro 256 Go" on the
+	 * iPhone 16 128 Go 195949821967) then no longer lists them as offers of the product.
+	 *
+	 * <p>The title is read by the rules of the attribute, as the attribute aggregation reads it
+	 * ({@link AttributeRealtimeAggregationService#titleValue}), and compared as a number with the indexed value, which
+	 * the attribute aggregation elects before the prices are aggregated (it comes first in the chain of services). An
+	 * offer is kept when its title gives no value, and every offer is kept when the product has no indexed value.
+	 *
+	 * <p>The indexed value may itself come from the offer titles, one vote per merchant (GOU-4036): an offer is dropped
+	 * only when a datasource other than its own merchant carries the indexed value, so that no merchant has its own
+	 * offers dropped by a value it elected alone. The carriers of the value are the sources of the indexed attribute
+	 * that give it and, for a value read from the titles ({@value AttributeRealtimeAggregationService#OFFER_NAMES_DATASOURCE}),
+	 * the merchants of the current offers whose own titles give it in majority
+	 * ({@link AttributeRealtimeAggregationService#merchantValues}). The past titles of {@code offerNames} carry no
+	 * merchant: a value read from them alone drops no offer.
+	 *
+	 * <p>Each dropped offer is logged once per aggregation, at INFO.
+	 *
+	 * @param data  the product, its offers updated in place
+	 * @param vConf configuration of the vertical of the product; {@code null} drops no offer
+	 */
+	void dropMismatchedOffers(Product data, VerticalConfig vConf) {
+		if (titleReader == null || vConf == null || vConf.getAttributesConfig() == null
+				|| vConf.getAttributesConfig().getConfigs() == null || data.getAttributes() == null
+				|| data.getPrice().getOffers().isEmpty()) {
+			return;
+		}
+		for (AttributeConfig attrConf : vConf.getAttributesConfig().getConfigs()) {
+			AttributeTitleExtractionConfig conf = attrConf.getTitleExtraction();
+			if (conf == null || !conf.isExcludeMismatchedOffers()) {
+				continue;
+			}
+			IndexedAttribute indexed = data.getAttributes().getIndexed().get(attrConf.getKey());
+			BigDecimal productValue = indexed == null ? null : number(indexed.getValue());
+			if (productValue == null) {
+				continue;
+			}
+			Set<String> carriers = carriers(data, indexed, productValue, attrConf, vConf);
+			data.getPrice().getOffers().removeIf(offer -> {
+				String read = titleReader.titleValue(offer.getOfferName(), attrConf, vConf);
+				BigDecimal offerValue = number(read);
+				if (offerValue == null || offerValue.compareTo(productValue) == 0
+						|| carriers.stream().allMatch(carrier -> carrier.equals(offer.getDatasourceName()))) {
+					return false;
+				}
+				dedicatedLogger.info("Offer of {} dropped from {}: its title gives {} {}, the product {} ({})",
+						offer.getDatasourceName(), data.gtin(), attrConf.getKey(), read, indexed.getValue(),
+						offer.getOfferName());
+				return true;
+			});
+		}
+	}
+
+	/**
+	 * @return the datasources that carry the indexed value: the sources of the attribute that give it and, for a value
+	 *         read from the titles, the merchants of the current offers whose own titles give it in majority
+	 */
+	private Set<String> carriers(Product data, IndexedAttribute indexed, BigDecimal productValue,
+			AttributeConfig attrConf, VerticalConfig vConf) {
+		Set<String> carriers = new HashSet<>();
+		for (SourcedAttribute source : indexed.getSource()) {
+			if (AttributeRealtimeAggregationService.OFFER_NAMES_DATASOURCE.equals(source.getDataSourcename())) {
+				titleReader.merchantValues(data.getPrice().getOffers(), attrConf, vConf).forEach((merchant, value) -> {
+					if (sameNumber(value, productValue)) {
+						carriers.add(merchant);
+					}
+				});
+			} else if (source.getDataSourcename() != null && sameNumber(
+					source.getCleanedValue() != null ? source.getCleanedValue() : source.getValue(), productValue)) {
+				carriers.add(source.getDataSourcename());
+			}
+		}
+		return carriers;
+	}
+
+	private static boolean sameNumber(String value, BigDecimal number) {
+		BigDecimal parsed = number(value);
+		return parsed != null && parsed.compareTo(number) == 0;
+	}
+
+	/** @return the number of a cleaned value, or {@code null} when it is absent or not a number */
+	private static BigDecimal number(String value) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		try {
+			return new BigDecimal(value.trim());
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
 
 	/**
 	 * Records, per condition, the most recent timestamp among the product's offers (expired ones included) into

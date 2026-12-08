@@ -132,6 +132,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   titles (GOU-4036).
   The indexed source is named `offerNames`. Rules and options: `api/AGENTS.md`. `STORAGE_CAPACITY`
   uses it, stored in Go (`1 To` gives 1024, plausible range 2 to 4096).
+  `excludeMismatchedOffers: true` (default `false`, set by no attribute yet) drops from the prices an offer
+  whose title gives another value than the product, when a datasource other than its merchant carries the
+  product value (GOU-4045). Turn it on in its own PR, after acceptance.
 - `valueDerivation` in `attributes/{KEY}.yml` gives a fixed value (`OUI`) to an attribute that no datasource
   gives, from other signals: raw values of listed attributes (key or raw name), merchant categories, and offer
   titles found in at least `minTitles` distinct titles (GOU-3349). `excludedPatterns` remove a text before the

@@ -873,23 +873,10 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		if (!readsTitles(conf, attrConf)) {
 			return null;
 		}
-		Map<String, List<String>> titlesByDatasource = new TreeMap<>();
-		if (data.getPrice() != null && data.getPrice().getOffers() != null) {
-			for (AggregatedPrice offer : data.getPrice().getOffers()) {
-				if (offer != null && StringUtils.isNotBlank(offer.getDatasourceName())
-						&& StringUtils.isNotBlank(offer.getOfferName())) {
-					titlesByDatasource.computeIfAbsent(offer.getDatasourceName(), k -> new ArrayList<>())
-							.add(offer.getOfferName());
-				}
-			}
-		}
-
 		TitleTally byDatasource = new TitleTally();
-		for (Map.Entry<String, List<String>> titles : titlesByDatasource.entrySet()) {
-			TitleTally own = tally(titles.getValue(), conf, attrConf, vConf);
-			String ownValue = own.majority(1);
-			if (ownValue != null) {
-				byDatasource.vote(ownValue, own.matchedTexts.get(ownValue));
+		if (data.getPrice() != null) {
+			for (String[] vote : merchantVotes(data.getPrice().getOffers(), conf, attrConf, vConf).values()) {
+				byDatasource.vote(vote[0], vote[1]);
 			}
 		}
 		if (byDatasource.voters == 0) {
@@ -902,6 +889,73 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			return null;
 		}
 		return titleAttribute(attrConf, elected, byDatasource.matchedTexts.get(elected));
+	}
+
+	/**
+	 * Tells the value that each merchant reads in the titles of its offers, as {@link #extractFromTitles} counts its
+	 * vote: the value that holds a strict majority of its own titles. Used by {@code PriceAggregationService} to tell
+	 * which merchants carry the value of a product (GOU-4045).
+	 *
+	 * @param offers   offers of a product, of any datasource
+	 * @param attrConf configuration of the attribute, with a {@code titleExtraction} block
+	 * @param vConf    vertical configuration owning the attribute
+	 * @return the cleaned value of each datasource that votes, empty when the attribute is not read from titles
+	 */
+	public Map<String, String> merchantValues(Collection<AggregatedPrice> offers, AttributeConfig attrConf,
+			VerticalConfig vConf) {
+		AttributeTitleExtractionConfig conf = attrConf.getTitleExtraction();
+		Map<String, String> values = new TreeMap<>();
+		if (readsTitles(conf, attrConf)) {
+			merchantVotes(offers, conf, attrConf, vConf).forEach((datasource, vote) -> values.put(datasource, vote[0]));
+		}
+		return values;
+	}
+
+	/**
+	 * Reads the value of a {@code NUMERIC} attribute in one title, as one title votes in {@link #extractFromOfferNames}
+	 * (patterns, parser, ignored words, selection). Used by {@code PriceAggregationService} to compare an offer with
+	 * its product (GOU-4045).
+	 *
+	 * @param title    an offer title
+	 * @param attrConf configuration of the attribute, with a {@code titleExtraction} block
+	 * @param vConf    vertical configuration owning the attribute
+	 * @return the cleaned value read, or {@code null} when the title gives none or the attribute is not read from titles
+	 */
+	public String titleValue(String title, AttributeConfig attrConf, VerticalConfig vConf) {
+		AttributeTitleExtractionConfig conf = attrConf.getTitleExtraction();
+		if (!readsTitles(conf, attrConf) || StringUtils.isBlank(title)) {
+			return null;
+		}
+		String[] vote = titleVote(title, conf, foldWords(conf.getIgnoredWordsBefore()),
+				foldWords(conf.getIgnoredWordsAfter()), foldWords(conf.getLinkingWords()), attrConf, vConf);
+		return vote == null ? null : vote[0];
+	}
+
+	/**
+	 * @return the vote of each datasource of {@code offers}, as {@code {cleaned value, matched text}}: the value that
+	 *         holds a strict majority of its own titles; a datasource without one is absent
+	 */
+	private Map<String, String[]> merchantVotes(Collection<AggregatedPrice> offers,
+			AttributeTitleExtractionConfig conf, AttributeConfig attrConf, VerticalConfig vConf) {
+		Map<String, List<String>> titlesByDatasource = new TreeMap<>();
+		if (offers != null) {
+			for (AggregatedPrice offer : offers) {
+				if (offer != null && StringUtils.isNotBlank(offer.getDatasourceName())
+						&& StringUtils.isNotBlank(offer.getOfferName())) {
+					titlesByDatasource.computeIfAbsent(offer.getDatasourceName(), k -> new ArrayList<>())
+							.add(offer.getOfferName());
+				}
+			}
+		}
+		Map<String, String[]> votes = new TreeMap<>();
+		for (Map.Entry<String, List<String>> titles : titlesByDatasource.entrySet()) {
+			TitleTally own = tally(titles.getValue(), conf, attrConf, vConf);
+			String ownValue = own.majority(1);
+			if (ownValue != null) {
+				votes.put(titles.getKey(), new String[] { ownValue, own.matchedTexts.get(ownValue) });
+			}
+		}
+		return votes;
 	}
 
 	/**
