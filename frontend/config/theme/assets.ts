@@ -43,6 +43,24 @@ export const THEME_ASSET_KEYS = [
 export type ThemeAssetKey = (typeof THEME_ASSET_KEYS)[number]
 export type ThemeAssetConfig = Partial<Record<ThemeAssetKey, string>>
 
+// Assets of the DA v1 (docs/design/mode-sombre.md, choice 3), read only when
+// runtimeConfig.public.designV1Enabled is on; a missing key keeps the base asset.
+export const designV1ThemeAssets: Partial<Record<ThemeName, ThemeAssetConfig>> =
+  {
+    dark: {
+      logo: 'logo-brand-gradient.svg',
+      footerLogo: 'logo-brand-gradient.svg',
+    },
+  }
+
+export const resolveThemeAssetPath = (
+  key: ThemeAssetKey,
+  themeName: ThemeName,
+  designV1Enabled: boolean
+): string | undefined =>
+  (designV1Enabled ? designV1ThemeAssets[themeName]?.[key] : undefined) ??
+  themeAssets[themeName]?.[key]
+
 // ----------------------------------------------------------------------------
 // Types pour les sections parallax
 // ----------------------------------------------------------------------------

@@ -56,6 +56,23 @@ class AttributesConfigTest {
                 .isSameAs(weight);
     }
 
+    /** GOU-3950: an Icecat feature listed by two configs feeds both keys, in the order of the configs. */
+    @Test
+    void anIcecatFeatureResolvesToEveryConfigThatListsIt() {
+        AttributeConfig ramType = attribute("RAM_TYPE", 427, Map.of());
+        AttributeConfig colour = attribute("COLOR", null, Map.of("all", Set.of("TYPE DE MEMOIRE INTERNE")));
+        AttributeConfig ramUpgradeable = attribute("RAM_UPGRADEABLE", 427, Map.of());
+        AttributesConfig config = new AttributesConfig(List.of(ramType, colour, ramUpgradeable));
+        ProductAttribute attr = productAttribute("TYPE DE MEMOIRE INTERNE", "icecat.biz", 427);
+
+        assertThat(config.resolveAllFromProductAttribute(attr)).containsExactly(ramType, ramUpgradeable);
+        assertThat(config.resolveFromProductAttribute(attr)).isSameAs(ramType);
+        // Without the Icecat feature, the synonym resolves to its single config.
+        assertThat(config.resolveAllFromProductAttribute(productAttribute("TYPE DE MEMOIRE INTERNE", "fnac.com", null)))
+                .containsExactly(colour);
+        assertThat(config.resolveAllFromProductAttribute(productAttribute("INCONNU", "fnac.com", null))).isEmpty();
+    }
+
     @Test
     void resolvesByDatasourceSynonymsThenByAllSynonyms() {
         AttributeConfig weight = attribute("WEIGHT", null, Map.of("darty.com", Set.of("POIDS")));
@@ -93,13 +110,16 @@ class AttributesConfigTest {
         assertThat(config.getKeyForValue("COLOR")).isNull();
     }
 
+    /** A shared synonym goes to the last config; a shared Icecat id to both, the first one alone (GOU-3950). */
     @Test
-    void lastAttributeWinsOnDuplicateSynonymOrIcecatId() {
+    void lastAttributeWinsOnDuplicateSynonymAndEveryAttributeKeepsAnIcecatId() {
         AttributeConfig first = attribute("FIRST", 42, Map.of("all", Set.of("SHARED")));
         AttributeConfig second = attribute("SECOND", 42, Map.of("all", Set.of("SHARED")));
         AttributesConfig config = new AttributesConfig(List.of(first, second));
 
-        assertThat(config.resolveFromProductAttribute(productAttribute("OTHER", "icecat.biz", 42))).isSameAs(second);
+        assertThat(config.resolveAllFromProductAttribute(productAttribute("OTHER", "icecat.biz", 42)))
+                .containsExactly(first, second);
+        assertThat(config.resolveFromProductAttribute(productAttribute("OTHER", "icecat.biz", 42))).isSameAs(first);
         assertThat(config.resolveFromProductAttribute(productAttribute("SHARED", "darty.com", null)))
                 .isSameAs(second);
     }

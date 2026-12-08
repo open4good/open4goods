@@ -295,7 +295,7 @@ const coefficientValue = computed(() => {
   font-size: clamp(2.25rem, 2.2rem + 0.5vw, 2.75rem);
   font-weight: 700;
   line-height: 1.1;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
   display: inline-flex;
   align-items: baseline;
   gap: 0.35rem;
@@ -304,7 +304,7 @@ const coefficientValue = computed(() => {
 .impact-subscore__value-unit {
   font-size: 1rem;
   font-weight: 600;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .impact-subscore__coefficient {
@@ -364,7 +364,7 @@ const coefficientValue = computed(() => {
 }
 
 .impact-subscore__icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
   opacity: 0.85;
 }
 
@@ -372,7 +372,7 @@ const coefficientValue = computed(() => {
   margin: 0;
   font-size: 0.9rem;
   line-height: 1.5;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .impact-subscore__attribute-right {
@@ -392,13 +392,13 @@ const coefficientValue = computed(() => {
 .impact-subscore__attribute-value {
   font-size: 1.5rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-subscore__attribute-unit {
   font-size: 0.95rem;
   font-weight: 600;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
 }
 
 @media (max-width: 600px) {

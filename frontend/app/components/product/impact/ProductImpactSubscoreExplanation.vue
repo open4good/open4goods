@@ -92,7 +92,7 @@
           </v-card>
           <v-btn
             variant="text"
-            color="primary"
+            color="action-secondary"
             size="small"
             class="impact-subscore-explanation__method-link"
             :href="methodologyUrl"
@@ -146,7 +146,7 @@
     </dl>
 
     <div v-if="rankingBadgeText" class="impact-subscore-explanation__ranking">
-      <v-chip size="x-small" color="primary" variant="tonal">
+      <v-chip size="x-small" color="action-secondary" variant="tonal">
         {{ rankingBadgeText }}
       </v-chip>
     </div>
@@ -926,7 +926,7 @@ function formatMetadataLabel(rawKey: string): string {
   margin: 0;
   font-size: 0.95rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-subscore-explanation__bullet-list {
@@ -942,25 +942,25 @@ function formatMetadataLabel(rawKey: string): string {
   align-items: flex-start;
   gap: 0.5rem;
   font-size: 0.9rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
   line-height: 1.6;
 }
 
 .impact-subscore-explanation__bullet-icon {
-  color: rgba(var(--v-theme-accent-supporting), 0.9);
+  color: rgba(var(--v-theme-text-accent), 0.9);
 }
 
 .impact-subscore-explanation__paragraph {
   margin: 0;
   font-size: 0.9rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
   line-height: 1.6;
 }
 
 .impact-subscore-explanation__description {
   margin: 0;
   font-size: 0.9rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
 }
 
 .impact-subscore-explanation__info-card {
@@ -980,13 +980,13 @@ function formatMetadataLabel(rawKey: string): string {
   margin: 0;
   font-size: 0.85rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-subscore-explanation__info-body {
   margin: 0;
   font-size: 0.85rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
   line-height: 1.5;
 }
 
@@ -1010,14 +1010,14 @@ function formatMetadataLabel(rawKey: string): string {
 .impact-subscore-explanation__term {
   margin: 0;
   font-size: 0.85rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
 }
 
 .impact-subscore-explanation__value {
   margin: 0;
   font-size: 0.9rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-subscore-explanation__ranking {

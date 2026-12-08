@@ -442,7 +442,7 @@ const buildAbsoluteDistribution = () => {
   margin: 0;
   font-size: 0.95rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-subscore-chart__echart {

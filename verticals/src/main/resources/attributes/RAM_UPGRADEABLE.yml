@@ -2,7 +2,8 @@
 # Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
 # Read from the memory slots (Icecat 7696, GOU-3826): a SO-DIMM or CAMM slot gives OUI, even next to soldered
 # memory; soldered memory only gives NON (OUI and NON are tokens because the mappings apply before tokenMatch).
-# The LPDDR exception of the matrix needs code (GOU-3834).
+# A memory type in LPDDR (Icecat 427, also listed by matrices/laptop.yml) gives NON: LPDDR is soldered (GOU-3950);
+# another memory type matches no token and gives no value.
 key: "RAM_UPGRADEABLE"
 faIcon: "mdi-memory"
 name:
@@ -29,6 +30,11 @@ parser:
     - "ONBOARD"
     - "OUI"
     - "NON"
+    - "LPDDR3"
+    - "LPDDR4"
+    - "LPDDR4X"
+    - "LPDDR5"
+    - "LPDDR5X"
 mappings:
   "SO-DIMM": "OUI"
   "SODIMM": "OUI"
@@ -37,3 +43,8 @@ mappings:
   "INTÉGRÉ": "NON"
   "ON-BOARD": "NON"
   "ONBOARD": "NON"
+  "LPDDR3": "NON"
+  "LPDDR4": "NON"
+  "LPDDR4X": "NON"
+  "LPDDR5": "NON"
+  "LPDDR5X": "NON"

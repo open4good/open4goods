@@ -16,6 +16,22 @@
           "Language": "FR"
         }
       }
-    }
+    },
+    "FeaturesGroups": [
+      {"ID": 106, "FeatureGroup": {"ID": "3", "Name": {"Value": "Mémoire", "Language": "FR"}}, "Features": [
+          {"ID": 821071821, "Value": "32", "PresentationValue": "32 Go", "RawValue": "32", "Feature": {"ID": "11381", "Name": {"Value": "Mémoire interne", "Language": "FR"}}},
+          {"ID": 821071745, "Value": "LPDDR5x-SDRAM", "PresentationValue": "LPDDR5x-SDRAM", "RawValue": "LPDDR5x-SDRAM", "Feature": {"ID": "427", "Name": {"Value": "Type de mémoire interne", "Language": "FR"}}},
+          {"ID": 821071808, "Value": "On-board", "PresentationValue": "Intégré", "RawValue": "On-board", "Feature": {"ID": "7696", "Name": {"Value": "Support de mémoire", "Language": "FR"}}},
+          {"ID": 821071771, "Value": "32", "PresentationValue": "32 Go", "RawValue": "32", "Feature": {"ID": "1452", "Name": {"Value": "Mémoire interne maximale", "Language": "FR"}}}
+        ]},
+      {"ID": 8602, "FeatureGroup": {"ID": "163", "Name": {"Value": "Graphique", "Language": "FR"}}, "Features": [
+          {"ID": 821071812, "Value": "NVIDIA GeForce RTX 5060", "PresentationValue": "NVIDIA GeForce RTX 5060", "RawValue": "NVIDIA GeForce RTX 5060", "Feature": {"ID": "9018", "Name": {"Value": "Modèle d'adaptateur graphique distinct", "Language": "FR"}}},
+          {"ID": 821071843, "Value": "Y", "PresentationValue": "Oui", "RawValue": "Y", "Feature": {"ID": "27905", "Name": {"Value": "Adaptateur de carte graphique distinct", "Language": "FR"}}},
+          {"ID": 821071811, "Value": "AMD Radeon 890M", "PresentationValue": "AMD Radeon 890M", "RawValue": "AMD Radeon 890M", "Feature": {"ID": "9016", "Name": {"Value": "Modèle d'adaptateur graphique inclus", "Language": "FR"}}}
+        ]},
+      {"ID": 72246, "FeatureGroup": {"ID": "279", "Name": {"Value": "Durabilité", "Language": "FR"}}, "Features": [
+          {"ID": 821071860, "Value": "ENERGY STAR", "PresentationValue": "ENERGY STAR", "RawValue": "ENERGY STAR", "Feature": {"ID": "42513", "Name": {"Value": "Certificats de durabilité", "Language": "FR"}}}
+        ]}
+    ]
   }
 }

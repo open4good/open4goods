@@ -54,9 +54,9 @@ const sourceText = computed(() => {
   margin-top: 0.5rem
 
 .key-figure__label
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .key-figure__source
   font-size: 0.875rem
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 </style>

@@ -432,7 +432,7 @@
                       </div>
                     </template>
                     <template #[`item.totalCount`]="{ item }">
-                      <v-chip size="small" variant="tonal" color="primary">
+                      <v-chip size="small" variant="tonal" color="action-secondary">
                         {{ item.totalCount }}
                       </v-chip>
                     </template>
@@ -553,7 +553,7 @@
                       </div>
                     </template>
                     <template #[`item.totalCount`]="{ item }">
-                      <v-chip size="small" variant="tonal" color="primary">
+                      <v-chip size="small" variant="tonal" color="action-secondary">
                         {{ item.totalCount }}
                       </v-chip>
                     </template>
@@ -675,7 +675,7 @@
                   </div>
                 </template>
                 <template #[`item.totalCount`]="{ item }">
-                  <v-chip size="small" variant="tonal" color="primary">
+                  <v-chip size="small" variant="tonal" color="action-secondary">
                     {{ item.totalCount }}
                   </v-chip>
                 </template>
@@ -1669,7 +1669,7 @@ const toggleDetailGroup = (id: string) => {
 .product-attributes__block-title {
   font-size: clamp(1.1rem, 1.8vw, 1.4rem);
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-attributes__main-grid {
@@ -1707,11 +1707,11 @@ const toggleDetailGroup = (id: string) => {
   gap: 0.5rem;
   font-weight: 600;
   font-size: 1rem;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-attributes__column-header-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
 }
 
 .product-attributes__identity-table {
@@ -1728,14 +1728,14 @@ const toggleDetailGroup = (id: string) => {
 
 .product-attributes__identity-label {
   font-weight: 600;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
 }
 
 .product-attributes__identity-value {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-attributes__identity-details {
@@ -1752,7 +1752,7 @@ const toggleDetailGroup = (id: string) => {
 
 .product-attributes__identity-detail-label {
   font-weight: 600;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
 }
 
 .product-attributes__identity-detail-list {
@@ -1762,11 +1762,11 @@ const toggleDetailGroup = (id: string) => {
   flex-direction: column;
   gap: 0.25rem;
   list-style: disc;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-attributes__identity-detail--muted {
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
   font-size: 0.9rem;
 }
 
@@ -1791,7 +1791,7 @@ const toggleDetailGroup = (id: string) => {
 
 .product-attributes__gtin-caption {
   font-size: 0.85rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .product-attributes__table {
@@ -1806,13 +1806,13 @@ const toggleDetailGroup = (id: string) => {
 .product-attributes__table th {
   text-align: left;
   font-weight: 600;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.95);
+  color: rgba(var(--v-theme-text-secondary), 0.95);
   padding: 0.6rem 0.75rem;
 }
 
 .product-attributes__table td {
   padding: 0.6rem 0.75rem;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-attributes__table--main {
@@ -1846,7 +1846,7 @@ const toggleDetailGroup = (id: string) => {
 
 .product-attributes__audit-subtitle {
   margin: 0;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .product-attributes__audit-controls {
@@ -1879,12 +1879,12 @@ const toggleDetailGroup = (id: string) => {
 
 .product-attributes__audit-name {
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-attributes__audit-key {
   font-size: 0.8rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9);
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .product-attributes__audit-value {
@@ -1956,7 +1956,7 @@ const toggleDetailGroup = (id: string) => {
   align-items: center;
   gap: 0.35rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-attributes__details-toggle {
@@ -1986,7 +1986,7 @@ const toggleDetailGroup = (id: string) => {
 
 .product-attributes__empty {
   margin: 0;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
 }
 
 .product-attributes__identity-empty {

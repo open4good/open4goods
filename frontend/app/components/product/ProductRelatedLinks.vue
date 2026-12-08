@@ -17,7 +17,7 @@
           v-if="subCategory"
           :to="subCategory.href"
           variant="tonal"
-          color="primary"
+          color="action-secondary"
           size="small"
           data-testid="product-subcategory-link"
         >

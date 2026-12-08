@@ -47,11 +47,11 @@ const { t } = useI18n()
 .impact-score-available-criteria__title {
   margin: 0;
   font-size: clamp(1.6rem, 1.4vw + 1rem, 2rem);
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .impact-score-available-criteria__subtitle {
   margin: 0;
-  color: rgb(var(--v-theme-text-neutral-secondary));
+  color: rgb(var(--v-theme-text-secondary));
 }
 </style>

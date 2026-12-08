@@ -1,5 +1,7 @@
 # GPU_MODEL: Modèle de la carte graphique. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
 # Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+# Icecat gives 9018 (dedicated card) the value "Not available" on a laptop without one: it is deleted, so that 9016
+# (integrated graphics, ranked after 9018 in matrices/laptop.yml) gives the value (GOU-3950).
 key: "GPU_MODEL"
 faIcon: "mdi-expansion-card"
 name:
@@ -18,3 +20,5 @@ parser:
   lowerCase: false
   upperCase: true
   removeParenthesis: false
+  deleteTokens:
+    - "NOT AVAILABLE"

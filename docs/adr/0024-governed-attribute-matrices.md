@@ -68,6 +68,9 @@ attributes:
         confidence: MEDIUM
 ```
 
+One Icecat feature may be listed by several keys, and the Icecat features of one key are ranked by their order in
+`sources[]` (added by GOU-3950: 427 gives `RAM_TYPE` and, ranked before 7696, the LPDDR rule of `RAM_UPGRADEABLE`; 9018 ranked before 9016 for `GPU_MODEL`).
+
 ### 2. The catalog keeps mechanics, the matrix owns governance
 
 - The catalog (`attributes/*.yml`) keeps `key`, names, icons, `synonyms`, `parser`, `mappings`, `numericMapping`,

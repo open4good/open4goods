@@ -172,12 +172,12 @@ const allSections = computed(() => [
 }
 
 .product-section-bar__tab:hover {
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-section-bar__tab--active {
-  color: rgb(var(--v-theme-text-neutral-strong));
-  border-bottom-color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
+  border-bottom-color: rgb(var(--v-theme-text-primary));
 }
 
 .product-section-bar__tab--admin {

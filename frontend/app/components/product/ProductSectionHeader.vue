@@ -51,12 +51,12 @@ withDefaults(
   font-size: clamp(1.6rem, 2.4vw, 2.2rem);
   font-weight: 700;
   line-height: 1.1;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
 }
 
 .product-section-header__subtitle {
   font-size: 1rem;
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85);
+  color: rgba(var(--v-theme-text-secondary), 0.85);
   line-height: 1.5;
   max-width: 65ch;
 }

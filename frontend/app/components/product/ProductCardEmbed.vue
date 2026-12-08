@@ -124,5 +124,5 @@ const resolvedProduct = computed(() => data.value ?? null)
   &__empty
     font-size: 0.85rem
     font-style: italic
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 </style>
