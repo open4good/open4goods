@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from 'node:fs'
-import { extname, join, resolve } from 'node:path'
+import { extname, join, relative, resolve } from 'node:path'
 
 import { compileString } from 'sass'
 import { describe, expect, it } from 'vitest'
@@ -220,5 +220,26 @@ describe('Vuetify utility classes (GOU-2934)', () => {
         '.v-slider-thumb__label'
       )[0]
     ).toBe('0.75rem')
+  })
+})
+
+// GOU-3938: the v3 type classes were migrated to the v4 scale (GOU-3933, tranches 2a to 2c).
+// Vuetify no longer generates them, so a new one would render without style.
+const V3_TYPE_CLASS =
+  /\btext-(h[1-6]|body-[12]|caption|overline|subtitle-[12]|button)\b/
+
+describe('Type classes v3 (GOU-3938)', () => {
+  it('are no longer used in app/', () => {
+    const offenders = listSourceFiles(join(FRONTEND_DIR, 'app')).flatMap(file =>
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .flatMap((line, index) =>
+          V3_TYPE_CLASS.test(line)
+            ? [`${relative(FRONTEND_DIR, file)}:${index + 1}: ${line.trim()}`]
+            : []
+        )
+    )
+
+    expect(offenders).toEqual([])
   })
 })

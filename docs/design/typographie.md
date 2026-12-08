@@ -217,6 +217,11 @@ exception au gel de la fiche v3, avec la pastille de note (choix 14), acceptée 
   de 13 px), puces et boutons `x-small` à 12 px (au lieu de 10 px, `main.sass`). Interlettrage
   `normal` partout sauf titres 1 et 2. Sur la fiche v3, deux titres de carte et deux puces changent
   (écart listé en revue). Tableau complet et captures : PR de GOU-3939.
+- Garde-fous (GOU-3938) : dans `frontend/tests/vuetify-utilities.spec.ts`, `TYPE_LEVELS` (GOU-3939)
+  fige taille (`clamp()` compris), graisse, interligne et interlettrage de chaque niveau, et un test
+  échoue sur toute classe v3 (`text-h1` à `text-h6`, `text-body-1`, `text-body-2`, `text-caption`,
+  `text-overline`, `text-subtitle-*`, `text-button`) dans `frontend/app`. Un changement d'échelle met
+  à jour ce tableau et `TYPE_LEVELS` ensemble.
 - Article : corps à 16 px / 1,5, colonne de 68 caractères au plus.
 
 ## 4. Police de titre : Hanken Grotesk seule (choix 8)
