@@ -448,6 +448,13 @@ export default defineNuxtConfig({
     '@nuxtjs/device',
   ],
 
+  content: {
+    // Each cluster worker imports the content dump into its own in-memory SQLite database. A
+    // shared file (the default `./contents.sqlite`) is imported by every worker at once on the
+    // first content request after a deploy (GOU-3590).
+    database: { type: 'sqlite', filename: ':memory:' },
+  },
+
   vueuse: {
     // Keep browser storage in the browser. SSR cookie-backed storage emits
     // anonymous Set-Cookie headers for UI state and prevents CDN page caching.
@@ -597,7 +604,11 @@ export default defineNuxtConfig({
     transpile: ['vuetify'],
   },
   nitro: {
-    preset: 'node-server',
+    // One primary process forks NITRO_CLUSTER_WORKERS render workers (GOU-3590): a single
+    // Node process queued concurrent SSR renders. Without that variable Nitro forks one
+    // worker per CPU of the host, so every environment must set it
+    // (docs/operations/frontend-ssr-cluster.md).
+    preset: 'node-cluster',
     publicAssets: [{ dir: 'app/public' }],
     // Cached handlers live in the `cache` mount, which is an unbounded Map in
     // memory by default: bound it so caches can never fill the heap (GOU-2093).

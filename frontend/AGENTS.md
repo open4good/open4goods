@@ -209,6 +209,10 @@ paragraph, ancestors included).
 - Server-side device detection reads `CF-Device-Type` first (`shared/utils/ssr-device.ts`), the device class of the edge cache key.
 - That detection is a guess: a desktop User-Agent can come from a narrow window (iPad in desktop mode, small window). A control shown only on desktop or only on mobile stays visible or hidden through a CSS media query on the `useDisplay()` threshold (Vuetify `lg` is 1145 px: `d-lg-none`, `d-none d-lg-flex`), not through a `v-if` on the guessed device alone, otherwise the page jumps at hydration (GOU-3204, CLS 0.21 on `/televiseurs`). Do not leave a `<ClientOnly>` in a grid or flex container with a gap: its empty server placeholder takes a slot.
 
+## SSR workers (Nitro `node-cluster`)
+
+- The server bundle runs `NITRO_CLUSTER_WORKERS` worker processes (GOU-3590); without that variable Nitro forks one per CPU. Each worker has its own memory: module-level caches, `cachedEventHandler` storage and the Nuxt Content database (`:memory:`) are per worker. State that must be shared between requests (counter, rate limit, single cache) does not live in server memory. See `docs/operations/frontend-ssr-cluster.md`.
+
 ## Backend API authentication and caching guidelines
 
 - Instantiate backend OpenAPI clients through `createBackendApiConfig()` from the shared API client utilities. The helper injects the `X-Shared-Token` header and fails fast when `MACHINE_TOKEN` is absent-never call `new Configuration()` directly.
