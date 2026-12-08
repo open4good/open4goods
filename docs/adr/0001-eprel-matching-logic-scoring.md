@@ -316,3 +316,23 @@ without match are searched again once at the next batch after the deployment.
 `EprelSmartphoneReferenceMatchingTest` freezes the Samsung cases of the trial (8806097424413 → 2284559,
 8033779085673 → 2488593, 8806099028244 → 2526633, the first and the last only under the brand Samsung) and the
 rejections: other region (`SM-A576U`), two codes, marketplace brand, other EPREL group, switch off.
+
+### Commercial name declared as model identifier (GOU-4047, part 2)
+
+Ulefone, Doogee and Cubot register the commercial name as model identifier (`Armor X16`, `Note 56 Plus`,
+`KINGKONG Dura`, `V Max Play`), while the catalogue model is a capacity or a seller code (`5000MAHX2`, `56---`,
+`ULEARX16DA`). For a catalogue brand naming a brand of `eprel-matching.commercial-name-brands` in whole words
+(`DOOGEE OFFICIAL STORE` names Doogee), `SmartphoneReferenceMatcher.commercialName` reads the models the brand
+registers in the smartphone group (`searchModelsBySupplier`, supplier equal to the brand in compact form). A model is
+named by an offer title when it follows the brand (separators allowed, `Smartphone - DOOGEE - V MAX PLAY`), compared
+without case nor separators (`Note56 Plus` = `Note 56 Plus`), the brand not preceded by an accessory marker, and is
+followed by the end of the title, a punctuation mark, a generic word (`smartphone`, `android`, `double`...) or a
+quantity with its unit or a decimal number (`128GB`, `20500mAh`, `6,52`, `5G`). "DOOGEE Note 56 Plus" names
+`Note 56 Plus` and never `Note 56`; a plain number continues the name (`KingKong ES 4` is not `KINGKONG ES`). Several
+models named give no match; no majority of titles is needed, the brand right before the name being the evidence.
+
+Tests: Cubot 6221300289474 → 2785606, Doogee 6942654900418 → 2469208, Ulefone 6975326660570 → 2402609 (3 titles of
+7), Doogee 6923740273678 → 2453452; rejections: `Note 56 Plus` record missing, plain number, two names, other brand,
+accessory title, other EPREL group. Known limit, outside this rule: the title references (GOU-3283) keep `Note 56`
+for "DOOGEE Note 56 Plus" when `Note 56 Plus` is not registered (the only model named, by a majority of titles).
+

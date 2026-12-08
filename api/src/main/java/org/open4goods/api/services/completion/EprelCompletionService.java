@@ -1323,8 +1323,9 @@ public class EprelCompletionService extends AbstractCompletionService {
     /**
      * Matches a smartphone left without match by a deterministic reference (GOU-4047), see
      * {@link SmartphoneReferenceMatcher}: the Samsung code of its labels gives the {@code /DS} record, else the record
-     * without suffix. The catalogue brand must name Samsung, the supplier must be Samsung in compact form, and the
-     * records must name no other GTIN. Among them, {@link #candidatePreference} decides.
+     * without suffix; the commercial name its titles put after a brand of {@code eprel-matching.commercial-name-brands}
+     * gives the record of that model. The catalogue brand must name the brand, the supplier must be the brand in
+     * compact form, and the records must name no other GTIN. Among them, {@link #candidatePreference} decides.
      *
      * @param product product being completed
      * @param vertical vertical whose EPREL groups contain {@code eprel-matching.smartphone-reference-group}
@@ -1333,23 +1334,50 @@ public class EprelCompletionService extends AbstractCompletionService {
     private Optional<EprelProduct> selectSmartphoneReference(Product product, VerticalConfig vertical)
     {
         String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
-        if (StringUtils.isBlank(brand) || !namesSupplier(brand, SAMSUNG))
+        if (StringUtils.isBlank(brand))
         {
             return Optional.empty();
         }
-        List<String> groups = List.of(apiProperties.getEprelMatching().getSmartphoneReferenceGroup());
-        List<String> labels = Stream.concat(catalogueReferences(product, true),
-                product.getOfferNames() == null ? Stream.empty() : product.getOfferNames().stream()).toList();
-        SmartphoneReferenceMatcher.Outcome outcome = SmartphoneReferenceMatcher.samsungCode(labels);
+        EprelMatchingProperties matching = apiProperties.getEprelMatching();
+        List<String> groups = List.of(matching.getSmartphoneReferenceGroup());
+        String supplier;
+        SmartphoneReferenceMatcher.Outcome outcome;
+        List<String> models;
+        if (namesSupplier(brand, SAMSUNG))
+        {
+            supplier = SAMSUNG;
+            List<String> labels = Stream.concat(catalogueReferences(product, true),
+                    product.getOfferNames() == null ? Stream.empty() : product.getOfferNames().stream()).toList();
+            outcome = SmartphoneReferenceMatcher.samsungCode(labels);
+            models = outcome.matched() ? List.of(outcome.model() + "/DS", outcome.model()) : List.of();
+        }
+        else
+        {
+            supplier = matching.getCommercialNameBrands().stream().filter(name -> namesSupplier(brand, name))
+                    .findFirst().orElse(null);
+            if (supplier == null)
+            {
+                return Optional.empty();
+            }
+            List<String> brandModels = brandModels(supplier, ProductModelCandidateHelper.compactModel(supplier),
+                    groups);
+            outcome = SmartphoneReferenceMatcher.commercialName(supplier, product.getOfferNames(), brandModels);
+            String compactNamed = ProductModelCandidateHelper.compactModel(outcome.model());
+            models = brandModels.stream()
+                    .filter(model -> outcome.matched()
+                            && compactNamed.equals(ProductModelCandidateHelper.compactModel(model)))
+                    .toList();
+        }
         if (!outcome.matched())
         {
-            logger.info("No EPREL smartphone reference kept for {}: {}", product, outcome.reason());
+            logger.info("No EPREL smartphone reference of brand {} kept for {}: {}", supplier, product,
+                    outcome.reason());
             return Optional.empty();
         }
-        String compactSupplier = ProductModelCandidateHelper.compactModel(SAMSUNG);
+        String compactSupplier = ProductModelCandidateHelper.compactModel(supplier);
         ReferenceMatcher.CandidateView<EprelProduct> view = candidateView(vertical);
         Long productGtin = ReferenceMatcher.numericGtin(product.gtin());
-        for (String model : List.of(outcome.model() + "/DS", outcome.model()))
+        for (String model : models)
         {
             String compactModel = ProductModelCandidateHelper.compactModel(model);
             Optional<EprelProduct> selected = eprelSearchService.searchByExactModel(model, groups).stream()
@@ -1368,7 +1396,8 @@ public class EprelCompletionService extends AbstractCompletionService {
                 return selected;
             }
         }
-        logger.info("No EPREL record left for smartphone reference {} of {}", outcome.model(), product);
+        logger.info("No EPREL record left for smartphone reference {} of brand {} of {}", outcome.model(), supplier,
+                product);
         return Optional.empty();
     }
 

@@ -155,13 +155,17 @@ public class EprelMatchingProperties {
 	/**
 	 * When true, a smartphone left without match, in the {@link #smartphoneReferenceGroup}, is matched by the
 	 * deterministic references of GOU-4047 (lever 9, without web search): the Samsung code read in its labels
-	 * ({@code SM-F966BDBBEUE}, {@code SM-S948}) for the {@code SM-F966B/DS} record. The catalogue brand must name the
-	 * EPREL supplier; several codes give no match. The product model is not replaced.
+	 * ({@code SM-F966BDBBEUE}, {@code SM-S948}) for the {@code SM-F966B/DS} record, or the commercial name that the
+	 * offer titles put right after a brand of the {@link #commercialNameBrands} ({@code Note 56 Plus}). The catalogue
+	 * brand must name the EPREL supplier; several models named give no match. The product model is not replaced.
 	 */
 	private boolean smartphoneReferences = true;
 
 	/** EPREL product group of the smartphones, the only one {@link #smartphoneReferences} reads. */
 	private String smartphoneReferenceGroup = "smartphonestablets20231669";
+
+	/** Brands registering the commercial name as EPREL model identifier (GOU-4025 §4). */
+	private List<String> commercialNameBrands = new ArrayList<>(List.of("Ulefone", "Doogee", "Cubot"));
 
 	/**
 	 * Closed list of reference suffixes per brand, read by {@link #referenceSuffixes} and
@@ -332,6 +336,14 @@ public class EprelMatchingProperties {
 
 	public void setSmartphoneReferenceGroup(String smartphoneReferenceGroup) {
 		this.smartphoneReferenceGroup = smartphoneReferenceGroup;
+	}
+
+	public List<String> getCommercialNameBrands() {
+		return commercialNameBrands;
+	}
+
+	public void setCommercialNameBrands(List<String> commercialNameBrands) {
+		this.commercialNameBrands = commercialNameBrands == null ? new ArrayList<>() : commercialNameBrands;
 	}
 
 	public boolean isMarketSuffixPreference() {
