@@ -79,6 +79,28 @@ public class IcecatCompletionService extends AbstractCompletionService {
         return matcher.find() ? matcher.group() : null;
     }
 
+    /**
+     * The id of the Icecat category of a product, read before the aggregation so that the vertical resolution
+     * sees it (GOU-3919). Its name stays a datasource category ({@code addProductTag}).
+     *
+     * @param generalInfo the Icecat general info, may be {@code null}
+     * @return the category id (151 for "Laptops"), or {@code null} when absent or not a number
+     */
+    static Integer categoryId(GeneralInfo generalInfo) {
+        if (generalInfo == null || generalInfo.category == null) {
+            return null;
+        }
+        String id = StringUtils.trimToNull(generalInfo.category.categoryID);
+        if (id == null || !StringUtils.isNumeric(id)) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(id);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     private static <T> List<T> nullToEmpty(List<T> values) {
         return values == null ? Collections.emptyList() : values;
     }
@@ -164,6 +186,7 @@ public class IcecatCompletionService extends AbstractCompletionService {
 			case FOUND -> {
 				IceDataItem iceItem = result.product().orElseThrow();
 				data.getExternalIds().setIcecat(String.valueOf(iceItem.generalInfo.icecatId));
+				data.getExternalIds().setIcecatCategoryId(categoryId(iceItem.generalInfo));
 				fragments.add(convert(iceItem, data, icecatConfig.getDomainLanguage()));
 			}
 			case NOT_FOUND, RESTRICTED -> data.getDatasourceCodes().put(missDatasourceName(), System.currentTimeMillis());

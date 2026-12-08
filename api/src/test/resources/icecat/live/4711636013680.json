@@ -1,0 +1,21 @@
+{
+  "msg": "OK",
+  "data": {
+    "GeneralInfo": {
+      "IcecatId": 130382076,
+      "Title": "ASUS Vivobook 17 X1704VA-AU763W Intel® Core™ i3 i3-1315U Ordinateur portable 43,9 cm (17.3\") Full HD 8 Go DDR4-SDRAM 512 Go SSD Wi-Fi 6 (802.11ax) Windows 11 Home Bleu",
+      "Brand": "ASUS",
+      "BrandPartCode": "90NB13X2-M006M0",
+      "GTIN": [
+        "4711636013680"
+      ],
+      "Category": {
+        "CategoryID": "151",
+        "Name": {
+          "Value": "Laptops",
+          "Language": "FR"
+        }
+      }
+    }
+  }
+}

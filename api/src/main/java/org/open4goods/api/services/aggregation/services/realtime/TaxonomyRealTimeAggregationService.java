@@ -32,7 +32,9 @@ import org.slf4j.Logger;
  *   <li>Refresh the product's flat {@code datasourceCategories} set from its
  *       {@code categoriesByDatasources} map.</li>
  *   <li>Resolve the best-matching vertical from those categories, and drop it
- *       when most offer names match its {@code excludingPatternsFromTitles}.</li>
+ *       when most offer names match its {@code excludingPatternsFromTitles}, or
+ *       when it requires its Icecat category and Icecat files the product in
+ *       another one ({@code externalIds.icecatCategoryId}, GOU-3919).</li>
  *   <li>When a vertical matches, set it and propagate its Google taxonomy ID.</li>
  *   <li>Otherwise keep the current vertical when the product EPREL registration
  *       confirms it (group, appliance type, compartments: GOU-3538, GOU-3569),
@@ -118,8 +120,9 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 		String eprelGroup = data.getEprelDatas() == null ? null : data.getEprelDatas().getProductGroup();
 		String eprelApplianceType = eprelApplianceType(data);
 		List<String> eprelCompartmentTypes = eprelCompartmentTypes(data);
+		Integer icecatCategoryId = data.getExternalIds() == null ? null : data.getExternalIds().getIcecatCategoryId();
 		VerticalConfig vertical = verticalService.getVerticalForProduct(data.getCategoriesByDatasources(),
-				data.getOfferNames(), eprelGroup, eprelApplianceType, eprelCompartmentTypes);
+				data.getOfferNames(), eprelGroup, eprelApplianceType, eprelCompartmentTypes, icecatCategoryId);
 
 		if (vertical != null) {
 			if (data.getVertical() != null && !vertical.getId().equals(data.getVertical())) {
@@ -129,7 +132,9 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 			data.setVertical(vertical.getId());
 			data.setGoogleTaxonomyId(vertical.getGoogleTaxonomyId());
 		} else if (verticalService.isConfirmedByEprel(verticalService.getConfigById(data.getVertical()), eprelGroup,
-				eprelApplianceType, eprelCompartmentTypes)) {
+				eprelApplianceType, eprelCompartmentTypes)
+				&& !verticalService.isExcludedByIcecatCategory(verticalService.getConfigById(data.getVertical()),
+						icecatCategoryId)) {
 			// EPREL confirms the current vertical: category noise must not remove it
 			dedicatedLogger.warn("Keeping vertical {} for product {}: no category matches it, but EPREL group {} does",
 					data.getVertical(), data.getId(), eprelGroup);

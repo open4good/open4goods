@@ -80,11 +80,15 @@ technicalFilters:
   - "RAM_UPGRADEABLE"
   - "WEIGHT"
 
-# Products filed by merchants in a laptop category but that are not laptops (GOU-3273, qualification-laptop: 1 all-in-one
-# PC in 50; Icecat files it in its all-in-one category, not in 151). Accessories and spare parts are already marked by
-# the accessoryCategoryMarkers of _default.yml.
+# A product that Icecat files outside its category 151 "Laptops" (icecatCategoryId of matrices/laptop.yml) is not a
+# laptop, whatever its merchant categories: an all-in-one PC (GOU-3273, qualification-laptop: 1 in 50) is in the Icecat
+# category 2282. A product not found in Icecat keeps the rule of its merchant categories (GOU-3919).
+icecatCategoryRequired: true
+
+# Products filed by merchants in a laptop category but that are not laptops. The all-in-one PCs are left to the Icecat
+# category above: a TOUT-EN-UN token would also drop a laptop that Icecat files in 151. Accessories and spare parts are
+# already marked by the accessoryCategoryMarkers of _default.yml.
 excludingTokensFromCategoriesMatching:
-  - TOUT-EN-UN
   - SACOCHE
   - CHARGEUR
 

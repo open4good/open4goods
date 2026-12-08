@@ -15,6 +15,14 @@ public class ExternalIds {
 	 */
 	private String icecat;
 
+	/**
+	 * Id of the Icecat category of the product ({@code GeneralInfo.Category.CategoryID}: 151 for "Laptops"), set by
+	 * the Icecat completion with {@link #icecat}. Read by the vertical resolution of the verticals that require their
+	 * Icecat category ({@code icecatCategoryRequired}, GOU-3919). Kept in {@code _source} only ({@code externalIds} is
+	 * not dynamic in the product mapping). {@code null} until the product is found in Icecat.
+	 */
+	private Integer icecatCategoryId;
+
 
 	/**
 	 * The icecat identifier
@@ -72,6 +80,14 @@ public class ExternalIds {
 
 	public void setIcecat(String icecat) {
 		this.icecat = icecat;
+	}
+
+	public Integer getIcecatCategoryId() {
+		return icecatCategoryId;
+	}
+
+	public void setIcecatCategoryId(Integer icecatCategoryId) {
+		this.icecatCategoryId = icecatCategoryId;
 	}
 
 	public String getEprel() {

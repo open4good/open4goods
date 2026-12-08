@@ -1,0 +1,23 @@
+{
+  "msg": "OK",
+  "data": {
+    "GeneralInfo": {
+      "IcecatId": 149720535,
+      "Title": "ASUS Zenbook 14 UX3405CA-DICQD1066X Intel Core Ultra 7 255H Ordinateur portable 35,6 cm (14\") WUXGA 32 Go LPDDR5x-SDRAM 1 To SSD Wi-Fi 7 (802.11be) Windows 11 Pro Argent",
+      "Brand": "ASUS",
+      "BrandPartCode": "90NB14W2-M01KC0",
+      "GTIN": [
+        "4711636364959",
+        "0199291364950",
+        "199291364950"
+      ],
+      "Category": {
+        "CategoryID": "151",
+        "Name": {
+          "Value": "Laptops",
+          "Language": "FR"
+        }
+      }
+    }
+  }
+}

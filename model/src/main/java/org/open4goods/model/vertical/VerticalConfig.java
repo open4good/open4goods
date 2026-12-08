@@ -69,6 +69,14 @@ public class VerticalConfig {
 	private Integer icecatTaxonomyId;
 
 	/**
+	 * When true, a product whose Icecat category ({@code externalIds.icecatCategoryId}) differs from
+	 * {@link #icecatTaxonomyId} (the {@code icecatCategoryId} of the matrix) is not classified in this vertical,
+	 * whatever its merchant categories (GOU-3919). A product not found in Icecat keeps the rule of its categories.
+	 * The loader refuses it on a vertical without Icecat category. False by default.
+	 */
+	private boolean icecatCategoryRequired = false;
+
+	/**
 	 * The corresponding EPREL taxonomy IDs.
 	 */
 	private List<String> eprelGroupNames = new ArrayList<>();
@@ -1028,6 +1036,14 @@ public class VerticalConfig {
 
 	public void setIcecatTaxonomyId(Integer icecatTaxonomyId) {
 		this.icecatTaxonomyId = icecatTaxonomyId;
+	}
+
+	public boolean isIcecatCategoryRequired() {
+		return icecatCategoryRequired;
+	}
+
+	public void setIcecatCategoryRequired(boolean icecatCategoryRequired) {
+		this.icecatCategoryRequired = icecatCategoryRequired;
 	}
 
 	public List<String> getGlobalTechnicalFilters() {

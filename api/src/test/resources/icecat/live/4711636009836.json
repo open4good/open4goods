@@ -1,0 +1,21 @@
+{
+  "msg": "OK",
+  "data": {
+    "GeneralInfo": {
+      "IcecatId": 129774338,
+      "Title": "ASUS ExpertCenter P400 AiO P440VAK-WPC015W Intel® Core™ i3 i3-1315U 60,5 cm (23.8\") 1920 x 1080 pixels PC All-in-One 8 Go DDR5-SDRAM 512 Go SSD Windows 11 Home Wi-Fi 6 (802.11ax) Blanc",
+      "Brand": "ASUS",
+      "BrandPartCode": "90PT03X7-M01ZW0",
+      "GTIN": [
+        "4711636009836"
+      ],
+      "Category": {
+        "CategoryID": "2282",
+        "Name": {
+          "Value": "Pcs tout en un/stations de travail",
+          "Language": "FR"
+        }
+      }
+    }
+  }
+}

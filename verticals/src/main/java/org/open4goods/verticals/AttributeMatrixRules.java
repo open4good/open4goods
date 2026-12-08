@@ -98,6 +98,8 @@ public final class AttributeMatrixRules {
 	 * ranges;</li>
 	 * <li>{@code icecatCategoryId} of the matrix is one of the {@code referentials.icecat[].categoryId} of the
 	 * vertical, when both are set. A missing or negative id ({@code -1}) means no Icecat category.</li>
+	 * <li>a vertical with {@code icecatCategoryRequired} has an Icecat category: without one, the rule would let
+	 * every product found in Icecat out (GOU-3919).</li>
 	 * </ul>
 	 *
 	 * @param matrix   the matrix of the vertical
@@ -123,6 +125,10 @@ public final class AttributeMatrixRules {
 		if (categoryId != null && categoryId >= 0 && !referentialIds.isEmpty() && !referentialIds.contains(categoryId)) {
 			violations.add("icecatCategoryId " + categoryId + " of the matrix differs from referentials.icecat "
 					+ referentialIds + " of the vertical " + vertical.getId());
+		}
+		if (vertical.isIcecatCategoryRequired() && (categoryId == null || categoryId < 0)) {
+			violations.add("icecatCategoryRequired without an icecatCategoryId in the matrix of the vertical "
+					+ vertical.getId());
 		}
 		return violations;
 	}

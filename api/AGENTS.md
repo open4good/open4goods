@@ -543,6 +543,11 @@ de la moitié des `offerNames` distincts (normalisés comme les catégories) con
 de la verticale sans `keepingPatternsFromTitles`, sauf si le groupe EPREL la confirme. Le titre d'un fragment entrant
 est ajouté par `NamesAggregationService`, après ce service : il compte à l'agrégation suivante.
 
+Puis la catégorie Icecat (GOU-3919) : une verticale à `icecatCategoryRequired: true` (`laptop`) est retirée quand
+`externalIds.icecatCategoryId` diffère de l'`icecatCategoryId` de sa matrice ; EPREL ne la garde pas. Sans catégorie
+Icecat (produit absent d'Icecat ou pas encore complété), la règle des catégories s'applique seule.
+`IcecatCompletionService` écrit cet identifiant avec `externalIds.icecat`, avant l'agrégation du fragment.
+
 Après la verticale, `onProduct` calcule `nature` (`ProductNature`, GOU-2233) avec
 `VerticalsConfigService.getNatureForCategories`, à partir des `datasourceCategories` normalisées. Clés de
 `verticals/_default.yml` : `natureNeutralCategoryFragments`, fragments retirés de chaque catégorie avant la recherche ;
