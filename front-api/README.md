@@ -474,6 +474,16 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
     empty list and a 200, never an error. Recall sources load in the background, never in the request thread
     (GOU-3740): the first call of an instance starts the loads and gets an empty list, later calls get the last
     loaded recalls, including during a daily reload.
+  Since GOU-4000, additive fields for the Fnac Darty Baromètre SAV (GOU-3725), information only (no aggregated note,
+  never part of the ImpactScore nor of the brand score):
+  - `serviceBarometer` (`BrandServiceBarometerDto`): the notes of `BrandService.serviceBarometer(name)`, one entry per
+    edition and family (`edition`, `editionNumber`, `publishedAt`, `family`, `verticalIds`, `reliability`,
+    `repairability`, `durability`, `url`, `retrievedAt`), most recent edition first (publication date, then number,
+    then id) then by family. The three notes stay separate, each `null` when not published, never 0. An edition or a
+    family the referential does not describe gives `null` number and date and no `verticalIds`. Empty list when the
+    brand has none.
+  - `barometerPublisherBrand`: `BrandService.isServiceBarometerPublisherBrand(name)`, true for a brand of the
+    distributor that publishes the barometer (Proline), to be mentioned next to its notes.
 - `GET /brands?verticalId=&domainLanguage=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
   score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
   vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing

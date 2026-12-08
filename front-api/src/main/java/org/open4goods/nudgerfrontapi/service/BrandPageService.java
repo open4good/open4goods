@@ -4,6 +4,7 @@ import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -16,6 +17,9 @@ import org.open4goods.brand.model.Company;
 import org.open4goods.brand.model.CompanyCommitment;
 import org.open4goods.brand.model.ManufacturerResolution;
 import org.open4goods.brand.model.ProductRecall;
+import org.open4goods.brand.model.ServiceBarometerEdition;
+import org.open4goods.brand.model.ServiceBarometerFamily;
+import org.open4goods.brand.model.ServiceBarometerRating;
 import org.open4goods.brand.service.BrandRecallService;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.localization.DomainLanguage;
@@ -29,6 +33,7 @@ import org.open4goods.nudgerfrontapi.dto.brand.BrandDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingEntryDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRecallDto;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandServiceBarometerDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalScoreDto;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.BrandScore;
@@ -42,7 +47,9 @@ import org.springframework.stereotype.Service;
  * Brand pages (GOU-3433, lot 1, card D): builds the {@code /brands} responses from the brand score per vertical
  * ({@link BrandScoreService}) and the real manufacturer per vertical ({@link BrandService#manufacturer}). Since lot 2
  * (GOU-3732), the brand page also lists the public commitments of these manufacturers and groups and the product
- * recalls of the brand ({@link BrandRecallService}); both are information only and never enter a score.
+ * recalls of the brand ({@link BrandRecallService}); both are information only and never enter a score. Since GOU-4000,
+ * it also gives the brand's Fnac Darty Baromètre SAV notes ({@link BrandService#serviceBarometer(String)}), display
+ * only as well.
  *
  * <p>Rules (document {@code cadrage-lot1} of GOU-3433):</p>
  * <ul>
@@ -56,13 +63,22 @@ import org.springframework.stereotype.Service;
  * <li>commitments: those of the manufacturer and of the group ({@code parentCompanyId} of the manufacturer) of each
  * vertical of the page, each company once;</li>
  * <li>recalls: the {@link BrandsProperties#getMaxRecalls()} most recent, with their total; a failing recall source
- * gives an empty list, never an error.</li>
+ * gives an empty list, never an error;</li>
+ * <li>Baromètre SAV: one entry per edition and family, most recent edition first, the three notes kept separately and
+ * {@code null} when not published; no aggregated note and no link with the brand score.</li>
  * </ul>
  */
 @Service
 public class BrandPageService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BrandPageService.class);
+
+    /** Most recent edition first (publication date, then number, then id), then family. */
+    private static final Comparator<BrandServiceBarometerDto> SERVICE_BAROMETER_ORDER = Comparator
+            .comparing(BrandServiceBarometerDto::publishedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+            .thenComparing(BrandServiceBarometerDto::editionNumber, Comparator.nullsLast(Comparator.reverseOrder()))
+            .thenComparing(BrandServiceBarometerDto::edition, Comparator.reverseOrder())
+            .thenComparing(BrandServiceBarometerDto::family);
 
     private final BrandScoreService brandScoreService;
     private final BrandService brandService;
@@ -154,7 +170,43 @@ public class BrandPageService {
         List<ProductRecall> recalls = recalls(name);
         int maxRecalls = Math.max(0, properties.getMaxRecalls());
         return Optional.of(new BrandDto(slug, name, List.copyOf(brandVerticals), commitments(companies.values()),
-                recalls.stream().limit(maxRecalls).map(BrandPageService::recall).toList(), recalls.size()));
+                recalls.stream().limit(maxRecalls).map(BrandPageService::recall).toList(), recalls.size(),
+                serviceBarometer(name), brandService.isServiceBarometerPublisherBrand(name)));
+    }
+
+    /**
+     * Baromètre SAV notes of a brand, with the edition and the verticals of their family when the referential
+     * describes them. The referential already drops the entries without edition, family or URL and the notes out of
+     * bounds.
+     *
+     * @param name canonical brand name
+     * @return the notes, most recent edition first then by family; empty when the brand has none
+     */
+    private List<BrandServiceBarometerDto> serviceBarometer(String name) {
+        List<BrandServiceBarometerDto> notes = new ArrayList<>();
+        for (ServiceBarometerRating rating : brandService.serviceBarometer(name)) {
+            if (rating == null || !rating.isUsable()) {
+                continue;
+            }
+            Optional<ServiceBarometerEdition> edition = brandService.getReferential()
+                    .serviceBarometerEdition(rating.getEdition());
+            List<String> verticalIds = edition.flatMap(e -> e.family(rating.getFamily()))
+                    .map(ServiceBarometerFamily::getVerticalIds).orElse(List.of())
+                    .stream().filter(StringUtils::isNotBlank).map(String::trim).toList();
+            notes.add(new BrandServiceBarometerDto(
+                    rating.getEdition().trim(),
+                    edition.map(ServiceBarometerEdition::getNumber).orElse(null),
+                    edition.map(e -> isoDate(e.getPublishedAt())).orElse(null),
+                    rating.getFamily().trim(),
+                    verticalIds,
+                    rating.getReliability(),
+                    rating.getRepairability(),
+                    rating.getDurability(),
+                    rating.getUrl().trim(),
+                    isoDate(rating.getRetrievedAt())));
+        }
+        notes.sort(SERVICE_BAROMETER_ORDER);
+        return List.copyOf(notes);
     }
 
     /**

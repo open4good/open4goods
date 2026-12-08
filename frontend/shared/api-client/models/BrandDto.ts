@@ -34,9 +34,16 @@ import {
   BrandRecallDtoToJSON,
   BrandRecallDtoToJSONTyped,
 } from './BrandRecallDto'
+import type { BrandServiceBarometerDto } from './BrandServiceBarometerDto'
+import {
+  BrandServiceBarometerDtoFromJSON,
+  BrandServiceBarometerDtoFromJSONTyped,
+  BrandServiceBarometerDtoToJSON,
+  BrandServiceBarometerDtoToJSONTyped,
+} from './BrandServiceBarometerDto'
 
 /**
- * Brand with its manufacturer, group and score in each category where it has rated products, the public commitments of these companies and the product recalls of the brand
+ * Brand with its manufacturer, group and score in each category where it has rated products, the public commitments of these companies, the product recalls and the Baromètre SAV notes of the brand
  * @export
  * @interface BrandDto
  */
@@ -65,6 +72,14 @@ export interface BrandDto {
    * Total number of known product recalls of the brand; recalls lists the most recent ones
    */
   recallCount?: number
+  /**
+   * Fnac Darty Baromètre SAV notes of the brand, one entry per edition and product family, most recent edition first then by family; empty when the brand has none. Information only, never part of a score
+   */
+  serviceBarometer?: Array<BrandServiceBarometerDto>
+  /**
+   * Whether the brand belongs to the distributor that publishes the Baromètre SAV (e.g. Darty's Proline), to be mentioned next to its notes
+   */
+  barometerPublisherBrand?: boolean
 }
 
 /**
@@ -101,6 +116,16 @@ export function BrandDtoFromJSONTyped(
         ? undefined
         : (json['recalls'] as Array<any>).map(BrandRecallDtoFromJSON),
     recallCount: json['recallCount'] == null ? undefined : json['recallCount'],
+    serviceBarometer:
+      json['serviceBarometer'] == null
+        ? undefined
+        : (json['serviceBarometer'] as Array<any>).map(
+            BrandServiceBarometerDtoFromJSON
+          ),
+    barometerPublisherBrand:
+      json['barometerPublisherBrand'] == null
+        ? undefined
+        : json['barometerPublisherBrand'],
   }
 }
 
@@ -132,5 +157,12 @@ export function BrandDtoToJSONTyped(
         ? undefined
         : (value['recalls'] as Array<any>).map(BrandRecallDtoToJSON),
     recallCount: value['recallCount'],
+    serviceBarometer:
+      value['serviceBarometer'] == null
+        ? undefined
+        : (value['serviceBarometer'] as Array<any>).map(
+            BrandServiceBarometerDtoToJSON
+          ),
+    barometerPublisherBrand: value['barometerPublisherBrand'],
   }
 }
