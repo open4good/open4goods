@@ -115,11 +115,11 @@ const items = computed(() => {
 .category-related-subcategories
   border: 1px solid rgba(var(--v-theme-border-subtle), 0.38)
   background: rgba(var(--v-theme-surface-page), 0.82)
-  box-shadow: 0 14px 30px -26px rgba(var(--v-theme-shadow-primary-600), 0.42)
+  box-shadow: var(--shadow-1, 0 14px 30px -26px rgba(var(--v-theme-shadow-primary-600), 0.42))
   overflow: hidden
 
   &__header
-    padding: 1rem 1rem 0.875rem
+    padding: var(--space-16) var(--space-16) var(--space-12)
 
   &__avatar
     color: rgb(var(--v-theme-primary))
@@ -137,12 +137,12 @@ const items = computed(() => {
     line-height: 1.35
 
   &__list
-    padding: 0.5rem
+    padding: var(--space-8)
     background: transparent
 
     :deep(.v-list-item)
       min-height: 58px
-      transition: background-color 0.2s ease, transform 0.2s ease
+      transition: background-color var(--duration-medium) var(--ease-standard), transform var(--duration-medium) var(--ease-standard)
 
     :deep(.v-list-item:hover),
     :deep(.v-list-item:focus-visible)

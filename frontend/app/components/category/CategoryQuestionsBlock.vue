@@ -54,15 +54,15 @@ const hubPath = computed(() => buildQuestionHubPath(props.verticalId))
 
 <style scoped lang="sass">
 .category-questions
-  margin: 32px 0
+  margin: var(--space-32) 0
 
 .category-questions__title
   font-size: 1.375rem
-  margin-bottom: 16px
+  margin-bottom: var(--space-16)
 
 .category-questions__all
   display: inline-block
-  margin-top: 16px
+  margin-top: var(--space-16)
   color: rgb(var(--v-theme-action-secondary))
   font-weight: 600
 </style>

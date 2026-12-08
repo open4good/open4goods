@@ -135,7 +135,7 @@ const resolveWikiLinkProps = (page: WikiPageConfig): WikiLinkProps => {
 .category-doc-rail
   display: flex
   flex-direction: column
-  gap: 1.5rem
+  gap: var(--space-24)
 
   &__card
     background-color: rgb(var(--v-theme-surface-card))
@@ -148,7 +148,7 @@ const resolveWikiLinkProps = (page: WikiPageConfig): WikiLinkProps => {
   &__link
     display: inline-flex
     align-items: center
-    gap: 0.25rem
+    gap: var(--space-4)
     color: inherit
 
   :deep(.v-list-item-title)

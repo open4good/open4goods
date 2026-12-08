@@ -386,7 +386,7 @@ const onBarClick = (bar: RangeBucketDatum) => {
     display: flex
     justify-content: space-between
     align-items: baseline
-    margin-bottom: 0.5rem
+    margin-bottom: var(--space-8)
 
   &__title
     font-size: 1rem
@@ -401,20 +401,20 @@ const onBarClick = (bar: RangeBucketDatum) => {
   &__spark
     display: flex
     align-items: flex-end
-    gap: 2px
+    gap: var(--space-4)
     height: 36px
-    margin-bottom: 0.25rem
-    padding-inline: 2px
+    margin-bottom: var(--space-4)
+    padding-inline: var(--space-4)
 
   &__spark-bar
     flex: 1 1 0
     min-width: 2px
     border: 0
     padding: 0
-    border-radius: 2px 2px 0 0
+    border-radius: var(--radius-small, 2px) var(--radius-small, 2px) 0 0
     background: rgba(var(--v-theme-primary), 0.18)
     cursor: pointer
-    transition: height 0.25s ease, background-color 0.2s ease
+    transition: height var(--duration-medium) var(--ease-standard), background-color var(--duration-medium) var(--ease-standard)
 
     &:hover
       background: rgba(var(--v-theme-primary), 0.4)

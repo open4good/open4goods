@@ -120,7 +120,7 @@ const breadcrumbItems = computed<BreadcrumbRenderItem[]>(() => {
 .category-navigation-breadcrumbs__list {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-8);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -129,7 +129,7 @@ const breadcrumbItems = computed<BreadcrumbRenderItem[]>(() => {
 .category-navigation-breadcrumbs__item {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--space-4);
 }
 
 .category-navigation-breadcrumbs__link {
@@ -137,7 +137,7 @@ const breadcrumbItems = computed<BreadcrumbRenderItem[]>(() => {
   align-items: center;
   color: inherit;
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color var(--duration-medium) var(--ease-standard);
 }
 
 .category-navigation-breadcrumbs__link--interactive {
@@ -180,7 +180,7 @@ const breadcrumbItems = computed<BreadcrumbRenderItem[]>(() => {
 }
 
 .category-navigation-breadcrumbs--pills .category-navigation-breadcrumbs__list {
-  gap: 0.6rem;
+  gap: var(--space-8);
 }
 
 .category-navigation-breadcrumbs--pills
@@ -189,8 +189,8 @@ const breadcrumbItems = computed<BreadcrumbRenderItem[]>(() => {
 }
 
 .category-navigation-breadcrumbs--pills .category-navigation-breadcrumbs__link {
-  padding: 0.35rem 0.9rem;
-  border-radius: 999px;
+  padding: var(--space-4) var(--space-16);
+  border-radius: var(--radius-pill, 999px);
   background: rgba(var(--v-theme-hero-overlay-soft), 0.18);
   font-size: 0.85rem;
   letter-spacing: 0.08em;

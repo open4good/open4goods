@@ -277,7 +277,7 @@ const sortedFieldDisplay = (
   background: transparent
   display: flex
   flex-direction: column
-  gap: 0.55rem
+  gap: var(--space-8)
 
   :deep(.v-list-item__prepend)
     align-self: center
@@ -286,15 +286,15 @@ const sortedFieldDisplay = (
     position: relative
     background: rgb(var(--v-theme-surface-page))
     border: 1px solid rgba(var(--v-theme-border-subtle), 0.22)
-    border-radius: 8px
+    border-radius: var(--radius-card, 8px)
     margin-bottom: 0
-    padding: 0.65rem 0.75rem
+    padding: var(--space-12) var(--space-12)
     min-height: 128px
-    transition: border-color 0.2s ease, box-shadow 0.2s ease
+    transition: border-color var(--duration-medium) var(--ease-standard), box-shadow var(--duration-medium) var(--ease-standard)
 
     &:hover
       border-color: rgba(var(--v-theme-border-subtle), 0.45)
-      box-shadow: 0 10px 24px -20px rgba(21, 46, 73, 0.22)
+      box-shadow: var(--shadow-2, 0 10px 24px -20px rgba(21, 46, 73, 0.22))
 
   &__overlay-link
     position: absolute
@@ -315,7 +315,7 @@ const sortedFieldDisplay = (
     display: grid
     grid-template-columns: minmax(260px, 1fr)
     align-items: center
-    gap: 0.85rem
+    gap: var(--space-12)
     width: 100%
 
     @media (min-width: 992px)
@@ -324,12 +324,12 @@ const sortedFieldDisplay = (
   &__content
     display: flex
     flex-direction: column
-    gap: 0.42rem
+    gap: var(--space-8)
     min-width: 0
 
   &__header
     display: flex
-    gap: 0.75rem
+    gap: var(--space-12)
     align-items: center
 
   &__title
@@ -347,7 +347,7 @@ const sortedFieldDisplay = (
 
   &__meta
     display: flex
-    gap: 1rem
+    gap: var(--space-16)
     flex-wrap: wrap
     font-size: 0.82rem
     color: rgb(var(--v-theme-text-secondary))
@@ -362,7 +362,7 @@ const sortedFieldDisplay = (
   &__status
     display: inline-flex
     align-items: center
-    gap: 0.5rem
+    gap: var(--space-8)
     font-size: 0.82rem
     color: rgb(var(--v-theme-text-secondary))
 
@@ -373,7 +373,7 @@ const sortedFieldDisplay = (
   &__offers
     display: inline-flex
     align-items: center
-    gap: 0.35rem
+    gap: var(--space-4)
 
   &__score
     display: flex
@@ -386,7 +386,7 @@ const sortedFieldDisplay = (
     display: flex
     align-items: center
     justify-content: flex-end
-    gap: 0.5rem
+    gap: var(--space-8)
 
   &__score-fallback
     font-size: 0.82rem
@@ -396,14 +396,14 @@ const sortedFieldDisplay = (
   &__attributes
     display: flex
     flex-wrap: wrap
-    gap: 0.32rem 0.8rem
+    gap: var(--space-4) var(--space-12)
     margin: 0
     padding: 0
     list-style: none
 
   &__attribute
     display: flex
-    gap: 0.35rem
+    gap: var(--space-4)
     align-items: baseline
     font-size: 0.82rem
 
@@ -425,9 +425,9 @@ const sortedFieldDisplay = (
       color: rgb(var(--v-theme-text-primary))
 
   &__sorted-attribute
-    margin-top: 0.15rem
+    margin-top: var(--space-4)
     display: inline-flex
-    gap: 0.35rem
+    gap: var(--space-4)
     align-items: baseline
     font-size: 0.88rem
 
@@ -445,7 +445,7 @@ const sortedFieldDisplay = (
 @media (max-width: 991px)
   .category-product-list
     :deep(.v-list-item__prepend)
-      margin-inline-end: 0.75rem
+      margin-inline-end: var(--space-12)
 
     &__item
       min-height: 0

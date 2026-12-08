@@ -210,19 +210,19 @@ const shouldShowAdminPanel = computed(
 .category-page__filters-content
   display: flex
   flex-direction: column
-  gap: 1rem
+  gap: var(--space-16)
   flex: 1 1 auto
 
 .category-page__filters-header
   display: flex
   align-items: center
   justify-content: space-between
-  gap: 0.75rem
+  gap: var(--space-12)
 
 .category-page__filters-header-copy
   display: flex
   align-items: center
-  gap: 0.5rem
+  gap: var(--space-8)
   min-width: 0
 
 .category-page__filters-heading
@@ -235,7 +235,7 @@ const shouldShowAdminPanel = computed(
 .category-page__filters-header-actions
   display: inline-flex
   align-items: center
-  gap: 0.25rem
+  gap: var(--space-4)
   flex: 0 0 auto
 
 .category-page__filters-search

@@ -274,13 +274,13 @@ defineExpose({ headingId, t })
 .category-hero
   position: relative
   display: block
-  margin-bottom: 2rem
+  margin-bottom: var(--space-32)
 
   &__wrapper
     position: relative
     display: grid
     grid-template-columns: minmax(0, 1fr)
-    gap: 1.5rem
+    gap: var(--space-24)
     overflow: hidden
     min-height: clamp(160px, 26vw, 240px)
     background: rgba(var(--v-theme-surface-glass), 0.92)
@@ -297,7 +297,7 @@ defineExpose({ headingId, t })
   &__content
     display: flex
     flex-direction: column
-    gap: 1rem
+    gap: var(--space-16)
     max-width: none
     width: 100%
 
@@ -329,9 +329,9 @@ defineExpose({ headingId, t })
   &__eyebrow
     display: inline-flex
     align-items: center
-    gap: 0.5rem
-    padding: 0.25rem 0.75rem
-    border-radius: 999px
+    gap: var(--space-8)
+    padding: var(--space-4) var(--space-12)
+    border-radius: var(--radius-pill, 999px)
     background: rgba(var(--v-theme-accent-supporting), 0.15)
     color: rgb(var(--v-theme-text-neutral-strong))
     font-size: 0.75rem
@@ -347,7 +347,7 @@ defineExpose({ headingId, t })
   &__copy
     display: flex
     flex-direction: column
-    gap: 0.75rem
+    gap: var(--space-12)
     align-items: flex-start
 
   &__wrapper--solo &__copy,
@@ -376,16 +376,16 @@ defineExpose({ headingId, t })
     align-self: center
     display: flex
     flex-direction: column
-    gap: 0.75rem
-    padding: 1.25rem
+    gap: var(--space-12)
+    padding: var(--space-16)
     border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.42)
-    border-radius: 8px
+    border-radius: var(--radius-card, 8px)
     background: rgba(var(--v-theme-surface-default), 0.78)
-    box-shadow: 0 18px 42px -32px rgba(var(--v-theme-shadow-primary-600), 0.5)
+    box-shadow: var(--shadow-1, 0 18px 42px -32px rgba(var(--v-theme-shadow-primary-600), 0.5))
 
   &__info-icon
     color: rgb(var(--v-theme-primary))
-    box-shadow: 0 10px 24px -18px rgba(var(--v-theme-shadow-primary-600), 0.55)
+    box-shadow: var(--shadow-1, 0 10px 24px -18px rgba(var(--v-theme-shadow-primary-600), 0.55))
 
   &__info-title
     margin: 0
@@ -403,7 +403,7 @@ defineExpose({ headingId, t })
       margin: 0
 
     :deep(p + p)
-      margin-top: 0.75rem
+      margin-top: var(--space-12)
 
     :deep(strong)
       color: rgb(var(--v-theme-text-neutral-strong))
@@ -437,7 +437,7 @@ defineExpose({ headingId, t })
     backdrop-filter: none
 
   .category-hero__copy
-    gap: 0.55rem
+    gap: var(--space-8)
 
   .category-hero__title
     font-size: clamp(1.55rem, 1.15vw + 1.2rem, 2.25rem)
@@ -461,8 +461,8 @@ defineExpose({ headingId, t })
     display: none
 
   .category-hero__info-card
-    padding: 1rem
-    gap: 0.5rem
+    padding: var(--space-16)
+    gap: var(--space-8)
     box-shadow: none
 
   .category-hero__info-body
@@ -535,13 +535,13 @@ defineExpose({ headingId, t })
 
   .category-hero--browser .category-hero__wrapper
     min-height: 0
-    padding: 1rem
+    padding: var(--space-16)
 
   .category-hero--browser .category-hero__description :deep(p)
     -webkit-line-clamp: 3
 
 .animate-in-up
-  animation: animate-in-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both
+  animation: animate-in-up var(--duration-long) var(--ease-enter) both
   animation-delay: var(--delay, 0ms)
 
 @keyframes animate-in-up

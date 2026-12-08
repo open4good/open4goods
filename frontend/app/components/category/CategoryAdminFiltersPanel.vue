@@ -143,17 +143,17 @@ const updateTermsFilter = (field: string, terms: string[]) => {
 .category-admin-panel
   display: flex
   flex-direction: column
-  gap: 1rem
-  padding: 1.25rem
-  border-radius: 1rem
+  gap: var(--space-16)
+  padding: var(--space-16)
+  border-radius: var(--radius-card, 1rem)
   border: 1px solid rgba(var(--v-theme-error), 0.35)
   background: rgba(var(--v-theme-error), 0.08)
-  box-shadow: 0 18px 32px -24px rgba(var(--v-theme-error), 0.3)
+  box-shadow: var(--shadow-1, 0 18px 32px -24px rgba(var(--v-theme-error), 0.3))
 
   &__header
     display: flex
     flex-direction: column
-    gap: 0.5rem
+    gap: var(--space-8)
 
   &__eyebrow
     margin: 0
@@ -174,9 +174,9 @@ const updateTermsFilter = (field: string, terms: string[]) => {
     color: rgba(var(--v-theme-error), 0.85)
 
   &__filters
-    padding-top: 0.5rem
+    padding-top: var(--space-8)
 
 @media (max-width: 959px)
   .category-admin-panel
-    padding: 1rem
+    padding: var(--space-16)
 </style>

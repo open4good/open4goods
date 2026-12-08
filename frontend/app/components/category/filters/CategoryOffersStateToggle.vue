@@ -85,9 +85,9 @@ const onToggle = (next: string[]) => {
 .category-offers-toggle
   display: flex
   flex-direction: column
-  gap: 0.5rem
-  padding: 1rem
-  border-radius: 0.75rem
+  gap: var(--space-8)
+  padding: var(--space-16)
+  border-radius: var(--radius-control, 0.75rem)
   background: rgb(var(--v-theme-surface-page))
   border: 1px solid rgba(var(--v-theme-border-subtle), 0.3)
 
@@ -105,7 +105,7 @@ const onToggle = (next: string[]) => {
     letter-spacing: 0
 
   &__count
-    margin-inline-start: 0.4rem
+    margin-inline-start: var(--space-8)
     font-size: 0.7rem
     font-weight: 700
     opacity: 0.75

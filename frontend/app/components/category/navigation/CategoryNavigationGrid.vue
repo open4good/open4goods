@@ -17,7 +17,7 @@
         <p class="text-title-large text-center mb-2">
           {{ t('categories.navigation.grid.emptyTitle') }}
         </p>
-        <p class="text-body-medium text-neutral-secondary text-center mb-5">
+        <p class="text-body-medium text-neutral-secondary text-center mb-4">
           {{ t('categories.navigation.grid.emptySubtitle') }}
         </p>
         <v-btn
@@ -196,32 +196,32 @@ defineExpose({
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  margin-bottom: 2rem;
-  gap: 1.5rem;
+  margin-bottom: var(--space-32);
+  gap: var(--space-24);
 }
 
 .category-navigation-grid__empty {
   text-align: center;
-  padding: 4rem 1rem;
-  border-radius: 1.5rem;
+  padding: var(--space-64) var(--space-16);
+  border-radius: var(--radius-card, 1.5rem);
   background: rgba(var(--v-theme-surface-primary-080), 0.6);
   border: 1px solid rgba(var(--v-theme-border-subtle), 0.4);
 }
 
 .category-navigation-grid__card-body {
-  padding: 1.5rem;
+  padding: var(--space-24);
   flex: 1;
 }
 
 .category-navigation-grid__surface {
   border: 1px solid rgba(var(--v-theme-border-subtle), 0.22);
   background: rgb(var(--v-theme-surface-page));
-  border-radius: 18px;
+  border-radius: var(--radius-card, 18px);
   overflow: hidden;
   transition:
-    transform 0.22s ease,
-    box-shadow 0.22s ease,
-    border-color 0.22s ease;
+    transform var(--duration-medium) var(--ease-standard),
+    box-shadow var(--duration-medium) var(--ease-standard),
+    border-color var(--duration-medium) var(--ease-standard);
 }
 
 .category-navigation-grid__surface--hover {
@@ -237,8 +237,8 @@ defineExpose({
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 0.8rem;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
 }
 
 .category-navigation-grid__description {
@@ -253,7 +253,7 @@ defineExpose({
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 0.35rem;
+  gap: var(--space-4);
   color: rgb(var(--v-theme-text-secondary));
   font-size: 0.9rem;
 }
@@ -261,14 +261,14 @@ defineExpose({
 .category-navigation-grid__children li {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-4);
 }
 
 .category-navigation-grid__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0 1.5rem 1.5rem !important;
+  gap: var(--space-12);
+  padding: 0 var(--space-24) var(--space-24) !important;
 }
 
 @media (min-width: 1280px) {

@@ -190,16 +190,16 @@ const onRemoveChip = (chip: ActiveFilterChip) => {
 .category-active-filters
   display: flex
   flex-direction: column
-  gap: 0.75rem
-  padding: 0.75rem 1rem
+  gap: var(--space-12)
+  padding: var(--space-12) var(--space-16)
   background: rgb(var(--v-theme-surface-card))
-  border-radius: 0.75rem
+  border-radius: var(--radius-card, 0.75rem)
 
   &__header
     display: flex
     align-items: center
     justify-content: space-between
-    gap: 0.75rem
+    gap: var(--space-12)
 
   &__title
     font-weight: 600
@@ -208,7 +208,7 @@ const onRemoveChip = (chip: ActiveFilterChip) => {
   &__chips
     display: flex
     flex-wrap: wrap
-    gap: 0.5rem
+    gap: var(--space-8)
 
   &__chip
     --v-chip-padding-x: 0.75rem
@@ -218,5 +218,5 @@ const onRemoveChip = (chip: ActiveFilterChip) => {
 
 @media (max-width: 599px)
   .category-active-filters
-    padding: 0.75rem
+    padding: var(--space-12)
 </style>
