@@ -174,11 +174,13 @@ Mapping: one dynamic template, `attributes.indexed.*.provenance` → `{"type": "
 `source`. Kept in `_source`, never searched, one mapping field per attribute key. Additive: existing documents read
 back without it, no reindexing (`docs/operations/product-index-mapping.md`).
 
-Options set aside, to confirm in the CTO review:
+Options set aside (CTO review of #4156):
 
 - **Typed sub-fields** (`keyword` and `long`, `index: false`): about 6 mapping fields per attribute key instead of
   one, against the limit of 1,500 fields of the index (424 under `attributes.indexed` in production on
-  2026-12-08, 88 keys), for no query today. To add later if a filter or an aggregation on the confidence is needed.
+  2026-12-08, 88 keys), for no query today. Not a later in-place change: Elasticsearch cannot turn `enabled: false`
+  into typed sub-fields on an existing mapping. A filter or an aggregation on the confidence will need a new field
+  (another template under another name) or a reindexing of `products-moustik`.
 - **A product-level map** (`attributeProvenance.<KEY>`, `dynamic: false`, like `sourceAttributions`): one field in
   total, but the provenance is then read apart from its value and can drift from it (`Product.removeDatasourceData`
   re-elects `indexed` values; there it clears the `provenance` of the re-elected attribute).
