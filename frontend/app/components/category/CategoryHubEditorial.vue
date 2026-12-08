@@ -272,7 +272,7 @@ useHead(() => ({
   padding: 1.5rem
   border-radius: 24px
   background: rgb(var(--v-theme-surface-muted))
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .category-hub__title
   font-size: 1.5rem
@@ -285,7 +285,7 @@ useHead(() => ({
   margin-bottom: 0.75rem
 
 .category-hub__intro
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
   margin-bottom: 1rem
 
   :deep(p)
@@ -301,13 +301,13 @@ useHead(() => ({
   align-items: center
   gap: 0.75rem
   padding: 0.5rem 0
-  border-bottom: 1px solid rgba(var(--v-theme-border-primary-strong), 0.5)
+  border-bottom: 1px solid rgba(var(--v-theme-border-subtle), 0.5)
 
 .category-hub__top-rank
   flex: 0 0 auto
   font-weight: 700
   min-width: 1.5rem
-  color: rgb(var(--v-theme-text-neutral-soft))
+  color: rgb(var(--v-theme-text-tertiary))
 
 .category-hub__top-name
   flex: 1 1 auto
@@ -321,7 +321,7 @@ useHead(() => ({
 .category-hub__top-date
   margin-top: 0.75rem
   font-size: 0.875rem
-  color: rgb(var(--v-theme-text-neutral-soft))
+  color: rgb(var(--v-theme-text-tertiary))
 
 .category-hub__faq-item
   margin-bottom: 1rem
@@ -332,7 +332,7 @@ useHead(() => ({
   margin-bottom: 0.25rem
 
 .category-hub__faq-answer
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
   margin: 0
 
 .category-hub__link
@@ -342,7 +342,7 @@ useHead(() => ({
   padding: 0.375rem 0.875rem
   border-radius: 999px
   background: rgb(var(--v-theme-surface-primary-100))
-  color: rgb(var(--v-theme-primary))
+  color: rgb(var(--v-theme-action-secondary))
   font-weight: 600
   text-decoration: none
 

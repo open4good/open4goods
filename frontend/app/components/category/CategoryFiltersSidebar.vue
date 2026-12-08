@@ -11,7 +11,7 @@
         </p>
         <v-chip
           v-if="activeFiltersCount"
-          color="primary"
+          color="text-accent"
           variant="tonal"
           size="small"
           prepend-icon="mdi-filter-check-outline"
@@ -230,7 +230,7 @@ const shouldShowAdminPanel = computed(
   font-size: 0.88rem
   font-weight: 700
   line-height: 1.2
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .category-page__filters-header-actions
   display: inline-flex

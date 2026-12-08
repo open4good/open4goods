@@ -200,7 +200,7 @@ const itemInitials = (name: string) => {
   pointer-events: auto
 
   &__card
-    background: rgb(var(--v-theme-surface-glass))
+    background: rgb(var(--v-theme-surface-card))
     box-shadow: 0 24px 40px rgba(15, 35, 65, 0.18)
     border-radius: 1.25rem
     padding: 1.25rem
@@ -215,12 +215,12 @@ const itemInitials = (name: string) => {
     margin: 0
     font-size: 1.1rem
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__count
     margin: 0.25rem 0 0
     font-size: 0.9rem
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__toggle
     margin-inline-start: auto
@@ -247,7 +247,7 @@ const itemInitials = (name: string) => {
 
   &__item-avatar
     flex-shrink: 0
-    background: rgb(var(--v-theme-surface-default))
+    background: rgb(var(--v-theme-surface-page))
 
   &__item-placeholder
     display: flex
@@ -256,7 +256,7 @@ const itemInitials = (name: string) => {
     width: 100%
     height: 100%
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
     background: rgba(var(--v-theme-surface-primary-080), 0.6)
     border-radius: inherit
 
@@ -268,14 +268,14 @@ const itemInitials = (name: string) => {
 
   &__item-name
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
     white-space: nowrap
     overflow: hidden
     text-overflow: ellipsis
 
     &--link
       display: inline-block
-      color: rgb(var(--v-theme-primary))
+      color: rgb(var(--v-theme-action-secondary))
       text-decoration: none
       transition: text-decoration-color 0.2s ease
 
@@ -292,7 +292,7 @@ const itemInitials = (name: string) => {
   &__hint
     margin: 0
     font-size: 0.85rem
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__cta
     text-transform: none

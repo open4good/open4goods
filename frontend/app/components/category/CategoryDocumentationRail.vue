@@ -138,7 +138,7 @@ const resolveWikiLinkProps = (page: WikiPageConfig): WikiLinkProps => {
   gap: 1.5rem
 
   &__card
-    background-color: rgb(var(--v-theme-surface-glass))
+    background-color: rgb(var(--v-theme-surface-card))
 
   &__title
     font-weight: 600

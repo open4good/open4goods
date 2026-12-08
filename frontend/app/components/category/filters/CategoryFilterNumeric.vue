@@ -396,7 +396,7 @@ const onBarClick = (bar: RangeBucketDatum) => {
   &__range
     margin: 0
     font-size: 0.875rem
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__spark
     display: flex

@@ -41,7 +41,7 @@ const isVisible = computed(() => Boolean(props.reveal))
           :shadow="true"
           :style="{
             '--reveal-delay': `${index * 90}ms`,
-            border: '1px solid rgba(var(--v-theme-border-primary-strong), 0.7)',
+            border: '1px solid rgba(var(--v-theme-border-subtle), 0.7)',
           }"
         >
           <v-avatar class="home-problems__icon" color="surface" size="64">
@@ -57,13 +57,13 @@ const isVisible = computed(() => Boolean(props.reveal))
 <style scoped lang="sass">
 .home-section
   padding-block: clamp(1.5rem, 3vw, 2.75rem)
-  background: rgb(var(--v-theme-surface-default))
+  background: rgb(var(--v-theme-surface-page))
 
 .home-split__content
   position: relative
 
 .home-problems
-  //background: rgba(var(--v-theme-surface-default), 0.98)
+  //background: rgba(var(--v-theme-surface-page), 0.98)
 
 .home-problems__list
   --v-gutter-y: clamp(1rem, 3vw, 1.5rem)
@@ -78,7 +78,7 @@ const isVisible = computed(() => Boolean(props.reveal))
   // margin now handled by utility class: ma-0
   font-size: 1.05rem
   line-height: 1.5
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 @media (min-width: 960px)
   .home-problems__list

@@ -2,7 +2,7 @@
   <section v-if="linkedVerticals.length" class="category-navigation-verticals">
     <v-container class="py-12 px-4" max-width="xl">
       <header class="category-navigation-verticals__header">
-        <p class="text-body-small text-primary mb-2">
+        <p class="text-body-small text-text-accent mb-2">
           {{ t('categories.navigation.verticals.eyebrow') }}
         </p>
         <h2 class="text-headline-small font-weight-bold mb-2">
@@ -179,11 +179,11 @@ const guidePublicUrl = (
   display: flex;
   height: 100%;
   min-height: 132px;
-  background: rgb(var(--v-theme-surface-default));
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.18);
+  background: rgb(var(--v-theme-surface-page));
+  border: 1px solid rgba(var(--v-theme-border-subtle), 0.18);
   overflow: hidden;
   text-decoration: none;
-  color: rgb(var(--v-theme-text-neutral-strong));
+  color: rgb(var(--v-theme-text-primary));
   transition:
     transform 0.22s ease,
     border-color 0.22s ease,

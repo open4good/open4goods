@@ -37,7 +37,7 @@
       <v-chip
         v-if="activeFiltersCount"
         class="category-results-toolbar__active-count"
-        color="primary"
+        color="text-accent"
         variant="tonal"
         size="small"
         prepend-icon="mdi-filter-check-outline"
@@ -316,10 +316,10 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
   gap: 0.75rem
   margin-bottom: 0.9rem
   width: 100%
-  background: rgba(var(--v-theme-surface-default), 0.96)
+  background: rgba(var(--v-theme-surface-page), 0.96)
   padding: 0.75rem
   border-radius: 8px
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.32)
+  border: 1px solid rgba(var(--v-theme-border-subtle), 0.32)
   box-shadow: 0 10px 24px -20px rgba(var(--v-theme-shadow-primary-600), 0.36)
   backdrop-filter: blur(10px)
 
@@ -361,20 +361,20 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     overflow: visible
     border-radius: 8px
     border: 1px solid rgba(var(--v-theme-border-primary), 0.15)
-    background: rgba(var(--v-theme-surface-default), 0.4)
+    background: rgba(var(--v-theme-surface-page), 0.4)
 
   &__ranking-link
     display: inline-flex
     align-items: center
     gap: 0.25rem
     font-size: 0.8125rem
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
     text-decoration: underline
     text-underline-offset: 2px
 
     &:hover,
     &:focus-visible
-      color: rgb(var(--v-theme-primary))
+      color: rgb(var(--v-theme-action-secondary))
 
   &__search
     flex: 1 1 100%
@@ -387,7 +387,7 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
   &__view-toggle
     border-radius: 8px
     border: 1px solid rgba(var(--v-theme-border-primary), 0.15)
-    background: rgba(var(--v-theme-surface-default), 0.4)
+    background: rgba(var(--v-theme-surface-page), 0.4)
 
   &__active-count
     font-weight: 700
@@ -455,7 +455,7 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
   font-weight: 700
   letter-spacing: 0.08em
   text-transform: uppercase
-  color: rgb(var(--v-theme-text-neutral-soft))
+  color: rgb(var(--v-theme-text-tertiary))
 
 :deep(.category-results-toolbar__sort-menu .v-divider)
   margin: 0.25rem 0

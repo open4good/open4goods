@@ -913,7 +913,7 @@ useHead(() => ({
   background: linear-gradient(
     160deg,
     rgba(var(--v-theme-surface-ice-050), 0.9) 0%,
-    rgba(var(--v-theme-surface-default), 0.98) 60%,
+    rgba(var(--v-theme-surface-page), 0.98) 60%,
     rgba(var(--v-theme-surface-ice-100), 0.9) 100%
   )
   position: relative
@@ -938,7 +938,7 @@ useHead(() => ({
 
 .home-contact-redirect__card
   border: 1px solid rgb(var(--v-theme-surface-primary-080))
-  background: linear-gradient(135deg, rgba(var(--v-theme-surface-glass), 0.35) 0%, rgb(var(--v-theme-surface-default)) 100%)
+  background: linear-gradient(135deg, rgba(var(--v-theme-surface-card), 0.35) 0%, rgb(var(--v-theme-surface-page)) 100%)
 
 .home-contact-redirect__content
   display: grid
@@ -957,7 +957,7 @@ useHead(() => ({
   padding: 0.3rem 0.9rem
   border-radius: 999px
   background: rgb(var(--v-theme-surface-primary-120))
-  color: rgb(var(--v-theme-primary))
+  color: rgb(var(--v-theme-text-accent))
   letter-spacing: 0.08em
   text-transform: uppercase
   font-weight: 700
@@ -967,11 +967,11 @@ useHead(() => ({
 .home-contact-redirect__title
   font-size: clamp(1.6rem, 3vw, 2rem)
   margin: 0
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .home-contact-redirect__subtitle
   margin: 0
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
   font-size: 1.05rem
   line-height: 1.5
 
@@ -988,7 +988,7 @@ useHead(() => ({
 
 .home-contact-redirect__helper
   margin: 0
-  color: rgba(var(--v-theme-text-neutral-strong), 0.72)
+  color: rgba(var(--v-theme-text-primary), 0.72)
   font-size: 0.95rem
 
 @media (min-width: 960px)

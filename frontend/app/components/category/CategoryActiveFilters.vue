@@ -17,7 +17,7 @@
           <v-btn
             icon
             variant="text"
-            color="primary"
+            color="action-secondary"
             class="category-active-filters__clear"
             :aria-label="t('category.filters.clearAllTooltip')"
             v-bind="tooltipProps"
@@ -192,7 +192,7 @@ const onRemoveChip = (chip: ActiveFilterChip) => {
   flex-direction: column
   gap: 0.75rem
   padding: 0.75rem 1rem
-  background: rgb(var(--v-theme-surface-glass))
+  background: rgb(var(--v-theme-surface-card))
   border-radius: 0.75rem
 
   &__header
@@ -203,7 +203,7 @@ const onRemoveChip = (chip: ActiveFilterChip) => {
 
   &__title
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__chips
     display: flex

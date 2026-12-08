@@ -169,7 +169,7 @@ const sectionClasses = computed(() => [
 
 .home-section__subtitle
   margin: 0
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 
 // .home-section__body styles now handled by utility classes: d-flex flex-column ga-6
 

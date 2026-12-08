@@ -450,7 +450,7 @@ const onRowClick = (
 
   &__brand
     font-weight: 400
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__model
     display: flex
@@ -459,10 +459,10 @@ const onRowClick = (
 
   &__model-name
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__empty
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__compare :deep(.v-btn)
     margin-inline: auto

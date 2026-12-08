@@ -2781,9 +2781,9 @@ const clearAllFilters = () => {
     height: 48px
     min-width: 48px
     border-radius: 999px
-    background: rgb(var(--v-theme-surface-glass))
+    background: rgb(var(--v-theme-surface-card))
     box-shadow: 0 14px 28px -24px rgba(var(--v-theme-shadow-primary-600), 0.4)
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
     display: inline-flex
     align-items: center
     justify-content: center
@@ -2804,10 +2804,10 @@ const clearAllFilters = () => {
 
   &__fast-filters-toggle--collapsed
     background: rgba(var(--v-theme-surface-primary-080), 0.85)
-    color: rgb(var(--v-theme-primary))
+    color: rgb(var(--v-theme-action-secondary))
 
   &__fast-filters-toggle--expanded
-    color: rgb(var(--v-theme-text-neutral-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
   &__fast-filters-toggle-icon
     color: inherit
@@ -2861,7 +2861,7 @@ const clearAllFilters = () => {
   &__results-count
     margin: 0
     font-weight: 600
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__layout
     display: grid
@@ -2884,8 +2884,8 @@ const clearAllFilters = () => {
     display: flex
     flex-direction: column
     border-radius: 8px
-    border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.28)
-    background: rgba(var(--v-theme-surface-default), 0.96)
+    border: 1px solid rgba(var(--v-theme-border-subtle), 0.28)
+    background: rgba(var(--v-theme-surface-page), 0.96)
     box-shadow: 0 14px 28px -24px rgba(var(--v-theme-shadow-primary-600), 0.32)
     overflow: hidden
     overscroll-behavior: contain
@@ -2926,12 +2926,12 @@ const clearAllFilters = () => {
       bottom: 20%
       width: 2px
       border-radius: 999px
-      background: rgba(var(--v-theme-border-primary-strong), 0.6)
+      background: rgba(var(--v-theme-border-subtle), 0.6)
       transform: translateX(-50%)
       transition: background-color 0.2s ease
 
     &:hover::before
-      background: rgb(var(--v-theme-border-primary-strong))
+      background: rgb(var(--v-theme-border-subtle))
 
     &:focus-visible
       outline: 2px solid rgb(var(--v-theme-accent-primary-highlight))
@@ -2980,10 +2980,10 @@ const clearAllFilters = () => {
     justify-content: center
     padding: 5rem 2rem
     text-align: center
-    background: rgba(var(--v-theme-surface-glass), 0.4)
+    background: rgba(var(--v-theme-surface-card), 0.4)
     backdrop-filter: blur(8px)
     border-radius: 8px
-    border: 1px dashed rgba(var(--v-theme-border-primary-strong), 0.25)
+    border: 1px dashed rgba(var(--v-theme-border-subtle), 0.25)
     min-height: 400px
     animation: fade-in 0.6s ease-out both
 
@@ -3007,11 +3007,11 @@ const clearAllFilters = () => {
   &__read-more
     margin-top: 2rem
     padding: 1.5rem
-    border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.38)
+    border: 1px solid rgba(var(--v-theme-border-subtle), 0.38)
     border-radius: 8px
-    background: rgba(var(--v-theme-surface-default), 0.82)
+    background: rgba(var(--v-theme-surface-page), 0.82)
     box-shadow: 0 14px 30px -26px rgba(var(--v-theme-shadow-primary-600), 0.42)
-    color: rgb(var(--v-theme-text-neutral-strong))
+    color: rgb(var(--v-theme-text-primary))
 
   &__read-more-header
     display: flex
@@ -3032,7 +3032,7 @@ const clearAllFilters = () => {
 
   &__read-more-copy
     max-width: 920px
-    color: rgba(var(--v-theme-text-neutral-secondary), 0.98)
+    color: rgba(var(--v-theme-text-secondary), 0.98)
     font-size: 1rem
     line-height: 1.7
 
@@ -3048,7 +3048,7 @@ const clearAllFilters = () => {
       padding-left: 1.25rem
 
     :deep(strong)
-      color: rgb(var(--v-theme-text-neutral-strong))
+      color: rgb(var(--v-theme-text-primary))
       font-weight: 700
 
   &__read-more-copy--long

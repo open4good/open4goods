@@ -488,9 +488,9 @@ const scrollToNext = () => {
       transparent 36%
     ), linear-gradient(
       180deg,
-      rgba(var(--v-theme-surface-default), 0.1) 0%,
-      rgba(var(--v-theme-surface-default), 0.15) 35%,
-      rgba(var(--v-theme-surface-default), 0.65) 100%
+      rgba(var(--v-theme-surface-page), 0.1) 0%,
+      rgba(var(--v-theme-surface-page), 0.15) 35%,
+      rgba(var(--v-theme-surface-page), 0.65) 100%
     )
   pointer-events: none
 
@@ -547,16 +547,16 @@ const scrollToNext = () => {
   display: flex
   flex-direction: column
   // Visuals removed to return to standalone search bar + badges below
-  // background: rgba(var(--v-theme-surface-default), 0.9)
+  // background: rgba(var(--v-theme-surface-page), 0.9)
   // border-radius: clamp(1rem, 3vw, 1.5rem)
   // box-shadow: 0 12px 30px rgba(var(--v-theme-shadow-primary-600), 0.1)
   // padding: 0.75rem 0.5rem 0.25rem
-  // border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.15)
+  // border: 1px solid rgba(var(--v-theme-border-subtle), 0.15)
   gap: 0.5rem
 
 .home-hero__search-input
   border-radius: clamp(1.5rem, 4vw, 2rem)
-  background: rgba(var(--v-theme-surface-default), 0.7) !important
+  background: rgba(var(--v-theme-surface-page), 0.7) !important
   backdrop-filter: blur(12px)
   box-shadow: 0 18px 30px rgba(var(--v-theme-shadow-primary-600), 0.15)
   border: 1px solid rgba(255, 255, 255, 0.1)
@@ -570,7 +570,7 @@ const scrollToNext = () => {
   box-shadow: none
 
 .home-hero__panel
-  background: rgb(var(--v-theme-surface-default))
+  background: rgb(var(--v-theme-surface-page))
   border-radius: clamp(1.5rem, 4vw, 2rem)
   box-shadow: 0 4px 12px rgba(var(--v-theme-shadow-primary-600), 0.05)
   padding: clamp(2rem, 5vw, 3rem)

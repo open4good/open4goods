@@ -164,7 +164,7 @@ const resolveCardStyle = (index: number) => {
 <style scoped lang="sass">
 .home-section
   padding-block: clamp(1.5rem, 3vw, 2.75rem)
-  background: rgb(var(--v-theme-surface-default))
+  background: rgb(var(--v-theme-surface-page))
 
 .home-section__container
   padding-inline: 0
@@ -185,7 +185,7 @@ const resolveCardStyle = (index: number) => {
 
 .home-section__subtitle
   margin: 0
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 
 // .home-blog__skeletons and .home-blog__skeleton styles now handled by utility classes: d-grid ga-6 rounded-xl + inline style
 
@@ -205,8 +205,8 @@ const resolveCardStyle = (index: number) => {
 .home-blog__card
   // d-flex flex-column flex-grow-1 rounded-xl overflow-hidden now handled by utility classes
   height: 100%
-  background: rgba(var(--v-theme-surface-default), 0.96)
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.28)
+  background: rgba(var(--v-theme-surface-page), 0.96)
+  border: 1px solid rgba(var(--v-theme-border-subtle), 0.28)
   box-shadow: 0 18px 28px rgba(var(--v-theme-shadow-primary-600), 0.12)
   transition: transform 0.25s ease, box-shadow 0.25s ease
 
@@ -237,17 +237,17 @@ const resolveCardStyle = (index: number) => {
 .home-blog__date
   // margin now handled by utility class: ma-0
   font-size: 0.95rem
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 
 .home-blog__title
   // margin now handled by utility class: ma-0
   font-size: 1.25rem
   font-weight: 600
-  color: rgb(var(--v-theme-text-neutral-strong))
+  color: rgb(var(--v-theme-text-primary))
 
 .home-blog__summary
   // margin now handled by utility class: ma-0
-  color: rgb(var(--v-theme-text-neutral-secondary))
+  color: rgb(var(--v-theme-text-secondary))
 
 .home-blog__link-label
   // mt-auto font-weight-bold now handled by utility classes
