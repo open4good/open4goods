@@ -420,7 +420,7 @@
                       <v-btn
                         :icon="mdiClose"
                         variant="text"
-                        color="text-neutral-secondary"
+                        color="text-text-neutral-secondary"
                         size="small"
                         :aria-label="t('siteIdentity.menu.search.closeLabel')"
                         @click.prevent="closeSearch"

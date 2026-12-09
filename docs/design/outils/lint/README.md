@@ -50,6 +50,7 @@ Choix des règles :
 
 - `function-disallowed-list` n'est pas utilisée : elle interdirait aussi `rgb(var(--v-theme-x))`, la forme normale des couleurs du thème (1605 occurrences dans l'inventaire). Le motif de `couleur-fonction` ne vise que les canaux littéraux.
 - `vue/no-restricted-static-attribute` est déjà prise dans `frontend/eslint.config.mjs` (règle `appear` des transitions). En config plate, une seconde entrée remplacerait la première : le bloc passe par `vue/no-restricted-syntax` et `no-restricted-syntax`, que le projet n'utilise pas encore.
+- Cette même entrée porte aussi, en erreur, la garde des couleurs de thème `text-*` (GOU-4144) : Vuetify retire le préfixe `text-` d'une prop `color`, donc la clé `text-neutral-secondary` s'écrit `color="text-text-neutral-secondary"` ; `color="text-neutral-secondary"` échoue au lint (test : `frontend/config/lint/vuetify-text-color.spec.ts`). Les liaisons `:color` ne sont pas lues.
 - stylelint 16 comme demandé ; la version 18 est sortie, le plugin `stylelint-declaration-strict-value` 1.13 la prend en charge (`>=16 <=18`).
 
 Fichiers lus par stylelint :
