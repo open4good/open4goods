@@ -500,7 +500,7 @@ await useAsyncData('blog-ssr-init', async () => {
     background-image-asset-key="blogBackground"
   />
 
-  <v-container class="py-6 px-4 mx-auto" max-width="xl">
+  <v-container class="page-column py-6 px-4 mx-auto" max-width="xl">
     <v-sheet
       v-if="availableTags.length || activeTag"
       class="mb-6 d-flex flex-column gap-3 pa-4"

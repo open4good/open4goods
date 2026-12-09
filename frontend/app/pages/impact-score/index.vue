@@ -2,7 +2,7 @@
   <div class="impact-score-page">
     <ImpactScoreHero />
 
-    <v-container class="impact-score-page__sections py-12 py-md-16">
+    <v-container class="impact-score-page__sections page-column py-12 py-md-16">
       <section
         id="what"
         class="impact-score-page__section impact-score-page__block"

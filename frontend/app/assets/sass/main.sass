@@ -72,6 +72,14 @@
     background-color: rgb(var(--v-theme-action-bg)) !important
     color: rgb(var(--v-theme-text-on-action)) !important
 
+// DA v1 page column (GOU-4021): the content container of a page under a plain PageBanner takes the column of
+// `search-page__results` (`--layout-content-max-width`, 16 px padding of the container), 136 px at 1440 px, as
+// the banner content. From Vuetify's lg breakpoint (1145 px) only, where its container steps to 1 000 px: below,
+// the container keeps its widths. The v1 themes only exist with designV1Enabled: off, the class does nothing.
+:is(.v-theme--nudger-v1, .v-theme--dark-v1) .v-container.page-column
+    @media (min-width: 1145px)
+        max-width: var(--layout-content-max-width)
+
 :root.accessibility-layout.accessibility-layout--wide
     --accessibility-wide-gap: clamp(24px, 4vw, 40px)
 
@@ -82,9 +90,9 @@
             margin-inline: auto
             padding-inline: var(--accessibility-wide-gap)
 
-        // The category banner spans the window, its content on the edge of the container below it: the gap as
-        // margin plus the gap as padding (GOU-4020).
-        .category-page > .page-banner
+        // The page banner spans the window, its content on the edge of the container below it: the gap as
+        // margin plus the gap as padding (category banner GOU-4020, plain banner GOU-4021).
+        .page-banner
             padding-inline: calc(var(--accessibility-wide-gap) * 2)
 
             .page-banner__inner
