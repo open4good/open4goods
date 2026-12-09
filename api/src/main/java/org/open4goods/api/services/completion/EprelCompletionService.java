@@ -1267,7 +1267,8 @@ public class EprelCompletionService extends AbstractCompletionService {
      * see {@link TitleReferenceMatcher}: {@code G7} for "OUKITEL G7 Téléphone Portable…" whose model is
      * {@code 6.52HD}. The models are those the catalogue brand registers in the EPREL groups of the vertical, the
      * supplier equal to the brand in compact form (no brand group). The records of the model kept must name no other
-     * GTIN; a split-system record is left out for a unit sold alone. Among them, {@link #candidatePreference} decides.
+     * GTIN; a split-system record is left out for a unit sold alone. In the smartphone group, the model must end a
+     * commercial name in the title (GOU-4056): "DOOGEE Note 56 Plus" never gives {@code Note 56}. Among them, {@link #candidatePreference} decides.
      *
      * @param product product being completed
      * @param vertical vertical giving the EPREL groups
@@ -1287,7 +1288,9 @@ public class EprelCompletionService extends AbstractCompletionService {
             return Optional.empty();
         }
         EprelMatchingProperties matching = apiProperties.getEprelMatching();
-        TitleReferenceMatcher.Outcome outcome = new TitleReferenceMatcher(matching.getTitleReferenceShortModelLength())
+        TitleReferenceMatcher.Outcome outcome = new TitleReferenceMatcher(matching.getTitleReferenceShortModelLength(),
+                vertical.getEprelGroupNames() != null
+                        && vertical.getEprelGroupNames().contains(matching.getSmartphoneReferenceGroup()))
                 .match(brand, product.getOfferNames(), product.model(), brandModels);
         if (!outcome.matched())
         {

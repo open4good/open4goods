@@ -154,6 +154,21 @@ final class SmartphoneReferenceMatcher
         return new Outcome(named.values().iterator().next(), "commercial name after the brand");
     }
 
+    /**
+     * Whether a label names the model followed by the end of a commercial name (end, punctuation, generic word or
+     * quantity): "DOOGEE Note 56 Plus" names {@code Note 56 Plus}, not {@code Note 56}. Read by the title rule
+     * (GOU-4056, {@link TitleReferenceMatcher}) in the smartphone group.
+     *
+     * @param label   offer title or catalogue model
+     * @param compact compact model ({@code note56})
+     * @return whether one occurrence of the model, between word boundaries, ends a name
+     */
+    static boolean endsName(String label, String compact)
+    {
+        return label != null && compact != null && Pattern.compile("(?<![a-z0-9])" + glued(compact) + "(?![a-z0-9])"
+                + NAME_END).matcher(lower(label)).find();
+    }
+
     /** Whether the model follows the brand in the title, the brand not preceded by an accessory marker. */
     private static boolean names(String title, Pattern brandPattern, Pattern modelPattern)
     {

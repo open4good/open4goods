@@ -31,6 +31,10 @@ import org.open4goods.model.util.ProductModelCandidateHelper;
  * <p>A model is kept when it is the only one named once the models a longer named model prolongs are left out
  * ({@code Blade10} under {@code Blade10 Ultra Energy}), and when a strict majority of the titles or the long model
  * name it. Another model named by any label, even a single title, is a sibling variant: nothing is kept.
+ *
+ * <p>In the smartphone group, a label names a model only when the model ends a commercial name there, see
+ * {@link SmartphoneReferenceMatcher#endsName} (GOU-4056): "DOOGEE Note 56 Plus" does not name {@code Note 56}, even
+ * when {@code Note 56 Plus} is not registered.
  */
 final class TitleReferenceMatcher
 {
@@ -50,12 +54,24 @@ final class TitleReferenceMatcher
 
     private final int shortModelLength;
 
+    private final boolean nameEnd;
+
     /**
      * @param shortModelLength compact length up to which a model must appear with its own words, beside the brand
      */
     TitleReferenceMatcher(int shortModelLength)
     {
+        this(shortModelLength, false);
+    }
+
+    /**
+     * @param shortModelLength compact length up to which a model must appear with its own words, beside the brand
+     * @param nameEnd whether the model must end a commercial name in the label (smartphone group)
+     */
+    TitleReferenceMatcher(int shortModelLength, boolean nameEnd)
+    {
         this.shortModelLength = shortModelLength;
+        this.nameEnd = nameEnd;
     }
 
     /**
@@ -88,19 +104,20 @@ final class TitleReferenceMatcher
         {
             return new Outcome(null, "no brand model");
         }
-        List<Label> titles = new ArrayList<>();
-        Set<String> normalizedTitles = new HashSet<>();
+        Map<String, Label> titlesByText = new LinkedHashMap<>();
         if (offerNames != null)
         {
             for (String title : offerNames)
             {
                 String normalized = ProductModelCandidateHelper.normalizePhrase(title);
-                if (normalized != null && normalizedTitles.add(normalized))
+                if (normalized != null)
                 {
-                    titles.add(new Label(normalized, normalizedBrand));
+                    titlesByText.computeIfAbsent(normalized, text -> new Label(text, normalizedBrand)).raws.add(title);
                 }
             }
         }
+        List<Label> titles = List.copyOf(titlesByText.values());
+        Set<String> normalizedTitles = titlesByText.keySet();
         Label longModel = longModel(catalogueModel, normalizedTitles, normalizedBrand);
         if (titles.isEmpty() && longModel == null)
         {
@@ -117,8 +134,8 @@ final class TitleReferenceMatcher
                 continue;
             }
             boolean shortModel = compact.length() <= shortModelLength;
-            int titleHits = (int) titles.stream().filter(title -> title.names(compact, words, shortModel)).count();
-            boolean inLongModel = longModel != null && longModel.names(compact, words, shortModel);
+            int titleHits = (int) titles.stream().filter(title -> names(title, compact, words, shortModel)).count();
+            boolean inLongModel = longModel != null && names(longModel, compact, words, shortModel);
             if (titleHits > 0 || inLongModel)
             {
                 named.put(compact, new Named(model, compact, titleHits, inLongModel));
@@ -149,6 +166,13 @@ final class TitleReferenceMatcher
                 + " titles only");
     }
 
+    /** Whether the label names the model, ending a commercial name in one of its texts when required. */
+    private boolean names(Label label, String compact, String words, boolean shortModel)
+    {
+        return label.names(compact, words, shortModel) && (!nameEnd
+                || label.raws.stream().anyMatch(raw -> SmartphoneReferenceMatcher.endsName(raw, compact)));
+    }
+
     /** A digit, and a letter unless 5 digits or more: {@code G7}, {@code 01928}; not {@code Industry} nor {@code 70}. */
     private static boolean isReference(String compact)
     {
@@ -170,7 +194,13 @@ final class TitleReferenceMatcher
         }
         boolean title = normalizedTitles.stream()
                 .anyMatch(other -> other.equals(normalized) || other.startsWith(normalized + " "));
-        return title ? null : new Label(normalized, normalizedBrand);
+        if (title)
+        {
+            return null;
+        }
+        Label label = new Label(normalized, normalizedBrand);
+        label.raws.add(catalogueModel);
+        return label;
     }
 
     private record Named(String model, String compact, int titleHits, boolean inLongModel)
@@ -180,9 +210,11 @@ final class TitleReferenceMatcher
     /**
      * Runs of whole words of one normalized label, glued ({@code fidcpx625lit}) and spaced ({@code fidcp x625 lit}).
      * A run whose one of the two previous words is an accessory marker is left out ("coque pour oukitel g7").
+     * The texts are the titles or catalogue model of this normalized form, as written.
      */
     private static final class Label
     {
+        private final List<String> raws = new ArrayList<>();
         private final Set<String> gluedRuns = new HashSet<>();
         private final Set<String> spacedRuns = new HashSet<>();
         private final boolean namesBrand;

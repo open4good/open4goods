@@ -317,6 +317,23 @@ class EprelTitleReferenceMatchingTest {
 				.as("names without digit and plain numbers are no reference").isFalse();
 	}
 
+	@Test
+	void matcherWithNameEndKeepsAModelOnlyWhenItEndsTheName() {
+		TitleReferenceMatcher matcher = new TitleReferenceMatcher(4, true);
+		List<String> models = List.of("Note 56", "G7");
+
+		assertThat(matcher.match("DOOGEE", List.of("DOOGEE Note 56 Plus, Android 16, 256 Go"), null, models).reason())
+				.isEqualTo("no model of the brand named");
+		assertThat(new TitleReferenceMatcher(4).match("DOOGEE", List.of("DOOGEE Note 56 Plus, Android 16, 256 Go"),
+				null, models).model()).as("without the guard, Note 56 is read in Note 56 Plus").isEqualTo("Note 56");
+		assertThat(matcher.match("DOOGEE", List.of("DOOGEE Note 56, 128 Go", "Doogee Note56 Smartphone"), null, models)
+				.model()).isEqualTo("Note 56");
+		assertThat(matcher.match("OUKITEL", List.of("OUKITEL G7 Téléphone Portable Incassable"), null, models)
+				.model()).isEqualTo("G7");
+		assertThat(matcher.match("DOOGEE", List.of("Smartphone DOOGEE"), "DOOGEE NOTE 56 PLUS 8GB", models).matched())
+				.as("the long catalogue model is read with the same guard").isFalse();
+	}
+
 	static EprelMatchingProperties matching(Consumer<EprelMatchingProperties> customizer) {
 		EprelMatchingProperties matching = new EprelMatchingProperties();
 		customizer.accept(matching);
