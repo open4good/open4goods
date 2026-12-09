@@ -6,6 +6,9 @@ import { expect, test, type Page, type Route } from '@playwright/test'
  * Vuetify theme before hydration, `:root` and the logos went dark, the class of `.v-application` (and
  * so every surface under it) stayed light. The client now hydrates the light page, then switches the
  * whole page and stores the cookie, so the next pages are rendered dark by the server.
+ *
+ * Sections hydrated on scroll (`defineLazyHydratedComponent`) hydrate in the rendered theme, then
+ * follow the page theme (GOU-4086), without losing the scoped styles of the page around them (GOU-4087).
  */
 const COOKIE_NAME = 'open4goods-preferred-theme'
 const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_PORT ?? 4106}`
@@ -80,6 +83,15 @@ const expectAlternativesTheme = async (page: Page, themeClass: string) => {
     )
     .toEqual([themeClass])
 }
+
+// Scope attributes (`data-v-…`) of the scoped styles that apply to an element.
+const scopeIds = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate(element =>
+      element.getAttributeNames().filter(name => name.startsWith('data-v-'))
+    )
 
 const themeCookie = async (page: Page) =>
   (await page.context().cookies()).find(cookie => cookie.name === COOKIE_NAME)
@@ -232,6 +244,33 @@ for (const [flag, baseURL] of [
       await switchTheme(page, themes.dark.replace('v-theme--', ''))
       await expectWholePage(page, themes.dark)
       await expectAlternativesTheme(page, themes.dark)
+    })
+
+    // A section rendered through a fragment (`VThemeProvider`) loses the scope attribute of the page
+    // on its root element, and with it the page styles of that root.
+    test('sections hydrated late keep the scoped styles of the page on their root', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto('/televiseurs', { waitUntil: 'networkidle' })
+
+      const pageScope = await scopeIds(page, '.category-page__filters-cta')
+      expect(pageScope).toHaveLength(1)
+      expect(await scopeIds(page, '.category-page__assistant-cta')).toEqual(
+        expect.arrayContaining(pageScope)
+      )
+      await expect(
+        page.locator('.category-page__assistant-cta').first()
+      ).not.toHaveCSS('box-shadow', 'none')
+      expect(await scopeIds(page, '.category-page__pagination')).toEqual(
+        expect.arrayContaining(pageScope)
+      )
+
+      const sidebarScope = await scopeIds(page, '.category-page__filters-extra')
+      expect(sidebarScope).toHaveLength(1)
+      expect(
+        await scopeIds(page, '.category-page__documentation-block')
+      ).toEqual(expect.arrayContaining(sidebarScope))
     })
 
     for (const [cookie, system] of [
