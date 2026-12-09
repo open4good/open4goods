@@ -2,6 +2,7 @@ package org.open4goods.api.controller.api;
 
 import java.util.List;
 
+import org.open4goods.api.services.reference.LaptopCoverageService;
 import org.open4goods.api.services.reference.ReferenceProjectionService;
 import org.open4goods.api.services.reference.ReferenceProjectionService.SourceStatus;
 import org.open4goods.model.RolesConstants;
@@ -33,11 +34,13 @@ public class ReferenceDatasetController {
 
 	private final ReferenceProjectionService projectionService;
 	private final ReferenceDatasetsProperties properties;
+	private final LaptopCoverageService laptopCoverageService;
 
 	public ReferenceDatasetController(ReferenceProjectionService projectionService,
-			ReferenceDatasetsProperties properties) {
+			ReferenceDatasetsProperties properties, LaptopCoverageService laptopCoverageService) {
 		this.projectionService = projectionService;
 		this.properties = properties;
+		this.laptopCoverageService = laptopCoverageService;
 	}
 
 	@PostMapping("/reference-datasets/{id}/project")
@@ -74,5 +77,25 @@ public class ReferenceDatasetController {
 	@ApiResponse(responseCode = "200", description = "Sources")
 	public List<SourceStatus> sources() {
 		return projectionService.statuses();
+	}
+
+	@PostMapping("/reference-datasets/laptop-coverage")
+	@Operation(summary = "Run the coverage report of the laptop registries (P0-12, GOU-3861)",
+			description = "Reads the laptops with an offer (vertical laptop, by pages) and counts, by brand, the "
+					+ "products with a family key and the ambiguous keys. Writes nothing. Answers 202 once started; "
+					+ "read the report with GET.")
+	@ApiResponses({
+			@ApiResponse(responseCode = "202", description = "Run started"),
+			@ApiResponse(responseCode = "409", description = "A run is going on") })
+	public ResponseEntity<Void> laptopCoverage() {
+		return ResponseEntity.status(laptopCoverageService.submit() ? HttpStatus.ACCEPTED : HttpStatus.CONFLICT).build();
+	}
+
+	@GetMapping("/reference-datasets/laptop-coverage")
+	@Operation(summary = "State and last report of the laptop registries coverage",
+			description = "Whether a run is going on, and the last report, kept in memory until the api restarts.")
+	@ApiResponse(responseCode = "200", description = "State and last report")
+	public LaptopCoverageService.Status laptopCoverageStatus() {
+		return laptopCoverageService.status();
 	}
 }

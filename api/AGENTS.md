@@ -344,6 +344,27 @@ fichier de registre (tableau JSON, lu en flux) en `FamilyRecord`, un par identif
 `ReferenceMatcher.productFamily` donne la clé d'une fiche ou son issue ; `familyPopulation` s'en sert.
 `matchFamilies` accepte un observateur du lien de chaque enregistrement. Preuve : `LaptopRegistryTest`.
 
+### Rapport de couverture des registres portables (GOU-3861)
+
+`POST /reference-datasets/laptop-coverage` (clé admin) lance le rapport : 202, ou 409 si un run tourne.
+`GET /reference-datasets/laptop-coverage` donne `running` et le dernier rapport, gardé en mémoire jusqu'au
+redémarrage. Le workflow `referenceDatasetsSnapshot.yml` ne lit que `GET /reference-datasets` : il ne publie pas ce
+rapport. Cette première partie (GOU-4106, B1) lit la population et ses clés ; les liens par registre suivent (B2).
+
+- **Population** : fiches de la verticale `laptop` (masquée, GOU-3834 ; son batch classe le stock des catégories
+  marchandes, GOU-3413) avec `offersCount > 0`. Le repli par catégories prévu par la carte n'est pas codé : la
+  verticale existe. Aucune fiche lue (`productsRead == 0`, aucun batch `laptop` sur l'index) pose `error`.
+- **Comptes** : `keyOutcomes` (issue de la clé de famille, `NO_BRAND` sans marque du catalogue) et, par marque (celle
+  de la règle qui lit la clé, sinon la marque du catalogue), fiches, fiches avec clé et clés ambiguës.
+- **Charge ES** : une seule lecture, point in time et `search_after` sur `laptop`, par pages de 500 fiches réduites à
+  6 champs (`LaptopCoverageService.FIELDS`). Au-delà du tampon de 100 Mo, la page est divisée par deux
+  (`pageReductions`, `skippedProducts`). Aucun comptage, aucune agrégation, aucune écriture : ni produit, ni
+  instantané, ni file d'indexation. Le rapport donne `readMs`. Un seul run à la fois, sur son propre thread ; une
+  exception ou une `Error` finit dans `error`.
+
+Preuves : `LaptopCoverageServiceTest` (dépôt simulé : une lecture et aucun autre appel ; population vide ; second run
+refusé) et `ProductRepositoryAdaptiveExportIT` (la projection garde ce que lit la clé, sur un vrai Elasticsearch).
+
 ## Reprises de l'index produits par lots (backfill)
 
 GOU-2266. Le paquet `services/backfill` réécrit quelques champs de beaucoup de produits sans relire ni réécrire les
