@@ -275,7 +275,7 @@ Ce qui change par rapport à l'électroménager :
 
 | Élément | Valeur | Statut |
 |---|---|---|
-| Jeu | `rxdj-2c88` "ENERGY STAR Certified Computers V9.0", export CSV, mis à jour le 2026-12-07 | vérifié |
+| Jeu | `rxdj-2c88` "ENERGY STAR Certified Computers V9.0", JSON Socrata (`rxdj-2c88.json?$limit=50000` ; noms de champs en minuscules : `brand_name`, `model_name`, `model_number`, `type`, `tec_of_model_kwh`...), mis à jour le 2026-12-07 | vérifié |
 | Volume | 1 853 modèles, dont 1 207 portables ; certifiés en 2025 (1 259) et 2026 (587) | vérifié |
 | Champs utiles | `Brand Name`, `Model Name`, `Model Number`, `Additional Model Information` (variantes de famille), `Type`, `TEC of Model (kWh)`, `Total Battery Capacity (watt-hours)`, `Markets`, `Date Certified` | vérifié |
 | Recouvrement | strate "indice FR" (ASUS récents) : 32 fiches sur 50 (64 %) ; strate au hasard : 3 sur 50 (6 %, IC 95 % 2 à 16 %), soit environ 3 200 des 53 296 fiches portables avec offre | mesuré sur échantillon |
@@ -284,7 +284,7 @@ Ce qui change par rapport à l'électroménager :
 
 Modèle cible : `ENERGY_STAR_TEC_KWH` (NUMERIC, kWh/an) dans la matrice `laptop` (GOU-3826), avec
 la portée "famille" en provenance. Jamais dans `ENERGY_CONSUMPTION_*`. Pas de score avant la
-méthode (N4). Une famille à deux valeurs (`X1605V` 13,4 et `X1605VAP` 15,4) ne reçoit une
+méthode (N4). Une famille à deux valeurs (`X1605V` 15,4 et `X1605VAP` 13,4, relevé du 09/12/2026) ne reçoit une
 valeur que si le code complet du produit départage les lignes ; sinon, rien.
 
 Pipeline : `EnergyStarComputersProvider` (à créer, sur `rxdj-2c88`), projection `match: FAMILY`

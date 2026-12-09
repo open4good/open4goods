@@ -81,9 +81,10 @@ public class ReferenceDatasetController {
 
 	@PostMapping("/reference-datasets/laptop-coverage")
 	@Operation(summary = "Run the coverage report of the laptop registries (P0-12, GOU-3861)",
-			description = "Reads the laptops with an offer (vertical laptop, by pages) and counts, by brand, the "
-					+ "products with a family key and the ambiguous keys. Writes nothing. Answers 202 once started; "
-					+ "read the report with GET.")
+			description = "Reads the laptops with an offer (vertical laptop, by pages) and the registry files "
+					+ "(TCO Certified, ENERGY STAR, EPEAT) dropped in <root-folder>/reference-datasets/laptop-coverage/, "
+					+ "links them by family and counts, by registry and by brand, keys, links and conflicts. Writes "
+					+ "nothing. Answers 202 once started; read the report with GET.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "202", description = "Run started"),
 			@ApiResponse(responseCode = "409", description = "A run is going on") })
