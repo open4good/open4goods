@@ -236,37 +236,41 @@ for (const [flag, baseURL] of [
       })
     }
 
-    // Category chips under the home search (GOU-3989): `text-neutral-secondary` is no Vuetify class (the
-    // utility of that key is `.text-text-neutral-secondary`), so in the dark theme "Toutes les catégories"
-    // kept the flat chip's `on-surface-variant`, #000000 on #0F172A (1.18:1).
-    for (const viewport of VIEWPORTS) {
-      test(`cookie dark: the category chips of the home page pass AA at ${viewport.width} px, hovered too`, async ({
-        page,
-        context,
-      }) => {
-        await context.addCookies([
-          {
-            name: COOKIE_NAME,
-            value: 'dark',
-            url: baseURL ?? test.info().project.use.baseURL!,
-          },
-        ])
-        await page.setViewportSize(viewport)
-        await page.goto('/', { waitUntil: 'networkidle' })
-        await expectWholePage(page, themes.dark)
+    // Category chips under the home search: `text-neutral-secondary` is no Vuetify class (the utility of that key
+    // is `.text-text-neutral-secondary`), so "Toutes les catégories" kept the flat chip's `on-surface-variant`,
+    // #000000 on #0F172A in dark (1.18:1, GOU-3989) and #EEEEEE on #F4F4F4 in light (1.05:1); the other chips
+    // were `secondary`, #00A1C2 on #F4F4F4 in light (2.78:1, GOU-4135).
+    for (const cookie of ['light', 'dark'] as const) {
+      for (const viewport of VIEWPORTS) {
+        test(`cookie ${cookie}: the category chips of the home page pass AA at ${viewport.width} px, hovered too`, async ({
+          page,
+          context,
+        }) => {
+          await context.addCookies([
+            {
+              name: COOKIE_NAME,
+              value: cookie,
+              url: baseURL ?? test.info().project.use.baseURL!,
+            },
+          ])
+          await page.emulateMedia({ colorScheme: cookie })
+          await page.setViewportSize(viewport)
+          await page.goto('/', { waitUntil: 'networkidle' })
+          await expectWholePage(page, themes[cookie])
 
-        const chips = page.locator('.category-badges-row__chip:visible')
-        await expect(chips.last()).toBeVisible()
-        const atRest = await chipContrasts(page)
-        expect(atRest.length).toBeGreaterThan(1)
-        expect(underAA(atRest)).toEqual([])
+          const chips = page.locator('.category-badges-row__chip:visible')
+          await expect(chips.last()).toBeVisible()
+          const atRest = await chipContrasts(page)
+          expect(atRest.length).toBeGreaterThan(1)
+          expect(underAA(atRest)).toEqual([])
 
-        await chips.last().hover()
-        await expect(chips.last()).toHaveClass(
-          /category-badges-row__chip--lifted/
-        )
-        expect(underAA(await chipContrasts(page))).toEqual([])
-      })
+          await chips.last().hover()
+          await expect(chips.last()).toHaveClass(
+            /category-badges-row__chip--lifted/
+          )
+          expect(underAA(await chipContrasts(page))).toEqual([])
+        })
+      }
     }
 
     for (const viewport of VIEWPORTS) {
