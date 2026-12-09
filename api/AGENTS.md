@@ -683,7 +683,8 @@ vote. Sa source unique s'appelle `offerNames` (`dataSourcename`), avec le texte 
 dans le premier titre qui l'a donnée. `STORAGE_CAPACITY` (smartphones) l'utilise, avec des bornes de 2 à 4096 Go et
 les To convertis en Go.
 
-Avec `excludeMismatchedOffers: true` dans son bloc `titleExtraction` (GOU-4045, `false` par défaut, activé nulle part),
+Avec `excludeMismatchedOffers: true` dans son bloc `titleExtraction` (GOU-4045, `false` par défaut, activé sur
+`STORAGE_CAPACITY` par GOU-4057),
 l'agrégation des prix (`PriceAggregationService.dropMismatchedOffers`) écarte une offre dont le titre, lu par les mêmes
 règles, donne une autre valeur que celle indexée sur la fiche (comparée en nombre : "1 To" vaut 1024) : l'offre
 Certideal "iPhone 17 Pro 256 Go" sur l'iPhone 16 128 Go 195949821967. L'attribut est élu avant (le service

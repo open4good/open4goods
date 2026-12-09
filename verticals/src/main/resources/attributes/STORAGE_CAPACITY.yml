@@ -81,3 +81,8 @@ titleExtraction:
   alternativeMaxRatio: 4
   selection: LARGEST
   minVotes: 1
+  # Drops from the prices an offer whose title gives another capacity than the product (GOU-4045), turned on by
+  # GOU-4057: Certideal "iPhone 17 Pro 256 Go" on the iPhone 16 128 Go 195949821967. laptop (hidden) shares this
+  # attribute but stores the total of its disks while a title gives the largest ("256 Go SSD + 1 To HDD"): turn it
+  # off or check it before laptop opens.
+  excludeMismatchedOffers: true
