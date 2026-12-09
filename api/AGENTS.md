@@ -652,6 +652,11 @@ Les noms (`displayName`, `cardName`, `pageTitle`, `seoName`) qui commencent par 
 même figés ; le slug, lui, reste figé. Les noms d'annonceurs Awin (`MANOMANO FR`, `FNAC FR`...) y figurent depuis
 GOU-3006 : `merchant_name` a servi de marque jusqu'à GOU-2991.
 
+Une marque élue inconnue du référentiel de marques (`BrandService.reviewedCanonicalName` vide) cède la place à une
+marque revue proposée par une autre source (`akaBrands`, première source par ordre de nom), sauf si elle vient d'EPREL
+(GOU-4052) : un vendeur joom.com proposé en premier (`MULAN COSMETIC`, `SUPERMERCHANTPL`) gardait sinon la marque face au
+fabricant nommé par les autres sources. Sans marque revue en face, la marque élue reste.
+
 ## Batch des verticales et indexation temps réel
 
 `BatchService.batch(vertical)` (13 h) charge les produits de la verticale, les complète, les agrège et les note, puis
@@ -735,7 +740,9 @@ titre, modèle court comme `G7` seulement à côté de la marque, variante sœur
 la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en mémoire) et GOU-4047
 (`smartphone-references`, après GOU-3283, groupe `smartphonestablets20231669` seulement : code Samsung `SM-XnnnL` lu
 dans le modèle, les références ou les titres, région `B` par défaut, vers `SM-XnnnL/DS` puis `SM-XnnnL`, marque
-catalogue nommant Samsung, plusieurs codes = rejet) ont chacune leur interrupteur
+catalogue nommant Samsung, plusieurs codes = rejet ; sinon nom commercial lu juste après une marque de
+`commercial-name-brands` (Ulefone, Doogee, Cubot) dans un titre, suivi de la fin, d'une ponctuation, d'un mot
+générique ou d'une quantité, plusieurs noms = rejet) ont chacune leur interrupteur
 sous `eprel-matching` (ADR 0001). Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
 `src/main/resources/eprel/eprel-curated-matches-v1.csv`) : GTIN ou marque et modèle vers un numéro EPREL vérifié ;
 ligne refusée sans vérificateur distinct du proposeur ni URL de preuve, et `EprelCuratedMatchTableTest` échoue sur

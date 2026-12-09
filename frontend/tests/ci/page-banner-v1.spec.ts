@@ -25,6 +25,8 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ]
 const SEARCH_BANNER_MAX_HEIGHT = 213
+// Without a query, the longer title takes two lines in the 1 200 px page column (measured, GOU-4010).
+const SEARCH_NO_QUERY_BANNER_MAX_HEIGHT = 259
 
 test.use({ baseURL: DESIGN_V1_URL })
 
@@ -61,8 +63,14 @@ for (const theme of ['light', 'dark'] as const) {
             /11\s876/
           )
         }
-        if (path.startsWith('/rechercher') && viewport.width === 1440) {
+        // The 213 px of bandeau-en-tete.md are measured on the " lave-linge " search (GOU-4010).
+        if (path === '/rechercher?q=lave-linge' && viewport.width === 1440) {
           expect(box!.height).toBeLessThanOrEqual(SEARCH_BANNER_MAX_HEIGHT)
+        }
+        if (path === '/rechercher' && viewport.width === 1440) {
+          expect(box!.height).toBeLessThanOrEqual(
+            SEARCH_NO_QUERY_BANNER_MAX_HEIGHT
+          )
         }
 
         // Every visible text of the banner (WCAG 2.x), its colour blended with its alpha and the opacity of
@@ -134,5 +142,95 @@ for (const theme of ['light', 'dark'] as const) {
         expect(failures).toEqual([])
       })
     }
+  }
+}
+
+/**
+ * Page column of the banner (GOU-4010): its background and rule span the window, its content sits on the
+ * content edge of `search-page__results` (1 200 px column, 16 px gutter), 136 px at 1440 px. Under 1 216 px
+ * the banner padding still sets the edge, as before: 16 px, then 24 px from 960 px. The category banner
+ * (gradient) keeps the padding edge at every width while the category content stays fluid (until GOU-4020).
+ * Fails when a block of the banner is more than 1 px off that edge, or when the page scrolls sideways.
+ */
+const COLUMN_WIDTH = 1200
+const COLUMN_GUTTER = 16
+const ALIGNMENT_PAGES = [
+  '/televiseurs',
+  '/rechercher?q=lave-linge',
+  '/comparer',
+  '/impact-score',
+  '/blog',
+]
+const BANNER_BLOCKS = [
+  '.page-banner__breadcrumbs .category-navigation-breadcrumbs__link',
+  '.page-banner__title',
+  '.page-banner__meta',
+  '.page-banner__intro',
+  // The one action: the sub-category chips of the category banner, or the action slot.
+  '.page-banner__chip',
+  '.page-banner__action > *',
+]
+const paddingEdge = (width: number) => (width >= 960 ? 24 : 16)
+const contentEdge = (width: number, fluid: boolean) =>
+  fluid
+    ? paddingEdge(width)
+    : Math.max(paddingEdge(width), (width - COLUMN_WIDTH) / 2 + COLUMN_GUTTER)
+
+for (const width of [360, 960, 1440]) {
+  for (const path of ALIGNMENT_PAGES) {
+    test(`${path} lines the banner content up on the page column (${width} px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(path, { waitUntil: 'networkidle' })
+
+      const layout = await page.evaluate(blocks => {
+        const banner = document.querySelector<HTMLElement>('.page-banner')!
+        const results = document.querySelector<HTMLElement>(
+          '.search-page__results'
+        )
+        return {
+          viewport: document.documentElement.clientWidth,
+          overflow:
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+          banner: banner.getBoundingClientRect().toJSON(),
+          blocks: blocks.flatMap(selector => {
+            const element = banner.querySelector(selector)
+            return element
+              ? [{ selector, left: element.getBoundingClientRect().left }]
+              : []
+          }),
+          results: results
+            ? results.getBoundingClientRect().left +
+              parseFloat(getComputedStyle(results).paddingLeft)
+            : null,
+        }
+      }, BANNER_BLOCKS)
+
+      expect(layout.overflow).toBeLessThanOrEqual(0)
+      expect(layout.banner.left).toBe(0)
+      expect(layout.banner.width).toBe(layout.viewport)
+      expect(layout.blocks.map(block => block.selector)).toEqual(
+        expect.arrayContaining(
+          path === '/televiseurs'
+            ? [...BANNER_BLOCKS.slice(0, 2), '.page-banner__chip']
+            : BANNER_BLOCKS.slice(0, 2)
+        )
+      )
+      for (const block of layout.blocks) {
+        expect(
+          Math.abs(
+            block.left - contentEdge(layout.viewport, path === '/televiseurs')
+          ),
+          `${block.selector} at ${block.left} px`
+        ).toBeLessThanOrEqual(1)
+      }
+      if (layout.results !== null && layout.viewport >= 1216) {
+        expect(
+          Math.abs(layout.results - contentEdge(layout.viewport, false))
+        ).toBeLessThanOrEqual(1)
+      }
+    })
   }
 }

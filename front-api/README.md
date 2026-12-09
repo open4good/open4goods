@@ -449,8 +449,13 @@ Display name, card name, meta description, URLs and canonicals never change.
 - It runs one minute after startup, then every
   `front.title-color-suffix.refresh-interval` (`PT6H`). Before its first
   computation, or when it fails, it reports no product; a later failure keeps
-  the previous result. The scan logs its products read, products sharing a
-  label and duration.
+  the previous result (warning with the stack trace). The scan logs its
+  products read, products sharing a label and duration. A product whose label
+  fails is left out of the comparison; the scan goes on and logs one warning
+  per vertical with the count and the first error (GOU-4054).
+- Indexed products can hold a null alternate model (`"akaModels": [null]`,
+  88 of 500 production smartphones on 09/12/2026):
+  `ProductCommercialNameService` ignores blank alternate models.
 - Brands of `front.title-color-suffix.excluded-brands` (**`samsung`**, GOU-3025
   observation until the measure of 05/01/2027, removable by PR after it) are
   never reported and never get the suffix.

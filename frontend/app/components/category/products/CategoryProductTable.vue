@@ -39,9 +39,14 @@
       </div>
     </template>
 
-    <template #[`item.impactScore`]="{ value }">
+    <template #[`item.impactScore`]="{ value, item }">
+      <ImpactScoreNote
+        v-if="designV1Enabled"
+        size="list"
+        v-bind="resolveImpactScoreNote(item.product)"
+      />
       <ImpactScore
-        v-if="value != null"
+        v-else-if="value != null"
         :score="value ?? 0"
         :max="20"
         size="xxs"
@@ -77,6 +82,8 @@ import type {
   ProductCardDto,
 } from '~~/shared/api-client'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
+import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
+import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
 import {
   formatAttributeValue,
@@ -126,6 +133,8 @@ const props = defineProps<{
   attributeConfigs?: Record<string, AttributeConfigDto>
   fieldMetadata?: Record<string, FieldMetadataDto>
 }>()
+
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const emit = defineEmits<{
   (event: 'update:sort-field', field: string | null): void
@@ -356,7 +365,8 @@ const internalSortBy = computed(() => {
   ]
 })
 
-const bestPriceLabel = (product: ProductCardDto) => formatBestPrice(product, t, n)
+const bestPriceLabel = (product: ProductCardDto) =>
+  formatBestPrice(product, t, n)
 const offersCountLabel = (product: ProductCardDto) =>
   formatOffersCount(product, translatePlural)
 

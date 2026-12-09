@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { AttributeConfigDto, ProductDto } from '~~/shared/api-client'
 
@@ -12,6 +12,7 @@ vi.mock('~/composables/usePluralizedTranslation', () => ({
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key: string) => key,
+    te: () => true,
     n: (value: number) => String(value),
     locale: { value: 'en-US' },
   }),
@@ -154,6 +155,7 @@ const buildProduct = (overrides: Partial<ProductDto> = {}): ProductDto => ({
     },
   },
   scores: overrides.scores,
+  base: overrides.base,
 })
 
 describe('CategoryProductListView', () => {
@@ -217,5 +219,36 @@ describe('CategoryProductListView', () => {
 
     expect(wrapper.find('[data-test="impact-score"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('category.products.notRated')
+  })
+
+  describe('DA v1 note (designV1Enabled)', () => {
+    const ranked = buildProduct({
+      base: { vertical: 'tv' },
+      scores: {
+        scores: { ECOSCORE: { value: 14.2 } },
+        impactScore: { status: 'RATED', level: 'excellent' },
+      } as ProductDto['scores'],
+    })
+
+    afterEach(() => {
+      useRuntimeConfig().public.designV1Enabled = false
+    })
+
+    it('renders the list pastille with its level when the flag is on', async () => {
+      useRuntimeConfig().public.designV1Enabled = true
+      const wrapper = await mountList([ranked])
+
+      const note = wrapper.get('.impact-score-note')
+      expect(note.classes()).toContain('impact-score-note--list')
+      expect(note.attributes('data-level')).toBe('excellent')
+      expect(wrapper.find('[data-test="impact-score"]').exists()).toBe(false)
+    })
+
+    it('keeps the current rendering when the flag is off', async () => {
+      const wrapper = await mountList([ranked])
+
+      expect(wrapper.find('.impact-score-note').exists()).toBe(false)
+      expect(wrapper.find('[data-test="impact-score"]').exists()).toBe(true)
+    })
   })
 })

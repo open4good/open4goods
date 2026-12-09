@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -252,6 +253,80 @@ class AttributeRealtimeAggregationServiceTest {
                 assertThat(product.getAkaBrands()).doesNotContainKey(EprelCompletionService.EPREL_DS_NAME);
         }
 
+        /**
+         * GOU-4052 (prod, 09/12/2026): joom.com sellers offered first ("MULAN COSMETIC", "SUPERMERCHANTPL") kept the
+         * brand against the manufacturer named by the other sources.
+         */
+        @ParameterizedTest
+        @CsvSource({
+                "840023259609, joom.com, MULAN COSMETIC, rueducommerce.fr, Motorola, MOTOROLA",
+                "8806099028244, joom.com, SUPERMERCHANTPL, icecat.biz, Samsung, SAMSUNG",
+                "8033779083778, Carrefour - marketplace, TIM, cdiscount.com, Samsung, SAMSUNG",
+                "6942654906861, joom.com, DOOGEE OFFICIAL STORE, rueducommerce.fr, Doogee, DOOGEE" })
+        void onProductPrefersAReviewedBrand_overASellerNameElectedFirst(long gtin, String sellerSource, String seller,
+                        String otherSource, String brand, String expected) throws Exception {
+                reviewedBrands("SAMSUNG", "MOTOROLA", "DOOGEE", "GOOGLE");
+                Product product = new Product(gtin);
+                product.addBrand(sellerSource, seller, null, null);
+                product.addBrand(otherSource, brand, null, null);
+
+                service.onProduct(product, verticalConfig);
+
+                assertThat(product.brand()).isEqualTo(expected);
+                assertThat(product.akaBrands()).doesNotContain(seller);
+        }
+
+        @Test
+        void onProductKeepsAReviewedBrand_whenAnotherReviewedBrandIsOffered() throws Exception {
+                reviewedBrands("SAMSUNG", "MOTOROLA");
+                Product product = new Product(123L);
+                product.addBrand("first.com", "Samsung", null, null);
+                product.addBrand("other.com", "Motorola", null, null);
+
+                service.onProduct(product, verticalConfig);
+
+                assertThat(product.brand()).isEqualTo("SAMSUNG");
+        }
+
+        @Test
+        void onProductKeepsAnUnknownBrand_whenNoReviewedBrandIsOffered() throws Exception {
+                reviewedBrands("SAMSUNG");
+                Product product = new Product(3701718623334L);
+                product.addBrand("cdiscount.com", "MBMSERVICES13", null, null);
+                product.addBrand("other.com", "Unknown maker", null, null);
+
+                service.onProduct(product, verticalConfig);
+
+                assertThat(product.brand()).isEqualTo("MBMSERVICES13");
+        }
+
+        @Test
+        void onProductElectsTheReviewedBrandOfTheFirstDatasource() throws Exception {
+                reviewedBrands("SAMSUNG", "MOTOROLA");
+                Product product = new Product(123L);
+                product.addBrand("joom.com", "Seller", null, null);
+                product.addBrand("z.com", "Motorola", null, null);
+                product.addBrand("a.com", "Samsung", null, null);
+
+                service.onProduct(product, verticalConfig);
+
+                assertThat(product.brand()).isEqualTo("SAMSUNG");
+        }
+
+        @Test
+        void onProductKeepsTheEprelBrand_evenWhenTheReferentialDoesNotKnowIt() throws Exception {
+                reviewedBrands("SAMSUNG");
+                Product product = new Product(123L);
+                EprelProduct eprelProduct = new EprelProduct();
+                eprelProduct.setSupplierOrTrademark("Small maker");
+                product.setEprelDatas(eprelProduct);
+                product.addBrand("merchant.com", "Samsung", null, null);
+
+                service.onProduct(product, verticalConfig);
+
+                assertThat(product.brand()).isEqualTo("SMALL MAKER");
+        }
+
         @Test
         void onProductDoesNotWriteAnEprelBrandThatTheVerticalExcludes() throws Exception {
                 Product product = new Product(123L);
@@ -319,6 +394,16 @@ class AttributeRealtimeAggregationServiceTest {
                 invokeUpdateExcludeStatus(product);
                 assertThat(product.isExcluded()).isTrue();
                 assertThat(product.getExcludedCauses()).containsExactly("missing_eprel");
+        }
+
+        private void reviewedBrands(String... names) {
+                Set<String> reviewed = Set.of(names);
+                Mockito.when(brandService.reviewedCanonicalName(Mockito.any())).thenAnswer(invocation -> {
+                        String name = invocation.getArgument(0, String.class);
+                        return name != null && reviewed.contains(name.toUpperCase())
+                                        ? Optional.of(name.toUpperCase())
+                                        : Optional.empty();
+                });
         }
 
         private Product buildBaseProduct() {

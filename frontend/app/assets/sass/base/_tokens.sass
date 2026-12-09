@@ -19,6 +19,10 @@
   --icon-20: 20px
   --icon-24: 24px
   --icon-32: 32px
+  // Content column of the page, the one of the search results: 1 200 px wide with a 16 px gutter on each side,
+  // so the content edge of `search-page__results` is at 136 px at 1440 px (the mockups of bandeau-en-tete.md
+  // pad 32 px, 152 px: gap assumed, GOU-4010). The plain page banner centres its content in it.
+  --layout-content-max-width: 1200px
   // Type scale sizes (docs/design/typographie.md section 3, choice 7 A), the sizes of the `text-*` classes
   // built in `vuetify-settings.scss`: `font-size: var(--font-size-small)` in a component stylesheet.
   // `tests/vuetify-utilities.spec.ts` checks both lists match.

@@ -3099,7 +3099,10 @@ const clearAllFilters = () => {
   }
 
   .shadow-primary {
-    box-shadow: var(--shadow-1, 0 12px 24px -8px rgba(var(--v-theme-primary), 0.5)) !important;
+    box-shadow: var(
+      --shadow-1,
+      0 12px 24px -8px rgba(var(--v-theme-primary), 0.5)
+    ) !important;
   }
 }
 </style>

@@ -17,9 +17,10 @@ const FAMILIES = [
     budget: 61 * KB,
     chunks: [{ src: 'pages/[...slug].vue' }, { name: 'ProductPage' }],
   },
+  // 56 KB: 54.4 KB measured once ProductCard and the lists import the v1 note (GOU-3885).
   {
     name: 'category',
-    budget: 54 * KB,
+    budget: 56 * KB,
     chunks: [
       { src: 'pages/[...slug].vue' },
       { src: 'components/pages/CategoryPage.vue' },

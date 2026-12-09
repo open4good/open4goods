@@ -2,7 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import ImpactScoreNote from './ImpactScoreNote.vue'
+import { readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
 import frFR from '~~/i18n/locales/fr-FR.json'
+import enUS from '~~/i18n/locales/en-US.json'
 import { vuetifyPalettes } from '~~/config/theme/palettes'
 
 const i18n = createI18n({
@@ -10,6 +13,11 @@ const i18n = createI18n({
   locale: 'fr-FR',
   messages: { 'fr-FR': frFR },
 })
+
+const VERTICALS_DIR = resolve(
+  __dirname,
+  '../../../../../verticals/src/main/resources/verticals'
+)
 
 const mountNote = (props: Record<string, unknown>) =>
   mount(ImpactScoreNote, { props, global: { plugins: [i18n] } })
@@ -28,7 +36,11 @@ describe('ImpactScoreNote', () => {
     ['fair', 'Moitié basse'],
     ['poor', 'Bas du classement'],
   ])('colours the %s level and writes its word', (level, word) => {
-    const wrapper = mountNote({ score: 16.3, level, category: 'lave-linge' })
+    const wrapper = mountNote({
+      score: 16.3,
+      level,
+      verticalId: 'washing-machine',
+    })
 
     expect(wrapper.classes()).toContain(`impact-score-note--${level}`)
     expect(wrapper.attributes('data-level')).toBe(level)
@@ -42,7 +54,7 @@ describe('ImpactScoreNote', () => {
     const wrapper = mountNote({
       score: 16.3,
       level: 'excellent',
-      category: 'lave-linge',
+      verticalId: 'washing-machine',
       betterThanPercent: 97,
       size: 'list',
     })
@@ -62,13 +74,13 @@ describe('ImpactScoreNote', () => {
     expect(wrapper.attributes('aria-label')).toBe('ImpactScore 12 sur 20.')
   })
 
-  it.each(['', '   '])(
-    'never shows a level without its category (category %j)',
-    category => {
+  it.each([null, '', '   ', 'unknown-vertical'])(
+    'never shows a level without its category (vertical %j)',
+    verticalId => {
       const wrapper = mountNote({
         score: 14.2,
         level: 'excellent',
-        category,
+        verticalId,
         betterThanPercent: 99,
         size: 'header',
       })
@@ -83,7 +95,7 @@ describe('ImpactScoreNote', () => {
     const wrapper = mountNote({
       score: null,
       level: 'poor',
-      category: 'lave-linge',
+      verticalId: 'washing-machine',
     })
 
     expect(wrapper.classes()).toContain('impact-score-note--unrated')
@@ -96,7 +108,7 @@ describe('ImpactScoreNote', () => {
     const wrapper = mountNote({
       score: 5.8,
       level: 'poor',
-      category: 'lave-linge',
+      verticalId: 'washing-machine',
       size: 'list',
     })
 
@@ -117,7 +129,7 @@ describe('ImpactScoreNote', () => {
     const wrapper = mountNote({
       score: 13.2,
       level: 'fair',
-      category: 'lave-linge',
+      verticalId: 'washing-machine',
       size: 'header',
     })
 
@@ -128,11 +140,44 @@ describe('ImpactScoreNote', () => {
     )
   })
 
+  it('agrees the frame and the accessible label with a feminine category', () => {
+    const wrapper = mountNote({
+      score: 15.1,
+      level: 'good',
+      verticalId: 'wine-cooler',
+      betterThanPercent: 64,
+      size: 'header',
+    })
+
+    expect(wrapper.find('.impact-score-note__frame').text()).toBe(
+      'dans les caves à vin notées'
+    )
+    expect(wrapper.attributes('aria-label')).toBe(
+      'ImpactScore 15,1 sur 20. Moitié haute : mieux que 64 % des caves à vin notées.'
+    )
+  })
+
+  it('names every vertical of the YAML in both locales', () => {
+    const verticals = readdirSync(VERTICALS_DIR)
+      .filter(file => file.endsWith('.yml') && !file.startsWith('_'))
+      .map(file => file.replace(/\.yml$/, ''))
+
+    expect(verticals.length).toBeGreaterThan(0)
+    for (const messages of [frFR, enUS]) {
+      const categories = messages.components.impactScoreNote
+        .categories as Record<string, { name: string; rated: string }>
+      for (const vertical of verticals) {
+        expect(categories[vertical]?.name, vertical).toBeTruthy()
+        expect(categories[vertical]?.rated, vertical).toBeTruthy()
+      }
+    }
+  })
+
   it('keeps every visible part out of the accessibility tree', () => {
     const wrapper = mountNote({
       score: 16.3,
       level: 'excellent',
-      category: 'lave-linge',
+      verticalId: 'washing-machine',
       size: 'header',
     })
 

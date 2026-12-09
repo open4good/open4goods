@@ -238,7 +238,10 @@ public class ProductCommercialNameService {
             references.add(model);
         }
         if (akaModels != null) {
-            references.addAll(new TreeSet<>(akaModels));
+            // Indexed products can hold a null alternate model ("akaModels": [null], GOU-4054): a TreeSet refuses it
+            references.addAll(akaModels.stream()
+                    .filter(StringUtils::hasText)
+                    .collect(Collectors.toCollection(TreeSet::new)));
         }
         String referenceName = aliasName(brand, references, vConfig);
         if (referenceName != null) {
