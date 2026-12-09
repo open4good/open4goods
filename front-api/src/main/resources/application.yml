@@ -271,7 +271,8 @@ front:
   # Colour at the end of the H1 and meta title of colour variants sharing their title (GOU-4033, README "Shared page
   # titles"). Empty: no request, no effect. Rollback: empty enabled-verticals.
   title-color-suffix:
-    enabled-verticals: []
+    enabled-verticals:
+      - smartphones
     # Samsung titles in observation (GOU-3025) until the measure of 05/01/2027; removable by PR after it.
     excluded-brands:
       - samsung
