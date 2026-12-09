@@ -49,6 +49,11 @@ const themeCookie = async (page: Page) =>
 const renderedRootClass = (html: string) =>
   /class="v-application([^"]*)"/.exec(html)?.[1] ?? ''
 
+// The PWA service worker installs after the first page. Once active, it serves the next navigation
+// itself, out of reach of `page.route`, and the server HTML is no longer seen (GOU-4080). It is not
+// under test here.
+test.use({ serviceWorkers: 'block' })
+
 // Navigates and returns the HTML the server sent for the document. The body is kept from the
 // intercepted fetch, not read from the browser afterwards: Chromium drops the body of a document the
 // page has navigated away from, and `response.text()` after `networkidle` then fails (GOU-3995).
@@ -71,7 +76,12 @@ const gotoAndReadHtml = async (page: Page, path: string) => {
   await page.route(matcher, handler)
   try {
     const response = await page.goto(path, { waitUntil: 'networkidle' })
-    return { status: response?.status(), html: html ?? '' }
+    if (html === undefined) {
+      throw new Error(
+        `The navigation to ${path} was not intercepted (from service worker: ${response?.fromServiceWorker()})`
+      )
+    }
+    return { status: response?.status(), html }
   } finally {
     await page.unroute(matcher, handler)
   }
@@ -109,6 +119,7 @@ for (const [flag, baseURL] of [
 
           // The cookie now gets the next page rendered dark by the server, without any switch.
           const next = await gotoAndReadHtml(page, path)
+          expect(next.status).toBe(200)
           expect(renderedRootClass(next.html)).toContain(themes.dark)
           await expectWholePage(page, themes.dark)
         })
