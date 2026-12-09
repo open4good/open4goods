@@ -1587,7 +1587,7 @@
     "entries": {
       "v2": {
         "title": "Version 2",
-        "scope": "Refrigerators and dishwashers (since 16 November 2026), washing machines, ovens and smartphones (since 25 November 2026). Other categories remain on version 1; both versions coexist, category by category.",
+        "scope": "Refrigerators and dishwashers (since 16 November 2026), washing machines, ovens and smartphones (since 25 November 2026), air conditioners (since 1 December 2026) and televisions (since 9 December 2026). Other categories remain on version 1; both versions coexist, category by category.",
         "changes": [
           {
             "change": "A score is computed only from criteria that are actually provided; the weight of missing criteria is spread over the provided criteria.",
