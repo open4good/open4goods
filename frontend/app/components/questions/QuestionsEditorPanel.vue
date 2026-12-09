@@ -198,7 +198,7 @@ onMounted(loadPending)
           </div>
           <div v-else class="d-flex flex-wrap ga-2 mt-4">
             <v-btn
-              color="success"
+              color="state-success-bg"
               :loading="busy"
               data-test="approve"
               @click="onApprove"

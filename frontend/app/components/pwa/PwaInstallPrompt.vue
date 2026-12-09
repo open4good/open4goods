@@ -54,7 +54,7 @@
           </p>
           <div class="pwa-prompts__actions">
             <v-btn
-              color="warning"
+              color="state-warning-bg"
               size="small"
               data-test="pwa-update-cta"
               @click="handleUpdate"

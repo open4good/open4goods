@@ -65,7 +65,7 @@
               v-bind="tooltipProps"
               icon
               size="large"
-              color="warning"
+              color="state-warning-bg"
               class="pwa-offline-indicator__activator"
               :aria-label="indicatorLabel"
               data-test="pwa-offline-indicator-button"
@@ -87,7 +87,7 @@
             <div class="pwa-offline-indicator__actions">
               <v-btn
                 size="small"
-                color="warning"
+                color="state-warning-bg"
                 variant="flat"
                 class="text-capitalize"
                 data-test="pwa-offline-retry"
