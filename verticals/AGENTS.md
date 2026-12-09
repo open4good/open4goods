@@ -132,9 +132,11 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   titles (GOU-4036).
   The indexed source is named `offerNames`. Rules and options: `api/AGENTS.md`. `STORAGE_CAPACITY`
   uses it, stored in Go (`1 To` gives 1024, plausible range 2 to 4096).
-  `excludeMismatchedOffers: true` (default `false`, set by no attribute yet) drops from the prices an offer
-  whose title gives another value than the product, when a datasource other than its merchant carries the
-  product value (GOU-4045). Turn it on in its own PR, after acceptance.
+  `excludeMismatchedOffers: true` (default `false`) drops from the prices an offer whose title gives another
+  value than the product, when a datasource other than its merchant carries the product value (GOU-4045).
+  `STORAGE_CAPACITY` turns it on (GOU-4057), for every vertical that uses the attribute: no vertical overrides
+  an attribute. laptop stores the total of its disks while a title gives the largest ("256 Go SSD + 1 To
+  HDD"), so turn the flag off or check it before laptop opens.
   `alternativeMaxRatio` (`STORAGE_CAPACITY`: 4) makes a title that offers close values separated by a slash
   ("256 Go/512 Go") give no value, for the vote and the exclusion (GOU-4059).
 - `valueDerivation` in `attributes/{KEY}.yml` gives a fixed value (`OUI`) to an attribute that no datasource
