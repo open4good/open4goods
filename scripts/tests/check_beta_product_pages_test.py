@@ -292,7 +292,7 @@ class MainTest(unittest.TestCase):
         )
         self.assertEqual(code, 1)
         self.assertEqual(len(requested), 1)
-        self.assertIn("set BETA_BASIC_AUTH", output)
+        self.assertIn("set BETA_ACCESS_TOKEN or BETA_BASIC_AUTH", output)
 
     def test_refused_source_stops_the_run_and_keeps_the_partial_report(self) -> None:
         def fetch(url: str) -> checker.Response:
@@ -307,17 +307,56 @@ class MainTest(unittest.TestCase):
         self.assertIn("1 page(s) checked", stdout.getvalue())
         self.assertIn("answered 429; the run stops instead of retrying (2 page(s) not checked)", stdout.getvalue())
 
-    def test_skip_without_auth_warns_and_passes(self) -> None:
-        code, output, requested = self.run_main({}, "--skip-without-auth", env={})
-        self.assertEqual(code, 0)
+    def test_require_auth_without_any_secret_fails_explicitly(self) -> None:
+        code, output, requested = self.run_main({}, "--require-auth", env={})
+        self.assertEqual(code, 1)
         self.assertEqual(requested, [])
-        self.assertIn("::warning title=Beta product pages check skipped::BETA_BASIC_AUTH is not set", output)
+        self.assertIn(
+            "::error title=Beta product pages check failed::neither BETA_ACCESS_TOKEN nor BETA_BASIC_AUTH is set",
+            output,
+        )
+
+    def test_require_auth_passes_with_the_access_token_alone(self) -> None:
+        site = {
+            f"https://beta.example{path}": checker.Response(200, None, OK_HTML)
+            for path in ("/televiseurs/ok", "/fours/sans-low-price", "/lave-vaisselles/ok")
+        }
+        code, _, requested = self.run_main(site, "--require-auth", env={"BETA_ACCESS_TOKEN": "tok-123"})
+        self.assertEqual(code, 0)
+        self.assertEqual(len(requested), 3)
+
+    def test_access_token_header_comes_from_the_environment(self) -> None:
+        with unittest.mock.patch.dict(os.environ, {"BETA_ACCESS_TOKEN": "tok-123"}, clear=True):
+            headers = checker.request_headers()
+        self.assertEqual(headers["X-Nudger-Beta-Access"], "tok-123")
+        self.assertNotIn("Authorization", headers)
 
     def test_basic_auth_header_comes_from_the_environment(self) -> None:
         with unittest.mock.patch.dict(os.environ, {"BETA_BASIC_AUTH": "qa:secret"}, clear=True):
-            self.assertEqual(checker.request_headers()["Authorization"], "Basic cWE6c2VjcmV0")
+            headers = checker.request_headers()
+        self.assertEqual(headers["Authorization"], "Basic cWE6c2VjcmV0")
+        self.assertNotIn("X-Nudger-Beta-Access", headers)
         with unittest.mock.patch.dict(os.environ, {}, clear=True):
-            self.assertNotIn("Authorization", checker.request_headers())
+            headers = checker.request_headers()
+        self.assertNotIn("Authorization", headers)
+        self.assertNotIn("X-Nudger-Beta-Access", headers)
+
+    def test_both_secrets_are_sent_during_the_transition(self) -> None:
+        env = {"BETA_ACCESS_TOKEN": "tok-123", "BETA_BASIC_AUTH": "qa:secret"}
+        with unittest.mock.patch.dict(os.environ, env, clear=True):
+            headers = checker.request_headers()
+        self.assertEqual(headers["X-Nudger-Beta-Access"], "tok-123")
+        self.assertEqual(headers["Authorization"], "Basic cWE6c2VjcmV0")
+
+    def test_secret_values_never_reach_the_output(self) -> None:
+        env = {"BETA_ACCESS_TOKEN": "tok-123", "BETA_BASIC_AUTH": "qa:secret"}
+        pages = {
+            "https://beta.example/televiseurs/ok": checker.Response(401, None, ""),
+        }
+        _, output, _ = self.run_main(pages, "--wait-timeout", "600", env=env)
+        self.assertNotIn("tok-123", output)
+        self.assertNotIn("secret", output)
+        self.assertNotIn("cWE6c2VjcmV0", output)
 
 
 class PageListTest(unittest.TestCase):

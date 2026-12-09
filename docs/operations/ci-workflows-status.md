@@ -164,11 +164,13 @@ déploiements déclenchent donc le contrôle.
   réessayer. Toutes les fiches sont contrôlées avant le verdict : le tableau
   des échecs est dans le résumé du job (`$GITHUB_STEP_SUMMARY`) et le job
   passe au rouge s'il y en a au moins un.
-- **Accès** : beta est derrière une authentification Basic. Le job lit le
-  secret `BETA_BASIC_AUTH` (`user:password`) de l'environnement `beta`, que
-  le script ne journalise jamais. Tant que ce secret n'existe pas, le
-  contrôle est sauté avec un avertissement (`--skip-without-auth`) au lieu
-  d'échouer sur un 401.
+- **Accès** : le job lit deux secrets de l'environnement `beta`, que le
+  script ne journalise jamais : `BETA_ACCESS_TOKEN`, envoyé dans l'en-tête
+  `X-Nudger-Beta-Access`, et `BETA_BASIC_AUTH` (`user:password`), envoyé en
+  authentification Basic. Pendant la transition vers le SSO du site
+  (GOU-3897), les deux partent ensemble. Si aucun des deux n'est défini, le
+  job échoue tout de suite avec une erreur explicite (`--require-auth`,
+  GOU-3902) au lieu de sauter le contrôle.
 - **Test** : `scripts/tests/check_beta_product_pages_test.py` (fixtures de
   `scripts/tests/fixtures/beta-product-pages/` : une fiche conforme passe, la
   même sans `lowPrice` échoue ; redirections admises et refusées). Il tourne dans `Lint Suite` sur chaque PR.
@@ -176,7 +178,7 @@ déploiements déclenchent donc le contrôle.
 Lancement à la main, en lecture seule (la prod est publique) :
 
 ```bash
-BETA_BASIC_AUTH=... python3 scripts/check_beta_product_pages.py --base-url https://beta.nudger.fr
+BETA_ACCESS_TOKEN=... python3 scripts/check_beta_product_pages.py --base-url https://beta.nudger.fr
 python3 scripts/check_beta_product_pages.py --base-url https://nudger.fr --delay 1
 ```
 
