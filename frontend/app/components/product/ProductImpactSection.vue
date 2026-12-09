@@ -22,6 +22,7 @@
         :score-min="scoreMin"
         :score-max="scoreMax"
         :impact-status="impactStatus"
+        :position-level="positionLevel"
       />
     </div>
 
@@ -57,6 +58,7 @@ import type {
   ProductEprelDto,
   ProductImpactScoreStatusDto,
 } from '~~/shared/api-client'
+import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
 
 interface EprelDataWrapper {
   eprelDatas?: ProductEprelDto
@@ -98,6 +100,12 @@ const props = defineProps({
   impactStatus: {
     type: Object as PropType<ProductImpactScoreStatusDto | null>,
     default: null,
+  },
+  /** Rank level of the panel (see `resolvePanelPositionLevel`); undefined
+   * keeps the historical wording. */
+  positionLevel: {
+    type: String as PropType<ImpactScorePositionLevel | null>,
+    default: undefined,
   },
   sectionId: {
     type: String,

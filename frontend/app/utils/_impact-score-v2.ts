@@ -44,6 +44,18 @@ export const resolvePositionLevel = (
 ): ImpactScorePositionLevel | null =>
   POSITION_LEVELS.find(candidate => candidate === level) ?? null
 
+/**
+ * Rank level of the product page ImpactScore panel. With designV1Enabled the
+ * panel names the rank in the category in every methodology version, like
+ * the hero pill (GOU-3883, GOU-4068): a level, or null for no level word.
+ * Flag off: undefined, the panel keeps its historical wording.
+ */
+export const resolvePanelPositionLevel = (
+  scores: ProductScoresDto | null | undefined,
+  designV1Enabled: boolean
+): ImpactScorePositionLevel | null | undefined =>
+  designV1Enabled ? resolvePositionLevel(scores?.impactScore?.level) : undefined
+
 /** Reasons for missing data; FEW_CRITERIA (GOU-3467) is not in the generated client until its release. */
 const COVERAGE_REASONS: ReadonlyArray<string> = [
   'LOW_COVERAGE',

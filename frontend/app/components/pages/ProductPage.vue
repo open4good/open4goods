@@ -125,6 +125,7 @@
               :score-min="impactScoreMin"
               :score-max="impactScoreMax"
               :impact-status="impactScoreV2"
+              :position-level="impactPanelPositionLevel"
             />
           </section>
 
@@ -298,7 +299,10 @@ import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import { isDataQualityBelowCategoryAverage } from '~/utils/_product-verdict'
 import { hasConflictingAttributes } from '~/utils/_product-conflicts'
-import { resolveImpactScoreV2 } from '~/utils/_impact-score-v2'
+import {
+  resolveImpactScoreV2,
+  resolvePanelPositionLevel,
+} from '~/utils/_impact-score-v2'
 import type { ScoreView } from '~/components/product/impact/impact-types'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
 import {
@@ -1197,6 +1201,14 @@ const resolveEnergyClassImage = (scoreId: string): string | null => {
 
 const impactScoreV2 = computed(() =>
   resolveImpactScoreV2(product.value?.scores)
+)
+
+// designV1Enabled: the impact panel names the rank, V1 included (GOU-4068).
+const impactPanelPositionLevel = computed(() =>
+  resolvePanelPositionLevel(
+    product.value?.scores,
+    runtimeConfig.public.designV1Enabled === true
+  )
 )
 
 // V2: a criterion of the active matrix that the product does not have is
