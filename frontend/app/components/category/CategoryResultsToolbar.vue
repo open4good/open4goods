@@ -37,8 +37,8 @@
       <v-chip
         v-if="activeFiltersCount"
         class="category-results-toolbar__active-count"
-        color="primary"
-        variant="tonal"
+        color="action-secondary"
+        :variant="designV1Enabled ? 'outlined' : 'tonal'"
         size="small"
         prepend-icon="mdi-filter-check-outline"
         data-testid="results-toolbar-active-count"
@@ -116,7 +116,10 @@
       v-if="showSearch"
       class="category-results-toolbar__section category-results-toolbar__section--center"
     >
-      <div class="category-results-toolbar__search">
+      <div
+        class="category-results-toolbar__search"
+        :class="{ 'category-results-toolbar__search--v1': designV1Enabled }"
+      >
         <v-tooltip
           location="bottom"
           :text="t('category.products.tooltips.search')"
@@ -260,6 +263,8 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+// DA v1 only (designV1Enabled): role colours that differ from today's, flag off renders as before.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 // Ranking criteria page (art. D111-6 C. conso), linked next to the sort control.
 const rankingPolicyPath = computed(() =>
@@ -459,4 +464,9 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
 
 :deep(.category-results-toolbar__sort-menu .v-divider)
   margin: var(--space-4) 0
+
+// DA v1 : le libellé de v-field est à l'opacité 0,6 de Vuetify sur un texte à 87 % (2,72:1) → text.tertiary opaque.
+.category-results-toolbar__search--v1 :deep(.v-field .v-label)
+  opacity: 1
+  color: rgb(var(--v-theme-text-tertiary))
 </style>

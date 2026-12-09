@@ -914,7 +914,7 @@ useHead(() => ({
     160deg,
     rgba(var(--v-theme-surface-ice-050), 0.9) 0%,
     rgba(var(--v-theme-surface-page), 0.98) 60%,
-    rgba(var(--v-theme-surface-ice-100), 0.9) 100%
+    rgba(var(--v-theme-surface-page), 0.9) 100%
   )
   position: relative
   &::before
@@ -957,7 +957,7 @@ useHead(() => ({
   padding: var(--space-4) var(--space-16)
   border-radius: var(--radius-pill, 999px)
   background: rgb(var(--v-theme-surface-primary-120))
-  color: rgb(var(--v-theme-primary))
+  color: rgb(var(--v-theme-action-secondary))
   letter-spacing: 0.08em
   text-transform: uppercase
   font-weight: 700

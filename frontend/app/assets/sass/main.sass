@@ -56,7 +56,13 @@
 
 .nudger_degrade-defaut
     background-image: linear-gradient(to left, rgb(var(--v-theme-primary)), rgb(var(--v-theme-secondary)))!important
-    color: #ffffff!important
+    // text.on-gradient vaut #FFFFFF dans les thèmes actuels : rendu inchangé drapeau éteint.
+    color: rgb(var(--v-theme-text-on-gradient))!important
+
+// DA v1 (couleurs.md, règle 7) : dégradé à deux arrêts (blanc sur #00DE9F : 1,76:1, d'où text.on-gradient).
+.v-theme--nudger-v1, .v-theme--dark-v1
+    .nudger_degrade-defaut
+        background-image: linear-gradient(to left, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end)))!important
 
 // DA v1 (GOU-3893): a button takes the action colour (couleurs.md rules 2, 3 and 7). White on the brand green
 // is 1.8:1, and the gradient is kept for the home and category banners.
