@@ -656,7 +656,8 @@ fiches hors portable.
 
 Effort : 8 à 12 jours (document `integration` de GOU-3273), N3. Premier livrable : un **rapport
 de couverture sans écriture** sur les 53 296 fiches (clé obtenue, liens par registre,
-ambiguïtés), qui décide du go des plans 14 (portables), 16 et 17.
+ambiguïtés), qui décide du go des plans 14 (portables), 16 et 17. Livré par GOU-3861 :
+`POST /reference-datasets/laptop-coverage` ([api/AGENTS.md](../../../api/AGENTS.md)).
 
 ## 5. Gabarit d'un plan par source
 

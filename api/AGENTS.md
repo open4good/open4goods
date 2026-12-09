@@ -344,6 +344,42 @@ fichier de registre (tableau JSON, lu en flux) en `FamilyRecord`, un par identif
 `ReferenceMatcher.productFamily` donne la clé d'une fiche ou son issue ; `familyPopulation` s'en sert.
 `matchFamilies` accepte un observateur du lien de chaque enregistrement. Preuve : `LaptopRegistryTest`.
 
+### Rapport de couverture des registres portables (GOU-3861)
+
+`POST /reference-datasets/laptop-coverage` (clé admin) lance le rapport : 202, ou 409 si un run tourne.
+`GET /reference-datasets/laptop-coverage` donne `running` et le dernier rapport, gardé en mémoire jusqu'au
+redémarrage. Le workflow `referenceDatasetsSnapshot.yml` ne lit que `GET /reference-datasets` : il ne publie pas ce
+rapport.
+
+- **Population** : fiches de la verticale `laptop` (masquée, GOU-3834 ; son batch classe le stock des catégories
+  marchandes, GOU-3413) avec `offersCount > 0`. Le repli par catégories prévu par la carte n'est pas codé : la
+  verticale existe.
+- **Fichiers**, déposés par Ops dans `<root-folder>/reference-datasets/laptop-coverage/` avant le run :
+  - `tco-certificates.json` : copie de `https://tcocertified.com/product-finder-app/storage/certificates.json` ;
+  - `energy-star-computers.json` : `https://data.energystar.gov/resource/rxdj-2c88.json?$limit=50000` (sans
+    `$limit`, Socrata rend 1 000 lignes) ;
+  - `epeat-registry.json` : tableau des enregistrements EPEAT, pour la mesure interne seulement, à retirer après le
+    run.
+
+  Un fichier absent donne un registre `present: false`.
+- **Comptes par registre** : lignes, enregistrements portables, doublons, sans valeur, enregistrements qui relient,
+  enregistrements ambigus, fiches reliées, conflits. S'y ajoutent 20 liens tirés au hasard (graine 3861), sans valeur
+  de registre.
+- **Comptes par marque** (celle de la règle qui lit la clé, sinon la marque du catalogue) : fiches, avec clé, clé
+  ambiguë, reliées par au moins un registre, clé sans lien. Par registre : reliées, conflits, enregistrements ambigus.
+- **Lecture des comptes** : une fiche reliée l'est par un lien, pas par sa clé seule. Un conflit (famille certifiée
+  G9 puis G10, deux lignes de TEC) ne donne pas de valeur. La règle de choix est celle du lot du registre (plan 17
+  pour TCO).
+- **Durée et charge ES** : une seule lecture, point in time et `search_after` sur `laptop`, par pages de 500 fiches
+  réduites à 6 champs. Au-delà du tampon de 100 Mo, la page est divisée par deux (`pageReductions`,
+  `skippedProducts`). Aucun comptage, aucune agrégation, aucune écriture : ni produit, ni instantané, ni file
+  d'indexation. Les registres sont lus en flux. Le rapport donne `readMs` et `matchMs` ; la durée réelle sera mesurée
+  au premier run en bêta. Un seul run à la fois, sur son propre thread.
+- **Mémoire** : une entrée par fiche avec clé (identifiant, clé, variantes, un titre), plus les enregistrements des
+  registres (environ 35 000 pour EPEAT).
+
+Preuve : `LaptopCoverageServiceTest` (fixtures, dépôt simulé : une lecture et aucun autre appel).
+
 ## Reprises de l'index produits par lots (backfill)
 
 GOU-2266. Le paquet `services/backfill` réécrit quelques champs de beaucoup de produits sans relire ni réécrire les
