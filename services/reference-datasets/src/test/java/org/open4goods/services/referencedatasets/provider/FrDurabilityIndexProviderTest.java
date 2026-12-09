@@ -67,8 +67,7 @@ class FrDurabilityIndexProviderTest {
         assertThat(record.attributes()).containsExactlyInAnyOrderEntriesOf(Map.of(
                 DURABILITY_INDEX, "6.24981060606061",
                 DURABILITY_INDEX_REPAIRABILITY, "6.23712121212121",
-                DURABILITY_INDEX_RELIABILITY, "6.2625",
-                MIN_SPARE_PARTS_YEARS, "11"));
+                DURABILITY_INDEX_RELIABILITY, "6.2625"));
         assertThat(record.recordUrl()).startsWith("https://file.electrodepot.fr/TV/10019426_HI32T01HD");
         assertThat(record.sourceUpdatedAt()).isEqualTo(Instant.parse("2026-11-20T15:26:33.886Z"));
         assertThat(record.payload()).containsEntry("date_calcul", "2026-11-20")
@@ -159,6 +158,24 @@ class FrDurabilityIndexProviderTest {
                 .containsKey(DURABILITY_INDEX);
         // "7" and ">11": minimum 7
         assertThat(records.get("4548736182875").attributes()).containsEntry(MIN_SPARE_PARTS_YEARS, "7");
+        // ">11" everywhere but part 2 "Non disponible": no duration guaranteed for every part (GOU-4078)
+        assertThat(records.get("3497670194264").attributes()).doesNotContainKey(MIN_SPARE_PARTS_YEARS)
+                .containsKey(DURABILITY_INDEX);
+    }
+
+    @Test
+    void sparePartsMinimumRule() {
+        String part = "nb_annees_disponibilite_piece_detachee_";
+
+        assertThat(AbstractDataGouvConsolidationProvider.minSparePartsYears(
+                Map.of(part + "1_producteur", ">11", part + "5_producteur", "Non disponible"))).isEmpty();
+        assertThat(AbstractDataGouvConsolidationProvider.minSparePartsYears(
+                Map.of(part + "1_producteur", ">11", part + "5_producteur", " non DISPONIBLE "))).isEmpty();
+        assertThat(AbstractDataGouvConsolidationProvider.minSparePartsYears(
+                Map.of(part + "1_producteur", ">11", part + "2_producteur", ""))).contains("11");
+        assertThat(AbstractDataGouvConsolidationProvider.minSparePartsYears(
+                Map.of(part + "1_producteur", "7", part + "2_producteur", ">11"))).contains("7");
+        assertThat(AbstractDataGouvConsolidationProvider.minSparePartsYears(Map.of(part + "1_producteur", "<7"))).isEmpty();
     }
 
     @Test

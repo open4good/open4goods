@@ -88,6 +88,8 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
     protected static final String COL_RESOURCE_ID = "datagouv_resource_id";
     protected static final String COL_ORGANIZATION = "datagouv_organization_or_owner";
     protected static final String SPARE_PARTS_YEARS_PREFIX = "nb_annees_disponibilite_piece_detachee_";
+    /** Spare parts cell of a listed part that the producer does not supply (GOU-4078). */
+    static final String SPARE_PART_NOT_AVAILABLE = "Non disponible";
 
     /** Common producer names to the brand they sell under. Keys are written raw, matched normalised. */
     private static final Map<String, String> COMMON_BRAND_ALIASES = Map.ofEntries(
@@ -580,8 +582,10 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
 
     /**
      * Minimum of the spare parts availability durations of the line, in years: the duration
-     * guaranteed for every listed part. {@code >11} counts as 11, "Non disponible" and blanks are
-     * ignored. A {@code <7} class gives no usable minimum, so nothing is emitted.
+     * guaranteed for every listed part. {@code >11} counts as 11 and blanks (part absent from the
+     * model) are ignored. A {@code <7} class or a "Non disponible" part (listed part that the
+     * producer does not supply, case-insensitive, GOU-4078) gives no usable minimum, so nothing is
+     * emitted.
      *
      * @param row cleaned line
      * @return the minimum, empty when no duration is usable
@@ -591,6 +595,9 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
         for (Map.Entry<String, String> cell : row.entrySet()) {
             if (!cell.getKey().startsWith(SPARE_PARTS_YEARS_PREFIX) || cell.getValue() == null) {
                 continue;
+            }
+            if (SPARE_PART_NOT_AVAILABLE.equalsIgnoreCase(cell.getValue().trim())) {
+                return Optional.empty();
             }
             var matcher = YEARS.matcher(cell.getValue());
             if (!matcher.matches()) {
