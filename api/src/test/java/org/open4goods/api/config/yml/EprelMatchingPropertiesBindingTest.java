@@ -14,9 +14,11 @@ import org.springframework.boot.Banner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
 
 /**
  * Shows that each EPREL matching rule of GOU-3278, GOU-3279, GOU-3281 and GOU-3282 is on by default and is turned off by its switch under
@@ -47,6 +49,7 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.getTitleReferenceShortModelLength()).isEqualTo(4);
             assertThat(matching.getTitleReferenceBrandModelLimit()).isEqualTo(9_999);
             assertThat(matching.getTitleReferenceCacheHours()).isEqualTo(12);
+            assertThat(matching.isCuratedMatches()).as("off until its prod PR (GOU-4063)").isFalse();
             assertThat(matching.getBrandReferenceSuffixes())
                     .anySatisfy(entry -> {
                         assertThat(entry.getBrands()).containsExactly("Sharp");
@@ -111,6 +114,17 @@ class EprelMatchingPropertiesBindingTest {
                 assertThat(entry.getProductCodes()).containsExactly("\\s9\\d{8}");
             });
         }
+    }
+
+    @Test
+    void curatedTableIsOffInTheShippedConfigurationAndOnInBeta() throws IOException {
+        YamlPropertySourceLoader loader = new YamlPropertySourceLoader();
+        Object prod = loader.load("app", new ClassPathResource("application.yml")).getFirst()
+                .getProperty("eprel-matching.curated-matches");
+        Object beta = loader.load("beta", new ClassPathResource("application-beta.yml")).getFirst()
+                .getProperty("eprel-matching.curated-matches");
+        assertThat(prod).as("merged off, GOU-4063").isEqualTo(false);
+        assertThat(beta).as("beta proof first, GOU-4063").isEqualTo(true);
     }
 
     @Test

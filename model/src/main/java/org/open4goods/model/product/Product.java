@@ -153,6 +153,12 @@ public class Product implements Standardisable {
 	/** Key of {@link #datasourceCodes} holding the signature of the inputs of the last EPREL search (GOU-2099). */
 	public static final String EPREL_SEARCH_SIGNATURE_CODE = "eprel.searchSignature";
 
+	/**
+	 * Key of {@link #datasourceCodes} marking an EPREL match that comes from the curated table of lever 9 (GOU-4048),
+	 * valued with the registration number of the table entry. Absent for every other match.
+	 */
+	public static final String EPREL_CURATED_MATCH_CODE = "eprel.curatedMatch";
+
 	/** Datasource name of the EPREL completion ({@code EprelCompletionService.EPREL_DS_NAME}). */
 	private static final String EPREL_DATASOURCE = "eprel";
 
@@ -171,8 +177,8 @@ public class Product implements Standardisable {
 	 * shared by the completions, {@link #refreshSources()} and the front-api, which lists the product sources
 	 * publicly (GOU-2302).
 	 */
-	public static final Set<String> TECHNICAL_DATASOURCE_CODES = Set.of(EPREL_SEARCH_SIGNATURE_CODE, WIKIDATA_MISS_CODE,
-			ICECAT_MISS_CODE);
+	public static final Set<String> TECHNICAL_DATASOURCE_CODES = Set.of(EPREL_SEARCH_SIGNATURE_CODE,
+			EPREL_CURATED_MATCH_CODE, WIKIDATA_MISS_CODE, ICECAT_MISS_CODE);
 
 	/**
 	 * The sources contributing to this product: the keys of {@link #datasourceCodes} minus

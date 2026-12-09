@@ -429,6 +429,13 @@ class EprelTitleReferenceMatchingTest {
 		}
 
 		@Override
+		public List<EprelProduct> searchByRegistrationNumber(String registrationNumber,
+				Collection<String> eprelCategories) {
+			return inGroups(eprelCategories).filter(r -> r.getEprelRegistrationNumber().equals(registrationNumber))
+					.toList();
+		}
+
+		@Override
 		public List<EprelProduct> searchByModelPrefix(String modelPrefix, Collection<String> eprelCategories) {
 			return List.of();
 		}

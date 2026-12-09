@@ -41,8 +41,10 @@ public class EprelMatchMetrics {
 	 * @param eligible products with brand, model and offer
 	 * @param byGtin eligible products matched by GTIN
 	 * @param byModel eligible products matched by brand and model
+	 * @param byTable matched products whose match comes from the curated table (GOU-4048), counted in byGtin or
+	 *                byModel too
 	 */
-	public record Result(int eligible, int byGtin, int byModel) {
+	public record Result(int eligible, int byGtin, int byModel, int byTable) {
 
 		/** @return all matched products */
 		public int matched() {
@@ -78,8 +80,8 @@ public class EprelMatchMetrics {
 		Result before = previous.put(verticalId, result);
 		String variation = before == null ? "n/a"
 				: String.format("%+.2f", (result.rate() - before.rate()) * 100);
-		logger.info("eprel_match vertical={} eligible={} matched={} byGtin={} byModel={} rate={}% variationPts={}",
-				verticalId, result.eligible(), result.matched(), result.byGtin(), result.byModel(),
+		logger.info("eprel_match vertical={} eligible={} matched={} byGtin={} byModel={} byTable={} rate={}% variationPts={}",
+				verticalId, result.eligible(), result.matched(), result.byGtin(), result.byModel(), result.byTable(),
 				String.format("%.2f", result.rate() * 100), variation);
 		publish(verticalId, result, before);
 		return result;
@@ -93,6 +95,7 @@ public class EprelMatchMetrics {
 		int eligible = 0;
 		int byGtin = 0;
 		int byModel = 0;
+		int byTable = 0;
 		for (Product p : products) {
 			if (p.getOffersCount() == null || p.getOffersCount() <= 0 || StringUtils.isBlank(p.brand())
 					|| StringUtils.isBlank(p.model())) {
@@ -103,13 +106,16 @@ public class EprelMatchMetrics {
 			if (eprel == null || eprel.isWithdrawn()) {
 				continue;
 			}
+			if (p.getDatasourceCodes().containsKey(Product.EPREL_CURATED_MATCH_CODE)) {
+				byTable++;
+			}
 			if (matchesGtin(p.gtin(), eprel)) {
 				byGtin++;
 			} else {
 				byModel++;
 			}
 		}
-		return new Result(eligible, byGtin, byModel);
+		return new Result(eligible, byGtin, byModel, byTable);
 	}
 
 	private static boolean matchesGtin(String gtin, EprelProduct eprel) {
@@ -136,6 +142,7 @@ public class EprelMatchMetrics {
 		set("matched", verticalId, r.matched());
 		set("matched.gtin", verticalId, r.byGtin());
 		set("matched.model", verticalId, r.byModel());
+		set("matched.table", verticalId, r.byTable());
 		// rates are stored in basis points (1 % = 100) so a long gauge is enough
 		set("rate.bp", verticalId, Math.round(r.rate() * 10_000));
 		set("rate.variation.bp", verticalId, before == null ? 0 : Math.round((r.rate() - before.rate()) * 10_000));
