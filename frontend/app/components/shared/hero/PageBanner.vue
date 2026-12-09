@@ -96,10 +96,15 @@ const hasAside = computed(() => Boolean(slots.aside))
   border-bottom: 1px solid rgb(var(--v-theme-border-subtle))
   color: rgb(var(--v-theme-text-secondary))
 
+  // Background and rule span the window; the content sits in the page column, its edge on the content edge of
+  // `search-page__results` (1 200 px column, 16 px gutter): 136 px at 1440 px. Under 1 216 px the banner
+  // padding (16, then 24 px) still sets the edge, as before. The gradient tone is exempt (GOU-4010).
   &__inner
     display: grid
     grid-template-columns: minmax(0, 1fr)
     gap: var(--space-16)
+    max-width: calc(var(--layout-content-max-width) - 2 * var(--space-16))
+    margin-inline: auto
 
   &__copy
     min-width: 0
@@ -154,7 +159,9 @@ const hasAside = computed(() => Boolean(slots.aside))
     flex-wrap: nowrap
     gap: var(--space-8)
     margin-top: var(--space-12)
-    // Room for the 2 px focus ring offset by 2 px, cut otherwise by the scroll container.
+    // Room for the 2 px focus ring offset by 2 px, cut otherwise by the scroll container; the negative margin
+    // puts the first chip on the content edge, as the h1 (GOU-4010).
+    margin-inline: calc(-1 * var(--space-4))
     padding: var(--space-4)
     overflow-x: auto
     scrollbar-width: none
@@ -213,6 +220,10 @@ const hasAside = computed(() => Boolean(slots.aside))
   background: linear-gradient(120deg, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end)))
   border-bottom: 0
   color: rgb(var(--v-theme-text-on-gradient))
+
+  // No page column while the category content stays fluid: the banner keeps its edge on it (GOU-4020).
+  .page-banner__inner
+    max-width: none
 
   .page-banner__title,
   .page-banner__intro :deep(strong),
