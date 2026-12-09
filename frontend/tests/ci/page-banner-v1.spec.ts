@@ -293,6 +293,29 @@ for (const width of [1280, 1440]) {
 }
 
 /**
+ * Error page of the DA v1 without JS (GOU-4007): the server HTML of a 404 has its status, and the title and
+ * the search field in the banner. Fails when the v1 page renders only on the client.
+ */
+test('a 404 renders its banner and its search in the server HTML', async ({
+  request,
+}) => {
+  const response = await request.get(NOT_FOUND_PATH, {
+    headers: { Accept: 'text/html' },
+  })
+  expect(response.status()).toBe(404)
+
+  const html = await response.text()
+  const bannerStart = html.indexOf('data-testid="page-banner"')
+  const bannerEnd = html.indexOf('data-testid="error-page-categories"')
+  expect(bannerStart).toBeGreaterThan(-1)
+  expect(bannerEnd).toBeGreaterThan(bannerStart)
+  const banner = html.slice(bannerStart, bannerEnd)
+  expect(banner).toMatch(/<h1[^>]*>\s*Nous ne trouvons pas cette page\s*<\/h1>/)
+  expect(banner).toContain('data-testid="error-page-search"')
+  expect(banner).toMatch(/<input[^>]*name="q"/)
+})
+
+/**
  * Error page of the DA v1 (GOU-4007): a 404 keeps its status in SSR, its search field becomes the action of
  * the banner and the category links follow the banner. Fails when the search or the categories move, when
  * the old status card is still rendered, or when the hydrated app bar hides the title of the banner, or when the categories leave its content edge.

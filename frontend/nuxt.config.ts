@@ -26,7 +26,10 @@ import {
 } from './shared/utils/localized-routes'
 import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
 import { vuetifyThemes } from './config/theme/palettes'
-import { stripHeavyChunkPreloads } from './config/manifest-preload'
+import {
+  stripFlaggedDynamicImports,
+  stripHeavyChunkPreloads,
+} from './config/manifest-preload'
 import { createStyleChunkResolver } from './config/style-chunks'
 import { addImageDimensions } from './config/content-image-dimensions'
 import { applyBlogHeadingAnchors } from './shared/utils/blog-heading-anchors'
@@ -791,7 +794,11 @@ export default defineNuxtConfig({
   },
   hooks: {
     // ECharts and the PDF reader are loaded on demand: never preload them in the SSR head (GOU-2711).
-    'build:manifest': stripHeavyChunkPreloads,
+    // A module behind a feature flag is not prefetched on every page (GOU-4007).
+    'build:manifest'(manifest) {
+      stripHeavyChunkPreloads(manifest)
+      stripFlaggedDynamicImports(manifest)
+    },
     // Width and height of the local body images, read with sharp at build time: no layout shift
     // when they load (GOU-3379, config/content-image-dimensions.ts).
     async 'content:file:afterParse'({ content, collection }) {

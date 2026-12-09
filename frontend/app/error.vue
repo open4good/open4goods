@@ -30,7 +30,7 @@
     <v-main :class="{ 'error-main--v1': designV1Enabled }">
       <!-- DA v1 (docs/design/bandeau-en-tete.md, choice 9 A): white banner with a rule, the search as its action. -->
       <ErrorPageV1
-        v-if="designV1Enabled"
+        v-if="designV1Enabled && !v1LoadFailed"
         v-model:search-query="searchQuery"
         v-bind="errorPageV1Props"
         @search="handleSearchSubmit"
@@ -222,9 +222,15 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 // Async: keeps the v1 page and its banner out of the entry chunk (GOU-4007).
-const ErrorPageV1 = defineAsyncComponent(
-  () => import('~/components/shared/error/ErrorPageV1.vue')
-)
+// When its chunk fails to load, the current page renders instead of an empty main.
+const v1LoadFailed = ref(false)
+const ErrorPageV1 = defineAsyncComponent({
+  loader: () => import('~/components/shared/error/ErrorPageV1.vue'),
+  onError: (_error, _retry, fail) => {
+    v1LoadFailed.value = true
+    fail()
+  },
+})
 
 const drawer = useState('mobileDrawer', () => false)
 const device = useDevice()

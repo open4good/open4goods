@@ -1,9 +1,14 @@
 const HEAVY_CHUNK_NAMES = /^(vendor-echarts|vendor-pdf-viewer|echarts-loader)$/
+// Rendered only when the DA v1 flag is on (GOU-4007). The SSR preloads it when it renders it.
+const FLAGGED_DYNAMIC_IMPORTS = new Set([
+  'components/shared/error/ErrorPageV1.vue',
+])
 
 interface ManifestEntryLike {
   name?: string
   preload?: boolean
   prefetch?: boolean
+  dynamicImports?: string[]
 }
 
 /**
@@ -17,6 +22,22 @@ export const stripHeavyChunkPreloads = (
     if (entry.name && HEAVY_CHUNK_NAMES.test(entry.name)) {
       entry.preload = false
       entry.prefetch = false
+    }
+  }
+}
+
+/**
+ * The entry chunk lists the dynamic imports of `error.vue`, and the SSR prefetches them on every page.
+ * The modules behind a feature flag leave these lists (GOU-4007).
+ */
+export const stripFlaggedDynamicImports = (
+  manifest: Record<string, ManifestEntryLike>
+): void => {
+  for (const entry of Object.values(manifest)) {
+    if (entry.dynamicImports) {
+      entry.dynamicImports = entry.dynamicImports.filter(
+        id => !FLAGGED_DYNAMIC_IMPORTS.has(id)
+      )
     }
   }
 }

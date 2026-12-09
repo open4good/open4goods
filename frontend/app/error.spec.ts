@@ -1,5 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, onErrorCaptured } from 'vue'
 
 import ErrorPage from './error.vue'
 
@@ -9,20 +11,20 @@ vi.mock('~/composables/categories/useVerticalsLinks', () => ({
   ],
 }))
 
+const mountStubs = {
+  PageLoadingOverlay: true,
+  TheMainMenuContainer: true,
+  TheMobileMenu: true,
+  TheMainFooter: true,
+  TheMainFooterContent: true,
+  PwaOfflineNotice: true,
+  PwaInstallPrompt: true,
+}
+
 const mountErrorPage = (statusCode: number) =>
   mountSuspended(ErrorPage, {
     props: { error: { statusCode, message: 'Boom' } as never },
-    global: {
-      stubs: {
-        PageLoadingOverlay: true,
-        TheMainMenuContainer: true,
-        TheMobileMenu: true,
-        TheMainFooter: true,
-        TheMainFooterContent: true,
-        PwaOfflineNotice: true,
-        PwaInstallPrompt: true,
-      },
-    },
+    global: { stubs: mountStubs },
   })
 
 describe('error page with designV1Enabled (bandeau-en-tete.md, GOU-4007)', () => {
@@ -47,6 +49,38 @@ describe('error page with designV1Enabled (bandeau-en-tete.md, GOU-4007)', () =>
     )
     expect(wrapper.find('.error-page__status-card').exists()).toBe(false)
     expect(wrapper.get('.error-page__debug-value').text()).toBe('Boom')
+  })
+
+  it('renders the current page when the v1 chunk fails to load', async () => {
+    useRuntimeConfig().public.designV1Enabled = true
+    vi.resetModules()
+    vi.doMock('~/components/shared/error/ErrorPageV1.vue', () => {
+      throw new Error('chunk load failed')
+    })
+    const { default: FreshErrorPage } = await import('./error.vue')
+    // The parent stops the loader error, as the Nuxt app error handler does: mountSuspended rejects on it.
+    const captured: unknown[] = []
+    const Host = defineComponent({
+      setup() {
+        onErrorCaptured(error => {
+          captured.push(error)
+          return false
+        })
+        return () =>
+          h(FreshErrorPage, {
+            error: { statusCode: 500, message: 'Boom' } as never,
+          })
+      },
+    })
+    const wrapper = await mountSuspended(Host, {
+      global: { stubs: mountStubs },
+    })
+    await flushPromises()
+
+    expect(captured).toHaveLength(1)
+    expect(wrapper.find('[data-testid="page-banner"]').exists()).toBe(false)
+    expect(wrapper.find('.error-page__status-card').exists()).toBe(true)
+    vi.doUnmock('~/components/shared/error/ErrorPageV1.vue')
   })
 
   it('keeps the current page when the flag is off', async () => {
