@@ -167,7 +167,7 @@ const handleProductSelect = (value: ProductSuggestionItem) => {
   background: rgba(var(--v-theme-surface-page), 0.7) !important
   backdrop-filter: blur(12px)
   box-shadow: var(--shadow-1, 0 14px 22px rgba(var(--v-theme-shadow-primary-600), 0.12))
-  border: 1px solid rgba(255, 255, 255, 0.1)
+  border: 1px solid rgba(var(--v-theme-text-on-inverse), 0.1)
 
 .home-hero__search-submit
   box-shadow: none

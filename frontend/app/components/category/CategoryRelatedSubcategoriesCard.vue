@@ -122,7 +122,7 @@ const items = computed(() => {
     padding: var(--space-16) var(--space-16) var(--space-12)
 
   &__avatar
-    color: rgb(var(--v-theme-primary))
+    color: rgb(var(--v-theme-action-secondary))
 
   &__title
     font-size: 0.95rem

@@ -58,8 +58,8 @@
                   </v-btn>
                   <v-btn
                     block
-                    color="primary"
-                    variant="tonal"
+                    color="action-secondary"
+                    :variant="designV1Enabled ? 'outlined' : 'tonal'"
                     size="large"
                     class="font-weight-bold mt-3"
                     prepend-icon="mdi-creation"
@@ -215,6 +215,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+// DA v1 only (designV1Enabled): role colours that differ from today's, flag off renders as before.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 const display = useDisplay()
 
 const isScannerOpen = ref(false)

@@ -481,7 +481,7 @@
               v-if="readMoreLongText"
               class="category-page__read-more-toggle"
               variant="text"
-              color="primary"
+              color="action-secondary"
               :append-icon="
                 isReadMoreExpanded ? 'mdi-chevron-up' : 'mdi-chevron-down'
               "
@@ -2977,7 +2977,7 @@ const clearAllFilters = () => {
     animation: fade-in var(--duration-long) var(--ease-enter) both
 
   &__empty-icon-wrapper
-    background: rgba(var(--v-theme-surface-primary-050), 0.8)
+    background: rgba(var(--v-theme-surface-band), 0.8)
     padding: var(--space-32)
     border-radius: 50%
     display: flex
@@ -2987,7 +2987,7 @@ const clearAllFilters = () => {
     margin-bottom: var(--space-16)
 
   &__empty-icon
-    color: rgb(var(--v-theme-primary))
+    color: rgb(var(--v-theme-action-secondary))
     opacity: 0.8
 
   &__pagination
@@ -3009,7 +3009,7 @@ const clearAllFilters = () => {
     margin-bottom: var(--space-16)
 
   &__read-more-icon
-    color: rgb(var(--v-theme-primary))
+    color: rgb(var(--v-theme-action-secondary))
     flex: 0 0 auto
     box-shadow: var(--shadow-1, 0 10px 24px -18px rgba(var(--v-theme-shadow-primary-600), 0.55))
 

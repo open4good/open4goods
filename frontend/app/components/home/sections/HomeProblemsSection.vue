@@ -18,6 +18,14 @@ const { t } = useI18n()
 const sectionTitle = computed(() => t('home.problems.title'))
 const sectionDescription = computed(() => t('home.problems.description'))
 const isVisible = computed(() => Boolean(props.reveal))
+
+// DA v1 only (designV1Enabled): secondary (#00A1C2) as an icon colour → `text.link` (couleurs.md, rule 1). Inline
+// style rather than a `.v-theme--nudger-v1, .v-theme--dark-v1` rule, which the scoped block repeats with its
+// attribute (CSS budget, GOU-3957).
+const iconStyle =
+  useRuntimeConfig().public.designV1Enabled === true
+    ? { color: 'rgb(var(--v-theme-text-link))' }
+    : undefined
 </script>
 
 <template>
@@ -44,7 +52,12 @@ const isVisible = computed(() => Boolean(props.reveal))
             border: '1px solid rgba(var(--v-theme-border-subtle), 0.7)',
           }"
         >
-          <v-avatar class="home-problems__icon" color="surface" size="64">
+          <v-avatar
+            class="home-problems__icon"
+            color="surface"
+            size="64"
+            :style="iconStyle"
+          >
             <v-icon :icon="item.icon" size="32" />
           </v-avatar>
           <p class="home-problems__text ma-0">{{ item.text }}</p>

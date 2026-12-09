@@ -453,10 +453,10 @@ const onRowClick = (
     cursor: pointer
 
     &:nth-child(even)
-      background-color: rgba(var(--v-theme-surface-muted), 0.6)
+      background-color: rgba(var(--v-theme-surface-sunken), 0.6)
 
     &:hover
-      background-color: rgba(var(--v-theme-surface-muted), 0.9)
+      background-color: rgba(var(--v-theme-surface-sunken), 0.9)
 
   &__brand
     font-weight: 400

@@ -57,6 +57,10 @@ const props = withDefaults(
 )
 
 const { t, locale } = useI18n()
+// DA v1 only (designV1Enabled): role colours that differ from today's, flag off renders as before.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+// `secondary` (#00A1C2) in text or icon is 3.05:1 on white: `text.link` in v1 (couleurs.md, règle 1).
+const secondaryTextColor = designV1Enabled ? 'text-link' : 'secondary'
 const localePath = useLocalePath()
 
 const shouldRenderLinks = computed(() => props.enableLinks)
@@ -327,7 +331,7 @@ const resolveAiSummaryStyle = () => {
               <v-icon
                 v-if="item.icon"
                 size="48"
-                color="primary"
+                color="action-secondary"
                 class="home-hero-highlights__icon-main mb-2"
               >
                 {{ item.icon }}
@@ -449,7 +453,7 @@ const resolveAiSummaryStyle = () => {
         <div class="home-hero-highlights__ai-summary-content pa-4">
           <v-row align="center">
             <v-col cols="12" md="2" class="d-flex justify-center">
-              <v-icon size="56" color="secondary">mdi-robot</v-icon>
+              <v-icon size="56" :color="secondaryTextColor">mdi-robot</v-icon>
             </v-col>
             <v-col
               cols="12"
@@ -460,7 +464,7 @@ const resolveAiSummaryStyle = () => {
                 class="d-flex flex-wrap justify-center ga-2 font-weight-bold"
               >
                 <span class="home-hero-highlights__ai-summary-title">
-                  <v-icon color="secondary" class="mr-2"
+                  <v-icon :color="secondaryTextColor" class="mr-2"
                     >mdi-bullhorn-variant</v-icon
                   >
                   {{ aiSummaryTitle }}
@@ -483,7 +487,7 @@ const resolveAiSummaryStyle = () => {
                   v-if="aiSummaryReviewedLabel"
                   class="d-inline-flex align-center px-3 py-1 rounded-pill home-hero-highlights__ai-summary-secondary-info"
                 >
-                  <v-icon start size="small" color="secondary"
+                  <v-icon start size="small" :color="secondaryTextColor"
                     >mdi-information-outline</v-icon
                   >
                   {{ aiSummaryReviewedLabel }}
@@ -509,8 +513,8 @@ const resolveAiSummaryStyle = () => {
       <v-card class="pa-4" rounded="xl">
         <v-card-text class="text-center pa-6">
           <div class="d-flex justify-center gap-6 mb-8">
-            <v-icon size="56" color="primary">mdi-robot</v-icon>
-            <v-icon size="56" color="secondary">mdi-creation</v-icon>
+            <v-icon size="56" color="action-secondary">mdi-robot</v-icon>
+            <v-icon size="56" :color="secondaryTextColor">mdi-creation</v-icon>
             <v-icon size="56" color="accent"
               >mdi-star-four-points-outline</v-icon
             >

@@ -57,10 +57,9 @@
                     rounded="lg"
                     class="category-fast-filters__chip"
                     :class="{
-                      'category-fast-filters__chip--white-text': getSubsetStyle(
-                        group.key,
-                        subset
-                      ).isDark,
+                      'category-fast-filters__chip--white-text':
+                        !designV1Enabled &&
+                        getSubsetStyle(group.key, subset).isDark,
                     }"
                   >
                     <span class="category-fast-filters__chip-label">
@@ -78,10 +77,9 @@
                 rounded="lg"
                 class="category-fast-filters__chip"
                 :class="{
-                  'category-fast-filters__chip--white-text': getSubsetStyle(
-                    group.key,
-                    subset
-                  ).isDark,
+                  'category-fast-filters__chip--white-text':
+                    !designV1Enabled &&
+                    getSubsetStyle(group.key, subset).isDark,
                 }"
               >
                 <span class="category-fast-filters__chip-label">
@@ -128,6 +126,8 @@ const emit = defineEmits<{
 const loggedSubsets = new Set<string>()
 
 const { t } = useI18n()
+// DA v1 only (designV1Enabled): role colours that differ from today's, flag off renders as before.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const subsets = computed(() => props.subsets ?? [])
 const activeSubsetIds = computed(() => props.activeSubsetIds ?? [])
@@ -492,10 +492,11 @@ watch(groupedSubsets, () => {
     flex: 0 0 auto
     color: rgb(var(--v-theme-text-secondary))
 
+  // Flag off only: in v1 the flat chip keeps Vuetify's on-colour (white on #71E2A8 in dark: 1,6:1).
   &__chip--white-text
-    color: #ffffff !important
+    color: rgb(var(--v-theme-text-on-inverse)) !important
     :deep(.v-chip__content)
-      color: #ffffff !important
+      color: rgb(var(--v-theme-text-on-inverse)) !important
 
 @media (max-width: 959px)
 @media (max-width: 959px)

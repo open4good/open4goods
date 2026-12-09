@@ -52,7 +52,7 @@ const handleContactRedirect = () => {
       elevation="0"
       rounded="xl"
       variant="flat"
-      color="surface-primary-050"
+      color="surface-band"
     >
       <div class="home-contact-redirect__content">
         <div class="home-contact-redirect__texts">
