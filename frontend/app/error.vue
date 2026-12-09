@@ -29,128 +29,14 @@
 
     <v-main :class="{ 'error-main--v1': designV1Enabled }">
       <!-- DA v1 (docs/design/bandeau-en-tete.md, choice 9 A): white banner with a rule, the search as its action. -->
-      <template v-if="designV1Enabled">
-        <PageBanner
-          :title="pageStrings.title"
-          heading-id="error-page-title"
-          :meta="pageStrings.statusMessage"
-        >
-          <template #intro>
-            <p>{{ pageStrings.description }}</p>
-          </template>
-          <template v-if="is404" #action>
-            <form
-              class="error-page__search"
-              role="search"
-              method="get"
-              :action="searchPath"
-              data-testid="error-page-search"
-              @submit.prevent="handleSearchSubmit"
-            >
-              <v-text-field
-                v-model="searchQuery"
-                name="q"
-                type="search"
-                :label="searchStrings.label"
-                :placeholder="searchStrings.placeholder"
-                prepend-inner-icon="mdi-magnify"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-                autocomplete="off"
-              >
-                <template #append-inner>
-                  <v-btn
-                    type="submit"
-                    icon="mdi-arrow-right"
-                    variant="plain"
-                    size="small"
-                    :aria-label="searchStrings.submit"
-                  />
-                </template>
-              </v-text-field>
-            </form>
-          </template>
-        </PageBanner>
-
-        <div class="error-page-v1">
-          <p class="error-page__helper">{{ pageStrings.helper }}</p>
-
-          <nav
-            v-if="is404 && categoryLinks.length"
-            class="error-page__categories"
-            aria-labelledby="error-page-categories-title"
-            data-testid="error-page-categories"
-          >
-            <h2
-              id="error-page-categories-title"
-              class="error-page__categories-title"
-            >
-              {{ categoriesTitle }}
-            </h2>
-            <ul class="error-page__categories-list">
-              <li v-for="link in categoryLinks" :key="link.id">
-                <NuxtLink :to="link.href" class="error-page__category-link">
-                  {{ link.title }}
-                </NuxtLink>
-              </li>
-            </ul>
-          </nav>
-
-          <div
-            class="error-page__actions"
-            role="group"
-            :aria-label="actionsAriaLabel"
-          >
-            <v-btn
-              color="primary"
-              class="error-page__action"
-              size="large"
-              prepend-icon="mdi-home"
-              @click="handleGoHome"
-            >
-              {{ actionLabels.goHome }}
-            </v-btn>
-            <v-btn
-              variant="text"
-              color="primary"
-              class="error-page__action"
-              size="large"
-              prepend-icon="mdi-lifebuoy"
-              @click="handleContactSupport"
-            >
-              {{ actionLabels.contactSupport }}
-            </v-btn>
-          </div>
-
-          <section
-            v-if="!is404 && (errorMessage || errorStack)"
-            class="error-page__debug"
-            aria-labelledby="error-debug-heading"
-          >
-            <h2 id="error-debug-heading" class="error-page__debug-title">
-              {{ debugStrings.title }}
-            </h2>
-            <p v-if="errorMessage" class="error-page__debug-message">
-              <span class="error-page__debug-label">{{
-                debugStrings.messageLabel
-              }}</span>
-              <span class="error-page__debug-value">{{ errorMessage }}</span>
-            </p>
-            <div v-if="errorStack" class="error-page__debug-stack">
-              <p class="error-page__debug-label">
-                {{ debugStrings.stackLabel }}
-              </p>
-              <pre class="error-page__debug-stack-content">{{
-                errorStack
-              }}</pre>
-            </div>
-            <p v-else-if="errorMessage" class="error-page__debug-empty">
-              {{ debugStrings.empty }}
-            </p>
-          </section>
-        </div>
-      </template>
+      <ErrorPageV1
+        v-if="designV1Enabled"
+        v-model:search-query="searchQuery"
+        v-bind="errorPageV1Props"
+        @search="handleSearchSubmit"
+        @go-home="handleGoHome"
+        @contact-support="handleContactSupport"
+      />
 
       <section v-else class="error-page" aria-labelledby="error-page-title">
         <v-container fluid class="error-page__container" tag="div">
@@ -335,6 +221,10 @@ const props = defineProps<{
 const { t } = useI18n()
 const localePath = useLocalePath()
 const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+// Async: keeps the v1 page and its banner out of the entry chunk (GOU-4007).
+const ErrorPageV1 = defineAsyncComponent(
+  () => import('~/components/shared/error/ErrorPageV1.vue')
+)
 
 const drawer = useState('mobileDrawer', () => false)
 const device = useDevice()
@@ -495,6 +385,21 @@ watch(
   },
   { immediate: true }
 )
+
+// One bound object: the v1 page costs the entry chunk as little as possible (GOU-4007).
+const errorPageV1Props = reactive({
+  pageStrings,
+  is404,
+  searchPath,
+  searchStrings,
+  categoriesTitle,
+  categoryLinks,
+  actionsAriaLabel,
+  actionLabels,
+  debugStrings,
+  errorMessage,
+  errorStack,
+})
 
 const handleGoHome = () => {
   clearError({ redirect: localePath('index') })
@@ -712,35 +617,6 @@ const handleContactSupport = () => {
 
   @media (max-width: 959px)
     padding-top: 56px !important
-
-// DA v1: the content under the banner sits in its page column (PageBanner.vue): content-box puts its
-// content edge on the one of the banner title, its padding outside the column.
-.error-page-v1
-  box-sizing: content-box
-  max-width: calc(var(--layout-content-max-width) - 2 * var(--space-16))
-  margin-inline: auto
-  padding: var(--space-24) var(--space-16) var(--space-48)
-
-  .error-page__helper
-    margin-bottom: var(--space-24)
-    color: rgb(var(--v-theme-text-secondary))
-
-  .error-page__categories
-    margin-bottom: var(--space-32)
-
-  .error-page__categories-title
-    color: rgb(var(--v-theme-text-primary))
-
-  .error-page__actions
-    max-width: 720px
-
-  .error-page__debug
-    max-width: 720px
-    margin-top: var(--space-32)
-
-@media (min-width: 960px)
-  .error-page-v1
-    padding-inline: var(--space-24)
 
 .mobile-menu-drawer
   padding-top: calc(env(safe-area-inset-top) + 8px)
