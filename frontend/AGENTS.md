@@ -186,6 +186,11 @@ paragraph, ancestors included).
   It runs the same check on `/televiseurs` and a product page from a dark system without cookie, after
   scrolling, and fails on any element left with `v-theme--nudger-v1`, the hub preview notice included
   (GOU-4086). This build sets `NUXT_CATEGORY_HUBS_PREVIEW=true`, as beta.
+- `tests/ci/product-page-aa-v1.spec.ts` (GOU-4090) runs on the same design v1 build, light and dark, at 390
+  and 1440 px, on two recorded product pages (`product-dishwasher-occasion.json`, `product-tv-no-offer.json`,
+  `category-dishwasher.json`). It fails on a text under AA in the price verdict, the occasion chip, the method
+  link, the not-rated block, the breadcrumb, the affiliate disclosure and the "no new offer" block, measured
+  against the worst stop of a gradient background, and on that block left light in dark A.
 - `tests/ci/blog-mdc-render.spec.ts` (GOU-3373) starts the same build a second time with
   `NUXT_PUBLIC_BLOG_MDC_RENDERER=true` (port 4109, `CI_APP_MDC_PORT`). It fails when title, meta,
   canonical, alternates, JSON-LD or the H2/H3 anchors (body and served `toc`, GOU-3388) differ
