@@ -298,7 +298,7 @@ jobs:
     # Skipped with the deploy.
     needs: deploy
     runs-on: ubuntu-latest
-    # BETA_BASIC_AUTH (beta basic auth, `nudger:<password>`) is built from the BETA_BASIC_PASSWORD secret of the
+    # BETA_BASIC_AUTH (beta basic auth, `nudger-ci:<password>`) is built from the BETA_BASIC_PASSWORD secret of the
     # `beta` GitHub Environment (GOU-4015). While it is not set, the value stays empty and the check is skipped
     # with a warning (docs/operations/ci-workflows-status.md).
     environment: beta
@@ -312,7 +312,7 @@ jobs:
         # Waits 10 min at most for the first page (services restarting), then checks every page before the
         # verdict; the failures table is in the job summary.
         env:
-          BETA_BASIC_AUTH: ${{ secrets.BETA_BASIC_PASSWORD && format('nudger:{0}', secrets.BETA_BASIC_PASSWORD) || '' }}
+          BETA_BASIC_AUTH: ${{ secrets.BETA_BASIC_PASSWORD && format('nudger-ci:{0}', secrets.BETA_BASIC_PASSWORD) || '' }}
         run: >-
           python3 scripts/check_beta_product_pages.py --base-url https://beta.nudger.fr
           --wait-timeout 600 --skip-without-auth
