@@ -164,11 +164,13 @@ déploiements déclenchent donc le contrôle.
   réessayer. Toutes les fiches sont contrôlées avant le verdict : le tableau
   des échecs est dans le résumé du job (`$GITHUB_STEP_SUMMARY`) et le job
   passe au rouge s'il y en a au moins un.
-- **Accès** : beta est derrière une authentification Basic. Le job lit le
-  secret `BETA_BASIC_AUTH` (`user:password`) de l'environnement `beta`, que
-  le script ne journalise jamais. Tant que ce secret n'existe pas, le
-  contrôle est sauté avec un avertissement (`--skip-without-auth`) au lieu
-  d'échouer sur un 401.
+- **Accès** : beta est derrière une authentification Basic. Le job construit
+  `BETA_BASIC_AUTH` (`nudger-ci:<mot de passe>`, utilisateur propre à la CI) à
+  partir du secret `BETA_BASIC_PASSWORD` de l'environnement `beta`, dont Fleet
+  dérive aussi le hash de Caddy (GOU-4015, Fleet F38) ; le script ne le
+  journalise jamais. Tant que ce
+  secret n'existe pas, `BETA_BASIC_AUTH` reste vide et le contrôle est sauté
+  avec un avertissement (`--skip-without-auth`) au lieu d'échouer sur un 401.
 - **Test** : `scripts/tests/check_beta_product_pages_test.py` (fixtures de
   `scripts/tests/fixtures/beta-product-pages/` : une fiche conforme passe, la
   même sans `lowPrice` échoue ; redirections admises et refusées). Il tourne dans `Lint Suite` sur chaque PR.
