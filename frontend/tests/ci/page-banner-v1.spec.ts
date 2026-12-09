@@ -384,3 +384,76 @@ for (const viewport of VIEWPORTS) {
     expect(Math.abs(categoriesBox!.x - titleBox!.x)).toBeLessThanOrEqual(1)
   })
 }
+
+/**
+ * Placeholder of the 404 search (GOU-4147): Vuetify dims it to 0.38 (light) and 0.5 (dark), 1.85:1 and
+ * 3.29:1 in the v1 themes. Fails when the placeholder of the focused, empty field, its colour blended with its
+ * alpha and opacity over the fills of the field composited down to the first opaque one, is under 4.5:1, or
+ * when the placeholder shows under the label of the field before the focus.
+ */
+for (const theme of ['light', 'dark'] as const) {
+  test(`the 404 search placeholder passes AA (${theme})`, async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies([
+      { name: 'open4goods-preferred-theme', value: theme, url: DESIGN_V1_URL },
+    ])
+    await page.goto(NOT_FOUND_PATH, { waitUntil: 'networkidle' })
+    const input = page.locator(
+      '[data-testid="error-page-search"] input[name="q"]'
+    )
+    // Before the focus the label sits in the field: Vuetify hides the placeholder under it.
+    expect(
+      await input.evaluate(
+        element => getComputedStyle(element, '::placeholder').opacity
+      )
+    ).toBe('0')
+    await input.click()
+    await expect(input).toBeFocused()
+    await expect(input).toHaveValue('')
+
+    const { ratio, opacity } = await input.evaluate(element => {
+      const rgba = (value: string) => {
+        const [r = 0, g = 0, b = 0, a = 1] = (value.match(/[\d.]+/g) ?? []).map(
+          Number
+        )
+        return { rgb: [r, g, b], a }
+      }
+      const mix = (top: number[], under: number[], a: number) =>
+        top.map((c, i) => c * a + under[i]! * (1 - a))
+      const luminance = (rgb: number[]) =>
+        rgb
+          .map(c => c / 255)
+          .map(s => (s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
+          .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0)
+      const placeholder = getComputedStyle(element, '::placeholder')
+      const fg = rgba(placeholder.color)
+      fg.a *= Number(placeholder.opacity)
+      const fills: Array<ReturnType<typeof rgba>> = []
+      for (
+        let node: Element | null = element;
+        node && (fills.at(-1)?.a ?? 0) <= 0.99;
+        node = node.parentElement
+      ) {
+        const fill = rgba(getComputedStyle(node).backgroundColor)
+        if (fill.a > 0) fills.push(fill)
+      }
+      const bg = fills.reduceRight(
+        (under, fill) => mix(fill.rgb, under, fill.a),
+        [255, 255, 255]
+      )
+      const [high, low] = [
+        luminance(mix(fg.rgb, bg, fg.a)),
+        luminance(bg),
+      ].sort((x, y) => y - x)
+      return {
+        ratio: (high! + 0.05) / (low! + 0.05),
+        opacity: Number(placeholder.opacity),
+      }
+    })
+
+    expect(opacity).toBe(1)
+    expect(ratio).toBeGreaterThanOrEqual(4.5)
+  })
+}

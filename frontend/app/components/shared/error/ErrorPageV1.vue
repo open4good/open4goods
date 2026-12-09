@@ -179,6 +179,13 @@ const emit = defineEmits<{
 .error-page__search
   margin-bottom: 2rem
 
+// Vuetify dims the placeholder (0.38 light, 0.5 dark: 1.85:1 and 3.29:1 in the v1 themes, GOU-4147); the
+// secondary text role at full opacity passes AA (7.4:1 light, 8.94:1 dark). Only once the label floats: before,
+// Vuetify hides the placeholder under the label.
+.error-page__search :deep(.v-field--active input::placeholder)
+  color: rgb(var(--v-theme-text-neutral-secondary))
+  opacity: 1
+
 .error-page__helper
   font-size: 1rem
   margin-bottom: var(--space-24)
