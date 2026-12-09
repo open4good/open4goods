@@ -182,7 +182,7 @@ Défauts relevés :
 | Clé | Colonne | Changement |
 |---|---|---|
 | `REPAIRABILITY_INDEX` (existant) | `note_ir` | `preferredSources: [fr-indice-reparabilite]` (P0-3) |
-| `MINAVAILABILITYSPAREPARTSYEARS` (existant) | **minimum** des `nb_annees_disponibilite_piece_detachee_*` renseignés, même règle que 01 (900 lignes renseignées ; une pièce "Non disponible" rend le minimum inconnu depuis GOU-4078 : 239 de ces lignes le 2026-12-09) | aucun |
+| `MINAVAILABILITYSPAREPARTSYEARS` (existant) | **minimum** des `nb_annees_disponibilite_piece_detachee_*` renseignés, même règle que 01 (900 lignes renseignées ; une pièce "Non disponible" rend le minimum inconnu depuis GOU-4078, sauf une pièce optionnelle (alimentation externe, logiciel) : 228 de ces lignes le 2026-12-09, minimum inconnu sur 4 151 des 4 822 lignes) | aucun |
 
 Le provider émet le nom `REPAIRABILITY_INDEX`, déjà présent sans accent dans `synonyms.all` de
 `REPAIRABILITY_INDEX.yml`. L'appariement ne dépend donc pas de P0-2. P0-2 doit pourtant partir
@@ -395,7 +395,8 @@ sortirait sur 0-10 alors que tous les autres sont sur 0-5. Il faut plutôt `scal
   `vertical`, un filtre `offersCount > 0` et un filtre `exists` sur l'attribut.
 - **Disponibilité des pièces** : décidé (GOU-3296) : `MINAVAILABILITYSPAREPARTSYEARS` prend le
   minimum des durées renseignées, dans 01 comme dans 02 ; une pièce "Non disponible" ou une classe
-  `<7` rend le minimum inconnu (GOU-4078).
+  `<7` rend le minimum inconnu, sauf "Non disponible" sur une pièce optionnelle (alimentation
+  externe, logiciel), ignoré comme une cellule vide (GOU-4078).
 - **Questions au propriétaire** :
   1. Normalisation du score (4.3) : changer `REPAIRABILITY_INDEX.yml` maintenant, ce qui déplace
      l'ImpactScore V1 de cinq verticales, ou seulement dans le bloc `v2` ?

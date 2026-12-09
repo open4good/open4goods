@@ -88,8 +88,20 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
     protected static final String COL_RESOURCE_ID = "datagouv_resource_id";
     protected static final String COL_ORGANIZATION = "datagouv_organization_or_owner";
     protected static final String SPARE_PARTS_YEARS_PREFIX = "nb_annees_disponibilite_piece_detachee_";
+    protected static final String SPARE_PART_NAME_PREFIX = "nom_piece_detachee_";
     /** Spare parts cell of a listed part that the producer does not supply (GOU-4078). */
     static final String SPARE_PART_NOT_AVAILABLE = "Non disponible";
+    /**
+     * Name fragments (lower case, no accent) of optional parts: a "Non disponible" cell on such a
+     * part means the model has none, so it is ignored like a blank cell (GOU-4078). On the cached
+     * files of 2026-12-09, "Sources d'alimentation externes" carries 1 457 of the TV "Non
+     * disponible" cells (most TV have an internal power supply) and "Logiciels et micrologiciels"
+     * 1 497 of the washing machine ones (not a physical part). No other part is exempted without
+     * evidence: a "Non disponible" on any other part, or on an unnamed part, still makes the
+     * minimum unknown.
+     */
+    static final List<String> OPTIONAL_SPARE_PARTS = List.of(
+            "alimentation externe", "alimentations externes", "logiciel");
 
     /** Common producer names to the brand they sell under. Keys are written raw, matched normalised. */
     private static final Map<String, String> COMMON_BRAND_ALIASES = Map.ofEntries(
@@ -585,7 +597,8 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
      * guaranteed for every listed part. {@code >11} counts as 11 and blanks (part absent from the
      * model) are ignored. A {@code <7} class or a "Non disponible" part (listed part that the
      * producer does not supply, case-insensitive, GOU-4078) gives no usable minimum, so nothing is
-     * emitted.
+     * emitted. A "Non disponible" cell whose part name ({@code nom_piece_detachee_<suffix>}) is one
+     * of the {@link #OPTIONAL_SPARE_PARTS} is ignored like a blank.
      *
      * @param row cleaned line
      * @return the minimum, empty when no duration is usable
@@ -597,6 +610,10 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
                 continue;
             }
             if (SPARE_PART_NOT_AVAILABLE.equalsIgnoreCase(cell.getValue().trim())) {
+                String suffix = cell.getKey().substring(SPARE_PARTS_YEARS_PREFIX.length());
+                if (isOptionalSparePart(row.get(SPARE_PART_NAME_PREFIX + suffix))) {
+                    continue;
+                }
                 return Optional.empty();
             }
             var matcher = YEARS.matcher(cell.getValue());
@@ -610,6 +627,22 @@ public abstract class AbstractDataGouvConsolidationProvider implements Reference
             min = min == null ? years : Math.min(min, years);
         }
         return Optional.ofNullable(min).map(String::valueOf);
+    }
+
+    /**
+     * Whether a spare part name designates an optional part (see {@link #OPTIONAL_SPARE_PARTS}),
+     * compared without case nor accent, by inclusion.
+     *
+     * @param name part name, may be {@code null}
+     * @return {@code false} when the name is blank
+     */
+    static boolean isOptionalSparePart(String name) {
+        if (StringUtils.isBlank(name)) {
+            return false;
+        }
+        String folded = Normalizer.normalize(name, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
+        return OPTIONAL_SPARE_PARTS.stream().anyMatch(folded::contains);
     }
 
     private static void addModel(Set<String> models, String raw) {

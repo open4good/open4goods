@@ -67,7 +67,8 @@ class FrDurabilityIndexProviderTest {
         assertThat(record.attributes()).containsExactlyInAnyOrderEntriesOf(Map.of(
                 DURABILITY_INDEX, "6.24981060606061",
                 DURABILITY_INDEX_REPAIRABILITY, "6.23712121212121",
-                DURABILITY_INDEX_RELIABILITY, "6.2625"));
+                DURABILITY_INDEX_RELIABILITY, "6.2625",
+                MIN_SPARE_PARTS_YEARS, "11"));
         assertThat(record.recordUrl()).startsWith("https://file.electrodepot.fr/TV/10019426_HI32T01HD");
         assertThat(record.sourceUpdatedAt()).isEqualTo(Instant.parse("2026-11-20T15:26:33.886Z"));
         assertThat(record.payload()).containsEntry("date_calcul", "2026-11-20")
@@ -158,8 +159,10 @@ class FrDurabilityIndexProviderTest {
                 .containsKey(DURABILITY_INDEX);
         // "7" and ">11": minimum 7
         assertThat(records.get("4548736182875").attributes()).containsEntry(MIN_SPARE_PARTS_YEARS, "7");
-        // ">11" everywhere but part 2 "Non disponible": no duration guaranteed for every part (GOU-4078)
-        assertThat(records.get("3497670194264").attributes()).doesNotContainKey(MIN_SPARE_PARTS_YEARS)
+        // ">11" everywhere but the external power supply "Non disponible": optional part, minimum 11 (GOU-4078)
+        assertThat(records.get("3497670194264").attributes()).containsEntry(MIN_SPARE_PARTS_YEARS, "11");
+        // ">11" everywhere but the panel "Non disponible": no duration guaranteed for every part (GOU-4078)
+        assertThat(records.get("40FHD036").attributes()).doesNotContainKey(MIN_SPARE_PARTS_YEARS)
                 .containsKey(DURABILITY_INDEX);
     }
 
@@ -176,6 +179,33 @@ class FrDurabilityIndexProviderTest {
         assertThat(AbstractDataGouvConsolidationProvider.minSparePartsYears(
                 Map.of(part + "1_producteur", "7", part + "2_producteur", ">11"))).contains("7");
         assertThat(AbstractDataGouvConsolidationProvider.minSparePartsYears(Map.of(part + "1_producteur", "<7"))).isEmpty();
+    }
+
+    @Test
+    void sparePartsMinimumIgnoresANonAvailableOptionalPart() {
+        String years = "nb_annees_disponibilite_piece_detachee_";
+        String name = "nom_piece_detachee_";
+
+        // TV: external power supply, most models have an internal one
+        assertThat(AbstractDataGouvConsolidationProvider.minSparePartsYears(Map.of(
+                name + "1_producteur", "Barre LED", years + "1_producteur", ">11",
+                name + "2_producteur", "Sources d'alimentation externes", years + "2_producteur", "Non disponible",
+                name + "3_producteur", "Dalle", years + "3_producteur", ">11"))).contains("11");
+        // washing machine: software is not a physical part, accents and case folded
+        assertThat(AbstractDataGouvConsolidationProvider.minSparePartsYears(Map.of(
+                name + "1_consommateur", "Tambour", years + "1_consommateur", ">15",
+                name + "15_consommateur", "LOGICIELS et micrologiciels, y compris de réinitialisation",
+                years + "15_consommateur", "Non disponible"))).contains("15");
+        // Proline PRO32M10FR: panel and connectors "Non disponible", external supply blank
+        assertThat(AbstractDataGouvConsolidationProvider.minSparePartsYears(Map.of(
+                name + "1_producteur", "Barre LED", years + "1_producteur", ">11",
+                name + "2_producteur", "Sources d'alimentation externes",
+                name + "5_producteur", "Dalle", years + "5_producteur", "Non disponible",
+                name + "11_producteur", "Connecteurs pour connecter les équipements externes",
+                years + "11_producteur", "Non disponible"))).isEmpty();
+        // unnamed part: prudent, minimum unknown
+        assertThat(AbstractDataGouvConsolidationProvider.minSparePartsYears(Map.of(
+                years + "1_producteur", ">11", years + "2_producteur", "Non disponible"))).isEmpty();
     }
 
     @Test
