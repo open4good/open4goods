@@ -156,12 +156,14 @@
           >
             <tbody>
               <tr v-for="key in cookieKeys" :key="key">
-                <td class="text-body-small text-neutral-secondary">
+                <td class="text-body-small text-text-neutral-secondary">
                   {{ key }}
                 </td>
               </tr>
               <tr v-if="cookieKeys.length === 0">
-                <td class="text-body-small text-neutral-soft text-center py-2">
+                <td
+                  class="text-body-small text-text-neutral-soft text-center py-2"
+                >
                   {{ t('siteIdentity.menu.account.privacy.cookies.empty') }}
                 </td>
               </tr>
@@ -205,12 +207,14 @@
           >
             <tbody>
               <tr v-for="key in localStorageKeys" :key="key">
-                <td class="text-body-small text-neutral-secondary">
+                <td class="text-body-small text-text-neutral-secondary">
                   {{ key }}
                 </td>
               </tr>
               <tr v-if="localStorageKeys.length === 0">
-                <td class="text-body-small text-neutral-soft text-center py-2">
+                <td
+                  class="text-body-small text-text-neutral-soft text-center py-2"
+                >
                   {{ t('siteIdentity.menu.account.privacy.storage.empty') }}
                 </td>
               </tr>

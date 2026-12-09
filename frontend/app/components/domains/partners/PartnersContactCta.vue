@@ -4,7 +4,9 @@
       <v-sheet elevation="6" class="partners-cta__sheet" rounded="xl">
         <v-row class="align-center" no-gutters>
           <v-col cols="12" md="8" class="partners-cta__content">
-            <p class="text-body-small text-uppercase mb-2 text-neutral-soft">
+            <p
+              class="text-body-small text-uppercase mb-2 text-text-neutral-soft"
+            >
               {{ eyebrow }}
             </p>
             <h2
@@ -13,7 +15,7 @@
             >
               {{ title }}
             </h2>
-            <p class="text-body-large text-neutral-secondary mb-0">
+            <p class="text-body-large text-text-neutral-secondary mb-0">
               {{ description }}
             </p>
           </v-col>

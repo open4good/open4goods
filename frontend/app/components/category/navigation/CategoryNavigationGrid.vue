@@ -6,7 +6,7 @@
           <h2 class="text-headline-large font-weight-bold mb-2">
             {{ t('categories.navigation.grid.title') }}
           </h2>
-          <p class="text-body-medium text-neutral-secondary mb-0">
+          <p class="text-body-medium text-text-neutral-secondary mb-0">
             {{ t('categories.navigation.grid.subtitle') }}
           </p>
         </div>
@@ -17,7 +17,9 @@
         <p class="text-title-large text-center mb-2">
           {{ t('categories.navigation.grid.emptyTitle') }}
         </p>
-        <p class="text-body-medium text-neutral-secondary text-center mb-4">
+        <p
+          class="text-body-medium text-text-neutral-secondary text-center mb-4"
+        >
           {{ t('categories.navigation.grid.emptySubtitle') }}
         </p>
         <v-btn
@@ -90,7 +92,7 @@
 
                   <p
                     v-if="category.vertical?.verticalHomeDescription"
-                    class="text-body-medium mb-4 text-neutral-secondary category-navigation-grid__description"
+                    class="text-body-medium mb-4 text-text-neutral-secondary category-navigation-grid__description"
                   >
                     {{ category.vertical.verticalHomeDescription }}
                   </p>

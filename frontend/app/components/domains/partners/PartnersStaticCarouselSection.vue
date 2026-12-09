@@ -11,7 +11,7 @@
         >
           {{ title }}
         </h2>
-        <p class="text-body-large text-neutral-secondary mb-0">
+        <p class="text-body-large text-text-neutral-secondary mb-0">
           {{ subtitle }}
         </p>
       </header>
@@ -68,7 +68,10 @@
                       :allow-generated-placeholder="false"
                       :fallback-text="fallbackDescription"
                     />
-                    <p v-else class="text-body-medium text-neutral-secondary">
+                    <p
+                      v-else
+                      class="text-body-medium text-text-neutral-secondary"
+                    >
                       {{ fallbackDescription }}
                     </p>
                   </div>
