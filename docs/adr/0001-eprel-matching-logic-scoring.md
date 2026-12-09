@@ -316,3 +316,13 @@ without match are searched again once at the next batch after the deployment.
 `EprelSmartphoneReferenceMatchingTest` freezes the Samsung cases of the trial (8806097424413 → 2284559,
 8033779085673 → 2488593, 8806099028244 → 2526633, the first and the last only under the brand Samsung) and the
 rejections: other region (`SM-A576U`), two codes, marketplace brand, other EPREL group, switch off.
+
+## Amendment (GOU-4048, 09/12/2026): curated table, a distinct source
+
+Second step of lever 9: matches found by web search and verified blind by someone else are written in a versioned
+table (`api/src/main/resources/eprel/eprel-curated-matches-v1.csv`, format 1), read by `EprelCuratedMatchTable`.
+Switch `eprel-matching.curated-matches` (default `true`). The table comes after every other rule, ambiguity
+rejections included, and never replaces their match; the product model is not replaced. The match keeps its source
+(`datasourceCodes["eprel.curatedMatch"]`, technical code); turned off or its entry removed, the next batch searches
+such a product again and removes the match when no rule gives one. The search signature gains the table number of
+the product. Format, validation and procedure: [EPREL curated matches](../operations/eprel-curated-matches.md).

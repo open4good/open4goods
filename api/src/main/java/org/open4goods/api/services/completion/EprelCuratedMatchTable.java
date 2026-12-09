@@ -31,8 +31,8 @@ import tools.jackson.dataformat.csv.CsvSchema;
 /**
  * Curated table of EPREL matches (lever 9, GOU-4048): a GTIN, or a brand and a model, that the automatic rules do not
  * match, with the EPREL registration number a proposer found and an independent verifier confirmed. Format 1, CSV
- * with the exact header {@link #COLUMNS}; the procedure is in {@code docs/operations/eprel-curated-matches.md}. Read
- * only by its tests until the batch applies it (GOU-4048, part B).
+ * with the exact header {@link #COLUMNS}; the procedure is in {@code docs/operations/eprel-curated-matches.md}.
+ * Applied by {@code EprelCompletionService} after every other rule, under {@code eprel-matching.curated-matches}.
  *
  * <p>An entry is refused at load, with an error log, when: its key is not exactly a GTIN (8 to 14 digits) or a brand
  * and a model; the registration number is not numeric; the product group, the proposer or the verifier is blank; the
@@ -84,7 +84,7 @@ public final class EprelCuratedMatchTable {
 		}
 	}
 
-	/** The empty table, used when the file cannot be read. */
+	/** The empty table, used when the location is blank or the file cannot be read. */
 	public static EprelCuratedMatchTable empty() {
 		return new EprelCuratedMatchTable(List.of(), List.of());
 	}

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
+import org.open4goods.api.services.completion.EprelCuratedMatchTable;
 import org.open4goods.services.eprelservice.service.EprelSearchService;
 
 /**
@@ -162,6 +163,17 @@ public class EprelMatchingProperties {
 
 	/** EPREL product group of the smartphones, the only one {@link #smartphoneReferences} reads. */
 	private String smartphoneReferenceGroup = "smartphonestablets20231669";
+
+	/**
+	 * When true, a product left without match by every other rule is matched by the curated table of lever 9
+	 * (GOU-4048, {@code EprelCuratedMatchTable}): its GTIN, or its catalogue brand and model, gives a verified EPREL
+	 * registration number. The match keeps its source in the product; turned off, the next search of such a product
+	 * removes it, and leaves the other matches alone.
+	 */
+	private boolean curatedMatches = true;
+
+	/** Spring resource location of the curated table, in format 1 ({@link EprelCuratedMatchTable#COLUMNS}). */
+	private String curatedMatchesLocation = EprelCuratedMatchTable.DEFAULT_LOCATION;
 
 	/**
 	 * Closed list of reference suffixes per brand, read by {@link #referenceSuffixes} and
@@ -332,6 +344,22 @@ public class EprelMatchingProperties {
 
 	public void setSmartphoneReferenceGroup(String smartphoneReferenceGroup) {
 		this.smartphoneReferenceGroup = smartphoneReferenceGroup;
+	}
+
+	public boolean isCuratedMatches() {
+		return curatedMatches;
+	}
+
+	public void setCuratedMatches(boolean curatedMatches) {
+		this.curatedMatches = curatedMatches;
+	}
+
+	public String getCuratedMatchesLocation() {
+		return curatedMatchesLocation;
+	}
+
+	public void setCuratedMatchesLocation(String curatedMatchesLocation) {
+		this.curatedMatchesLocation = curatedMatchesLocation;
 	}
 
 	public boolean isMarketSuffixPreference() {

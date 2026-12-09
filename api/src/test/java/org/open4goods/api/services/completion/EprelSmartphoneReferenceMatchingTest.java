@@ -151,6 +151,8 @@ class EprelSmartphoneReferenceMatchingTest {
 	}
 
 	private static Product complete(Product product, String eprelGroup, EprelMatchingProperties matching) {
+		// The GTINs of the trial are in the curated table (GOU-4048): off, this rule is read alone.
+		matching.setCuratedMatches(false);
 		service(matching).processProduct(vertical(eprelGroup), product);
 		return product;
 	}

@@ -170,6 +170,11 @@ eprel-matching:
   # SM-F966B/DS, SM-S948B/DS); catalogue brand naming Samsung, no match if several codes (GOU-4047).
   smartphone-references: true
   smartphone-reference-group: smartphonestablets20231669
+  # Last, a product still without match is matched by the curated table of lever 9 (GOU-4048): GTIN, or brand and model,
+  # to a verified EPREL number, with its proof (docs/operations/eprel-curated-matches.md). Off, the next search of a
+  # product matched by the table removes that match, and leaves the other matches alone.
+  curated-matches: true
+  curated-matches-location: classpath:eprel/eprel-curated-matches-v1.csv
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
 # Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.

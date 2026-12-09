@@ -739,7 +739,9 @@ catalogue nommant Samsung, plusieurs codes = rejet) ont chacune leur interrupteu
 sous `eprel-matching` (ADR 0001). Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
 `src/main/resources/eprel/eprel-curated-matches-v1.csv`) : GTIN ou marque et modèle vers un numéro EPREL vérifié ;
 ligne refusée sans vérificateur distinct du proposeur ni URL de preuve, et `EprelCuratedMatchTableTest` échoue sur
-toute ligne refusée de la table livrée. Pas encore lue par le batch. Format et procédure d'ajout :
+toute ligne refusée de la table livrée. Interrupteur `curated-matches`, en dernier après toutes les règles ; trace
+`datasourceCodes["eprel.curatedMatch"]` et `byTable=` dans `eprel-match.log` ; coupée, le batch suivant retire ces
+rattachements seulement. Format et procédure d'ajout :
 [EPREL curated matches](../docs/operations/eprel-curated-matches.md). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).
