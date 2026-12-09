@@ -323,7 +323,7 @@ const buildV1Palette = (
     'shadow-primary-600': shadowTint,
     ...toRoleColors(roles),
     // Text of a state surface (`color="state-success-bg"` on a snackbar, an alert or a chip): its state text role,
-    // the pair of couleurs.md, not the black or white Vuetify would derive.
+    // the pair of couleurs.md, not the contrast colour Vuetify would derive.
     ...Object.fromEntries(
       STATES.map(state => [
         `on-${roleColorKey(`state.${state}.bg`)}`,
