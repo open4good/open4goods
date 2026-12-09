@@ -6,7 +6,8 @@ else. It is one source of matches among the others, kept apart so it can be coun
 
 - Table: [`api/src/main/resources/eprel/eprel-curated-matches-v1.csv`](../../api/src/main/resources/eprel/eprel-curated-matches-v1.csv)
 - Loader and validation: `EprelCuratedMatchTable` (api); application: `EprelCompletionService`.
-- Origin: trial GOU-4025 (document `essai`, §6), verdict GOU-4042, decision GOU-4046.
+- Origin: trial GOU-4025 (document `essai`, §6), verdict GOU-4042, decision GOU-4046. Campaign lot 1 (models 1
+  to 10): proposals GOU-4049, verdict GOU-4050, added by GOU-4067.
 
 ## Format 1
 
@@ -70,7 +71,9 @@ one-line PR after the beta proof (on, off, on again; GOU-4063).
 2. **Verifier** (QA, or an agent other than the proposer): checks each proposal blind (the commercial name only, not
    the proposer's code or URLs), reads the EPREL record, and gives a verdict per line (`juste`, `faux`,
    `indéterminé`) in an issue document.
-3. **Dev**: adds the `juste` lines only, with the proposer, the verifier, the verification date, a proof URL and the
+3. **Dev**: adds the `juste` lines only, one line per GTIN of the proposal (a proposal covers a group of GTINs; the model
+   candidates are the catalogue references, such as `PBA20014SE`, rarely the commercial name, so a brand and model
+   key would miss most of them), with the proposer, the verifier, the verification date, a proof URL and the
    source (issue and line). PR reviewed per the gate of the card; `EprelCuratedMatchTableTest` must pass.
 4. After deployment, the `byTable=` count of `eprel-match.log` shows the new matches. On the first batches of a
    campaign, follow the error rate (GOU-4025 §7: stop beyond 5 %).

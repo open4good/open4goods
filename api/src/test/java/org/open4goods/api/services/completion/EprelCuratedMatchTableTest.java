@@ -28,16 +28,21 @@ class EprelCuratedMatchTableTest {
 		EprelCuratedMatchTable table = EprelCuratedMatchTable.load(EprelCuratedMatchTable.DEFAULT_LOCATION);
 
 		assertThat(table.rejections()).isEmpty();
-		// GOU-4025 §6: 36 verified proposals (verdict GOU-4042), the 4 abstentions left out.
-		assertThat(table.entries()).hasSize(36).allSatisfy(entry -> {
+		// GOU-4025 §6: 36 verified proposals (verdict GOU-4042), the 4 abstentions left out. Campaign lot 1 (GOU-4067):
+		// the 136 GTINs of the 14 proposals judged right (verdict GOU-4050), the 2 abstentions left out.
+		assertThat(table.entries()).hasSize(36 + 136).allSatisfy(entry -> {
 			assertThat(entry.gtin()).isNotNull();
 			assertThat(entry.productGroup()).isEqualTo(GROUP);
 			assertThat(entry.proofUrl()).startsWith("http");
-			assertThat(entry.proposer()).isEqualTo("CTO (GOU-4025)");
-			assertThat(entry.verifier()).isEqualTo("QA (GOU-4042)");
+			assertThat(entry.proposer()).isIn("CTO (GOU-4025)", "Dev (GOU-4049)");
+			assertThat(entry.verifier()).isEqualTo(
+					entry.proposer().equals("CTO (GOU-4025)") ? "QA (GOU-4042)" : "QA (GOU-4050)");
 		});
-		assertThat(table.entries().stream().map(Entry::eprelRegistrationNumber).distinct()).hasSize(30);
-		for (String abstention : List.of("6934663607549", "6932169393508", "6932169393515", "4894461869049")) {
+		assertThat(table.entries().stream().filter(entry -> entry.proposer().equals("Dev (GOU-4049)"))).hasSize(136);
+		// 30 numbers of the trial, 13 new ones: the g06 power of lot 1 takes the trial's 2348185.
+		assertThat(table.entries().stream().map(Entry::eprelRegistrationNumber).distinct()).hasSize(43);
+		for (String abstention : List.of("6934663607549", "6932169393508", "6932169393515", "4894461869049",
+				"5025813559533", "3662515087227")) {
 			assertThat(table.find(abstention, null, List.of())).isEmpty();
 		}
 		// moto g06 power, two equivalent records: the one the verifier's proof names (XT2535-9, no NFC).
@@ -45,6 +50,16 @@ class EprelCuratedMatchTableTest {
 				.contains("2348185");
 		assertThat(table.find("3662515086794", null, List.of())).map(Entry::eprelRegistrationNumber)
 				.contains("2348185");
+		assertThat(table.find("0840493601885", null, List.of())).map(Entry::eprelRegistrationNumber)
+				.contains("2348185");
+		// moto g06, two equivalent records named by the same proofs: the lowest number (XT2535-3).
+		assertThat(table.find("840493605258", null, List.of())).map(Entry::eprelRegistrationNumber)
+				.contains("2348184");
+		// edge 70 fusion, two records told apart by the battery: PBBE 7 000 mAh, PBBD 5 200 mAh.
+		assertThat(table.find("0840493611037", null, List.of())).map(Entry::eprelRegistrationNumber)
+				.contains("2582967");
+		assertThat(table.find("0840493611174", null, List.of())).map(Entry::eprelRegistrationNumber)
+				.contains("2578740");
 	}
 
 	@Test
