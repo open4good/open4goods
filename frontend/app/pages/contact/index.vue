@@ -86,7 +86,7 @@
       </template>
     </PageHeader>
 
-    <v-container class="contact-page__direct-email py-6">
+    <v-container class="contact-page__direct-email page-column py-6">
       <i18n-t
         keypath="contact.directEmail"
         tag="p"
