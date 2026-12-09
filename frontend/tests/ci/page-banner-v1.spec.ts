@@ -148,9 +148,9 @@ for (const theme of ['light', 'dark'] as const) {
 /**
  * Page column of the banner (GOU-4010): its background and rule span the window, its content sits on the
  * content edge of `search-page__results` (1 200 px column, 16 px gutter), 136 px at 1440 px. Under 1 216 px
- * the banner padding still sets the edge, as before: 16 px, then 24 px from 960 px. The category banner
- * (gradient) keeps the padding edge at every width while the category content stays fluid (until GOU-4020).
- * Fails when a block of the banner is more than 1 px off that edge, or when the page scrolls sideways.
+ * the banner padding still sets the edge, as before: 16 px, then 24 px from 960 px. The category content (filters,
+ * grid) shares the column (GOU-4020). Fails when a block of the banner, or from 1 216 px the content of the page,
+ * is more than 1 px off that edge, or when the page scrolls sideways.
  */
 const COLUMN_WIDTH = 1200
 const COLUMN_GUTTER = 16
@@ -171,10 +171,8 @@ const BANNER_BLOCKS = [
   '.page-banner__action > *',
 ]
 const paddingEdge = (width: number) => (width >= 960 ? 24 : 16)
-const contentEdge = (width: number, fluid: boolean) =>
-  fluid
-    ? paddingEdge(width)
-    : Math.max(paddingEdge(width), (width - COLUMN_WIDTH) / 2 + COLUMN_GUTTER)
+const contentEdge = (width: number) =>
+  Math.max(paddingEdge(width), (width - COLUMN_WIDTH) / 2 + COLUMN_GUTTER)
 
 for (const width of [360, 960, 1440]) {
   for (const path of ALIGNMENT_PAGES) {
@@ -187,7 +185,7 @@ for (const width of [360, 960, 1440]) {
       const layout = await page.evaluate(blocks => {
         const banner = document.querySelector<HTMLElement>('.page-banner')!
         const results = document.querySelector<HTMLElement>(
-          '.search-page__results'
+          '.search-page__results, .category-page__container'
         )
         return {
           viewport: document.documentElement.clientWidth,
@@ -220,17 +218,50 @@ for (const width of [360, 960, 1440]) {
       )
       for (const block of layout.blocks) {
         expect(
-          Math.abs(
-            block.left - contentEdge(layout.viewport, path === '/televiseurs')
-          ),
+          Math.abs(block.left - contentEdge(layout.viewport)),
           `${block.selector} at ${block.left} px`
         ).toBeLessThanOrEqual(1)
       }
       if (layout.results !== null && layout.viewport >= 1216) {
         expect(
-          Math.abs(layout.results - contentEdge(layout.viewport, false))
+          Math.abs(layout.results - contentEdge(layout.viewport))
         ).toBeLessThanOrEqual(1)
       }
     })
   }
+}
+
+/**
+ * Wide layout of the accessibility mode (`applyAccessibilityLayout`, GOU-4020): the category banner and the
+ * category content leave the page column together. Fails when the title of the banner and the content edge of
+ * the page are more than 1 px apart, or when the page scrolls sideways.
+ */
+for (const width of [960, 1440]) {
+  test(`/televiseurs keeps the banner on the content edge in the wide layout (${width} px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/televiseurs', { waitUntil: 'networkidle' })
+
+    const layout = await page.evaluate(() => {
+      const root = document.documentElement
+      root.style.fontSize = '120%'
+      root.classList.add('accessibility-layout', 'accessibility-layout--wide')
+      const container = document.querySelector<HTMLElement>(
+        '.category-page__container'
+      )!
+      return {
+        overflow: root.scrollWidth - root.clientWidth,
+        title: document
+          .querySelector('.page-banner .page-banner__title')!
+          .getBoundingClientRect().left,
+        content:
+          container.getBoundingClientRect().left +
+          parseFloat(getComputedStyle(container).paddingLeft),
+      }
+    })
+
+    expect(layout.overflow).toBeLessThanOrEqual(0)
+    expect(Math.abs(layout.title - layout.content)).toBeLessThanOrEqual(1)
+  })
 }
