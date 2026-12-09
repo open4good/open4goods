@@ -83,6 +83,20 @@ describe('error page with designV1Enabled (bandeau-en-tete.md, GOU-4007)', () =>
     vi.doUnmock('~/components/shared/error/ErrorPageV1.vue')
   })
 
+  it('writes the green texts of a 404 in text roles, not in action.bg (GOU-4141)', async () => {
+    useRuntimeConfig().public.designV1Enabled = true
+    const wrapper = await mountErrorPage(404)
+
+    expect(
+      wrapper.get('.error-page__category-link[href="/televiseurs"]').text()
+    ).toBe('Téléviseurs')
+    const support = wrapper
+      .findAll('.error-page__action')
+      .find(button => button.text().includes('support'))
+    expect(support?.classes()).toContain('text-action-secondary')
+    expect(support?.classes()).not.toContain('text-primary')
+  })
+
   it('keeps the current page when the flag is off', async () => {
     const wrapper = await mountErrorPage(500)
 

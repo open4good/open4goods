@@ -84,7 +84,7 @@
         </v-btn>
         <v-btn
           variant="text"
-          color="primary"
+          color="action-secondary"
           class="error-page__action"
           size="large"
           prepend-icon="mdi-lifebuoy"
@@ -204,7 +204,7 @@ const emit = defineEmits<{
   border-radius: 999px
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.8)
   background: rgb(var(--v-theme-surface-primary-050))
-  color: rgb(var(--v-theme-primary))
+  color: rgb(var(--v-theme-text-accent))
   font-weight: 600
   text-decoration: none
 
