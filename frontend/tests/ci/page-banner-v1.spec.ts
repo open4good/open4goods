@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test'
  * 1440 px, or when a text of the banner is under the WCAG 2.x AA threshold, in light and dark A.
  */
 const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_PORT ?? 4106}`
+const NOT_FOUND_PATH = '/cette-page-nexiste-pas-gou4007'
 const PAGES = [
   '/rechercher',
   '/rechercher?q=lave-linge',
@@ -19,6 +20,8 @@ const PAGES = [
   '/mentions-legales',
   '/docs/impact-score/overview',
   '/impact-score/versions',
+  // Error page (GOU-4007): a 404, its search as the action of the banner.
+  NOT_FOUND_PATH,
 ]
 const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -286,5 +289,48 @@ for (const width of [1280, 1440]) {
 
     expect(overflows.length).toBeGreaterThan(0)
     expect(overflows.filter(overflow => overflow > 0)).toEqual([])
+  })
+}
+
+/**
+ * Error page of the DA v1 (GOU-4007): a 404 keeps its status in SSR, its search field becomes the action of
+ * the banner and the category links follow the banner. Fails when the search or the categories move, when
+ * the old status card is still rendered, or when the hydrated app bar hides the title of the banner, or when the categories leave its content edge.
+ */
+for (const viewport of VIEWPORTS) {
+  test(`a 404 puts its search in the banner and the categories under it (${viewport.width} px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    const response = await page.goto(NOT_FOUND_PATH, {
+      waitUntil: 'networkidle',
+    })
+    expect(response?.status()).toBe(404)
+
+    const banner = page.getByTestId('page-banner')
+    await expect(banner.locator('h1')).toHaveText(
+      'Nous ne trouvons pas cette page'
+    )
+    await expect(
+      banner.locator('.page-banner__action').getByTestId('error-page-search')
+    ).toHaveAttribute('action', '/rechercher')
+    await expect(page.locator('.error-page__status-card')).toHaveCount(0)
+
+    const categories = page.getByTestId('error-page-categories')
+    expect(await categories.locator('a').count()).toBeGreaterThan(0)
+    await expect(
+      banner.locator('[data-testid="error-page-categories"]')
+    ).toHaveCount(0)
+    const [appBarBox, titleBox, bannerBox, categoriesBox] = await Promise.all([
+      page.locator('.main-menu-app-bar').boundingBox(),
+      banner.locator('h1').boundingBox(),
+      banner.boundingBox(),
+      categories.boundingBox(),
+    ])
+    expect(titleBox!.y).toBeGreaterThanOrEqual(appBarBox!.y + appBarBox!.height)
+    expect(categoriesBox!.y).toBeGreaterThanOrEqual(
+      bannerBox!.y + bannerBox!.height
+    )
+    expect(Math.abs(categoriesBox!.x - titleBox!.x)).toBeLessThanOrEqual(1)
   })
 }
