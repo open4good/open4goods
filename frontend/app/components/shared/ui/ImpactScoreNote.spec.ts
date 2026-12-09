@@ -150,10 +150,24 @@ describe('ImpactScoreNote', () => {
     })
 
     expect(wrapper.find('.impact-score-note__frame').text()).toBe(
-      'dans les caves à vin notées'
+      'Mieux classé que 64 % des caves à vin notées par Nudger.'
     )
     expect(wrapper.attributes('aria-label')).toBe(
       'ImpactScore 15,1 sur 20. Moitié haute : mieux que 64 % des caves à vin notées.'
+    )
+  })
+
+  it('writes a low score as it is, with its rank, in the header size', () => {
+    const wrapper = mountNote({
+      score: 10,
+      level: 'poor',
+      verticalId: 'tv',
+      betterThanPercent: 1,
+      size: 'header',
+    })
+
+    expect(wrapper.find('.impact-score-note__frame').text()).toBe(
+      'Parmi les 10 % les moins bien classés des téléviseurs notés.'
     )
   })
 

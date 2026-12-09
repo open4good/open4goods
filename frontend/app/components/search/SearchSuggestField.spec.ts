@@ -1,5 +1,5 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import SearchSuggestField from './SearchSuggestField.vue'
 import { nextTick } from 'vue'
 import type {
@@ -188,5 +188,56 @@ describe('SearchSuggestField', () => {
     ).formatSuggestionPrice
 
     expect(formatSuggestionPrice(vm.products[0]!)).toBe('499.99 EUR')
+  })
+
+  describe('DA v1 note (designV1Enabled)', () => {
+    const openSuggestions = async () => {
+      const wrapper = await mountSuspended(SearchSuggestField, {
+        props: {
+          modelValue: 'tv',
+          label: 'Search',
+          placeholder: 'Search...',
+          ariaLabel: 'Search',
+        },
+        global: {
+          stubs: {
+            VMenu: {
+              template:
+                '<div><slot name="activator" :props="{}" /><slot /></div>',
+            },
+          },
+        },
+      })
+      fetchMock.mockResolvedValue({
+        categoryMatches: [],
+        productMatches: [
+          { gtin: '1', displayName: 'Smart TV', ecoscoreValue: 12.5 },
+        ],
+      })
+      const vm = wrapper.vm as unknown as ComponentVM
+      await vm.loadSuggestions('tv')
+      await nextTick()
+      return wrapper.find('.search-suggest-field__impact').element ?? null
+    }
+
+    afterEach(() => {
+      useRuntimeConfig().public.designV1Enabled = false
+    })
+
+    it('renders a neutral list pastille when the flag is on', async () => {
+      useRuntimeConfig().public.designV1Enabled = true
+      const impact = await openSuggestions()
+
+      // No position level in the suggestions: the score alone.
+      expect(impact?.classList).toContain('impact-score-note--list')
+      expect(impact?.getAttribute('data-level')).toBe('neutral')
+    })
+
+    it('keeps the current score when the flag is off', async () => {
+      const impact = await openSuggestions()
+
+      expect(impact).not.toBeNull()
+      expect(impact?.classList).not.toContain('impact-score-note')
+    })
   })
 })
