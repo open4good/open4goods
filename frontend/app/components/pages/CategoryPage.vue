@@ -35,7 +35,12 @@
       />
     </v-dialog>
 
-    <v-container v-if="category" fluid class="py-6 category-page__container">
+    <v-container
+      v-if="category"
+      fluid
+      class="py-6 category-page__container"
+      :class="{ 'category-page__container--column': designV1Enabled }"
+    >
       <CategorySizeGuideLink
         v-if="!isSubCategoryPage"
         class="mb-4"
@@ -1024,6 +1029,7 @@ type StructuredDataScript = {
 const verticalId = computed(() => category.value?.id ?? null)
 // Gates the whole "Poser ma question" block, so a disabled flag leaves no empty spacer.
 const runtimeConfig = useRuntimeConfig()
+const designV1Enabled = runtimeConfig.public.designV1Enabled === true
 const questionsEnabled = computed(() =>
   Boolean(runtimeConfig.public.questionsEnabled)
 )
@@ -2744,8 +2750,14 @@ const clearAllFilters = () => {
   flex-direction: column
 
   &__container
+    --category-page-gutter: clamp(0.75rem, 1.6vw, 2rem)
     max-width: none
-    padding-inline: clamp(0.75rem, 1.6vw, 2rem)
+    padding-inline: var(--category-page-gutter)
+
+  // DA v1 (GOU-4020): the page column of the search results, so the content edge meets the one of the page
+  // banner, 136 px at 1440 px. Under it, the fluid gutter still sets the edge, as before.
+  &__container--column
+    max-width: calc(var(--layout-content-max-width) - 2 * var(--space-16) + 2 * var(--category-page-gutter))
 
   &__fast-filters
     display: flex

@@ -98,7 +98,7 @@ const hasAside = computed(() => Boolean(slots.aside))
 
   // Background and rule span the window; the content sits in the page column, its edge on the content edge of
   // `search-page__results` (1 200 px column, 16 px gutter): 136 px at 1440 px. Under 1 216 px the banner
-  // padding (16, then 24 px) still sets the edge, as before. The gradient tone is exempt (GOU-4010).
+  // padding (16, then 24 px) still sets the edge, as before. The category page shares the column (GOU-4020).
   &__inner
     display: grid
     grid-template-columns: minmax(0, 1fr)
@@ -220,10 +220,6 @@ const hasAside = computed(() => Boolean(slots.aside))
   background: linear-gradient(120deg, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end)))
   border-bottom: 0
   color: rgb(var(--v-theme-text-on-gradient))
-
-  // No page column while the category content stays fluid: the banner keeps its edge on it (GOU-4020).
-  .page-banner__inner
-    max-width: none
 
   .page-banner__title,
   .page-banner__intro :deep(strong),
