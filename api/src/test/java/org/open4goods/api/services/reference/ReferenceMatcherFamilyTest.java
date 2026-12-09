@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -11,10 +12,12 @@ import java.util.Set;
 import java.util.function.UnaryOperator;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.api.services.reference.ModelFamilyResolution.Outcome;
 import org.open4goods.api.services.reference.ReferenceMatcher.FamilyMatch;
 import org.open4goods.api.services.reference.ReferenceMatcher.FamilyPopulation;
 import org.open4goods.api.services.reference.ReferenceMatcher.FamilyRecord;
 import org.open4goods.api.services.reference.ReferenceMatcher.FamilyValues;
+import org.open4goods.api.services.reference.ReferenceMatcher.ProductFamily;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.product.Product;
 
@@ -163,6 +166,37 @@ class ReferenceMatcherFamilyTest {
 				.isEqualTo(ReferenceMatchStatus.NO_MATCH);
 		assertThat(matcher.matchFamily(record("ASUS", "M3607H", "M3607K"), population).status())
 				.isEqualTo(ReferenceMatchStatus.AMBIGUOUS);
+	}
+
+	/** GOU-3861: the key of one product, or why it has none, as the population reads it. */
+	@Test
+	void productFamilyGivesTheKeyOrTheOutcomeOfOneProduct() {
+		Product noBrand = new Product(3L);
+		noBrand.setOfferNames(Set.of("Ordinateur portable 15 pouces"));
+
+		ProductFamily keyed = matcher.productFamily(laptop(1, "ASUS", null, "ASUS Vivobook 16 X1605VA"), BRANDS);
+		ProductFamily apple = matcher.productFamily(laptop(2, "Apple", null, "Apple MacBook Pro 14 M3"), BRANDS);
+
+		assertThat(keyed.resolution().brand()).isEqualTo("ASUS");
+		assertThat(keyed.entry().family()).isEqualTo("X1605VA");
+		assertThat(apple.resolution().outcome()).isEqualTo(Outcome.APPLE);
+		assertThat(apple.entry()).isNull();
+		assertThat(matcher.productFamily(noBrand, BRANDS)).isEqualTo(new ProductFamily(null, null));
+	}
+
+	/** GOU-3861: the coverage report reads the match of each record with a value, in order. */
+	@Test
+	void theObserverSeesEachRecordWithAValueAndItsMatch() {
+		List<String> seen = new ArrayList<>();
+
+		matcher.matchFamilies(List.of(new FamilyRecord<>("v", record("ASUS", "X1605V"), 13.4),
+				new FamilyRecord<>("none", record("ASUS", "X1605VAP"), null),
+				new FamilyRecord<>("ambiguous", record("ASUS", "M3607H", "M3607K"), 14.7),
+				new FamilyRecord<>("other", record("ASUS", "M1605Y"), 20.1)),
+				population(laptop(1, "ASUS", null, "ASUS Vivobook 16 X1605VA")),
+				(record, match) -> seen.add(record.id() + " " + match.status()));
+
+		assertThat(seen).containsExactly("v MATCHED_FAMILY", "ambiguous AMBIGUOUS", "other NO_MATCH");
 	}
 
 	private FamilyPopulation population(Product... products) {
