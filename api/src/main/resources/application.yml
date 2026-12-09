@@ -167,9 +167,11 @@ eprel-matching:
   # offer titles, or by a long catalogue model that is not a title; same brand, no brand group (GOU-3283).
   title-references: true
   # Still without match, a smartphone of the group below is matched by its Samsung code (SM-F966BDBBEUE or SM-S948 for
-  # SM-F966B/DS, SM-S948B/DS); catalogue brand naming Samsung, no match if several codes (GOU-4047).
+  # SM-F966B/DS, SM-S948B/DS), or by the commercial name its offer titles put right after a brand of the list, which
+  # registers it as EPREL model (DOOGEE Note 56 Plus); catalogue brand naming the supplier, no match if several (GOU-4047).
   smartphone-references: true
   smartphone-reference-group: smartphonestablets20231669
+  commercial-name-brands: [Ulefone, Doogee, Cubot]
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
 # Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.
