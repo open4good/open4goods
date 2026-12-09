@@ -47,7 +47,7 @@
               <v-btn
                 icon="mdi-close"
                 variant="text"
-                color="text-neutral-secondary"
+                color="text-text-neutral-secondary"
                 size="small"
                 :aria-label="t('siteIdentity.menu.search.closeLabel')"
                 @click.prevent="handleSearchClear"

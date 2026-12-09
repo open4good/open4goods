@@ -281,7 +281,7 @@ const isRecording = computed(() =>
             :to="blogPath"
             variant="text"
             :append-icon="mdiArrowRight"
-            color="text-on-inverse"
+            color="text-text-on-inverse"
             class="footer-link-btn px-0"
           >
             <template #prepend>
@@ -366,7 +366,7 @@ const isRecording = computed(() =>
       </v-row>
     </nav>
 
-    <v-divider class="my-8 footer-divider" color="text-on-inverse" />
+    <v-divider class="my-8 footer-divider" color="text-text-on-inverse" />
 
     <v-row class="justify-center text-center footer-bottom">
       <v-col cols="12" class="d-flex flex-column align-center ga-4">

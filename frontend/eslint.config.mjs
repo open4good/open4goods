@@ -65,6 +65,15 @@ const sharedOverrides = [
           message:
             'No appear transition: Vue SSR hides its content in an inert <template> until hydration (CLS). Animate with CSS instead.',
         },
+        // Vuetify strips a leading `text-` from a text colour (composables/color.js), so
+        // `color="text-neutral-secondary"` renders the missing class `text-neutral-secondary`:
+        // the theme key `text-neutral-secondary` needs `text-text-neutral-secondary` (GOU-4144).
+        {
+          key: 'color',
+          value: '/^text-(?!text-)/',
+          message:
+            'Vuetify strips the `text-` prefix of a colour: the theme key `text-neutral-secondary` is written `text-text-neutral-secondary` (GOU-4144).',
+        },
       ],
       'vue/no-restricted-v-bind': [
         'error',

@@ -25,7 +25,7 @@
         class="dataviz-chart__canvas"
       />
       <div v-else class="dataviz-chart__empty">
-        <v-icon icon="mdi-chart-bar" size="48" color="text-neutral-soft" />
+        <v-icon icon="mdi-chart-bar" size="48" color="text-text-neutral-soft" />
         <p>{{ t('dataviz.chart.noData') }}</p>
       </div>
     </div>

@@ -62,6 +62,10 @@ describe('DatavizChart (GOU-3370)', () => {
     await flushPromises()
 
     expect(wrapper.find('.dataviz-chart__empty').exists()).toBe(true)
+    // Vuetify strips the `text-` prefix: the theme key `text-neutral-soft` renders as this class (GOU-4144).
+    expect(wrapper.find('.dataviz-chart__empty .v-icon').classes()).toContain(
+      'text-text-neutral-soft'
+    )
     expect(initMock).not.toHaveBeenCalled()
   })
 })
