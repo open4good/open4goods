@@ -18,18 +18,21 @@
     <!-- Card Header -->
     <div class="product-card__header">
       <!-- Impact Score (Left) -->
+      <!-- Kept empty in DA v1: it holds the compare button on the right. -->
       <div class="product-card__corner" role="presentation">
-        <ImpactScore
-          v-if="hasImpactScore"
-          :score="impactScoreValue ?? 0"
-          :max="20"
-          size="small"
-          flat
-          :v2="impactScoreV2"
-        />
-        <span v-else class="product-card__corner-fallback">
-          {{ $t('category.products.notRated') }}
-        </span>
+        <template v-if="!designV1Enabled">
+          <ImpactScore
+            v-if="hasImpactScore"
+            :score="impactScoreValue ?? 0"
+            :max="20"
+            size="small"
+            flat
+            :v2="impactScoreV2"
+          />
+          <span v-else class="product-card__corner-fallback">
+            {{ $t('category.products.notRated') }}
+          </span>
+        </template>
       </div>
 
       <!-- Actions (Right) -->
@@ -66,6 +69,13 @@
         variant="card"
         :title-tag="titleTag"
         title-class="product-card__title"
+      />
+      <!-- DA v1: the note sits under the title, before the price (note-et-score.md § 2). -->
+      <ImpactScoreNote
+        v-if="designV1Enabled"
+        class="product-card__note"
+        size="card"
+        v-bind="note"
       />
     </div>
 
@@ -132,6 +142,8 @@ import ProductImage from '~/components/product/ProductImage.vue'
 import { buildProductImageAlt } from '~/utils/images/product-image-alt'
 import { mdiImageOffOutline } from '@mdi/js'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
+import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
+import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
 import ProductDesignation from '~/components/product/ProductDesignation.vue'
 import ProductPriceRows from '~/components/product/ProductPriceRows.vue'
@@ -175,6 +187,9 @@ const props = withDefaults(
     productType: null,
   }
 )
+
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+const note = computed(() => resolveImpactScoreNote(props.product))
 
 const { t, n, locale } = useI18n()
 const { translatePlural } = usePluralizedTranslation()
@@ -382,6 +397,9 @@ const shouldShowSortedField = computed(() => Boolean(sortedFieldDisplay.value))
 
     &__title-wrapper
         padding: 0 0.75rem 0.5rem
+
+    &__note
+        margin-top: 6px
 
     &__title
         font-size: 0.85rem

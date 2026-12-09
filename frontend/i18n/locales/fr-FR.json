@@ -1095,12 +1095,54 @@
         "fair": "Moitié basse",
         "poor": "Bas du classement"
       },
-      "frame": "dans les {category} notés",
+      "frame": "dans les {category} {rated}",
       "notRated": "Non noté",
-      "ariaRanked": "ImpactScore {score} sur 20. {level} : mieux que {percent} % des {category} notés.",
-      "ariaLevel": "ImpactScore {score} sur 20. {level} dans les {category} notés.",
+      "ariaRanked": "ImpactScore {score} sur 20. {level} : mieux que {percent} % des {category} {rated}.",
+      "ariaLevel": "ImpactScore {score} sur 20. {level} dans les {category} {rated}.",
       "ariaNeutral": "ImpactScore {score} sur 20.",
-      "ariaNotRated": "ImpactScore : non noté."
+      "ariaNotRated": "ImpactScore : non noté.",
+      "categories": {
+        "air-conditioner": {
+          "name": "climatiseurs",
+          "rated": "notés"
+        },
+        "dishwasher": {
+          "name": "lave-vaisselle",
+          "rated": "notés"
+        },
+        "freezer": {
+          "name": "congélateurs",
+          "rated": "notés"
+        },
+        "laptop": {
+          "name": "ordinateurs portables",
+          "rated": "notés"
+        },
+        "oven": {
+          "name": "fours",
+          "rated": "notés"
+        },
+        "refrigerator": {
+          "name": "réfrigérateurs",
+          "rated": "notés"
+        },
+        "smartphones": {
+          "name": "smartphones",
+          "rated": "notés"
+        },
+        "tv": {
+          "name": "téléviseurs",
+          "rated": "notés"
+        },
+        "washing-machine": {
+          "name": "lave-linge",
+          "rated": "notés"
+        },
+        "wine-cooler": {
+          "name": "caves à vin",
+          "rated": "notées"
+        }
+      }
     },
     "pageLoadingOverlay": {
       "label": "Chargement du contenu"

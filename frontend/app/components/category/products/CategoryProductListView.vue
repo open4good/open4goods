@@ -103,8 +103,13 @@
         </div>
 
         <div class="category-product-list__score">
+          <ImpactScoreNote
+            v-if="designV1Enabled"
+            size="list"
+            v-bind="resolveImpactScoreNote(product)"
+          />
           <ImpactScore
-            v-if="hasImpactScore(product)"
+            v-else-if="hasImpactScore(product)"
             :score="impactScoreValue(product) ?? 0"
             :max="20"
             size="xs"
@@ -142,6 +147,8 @@ import ProductImage from '~/components/product/ProductImage.vue'
 import { buildProductImageAlt } from '~/utils/images/product-image-alt'
 import { mdiImageOffOutline } from '@mdi/js'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
+import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
+import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import ProductPriceRows from '~/components/product/ProductPriceRows.vue'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
 import {
@@ -162,6 +169,8 @@ const props = defineProps<{
   sortField?: string | null
   fieldMetadata?: Record<string, FieldMetadataDto>
 }>()
+
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const { t, n, locale } = useI18n()
 const { translatePlural } = usePluralizedTranslation()
