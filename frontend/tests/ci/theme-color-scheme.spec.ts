@@ -42,6 +42,45 @@ const expectWholePage = async (page: Page, themeClass: string) => {
   expect(theme.appBackground).toBe(theme.rootBackground)
 }
 
+// Sections hydrated on scroll (`hydrateOnVisible`) keep the server HTML until then: the product cards of
+// the alternatives section kept the light theme class once the page had switched to dark (GOU-4089).
+const PRODUCT_PATH =
+  '/televiseurs/8718863041000-television-philips-40pfs600912-2024'
+
+const switchTheme = (page: Page, name: string) =>
+  page.evaluate(value => {
+    const app = (
+      document.querySelector('#__nuxt') as Element & {
+        __vue_app__: {
+          config: {
+            globalProperties: {
+              $vuetify: { theme: { global: { name: { value: string } } } }
+            }
+          }
+        }
+      }
+    ).__vue_app__
+    app.config.globalProperties.$vuetify.theme.global.name.value = value
+  }, name)
+
+// Theme classes inside the alternatives section, scrolled into view so that it hydrates.
+const expectAlternativesTheme = async (page: Page, themeClass: string) => {
+  const section = page.locator('#alternatives')
+  await section.scrollIntoViewIfNeeded()
+  await expect(section.locator('.v-card').first()).toBeVisible()
+  await expect
+    .poll(() =>
+      section.evaluate(element => [
+        ...new Set(
+          [element, ...element.querySelectorAll('[class*="v-theme--"]')]
+            .flatMap(node => [...node.classList])
+            .filter(name => name.startsWith('v-theme--'))
+        ),
+      ])
+    )
+    .toEqual([themeClass])
+}
+
 const themeCookie = async (page: Page) =>
   (await page.context().cookies()).find(cookie => cookie.name === COOKIE_NAME)
     ?.value ?? null
@@ -135,6 +174,65 @@ for (const [flag, baseURL] of [
         expect(await themeCookie(page)).toBeNull()
       })
     }
+
+    for (const viewport of VIEWPORTS) {
+      test(`dark system, no cookie: alternatives of a product page at ${viewport.width} px are dark`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport)
+        await page.emulateMedia({ colorScheme: 'dark' })
+        await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
+
+        await expectWholePage(page, themes.dark)
+        await expectAlternativesTheme(page, themes.dark)
+      })
+    }
+
+    test('switched before the alternatives hydrate, their cards follow both ways', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: 'light' })
+      await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
+      await expectWholePage(page, themes.light)
+
+      await switchTheme(page, themes.dark.replace('v-theme--', ''))
+      await expectWholePage(page, themes.dark)
+      await expectAlternativesTheme(page, themes.dark)
+
+      await switchTheme(page, themes.light.replace('v-theme--', ''))
+      await expectWholePage(page, themes.light)
+      await expectAlternativesTheme(page, themes.light)
+    })
+
+    test('cookie dark: alternatives are dark, then follow a switch made before they hydrate', async ({
+      page,
+      context,
+    }) => {
+      await context.addCookies([
+        {
+          name: COOKIE_NAME,
+          value: 'dark',
+          url: baseURL ?? test.info().project.use.baseURL!,
+        },
+      ])
+      await page.emulateMedia({ colorScheme: 'light' })
+
+      const { html } = await gotoAndReadHtml(page, PRODUCT_PATH)
+      expect(renderedRootClass(html)).toContain(themes.dark)
+      await expectWholePage(page, themes.dark)
+      await expectAlternativesTheme(page, themes.dark)
+
+      // Server HTML rendered dark, switched to light before the section hydrates, then back to dark.
+      await page.reload({ waitUntil: 'networkidle' })
+      await expectWholePage(page, themes.dark)
+      await switchTheme(page, themes.light.replace('v-theme--', ''))
+      await expectWholePage(page, themes.light)
+      await expectAlternativesTheme(page, themes.light)
+
+      await switchTheme(page, themes.dark.replace('v-theme--', ''))
+      await expectWholePage(page, themes.dark)
+      await expectAlternativesTheme(page, themes.dark)
+    })
 
     for (const [cookie, system] of [
       ['light', 'dark'],
