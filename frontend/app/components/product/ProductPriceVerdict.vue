@@ -34,7 +34,9 @@
             >{{ t('product.verdict.currentPriceLabel') }}:
             <strong>{{ formatCurrency(verdict.currentPrice) }}</strong></span
           >
-          <span class="text-grey-lighten-1">|</span>
+          <span class="product-price-verdict__separator text-grey-lighten-1"
+            >|</span
+          >
           <span
             >{{ t('product.verdict.medianPriceLabel') }}:
             <strong>{{ formatCurrency(verdict.medianPrice) }}</strong></span
@@ -184,5 +186,21 @@ const formatCurrency = (value: number) =>
 
 .gap-3 {
   gap: 0.75rem;
+}
+
+/* DA v1 (GOU-4090): the Material greys fall under AA on the tinted card (2.3:1 in light, 1.6:1 in dark A);
+   the texts take the text roles. */
+.v-theme--nudger-v1 .product-price-verdict__eyebrow,
+.v-theme--dark-v1 .product-price-verdict__eyebrow,
+.v-theme--nudger-v1 .product-price-verdict__details,
+.v-theme--dark-v1 .product-price-verdict__details,
+.v-theme--nudger-v1 .product-price-verdict__separator,
+.v-theme--dark-v1 .product-price-verdict__separator {
+  color: rgb(var(--v-theme-text-secondary)) !important;
+}
+
+.v-theme--nudger-v1 .product-price-verdict__description,
+.v-theme--dark-v1 .product-price-verdict__description {
+  color: rgb(var(--v-theme-text-primary)) !important;
 }
 </style>

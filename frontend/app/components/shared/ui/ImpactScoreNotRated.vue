@@ -74,4 +74,21 @@ const reason = computed(() =>
   color: rgb(var(--v-theme-primary));
   text-decoration: underline;
 }
+
+/* DA v1 (GOU-4090): a translucent text falls under AA on the tinted block (4.46:1) and `primary` is the action
+   fill, never text (1.5:1); the texts take their roles, the link `text.link`. */
+.v-theme--nudger-v1 .impact-score-not-rated,
+.v-theme--dark-v1 .impact-score-not-rated {
+  color: rgb(var(--v-theme-text-secondary));
+}
+
+.v-theme--nudger-v1 .impact-score-not-rated__title,
+.v-theme--dark-v1 .impact-score-not-rated__title {
+  color: rgb(var(--v-theme-text-primary));
+}
+
+.v-theme--nudger-v1 .impact-score-not-rated__link,
+.v-theme--dark-v1 .impact-score-not-rated__link {
+  color: rgb(var(--v-theme-text-link));
+}
 </style>
