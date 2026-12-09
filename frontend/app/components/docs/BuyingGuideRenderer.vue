@@ -573,7 +573,6 @@ const collectPlainText = (value: unknown): string => {
 
 .buying-guide__content {
   max-width: 74ch;
-  text-align: left;
 }
 
 .buying-guide__content :deep(.buying-guide__markdown-title--duplicate) {

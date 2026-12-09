@@ -857,10 +857,6 @@ useHead(() => ({
   border-radius: 8px
   overflow: hidden
 
-.article-content :deep(h2),
-.article-content :deep(h3)
-  scroll-margin-top: 96px
-
 .article-body
   font-size: 1.05rem
   line-height: 1.75
@@ -873,17 +869,6 @@ useHead(() => ({
 .article-content
   max-width: 58ch
   min-width: 0
-  overflow-wrap: break-word
-
-  :deep(pre)
-    max-width: 100%
-    overflow-x: auto
-
-.article-content :deep(img)
-  max-width: 100%
-  height: auto
-  border-radius: 12px
-  margin: 1.5rem 0
 
 // Rendered by TheArticle or, with the MDC chain, by BlogArticleBody (GOU-3260).
 .article-body :deep(.article-product-widget)
