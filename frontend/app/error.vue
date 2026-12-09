@@ -20,14 +20,25 @@
       </template>
     </ClientOnly>
 
-    <ClientOnly>
+    <!-- DA v1: v-main keeps the app bar room after hydration, as the default layout. -->
+    <ClientOnly v-if="!designV1Enabled">
       <template #fallback>
         <div class="pre-hydration-app-bar-spacer" aria-hidden="true" />
       </template>
     </ClientOnly>
 
-    <v-main>
-      <section class="error-page" aria-labelledby="error-page-title">
+    <v-main :class="{ 'error-main--v1': designV1Enabled }">
+      <!-- DA v1 (docs/design/bandeau-en-tete.md, choice 9 A): white banner with a rule, the search as its action. -->
+      <ErrorPageV1
+        v-if="designV1Enabled && !v1LoadFailed"
+        v-model:search-query="searchQuery"
+        v-bind="errorPageV1Props"
+        @search="handleSearchSubmit"
+        @go-home="handleGoHome"
+        @contact-support="handleContactSupport"
+      />
+
+      <section v-else class="error-page" aria-labelledby="error-page-title">
         <v-container fluid class="error-page__container" tag="div">
           <div class="error-page__content">
             <p class="error-page__eyebrow">{{ eyebrow }}</p>
@@ -209,6 +220,17 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+// Async: keeps the v1 page and its banner out of the entry chunk (GOU-4007).
+// When its chunk fails to load, the current page renders instead of an empty main.
+const v1LoadFailed = ref(false)
+const ErrorPageV1 = defineAsyncComponent({
+  loader: () => import('~/components/shared/error/ErrorPageV1.vue'),
+  onError: (_error, _retry, fail) => {
+    v1LoadFailed.value = true
+    fail()
+  },
+})
 
 const drawer = useState('mobileDrawer', () => false)
 const device = useDevice()
@@ -369,6 +391,21 @@ watch(
   },
   { immediate: true }
 )
+
+// One bound object: the v1 page costs the entry chunk as little as possible (GOU-4007).
+const errorPageV1Props = reactive({
+  pageStrings,
+  is404,
+  searchPath,
+  searchStrings,
+  categoriesTitle,
+  categoryLinks,
+  actionsAriaLabel,
+  actionLabels,
+  debugStrings,
+  errorMessage,
+  errorStack,
+})
 
 const handleGoHome = () => {
   clearError({ redirect: localePath('index') })
@@ -579,6 +616,13 @@ const handleContactSupport = () => {
     // In a column the 220 px basis became the height of each button.
     flex: 0 0 auto
     justify-content: center
+
+// DA v1: same app bar room as `.app-main-adjust` of the default layout, before and after hydration.
+.error-main--v1
+  padding-top: 64px !important
+
+  @media (max-width: 959px)
+    padding-top: 56px !important
 
 .mobile-menu-drawer
   padding-top: calc(env(safe-area-inset-top) + 8px)

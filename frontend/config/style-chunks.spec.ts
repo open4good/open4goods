@@ -9,6 +9,8 @@ const VUETIFY = '/repo/frontend/node_modules/vuetify/lib/components'
 const style = (component: string) =>
   `${component}?vue&type=style&index=0&scoped=1&lang.scss`
 
+const ERROR_SCRIPT = `${APP}/error.vue?vue&type=script&setup=true&lang.ts`
+
 // id -> [static imports, dynamic imports]
 const GRAPH: Record<string, [string[], string[]]> = {
   '/repo/frontend/node_modules/nuxt/dist/app/entry.js': [
@@ -109,7 +111,10 @@ const GRAPH: Record<string, [string[], string[]]> = {
     [],
   ],
   [`${APP}/pages/blog/index.vue`]: [
-    [style(`${APP}/pages/blog/index.vue`)],
+    [
+      style(`${APP}/pages/blog/index.vue`),
+      `${APP}/components/shared/hero/PageBanner.vue`,
+    ],
     [`${APP}/utils/highlight-loader.ts`],
   ],
   [style(`${APP}/pages/blog/index.vue`)]: [[], []],
@@ -118,6 +123,23 @@ const GRAPH: Record<string, [string[], string[]]> = {
     ['/repo/frontend/node_modules/highlight.js/styles/github-dark.css'],
   ],
   '/repo/frontend/node_modules/highlight.js/styles/github-dark.css': [[], []],
+  // As built by Vite: the script block of error.vue loads the v1 page on demand.
+  [`${APP}/error.vue`]: [[style(`${APP}/error.vue`), ERROR_SCRIPT], []],
+  [ERROR_SCRIPT]: [[], [`${APP}/components/shared/error/ErrorPageV1.vue`]],
+  [style(`${APP}/error.vue`)]: [[], []],
+  [`${APP}/components/shared/error/ErrorPageV1.vue`]: [
+    [
+      style(`${APP}/components/shared/error/ErrorPageV1.vue`),
+      `${APP}/components/shared/hero/PageBanner.vue`,
+    ],
+    [],
+  ],
+  [style(`${APP}/components/shared/error/ErrorPageV1.vue`)]: [[], []],
+  [`${APP}/components/shared/hero/PageBanner.vue`]: [
+    [style(`${APP}/components/shared/hero/PageBanner.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/shared/hero/PageBanner.vue`)]: [[], []],
 }
 
 const createMeta = (): ManualChunkMetaLike => {
@@ -187,6 +209,16 @@ describe('createStyleChunkResolver', () => {
     expect(
       chunkOf('vuetify-styles/lib/components/VCheckbox/VCheckbox.sass')
     ).toBe('styles-core')
+  })
+
+  it('keeps what the error page loads on demand off the core sheet (GOU-4007)', () => {
+    expect(chunkOf(style(`${APP}/error.vue`))).toBe('styles-core')
+    expect(
+      chunkOf(style(`${APP}/components/shared/error/ErrorPageV1.vue`))
+    ).toBe('styles-on-demand')
+    expect(chunkOf(style(`${APP}/components/shared/hero/PageBanner.vue`))).toBe(
+      'styles-content'
+    )
   })
 
   it('keeps the code highlighting theme apart and leaves scripts and inline CSS alone', () => {

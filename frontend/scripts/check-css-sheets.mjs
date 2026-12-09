@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib'
 const KB = 1024
 const MAX_SHEETS = 3
 const STYLE_SHEET =
-  /^styles-(core|catalog|product|category|listing|content|code-highlight)\.[\w-]+\.css$/
+  /^styles-(core|catalog|product|category|listing|content|code-highlight|on-demand)\.[\w-]+\.css$/
 const FAMILIES = [
   {
     name: 'product',
@@ -106,6 +106,18 @@ for (const family of FAMILIES) {
   const line = `${family.name}: ${sheets.length} sheet(s), ${(gzip / KB).toFixed(1)} KB gzip (budget ${family.budget / KB} KB) - ${sheets.join(', ')}`
   console.log(line)
   if (sheets.length > MAX_SHEETS || gzip > family.budget) {
+    errors.push(line)
+  }
+}
+
+// Sheet of the modules that a layout or the error page loads on demand, in no family (GOU-4007): 0.9 KB measured.
+const ON_DEMAND_BUDGET = 2 * KB
+for (const file of readdirSync(publicDir).filter(file =>
+  file.startsWith('styles-on-demand.')
+)) {
+  const line = `on-demand: ${(gzipSize(file) / KB).toFixed(1)} KB gzip (budget ${ON_DEMAND_BUDGET / KB} KB) - ${file}`
+  console.log(line)
+  if (gzipSize(file) > ON_DEMAND_BUDGET) {
     errors.push(line)
   }
 }

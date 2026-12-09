@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { stripHeavyChunkPreloads } from './manifest-preload'
+import {
+  stripFlaggedDynamicImports,
+  stripHeavyChunkPreloads,
+} from './manifest-preload'
 
 describe('stripHeavyChunkPreloads', () => {
   it('disables preload and prefetch of echarts and pdf chunks only', () => {
@@ -14,5 +17,25 @@ describe('stripHeavyChunkPreloads', () => {
     expect(manifest.b).toMatchObject({ preload: false, prefetch: false })
     expect(manifest.c).toMatchObject({ preload: false, prefetch: false })
     expect(manifest.d).toMatchObject({ preload: true, prefetch: true })
+  })
+})
+
+describe('stripFlaggedDynamicImports', () => {
+  it('removes the v1 error page from the dynamic imports and keeps its preload', () => {
+    const errorPage = 'components/shared/error/ErrorPageV1.vue'
+    const manifest = {
+      'node_modules/nuxt/dist/app/entry.js': {
+        isEntry: true,
+        dynamicImports: ['pages/index.vue', errorPage, 'layouts/default.vue'],
+      },
+      [errorPage]: { name: 'ErrorPageV1', preload: true, prefetch: true },
+      'pages/index.vue': { dynamicImports: [errorPage] },
+    }
+    stripFlaggedDynamicImports(manifest)
+    expect(
+      manifest['node_modules/nuxt/dist/app/entry.js'].dynamicImports
+    ).toEqual(['pages/index.vue', 'layouts/default.vue'])
+    expect(manifest['pages/index.vue'].dynamicImports).toEqual([])
+    expect(manifest[errorPage]).toMatchObject({ preload: true, prefetch: true })
   })
 })
