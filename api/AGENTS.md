@@ -330,6 +330,20 @@ il refuse un identifiant d'enregistrement en double et ignore un enregistrement 
 `Product` : la projection lève une exception sur `MATCHED_FAMILY` tant que la portée famille n'est pas projetée.
 Preuve : `ReferenceMatcherFamilyTest`.
 
+Briques du rapport de couverture (GOU-3861, partie A ; le rapport et son endpoint suivent). `LaptopRegistry` lit un
+fichier de registre (tableau JSON, lu en flux) en `FamilyRecord`, un par identifiant (doublons comptés), sans rien
+écrire. Les règles par registre :
+
+- TCO (`certificates.json`) : certificats `N`, `model_name` gardé entier, plus `sales_name`. La marque est le premier
+  mot du nom commercial s'il nomme une règle, sinon celle des séries citées. La valeur est la génération.
+- ENERGY STAR (JSON Socrata de `rxdj-2c88`) : les 4 types portables, `model_name`, `model_number` et
+  `processor_brand`. La valeur est la TEC.
+- EPEAT (mesure interne seulement) : enregistrements de type notebook, `mfr` et `name`. La valeur est le tier et
+  Climate+. La forme est supposée.
+
+`ReferenceMatcher.productFamily` donne la clé d'une fiche ou son issue ; `familyPopulation` s'en sert.
+`matchFamilies` accepte un observateur du lien de chaque enregistrement. Preuve : `LaptopRegistryTest`.
+
 ## Reprises de l'index produits par lots (backfill)
 
 GOU-2266. Le paquet `services/backfill` réécrit quelques champs de beaucoup de produits sans relire ni réécrire les
