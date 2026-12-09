@@ -63,8 +63,7 @@
         rounded="pill"
         class="category-badges-row__chip"
         :class="{
-          [designV1Enabled ? 'text-text-secondary' : 'text-neutral-secondary']:
-            true,
+          'text-text-secondary': true,
           'category-badges-row__chip--lifted': hoveredId === '__view-all__',
         }"
       >
@@ -80,6 +79,7 @@ import type { DeepReadonly } from 'vue'
 import { useEventListener, useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useTheme } from 'vuetify'
 import type { VerticalConfigDto } from '~~/shared/api-client'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
@@ -89,11 +89,20 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const theme = useTheme()
 // DA v1 only (designV1Enabled): Vuetify's theme utility classes instead of a `.v-theme--nudger-v1, .v-theme--dark-v1`
 // rule, which every scoped block repeats with its attribute (CSS budget, GOU-3957).
 const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
-// `secondary` (#00A1C2) as text is 3.05:1 on white: `text.link` in v1 (couleurs.md, règle 1).
-const linkTextClass = designV1Enabled ? 'text-text-link' : 'text-secondary'
+// `secondary` (#00A1C2) as text is 3.05:1 on white, 2.78:1 on the light chip: `text.link` in v1 (couleurs.md,
+// règle 1) and in the current light theme (GOU-4135). The current dark theme keeps `secondary` (#EEEEEE).
+const linkTextClass = computed(() =>
+  designV1Enabled || !theme.global.current.value.dark
+    ? 'text-text-link'
+    : 'text-secondary'
+)
+
+// "View all" chip: `text.secondary` in every theme (#004A63 light, #CBD5F5 dark). `text-neutral-secondary` was
+// no Vuetify class and left the flat chip's `on-surface-variant` (1.05:1 light, 1.18:1 dark; GOU-3989, GOU-4135).
 // The scoped `__nav` colour outranks the utility class: inline style, flag on only.
 const navStyle = designV1Enabled
   ? { color: 'rgb(var(--v-theme-text-link))' }
@@ -295,11 +304,4 @@ watch(displayedCategories, () => {
 
   .category-badges-row__chip.text-neutral-secondary
     color: rgb(var(--v-theme-text-secondary)) !important
-
-// Current dark theme (GOU-3989): `text-neutral-secondary` is no Vuetify class (the utility of that key is
-// `text-text-neutral-secondary`), so the "view all" chip kept the flat chip's `on-surface-variant`, #000000 on
-// #0F172A (1.18:1). The `text.secondary` role carries the intended value there (#CBD5F5). The current light
-// theme is left as it renders.
-.v-theme--dark .category-badges-row__chip.text-neutral-secondary
-  color: rgb(var(--v-theme-text-secondary))
 </style>

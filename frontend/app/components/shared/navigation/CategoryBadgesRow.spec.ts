@@ -1,4 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { useTheme } from 'vuetify'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -46,6 +47,33 @@ describe('CategoryBadgesRow', () => {
     expect(next.exists()).toBe(true)
     expect(previous.attributes('aria-label')).toBe('Précédent')
     expect(next.attributes('aria-label')).toBe('Suivant')
+  })
+
+  // Current themes, flag off (GOU-3989, GOU-4135): `secondary` is 2.78:1 on the light chip and
+  // `text-neutral-secondary` is no Vuetify class.
+  it.each([
+    ['light', 'text-text-link'],
+    ['dark', 'text-secondary'],
+  ])('colours the chips from the %s theme roles', async (name, linkClass) => {
+    const wrapper = await mountSuspended(
+      {
+        components: { CategoryBadgesRow },
+        setup() {
+          useTheme().change(name)
+          return { categories }
+        },
+        template: '<CategoryBadgesRow :categories="categories" />',
+      },
+      { global: { plugins: [i18n] } }
+    )
+
+    const chips = wrapper.findAll('.category-badges-row__chip')
+    expect(chips).toHaveLength(categories.length + 1)
+    chips.slice(0, -1).forEach(chip => {
+      expect(chip.classes()).toContain(linkClass)
+    })
+    expect(chips.at(-1)!.classes()).toContain('text-text-secondary')
+    expect(wrapper.html()).not.toContain('text-neutral-secondary')
   })
 
   it('keeps the arrow labels in the en-US fixture', () => {
