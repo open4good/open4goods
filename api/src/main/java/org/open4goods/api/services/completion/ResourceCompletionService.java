@@ -147,6 +147,11 @@ public class ResourceCompletionService extends AbstractCompletionService
             return true;
         }
 
+        if (isCoverFileMissing(data))
+        {
+            return true;
+        }
+
         boolean missingTemplate = config.getUrlTemplates().stream()
                 .map(tpl -> buildTemplateUrl(tpl, data.gtin()))
                 .filter(StringUtils::isNotBlank)
@@ -188,8 +193,8 @@ public class ResourceCompletionService extends AbstractCompletionService
         data.getResources().forEach(r -> r.setGroup(null));
 
         List<Resource> resourcesToProcess = data.getResources().stream()
-                .filter(r -> overrideResources(vertical) || !r.isProcessed())
                 .filter(r -> overrideResources(vertical) || !r.isEvicted())
+                .filter(r -> overrideResources(vertical) || !r.isProcessed() || isCacheFileMissing(r))
                 .map(r -> fetchResource(r, vertical))
                 .toList();
 
@@ -212,6 +217,51 @@ public class ResourceCompletionService extends AbstractCompletionService
                 data.gtin(), data.getResources().size(), resourcesToProcess.size(), retainedResources.size(), clusters.size());
 
         setCoverImage(data, representativeImages);
+    }
+
+    /**
+     * Returns whether the current cover points to a processed image whose cached
+     * file no longer exists, so that the product is processed again (GOU-4071).
+     * Only the cover is checked here, to keep one file lookup per product.
+     *
+     * @param data product to inspect
+     * @return true when the cover resource has no cached file
+     */
+    private boolean isCoverFileMissing(Product data)
+    {
+        String cover = data.getCoverImagePath();
+        if (StringUtils.isBlank(cover) || NO_IMAGE_PATH.equals(cover))
+        {
+            return false;
+        }
+        return data.getResources().stream()
+                .filter(r -> !r.isEvicted())
+                .filter(r -> r.getResourceType() == ResourceType.IMAGE)
+                .filter(r -> cover.equals(r.path()))
+                .anyMatch(this::isCacheFileMissing);
+    }
+
+    /**
+     * Returns whether a processed resource lost its cached file, for instance
+     * after a cache cleanup. Such a resource is fetched again: downloaded back,
+     * or evicted when the download fails, so it can no longer be chosen as
+     * cover (GOU-4071).
+     *
+     * @param resource resource to inspect
+     * @return true when the resource is processed and its cached file is absent
+     */
+    private boolean isCacheFileMissing(Resource resource)
+    {
+        if (!resource.isProcessed())
+        {
+            return false;
+        }
+        if (StringUtils.isBlank(resource.getCacheKey()) || !resourceService.getCacheFile(resource).exists())
+        {
+            logger.warn("Cached file missing for processed resource, fetching it again: {}", safeLogUrl(resource.getUrl()));
+            return true;
+        }
+        return false;
     }
 
     /**
