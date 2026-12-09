@@ -338,8 +338,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 				signatureModels(models, numericModels, suffixlessModels, titleReferenceInputs(data),
 						smartphoneReferenceInputs(vertical), curatedMatchInputs(vertical, data)),
 				vertical.getEprelGroupNames()));
-		// The trace of a curated match is written again below only if the table still gives the match.
-		boolean curatedBefore = data.getDatasourceCodes().remove(CURATED_MATCH_CODE) != null;
+		// The trace of a curated match changes only at the outcomes below: an exception keeps it, and the match stays
+		// removable.
+		boolean curatedBefore = data.getDatasourceCodes().containsKey(CURATED_MATCH_CODE);
 
 		List<EprelProduct> results = eprelSearchService.search(data.gtin(), models, vertical.getEprelGroupNames());
 		boolean noResult = null == results || results.isEmpty();
@@ -389,7 +390,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 			selected = selectSmartphoneReference(data, vertical);
 			smartphoneMatch = selected.isPresent();
 		}
-		// The curated table comes last, ambiguity included: a verified entry settles what the rules leave open.
+		// The curated table comes last, ambiguity included: a verified entry settles what the rules leave open. It
+		// replaces no match of another rule: without a safe result, that match is removed below anyway.
 		boolean curatedMatch = false;
 		if (selected.isEmpty()) {
 			selected = selectCuratedMatch(data, vertical);
@@ -400,6 +402,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 			logger.warn("No EPREL results when completing {}-{}", data.brand(), data.model());
 			data.setEprelDatas(null);
 			data.getExternalIds().setEprel(null);
+			data.getDatasourceCodes().remove(CURATED_MATCH_CODE);
 			data.removeDatasourceData(getDatasourceName());
 			markCompletionAttempt(data);
 			return;
@@ -409,9 +412,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 			if (curatedBefore) {
 				logger.info("EPREL {} removed from {}: its curated match is off or left the table",
 						data.getExternalIds().getEprel(), data);
-				data.setEprelDatas(null);
-				data.getExternalIds().setEprel(null);
 			}
+			data.getDatasourceCodes().remove(CURATED_MATCH_CODE);
+			// Removes the earlier match too, whatever rule gave it.
 			data.removeDatasourceData(getDatasourceName());
 			markCompletionAttempt(data);
 			return;
@@ -423,6 +426,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 					|| getModelEvidenceScore(selected.get(), models) >= EQUAL_MODEL_SCORE;
 			if (curatedMatch) {
 				data.getDatasourceCodes().put(CURATED_MATCH_CODE, Long.valueOf(selected.get().getEprelRegistrationNumber()));
+			} else {
+				data.getDatasourceCodes().remove(CURATED_MATCH_CODE);
 			}
 			EprelProduct eprelData = resolveLatestVersion(selected.get(), vertical);
 

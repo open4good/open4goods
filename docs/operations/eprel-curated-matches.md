@@ -57,6 +57,7 @@ one-line PR after the beta proof (on, off, on again; GOU-4063).
   the gauge `eprel.match.matched.table`.
 - **Turned off**, or the entry removed or changed: at the next batch, every product with that trace is searched
   again, whatever its refresh window; without another match it loses its EPREL data. Other matches are left alone.
+  A search that fails (Elasticsearch timeout) keeps the match and its trace, so the next batch can still remove it.
 - Turned on, or an entry added: the product left without match changes its search signature and is searched again at
   the next batch.
 

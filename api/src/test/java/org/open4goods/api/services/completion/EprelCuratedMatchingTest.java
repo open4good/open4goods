@@ -1,6 +1,7 @@
 package org.open4goods.api.services.completion;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.open4goods.api.services.completion.EprelCuratedMatchTableTest.HEADER;
@@ -15,6 +16,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +29,7 @@ import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
 import org.open4goods.api.services.completion.EprelTitleReferenceMatchingTest.FrozenEprelSearchService;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.product.Product;
+import org.open4goods.services.eprelservice.service.EprelSearchService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 
@@ -149,6 +152,50 @@ class EprelCuratedMatchingTest {
 	}
 
 	@Test
+	void searchFailureKeepsTheTraceAndTheMatch() {
+		Product fold7 = fold7();
+		service(on).processProduct(vertical(SMARTPHONES), fold7);
+		EprelCompletionService failing = service(on, NOW, new FrozenEprelSearchService(RECORDS) {
+			@Override
+			public List<EprelProduct> search(String gtin, List<String> models, Collection<String> groups) {
+				throw new IllegalStateException("Elasticsearch timeout");
+			}
+		});
+
+		assertThatThrownBy(() -> failing.processProduct(vertical(SMARTPHONES), fold7))
+				.isInstanceOf(IllegalStateException.class);
+
+		assertThat(fold7.getEprelDatas()).isNotNull();
+		assertThat(fold7.getExternalIds().getEprel()).isEqualTo("2284559");
+		assertThat(fold7.getDatasourceCodes()).as("the match can still be removed by the next search")
+				.containsEntry(EprelCompletionService.CURATED_MATCH_CODE, 2284559L);
+	}
+
+	@Test
+	void tableTakesOnlyAMatchTheRulesRemove() {
+		// Found by its model, but its marketplace brand gives no safe result.
+		EprelProduct earlier = RECORDS.get(2);
+		Product withoutTable = withEarlierMatch(earlier);
+		Product withTable = withEarlierMatch(earlier);
+
+		service(off).processProduct(vertical(SMARTPHONES), withoutTable);
+		service(on).processProduct(vertical(SMARTPHONES), withTable);
+
+		assertThat(withoutTable.getEprelDatas()).as("no safe result removes the earlier match").isNull();
+		assertThat(withoutTable.getExternalIds().getEprel()).isNull();
+		assertThat(withTable.getExternalIds().getEprel()).isEqualTo("2284559");
+		assertThat(withTable.getDatasourceCodes()).containsEntry(EprelCompletionService.CURATED_MATCH_CODE, 2284559L);
+	}
+
+	private static Product withEarlierMatch(EprelProduct earlier) {
+		Product product = product("8806097424413", "MULAN COSMETIC", "MRK-NX1",
+				"Samsung Galaxy Z Fold7 5g 12 Go/256 Go Bleu (blue Shadow) Double Sim Sm-f966b");
+		product.setEprelDatas(earlier);
+		product.getExternalIds().setEprel(earlier.getEprelRegistrationNumber());
+		return product;
+	}
+
+	@Test
 	void sourceChangesTheSignatureOfTableProductsOnly() {
 		Product honor = product("6942785104648", "HONOR", "MRK-NX1", "Honor 600 Smart 5G MRK-NX1");
 		Product other = product("6942785100001", "HONOR", "MRK-NX1", "Honor 600 Smart 5G MRK-NX1");
@@ -168,8 +215,13 @@ class EprelCuratedMatchingTest {
 		return service(matching, NOW);
 	}
 
-	/** A service whose matched products are refreshed every 2 days, at {@code now}. */
 	private static EprelCompletionService service(EprelMatchingProperties matching, Instant now) {
+		return service(matching, now, new FrozenEprelSearchService(RECORDS));
+	}
+
+	/** A service whose matched products are refreshed every 2 days, at {@code now}. */
+	private static EprelCompletionService service(EprelMatchingProperties matching, Instant now,
+			EprelSearchService search) {
 		ApiProperties apiProperties = mock(ApiProperties.class);
 		when(apiProperties.logsFolder()).thenReturn(System.getProperty("java.io.tmpdir"));
 		when(apiProperties.aggLogLevel()).thenReturn(Level.WARN);
@@ -179,7 +231,7 @@ class EprelCuratedMatchingTest {
 		AggregationFacadeService aggregationFacade = mock(AggregationFacadeService.class);
 		when(aggregationFacade.getStandardAggregator()).thenReturn(mock(StandardAggregator.class));
 		return new EprelCompletionService(mock(VerticalsConfigService.class), mock(ProductRepository.class),
-				apiProperties, new FrozenEprelSearchService(RECORDS), aggregationFacade,
+				apiProperties, search, aggregationFacade,
 				Clock.fixed(now, ZoneOffset.UTC));
 	}
 
