@@ -77,6 +77,9 @@
                       (!isExternalCategory(category) && isSelected).toString()
                     "
                     :ripple="!isCategoryDisabled(category)"
+                    :aria-disabled="
+                      isCategoryDisabled(category) ? 'true' : undefined
+                    "
                     :tabindex="isCategoryDisabled(category) ? -1 : 0"
                     @click="() => handleSelect(category, toggle)"
                   >
@@ -141,6 +144,9 @@
                     (!isExternalCategory(category) && isSelected).toString()
                   "
                   :ripple="!isCategoryDisabled(category)"
+                  :aria-disabled="
+                    isCategoryDisabled(category) ? 'true' : undefined
+                  "
                   :tabindex="isCategoryDisabled(category) ? -1 : 0"
                   @click="() => handleSelect(category, toggle)"
                 >
@@ -203,6 +209,9 @@
                   (!isExternalCategory(category) && isSelected).toString()
                 "
                 :ripple="!isCategoryDisabled(category)"
+                :aria-disabled="
+                  isCategoryDisabled(category) ? 'true' : undefined
+                "
                 :tabindex="isCategoryDisabled(category) ? -1 : 0"
                 @click="() => handleSelect(category, toggle)"
               >
@@ -262,6 +271,7 @@
                 (!isExternalCategory(category) && isSelected).toString()
               "
               :ripple="!isCategoryDisabled(category)"
+              :aria-disabled="isCategoryDisabled(category) ? 'true' : undefined"
               :tabindex="isCategoryDisabled(category) ? -1 : 0"
               @click="() => handleSelect(category, toggle)"
             >
@@ -327,6 +337,7 @@
                 ).toString()
               "
               :ripple="!isCategoryDisabled(category)"
+              :aria-disabled="isCategoryDisabled(category) ? 'true' : undefined"
               :tabindex="isCategoryDisabled(category) ? -1 : 0"
               @click="() => handleSelect(category)"
             >
@@ -382,6 +393,7 @@
               ).toString()
             "
             :ripple="!isCategoryDisabled(category)"
+            :aria-disabled="isCategoryDisabled(category) ? 'true' : undefined"
             :tabindex="isCategoryDisabled(category) ? -1 : 0"
             @click="() => handleSelect(category)"
           >
@@ -719,8 +731,9 @@ watch(
       opacity: 0.55;
     }
 
+    /* Full colour: the label keeps AA contrast, the greyed image marks the state */
     .nudge-step-category__name {
-      color: rgba(var(--v-theme-text-neutral-secondary), 0.7);
+      color: rgb(var(--v-theme-text-neutral-secondary));
     }
   }
 
