@@ -169,7 +169,10 @@ describe('CategoryFiltersSidebar', () => {
     expect(source).toContain("import('./CategoryFiltersPanel.vue')")
     expect(source).toContain("import('./CategoryDocumentationRail.vue')")
     expect(source).toContain("import('./CategoryAdminFiltersPanel.vue')")
-    expect(source.match(/hydrateOnVisible/g)?.length).toBeGreaterThanOrEqual(3)
+    // `hydrateOnVisible` by default, theme kept until hydrated (GOU-4086).
+    expect(
+      source.match(/defineLazyHydratedComponent\(/g)?.length
+    ).toBeGreaterThanOrEqual(3)
     expect(wrapper.find('[data-test="filters-panel-stub"]').exists()).toBe(true)
   })
 })

@@ -6,6 +6,7 @@ import type { Ref } from 'vue'
 
 import {
   DESIGN_V1_THEME_NAMES,
+  RENDERED_THEME_STATE_KEY,
   THEME_NAMES,
   THEME_PREFERENCE_KEY,
   resolveThemeName,
@@ -128,6 +129,11 @@ const themePlugin = defineNuxtPlugin({
     // the edge cached, light for every visitor without a dark cookie). Switching before hydration left
     // the class of `.v-application` in the rendered theme while the rest followed the new one (GOU-3961).
     let themeName = resolveThemeName(storedPreference.value)
+    // Kept in the payload: a section hydrated late hydrates in it, then follows the page theme
+    // (`defineLazyHydratedComponent`, GOU-4086).
+    useState<VuetifyThemeName>(RENDERED_THEME_STATE_KEY, () =>
+      resolveVuetifyThemeName(themeName, designV1Enabled)
+    )
 
     const syncTheme = () => {
       if (!designV1Enabled) {

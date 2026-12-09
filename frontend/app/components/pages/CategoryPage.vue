@@ -552,7 +552,6 @@ import { createBackendUnavailableError } from '~/utils/ssr-backend-error'
 import {
   computed,
   defineAsyncComponent,
-  hydrateOnVisible,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -641,31 +640,25 @@ import {
   isFiltersCollapsedCookie,
 } from '~~/shared/constants/category-filters'
 import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
+import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
 
 // Below-the-fold blocks stay server-rendered but hydrate late; the wizard only
 // loads when the dialog opens (GOU-2851, same pattern as GOU-2724).
-const lazyHydrate = () => hydrateOnVisible({ rootMargin: '200px' })
-const CategoryHubEditorial = defineAsyncComponent({
-  loader: () => import('~/components/category/CategoryHubEditorial.vue'),
-  hydrate: lazyHydrate(),
-})
-const CategoryPagination = defineAsyncComponent({
-  loader: () => import('~/components/category/CategoryPagination.vue'),
-  hydrate: lazyHydrate(),
-})
-const CategoryEcoscoreCard = defineAsyncComponent({
-  loader: () => import('~/components/category/CategoryEcoscoreCard.vue'),
-  hydrate: lazyHydrate(),
-})
-const CategoryRelatedSubcategoriesCard = defineAsyncComponent({
-  loader: () =>
-    import('~/components/category/CategoryRelatedSubcategoriesCard.vue'),
-  hydrate: lazyHydrate(),
-})
-const CtaCard = defineAsyncComponent({
-  loader: () => import('~/components/shared/CtaCard.vue'),
-  hydrate: lazyHydrate(),
-})
+const CategoryHubEditorial = defineLazyHydratedComponent(
+  () => import('~/components/category/CategoryHubEditorial.vue')
+)
+const CategoryPagination = defineLazyHydratedComponent(
+  () => import('~/components/category/CategoryPagination.vue')
+)
+const CategoryEcoscoreCard = defineLazyHydratedComponent(
+  () => import('~/components/category/CategoryEcoscoreCard.vue')
+)
+const CategoryRelatedSubcategoriesCard = defineLazyHydratedComponent(
+  () => import('~/components/category/CategoryRelatedSubcategoriesCard.vue')
+)
+const CtaCard = defineLazyHydratedComponent(
+  () => import('~/components/shared/CtaCard.vue')
+)
 const NudgeToolWizard = defineAsyncComponent(
   () => import('~/components/nudge-tool/NudgeToolWizard.vue')
 )

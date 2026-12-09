@@ -41,3 +41,6 @@ export const themePreferenceFromVuetifyName = (
     : value === DESIGN_V1_THEME_NAMES.light
       ? 'light'
       : resolveThemeName(value, fallback)
+
+// `useState` key of the Vuetify theme the server rendered the page in, kept in the payload with the HTML.
+export const RENDERED_THEME_STATE_KEY = 'renderedVuetifyTheme'

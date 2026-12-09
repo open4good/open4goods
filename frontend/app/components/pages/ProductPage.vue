@@ -266,7 +266,6 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
-  hydrateOnVisible,
   ref,
   watch,
 } from 'vue'
@@ -345,30 +344,26 @@ import {
   buildImpactScoreGroups,
 } from '~/components/product/impact/impact-score-groups'
 import { transformRadarValue } from '~/utils/radar-utils'
+import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
 
-const ProductPriceSection = defineAsyncComponent({
-  loader: () => import('~/components/product/ProductPriceSection.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
-})
+const ProductPriceSection = defineLazyHydratedComponent(
+  () => import('~/components/product/ProductPriceSection.vue')
+)
 const ProductAttributesSection = defineAsyncComponent(
   () => import('~/components/product/ProductAttributesSection.vue')
 )
-const ProductImpactSection = defineAsyncComponent({
-  loader: () => import('~/components/product/ProductImpactSection.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
-})
-const ProductAlternatives = defineAsyncComponent({
-  loader: () => import('~/components/product/impact/ProductAlternatives.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
-})
-const ProductDocumentationSection = defineAsyncComponent({
-  loader: () => import('~/components/product/ProductDocumentationSection.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
-})
-const ProductSourcesSection = defineAsyncComponent({
-  loader: () => import('~/components/product/ProductSourcesSection.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
-})
+const ProductImpactSection = defineLazyHydratedComponent(
+  () => import('~/components/product/ProductImpactSection.vue')
+)
+const ProductAlternatives = defineLazyHydratedComponent(
+  () => import('~/components/product/impact/ProductAlternatives.vue')
+)
+const ProductDocumentationSection = defineLazyHydratedComponent(
+  () => import('~/components/product/ProductDocumentationSection.vue')
+)
+const ProductSourcesSection = defineLazyHydratedComponent(
+  () => import('~/components/product/ProductSourcesSection.vue')
+)
 const ProductAdminSection = defineAsyncComponent(
   () => import('~/components/product/ProductAdminSection.vue')
 )
