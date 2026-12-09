@@ -361,6 +361,15 @@ const v1ChartColors = (roles: Record<DesignRole, string>): ThemeColors =>
     CHART_COLOR_KEYS.map(key => [key, roles[CHART_KEYS[key].role]])
   )
 
+const darkV1VuetifySurfaces = (
+  roles: Record<DesignRole, string>
+): ThemeColors => ({
+  'surface-bright': roles['surface.raised'],
+  'surface-light': roles['surface.raised'],
+  'surface-variant': roles['surface.raised'],
+  'on-surface-variant': roles['text.primary'],
+})
+
 export const vuetifyPalettes: Record<
   'nudger' | 'dark' | 'nudger-v1' | 'dark-v1',
   ThemeColors
@@ -391,6 +400,9 @@ export const vuetifyPalettes: Record<
       legacyPalettes.dark,
       '#000000'
     ),
+    // Vuetify's dark defaults are light surfaces (tooltip and flat chip #C8C8C8 under #000000 text, #CCBFD6):
+    // dark A has no light surface (mode-sombre.md, GOU-3893). The light defaults of nudger-v1 pass as they are.
+    ...darkV1VuetifySurfaces(designRoles.themes['sombre-a']),
     ...v1ChartColors(designRoles.themes['sombre-a']),
   },
 }

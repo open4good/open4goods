@@ -46,3 +46,15 @@ Numérotation du document `fondations-v0` de GOU-3618 : la décision 1 (périmè
    Écartés, pour mémoire : `light/logo.svg` actuel en sombre (3,67 à 4,04:1, terne) ; `logo-inversed.svg` (picto en miroir).
 4. **Mode sombre automatique : gardé, sombre livré complet.** Un système réglé en sombre continue de recevoir le thème sombre. Le lot Fondations ne part en production qu'avec un sombre qui couvre la fiche, les listes et les filtres ; d'ici là, chaque morceau sombre se merge désactivé ou recetté.
    Écarté, pour mémoire : désactiver l'automatique jusqu'à couverture complète (choix manuel seulement).
+
+## 3. Mise en œuvre : sombre A complet (GOU-3893)
+
+Relevé sur le build de production, drapeau `designV1Enabled` allumé, cookie sombre, à 390 et 1440 px : accueil, `/televiseurs` (filtres ouverts), une sous-catégorie, une fiche, la recherche, le comparateur, `/impact-score` et un article, plus les menus, le tiroir de filtres et la barre collante. Avant : 30 textes sous AA (accueil 14, sous-catégorie 16), infobulles et puces plates en #C8C8C8 (défauts sombres de Vuetify). Après : 0 texte sous AA, aucune surface claire hors celles gardées exprès.
+
+- Surfaces Vuetify du thème `dark-v1` (`surface-variant`, `surface-bright`, `surface-light`) : `surface.raised`, texte `text.primary`.
+- En-tête : `surface.header` au lieu de la surface de page.
+- `secondary` (fin du dégradé) n'est jamais du texte : puces de catégorie et " Lire l'article " de l'accueil en `text.link`.
+- Boutons à dégradé de l'accueil : couleur d'action (règles 2, 3 et 7 de [`couleurs.md`](couleurs.md)).
+- Sous-titres translucides (liste des sous-catégories) et bouton " Ajouté " de la comparaison : opaques.
+
+Clair gardé exprès en sombre : couleur d'action, cadre blanc des photos produit (comme la maquette `carte-produit.html`), classes énergie, pastilles et barres de note, puce active sur le dégradé ([`couleurs.md`](couleurs.md) § 4.2). Garde-fou : `frontend/tests/ci/dark-theme-v1.spec.ts`.

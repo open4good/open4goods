@@ -147,6 +147,21 @@ describe('DA v1 theme roles', () => {
     }
   )
 
+  // GOU-3893: Vuetify fills its own surface keys with light colours in a dark theme (tooltip, flat chip).
+  it('keeps the Vuetify surfaces of dark-v1 dark', () => {
+    const { colors } = createVuetify({
+      theme: { themes: vuetifyThemes },
+    }).theme.computedThemes.value['dark-v1']!
+    const raised = designRoles.themes['sombre-a']!['surface.raised']!
+
+    ;['surface-bright', 'surface-light', 'surface-variant'].forEach(key => {
+      expect(colors[key], key).toBe(raised)
+    })
+    expect(
+      contrastRatio(colors['on-surface-variant']!, colors['surface-variant']!)
+    ).toBeGreaterThanOrEqual(4.5)
+  })
+
   // GOU-4011: `text-medium-emphasis` and hints are `on-surface` at `medium-emphasis-opacity`, field labels at
   // `high-emphasis-opacity` times that.
   it.each(['nudger-v1', 'dark-v1'] as const)(

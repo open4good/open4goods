@@ -58,6 +58,14 @@
     background-image: linear-gradient(to left, rgb(var(--v-theme-primary)), rgb(var(--v-theme-secondary)))!important
     color: #ffffff!important
 
+// DA v1 (GOU-3893): a button takes the action colour (couleurs.md rules 2, 3 and 7). White on the brand green
+// is 1.8:1, and the gradient is kept for the home and category banners.
+.v-theme--nudger-v1 .nudger_degrade-defaut,
+.v-theme--dark-v1 .nudger_degrade-defaut
+    background-image: none !important
+    background-color: rgb(var(--v-theme-action-bg)) !important
+    color: rgb(var(--v-theme-text-on-action)) !important
+
 :root.accessibility-layout.accessibility-layout--wide
     --accessibility-wide-gap: clamp(24px, 4vw, 40px)
 
