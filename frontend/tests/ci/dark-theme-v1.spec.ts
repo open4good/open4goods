@@ -4,8 +4,9 @@ import { expect, test } from '@playwright/test'
 
 /**
  * Dark A complete (docs/design/mode-sombre.md, choices 2 and 4, GOU-3893), on the build started with
- * NUXT_PUBLIC_DESIGN_V1_ENABLED=true and a dark theme cookie. Fails when a page of the scope keeps a light
- * surface (relative luminance over 0.25) or a visible text under the WCAG 2.x AA threshold, at 390 and 1440 px.
+ * NUXT_PUBLIC_DESIGN_V1_ENABLED=true, with a dark theme cookie and with a dark system without cookie (rendered
+ * light, then switched once hydrated: sections hydrated late must follow, GOU-4088). Fails when a page of the
+ * scope keeps a light surface (relative luminance over 0.25) or a visible text under the WCAG 2.x AA threshold, at 390 and 1440 px.
  * Light surfaces kept on purpose: the action colour (couleurs.md rule 2), the white frame of product photos
  * (mockup `carte-produit.html`), energy classes, note pastilles and score bars, the active chip on the gradient
  * (couleurs.md § 4.2) and loaders.
@@ -21,6 +22,7 @@ const PAGES = [
   '/impact-score',
   '/blog/classe-energetique-a-a-g-etiquette-ou-impact-score',
 ]
+const MODES = ['cookie', 'system'] as const
 const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
@@ -45,21 +47,28 @@ const darkA = (
 ).themes['sombre-a']!
 const ACTION_FILLS = [darkA['action.bg']!, darkA['action.bg-hover']!]
 
-test.use({ baseURL: DESIGN_V1_URL })
+// No service worker between the page and the stubbed server (GOU-4080).
+test.use({ baseURL: DESIGN_V1_URL, serviceWorkers: 'block' })
 
-for (const viewport of VIEWPORTS) {
+for (const { mode, viewport } of MODES.flatMap(mode =>
+  VIEWPORTS.map(viewport => ({ mode, viewport }))
+)) {
   for (const path of PAGES) {
-    test(`${path} has no light surface nor text under AA in dark A (${viewport.width} px)`, async ({
+    test(`${path} has no light surface nor text under AA in dark A (${mode}, ${viewport.width} px)`, async ({
       page,
       context,
     }) => {
-      await context.addCookies([
-        {
-          name: 'open4goods-preferred-theme',
-          value: 'dark',
-          url: DESIGN_V1_URL,
-        },
-      ])
+      if (mode === 'cookie') {
+        await context.addCookies([
+          {
+            name: 'open4goods-preferred-theme',
+            value: 'dark',
+            url: DESIGN_V1_URL,
+          },
+        ])
+      } else {
+        await page.emulateMedia({ colorScheme: 'dark' })
+      }
       await page.setViewportSize(viewport)
       await page.goto(path, { waitUntil: 'networkidle' })
       await expect(page.locator('.v-application')).toHaveClass(

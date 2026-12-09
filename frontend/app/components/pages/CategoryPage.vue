@@ -552,7 +552,6 @@ import { createBackendUnavailableError } from '~/utils/ssr-backend-error'
 import {
   computed,
   defineAsyncComponent,
-  hydrateOnVisible,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -560,6 +559,7 @@ import {
   useId,
   watch,
 } from 'vue'
+import { hydrateOnVisibleUnlessThemeSwitch } from '~/utils/_theme-aware-hydration'
 import type { ActiveHeadEntry, UseHeadInput } from '@unhead/vue'
 import {
   StorageSerializers,
@@ -644,7 +644,8 @@ import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
 
 // Below-the-fold blocks stay server-rendered but hydrate late; the wizard only
 // loads when the dialog opens (GOU-2851, same pattern as GOU-2724).
-const lazyHydrate = () => hydrateOnVisible({ rootMargin: '200px' })
+const lazyHydrate = () =>
+  hydrateOnVisibleUnlessThemeSwitch({ rootMargin: '200px' })
 const CategoryHubEditorial = defineAsyncComponent({
   loader: () => import('~/components/category/CategoryHubEditorial.vue'),
   hydrate: lazyHydrate(),

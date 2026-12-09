@@ -266,10 +266,10 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
-  hydrateOnVisible,
   ref,
   watch,
 } from 'vue'
+import { hydrateOnVisibleUnlessThemeSwitch } from '~/utils/_theme-aware-hydration'
 import { createError } from 'h3'
 import {
   mdiAlertCircleOutline,
@@ -348,26 +348,26 @@ import { transformRadarValue } from '~/utils/radar-utils'
 
 const ProductPriceSection = defineAsyncComponent({
   loader: () => import('~/components/product/ProductPriceSection.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+  hydrate: hydrateOnVisibleUnlessThemeSwitch({ rootMargin: '200px' }),
 })
 const ProductAttributesSection = defineAsyncComponent(
   () => import('~/components/product/ProductAttributesSection.vue')
 )
 const ProductImpactSection = defineAsyncComponent({
   loader: () => import('~/components/product/ProductImpactSection.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+  hydrate: hydrateOnVisibleUnlessThemeSwitch({ rootMargin: '200px' }),
 })
 const ProductAlternatives = defineAsyncComponent({
   loader: () => import('~/components/product/impact/ProductAlternatives.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+  hydrate: hydrateOnVisibleUnlessThemeSwitch({ rootMargin: '200px' }),
 })
 const ProductDocumentationSection = defineAsyncComponent({
   loader: () => import('~/components/product/ProductDocumentationSection.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+  hydrate: hydrateOnVisibleUnlessThemeSwitch({ rootMargin: '200px' }),
 })
 const ProductSourcesSection = defineAsyncComponent({
   loader: () => import('~/components/product/ProductSourcesSection.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+  hydrate: hydrateOnVisibleUnlessThemeSwitch({ rootMargin: '200px' }),
 })
 const ProductAdminSection = defineAsyncComponent(
   () => import('~/components/product/ProductAdminSection.vue')

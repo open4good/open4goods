@@ -13,6 +13,7 @@ import {
   type ThemeName,
   type VuetifyThemeName,
 } from '~~/shared/constants/theme'
+import { markThemeSwitchPending } from '~/utils/_theme-aware-hydration'
 
 type VuetifyThemeBridge = {
   theme?: {
@@ -154,6 +155,8 @@ const themePlugin = defineNuxtPlugin({
       )
 
       if (systemTheme) {
+        // Sections hydrated late would keep the classes of the rendered theme (GOU-4088).
+        markThemeSwitchPending()
         // Once hydrated, the whole page re-renders in the system theme, root class included.
         nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {
           themeName = systemTheme

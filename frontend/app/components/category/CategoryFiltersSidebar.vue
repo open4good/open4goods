@@ -124,7 +124,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, hydrateOnVisible } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
+import { hydrateOnVisibleUnlessThemeSwitch } from '~/utils/_theme-aware-hydration'
 import { useI18n } from 'vue-i18n'
 import type {
   AggregationResponseDto,
@@ -134,19 +135,18 @@ import type {
   WikiPageConfig,
 } from '~~/shared/api-client'
 
-
 // Secondary filters stay server-rendered (indexable links) but hydrate late (GOU-2724).
 const CategoryFiltersPanel = defineAsyncComponent({
   loader: () => import('./CategoryFiltersPanel.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+  hydrate: hydrateOnVisibleUnlessThemeSwitch({ rootMargin: '200px' }),
 })
 const CategoryDocumentationRail = defineAsyncComponent({
   loader: () => import('./CategoryDocumentationRail.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+  hydrate: hydrateOnVisibleUnlessThemeSwitch({ rootMargin: '200px' }),
 })
 const CategoryAdminFiltersPanel = defineAsyncComponent({
   loader: () => import('./CategoryAdminFiltersPanel.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
+  hydrate: hydrateOnVisibleUnlessThemeSwitch({ rootMargin: '200px' }),
 })
 const props = withDefaults(
   defineProps<{
