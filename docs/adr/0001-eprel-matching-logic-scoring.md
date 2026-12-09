@@ -343,3 +343,12 @@ registered. The other verticals are unchanged ("Candy Idea FIDCP X625 LIT 70 L")
 ("Oukitel G7 noir") no longer names it in that group, as in the commercial name rule. Products already matched to a
 shorter model are not re-examined.
 
+## Amendment (GOU-4048, 09/12/2026): curated table, a distinct source
+
+Second step of lever 9: matches found by web search and verified blind by someone else are written in a versioned
+table (`api/src/main/resources/eprel/eprel-curated-matches-v1.csv`, format 1), read by `EprelCuratedMatchTable`.
+Switch `eprel-matching.curated-matches` (default `false`, `true` in beta until its prod PR). The table comes after
+every other rule, ambiguity rejections included, and never replaces their match; the product model is not replaced.
+The match keeps its source (`datasourceCodes["eprel.curatedMatch"]`, technical code); turned off or its entry
+removed, the next batch searches such a product again and removes the match when no rule gives one. The search
+signature gains the table number of the product. Format, validation and procedure: [EPREL curated matches](../operations/eprel-curated-matches.md).

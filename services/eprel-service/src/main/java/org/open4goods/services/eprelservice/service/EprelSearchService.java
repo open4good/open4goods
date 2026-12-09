@@ -100,6 +100,24 @@ public class EprelSearchService
     }
 
     /**
+     * Finds the record of an EPREL registration number (the document id), restricted to EPREL product groups. A
+     * withdrawn record is left out, as in every search.
+     *
+     * @param registrationNumber EPREL registration number
+     * @param eprelCategories EPREL product-group names to restrict the search
+     * @return the record, or an empty list
+     */
+    public List<EprelProduct> searchByRegistrationNumber(String registrationNumber, Collection<String> eprelCategories)
+    {
+        if (registrationNumber == null || registrationNumber.isBlank())
+        {
+            return List.of();
+        }
+        Query query = Query.of(q -> q.ids(i -> i.values(registrationNumber.trim())));
+        return execute(query, eprelCategories);
+    }
+
+    /**
      * Finds all EPREL products for a shared model core identifier.
      *
      * @param modelCoreId model core identifier

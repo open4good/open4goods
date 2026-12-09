@@ -115,6 +115,12 @@ public class EprelCompletionService extends AbstractCompletionService {
 
 	private static final String SMARTPHONE_REFERENCES_SIGNATURE = "smartphone-references";
 
+	/** Key of the product datasource codes marking a match from the curated table (GOU-4048). */
+	public static final String CURATED_MATCH_CODE = Product.EPREL_CURATED_MATCH_CODE;
+
+	/** Model input of the search signature of a product the curated table matches, followed by the number. */
+	private static final String CURATED_MATCH_SIGNATURE = "curated-match:";
+
 	/** EPREL supplier of the Samsung codes ({@link SmartphoneReferenceMatcher#samsungCode}). */
 	private static final String SAMSUNG = "Samsung";
 	/** Lists of brand models in memory beyond which the expired ones are dropped. */
@@ -129,6 +135,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private volatile CompiledSuffixes compiledSuffixes;
 	/** EPREL models per brand and EPREL groups, read by the title references (GOU-3283). */
 	private final Map<BrandModelsKey, BrandModels> brandModelCache = new ConcurrentHashMap<>();
+	/** Curated table of lever 9 (GOU-4048), loaded again when its location changes, see {@link #curatedTable()}. */
+	private volatile LoadedCuratedTable loadedCuratedTable;
 
 	public EprelCompletionService(VerticalsConfigService verticalConfigService, ProductRepository dataRepository, ApiProperties apiProperties, EprelSearchService eprelSearchService, AggregationFacadeService aggregationFacade) {
 		this(verticalConfigService, dataRepository, apiProperties, eprelSearchService, aggregationFacade,
@@ -169,6 +177,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 * ({@code missing_eprel}), so their search is what can bring them back.
 	 *
 	 * <p>A product searched before the signature was recorded has none: its inputs are deemed unchanged.
+	 *
+	 * <p>A product matched by the curated table (GOU-4048) is searched again as soon as its table entry no longer
+	 * gives the same number: the source is off, the entry left the table or changed. The search then removes or
+	 * replaces that match.
 	 */
 	@Override
 	public boolean shouldProcess(VerticalConfig vertical, Product data) {
@@ -177,6 +189,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 			return true;
 		}
 		long age = clock.millis() - lastProcessed;
+		Long curated = data.getDatasourceCodes().get(CURATED_MATCH_CODE);
+		if (curated != null && !curated.equals(curatedEntry(vertical, data).map(EprelCuratedMatchTable.Entry::number)
+				.orElse(null))) {
+			return true;
+		}
 		if (data.getEprelDatas() != null) {
 			return isMatchedRefreshDue(data, age);
 		}
@@ -242,23 +259,24 @@ public class EprelCompletionService extends AbstractCompletionService {
 		List<String> models = withEprelModelAlias(vertical, data, modelCandidates(data));
 		return searchSignature(data.gtin(),
 				signatureModels(models, numericModelCandidates(data), suffixlessModelCandidates(data, models),
-						titleReferenceInputs(data), smartphoneReferenceInputs(vertical)),
+						titleReferenceInputs(data), smartphoneReferenceInputs(vertical), curatedMatchInputs(vertical, data)),
 				vertical == null ? null : vertical.getEprelGroupNames());
 	}
 
 	/**
 	 * Model inputs of the signature: the model candidates, then the numeric references, then the references without
-	 * suffix, then the title and smartphone references markers. A product without numeric reference, suffix nor
-	 * marker keeps the signature it had before GOU-3281; a marker makes a product left without match searched again
-	 * once when its rule is turned on or off.
+	 * suffix, then the title and smartphone references markers, then the curated table number. A product without
+	 * numeric reference, suffix nor marker keeps the signature it had before GOU-3281; a marker makes a product left
+	 * without match searched again once when its rule is turned on or off, or its table entry changes.
 	 */
 	private static List<String> signatureModels(List<String> models, List<String> numericModels,
-			List<String> suffixlessModels, List<String> titleReferences, List<String> smartphoneReferences) {
+			List<String> suffixlessModels, List<String> titleReferences, List<String> smartphoneReferences,
+			List<String> curatedMatches) {
 		if (numericModels.isEmpty() && suffixlessModels.isEmpty() && titleReferences.isEmpty()
-				&& smartphoneReferences.isEmpty()) {
+				&& smartphoneReferences.isEmpty() && curatedMatches.isEmpty()) {
 			return models;
 		}
-		return Stream.of(models, numericModels, suffixlessModels, titleReferences, smartphoneReferences)
+		return Stream.of(models, numericModels, suffixlessModels, titleReferences, smartphoneReferences, curatedMatches)
 				.flatMap(List::stream).toList();
 	}
 
@@ -278,6 +296,12 @@ public class EprelCompletionService extends AbstractCompletionService {
 	/** Smartphone references input of the signature: a marker when the rule reads the EPREL groups of the vertical. */
 	private List<String> smartphoneReferenceInputs(VerticalConfig vertical) {
 		return isSmartphoneReferenceVertical(vertical) ? List.of(SMARTPHONE_REFERENCES_SIGNATURE) : List.of();
+	}
+
+	/** Curated table input of the signature: the number of the product's table entry, when the source is on. */
+	private List<String> curatedMatchInputs(VerticalConfig vertical, Product product) {
+		return curatedEntry(vertical, product).map(entry -> List.of(CURATED_MATCH_SIGNATURE + entry.number()))
+				.orElse(List.of());
 	}
 
 	private boolean isSmartphoneReferenceVertical(VerticalConfig vertical) {
@@ -312,8 +336,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 		List<String> suffixlessModels = suffixlessModelCandidates(data, models);
 		data.getDatasourceCodes().put(EPREL_SEARCH_SIGNATURE_CODE, searchSignature(data.gtin(),
 				signatureModels(models, numericModels, suffixlessModels, titleReferenceInputs(data),
-						smartphoneReferenceInputs(vertical)),
+						smartphoneReferenceInputs(vertical), curatedMatchInputs(vertical, data)),
 				vertical.getEprelGroupNames()));
+		// The trace of a curated match is written again below only if the table still gives the match.
+		boolean curatedBefore = data.getDatasourceCodes().remove(CURATED_MATCH_CODE) != null;
 
 		List<EprelProduct> results = eprelSearchService.search(data.gtin(), models, vertical.getEprelGroupNames());
 		boolean noResult = null == results || results.isEmpty();
@@ -363,6 +389,12 @@ public class EprelCompletionService extends AbstractCompletionService {
 			selected = selectSmartphoneReference(data, vertical);
 			smartphoneMatch = selected.isPresent();
 		}
+		// The curated table comes last, ambiguity included: a verified entry settles what the rules leave open.
+		boolean curatedMatch = false;
+		if (selected.isEmpty()) {
+			selected = selectCuratedMatch(data, vertical);
+			curatedMatch = selected.isPresent();
+		}
 
 		if (selected.isEmpty() && noResult) {
 			logger.warn("No EPREL results when completing {}-{}", data.brand(), data.model());
@@ -374,6 +406,12 @@ public class EprelCompletionService extends AbstractCompletionService {
 		}
 		if (selected.isEmpty()) {
 			logger.warn("No safe unique EPREL result ({} candidates) when completing {}", results.size(), data);
+			if (curatedBefore) {
+				logger.info("EPREL {} removed from {}: its curated match is off or left the table",
+						data.getExternalIds().getEprel(), data);
+				data.setEprelDatas(null);
+				data.getExternalIds().setEprel(null);
+			}
 			data.removeDatasourceData(getDatasourceName());
 			markCompletionAttempt(data);
 			return;
@@ -383,15 +421,19 @@ public class EprelCompletionService extends AbstractCompletionService {
 
 			boolean strongEvidence = hasSameGtin(data.gtin(), selected.get())
 					|| getModelEvidenceScore(selected.get(), models) >= EQUAL_MODEL_SCORE;
+			if (curatedMatch) {
+				data.getDatasourceCodes().put(CURATED_MATCH_CODE, Long.valueOf(selected.get().getEprelRegistrationNumber()));
+			}
 			EprelProduct eprelData = resolveLatestVersion(selected.get(), vertical);
 
 			data.setEprelDatas(eprelData);
 			data.getExternalIds().setEprel(eprelData.getEprelRegistrationNumber());
 			// A numeric match equals a product reference already; a suffix match is equal without suffixes only; a
-			// title or smartphone reference match proves the record, not a product reference.
-			if (numericMatch || suffixMatch || titleMatch || smartphoneMatch) {
-				logger.info("Keeping {} model of {}: matched EPREL {} of the same brand",
-						numericMatch ? "numeric" : suffixMatch ? "suffixed" : titleMatch ? "titled" : "smartphone", data,
+			// title, smartphone reference or curated match proves the record, not a product reference.
+			if (numericMatch || suffixMatch || titleMatch || smartphoneMatch || curatedMatch) {
+				logger.info("Keeping {} model of {}: matched EPREL {}",
+						numericMatch ? "numeric" : suffixMatch ? "suffixed" : titleMatch ? "titled"
+								: smartphoneMatch ? "smartphone" : "curated", data,
 						eprelData.getEprelRegistrationNumber());
 			} else if (strongEvidence || !apiProperties.getEprelMatching().isPromoteModelOnStrongEvidenceOnly()) {
 				data.promoteModel(eprelData.getModelIdentifier(), ModelCandidateSource.EPREL);
@@ -1402,6 +1444,72 @@ public class EprelCompletionService extends AbstractCompletionService {
         logger.info("No EPREL record left for smartphone reference {} of brand {} of {}", outcome.model(), supplier,
                 product);
         return Optional.empty();
+    }
+
+    /**
+     * Matches a product left without match by every other rule to the EPREL record of its curated table entry
+     * (GOU-4048): the record of the registration number, in the EPREL groups of the vertical and not withdrawn.
+     *
+     * @param product product being completed
+     * @param vertical vertical giving the EPREL groups
+     * @return the record, or empty without entry or record
+     */
+    private Optional<EprelProduct> selectCuratedMatch(Product product, VerticalConfig vertical)
+    {
+        Optional<EprelCuratedMatchTable.Entry> entry = curatedEntry(vertical, product);
+        if (entry.isEmpty())
+        {
+            return Optional.empty();
+        }
+        Optional<EprelProduct> selected = eprelSearchService
+                .searchByRegistrationNumber(entry.get().eprelRegistrationNumber(), vertical.getEprelGroupNames())
+                .stream().filter(Objects::nonNull).findFirst();
+        if (selected.isEmpty())
+        {
+            logger.warn("No EPREL record {} for the curated match of {}: withdrawn or out of the groups {}",
+                    entry.get().eprelRegistrationNumber(), product, vertical.getEprelGroupNames());
+        }
+        else
+        {
+            logger.info("EPREL {} ({}) matched {} by the curated table, verified by {} ({})",
+                    selected.get().getEprelRegistrationNumber(), selected.get().getModelIdentifier(), product,
+                    entry.get().verifier(), entry.get().source());
+        }
+        return selected;
+    }
+
+    /**
+     * Returns the curated table entry of the product, when the source is on and the entry's EPREL group is one of
+     * the vertical: its GTIN, else its catalogue brand with one of its model candidates.
+     */
+    private Optional<EprelCuratedMatchTable.Entry> curatedEntry(VerticalConfig vertical, Product product)
+    {
+        if (!apiProperties.getEprelMatching().isCuratedMatches() || vertical == null
+                || vertical.getEprelGroupNames() == null)
+        {
+            return Optional.empty();
+        }
+        String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
+        return curatedTable().find(product.gtin(), brand, modelCandidates(product))
+                .filter(entry -> vertical.getEprelGroupNames().contains(entry.productGroup()));
+    }
+
+    /** The table at {@code eprel-matching.curated-matches-location}, loaded again when the location changes. */
+    private EprelCuratedMatchTable curatedTable()
+    {
+        String location = apiProperties.getEprelMatching().getCuratedMatchesLocation();
+        LoadedCuratedTable loaded = loadedCuratedTable;
+        if (loaded == null || !Objects.equals(loaded.location(), location))
+        {
+            loaded = new LoadedCuratedTable(location, StringUtils.isBlank(location) ? EprelCuratedMatchTable.empty()
+                    : EprelCuratedMatchTable.load(location));
+            loadedCuratedTable = loaded;
+        }
+        return loaded.table();
+    }
+
+    private record LoadedCuratedTable(String location, EprelCuratedMatchTable table)
+    {
     }
 
     /**

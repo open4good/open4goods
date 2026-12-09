@@ -116,6 +116,16 @@ class EprelSupplierModelsIT {
         assertThat(service.searchModelsBySupplier(List.of("OUKITEL"), List.of(SMARTPHONES), 10_000)).isPresent();
     }
 
+    /** GOU-4048: the curated table reads a record by its registration number, the document id. */
+    @Test
+    void readsARecordByItsRegistrationNumberInTheGroups() {
+        assertThat(service.searchByRegistrationNumber("2648920", List.of(SMARTPHONES)))
+                .extracting(EprelProduct::getModelIdentifier).containsExactly("G7");
+        assertThat(service.searchByRegistrationNumber("2083217", List.of(SMARTPHONES))).isEmpty();
+        assertThat(service.searchByRegistrationNumber("2648999", List.of(SMARTPHONES))).as("withdrawn").isEmpty();
+        assertThat(service.searchByRegistrationNumber("1", List.of(SMARTPHONES))).isEmpty();
+    }
+
     private static EprelProduct record(String number, String supplier, String model, String group) {
         EprelProduct record = new EprelProduct();
         record.setEprelRegistrationNumber(number);
