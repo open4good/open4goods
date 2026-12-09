@@ -1462,7 +1462,7 @@
     "entries": {
       "v2": {
         "title": "Version 2",
-        "scope": "Réfrigérateurs et lave-vaisselle (depuis le 16 novembre 2026), lave-linge, fours et smartphones (depuis le 25 novembre 2026). Les autres catégories restent en version 1 ; les deux versions coexistent, catégorie par catégorie.",
+        "scope": "Réfrigérateurs et lave-vaisselle (depuis le 16 novembre 2026), lave-linge, fours et smartphones (depuis le 25 novembre 2026), climatiseurs (depuis le 1er décembre 2026) et téléviseurs (depuis le 9 décembre 2026). Les autres catégories restent en version 1 ; les deux versions coexistent, catégorie par catégorie.",
         "changes": [
           {
             "change": "Une note n'est calculée qu'à partir des critères réellement renseignés ; le poids des critères absents est réparti sur les critères renseignés.",
