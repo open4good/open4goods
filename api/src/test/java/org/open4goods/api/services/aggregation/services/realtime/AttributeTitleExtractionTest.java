@@ -201,6 +201,47 @@ class AttributeTitleExtractionTest {
 				"Smartphone Tiger 10 16Go+256Go-SD 1To Gris")).isEqualTo("256");
 	}
 
+	/** joom.com, 8806097827801 (256 Go). */
+	private static final String JOOM_S26_256 = "SAMSUNG Galaxy S26 Smartphone IA 12 Go RAM + 256 Go/512 Go SIM+eSIM "
+			+ "12+256GB blanc";
+	/** joom.com, 8806090887116 (128 Go). */
+	private static final String JOOM_128 = "Samsung Galaxy Smartphone IA 12 Go de RAM + 128 Go/256 Go Débloqué "
+			+ "eSIM+SIM 12/128GB argenté";
+
+	/** GOU-4059: joom.com titles that offer two capacities give no value, for the exclusion nor for the vote. */
+	@Test
+	void capacitiesOfferedAsAlternativesGiveNoValue() {
+		assertThat(service.titleValue(JOOM_S26_256, storage, smartphones)).isNull();
+		assertThat(service.titleValue(JOOM_128, storage, smartphones)).isNull();
+		assertThat(fromTitles(JOOM_S26_256)).isNull();
+		assertThat(fromTitles(JOOM_S26_256, "Galaxy S26 256 Go Blanc")).isEqualTo("256");
+		assertThat(fromTitles(JOOM_128, "Galaxy S26 128 Go Argent")).isEqualTo("128");
+	}
+
+	/** GOU-4059: the slash alternative, its separators and the ratio that tells it from a RAM/storage pair. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', nullValues = "NONE", value = { "iPhone 17 Pro 256 Go | 256",
+			"iPhone 17 128 Go / 256 Go | NONE", "iPhone 17 128Go/256Go/512Go | NONE", "iPhone 17 256 Go/1 To | NONE",
+			"Galaxy 12 Go RAM + 256 Go/512 Go | NONE", "Apple iPhone 15 Plus 6Go/128Go - Jaune | 128",
+			"Crosscall CORE-X5 4Go/64Go Noir | 64", "Galaxy S25 Ultra (12 Go / 1 To) | 1024",
+			"Galaxy 128 Go/128 Go | 128", "Galaxy 128 Go - 256 Go | 256", "Galaxy 12+256GB | 256",
+			"Galaxy 12/128GB | 128", "Smartphone 6go de ram / 128go | 128", "Tiger 10 16Go+256Go/SD 1To | 256" })
+	void aSlashBetweenCloseCapacitiesIsAnAlternative(String title, String expected) {
+		assertThat(service.titleValue(title, storage, smartphones)).isEqualTo(expected);
+	}
+
+	/** GOU-4059: without alternativeMaxRatio, the largest value of the slash pair still votes. */
+	@Test
+	void noAlternativeWithoutTheRatio() {
+		Double shipped = storage.getTitleExtraction().getAlternativeMaxRatio();
+		try {
+			storage.getTitleExtraction().setAlternativeMaxRatio(null);
+			assertThat(service.titleValue(JOOM_S26_256, storage, smartphones)).isEqualTo("512");
+		} finally {
+			storage.getTitleExtraction().setAlternativeMaxRatio(shipped);
+		}
+	}
+
 	@Test
 	void contradictoryTitlesGiveNoValue() {
 		assertThat(fromTitles("Galaxy A15 128 Go Noir", "Galaxy A15 256 Go Noir")).isNull();

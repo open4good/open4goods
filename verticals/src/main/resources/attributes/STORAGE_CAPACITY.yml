@@ -74,5 +74,10 @@ titleExtraction:
     - "DE"
     - "D"
     - "OF"
+  # Two capacities separated by a slash only, the larger at most 4 times the smaller, are offered as alternatives:
+  # joom.com "12 Go RAM + 256 Go/512 Go ... 12+256GB" (8806097827801, 256 Go) gives no value, neither for the vote
+  # nor for excludeMismatchedOffers (GOU-4059). A larger ratio is RAM then storage: "6Go/128Go" (21), "4Go/64Go"
+  # (16) and "12 Go / 1 To" (85) still give the storage.
+  alternativeMaxRatio: 4
   selection: LARGEST
   minVotes: 1

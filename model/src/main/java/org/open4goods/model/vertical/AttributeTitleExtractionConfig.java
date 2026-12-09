@@ -38,6 +38,14 @@ public class AttributeTitleExtractionConfig {
 	 */
 	private List<String> linkingWords = new ArrayList<>();
 
+	/**
+	 * When set, two different values separated only by a slash, the larger at most this many times the smaller, are
+	 * values offered as alternatives ("256 Go/512 Go"): the title then gives no value, neither for the vote nor for
+	 * {@link #excludeMismatchedOffers} (GOU-4059). A larger ratio reads as two quantities ("6Go/128Go", RAM then
+	 * storage). Values discarded by an ignored word or rejected by the parser take no part. Off when {@code null}.
+	 */
+	private Double alternativeMaxRatio;
+
 	/** Value of a title that votes when several matches are read from it. */
 	private TitleValueSelection selection = TitleValueSelection.LARGEST;
 
@@ -89,6 +97,14 @@ public class AttributeTitleExtractionConfig {
 
 	public void setLinkingWords(List<String> linkingWords) {
 		this.linkingWords = linkingWords == null ? new ArrayList<>() : linkingWords;
+	}
+
+	public Double getAlternativeMaxRatio() {
+		return alternativeMaxRatio;
+	}
+
+	public void setAlternativeMaxRatio(Double alternativeMaxRatio) {
+		this.alternativeMaxRatio = alternativeMaxRatio;
 	}
 
 	public TitleValueSelection getSelection() {

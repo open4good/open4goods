@@ -602,7 +602,12 @@ de la casse) vote pour une valeur, lue par le parser de l'attribut (`unitFactors
 dans une source. Un mot ignoré juste avant ou juste après un motif l'écarte ("RAM 6 Go", "8 Go RAM", "SD 1 To"), les
 séparateurs et les `linkingWords` (DE, D, OF) entre eux étant sautés ("6 Go de RAM"). Un mot des deux listes placé
 entre deux valeurs qualifie la plus petite, la plus grande vote : 128 dans "6 Go RAM 128 Go", 512 dans
-"512Go RAM 12 Go" et "12 Go de RAM + 512 Go" (GOU-3206). La valeur retenue doit avoir la majorité stricte des titres qui ont
+"512Go RAM 12 Go" et "12 Go de RAM + 512 Go" (GOU-3206). Avec `alternativeMaxRatio`, deux valeurs différentes
+séparées par une seule barre oblique, la plus grande au plus ce nombre de fois la plus petite, sont des capacités au
+choix : le titre ne donne alors aucune valeur, ni pour le vote ni pour `excludeMismatchedOffers` (GOU-4059, 4 pour
+`STORAGE_CAPACITY`). Le titre joom.com "12 Go RAM + 256 Go/512 Go ... 12+256GB" ne vote donc plus 512, et
+"6Go/128Go" (rapport 21, RAM puis stockage) donne toujours 128. Les valeurs écartées par un mot ignoré ou par le
+parser n'en font pas partie, et "12/128GB" ne lit que 128. La valeur retenue doit avoir la majorité stricte des titres qui ont
 voté, sinon l'attribut reste absent. Quand les offres en cours (`price.offers`) donnent une valeur, chaque marchand
 vote une fois, avec la majorité stricte de ses propres titres, et `minVotes` compte des marchands (GOU-4036) : un
 marchand qui donne le GTIN d'un produit à des lignes d'autres modèles (Certideal, iPhone 17 sur l'iPhone 16
