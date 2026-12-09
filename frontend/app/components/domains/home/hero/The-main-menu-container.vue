@@ -29,6 +29,11 @@ const handleToggleDrawer = () => emit('toggle-drawer')
   border-radius: 0 0 40px 40px
   box-shadow: 0 16px 28px rgba(var(--v-theme-shadow-primary-600), 0.12);
 
+// DA v1 (GOU-3893): the header has its own role (`surface.header`, couleurs.md § 1), not the page surface.
+.v-theme--nudger-v1 .main-menu-app-bar,
+.v-theme--dark-v1 .main-menu-app-bar
+  background-color: rgb(var(--v-theme-surface-header)) !important
+
 @media (max-width: 959px)
   .main-menu-app-bar
     padding-inline: 8px

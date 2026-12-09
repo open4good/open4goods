@@ -269,4 +269,16 @@ watch(displayedCategories, () => {
     &__view-all
       order: 1
       margin-left: auto
+
+// DA v1 (GOU-3893): `secondary` is the gradient end, a fill and never text (2.2:1 in dark A); the chips read as
+// links, the "view all" chip as secondary text.
+.v-theme--nudger-v1,
+.v-theme--dark-v1
+  .category-badges-row__chip,
+  .category-badges-row__nav,
+  .category-badges-row__view-all
+    color: rgb(var(--v-theme-text-link)) !important
+
+  .category-badges-row__chip.text-neutral-secondary
+    color: rgb(var(--v-theme-text-secondary)) !important
 </style>

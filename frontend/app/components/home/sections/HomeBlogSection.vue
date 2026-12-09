@@ -253,6 +253,11 @@ const resolveCardStyle = (index: number) => {
   // mt-auto font-weight-bold now handled by utility classes
   color: rgba(var(--v-theme-hero-gradient-end), 0.95)
 
+// DA v1 (GOU-3893): the gradient end is a fill, not text (2.1:1 in dark A); the label reads as a link.
+.v-theme--nudger-v1 .home-blog__link-label,
+.v-theme--dark-v1 .home-blog__link-label
+  color: rgb(var(--v-theme-text-link))
+
 .home-blog__empty
   border-radius: var(--radius-card, clamp(1.25rem, 3vw, 1.75rem))
 </style>
