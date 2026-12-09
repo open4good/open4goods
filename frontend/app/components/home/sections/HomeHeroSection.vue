@@ -50,7 +50,7 @@ const emit = defineEmits<{
 const theme = useTheme()
 const heroBackgroundAsset = useHeroBackgroundAsset()
 const { te, tm } = useI18n()
-// DA v1 (designV1Enabled, choice 1 A): the hero sits on the cyan gradient of the category banner, without photo,
+// DA v1 (designV1Enabled, choice 1 A): the hero sits on the gradient of the category banner, without photo,
 // veil or image skeleton (docs/design/bandeau-en-tete.md); the photo is then never requested (GOU-4093).
 const isDesignV1 = useRuntimeConfig().public.designV1Enabled === true
 
