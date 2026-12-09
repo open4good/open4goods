@@ -145,6 +145,29 @@ class MismatchedOfferExclusionTest {
 		assertThat(datasources(product)).containsExactlyInAnyOrder("fnac.com", "darty.com", "villatech.fr");
 	}
 
+	/**
+	 * GOU-4059: joom.com titles that offer two capacities ("256 Go/512 Go") give none, their offers stay; the iPhone 17
+	 * Pro 256 Go of Certideal on a 128 Go product is still dropped.
+	 */
+	@Test
+	void anOfferWithCapacitiesAsAlternativesStays() {
+		storage.getTitleExtraction().setExcludeMismatchedOffers(true);
+		Product s26 = product("256", "eprel");
+		offer(s26, "joom.com",
+				"SAMSUNG Galaxy S26 Smartphone IA 12 Go RAM + 256 Go/512 Go SIM+eSIM 12+256GB blanc", 1);
+		offer(s26, "fnac.com", "Samsung Galaxy S26 256 Go Blanc", 2);
+		Product a128 = product("128", "eprel");
+		offer(a128, "joom.com",
+				"Samsung Galaxy Smartphone IA 12 Go de RAM + 128 Go/256 Go Débloqué eSIM+SIM 12/128GB argenté", 1);
+		offer(a128, CERTIDEAL, "Apple - iPhone 17 Pro 256 Go", 2);
+
+		prices.dropMismatchedOffers(s26, smartphones);
+		prices.dropMismatchedOffers(a128, smartphones);
+
+		assertThat(datasources(s26)).containsExactlyInAnyOrder("joom.com", "fnac.com");
+		assertThat(datasources(a128)).containsExactly("joom.com");
+	}
+
 	/** Criterion 2: a product without an indexed capacity keeps all its offers. */
 	@Test
 	void aProductWithoutCapacityKeepsAllItsOffers() {

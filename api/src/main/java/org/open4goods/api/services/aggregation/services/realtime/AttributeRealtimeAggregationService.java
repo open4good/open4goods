@@ -151,6 +151,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	public static final String OFFER_NAMES_DATASOURCE = "offerNames";
 	/** A word of a title, for the ignored words of a title extraction. */
 	private static final Pattern TITLE_WORD_PATTERN = Pattern.compile("[\\p{L}\\d]+");
+	/** What separates two values offered as alternatives in a title: a slash, with optional spaces ("256 Go/512 Go"). */
+	private static final Pattern TITLE_ALTERNATIVE_SEPARATOR = Pattern
+			.compile("[\\s\\u00a0\\u202f]*/[\\s\\u00a0\\u202f]*");
 	/** Compiled {@code titleExtraction.patterns}, by expression. */
 	private static final Map<String, Pattern> TITLE_PATTERNS = new ConcurrentHashMap<>();
 
@@ -1054,35 +1057,73 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 	/**
 	 * @return the vote of one title, as {@code {cleaned value, matched text}}, or {@code null} when no match is
-	 *         accepted
+	 *         accepted or when the title offers values as alternatives ({@link #isAlternative})
 	 */
 	private String[] titleVote(String title, AttributeTitleExtractionConfig conf, Set<String> ignoredBefore,
 			Set<String> ignoredAfter, Set<String> linking, AttributeConfig attrConf, VerticalConfig vConf) {
-		String[] vote = null;
-		BigDecimal voteNumber = null;
+		List<MatchResult> accepted = new ArrayList<>();
+		List<BigDecimal> acceptedNumbers = new ArrayList<>();
 		for (String expression : conf.getPatterns()) {
 			List<MatchResult> matches = TITLE_PATTERNS.computeIfAbsent(expression,
 					e -> Pattern.compile(e, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)).matcher(title).results()
 					.toList();
 			List<BigDecimal> numbers = matches.stream().map(match -> titleNumber(match, attrConf, vConf)).toList();
+			List<MatchResult> own = new ArrayList<>();
+			List<BigDecimal> ownNumbers = new ArrayList<>();
 			for (int i = 0; i < matches.size(); i++) {
-				MatchResult match = matches.get(i);
-				BigDecimal number = numbers.get(i);
-				if (number == null
-						|| isQualifiedByIgnoredWord(title, i, matches, numbers, ignoredBefore, ignoredAfter, linking)) {
-					continue;
+				if (numbers.get(i) != null
+						&& !isQualifiedByIgnoredWord(title, i, matches, numbers, ignoredBefore, ignoredAfter, linking)) {
+					own.add(matches.get(i));
+					ownNumbers.add(numbers.get(i));
 				}
-				if (vote == null || TitleValueSelection.LARGEST.equals(conf.getSelection())
-						&& number.compareTo(voteNumber) > 0) {
-					vote = new String[] { number.toPlainString(), match.group().trim() };
-					voteNumber = number;
-				}
-				if (TitleValueSelection.FIRST.equals(conf.getSelection())) {
-					return vote;
-				}
+			}
+			if (isAlternative(title, own, ownNumbers, conf.getAlternativeMaxRatio())) {
+				return null;
+			}
+			accepted.addAll(own);
+			acceptedNumbers.addAll(ownNumbers);
+		}
+		String[] vote = null;
+		BigDecimal voteNumber = null;
+		for (int i = 0; i < accepted.size(); i++) {
+			BigDecimal number = acceptedNumbers.get(i);
+			if (vote == null || TitleValueSelection.LARGEST.equals(conf.getSelection())
+					&& number.compareTo(voteNumber) > 0) {
+				vote = new String[] { number.toPlainString(), accepted.get(i).group().trim() };
+				voteNumber = number;
+			}
+			if (TitleValueSelection.FIRST.equals(conf.getSelection())) {
+				return vote;
 			}
 		}
 		return vote;
+	}
+
+	/**
+	 * Tells whether a title offers values as alternatives (GOU-4059): two accepted matches of a pattern separated by a
+	 * slash only, with different values, the larger at most {@code maxRatio} times the smaller ("256 Go/512 Go"). A
+	 * larger ratio reads as two quantities, RAM then storage ("6Go/128Go").
+	 *
+	 * @param matches  accepted matches of one pattern, in title order
+	 * @param numbers  their values, read by the parser
+	 * @param maxRatio {@code alternativeMaxRatio}, {@code null} when the attribute reads no alternative
+	 */
+	private static boolean isAlternative(String title, List<MatchResult> matches, List<BigDecimal> numbers,
+			Double maxRatio) {
+		if (maxRatio == null) {
+			return false;
+		}
+		BigDecimal ratio = BigDecimal.valueOf(maxRatio);
+		for (int i = 1; i < matches.size(); i++) {
+			BigDecimal smaller = numbers.get(i - 1).min(numbers.get(i));
+			BigDecimal larger = numbers.get(i - 1).max(numbers.get(i));
+			if (smaller.compareTo(larger) != 0 && larger.compareTo(smaller.multiply(ratio)) <= 0
+					&& TITLE_ALTERNATIVE_SEPARATOR
+							.matcher(title.substring(matches.get(i - 1).end(), matches.get(i).start())).matches()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** @return the value of a title match read by the parser of the attribute, or {@code null} when it rejects it */
