@@ -29,7 +29,9 @@
             density="comfortable"
             hide-details
             autocomplete="off"
+            @keydown.enter.prevent="emit('search')"
           >
+            <!-- VField cancels a click whose target is not the focused element (GOU-4140): .stop keeps it away. -->
             <template #append-inner>
               <v-btn
                 type="submit"
@@ -37,6 +39,7 @@
                 variant="plain"
                 size="small"
                 :aria-label="searchStrings.submit"
+                @click.stop
               />
             </template>
           </v-text-field>

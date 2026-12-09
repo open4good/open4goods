@@ -1,4 +1,4 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, onErrorCaptured } from 'vue'
@@ -10,6 +10,9 @@ vi.mock('~/composables/categories/useVerticalsLinks', () => ({
     { id: 'tv', title: 'Téléviseurs', href: '/televiseurs' },
   ],
 }))
+
+const { clearErrorMock } = vi.hoisted(() => ({ clearErrorMock: vi.fn() }))
+mockNuxtImport('clearError', () => clearErrorMock)
 
 const mountStubs = {
   PageLoadingOverlay: true,
@@ -25,6 +28,7 @@ const mountErrorPage = (statusCode: number) =>
   mountSuspended(ErrorPage, {
     props: { error: { statusCode, message: 'Boom' } as never },
     global: { stubs: mountStubs },
+    attachTo: document.body,
   })
 
 describe('error page with designV1Enabled (bandeau-en-tete.md, GOU-4007)', () => {
@@ -88,5 +92,62 @@ describe('error page with designV1Enabled (bandeau-en-tete.md, GOU-4007)', () =>
 
     expect(wrapper.find('[data-testid="page-banner"]').exists()).toBe(false)
     expect(wrapper.find('.error-page__status-card').exists()).toBe(true)
+  })
+})
+
+// The submit button sits in the append-inner slot of the real VField, whose click handler cancels
+// a click whose target is not the focused element (GOU-4140): the tests click and press Enter.
+describe.each([
+  ['on', true],
+  ['off', false],
+])('404 search field with designV1Enabled %s (GOU-4140)', (_label, flag) => {
+  afterEach(() => {
+    useRuntimeConfig().public.designV1Enabled = false
+    clearErrorMock.mockReset()
+    document.body.innerHTML = ''
+  })
+
+  const mountWithQuery = async (query: string) => {
+    useRuntimeConfig().public.designV1Enabled = flag
+    const wrapper = await mountErrorPage(404)
+    await flushPromises()
+    const input = wrapper.get('[data-testid="error-page-search"] input')
+    await input.setValue(query)
+    return { wrapper, input }
+  }
+
+  it('searches the term on Enter in the field', async () => {
+    const { input } = await mountWithQuery('four')
+    ;(input.element as HTMLInputElement).focus()
+
+    await input.trigger('keydown', { key: 'Enter' })
+    await input.trigger('keyup', { key: 'Enter' })
+
+    expect(clearErrorMock).toHaveBeenCalledTimes(1)
+    expect(clearErrorMock).toHaveBeenCalledWith({
+      redirect: '/rechercher?q=four',
+    })
+  })
+
+  it('searches the term on a click on the submit button', async () => {
+    const { wrapper, input } = await mountWithQuery('four')
+    ;(input.element as HTMLInputElement).focus()
+
+    const button = wrapper.get('button[aria-label="Lancer la recherche"]')
+    expect(button.attributes('type')).toBe('submit')
+    await button.trigger('click')
+
+    expect(clearErrorMock).toHaveBeenCalledTimes(1)
+    expect(clearErrorMock).toHaveBeenCalledWith({
+      redirect: '/rechercher?q=four',
+    })
+  })
+
+  it('opens the search page without a query when the term is blank', async () => {
+    const { input } = await mountWithQuery('   ')
+
+    await input.trigger('keydown', { key: 'Enter' })
+
+    expect(clearErrorMock).toHaveBeenCalledWith({ redirect: '/rechercher' })
   })
 })
