@@ -10,7 +10,9 @@ Le lot Fondations code ces choix. Fait : rôles `score.dot.*` (§ 5) et composan
 `frontend/app/components/shared/ui/ImpactScoreNote.vue` (§ 2 et 3, GOU-3884),
 branché derrière `designV1Enabled` dans les rangées de catégorie et de
 recherche, le tableau, les cartes, les suggestions, le comparateur et
-l'en-tête de fiche (GOU-3885). Le nom pluriel de la catégorie et son accord
+l'en-tête de fiche (GOU-3885). Drapeau allumé, le panneau ImpactScore de la
+fiche prend aussi le niveau de position, V1 compris, ou aucun mot de niveau
+(GOU-4068). Le nom pluriel de la catégorie et son accord
 ("notés", "notées") viennent d'une table i18n du front indexée par l'id de
 verticale ; une verticale absente de la table a la pastille neutre.
 
@@ -58,7 +60,7 @@ continu du graphique de distribution.
 | `app/pages/compare/index.vue:359` | meilleure valeur | `accent-supporting` (#00DE9F) | comparateur |
 | `app/components/product/impact/ProductImpactDetailsTable.vue:142` | note de critère /20 | 10 et 15 | fiche, section impact |
 | `app/components/product/impact/ProductImpactSubscoreChart.vue:219` | repère sur la distribution | dégradé rouge, bleu, vert | fiche, explication des critères |
-| `app/components/product/impact/ProductImpactEcoScoreCard.vue:28` | panneau principal | tiers, texte V2 | fiche |
+| `app/components/product/impact/ProductImpactEcoScoreCard.vue:28` | panneau principal | tiers, texte V2 ; `designV1Enabled` : niveau de position (mot et teinte), V1 compris | fiche |
 | `app/components/shared/ui/ImpactScoreNotRated.vue:56` | non noté | neutre | fiche, comparateur |
 | `app/components/product/ProductEnergyClassArrow.vue:33` | flèche énergie A à G | `energy-class-a` à `g` (couleurs UE), lettre #101828 | en-tête de fiche |
 | `app/components/product/impact/ProductImpactSubscoreGenericCard.vue:64` | classe énergie | dégradé fixe #22c55e vers #f97316, texte blanc, quelle que soit la lettre | fiche, critères |

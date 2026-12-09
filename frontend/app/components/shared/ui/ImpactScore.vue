@@ -231,6 +231,7 @@ import {
   resolveBetterThanPercent,
   resolvePositionLevel,
 } from '~/utils/_impact-score-v2'
+import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
 import type { ProductImpactScoreStatusDto } from '~~/shared/api-client'
 
 const props = defineProps({
@@ -327,6 +328,13 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  /** Rank level in the category, V1 included (designV1Enabled, GOU-4068).
+   * Undefined keeps the historical wording; a level or null names the rank
+   * or no level at all, never a fixed score threshold. */
+  positionLevel: {
+    type: String as PropType<ImpactScorePositionLevel | null>,
+    default: undefined,
+  },
 })
 
 // A product without a score is "not rated", never "weak".
@@ -336,6 +344,11 @@ const isUnrated = computed(
 
 const v2Status = computed(() => props.v2)
 const v2Level = computed(() => resolvePositionLevel(props.v2?.level))
+const rankLevel = computed(() =>
+  props.positionLevel === undefined
+    ? undefined
+    : resolvePositionLevel(props.positionLevel)
+)
 
 const qualitativeLevel = computed(() => {
   if (isUnrated.value) return 'unrated'
@@ -345,6 +358,11 @@ const qualitativeLevel = computed(() => {
 // V2: the label is computed on the position by the front-api, never on
 // fixed score thresholds.
 const qualitativeLabel = computed(() => {
+  if (rankLevel.value !== undefined && !isUnrated.value) {
+    return rankLevel.value
+      ? t(`components.impactScore.v2.positionLevels.${rankLevel.value}`)
+      : ''
+  }
   if (v2Status.value) {
     return v2Level.value
       ? t(`components.impactScore.v2.positionLevels.${v2Level.value}`)
@@ -450,10 +468,16 @@ const progress = computed(() => {
 // Accent step based on progress for color theming (low/mid/high)
 const accentStep = computed(() => {
   if (isUnrated.value) return 'unrated'
+  if (rankLevel.value) return positionTone(rankLevel.value)
   if (progress.value < 1 / 3) return 'low'
   if (progress.value < 2 / 3) return 'mid'
   return 'high'
 })
+
+function positionTone(level: ImpactScorePositionLevel) {
+  if (level === 'excellent' || level === 'good') return 'high'
+  return level === 'fair' ? 'mid' : 'low'
+}
 
 // Helper to determine step for raw values relative to global scale (0-20)
 // < 1/3 (6.66) -> low
@@ -484,9 +508,7 @@ const normalizedVariant = computed(() =>
 // method V2, else the third of the 0-20 scale.
 const badgeTone = computed(() => {
   if (isUnrated.value) return 'unrated'
-  if (v2Level.value === 'excellent' || v2Level.value === 'good') return 'high'
-  if (v2Level.value === 'fair') return 'mid'
-  if (v2Level.value === 'poor') return 'low'
+  if (v2Level.value) return positionTone(v2Level.value)
   return accentStep.value
 })
 

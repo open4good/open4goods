@@ -39,6 +39,7 @@
             size="lg"
             class="align-self-center w-100"
             :v2="impactStatus ?? null"
+            :position-level="positionLevel"
           />
           <ProductImpactRadarChart
             class="impact-ecoscore__analysis-radar-chart"
@@ -89,6 +90,7 @@ import { mdiRobot, mdiArrowTopRight } from '@mdi/js'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import ImpactScoreNotRated from '~/components/shared/ui/ImpactScoreNotRated.vue'
 import type { ProductImpactScoreStatusDto } from '~~/shared/api-client'
+import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
 import ProductImpactDetailsTable from './ProductImpactDetailsTable.vue'
 import ProductImpactRadarChart from './ProductImpactRadarChart.vue'
 import { impactMethodologyHrefKey } from './impact-types'
@@ -126,6 +128,8 @@ const props = defineProps<{
   verticalTitle?: string
   expandedScoreId?: string | null
   impactStatus?: ProductImpactScoreStatusDto | null
+  /** Rank level of the panel; undefined keeps the historical wording. */
+  positionLevel?: ImpactScorePositionLevel | null
   aiImpactText?: string | null
   scoreMin?: number
   scoreMax?: number
