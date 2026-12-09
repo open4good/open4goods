@@ -38,3 +38,18 @@ export const resolveImpactScoreNote = (
     verticalId: product.base?.vertical ?? null,
   }
 }
+
+/**
+ * i18n key of the vertical in `components.impactScoreNote.categories` (plural
+ * name and agreed participle), or null when the table has no entry: the note
+ * then stays neutral.
+ */
+export const resolveNoteCategoryKey = (
+  verticalId: string | null | undefined,
+  te: (key: string) => boolean
+): string | null => {
+  const id = verticalId?.trim()
+  if (!id) return null
+  const key = `components.impactScoreNote.categories.${id}`
+  return te(`${key}.name`) ? key : null
+}

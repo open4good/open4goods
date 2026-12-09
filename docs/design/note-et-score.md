@@ -9,8 +9,8 @@ Source : lot C de la phase 3 de la DA (GOU-3624) ; choix 13 B et 14 de Goulven d
 Le lot Fondations code ces choix. Fait : rôles `score.dot.*` (§ 5) et composant
 `frontend/app/components/shared/ui/ImpactScoreNote.vue` (§ 2 et 3, GOU-3884),
 branché derrière `designV1Enabled` dans les rangées de catégorie et de
-recherche, le tableau et les cartes (GOU-3885) ; suggestions, comparateur et
-en-tête de fiche à suivre. Le nom pluriel de la catégorie et son accord
+recherche, le tableau, les cartes, les suggestions, le comparateur et
+l'en-tête de fiche (GOU-3885). Le nom pluriel de la catégorie et son accord
 ("notés", "notées") viennent d'une table i18n du front indexée par l'id de
 verticale ; une verticale absente de la table a la pastille neutre.
 
@@ -108,7 +108,10 @@ de note de l'en-tête de la fiche v3** (choix 14). Maquette : `04-en-tete-fiche.
 Le titre de la fiche passe de 800 à 700 (choix 6, trois graisses,
 [`typographie.md`](typographie.md) § 2). Ce sont les deux seules exceptions au
 gel de la fiche v3, acceptées par Goulven le 07/12/2026 ; rien d'autre ne change
-sur la fiche.
+sur la fiche. Drapeau allumé, la phrase du verdict de l'en-tête ne porte plus le
+niveau V1 tiré des seuils fixes : la phrase de cadre de la pastille le remplace
+(GOU-3885). Le mot de niveau V1 du panneau ImpactScore, plus bas sur la fiche,
+s'aligne sur le rang dans GOU-4068.
 
 ## 3. Une seule règle de couleur : rang dans la catégorie (choix 13 B)
 

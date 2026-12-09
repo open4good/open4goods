@@ -183,8 +183,14 @@
                 class="compare-grid__product"
                 role="columnheader"
               >
+                <ImpactScoreNote
+                  v-if="designV1Enabled"
+                  size="card"
+                  class="compare-grid__product-impact"
+                  v-bind="resolveImpactScoreNote(product.product)"
+                />
                 <ImpactScoreNotRated
-                  v-if="isNotRated(product)"
+                  v-else-if="isNotRated(product)"
                   :status="impactStatusOf(product)!"
                   class="compare-grid__product-impact"
                 />
@@ -963,6 +969,8 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import ImpactScoreNotRated from '~/components/shared/ui/ImpactScoreNotRated.vue'
+import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
+import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import {
   haveDifferentCriteriaSets,
   isImpactScoreNotRated,

@@ -1218,6 +1218,8 @@
         "poor": "Bottom of the ranking"
       },
       "frame": "among {rated} {category}",
+      "frameRanked": "Ranked better than {percent}% of the {category} {rated} by Nudger.",
+      "framePoor": "Among the 10% lowest ranked {category} {rated}.",
       "notRated": "Not rated",
       "ariaRanked": "ImpactScore {score} out of 20. {level}: better than {percent}% of {rated} {category}.",
       "ariaLevel": "ImpactScore {score} out of 20. {level} among {rated} {category}.",
@@ -2942,6 +2944,10 @@
         "betterThan": "better than {percent}% of {items}",
         "notRatedBadge": "Not rated",
         "notRatedDetail": "not rated in its category yet",
+        "note": {
+          "label": "ImpactScore",
+          "betterRatedLink": "See better {rated} {category} at a similar price"
+        },
         "energyPerYear": "{value} kWh/year",
         "vsUsual": "vs usual price {price}",
         "methodLink": "How Nudger reaches this verdict",

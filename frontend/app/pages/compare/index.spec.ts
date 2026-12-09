@@ -1,5 +1,5 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, reactive, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 
@@ -121,6 +121,12 @@ const messages: Record<string, string> = {
   'compare.provenance.unknown': 'Source non disponible',
   'category.products.compare.itemsCount': '{count} produits',
   'components.impactScore.tooltip': '{value} sur {max}',
+  'components.impactScoreNote.levels.good': 'Moitié haute',
+  'components.impactScoreNote.ariaLevel':
+    'ImpactScore {score} sur 20. {level} dans les {category} {rated}.',
+  'components.impactScoreNote.ariaNeutral': 'ImpactScore {score} sur 20.',
+  'components.impactScoreNote.categories.washing-machine.name': 'lave-linge',
+  'components.impactScoreNote.categories.washing-machine.rated': 'notés',
 }
 
 const translate = (key: string, params: Record<string, unknown> = {}) => {
@@ -645,5 +651,64 @@ describe('Impact Score V2 criteria', () => {
     expect(wrapper.find('.compare-grid__product-criteria').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('pas sur les mêmes critères')
     expect(wrapper.findAll('.impact-score-stub')).toHaveLength(2)
+  })
+
+  describe('DA v1 note (designV1Enabled)', () => {
+    const ranked = (
+      gtin: string,
+      level: string,
+      vertical = 'washing-machine'
+    ) =>
+      createEntry({
+        gtin,
+        title: gtin,
+        impactScore: 13,
+        product: {
+          identity: { brand: 'Brand', model: gtin },
+          base: { vertical },
+          offers: {},
+          attributes: {},
+          scores: {
+            scores: { ECOSCORE: { value: 13 } },
+            impactScore: status(3, 5, { level }),
+          },
+        },
+      })
+
+    afterEach(() => {
+      useRuntimeConfig().public.designV1Enabled = false
+    })
+
+    it('renders a card pastille per product, framed by its vertical', async () => {
+      useRuntimeConfig().public.designV1Enabled = true
+      const wrapper = await run([
+        ranked('1234567890123', 'good'),
+        ranked('1234567890124', 'NOT_A_LEVEL'),
+        ranked('1234567890125', 'good', 'unknown-vertical'),
+      ])
+
+      const notes = wrapper.findAll(
+        '.compare-grid__product .impact-score-note--card'
+      )
+      expect(notes.map(note => note.attributes('data-level'))).toEqual([
+        'good',
+        'neutral',
+        'neutral',
+      ])
+      expect(notes[0]!.attributes('aria-label')).toContain(
+        'dans les lave-linge notés'
+      )
+      expect(wrapper.find('.impact-score-stub').exists()).toBe(false)
+    })
+
+    it('keeps the current rendering when the flag is off', async () => {
+      const wrapper = await run([
+        ranked('1234567890123', 'good'),
+        ranked('1234567890124', 'fair'),
+      ])
+
+      expect(wrapper.find('.impact-score-note').exists()).toBe(false)
+      expect(wrapper.findAll('.impact-score-stub')).toHaveLength(2)
+    })
   })
 })

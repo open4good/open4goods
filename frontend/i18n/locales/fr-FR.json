@@ -1096,6 +1096,8 @@
         "poor": "Bas du classement"
       },
       "frame": "dans les {category} {rated}",
+      "frameRanked": "Mieux classé que {percent} % des {category} {rated} par Nudger.",
+      "framePoor": "Parmi les 10 % les moins bien classés des {category} {rated}.",
       "notRated": "Non noté",
       "ariaRanked": "ImpactScore {score} sur 20. {level} : mieux que {percent} % des {category} {rated}.",
       "ariaLevel": "ImpactScore {score} sur 20. {level} dans les {category} {rated}.",
@@ -2836,6 +2838,10 @@
         "betterThan": "mieux que {percent} % des {items}",
         "notRatedBadge": "Non noté",
         "notRatedDetail": "pas encore noté dans sa catégorie",
+        "note": {
+          "label": "ImpactScore",
+          "betterRatedLink": "Voir des {category} mieux {rated} à prix proche"
+        },
         "energyPerYear": "{value} kWh/an",
         "vsUsual": "vs prix habituel {price}",
         "methodLink": "Comment Nudger arrive à ce verdict",

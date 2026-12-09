@@ -38,6 +38,7 @@ import { computed } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
+import { resolveNoteCategoryKey } from '~/utils/_impact-score-note'
 
 // v1 note component (docs/design/note-et-score.md § 2, 3 and 5, choices 13 B and 14): round pastille,
 // number in ink, "/20" in secondary ink, level word. The colour carries only the rank in the category
@@ -78,9 +79,8 @@ const isRated = computed(
 )
 // Plural name and agreed participle of the category: "caves à vin", "notées".
 const category = computed(() => {
-  const key = `components.impactScoreNote.categories.${props.verticalId?.trim()}`
-  if (!props.verticalId?.trim() || !te(`${key}.name`)) return null
-  return { category: t(`${key}.name`), rated: t(`${key}.rated`) }
+  const key = resolveNoteCategoryKey(props.verticalId, te)
+  return key ? { category: t(`${key}.name`), rated: t(`${key}.rated`) } : null
 })
 
 // No level without its category: a level alone renders the neutral pastille.
@@ -114,11 +114,19 @@ const word = computed(() => {
   return levelWord.value
 })
 
-const frame = computed(() =>
-  props.size === 'header' && rankedLevel.value
-    ? t('components.impactScoreNote.frame', { ...category.value })
-    : ''
-)
+// Header size: the frame sentence of the product page (§ 2). A low score is shown as it is, with its rank.
+const frame = computed(() => {
+  if (props.size !== 'header' || !rankedLevel.value) return ''
+  if (rankedLevel.value === 'poor') {
+    return t('components.impactScoreNote.framePoor', { ...category.value })
+  }
+  return typeof props.betterThanPercent === 'number'
+    ? t('components.impactScoreNote.frameRanked', {
+        ...category.value,
+        percent: n(props.betterThanPercent, { maximumFractionDigits: 0 }),
+      })
+    : t('components.impactScoreNote.frame', { ...category.value })
+})
 
 const ariaLabel = computed(() => {
   if (!isRated.value) return t('components.impactScoreNote.ariaNotRated')
