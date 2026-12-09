@@ -1,0 +1,727 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/products/cards",
+  "method": "POST",
+  "source": "https://nudger.fr/api/products/cards",
+  "body": {
+    "products": {
+      "page": {
+        "number": 0,
+        "size": 6,
+        "totalElements": 2252,
+        "totalPages": 376
+      },
+      "data": [
+        {
+          "gtin": 8806096703175,
+          "slug": "8806096703175-lg-mini-rgb-55-serie-mrgb87-55mrgb87b6b-rgb-primary-color-pro",
+          "fullSlug": "/televiseurs/8806096703175-lg-mini-rgb-55-serie-mrgb87-55mrgb87b6b-rgb-primary-color-pro",
+          "base": {
+            "gtin": 8806096703175,
+            "vertical": "tv",
+            "bestName": "LG 55MRGB87B6B",
+            "coverImagePath": "https://static.nudger.fr/images/55mrgb87b6b_9245283604652138456.webp"
+          },
+          "identity": {
+            "brand": "LG",
+            "model": "55MRGB87B6B",
+            "bestName": "LG 55MRGB87B6B"
+          },
+          "names": {
+            "displayName": "LG 55MRGB87B6B",
+            "cardName": "LG 55MRGB87B6B"
+          },
+          "attributes": {
+            "referentialAttributes": {
+              "GTIN": "8806096703175",
+              "MODEL": "55MRGB87B6B",
+              "BRAND": "LG"
+            },
+            "indexedAttributes": {
+              "DIAGONALE_POUCES": {
+                "name": "Diagonale (en pouces)",
+                "value": "55",
+                "numericValue": 55
+              },
+              "DISPLAY_TECHNOLOGY": {
+                "name": "Technologie d'affichage",
+                "value": "LED"
+              },
+              "HDMI_PORTS_QUANTITY": {
+                "name": "Quantité de ports HDMI",
+                "value": "4",
+                "numericValue": 4
+              },
+              "CLASSE_ENERGY": {
+                "name": "Classe énergétique",
+                "value": "E"
+              }
+            }
+          },
+          "resources": {
+            "coverImagePath": "https://static.nudger.fr/images/55mrgb87b6b_9245283604652138456.webp",
+            "externalCover": "https://images.icecat.biz/img/gallery/e7344b66f3dd5c76a02e57f902c586b43877d7a4.jpg",
+            "images": [
+              {
+                "url": "https://static.nudger.fr/images/55mrgb87b6b_9245283604652138456.webp",
+                "originalUrl": "https://static.nudger.fr/images/55mrgb87b6b_9245283604652138456.jpg"
+              }
+            ]
+          },
+          "scores": {
+            "impactScore": {
+              "status": "NOT_RATED",
+              "notRatedReason": "OUTDATED_METHOD",
+              "methodologyVersion": 1,
+              "methodologyRevision": "0038e8fd",
+              "scoredAt": 1796731976772,
+              "currentMethodologyVersion": 2,
+              "realWeightCoverage": 0.8600000000000001,
+              "realCriteriaCount": 12,
+              "totalCriteriaCount": 13,
+              "position": null,
+              "ratedCount": null,
+              "betterThanPercent": null,
+              "level": null
+            }
+          },
+          "offers": {
+            "offersCount": 1,
+            "bestPrice": {
+              "datasourceName": "manomano.fr",
+              "favicon": "/api/favicon?url=https://manomano.fr",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6Im1hbm9tYW5vLmZyIiwiZ3RpbiI6Ijg4MDYwOTY3MDMxNzUiLCJpZCI6IjM3OWQ1OTJiLTMzODMtNDQ1YS05NWVkLThmYmJlZmRlNmZjOSIsInRzIjoxNzk2NzkwODE1MDI2LCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ2ODE3NjkzMjIzJmE9NTMwMDMzJm09MTc1NDcifQ%3D%3D",
+              "condition": "NEW",
+              "price": 719.99,
+              "currency": "EUR",
+              "shortPrice": "720"
+            },
+            "bestNewOffer": {
+              "datasourceName": "manomano.fr",
+              "favicon": "/api/favicon?url=https://manomano.fr",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6Im1hbm9tYW5vLmZyIiwiZ3RpbiI6Ijg4MDYwOTY3MDMxNzUiLCJpZCI6ImM3ZWNkNTA1LWUzOGEtNDgwYS1hMWQ3LTI1YzFkYzI3M2JiOCIsInRzIjoxNzk2NzkwODE1MDI2LCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ2ODE3NjkzMjIzJmE9NTMwMDMzJm09MTc1NDcifQ%3D%3D",
+              "condition": "NEW",
+              "price": 719.99,
+              "currency": "EUR",
+              "shortPrice": "720"
+            },
+            "offersByCondition": {
+              "NEW": [
+                {
+                  "datasourceName": "manomano.fr",
+                  "favicon": "/api/favicon?url=https://manomano.fr",
+                  "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6Im1hbm9tYW5vLmZyIiwiZ3RpbiI6Ijg4MDYwOTY3MDMxNzUiLCJpZCI6IjAzZDk3YWE2LTIyOGEtNDZlMi1iZDNiLTg3NTI5MGFkYTQ2OSIsInRzIjoxNzk2NzkwODE1MDI2LCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ2ODE3NjkzMjIzJmE9NTMwMDMzJm09MTc1NDcifQ%3D%3D",
+                  "condition": "NEW",
+                  "price": 719.99,
+                  "currency": "EUR",
+                  "shortPrice": "720"
+                }
+              ]
+            },
+            "newTrend": {
+              "trend": "PRICE_INCREASE",
+              "period": 885334963,
+              "actualPrice": 719.99,
+              "lastPrice": 683.99,
+              "variation": 36,
+              "historicalLowestPrice": 650.99,
+              "historicalVariation": 69,
+              "lastPriceDatasourceName": null
+            }
+          }
+        },
+        {
+          "gtin": 8055176406677,
+          "slug": "8055176406677-trevi-tv-portable-ptv-16-avb-15-6-hd-dvb-t2-hdmi-usb-sd-batterie-integree-12v-noire",
+          "fullSlug": "/televiseurs/8055176406677-trevi-tv-portable-ptv-16-avb-15-6-hd-dvb-t2-hdmi-usb-sd-batterie-integree-12v-noire",
+          "base": {
+            "gtin": 8055176406677,
+            "vertical": "tv",
+            "bestName": "TREVI PTV16AVB00",
+            "coverImagePath": "https://static.nudger.fr/images/trevi-tv-portable-ptv-16-avb-15-6-hd-dvb-t2-hdmi-usb-sd-batterie-integree-12v-noire_17070638933739059915.webp"
+          },
+          "identity": {
+            "brand": "TREVI",
+            "model": "PTV16AVB00",
+            "bestName": "TREVI PTV16AVB00"
+          },
+          "names": {
+            "displayName": "TREVI PTV16AVB00",
+            "cardName": "TREVI PTV16AVB00"
+          },
+          "attributes": {
+            "referentialAttributes": {
+              "MODEL": "PTV16AVB00",
+              "GTIN": "8055176406677",
+              "BRAND": "TREVI"
+            },
+            "indexedAttributes": {
+              "DIAGONALE_POUCES": {
+                "name": "Diagonale (en pouces)",
+                "value": "16",
+                "numericValue": 16
+              },
+              "DISPLAY_TECHNOLOGY": {
+                "name": "Technologie d'affichage",
+                "value": "LED"
+              },
+              "CLASSE_ENERGY": {
+                "name": "Classe énergétique",
+                "value": "E"
+              }
+            }
+          },
+          "resources": {
+            "coverImagePath": "https://static.nudger.fr/images/trevi-tv-portable-ptv-16-avb-15-6-hd-dvb-t2-hdmi-usb-sd-batterie-integree-12v-noire_17070638933739059915.webp",
+            "externalCover": "https://cdn.manomano.com/pim-media/images/master/5953f7981d30e4af2de41df532f8b9239aba2589.jpg",
+            "images": [
+              {
+                "url": "https://static.nudger.fr/images/trevi-tv-portable-ptv-16-avb-15-6-hd-dvb-t2-hdmi-usb-sd-batterie-integree-12v-noire_17070638933739059915.webp",
+                "originalUrl": "https://static.nudger.fr/images/trevi-tv-portable-ptv-16-avb-15-6-hd-dvb-t2-hdmi-usb-sd-batterie-integree-12v-noire_17070638933739059915.jpg"
+              }
+            ]
+          },
+          "scores": {
+            "impactScore": {
+              "status": "NOT_RATED",
+              "notRatedReason": "OUTDATED_METHOD",
+              "methodologyVersion": 1,
+              "methodologyRevision": "0038e8fd",
+              "scoredAt": 1796731976772,
+              "currentMethodologyVersion": 2,
+              "realWeightCoverage": 0.6900000000000001,
+              "realCriteriaCount": 9,
+              "totalCriteriaCount": 13,
+              "position": null,
+              "ratedCount": null,
+              "betterThanPercent": null,
+              "level": null
+            }
+          },
+          "offers": {
+            "offersCount": 1,
+            "bestPrice": {
+              "datasourceName": "manomano.fr",
+              "favicon": "/api/favicon?url=https://manomano.fr",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6Im1hbm9tYW5vLmZyIiwiZ3RpbiI6IjgwNTUxNzY0MDY2NzciLCJpZCI6ImRlNDFmMjc3LWVkODctNDkxZS04ZGMwLTA1YzE1YmVjYzkzYSIsInRzIjoxNzk2NzkwODE1MDI3LCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ3MDMzMjE0MDA2JmE9NTMwMDMzJm09MTc1NDcifQ%3D%3D",
+              "condition": "NEW",
+              "price": 126.99,
+              "currency": "EUR",
+              "shortPrice": "127"
+            },
+            "bestNewOffer": {
+              "datasourceName": "manomano.fr",
+              "favicon": "/api/favicon?url=https://manomano.fr",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6Im1hbm9tYW5vLmZyIiwiZ3RpbiI6IjgwNTUxNzY0MDY2NzciLCJpZCI6IjA1N2NhZTcxLWQzYmQtNGVlOS04ODdiLTJiOTA2MzQ2NzFmMSIsInRzIjoxNzk2NzkwODE1MDI3LCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ3MDMzMjE0MDA2JmE9NTMwMDMzJm09MTc1NDcifQ%3D%3D",
+              "condition": "NEW",
+              "price": 126.99,
+              "currency": "EUR",
+              "shortPrice": "127"
+            },
+            "offersByCondition": {
+              "NEW": [
+                {
+                  "datasourceName": "manomano.fr",
+                  "favicon": "/api/favicon?url=https://manomano.fr",
+                  "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6Im1hbm9tYW5vLmZyIiwiZ3RpbiI6IjgwNTUxNzY0MDY2NzciLCJpZCI6IjVkOWQ0ZDBhLTgzMjctNGQwOS04ZWI4LWQ0YjBhODYwZWZlYiIsInRzIjoxNzk2NzkwODE1MDI3LCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ3MDMzMjE0MDA2JmE9NTMwMDMzJm09MTc1NDcifQ%3D%3D",
+                  "condition": "NEW",
+                  "price": 126.99,
+                  "currency": "EUR",
+                  "shortPrice": "127"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "gtin": 5901292520373,
+          "slug": "5901292520373-tv-tcl-32fhd7900x1",
+          "fullSlug": "/televiseurs/5901292520373-tv-tcl-32fhd7900x1",
+          "base": {
+            "gtin": 5901292520373,
+            "vertical": "tv",
+            "bestName": "TCL 32FHD7900X1",
+            "coverImagePath": "https://static.nudger.fr/images/32fhd7900_17574324870163861931.webp"
+          },
+          "identity": {
+            "brand": "TCL",
+            "model": "32FHD7900X1",
+            "bestName": "TCL 32FHD7900X1"
+          },
+          "names": {
+            "displayName": "TCL 32FHD7900X1",
+            "cardName": "TCL 32FHD7900X1"
+          },
+          "attributes": {
+            "referentialAttributes": {
+              "GTIN": "5901292520373",
+              "MODEL": "32FHD7900X1",
+              "BRAND": "TCL"
+            },
+            "indexedAttributes": {
+              "DIAGONALE_POUCES": {
+                "name": "Diagonale (en pouces)",
+                "value": "32",
+                "numericValue": 32
+              },
+              "DISPLAY_TECHNOLOGY": {
+                "name": "Technologie d'affichage",
+                "value": "LED"
+              },
+              "HDMI_PORTS_QUANTITY": {
+                "name": "Quantité de ports HDMI",
+                "value": "2",
+                "numericValue": 2
+              },
+              "CLASSE_ENERGY": {
+                "name": "Classe énergétique",
+                "value": "F"
+              }
+            }
+          },
+          "resources": {
+            "coverImagePath": "https://static.nudger.fr/images/32fhd7900_17574324870163861931.webp",
+            "externalCover": "https://images.icecat.biz/img/gallery/89ac0b6cb95045dd1214da371892e8c1.jpg",
+            "images": [
+              {
+                "url": "https://static.nudger.fr/images/32fhd7900_17574324870163861931.webp",
+                "originalUrl": "https://static.nudger.fr/images/32fhd7900_17574324870163861931.jpg"
+              }
+            ]
+          },
+          "scores": {
+            "impactScore": {
+              "status": "NOT_RATED",
+              "notRatedReason": "OUTDATED_METHOD",
+              "methodologyVersion": 1,
+              "methodologyRevision": "0038e8fd",
+              "scoredAt": 1796731976772,
+              "currentMethodologyVersion": 2,
+              "realWeightCoverage": 0.8300000000000002,
+              "realCriteriaCount": 11,
+              "totalCriteriaCount": 13,
+              "position": null,
+              "ratedCount": null,
+              "betterThanPercent": null,
+              "level": null
+            }
+          },
+          "offers": {
+            "offersCount": 1,
+            "bestPrice": {
+              "datasourceName": "rueducommerce.fr",
+              "favicon": "/api/favicon?url=https://rueducommerce.fr",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6InJ1ZWR1Y29tbWVyY2UuZnIiLCJndGluIjoiNTkwMTI5MjUyMDM3MyIsImlkIjoiM2FkNDMzZTUtMWQzOC00YzY1LWE3ZGItOGVkMzMxYzRhMjNiIiwidHMiOjE3OTY3OTA4MTUwMjgsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9wY2xpY2sucGhwP3A9NDQxMjYwODkyOTMmYT01MzAwMzMmbT02OTAxIn0%3D",
+              "condition": "NEW",
+              "price": 382,
+              "currency": "EUR",
+              "shortPrice": "382"
+            },
+            "bestNewOffer": {
+              "datasourceName": "rueducommerce.fr",
+              "favicon": "/api/favicon?url=https://rueducommerce.fr",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6InJ1ZWR1Y29tbWVyY2UuZnIiLCJndGluIjoiNTkwMTI5MjUyMDM3MyIsImlkIjoiNDljMTc1ZTAtOGQxMC00YmQ1LWI2NmItY2I5MjFhNTZhYzcxIiwidHMiOjE3OTY3OTA4MTUwMjgsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9wY2xpY2sucGhwP3A9NDQxMjYwODkyOTMmYT01MzAwMzMmbT02OTAxIn0%3D",
+              "condition": "NEW",
+              "price": 382,
+              "currency": "EUR",
+              "shortPrice": "382"
+            },
+            "offersByCondition": {
+              "NEW": [
+                {
+                  "datasourceName": "rueducommerce.fr",
+                  "favicon": "/api/favicon?url=https://rueducommerce.fr",
+                  "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6InJ1ZWR1Y29tbWVyY2UuZnIiLCJndGluIjoiNTkwMTI5MjUyMDM3MyIsImlkIjoiZWZmZWI1ZDAtNjQyNy00MzJhLThkNmEtYmExODZjNTVmOGM1IiwidHMiOjE3OTY3OTA4MTUwMjksInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9wY2xpY2sucGhwP3A9NDQxMjYwODkyOTMmYT01MzAwMzMmbT02OTAxIn0%3D",
+                  "condition": "NEW",
+                  "price": 382,
+                  "currency": "EUR",
+                  "shortPrice": "382"
+                }
+              ]
+            },
+            "newTrend": {
+              "trend": "PRICE_INCREASE",
+              "period": 1661227334,
+              "actualPrice": 382,
+              "lastPrice": 197.7,
+              "variation": 184.3,
+              "historicalLowestPrice": 183.49,
+              "historicalVariation": 198.51,
+              "lastPriceDatasourceName": null
+            }
+          }
+        },
+        {
+          "gtin": 9120106661422,
+          "slug": "9120106661422-televiseur-thomson-thomsonsmarttv32ha2s13",
+          "fullSlug": "/televiseurs/9120106661422-televiseur-thomson-thomsonsmarttv32ha2s13",
+          "base": {
+            "gtin": 9120106661422,
+            "vertical": "tv",
+            "bestName": "THOMSON 32HA2S13",
+            "coverImagePath": "https://static.nudger.fr/images/tv-led-thomson-32ha2s13-80-cm-hd-android-tv-noir_13422240973638171119.webp"
+          },
+          "identity": {
+            "brand": "THOMSON",
+            "model": "32HA2S13",
+            "bestName": "THOMSON 32HA2S13"
+          },
+          "names": {
+            "displayName": "THOMSON 32HA2S13",
+            "cardName": "THOMSON 32HA2S13"
+          },
+          "attributes": {
+            "referentialAttributes": {
+              "GTIN": "9120106661422",
+              "MODEL": "32HA2S13",
+              "BRAND": "THOMSON"
+            },
+            "indexedAttributes": {
+              "DIAGONALE_POUCES": {
+                "name": "Diagonale (en pouces)",
+                "value": "32",
+                "numericValue": 32
+              },
+              "DISPLAY_TECHNOLOGY": {
+                "name": "Technologie d'affichage",
+                "value": "LED"
+              },
+              "REPAIRABILITY_INDEX": {
+                "name": "Indice de réparabilité",
+                "value": "6.7",
+                "numericValue": 6.7
+              },
+              "CLASSE_ENERGY": {
+                "name": "Classe énergétique",
+                "value": "E"
+              }
+            }
+          },
+          "resources": {
+            "coverImagePath": "https://static.nudger.fr/images/tv-led-thomson-32ha2s13-80-cm-hd-android-tv-noir_13422240973638171119.webp",
+            "externalCover": "https://images.fr.shopping.rakuten.com/photo/2574877014.jpg",
+            "images": [
+              {
+                "url": "https://static.nudger.fr/images/tv-led-thomson-32ha2s13-80-cm-hd-android-tv-noir_13422240973638171119.webp",
+                "originalUrl": "https://static.nudger.fr/images/tv-led-thomson-32ha2s13-80-cm-hd-android-tv-noir_13422240973638171119.jpg"
+              }
+            ]
+          },
+          "scores": {
+            "impactScore": {
+              "status": "NOT_RATED",
+              "notRatedReason": "OUTDATED_METHOD",
+              "methodologyVersion": 1,
+              "methodologyRevision": "0038e8fd",
+              "scoredAt": 1796731976772,
+              "currentMethodologyVersion": 2,
+              "realWeightCoverage": 0.6,
+              "realCriteriaCount": 6,
+              "totalCriteriaCount": 13,
+              "position": null,
+              "ratedCount": null,
+              "betterThanPercent": null,
+              "level": null
+            }
+          },
+          "offers": {
+            "offersCount": 1,
+            "bestPrice": {
+              "datasourceName": "fnac.com",
+              "favicon": "/api/favicon?url=https://fnac.com",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImZuYWMuY29tIiwiZ3RpbiI6IjkxMjAxMDY2NjE0MjIiLCJpZCI6IjFlZDRhYmM5LTBmNTEtNDNmMC04MjViLTI0YTc3NGFlZDkxYSIsInRzIjoxNzk2NzkwODE1MDI5LCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ3MDUwNzAxMjU0JmE9NTMwMDMzJm09MTI2NjUifQ%3D%3D",
+              "condition": "NEW",
+              "price": 144.49,
+              "currency": "EUR",
+              "shortPrice": "144.5",
+              "quantityInStock": 1
+            },
+            "bestNewOffer": {
+              "datasourceName": "fnac.com",
+              "favicon": "/api/favicon?url=https://fnac.com",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImZuYWMuY29tIiwiZ3RpbiI6IjkxMjAxMDY2NjE0MjIiLCJpZCI6IjllZjc3YTI0LWE2OTUtNDE4Yy1hZTEyLTlhYjcxMjQ5ODY4MiIsInRzIjoxNzk2NzkwODE1MDI5LCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ3MDUwNzAxMjU0JmE9NTMwMDMzJm09MTI2NjUifQ%3D%3D",
+              "condition": "NEW",
+              "price": 144.49,
+              "currency": "EUR",
+              "shortPrice": "144.5",
+              "quantityInStock": 1
+            },
+            "offersByCondition": {
+              "NEW": [
+                {
+                  "datasourceName": "fnac.com",
+                  "favicon": "/api/favicon?url=https://fnac.com",
+                  "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImZuYWMuY29tIiwiZ3RpbiI6IjkxMjAxMDY2NjE0MjIiLCJpZCI6Ijk5MmNlYmQ4LWY5NDItNDc3NC04MTcxLTY3NTQwMzc0ZmRlNCIsInRzIjoxNzk2NzkwODE1MDI5LCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ3MDUwNzAxMjU0JmE9NTMwMDMzJm09MTI2NjUifQ%3D%3D",
+                  "condition": "NEW",
+                  "price": 144.49,
+                  "currency": "EUR",
+                  "shortPrice": "144.5",
+                  "quantityInStock": 1
+                }
+              ]
+            },
+            "newTrend": {
+              "trend": "PRICE_DECREASE",
+              "period": 4573588145,
+              "actualPrice": 144.49,
+              "lastPrice": 597.08,
+              "variation": -452.59000000000003,
+              "historicalLowestPrice": 129.99,
+              "historicalVariation": 14.5,
+              "lastPriceDatasourceName": null
+            }
+          }
+        },
+        {
+          "gtin": 8806095427256,
+          "slug": "8806095427256-televiseur-samsung-qe50q60dau-2024",
+          "fullSlug": "/televiseurs/8806095427256-televiseur-samsung-qe50q60dau-2024",
+          "base": {
+            "gtin": 8806095427256,
+            "vertical": "tv",
+            "bestName": "SAMSUNG QE50Q60DAU",
+            "coverImagePath": "https://static.nudger.fr/images/qe50q60dau_3545821239394072765.webp"
+          },
+          "identity": {
+            "brand": "SAMSUNG",
+            "model": "QE50Q60DAU",
+            "bestName": "SAMSUNG QE50Q60DAU"
+          },
+          "names": {
+            "displayName": "SAMSUNG QE50Q60DAU",
+            "cardName": "SAMSUNG QE50Q60DAU"
+          },
+          "attributes": {
+            "referentialAttributes": {
+              "MODEL": "QE50Q60DAU",
+              "GTIN": "8806095427256",
+              "BRAND": "SAMSUNG"
+            },
+            "indexedAttributes": {
+              "DIAGONALE_POUCES": {
+                "name": "Diagonale (en pouces)",
+                "value": "50",
+                "numericValue": 50
+              },
+              "DISPLAY_TECHNOLOGY": {
+                "name": "Technologie d'affichage",
+                "value": "QLED"
+              },
+              "HDMI_PORTS_QUANTITY": {
+                "name": "Quantité de ports HDMI",
+                "value": "3",
+                "numericValue": 3
+              },
+              "CLASSE_ENERGY": {
+                "name": "Classe énergétique",
+                "value": "E"
+              }
+            }
+          },
+          "resources": {
+            "coverImagePath": "https://static.nudger.fr/images/qe50q60dau_3545821239394072765.webp",
+            "externalCover": "https://images.icecat.biz/img/gallery/dbde93a3e3981c0bccdb03dad68e1a49a24906f2.jpg",
+            "images": [
+              {
+                "url": "https://static.nudger.fr/images/qe50q60dau_3545821239394072765.webp",
+                "originalUrl": "https://static.nudger.fr/images/qe50q60dau_3545821239394072765.jpg"
+              }
+            ]
+          },
+          "scores": {
+            "impactScore": {
+              "status": "NOT_RATED",
+              "notRatedReason": "OUTDATED_METHOD",
+              "methodologyVersion": 1,
+              "methodologyRevision": "0038e8fd",
+              "scoredAt": 1796731976772,
+              "currentMethodologyVersion": 2,
+              "realWeightCoverage": 0.8600000000000001,
+              "realCriteriaCount": 12,
+              "totalCriteriaCount": 13,
+              "position": null,
+              "ratedCount": null,
+              "betterThanPercent": null,
+              "level": null
+            }
+          },
+          "offers": {
+            "offersCount": 2,
+            "bestPrice": {
+              "datasourceName": "rueducommerce.fr",
+              "favicon": "/api/favicon?url=https://rueducommerce.fr",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6InJ1ZWR1Y29tbWVyY2UuZnIiLCJndGluIjoiODgwNjA5NTQyNzI1NiIsImlkIjoiNzdiYTA2MTYtY2E0NS00NDRlLTkxNTgtMDkyNzJlOTNjYjNmIiwidHMiOjE3OTY3OTA4MTUwMzEsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9wY2xpY2sucGhwP3A9NDI3NDEzODU4MTQmYT01MzAwMzMmbT02OTAxIn0%3D",
+              "condition": "NEW",
+              "price": 471.17,
+              "currency": "EUR",
+              "shortPrice": "471.2"
+            },
+            "bestNewOffer": {
+              "datasourceName": "rueducommerce.fr",
+              "favicon": "/api/favicon?url=https://rueducommerce.fr",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6InJ1ZWR1Y29tbWVyY2UuZnIiLCJndGluIjoiODgwNjA5NTQyNzI1NiIsImlkIjoiZTMwZTE5ZTMtNTcwZS00MTUyLTgxODgtMzk4NmZjMmRhZDQ5IiwidHMiOjE3OTY3OTA4MTUwMzEsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9wY2xpY2sucGhwP3A9NDI3NDEzODU4MTQmYT01MzAwMzMmbT02OTAxIn0%3D",
+              "condition": "NEW",
+              "price": 471.17,
+              "currency": "EUR",
+              "shortPrice": "471.2"
+            },
+            "offersByCondition": {
+              "NEW": [
+                {
+                  "datasourceName": "rueducommerce.fr",
+                  "favicon": "/api/favicon?url=https://rueducommerce.fr",
+                  "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6InJ1ZWR1Y29tbWVyY2UuZnIiLCJndGluIjoiODgwNjA5NTQyNzI1NiIsImlkIjoiMWFiZTZmNTYtZmY1MC00MjRkLWJhNzYtYTE4NTJkNmZhZDJkIiwidHMiOjE3OTY3OTA4MTUwMzEsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9wY2xpY2sucGhwP3A9NDI3NDEzODU4MTQmYT01MzAwMzMmbT02OTAxIn0%3D",
+                  "condition": "NEW",
+                  "price": 471.17,
+                  "currency": "EUR",
+                  "shortPrice": "471.2"
+                },
+                {
+                  "datasourceName": "Carrefour - marketplace",
+                  "favicon": "/api/favicon?url=https://carrefour.fr",
+                  "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IkNhcnJlZm91ciAtIG1hcmtldHBsYWNlIiwiZ3RpbiI6Ijg4MDYwOTU0MjcyNTYiLCJpZCI6IjJjZWEyMGQ4LTM4NDktNGJiYy05MWVkLWMzNjYxMTUwMzUyZCIsInRzIjoxNzk2NzkwODE1MDMxLCJ1cmwiOiJodHRwczovL2FjdGlvbi5tZXRhZmZpbGlhdGlvbi5jb20vdHJrLnBocD9tY2xpYz1QNTEzNzg3NThCNDFGMjFEUzFVRjQxM2E4YjAxNjY4MzQ4M1Y0In0%3D",
+                  "condition": "NEW",
+                  "price": 1369.31,
+                  "currency": "EUR",
+                  "shortPrice": "1369.3"
+                }
+              ]
+            },
+            "newTrend": {
+              "trend": "PRICE_STABLE",
+              "period": 3026667043,
+              "actualPrice": 471.17,
+              "lastPrice": 471.17,
+              "variation": 0,
+              "historicalLowestPrice": 419,
+              "historicalVariation": 52.170000000000016,
+              "lastPriceDatasourceName": null
+            }
+          }
+        },
+        {
+          "gtin": 9120106661491,
+          "slug": "9120106661491-tv-thomson-65ua5s13",
+          "fullSlug": "/televiseurs/9120106661491-tv-thomson-65ua5s13",
+          "base": {
+            "gtin": 9120106661491,
+            "vertical": "tv",
+            "bestName": "THOMSON 65UA5S13",
+            "coverImagePath": "https://static.nudger.fr/images/lcd-152-165cm-thomson-65ua5s13_10580810194675521483.webp"
+          },
+          "identity": {
+            "brand": "THOMSON",
+            "model": "65UA5S13",
+            "bestName": "THOMSON 65UA5S13"
+          },
+          "names": {
+            "displayName": "THOMSON 65UA5S13",
+            "cardName": "THOMSON 65UA5S13"
+          },
+          "attributes": {
+            "referentialAttributes": {
+              "GTIN": "9120106661491",
+              "MODEL": "65UA5S13",
+              "BRAND": "THOMSON"
+            },
+            "indexedAttributes": {
+              "DIAGONALE_POUCES": {
+                "name": "Diagonale (en pouces)",
+                "value": "65",
+                "numericValue": 65
+              },
+              "DISPLAY_TECHNOLOGY": {
+                "name": "Technologie d'affichage",
+                "value": "LED"
+              },
+              "REPAIRABILITY_INDEX": {
+                "name": "Indice de réparabilité",
+                "value": "7.1",
+                "numericValue": 7.1
+              },
+              "CLASSE_ENERGY": {
+                "name": "Classe énergétique",
+                "value": "F"
+              }
+            }
+          },
+          "resources": {
+            "coverImagePath": "https://static.nudger.fr/images/lcd-152-165cm-thomson-65ua5s13_10580810194675521483.webp",
+            "externalCover": "https://images.fr.shopping.rakuten.com/photo/4602741730.jpg",
+            "images": [
+              {
+                "url": "https://static.nudger.fr/images/lcd-152-165cm-thomson-65ua5s13_10580810194675521483.webp",
+                "originalUrl": "https://static.nudger.fr/images/lcd-152-165cm-thomson-65ua5s13_10580810194675521483.jpg"
+              }
+            ]
+          },
+          "scores": {
+            "impactScore": {
+              "status": "NOT_RATED",
+              "notRatedReason": "OUTDATED_METHOD",
+              "methodologyVersion": 1,
+              "methodologyRevision": "0038e8fd",
+              "scoredAt": 1796731976772,
+              "currentMethodologyVersion": 2,
+              "realWeightCoverage": 0.7700000000000001,
+              "realCriteriaCount": 9,
+              "totalCriteriaCount": 13,
+              "position": null,
+              "ratedCount": null,
+              "betterThanPercent": null,
+              "level": null
+            }
+          },
+          "offers": {
+            "offersCount": 1,
+            "bestPrice": {
+              "datasourceName": "fnac.com",
+              "favicon": "/api/favicon?url=https://fnac.com",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImZuYWMuY29tIiwiZ3RpbiI6IjkxMjAxMDY2NjE0OTEiLCJpZCI6IjVmNjM3ZmI5LTNmZWQtNGNhZC04M2U5LWRkNWRkN2U1MzkwMCIsInRzIjoxNzk2NzkwODE1MDMyLCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ3MDUwNzAyMDMzJmE9NTMwMDMzJm09MTI2NjUifQ%3D%3D",
+              "condition": "NEW",
+              "price": 499.99,
+              "currency": "EUR",
+              "shortPrice": "500",
+              "quantityInStock": 1
+            },
+            "bestNewOffer": {
+              "datasourceName": "fnac.com",
+              "favicon": "/api/favicon?url=https://fnac.com",
+              "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImZuYWMuY29tIiwiZ3RpbiI6IjkxMjAxMDY2NjE0OTEiLCJpZCI6ImJiN2ZlMDc5LWVlOWUtNGJhMC1iNzQ4LTJiZDM1NzczZThhYSIsInRzIjoxNzk2NzkwODE1MDMyLCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ3MDUwNzAyMDMzJmE9NTMwMDMzJm09MTI2NjUifQ%3D%3D",
+              "condition": "NEW",
+              "price": 499.99,
+              "currency": "EUR",
+              "shortPrice": "500",
+              "quantityInStock": 1
+            },
+            "offersByCondition": {
+              "NEW": [
+                {
+                  "datasourceName": "fnac.com",
+                  "favicon": "/api/favicon?url=https://fnac.com",
+                  "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImZuYWMuY29tIiwiZ3RpbiI6IjkxMjAxMDY2NjE0OTEiLCJpZCI6ImFkODdjMWRhLTVlNTYtNGFmMC1iOGY3LWE0NWExZDU5MDVmOSIsInRzIjoxNzk2NzkwODE1MDMyLCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ3MDUwNzAyMDMzJmE9NTMwMDMzJm09MTI2NjUifQ%3D%3D",
+                  "condition": "NEW",
+                  "price": 499.99,
+                  "currency": "EUR",
+                  "shortPrice": "500",
+                  "quantityInStock": 1
+                }
+              ]
+            },
+            "newTrend": {
+              "trend": "PRICE_DECREASE",
+              "period": 35927590439,
+              "actualPrice": 499.99,
+              "lastPrice": 634.99,
+              "variation": -135,
+              "historicalLowestPrice": 416.66,
+              "historicalVariation": 83.32999999999998,
+              "lastPriceDatasourceName": null
+            }
+          }
+        }
+      ]
+    },
+    "aggregations": []
+  }
+}

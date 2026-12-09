@@ -291,6 +291,11 @@ const sortedFieldDisplay = (
   :deep(.v-list-item__prepend)
     align-self: center
 
+  // The row follows the width left to it, not the viewport: the 1 200 px page column of the
+  // DA v1 leaves 722 px at 1440 px (GOU-4073).
+  :deep(.v-list-item__content)
+    container: category-product-row / inline-size
+
   &__item
     position: relative
     background: rgb(var(--v-theme-surface-page))
@@ -327,14 +332,31 @@ const sortedFieldDisplay = (
     gap: var(--space-12)
     width: 100%
 
+    // From 992 px: content on a first line, then prices, score and compare button; the columns
+    // below when the row is wide enough. Under 992 px the single column stays as it was.
     @media (min-width: 992px)
-      grid-template-columns: minmax(300px, 1fr) minmax(190px, 240px) minmax(132px, 160px) minmax(116px, auto)
+      grid-template-columns: minmax(0, 1fr) auto auto
+
+      // Compact columns sized to their content (prices about 200 px, score 106, button 116),
+      // the title keeping at least 240 px.
+      @container category-product-row (min-width: 700px)
+        grid-template-columns: minmax(240px, 1fr) auto auto auto
+
+      // Sum of the minimums of the wide columns and their three gaps.
+      @container category-product-row (min-width: 774px)
+        grid-template-columns: minmax(300px, 1fr) minmax(190px, 240px) minmax(132px, 160px) minmax(116px, auto)
 
   &__content
     display: flex
     flex-direction: column
     gap: var(--space-8)
     min-width: 0
+
+    @media (min-width: 992px)
+      grid-column: 1 / -1
+
+      @container category-product-row (min-width: 700px)
+        grid-column: auto
 
   &__header
     display: flex

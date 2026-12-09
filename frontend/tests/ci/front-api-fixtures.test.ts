@@ -7,6 +7,8 @@ import {
   CategoriesStatsDtoToJSON,
   CategoryNavigationDtoFromJSON,
   CategoryNavigationDtoToJSON,
+  ProductCardSearchResponseDtoFromJSON,
+  ProductCardSearchResponseDtoToJSON,
   ProductDtoFromJSON,
   ProductDtoToJSON,
   VerticalConfigDtoFromJSON,
@@ -52,6 +54,13 @@ const CODECS: Array<{ route: RegExp; decode: (body: unknown) => Json }> = [
     decode: roundTrip(
       VerticalConfigFullDtoFromJSON,
       VerticalConfigFullDtoToJSON
+    ),
+  },
+  {
+    route: /^\/products\/cards$/,
+    decode: roundTrip(
+      ProductCardSearchResponseDtoFromJSON,
+      ProductCardSearchResponseDtoToJSON
     ),
   },
   {

@@ -49,31 +49,52 @@ const ROUTES = [
     route: '/stats/categories',
     siteRoute: '/api/stats/categories',
   },
+  {
+    // First product rows of /televiseurs in list view (tests/ci/category-list-row.spec.ts, GOU-4073).
+    file: 'products-cards-tv.json',
+    route: '/products/cards',
+    siteRoute: '/api/products/cards',
+    method: 'POST',
+    body: { verticalId: 'tv', pageNumber: 0, pageSize: 6 },
+  },
 ]
 
 const only = process.argv.slice(2)
 
-for (const { file, route, siteRoute } of ROUTES.filter(
+for (const { file, route, siteRoute, method = 'GET', body } of ROUTES.filter(
   ({ file }) => only.length === 0 || only.includes(file)
 )) {
   const url = FRONT_API_URL
     ? `${FRONT_API_URL}${route}?domainLanguage=fr`
     : `${SITE_URL}${siteRoute}`
+  // A POST of the site needs the double-submit CSRF pair (server/utils/csrf.ts); any value matches.
+  const csrf = method === 'POST' && !FRONT_API_URL ? 'record-fixtures' : null
   const response = await fetch(url, {
+    method,
+    ...(body ? { body: JSON.stringify(body) } : {}),
     headers: {
       accept: 'application/json',
+      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(csrf
+        ? {
+            origin: SITE_URL,
+            cookie: `csrf_token=${csrf}`,
+            'x-csrf-token': csrf,
+          }
+        : {}),
       ...(FRONT_API_URL && FRONT_API_TOKEN
         ? { 'X-Shared-Token': FRONT_API_TOKEN }
         : {}),
     },
   })
   if (!response.ok) {
-    throw new Error(`GET ${url} answered ${response.status}`)
+    throw new Error(`${method} ${url} answered ${response.status}`)
   }
   const fixture = {
     $comment:
       'Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.',
     route,
+    ...(method === 'GET' ? {} : { method }),
     source: FRONT_API_URL
       ? `${FRONT_API_URL}${route}`
       : `${SITE_URL}${siteRoute}`,
