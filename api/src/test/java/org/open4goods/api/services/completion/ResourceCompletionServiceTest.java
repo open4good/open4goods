@@ -202,7 +202,55 @@ class ResourceCompletionServiceTest {
         assertThat(product.getCoverImagePath()).startsWith("/images/");
     }
 
+    @Test
+    void processedCoverWithoutCachedFileIsEvictedAndAnotherCoverIsChosen() throws Exception {
+        // Unreachable URL: the download fails at once (connection refused)
+        Resource lost = processedImageWithoutFile("http://127.0.0.1:1/lost.jpg", "lost", 400, 400);
+        lost.getHardTags().add(ResourceTag.PRIMARY);
+        Resource kept = processedImage("https://example.test/kept.jpg", "kept", 100, 100);
+        Product product = new Product(123L);
+        product.getResources().add(lost);
+        product.getResources().add(kept);
+        product.setCoverImagePath(lost.path());
+
+        assertThat(service.shouldProcess(vertical, product)).isTrue();
+
+        service.processProduct(vertical, product);
+
+        assertThat(lost.isEvicted()).isTrue();
+        assertThat(product.getResources()).containsExactly(kept);
+        assertThat(product.getCoverImagePath()).isEqualTo(kept.path());
+    }
+
+    @Test
+    void processedImagesWithoutCachedFileLeaveNoCover() throws Exception {
+        Resource lost = processedImageWithoutFile("http://127.0.0.1:1/lost.jpg", "lost", 400, 400);
+        Product product = new Product(123L);
+        product.getResources().add(lost);
+
+        service.processProduct(vertical, product);
+
+        assertThat(lost.isEvicted()).isTrue();
+        assertThat(product.getCoverImagePath()).isEqualTo("/icons/no-image.png");
+    }
+
+    @Test
+    void coverWithCachedFileDoesNotTriggerProcessing() throws Exception {
+        Resource cover = processedImage("https://example.test/cover.jpg", "cover", 100, 100);
+        cover.setGroup(0);
+        Product product = new Product(123L);
+        product.getResources().add(cover);
+        product.setCoverImagePath(cover.path());
+
+        assertThat(service.shouldProcess(vertical, product)).isFalse();
+    }
+
     private Resource processedImage(String url, String md5, int width, int height) throws Exception {
+        writePngToCache(url, width, height);
+        return processedImageWithoutFile(url, md5, width, height);
+    }
+
+    private Resource processedImageWithoutFile(String url, String md5, int width, int height) throws Exception {
         Resource resource = new Resource(url);
         resource.setProcessed(true);
         resource.setCacheKey(IdHelper.generateResourceId(url));
