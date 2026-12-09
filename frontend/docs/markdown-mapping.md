@@ -98,9 +98,11 @@ that map, or from the blog widget validators, is not a block. Details, props and
 the section named in the last column.
 
 Chains: **guides** are always rendered by MDC. **Blog** articles are rendered by markdown-it
-while `blogMdcRenderer` is off (rollback), by MDC when it is on (default, GOU-3265). A block marked
-"MDC" below must not go into a published article until MDC renders the blog; the other blocks
-work in both chains.
+while `blogMdcRenderer` is off (rollback), by MDC when it is on (default, GOU-3265). MDC renders the blog,
+so a published article may use a block marked "MDC" below. Such an article (today the two using
+`::bar-chart`) is no longer guaranteed in the markdown-it rollback chain: `blog-content.spec.ts`
+leaves it out of the "no directive as text" and "same anchors in both chains" checks. The other
+blocks work in both chains.
 
 | Block (syntax)                                              | Entry in the map                               | Guides | Blog                              | Section                                                                                                      |
 | ----------------------------------------------------------- | ---------------------------------------------- | ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
