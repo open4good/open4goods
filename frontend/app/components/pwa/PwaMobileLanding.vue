@@ -177,7 +177,7 @@
       </v-dialog>
     </ClientOnly>
 
-    <v-snackbar v-model="scannerError" color="error" timeout="3000">
+    <v-snackbar v-model="scannerError" color="state-error-bg" timeout="3000">
       {{ scannerErrorMessage }}
     </v-snackbar>
   </div>

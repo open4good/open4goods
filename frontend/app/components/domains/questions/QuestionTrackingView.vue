@@ -138,7 +138,7 @@
           <template #append>
             <v-btn
               :to="publishedPath"
-              color="success"
+              color="state-success-bg"
               variant="flat"
               data-test="tracking-published-link"
             >

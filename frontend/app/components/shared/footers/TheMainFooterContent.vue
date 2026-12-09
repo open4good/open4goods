@@ -391,7 +391,7 @@ const isRecording = computed(() =>
 
         <v-chip
           v-if="isRecording"
-          color="error"
+          color="state-error-bg"
           variant="flat"
           size="small"
           class="font-weight-bold"

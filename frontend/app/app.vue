@@ -39,7 +39,12 @@ useHead(() => ({
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
-  <v-snackbar v-model="isClientErrorToastOpen" color="error" role="alert">
+  <v-snackbar
+    v-model="isClientErrorToastOpen"
+    color="state-error-bg"
+    role="alert"
+    data-test="client-error-toast"
+  >
     {{ clientErrorToast }}
   </v-snackbar>
 </template>
