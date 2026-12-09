@@ -96,7 +96,7 @@
       v-model="showOfflineReadySnackbar"
       location="bottom left"
       :timeout="4000"
-      color="success"
+      color="state-success-bg"
       variant="elevated"
       data-test="pwa-offline-ready"
     >

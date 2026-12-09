@@ -246,3 +246,61 @@ for (const viewport of VIEWPORTS) {
     })
   }
 }
+
+// GOU-4137: the offline-ready snackbar shows once the service worker has cached the app, too late or too early
+// for the page checks above depending on the run. It is forced here, through the state the service worker sets
+// (`useState('pwa-offline-ready')`), and must keep the state surface of couleurs.md: no light surface in dark A.
+for (const [cookie, theme, da] of [
+  ['dark', 'dark-v1', 'sombre-a'],
+  ['light', 'nudger-v1', 'clair'],
+] as const) {
+  test(`the offline-ready snackbar is a ${da} state surface`, async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies([
+      { name: 'open4goods-preferred-theme', value: cookie, url: DESIGN_V1_URL },
+    ])
+    await page.goto('/', { waitUntil: 'networkidle' })
+    await expect(page.locator('.v-application')).toHaveClass(
+      new RegExp(`v-theme--${theme}`)
+    )
+    await page.waitForFunction(() => {
+      const root = document.querySelector('#__nuxt') as
+        | (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } })
+        | null
+      return root?.__vue_app__?.$nuxt?.isHydrating === false
+    })
+    await page.evaluate(() => {
+      const root = document.querySelector('#__nuxt') as Element & {
+        __vue_app__: {
+          $nuxt: { payload: { state: Record<string, unknown> } }
+        }
+      }
+      root.__vue_app__.$nuxt.payload.state['$spwa-offline-ready'] = true
+    })
+
+    const snackbar = page.locator(
+      '[data-test="pwa-offline-ready"] .v-snackbar__wrapper'
+    )
+    await expect(snackbar).toBeVisible()
+    const roles = (
+      JSON.parse(
+        readFileSync(
+          resolve(process.cwd(), '../docs/design/outils/couleurs-roles.json'),
+          'utf8'
+        )
+      ) as { themes: Record<string, Record<string, string>> }
+    ).themes[da]!
+    const rgb = (hex: string) =>
+      `rgb(${[1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
+    await expect(snackbar).toHaveCSS(
+      'background-color',
+      rgb(roles['state.success.bg']!)
+    )
+    await expect(snackbar).toHaveCSS('color', rgb(roles['state.success.text']!))
+    if (theme === 'dark-v1') {
+      await expectDarkA(page)
+    }
+  })
+}

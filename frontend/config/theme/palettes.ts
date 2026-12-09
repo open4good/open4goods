@@ -295,6 +295,8 @@ const withLegacyRoles = (
   ),
 })
 
+const STATES = ['success', 'warning', 'error', 'info'] as const
+
 const buildV1Palette = (
   roles: Record<DesignRole, string>,
   legacy: ThemeColors,
@@ -320,6 +322,14 @@ const buildV1Palette = (
     // Shadow tint of the elevation tokens (docs/design/echelles.md, `--shadow-2` and `--shadow-3`).
     'shadow-primary-600': shadowTint,
     ...toRoleColors(roles),
+    // Text of a state surface (`color="state-success-bg"` on a snackbar, an alert or a chip): its state text role,
+    // the pair of couleurs.md, not the contrast colour Vuetify would derive.
+    ...Object.fromEntries(
+      STATES.map(state => [
+        `on-${roleColorKey(`state.${state}.bg`)}`,
+        roles[`state.${state}.text`],
+      ])
+    ),
   }
 }
 
