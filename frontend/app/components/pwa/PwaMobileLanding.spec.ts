@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useRuntimeConfig } from '#app'
 
 const messages: Record<string, string> = {
   'home.hero.title': 'Nudger home',
@@ -144,5 +145,71 @@ describe('PwaMobileLanding', () => {
     expect(wrapper.find('[data-testid="nudge-tool-wizard"]').exists()).toBe(
       true
     )
+  })
+
+  describe('hero with designV1Enabled', () => {
+    const setDesignV1 = (enabled: boolean) => {
+      useRuntimeConfig().public.designV1Enabled = enabled
+    }
+
+    const mountHero = async () => {
+      const component = (await import('./PwaMobileLanding.vue')).default
+
+      return mount(component, {
+        global: {
+          stubs: {
+            VContainer: { template: '<div><slot /></div>' },
+            VRow: { template: '<div><slot /></div>' },
+            VCol: { template: '<div><slot /></div>' },
+            VSheet: {
+              props: ['color', 'border'],
+              template:
+                '<div :data-color="color" :data-border="String(border)"><slot /></div>',
+            },
+            VCard: { template: '<div><slot /></div>' },
+            VCardTitle: { template: '<div><slot /></div>' },
+            VCardText: { template: '<div><slot /></div>' },
+            VIcon: { template: '<i><slot /></i>' },
+            ClientOnly: { template: '<div><slot /></div>' },
+            VSnackbar: { template: '<div><slot /></div>' },
+            SearchSuggestField: { template: '<div />' },
+            CategoryBadgesRow: { template: '<div />' },
+            PwaBarcodeScanner: { template: '<div />' },
+            NudgeToolWizard: { template: '<div />' },
+            VBtn: { template: '<button><slot /></button>' },
+            VDialog: { template: '<div />' },
+          },
+        },
+      })
+    }
+
+    afterEach(() => {
+      setDesignV1(false)
+    })
+
+    it('keeps the tinted sheet with its radial halos while the flag is off', async () => {
+      setDesignV1(false)
+      const hero = (await mountHero()).get('[data-testid="pwa-landing-hero"]')
+
+      expect(hero.classes()).toContain('pwa-landing__hero')
+      expect(hero.classes()).not.toContain('pwa-landing__hero--gradient')
+      expect(hero.attributes('data-color')).toBe('surface-primary-080')
+      expect(hero.attributes('data-border')).toBe('true')
+    })
+
+    it('puts the hero on the gradient, without tint, border or image, when the flag is on', async () => {
+      setDesignV1(true)
+      const wrapper = await mountHero()
+      const hero = wrapper.get('[data-testid="pwa-landing-hero"]')
+
+      expect(hero.classes()).toContain('pwa-landing__hero--gradient')
+      expect(hero.attributes('data-color')).toBeUndefined()
+      expect(hero.attributes('data-border')).toBe('false')
+      expect(hero.find('img').exists()).toBe(false)
+      expect(hero.attributes('style') ?? '').not.toContain('background-image')
+      expect(wrapper.get('.pwa-landing__title').text()).toBe(
+        messages['home.hero.title']
+      )
+    })
   })
 })

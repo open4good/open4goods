@@ -5,10 +5,12 @@
         <v-col cols="12" md="10" lg="8">
           <v-sheet
             class="pwa-landing__hero"
-            color="surface-primary-080"
+            :class="{ 'pwa-landing__hero--gradient': designV1Enabled }"
+            :color="designV1Enabled ? undefined : 'surface-primary-080'"
             rounded="xl"
             elevation="0"
-            border
+            :border="!designV1Enabled"
+            data-testid="pwa-landing-hero"
           >
             <div class="pwa-landing__hero-content">
               <h1 class="pwa-landing__title">
@@ -291,6 +293,29 @@ const verticals = computed(() => props.verticals)
 
 .pwa-landing__search
   background: rgb(var(--v-theme-surface-default))
+
+// DA v1 (choice 1 A, docs/design/couleurs.md § 4.1): the mobile home hero takes the gradient of the desktop hero
+// (`.home-hero--gradient`, same tokens as `.page-banner--gradient`), without photo. Texts take `text.on-gradient`;
+// the search card and the chips an opaque `surface.card` with a 1 px `text.on-gradient` outline.
+.pwa-landing__hero--gradient
+  background: linear-gradient(120deg, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end)))
+  backdrop-filter: none
+
+  .pwa-landing__title,
+  .pwa-landing__subtitle
+    color: rgb(var(--v-theme-text-on-gradient))
+
+  .pwa-landing__search
+    background: rgb(var(--v-theme-surface-card))
+    border: 1px solid rgb(var(--v-theme-text-on-gradient))
+
+  :deep(.category-badges-row__chip)
+    background: rgb(var(--v-theme-surface-card)) !important
+    border-color: rgb(var(--v-theme-text-on-gradient)) !important
+
+  :deep(.category-badges-row__chip:focus-visible)
+    outline: 2px solid rgb(var(--v-theme-text-on-gradient))
+    outline-offset: 2px
 
 .pwa-landing__dialog-card
   background: rgb(var(--v-theme-surface-default))
