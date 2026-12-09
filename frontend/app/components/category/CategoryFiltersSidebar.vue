@@ -11,8 +11,8 @@
         </p>
         <v-chip
           v-if="activeFiltersCount"
-          color="primary"
-          variant="tonal"
+          color="action-secondary"
+          :variant="designV1Enabled ? 'outlined' : 'tonal'"
           size="small"
           prepend-icon="mdi-filter-check-outline"
           data-testid="category-filters-active-count"
@@ -124,8 +124,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, hydrateOnVisible } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
 import type {
   AggregationResponseDto,
   FieldMetadataDto,
@@ -134,20 +135,16 @@ import type {
   WikiPageConfig,
 } from '~~/shared/api-client'
 
-
 // Secondary filters stay server-rendered (indexable links) but hydrate late (GOU-2724).
-const CategoryFiltersPanel = defineAsyncComponent({
-  loader: () => import('./CategoryFiltersPanel.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
-})
-const CategoryDocumentationRail = defineAsyncComponent({
-  loader: () => import('./CategoryDocumentationRail.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
-})
-const CategoryAdminFiltersPanel = defineAsyncComponent({
-  loader: () => import('./CategoryAdminFiltersPanel.vue'),
-  hydrate: hydrateOnVisible({ rootMargin: '200px' }),
-})
+const CategoryFiltersPanel = defineLazyHydratedComponent(
+  () => import('./CategoryFiltersPanel.vue')
+)
+const CategoryDocumentationRail = defineLazyHydratedComponent(
+  () => import('./CategoryDocumentationRail.vue')
+)
+const CategoryAdminFiltersPanel = defineLazyHydratedComponent(
+  () => import('./CategoryAdminFiltersPanel.vue')
+)
 const props = withDefaults(
   defineProps<{
     filterOptions: ProductFieldOptionsResponse | null
@@ -194,6 +191,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+// DA v1 only (designV1Enabled): role colours that differ from today's, flag off renders as before.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const wikiPages = computed(() => props.wikiPages ?? [])
 const guideSlugs = computed(() => props.guideSlugs ?? [])

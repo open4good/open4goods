@@ -6,6 +6,7 @@
       variant="text"
       size="x-small"
       class="category-badges-row__nav category-badges-row__nav--prev"
+      :style="navStyle"
       :aria-label="t('common.navigation.previous')"
       @click="scrollBackward"
     >
@@ -25,8 +26,9 @@
           variant="flat"
           size="small"
           rounded="pill"
-          class="category-badges-row__chip text-secondary"
+          class="category-badges-row__chip"
           :class="{
+            [linkTextClass]: true,
             'category-badges-row__chip--lifted': hoveredId === category.id,
           }"
         >
@@ -42,6 +44,7 @@
       variant="text"
       size="x-small"
       class="category-badges-row__nav category-badges-row__nav--next"
+      :style="navStyle"
       :aria-label="t('common.navigation.next')"
       @click="scrollForward"
     >
@@ -58,8 +61,10 @@
         variant="flat"
         size="small"
         rounded="pill"
-        class="category-badges-row__chip text-neutral-secondary"
+        class="category-badges-row__chip"
         :class="{
+          [designV1Enabled ? 'text-text-secondary' : 'text-neutral-secondary']:
+            true,
           'category-badges-row__chip--lifted': hoveredId === '__view-all__',
         }"
       >
@@ -84,6 +89,15 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+// DA v1 only (designV1Enabled): Vuetify's theme utility classes instead of a `.v-theme--nudger-v1, .v-theme--dark-v1`
+// rule, which every scoped block repeats with its attribute (CSS budget, GOU-3957).
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+// `secondary` (#00A1C2) as text is 3.05:1 on white: `text.link` in v1 (couleurs.md, règle 1).
+const linkTextClass = designV1Enabled ? 'text-text-link' : 'text-secondary'
+// The scoped `__nav` colour outranks the utility class: inline style, flag on only.
+const navStyle = designV1Enabled
+  ? { color: 'rgb(var(--v-theme-text-link))' }
+  : undefined
 
 const hoveredId = ref<string | null>(null)
 
@@ -269,4 +283,16 @@ watch(displayedCategories, () => {
     &__view-all
       order: 1
       margin-left: auto
+
+// DA v1 (GOU-3893): `secondary` is the gradient end, a fill and never text (2.2:1 in dark A); the chips read as
+// links, the "view all" chip as secondary text.
+.v-theme--nudger-v1,
+.v-theme--dark-v1
+  .category-badges-row__chip,
+  .category-badges-row__nav,
+  .category-badges-row__view-all
+    color: rgb(var(--v-theme-text-link)) !important
+
+  .category-badges-row__chip.text-neutral-secondary
+    color: rgb(var(--v-theme-text-secondary)) !important
 </style>

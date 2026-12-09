@@ -13,3 +13,8 @@ reference-datasets:
     enabled: true
   fr-indice-reparabilite:
     enabled: true
+
+# GOU-4063: the curated EPREL table of lever 9 (GOU-4048) applied by the batch in beta first; prod by its own PR after
+# the beta proof (on, off, on again). Location stays the application.yml value.
+eprel-matching:
+  curated-matches: true

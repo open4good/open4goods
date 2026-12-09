@@ -439,7 +439,7 @@ const toggleTechnicalExpansion = () => {
     color: rgb(var(--v-theme-text-primary))
 
   &__title-icon
-    color: rgba(var(--v-theme-primary), 0.85)
+    color: rgba(var(--v-theme-action-secondary), 0.85)
 
 @media (max-width: 959px)
   .category-filters__section

@@ -1,0 +1,10 @@
+[
+{"status": "Archived", "number": "N922030040", "model_name": "HSN-I45C-4", "sales_name": ["HP EliteBook 840 14 inch G9 Notebook PC"], "certified_on": "2022-03-14", "expiry_date": "2025-03-14"},
+{"status": "Archived", "number": "N924020398", "model_name": "BR1204CG, BR1204CGA, BR1204CTA", "sales_name": ["ASUS BR1204C"], "certified_on": "2024-02-06", "expiry_date": "2027-02-06"},
+{"status": "Active", "number": "N1026070410", "model_name": "BR1204CG, BR1204CGA, BR1204CTA", "sales_name": ["ASUS BR1204C"], "certified_on": "2026-07-30", "expiry_date": "2028-02-06"},
+{"status": "Archived", "number": "N922070135", "model_name": "P137G", "sales_name": ["Latitude 5430"], "certified_on": "2022-07-07", "expiry_date": "2024-11-29"},
+{"status": "Archived", "number": "N923010185", "model_name": "P163G", "sales_name": ["Latitude 5430 Chromebook"], "certified_on": "2023-01-03", "expiry_date": "2025-01-03"},
+{"status": "Archived", "number": "N922030029", "model_name": "21B5, 21B6, 21BB, 21BC", "sales_name": ["ThinkPad L13 Yoga Gen 3"], "certified_on": "2022-03-08", "expiry_date": "2025-03-08"},
+{"status": "Archived", "number": "C921110005", "model_name": "DTG", "sales_name": ["ESPRIMO D7011 ESTAR"], "certified_on": "2021-12-01", "expiry_date": "2023-12-01"},
+{"status": "Archived", "number": "D921110039", "model_name": "U3219Qb", "sales_name": ["U3219Q"], "certified_on": "2021-12-01", "expiry_date": "2023-06-15"}
+]

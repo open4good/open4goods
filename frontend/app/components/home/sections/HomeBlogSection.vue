@@ -20,6 +20,13 @@ const { loading, items, reveal } = toRefs(props)
 const isVisible = computed(() => Boolean(reveal?.value))
 
 const { t } = useI18n()
+// DA v1 only (designV1Enabled): gradient.end as text is 2.65:1 (light), 2.07:1 (dark) → `text.link`. Inline style
+// rather than a `.v-theme--nudger-v1, .v-theme--dark-v1` rule, which every scoped block repeats with its attribute
+// (CSS budget, GOU-3957); the scoped colour would outrank Vuetify's utility class.
+const linkLabelStyle =
+  useRuntimeConfig().public.designV1Enabled === true
+    ? { color: 'rgb(var(--v-theme-text-link))' }
+    : undefined
 const localePath = useLocalePath()
 
 const fallbackIconSize = 48
@@ -138,6 +145,7 @@ const resolveCardStyle = (index: number) => {
                     <p class="home-blog__summary ma-0">{{ article.summary }}</p>
                     <span
                       class="home-blog__link-label mt-auto font-weight-bold"
+                      :style="linkLabelStyle"
                       >{{ t('home.blog.readMore') }}</span
                     >
                   </div>
@@ -217,7 +225,7 @@ const resolveCardStyle = (index: number) => {
 .home-blog__media
   position: relative
   aspect-ratio: 16 / 9
-  background: rgba(var(--v-theme-surface-primary-050), 0.8)
+  background: rgba(var(--v-theme-surface-band), 0.8)
 
 .home-blog__media :deep(.v-img)
   width: 100%
@@ -252,6 +260,11 @@ const resolveCardStyle = (index: number) => {
 .home-blog__link-label
   // mt-auto font-weight-bold now handled by utility classes
   color: rgba(var(--v-theme-hero-gradient-end), 0.95)
+
+// DA v1 (GOU-3893): the gradient end is a fill, not text (2.1:1 in dark A); the label reads as a link.
+.v-theme--nudger-v1 .home-blog__link-label,
+.v-theme--dark-v1 .home-blog__link-label
+  color: rgb(var(--v-theme-text-link))
 
 .home-blog__empty
   border-radius: var(--radius-card, clamp(1.25rem, 3vw, 1.75rem))

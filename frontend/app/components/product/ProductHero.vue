@@ -588,6 +588,12 @@ const heroBreadcrumbProps = computed(() => ({
   color: rgba(var(--v-theme-on-surface), 0.72);
 }
 
+/* DA v1 (GOU-4090): the translucent crumbs are 4.35:1 on the page; the role is opaque. */
+.v-theme--nudger-v1 .product-hero__breadcrumbs,
+.v-theme--dark-v1 .product-hero__breadcrumbs {
+  color: rgb(var(--v-theme-text-secondary));
+}
+
 .product-hero__heading :deep(.product-hero__title) {
   margin: 0;
   font-size: clamp(1.6rem, 2.4vw, 2.15rem);

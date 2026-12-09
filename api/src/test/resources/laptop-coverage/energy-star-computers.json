@@ -1,0 +1,9 @@
+[
+{"pd_id": "4439213", "brand_name": "ASUS", "model_name": "X1605V", "model_number": "X1605V", "additional_model_information": "X1605V,A1605V; X1605V,F1605V; X1605V,P1605CV; X1605V,R1605V", "type": "Notebook", "processor_brand": "Intel", "tec_of_model_kwh": "15.4"},
+{"pd_id": "4517949", "brand_name": "ASUS", "model_name": "X1605VAP", "model_number": "X1605VAP", "additional_model_information": "X1605VAP,A1605VAP; X1605VAP,F1605VAP; X1605VAP,P1605CVAP; X1605VAP,R1605VAP", "type": "Notebook", "processor_brand": "Intel", "tec_of_model_kwh": "13.4"},
+{"pd_id": "4509999", "brand_name": "Lenovo", "model_name": "ThinkPad P14s Gen 6", "model_number": "21QT", "additional_model_information": "21QU, TP00156B", "type": "Notebook", "processor_brand": "Intel", "tec_of_model_kwh": "20.5"},
+{"pd_id": "4015670", "brand_name": "Lenovo", "model_name": "ThinkPad P14s Gen 6 AMD", "model_number": "21QL", "additional_model_information": "21QM; 21RV; 21RW", "type": "Notebook", "processor_brand": "AMD", "tec_of_model_kwh": "18.1"},
+{"pd_id": "4439158", "brand_name": "ASUS", "model_name": "M3607H", "model_number": "M3607K", "additional_model_information": "M3607H,D3607K", "type": "Notebook", "processor_brand": "AMD", "tec_of_model_kwh": "14.7"},
+{"pd_id": "4690294", "brand_name": "DELL", "model_name": "P211G", "model_number": "Dell Pro Rugged 14 PR514260", "type": "Ruggedized Notebook", "processor_brand": "Intel", "tec_of_model_kwh": "14.1"},
+{"pd_id": "4742354", "brand_name": "Acer", "model_name": "D26U9", "model_number": "C27D-PTLLP", "additional_model_information": "D26U9,Veriton Z2527G; D26U9,VZ2527G", "type": "Integrated Desktop", "processor_brand": "Intel", "tec_of_model_kwh": "51.7"}
+]

@@ -122,7 +122,7 @@ const items = computed(() => {
     padding: var(--space-16) var(--space-16) var(--space-12)
 
   &__avatar
-    color: rgb(var(--v-theme-primary))
+    color: rgb(var(--v-theme-action-secondary))
 
   &__title
     font-size: 0.95rem
@@ -155,6 +155,14 @@ const items = computed(() => {
     :deep(.v-list-item-subtitle)
       font-size: 0.76rem
       color: rgba(var(--v-theme-text-secondary), 0.82)
+
+// DA v1 (GOU-3893): a translucent subtitle under Vuetify's medium-emphasis opacity falls to 4.1:1 in dark A;
+// the role is opaque.
+.v-theme--nudger-v1,
+.v-theme--dark-v1
+  .category-related-subcategories__list :deep(.v-list-item-subtitle)
+    color: rgb(var(--v-theme-text-secondary))
+    opacity: 1
 
 @media (prefers-reduced-motion: reduce)
   .category-related-subcategories__list

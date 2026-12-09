@@ -7,6 +7,10 @@ import {
   CategoriesStatsDtoToJSON,
   CategoryNavigationDtoFromJSON,
   CategoryNavigationDtoToJSON,
+  OpenDataDatasetDtoFromJSON,
+  OpenDataDatasetDtoToJSON,
+  OpenDataOverviewDtoFromJSON,
+  OpenDataOverviewDtoToJSON,
   ProductCardSearchResponseDtoFromJSON,
   ProductCardSearchResponseDtoToJSON,
   ProductDtoFromJSON,
@@ -70,6 +74,14 @@ const CODECS: Array<{ route: RegExp; decode: (body: unknown) => Json }> = [
   {
     route: /^\/stats\/categories$/,
     decode: roundTrip(CategoriesStatsDtoFromJSON, CategoriesStatsDtoToJSON),
+  },
+  {
+    route: /^\/opendata$/,
+    decode: roundTrip(OpenDataOverviewDtoFromJSON, OpenDataOverviewDtoToJSON),
+  },
+  {
+    route: /^\/opendata\/(gtin|isbn)$/,
+    decode: roundTrip(OpenDataDatasetDtoFromJSON, OpenDataDatasetDtoToJSON),
   },
 ]
 

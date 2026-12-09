@@ -1,0 +1,5328 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/products/8718863046678",
+  "source": "https://nudger.fr/api/products/8718863046678",
+  "body": {
+    "gtin": 8718863046678,
+    "slug": "8718863046678-televiseur-philips-55oled76012-2025",
+    "fullSlug": "/televiseurs/8718863046678-televiseur-philips-55oled76012-2025",
+    "base": {
+      "gtin": 8718863046678,
+      "creationDate": 1785971858759,
+      "lastChange": 1794140884102,
+      "vertical": "tv",
+      "externalIds": {
+        "icecat": "130881160",
+        "mpn": [
+          "8718863046678",
+          "Ambilight 55OLED760/12 139 cm 2025",
+          "TV LED/LCD",
+          "VPC Boost",
+          "Shopelya",
+          "ICOZA"
+        ],
+        "sku": [
+          "94084305",
+          "45424777940",
+          "55OLED760/12",
+          "45391127365",
+          "AAARG05227-4281369541",
+          "45391130680",
+          "45197416735",
+          "7994028",
+          "41737118356",
+          "8718863046678",
+          "45391014687",
+          "44235196543",
+          "41737120652",
+          "41445789793",
+          "1-21553001",
+          "44235547941",
+          "42038214058",
+          "MKR00012173691",
+          "41740509846",
+          "45391132580",
+          "45397971336",
+          "45397732348",
+          "45299467908",
+          "45438616524",
+          "AAARG05227-4232433550",
+          "46106106146",
+          "46120578777",
+          "46108746278",
+          "46112868274",
+          "46108614127"
+        ]
+      },
+      "googleTaxonomyId": 404,
+      "excluded": false,
+      "excludedCauses": [],
+      "gtinInfo": {
+        "upcType": "GTIN_13",
+        "countryCode": "NL",
+        "countryName": "Pays-Bas",
+        "countryFlagUrl": "/images/flags/nl.webp"
+      },
+      "coverImagePath": "https://static.nudger.fr/images/55oled76012_16495056582992102176.webp",
+      "bestName": "PHILIPS 55OLED760/12",
+      "ecoscoreValue": null,
+      "indexable": false
+    },
+    "identity": {
+      "brand": "PHILIPS",
+      "model": "55OLED760/12",
+      "bestName": "PHILIPS 55OLED760/12",
+      "randomModel": "55OLED760/12",
+      "shortestModel": "55OLED760/12",
+      "akaModels": [
+        "55OLED76012",
+        "55OLED760"
+      ],
+      "akaBrandsByDatasource": {
+        "MDA Electromenager ": "PHILIPS"
+      },
+      "akaBrands": []
+    },
+    "names": {
+      "displayName": "PHILIPS 55OLED760/12",
+      "cardName": "PHILIPS 55OLED760/12",
+      "pageTitle": "PHILIPS 55OLED760/12",
+      "seoName": "PHILIPS 55OLED760/12",
+      "metaTitle": "Philips 55OLED760/12 : TV 55\" – avis, prix et impact",
+      "metaDescription": "Philips 55OLED760/12, TV : 55\", OLED."
+    },
+    "attributes": {
+      "referentialAttributes": {
+        "GTIN": "8718863046678",
+        "MODEL": "55OLED760/12",
+        "BRAND": "PHILIPS"
+      },
+      "indexedAttributes": {
+        "MINAVAILABILITYSPAREPARTSYEARS": {
+          "name": "Disponibilité des pièces détachées",
+          "value": "7",
+          "numericValue": 7,
+          "sourcing": {
+            "bestValue": "7",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "7",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "MINAVAILABILITYSPAREPARTSYEARS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "HDMI_PORTS_QUANTITY": {
+          "name": "Quantité de ports HDMI",
+          "value": "4",
+          "numericValue": 4,
+          "sourcing": {
+            "bestValue": "4",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "4",
+                "language": "FR",
+                "icecatTaxonomyId": 3566,
+                "name": "QUANTITE DE PORTS HDMI"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWER_CONSUMPTION_HDR": {
+          "name": "Consommation électrique (haute définition)",
+          "value": "71",
+          "numericValue": 71,
+          "sourcing": {
+            "bestValue": "71",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "71",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERONMODEHDR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "USAGE_COST_YEAR": {
+          "name": "Coût d'usage annuel",
+          "value": "18.13",
+          "numericValue": 18.13,
+          "sourcing": {
+            "bestValue": "18.13",
+            "sources": [],
+            "conflicts": false
+          }
+        },
+        "AUTO_BRIGHTNESS_CONTROL_AVAILABLE": {
+          "name": "Contrôle automatique de la luminosité",
+          "value": "NON",
+          "numericValue": null,
+          "sourcing": {
+            "bestValue": "NON",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "false",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "AUTOBRIGHTNESSCONTROLAVAILABLE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MINAVAILABILITYSOFTWAREUPDATESYEARS": {
+          "name": "Disponibilité des mises à jour logicielles",
+          "value": "8",
+          "numericValue": 8,
+          "sourcing": {
+            "bestValue": "8",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "8",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "MINAVAILABILITYSOFTWAREUPDATESYEARS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWER_CONSUMPTION_OFF": {
+          "name": "Consommation électrique (arrêt/veille)",
+          "value": "0.5",
+          "numericValue": 0.5,
+          "sourcing": {
+            "bestValue": "0.5",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "0.5",
+                "language": "FR",
+                "icecatTaxonomyId": 2036,
+                "name": "CONSOMMATION D'ENERGIE (MODE VEILLE)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MINGUARANTEEDSUPPORTYEARS": {
+          "name": "Durée garantie du support",
+          "value": "7",
+          "numericValue": 7,
+          "sourcing": {
+            "bestValue": "7",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "7",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "MINGUARANTEEDSUPPORTYEARS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FREQUENCY_RATE": {
+          "name": "Taux de rafraîchissement",
+          "value": "120",
+          "numericValue": 120,
+          "sourcing": {
+            "bestValue": "120",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "120",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "FREQUENCYRATE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CLASSE_ENERGY_SDR": {
+          "name": "Classe énergétique (SDR)",
+          "value": "F",
+          "numericValue": null,
+          "sourcing": {
+            "bestValue": "F",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "F",
+                "language": "FR",
+                "icecatTaxonomyId": 42856,
+                "name": "CLASSE D'EFFICACITE ENERGETIQUE (SDR)"
+              },
+              {
+                "datasourceName": "eprel",
+                "value": "F",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASSSDR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "DISPLAY_TECHNOLOGY": {
+          "name": "Technologie d'affichage",
+          "value": "OLED",
+          "numericValue": null,
+          "sourcing": {
+            "bestValue": "OLED",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "OLED",
+                "language": "FR",
+                "icecatTaxonomyId": 9713,
+                "name": "TECHNOLOGIE D'AFFICHAGE"
+              },
+              {
+                "datasourceName": "eprel",
+                "value": "OLED",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "PANELTECHNOLOGY"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "YEAR": {
+          "name": "Année de mise en service",
+          "value": "2025",
+          "numericValue": 2025,
+          "sourcing": {
+            "bestValue": "2025",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "2025",
+                "language": "FR",
+                "icecatTaxonomyId": 45534,
+                "name": "ANNEE DE LANCEMENT"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWER_CONSUMPTION_STANDBY": {
+          "name": "Consommation en veille",
+          "value": "0.5",
+          "numericValue": 0.5,
+          "sourcing": {
+            "bestValue": "0.5",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "0.5",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERSTANDBY"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "WARRANTY": {
+          "name": "Durée de garantie",
+          "value": "2",
+          "numericValue": 2,
+          "sourcing": {
+            "bestValue": "2",
+            "sources": [
+              {
+                "datasourceName": "MDA Electromenager ",
+                "value": "Garantie 2ans pièces, main d'oeuvre",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "WARRANTY"
+              },
+              {
+                "datasourceName": "Villatech",
+                "value": "Garantie 2ans pièces, main d'oeuvre",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "GARANTIE"
+              },
+              {
+                "datasourceName": "fnac.com",
+                "value": "2 ans",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "WARRANTY"
+              },
+              {
+                "datasourceName": "eprel",
+                "value": "2",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "MINGUARANTEEDGUARANTEE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "COLOR": {
+          "name": "Couleur",
+          "value": "NOIR",
+          "numericValue": null,
+          "sourcing": {
+            "bestValue": "NOIR",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Black",
+                "language": "FR",
+                "icecatTaxonomyId": 1766,
+                "name": "COULEUR DU PRODUIT"
+              },
+              {
+                "datasourceName": "fnac.com",
+                "value": "Gris métal",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "COLOUR"
+              },
+              {
+                "datasourceName": "cdiscount.com",
+                "value": "Gris",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "COLOUR"
+              },
+              {
+                "datasourceName": "manomano.fr",
+                "value": "Gris",
+                "language": "fr",
+                "icecatTaxonomyId": null,
+                "name": "COLOUR"
+              }
+            ],
+            "conflicts": true
+          }
+        },
+        "POWER_CONSUMPTION_STANDBY_NETWORKD": {
+          "name": "Consommation électrique (arrêt/veille/réseau)",
+          "value": "2",
+          "numericValue": 2,
+          "sourcing": {
+            "bestValue": "2",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "2",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERSTANDBYNETWORKED"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "VOICE_AVAILABLE": {
+          "name": "Commande vocale disponible",
+          "value": "NON",
+          "numericValue": null,
+          "sourcing": {
+            "bestValue": "NON",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "false",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "VOICEAVAILABLE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CLASSE_ENERGY_HDR": {
+          "name": "Classe énergétique (HDR)",
+          "value": "F",
+          "numericValue": null,
+          "sourcing": {
+            "bestValue": "F",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "F",
+                "language": "FR",
+                "icecatTaxonomyId": 42857,
+                "name": "CLASSE D'EFFICACITE ENERGETIQUE (HDR)"
+              },
+              {
+                "datasourceName": "eprel",
+                "value": "F",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASSHDR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "DIAGONALE_POUCES": {
+          "name": "Diagonale (en pouces)",
+          "value": "55",
+          "numericValue": 55,
+          "sourcing": {
+            "bestValue": "55",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "55",
+                "language": "FR",
+                "icecatTaxonomyId": 944,
+                "name": "TAILLE DE L'ECRAN"
+              },
+              {
+                "datasourceName": "eprel",
+                "value": "55",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "DIAGONALINCH"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CLASSE_ENERGY": {
+          "name": "Classe énergétique",
+          "value": "F",
+          "numericValue": null,
+          "sourcing": {
+            "bestValue": "F",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "F",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWER_CONSUMPTION_SDR": {
+          "name": "Consommation électrique (basse définition)",
+          "value": "77",
+          "numericValue": 77,
+          "sourcing": {
+            "bestValue": "77",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "77",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERONMODESDR"
+              }
+            ],
+            "conflicts": false
+          }
+        }
+      },
+      "classifiedAttributes": [],
+      "allAttributes": {
+        "WARRANTY": {
+          "name": "WARRANTY",
+          "value": "2",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "2",
+            "sources": [
+              {
+                "datasourceName": "MDA Electromenager ",
+                "value": "Garantie 2ans pièces, main d'oeuvre",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "WARRANTY"
+              },
+              {
+                "datasourceName": "fnac.com",
+                "value": "2 ans",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "WARRANTY"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "STOCK INDICATOR": {
+          "name": "STOCK INDICATOR",
+          "value": "1",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "1",
+            "sources": [
+              {
+                "datasourceName": "Carrefour - marketplace",
+                "value": "1",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "STOCK INDICATOR"
+              },
+              {
+                "datasourceName": "MDA Electromenager ",
+                "value": "1",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "STOCK INDICATOR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ECOTAXE": {
+          "name": "ECOTAXE",
+          "value": "15.2",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "15.2",
+            "sources": [
+              {
+                "datasourceName": "MDA Electromenager ",
+                "value": "15.2",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "ECOTAXE"
+              },
+              {
+                "datasourceName": "Villatech",
+                "value": "15.20000",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "ECOTAXE"
+              }
+            ],
+            "conflicts": true
+          }
+        },
+        "COLOUR": {
+          "name": "COLOUR",
+          "value": "GRIS",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "GRIS",
+            "sources": [
+              {
+                "datasourceName": "fnac.com",
+                "value": "Gris métal",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "COLOUR"
+              },
+              {
+                "datasourceName": "cdiscount.com",
+                "value": "Gris",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "COLOUR"
+              },
+              {
+                "datasourceName": "manomano.fr",
+                "value": "Gris",
+                "language": "fr",
+                "icecatTaxonomyId": null,
+                "name": "COLOUR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "STORE_PRICE": {
+          "name": "STORE_PRICE",
+          "value": "1084",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "1084",
+            "sources": [
+              {
+                "datasourceName": "cdiscount.com",
+                "value": "1084",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "STORE_PRICE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PRIX BARRE": {
+          "name": "PRIX BARRE",
+          "value": "799.89",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "799.89",
+            "sources": [
+              {
+                "datasourceName": "Villatech",
+                "value": "799.89",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "PRIX BARRE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "INDICATEUR DE PROMOTION": {
+          "name": "INDICATEUR DE PROMOTION",
+          "value": "0",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "0",
+            "sources": [
+              {
+                "datasourceName": "Villatech",
+                "value": "0",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "INDICATEUR DE PROMOTION"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "GARANTIE": {
+          "name": "GARANTIE",
+          "value": "2",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "2",
+            "sources": [
+              {
+                "datasourceName": "Villatech",
+                "value": "Garantie 2ans pièces, main d'oeuvre",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "GARANTIE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FAMILLE DE PRODUIT": {
+          "name": "FAMILLE DE PRODUIT",
+          "value": "TV-OLED",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "TV-OLED",
+            "sources": [
+              {
+                "datasourceName": "Villatech",
+                "value": "TV-OLED",
+                "language": null,
+                "icecatTaxonomyId": null,
+                "name": "FAMILLE DE PRODUIT"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "INTERFACE COMMUNE PLUS (CL+)": {
+          "name": "INTERFACE COMMUNE PLUS (CL+)",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            7846
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 7846,
+                "name": "INTERFACE COMMUNE PLUS (CL+)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "SORTIE DE CASQUE": {
+          "name": "SORTIE DE CASQUE",
+          "value": "1",
+          "icecatTaxonomyIds": [
+            2313
+          ],
+          "sourcing": {
+            "bestValue": "1",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "1",
+                "language": "FR",
+                "icecatTaxonomyId": 2313,
+                "name": "SORTIE DE CASQUE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "VERSION DU SYSTEME D'EXPLOITATION": {
+          "name": "VERSION DU SYSTEME D'EXPLOITATION",
+          "value": "2025",
+          "icecatTaxonomyIds": [
+            7697
+          ],
+          "sourcing": {
+            "bestValue": "2025",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "2025",
+                "language": "FR",
+                "icecatTaxonomyId": 7697,
+                "name": "VERSION DU SYSTEME D'EXPLOITATION"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POIDS DE L'EMBALLAGE EN BOIS": {
+          "name": "POIDS DE L'EMBALLAGE EN BOIS",
+          "value": "0",
+          "icecatTaxonomyIds": [
+            45871
+          ],
+          "sourcing": {
+            "bestValue": "0",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "0",
+                "language": "FR",
+                "icecatTaxonomyId": 45871,
+                "name": "POIDS DE L'EMBALLAGE EN BOIS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TYPE AMD FREESYNC": {
+          "name": "TYPE AMD FREESYNC",
+          "value": "FreeSync Premium",
+          "icecatTaxonomyIds": [
+            42449
+          ],
+          "sourcing": {
+            "bestValue": "FreeSync Premium",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "FreeSync Premium",
+                "language": "FR",
+                "icecatTaxonomyId": 42449,
+                "name": "TYPE AMD FREESYNC"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POIDS DE L'EMBALLAGE PAPIER": {
+          "name": "POIDS DE L'EMBALLAGE PAPIER",
+          "value": "2427",
+          "icecatTaxonomyIds": [
+            45872
+          ],
+          "sourcing": {
+            "bestValue": "2427",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "2427",
+                "language": "FR",
+                "icecatTaxonomyId": 45872,
+                "name": "POIDS DE L'EMBALLAGE PAPIER"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TECHNOLOGIES PHILIPS (AV/TV)": {
+          "name": "TECHNOLOGIES PHILIPS (AV/TV)",
+          "value": "3 Sided Ambilight,Amazon Alexa Built-in,Ambilight,Dolby Atmos®,Game Bar,HDR10+,TITAN OS,Titan Smart TV Operating System,Voice Control,Works With Control4,Works With Matter",
+          "icecatTaxonomyIds": [
+            47087
+          ],
+          "sourcing": {
+            "bestValue": "3 Sided Ambilight,Amazon Alexa Built-in,Ambilight,Dolby Atmos®,Game Bar,HDR10+,TITAN OS,Titan Smart TV Operating System,Voice Control,Works With Control4,Works With Matter",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "3 Sided Ambilight,Amazon Alexa Built-in,Ambilight,Dolby Atmos®,Game Bar,HDR10+,TITAN OS,Titan Smart TV Operating System,Voice Control,Works With Control4,Works With Matter",
+                "language": "FR",
+                "icecatTaxonomyId": 47087,
+                "name": "TECHNOLOGIES PHILIPS (AV/TV)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PLAGE D’EFFICACITE ENERGETIQUE": {
+          "name": "PLAGE D’EFFICACITE ENERGETIQUE",
+          "value": "A to G",
+          "icecatTaxonomyIds": [
+            39201
+          ],
+          "sourcing": {
+            "bestValue": "A to G",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "A to G",
+                "language": "FR",
+                "icecatTaxonomyId": 39201,
+                "name": "PLAGE D’EFFICACITE ENERGETIQUE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PRISE EN CHARGE HDR": {
+          "name": "PRISE EN CHARGE HDR",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            36310
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 36310,
+                "name": "PRISE EN CHARGE HDR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "STANDARDS WIFI": {
+          "name": "STANDARDS WIFI",
+          "value": "Wi-Fi 5 (802.11ac)",
+          "icecatTaxonomyIds": [
+            432
+          ],
+          "sourcing": {
+            "bestValue": "Wi-Fi 5 (802.11ac)",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Wi-Fi 5 (802.11ac)",
+                "language": "FR",
+                "icecatTaxonomyId": 432,
+                "name": "STANDARDS WIFI"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "COULEUR DU PRODUIT": {
+          "name": "COULEUR DU PRODUIT",
+          "value": "NOIR",
+          "icecatTaxonomyIds": [
+            1766,
+            28754
+          ],
+          "sourcing": {
+            "bestValue": "NOIR",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Black",
+                "language": "FR",
+                "icecatTaxonomyId": 1766,
+                "name": "COULEUR DU PRODUIT"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "SYSTEME D'EXPLOITATION INSTALLE": {
+          "name": "SYSTEME D'EXPLOITATION INSTALLE",
+          "value": "Titan OS",
+          "icecatTaxonomyIds": [
+            3233
+          ],
+          "sourcing": {
+            "bestValue": "Titan OS",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Titan OS",
+                "language": "FR",
+                "icecatTaxonomyId": 3233,
+                "name": "SYSTEME D'EXPLOITATION INSTALLE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "DECODEURS AUDIO INTEGRES": {
+          "name": "DECODEURS AUDIO INTEGRES",
+          "value": "DTS:X,Dolby Atmos,Dolby Digital",
+          "icecatTaxonomyIds": [
+            1852
+          ],
+          "sourcing": {
+            "bestValue": "DTS:X,Dolby Atmos,Dolby Digital",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "DTS:X,Dolby Atmos,Dolby Digital",
+                "language": "FR",
+                "icecatTaxonomyId": 1852,
+                "name": "DECODEURS AUDIO INTEGRES"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "RECONDITIONNE": {
+          "name": "RECONDITIONNE",
+          "value": "N",
+          "icecatTaxonomyIds": [
+            29170
+          ],
+          "sourcing": {
+            "bestValue": "N",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "N",
+                "language": "FR",
+                "icecatTaxonomyId": 29170,
+                "name": "RECONDITIONNE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FONCTION SOUS-TITRES": {
+          "name": "FONCTION SOUS-TITRES",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            7891
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 7891,
+                "name": "FONCTION SOUS-TITRES"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "HAUTEUR (SANS SUPPORT)": {
+          "name": "HAUTEUR (SANS SUPPORT)",
+          "value": "708",
+          "icecatTaxonomyIds": [
+            12574
+          ],
+          "sourcing": {
+            "bestValue": "708",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "708",
+                "language": "FR",
+                "icecatTaxonomyId": 12574,
+                "name": "HAUTEUR (SANS SUPPORT)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "AMD FREESYNC": {
+          "name": "AMD FREESYNC",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            29607
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 29607,
+                "name": "AMD FREESYNC"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PUISSANCE EVALUEE DE RMS": {
+          "name": "PUISSANCE EVALUEE DE RMS",
+          "value": "20",
+          "icecatTaxonomyIds": [
+            1854
+          ],
+          "sourcing": {
+            "bestValue": "20",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "20",
+                "language": "FR",
+                "icecatTaxonomyId": 1854,
+                "name": "PUISSANCE EVALUEE DE RMS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "HAUTEUR DU COLIS": {
+          "name": "HAUTEUR DU COLIS",
+          "value": "860",
+          "icecatTaxonomyIds": [
+            3807
+          ],
+          "sourcing": {
+            "bestValue": "860",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "860",
+                "language": "FR",
+                "icecatTaxonomyId": 3807,
+                "name": "HAUTEUR DU COLIS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FONCTION TELETEXTE": {
+          "name": "FONCTION TELETEXTE",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            3490
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 3490,
+                "name": "FONCTION TELETEXTE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "NOMBRE DE PORT ETHERNET LAN (RJ-45)": {
+          "name": "NOMBRE DE PORT ETHERNET LAN (RJ-45)",
+          "value": "1",
+          "icecatTaxonomyIds": [
+            2312
+          ],
+          "sourcing": {
+            "bestValue": "1",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "1",
+                "language": "FR",
+                "icecatTaxonomyId": 2312,
+                "name": "NOMBRE DE PORT ETHERNET LAN (RJ-45)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "GUIDE DE PROGRAMME ELECTRONIQUE": {
+          "name": "GUIDE DE PROGRAMME ELECTRONIQUE",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            3538
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 3538,
+                "name": "GUIDE DE PROGRAMME ELECTRONIQUE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "LARGEUR (SANS SUPPORT)": {
+          "name": "LARGEUR (SANS SUPPORT)",
+          "value": "1228",
+          "icecatTaxonomyIds": [
+            12576
+          ],
+          "sourcing": {
+            "bestValue": "1228",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "1228",
+                "language": "FR",
+                "icecatTaxonomyId": 12576,
+                "name": "LARGEUR (SANS SUPPORT)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "NUMERO DE CLASSIFICATION DE CONTROLE A L’EXPORTATION (ECCN)": {
+          "name": "NUMERO DE CLASSIFICATION DE CONTROLE A L’EXPORTATION (ECCN)",
+          "value": "EAR99",
+          "icecatTaxonomyIds": [
+            37637
+          ],
+          "sourcing": {
+            "bestValue": "EAR99",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "EAR99",
+                "language": "FR",
+                "icecatTaxonomyId": 37637,
+                "name": "NUMERO DE CLASSIFICATION DE CONTROLE A L’EXPORTATION (ECCN)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MODELE DU BLUETOOTH": {
+          "name": "MODELE DU BLUETOOTH",
+          "value": "5.2",
+          "icecatTaxonomyIds": [
+            1208
+          ],
+          "sourcing": {
+            "bestValue": "5.2",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "5.2",
+                "language": "FR",
+                "icecatTaxonomyId": 1208,
+                "name": "MODELE DU BLUETOOTH"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "APPS VIDEOS": {
+          "name": "APPS VIDEOS",
+          "value": "Amazon Prime Video,BBC iPlayer,Disney+,HBO,Netflix,YouTube",
+          "icecatTaxonomyIds": [
+            17085
+          ],
+          "sourcing": {
+            "bestValue": "Amazon Prime Video,BBC iPlayer,Disney+,HBO,Netflix,YouTube",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Amazon Prime Video,BBC iPlayer,Disney+,HBO,Netflix,YouTube",
+                "language": "FR",
+                "icecatTaxonomyId": 17085,
+                "name": "APPS VIDEOS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PRISE EN CHARGE D’APPLE AIRPLAY 2": {
+          "name": "PRISE EN CHARGE D’APPLE AIRPLAY 2",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            39711
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 39711,
+                "name": "PRISE EN CHARGE D’APPLE AIRPLAY 2"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PROFONDEUR (SANS SUPPORT)": {
+          "name": "PROFONDEUR (SANS SUPPORT)",
+          "value": "58",
+          "icecatTaxonomyIds": [
+            12577
+          ],
+          "sourcing": {
+            "bestValue": "58",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "58",
+                "language": "FR",
+                "icecatTaxonomyId": 12577,
+                "name": "PROFONDEUR (SANS SUPPORT)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "SUPPORT DE BUREAU": {
+          "name": "SUPPORT DE BUREAU",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            4860
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 4860,
+                "name": "SUPPORT DE BUREAU"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENTREE ANTENNE": {
+          "name": "ENTREE ANTENNE",
+          "value": "Downfiring",
+          "icecatTaxonomyIds": [
+            5315
+          ],
+          "sourcing": {
+            "bestValue": "Downfiring",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Downfiring",
+                "language": "FR",
+                "icecatTaxonomyId": 5315,
+                "name": "ENTREE ANTENNE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TELETEXTE": {
+          "name": "TELETEXTE",
+          "value": "1000",
+          "icecatTaxonomyIds": [
+            2201
+          ],
+          "sourcing": {
+            "bestValue": "1000",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "1000",
+                "language": "FR",
+                "icecatTaxonomyId": 2201,
+                "name": "TELETEXTE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CONSOMMATION D'ENERGIE (SDR) POUR 1000 HEURES": {
+          "name": "CONSOMMATION D'ENERGIE (SDR) POUR 1000 HEURES",
+          "value": "77",
+          "icecatTaxonomyIds": [
+            42858
+          ],
+          "sourcing": {
+            "bestValue": "77",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "77",
+                "language": "FR",
+                "icecatTaxonomyId": 42858,
+                "name": "CONSOMMATION D'ENERGIE (SDR) POUR 1000 HEURES"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TECHNOLOGIE HDR (PLAGE DYNAMIQUE ELEVEE)": {
+          "name": "TECHNOLOGIE HDR (PLAGE DYNAMIQUE ELEVEE)",
+          "value": "Dolby Vision,High Dynamic Range 10 (HDR10),High Dynamic Range 10+ (HDR10 Plus),Hybrid Log-Gamma (HLG)",
+          "icecatTaxonomyIds": [
+            40712
+          ],
+          "sourcing": {
+            "bestValue": "Dolby Vision,High Dynamic Range 10 (HDR10),High Dynamic Range 10+ (HDR10 Plus),Hybrid Log-Gamma (HLG)",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Dolby Vision,High Dynamic Range 10 (HDR10),High Dynamic Range 10+ (HDR10 Plus),Hybrid Log-Gamma (HLG)",
+                "language": "FR",
+                "icecatTaxonomyId": 40712,
+                "name": "TECHNOLOGIE HDR (PLAGE DYNAMIQUE ELEVEE)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MODE ECONOMIE D'ENERGIE": {
+          "name": "MODE ECONOMIE D'ENERGIE",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            2375
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 2375,
+                "name": "MODE ECONOMIE D'ENERGIE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PROCESSEUR": {
+          "name": "PROCESSEUR",
+          "value": "P5 AI Intelligent Gen 7",
+          "icecatTaxonomyIds": [
+            20225
+          ],
+          "sourcing": {
+            "bestValue": "P5 AI Intelligent Gen 7",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "P5 AI Intelligent Gen 7",
+                "language": "FR",
+                "icecatTaxonomyId": 20225,
+                "name": "PROCESSEUR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "HDCP": {
+          "name": "HDCP",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            5636
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 5636,
+                "name": "HDCP"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "LARGEUR DU SUPPORT": {
+          "name": "LARGEUR DU SUPPORT",
+          "value": "793",
+          "icecatTaxonomyIds": [
+            42122,
+            4094,
+            36495
+          ],
+          "sourcing": {
+            "bestValue": "793",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "793",
+                "language": "FR",
+                "icecatTaxonomyId": 4094,
+                "name": "LARGEUR DU SUPPORT"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CODE DE PRODUIT DE DOUANE (TARIC)": {
+          "name": "CODE DE PRODUIT DE DOUANE (TARIC)",
+          "value": "8528724000",
+          "icecatTaxonomyIds": [
+            41381
+          ],
+          "sourcing": {
+            "bestValue": "8528724000",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "8528724000",
+                "language": "FR",
+                "icecatTaxonomyId": 41381,
+                "name": "CODE DE PRODUIT DE DOUANE (TARIC)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "COMPATIBLE AVEC AMAZON ALEXA": {
+          "name": "COMPATIBLE AVEC AMAZON ALEXA",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            35156
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 35156,
+                "name": "COMPATIBLE AVEC AMAZON ALEXA"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PROFONDEUR DU COLIS": {
+          "name": "PROFONDEUR DU COLIS",
+          "value": "160",
+          "icecatTaxonomyIds": [
+            3806
+          ],
+          "sourcing": {
+            "bestValue": "160",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "160",
+                "language": "FR",
+                "icecatTaxonomyId": 3806,
+                "name": "PROFONDEUR DU COLIS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MODE JEU": {
+          "name": "MODE JEU",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            3488
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 3488,
+                "name": "MODE JEU"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FORMATS D'IMAGE SUPPORTES": {
+          "name": "FORMATS D'IMAGE SUPPORTES",
+          "value": "BMP,GIF,HEIF,JPEG,PNG",
+          "icecatTaxonomyIds": [
+            2417
+          ],
+          "sourcing": {
+            "bestValue": "BMP,GIF,HEIF,JPEG,PNG",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "BMP,GIF,HEIF,JPEG,PNG",
+                "language": "FR",
+                "icecatTaxonomyId": 2417,
+                "name": "FORMATS D'IMAGE SUPPORTES"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "INTERNET TV": {
+          "name": "INTERNET TV",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            8978
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 8978,
+                "name": "INTERNET TV"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POIDS (AVEC SUPPORT)": {
+          "name": "POIDS (AVEC SUPPORT)",
+          "value": "17550",
+          "icecatTaxonomyIds": [
+            19017
+          ],
+          "sourcing": {
+            "bestValue": "17550",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "17550",
+                "language": "FR",
+                "icecatTaxonomyId": 19017,
+                "name": "POIDS (AVEC SUPPORT)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ANNEE DE LANCEMENT": {
+          "name": "ANNEE DE LANCEMENT",
+          "value": "2025",
+          "icecatTaxonomyIds": [
+            45534
+          ],
+          "sourcing": {
+            "bestValue": "2025",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "2025",
+                "language": "FR",
+                "icecatTaxonomyId": 45534,
+                "name": "ANNEE DE LANCEMENT"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POIDS DE L'EMBALLAGE METALLIQUE": {
+          "name": "POIDS DE L'EMBALLAGE METALLIQUE",
+          "value": "0",
+          "icecatTaxonomyIds": [
+            45870
+          ],
+          "sourcing": {
+            "bestValue": "0",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "0",
+                "language": "FR",
+                "icecatTaxonomyId": 45870,
+                "name": "POIDS DE L'EMBALLAGE METALLIQUE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "VERSION HDCP": {
+          "name": "VERSION HDCP",
+          "value": "2.3",
+          "icecatTaxonomyIds": [
+            9814
+          ],
+          "sourcing": {
+            "bestValue": "2.3",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "2.3",
+                "language": "FR",
+                "icecatTaxonomyId": 9814,
+                "name": "VERSION HDCP"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PAYS D'ORIGINE": {
+          "name": "PAYS D'ORIGINE",
+          "value": "Poland",
+          "icecatTaxonomyIds": [
+            3294
+          ],
+          "sourcing": {
+            "bestValue": "Poland",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Poland",
+                "language": "FR",
+                "icecatTaxonomyId": 3294,
+                "name": "PAYS D'ORIGINE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MEUBLE SUPPORT TV LCD": {
+          "name": "MEUBLE SUPPORT TV LCD",
+          "value": "Satin chrome stand",
+          "icecatTaxonomyIds": [
+            4011
+          ],
+          "sourcing": {
+            "bestValue": "Satin chrome stand",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Satin chrome stand",
+                "language": "FR",
+                "icecatTaxonomyId": 4011,
+                "name": "MEUBLE SUPPORT TV LCD"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TYPE D'ALIMENTATION D'ENERGIE": {
+          "name": "TYPE D'ALIMENTATION D'ENERGIE",
+          "value": "Internal",
+          "icecatTaxonomyIds": [
+            514
+          ],
+          "sourcing": {
+            "bestValue": "Internal",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Internal",
+                "language": "FR",
+                "icecatTaxonomyId": 514,
+                "name": "TYPE D'ALIMENTATION D'ENERGIE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TAILLE DE L'ECRAN": {
+          "name": "TAILLE DE L'ECRAN",
+          "value": "55",
+          "icecatTaxonomyIds": [
+            4959,
+            944
+          ],
+          "sourcing": {
+            "bestValue": "55",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "55",
+                "language": "FR",
+                "icecatTaxonomyId": 944,
+                "name": "TAILLE DE L'ECRAN"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CANAL DE RETOUR AUDIO (ARC, AUDIO RETURN CHANNEL)": {
+          "name": "CANAL DE RETOUR AUDIO (ARC, AUDIO RETURN CHANNEL)",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            8482
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 8482,
+                "name": "CANAL DE RETOUR AUDIO (ARC, AUDIO RETURN CHANNEL)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "NORME VESA": {
+          "name": "NORME VESA",
+          "value": "300 x 300",
+          "icecatTaxonomyIds": [
+            4037
+          ],
+          "sourcing": {
+            "bestValue": "300 x 300",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "300 x 300",
+                "language": "FR",
+                "icecatTaxonomyId": 4037,
+                "name": "NORME VESA"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CABLES INCLUS": {
+          "name": "CABLES INCLUS",
+          "value": "AC",
+          "icecatTaxonomyIds": [
+            1830
+          ],
+          "sourcing": {
+            "bestValue": "AC",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "AC",
+                "language": "FR",
+                "icecatTaxonomyId": 1830,
+                "name": "CABLES INCLUS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MICROLOGICIEL EVOLUTIF": {
+          "name": "MICROLOGICIEL EVOLUTIF",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            4252
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 4252,
+                "name": "MICROLOGICIEL EVOLUTIF"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FORMAT VIDEO PRIS EN CHARGE": {
+          "name": "FORMAT VIDEO PRIS EN CHARGE",
+          "value": "AV1,AVI,HEVC,HEVC/H.265,MKV,MPEG1,MPEG2,MPEG4,VP9",
+          "icecatTaxonomyIds": [
+            6893
+          ],
+          "sourcing": {
+            "bestValue": "AV1,AVI,HEVC,HEVC/H.265,MKV,MPEG1,MPEG2,MPEG4,VP9",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "AV1,AVI,HEVC,HEVC/H.265,MKV,MPEG1,MPEG2,MPEG4,VP9",
+                "language": "FR",
+                "icecatTaxonomyId": 6893,
+                "name": "FORMAT VIDEO PRIS EN CHARGE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "SUPPORT SMART INCLUS": {
+          "name": "SUPPORT SMART INCLUS",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            33631
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 33631,
+                "name": "SUPPORT SMART INCLUS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PROFONDEUR (SUPPORT INCLUS)": {
+          "name": "PROFONDEUR (SUPPORT INCLUS)",
+          "value": "240",
+          "icecatTaxonomyIds": [
+            4179
+          ],
+          "sourcing": {
+            "bestValue": "240",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "240",
+                "language": "FR",
+                "icecatTaxonomyId": 4179,
+                "name": "PROFONDEUR (SUPPORT INCLUS)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TYPE HD": {
+          "name": "TYPE HD",
+          "value": "4K Ultra HD",
+          "icecatTaxonomyIds": [
+            11424
+          ],
+          "sourcing": {
+            "bestValue": "4K Ultra HD",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "4K Ultra HD",
+                "language": "FR",
+                "icecatTaxonomyId": 11424,
+                "name": "TYPE HD"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POIDS (SANS SUPPORT)": {
+          "name": "POIDS (SANS SUPPORT)",
+          "value": "17280",
+          "icecatTaxonomyIds": [
+            12573
+          ],
+          "sourcing": {
+            "bestValue": "17280",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "17280",
+                "language": "FR",
+                "icecatTaxonomyId": 12573,
+                "name": "POIDS (SANS SUPPORT)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CLASSE D'EFFICACITE ENERGETIQUE (HDR)": {
+          "name": "CLASSE D'EFFICACITE ENERGETIQUE (HDR)",
+          "value": "F",
+          "icecatTaxonomyIds": [
+            42857
+          ],
+          "sourcing": {
+            "bestValue": "F",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "F",
+                "language": "FR",
+                "icecatTaxonomyId": 42857,
+                "name": "CLASSE D'EFFICACITE ENERGETIQUE (HDR)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "HDMI": {
+          "name": "HDMI",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            7963,
+            5620
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 5620,
+                "name": "HDMI"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "NOMBRE DE HAUT-PARLEURS": {
+          "name": "NOMBRE DE HAUT-PARLEURS",
+          "value": "2",
+          "icecatTaxonomyIds": [
+            10183
+          ],
+          "sourcing": {
+            "bestValue": "2",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "2",
+                "language": "FR",
+                "icecatTaxonomyId": 10183,
+                "name": "NOMBRE DE HAUT-PARLEURS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "HYBRID LOG GAMMA (HLG)": {
+          "name": "HYBRID LOG GAMMA (HLG)",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            36527
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 36527,
+                "name": "HYBRID LOG GAMMA (HLG)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "COMPATIBILITE::USB PLAYBACK:": {
+          "name": "COMPATIBILITE::USB PLAYBACK:",
+          "value": "N",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "N",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "N",
+                "language": "FR",
+                "icecatTaxonomyId": 13465,
+                "name": "COMPATIBILITE::USB PLAYBACK:"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "QUANTITE DE PORTS RF": {
+          "name": "QUANTITE DE PORTS RF",
+          "value": "1",
+          "icecatTaxonomyIds": [
+            3564
+          ],
+          "sourcing": {
+            "bestValue": "1",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "1",
+                "language": "FR",
+                "icecatTaxonomyId": 3564,
+                "name": "QUANTITE DE PORTS RF"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TECHNOLOGIE D'AFFICHAGE": {
+          "name": "TECHNOLOGIE D'AFFICHAGE",
+          "value": "OLED",
+          "icecatTaxonomyIds": [
+            9713
+          ],
+          "sourcing": {
+            "bestValue": "OLED",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "OLED",
+                "language": "FR",
+                "icecatTaxonomyId": 9713,
+                "name": "TECHNOLOGIE D'AFFICHAGE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FONCTIONS DU JEU": {
+          "name": "FONCTIONS DU JEU",
+          "value": "Auto Low Latency Mode (ALLM),HGiG,Variable Refresh Rate (VRR)",
+          "icecatTaxonomyIds": [
+            43275
+          ],
+          "sourcing": {
+            "bestValue": "Auto Low Latency Mode (ALLM),HGiG,Variable Refresh Rate (VRR)",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Auto Low Latency Mode (ALLM),HGiG,Variable Refresh Rate (VRR)",
+                "language": "FR",
+                "icecatTaxonomyId": 43275,
+                "name": "FONCTIONS DU JEU"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FONCTIONNE AVEC SAMSUNG BIXBY": {
+          "name": "FONCTIONNE AVEC SAMSUNG BIXBY",
+          "value": "N",
+          "icecatTaxonomyIds": [
+            40669
+          ],
+          "sourcing": {
+            "bestValue": "N",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "N",
+                "language": "FR",
+                "icecatTaxonomyId": 40669,
+                "name": "FONCTIONNE AVEC SAMSUNG BIXBY"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "LARGEUR DU COLIS": {
+          "name": "LARGEUR DU COLIS",
+          "value": "1400",
+          "icecatTaxonomyIds": [
+            3808
+          ],
+          "sourcing": {
+            "bestValue": "1400",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "1400",
+                "language": "FR",
+                "icecatTaxonomyId": 3808,
+                "name": "LARGEUR DU COLIS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FORMATS AUDIO PRIS EN CHARGE": {
+          "name": "FORMATS AUDIO PRIS EN CHARGE",
+          "value": "AAC,FLAC,MP3,WAV",
+          "icecatTaxonomyIds": [
+            2224
+          ],
+          "sourcing": {
+            "bestValue": "AAC,FLAC,MP3,WAV",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "AAC,FLAC,MP3,WAV",
+                "language": "FR",
+                "icecatTaxonomyId": 2224,
+                "name": "FORMATS AUDIO PRIS EN CHARGE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "RESOLUTION DE L'ECRAN": {
+          "name": "RESOLUTION DE L'ECRAN",
+          "value": "3840 x 2160",
+          "icecatTaxonomyIds": [
+            1585
+          ],
+          "sourcing": {
+            "bestValue": "3840 x 2160",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "3840 x 2160",
+                "language": "FR",
+                "icecatTaxonomyId": 1585,
+                "name": "RESOLUTION DE L'ECRAN"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MONTAGE VESA": {
+          "name": "MONTAGE VESA",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            16767
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 16767,
+                "name": "MONTAGE VESA"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TECHNOLOGIE DU SON": {
+          "name": "TECHNOLOGIE DU SON",
+          "value": "Dolby Digital MS12 V2.6.2, Dolby Atmos, DTS:X",
+          "icecatTaxonomyIds": [
+            26007
+          ],
+          "sourcing": {
+            "bestValue": "Dolby Digital MS12 V2.6.2, Dolby Atmos, DTS:X",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Dolby Digital MS12 V2.6.2, Dolby Atmos, DTS:X",
+                "language": "FR",
+                "icecatTaxonomyId": 26007,
+                "name": "TECHNOLOGIE DU SON"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POIDS DU PAQUET": {
+          "name": "POIDS DU PAQUET",
+          "value": "21930",
+          "icecatTaxonomyIds": [
+            762,
+            10100,
+            50062
+          ],
+          "sourcing": {
+            "bestValue": "21930",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "21930",
+                "language": "FR",
+                "icecatTaxonomyId": 762,
+                "name": "POIDS DU PAQUET"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MIRACAST": {
+          "name": "MIRACAST",
+          "value": "N",
+          "icecatTaxonomyIds": [
+            13463
+          ],
+          "sourcing": {
+            "bestValue": "N",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "N",
+                "language": "FR",
+                "icecatTaxonomyId": 13463,
+                "name": "MIRACAST"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENREGISTREMENT USB": {
+          "name": "ENREGISTREMENT USB",
+          "value": "N",
+          "icecatTaxonomyIds": [
+            16167
+          ],
+          "sourcing": {
+            "bestValue": "N",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "N",
+                "language": "FR",
+                "icecatTaxonomyId": 16167,
+                "name": "ENREGISTREMENT USB"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "BLUETOOTH": {
+          "name": "BLUETOOTH",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            2183
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 2183,
+                "name": "BLUETOOTH"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CONSOMMATION D'ENERGIE (HDR) POUR 1000 HEURES": {
+          "name": "CONSOMMATION D'ENERGIE (HDR) POUR 1000 HEURES",
+          "value": "71",
+          "icecatTaxonomyIds": [
+            42859
+          ],
+          "sourcing": {
+            "bestValue": "71",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "71",
+                "language": "FR",
+                "icecatTaxonomyId": 42859,
+                "name": "CONSOMMATION D'ENERGIE (HDR) POUR 1000 HEURES"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "HBBTV (HYBRID BROADCAST BROADBAND TV)": {
+          "name": "HBBTV (HYBRID BROADCAST BROADBAND TV)",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            13491
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 13491,
+                "name": "HBBTV (HYBRID BROADCAST BROADBAND TV)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TYPE D'EMBALLAGE": {
+          "name": "TYPE D'EMBALLAGE",
+          "value": "Box",
+          "icecatTaxonomyIds": [
+            4463
+          ],
+          "sourcing": {
+            "bestValue": "Box",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Box",
+                "language": "FR",
+                "icecatTaxonomyId": 4463,
+                "name": "TYPE D'EMBALLAGE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FORMAT DU SYSTEME DE SIGNAL NUMERIQUE": {
+          "name": "FORMAT DU SYSTEME DE SIGNAL NUMERIQUE",
+          "value": "DVB-C,DVB-S,DVB-S2,DVB-T,DVB-T2",
+          "icecatTaxonomyIds": [
+            7979
+          ],
+          "sourcing": {
+            "bestValue": "DVB-C,DVB-S,DVB-S2,DVB-T,DVB-T2",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "DVB-C,DVB-S,DVB-S2,DVB-T,DVB-T2",
+                "language": "FR",
+                "icecatTaxonomyId": 7979,
+                "name": "FORMAT DU SYSTEME DE SIGNAL NUMERIQUE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "NVIDIA G-SYNC": {
+          "name": "NVIDIA G-SYNC",
+          "value": "N",
+          "icecatTaxonomyIds": [
+            20783
+          ],
+          "sourcing": {
+            "bestValue": "N",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "N",
+                "language": "FR",
+                "icecatTaxonomyId": 20783,
+                "name": "NVIDIA G-SYNC"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "INTERFACE COMMUNE (IC)": {
+          "name": "INTERFACE COMMUNE (IC)",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            3632
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 3632,
+                "name": "INTERFACE COMMUNE (IC)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "COMMANDE VOCALE": {
+          "name": "COMMANDE VOCALE",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            11413
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 11413,
+                "name": "COMMANDE VOCALE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FORMAT D'IMAGE": {
+          "name": "FORMAT D'IMAGE",
+          "value": "16:9",
+          "icecatTaxonomyIds": [
+            11417,
+            39
+          ],
+          "sourcing": {
+            "bestValue": "16:9",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "16:9",
+                "language": "FR",
+                "icecatTaxonomyId": 11417,
+                "name": "FORMAT D'IMAGE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CLASSE D'EFFICACITE ENERGETIQUE (SDR)": {
+          "name": "CLASSE D'EFFICACITE ENERGETIQUE (SDR)",
+          "value": "F",
+          "icecatTaxonomyIds": [
+            42856
+          ],
+          "sourcing": {
+            "bestValue": "F",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "F",
+                "language": "FR",
+                "icecatTaxonomyId": 42856,
+                "name": "CLASSE D'EFFICACITE ENERGETIQUE (SDR)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "WIFI": {
+          "name": "WIFI",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            3239,
+            50640,
+            5051
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 3239,
+                "name": "WIFI"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TELETEXTE STANDARDS": {
+          "name": "TELETEXTE STANDARDS",
+          "value": "Hyper-text",
+          "icecatTaxonomyIds": [
+            2765
+          ],
+          "sourcing": {
+            "bestValue": "Hyper-text",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Hyper-text",
+                "language": "FR",
+                "icecatTaxonomyId": 2765,
+                "name": "TELETEXTE STANDARDS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TELECOMMANDE FOURNIE": {
+          "name": "TELECOMMANDE FOURNIE",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            1665
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 1665,
+                "name": "TELECOMMANDE FOURNIE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "DOLBY VISION": {
+          "name": "DOLBY VISION",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            39354
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 39354,
+                "name": "DOLBY VISION"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CONTROLE D'ELECTRONIQUE GRAND PUBLIQUE (CEC)": {
+          "name": "CONTROLE D'ELECTRONIQUE GRAND PUBLIQUE (CEC)",
+          "value": "EasyLink",
+          "icecatTaxonomyIds": [
+            8536
+          ],
+          "sourcing": {
+            "bestValue": "EasyLink",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "EasyLink",
+                "language": "FR",
+                "icecatTaxonomyId": 8536,
+                "name": "CONTROLE D'ELECTRONIQUE GRAND PUBLIQUE (CEC)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FONCTIONNE AVEC GOOGLE ASSISTANT": {
+          "name": "FONCTIONNE AVEC GOOGLE ASSISTANT",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            36516
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 36516,
+                "name": "FONCTIONNE AVEC GOOGLE ASSISTANT"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MODE D'IMAGE": {
+          "name": "MODE D'IMAGE",
+          "value": "Auto Film- and Filmmakermodus, Calman, Calman Autocal Ready en handmatige kalibratie, Crystal Clear, ECO, Game, Home Cinema, MEMC / FRC geïntegreerd, Micro Dimming Perfect, Monitor, Perfect Natural Motion",
+          "icecatTaxonomyIds": [
+            2030
+          ],
+          "sourcing": {
+            "bestValue": "Auto Film- and Filmmakermodus, Calman, Calman Autocal Ready en handmatige kalibratie, Crystal Clear, ECO, Game, Home Cinema, MEMC / FRC geïntegreerd, Micro Dimming Perfect, Monitor, Perfect Natural Motion",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Auto Film- and Filmmakermodus, Calman, Calman Autocal Ready en handmatige kalibratie, Crystal Clear, ECO, Game, Home Cinema, MEMC / FRC geïntegreerd, Micro Dimming Perfect, Monitor, Perfect Natural Motion",
+                "language": "FR",
+                "icecatTaxonomyId": 2030,
+                "name": "MODE D'IMAGE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PERIODE DE GARANTIE": {
+          "name": "PERIODE DE GARANTIE",
+          "value": "2",
+          "icecatTaxonomyIds": [
+            45898
+          ],
+          "sourcing": {
+            "bestValue": "2",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "2",
+                "language": "FR",
+                "icecatTaxonomyId": 45898,
+                "name": "PERIODE DE GARANTIE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MANUEL D'UTILISATION": {
+          "name": "MANUEL D'UTILISATION",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            3965
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 3965,
+                "name": "MANUEL D'UTILISATION"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MODES SONORES": {
+          "name": "MODES SONORES",
+          "value": "Ambience,Cinema,Dolby Audio,Game,Music,Surround,Voice",
+          "icecatTaxonomyIds": [
+            12800
+          ],
+          "sourcing": {
+            "bestValue": "Ambience,Cinema,Dolby Audio,Game,Music,Surround,Voice",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Ambience,Cinema,Dolby Audio,Game,Music,Surround,Voice",
+                "language": "FR",
+                "icecatTaxonomyId": 12800,
+                "name": "MODES SONORES"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CONTROLE PARENTAL": {
+          "name": "CONTROLE PARENTAL",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            4276
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 4276,
+                "name": "CONTROLE PARENTAL"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "SORTIE AUDIO NUMERIQUE (OPTIQUE)": {
+          "name": "SORTIE AUDIO NUMERIQUE (OPTIQUE)",
+          "value": "1",
+          "icecatTaxonomyIds": [
+            3018
+          ],
+          "sourcing": {
+            "bestValue": "1",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "1",
+                "language": "FR",
+                "icecatTaxonomyId": 3018,
+                "name": "SORTIE AUDIO NUMERIQUE (OPTIQUE)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TAUX DE RAFRAICHISSEMENT NATIF": {
+          "name": "TAUX DE RAFRAICHISSEMENT NATIF",
+          "value": "120",
+          "icecatTaxonomyIds": [
+            35746
+          ],
+          "sourcing": {
+            "bestValue": "120",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "120",
+                "language": "FR",
+                "icecatTaxonomyId": 35746,
+                "name": "TAUX DE RAFRAICHISSEMENT NATIF"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "REFLET D'ECRAN": {
+          "name": "REFLET D'ECRAN",
+          "value": "N",
+          "icecatTaxonomyIds": [
+            13700
+          ],
+          "sourcing": {
+            "bestValue": "N",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "N",
+                "language": "FR",
+                "icecatTaxonomyId": 13700,
+                "name": "REFLET D'ECRAN"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "COUPURE AUTOMATIQUE DE L'ALIMENTATION": {
+          "name": "COUPURE AUTOMATIQUE DE L'ALIMENTATION",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            3833
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 3833,
+                "name": "COUPURE AUTOMATIQUE DE L'ALIMENTATION"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "QUANTITE DE PORTS USB 2.0": {
+          "name": "QUANTITE DE PORTS USB 2.0",
+          "value": "2",
+          "icecatTaxonomyIds": [
+            2308
+          ],
+          "sourcing": {
+            "bestValue": "2",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "2",
+                "language": "FR",
+                "icecatTaxonomyId": 2308,
+                "name": "QUANTITE DE PORTS USB 2.0"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CONSOMMATION D'ENERGIE (MODE VEILLE)": {
+          "name": "CONSOMMATION D'ENERGIE (MODE VEILLE)",
+          "value": "0.5",
+          "icecatTaxonomyIds": [
+            2036
+          ],
+          "sourcing": {
+            "bestValue": "0.5",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "0.5",
+                "language": "FR",
+                "icecatTaxonomyId": 2036,
+                "name": "CONSOMMATION D'ENERGIE (MODE VEILLE)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "SMART TV": {
+          "name": "SMART TV",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            9841
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 9841,
+                "name": "SMART TV"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "LARGEUR APPAREIL (SUPPORT INCLUS)": {
+          "name": "LARGEUR APPAREIL (SUPPORT INCLUS)",
+          "value": "1228",
+          "icecatTaxonomyIds": [
+            4156
+          ],
+          "sourcing": {
+            "bestValue": "1228",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "1228",
+                "language": "FR",
+                "icecatTaxonomyId": 4156,
+                "name": "LARGEUR APPAREIL (SUPPORT INCLUS)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "HAUTEUR (SUPPORT INCLUS)": {
+          "name": "HAUTEUR (SUPPORT INCLUS)",
+          "value": "728",
+          "icecatTaxonomyIds": [
+            4178
+          ],
+          "sourcing": {
+            "bestValue": "728",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "728",
+                "language": "FR",
+                "icecatTaxonomyId": 4178,
+                "name": "HAUTEUR (SUPPORT INCLUS)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "EGALISEUR": {
+          "name": "EGALISEUR",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            1842
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 1842,
+                "name": "EGALISEUR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MINUTERIE DE MISE EN SOMMEIL": {
+          "name": "MINUTERIE DE MISE EN SOMMEIL",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            3636
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 3636,
+                "name": "MINUTERIE DE MISE EN SOMMEIL"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "VERSION HDMI": {
+          "name": "VERSION HDMI",
+          "value": "2.1",
+          "icecatTaxonomyIds": [
+            5452
+          ],
+          "sourcing": {
+            "bestValue": "2.1",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "2.1",
+                "language": "FR",
+                "icecatTaxonomyId": 5452,
+                "name": "VERSION HDMI"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ETHERNET/LAN": {
+          "name": "ETHERNET/LAN",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            1347
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 1347,
+                "name": "ETHERNET/LAN"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FORMAT SOUS-TITRES SUPPORTE": {
+          "name": "FORMAT SOUS-TITRES SUPPORTE",
+          "value": "ASS,SMI,SRT,SSA,SUB,TXT",
+          "icecatTaxonomyIds": [
+            3065
+          ],
+          "sourcing": {
+            "bestValue": "ASS,SMI,SRT,SSA,SUB,TXT",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "ASS,SMI,SRT,SSA,SUB,TXT",
+                "language": "FR",
+                "icecatTaxonomyId": 3065,
+                "name": "FORMAT SOUS-TITRES SUPPORTE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "COMPATIBLE CALMAN": {
+          "name": "COMPATIBLE CALMAN",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            44829
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 44829,
+                "name": "COMPATIBLE CALMAN"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "QUANTITE DE PORTS HDMI": {
+          "name": "QUANTITE DE PORTS HDMI",
+          "value": "4",
+          "icecatTaxonomyIds": [
+            3566
+          ],
+          "sourcing": {
+            "bestValue": "4",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "4",
+                "language": "FR",
+                "icecatTaxonomyId": 3566,
+                "name": "QUANTITE DE PORTS HDMI"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POIDS DE L’EMBALLAGE EN POLYSTYRENE EXPANSE (EPS)": {
+          "name": "POIDS DE L’EMBALLAGE EN POLYSTYRENE EXPANSE (EPS)",
+          "value": "1571",
+          "icecatTaxonomyIds": [
+            37297
+          ],
+          "sourcing": {
+            "bestValue": "1571",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "1571",
+                "language": "FR",
+                "icecatTaxonomyId": 37297,
+                "name": "POIDS DE L’EMBALLAGE EN POLYSTYRENE EXPANSE (EPS)"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TYPE DE TUNER": {
+          "name": "TYPE DE TUNER",
+          "value": "Analog & Digital",
+          "icecatTaxonomyIds": [
+            2392
+          ],
+          "sourcing": {
+            "bestValue": "Analog & Digital",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Analog & Digital",
+                "language": "FR",
+                "icecatTaxonomyId": 2392,
+                "name": "TYPE DE TUNER"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TYPE DE SUPPORT": {
+          "name": "TYPE DE SUPPORT",
+          "value": "Legs stand",
+          "icecatTaxonomyIds": [
+            8494,
+            19131
+          ],
+          "sourcing": {
+            "bestValue": "Legs stand",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Legs stand",
+                "language": "FR",
+                "icecatTaxonomyId": 19131,
+                "name": "TYPE DE SUPPORT"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "APPLICATIONS SMARTTV": {
+          "name": "APPLICATIONS SMARTTV",
+          "value": "Disney+, HBO, Netflix, YouTube, Amazon Prime Video, BBC iPlayer, NFT-app",
+          "icecatTaxonomyIds": [
+            13216
+          ],
+          "sourcing": {
+            "bestValue": "Disney+, HBO, Netflix, YouTube, Amazon Prime Video, BBC iPlayer, NFT-app",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Disney+, HBO, Netflix, YouTube, Amazon Prime Video, BBC iPlayer, NFT-app",
+                "language": "FR",
+                "icecatTaxonomyId": 13216,
+                "name": "APPLICATIONS SMARTTV"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POIDS DE L'EMBALLAGE EN PLASTIQUE": {
+          "name": "POIDS DE L'EMBALLAGE EN PLASTIQUE",
+          "value": "1651",
+          "icecatTaxonomyIds": [
+            45867
+          ],
+          "sourcing": {
+            "bestValue": "1651",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "1651",
+                "language": "FR",
+                "icecatTaxonomyId": 45867,
+                "name": "POIDS DE L'EMBALLAGE EN PLASTIQUE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "RECEPTEUR DVB-T2": {
+          "name": "RECEPTEUR DVB-T2",
+          "value": "Y",
+          "icecatTaxonomyIds": [
+            13953
+          ],
+          "sourcing": {
+            "bestValue": "Y",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Y",
+                "language": "FR",
+                "icecatTaxonomyId": 13953,
+                "name": "RECEPTEUR DVB-T2"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POIDS DU PIED": {
+          "name": "POIDS DU PIED",
+          "value": "270",
+          "icecatTaxonomyIds": [
+            2067
+          ],
+          "sourcing": {
+            "bestValue": "270",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "270",
+                "language": "FR",
+                "icecatTaxonomyId": 2067,
+                "name": "POIDS DU PIED"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "SYSTEME AUDIO": {
+          "name": "SYSTEME AUDIO",
+          "value": "IntelliSound",
+          "icecatTaxonomyIds": [
+            442
+          ],
+          "sourcing": {
+            "bestValue": "IntelliSound",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "IntelliSound",
+                "language": "FR",
+                "icecatTaxonomyId": 442,
+                "name": "SYSTEME AUDIO"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FORME D'ECRAN": {
+          "name": "FORME D'ECRAN",
+          "value": "Flat screen",
+          "icecatTaxonomyIds": [
+            17554
+          ],
+          "sourcing": {
+            "bestValue": "Flat screen",
+            "sources": [
+              {
+                "datasourceName": "icecat.biz",
+                "value": "Flat screen",
+                "language": "FR",
+                "icecatTaxonomyId": 17554,
+                "name": "FORME D'ECRAN"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MINAVAILABILITYSOFTWAREUPDATESYEARS": {
+          "name": "MINAVAILABILITYSOFTWAREUPDATESYEARS",
+          "value": "8",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "8",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "8",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "MINAVAILABILITYSOFTWAREUPDATESYEARS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "SIZERATIOY": {
+          "name": "SIZERATIOY",
+          "value": "9",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "9",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "9",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "SIZERATIOY"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCLASSIMAGE": {
+          "name": "ENERGYCLASSIMAGE",
+          "value": "F-Left-DarkOrange-WithAGScale.svg",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "F-Left-DarkOrange-WithAGScale.svg",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "F-Left-DarkOrange-WithAGScale.svg",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASSIMAGE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "VISIBLEAREAV2": {
+          "name": "VISIBLEAREAV2",
+          "value": "82.3",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "82.3",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "82.3",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "VISIBLEAREAV2"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCLASSRANGE": {
+          "name": "ENERGYCLASSRANGE",
+          "value": "A_G",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "A_G",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "A_G",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASSRANGE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "DIAGONALINCH": {
+          "name": "DIAGONALINCH",
+          "value": "55",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "55",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "55",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "DIAGONALINCH"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWERONMODEHDR": {
+          "name": "POWERONMODEHDR",
+          "value": "71",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "71",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "71",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERONMODEHDR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCLASSSDR": {
+          "name": "ENERGYCLASSSDR",
+          "value": "F",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "F",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "F",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASSSDR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MINGUARANTEEDGUARANTEE": {
+          "name": "MINGUARANTEEDGUARANTEE",
+          "value": "2",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "2",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "2",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "MINGUARANTEEDGUARANTEE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CALCULATEDDIAGONALINCH": {
+          "name": "CALCULATEDDIAGONALINCH",
+          "value": "false",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "false",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "false",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "CALCULATEDDIAGONALINCH"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "AVAILABILITYINEUEEACOUNTRIES": {
+          "name": "AVAILABILITYINEUEEACOUNTRIES",
+          "value": "ALL",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "ALL",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "ALL",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "AVAILABILITYINEUEEACOUNTRIES"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MODELAVAILABILITYINOTHERCOUNTRIES[0]": {
+          "name": "MODELAVAILABILITYINOTHERCOUNTRIES[0]",
+          "value": "XI",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "XI",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "XI",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "MODELAVAILABILITYINOTHERCOUNTRIES[0]"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCLASS": {
+          "name": "ENERGYCLASS",
+          "value": "F",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "F",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "F",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWERSTANDBY": {
+          "name": "POWERSTANDBY",
+          "value": "0.5",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "0.5",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "0.5",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERSTANDBY"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ROOMPRESENCEAVAILABLE": {
+          "name": "ROOMPRESENCEAVAILABLE",
+          "value": "false",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "false",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "false",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ROOMPRESENCEAVAILABLE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "VOICEAVAILABLE": {
+          "name": "VOICEAVAILABLE",
+          "value": "NON",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "NON",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "false",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "VOICEAVAILABLE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "DIAGONALCM": {
+          "name": "DIAGONALCM",
+          "value": "139",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "139",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "139",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "DIAGONALCM"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MINGUARANTEEDSUPPORTYEARS": {
+          "name": "MINGUARANTEEDSUPPORTYEARS",
+          "value": "7",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "7",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "7",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "MINGUARANTEEDSUPPORTYEARS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PANELTECHNOLOGY": {
+          "name": "PANELTECHNOLOGY",
+          "value": "OLED",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "OLED",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "OLED",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "PANELTECHNOLOGY"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "AUTOBRIGHTNESSCONTROLAVAILABLE": {
+          "name": "AUTOBRIGHTNESSCONTROLAVAILABLE",
+          "value": "NON",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "NON",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "false",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "AUTOBRIGHTNESSCONTROLAVAILABLE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "EXPORTDATETS": {
+          "name": "EXPORTDATETS",
+          "value": "1772681176107",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "1772681176107",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "1772681176107",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "EXPORTDATETS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWERSTANDBYNETWORKED": {
+          "name": "POWERSTANDBYNETWORKED",
+          "value": "2",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "2",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "2",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERSTANDBYNETWORKED"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCLASSHDR": {
+          "name": "ENERGYCLASSHDR",
+          "value": "F",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "F",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "F",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASSHDR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWERSUPPLYTYPE": {
+          "name": "POWERSUPPLYTYPE",
+          "value": "INTERNAL",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "INTERNAL",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "INTERNAL",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERSUPPLYTYPE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "RESOLUTIONHORIZONTALPIXELS": {
+          "name": "RESOLUTIONHORIZONTALPIXELS",
+          "value": "3840",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "3840",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "3840",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "RESOLUTIONHORIZONTALPIXELS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWERONMODESDR": {
+          "name": "POWERONMODESDR",
+          "value": "77",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "77",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "77",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERONMODESDR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MINAVAILABILITYSPAREPARTSYEARS": {
+          "name": "MINAVAILABILITYSPAREPARTSYEARS",
+          "value": "7",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "7",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "7",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "MINAVAILABILITYSPAREPARTSYEARS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "SIZERATIOX": {
+          "name": "SIZERATIOX",
+          "value": "16",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "16",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "16",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "SIZERATIOX"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "FREQUENCYRATE": {
+          "name": "FREQUENCYRATE",
+          "value": "120",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "120",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "120",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "FREQUENCYRATE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "RESOLUTIONVERTICALPIXELS": {
+          "name": "RESOLUTIONVERTICALPIXELS",
+          "value": "2160",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "2160",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "2160",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "RESOLUTIONVERTICALPIXELS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "MODELAVAILABILITYINCOUNTRIES[0]": {
+          "name": "MODELAVAILABILITYINCOUNTRIES[0]",
+          "value": "XI",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "XI",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "XI",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "MODELAVAILABILITYINCOUNTRIES[0]"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCLASSIMAGEWITHSCALE": {
+          "name": "ENERGYCLASSIMAGEWITHSCALE",
+          "value": "F-Left-DarkOrange-WithAGScale.svg",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "F-Left-DarkOrange-WithAGScale.svg",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "F-Left-DarkOrange-WithAGScale.svg",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASSIMAGEWITHSCALE"
+              }
+            ],
+            "conflicts": false
+          }
+        }
+      }
+    },
+    "resources": {
+      "images": [
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_16495056582992102176.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_16495056582992102176.jpg",
+          "originalMimeType": "image/jpeg",
+          "timeStamp": 1786100929395,
+          "cacheKey": "16495056582992102176",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 2173992,
+          "fileName": "55oled76012",
+          "extension": "jpg",
+          "md5": "98a611aa3be3becb809db880baa8b9ec",
+          "resourceType": "IMAGE",
+          "height": 2500,
+          "width": 3556,
+          "group": 0,
+          "datasourceName": "Carrefour - marketplace",
+          "tags": [],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_18404595947363845246.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_18404595947363845246.jpg",
+          "originalMimeType": "image/jpeg",
+          "timeStamp": 1786100927970,
+          "cacheKey": "18404595947363845246",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 415615,
+          "fileName": "55oled76012",
+          "extension": "jpg",
+          "md5": "a6254a2fbbaa6c0602d14808fccbf8cc",
+          "resourceType": "IMAGE",
+          "height": 1500,
+          "width": 2250,
+          "group": 1,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "ProductImage",
+            "gallery"
+          ],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_11820046567671312958.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_11820046567671312958.jpg",
+          "originalMimeType": "image/jpeg",
+          "timeStamp": 1786100928034,
+          "cacheKey": "11820046567671312958",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 421867,
+          "fileName": "55oled76012",
+          "extension": "jpg",
+          "md5": "1494cb4c819d23ccf00693cef78a795c",
+          "resourceType": "IMAGE",
+          "height": 1500,
+          "width": 1500,
+          "group": 2,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "ProductImage",
+            "gallery"
+          ],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_11405009574286202048.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_11405009574286202048.jpg",
+          "originalMimeType": "image/jpeg",
+          "timeStamp": 1786100928723,
+          "cacheKey": "11405009574286202048",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 459059,
+          "fileName": "55oled76012",
+          "extension": "jpg",
+          "md5": "42cde46abf71e1355c22d57b2a976f54",
+          "resourceType": "IMAGE",
+          "height": 1500,
+          "width": 1500,
+          "group": 3,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "ProductImage",
+            "gallery"
+          ],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_11798100373235615873.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_11798100373235615873.jpg",
+          "originalMimeType": "image/jpeg",
+          "timeStamp": 1786100928090,
+          "cacheKey": "11798100373235615873",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 750629,
+          "fileName": "55oled76012",
+          "extension": "jpg",
+          "md5": "9765c2b3b175ec866f8e1cc1998a9483",
+          "resourceType": "IMAGE",
+          "height": 1500,
+          "width": 1500,
+          "group": 4,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "ProductImage",
+            "gallery"
+          ],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_10737491101443652550.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_10737491101443652550.jpg",
+          "originalMimeType": "image/jpeg",
+          "timeStamp": 1786100928153,
+          "cacheKey": "10737491101443652550",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 210543,
+          "fileName": "55oled76012",
+          "extension": "jpg",
+          "md5": "b032decf04ca27418461b500c7df7383",
+          "resourceType": "IMAGE",
+          "height": 1500,
+          "width": 1500,
+          "group": 5,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "ProductImage",
+            "gallery"
+          ],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_15343243262681115522.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_15343243262681115522.webp",
+          "originalMimeType": "image/webp",
+          "timeStamp": 1786100929331,
+          "cacheKey": "15343243262681115522",
+          "evicted": false,
+          "processed": true,
+          "status": "PERCEPTIV_HASH_FAIL",
+          "fileSize": 5632,
+          "fileName": "55oled76012",
+          "extension": "webp",
+          "md5": "0eb596f0ba717fcd7c47ba0a84ecbc8b",
+          "resourceType": "IMAGE",
+          "height": 200,
+          "width": 200,
+          "group": 6,
+          "datasourceName": "rueducommerce.fr",
+          "tags": [],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_5354918442745093513.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_5354918442745093513.jpg",
+          "originalMimeType": "image/jpeg",
+          "timeStamp": 1786100928540,
+          "cacheKey": "5354918442745093513",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 721916,
+          "fileName": "55oled76012",
+          "extension": "jpg",
+          "md5": "86612c6e5d129cf75fa057f00c5d89ad",
+          "resourceType": "IMAGE",
+          "height": 1500,
+          "width": 1500,
+          "group": 7,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "ProductImage",
+            "gallery"
+          ],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_8505456429194636590.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_8505456429194636590.jpg",
+          "originalMimeType": "image/jpeg",
+          "timeStamp": 1786100928663,
+          "cacheKey": "8505456429194636590",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 709589,
+          "fileName": "55oled76012",
+          "extension": "jpg",
+          "md5": "34a902813443e8b09668dcf4bc6e8110",
+          "resourceType": "IMAGE",
+          "height": 1500,
+          "width": 1500,
+          "group": 8,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "ProductImage",
+            "gallery"
+          ],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_5854545803747842176.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_5854545803747842176.jpg",
+          "originalMimeType": "image/jpeg",
+          "timeStamp": 1786100928779,
+          "cacheKey": "5854545803747842176",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 1003238,
+          "fileName": "55oled76012",
+          "extension": "jpg",
+          "md5": "c07f9dc837152fcec2ddc57b9d9f176e",
+          "resourceType": "IMAGE",
+          "height": 1500,
+          "width": 1500,
+          "group": 9,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "ProductImage",
+            "gallery"
+          ],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled760-12-tv-oled-4k-ambilight-139-cm-55-processeur-p5-ai-perfect-picture-engine-systeme-d-exploitation-titan-dolby-vision-et-dolby-atmos-hdr1_1006377915824149264.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled760-12-tv-oled-4k-ambilight-139-cm-55-processeur-p5-ai-perfect-picture-engine-systeme-d-exploitation-titan-dolby-vision-et-dolby-atmos-hdr1_1006377915824149264.png",
+          "originalMimeType": "image/png",
+          "timeStamp": 1793967111462,
+          "cacheKey": "1006377915824149264",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 32531,
+          "fileName": "55oled760-12-tv-oled-4k-ambilight-139-cm-55-processeur-p5-ai-perfect-picture-engine-systeme-d-exploitation-titan-dolby-vision-et-dolby-atmos-hdr1",
+          "extension": "png",
+          "md5": "c121252bcdf278185135f199fe95aad2",
+          "resourceType": "IMAGE",
+          "height": 123,
+          "width": 300,
+          "group": 10,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "logo",
+            "gallery"
+          ],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_17979275724795900751.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_17979275724795900751.jpg",
+          "originalMimeType": "image/jpeg",
+          "timeStamp": 1786100928894,
+          "cacheKey": "17979275724795900751",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 509530,
+          "fileName": "55oled76012",
+          "extension": "jpg",
+          "md5": "510903a6e7a2b89f776e36fdbb64b4cb",
+          "resourceType": "IMAGE",
+          "height": 1500,
+          "width": 1500,
+          "group": 11,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "ProductImage",
+            "gallery"
+          ],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/ambilight-55oled760-12-139-cm-2025_16531674483086971426.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/ambilight-55oled760-12-139-cm-2025_16531674483086971426.webp",
+          "originalMimeType": "image/webp",
+          "timeStamp": 1786015688912,
+          "cacheKey": "16531674483086971426",
+          "evicted": false,
+          "processed": true,
+          "status": "PERCEPTIV_HASH_FAIL",
+          "fileSize": 5856,
+          "fileName": "ambilight-55oled760-12-139-cm-2025",
+          "extension": "webp",
+          "md5": "efa9e13838f594e5c585f5dadf8f4e27",
+          "resourceType": "IMAGE",
+          "height": 200,
+          "width": 200,
+          "group": 12,
+          "datasourceName": "darty.com",
+          "tags": [],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled76012_12446669920660405249.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled76012_12446669920660405249.webp",
+          "originalMimeType": "image/webp",
+          "timeStamp": 1786100929339,
+          "cacheKey": "12446669920660405249",
+          "evicted": false,
+          "processed": true,
+          "status": "PERCEPTIV_HASH_FAIL",
+          "fileSize": 52478,
+          "fileName": "55oled76012",
+          "extension": "webp",
+          "md5": "95ed66f400ac8f7f75c60195e17fa960",
+          "resourceType": "IMAGE",
+          "height": 1200,
+          "width": 1200,
+          "group": 13,
+          "datasourceName": "rueducommerce.fr",
+          "tags": [],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/55oled760-12-tv-oled-4k-ambilight-139-cm-55-processeur-p5-ai-perfect-picture-engine-systeme-d-exploitation-titan-dolby-vision-et-dolby-atmos-hdr1_17136472059741824047.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/55oled760-12-tv-oled-4k-ambilight-139-cm-55-processeur-p5-ai-perfect-picture-engine-systeme-d-exploitation-titan-dolby-vision-et-dolby-atmos-hdr1_17136472059741824047.png",
+          "originalMimeType": "image/png",
+          "timeStamp": 1793967111526,
+          "cacheKey": "17136472059741824047",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 24346,
+          "fileName": "55oled760-12-tv-oled-4k-ambilight-139-cm-55-processeur-p5-ai-perfect-picture-engine-systeme-d-exploitation-titan-dolby-vision-et-dolby-atmos-hdr1",
+          "extension": "png",
+          "md5": "b34f3dd9c1263ca6bde839f72b72cdc1",
+          "resourceType": "IMAGE",
+          "height": 165,
+          "width": 300,
+          "group": 14,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "logo",
+            "gallery"
+          ],
+          "hardTags": []
+        },
+        {
+          "url": "https://static.nudger.fr/images/ambilight-55oled760-12-139-cm-2025_5064478215982499344.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/ambilight-55oled760-12-139-cm-2025_5064478215982499344.webp",
+          "originalMimeType": "image/webp",
+          "timeStamp": 1786015688920,
+          "cacheKey": "5064478215982499344",
+          "evicted": false,
+          "processed": true,
+          "status": "PERCEPTIV_HASH_FAIL",
+          "fileSize": 18686,
+          "fileName": "ambilight-55oled760-12-139-cm-2025",
+          "extension": "webp",
+          "md5": "d781443c17eff561dc5cb785038cd191",
+          "resourceType": "IMAGE",
+          "height": 230,
+          "width": 345,
+          "group": 15,
+          "datasourceName": "darty.com",
+          "tags": [],
+          "hardTags": []
+        }
+      ],
+      "videos": [],
+      "pdfs": [
+        {
+          "url": "https://static.nudger.fr/pdfs/55oled76012_12211870204612927331.pdf",
+          "mimeType": "application/pdf",
+          "timeStamp": 1786100927854,
+          "cacheKey": "12211870204612927331",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 98180,
+          "fileName": "55oled76012",
+          "extension": "pdf",
+          "md5": "d24227b39d495f6f4b89f6914ff4dc7f",
+          "resourceType": "PDF",
+          "group": null,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "EU Product Fiche",
+            "gallery"
+          ],
+          "hardTags": [],
+          "extractedTitle": "Fiche d’information sur le produit",
+          "numberOfPages": 2,
+          "creationDate": 1740698192000,
+          "producer": "Apache FOP Version SVN branches/fop-2_3/fop-core",
+          "language": "fr",
+          "languageConfidence": 0.9999961853027344
+        },
+        {
+          "url": "https://static.nudger.fr/pdfs/55oled76012_7454194379490002276.pdf",
+          "mimeType": "application/pdf",
+          "timeStamp": 1786100928375,
+          "cacheKey": "7454194379490002276",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 77718,
+          "fileName": "55oled76012",
+          "extension": "pdf",
+          "md5": "ba2ae565f8ed512d76bb02a40c4676a7",
+          "resourceType": "PDF",
+          "group": null,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "EU Energy Label",
+            "gallery"
+          ],
+          "hardTags": [],
+          "extractedTitle": "77",
+          "numberOfPages": 1,
+          "creationDate": 1762012536000,
+          "producer": "Apache FOP Version SVN branches/fop-2_3/fop-core: PDF Transcoder for Batik",
+          "language": "en",
+          "languageConfidence": 0.28535792231559753
+        },
+        {
+          "url": "https://static.nudger.fr/pdfs/55oled76012_8077232773810125529.pdf",
+          "mimeType": "application/pdf",
+          "timeStamp": 1786100928951,
+          "cacheKey": "8077232773810125529",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 312867,
+          "fileName": "55oled76012",
+          "extension": "pdf",
+          "md5": "6835def372164536725175d956a07a63",
+          "resourceType": "PDF",
+          "group": null,
+          "datasourceName": "icecat.biz",
+          "tags": [
+            "leaflet",
+            "gallery"
+          ],
+          "hardTags": [],
+          "metadataTitle": "Philips 55OLED760/12 - Philips 55OLED76012 139,7 cm (55\") 4K Ultra HD Smart TV Wifi Noir",
+          "extractedTitle": "Philips 55OLED76012 139,7 cm (55\") 4K Ultra HD Smart TV Wifi Noir",
+          "numberOfPages": 3,
+          "author": "Icecat",
+          "subject": "Brochure - Philips 55OLED76012 139,7 cm (55\") 4K Ultra HD Smart TV Wifi Noir",
+          "keywords": "product, datasheet, specifications, MPN, Philips",
+          "creationDate": 1782645715000,
+          "modificationDate": 1782645715000,
+          "producer": "mPDF 8.2.5",
+          "language": "fr",
+          "languageConfidence": 0.5714285969734192
+        }
+      ],
+      "coverImagePath": "https://static.nudger.fr/images/55oled76012_16495056582992102176.webp",
+      "externalCover": "https://images.icecat.biz/img/gallery/cc89ee16df82648280e39a9d65df11d5f6e10ea0.jpg"
+    },
+    "datasources": {
+      "datasourceCodes": {
+        "manomano.fr": 433842191,
+        "MDA Electromenager ": 1127678441,
+        "cdiscount.com": 1963658540,
+        "darty.com": 996405920,
+        "e.leclerc": 690748055,
+        "Villatech": 1284003752,
+        "icecat.biz": 1793880267019,
+        "eprel": 1794140884102,
+        "fnac.com": 969885700,
+        "rueducommerce.fr": -363033254,
+        "Carrefour - marketplace": 30434987
+      },
+      "descriptions": {
+        "icecat.biz": "Philips 55OLED76012. Taille de l'écran: 139,7 cm (55\"), Résolution de l'écran: 3840 x 2160 pixels, Type HD: 4K Ultra HD, Technologie d'affichage: OLED, Forme d'écran: Plat. Smart TV. Format d'image: 16:9. Format du système de signal numérique: DVB-C, DVB-S, DVB-S2, DVB-T, DVB-T2. Wifi, Ethernet/LAN. Couleur du produit: Noir\n- Téléviseur AMBILIGHT 139 cm (55\")\n- 4K OLED. 120 Hz\n- Processeur P5 AI Perfect Picture Engine\n- Dolby Vision et Dolby Atmos"
+      },
+      "favicons": {
+        "icecat.biz": "/api/favicon?url=https://icecat.biz"
+      },
+      "sources": [
+        {
+          "name": "Carrefour - marketplace",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "cdiscount.com",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "darty.com",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "e.leclerc",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "eprel",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "fnac.com",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "icecat.biz",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "manomano.fr",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "MDA Electromenager ",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "rueducommerce.fr",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "Villatech",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        }
+      ]
+    },
+    "scores": {
+      "scores": {
+        "MINAVAILABILITYSPAREPARTSYEARS": {
+          "id": "MINAVAILABILITYSPAREPARTSYEARS",
+          "name": "Disponibilité pièces détachées",
+          "description": "Durée minimale de disponibilité des pièces détachées",
+          "virtual": false,
+          "value": 7,
+          "absolute": {
+            "min": 1,
+            "max": 10,
+            "avg": 7.291838417147568,
+            "count": 1213,
+            "sum": 8845,
+            "stdDev": 0.8175170017113951,
+            "value": 7
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 3.4954657873042043,
+            "count": 1213,
+            "sum": 8845,
+            "stdDev": 0.8175170017113951,
+            "value": 3.333333333333333
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 67,
+          "on20": 13,
+          "absoluteValue": "7",
+          "relativeValue": "3.3",
+          "letter": "B"
+        },
+        "POWER_CONSUMPTION_HDR": {
+          "id": "POWER_CONSUMPTION_HDR",
+          "name": "Consommation électrique (HDR)",
+          "description": "La consommation électrique du téléviseur en mode HDR (haute définition)",
+          "virtual": false,
+          "value": 71,
+          "absolute": {
+            "min": 16,
+            "max": 879,
+            "avg": 155.26906222611743,
+            "count": 1141,
+            "sum": 177162,
+            "stdDev": 102.46247836306716,
+            "value": 71
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 0.806889120661167,
+            "count": 1141,
+            "sum": 177162,
+            "stdDev": 102.46247836306716,
+            "value": 4.681344148319814
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 94,
+          "on20": 19,
+          "absoluteValue": "71",
+          "relativeValue": "4.7",
+          "letter": "A"
+        },
+        "MINAVAILABILITYSOFTWAREUPDATESYEARS": {
+          "id": "MINAVAILABILITYSOFTWAREUPDATESYEARS",
+          "name": "Mises à jour logicielles",
+          "description": "Durée minimale de disponibilité des mises à jour logicielles",
+          "virtual": false,
+          "value": 8,
+          "absolute": {
+            "min": 1,
+            "max": 11,
+            "avg": 7.91838417147568,
+            "count": 1213,
+            "sum": 9605,
+            "stdDev": 0.7470304128600845,
+            "value": 8
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 3.4591920857378398,
+            "count": 1213,
+            "sum": 9605,
+            "stdDev": 0.7470304128600845,
+            "value": 3.5
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 70,
+          "on20": 14,
+          "absoluteValue": "8",
+          "relativeValue": "3.5",
+          "letter": "B"
+        },
+        "POWER_CONSUMPTION_OFF": {
+          "id": "POWER_CONSUMPTION_OFF",
+          "name": "Consommation électrique (arrêt)",
+          "description": "La consommation électrique à l'arrêt, ou en veille",
+          "virtual": false,
+          "value": 0.5,
+          "absolute": {
+            "min": 0,
+            "max": 2,
+            "avg": 0.4330303030303037,
+            "count": 1122,
+            "sum": 485.86000000000075,
+            "stdDev": 0.15987265701615508,
+            "value": 0.5
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 1.0825757575757593,
+            "count": 1122,
+            "sum": 485.86000000000075,
+            "stdDev": 0.15987265701615508,
+            "value": 3.75
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 75,
+          "on20": 15,
+          "absoluteValue": "0.5",
+          "relativeValue": "3.8",
+          "letter": "B"
+        },
+        "MINGUARANTEEDSUPPORTYEARS": {
+          "id": "MINGUARANTEEDSUPPORTYEARS",
+          "name": "Support garanti",
+          "description": "Durée minimale du support garanti",
+          "virtual": false,
+          "value": 7,
+          "absolute": {
+            "min": 1,
+            "max": 15,
+            "avg": 7.396537510305029,
+            "count": 1213,
+            "sum": 8972,
+            "stdDev": 1.1326909709039896,
+            "value": 7
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 2.284477682251796,
+            "count": 1213,
+            "sum": 8972,
+            "stdDev": 1.1326909709039896,
+            "value": 2.142857142857143
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 43,
+          "on20": 9,
+          "absoluteValue": "7",
+          "relativeValue": "2.1",
+          "letter": "C"
+        },
+        "CLASSE_ENERGY_SDR": {
+          "id": "CLASSE_ENERGY_SDR",
+          "name": "Classe énergétique (SDR)",
+          "description": "La classe énergétique du téléviseur en mode SDR",
+          "virtual": false,
+          "value": 25,
+          "absolute": {
+            "min": 10,
+            "max": 70,
+            "avg": 25.967365967365968,
+            "count": 1287,
+            "sum": 33420,
+            "stdDev": 13.559292491697045,
+            "value": 25
+          },
+          "relativ": {
+            "min": 0,
+            "max": 3.333333333333333,
+            "avg": 0.8870758870758871,
+            "count": 1287,
+            "sum": 33420,
+            "stdDev": 13.559292491697045,
+            "value": 0.8333333333333333
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 17,
+          "on20": 3,
+          "absoluteValue": "25",
+          "relativeValue": "0.8",
+          "letter": "E"
+        },
+        "POWER_CONSUMPTION_STANDBY": {
+          "id": "POWER_CONSUMPTION_STANDBY",
+          "name": "Consommation électrique (mode veille)",
+          "description": "La consommation électrique de l'appareil en mode veille",
+          "virtual": false,
+          "value": 0.5,
+          "absolute": {
+            "min": 0.1,
+            "max": 5,
+            "avg": 0.49321372854914164,
+            "count": 1282,
+            "sum": 632.2999999999996,
+            "stdDev": 0.19339918430984723,
+            "value": 0.5
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 0.4012384985195322,
+            "count": 1282,
+            "sum": 632.2999999999996,
+            "stdDev": 0.19339918430984723,
+            "value": 4.591836734693878
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 92,
+          "on20": 18,
+          "absoluteValue": "0.5",
+          "relativeValue": "4.6",
+          "letter": "A"
+        },
+        "WARRANTY": {
+          "id": "WARRANTY",
+          "name": "Garantie",
+          "description": "Durée de garantie du produit",
+          "virtual": false,
+          "value": 2,
+          "absolute": {
+            "min": 0,
+            "max": 10,
+            "avg": 1.922623723487824,
+            "count": 1273,
+            "sum": 2447.5,
+            "stdDev": 0.8573092402144461,
+            "value": 2
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 2.5000000000000004,
+            "count": 1273,
+            "sum": 2447.5,
+            "stdDev": 0.8573092402144461,
+            "value": 2.6128185036428944
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 52,
+          "on20": 10,
+          "absoluteValue": "2",
+          "relativeValue": "2.6",
+          "letter": "C"
+        },
+        "POWER_CONSUMPTION_STANDBY_NETWORKD": {
+          "id": "POWER_CONSUMPTION_STANDBY_NETWORKD",
+          "name": "Consommation électrique (veille réseau)",
+          "description": "La consommation électrique de l'appareil en mode veille ou réseau",
+          "virtual": false,
+          "value": 2,
+          "absolute": {
+            "min": 0,
+            "max": 5.7,
+            "avg": 1.9449188727583262,
+            "count": 1171,
+            "sum": 2277.5,
+            "stdDev": 0.30094821297696944,
+            "value": 2
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 1.7060691866301105,
+            "count": 1171,
+            "sum": 2277.5,
+            "stdDev": 0.30094821297696944,
+            "value": 3.245614035087719
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 65,
+          "on20": 13,
+          "absoluteValue": "2",
+          "relativeValue": "3.2",
+          "letter": "B"
+        },
+        "CLASSE_ENERGY_HDR": {
+          "id": "CLASSE_ENERGY_HDR",
+          "name": "Classe énergétique (HDR)",
+          "description": "La classe énergétique du téléviseur en mode HDR",
+          "virtual": false,
+          "value": 25,
+          "absolute": {
+            "min": 10,
+            "max": 70,
+            "avg": 11.509186351706036,
+            "count": 1143,
+            "sum": 13155,
+            "stdDev": 5.740956107502056,
+            "value": 25
+          },
+          "relativ": {
+            "min": 0,
+            "max": 3.333333333333333,
+            "avg": 0.08384368620589092,
+            "count": 1143,
+            "sum": 13155,
+            "stdDev": 5.740956107502056,
+            "value": 0.8333333333333333
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 17,
+          "on20": 3,
+          "absoluteValue": "25",
+          "relativeValue": "0.8",
+          "letter": "E"
+        },
+        "DIAGONALE_POUCES": {
+          "id": "DIAGONALE_POUCES",
+          "name": "Taille de l'écran",
+          "description": "Diagonale de l'écran en pouces",
+          "virtual": false,
+          "value": 55,
+          "absolute": {
+            "min": 10,
+            "max": 116,
+            "avg": 55.299926308032425,
+            "count": 1357,
+            "sum": 75042,
+            "stdDev": 17.696302525108326,
+            "value": 55
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 2.1367889767939823,
+            "count": 1357,
+            "sum": 75042,
+            "stdDev": 17.696302525108326,
+            "value": 2.8773584905660377
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 58,
+          "on20": 12,
+          "absoluteValue": "55",
+          "relativeValue": "2.9",
+          "letter": "C"
+        },
+        "CLASSE_ENERGY": {
+          "id": "CLASSE_ENERGY",
+          "name": "Classe énergétique",
+          "description": "La classe énergétique",
+          "virtual": false,
+          "value": 25,
+          "absolute": {
+            "min": 10,
+            "max": 100,
+            "avg": 30.140014738393514,
+            "count": 1357,
+            "sum": 40900,
+            "stdDev": 21.32880113134804,
+            "value": 25
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 1.1188897076885287,
+            "count": 1357,
+            "sum": 40900,
+            "stdDev": 21.32880113134804,
+            "value": 0.8333333333333333
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 17,
+          "on20": 3,
+          "absoluteValue": "25",
+          "relativeValue": "0.8",
+          "letter": "E"
+        },
+        "POWER_CONSUMPTION_SDR": {
+          "id": "POWER_CONSUMPTION_SDR",
+          "name": "Consommation électrique (SDR)",
+          "description": "La consommation électrique du téléviseur en mode SDR (basse définition)",
+          "virtual": false,
+          "value": 77,
+          "absolute": {
+            "min": 7.4,
+            "max": 360,
+            "avg": 78.8290171606864,
+            "count": 1282,
+            "sum": 101058.79999999997,
+            "stdDev": 42.77702957673011,
+            "value": 77
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 1.0128902036399092,
+            "count": 1282,
+            "sum": 101058.79999999997,
+            "stdDev": 42.77702957673011,
+            "value": 4.013045944412933
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 80,
+          "on20": 16,
+          "absoluteValue": "77",
+          "relativeValue": "4",
+          "letter": "B"
+        },
+        "POWER_CONSUMPTION_TYPICAL": {
+          "id": "POWER_CONSUMPTION_TYPICAL",
+          "name": "Consommation électrique (en marche)",
+          "description": "La consommation électrique de l'objet en fonctionnement",
+          "virtual": true,
+          "value": 138.42291981845685,
+          "absolute": {
+            "min": 0.5,
+            "max": 950,
+            "avg": 138.42291981845685,
+            "count": 661,
+            "sum": 91497.54999999997,
+            "stdDev": 110.0881141740448,
+            "value": 138.42291981845685
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 0.7262923634463236,
+            "count": 661,
+            "sum": 91497.54999999997,
+            "stdDev": 110.0881141740448,
+            "value": 4.273707636553676
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 85,
+          "on20": 17,
+          "absoluteValue": "138.4",
+          "relativeValue": "4.3",
+          "letter": "A"
+        },
+        "REPAIRABILITY_INDEX": {
+          "id": "REPAIRABILITY_INDEX",
+          "name": "Indice de réparabilité",
+          "description": "L'indice de réparabilité de l'objet",
+          "virtual": true,
+          "value": 7.303191489361702,
+          "absolute": {
+            "min": 4.1,
+            "max": 9,
+            "avg": 7.303191489361702,
+            "count": 282,
+            "sum": 2059.5,
+            "stdDev": 1.1039052657145016,
+            "value": 7.303191489361702
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 3.268562744246635,
+            "count": 282,
+            "sum": 2059.5,
+            "stdDev": 1.1039052657145016,
+            "value": 3.268562744246635
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 65,
+          "on20": 13,
+          "absoluteValue": "7.3",
+          "relativeValue": "3.3",
+          "letter": "B"
+        },
+        "WEIGHT": {
+          "id": "WEIGHT",
+          "name": "Poids de l'objet",
+          "description": "Le poids de l'objet",
+          "virtual": true,
+          "value": 22.129922162291166,
+          "absolute": {
+            "min": 0.1,
+            "max": 100,
+            "avg": 22.129922162291166,
+            "count": 838,
+            "sum": 18544.874771999996,
+            "stdDev": 16.26026770047736,
+            "value": 22.129922162291166
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 1.1025987068213796,
+            "count": 838,
+            "sum": 18544.874771999996,
+            "stdDev": 16.26026770047736,
+            "value": 3.8974012931786204
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 78,
+          "on20": 16,
+          "absoluteValue": "22.1",
+          "relativeValue": "3.9",
+          "letter": "B"
+        },
+        "BRAND_CDP_SCORING": {
+          "id": "BRAND_CDP_SCORING",
+          "name": "Score climat CDP de la marque",
+          "description": "Score de transparence climatique CDP de la marque",
+          "virtual": true,
+          "value": 100,
+          "absolute": {
+            "min": 100,
+            "max": 100,
+            "avg": 100,
+            "count": 1,
+            "sum": 100,
+            "stdDev": 0,
+            "value": 100
+          },
+          "relativ": {
+            "min": 2.5,
+            "max": 2.5,
+            "avg": 2.5,
+            "count": 1,
+            "sum": 100,
+            "stdDev": 0,
+            "value": 2.5
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 50,
+          "on20": 10,
+          "absoluteValue": "100",
+          "relativeValue": "2.5",
+          "letter": "C"
+        },
+        "DATA_QUALITY": {
+          "id": "DATA_QUALITY",
+          "name": "Qualité de la donnée",
+          "description": "Complétude des données produit",
+          "virtual": false,
+          "value": 13,
+          "absolute": {
+            "min": 2,
+            "max": 16,
+            "avg": 13.143699336772292,
+            "count": 1357,
+            "sum": 17836,
+            "stdDev": 2.6841847778035595,
+            "value": 13
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 3.9798926202758182,
+            "count": 1357,
+            "sum": 17836,
+            "stdDev": 2.6841847778035595,
+            "value": 3.9285714285714284
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 79,
+          "on20": 16,
+          "absoluteValue": "13",
+          "relativeValue": "3.9",
+          "letter": "B"
+        },
+        "REPARABILITY": {
+          "id": "REPARABILITY",
+          "name": "Réparabilité",
+          "description": "Produits réparables",
+          "virtual": false,
+          "value": 3.292115685732707,
+          "absolute": {
+            "min": 0.39682539682539725,
+            "max": 4.531024531024531,
+            "avg": 3.3510729417221135,
+            "count": 1357,
+            "sum": 4547.405981916908,
+            "stdDev": 0.3767720057956853,
+            "value": 3.292115685732707
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 2.5,
+            "count": 1357,
+            "sum": 4547.405981916908,
+            "stdDev": 0.3767720057956853,
+            "value": 2.3044000911609075
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 46,
+          "on20": 9,
+          "absoluteValue": "3.3",
+          "relativeValue": "2.3",
+          "letter": "C"
+        },
+        "DURABILITY": {
+          "id": "DURABILITY",
+          "name": "Durabilité",
+          "description": "Durabilité (indice et garanties)",
+          "virtual": false,
+          "value": 2.816000802093999,
+          "absolute": {
+            "min": 0.2781954887218045,
+            "max": 4.345864661654136,
+            "avg": 2.77097900412654,
+            "count": 1357,
+            "sum": 3760.218508599715,
+            "stdDev": 0.3632487582797607,
+            "value": 2.816000802093999
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 2.5,
+            "count": 1357,
+            "sum": 3760.218508599715,
+            "stdDev": 0.3632487582797607,
+            "value": 2.6549275700922865
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 53,
+          "on20": 11,
+          "absoluteValue": "2.8",
+          "relativeValue": "2.7",
+          "letter": "C"
+        },
+        "ENERGY_CONSUMPTION": {
+          "id": "ENERGY_CONSUMPTION",
+          "name": "Consommation d'énergie",
+          "description": "Consommation d'énergie la plus basse",
+          "virtual": false,
+          "value": 3.273116471569937,
+          "absolute": {
+            "min": 1.1003162130908533,
+            "max": 4.032876253751449,
+            "avg": 3.1242476342350747,
+            "count": 1357,
+            "sum": 4239.604039656996,
+            "stdDev": 0.35968364409964326,
+            "value": 3.273116471569937
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 2.5,
+            "count": 1357,
+            "sum": 4239.604039656996,
+            "stdDev": 0.35968364409964326,
+            "value": 3.0173603240547298
+          },
+          "metadatas": {},
+          "ranking": null,
+          "percent": 60,
+          "on20": 12,
+          "absoluteValue": "3.3",
+          "relativeValue": "3",
+          "letter": "C"
+        }
+      },
+      "impactScore": {
+        "status": "NOT_RATED",
+        "notRatedReason": "OUTDATED_METHOD",
+        "methodologyVersion": null,
+        "methodologyRevision": null,
+        "scoredAt": null,
+        "currentMethodologyVersion": 2,
+        "realWeightCoverage": null,
+        "realCriteriaCount": null,
+        "totalCriteriaCount": null,
+        "position": null,
+        "ratedCount": null,
+        "betterThanPercent": null,
+        "level": null
+      }
+    },
+    "eprel": {
+      "eprelRegistrationNumber": "2262789",
+      "productGroup": "electronicdisplays",
+      "implementingAct": "EU_2019_2013",
+      "trademarkId": 4121,
+      "supplierOrTrademark": "PHILIPS",
+      "modelIdentifier": "55OLED760/12",
+      "versionId": 4177423,
+      "versionNumber": 1,
+      "lastVersion": false,
+      "allowEprelLabelGeneration": true,
+      "productModelCoreId": 2265143,
+      "registrantNature": "MANUFACTURER",
+      "status": "PUBLISHED",
+      "energyClass": "F",
+      "energyClassImage": "F-Left-DarkOrange-WithAGScale.svg",
+      "formType": "TYPE_2",
+      "visibleToUkMsa": true,
+      "importedOn": 1772681183739,
+      "orgVerificationStatus": "VERIFIED",
+      "trademarkVerificationStatus": "VERIFIED",
+      "blocked": false,
+      "uploadedLabels": [],
+      "contactDetails": {
+        "id": 3116,
+        "contactReference": "TPVEU002",
+        "serviceName": "Customer Service ",
+        "phone": "+49 (0) 40 30 18 71 22 ",
+        "email": "tpvision.dach@tpv-tech.com",
+        "webSiteURL": "www.philips.com/support ",
+        "street": "Prins Berhardplein",
+        "streetNumber": " 200",
+        "postalCode": "1097 JB",
+        "city": " Amsterdam",
+        "country": "NL",
+        "defaultContact": false,
+        "status": "ACTIVE"
+      },
+      "placementCountries": [],
+      "organisation": {
+        "organisationTitle": "TP Vision Europe B.V.",
+        "organisationName": "TP Vision Europe B.V.",
+        "isClosed": false,
+        "guid": "F54CE9149B888863E0530D11C80A7EA4",
+        "personType": "LEGAL_PERSON",
+        "supplierTypes": []
+      },
+      "eprelCategories": [
+        "TELEVISION"
+      ],
+      "eprelCategory": "TELEVISION",
+      "onMarketStartDate": 1739836800,
+      "onMarketStartDateTS": 1739836800,
+      "onMarketFirstStartDate": 1739836800,
+      "onMarketFirstStartDateTS": 1739836800,
+      "firstPublicationDate": 1739750400,
+      "firstPublicationDateTS": 1739833989,
+      "publishedOnDate": 1739750400,
+      "publishedOnDateTS": 1739833989677
+    },
+    "offers": {
+      "offersCount": 0,
+      "hasOccasions": false,
+      "offersByCondition": {},
+      "newHistory": {
+        "entries": [
+          {
+            "timestamp": 1785971858080,
+            "price": 818.8
+          },
+          {
+            "timestamp": 1785979067970,
+            "price": 722.78
+          },
+          {
+            "timestamp": 1786228321568,
+            "price": 799
+          },
+          {
+            "timestamp": 1786236994177,
+            "price": 722.78
+          },
+          {
+            "timestamp": 1786396838758,
+            "price": 799
+          },
+          {
+            "timestamp": 1786415545609,
+            "price": 722.78
+          },
+          {
+            "timestamp": 1786577861130,
+            "price": 799
+          },
+          {
+            "timestamp": 1786666270238,
+            "price": 722.78
+          },
+          {
+            "timestamp": 1786939247001,
+            "price": 799
+          },
+          {
+            "timestamp": 1787631552920,
+            "price": 723.38
+          },
+          {
+            "timestamp": 1787712089700,
+            "price": 779.99
+          },
+          {
+            "timestamp": 1787871326175,
+            "price": 729.99
+          },
+          {
+            "timestamp": 1788137574272,
+            "price": 799
+          },
+          {
+            "timestamp": 1788837151028,
+            "price": 729.99
+          },
+          {
+            "timestamp": 1789102064334,
+            "price": 799
+          },
+          {
+            "timestamp": 1790291274863,
+            "price": 799
+          },
+          {
+            "timestamp": 1790375031339,
+            "price": 1099
+          },
+          {
+            "timestamp": 1790479407663,
+            "price": 799
+          },
+          {
+            "timestamp": 1790557628273,
+            "price": 1099
+          },
+          {
+            "timestamp": 1790720122373,
+            "price": 799
+          },
+          {
+            "timestamp": 1793921612925,
+            "price": 879
+          }
+        ],
+        "lowest": {
+          "timestamp": 1785979067970,
+          "price": 722.78
+        },
+        "highest": {
+          "timestamp": 1790375031339,
+          "price": 1099
+        },
+        "average": 806.7271428571429
+      },
+      "occasionHistory": {
+        "entries": [
+          {
+            "timestamp": 1786139377592,
+            "price": 575.99
+          },
+          {
+            "timestamp": 1786152984183,
+            "price": 646.99
+          }
+        ],
+        "lowest": {
+          "timestamp": 1786139377592,
+          "price": 575.99
+        },
+        "highest": {
+          "timestamp": 1786152984183,
+          "price": 646.99
+        },
+        "average": 611.49
+      },
+      "newMerchantHistory": null,
+      "occasionMerchantHistory": null,
+      "amazonSearchLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImFtYXpvbi5mciIsImd0aW4iOiI4NzE4ODYzMDQ2Njc4IiwiaWQiOiIxNjU1NDVhNS0yMWVmLTRmMWQtOGJhYi00NDk2ZjFiNDI5NTgiLCJ0cyI6MTc5NjgwNjM1OTU2NiwidXJsIjoiaHR0cHM6Ly93d3cuYW1hem9uLmZyL3M%2Faz04NzE4ODYzMDQ2Njc4JnRhZz1udWRnZXItMjEifQ%3D%3D",
+      "newLastOfferSeen": 1794022755696,
+      "occasionLastOfferSeen": null
+    },
+    "timeline": {
+      "events": [
+        {
+          "timestamp": 1739836800000,
+          "type": "EPREL_ON_MARKET_START",
+          "source": "EPREL"
+        },
+        {
+          "timestamp": 1739836800000,
+          "type": "EPREL_ON_MARKET_FIRST_START",
+          "source": "EPREL"
+        },
+        {
+          "timestamp": 1785971858080,
+          "type": "PRICE_FIRST_SEEN_NEW",
+          "source": "PRICE_HISTORY",
+          "condition": "NEW",
+          "price": 818.8
+        },
+        {
+          "timestamp": 1785971858759,
+          "type": "EPREL_IMPORTED",
+          "source": "PRICE_HISTORY"
+        },
+        {
+          "timestamp": 1786139377592,
+          "type": "PRICE_FIRST_SEEN_OCCASION",
+          "source": "PRICE_HISTORY",
+          "condition": "OCCASION",
+          "price": 575.99
+        },
+        {
+          "timestamp": 1786152984183,
+          "type": "PRICE_LAST_SEEN_OCCASION",
+          "source": "PRICE_HISTORY",
+          "condition": "OCCASION",
+          "price": 646.99
+        },
+        {
+          "timestamp": 1794022755696,
+          "type": "PRICE_LAST_SEEN_NEW",
+          "source": "PRICE_HISTORY",
+          "condition": "NEW",
+          "price": 879
+        }
+      ]
+    }
+  }
+}

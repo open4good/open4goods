@@ -5,8 +5,10 @@ regulatory code (`2611FPNFAG`, `CPH2859`) appears nowhere in our data, found by 
 else. It is one source of matches among the others, kept apart so it can be counted and turned off.
 
 - Table: [`api/src/main/resources/eprel/eprel-curated-matches-v1.csv`](../../api/src/main/resources/eprel/eprel-curated-matches-v1.csv)
-- Loader and validation: `EprelCuratedMatchTable` (api).
-- Origin: trial GOU-4025 (document `essai`, §6), verdict GOU-4042, decision GOU-4046.
+- Loader and validation: `EprelCuratedMatchTable` (api); application: `EprelCompletionService`.
+- Origin: trial GOU-4025 (document `essai`, §6), verdict GOU-4042, decision GOU-4046. Campaign lot 1 (models 1
+  to 10): proposals GOU-4049, verdict GOU-4050, added by GOU-4067; models 11 to 20: proposals GOU-4065, verdict
+  GOU-4066, added by GOU-4076 (POCO C81 Pro left out: suffix `Y` not attested by a free source).
 
 ## Format 1
 
@@ -40,20 +42,26 @@ the identifier and the dates) for the same phone, keep the one the proofs name, 
 other in `source`. Trial case: moto g06 power, `2445066` (XT2535-13) and `2348185` (XT2535-9): `2348185` is kept,
 because the reference sold under the GTIN (LDLC `PBA00005SE`) has no NFC, as XT2535-9 (verdict GOU-4042, #5).
 
-## Application in the batch (next PR, GOU-4048 part B)
+## Application in the batch
 
-This PR ships the format, the loader and the seed entries; the batch does not read the table yet. Proposed rules,
-open to the review of the format:
+Switch `eprel-matching.curated-matches`, file `eprel-matching.curated-matches-location`. Off by default
+(`application.yml`), on in beta (`application-beta.yml`): the removal path is new, so prod turns it on by its own
+one-line PR after the beta proof (on, off, on again; GOU-4063).
 
-- Switch `eprel-matching.curated-matches` (proposed default `true`: 36/36 verified, removable at the next batch).
 - The table comes **last**, after every rule of `EprelCompletionService` (ADR 0001), ambiguity rejections included:
-  a product the rules match keeps their match, even when the table names another number. GTIN first, then the
-  catalogue brand with each model candidate; two entries for one product give no match. The product model is not
-  replaced.
-- Trace: `datasourceCodes["eprel.curatedMatch"] = <number>` (technical code, never a public source), counted per
-  vertical in `eprel-match.log` (`byTable=`).
-- Turned off, or the entry removed or changed: the next batch searches the product again and removes the match when
-  no rule gives one. Other matches are left alone.
+  a product the rules match keeps their match, even when the table names another number.
+- The GTIN is looked up first, then the catalogue brand (not a brand that only EPREL gave) with each model
+  candidate; two entries for one product give no match.
+- The record is read by its number in the EPREL groups of the vertical; withdrawn or absent, there is no match (warn
+  log). The product model is not replaced.
+- Trace: the product keeps `datasourceCodes["eprel.curatedMatch"] = <number>` (technical code, never listed as a
+  public source). `eprel-match.log` counts these matches per vertical (`byTable=`, also in `byGtin`/`byModel`) and
+  the gauge `eprel.match.matched.table`.
+- **Turned off**, or the entry removed or changed: at the next batch, every product with that trace is searched
+  again, whatever its refresh window; without another match it loses its EPREL data. Other matches are left alone.
+  A search that fails (Elasticsearch timeout) keeps the match and its trace, so the next batch can still remove it.
+- Turned on, or an entry added: the product left without match changes its search signature and is searched again at
+  the next batch.
 
 ## Adding entries
 
@@ -64,8 +72,12 @@ open to the review of the format:
 2. **Verifier** (QA, or an agent other than the proposer): checks each proposal blind (the commercial name only, not
    the proposer's code or URLs), reads the EPREL record, and gives a verdict per line (`juste`, `faux`,
    `indéterminé`) in an issue document.
-3. **Dev**: adds the `juste` lines only, with the proposer, the verifier, the verification date, a proof URL and the
+3. **Dev**: adds the `juste` lines only, one line per GTIN of the proposal (a proposal covers a group of GTINs; the model
+   candidates are the catalogue references, such as `PBA20014SE`, rarely the commercial name, so a brand and model
+   key would miss most of them), with the proposer, the verifier, the verification date, a proof URL and the
    source (issue and line). PR reviewed per the gate of the card; `EprelCuratedMatchTableTest` must pass.
-4. On the first batches of a campaign, follow the error rate (GOU-4025 §7: stop beyond 5 %).
+4. After deployment, the `byTable=` count of `eprel-match.log` shows the new matches. On the first batches of a
+   campaign, follow the error rate (GOU-4025 §7: stop beyond 5 %).
 
-To remove a wrong entry: delete or correct its line.
+To remove a wrong match: delete or correct its line; the next batch removes it. To remove them all at once:
+`eprel-matching.curated-matches: false` (environment `EPREL_MATCHING_CURATED_MATCHES=false`).

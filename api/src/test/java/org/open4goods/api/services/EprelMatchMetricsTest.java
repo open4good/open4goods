@@ -52,6 +52,20 @@ class EprelMatchMetricsTest {
 	}
 
 	@Test
+	void countsTheMatchesOfTheCuratedTable() {
+		Product curated = product(1001L, "A", "m1", 1, eprel(9L));
+		curated.getDatasourceCodes().put(Product.EPREL_CURATED_MATCH_CODE, 2284559L);
+		Product removed = product(1002L, "A", "m2", 1, null);
+		removed.getDatasourceCodes().put(Product.EPREL_CURATED_MATCH_CODE, 2284560L);
+
+		EprelMatchMetrics.Result r = EprelMatchMetrics.measure(List.of(curated, removed,
+				product(1003L, "A", "m3", 1, eprel(1003L))));
+
+		assertThat(r.matched()).isEqualTo(2);
+		assertThat(r.byTable()).isEqualTo(1);
+	}
+
+	@Test
 	void noEligibleProductGivesRateZeroWithoutFailing() {
 		assertThat(EprelMatchMetrics.measure(List.of()).rate()).isZero();
 	}

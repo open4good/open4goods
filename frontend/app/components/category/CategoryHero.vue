@@ -384,7 +384,7 @@ defineExpose({ headingId, t })
     box-shadow: var(--shadow-1, 0 18px 42px -32px rgba(var(--v-theme-shadow-primary-600), 0.5))
 
   &__info-icon
-    color: rgb(var(--v-theme-primary))
+    color: rgb(var(--v-theme-action-secondary))
     box-shadow: var(--shadow-1, 0 10px 24px -18px rgba(var(--v-theme-shadow-primary-600), 0.55))
 
   &__info-title

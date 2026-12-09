@@ -77,6 +77,8 @@ export default defineConfig({
         NODE_ENV: 'production',
         NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
         NUXT_PUBLIC_DESIGN_V1_ENABLED: 'true',
+        // As on beta: the unpublished hub of `/televiseurs` renders with its preview notice (GOU-4086).
+        NUXT_CATEGORY_HUBS_PREVIEW: 'true',
       },
     },
   ],

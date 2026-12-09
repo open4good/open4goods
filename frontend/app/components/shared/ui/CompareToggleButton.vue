@@ -254,6 +254,10 @@ const toggle = async () => {
   &--inactive
     opacity: 1
 
+  // DA v1 (GOU-3893): the plain variant dims the selected button to 62 %: its label falls to 2.7:1.
+  :is(.v-theme--nudger-v1, .v-theme--dark-v1) &--active.v-btn--variant-plain
+    opacity: 1
+
   &:disabled
     opacity: 0.45
     border-style: dashed

@@ -481,7 +481,7 @@
               v-if="readMoreLongText"
               class="category-page__read-more-toggle"
               variant="text"
-              color="primary"
+              color="action-secondary"
               :append-icon="
                 isReadMoreExpanded ? 'mdi-chevron-up' : 'mdi-chevron-down'
               "
@@ -552,7 +552,6 @@ import { createBackendUnavailableError } from '~/utils/ssr-backend-error'
 import {
   computed,
   defineAsyncComponent,
-  hydrateOnVisible,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -641,31 +640,25 @@ import {
   isFiltersCollapsedCookie,
 } from '~~/shared/constants/category-filters'
 import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
+import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
 
 // Below-the-fold blocks stay server-rendered but hydrate late; the wizard only
 // loads when the dialog opens (GOU-2851, same pattern as GOU-2724).
-const lazyHydrate = () => hydrateOnVisible({ rootMargin: '200px' })
-const CategoryHubEditorial = defineAsyncComponent({
-  loader: () => import('~/components/category/CategoryHubEditorial.vue'),
-  hydrate: lazyHydrate(),
-})
-const CategoryPagination = defineAsyncComponent({
-  loader: () => import('~/components/category/CategoryPagination.vue'),
-  hydrate: lazyHydrate(),
-})
-const CategoryEcoscoreCard = defineAsyncComponent({
-  loader: () => import('~/components/category/CategoryEcoscoreCard.vue'),
-  hydrate: lazyHydrate(),
-})
-const CategoryRelatedSubcategoriesCard = defineAsyncComponent({
-  loader: () =>
-    import('~/components/category/CategoryRelatedSubcategoriesCard.vue'),
-  hydrate: lazyHydrate(),
-})
-const CtaCard = defineAsyncComponent({
-  loader: () => import('~/components/shared/CtaCard.vue'),
-  hydrate: lazyHydrate(),
-})
+const CategoryHubEditorial = defineLazyHydratedComponent(
+  () => import('~/components/category/CategoryHubEditorial.vue')
+)
+const CategoryPagination = defineLazyHydratedComponent(
+  () => import('~/components/category/CategoryPagination.vue')
+)
+const CategoryEcoscoreCard = defineLazyHydratedComponent(
+  () => import('~/components/category/CategoryEcoscoreCard.vue')
+)
+const CategoryRelatedSubcategoriesCard = defineLazyHydratedComponent(
+  () => import('~/components/category/CategoryRelatedSubcategoriesCard.vue')
+)
+const CtaCard = defineLazyHydratedComponent(
+  () => import('~/components/shared/CtaCard.vue')
+)
 const NudgeToolWizard = defineAsyncComponent(
   () => import('~/components/nudge-tool/NudgeToolWizard.vue')
 )
@@ -2984,7 +2977,7 @@ const clearAllFilters = () => {
     animation: fade-in var(--duration-long) var(--ease-enter) both
 
   &__empty-icon-wrapper
-    background: rgba(var(--v-theme-surface-primary-050), 0.8)
+    background: rgba(var(--v-theme-surface-band), 0.8)
     padding: var(--space-32)
     border-radius: 50%
     display: flex
@@ -2994,7 +2987,7 @@ const clearAllFilters = () => {
     margin-bottom: var(--space-16)
 
   &__empty-icon
-    color: rgb(var(--v-theme-primary))
+    color: rgb(var(--v-theme-action-secondary))
     opacity: 0.8
 
   &__pagination
@@ -3016,7 +3009,7 @@ const clearAllFilters = () => {
     margin-bottom: var(--space-16)
 
   &__read-more-icon
-    color: rgb(var(--v-theme-primary))
+    color: rgb(var(--v-theme-action-secondary))
     flex: 0 0 auto
     box-shadow: var(--shadow-1, 0 10px 24px -18px rgba(var(--v-theme-shadow-primary-600), 0.55))
 

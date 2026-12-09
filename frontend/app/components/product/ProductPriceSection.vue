@@ -88,6 +88,10 @@
                   "
                   variant="tonal"
                   class="font-weight-semibold"
+                  :class="{
+                    'product-price__condition--occasion':
+                      item.condition !== 'NEW',
+                  }"
                 >
                   {{
                     $t(
@@ -1682,6 +1686,13 @@ onBeforeUnmount(() => {
 
 .product-price__offers-table :deep(tbody tr) {
   cursor: pointer;
+}
+
+/* DA v1 (GOU-4090): `secondary` is the gradient end, a fill and never text (3.1:1 in light, 2:1 in dark A);
+   the occasion chip reads `text.link`, as couleurs.md maps it. */
+.v-theme--nudger-v1 .product-price__condition--occasion,
+.v-theme--dark-v1 .product-price__condition--occasion {
+  color: rgb(var(--v-theme-text-link)) !important;
 }
 
 .product-price__no-offers {

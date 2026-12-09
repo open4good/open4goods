@@ -355,4 +355,10 @@ const onOfferSelected = (offer: BuyBoxOffer) => {
   line-height: 1.4;
   color: rgba(var(--v-theme-on-surface), 0.7);
 }
+
+/* DA v1 (GOU-4090): the translucent text is 4.35:1 on the card; the role is opaque. */
+.v-theme--nudger-v1 .product-buy-box__legal,
+.v-theme--dark-v1 .product-buy-box__legal {
+  color: rgb(var(--v-theme-text-secondary));
+}
 </style>
