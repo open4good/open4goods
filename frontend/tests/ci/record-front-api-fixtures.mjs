@@ -74,6 +74,18 @@ const ROUTES = [
     method: 'POST',
     body: { verticalId: 'tv', pageNumber: 0, pageSize: 6 },
   },
+  // Open data pages (tests/ci/opendata-contrast-v1.spec.ts, GOU-4091).
+  { file: 'opendata.json', route: '/opendata', siteRoute: '/api/opendata' },
+  {
+    file: 'opendata-gtin.json',
+    route: '/opendata/gtin',
+    siteRoute: '/api/opendata/gtin',
+  },
+  {
+    file: 'opendata-isbn.json',
+    route: '/opendata/isbn',
+    siteRoute: '/api/opendata/isbn',
+  },
 ]
 
 const only = process.argv.slice(2)

@@ -191,6 +191,11 @@ paragraph, ancestors included).
   `category-dishwasher.json`). It fails on a text under AA in the price verdict, the occasion chip, the method
   link, the not-rated block, the breadcrumb, the affiliate disclosure and the "no new offer" block, measured
   against the worst stop of a gradient background, and on that block left light in dark A.
+- `tests/ci/opendata-contrast-v1.spec.ts` (GOU-4091) runs on the same design v1 build: `/opendata` and
+  `/opendata/gtin` (fixtures `opendata*.json`), light and dark, 390 and 1440 px. It fails on a visible text
+  under WCAG AA (a text on a gradient is measured against each stop) and on a category link not underlined;
+  on the build without the flag, it checks that the links, the "Recommandé" chip and the stat notes keep
+  today's colours.
 - `tests/ci/blog-mdc-render.spec.ts` (GOU-3373) starts the same build a second time with
   `NUXT_PUBLIC_BLOG_MDC_RENDERER=true` (port 4109, `CI_APP_MDC_PORT`). It fails when title, meta,
   canonical, alternates, JSON-LD or the H2/H3 anchors (body and served `toc`, GOU-3388) differ

@@ -98,6 +98,11 @@ defineProps<{ stats: StatItem[] }>()
   font-size: 0.875rem
   color: rgba(var(--v-theme-text-neutral-soft), 0.9)
 
+// DA v1 (GOU-4091): text.tertiary reaches 4.5:1 on white only (4.15 on the page); text.secondary, opaque.
+.v-theme--nudger-v1 .opendata-stats__description,
+.v-theme--dark-v1 .opendata-stats__description
+  color: rgb(var(--v-theme-text-neutral-secondary))
+
 .visually-hidden
   position: absolute
   width: 1px

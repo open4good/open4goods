@@ -86,6 +86,12 @@ withDefaults(
 .opendata-license__cta
   flex-shrink: 0
 
+// DA v1 (GOU-4091): the tonal button text was the brand green (1.6:1 on the band); it reads text.link.
+// `!important` beats Vuetify's `.text-primary` utility class.
+.v-theme--nudger-v1 .opendata-license__cta .v-btn,
+.v-theme--dark-v1 .opendata-license__cta .v-btn
+  color: rgb(var(--v-theme-text-link)) !important
+
 @media (max-width: 959px)
   .opendata-license__content
     flex-direction: column

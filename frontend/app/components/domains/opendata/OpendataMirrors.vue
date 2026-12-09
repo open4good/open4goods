@@ -119,6 +119,12 @@ const mirrors: {
   color: rgb(var(--v-theme-primary))
   font-weight: 700
 
+// DA v1 (GOU-4091): the brand green is a fill, never text; the link reads text.link, underlined.
+.v-theme--nudger-v1 .opendata-mirrors__link,
+.v-theme--dark-v1 .opendata-mirrors__link
+  color: rgb(var(--v-theme-text-link))
+  text-decoration: underline
+
 .opendata-mirrors__license
   color: rgba(var(--v-theme-text-neutral-secondary), 1)
 </style>
