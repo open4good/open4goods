@@ -117,7 +117,7 @@
                 <img
                   v-if="gtinBarcodeUrl"
                   :src="gtinBarcodeUrl"
-                  :alt="String(gtin)"
+                  :alt="gtinDisplay"
                   class="product-attributes__gtin-image"
                 />
                 <div class="product-attributes__gtin-content">
@@ -128,7 +128,9 @@
                       )
                     }}&nbsp;
                   </span>
-                  <span class="product-attributes__gtin-value">{{ gtin }}</span>
+                  <span class="product-attributes__gtin-value">{{
+                    gtinDisplay
+                  }}</span>
                   <v-btn
                     icon
                     variant="text"
@@ -137,7 +139,7 @@
                     class="product-attributes__copy-btn ml-2"
                     :color="copied ? 'success' : undefined"
                     :aria-label="$t('product.attributes.main.identity.copy')"
-                    @click="copy(String(gtin))"
+                    @click="copy(gtinDisplay)"
                   >
                     <v-icon :icon="copied ? mdiCheck : mdiContentCopy" />
                     <v-tooltip
@@ -818,6 +820,7 @@ import {
   mdiViewList,
 } from '@mdi/js'
 import { useAuth } from '~/composables/useAuth'
+import { buildGtinBarcodeUrl, normalizeGtin } from '~/utils/_gtin-barcode'
 import {
   appendAttributeUnit,
   resolveAttributeUnit,
@@ -904,13 +907,11 @@ const gtinCountry = computed(() => {
     flag: info.countryFlagUrl ?? null,
   }
 })
-const gtinBarcodeUrl = computed(() => {
-  if (!gtin.value) {
-    return null
-  }
-
-  return `https://bwipjs-api.metafloor.com/?bcid=ean13&text=${gtin.value}&scale=3&height=10&includetext`
-})
+// The API sends the GTIN as a number: restore the leading zeros (GOU-4131).
+const gtinDisplay = computed(
+  () => normalizeGtin(gtin.value)?.digits ?? String(gtin.value ?? '')
+)
+const gtinBarcodeUrl = computed(() => buildGtinBarcodeUrl(gtin.value))
 
 const normalizeIdentityValue = (
   value: string | null | undefined

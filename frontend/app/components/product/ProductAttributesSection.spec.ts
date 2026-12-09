@@ -928,4 +928,22 @@ describe('ProductAttributesSection', () => {
     // Expect copy to be called with the GTIN
     expect(copySpy).toHaveBeenCalledWith('1234567890123')
   })
+
+  it('restores the leading zeros of a numeric GTIN in the barcode and the text (GOU-4131)', async () => {
+    const product = buildProduct()
+    product.gtin = 42420096072
+    product.base!.gtin = 42420096072
+    const wrapper = await mountComponent(product)
+
+    const image = wrapper.find('.product-attributes__gtin-image')
+    expect(image.attributes('src')).toBe(
+      'https://bwipjs-api.metafloor.com/?bcid=ean13&text=0042420096072&scale=3&height=10&includetext'
+    )
+    expect(wrapper.find('.product-attributes__gtin-value').text()).toBe(
+      '0042420096072'
+    )
+
+    await wrapper.find('.product-attributes__copy-btn').trigger('click')
+    expect(copySpy).toHaveBeenCalledWith('0042420096072')
+  })
 })
