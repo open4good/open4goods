@@ -736,7 +736,11 @@ la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en m
 (`smartphone-references`, après GOU-3283, groupe `smartphonestablets20231669` seulement : code Samsung `SM-XnnnL` lu
 dans le modèle, les références ou les titres, région `B` par défaut, vers `SM-XnnnL/DS` puis `SM-XnnnL`, marque
 catalogue nommant Samsung, plusieurs codes = rejet) ont chacune leur interrupteur
-sous `eprel-matching` (ADR 0001). Tout levier
+sous `eprel-matching` (ADR 0001). Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
+`src/main/resources/eprel/eprel-curated-matches-v1.csv`) : GTIN ou marque et modèle vers un numéro EPREL vérifié ;
+ligne refusée sans vérificateur distinct du proposeur ni URL de preuve, et `EprelCuratedMatchTableTest` échoue sur
+toute ligne refusée de la table livrée. Pas encore lue par le batch. Format et procédure d'ajout :
+[EPREL curated matches](../docs/operations/eprel-curated-matches.md). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).
 La sélection elle-même est `services/reference/ReferenceMatcher.selectUnique` (GOU-3303) : GTIN, marque, modèle

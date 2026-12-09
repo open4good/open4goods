@@ -34,6 +34,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Production log triage](operations/production-log-triage.md)
 - [front-api cache metrics, read on the prod host (GOU-3699)](operations/front-api-cache-metrics.md)
 - [Products index mapping at startup, api only (GOU-1835)](operations/product-index-mapping.md)
+- [EPREL curated matches: table format, verification, switch (GOU-4048)](operations/eprel-curated-matches.md)
 - [Recreated products and lost verticals, count and repair (GOU-1700)](operations/product-recreation-recovery.md)
 - [Beta deployment workflows (auto deploy on merge, BETA_DEPLOY_FREEZE, product pages smoke)](operations/ci-workflows-status.md)
 - [Open data generation in the api: schedule, manual run, monitoring (GOU-2248)](operations/opendata-generation.md)

@@ -1,0 +1,71 @@
+# EPREL curated matches (lever 9, GOU-4048)
+
+The curated table gives an EPREL registration number to a product that no automatic rule matches: a smartphone whose
+regulatory code (`2611FPNFAG`, `CPH2859`) appears nowhere in our data, found by a web search and verified by someone
+else. It is one source of matches among the others, kept apart so it can be counted and turned off.
+
+- Table: [`api/src/main/resources/eprel/eprel-curated-matches-v1.csv`](../../api/src/main/resources/eprel/eprel-curated-matches-v1.csv)
+- Loader and validation: `EprelCuratedMatchTable` (api).
+- Origin: trial GOU-4025 (document `essai`, §6), verdict GOU-4042, decision GOU-4046.
+
+## Format 1
+
+CSV, UTF-8, comma separated, `"` quotes a value that holds a comma. The header is exactly:
+
+```text
+gtin,brand,model,label,eprelRegistrationNumber,productGroup,proofUrl,date,proposer,verifier,source
+```
+
+| Column | Rule |
+|---|---|
+| `gtin` | Key: 8 to 14 digits, leading zeros allowed (compared as a number). Leave `brand` and `model` empty. |
+| `brand`, `model` | Key when `gtin` is empty: both required, compared in compact form (case, spaces and punctuation ignored) with the catalogue brand and the model candidates of the product. |
+| `label` | Commercial name, for the reader only. |
+| `eprelRegistrationNumber` | The EPREL number, digits only. |
+| `productGroup` | EPREL group of the record (`smartphonestablets20231669`). The entry is read only for a vertical with this group. |
+| `proofUrl` | An `http(s)` URL that proves the regulatory code of the model, else the EPREL record the verifier read. |
+| `date` | Verification date, `yyyy-MM-dd`. |
+| `proposer`, `verifier` | Who proposed, who verified (role and issue). Both required, and different. |
+| `source` | How the entry was found: method, issue and line, rule applied. |
+
+One line per key; a key appears once. An entry that breaks a rule is refused at load with an `ERROR` log
+(`EPREL curated match refused, line N: ...`) and the others are kept. A file with another header, or that cannot be
+read, leaves the source empty (error log), and the batch runs without it. `EprelCuratedMatchTableTest` loads the
+shipped table and fails on any refused line, so a bad entry fails the PR.
+
+A change of columns is a new format: new file name (`-v2`), loader and this page updated in the same PR.
+
+**Equivalent records.** A key carries one number. When EPREL holds two records of identical attributes (apart from
+the identifier and the dates) for the same phone, keep the one the proofs name, else the lowest number, and cite the
+other in `source`. Trial case: moto g06 power, `2445066` (XT2535-13) and `2348185` (XT2535-9): `2348185` is kept,
+because the reference sold under the GTIN (LDLC `PBA00005SE`) has no NFC, as XT2535-9 (verdict GOU-4042, #5).
+
+## Application in the batch (next PR, GOU-4048 part B)
+
+This PR ships the format, the loader and the seed entries; the batch does not read the table yet. Proposed rules,
+open to the review of the format:
+
+- Switch `eprel-matching.curated-matches` (proposed default `true`: 36/36 verified, removable at the next batch).
+- The table comes **last**, after every rule of `EprelCompletionService` (ADR 0001), ambiguity rejections included:
+  a product the rules match keeps their match, even when the table names another number. GTIN first, then the
+  catalogue brand with each model candidate; two entries for one product give no match. The product model is not
+  replaced.
+- Trace: `datasourceCodes["eprel.curatedMatch"] = <number>` (technical code, never a public source), counted per
+  vertical in `eprel-match.log` (`byTable=`).
+- Turned off, or the entry removed or changed: the next batch searches the product again and removes the match when
+  no rule gives one. Other matches are left alone.
+
+## Adding entries
+
+1. **Proposer** (the agent of the campaign, or Dev): for each product, finds the regulatory code by a web search
+   (free sources only), the candidate records in `eprel-products` (prod connector, group, model, supplier), and checks
+   the record attributes (battery, IP, release date, foldable) against the public sheet of the model. Proposes only
+   at 95 % certainty or more; otherwise abstains (an abstention is not written in the table).
+2. **Verifier** (QA, or an agent other than the proposer): checks each proposal blind (the commercial name only, not
+   the proposer's code or URLs), reads the EPREL record, and gives a verdict per line (`juste`, `faux`,
+   `indéterminé`) in an issue document.
+3. **Dev**: adds the `juste` lines only, with the proposer, the verifier, the verification date, a proof URL and the
+   source (issue and line). PR reviewed per the gate of the card; `EprelCuratedMatchTableTest` must pass.
+4. On the first batches of a campaign, follow the error rate (GOU-4025 §7: stop beyond 5 %).
+
+To remove a wrong entry: delete or correct its line.
