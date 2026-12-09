@@ -333,6 +333,13 @@ models named give no match; no majority of titles is needed, the brand right bef
 
 Tests: Cubot 6221300289474 → 2785606, Doogee 6942654900418 → 2469208, Ulefone 6975326660570 → 2402609 (3 titles of
 7), Doogee 6923740273678 → 2453452; rejections: `Note 56 Plus` record missing, plain number, two names, other brand,
-accessory title, other EPREL group. Known limit, outside this rule: the title references (GOU-3283) keep `Note 56`
-for "DOOGEE Note 56 Plus" when `Note 56 Plus` is not registered (the only model named, by a majority of titles).
+accessory title, other EPREL group.
+
+GOU-4056 (09/12/2026): in the smartphone group (`eprel-matching.smartphone-reference-group`), the title references
+(GOU-3283) apply the same name end. A title or long catalogue model names a model only when the model, between word
+boundaries, is followed there by the end, a punctuation mark, a generic word or a quantity
+(`SmartphoneReferenceMatcher.endsName`): "DOOGEE Note 56 Plus" no longer gives `Note 56` when `Note 56 Plus` is not
+registered. The other verticals are unchanged ("Candy Idea FIDCP X625 LIT 70 L"). A colour right after the model
+("Oukitel G7 noir") no longer names it in that group, as in the commercial name rule. Products already matched to a
+shorter model are not re-examined.
 

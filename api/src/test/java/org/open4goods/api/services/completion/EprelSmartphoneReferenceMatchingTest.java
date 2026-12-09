@@ -118,9 +118,9 @@ class EprelSmartphoneReferenceMatchingTest {
 		List<EprelProduct> withoutPlus = RECORDS.stream()
 				.filter(record -> !"2469208".equals(record.getEprelRegistrationNumber())).toList();
 
-		// The title rule (GOU-3283) keeps the only model named, Note 56: turned off, this rule alone is read.
-		EprelTitleReferenceMatchingTest.service(matching(p -> p.setTitleReferences(false)),
-				new FrozenEprelSearchService(withoutPlus)).processProduct(vertical(SMARTPHONES), product);
+		// The title rule (GOU-3283) reads "Plus" too in the smartphone group (GOU-4056): Note 56 is kept by neither.
+		EprelTitleReferenceMatchingTest.service(matching(p -> {
+		}), new FrozenEprelSearchService(withoutPlus)).processProduct(vertical(SMARTPHONES), product);
 
 		assertThat(product.getExternalIds().getEprel()).isNull();
 	}

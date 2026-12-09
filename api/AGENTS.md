@@ -736,7 +736,9 @@ cherché à nouveau avec le point et les parenthèses comme séparateurs, un poi
 séparateur de la référence, puis, pour une marque à suffixes EPREL, modèle suivi d'un bloc qui doit être un suffixe
 de la marque : Sharp, Comfee, Teka) et GOU-3283 (`title-references`, dernier repli après GOU-3640 : seul modèle
 EPREL de la marque catalogue lu en mots entiers dans une majorité de titres ou dans un MODEL long qui n'est pas un
-titre, modèle court comme `G7` seulement à côté de la marque, variante sœur nommée par un titre = rejet ; modèles de
+titre, modèle court comme `G7` seulement à côté de la marque, variante sœur nommée par un titre = rejet ; dans le
+groupe smartphone, modèle suivi de la même fin de nom que GOU-4047, GOU-4056 : `Note 56 Plus` ne donne pas
+`Note 56` ; modèles de
 la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en mémoire) et GOU-4047
 (`smartphone-references`, après GOU-3283, groupe `smartphonestablets20231669` seulement : code Samsung `SM-XnnnL` lu
 dans le modèle, les références ou les titres, région `B` par défaut, vers `SM-XnnnL/DS` puis `SM-XnnnL`, marque
