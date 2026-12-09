@@ -4,7 +4,8 @@ import { expect, test } from '@playwright/test'
  * White banner with a rule of the DA v1 (docs/design/bandeau-en-tete.md, choice 9 A, GOU-3887), on the
  * build started with NUXT_PUBLIC_DESIGN_V1_ENABLED=true. Fails when a page of the scope has no banner or
  * still renders a background image, when the search banner is higher than the 213 px of the mockup at
- * 1440 px, or when a text of the banner is under the WCAG 2.x AA threshold, in light and dark A.
+ * 1440 px, or when a text of the banner (and, on the 404, of the content under it) is under the WCAG 2.x AA
+ * threshold, in light and dark A.
  */
 const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_PORT ?? 4106}`
 const NOT_FOUND_PATH = '/cette-page-nexiste-pas-gou4007'
@@ -78,7 +79,15 @@ for (const theme of ['light', 'dark'] as const) {
 
         // Every visible text of the banner (WCAG 2.x), its colour blended with its alpha and the opacity of
         // the nodes up to its first fill, over its translucent fills composited down to the first opaque one.
-        const failures = await banner.evaluate(root => {
+        // On the 404, the content under the banner too: category chips and buttons (GOU-4141).
+        const scope =
+          path === NOT_FOUND_PATH
+            ? page.locator('[data-testid="page-banner"], .error-page-v1')
+            : banner
+        if (path === NOT_FOUND_PATH) {
+          await expect(scope).toHaveCount(2)
+        }
+        const failures = await scope.evaluateAll(roots => {
           const rgba = (value: string) => {
             const [r = 0, g = 0, b = 0, a = 1] = (
               value.match(/[\d.]+/g) ?? []
@@ -95,7 +104,10 @@ for (const theme of ['light', 'dark'] as const) {
               )
               .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0)
           const result: string[] = []
-          for (const element of [root, ...root.querySelectorAll('*')]) {
+          for (const element of roots.flatMap(root => [
+            root,
+            ...root.querySelectorAll('*'),
+          ])) {
             const style = getComputedStyle(element)
             const text = [...element.childNodes]
               .filter(node => node.nodeType === Node.TEXT_NODE)
