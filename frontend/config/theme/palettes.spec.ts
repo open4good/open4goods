@@ -147,6 +147,28 @@ describe('DA v1 theme roles', () => {
     }
   )
 
+  // GOU-4137: a state surface (`color="state-success-bg"`) takes its state text, the pair of couleurs.md.
+  it.each([
+    ['nudger-v1', 'clair'],
+    ['dark-v1', 'sombre-a'],
+  ] as const)(
+    'renders the state text on the state surfaces of %s',
+    (theme, da) => {
+      const { colors } = createVuetify({
+        theme: { themes: vuetifyThemes },
+      }).theme.computedThemes.value[theme]!
+
+      ;['success', 'warning', 'error', 'info'].forEach(state => {
+        expect(colors[`state-${state}-bg`]).toBe(
+          designRoles.themes[da]![`state.${state}.bg`]
+        )
+        expect(colors[`on-state-${state}-bg`], state).toBe(
+          designRoles.themes[da]![`state.${state}.text`]
+        )
+      })
+    }
+  )
+
   // GOU-3893: Vuetify fills its own surface keys with light colours in a dark theme (tooltip, flat chip).
   it('keeps the Vuetify surfaces of dark-v1 dark', () => {
     const { colors } = createVuetify({
