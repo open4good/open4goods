@@ -98,9 +98,11 @@ that map, or from the blog widget validators, is not a block. Details, props and
 the section named in the last column.
 
 Chains: **guides** are always rendered by MDC. **Blog** articles are rendered by markdown-it
-while `blogMdcRenderer` is off (prod until GOU-3265), by MDC when it is on (beta). A block marked
-"MDC" below must not go into a published article until MDC renders the blog; the other blocks
-work in both chains.
+while `blogMdcRenderer` is off (rollback), by MDC when it is on (default, GOU-3265). MDC renders the blog,
+so a published article may use a block marked "MDC" below. Such an article (today the two using
+`::bar-chart`) is no longer guaranteed in the markdown-it rollback chain: `blog-content.spec.ts`
+leaves it out of the "no directive as text" and "same anchors in both chains" checks. The other
+blocks work in both chains.
 
 | Block (syntax)                                              | Entry in the map                               | Guides | Blog                              | Section                                                                                                      |
 | ----------------------------------------------------------- | ---------------------------------------------- | ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -514,8 +516,8 @@ without a valid entry, `source` or `date`.
 
 ## Blog body rendered by MDC (flag)
 
-`runtimeConfig.public.blogMdcRenderer` (`NUXT_PUBLIC_BLOG_MDC_RENDERER=true`, beta only until the
-switch in production, GOU-3265) renders the article body from its `blog` collection document
+`runtimeConfig.public.blogMdcRenderer` (on by default since GOU-3265; `NUXT_PUBLIC_BLOG_MDC_RENDERER=false`
+is the rollback) renders the article body from its `blog` collection document
 instead of the markdown-it HTML string (GOU-3373):
 
 - `useBlog.fetchArticle` reads `/api/blog/documents/<slug>` (GOU-3260) instead of
