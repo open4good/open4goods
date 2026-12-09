@@ -34,6 +34,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 /**
  * GOU-4045: {@code excludeMismatchedOffers} of {@code STORAGE_CAPACITY} (smartphones, as shipped in the
  * {@code verticals} module), which drops from the prices an offer whose title gives another capacity than the product.
+ * Turned on by GOU-4057.
  */
 class MismatchedOfferExclusionTest {
 
@@ -67,18 +68,26 @@ class MismatchedOfferExclusionTest {
 
 	@AfterEach
 	void shippedFlag() {
-		storage.getTitleExtraction().setExcludeMismatchedOffers(false);
+		storage.getTitleExtraction().setExcludeMismatchedOffers(true);
 	}
 
-	/** Criterion 4: no vertical turns the flag on in this change, STORAGE_CAPACITY included. */
+	/**
+	 * GOU-4057: the shipped configuration turns the flag on for STORAGE_CAPACITY only. laptop (hidden) shares the
+	 * attribute, so it gets the flag too: to turn off or check before laptop opens ({@code verticals/AGENTS.md}).
+	 */
 	@Test
-	void noShippedAttributeExcludesMismatchedOffers() {
-		assertThat(storage.getTitleExtraction().isExcludeMismatchedOffers()).isFalse();
+	void onlyStorageCapacityExcludesMismatchedOffers() {
+		assertThat(storage.getTitleExtraction().isExcludeMismatchedOffers()).isTrue();
+		AttributeConfig laptopStorage = realVerticals.getConfigById("laptop").getAttributesConfig()
+				.getAttributeConfigByKey("STORAGE_CAPACITY");
+		assertThat(laptopStorage.getTitleExtraction().isExcludeMismatchedOffers()).isTrue();
 		List<AttributeConfig> shipped = Stream
 				.concat(realVerticals.getConfigs().values().stream(), Stream.of(realVerticals.getDefaultConfig()))
 				.flatMap(vertical -> vertical.getAttributesConfig().getConfigs().stream()).toList();
-		assertThat(shipped).isNotEmpty().noneMatch(
-				attr -> attr.getTitleExtraction() != null && attr.getTitleExtraction().isExcludeMismatchedOffers());
+		assertThat(shipped).isNotEmpty()
+				.filteredOn(attr -> attr.getTitleExtraction() != null
+						&& attr.getTitleExtraction().isExcludeMismatchedOffers())
+				.extracting(AttributeConfig::getKey).containsOnly("STORAGE_CAPACITY");
 	}
 
 	/**
@@ -101,12 +110,13 @@ class MismatchedOfferExclusionTest {
 						before.stream().filter(offer -> !CERTIDEAL.equals(offer.getDatasourceName())).toList());
 	}
 
-	/** Criterion 1: with the flag off, as shipped, the offers are the same as before GOU-4045. */
+	/** Criterion 1: with the flag off, the offers are the same as before GOU-4045. */
 	@Test
 	void theFlagOffKeepsEveryOffer() throws Exception {
 		Product product = iphone16();
 		attributes.onProduct(product, smartphones);
 		List<AggregatedPrice> before = new ArrayList<>(product.getPrice().getOffers());
+		storage.getTitleExtraction().setExcludeMismatchedOffers(false);
 
 		prices.dropMismatchedOffers(product, smartphones);
 
@@ -121,6 +131,7 @@ class MismatchedOfferExclusionTest {
 		attributes.onProduct(off, smartphones);
 		attributes.onProduct(on, smartphones);
 
+		storage.getTitleExtraction().setExcludeMismatchedOffers(false);
 		prices.onProduct(off, smartphones);
 		storage.getTitleExtraction().setExcludeMismatchedOffers(true);
 		prices.onProduct(on, smartphones);

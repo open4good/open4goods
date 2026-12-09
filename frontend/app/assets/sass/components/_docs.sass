@@ -3,6 +3,7 @@
     line-height: 1.75
     font-size: 1.0625rem
     text-align: left
+    overflow-wrap: break-word
 
     :is(h1, h2, h3, h4, h5, h6)
         font-weight: 700
@@ -87,6 +88,17 @@
         line-height: 1.5
         text-align: center
         color: rgb(var(--v-theme-text-neutral-secondary))
+
+    // Images of the text only (ContentProseImg, markdown image): the product cards of a widget keep their own sizes.
+    :is(p, a, figure, picture) > img
+        max-width: 100%
+        height: auto
+        border-radius: 12px
+        margin: 1.5rem 0
+
+    pre
+        max-width: 100%
+        overflow-x: auto
 
     code
         background: rgba(var(--v-theme-surface-primary-100), 0.6)

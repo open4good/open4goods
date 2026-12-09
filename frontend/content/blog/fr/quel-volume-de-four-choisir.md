@@ -38,13 +38,30 @@ Lecture : à partir de 3 personnes, 60 à 70 L couvrent un plat de four et son a
 
 Nous avons compté les fours dont le volume est renseigné (3 068 sur 11 073 fiches du catalogue Nudger au 30/11/2026, index products-moustik).
 
-| Volume | Part des fours |
-|---|---|
-| Moins de 50 L | 8 % |
-| 50 à 60 L | 5 % |
-| 60 à 70 L | 16 % |
-| 70 à 80 L | 59 % |
-| 80 L et plus | 12 % |
+::bar-chart
+---
+
+title: Part des fours par volume
+unit: '%'
+label-header: Volume
+source: Catalogue Nudger, 3 068 fours dont le volume est connu
+date: '2026-11-30'
+data:
+
+- label: Moins de 50 L
+  value: 8
+- label: 50 à 60 L
+  value: 5
+- label: 60 à 70 L
+  value: 16
+- label: 70 à 80 L
+  value: 59
+- label: 80 L et plus
+  value: 12
+
+---
+
+::
 
 Lecture : le volume standard est 70 à 80 L, la médiane est de 71 L. Un petit four de moins de 60 L reste rare : 13 % des fours seulement. Les volumes manquants (8 005 fiches sur 11 073) peuvent fausser cette répartition, nous ne savons pas dans quel sens.
 

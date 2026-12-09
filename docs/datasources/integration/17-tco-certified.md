@@ -73,8 +73,11 @@ Aucune n'entre dans un score avant la méthode (N4).
 ## 5. Pipeline
 
 1. `TcoCertifiedProvider implements ReferenceDatasetProvider` (à créer) : un téléchargement, un
-   `ReferenceRecord` par certificat portable, `models` = jetons de `model_name` et noms de
-   `sales_name`.
+   `ReferenceRecord` par certificat portable, `models` = `model_name` entier et noms de
+   `sales_name`. Découpé sur ses virgules, `model_name` rend 50 des 1 001 certificats portables
+   ambigus, contre 13 entier (mesure GOU-3861 du 09/12/2026). Dans le rapport de couverture, les
+   paires G9/G10 (un certificat archivé, un actif) comptent en conflit par construction : ses
+   conflits TCO surestiment ceux du lot, qui choisit la génération.
 2. Projection `match: FAMILY` (P0-12), `ENRICH_EXISTING`.
 3. Scores, export, front : rien.
 

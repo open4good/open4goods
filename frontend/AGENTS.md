@@ -47,7 +47,7 @@
 - Type everything: rely on interfaces/types; avoid `any`. Use discriminated unions or type guards when needed.
 - Keep code SSR-friendly (guard against `window`/`document`).
 - Format dates rendered during SSR with an explicit `timeZone` (`Intl.DateTimeFormat`, `getUTC*`): the server runs in UTC and the browser in the user's zone, so an implicit zone causes hydration mismatches.
-- A component hydrated late is defined with `defineLazyHydratedComponent(() => import(...))` (`app/utils/_lazy-hydrated-component.ts`, `hydrateOnVisible` with a 200 px margin by default), not `defineAsyncComponent({ hydrate })`: Vue does not patch classes at hydration, so a section hydrated after a theme change (dark system without cookie, toggle) kept the theme class of the server HTML (`v-theme--nudger-v1` in dark, GOU-4086). The helper hydrates it in the theme the server rendered (`RENDERED_THEME_STATE_KEY`, written by `app/plugins/vuetify-theme.ts`), then lets it follow the page theme once mounted.
+- A component hydrated late is defined with `defineLazyHydratedComponent(() => import(...))` (`app/utils/_lazy-hydrated-component.ts`, `hydrateOnVisible` with a 200 px margin by default), not `defineAsyncComponent({ hydrate })`: Vue does not patch classes at hydration, so a section hydrated after a theme change (dark system without cookie, toggle) kept the theme class of the server HTML (`v-theme--nudger-v1` in dark, GOU-4086). The helper hydrates it in the theme the server rendered (`RENDERED_THEME_STATE_KEY`, written by `app/plugins/vuetify-theme.ts`), then lets it follow the page theme once mounted. It renders the section as its root, not in a `VThemeProvider` fragment, so the section root keeps the scoped styles of the parent (GOU-4087).
 - A component hydrated late runs its setup after the app hydration has ended, when Nuxt no longer reads the server payload by default. Its `useAsyncData` passes `getCachedData: getLazyHydrationCachedData` (`app/utils/_lazy-hydration-cached-data.ts`); otherwise it refetches and renders its loading state over the server HTML: "Hydration completed but contains mismatches" (GOU-3778).
 - Unsafe calls (`POST`, etc.) to `/api` that may run during SSR go through the CSRF-aware client of the request, captured at setup (`const { $fetch: csrfFetch } = useNuxtApp()`), not `globalThis.$fetch`, which is swapped on every SSR request. The client (`app/plugins/csrf-fetch.ts`) keeps working after an `await`, when the ambient Nuxt context is gone (GOU-1226). The server never sets the `csrf_token` cookie: SSR calls use a per-render token kept in `event.context`, and the browser client creates the cookie right before its first unsafe call (GOU-2700). Never set a cookie on a page response.
 - Keep composables thin; delegate heavy logic to server routes or shared utilities.
@@ -61,6 +61,7 @@
 - Default to Vuetify props, layout grid (`v-container`, `v-row`, `v-col`), and theme tokens.
 - Scoped SASS/CSS is allowed when Vuetify tokens alone cannot express the design (hero layouts, animations, etc.). Use BEM-style class names and keep selectors minimal.
 - Global styles belong in `app/assets`. Avoid inline styles except for trivial tweaks.
+- The reading styles of the blog, the guides and the docs pages (text, titles, lists, tables, images of the text, code) live in one sheet, `.docs-prose` (`app/assets/sass/components/_docs.sass`, GOU-3267). A renderer only sets its column width and its own exceptions (hidden duplicate `h1`); `tests/ci/docs-prose.spec.ts` checks that an article and a guide compute the same text and title styles and that a widget's product card images escape the prose image rule.
 - Always mutualize styles when possible
 - Vuetify utility classes and Material colours are generated only when the app uses them (`app/assets/sass/vuetify-settings.scss`, `app/assets/sass/base/_vuetify-colors.scss`, GOU-2934). A new class such as `mt-7`, `d-lg-flex` or `color="purple"` must be added there; `tests/vuetify-utilities.spec.ts` lists the missing ones. The same spec freezes the type scale (`TYPE_LEVELS`, `clamp()` included, GOU-3939) and fails on any v3 type class (`text-h*`, `text-body-1/2`, `text-caption`, `text-overline`, `text-subtitle-*`, `text-button`) in `app/`: use the v4 scale of `docs/design/typographie.md` (GOU-3938). Import Vuetify types with `import type` from `vuetify/components`: a value import of that barrel pulls the CSS of every component.
 - Blocking CSS is grouped by the pages that render it (`config/style-chunks.ts`): `styles-core` (entry, layout, styles shared by content pages and the product page, Vuetify styles shared with the category page), `styles-catalog` (shared by product and category pages), `styles-product`, `styles-category`, `styles-listing` (app components shared by content pages and the category page only: results list, filters, category hero; GOU-3589), `styles-content`, `styles-on-demand` (rendered only by what a layout or the error page loads on demand, such as the v1 error page: off the core sheet; GOU-4007). `pnpm build && pnpm check:css` checks the sheet count and gzip budget of product, category, home, blog, content and search pages.
@@ -186,6 +187,16 @@ paragraph, ancestors included).
   It runs the same check on `/televiseurs` and a product page from a dark system without cookie, after
   scrolling, and fails on any element left with `v-theme--nudger-v1`, the hub preview notice included
   (GOU-4086). This build sets `NUXT_CATEGORY_HUBS_PREVIEW=true`, as beta.
+- `tests/ci/product-page-aa-v1.spec.ts` (GOU-4090) runs on the same design v1 build, light and dark, at 390
+  and 1440 px, on two recorded product pages (`product-dishwasher-occasion.json`, `product-tv-no-offer.json`,
+  `category-dishwasher.json`). It fails on a text under AA in the price verdict, the occasion chip, the method
+  link, the not-rated block, the breadcrumb, the affiliate disclosure and the "no new offer" block, measured
+  against the worst stop of a gradient background, and on that block left light in dark A.
+- `tests/ci/opendata-contrast-v1.spec.ts` (GOU-4091) runs on the same design v1 build: `/opendata` and
+  `/opendata/gtin` (fixtures `opendata*.json`), light and dark, 390 and 1440 px. It fails on a visible text
+  under WCAG AA (a text on a gradient is measured against each stop) and on a category link not underlined;
+  on the build without the flag, it checks that the links, the "Recommandé" chip and the stat notes keep
+  today's colours.
 - `tests/ci/blog-mdc-render.spec.ts` (GOU-3373) starts the same build a second time with
   `NUXT_PUBLIC_BLOG_MDC_RENDERER=true` (port 4109, `CI_APP_MDC_PORT`). It fails when title, meta,
   canonical, alternates, JSON-LD or the H2/H3 anchors (body and served `toc`, GOU-3388) differ

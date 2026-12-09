@@ -44,6 +44,23 @@ const ROUTES = [
     siteRoute: '/api/products/8718863041000',
   },
   {
+    // Product pages of tests/ci/product-page-aa-v1.spec.ts (GOU-4090): price verdict and occasion offers
+    // on the dishwasher, no new offer and a not-rated score on the TV.
+    file: 'product-dishwasher-occasion.json',
+    route: '/products/7333394145372',
+    siteRoute: '/api/products/7333394145372',
+  },
+  {
+    file: 'category-dishwasher.json',
+    route: '/category/dishwasher',
+    siteRoute: '/api/categories/dishwasher',
+  },
+  {
+    file: 'product-tv-no-offer.json',
+    route: '/products/8718863046678',
+    siteRoute: '/api/products/8718863046678',
+  },
+  {
     // Counts of the search banner meta line (tests/ci/page-banner-v1.spec.ts, GOU-3887).
     file: 'stats-categories.json',
     route: '/stats/categories',
@@ -56,6 +73,18 @@ const ROUTES = [
     siteRoute: '/api/products/cards',
     method: 'POST',
     body: { verticalId: 'tv', pageNumber: 0, pageSize: 6 },
+  },
+  // Open data pages (tests/ci/opendata-contrast-v1.spec.ts, GOU-4091).
+  { file: 'opendata.json', route: '/opendata', siteRoute: '/api/opendata' },
+  {
+    file: 'opendata-gtin.json',
+    route: '/opendata/gtin',
+    siteRoute: '/api/opendata/gtin',
+  },
+  {
+    file: 'opendata-isbn.json',
+    route: '/opendata/isbn',
+    siteRoute: '/api/opendata/isbn',
   },
 ]
 

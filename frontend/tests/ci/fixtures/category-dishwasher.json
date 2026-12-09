@@ -1,0 +1,3451 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/category/dishwasher",
+  "source": "https://nudger.fr/api/categories/dishwasher",
+  "body": {
+    "id": "dishwasher",
+    "enabled": true,
+    "popular": true,
+    "googleTaxonomyId": 680,
+    "icecatTaxonomyId": -1,
+    "order": 4,
+    "averageHoursPerDay": 1,
+    "mdiIcon": "mdi-dishwasher",
+    "imageSmall": "https://static.nudger.fr/images/verticals/dishwasher-100.webp",
+    "imageMedium": "https://static.nudger.fr/images/verticals/dishwasher-360.webp",
+    "imageLarge": "https://static.nudger.fr/images/verticals/dishwasher.webp",
+    "verticalHomeTitle": "Lave-vaisselles",
+    "verticalHomeDescription": "Comparez les lave-vaisselles (pose libre, encastrables, 45/60 cm, nombre de couverts, niveau sonore…) selon l’Impact Score et le prix.",
+    "verticalHomeUrl": "lave-vaisselles",
+    "verticalMetaTitle": "Comparatif lave-vaisselle : prix, consommation et Impact Score | Nudger",
+    "verticalMetaDescription": "Comparez les lave-vaisselle par prix, litres d'eau et kWh par cycle et Impact Score noté sur 20 pour choisir un modèle économe.",
+    "breadCrumb": [
+      {
+        "title": "Maison et jardin",
+        "link": "/categories/maison-et-jardin"
+      },
+      {
+        "title": "Arts de la table et arts culinaires",
+        "link": "/categories/maison-et-jardin/arts-de-la-table-et-arts-culinaires"
+      },
+      {
+        "title": "Électroménager de cuisine",
+        "link": "/categories/maison-et-jardin/arts-de-la-table-et-arts-culinaires/electromenager-de-cuisine"
+      },
+      {
+        "title": "Lave-vaisselle",
+        "link": "/lave-vaisselles"
+      }
+    ],
+    "wikiPages": [],
+    "guides": [
+      "lave-vaisselle-silencieux-combien-de-db",
+      "meilleur-lave-vaisselle"
+    ],
+    "aiConfigs": {
+      "override": false,
+      "prompts": []
+    },
+    "ecoFilters": [
+      "CLASSE_ENERGY",
+      "ENERGY_CONSUMPTION_100_CYCLES",
+      "WATER_CONSUMPTION"
+    ],
+    "technicalFilters": [
+      "NOISE_LEVEL",
+      "PLACE_SETTINGS",
+      "PROGRAM_COUNT",
+      "INSTALLATION_TYPE"
+    ],
+    "globalTechnicalFilters": [
+      "WARRANTY",
+      "YEAR",
+      "COLOR"
+    ],
+    "matchingCategories": {
+      "Boulanger": [
+        "GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE COMPACT | LAVE-VAISSELLE COMPACT",
+        "GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE ENCASTRABLE 45 CM | LAVE-VAISSELLE ENCASTRABLE 45 CM",
+        "GROS ELECTROMENAGER>GROS ELECTROMENAGER PROFESSIONNEL>LAVE-VAISSELLE PRO | LAVE-VAISSELLE PRO",
+        "GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE ENCASTRABLE",
+        "GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE 45 CM | LAVE-VAISSELLE 45 CM",
+        "GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE POSE LIBRE | LAVE-VAISSELLE POSE LIBRE"
+      ],
+      "Boulanger - R&eacute;f&eacute;rentiel produits": [
+        "GROS ELECTROMENAGER | LAVE-VAISSELLE | LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE ENCASTRABLE"
+      ],
+      "Darty FR": [
+        "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE | GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE"
+      ],
+      "Ubaldi": [
+        "ELECTROMENAGER > LAVAGE > LAVE VAISSELLE ENCASTRABLE",
+        "ELECTROMENAGER > LAVAGE > LAVE VAISSELLE"
+      ],
+      "rueducommerce.fr": [
+        "LAVE-VAISSELLE",
+        "ELECTROMENAGER > LAVAGE & SECHAGE > LAVE-VAISSELLE"
+      ],
+      "rakuten.com-csv.yml": [
+        "ELECTROMENAGER | LAVE-VAISSELLE"
+      ],
+      "darty.com": [
+        "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE POSE LIBRE | GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE POSE LIBRE | LAVE-VAISSELLE | LAVE-VAISSELLE POSE LIBRE",
+        "GROS ELECTROMENAGER | GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE POSE LIBRE | LAVE-VAISSELLE | GROS ELECTROMENAGER",
+        "GROS ELECTROMENAGER | GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE | GROS ELECTROMENAGER",
+        "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE | GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE | LAVE-VAISSELLE | LAVE-VAISSELLE",
+        "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE | GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE | LAVE-VAISSELLE ENCASTRABLE"
+      ],
+      "E.Leclerc FR": [
+        "HIGH-TECH | ELECTROMENAGER>GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE POSE LIBRE | GROS ELECTROMENAGER | LAVE-VAISSELLE",
+        "HIGH-TECH | ELECTROMENAGER>GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE ENCASTRABLE | GROS ELECTROMENAGER | LAVE-VAISSELLE",
+        "HIGH-TECH | ELECTROMENAGER>GROS ELECTROMENAGER>LAVE-VAISSELLE | GROS ELECTROMENAGER | LAVE-VAISSELLE",
+        "HIGH-TECH | ELECTROMENAGER>GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE 60 CM | GROS ELECTROMENAGER | LAVE-VAISSELLE"
+      ],
+      "RueDuCommerce FR": [
+        "LAVE-VAISSELLE",
+        "ELECTROMENAGER > LAVAGE & SECHAGE > LAVE-VAISSELLE"
+      ],
+      "Cdiscount FR": [
+        "ELECTROMENAGER | ELECTROMENAGER > LAVAGE-SECHAGE > LAVE-VAISSELLE | LAVAGE-SECHAGE | LAVE-VAISSELLE"
+      ],
+      "ManoMano FR": [
+        "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > MATERIEL PROFESSIONNEL DE CUISINE > EQUIPEMENT DE LAVAGE > LAVE-VAISSELLE PROFESSIONNEL | LAVE-VAISSELLE PROFESSIONNEL",
+        "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > LAVE-VAISSELLE | LAVE-VAISSELLE",
+        "ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > LAVE-VAISSELLE | LAVE-VAISSELLE"
+      ],
+      "cdiscount.com": [
+        "ELECTROMENAGER | ELECTROMENAGER > LAVAGE-SECHAGE > LAVE-VAISSELLE | LAVAGE-SECHAGE | LAVE-VAISSELLE"
+      ],
+      "Joom FR": [
+        "HOME APPLIANCES > KITCHEN APPLIANCES > DISHWASHERS"
+      ],
+      "Référentiel produits Electro Depot": [
+        "ELECTRO DEPOT | LAVE-VAISSELLE | LAVE-VAISSELLE POSE LIBRE 60 CM",
+        "ELECTRO DEPOT | LAVE-VAISSELLE | LAVE-VAISSELLE POSE LIBRE 45 CM",
+        "ELECTRO DEPOT | LAVE-VAISSELLE | LAVE-VAISSELLE ENCASTRABLE"
+      ],
+      "UNDERDOG FR": [
+        "372 | DISHWASHERS | LAVE-VAISSELLE"
+      ],
+      "Castorama FR": [
+        "LAVE-VAISSELLE ENCASTRABLE | MAGASIN CASTORAMA > CUISINE > GROS ELECTROMENAGER > LAVE-VAISSELLE > LAVE-VAISSELLE ENCASTRABLE | CUISINE | GROS ELECTROMENAGER"
+      ],
+      "R&eacute;f&eacute;rentiel produits - Darty Pro": [
+        "GROS ELECTROMENAGER | LAVE-VAISSELLE"
+      ],
+      "alternate FR": [
+        "372 | DISHWASHERS | ELECTROMENAGER > LAVAGE, SECHAGE & RINCAGE > LAVE-VAISSELLE"
+      ],
+      "icecat.biz.yml": [
+        "LAVE-VAISSELLES"
+      ],
+      "e.leclerc": [
+        "HIGH-TECH | ELECTROMENAGER>GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE POSE LIBRE | GROS ELECTROMENAGER | LAVE-VAISSELLE"
+      ]
+    },
+    "excludingTokensFromCategoriesMatching": [
+      "CABLE",
+      "ACCESSOIRE",
+      "PIECES DETACHEE",
+      "MEUBLE",
+      "QUINCAILLERIE"
+    ],
+    "generationExcludedFromCategoriesMatching": [
+      "fnac.com"
+    ],
+    "generationExcludedFromAttributesMatching": [
+      "PRICE_NOREBATE",
+      "ETAT_PRODUIT",
+      "PRICE",
+      "DISPONIBILITE",
+      "FEED_URL",
+      "DESCRIPTIF",
+      "THEME",
+      "PRODUCT_NAME",
+      "FABRICANT",
+      "SIZE_STOCK_STATUS",
+      "STOCK",
+      "BRAND",
+      "AVAILABILITY",
+      "BRAND_NAME",
+      "NOMFOURNISSEUR",
+      "TITRE,",
+      "REFURBISHED",
+      "CATEGORIE",
+      "MARQUE"
+    ],
+    "requiredAttributes": [],
+    "forceNameGeneration": true,
+    "brandsAlias": {
+      "AEG": "Electrolux",
+      "LG ELECTRONICS INC.": "LG",
+      "BALAY": "Bosch",
+      "FAGOR": "Brandt",
+      "FRIGELUX": "Frigelux",
+      "ROSIERES": "Candy",
+      "MIELE": "Miele",
+      "PROLINE": "Proline",
+      "LG ELECTRONICS": "LG",
+      "GAGGENAU": "Bosch"
+    },
+    "brandsExclusion": [
+      "INCONNU",
+      "MANOMANO FR",
+      "NON COMMUNIQUE",
+      "GENERIQUE",
+      "FNAC FR",
+      "E.LECLERC FR",
+      "RUEDUCOMMERCE FR",
+      "CASTORAMA FR",
+      "CDISCOUNT FR"
+    ],
+    "resourcesConfig": {
+      "overrideResources": false,
+      "md5Exclusions": [
+        "de819179308dcec8c172e72d06b9e757",
+        "84fe74f622f163b924b962997adda0e1",
+        "f4011cbc1e2082616017952f76c0e2d1"
+      ],
+      "minPixelsEvictionSize": 20000
+    },
+    "attributesConfig": {
+      "configs": [
+        {
+          "key": "CLASSE_ENERGY",
+          "icon": "mdi-flash",
+          "name": "Classe énergétique",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [
+            2705
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 2705,
+                "name": "Energy efficiency class"
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "cavities[0].energyClass",
+                "productGroup": "ovens",
+                "name": "Energy efficiency class (oven cavity)"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "dishwashers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washing-machines",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "washer-dryers",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "refrigerators",
+                "name": "Energy class"
+              },
+              {
+                "featureName": "energyClass",
+                "productGroup": "televisions",
+                "name": "Energy class"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Classe énergétique",
+          "scoreDescription": "La classe énergétique",
+          "scoreUtility": "Offre un repère immédiat sur l'efficacité globale de l'appareil pendant son utilisation quotidienne.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 10,
+                "fixedMax": 100,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CLASSE ÉNERGÉTIQUE",
+              "COOLINGENERGYCLASS",
+              "ENERGYCLASS",
+              "COOLINGCHARACTERISTICS-ENERGYCLASS",
+              "CLASSE ECO",
+              "CLASSE ENERGÉTIQUE",
+              "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE",
+              "CLASSE D'EFFICACITE ENERGETIQUE",
+              "CAVITIES[0]-ENERGYCLASS",
+              "CLASSE_ENERGY",
+              "ENERGY EFFICIENCY CLASS"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "CLASSE",
+              "(ÉCHELLE A++ À E)",
+              "NOT AVAILABLE",
+              "N/A",
+              "CLASS 3"
+            ],
+            "tokenMatch": [
+              "A+++",
+              "A++",
+              "A+",
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {
+            "A": 100,
+            "B": 85,
+            "C": 70,
+            "D": 55,
+            "E": 40,
+            "F": 25,
+            "G": 10
+          },
+          "mappings": {
+            "APPP": "A+++",
+            "APP": "A++",
+            "AP": "A+",
+            "A ++": "A++",
+            "A-40%": "A"
+          }
+        },
+        {
+          "key": "REPAIRABILITY_INDEX",
+          "icon": "mdi-tools",
+          "name": "Indice de réparabilité",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Indice de réparabilité",
+          "scoreDescription": "L'indice de réparabilité de l'objet",
+          "scoreUtility": "Un indice élevé prolonge la durée de vie, limite les remplacements et réduit les impacts de fabrication et de fin de vie.",
+          "participateInScores": [
+            "REPARABILITY"
+          ],
+          "participateInACV": [
+            "MANUFACTURING",
+            "USE",
+            "END_OF_LIFE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "INDICE DE RÉPARABILITÉ",
+              "REPAIRABILITY INDEX",
+              "L’INDICE DE RÉPARABILITÉ",
+              "REPAIRABILITY_INDEX",
+              "INDICE DE RÉPARABILITÉ (NOTE SUR 10)"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "/10"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "YEAR",
+          "icon": "mdi-calendar",
+          "name": "Année de mise en service",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "ONMARKETSTARTDATETS",
+              "ANNÉE DE MODÈLE",
+              "YEAR",
+              "ANNÉE DE LANCEMENT",
+              "ANNEE DE SORTIE",
+              "ANNÉE DE SORTIE",
+              "ANNEE DE LANCEMENT"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "minValue": 1990,
+            "maxValue": 2100,
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "HDMI_PORTS_QUANTITY",
+          "icon": "mdi-sitemap",
+          "name": "Quantité de ports HDMI",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            3566
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 3566
+              }
+            ],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "QUANTITE DE PORTS HDMI",
+              "QTE DE PORTS HDMI",
+              "HDMI_PORTS_QUANTITY"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "COLOR",
+          "icon": "mdi-water",
+          "name": "Couleur",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [
+              {
+                "pid": "P462",
+                "name": "color"
+              }
+            ],
+            "empty": false
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "COULEUR DU PRODUIT",
+              "CATEGORIE DE COULEUR",
+              "COLOR",
+              "COULEUR GÉNÉRIQUE",
+              "COULEUR GENÉRIQUE",
+              "CATÉGORIE DE COULEUR",
+              "COLOUR",
+              "COULEUR"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": [
+              "NOIR",
+              "BLACK",
+              "BLANC",
+              "WHITE",
+              "ROUGE",
+              "RED",
+              "BLEU",
+              "BLUE",
+              "VERT",
+              "GREEN",
+              "JAUNE",
+              "YELLOW",
+              "ORANGE",
+              "ROSE",
+              "PINK",
+              "VIOLET",
+              "PURPLE",
+              "MARRON",
+              "BROWN",
+              "GRIS",
+              "GRAY",
+              "GREY",
+              "ARGENT",
+              "SILVER",
+              "OR",
+              "GOLD",
+              "BEIGE",
+              "MULTICOLORE",
+              "MULTICOLOR",
+              "MULTI-COLOR",
+              "TRANSPARENT",
+              "SCHWARZ",
+              "BLAU",
+              "GRAU",
+              "WEISS",
+              "GRÜN",
+              "BRAUN",
+              "ROT",
+              "ANTHRACITE",
+              "BORDEAUX",
+              "MARINE",
+              "CRÈME",
+              "DORÉ",
+              "KAKI",
+              "OLIVE",
+              "TURQUOISE",
+              "BRONZE",
+              "CAMEL",
+              "NOIRE",
+              "BLANCHE",
+              "GRISE",
+              "VERTE",
+              "BLEUE",
+              "VIOLETTE",
+              "ARGENTÉ",
+              "ARGENTÉE",
+              "DORÉE"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {
+            "BLACK": "NOIR",
+            "WHITE": "BLANC",
+            "RED": "ROUGE",
+            "BLUE": "BLEU",
+            "GREEN": "VERT",
+            "YELLOW": "JAUNE",
+            "PINK": "ROSE",
+            "PURPLE": "VIOLET",
+            "BROWN": "MARRON",
+            "GRAY": "GRIS",
+            "GREY": "GRIS",
+            "SILVER": "ARGENT",
+            "GOLD": "OR",
+            "MULTICOULEUR": "MULTICOLORE",
+            "MULTICOLOR": "MULTICOLORE",
+            "MULTI-COLOR": "MULTICOLORE",
+            "SCHWARZ": "NOIR",
+            "BLAU": "BLEU",
+            "GRAU": "GRIS",
+            "WEISS": "BLANC",
+            "GRÜN": "VERT",
+            "BRAUN": "MARRON",
+            "ROT": "ROUGE",
+            "BUNT": "MULTICOLORE",
+            "ANTHRACITE": "GRIS",
+            "BORDEAUX": "ROUGE",
+            "NAVY": "BLEU",
+            "NAVAL": "BLEU",
+            "MARINE": "BLEU",
+            "TAUPE": "BEIGE",
+            "DORÉ": "OR",
+            "ECRU": "BEIGE",
+            "ÉCRU": "BEIGE",
+            "BRUN": "MARRON",
+            "CRÈME": "BEIGE",
+            "TURQUOISE": "BLEU",
+            "BRONZE": "OR",
+            "CAMEL": "MARRON",
+            "KAKI": "VERT",
+            "OLIVE": "VERT",
+            "CYAN": "BLEU",
+            "MAGENTA": "ROSE",
+            "BOIS": "MARRON",
+            "CARBONE": "NOIR",
+            "SABLE": "BEIGE",
+            "TITANIUM": "GRIS",
+            "KRAFT": "MARRON",
+            "NOIRE": "NOIR",
+            "BLANCHE": "BLANC",
+            "GRISE": "GRIS",
+            "VERTE": "VERT",
+            "BLEUE": "BLEU",
+            "VIOLETTE": "VIOLET",
+            "ARGENTÉ": "ARGENT",
+            "ARGENTÉE": "ARGENT",
+            "DORÉE": "OR",
+            "NOIR": "NOIR",
+            "BLANC": "BLANC",
+            "ROUGE": "ROUGE",
+            "BLEU": "BLEU",
+            "VERT": "VERT",
+            "JAUNE": "JAUNE",
+            "ROSE": "ROSE",
+            "VIOLET": "VIOLET",
+            "MARRON": "MARRON",
+            "GRIS": "GRIS",
+            "ARGENT": "ARGENT",
+            "OR": "OR",
+            "BEIGE": "BEIGE",
+            "MULTICOLORE": "MULTICOLORE",
+            "TRANSPARENT": "TRANSPARENT"
+          }
+        },
+        {
+          "key": "WEIGHT",
+          "icon": "mdi-weight",
+          "suffix": "kg",
+          "name": "Poids",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            94,
+            33015
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 94
+              },
+              {
+                "featureId": 33015
+              }
+            ],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Poids de l'objet",
+          "scoreDescription": "Le poids de l'objet",
+          "scoreUtility": "Le poids reflète la quantité de matière et l’énergie grise mobilisées, impactant l’extraction, la fabrication et le transport.",
+          "participateInScores": [],
+          "participateInACV": [
+            "EXTRACTION",
+            "TRANSPORTATION"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "POIDS",
+              "WEIGHT"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": "org.open4goods.api.services.aggregation.services.realtime.parser.WeightParser",
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "USAGE_COST_YEAR",
+          "icon": "mdi-currency-eur",
+          "suffix": "€ / an",
+          "name": "Coût d'usage annuel",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {},
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "POWER_CONSUMPTION_TYPICAL",
+          "icon": "mdi-power-plug",
+          "suffix": "W",
+          "name": "Consommation électrique (typique/max)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            445,
+            9137
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 445
+              },
+              {
+                "featureId": 9137
+              }
+            ],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation électrique (en marche)",
+          "scoreDescription": "La consommation électrique de l'objet en fonctionnement",
+          "scoreUtility": "Mesure directe de l’énergie consommée en usage réel, principale source d’émissions pendant la phase d’utilisation.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CONSOMMATION ELECTRIQUE TYPIQUE",
+              "HOURLY ELECTRICITY CONSUMPTION",
+              "COOLINGCHARACTERISTICS-HOURLYELECTRICITYCONSUMPTION",
+              "POWER_CONSUMPTION_TYPICAL",
+              "PUISSANCE (W)",
+              "CONSOMMATION (MAX)"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "W",
+              "KW",
+              "KWH/H",
+              "KWH"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {
+              "COOLINGCHARACTERISTICS-HOURLYELECTRICITYCONSUMPTION": "kWh/h",
+              "HOURLY ELECTRICITY CONSUMPTION": "kWh/h"
+            },
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "POWER_CONSUMPTION_OFF",
+          "icon": "mdi-power-plug-off",
+          "suffix": "W",
+          "name": "Consommation électrique (arrêt/veille)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            2034,
+            2036
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 2034
+              },
+              {
+                "featureId": 2036
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "powerOffMode"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation électrique (arrêt)",
+          "scoreDescription": "La consommation électrique à l'arrêt, ou en veille",
+          "scoreUtility": "Met en lumière les pertes résiduelles quand l’appareil est éteint pour réduire le gaspillage permanent.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "POWEROFFMODE",
+              "CONSOMMATION ELECTRIQUE (ARRET)",
+              "CONSOMMATION D'ENERGIE (MODE VEILLE)",
+              "POWER_CONSUMPTION_OFF"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "W"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "FEATURES",
+          "icon": "mdi-format-list-bulleted",
+          "name": "Fonctionnalités",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {},
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "BRAND_CDP_SCORING",
+          "icon": "mdi-leaf",
+          "name": "Score climat CDP de la marque",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Score climat CDP de la marque",
+          "scoreDescription": "Score de transparence climatique CDP de la marque",
+          "scoreUtility": "Reflète la transparence et l'action climatique de l'entreprise propriétaire de la marque.",
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CDP_CLIMATE",
+              "CDP"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "BRAND_BCORP_SCORING",
+          "icon": "mdi-certificate",
+          "name": "Score B Corp de la marque",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Score B Corp de la marque",
+          "scoreDescription": "Score de certification B Corp de la marque",
+          "scoreUtility": "Reflète les standards sociaux et environnementaux de l'entreprise propriétaire de la marque.",
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "BCORP",
+              "B_CORP"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "DATA_QUALITY",
+          "icon": "mdi-database-sync",
+          "name": "Qualité de la donnée",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Qualité de la donnée",
+          "scoreDescription": "Complétude des données produit",
+          "scoreUtility": "Des données complètes améliorent la fiabilité du score et évitent de pénaliser ou favoriser un produit sur des valeurs manquantes.",
+          "participateInScores": [],
+          "participateInACV": [
+            "MANUFACTURING"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "DATA_QUALITY"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "WARRANTY",
+          "icon": "mdi-shield-check",
+          "suffix": "an(s)",
+          "name": "Durée de garantie",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "minGuaranteedGuarantee"
+              }
+            ],
+            "etim": [],
+            "wikidata": [
+              {
+                "pid": "P13635",
+                "name": "warranty period"
+              }
+            ],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Garantie",
+          "scoreDescription": "Durée de garantie du produit",
+          "scoreUtility": "Une garantie longue encourage la durabilité en incitant les fabricants à concevoir des produits plus fiables et réparables.",
+          "participateInScores": [
+            "DURABILITY"
+          ],
+          "participateInACV": [
+            "MANUFACTURING",
+            "USE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "SIGMA",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "MINGUARANTEEDGUARANTEE",
+              "GARANTIE",
+              "WARRANTY",
+              "GUARANTEEDURATION"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": "org.open4goods.api.services.aggregation.services.realtime.parser.WarrantyParser",
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "ESG",
+          "icon": "mdi-scale-balance",
+          "name": "Score ESG",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Performance ESG",
+          "scoreDescription": "Score composite reflétant les pratiques environnementales, sociales et de gouvernance.",
+          "scoreUtility": "Met en avant les marques avec des engagements ESG solides, réduisant les risques sur le cycle de vie.",
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {},
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "ENERGY_CONSUMPTION_100_CYCLES",
+          "icon": "mdi-flash",
+          "suffix": "kWh/100 cycles",
+          "name": "Consommation d'énergie pour 100 cycles",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation d'énergie (100 cycles)",
+          "scoreDescription": "La consommation d'énergie pour 100 cycles de lavage",
+          "scoreUtility": "Mesure la consommation électrique réelle sur 100 cycles, principal poste d'énergie pendant la durée de vie de l'appareil.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "SIGMA",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "ENERGYCONSPER100CYCLE",
+              "ENERGYCONS100",
+              "CONSOMMATION D'ENERGIE PAR 100 CYCLES",
+              "ENERGY CONSUMPTION 100 CYCLES",
+              "ENERGYCONSUMPTION100CYCLES",
+              "CONSOMMATION D'ENERGIE POUR 100 CYCLES"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "KWH",
+              "KWH/100",
+              "KWH/100 CYCLE",
+              "KWH/100 CYCLES",
+              "KWH/100CYCLES",
+              "KWH/100-CYCLES",
+              "KWH / 100 CYCLES",
+              "CYCLES"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "ENERGY_EFFICIENCY_INDEX",
+          "icon": "mdi-gauge",
+          "name": "Indice d'efficacité énergétique",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Indice d'efficacité énergétique",
+          "scoreDescription": "Indice d'efficacité énergétique de l'étiquette UE : la consommation de l'appareil rapportée à celle d'un appareil de référence de même capacité, en %. Plus il est bas, mieux c'est.",
+          "scoreUtility": "Compare l'efficacité énergétique à capacité égale : un petit appareil ne passe pas devant un grand du seul fait de sa taille.",
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "ENERGYEFFICIENCYINDEXWASH",
+              "INDICE D'EFFICACITÉ ÉNERGÉTIQUE",
+              "INDICE D'EFFICACITE ENERGETIQUE",
+              "ENERGYEFFICIENCYINDEX",
+              "ENERGY EFFICIENCY INDEX"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "WATER_CONSUMPTION",
+          "icon": "mdi-water",
+          "suffix": "L/cycle",
+          "name": "Consommation d'eau par cycle",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation d'eau",
+          "scoreDescription": "La consommation d'eau par cycle de lavage",
+          "scoreUtility": "Mesure la quantité d'eau consommée par cycle, une ressource naturelle précieuse dont la préservation réduit la pression sur les écosystèmes.",
+          "participateInScores": [],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "SIGMA",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "WATERCONS",
+              "CONSOMMATION D'EAU",
+              "CONSOMMATION D'EAU PAR CYCLE",
+              "WATER CONSUMPTION",
+              "WATER CONSUMPTION PER CYCLE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "L",
+              "LITRE",
+              "LITRES",
+              "L/CYCLE",
+              "L PAR CYCLE",
+              "CYCLE"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "NOISE_LEVEL",
+          "icon": "mdi-volume-high",
+          "suffix": "dB",
+          "name": "Niveau sonore",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "INDOORSOUNDPOWERCOOLING",
+              "OUTDOORSOUNDPOWERCOOLING",
+              "DECIBELS",
+              "NIVEAU SONORE MAXIMUM",
+              "NOISE",
+              "COOLINGCHARACTERISTICS-OUTDOORSOUNDPOWER",
+              "DECIBELS_MAX",
+              "NIVEAU SONORE",
+              "COOLINGCHARACTERISTICS-INDOORSOUNDPOWER"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "DB",
+              "DB(A)",
+              "DECIBEL",
+              "DECIBELS",
+              "326368128",
+              "326369388"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "NOISE_CLASS",
+          "icon": "mdi-volume-medium",
+          "name": "Classe sonore",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CLASSE SONORE",
+              "NOISECLASS",
+              "CLASSE DE BRUIT",
+              "CLASSE DE PERCEPTION SONORE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "CLASSE"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {
+            "A": 4,
+            "B": 3,
+            "C": 2,
+            "D": 1,
+            "E": 0
+          },
+          "mappings": {}
+        },
+        {
+          "key": "PLACE_SETTINGS",
+          "icon": "mdi-silverware-fork-knife",
+          "suffix": "couverts",
+          "name": "Nombre de couverts",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CAPACITÉ",
+              "NOMBRE DE COUVERTS",
+              "CAPACITE",
+              "RATEDCAPACITY",
+              "CAPACITE NOMINALE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "COUVERTS"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "PROGRAM_COUNT",
+          "icon": "mdi-format-list-numbered",
+          "suffix": "programmes",
+          "name": "Nombre de programmes",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "PROGRAM_COUNT",
+              "NBRE DE PROGRAMMES",
+              "NOMBRE DE PROGRAMMES"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "INSTALLATION_TYPE",
+          "icon": "mdi-wrench-outline",
+          "name": "Type de pose",
+          "filteringType": "TEXT",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "BUILT_IN",
+              "BUILTIN",
+              "TYPE",
+              "TYPE DE POSE",
+              "DESIGNTYPE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "tokenMatch": [
+              "POSE LIBRE",
+              "ENCASTRABLE",
+              "INTÉGRÉ",
+              "SEMI-INTÉGRÉ",
+              "PORTABLE"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {
+            "FREE_STANDING": "POSE LIBRE",
+            "AUTONOME": "POSE LIBRE",
+            "FREESTANDING/COMPACT": "POSE LIBRE",
+            "BUILT_IN": "ENCASTRABLE",
+            "ENCASTRABLE SOUS PLAN": "ENCASTRABLE",
+            "ENCASTRABLE SOUS-PLAN": "ENCASTRABLE",
+            "SOUS COMPTOIR": "ENCASTRABLE",
+            "ENTIÈREMENT INTÉGRÉ": "INTÉGRÉ",
+            "TOUT INTÉGRABLE": "INTÉGRÉ",
+            "INT?GR?": "INTÉGRÉ"
+          }
+        },
+        {
+          "key": "HEIGHT",
+          "icon": "mdi-arrow-expand-vertical",
+          "unit": "cm",
+          "name": "Hauteur",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            1464,
+            5478
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 1464
+              },
+              {
+                "featureId": 5478
+              }
+            ],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "icecat.biz": [
+              "HAUTEUR"
+            ],
+            "123comparer.fr": [
+              "HAUTEUR"
+            ],
+            "eprel": [
+              "DIMENSIONHEIGHT"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": "org.open4goods.api.services.aggregation.services.realtime.parser.UnitAwareNumericParser",
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "dimension": "LENGTH",
+            "defaultUnitHint": "cm",
+            "targetUnit": "cm",
+            "unitlessHints": [
+              "cm",
+              "mm"
+            ],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "WIDTH",
+          "icon": "mdi-arrow-expand-horizontal",
+          "unit": "cm",
+          "name": "Largeur",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            1649,
+            4157
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 1649
+              },
+              {
+                "featureId": 4157
+              }
+            ],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "icecat.biz": [
+              "LARGEUR"
+            ],
+            "123comparer.fr": [
+              "LARGEUR"
+            ],
+            "eprel": [
+              "DIMENSIONWIDTH"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": "org.open4goods.api.services.aggregation.services.realtime.parser.UnitAwareNumericParser",
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "dimension": "LENGTH",
+            "defaultUnitHint": "cm",
+            "targetUnit": "cm",
+            "unitlessHints": [
+              "cm",
+              "mm"
+            ],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "DEPTH",
+          "icon": "mdi-arrow-collapse-vertical",
+          "unit": "cm",
+          "name": "Profondeur",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            1650,
+            33219,
+            5486
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 1650
+              },
+              {
+                "featureId": 33219
+              },
+              {
+                "featureId": 5486
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "dimensionDepth",
+                "name": "Depth (mm)"
+              }
+            ],
+            "etim": [
+              {
+                "featureId": "EF000049",
+                "name": "Depth",
+                "unit": "EU570060"
+              }
+            ],
+            "wikidata": [
+              {
+                "pid": "P5524",
+                "name": "horizontal depth"
+              }
+            ],
+            "empty": false
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "icecat.biz": [
+              "PROFONDEUR"
+            ],
+            "123comparer.fr": [
+              "PROFONDEUR"
+            ],
+            "eprel": [
+              "DIMENSIONDEPTH"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "clazz": "org.open4goods.api.services.aggregation.services.realtime.parser.UnitAwareNumericParser",
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "dimension": "LENGTH",
+            "defaultUnitHint": "cm",
+            "targetUnit": "cm",
+            "unitlessHints": [
+              "cm",
+              "mm"
+            ],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "DURABILITY_INDEX",
+          "icon": "mdi-shield-check",
+          "name": "Indice de durabilité",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Indice de durabilité",
+          "scoreDescription": "L'indice de durabilité de l'objet, note officielle sur 10",
+          "scoreUtility": "Un indice élevé indique un produit plus durable : moins de remplacements, donc moins d'impacts de fabrication et de fin de vie.",
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 0,
+                "fixedMax": 10,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "DURABILITY INDEX",
+              "INDICE DE DURABILITE",
+              "FRENCH DURABILITY INDEX",
+              "L’INDICE DE DURABILITÉ",
+              "DURABILITY_INDEX",
+              "INDICE DE DURABILITÉ",
+              "INDICE DE DURABILITÉ (NOTE SUR 10)",
+              "INDICE DURABILITÉ"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "/10",
+              "/ 10",
+              "SUR 10"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "REPAIRABILITY_OR_DURABILITY_INDEX",
+          "icon": "mdi-tools",
+          "name": "Indice de réparabilité ou de durabilité (note officielle sur 10)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "scoreTitle": "Indice de réparabilité ou de durabilité (note officielle sur 10)",
+          "scoreDescription": "L'indice de durabilité de l'objet s'il est connu, sinon son indice de réparabilité, note officielle sur 10",
+          "scoreUtility": "Reprend l'indice de durabilité s'il est publié, sinon l'indice de réparabilité, sur la même échelle de 0 à 10. Un indice élevé prolonge la durée de vie et réduit les impacts de fabrication et de fin de vie.",
+          "participateInScores": [
+            "REPARABILITY"
+          ],
+          "participateInACV": [
+            "MANUFACTURING",
+            "USE",
+            "END_OF_LIFE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_FIXED",
+              "params": {
+                "sigmaK": 2,
+                "fixedMin": 0,
+                "fixedMax": 10,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "MAPPED",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {},
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "POWERDELAYSTART",
+          "icon": "mdi-clock-start",
+          "suffix": "W",
+          "name": "Consommation en départ différé",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "powerDelayStart"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "POWERDELAYSTART"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "W"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "DRYINGPERFORMANCEINDEXV2",
+          "icon": "mdi-weather-windy",
+          "name": "Indice de performance de séchage",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "DRYINGPERFORMANCEINDEXV2"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "minValue": 0.8,
+            "maxValue": 1.9,
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "CLEANINGPERFORMANCEINDEXV2",
+          "icon": "mdi-creation",
+          "name": "Indice de performance de lavage",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "cleaningPerformanceIndexV2",
+                "productGroup": "dishwashers",
+                "name": "Cleaning performance index (V2)"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CLEANINGPERFORMANCEINDEXV2"
+            ],
+            "eprel": [
+              "CLEANINGPERFORMANCEINDEXV2"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "minValue": 0.8,
+            "maxValue": 1.9,
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "POWER_CONSUMPTION_STANDBY",
+          "icon": "mdi-power-standby",
+          "suffix": "W",
+          "name": "Consommation en veille",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [
+              {
+                "featureName": "powerStandby"
+              },
+              {
+                "featureName": "powerStandbyMode"
+              }
+            ],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Consommation électrique (mode veille)",
+          "scoreDescription": "La consommation électrique de l'appareil en mode veille",
+          "scoreUtility": "Quantifie la consommation continue en veille et met en évidence les gains possibles en limitant l’énergie passive.",
+          "participateInScores": [
+            "ENERGY_CONSUMPTION"
+          ],
+          "participateInACV": [
+            "USE"
+          ],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "POWERSTANDBYMODE",
+              "POWERSTANDBY"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": true,
+            "deleteTokens": [
+              "W"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        }
+      ],
+      "featuredValues": [
+        "YES",
+        "OUI",
+        "Y"
+      ]
+    },
+    "popularAttributes": [
+      {
+        "key": "PLACE_SETTINGS",
+        "icon": "mdi-silverware-fork-knife",
+        "suffix": "couverts",
+        "name": "Nombre de couverts",
+        "filteringType": "NUMERIC",
+        "icecatFeaturesIds": [],
+        "referentials": {
+          "icecat": [],
+          "eprel": [],
+          "etim": [],
+          "wikidata": [],
+          "empty": true
+        },
+        "asScore": false,
+        "participateInScores": [],
+        "participateInACV": [],
+        "userBetterIs": "GREATER",
+        "impactBetterIs": "GREATER",
+        "attributeValuesOrdering": "COUNT",
+        "attributeValuesReverseOrder": false,
+        "synonyms": {
+          "all": [
+            "CAPACITÉ",
+            "NOMBRE DE COUVERTS",
+            "CAPACITE",
+            "RATEDCAPACITY",
+            "CAPACITE NOMINALE"
+          ]
+        },
+        "parser": {
+          "normalize": true,
+          "trim": true,
+          "lowerCase": false,
+          "upperCase": true,
+          "removeParenthesis": false,
+          "deleteTokens": [
+            "COUVERTS"
+          ],
+          "unitlessHints": [],
+          "sourceUnits": {},
+          "flagValues": {},
+          "unitFactors": {}
+        },
+        "numericMapping": {},
+        "mappings": {}
+      },
+      {
+        "key": "NOISE_LEVEL",
+        "icon": "mdi-volume-high",
+        "suffix": "dB",
+        "name": "Niveau sonore",
+        "filteringType": "NUMERIC",
+        "icecatFeaturesIds": [],
+        "referentials": {
+          "icecat": [],
+          "eprel": [],
+          "etim": [],
+          "wikidata": [],
+          "empty": true
+        },
+        "asScore": true,
+        "participateInScores": [],
+        "participateInACV": [],
+        "userBetterIs": "LOWER",
+        "impactBetterIs": "LOWER",
+        "scoring": {
+          "scale": {
+            "min": 0,
+            "max": 5
+          },
+          "normalization": {
+            "method": "MINMAX_OBSERVED",
+            "params": {
+              "sigmaK": 2,
+              "mapping": {},
+              "greaterIsPass": true
+            }
+          },
+          "transform": "NONE",
+          "missingValuePolicy": "NEUTRAL",
+          "degenerateDistributionPolicy": "FALLBACK"
+        },
+        "attributeValuesOrdering": "COUNT",
+        "attributeValuesReverseOrder": false,
+        "synonyms": {
+          "all": [
+            "INDOORSOUNDPOWERCOOLING",
+            "OUTDOORSOUNDPOWERCOOLING",
+            "DECIBELS",
+            "NIVEAU SONORE MAXIMUM",
+            "NOISE",
+            "COOLINGCHARACTERISTICS-OUTDOORSOUNDPOWER",
+            "DECIBELS_MAX",
+            "NIVEAU SONORE",
+            "COOLINGCHARACTERISTICS-INDOORSOUNDPOWER"
+          ]
+        },
+        "parser": {
+          "normalize": true,
+          "trim": true,
+          "lowerCase": false,
+          "upperCase": true,
+          "removeParenthesis": false,
+          "deleteTokens": [
+            "DB",
+            "DB(A)",
+            "DECIBEL",
+            "DECIBELS",
+            "326368128",
+            "326369388"
+          ],
+          "unitlessHints": [],
+          "sourceUnits": {},
+          "flagValues": {},
+          "unitFactors": {}
+        },
+        "numericMapping": {},
+        "mappings": {}
+      },
+      {
+        "key": "INSTALLATION_TYPE",
+        "icon": "mdi-wrench-outline",
+        "name": "Type de pose",
+        "filteringType": "TEXT",
+        "icecatFeaturesIds": [],
+        "referentials": {
+          "icecat": [],
+          "eprel": [],
+          "etim": [],
+          "wikidata": [],
+          "empty": true
+        },
+        "asScore": false,
+        "participateInScores": [],
+        "participateInACV": [],
+        "userBetterIs": "GREATER",
+        "impactBetterIs": "GREATER",
+        "attributeValuesOrdering": "COUNT",
+        "attributeValuesReverseOrder": false,
+        "synonyms": {
+          "all": [
+            "BUILT_IN",
+            "BUILTIN",
+            "TYPE",
+            "TYPE DE POSE",
+            "DESIGNTYPE"
+          ]
+        },
+        "parser": {
+          "normalize": true,
+          "trim": true,
+          "lowerCase": false,
+          "upperCase": true,
+          "removeParenthesis": false,
+          "deleteTokens": [],
+          "tokenMatch": [
+            "POSE LIBRE",
+            "ENCASTRABLE",
+            "INTÉGRÉ",
+            "SEMI-INTÉGRÉ",
+            "PORTABLE"
+          ],
+          "unitlessHints": [],
+          "sourceUnits": {},
+          "flagValues": {},
+          "unitFactors": {}
+        },
+        "numericMapping": {},
+        "mappings": {
+          "FREE_STANDING": "POSE LIBRE",
+          "AUTONOME": "POSE LIBRE",
+          "FREESTANDING/COMPACT": "POSE LIBRE",
+          "BUILT_IN": "ENCASTRABLE",
+          "ENCASTRABLE SOUS PLAN": "ENCASTRABLE",
+          "ENCASTRABLE SOUS-PLAN": "ENCASTRABLE",
+          "SOUS COMPTOIR": "ENCASTRABLE",
+          "ENTIÈREMENT INTÉGRÉ": "INTÉGRÉ",
+          "TOUT INTÉGRABLE": "INTÉGRÉ",
+          "INT?GR?": "INTÉGRÉ"
+        }
+      }
+    ],
+    "availableImpactScoreCriterias": [
+      "WATER_CONSUMPTION",
+      "ENERGY_CONSUMPTION_100_CYCLES",
+      "POWER_CONSUMPTION_STANDBY",
+      "WARRANTY",
+      "NOISE_LEVEL",
+      "DATA_QUALITY",
+      "REPAIRABILITY_INDEX",
+      "WEIGHT",
+      "POWER_CONSUMPTION_OFF",
+      "CLASSE_ENERGY"
+    ],
+    "aggregatedScores": [
+      "DURABILITY",
+      "ENERGY_CONSUMPTION",
+      "REPARABILITY"
+    ],
+    "impactScoreConfig": {
+      "criteriasPonderation": {
+        "WATER_CONSUMPTION": 0.1818182,
+        "ENERGY_EFFICIENCY_INDEX": 0.3863636,
+        "POWER_CONSUMPTION_STANDBY": 0.0113636,
+        "WARRANTY": 0.1136364,
+        "NOISE_LEVEL": 0.0568182,
+        "REPAIRABILITY_OR_DURABILITY_INDEX": 0.1363636,
+        "WEIGHT": 0.0340909,
+        "POWER_CONSUMPTION_OFF": 0.0113636,
+        "CLASSE_ENERGY": 0.0681818
+      },
+      "methodologyVersion": 2,
+      "minRealWeightCoverage": 0.6,
+      "positionLabels": [
+        {
+          "level": "excellent",
+          "minBetterThan": 0.9
+        },
+        {
+          "level": "good",
+          "minBetterThan": 0.5
+        },
+        {
+          "level": "fair",
+          "minBetterThan": 0.1
+        },
+        {
+          "level": "poor",
+          "minBetterThan": 0
+        }
+      ],
+      "methodologyRevision": "609e73ed",
+      "audit": {
+        "whatItMeansForUsers": "Indice RELATIF conçu pour comparer des lave-vaisselles entre eux (mêmes fonctions), en s'appuyant sur des paramètres harmonisés et réglementés (étiquette énergie : kWh/100 cycles, L/cycle, bruit) et sur des signaux de durabilité/réparabilité. Ce score aide à choisir \" le meilleur du marché \" mais ne remplace pas une ACV complète vérifiée (inventaires détaillés, frontières complètes, multi-impacts exhaustifs). [S1][S2][S5]",
+        "notAnAbsoluteFootprint": true,
+        "whatIsMissingVsFullLca": "Par rapport à une ACV/PEF complète : inventaire détaillé des matières et procédés de fabrication, transport/distribution, scénarios fins de vie (réemploi/recyclage/WEEE), consommables (détergents), variabilité du mix électrique et comportements d'usage, et couverture explicite d'un ensemble complet de catégories d'impact avec règles de modélisation (frontières, allocation, qualité de données, incertitudes). [S5][S6]",
+        "whyRelativeIsStillUseful": "Un score relatif \" best-effort \" est utile pour une comparaison grand public car il exploite des paramètres réglementés, mesurés de façon harmonisée et comparables entre modèles (étiquette énergie / exigences éco-conception), ce qui réduit une partie des biais de mesure tout en restant lisible. [S1][S2][S5]",
+        "mitigations": [
+          "Ancrer les poids sur la matérialité : les textes UE identifient l'énergie et l'eau en phase d'usage comme aspects significatifs, et la littérature LCA sur la consommation européenne indique que la phase d'usage est souvent dominante pour les appareils. [S2][S7]",
+          "Contrôler les redondances (anti double-comptage) : la classe énergie est dérivée de la performance énergétique, donc pondérée faiblement et adossée à l'indicateur quantitatif kWh/100 cycles. [S1][S2]",
+          "Rehausser DATA_QUALITY parce que les données manquantes sont imputées à la moyenne : l'incitation à la transparence est cohérente avec l'approche EF/PEFCR qui met l'accent sur les besoins de qualité de données et l'identification des lacunes/proxys. [S6][S5]"
+        ],
+        "criteria": [
+          {
+            "key": "WATER_CONSUMPTION",
+            "weight": 0.16,
+            "directionality": "lower_is_better",
+            "rationale": "Indicateur harmonisé et affiché (consommation d'eau du programme éco en L/cycle) ; l'éco-conception identifie l'eau en phase d'usage comme ressource essentielle et aspect significatif. [S1][S2] Pondération élevée car elle reflète une matérialité directe (eau) et influence aussi des impacts indirects (traitement eau/usées), même si non modélisés exhaustivement ici. [S2][S6]",
+            "evidenceLevel": "high"
+          },
+          {
+            "key": "ENERGY_CONSUMPTION_100_CYCLES",
+            "weight": 0.34,
+            "directionality": "lower_is_better",
+            "rationale": "Indicateur quantitatif d'étiquette énergie (kWh/100 cycles, programme éco) directement lié à la consommation d'électricité en phase d'usage ; la réglementation UE identifie l'énergie en phase d'usage (et les émissions associées à l'électricité) comme aspect significatif. [S1][S2] La littérature EF/LCA sur la consommation européenne indique que la phase d'usage est souvent la plus importante pour les appareils. [S7]",
+            "evidenceLevel": "high"
+          },
+          {
+            "key": "POWER_CONSUMPTION_STANDBY",
+            "weight": 0.01,
+            "directionality": "lower_is_better",
+            "rationale": "Les modes basse puissance sont encadrés (seuils de consommation en standby/off et bascule automatique) ; même si l'ordre de grandeur est faible par rapport au cycle, cela capte les usages réels (appareil connecté en permanence) et complète l'évaluation d'usage. [S2] Cohérent avec l'existence d'une politique UE transversale sur les pertes en veille. [S8]",
+            "evidenceLevel": "medium"
+          },
+          {
+            "key": "WARRANTY",
+            "weight": 0.1,
+            "directionality": "higher_is_better",
+            "rationale": "La durée de garantie est un signal grand public de durabilité/engagement du fabricant pouvant réduire le risque de remplacement prématuré, ce qui amortit les impacts de fabrication/fin de vie sur une plus longue durée d'usage. Cela s'aligne avec l'orientation \" circular economy \" et la préoccupation de baisse de durée de vie évoquées dans la réglementation d'éco-conception. [S2] Le poids reste inférieur au bloc usage, car la garantie est un proxy (pas une mesure directe d'impacts). [S6]",
+            "evidenceLevel": "medium"
+          },
+          {
+            "key": "NOISE_LEVEL",
+            "weight": 0.05,
+            "directionality": "lower_is_better",
+            "rationale": "Le bruit est un paramètre normalisé et affiché (dB(A) et classe bruit) ; il relève surtout du confort/acceptabilité d'usage (dimension sociétale), avec un poids modéré pour refléter l'intérêt consommateur sans détourner le score de la matérialité environnementale. [S1]",
+            "evidenceLevel": "low"
+          },
+          {
+            "key": "DATA_QUALITY",
+            "weight": 0.12,
+            "directionality": "higher_is_better",
+            "rationale": "Comme les données manquantes sont imputées à la moyenne, un produit peu documenté pourrait être artificiellement \" protégé \" ; un poids DATA_QUALITY incite à publier des données complètes et réduit le biais de sous-déclaration. [S5][S6] La méthode EF/PEFCR met explicitement l'accent sur les besoins de qualité de données (DQR) et sur la focalisation des efforts de collecte via le screening. [S6]",
+            "evidenceLevel": "medium"
+          },
+          {
+            "key": "REPAIRABILITY_INDEX",
+            "weight": 0.12,
+            "directionality": "higher_is_better",
+            "rationale": "L'indice de réparabilité des lave-vaisselles est défini par un arrêté spécifique (critères/sous-critères et notation) et vise à informer et favoriser la réparation. [S3] Il est cohérent avec les exigences UE d'éco-conception sur la disponibilité des pièces détachées et l'accès aux informations de réparation. [S2] En ACV, prolonger l'usage réduit la fréquence de remplacement et répartit les impacts de fabrication/fin de vie sur davantage d'années/cycles. [S6]",
+            "evidenceLevel": "medium"
+          },
+          {
+            "key": "WEIGHT",
+            "weight": 0.03,
+            "directionality": "lower_is_better",
+            "rationale": "Le poids sert de proxy imparfait de quantité de matière/transport (donc potentiellement d'impacts de fabrication/distribution), mais il est fortement confondu par la capacité, les options et les matériaux ; on lui attribue un poids faible pour capter un signal matière sans biaiser la comparaison. L'approche PEFCR insiste sur l'identification des étapes pertinentes (matières/fabrication) mais recommande de focaliser là où cela compte réellement. [S6]",
+            "evidenceLevel": "low"
+          },
+          {
+            "key": "POWER_CONSUMPTION_OFF",
+            "weight": 0.01,
+            "directionality": "lower_is_better",
+            "rationale": "Complément au standby : l'éco-conception définit l'\" off mode \" et fixe des exigences de consommation maximale des modes off/standby ainsi que la mesure/arrondi des valeurs. [S2] Convergence avec la politique UE historique sur les pertes en veille/off. [S8]",
+            "evidenceLevel": "medium"
+          },
+          {
+            "key": "CLASSE_ENERGY",
+            "weight": 0.06,
+            "directionality": "categorical",
+            "rationale": "La classe énergie (A-G) est un signal synthétique extrêmement lisible pour le consommateur et directement issu de l'étiquette énergie ; elle facilite la comparaison rapide en point de vente, mais doit rester secondaire car redondante avec les kWh/100 cycles. [S1]",
+            "evidenceLevel": "medium"
+          }
+        ],
+        "sources": [
+          {
+            "id": "S1",
+            "type": "regulation",
+            "title": "Commission Delegated Regulation (EU) 2019/2017 of 11 March 2019 with regard to energy labelling of household dishwashers",
+            "authorsOrOrg": "European Commission",
+            "year": 2019,
+            "url": "https://eur-lex.europa.eu/eli/reg/2019/2017/oj"
+          },
+          {
+            "id": "S2",
+            "type": "regulation",
+            "title": "Commission Regulation (EU) 2019/2022 of 1 October 2019 laying down ecodesign requirements for household dishwashers",
+            "authorsOrOrg": "European Commission",
+            "year": 2019,
+            "url": "https://eur-lex.europa.eu/eli/reg/2019/2022/oj/eng"
+          },
+          {
+            "id": "S3",
+            "type": "regulation",
+            "title": "Arrêté du 22 avril 2022 relatif aux critères, aux sous-critères et au système de notation pour le calcul et l'affichage de l'indice de réparabilité des lave-vaisselle ménagers",
+            "authorsOrOrg": "Gouvernement français (Ministère de la transition écologique & Ministère de l'économie)",
+            "year": 2022,
+            "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000045742695"
+          },
+          {
+            "id": "S4",
+            "type": "public_agency",
+            "title": "Indice de réparabilité (informations et textes applicables, dont lave-vaisselle)",
+            "authorsOrOrg": "Ministères Aménagement du territoire & Transition écologique (France)",
+            "year": 2026,
+            "url": "https://www.ecologie.gouv.fr/politiques-publiques/indice-reparabilite"
+          },
+          {
+            "id": "S5",
+            "type": "regulation",
+            "title": "Commission Recommendation of 9 April 2013 on the use of common methods to measure and communicate the life cycle environmental performance of products and organisations (2013/179/EU)",
+            "authorsOrOrg": "European Commission",
+            "year": 2013,
+            "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32013H0179"
+          },
+          {
+            "id": "S6",
+            "type": "public_agency",
+            "title": "Product Environmental Footprint Category Rules Guidance (PEFCR Guidance) Version 6.3 - May 2018 (Please cite as December 2017)",
+            "authorsOrOrg": "European Commission (Joint Research Centre / Environmental Footprint)",
+            "year": 2018,
+            "url": "https://eplca.jrc.ec.europa.eu/permalink/PEFCR_guidance_v6.3-2.pdf"
+          },
+          {
+            "id": "S7",
+            "type": "peer_reviewed",
+            "title": "The consumer footprint: Monitoring sustainable development goal 12 with process-based life cycle assessment",
+            "authorsOrOrg": "Sala S. et al.",
+            "year": 2019,
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6886560/"
+          },
+          {
+            "id": "S8",
+            "type": "regulation",
+            "title": "Commission Regulation (EC) No 1275/2008 of 17 December 2008 with regard to ecodesign requirements for standby and off mode electric power consumption",
+            "authorsOrOrg": "European Commission",
+            "year": 2008,
+            "url": "https://eur-lex.europa.eu/eli/reg/2008/1275/oj/eng"
+          }
+        ]
+      }
+    },
+    "subCategories": [
+      {
+        "id": "dishwasher_40_43_db",
+        "slug": "lave-vaisselle-40-43-db",
+        "h1Title": "Lave-vaisselle de 40 à 43 dB",
+        "description": "Comparez les **lave-vaisselle de 40 à 43 db** avec le bruit, l'énergie, l'eau, la réparabilité et l'Impact Score pour comparer les modèles.",
+        "heroBlock": {
+          "title": "Choisir selon le bruit",
+          "body": "De 40 à 43 dB, le bruit reste discret : une bonne option pour une cuisine semi-ouverte.",
+          "mdiIcon": "mdi-volume-low"
+        },
+        "readMore": {
+          "title": "Combien de dB pour un lave-vaisselle ?",
+          "shortText": "Cette page liste les lave-vaisselles dont le niveau sonore annoncé est de entre 40 et 43 dB, mesuré sur le programme eco. Comparez-les sur la capacité, l'énergie et l'eau, pas sur le seul bruit.",
+          "longText": "Le niveau sonore de l'étiquette énergie est mesuré sur le programme eco : les modèles sont donc comparables entre eux. Un autre programme peut être plus bruyant, et le chiffre ne dit rien du timbre du bruit.\nUn doute sur le niveau qu'il vous faut ? Lisez [combien de dB choisir](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db)."
+        },
+        "metaTitle": "Lave-vaisselle de 40 à 43 dB : comparer | Nudger",
+        "metaDescription": "Comparez les lave-vaisselles annoncés entre 40 et 43 dB par capacité, énergie, eau, prix et Impact Score avant de choisir.",
+        "metaOpenGraphTitle": "Lave-vaisselle de 40 à 43 dB",
+        "metaOpenGraphDescription": "Une sélection ciblée de lave-vaisselles selon le niveau sonore, avec les données utiles pour comparer.",
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "40"
+          },
+          {
+            "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+            "operator": "LOWER_THAN",
+            "value": "43"
+          }
+        ]
+      },
+      {
+        "id": "dishwasher_43_46_db",
+        "slug": "lave-vaisselle-43-46-db",
+        "h1Title": "Lave-vaisselle de 43 à 46 dB",
+        "description": "Comparez les **lave-vaisselle de 43 à 46 db** avec le bruit, l'énergie, l'eau, la réparabilité et l'Impact Score pour comparer les modèles.",
+        "heroBlock": {
+          "title": "Choisir selon le bruit",
+          "body": "De 43 à 46 dB, le bruit s'entend au calme : adapté à une cuisine fermée.",
+          "mdiIcon": "mdi-volume-low"
+        },
+        "readMore": {
+          "title": "Combien de dB pour un lave-vaisselle ?",
+          "shortText": "Cette page liste les lave-vaisselles dont le niveau sonore annoncé est de entre 43 et 46 dB, mesuré sur le programme eco. Comparez-les sur la capacité, l'énergie et l'eau, pas sur le seul bruit.",
+          "longText": "Le niveau sonore de l'étiquette énergie est mesuré sur le programme eco : les modèles sont donc comparables entre eux. Un autre programme peut être plus bruyant, et le chiffre ne dit rien du timbre du bruit.\nUn doute sur le niveau qu'il vous faut ? Lisez [combien de dB choisir](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db)."
+        },
+        "metaTitle": "Lave-vaisselle de 43 à 46 dB : comparer | Nudger",
+        "metaDescription": "Comparez les lave-vaisselles annoncés entre 43 et 46 dB par capacité, énergie, eau, prix et Impact Score avant de choisir.",
+        "metaOpenGraphTitle": "Lave-vaisselle de 43 à 46 dB",
+        "metaOpenGraphDescription": "Une sélection ciblée de lave-vaisselles selon le niveau sonore, avec les données utiles pour comparer.",
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "43"
+          },
+          {
+            "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+            "operator": "LOWER_THAN",
+            "value": "46"
+          }
+        ]
+      },
+      {
+        "id": "dishwasher_45",
+        "slug": "lave-vaisselle-45-cm",
+        "h1Title": "Lave-vaisselle 45 cm",
+        "description": "Comparez les **lave-vaisselles 45 cm** pour cuisine étroite, avec\ncapacité, énergie, eau, bruit et Impact Score pour comparer les\nmodèles.",
+        "heroBlock": {
+          "title": "Format étroit",
+          "body": "Un lave-vaisselle 45 cm économise de la largeur, mais la capacité et le bruit peuvent beaucoup varier selon les modèles.",
+          "mdiIcon": "mdi-ruler"
+        },
+        "readMore": {
+          "title": "Comment choisir un lave-vaisselle 45 cm ?",
+          "longText": "Pour une ou deux personnes, un modèle 45 cm peut être un bon compromis\nentre un mini lave-vaisselle et un appareil 60 cm. Pour une famille,\ncomparez attentivement le nombre de couverts utiles : une capacité plus\nfaible peut imposer davantage de cycles.\n\nLe bruit compte davantage dans une petite cuisine ou une cuisine ouverte.\nSi l'appareil est proche du séjour, comparez les decibels avant les\npetits écarts de prix, et regardez ensemble l'eau et l'énergie consommées\nplutôt que la seule classe énergie.\n\nNudger garde cette page filtrable avec une plage de largeur bornee de\n43 a 47 cm. Chaque produit reste comparable sur le score d'impact, le\nprix, les offres, les caracteristiques techniques et les criteres\nenvironnementaux."
+        },
+        "metaTitle": "Lave-vaisselle 45 cm : comparer | Nudger",
+        "metaDescription": "Comparez les lave-vaisselles 45 cm par largeur, capacité, énergie, eau, bruit, prix et impact.",
+        "metaOpenGraphTitle": "Comparer les lave-vaisselles 45 cm",
+        "metaOpenGraphDescription": "Une sélection ciblée de lave-vaisselles étroits avec les données utiles.",
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.WIDTH.numericValue",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "43"
+          },
+          {
+            "field": "attributes.indexed.WIDTH.numericValue",
+            "operator": "LOWER_THAN_OR_EQUAL",
+            "value": "47"
+          }
+        ]
+      },
+      {
+        "id": "dishwasher_builtin_60",
+        "slug": "lave-vaisselle-encastrable-60-cm",
+        "h1Title": "Lave-vaisselle encastrable 60 cm",
+        "description": "Comparez les **lave-vaisselles encastrables 60 cm** pour cuisine équipée,\navec capacité, énergie, eau, bruit et impact.",
+        "heroBlock": {
+          "title": "Vérifiez la niche",
+          "body": "Un lave-vaisselle encastrable 60 cm doit correspondre a la largeur du meuble et aux contraintes de facade.",
+          "mdiIcon": "mdi-ruler-square"
+        },
+        "readMore": {
+          "title": "Comment choisir un lave-vaisselle encastrable 60 cm ?",
+          "shortText": "Commencez par la contrainte d'installation : vérifiez que l'appareil est\nencastrable et que sa largeur correspond a une niche de 60 cm. Comparez\nensuite la capacité, le bruit et la consommation.",
+          "longText": "Un modèle encastrable grand format offre souvent 13 à 15 couverts, mais\ndeux produits de même largeur peuvent beaucoup varier en consommation\nd'eau, niveau sonore et sechage. Ces criteres comptent chaque semaine, pas\nseulement au moment de l'achat.\n\nSi la cuisine est ouverte sur le séjour, privilégiez les modèles plus\nsilencieux avant les petits écarts de prix. Pour des cycles frequents,\ncomparez ensemble la classe énergie et l'eau consommée au lieu de regarder\nune seule etiquette.\n\nNudger garde un filtre strict : installation encastrable et largeur de\n58 a 62 cm, afin que la liste reste alignee avec l'intention 60 cm tout en\nconservant la comparaison d'impact et de prix."
+        },
+        "metaTitle": "Lave-vaisselle encastrable 60 cm | Nudger",
+        "metaDescription": "Comparez les lave-vaisselles encastrables 60 cm par capacité, énergie, eau, bruit, prix et impact.",
+        "metaOpenGraphTitle": "Comparer les lave-vaisselles encastrables 60 cm",
+        "metaOpenGraphDescription": "Une sélection précise de lave-vaisselles encastrables grand format pour cuisine équipée.",
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.INSTALLATION_TYPE.value",
+            "operator": "EQUALS",
+            "value": "ENCASTRABLE"
+          },
+          {
+            "field": "attributes.indexed.WIDTH.numericValue",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "58"
+          },
+          {
+            "field": "attributes.indexed.WIDTH.numericValue",
+            "operator": "LOWER_THAN_OR_EQUAL",
+            "value": "62"
+          }
+        ]
+      },
+      {
+        "id": "dishwasher_freestanding",
+        "slug": "lave-vaisselle-pose-libre",
+        "h1Title": "Lave-vaisselle pose libre",
+        "description": "Comparez les **lave-vaisselles pose libre** à installer sans meuble de cuisine encastrant, avec les données d'énergie, de bruit et de capacité au même endroit.",
+        "readMore": {
+          "title": "Quand choisir un lave-vaisselle pose libre ?",
+          "shortText": "Un lave-vaisselle pose libre est souvent le choix le plus simple lorsque la cuisine est déjà équipée ou quand vous voulez garder une installation flexible.",
+          "longText": "Avant de comparer les prix, vérifiez que la largeur, la capacité et le raccordement d'eau correspondent à votre cuisine. Comparez ensuite le niveau sonore, la consommation d'énergie et les indicateurs de réparabilité, car ils influencent le confort et le coût dans la durée.\n\nCette sous-catégorie garde la liste centrée sur les modèles pose libre tout en conservant les outils de comparaison Nudger : score d'impact, prix, marques, offres et filtres techniques."
+        },
+        "metaTitle": "Lave-vaisselle pose libre : comparer les modèles | Nudger",
+        "metaDescription": "Comparez les lave-vaisselles pose libre par capacité, bruit, énergie, prix et score d'impact avant de choisir.",
+        "metaOpenGraphTitle": "Comparer les lave-vaisselles pose libre",
+        "metaOpenGraphDescription": "Une sélection ciblée de lave-vaisselles pour les cuisines qui n'ont pas besoin d'un appareil encastrable.",
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.INSTALLATION_TYPE.value",
+            "operator": "EQUALS",
+            "value": "POSE LIBRE"
+          }
+        ]
+      },
+      {
+        "id": "dishwasher_under_40_db",
+        "slug": "lave-vaisselle-moins-de-40-db",
+        "h1Title": "Lave-vaisselle à moins de 40 dB",
+        "description": "Comparez les **lave-vaisselle à moins de 40 db** avec le bruit, l'énergie, l'eau, la réparabilité et l'Impact Score pour comparer les modèles.",
+        "heroBlock": {
+          "title": "Choisir selon le bruit",
+          "body": "Moins de 40 dB suffit pour une cuisine ouverte sur le salon : le lave-vaisselle reste quasi inaudible.",
+          "mdiIcon": "mdi-volume-low"
+        },
+        "readMore": {
+          "title": "Combien de dB pour un lave-vaisselle ?",
+          "shortText": "Cette page liste les lave-vaisselles dont le niveau sonore annoncé est de moins de 40 dB, mesuré sur le programme eco. Comparez-les sur la capacité, l'énergie et l'eau, pas sur le seul bruit.",
+          "longText": "Le niveau sonore de l'étiquette énergie est mesuré sur le programme eco : les modèles sont donc comparables entre eux. Un autre programme peut être plus bruyant, et le chiffre ne dit rien du timbre du bruit.\nUn doute sur le niveau qu'il vous faut ? Lisez [combien de dB choisir](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db)."
+        },
+        "metaTitle": "Lave-vaisselle à moins de 40 dB : comparer | Nudger",
+        "metaDescription": "Comparez les lave-vaisselles annoncés moins de 40 dB par capacité, énergie, eau, prix et Impact Score avant de choisir.",
+        "metaOpenGraphTitle": "Lave-vaisselle à moins de 40 dB",
+        "metaOpenGraphDescription": "Une sélection ciblée de lave-vaisselles selon le niveau sonore, avec les données utiles pour comparer.",
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+            "operator": "LOWER_THAN",
+            "value": "40"
+          }
+        ]
+      }
+    ],
+    "subsets": [
+      {
+        "id": "impact_high",
+        "group": "impactscore",
+        "criterias": [
+          {
+            "field": "scores.ECOSCORE.ranking",
+            "operator": "RANKING_PERCENTILE",
+            "fromPercent": 0,
+            "toPercent": 33
+          }
+        ],
+        "image": "example-image.png",
+        "url": "moins-bien-classes",
+        "caption": "Moins bien ",
+        "title": "Moins bien classés",
+        "description": "Produits du dernier tiers de leur catégorie à l'Impact Score"
+      },
+      {
+        "id": "impact_medium",
+        "group": "impactscore",
+        "criterias": [
+          {
+            "field": "scores.ECOSCORE.ranking",
+            "operator": "RANKING_PERCENTILE",
+            "fromPercent": 33,
+            "toPercent": 67
+          }
+        ],
+        "image": "example-image.png",
+        "url": "milieu-de-classement",
+        "caption": "Milieu ",
+        "title": "Milieu de classement",
+        "description": "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+      },
+      {
+        "id": "impact_low",
+        "group": "impactscore",
+        "criterias": [
+          {
+            "field": "scores.ECOSCORE.ranking",
+            "operator": "RANKING_PERCENTILE",
+            "fromPercent": 67,
+            "toPercent": 100
+          }
+        ],
+        "image": "example-image.png",
+        "url": "mieux-classes",
+        "caption": "Mieux ",
+        "title": "Mieux classés (premier tiers Impact Score)",
+        "description": "Produits du premier tiers de leur catégorie à l'Impact Score"
+      },
+      {
+        "id": "price_lower_400",
+        "group": "price",
+        "criterias": [
+          {
+            "field": "price.minPrice.price",
+            "operator": "LOWER_THAN",
+            "value": "400"
+          },
+          {
+            "field": "price.minPrice.price",
+            "operator": "GREATER_THAN",
+            "value": "0"
+          }
+        ],
+        "image": "example-image.png",
+        "url": "petits-prix",
+        "caption": "< 400 €",
+        "title": "Lave-vaisselles entrée de gamme",
+        "description": "Les lave-vaisselles dont le prix est inférieur à 400€."
+      },
+      {
+        "id": "price_400_700",
+        "group": "price",
+        "criterias": [
+          {
+            "field": "price.minPrice.price",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "400"
+          },
+          {
+            "field": "price.minPrice.price",
+            "operator": "LOWER_THAN",
+            "value": "700"
+          }
+        ],
+        "image": "example-image.png",
+        "url": "lave-vaisselle-400-700-euros",
+        "caption": "400 - 700 €",
+        "title": "Lave-vaisselles milieu de gamme",
+        "description": "Les lave-vaisselles dont le prix est compris entre 400€ et 700€."
+      },
+      {
+        "id": "price_greater_700",
+        "group": "price",
+        "criterias": [
+          {
+            "field": "price.minPrice.price",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "700"
+          }
+        ],
+        "image": "example-image.png",
+        "url": "haut-de-gamme",
+        "caption": "≥ 700 €",
+        "title": "Lave-vaisselles haut de gamme",
+        "description": "Les lave-vaisselles dont le prix est supérieur ou égal à 700€."
+      },
+      {
+        "id": "capacity_small",
+        "group": "capacity",
+        "criterias": [
+          {
+            "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+            "operator": "LOWER_THAN",
+            "value": "10"
+          }
+        ],
+        "image": "small-capacity.png",
+        "url": "petite-capacite",
+        "caption": "< 10 couverts",
+        "title": "Petite Capacité",
+        "description": "Lave-vaisselles de moins de 10 couverts."
+      },
+      {
+        "id": "capacity_standard",
+        "group": "capacity",
+        "criterias": [
+          {
+            "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "10"
+          },
+          {
+            "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+            "operator": "LOWER_THAN",
+            "value": "14"
+          }
+        ],
+        "image": "medium-capacity.png",
+        "url": "capacite-scandard",
+        "caption": "10 - 13 couverts",
+        "title": "Capacité Standard",
+        "description": "Lave-vaisselles de 10 à 13 couverts."
+      },
+      {
+        "id": "capacity_large",
+        "group": "capacity",
+        "criterias": [
+          {
+            "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "14"
+          }
+        ],
+        "image": "large-capacity.png",
+        "url": "grande-capacite",
+        "caption": "≥ 14 couverts",
+        "title": "Grande Capacité",
+        "description": "Lave-vaisselles de 14 couverts ou plus."
+      },
+      {
+        "id": "installation_builtin",
+        "group": "installation",
+        "criterias": [
+          {
+            "field": "attributes.indexed.INSTALLATION_TYPE.value",
+            "operator": "EQUALS",
+            "value": "ENCASTRABLE"
+          }
+        ],
+        "image": "builtin.png",
+        "url": "lave-vaisselles-encastrables",
+        "caption": "Encastrable",
+        "title": "Lave-vaisselles encastrables",
+        "description": "Lave-vaisselles conçus pour être encastrés."
+      },
+      {
+        "id": "installation_freestanding",
+        "group": "installation",
+        "criterias": [
+          {
+            "field": "attributes.indexed.INSTALLATION_TYPE.value",
+            "operator": "EQUALS",
+            "value": "POSE LIBRE"
+          }
+        ],
+        "image": "freestanding.png",
+        "url": "lave-vaisselles-pose-libre",
+        "caption": "Pose libre",
+        "title": "Lave-vaisselles pose libre",
+        "description": "Lave-vaisselles pouvant être installés n'importe où."
+      }
+    ],
+    "nudgeToolConfig": {
+      "scores": [
+        {
+          "scoreName": "ENERGY_CONSUMPTION",
+          "fromPercent": 50,
+          "mdiIcon": "mdi-lightning-bolt",
+          "title": "Consommation d'énergie",
+          "description": "Consommation d'énergie la plus basse"
+        },
+        {
+          "scoreName": "DURABILITY",
+          "fromPercent": 50,
+          "mdiIcon": "mdi-archive-outline",
+          "title": "Durabilité",
+          "description": "Durabilité (indice et garanties)"
+        },
+        {
+          "scoreName": "REPARABILITY",
+          "fromPercent": 50,
+          "mdiIcon": "mdi-tools",
+          "title": "Réparabilité",
+          "description": "Produits réparables"
+        },
+        {
+          "scoreName": "ESG",
+          "fromPercent": 50,
+          "mdiIcon": "mdi-scale-balance",
+          "disabled": true,
+          "title": "Critères ESG",
+          "description": "Modèles dont la marque dispose d'un bon indice ESG"
+        }
+      ],
+      "subsets": [
+        {
+          "id": "impact_high",
+          "group": "impactscore",
+          "criterias": [
+            {
+              "field": "scores.ECOSCORE.value",
+              "operator": "LOWER_THAN",
+              "value": "2"
+            }
+          ],
+          "image": "example-image.png",
+          "url": "petit-impact",
+          "caption": "< 2",
+          "title": "Mauvais",
+          "description": "Produits avec un ImpactScore inférieur à 2/5"
+        },
+        {
+          "id": "impact_medium",
+          "group": "impactscore",
+          "criterias": [
+            {
+              "field": "scores.ECOSCORE.value",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "2"
+            },
+            {
+              "field": "scores.ECOSCORE.value",
+              "operator": "LOWER_THAN",
+              "value": "4"
+            }
+          ],
+          "image": "example-image.png",
+          "url": "impact-moyen",
+          "caption": "≥ 2 < 4",
+          "title": "Moyen",
+          "description": "Produits avec un ImpactScore compris entre 2/5 et 4/5"
+        },
+        {
+          "id": "impact_low",
+          "group": "impactscore",
+          "criterias": [
+            {
+              "field": "scores.ECOSCORE.value",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "4"
+            }
+          ],
+          "image": "example-image.png",
+          "url": "impact-modere",
+          "caption": "≥ 4",
+          "title": "Bon",
+          "description": "Produits avec un ImpactScore supérieur ou égal à 4/5"
+        },
+        {
+          "id": "price_lower_400",
+          "group": "price",
+          "criterias": [
+            {
+              "field": "price.minPrice.price",
+              "operator": "LOWER_THAN",
+              "value": "400"
+            },
+            {
+              "field": "price.minPrice.price",
+              "operator": "GREATER_THAN",
+              "value": "0"
+            }
+          ],
+          "image": "example-image.png",
+          "url": "petits-prix",
+          "caption": "< 400 €",
+          "title": "Lave-vaisselles entrée de gamme",
+          "description": "Les lave-vaisselles dont le prix est inférieur à 400€."
+        },
+        {
+          "id": "price_400_700",
+          "group": "price",
+          "criterias": [
+            {
+              "field": "price.minPrice.price",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "400"
+            },
+            {
+              "field": "price.minPrice.price",
+              "operator": "LOWER_THAN",
+              "value": "700"
+            }
+          ],
+          "image": "example-image.png",
+          "url": "lave-vaisselle-400-700-euros",
+          "caption": "400 - 700 €",
+          "title": "Lave-vaisselles milieu de gamme",
+          "description": "Les lave-vaisselles dont le prix est compris entre 400€ et 700€."
+        },
+        {
+          "id": "price_greater_700",
+          "group": "price",
+          "criterias": [
+            {
+              "field": "price.minPrice.price",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "700"
+            }
+          ],
+          "image": "example-image.png",
+          "url": "haut-de-gamme",
+          "caption": "≥ 700 €",
+          "title": "Lave-vaisselles haut de gamme",
+          "description": "Les lave-vaisselles dont le prix est supérieur ou égal à 700€."
+        },
+        {
+          "id": "capacity_small",
+          "group": "capacity",
+          "criterias": [
+            {
+              "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "10"
+            }
+          ],
+          "image": "small-capacity.png",
+          "url": "petite-capacite",
+          "caption": "< 10 couverts",
+          "title": "Petite Capacité",
+          "description": "Lave-vaisselles de moins de 10 couverts."
+        },
+        {
+          "id": "capacity_standard",
+          "group": "capacity",
+          "criterias": [
+            {
+              "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "10"
+            },
+            {
+              "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "14"
+            }
+          ],
+          "image": "medium-capacity.png",
+          "url": "capacite-scandard",
+          "caption": "10 - 13 couverts",
+          "title": "Capacité Standard",
+          "description": "Lave-vaisselles de 10 à 13 couverts."
+        },
+        {
+          "id": "capacity_large",
+          "group": "capacity",
+          "criterias": [
+            {
+              "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "14"
+            }
+          ],
+          "image": "large-capacity.png",
+          "url": "grande-capacite",
+          "caption": "≥ 14 couverts",
+          "title": "Grande Capacité",
+          "description": "Lave-vaisselles de 14 couverts ou plus."
+        },
+        {
+          "id": "installation_builtin",
+          "group": "installation",
+          "criterias": [
+            {
+              "field": "attributes.indexed.INSTALLATION_TYPE.value",
+              "operator": "EQUALS",
+              "value": "ENCASTRABLE"
+            }
+          ],
+          "image": "builtin.png",
+          "url": "lave-vaisselles-encastrables",
+          "caption": "Encastrable",
+          "title": "Lave-vaisselles encastrables",
+          "description": "Lave-vaisselles conçus pour être encastrés."
+        },
+        {
+          "id": "installation_freestanding",
+          "group": "installation",
+          "criterias": [
+            {
+              "field": "attributes.indexed.INSTALLATION_TYPE.value",
+              "operator": "EQUALS",
+              "value": "POSE LIBRE"
+            }
+          ],
+          "image": "freestanding.png",
+          "url": "lave-vaisselles-pose-libre",
+          "caption": "Pose libre",
+          "title": "Lave-vaisselles pose libre",
+          "description": "Lave-vaisselles pouvant être installés n'importe où."
+        }
+      ],
+      "subsetGroups": [
+        {
+          "id": "price",
+          "title": "Budget",
+          "description": "Votre budget",
+          "mdiIcon": "mdi-currency-eur",
+          "layout": "grid",
+          "ctaLabel": "Continuer"
+        },
+        {
+          "id": "capacity",
+          "title": "Couverts",
+          "description": "Choisissez la capacité adaptée à votre foyer.",
+          "mdiIcon": "mdi-silverware-clean",
+          "layout": "grid",
+          "ctaLabel": "Continuer"
+        },
+        {
+          "id": "installation",
+          "title": "Installation",
+          "description": "Encastrable ou Pose libre ?",
+          "mdiIcon": "mdi-hammer-wrench",
+          "layout": "grid",
+          "ctaLabel": "Continuer"
+        }
+      ]
+    },
+    "brandsSubset": {
+      "criterias": []
+    },
+    "barcodeConfig": {
+      "qrCodeSize": 300,
+      "gtinSize": 300,
+      "datamatrixSize": 600
+    },
+    "recommandationsConfig": {
+      "recommandations": []
+    },
+    "descriptionsAggregationConfig": {
+      "descriptionsTruncationLength": 4000,
+      "descriptionsTruncationSuffix": "..."
+    },
+    "featureGroups": []
+  }
+}

@@ -212,9 +212,11 @@ for (const viewport of VIEWPORTS) {
   // Dark system, no cookie (GOU-4086): the server renders the light theme and the client switches once
   // hydrated. A section hydrated on scroll (`hydrateOnVisible`) hydrates afterwards, and Vue does not patch
   // classes at hydration: it kept the light theme class of the server HTML, like the hub preview notice of
-  // `/televiseurs` (NUXT_CATEGORY_HUBS_PREVIEW=true on this build, as on beta).
+  // `/televiseurs` (NUXT_CATEGORY_HUBS_PREVIEW=true on this build, as on beta). The filtered listing covers the
+  // lazily hydrated filters sidebar (GOU-4088).
   for (const path of [
     '/televiseurs',
+    '/televiseurs/televiseur-32-pouces',
     '/televiseurs/8718863041000-television-philips-40pfs600912-2024',
   ]) {
     test(`${path} switched from a dark system keeps no light theme (${viewport.width} px)`, async ({

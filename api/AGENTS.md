@@ -344,6 +344,59 @@ fichier de registre (tableau JSON, lu en flux) en `FamilyRecord`, un par identif
 `ReferenceMatcher.productFamily` donne la clé d'une fiche ou son issue ; `familyPopulation` s'en sert.
 `matchFamilies` accepte un observateur du lien de chaque enregistrement. Preuve : `LaptopRegistryTest`.
 
+### Rapport de couverture des registres portables (GOU-3861)
+
+`POST /reference-datasets/laptop-coverage` (clé admin) lance le rapport : 202, ou 409 si un run tourne.
+`GET /reference-datasets/laptop-coverage` donne `running` et le dernier rapport, gardé en mémoire jusqu'au
+redémarrage. Le workflow `referenceDatasetsSnapshot.yml` ne lit que `GET /reference-datasets` : il ne publie pas ce
+rapport.
+
+- **Population** : fiches de la verticale `laptop` (masquée, GOU-3834 ; son batch classe le stock des catégories
+  marchandes, GOU-3413) avec `offersCount > 0`. Le repli par catégories prévu par la carte n'est pas codé : la
+  verticale existe. Aucune fiche lue (`productsRead == 0`, aucun batch `laptop` sur l'index) pose `error` ; les
+  registres ne sont alors pas lus.
+- **Fichiers**, déposés par Ops dans `<root-folder>/reference-datasets/laptop-coverage/` avant le run (noms fixés par
+  `LaptopRegistry`). Un fichier absent donne un registre `present: false`.
+  - `tco-certificates.json` : copie de `https://tcocertified.com/product-finder-app/storage/certificates.json`.
+  - `energy-star-computers.json` : `https://data.energystar.gov/resource/rxdj-2c88.json?$limit=50000` (sans
+    `$limit`, Socrata rend 1 000 lignes).
+  - `epeat-registry.json`, pour la mesure interne seulement, retiré après le run. Source : index Algolia `prod_Product_Combined_Registry` du product finder EPEAT (plan 16 § 2 :
+    identifiant d'application et clé de recherche publique dans le composant `app-algolia-search` de la page).
+    Contenu : un tableau JSON des résultats (`hits`) bruts. Champs lus : `productId` (sinon `objectID`), `name`,
+    `mfr`, `type` (gardé s'il contient `notebook`), `tier`, `climate`. Algolia rend 1 000 résultats au plus par
+    requête : l'extraction se découpe par filtres (fabricant, statut, année d'enregistrement) jusqu'à ce que chaque
+    requête en rende moins de 1 000, puis les tableaux se concatènent. Le plan 16 tient ce découpage pour **non
+    vérifié** à l'échelle. Volume attendu : environ 34 453 portables (12 662 actifs, 21 791 archivés) ; `records`
+    nettement plus bas signale une extraction incomplète. Un `productId` répété (une ligne par pays) compte en
+    `duplicates` : la première ligne est gardée, son tier peut venir d'un autre pays que la France, ce qui ne touche
+    que les conflits.
+- **Comptes par registre** : lignes, enregistrements portables, doublons, sans valeur, enregistrements qui relient,
+  enregistrements ambigus, fiches reliées, conflits. S'y ajoutent 20 liens tirés au hasard (graine 3861), sans valeur
+  de registre. Un lien EPEAT ne garde que l'identifiant EPEAT, la fiche et son titre : le contrôle se fait sur le site
+  du registre. `linkedByAny` compte les fiches reliées par au moins un registre.
+- **Comptes par marque** (celle de la règle qui lit la clé, sinon la marque du catalogue) : fiches, avec clé, clé
+  ambiguë, reliées par au moins un registre, clé sans lien. Par registre présent : reliées, conflits, enregistrements
+  ambigus, clé sans lien (`keyWithoutLink`). Un ThinkPad TCO sans processeur ne relie rien (`processorKnown`,
+  GOU-3860) : la couverture TCO des ThinkPad reste basse, c'est un résultat de mesure.
+- **Lecture des comptes** : une fiche reliée l'est par un lien, pas par sa clé seule. Un conflit (famille certifiée
+  G9 puis G10, deux lignes de TEC) ne donne pas de valeur. La règle de choix est celle du lot du registre (plan 17
+  pour TCO).
+- **Durée et charge ES** : une seule lecture, point in time et `search_after` sur `laptop`, par pages de 500 fiches
+  réduites à 6 champs (`LaptopCoverageService.FIELDS`). Au-delà du tampon de 100 Mo, la page est divisée par deux
+  (`pageReductions`, `skippedProducts`). Aucun comptage, aucune agrégation, aucune écriture : ni produit, ni
+  instantané, ni file d'indexation. Les registres sont lus depuis le disque, sans appel réseau. Le rapport donne
+  `readMs` (lecture ES) et `matchMs` (registres et liens) ; la durée réelle se mesure au premier run en bêta. Un seul
+  run à la fois, sur son propre thread ; une exception ou une `Error` finit dans `error`.
+- **Mémoire** : une entrée par fiche avec clé (identifiant, clé, variantes, un titre), plus les enregistrements des
+  registres (environ 35 000 pour EPEAT), libérés en fin de run.
+- **Marques** : chaque marque est résolue une fois par run (`BrandService.resolve` et les alias de `laptop`). Les
+  marques des registres inconnues du référentiel passent dans le compteur des marques manquées de `BrandService`
+  (`/brands/suggestions`), en mémoire seulement, comme pour un `dryRun`.
+
+Preuves : `LaptopCoverageServiceTest` (fixtures, dépôt simulé : une lecture et aucun autre appel, dossier inchangé ;
+registre absent ; population vide ; second run refusé), `ReferenceDatasetControllerLaptopCoverageTest` (202, 409,
+état) et `ProductRepositoryAdaptiveExportIT` (la projection garde ce que lit la clé, sur un vrai Elasticsearch).
+
 ## Reprises de l'index produits par lots (backfill)
 
 GOU-2266. Le paquet `services/backfill` réécrit quelques champs de beaucoup de produits sans relire ni réécrire les
@@ -630,7 +683,8 @@ vote. Sa source unique s'appelle `offerNames` (`dataSourcename`), avec le texte 
 dans le premier titre qui l'a donnée. `STORAGE_CAPACITY` (smartphones) l'utilise, avec des bornes de 2 à 4096 Go et
 les To convertis en Go.
 
-Avec `excludeMismatchedOffers: true` dans son bloc `titleExtraction` (GOU-4045, `false` par défaut, activé nulle part),
+Avec `excludeMismatchedOffers: true` dans son bloc `titleExtraction` (GOU-4045, `false` par défaut, activé sur
+`STORAGE_CAPACITY` par GOU-4057),
 l'agrégation des prix (`PriceAggregationService.dropMismatchedOffers`) écarte une offre dont le titre, lu par les mêmes
 règles, donne une autre valeur que celle indexée sur la fiche (comparée en nombre : "1 To" vaut 1024) : l'offre
 Certideal "iPhone 17 Pro 256 Go" sur l'iPhone 16 128 Go 195949821967. L'attribut est élu avant (le service

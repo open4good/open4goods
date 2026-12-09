@@ -459,7 +459,10 @@ describe('blog directives in the markdown-it chain', () => {
       name.endsWith('.md') &&
       !/^draft:\s*true\s*$/m.test(
         readFileSync(resolve(contentDir, name), 'utf-8')
-      )
+      ) &&
+      // GOU-3265: `::bar-chart` is an MDC-only block; with the flag on everywhere, markdown-it is a
+      // fallback that no longer covers the posts using it.
+      !/^::bar-chart/m.test(readFileSync(resolve(contentDir, name), 'utf-8'))
   )
 
   it('found published posts with directives', () => {
@@ -734,7 +737,10 @@ describe('heading anchors of both chains', () => {
       name.endsWith('.md') &&
       !/^draft:\s*true\s*$/m.test(
         readFileSync(resolve(contentDir, name), 'utf-8')
-      )
+      ) &&
+      // GOU-3265: `::bar-chart` is an MDC-only block; with the flag on everywhere, markdown-it is a
+      // fallback that no longer covers the posts using it.
+      !/^::bar-chart/m.test(readFileSync(resolve(contentDir, name), 'utf-8'))
   )
 
   it.each(published)(

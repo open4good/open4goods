@@ -58,3 +58,14 @@ Relevé sur le build de production, drapeau `designV1Enabled` allumé, cookie so
 - Sous-titres translucides (liste des sous-catégories) et bouton " Ajouté " de la comparaison : opaques.
 
 Clair gardé exprès en sombre : couleur d'action, cadre blanc des photos produit (comme la maquette `carte-produit.html`), classes énergie, pastilles et barres de note, puce active sur le dégradé ([`couleurs.md`](couleurs.md) § 4.2). Garde-fou : `frontend/tests/ci/dark-theme-v1.spec.ts`.
+
+### Fiche produit, clair et sombre (GOU-4090)
+
+Recette bêta GOU-3894 : textes encore sous AA sur la fiche avec les thèmes v1. Corrigé par rôle, sous `nudger-v1` et `dark-v1` seulement :
+
+- carte " Verdict prix " : gris Material → `text.secondary` (surtitre, prix, séparateur), `text.primary` (phrase) ;
+- puce " Occasion " des offres (`secondary`) et lien " Comment est calculée cette note ? " (`primary`) : `text.link` ;
+- fil d'Ariane, mention " Liens affiliés... " et bloc " Non noté " à 0,72 d'opacité : `text.secondary` opaque ;
+- bloc " Pas d'offres neuves " (#FAFAFA, resté clair en sombre) : `surface.sunken`, bord `border.subtle`, textes `text.secondary`.
+
+Garde-fou : `frontend/tests/ci/product-page-aa-v1.spec.ts` (deux fiches enregistrées, clair et sombre, 390 et 1440 px, fond dégradé mesuré à son arrêt le plus défavorable).

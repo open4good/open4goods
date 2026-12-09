@@ -157,6 +157,12 @@ const categories = computed(() =>
   color: rgb(var(--v-theme-primary))
   font-weight: 700
 
+// DA v1 (GOU-4091): the brand green is a fill, never text (1.6:1 on the page); the link reads text.link, underlined.
+.v-theme--nudger-v1 .opendata-explore__category-link,
+.v-theme--dark-v1 .opendata-explore__category-link
+  color: rgb(var(--v-theme-text-link))
+  text-decoration: underline
+
 .opendata-explore__products
   list-style: none
   margin: 0

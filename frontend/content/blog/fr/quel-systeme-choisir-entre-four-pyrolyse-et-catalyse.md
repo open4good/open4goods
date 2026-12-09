@@ -9,8 +9,8 @@ tags:
   - "Impact environnemental"
   - "Pouvoir d'achat"
 date: 2026-02-18T06:46:35Z
-updatedAt: 2026-12-08T09:00:00Z
-draft: true
+updatedAt: 2026-12-09T09:00:00Z
+draft: false
 published: true
 image: /images/blog/quel-systeme-choisir-entre-four-pyrolyse-et-catalyse/cover.png
 cover:
