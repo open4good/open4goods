@@ -1,0 +1,9 @@
+[
+{"productId": 1001, "name": "HP EliteBook 840 G6 Notebook PC", "mfr": "HP Inc.", "type": "Notebook", "tier": "Gold", "climate": "No", "status": "Archived", "country": "France"},
+{"productId": 1002, "name": "Latitude 5430", "mfr": "Dell Technologies", "type": "Notebook", "tier": "Gold", "climate": "No", "status": "Archived", "country": "France"},
+{"productId": 1003, "name": "Latitude 5430 Chromebook", "mfr": "Dell Technologies", "type": "Notebook", "tier": "Silver", "climate": "No", "status": "Archived", "country": "France"},
+{"productId": 1004, "name": "ASUS FA608 (Series: FA608UP, FA608UM, FA608UH)", "mfr": "ASUSTeK Computer Inc.", "type": "Notebook", "tier": "Silver", "climate": "No", "status": "Active", "country": "France"},
+{"productId": 1004, "name": "ASUS FA608 (Series: FA608UP, FA608UM, FA608UH)", "mfr": "ASUSTeK Computer Inc.", "type": "Notebook", "tier": "Silver", "climate": "No", "status": "Active", "country": "Germany"},
+{"productId": 1005, "name": "Dell 24 Monitor P2425H", "mfr": "Dell Technologies", "type": "Monitor", "tier": "Gold", "climate": "Yes", "status": "Active", "country": "France"},
+{"productId": 1006, "name": "ASUS X1605V (Series: F1605V, R1605V, A1605V)", "mfr": "ASUSTeK Computer Inc.", "type": "Notebook", "tier": "", "climate": "", "status": "Active", "country": "France"}
+]

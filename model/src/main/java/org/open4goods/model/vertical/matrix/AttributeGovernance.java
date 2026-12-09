@@ -16,15 +16,60 @@ import java.util.stream.Collectors;
  * @param allowedValues      admitted normalized values (uppercase), empty for no limit
  * @param uses               uses of the attribute in the category
  * @param scoreMinConfidence lowest source confidence a score may use, or {@code null}
+ * @param confidences        confidences declared by the sources of the matrix, in their order (GOU-3941)
  */
 public record AttributeGovernance(MatrixStatus status, List<SourceClass> sources, MatrixValueType type,
-		MatrixRange range, Set<String> allowedValues, List<AttributeUse> uses, SourceConfidence scoreMinConfidence) {
+		MatrixRange range, Set<String> allowedValues, List<AttributeUse> uses, SourceConfidence scoreMinConfidence,
+		List<DeclaredConfidence> confidences) {
+
+	/**
+	 * The confidence one source of the matrix declares.
+	 *
+	 * @param sourceClass     class of the source
+	 * @param icecatFeatureId Icecat feature of an {@code ICECAT} source, or {@code null}
+	 * @param confidence      the declared confidence
+	 */
+	public record DeclaredConfidence(SourceClass sourceClass, Integer icecatFeatureId, SourceConfidence confidence) {
+	}
 
 	public AttributeGovernance {
 		sources = sources == null ? List.of() : List.copyOf(sources);
 		allowedValues = allowedValues == null ? Set.of()
 				: allowedValues.stream().map(AttributeGovernance::normalize).collect(Collectors.toUnmodifiableSet());
 		uses = uses == null ? List.of() : List.copyOf(uses);
+		confidences = confidences == null ? List.of()
+				: confidences.stream().filter(c -> c.sourceClass() != null && c.confidence() != null).toList();
+	}
+
+	/**
+	 * A governance whose sources declare no confidence.
+	 */
+	public AttributeGovernance(MatrixStatus status, List<SourceClass> sources, MatrixValueType type,
+			MatrixRange range, Set<String> allowedValues, List<AttributeUse> uses,
+			SourceConfidence scoreMinConfidence) {
+		this(status, sources, type, range, allowedValues, uses, scoreMinConfidence, List.of());
+	}
+
+	/**
+	 * The confidence the matrix declares for a source of the attribute. Only a source listed with its own class
+	 * counts: a source admitted through {@link SourceKind#ANY}, or not listed, has none.
+	 *
+	 * @param sourceClass     class of the source that gave the value
+	 * @param icecatFeatureId Icecat feature that gave the value, or {@code null} when unknown or not Icecat
+	 * @return the declared confidence: the one of the same feature, else of the class without feature; with an
+	 *         unknown feature, the confidence shared by every source of the class. {@code null} otherwise
+	 */
+	public SourceConfidence confidenceOf(SourceClass sourceClass, Integer icecatFeatureId) {
+		List<DeclaredConfidence> ofClass = confidences.stream().filter(c -> c.sourceClass().equals(sourceClass))
+				.toList();
+		if (icecatFeatureId == null) {
+			Set<SourceConfidence> distinct = ofClass.stream().map(DeclaredConfidence::confidence)
+					.collect(Collectors.toSet());
+			return distinct.size() == 1 ? distinct.iterator().next() : null;
+		}
+		return ofClass.stream().filter(c -> icecatFeatureId.equals(c.icecatFeatureId())).findFirst()
+				.or(() -> ofClass.stream().filter(c -> c.icecatFeatureId() == null).findFirst())
+				.map(DeclaredConfidence::confidence).orElse(null);
 	}
 
 	/**

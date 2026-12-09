@@ -50,6 +50,18 @@ const emit = defineEmits<{
 const theme = useTheme()
 const heroBackgroundAsset = useHeroBackgroundAsset()
 const { te, tm } = useI18n()
+// DA v1 only (designV1Enabled): the white title and subtitles sit on the photo. A 60 % dark veil down to mid-height
+// keeps white at 5.7:1 even on a white photo; opaque text (text.on-inverse). Inline custom properties rather than a
+// stylesheet rule (CSS budget of the home page, GOU-3957).
+const heroV1Style =
+  useRuntimeConfig().public.designV1Enabled === true
+    ? {
+        '--home-hero-veil-top': '0.6',
+        '--home-hero-veil-mid': '0.6',
+        '--home-hero-veil-stop': '50%',
+        '--home-hero-subtitle-opacity': '1',
+      }
+    : undefined
 
 const resolveString = (key: string): string => {
   if (!key) {
@@ -255,6 +267,7 @@ const scrollToNext = () => {
   <HeroSurface
     tag="section"
     class="home-hero"
+    :style="heroV1Style"
     aria-labelledby="home-hero-title"
     variant="none"
     :bleed="true"
@@ -475,8 +488,8 @@ const scrollToNext = () => {
   height: 100%
   background: linear-gradient(
       180deg,
-      rgba(0, 0, 0, 0.5) 0%,
-      rgba(0, 0, 0, 0.1) 40%,
+      rgba(0, 0, 0, var(--home-hero-veil-top, 0.5)) 0%,
+      rgba(0, 0, 0, var(--home-hero-veil-mid, 0.1)) var(--home-hero-veil-stop, 40%),
       transparent 100%
     ), radial-gradient(
       circle at 16% 24%,
@@ -525,19 +538,19 @@ const scrollToNext = () => {
   font-size: clamp(2.2rem, 5vw, 3.8rem)
   line-height: 1.05
   margin: 0
-  color: #ffffff
+  color: rgb(var(--v-theme-text-on-inverse))
   text-shadow: 0 2px 4px rgba(0,0,0,0.7), 0 6px 16px rgba(0,0,0,0.5), 0 0 30px rgba(0,0,0,0.3)
 
 .home-hero__title-subtitle
   margin: clamp(0.65rem, 1.8vw, 1rem) auto 0
-  color: rgba(255, 255, 255, 0.94)
+  color: rgba(var(--v-theme-text-on-inverse), var(--home-hero-subtitle-opacity, 0.94))
   font-size: clamp(1.4rem, 2.8vw, 1.4rem)
   line-height: 1.4
   display: block
   text-shadow: 0 2px 4px rgba(0,0,0,0.7), 0 6px 16px rgba(0,0,0,0.5), 0 0 30px rgba(0,0,0,0.3)
 
 .home-hero__title-animated-subtitle
-  color: rgba(255, 255, 255, 0.9)
+  color: rgba(var(--v-theme-text-on-inverse), var(--home-hero-subtitle-opacity, 0.9))
   font-size: clamp(1.2rem, 5vw, 1.8rem)
   text-shadow: 0 2px 4px rgba(0,0,0,0.7), 0 6px 16px rgba(0,0,0,0.5), 0 0 30px rgba(0,0,0,0.3)
 
@@ -559,7 +572,7 @@ const scrollToNext = () => {
   background: rgba(var(--v-theme-surface-page), 0.7) !important
   backdrop-filter: blur(12px)
   box-shadow: var(--shadow-1, 0 18px 30px rgba(var(--v-theme-shadow-primary-600), 0.15))
-  border: 1px solid rgba(255, 255, 255, 0.1)
+  border: 1px solid rgba(var(--v-theme-text-on-inverse), 0.1)
 
 
 .home-hero__badges

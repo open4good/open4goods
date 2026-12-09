@@ -32,7 +32,11 @@
       >
         <v-icon :icon="band.icon" start size="14" />
         {{ band.label }}
-        <span class="category-filter-competition__count">{{ band.count }}</span>
+        <span
+          class="category-filter-competition__count"
+          :class="{ 'category-filter-competition__count--v1': designV1Enabled }"
+          >{{ band.count }}</span
+        >
       </v-chip>
     </div>
   </div>
@@ -57,6 +61,9 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [Filter | null] }>()
 
 const { t } = useI18n()
+// DA v1 only (designV1Enabled): a modifier class instead of a `.v-theme--nudger-v1, .v-theme--dark-v1` rule,
+// which every scoped block repeats with its attribute (CSS budget, GOU-3957).
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 type BandKey = 'low' | 'medium' | 'high'
 
@@ -187,4 +194,8 @@ const onBandClick = (band: BandDefinition) => {
     font-size: 0.7rem
     font-weight: 600
     opacity: 0.8
+
+    // DA v1 : compteur à l'opacité 0,8 sur le texte de la puce à 87 % (4,10:1) → opaque.
+    &--v1
+      opacity: 1
 </style>

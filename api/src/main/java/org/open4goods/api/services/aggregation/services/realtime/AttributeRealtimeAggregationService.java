@@ -304,6 +304,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		AttributesConfig attributesConfig = vConf.getAttributesConfig();
 
 		Map<String, IndexedAttribute> indexed = new HashMap<>();
+		long electedAt = System.currentTimeMillis();
 
 		for (RawCandidate candidate : withCombinedFlags(data.getAttributes().getAll().values(), attributesConfig)) {
 
@@ -343,6 +344,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 					}
 
 					mergeSourcesAndRefreshValue(indexedAttr, attr, attrConfig, vConf);
+					indexedAttr.setProvenance(AttributeProvenance.of(indexedAttr, attrConfig, data,
+							sourceClassResolver, null, electedAt));
 					indexed.put(attrConfig.getKey(), indexedAttr);
 
 				} catch (ValidationException e) {
@@ -368,6 +371,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 				if (fromTitles != null) {
 					dedicatedLogger.info("{} of {} read from offer titles: {}", attrConfig.getKey(), data.getId(),
 							fromTitles.getValue());
+					fromTitles.setProvenance(AttributeProvenance.of(fromTitles, attrConfig, data, sourceClassResolver,
+							SourceClass.of(SourceKind.TITLE_RULES), electedAt));
 					indexed.put(attrConfig.getKey(), fromTitles);
 				}
 			}
@@ -383,6 +388,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 				if (derived != null) {
 					dedicatedLogger.info("{} of {} derived: {} from {}", attrConfig.getKey(), data.getId(),
 							derived.getValue(), derived.getSource());
+					derived.setProvenance(AttributeProvenance.of(derived, attrConfig, data, sourceClassResolver,
+							SourceClass.of(SourceKind.COMPUTED), electedAt));
 					indexed.put(attrConfig.getKey(), derived);
 				}
 			}

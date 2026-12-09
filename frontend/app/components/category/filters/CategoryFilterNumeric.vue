@@ -38,7 +38,7 @@
       track-size="2"
       thumb-size="12"
       thumb-label
-      color="primary"
+      color="action-secondary"
       hide-details="auto"
       @end="emitRange"
     >

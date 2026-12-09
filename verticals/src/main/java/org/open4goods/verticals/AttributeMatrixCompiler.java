@@ -96,12 +96,17 @@ final class AttributeMatrixCompiler {
 		List<SourceClass> classes = new ArrayList<>();
 		List<String> ranked = new ArrayList<>();
 		List<IcecatFeatureReferential> icecatFeatures = new ArrayList<>();
+		List<AttributeGovernance.DeclaredConfidence> confidences = new ArrayList<>();
 		boolean governed = matrix.getStatus() == MatrixStatus.GOVERNED;
 		boolean ranking = true;
 		for (MatrixSource source : attribute.getSources()) {
 			SourceClass sourceClass = source.sourceClass();
 			if (!classes.contains(sourceClass)) {
 				classes.add(sourceClass);
+			}
+			if (source.getConfidence() != null) {
+				confidences.add(new AttributeGovernance.DeclaredConfidence(sourceClass, source.getIcecatFeatureId(),
+						source.getConfidence()));
 			}
 			if (source.getIcecatFeatureId() != null) {
 				icecatFeatures.add(new IcecatFeatureReferential(source.getIcecatFeatureId(),
@@ -119,7 +124,7 @@ final class AttributeMatrixCompiler {
 		compiled.getReferentials().setIcecat(icecatFeatures);
 		compiled.setGovernance(new AttributeGovernance(matrix.getStatus(), classes, attribute.getType(),
 				attribute.getRange(), new LinkedHashSet<>(attribute.getAllowedValues()), attribute.getUses(),
-				attribute.getScoreMinConfidence()));
+				attribute.getScoreMinConfidence(), confidences));
 		return compiled;
 	}
 }

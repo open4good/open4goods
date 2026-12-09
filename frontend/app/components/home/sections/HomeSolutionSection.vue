@@ -83,7 +83,7 @@ const unlockImageTilt = () => {
                   <v-icon
                     :icon="item.icon"
                     size="32"
-                    color="primary"
+                    color="action-secondary"
                     aria-hidden="true"
                   />
                 </v-avatar>
@@ -141,7 +141,7 @@ const unlockImageTilt = () => {
 
 .home-solution__icon
   font-size: clamp(1.65rem, 5vw, 2rem)
-  color: rgb(var(--v-theme-primary))
+  color: rgb(var(--v-theme-action-secondary))
   transition: transform var(--duration-long) var(--ease-standard)
 
 .home-solution__item:hover .home-solution__icon
