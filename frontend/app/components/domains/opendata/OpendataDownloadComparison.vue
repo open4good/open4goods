@@ -150,6 +150,12 @@ const handleDownloadClick = (option: DownloadOption) => {
   background: rgba(var(--v-theme-primary), 0.12)
   color: rgba(var(--v-theme-primary), 1)
 
+// DA v1 (GOU-4091): brand green text on its own tint was 1.5:1; text.accent on surface.band.
+.v-theme--nudger-v1 .dataset-download__badge,
+.v-theme--dark-v1 .dataset-download__badge
+  background: rgb(var(--v-theme-surface-band))
+  color: rgb(var(--v-theme-text-accent))
+
 .dataset-download__card-title
   margin: 0
   font-size: 1.5rem
