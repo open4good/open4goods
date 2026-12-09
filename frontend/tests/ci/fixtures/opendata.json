@@ -1,0 +1,10 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/opendata",
+  "source": "https://nudger.fr/api/opendata",
+  "body": {
+    "totalProductCount": "132 428 818",
+    "datasetCount": "2",
+    "totalDatasetSize": "6,8 GB"
+  }
+}

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
@@ -335,22 +336,41 @@ public class ReferenceMatcher {
 	public FamilyPopulation familyPopulation(Collection<Product> products, UnaryOperator<String> brandResolver) {
 		Map<String, List<FamilyEntry>> byBrand = new HashMap<>();
 		for (Product product : products) {
-			if (product == null || StringUtils.isBlank(product.brand()) || product.isBrandOnlyFromEprel()) {
-				continue;
-			}
-			List<String> texts = new ArrayList<>();
-			texts.add(product.model());
-			if (product.getOfferNames() != null) {
-				texts.addAll(product.getOfferNames());
-			}
-			ModelFamilyResolution resolution = familyResolver.resolveDeclared(brandResolver.apply(product.brand()),
-					texts);
-			if (resolution.hasFamily()) {
-				byBrand.computeIfAbsent(resolution.brand(), key -> new ArrayList<>()).add(new FamilyEntry(product,
-						resolution.family(), ModelFamilyResolver.variants(resolution.family(), texts)));
+			ProductFamily read = productFamily(product, brandResolver);
+			if (read.entry() != null) {
+				byBrand.computeIfAbsent(read.resolution().brand(), key -> new ArrayList<>()).add(read.entry());
 			}
 		}
 		return new FamilyPopulation(brandResolver, byBrand);
+	}
+
+	/**
+	 * The family key of one product, read as {@link #familyPopulation} reads it.
+	 *
+	 * @param resolution resolution of its model and offer titles, {@code null} when it has no catalogue brand (blank, or
+	 *                   borrowed from an EPREL match)
+	 * @param entry      its entry in a {@link FamilyPopulation}, {@code null} without key
+	 */
+	public record ProductFamily(ModelFamilyResolution resolution, FamilyEntry entry) {
+	}
+
+	/**
+	 * @param product       the product
+	 * @param brandResolver brand resolution, as for {@link #familyPopulation}
+	 * @return the family key of the product, or why it has none
+	 */
+	public ProductFamily productFamily(Product product, UnaryOperator<String> brandResolver) {
+		if (product == null || StringUtils.isBlank(product.brand()) || product.isBrandOnlyFromEprel()) {
+			return new ProductFamily(null, null);
+		}
+		List<String> texts = new ArrayList<>();
+		texts.add(product.model());
+		if (product.getOfferNames() != null) {
+			texts.addAll(product.getOfferNames());
+		}
+		ModelFamilyResolution resolution = familyResolver.resolveDeclared(brandResolver.apply(product.brand()), texts);
+		return new ProductFamily(resolution, !resolution.hasFamily() ? null
+				: new FamilyEntry(product, resolution.family(), ModelFamilyResolver.variants(resolution.family(), texts)));
 	}
 
 	/**
@@ -399,6 +419,23 @@ public class ReferenceMatcher {
 	 * @throws IllegalArgumentException when two records share an id, the second hiding the value of the first
 	 */
 	public <V> FamilyValues<V> matchFamilies(Collection<FamilyRecord<V>> records, FamilyPopulation population) {
+		return matchFamilies(records, population, (record, match) -> {
+		});
+	}
+
+	/**
+	 * {@link #matchFamilies(Collection, FamilyPopulation)} that also gives the match of each record with a value to
+	 * {@code observer}, in order (coverage report, GOU-3861).
+	 *
+	 * @param <V>        value type
+	 * @param records    the records
+	 * @param population the products
+	 * @param observer   receives each record with a value and its {@link #matchFamily match}
+	 * @return values and conflicts, by product id
+	 * @throws IllegalArgumentException when two records share an id
+	 */
+	public <V> FamilyValues<V> matchFamilies(Collection<FamilyRecord<V>> records, FamilyPopulation population,
+			BiConsumer<FamilyRecord<V>, FamilyMatch> observer) {
 		Map<Long, Map<String, V>> byProduct = new LinkedHashMap<>();
 		Set<String> ids = new HashSet<>();
 		for (FamilyRecord<V> record : records) {
@@ -408,7 +445,9 @@ public class ReferenceMatcher {
 			if (record.value() == null) {
 				continue;
 			}
-			for (Product product : matchFamily(record.request(), population).products()) {
+			FamilyMatch match = matchFamily(record.request(), population);
+			observer.accept(record, match);
+			for (Product product : match.products()) {
 				byProduct.computeIfAbsent(product.getId(), id -> new LinkedHashMap<>()).put(record.id(),
 						record.value());
 			}

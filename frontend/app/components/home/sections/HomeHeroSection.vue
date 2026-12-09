@@ -50,6 +50,9 @@ const emit = defineEmits<{
 const theme = useTheme()
 const heroBackgroundAsset = useHeroBackgroundAsset()
 const { te, tm } = useI18n()
+// DA v1 (designV1Enabled, choice 1 A): the hero sits on the gradient of the category banner, without photo,
+// veil or image skeleton (docs/design/bandeau-en-tete.md); the photo is then never requested (GOU-4093).
+const isDesignV1 = useRuntimeConfig().public.designV1Enabled === true
 
 const resolveString = (key: string): string => {
   if (!key) {
@@ -255,11 +258,12 @@ const scrollToNext = () => {
   <HeroSurface
     tag="section"
     class="home-hero"
+    :class="{ 'home-hero--gradient': isDesignV1 }"
     aria-labelledby="home-hero-title"
     variant="none"
     :bleed="true"
   >
-    <div class="home-hero__background" aria-hidden="true">
+    <div v-if="!isDesignV1" class="home-hero__background" aria-hidden="true">
       <v-fade-transition>
         <div v-if="showHeroSkeleton" class="home-hero__background-loader">
           <v-skeleton-loader
@@ -418,7 +422,7 @@ const scrollToNext = () => {
         <v-btn
           icon="mdi-chevron-down"
           variant="text"
-          color="white"
+          :color="isDesignV1 ? undefined : 'white'"
           size="large"
           class="home-hero__scroll-btn"
           aria-label="Scroll to content"
@@ -525,19 +529,19 @@ const scrollToNext = () => {
   font-size: clamp(2.2rem, 5vw, 3.8rem)
   line-height: 1.05
   margin: 0
-  color: #ffffff
+  color: rgb(var(--v-theme-text-on-inverse))
   text-shadow: 0 2px 4px rgba(0,0,0,0.7), 0 6px 16px rgba(0,0,0,0.5), 0 0 30px rgba(0,0,0,0.3)
 
 .home-hero__title-subtitle
   margin: clamp(0.65rem, 1.8vw, 1rem) auto 0
-  color: rgba(255, 255, 255, 0.94)
+  color: rgba(var(--v-theme-text-on-inverse), 0.94)
   font-size: clamp(1.4rem, 2.8vw, 1.4rem)
   line-height: 1.4
   display: block
   text-shadow: 0 2px 4px rgba(0,0,0,0.7), 0 6px 16px rgba(0,0,0,0.5), 0 0 30px rgba(0,0,0,0.3)
 
 .home-hero__title-animated-subtitle
-  color: rgba(255, 255, 255, 0.9)
+  color: rgba(var(--v-theme-text-on-inverse), 0.9)
   font-size: clamp(1.2rem, 5vw, 1.8rem)
   text-shadow: 0 2px 4px rgba(0,0,0,0.7), 0 6px 16px rgba(0,0,0,0.5), 0 0 30px rgba(0,0,0,0.3)
 
@@ -559,7 +563,7 @@ const scrollToNext = () => {
   background: rgba(var(--v-theme-surface-page), 0.7) !important
   backdrop-filter: blur(12px)
   box-shadow: var(--shadow-1, 0 18px 30px rgba(var(--v-theme-shadow-primary-600), 0.15))
-  border: 1px solid rgba(255, 255, 255, 0.1)
+  border: 1px solid rgba(var(--v-theme-text-on-inverse), 0.1)
 
 
 .home-hero__badges
@@ -678,6 +682,38 @@ const scrollToNext = () => {
   transition: opacity var(--duration-long) var(--ease-standard)
   &:hover
     opacity: 1
+
+// DA v1 (choice 1 A, docs/design/couleurs.md § 4): same gradient tokens as `.page-banner--gradient`. Texts take
+// `text.on-gradient`; the search field and the chips an opaque `surface.card` with a 1 px `text.on-gradient` outline.
+.home-hero--gradient
+  background: linear-gradient(120deg, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end)))
+
+  .home-hero__title,
+  .home-hero__title-subtitle,
+  .home-hero__title-animated-subtitle,
+  .home-hero__scroll-btn
+    color: rgb(var(--v-theme-text-on-gradient))
+    text-shadow: none
+    opacity: 1
+
+  .home-hero__search-input
+    background: rgb(var(--v-theme-surface-card)) !important
+    backdrop-filter: none
+    border-color: rgb(var(--v-theme-text-on-gradient))
+
+  :deep(.category-badges-row__chip)
+    background: rgb(var(--v-theme-surface-card)) !important
+    border-color: rgb(var(--v-theme-text-on-gradient)) !important
+    color: rgb(var(--v-theme-text-primary)) !important
+
+  :deep(.category-badges-row__nav)
+    color: rgb(var(--v-theme-text-on-gradient)) !important
+
+  :deep(.category-badges-row__chip:focus-visible),
+  :deep(.category-badges-row__nav:focus-visible),
+  .home-hero__scroll-btn:focus-visible
+    outline: 2px solid rgb(var(--v-theme-text-on-gradient))
+    outline-offset: 2px
 
 @keyframes bounce
   0%, 20%, 50%, 80%, 100%

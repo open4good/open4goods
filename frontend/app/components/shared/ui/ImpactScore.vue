@@ -646,6 +646,12 @@ const formattedDate = computed(() => {
   text-decoration: underline;
 }
 
+/* DA v1 (GOU-4090): `primary` is the action fill, never text (1.6:1); a link reads `text.link`. */
+.v-theme--nudger-v1 .impact-score-panel__context-link,
+.v-theme--dark-v1 .impact-score-panel__context-link {
+  color: rgb(var(--v-theme-text-link));
+}
+
 .impact-score-panel--flat {
   background: transparent;
   border: none;

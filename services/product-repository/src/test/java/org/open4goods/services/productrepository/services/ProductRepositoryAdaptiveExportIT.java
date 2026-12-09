@@ -10,6 +10,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
+import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.product.Product;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
@@ -26,7 +28,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 /**
  * GOU-2956: the adaptive export reads every product once through a point in time, {@code _shard_doc} and
  * {@code search_after}, against a real Elasticsearch with the production {@code product-mappings.json}. The halving
- * and the skip are covered by {@link AdaptiveExportReaderTest}.
+ * and the skip are covered by {@link AdaptiveExportReaderTest}. GOU-4106: the projection of the laptop coverage report
+ * keeps what its family key reads.
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
  * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryAdaptiveExportIT
  * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
@@ -41,6 +44,12 @@ class ProductRepositoryAdaptiveExportIT {
             .withEnv("discovery.type", "single-node");
 
     static ProductRepository repository;
+
+    /** The fields of {@code LaptopCoverageService.FIELDS} (api module), read for the family key of a laptop. */
+    static final String[] LAPTOP_COVERAGE_FIELDS = { "id", "offersCount", "attributes.referentielAttributes",
+            "offerNames", "akaBrands", "eprelDatas.supplierOrTrademark" };
+
+    static final long LAPTOP = 3_000_000_000_100L;
 
     @BeforeAll
     static void connect() {
@@ -58,6 +67,7 @@ class ProductRepositoryAdaptiveExportIT {
             p.getOfferNames().add("Product " + id);
             return p;
         }).toList(), ProductRepository.CURRENT_INDEX);
+        operations.save(laptop(), ProductRepository.CURRENT_INDEX);
         operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
     }
 
@@ -70,8 +80,8 @@ class ProductRepositoryAdaptiveExportIT {
         }
 
         assertThat(products).extracting(Product::getId)
-                .containsExactlyInAnyOrderElementsOf(LongStream.rangeClosed(1, 23)
-                        .mapToObj(id -> 3_000_000_000_000L + id).toList());
+                .containsExactlyInAnyOrderElementsOf(Stream.concat(LongStream.rangeClosed(1, 23)
+                        .mapToObj(id -> 3_000_000_000_000L + id), Stream.of(LAPTOP)).toList());
         // The projection applies (GOU-2956: customSourceFilter sends "_source": true): offerNames is not read
         assertThat(products).allSatisfy(p -> assertThat(p.getOfferNames()).isNullOrEmpty());
         assertThat(report.pageReductions()).isZero();
@@ -88,5 +98,45 @@ class ProductRepositoryAdaptiveExportIT {
 
         assertThat(ids).containsExactlyInAnyOrderElementsOf(LongStream.rangeClosed(1, 23).filter(id -> id % 3 == 0)
                 .mapToObj(id -> 3_000_000_000_000L + id).toList());
+    }
+
+    @Test
+    void theLaptopCoverageProjectionKeepsWhatTheFamilyKeyReads() {
+        List<Product> products;
+        try (Stream<Product> stream = repository.exportAllInVerticalsAdaptive(Set.of("laptop"),
+                LAPTOP_COVERAGE_FIELDS, 500, new ExportReadReport())) {
+            products = stream.toList();
+        }
+
+        assertThat(products).singleElement().satisfies(p -> {
+            assertThat(p.getId()).isEqualTo(LAPTOP);
+            assertThat(p.getOffersCount()).isEqualTo(3);
+            assertThat(p.brand()).isEqualTo("ASUS");
+            assertThat(p.model()).isEqualTo("X1605VA-MB123W");
+            assertThat(p.getOfferNames()).containsExactly("ASUS Vivobook 16 X1605VA-MB123W Core i5");
+            assertThat(p.getAkaBrands()).containsEntry("eprel", "ASUS");
+            assertThat(p.getEprelDatas().getSupplierOrTrademark()).isEqualTo("ASUS");
+            // The EPREL supplier names the brand, a shop too: without akaBrands, the brand would rest on EPREL alone
+            assertThat(p.isBrandOnlyFromEprel()).isFalse();
+            // Fields the report does not read stay out
+            assertThat(p.getEprelDatas().getModelIdentifier()).isNull();
+            assertThat(p.getVertical()).isNull();
+        });
+    }
+
+    private static Product laptop() {
+        Product p = new Product(LAPTOP);
+        p.setVertical("laptop");
+        p.setOffersCount(3);
+        p.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "ASUS");
+        p.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "X1605VA-MB123W");
+        p.getOfferNames().add("ASUS Vivobook 16 X1605VA-MB123W Core i5");
+        p.getAkaBrands().put("eprel", "ASUS");
+        p.getAkaBrands().put("shop", "ASUS");
+        EprelProduct eprel = new EprelProduct();
+        eprel.setSupplierOrTrademark("ASUS");
+        eprel.setModelIdentifier("X1605VA");
+        p.setEprelDatas(eprel);
+        return p;
     }
 }

@@ -13,10 +13,10 @@
       >
         <v-btn
           block
-          color="primary"
+          color="action-secondary"
           prepend-icon="mdi-arrow-left"
           size="small"
-          variant="tonal"
+          :variant="designV1Enabled ? 'outlined' : 'tonal'"
         >
           {{ backToCategoryLabel }}
         </v-btn>
@@ -79,6 +79,8 @@ const props = defineProps<{
 
 const router = useRouter()
 const { t } = useI18n()
+// DA v1 only (designV1Enabled): role colours that differ from today's, flag off renders as before.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const truncateLabel = (value: string) => {
   const trimmed = value.trim()

@@ -23,7 +23,7 @@
             <v-btn
               class="category-compare-panel__toggle"
               variant="text"
-              color="primary"
+              color="action-secondary"
               size="small"
               @click="toggleCollapse"
             >

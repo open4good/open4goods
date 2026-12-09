@@ -6,6 +6,9 @@ import { expect, test, type Page, type Route } from '@playwright/test'
  * Vuetify theme before hydration, `:root` and the logos went dark, the class of `.v-application` (and
  * so every surface under it) stayed light. The client now hydrates the light page, then switches the
  * whole page and stores the cookie, so the next pages are rendered dark by the server.
+ *
+ * Sections hydrated on scroll (`defineLazyHydratedComponent`) hydrate in the rendered theme, then
+ * follow the page theme (GOU-4086), without losing the scoped styles of the page around them (GOU-4087).
  */
 const COOKIE_NAME = 'open4goods-preferred-theme'
 const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_PORT ?? 4106}`
@@ -41,6 +44,54 @@ const expectWholePage = async (page: Page, themeClass: string) => {
   const theme = await readTheme(page)
   expect(theme.appBackground).toBe(theme.rootBackground)
 }
+
+// Sections hydrated on scroll (`hydrateOnVisible`) keep the server HTML until then: the product cards of
+// the alternatives section kept the light theme class once the page had switched to dark (GOU-4089).
+const PRODUCT_PATH =
+  '/televiseurs/8718863041000-television-philips-40pfs600912-2024'
+
+const switchTheme = (page: Page, name: string) =>
+  page.evaluate(value => {
+    const app = (
+      document.querySelector('#__nuxt') as Element & {
+        __vue_app__: {
+          config: {
+            globalProperties: {
+              $vuetify: { theme: { global: { name: { value: string } } } }
+            }
+          }
+        }
+      }
+    ).__vue_app__
+    app.config.globalProperties.$vuetify.theme.global.name.value = value
+  }, name)
+
+// Theme classes inside the alternatives section, scrolled into view so that it hydrates.
+const expectAlternativesTheme = async (page: Page, themeClass: string) => {
+  const section = page.locator('#alternatives')
+  await section.scrollIntoViewIfNeeded()
+  await expect(section.locator('.v-card').first()).toBeVisible()
+  await expect
+    .poll(() =>
+      section.evaluate(element => [
+        ...new Set(
+          [element, ...element.querySelectorAll('[class*="v-theme--"]')]
+            .flatMap(node => [...node.classList])
+            .filter(name => name.startsWith('v-theme--'))
+        ),
+      ])
+    )
+    .toEqual([themeClass])
+}
+
+// Scope attributes (`data-v-…`) of the scoped styles that apply to an element.
+const scopeIds = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate(element =>
+      element.getAttributeNames().filter(name => name.startsWith('data-v-'))
+    )
 
 const themeCookie = async (page: Page) =>
   (await page.context().cookies()).find(cookie => cookie.name === COOKIE_NAME)
@@ -135,6 +186,92 @@ for (const [flag, baseURL] of [
         expect(await themeCookie(page)).toBeNull()
       })
     }
+
+    for (const viewport of VIEWPORTS) {
+      test(`dark system, no cookie: alternatives of a product page at ${viewport.width} px are dark`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport)
+        await page.emulateMedia({ colorScheme: 'dark' })
+        await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
+
+        await expectWholePage(page, themes.dark)
+        await expectAlternativesTheme(page, themes.dark)
+      })
+    }
+
+    test('switched before the alternatives hydrate, their cards follow both ways', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: 'light' })
+      await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
+      await expectWholePage(page, themes.light)
+
+      await switchTheme(page, themes.dark.replace('v-theme--', ''))
+      await expectWholePage(page, themes.dark)
+      await expectAlternativesTheme(page, themes.dark)
+
+      await switchTheme(page, themes.light.replace('v-theme--', ''))
+      await expectWholePage(page, themes.light)
+      await expectAlternativesTheme(page, themes.light)
+    })
+
+    test('cookie dark: alternatives are dark, then follow a switch made before they hydrate', async ({
+      page,
+      context,
+    }) => {
+      await context.addCookies([
+        {
+          name: COOKIE_NAME,
+          value: 'dark',
+          url: baseURL ?? test.info().project.use.baseURL!,
+        },
+      ])
+      await page.emulateMedia({ colorScheme: 'light' })
+
+      const { html } = await gotoAndReadHtml(page, PRODUCT_PATH)
+      expect(renderedRootClass(html)).toContain(themes.dark)
+      await expectWholePage(page, themes.dark)
+      await expectAlternativesTheme(page, themes.dark)
+
+      // Server HTML rendered dark, switched to light before the section hydrates, then back to dark.
+      await page.reload({ waitUntil: 'networkidle' })
+      await expectWholePage(page, themes.dark)
+      await switchTheme(page, themes.light.replace('v-theme--', ''))
+      await expectWholePage(page, themes.light)
+      await expectAlternativesTheme(page, themes.light)
+
+      await switchTheme(page, themes.dark.replace('v-theme--', ''))
+      await expectWholePage(page, themes.dark)
+      await expectAlternativesTheme(page, themes.dark)
+    })
+
+    // A section rendered through a fragment (`VThemeProvider`) loses the scope attribute of the page
+    // on its root element, and with it the page styles of that root.
+    test('sections hydrated late keep the scoped styles of the page on their root', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto('/televiseurs', { waitUntil: 'networkidle' })
+
+      const pageScope = await scopeIds(page, '.category-page__filters-cta')
+      expect(pageScope).toHaveLength(1)
+      expect(await scopeIds(page, '.category-page__assistant-cta')).toEqual(
+        expect.arrayContaining(pageScope)
+      )
+      await expect(
+        page.locator('.category-page__assistant-cta').first()
+      ).not.toHaveCSS('box-shadow', 'none')
+      expect(await scopeIds(page, '.category-page__pagination')).toEqual(
+        expect.arrayContaining(pageScope)
+      )
+
+      const sidebarScope = await scopeIds(page, '.category-page__filters-extra')
+      expect(sidebarScope).toHaveLength(1)
+      expect(
+        await scopeIds(page, '.category-page__documentation-block')
+      ).toEqual(expect.arrayContaining(sidebarScope))
+    })
 
     for (const [cookie, system] of [
       ['light', 'dark'],

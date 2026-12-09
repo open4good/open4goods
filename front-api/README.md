@@ -433,8 +433,9 @@ Colour variants of a same model are distinct products, each its own canonical
 page, and often get the same H1 and meta title (`Xiaomi Redmi Note 17 5G 128 Go`
 three times). `ProductTitleCollisionService` finds them for the verticals of
 `front.title-color-suffix.enabled-verticals` (`TitleColorSuffixProperties`, env
-`FRONT_TITLE_COLOR_SUFFIX_ENABLED_VERTICALS`, **empty** in `application.yml`:
-no request, no effect). For these products, `names.pageTitle` (H1) and the
+`FRONT_TITLE_COLOR_SUFFIX_ENABLED_VERTICALS`; **`smartphones`** in
+`application.yml` since GOU-4070, an empty list means no request and no
+effect). For these products, `names.pageTitle` (H1) and the
 label of `names.metaTitle` end with the colour:
 `Xiaomi Redmi Note 17 5G 128 Go Noir` (`ProductSeoMetaService.withColorSuffix`).
 Display name, card name, meta description, URLs and canonicals never change.

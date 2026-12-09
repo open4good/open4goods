@@ -9,7 +9,10 @@ import {
   type Component,
   type HydrationStrategy,
 } from 'vue'
-import { VThemeProvider } from 'vuetify/components/VThemeProvider'
+// What `VThemeProvider` calls, without its fragment: Vuetify does not export it from its entry. Same
+// module as the entry's, so same `ThemeSymbol`. Check it again at each Vuetify upgrade (the build and
+// the Playwright CI catch a break).
+import { provideTheme } from 'vuetify/lib/composables/theme.js'
 
 import {
   RENDERED_THEME_STATE_KEY,
@@ -37,6 +40,9 @@ const trackLazyHydration =
  * hydration, so the section kept the theme class of the server HTML (`v-theme--nudger-v1` in dark,
  * GOU-4086). It now hydrates in the theme the server rendered, then follows the page theme once
  * mounted, and Vue patches the difference.
+ *
+ * The section is rendered as the root of the wrapper, not inside a `VThemeProvider` fragment: its root
+ * element keeps the scope attribute of the parent, and so the parent's scoped styles (GOU-4087).
  */
 const withRenderedTheme = (component: Component) =>
   defineComponent({
@@ -53,18 +59,17 @@ const withRenderedTheme = (component: Component) =>
         pinnedTheme.value = undefined
       }
 
+      provideTheme({
+        get theme() {
+          return pinnedTheme.value
+        },
+      })
+
       return () =>
         h(
-          VThemeProvider,
-          { theme: pinnedTheme.value },
-          {
-            default: () =>
-              h(
-                component,
-                mergeProps(attrs, { onVnodeMounted: followPageTheme }),
-                slots
-              ),
-          }
+          component,
+          mergeProps(attrs, { onVnodeMounted: followPageTheme }),
+          slots
         )
     },
   })

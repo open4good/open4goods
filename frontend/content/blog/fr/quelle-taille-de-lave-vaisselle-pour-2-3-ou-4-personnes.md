@@ -38,13 +38,30 @@ Lecture : un couvert est un set pour une personne (assiette, verre, couverts, bo
 
 Nous avons compté les lave-vaisselles dont les couverts sont renseignés (2 521 sur 4 424 fiches du catalogue Nudger au 01/12/2026).
 
-| Couverts    | Part des modèles |
-| ----------- | ---------------- |
-| Moins de 10 | 6 %              |
-| 10 à 11     | 11 %             |
-| 12          | 8 %              |
-| 13          | 19 %             |
-| 14 et plus  | 56 %             |
+::bar-chart
+---
+
+title: Part des modèles par nombre de couverts
+unit: '%'
+label-header: Couverts
+source: Catalogue Nudger, 2 521 lave-vaisselle dont les couverts sont renseignés
+date: '2026-12-01'
+data:
+
+- label: Moins de 10
+  value: 6
+- label: 10 à 11
+  value: 11
+- label: 12
+  value: 8
+- label: 13
+  value: 19
+- label: 14 et plus
+  value: 56
+
+---
+
+::
 
 Lecture : la médiane est de 14 couverts. Les modèles de 45 cm (278 sur les 2 058 fiches avec largeur) ont une médiane de 10 couverts, ceux de 50 à 65 cm (1 777) une médiane de 14. Les 1 903 fiches sans couverts peuvent fausser cette répartition, nous ne savons pas dans quel sens. Parts arrondies pour totaliser 100 %.
 

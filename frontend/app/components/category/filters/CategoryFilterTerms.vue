@@ -1,6 +1,9 @@
 <template>
   <div class="category-filter-terms">
-    <div class="category-filter-terms__header">
+    <div
+      class="category-filter-terms__header"
+      :class="{ 'category-filter-terms__header--v1': designV1Enabled }"
+    >
       <p v-if="!hideTitle" class="category-filter-terms__title">
         {{ displayTitle }}
       </p>
@@ -36,7 +39,7 @@
         :model-value="isSelected(option.key)"
         density="compact"
         hide-details
-        color="primary"
+        color="action-secondary"
         :class="[
           'category-filter-terms__checkbox',
           {
@@ -91,6 +94,9 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [Filter | null] }>()
 
 const { t, locale } = useI18n()
+// DA v1 only (designV1Enabled): a modifier class instead of a `.v-theme--nudger-v1, .v-theme--dark-v1` rule,
+// which every scoped block repeats with its attribute (CSS budget, GOU-3957).
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const displayTitle = computed(() => resolveFilterFieldTitle(props.field, t))
 
@@ -381,4 +387,9 @@ const formatOptionLabel = (key?: string) => {
     font-size: 0.875rem
     color: rgb(var(--v-theme-text-secondary))
     margin: var(--space-8) 0
+
+// DA v1 : libellé de v-field à l'opacité 0,6 de Vuetify (2,72:1) → text.tertiary opaque.
+.category-filter-terms__header--v1 :deep(.v-field .v-label)
+  opacity: 1
+  color: rgb(var(--v-theme-text-tertiary))
 </style>

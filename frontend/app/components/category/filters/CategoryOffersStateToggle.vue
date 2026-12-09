@@ -10,7 +10,7 @@
       density="comfortable"
       variant="outlined"
       divided
-      color="primary"
+      color="action-secondary"
       class="category-offers-toggle__group"
       @update:model-value="onToggle"
     >

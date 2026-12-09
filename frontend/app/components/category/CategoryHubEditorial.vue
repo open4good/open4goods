@@ -271,7 +271,7 @@ useHead(() => ({
   margin-top: var(--space-32)
   padding: var(--space-24)
   border-radius: var(--radius-card, 24px)
-  background: rgb(var(--v-theme-surface-muted))
+  background: rgb(var(--v-theme-surface-sunken))
   color: rgb(var(--v-theme-text-primary))
 
 .category-hub__title

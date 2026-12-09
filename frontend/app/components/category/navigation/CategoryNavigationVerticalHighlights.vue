@@ -88,8 +88,8 @@
                         :key="guide.path"
                         :to="guidePublicUrl(verticalCategory, guide)"
                         size="small"
-                        variant="tonal"
-                        color="secondary"
+                        :variant="designV1Enabled ? 'outlined' : 'tonal'"
+                        :color="designV1Enabled ? 'text-link' : 'secondary'"
                         prepend-icon="mdi-book-open-outline"
                         class="category-navigation-verticals__guide-chip"
                         @click.stop
@@ -127,6 +127,8 @@ const { verticals, guidesMap = new Map<string, DocsDoc[]>() } = defineProps<{
 }>()
 
 const { t } = useI18n()
+// DA v1 only (designV1Enabled): role colours that differ from today's, flag off renders as before.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const linkedVerticals = computed(() =>
   verticals
@@ -166,7 +168,7 @@ const guidePublicUrl = (
 
 <style scoped>
 .category-navigation-verticals {
-  background: rgba(var(--v-theme-surface-muted), 0.55);
+  background: rgba(var(--v-theme-surface-sunken), 0.55);
 }
 
 .category-navigation-verticals__header {
@@ -267,7 +269,7 @@ const guidePublicUrl = (
 }
 
 .category-navigation-verticals__icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-action-secondary));
   flex: 0 0 auto;
 }
 
