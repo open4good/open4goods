@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib'
 const KB = 1024
 const MAX_SHEETS = 3
 const STYLE_SHEET =
-  /^styles-(core|catalog|product|category|listing|content|code-highlight)\.[\w-]+\.css$/
+  /^styles-(core|catalog|product|category|listing|content|code-highlight|on-demand)\.[\w-]+\.css$/
 const FAMILIES = [
   {
     name: 'product',

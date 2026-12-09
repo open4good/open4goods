@@ -18,6 +18,7 @@ export const STYLE_CHUNKS = {
   listing: 'styles-listing',
   content: 'styles-content',
   codeHighlight: 'styles-code-highlight',
+  onDemand: 'styles-on-demand',
 } as const
 
 type Area = 'core' | 'product' | 'category' | 'content'
@@ -69,8 +70,9 @@ const collectAreas = (
   id: string,
   meta: ManualChunkMetaLike,
   shellModules: Set<string>
-): Set<Area> => {
-  const areas = new Set<Area>()
+): Set<Area | 'onDemand'> => {
+  // `onDemand`: reached through what the shell loads on demand (GOU-4007).
+  const areas = new Set<Area | 'onDemand'>()
   const queue = [id]
   const seen = new Set(queue)
   while (queue.length) {
@@ -83,6 +85,15 @@ const collectAreas = (
         continue
       }
       seen.add(importer)
+      // A layout or the error page that loads a module on demand does not render it on every page:
+      // the v1 error page and its banner stay off the core sheet (GOU-4007).
+      if (
+        SHELL_MODULE.test(importer.split('?')[0]!) &&
+        !info?.importers.includes(importer)
+      ) {
+        areas.add('onDemand')
+        continue
+      }
       const root = AREA_ROOTS.find(({ pattern }) => pattern.test(importer))
       if (shellModules.has(importer)) {
         areas.add('core')
@@ -132,7 +143,10 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
  * listing when it lists products (search). Vite drops a chunk
  * holding only styles and links its sheet from the chunks that import it, so
  * JavaScript chunks are unchanged. The highlight.js theme stays a separate
- * sheet, loaded with the code viewer.
+ * sheet, loaded with the code viewer. What a layout or the error page loads on
+ * demand (the v1 error page, GOU-4007) is not on every page: the styles it
+ * alone renders go to `styles-on-demand`, loaded with it, the others keep
+ * their usual sheet.
  */
 export const createStyleChunkResolver = () => {
   let graph: ManualChunkMetaLike['getModuleInfo'] | undefined
@@ -152,9 +166,11 @@ export const createStyleChunkResolver = () => {
     if (shellModules.has(id)) {
       return STYLE_CHUNKS.core
     }
-    return chunkForAreas(
-      collectAreas(id, meta, shellModules),
-      LIBRARY_MODULE.test(id)
-    )
+    const areas = collectAreas(id, meta, shellModules)
+    // Rendered only by what the shell loads on demand: its sheet loads with that chunk.
+    if (areas.delete('onDemand') && !areas.size) {
+      return STYLE_CHUNKS.onDemand
+    }
+    return chunkForAreas(areas as Set<Area>, LIBRARY_MODULE.test(id))
   }
 }
