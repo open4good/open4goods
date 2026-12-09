@@ -572,7 +572,9 @@
               >
                 <v-list density="comfortable">
                   <v-list-item>
-                    <v-list-item-title class="font-weight-semibold text-truncate">
+                    <v-list-item-title
+                      class="font-weight-semibold text-truncate"
+                    >
                       {{ displayName }}
                     </v-list-item-title>
                     <v-list-item-subtitle v-if="hasRoles" class="mt-2">
@@ -589,7 +591,7 @@
                         </v-chip>
                       </div>
                     </v-list-item-subtitle>
-                    <v-list-item-subtitle v-else class="text-neutral-soft">
+                    <v-list-item-subtitle v-else class="text-text-neutral-soft">
                       {{ t('siteIdentity.menu.account.noRoles') }}
                     </v-list-item-subtitle>
                   </v-list-item>
@@ -1727,9 +1729,6 @@ const isMenuItemActive = (item: MenuItem): boolean => {
   background-color: rgb(var(--v-theme-surface-primary-120))
   border: 1px solid rgb(var(--v-theme-border-primary-strong))
   color: rgb(var(--v-theme-text-neutral-strong))
-
-.text-neutral-soft
-  color: rgb(var(--v-theme-text-neutral-soft))
 
 .accessibility-menu__activator
   text-transform: none

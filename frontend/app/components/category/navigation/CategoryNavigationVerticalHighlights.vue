@@ -8,7 +8,7 @@
         <h2 class="text-headline-small font-weight-bold mb-2">
           {{ t('categories.navigation.verticals.title') }}
         </h2>
-        <p class="text-body-medium text-neutral-secondary mb-0">
+        <p class="text-body-medium text-text-neutral-secondary mb-0">
           {{ t('categories.navigation.verticals.subtitle') }}
         </p>
       </header>

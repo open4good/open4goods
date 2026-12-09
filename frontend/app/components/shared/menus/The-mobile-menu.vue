@@ -210,7 +210,7 @@
             </v-chip>
           </div>
         </v-list-item-subtitle>
-        <v-list-item-subtitle v-else class="text-neutral-soft">
+        <v-list-item-subtitle v-else class="text-text-neutral-soft">
           {{ t('siteIdentity.menu.account.noRoles') }}
         </v-list-item-subtitle>
       </v-list-item>
@@ -579,9 +579,6 @@ const menuItems = computed<MenuLink[]>(() =>
   background-color: rgb(var(--v-theme-surface-primary-120))
   border: 1px solid rgb(var(--v-theme-border-primary-strong))
   color: rgb(var(--v-theme-text-neutral-strong))
-
-.text-neutral-soft
-  color: rgb(var(--v-theme-text-neutral-soft))
 
 .mobile-menu__install
   background-color: rgba(var(--v-theme-surface-primary-080), 0.35)

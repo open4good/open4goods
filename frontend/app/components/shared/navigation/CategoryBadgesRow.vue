@@ -103,6 +103,8 @@ const linkTextClass = computed(() =>
 
 // "View all" chip: `text.secondary` in every theme (#004A63 light, #CBD5F5 dark). `text-neutral-secondary` was
 // no Vuetify class and left the flat chip's `on-surface-variant` (1.05:1 light, 1.18:1 dark; GOU-3989, GOU-4135).
+// These utility classes alone colour the chips: no `!important` theme rule here, so a host on the gradient
+// (`.home-hero--gradient`, `.pwa-landing__hero--gradient`) sets `text.primary` without a tie (GOU-4136).
 // The scoped `__nav` colour outranks the utility class: inline style, flag on only.
 const navStyle = designV1Enabled
   ? { color: 'rgb(var(--v-theme-text-link))' }
@@ -292,16 +294,4 @@ watch(displayedCategories, () => {
     &__view-all
       order: 1
       margin-left: auto
-
-// DA v1 (GOU-3893): `secondary` is the gradient end, a fill and never text (2.2:1 in dark A); the chips read as
-// links, the "view all" chip as secondary text.
-.v-theme--nudger-v1,
-.v-theme--dark-v1
-  .category-badges-row__chip,
-  .category-badges-row__nav,
-  .category-badges-row__view-all
-    color: rgb(var(--v-theme-text-link)) !important
-
-  .category-badges-row__chip.text-neutral-secondary
-    color: rgb(var(--v-theme-text-secondary)) !important
 </style>

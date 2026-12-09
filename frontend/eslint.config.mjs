@@ -75,6 +75,9 @@ const sharedOverrides = [
             'No appear transition: Vue SSR hides its content in an inert <template> until hydration (CLS). Animate with CSS instead.',
         },
       ],
+      // `text-neutral-*` is no Vuetify class: the utility of the `text-neutral-*` colour is `text-text-neutral-*`
+      // (GOU-4136). The `color="text-neutral-*"` prop stays valid.
+      'vue/no-restricted-class': ['error', '/^text-neutral-/'],
     },
   },
   {

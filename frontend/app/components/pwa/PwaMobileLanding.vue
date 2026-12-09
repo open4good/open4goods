@@ -137,7 +137,7 @@
             />
           </v-card-title>
           <v-card-text>
-            <p class="text-body-medium text-neutral-secondary mb-3">
+            <p class="text-body-medium text-text-neutral-secondary mb-3">
               {{ t('pwa.landing.actions.scan.helper') }}
             </p>
             <PwaBarcodeScanner
@@ -296,7 +296,8 @@ const verticals = computed(() => props.verticals)
 
 // DA v1 (choice 1 A, docs/design/couleurs.md § 4.1): the mobile home hero takes the gradient of the desktop hero
 // (`.home-hero--gradient`, same tokens as `.page-banner--gradient`), without photo. Texts take `text.on-gradient`;
-// the search card and the chips an opaque `surface.card` with a 1 px `text.on-gradient` outline.
+// the search card and the chips an opaque `surface.card` with a 1 px `text.on-gradient` outline, chip text `text.primary`
+// (§ 4.2, as in the desktop hero; GOU-4136).
 .pwa-landing__hero--gradient
   background: linear-gradient(120deg, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end)))
   backdrop-filter: none
@@ -312,6 +313,7 @@ const verticals = computed(() => props.verticals)
   :deep(.category-badges-row__chip)
     background: rgb(var(--v-theme-surface-card)) !important
     border-color: rgb(var(--v-theme-text-on-gradient)) !important
+    color: rgb(var(--v-theme-text-primary)) !important
 
   :deep(.category-badges-row__chip:focus-visible)
     outline: 2px solid rgb(var(--v-theme-text-on-gradient))
