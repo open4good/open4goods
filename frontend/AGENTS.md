@@ -178,7 +178,9 @@ paragraph, ancestors included).
   `:root`, when the cookie is not stored, when a light system changes anything, or when a `light`
   or `dark` cookie is not rendered as is. On a product page, it fails when the cards of `#alternatives`,
   hydrated on scroll, keep another theme class than the page: dark system, `dark` cookie, and a switch
-  made before they hydrate, both ways (GOU-4089).
+  made before they hydrate, both ways (GOU-4089). On the home page, with a dark theme cookie, it fails
+  when a chip of the category row under the hero search reads under 4.5:1 on its real background, at
+  390 and 1440 px, at rest and with "view all" hovered, flag off and on (GOU-3989).
 - `tests/ci/dark-theme-v1.spec.ts` (GOU-3893) runs on the same design v1 build with a dark theme cookie:
   home, `/televiseurs`, a sub-category, a product page, search, comparator, `/impact-score` and an article,
   at 390 and 1440 px. It fails on a light surface left in dark A (fill or gradient stop of relative

@@ -97,6 +97,55 @@ const themeCookie = async (page: Page) =>
   (await page.context().cookies()).find(cookie => cookie.name === COOKIE_NAME)
     ?.value ?? null
 
+// WCAG contrast of each visible category chip under the home search: computed text colour over the chip
+// fills, composited down to the first opaque one.
+const chipContrasts = (page: Page) =>
+  page.locator('.category-badges-row__chip:visible').evaluateAll(chips => {
+    // Chromium writes some computed colours as `color(srgb r g b / a)`, channels from 0 to 1.
+    const rgba = (value: string) => {
+      const scale = value.startsWith('color(srgb') ? 255 : 1
+      const [r = 0, g = 0, b = 0, a = 1] = (value.match(/[\d.]+/g) ?? []).map(
+        Number
+      )
+      return { rgb: [r, g, b].map(c => c * scale), a }
+    }
+    const mix = (top: number[], under: number[], a: number) =>
+      top.map((c, i) => c * a + under[i]! * (1 - a))
+    const luminance = (rgb: number[]) =>
+      rgb
+        .map(c => c / 255)
+        .map(s => (s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0)
+
+    return chips.map(chip => {
+      const fills: Array<ReturnType<typeof rgba>> = []
+      for (
+        let node: Element | null = chip;
+        node && (fills.at(-1)?.a ?? 0) <= 0.99;
+        node = node.parentElement
+      ) {
+        const fill = rgba(getComputedStyle(node).backgroundColor)
+        if (fill.a > 0) fills.push(fill)
+      }
+      const background = fills.reduceRight(
+        (under, fill) => mix(fill.rgb, under, fill.a),
+        [255, 255, 255]
+      )
+      const text = rgba(getComputedStyle(chip).color)
+      const [high, low] = [
+        luminance(mix(text.rgb, background, text.a)),
+        luminance(background),
+      ].sort((x, y) => y - x)
+      return {
+        label: chip.textContent?.trim(),
+        ratio: Number(((high! + 0.05) / (low! + 0.05)).toFixed(2)),
+      }
+    })
+  })
+
+const underAA = (contrasts: Array<{ label?: string; ratio: number }>) =>
+  contrasts.filter(({ ratio }) => ratio < 4.5)
+
 const renderedRootClass = (html: string) =>
   /class="v-application([^"]*)"/.exec(html)?.[1] ?? ''
 
@@ -184,6 +233,39 @@ for (const [flag, baseURL] of [
 
         await expectWholePage(page, themes.light)
         expect(await themeCookie(page)).toBeNull()
+      })
+    }
+
+    // Category chips under the home search (GOU-3989): `text-neutral-secondary` is no Vuetify class (the
+    // utility of that key is `.text-text-neutral-secondary`), so in the dark theme "Toutes les catégories"
+    // kept the flat chip's `on-surface-variant`, #000000 on #0F172A (1.18:1).
+    for (const viewport of VIEWPORTS) {
+      test(`cookie dark: the category chips of the home page pass AA at ${viewport.width} px, hovered too`, async ({
+        page,
+        context,
+      }) => {
+        await context.addCookies([
+          {
+            name: COOKIE_NAME,
+            value: 'dark',
+            url: baseURL ?? test.info().project.use.baseURL!,
+          },
+        ])
+        await page.setViewportSize(viewport)
+        await page.goto('/', { waitUntil: 'networkidle' })
+        await expectWholePage(page, themes.dark)
+
+        const chips = page.locator('.category-badges-row__chip:visible')
+        await expect(chips.last()).toBeVisible()
+        const atRest = await chipContrasts(page)
+        expect(atRest.length).toBeGreaterThan(1)
+        expect(underAA(atRest)).toEqual([])
+
+        await chips.last().hover()
+        await expect(chips.last()).toHaveClass(
+          /category-badges-row__chip--lifted/
+        )
+        expect(underAA(await chipContrasts(page))).toEqual([])
       })
     }
 

@@ -295,4 +295,11 @@ watch(displayedCategories, () => {
 
   .category-badges-row__chip.text-neutral-secondary
     color: rgb(var(--v-theme-text-secondary)) !important
+
+// Current dark theme (GOU-3989): `text-neutral-secondary` is no Vuetify class (the utility of that key is
+// `text-text-neutral-secondary`), so the "view all" chip kept the flat chip's `on-surface-variant`, #000000 on
+// #0F172A (1.18:1). The `text.secondary` role carries the intended value there (#CBD5F5). The current light
+// theme is left as it renders.
+.v-theme--dark .category-badges-row__chip.text-neutral-secondary
+  color: rgb(var(--v-theme-text-secondary))
 </style>
