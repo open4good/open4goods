@@ -265,3 +265,26 @@ for (const width of [960, 1440]) {
     expect(Math.abs(layout.title - layout.content)).toBeLessThanOrEqual(1)
   })
 }
+
+/**
+ * List view of the category page in the page column (GOU-4073): the 1 200 px column leaves 722 px to a
+ * row, under the 774 px of the wide columns. Fails when no product row renders (stubbed
+ * `/products/cards`) or when a row is wider than its box, which cuts the prices and the compare button.
+ */
+for (const width of [1280, 1440]) {
+  test(`/televiseurs fits each list row in the page column (${width} px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/televiseurs', { waitUntil: 'networkidle' })
+    const rows = page.locator('.category-product-list__layout')
+    await expect(rows.first()).toBeVisible()
+
+    const overflows = await rows.evaluateAll(elements =>
+      elements.map(element => element.scrollWidth - element.clientWidth)
+    )
+
+    expect(overflows.length).toBeGreaterThan(0)
+    expect(overflows.filter(overflow => overflow > 0)).toEqual([])
+  })
+}

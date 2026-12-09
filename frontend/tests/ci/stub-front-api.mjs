@@ -10,14 +10,17 @@ import { join } from 'node:path'
 const FIXTURES_DIR = join(import.meta.dirname, 'fixtures')
 const PORT = Number(process.argv[2] ?? process.env.STUB_FRONT_API_PORT ?? 4107)
 
-/** Fixture files carry `{ route, body }`; `route` is the front-api path without query string. */
+/**
+ * Fixture files carry `{ route, method?, body }`; `route` is the front-api path without query string,
+ * `method` defaults to GET. Keys are `METHOD route`.
+ */
 export const loadFixtures = (dir = FIXTURES_DIR) =>
   new Map(
     readdirSync(dir)
       .filter(file => file.endsWith('.json'))
       .map(file => {
         const fixture = JSON.parse(readFileSync(join(dir, file), 'utf8'))
-        return [fixture.route, fixture.body]
+        return [`${fixture.method ?? 'GET'} ${fixture.route}`, fixture.body]
       })
   )
 
@@ -30,9 +33,10 @@ const send = (res, status, body) => {
 
 createServer((req, res) => {
   const { pathname } = new URL(req.url ?? '/', 'http://stub')
-  if (req.method === 'GET' && fixtures.has(pathname)) {
+  const key = `${req.method} ${pathname}`
+  if (fixtures.has(key)) {
     console.log(`[stub-front-api] 200 ${req.method} ${req.url}`)
-    send(res, 200, fixtures.get(pathname))
+    send(res, 200, fixtures.get(key))
     return
   }
   console.log(`[stub-front-api] unstubbed ${req.method} ${req.url}`)
