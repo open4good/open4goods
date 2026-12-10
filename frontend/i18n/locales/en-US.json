@@ -148,7 +148,6 @@
         "label": "Search for a product",
         "placeholder": "Search a product (e.g. television, smartphone...)",
         "ariaLabel": "Search for a product",
-        "cta": "NUDGER",
         "helper": "Independent comparator powered by open data.",
         "helpersTitle": "Shop with intention. Compare for impact.",
         "helpers": [

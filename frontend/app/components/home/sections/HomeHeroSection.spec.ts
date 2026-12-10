@@ -3,11 +3,28 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { useNuxtApp, useRuntimeConfig, useState } from '#app'
+import enUS from '../../../../i18n/locales/en-US.json'
+import frFR from '../../../../i18n/locales/fr-FR.json'
 import HomeHeroSection from './HomeHeroSection.vue'
+
+// Accessible name of the icon-only search button, shared with the bottom CTA (GOU-4150).
+const SEARCH_SUBMIT_KEY = 'home.cta.searchSubmit'
+const readLocaleString = (locale: unknown, key: string): unknown =>
+  key
+    .split('.')
+    .reduce<unknown>(
+      (node, part) =>
+        node && typeof node === 'object'
+          ? (node as Record<string, unknown>)[part]
+          : undefined,
+      locale
+    )
+
 const messages: Record<string, unknown> = {
   'home.hero.title': 'Acheter mieux. Sans dépenser plus.',
   'home.hero.titleSubtitle': ['Nudger : Le comparateur écologique'],
   'home.hero.background': 'hero-background.webp',
+  [SEARCH_SUBMIT_KEY]: readLocaleString(frFR, SEARCH_SUBMIT_KEY),
 }
 
 const subtitleCollections = {
@@ -187,5 +204,24 @@ describe('HomeHeroSection', () => {
 
     await wrapper.unmount()
     document.body.innerHTML = ''
+  })
+
+  // The icon-only arrow needs a non-empty accessible name in every locale (WCAG 4.1.2, GOU-4150).
+  it('names the search button with the shared search submit label', async () => {
+    expect(readLocaleString(frFR, SEARCH_SUBMIT_KEY)).toBe(
+      'Lancer la recherche'
+    )
+    expect(readLocaleString(enUS, SEARCH_SUBMIT_KEY)).toBe('Launch search')
+
+    const wrapper = await mountSuspended(HomeHeroSection, {
+      props: { searchQuery: '', minSuggestionQueryLength: 2 },
+    })
+    await flushPromises()
+
+    expect(
+      wrapper.get('button.home-hero__search-submit').attributes('aria-label')
+    ).toBe('Lancer la recherche')
+
+    await wrapper.unmount()
   })
 })
