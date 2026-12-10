@@ -356,6 +356,7 @@ const scrollToNext = () => {
                         @select-category="handleCategorySelect"
                         @select-product="handleProductSelect"
                       >
+                        <!-- VField cancels a click whose target is not the focused element (GOU-4146): .stop keeps it away. -->
                         <template #append-inner>
                           <v-btn
                             class="home-hero__search-submit"
@@ -365,6 +366,7 @@ const scrollToNext = () => {
                             size="small"
                             type="submit"
                             :aria-label="resolveString('home.hero.search.cta')"
+                            @click.stop
                           />
                         </template>
                       </SearchSuggestField>

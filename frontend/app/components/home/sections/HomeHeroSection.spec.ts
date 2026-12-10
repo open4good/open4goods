@@ -165,4 +165,27 @@ describe('HomeHeroSection', () => {
       await wrapper.unmount()
     })
   })
+
+  // VField cancels a click whose target is not the focused element (GOU-4146). jsdom does not reproduce
+  // that cancellation, so the test checks the click stops at the submit button and still submits the form.
+  it('stops the search button click before VField and submits the search', async () => {
+    const wrapper = await mountSuspended(HomeHeroSection, {
+      props: { searchQuery: 'four', minSuggestionQueryLength: 2 },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const fieldClick = vi.fn()
+    wrapper.get('.v-field').element.addEventListener('click', fieldClick)
+
+    const button = wrapper.get('button.home-hero__search-submit')
+    expect(button.attributes('type')).toBe('submit')
+    await button.trigger('click')
+
+    expect(fieldClick).not.toHaveBeenCalled()
+    expect(wrapper.emitted('submit')).toHaveLength(1)
+
+    await wrapper.unmount()
+    document.body.innerHTML = ''
+  })
 })
