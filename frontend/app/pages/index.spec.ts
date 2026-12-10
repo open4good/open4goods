@@ -6,7 +6,6 @@ const messages: Record<string, unknown> = {
   'home.hero.search.label': 'Search for a product',
   'home.hero.search.placeholder': 'Search a product',
   'home.hero.search.ariaLabel': 'Search input',
-  'home.hero.search.cta': 'NUDGER',
   'home.hero.search.helper': '50M references',
   'home.hero.search.helpers': [
     {

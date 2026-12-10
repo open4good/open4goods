@@ -365,7 +365,7 @@ const scrollToNext = () => {
                             rounded="0"
                             size="small"
                             type="submit"
-                            :aria-label="resolveString('home.hero.search.cta')"
+                            :aria-label="resolveString('home.cta.searchSubmit')"
                             @click.stop
                           />
                         </template>
