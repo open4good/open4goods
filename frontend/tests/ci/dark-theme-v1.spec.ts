@@ -59,7 +59,26 @@ const scrollThrough = async (page: Page) => {
   await page.waitForTimeout(800)
 }
 
+// An entrance transition measured half way (snackbar, reveal on scroll) blends the text with the page under it:
+// wait for the running finite animations and transitions to end (GOU-4148). Loaders run forever and are skipped.
+const settleAnimations = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          animation =>
+            animation.playState === 'running' &&
+            Number.isFinite(
+              Number(animation.effect?.getComputedTiming().endTime ?? Infinity)
+            )
+        )
+        .map(animation => animation.finished.catch(() => undefined))
+    )
+  )
+
 const expectDarkA = async (page: Page) => {
+  await settleAnimations(page)
   const { result: failures, measured } = await page.evaluate(
     ({ keptLight, actionFills }) => {
       // Chromium writes some computed colours as `color(srgb r g b / a)`, channels from 0 to 1.
@@ -324,6 +343,22 @@ for (const snackbarCase of STATE_SNACKBARS) {
         'color',
         rgb(roles[`state.${snackbarCase.state}.text`]!)
       )
+      // The colours are final before the entrance transition ends: the text is measured once fully opaque.
+      await expect
+        .poll(() =>
+          snackbar.evaluate(element => {
+            let value = 1
+            for (
+              let node: Element | null = element;
+              node;
+              node = node.parentElement
+            ) {
+              value *= Number(getComputedStyle(node).opacity)
+            }
+            return value
+          })
+        )
+        .toBe(1)
       if (theme === 'dark-v1') {
         await expectDarkA(page)
       }
