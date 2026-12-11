@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.open4goods.services.prompt.service.provider.DisabledGenAiProvider;
 import org.open4goods.services.prompt.service.provider.GeminiProvider;
+import org.open4goods.services.prompt.service.provider.GenAiProviderDisabledException;
 import org.open4goods.services.prompt.service.provider.ProviderRegistry;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -66,6 +67,28 @@ class AiProvidersConfigurationTest {
     }
 
     @Test
+    void credentialWithWhitespaceGenAiProjectStartsWithoutGemini() {
+        contextRunner.withPropertyValues("gen-ai-config.google-api-json=" + GOOGLE_API_JSON,
+                        "spring.ai.google.genai.project-id= ")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).doesNotHaveBean(GoogleGenAiChatModel.class);
+                    assertGeminiFailsAtCallTime(context.getBean(ProviderRegistry.class));
+                });
+    }
+
+    @Test
+    void blankCredentialStartsWithoutGemini() {
+        contextRunner.withPropertyValues("gen-ai-config.google-api-json= ",
+                        "vertex.batch.project-id=test-project")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).doesNotHaveBean(GoogleGenAiChatModel.class);
+                    assertGeminiFailsAtCallTime(context.getBean(ProviderRegistry.class));
+                });
+    }
+
+    @Test
     void credentialWithBatchProjectRegistersGemini() {
         contextRunner.withPropertyValues("gen-ai-config.google-api-json=" + GOOGLE_API_JSON,
                         "spring.ai.google.genai.project-id=",
@@ -106,7 +129,7 @@ class AiProvidersConfigurationTest {
         assertThat(registry.hasProvider(GenAiServiceType.GEMINI)).isFalse();
         assertThat(registry.isDisabled(GenAiServiceType.GEMINI)).isTrue();
         assertThatThrownBy(() -> registry.getProvider(GenAiServiceType.GEMINI))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(GenAiProviderDisabledException.class)
                 .hasMessageContaining("GEMINI is disabled by configuration");
     }
 

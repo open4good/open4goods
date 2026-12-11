@@ -22,6 +22,7 @@ import org.open4goods.services.prompt.dto.PromptResponse;
 import org.open4goods.services.serialisation.exception.SerialisationException;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.services.prompt.service.provider.GenAiProvider;
+import org.open4goods.services.prompt.service.provider.GenAiProviderDisabledException;
 import org.open4goods.services.prompt.service.provider.ProviderRegistry;
 import org.open4goods.services.prompt.service.provider.ProviderRequest;
 import org.open4goods.services.prompt.service.provider.ProviderResult;
@@ -273,7 +274,10 @@ public class PromptService implements HealthIndicator {
                 }
             }
         } catch (Exception e) {
-            externalApiHealthy = false; // Mark as unhealthy due to API call exception.
+            // A provider disabled by configuration is not an external API failure (GOU-4154).
+            if (!(e instanceof GenAiProviderDisabledException)) {
+                externalApiHealthy = false; // Mark as unhealthy due to API call exception.
+            }
             meterRegistry.counter("prompt.errors",
                     "prompt", promptKey,
                     "provider", pConf.getAiService() != null ? pConf.getAiService().name() : "UNKNOWN",

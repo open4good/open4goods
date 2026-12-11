@@ -1,6 +1,7 @@
 package org.open4goods.services.prompt.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -19,12 +20,13 @@ import org.open4goods.services.prompt.config.GenAiServiceType;
 import org.open4goods.services.prompt.config.PromptServiceConfig;
 import org.open4goods.services.prompt.service.provider.DisabledGenAiProvider;
 import org.open4goods.services.prompt.service.provider.GenAiProvider;
+import org.open4goods.services.prompt.service.provider.GenAiProviderDisabledException;
 import org.open4goods.services.prompt.service.provider.ProviderRegistry;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.Status;
 
-import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /**
  * Health of the prompt service when a prompt is bound to Gemini and Gemini is not registered (GOU-4154).
@@ -66,6 +68,19 @@ class PromptServiceHealthTest {
     }
 
     @Test
+    void callingDisabledGeminiPromptFailsAndKeepsHealthUp() {
+        ProviderRegistry registry = new ProviderRegistry(List.of(openAiProvider()),
+                List.of(new DisabledGenAiProvider(GenAiServiceType.GEMINI, "no Vertex project id configured.")));
+        PromptService service = promptService(registry);
+
+        assertThatThrownBy(() -> service.prompt("gemini-prompt", Map.of()))
+                .isInstanceOf(GenAiProviderDisabledException.class)
+                .hasMessage("Provider GEMINI is disabled by configuration: no Vertex project id configured.");
+
+        assertThat(service.health().getStatus()).isEqualTo(Status.UP);
+    }
+
+    @Test
     void missingGeminiProviderTurnsHealthDown() {
         ProviderRegistry registry = new ProviderRegistry(List.of(openAiProvider()));
 
@@ -76,7 +91,7 @@ class PromptServiceHealthTest {
 
     private PromptService promptService(ProviderRegistry registry) {
         return new PromptService(config, new SerialisationService(), mock(EvaluationService.class),
-                mock(MeterRegistry.class), registry);
+                new SimpleMeterRegistry(), registry);
     }
 
     private static GenAiProvider openAiProvider() {

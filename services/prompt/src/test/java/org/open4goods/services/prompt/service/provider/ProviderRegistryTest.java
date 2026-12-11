@@ -21,7 +21,7 @@ class ProviderRegistryTest {
         assertThat(registry.getProvider(GenAiServiceType.OPEN_AI).service()).isEqualTo(GenAiServiceType.OPEN_AI);
         assertThat(registry.isDisabled(GenAiServiceType.GEMINI)).isTrue();
         assertThatThrownBy(() -> registry.getProvider(GenAiServiceType.GEMINI))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(GenAiProviderDisabledException.class)
                 .hasMessage("Provider GEMINI is disabled by configuration: no Vertex project id configured.");
     }
 
@@ -32,6 +32,7 @@ class ProviderRegistryTest {
         assertThat(registry.isDisabled(GenAiServiceType.GEMINI)).isFalse();
         assertThatThrownBy(() -> registry.getProvider(GenAiServiceType.GEMINI))
                 .isInstanceOf(IllegalStateException.class)
+                .isNotInstanceOf(GenAiProviderDisabledException.class)
                 .hasMessage("No provider configured for GEMINI");
     }
 

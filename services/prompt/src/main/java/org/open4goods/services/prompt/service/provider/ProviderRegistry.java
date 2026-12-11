@@ -75,14 +75,15 @@ public class ProviderRegistry {
      *
      * @param serviceType the service asked for by a prompt
      * @return the registered provider
-     * @throws IllegalStateException when the provider is disabled by configuration or missing
+     * @throws GenAiProviderDisabledException when the configuration disables the provider on purpose
+     * @throws IllegalStateException when the provider is missing
      */
     public GenAiProvider getProvider(GenAiServiceType serviceType) {
         GenAiProvider provider = providers.get(serviceType);
         if (provider == null) {
             String reason = disabledReasons.get(serviceType);
             if (reason != null) {
-                throw new IllegalStateException("Provider " + serviceType + " is disabled by configuration: " + reason);
+                throw new GenAiProviderDisabledException(serviceType, reason);
             }
             throw new IllegalStateException("No provider configured for " + serviceType);
         }

@@ -60,6 +60,11 @@ public class AiProvidersConfiguration {
 
     private static final Logger logger = LoggerFactory.getLogger(AiProvidersConfiguration.class);
 
+    /** Start of the WARN line logged when Gemini is disabled (checked by the ops follow-up of GOU-4154). */
+    static final String GEMINI_DISABLED_LOG_PREFIX = "Gemini désactivé (Gemini disabled):";
+
+    private static final String PROJECT_ID_PROPERTIES = "spring.ai.google.genai.project-id or vertex.batch.project-id";
+
     @Bean
     @ConditionalOnBean(OpenAiChatModel.class)
     public OpenAiProvider openAiProvider(OpenAiChatModel chatModel, Environment environment,
@@ -123,7 +128,7 @@ public class AiProvidersConfiguration {
     @Conditional(OnGeminiNotConfigured.class)
     public DisabledGenAiProvider geminiDisabledProvider(Environment environment) {
         String reason = geminiDisabledReason(environment);
-        logger.warn("{} {} No Gemini chat model nor provider is registered; prompts bound to GEMINI fail when called.",
+        logger.warn("{} {} The Gemini chat model is not built from gen-ai-config; prompts bound to GEMINI fail when called.",
                 GEMINI_DISABLED_LOG_PREFIX, reason);
         return new DisabledGenAiProvider(GenAiServiceType.GEMINI, reason);
     }
@@ -139,11 +144,6 @@ public class AiProvidersConfiguration {
     public GeminiProvider geminiProvider(GoogleGenAiChatModel googleGenAiChatModel) {
         return new GeminiProvider(googleGenAiChatModel);
     }
-
-    /** Start of the WARN line logged when Gemini is disabled (checked by the ops follow-up of GOU-4154). */
-    static final String GEMINI_DISABLED_LOG_PREFIX = "Gemini désactivé (Gemini disabled):";
-
-    private static final String PROJECT_ID_PROPERTIES = "spring.ai.google.genai.project-id or vertex.batch.project-id";
 
     private static String vertexProjectId(Environment environment) {
         return firstNonBlank(environment.getProperty("spring.ai.google.genai.project-id"),
