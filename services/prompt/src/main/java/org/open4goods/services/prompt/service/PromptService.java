@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.TreeMap;
 
 import org.apache.commons.io.FileUtils;
 import org.open4goods.model.ai.AiFieldScanner;
@@ -21,6 +22,7 @@ import org.open4goods.services.prompt.dto.PromptResponse;
 import org.open4goods.services.serialisation.exception.SerialisationException;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.services.prompt.service.provider.GenAiProvider;
+import org.open4goods.services.prompt.service.provider.GenAiProviderDisabledException;
 import org.open4goods.services.prompt.service.provider.ProviderRegistry;
 import org.open4goods.services.prompt.service.provider.ProviderRequest;
 import org.open4goods.services.prompt.service.provider.ProviderResult;
@@ -272,7 +274,10 @@ public class PromptService implements HealthIndicator {
                 }
             }
         } catch (Exception e) {
-            externalApiHealthy = false; // Mark as unhealthy due to API call exception.
+            // A provider disabled by configuration is not an external API failure (GOU-4154).
+            if (!(e instanceof GenAiProviderDisabledException)) {
+                externalApiHealthy = false; // Mark as unhealthy due to API call exception.
+            }
             meterRegistry.counter("prompt.errors",
                     "prompt", promptKey,
                     "provider", pConf.getAiService() != null ? pConf.getAiService().name() : "UNKNOWN",
@@ -574,7 +579,9 @@ public class PromptService implements HealthIndicator {
      * Health check for the Prompt Service.
      * <p>
      * Returns DOWN if a required provider is missing, or if the last external API call resulted
-     * in an exception.
+     * in an exception. A provider disabled on purpose by the configuration (Gemini without a
+     * Vertex project, GOU-4154) is not missing: the health stays UP and lists the prompts it
+     * leaves unavailable.
      * </p>
      *
      * @return the Health status.
@@ -587,6 +594,10 @@ public class PromptService implements HealthIndicator {
         if (!externalApiHealthy) {
             return Health.down().withDetail("Error", "Exception encountered during external API call").build();
         }
+        Map<String, String> disabledPrompts = promptsWithDisabledProvider();
+        if (!disabledPrompts.isEmpty()) {
+            return Health.up().withDetail("disabledPrompts", disabledPrompts).build();
+        }
         return Health.up().build();
     }
 
@@ -595,11 +606,22 @@ public class PromptService implements HealthIndicator {
             if (promptConfig.getAiService() == null) {
                 continue;
             }
-            if (!providerRegistry.hasProvider(promptConfig.getAiService())) {
+            if (!providerRegistry.hasProvider(promptConfig.getAiService())
+                    && !providerRegistry.isDisabled(promptConfig.getAiService())) {
                 return false;
             }
         }
         return true;
+    }
+
+    private Map<String, String> promptsWithDisabledProvider() {
+        Map<String, String> disabledPrompts = new TreeMap<>();
+        for (PromptConfig promptConfig : prompts.values()) {
+            if (promptConfig.getAiService() != null && providerRegistry.isDisabled(promptConfig.getAiService())) {
+                disabledPrompts.put(promptConfig.getKey(), promptConfig.getAiService().name());
+            }
+        }
+        return disabledPrompts;
     }
 
     private String cleanJsonMarkdown(String text) {
