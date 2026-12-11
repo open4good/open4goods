@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
+import org.open4goods.services.prompt.service.provider.DisabledGenAiProvider;
 import org.open4goods.services.prompt.service.provider.GeminiProvider;
 import org.open4goods.services.prompt.service.provider.OpenAiProvider;
 import org.slf4j.Logger;
@@ -17,12 +18,16 @@ import org.springframework.ai.retry.RetryUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
+import org.springframework.boot.autoconfigure.condition.ConditionOutcome;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.SpringBootCondition;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ConditionContext;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.core.env.Environment;
 import org.springframework.core.retry.RetryTemplate;
+import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.util.StringUtils;
 
 import com.google.auth.oauth2.GoogleCredentials;
@@ -43,8 +48,10 @@ import io.micrometer.observation.ObservationRegistry;
  * application needs BOTH OpenAI (attribute extraction) and Gemini (review text) providers
  * at the same time, the Gemini {@link GoogleGenAiChatModel} is created here explicitly,
  * in Vertex AI mode, from the service-account JSON already configured under
- * {@code gen-ai-config.google-api-json}. The bean only registers when that credential is
- * present and no other {@link GoogleGenAiChatModel} bean exists.
+ * {@code gen-ai-config.google-api-json}. The bean only registers when that credential and a
+ * Vertex project id are both set (non-blank), and no other {@link GoogleGenAiChatModel} bean
+ * exists. Otherwise Gemini is disabled: the application starts without it, a WARN line says so,
+ * and prompts bound to Gemini fail when they are called (GOU-4154).
  * </p>
  */
 @AutoConfiguration
@@ -66,28 +73,22 @@ public class AiProvidersConfiguration {
      * Mirrors {@code GoogleGenAiChatAutoConfiguration} (which is disabled here because
      * {@code spring.ai.model.chat=openai}). Project id and location fall back to the
      * Vertex batch configuration so a single credential set drives both realtime and
-     * batch Gemini calls.
+     * batch Gemini calls. Only registered when {@link OnGeminiConfigured} matches.
      * </p>
      */
     @Bean
     @ConditionalOnMissingBean(GoogleGenAiChatModel.class)
-    @ConditionalOnProperty(prefix = "gen-ai-config", name = "google-api-json")
+    @Conditional(OnGeminiConfigured.class)
     public GoogleGenAiChatModel googleGenAiChatModel(PromptServiceConfig promptServiceConfig, Environment environment,
             ObjectProvider<ToolCallingManager> toolCallingManager,
             ObjectProvider<RetryTemplate> retryTemplate,
             ObjectProvider<ObservationRegistry> observationRegistry) throws IOException {
 
-        String projectId = firstNonBlank(environment.getProperty("spring.ai.google.genai.project-id"),
-                environment.getProperty("vertex.batch.project-id"));
+        String projectId = vertexProjectId(environment);
         String location = firstNonBlank(environment.getProperty("spring.ai.google.genai.location"),
                 environment.getProperty("vertex.batch.location"), "us-central1");
         String model = firstNonBlank(environment.getProperty("spring.ai.google.genai.chat.options.model"),
                 "gemini-2.5-pro");
-
-        if (!StringUtils.hasText(projectId)) {
-            throw new IllegalStateException("Cannot build Gemini chat model: no Vertex project id configured "
-                    + "(spring.ai.google.genai.project-id or vertex.batch.project-id).");
-        }
 
         GoogleCredentials credentials;
         try (ByteArrayInputStream is = new ByteArrayInputStream(
@@ -113,6 +114,21 @@ public class AiProvidersConfiguration {
     }
 
     /**
+     * Records that Gemini is disabled when {@link OnGeminiConfigured} does not match, and says
+     * so once at startup with a WARN line starting with {@value #GEMINI_DISABLED_LOG_PREFIX}.
+     * {@link org.open4goods.services.prompt.service.provider.ProviderRegistry} then fails a
+     * Gemini prompt at call time with this reason, and the prompt health stays UP.
+     */
+    @Bean
+    @Conditional(OnGeminiNotConfigured.class)
+    public DisabledGenAiProvider geminiDisabledProvider(Environment environment) {
+        String reason = geminiDisabledReason(environment);
+        logger.warn("{} {} No Gemini chat model nor provider is registered; prompts bound to GEMINI fail when called.",
+                GEMINI_DISABLED_LOG_PREFIX, reason);
+        return new DisabledGenAiProvider(GenAiServiceType.GEMINI, reason);
+    }
+
+    /**
      * Registers the Gemini provider as an explicit bean once the {@link GoogleGenAiChatModel}
      * exists. Declaring it here (rather than via {@code @Component} + class-level
      * {@code @ConditionalOnBean}) guarantees the condition is evaluated after the chat-model
@@ -122,6 +138,57 @@ public class AiProvidersConfiguration {
     @ConditionalOnBean(GoogleGenAiChatModel.class)
     public GeminiProvider geminiProvider(GoogleGenAiChatModel googleGenAiChatModel) {
         return new GeminiProvider(googleGenAiChatModel);
+    }
+
+    /** Start of the WARN line logged when Gemini is disabled (checked by the ops follow-up of GOU-4154). */
+    static final String GEMINI_DISABLED_LOG_PREFIX = "Gemini désactivé (Gemini disabled):";
+
+    private static final String PROJECT_ID_PROPERTIES = "spring.ai.google.genai.project-id or vertex.batch.project-id";
+
+    private static String vertexProjectId(Environment environment) {
+        return firstNonBlank(environment.getProperty("spring.ai.google.genai.project-id"),
+                environment.getProperty("vertex.batch.project-id"));
+    }
+
+    /**
+     * @return {@code null} when Gemini can be built, otherwise why it cannot
+     */
+    private static String geminiDisabledReason(Environment environment) {
+        if (!StringUtils.hasText(environment.getProperty("gen-ai-config.google-api-json"))) {
+            return "gen-ai-config.google-api-json is not set.";
+        }
+        if (!StringUtils.hasText(vertexProjectId(environment))) {
+            return "no Vertex project id configured (" + PROJECT_ID_PROPERTIES + " is blank).";
+        }
+        return null;
+    }
+
+    /**
+     * Matches when the Google credential JSON and a Vertex project id are both set and non-blank.
+     * A property set to an empty string (for example {@code project-id: ${VERTEX_PROJECT_ID:}})
+     * counts as unset.
+     */
+    static final class OnGeminiConfigured extends SpringBootCondition {
+
+        @Override
+        public ConditionOutcome getMatchOutcome(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            String reason = geminiDisabledReason(context.getEnvironment());
+            return reason == null ? ConditionOutcome.match("Gemini credential and Vertex project id are set")
+                    : ConditionOutcome.noMatch(reason);
+        }
+    }
+
+    /**
+     * Matches exactly when {@link OnGeminiConfigured} does not.
+     */
+    static final class OnGeminiNotConfigured extends SpringBootCondition {
+
+        @Override
+        public ConditionOutcome getMatchOutcome(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            String reason = geminiDisabledReason(context.getEnvironment());
+            return reason != null ? ConditionOutcome.match(reason)
+                    : ConditionOutcome.noMatch("Gemini credential and Vertex project id are set");
+        }
     }
 
     private static String firstNonBlank(String... values) {
