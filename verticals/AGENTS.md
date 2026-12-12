@@ -39,6 +39,10 @@ The `verticals` module stores YAML configuration describing product verticals.
 - `VerticalsConfigService` compiles matrix + catalogue into the `AttributesConfig` of the vertical: each entry is a
   copy of `attributes/{KEY}.yml`, with `preferredSources` and `referentials.icecat` taken from the `sources` of the
   matrix. A matrix entry never overrides a catalogue field: a category that needs another quantity gets another key.
+  The `unit` of a matrix key, and so its `range`, is the `parser.targetUnit` of the catalogue entry when it sets one
+  (lengths in cm): the loader refuses another unit (`AttributeMatrixRules.catalogUnitViolations`, GOU-4167). Icecat
+  lengths come in mm without unit: `parsers.bounds` of the vertical, equal to the `range`, make the parser read them
+  in mm.
   A vertical that rates the same quantity on another scale gets its `numericMapping` from
   `numericMappingByVertical.{vertical-id}` of the catalogue entry (air-conditioner `CLASSE_ENERGY`, A+++ to D); the
   loader refuses a vertical id there without its matrix. It also refuses an unknown field in a matrix.

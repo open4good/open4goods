@@ -229,13 +229,16 @@ class VerticalYamlValidationTest {
         // ADR 0024, section 4: the 9 migrated verticals are legacy, laptop and the next ones governed
         Resource[] matrices = new PathMatchingResourcePatternResolver().getResources("classpath:/matrices/*.yml");
         assertThat(matrices).isNotEmpty();
-        Set<String> catalogKeys = snapshotAttributeCatalog().keySet();
+        Map<String, AttributeConfig> catalog = snapshotAttributeCatalog();
+        Set<String> catalogKeys = catalog.keySet();
         for (Resource resource : matrices) {
             String id = resource.getFilename().replace(".yml", "");
             try (InputStream inputStream = resource.getInputStream()) {
                 AttributeMatrix matrix = new SerialisationService().getYamlMapper().readValue(inputStream,
                         AttributeMatrix.class);
                 assertThat(AttributeMatrixRules.violations(matrix, id, catalogKeys)).as("matrices/%s.yml", id)
+                        .isEmpty();
+                assertThat(AttributeMatrixRules.catalogUnitViolations(matrix, catalog)).as("units of matrices/%s.yml", id)
                         .isEmpty();
             }
         }
@@ -319,6 +322,24 @@ class VerticalYamlValidationTest {
         matrix.getAttributes().get(0).setAllowedValues(List.of("LIGHT"));
         assertThat(AttributeMatrixRules.violations(matrix, "laptop", Set.of("WEIGHT")))
             .containsExactly("WEIGHT: allowedValues in the legacy matrix of laptop, admitted in a governed matrix only");
+    }
+
+    /** GOU-4167: the laptop matrix gave the dimensions in mm, the catalogue stores and shows them in cm. */
+    @Test
+    void aUnitDifferentFromTheStoredUnitIsRefused() throws Exception {
+        AttributeMatrix matrix = governedMatrix();
+        MatrixAttribute width = matrix.getAttributes().get(0);
+        width.setKey("WIDTH");
+        width.setUnit("mm");
+        Map<String, AttributeConfig> catalog = snapshotAttributeCatalog();
+        assertThat(catalog.get("WIDTH").getParser().getTargetUnit()).isEqualTo("cm");
+
+        assertThat(AttributeMatrixRules.catalogUnitViolations(matrix, catalog)).containsExactly(
+                "WIDTH: unit mm of the matrix differs from the stored unit cm (parser.targetUnit of attributes/WIDTH.yml)");
+        width.setUnit("cm");
+        assertThat(AttributeMatrixRules.catalogUnitViolations(matrix, catalog)).isEmpty();
+        // WEIGHT has no targetUnit in the catalogue: its unit is not checked
+        assertThat(AttributeMatrixRules.catalogUnitViolations(governedMatrix(), catalog)).isEmpty();
     }
 
     @Test

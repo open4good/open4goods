@@ -256,24 +256,24 @@ attributes:
   - key: WIDTH
     definition: { fr: "Largeur de la machine fermée." }
     type: NUMERIC
-    unit: mm
-    range: { min: 200, max: 450 }
+    unit: cm   # stored in cm (attributes/WIDTH.yml), Icecat sends mm (GOU-4167)
+    range: { min: 20, max: 45 }
     uses: [DISPLAY]
     sources:
       - { source: ICECAT, icecatFeatureId: 1649, confidence: MEDIUM }
   - key: DEPTH
     definition: { fr: "Profondeur de la machine fermée." }
     type: NUMERIC
-    unit: mm
-    range: { min: 150, max: 350 }
+    unit: cm
+    range: { min: 15, max: 35 }
     uses: [DISPLAY]
     sources:
       - { source: ICECAT, icecatFeatureId: 1650, confidence: MEDIUM }
   - key: HEIGHT
     definition: { fr: "Épaisseur maximale de la machine fermée (hauteur arrière)." }
     type: NUMERIC
-    unit: mm
-    range: { min: 8, max: 60 }
+    unit: cm
+    range: { min: 0.8, max: 6 }
     uses: [DISPLAY]
     sources:
       - { source: ICECAT, icecatFeatureId: 5703, confidence: MEDIUM }

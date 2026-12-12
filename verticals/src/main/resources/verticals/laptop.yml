@@ -19,9 +19,21 @@ parsers:
   weight:
     minKg: 0.5
     maxKg: 6.0
+  # Plausible ranges, in the stored unit (cm, kg), equal to the range of matrices/laptop.yml. The dimensions are
+  # stored in cm (attributes/WIDTH.yml): Icecat sends them in mm without unit ("314"), read in mm because only mm
+  # fits these bounds (GOU-4167).
   bounds:
     WEIGHT:
       min: 0.5
+      max: 6.0
+    WIDTH:
+      min: 20.0
+      max: 45.0
+    DEPTH:
+      min: 15.0
+      max: 35.0
+    HEIGHT:
+      min: 0.8
       max: 6.0
 
 i18n:
