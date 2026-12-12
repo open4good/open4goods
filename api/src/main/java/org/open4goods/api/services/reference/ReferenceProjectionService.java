@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -29,6 +30,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
+import org.open4goods.api.services.reference.ReferenceMatcher.FamilyMatch;
+import org.open4goods.api.services.reference.ReferenceMatcher.FamilyPopulation;
 import org.open4goods.api.services.reference.ReferenceProjectionReport.Outcome;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.commons.services.BarcodeValidationService;
@@ -38,7 +41,9 @@ import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.SourceAttribution;
+import org.open4goods.model.product.SourceAttribution.Scope;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.productrepository.services.ExportReadReport;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
 import org.open4goods.services.productrepository.services.ProductRepository.OfferState;
@@ -70,14 +75,15 @@ import org.springframework.stereotype.Service;
  * <p>
  * A pass reads the source as a stream and diffs it against its state snapshot: an unchanged record already projected
  * is neither read nor written. The others are matched ({@link ReferenceMatcher}: GTIN by lots of {@value #BATCH_SIZE},
- * then brand and model for the records without GTIN when the source says {@code GTIN_THEN_BRAND_MODEL}), turned into a
+ * then brand and model for the records without GTIN when the source says {@code GTIN_THEN_BRAND_MODEL}; by family for
+ * {@code FAMILY}, P0-12), turned into a
  * synthetic {@link DataFragment} restricted to the {@code project} whitelist, aggregated by the standard chain and
  * queued for indexation with their {@link SourceAttribution}. A record that disappeared or ended removes the data of
  * the source from its product.
  * <p>
  * Only {@link ProjectionMode#ENRICH_EXISTING} runs: an unknown product leaves the record pending, tried again at the
  * next pass. Only {@link ProjectionPart#ATTRIBUTES} can be written: the fragment never carries a price, a category or
- * a name, whatever the source. Passes run one at a time, on a single thread: two sources may enrich the same product.
+ * a name, whatever the source. A pass that writes needs the source enabled. Passes run one at a time, on a single thread: two sources may enrich the same product.
  */
 @Service
 public class ReferenceProjectionService {
@@ -93,6 +99,10 @@ public class ReferenceProjectionService {
 	/** Fields read to build a brand and model catalogue ({@link ReferenceMatcher#catalogue}). */
 	static final String[] CATALOGUE_FIELDS = { "id", "vertical", "attributes.referentielAttributes", "akaModels",
 			"akaBrands", "eprelDatas.supplierOrTrademark" };
+
+	/** Fields that {@link ReferenceMatcher#productFamily} reads, as {@link LaptopCoverageService#FIELDS}. */
+	static final String[] FAMILY_FIELDS = { "id", "attributes.referentielAttributes", "offerNames", "akaBrands",
+			"eprelDatas.supplierOrTrademark" };
 
 	/** Fields read to find the products of a disappeared record. */
 	static final String[] ATTRIBUTION_FIELDS = { "id", "sourceAttributions" };
@@ -127,6 +137,7 @@ public class ReferenceProjectionService {
 	private final RemoteFileCachingService remoteFileCachingService;
 	private final Path workFolder;
 	private final ReferenceMatcher matcher = new ReferenceMatcher();
+	private final ModelFamilyResolver familyResolver = new ModelFamilyResolver();
 	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
 		Thread thread = new Thread(r, "reference-projection");
 		thread.setDaemon(true);
@@ -229,7 +240,7 @@ public class ReferenceProjectionService {
 		ReferenceProjectionReport report = new ReferenceProjectionReport(sourceId, dryRun, importReport);
 		try {
 			ReferenceSourceProperties source = properties.source(sourceId);
-			String refusal = refusal(source);
+			String refusal = refusal(source, dryRun);
 			if (refusal != null) {
 				importReport.abort(refusal);
 			} else {
@@ -254,7 +265,10 @@ public class ReferenceProjectionService {
 	}
 
 	/** Why a source cannot be projected, {@code null} when it can. */
-	private static String refusal(ReferenceSourceProperties source) {
+	private static String refusal(ReferenceSourceProperties source, boolean dryRun) {
+		if (!dryRun && !source.isEnabled()) {
+			return "the source is disabled (reference-datasets.<id>.enabled): dry runs only";
+		}
 		if (source.getProjection() != ProjectionMode.ENRICH_EXISTING) {
 			return "projection " + source.getProjection() + " is refused until the P0-11 prerequisites are delivered"
 					+ " (GOU-3296, CTO decision of 2026-12-01): only ENRICH_EXISTING runs";
@@ -272,21 +286,30 @@ public class ReferenceProjectionService {
 		ReferenceImportReport importReport = report.getImport();
 		ReferenceSnapshot previous = snapshots.load(sourceId).orElse(null);
 		Map<String, SnapshotEntry> before = previous == null ? Map.of() : previous.entries();
-		Map<String, ReferenceRecord> toRead = new HashMap<>();
+		boolean family = source.getMatch() == MatchMode.FAMILY;
+		Map<String, ReferenceRecord> toRead = new LinkedHashMap<>();
 		ReferenceSnapshotDiff diff;
 		try (Stream<ReferenceRecord> records = provider.read(download(provider), importReport)) {
-			// Keeps only what the diff will ask to project: an unchanged record already projected is never kept.
+			// Keeps only what the diff will ask to project: an unchanged record already projected is never kept. A
+			// family pass links every record again: the value of a product depends on all the records of its family.
 			diff = snapshots.diff(sourceId, records.peek(record -> {
 				SnapshotEntry entry = before.get(record.sourceRecordId());
-				if (entry == null || entry.state() == EntryState.PENDING
+				if (family || entry == null || entry.state() == EntryState.PENDING
 						|| !entry.contentHash().equals(snapshots.contentHash(record))) {
 					toRead.putIfAbsent(record.sourceRecordId(), record);
 				}
 			}), source.getMinRowsRatio(), importReport);
 		}
+		Map<String, EntryState> outcomes = new HashMap<>();
+		if (family) {
+			projectFamilies(new Pass(sourceId, diff, dryRun, report, outcomes), toRead.values(), provider.familyPrecedence());
+			if (!dryRun) {
+				snapshots.save(snapshots.next(previous, diff, outcomes));
+			}
+			return;
+		}
 		report.unchanged(diff.unchanged().size());
 
-		Map<String, EntryState> outcomes = new HashMap<>();
 		Set<String> retracted = new HashSet<>(diff.removed());
 		List<ReferenceRecord> active = new ArrayList<>();
 		for (String id : diff.toProject()) {
@@ -360,6 +383,11 @@ public class ReferenceProjectionService {
 				return attribution != null && recordIds.contains(attribution.sourceRecordId());
 			}).map(Product::getId).collect(Collectors.toSet());
 		}
+		retractProducts(pass, ids);
+	}
+
+	/** Removes the data of the source from these products. */
+	private void retractProducts(Pass pass, Set<Long> ids) {
 		for (List<Long> lot : partition(ids)) {
 			for (Product product : repository.multiGetForAggregation(lot).found().values()) {
 				pass.readVersions.put(product.getId(), product.getLastChange());
@@ -492,6 +520,12 @@ public class ReferenceProjectionService {
 		if (outcome == Outcome.MATCHED_GTIN && StringUtils.isBlank(record.category()) != StringUtils.isBlank(product.getVertical())) {
 			pass.report.inconsistentVertical();
 		}
+		pass.outcomes.put(id, write(pass, record, product, Scope.SKU) ? EntryState.PROJECTED : EntryState.PENDING);
+	}
+
+	/** Writes a record onto a product and queues it; {@code false} when the aggregation skips the product. */
+	private boolean write(Pass pass, ReferenceRecord record, Product product, Scope scope) {
+		String id = record.sourceRecordId();
 		pass.readVersions.putIfAbsent(product.getId(), product.getLastChange());
 		// The record replaces the whole previous contribution of the source: an attribute it no longer emits must
 		// not keep its stale value against another source (GOU-4166). The datasource code and the attribution are
@@ -503,18 +537,122 @@ public class ReferenceProjectionService {
 			aggregator.onDatafragment(fragment, product);
 		} catch (AggregationSkipException e) {
 			LOGGER.warn("Aggregation skipped while projecting {} onto {}: {}", id, product.getId(), e.getMessage());
-			pass.outcomes.put(id, EntryState.PENDING);
-			return;
+			return false;
 		}
 		String contentHash = pass.diff.current().get(id).contentHash();
 		// The key makes the product list the source (Product.sources), which the retraction searches.
 		product.getDatasourceCodes().put(pass.sourceId, (long) contentHash.hashCode());
 		product.getSourceAttributions().put(pass.sourceId, new SourceAttribution(id, record.recordUrl(),
 				record.sourceUpdatedAt() == null ? null : record.sourceUpdatedAt().toEpochMilli(),
-				System.currentTimeMillis(), contentHash));
+				System.currentTimeMillis(), contentHash, scope));
 		pass.projected.add(product.getId());
-		pass.outcomes.put(id, EntryState.PROJECTED);
 		queue(pass, product);
+		return true;
+	}
+
+	/**
+	 * {@link MatchMode#FAMILY} (P0-12): links every record to the products of its family in its vertical
+	 * ({@link ReferenceMatcher#matchFamily}). A product named by several records takes the first by
+	 * {@code precedence}; records that tie with different attributes leave it without value. A product is written
+	 * when the record it takes, or its content, changed; a product that carries the source and that no record takes
+	 * any more is retracted.
+	 */
+	private void projectFamilies(Pass pass, Collection<ReferenceRecord> records, Comparator<ReferenceRecord> precedence) {
+		Map<String, List<ReferenceRecord>> byVertical = new LinkedHashMap<>();
+		for (ReferenceRecord record : records) {
+			if (record.state() == RecordState.ENDED) {
+				pass.outcomes.put(record.sourceRecordId(), EntryState.ENDED);
+				pass.report.ended();
+			} else {
+				byVertical.computeIfAbsent(StringUtils.defaultString(record.category()), k -> new ArrayList<>()).add(record);
+			}
+		}
+		Map<ReferenceRecord, ReferenceMatchStatus> statuses = new LinkedHashMap<>();
+		Map<Long, List<ReferenceRecord>> byProduct = new HashMap<>();
+		byVertical.forEach((vertical, verticalRecords) -> {
+			FamilyPopulation population = population(vertical);
+			for (ReferenceRecord record : verticalRecords) {
+				FamilyMatch match = population == null ? null : matcher.matchFamily(familyRequest(record), population);
+				statuses.put(record, match == null ? ReferenceMatchStatus.NO_MATCH : match.status());
+				if (match != null) {
+					match.products().forEach(product -> byProduct.computeIfAbsent(product.getId(), k -> new ArrayList<>())
+							.add(record));
+				}
+			}
+		});
+		Map<Long, ReferenceRecord> taken = new HashMap<>();
+		byProduct.forEach((productId, linking) -> {
+			ReferenceRecord winner = winner(linking, precedence);
+			if (winner == null) {
+				pass.report.familyConflict();
+			} else {
+				taken.put(productId, winner);
+			}
+		});
+		Set<ReferenceRecord> winners = new HashSet<>(taken.values());
+		statuses.forEach((record, status) -> {
+			Outcome outcome = switch (status) {
+				case MATCHED_FAMILY -> winners.contains(record) ? Outcome.MATCHED_FAMILY : Outcome.OUTRANKED;
+				case AMBIGUOUS -> Outcome.AMBIGUOUS;
+				default -> Outcome.PENDING;
+			};
+			pass.report.count(record.category(), outcome);
+			pass.outcomes.put(record.sourceRecordId(), outcome == Outcome.MATCHED_FAMILY ? EntryState.PROJECTED
+					: EntryState.PENDING);
+		});
+		Set<Long> stale;
+		try (Stream<Product> products = repository.exportAllWithSource(pass.sourceId, ATTRIBUTION_FIELDS, BATCH_SIZE)) {
+			stale = products.map(Product::getId).filter(id -> !taken.containsKey(id)).collect(Collectors.toSet());
+		}
+		retractProducts(pass, stale);
+		for (List<Long> lot : partition(taken.keySet())) {
+			for (Product product : repository.multiGetForAggregation(lot).found().values()) {
+				ReferenceRecord record = taken.get(product.getId());
+				SourceAttribution current = product.getSourceAttributions() == null ? null
+						: product.getSourceAttributions().get(pass.sourceId);
+				if (current == null || !record.sourceRecordId().equals(current.sourceRecordId())
+						|| !pass.diff.current().get(record.sourceRecordId()).contentHash().equals(current.contentHash())) {
+					write(pass, record, product, Scope.FAMILY);
+				}
+			}
+			flush(pass);
+		}
+	}
+
+	/** The products of a vertical with a family key, {@code null} without vertical. */
+	private FamilyPopulation population(String vertical) {
+		if (vertical.isEmpty()) {
+			return null;
+		}
+		// The catalogue repeats a few hundred brands: each is resolved once per pass.
+		UnaryOperator<String> resolution = brandResolvers.apply(vertical);
+		Map<String, String> resolved = new HashMap<>();
+		try (Stream<Product> products = repository.exportAllInVerticalsAdaptive(List.of(vertical), FAMILY_FIELDS,
+				BATCH_SIZE, new ExportReadReport())) {
+			return matcher.familyPopulation(products.toList(), brand -> resolved.computeIfAbsent(brand, resolution));
+		}
+	}
+
+	/**
+	 * The request of a record linked by family. A record brand that names no rule takes the rule its models cite, as
+	 * the coverage report reads TCO ({@link LaptopRegistry}): the file has no brand, the first word of a sales name
+	 * may be a series ({@code ThinkPad}).
+	 */
+	private ReferenceMatchRequest familyRequest(ReferenceRecord record) {
+		String brand = familyResolver.resolve(record.brand(), record.models()).brand();
+		return new ReferenceMatchRequest(null, StringUtils.defaultIfBlank(brand, record.brand()), record.models(),
+				record.category());
+	}
+
+	/**
+	 * @return the first record by {@code precedence}, then by identifier; {@code null} when records that tie with it
+	 *         carry other attributes
+	 */
+	static ReferenceRecord winner(List<ReferenceRecord> records, Comparator<ReferenceRecord> precedence) {
+		Comparator<ReferenceRecord> order = precedence == null ? (a, b) -> 0 : precedence;
+		ReferenceRecord first = records.stream().min(order.thenComparing(ReferenceRecord::sourceRecordId)).orElseThrow();
+		return records.stream().anyMatch(record -> order.compare(record, first) == 0
+				&& !record.attributes().equals(first.attributes())) ? null : first;
 	}
 
 	/**

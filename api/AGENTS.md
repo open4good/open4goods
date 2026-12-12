@@ -268,6 +268,14 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
 - rattache les autres par `ReferenceMatcher.matchGtin` (`multiGetForAggregation` par lots de 500), puis, avec
   `match: GTIN_THEN_BRAND_MODEL`, les enregistrements sans GTIN par `matchBrandModel` sur les produits de leur
   verticale. Un produit déjà rattaché à un autre enregistrement actif de la source est refusé (ambigu) ;
+- avec `match: FAMILY` (P0-12, TCO Certified, GOU-4168), relit **tous** les enregistrements à chaque passage, car la
+  valeur d'un produit dépend de tous ceux de sa famille : `matchFamily` sur les produits de la verticale de
+  l'enregistrement (`exportAllInVerticalsAdaptive`, champs `FAMILY_FIELDS`), la marque d'un enregistrement qui ne nomme
+  aucune règle étant lue dans ses modèles comme le fait le rapport de couverture (`ThinkPad`). Un produit relié par
+  plusieurs enregistrements prend le premier selon `familyPrecedence()` du provider (TCO : actif, puis génération la
+  plus haute, puis le plus récent) ; à égalité avec des attributs différents, il n'a pas de valeur (conflit compté).
+  Seul un produit dont l'enregistrement retenu ou son contenu a changé est réécrit, avec la portée `FAMILY` dans
+  `SourceAttribution` ; un produit qui porte la source sans plus être retenu est retiré ;
 - retire du produit la contribution précédente de la source (`removeDatasourceData`), pour qu'un attribut que
   l'enregistrement n'émet plus ne garde pas sa valeur périmée face à une autre source (GOU-4166), puis construit un
   `DataFragment` synthétique (`datasourceName = <id>`, `referentielData = true`, GTIN du produit et
@@ -279,10 +287,10 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
   lecture (règle de `BatchOfferMerger` sans offre de batch, GOU-1709). Même fenêtre restante que le batch : à lancer
   hors du batch de 13 h (crons 04:30 et 04:45).
 
-Refus : `projection` autre que `ENRICH_EXISTING` (P0-11) et liste `project` sans `attributes` arrêtent le passage
-avant toute lecture. Un produit inconnu laisse l'enregistrement `PENDING`, retenté au passage suivant. Rapport par
-passage (`ReferenceProjectionReport`) : compteurs d'import, inchangés, rattachés par GTIN et par marque/modèle,
-ambigus, conflits de catégorie, en attente (total et par verticale), verticale incohérente (rattaché par GTIN alors
+Refus : `projection` autre que `ENRICH_EXISTING` (P0-11), liste `project` sans `attributes` et passage avec écriture
+d'une source non activée arrêtent le passage avant toute lecture. Un produit inconnu laisse l'enregistrement `PENDING`, retenté au passage suivant. Rapport par
+passage (`ReferenceProjectionReport`) : compteurs d'import, inchangés, rattachés par GTIN, par marque/modèle et par
+famille, devancés par un autre enregistrement de la famille (`OUTRANKED`), conflits de famille, ambigus, conflits de catégorie, en attente (total et par verticale), verticale incohérente (rattaché par GTIN alors
 qu'un seul côté, source ou produit, a une verticale : projeté et compté), terminés, produits retirés, produits
 modifiés, durée ; une ligne `WARN` par passage.
 
@@ -291,11 +299,13 @@ planifie les sources `enabled` qui ont un `cron`. Endpoints (clé admin, comme `
 `POST /reference-datasets/{id}/project?dryRun=true` (202 ; `dryRun=false` exige une source activée, 400 sinon ; 409
 si un passage de la source est déjà en file ou en cours) et `GET /reference-datasets` (réglages, état, 5 derniers
 rapports en mémoire ; en bêta et en prod, lisible sans détenir la clé par le workflow `referenceDatasetsSnapshot.yml`,
-voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les deux sources à
-`enabled: false` ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
+voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les sources à
+`enabled: false` (`tco-certified` : `match: FAMILY`, le lundi à 05:15, désactivée en bêta et en prod jusqu'à son
+contrôle en bêta) ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
 vérifié par `ReferenceDatasetsProfilesTest` (classpath seulement : il ne voit pas le dépôt de config). Preuve :
-`ReferenceProjectionServiceTest`, `ReferenceProjectionServiceIT` (projection, retrait, puis réécriture par le batch de
-la verticale avec la chaîne standard complète, GOU-3419).
+`ReferenceProjectionServiceTest`, `ReferenceProjectionFamilyTest` (paire G9/G10, source désactivée),
+`ReferenceProjectionServiceIT` (projection, retrait, puis réécriture par le batch de la verticale avec la chaîne
+standard complète, GOU-3419 ; projection par famille, GOU-4168).
 
 Retour arrière en prod (GOU-3907) :
 

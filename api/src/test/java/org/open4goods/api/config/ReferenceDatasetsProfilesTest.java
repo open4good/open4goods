@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * GOU-3309, GOU-3710: the data.gouv durability and repairability sources are enabled in beta, then in prod, and stay
- * disabled by default. Boots Spring with the config location and the profiles of the deployment
+ * disabled by default. GOU-4168: TCO Certified stays disabled everywhere. Boots Spring with the config location and the profiles of the deployment
  * ({@code classpath:/application.yml}, {@code spring.profiles.active=nudger,<env>}) and binds the settings as the
  * application does.
  * <p>
@@ -49,6 +49,11 @@ class ReferenceDatasetsProfilesTest {
 		try (ConfigurableApplicationContext context = boot(profiles)) {
 			ReferenceDatasetsProperties properties = ReferenceDatasetsProperties.bind(context.getEnvironment());
 			assertThat(properties.enabledSources()).containsExactly(DURABILITY, REPAIRABILITY);
+			// Plan 17 (GOU-4168): weekly family pass, declared but disabled until its beta check
+			ReferenceSourceProperties tco = properties.source("tco-certified");
+			assertThat(tco.isEnabled()).isFalse();
+			assertThat(tco.getMatch().name()).isEqualTo("FAMILY");
+			assertThat(tco.getCron()).isEqualTo("0 15 5 * * MON");
 			// The other values stay the application.yml defaults: enrich existing products, attributes only (P0-10, P0-11)
 			ReferenceSourceProperties durability = properties.source(DURABILITY);
 			ReferenceSourceProperties repairability = properties.source(REPAIRABILITY);
