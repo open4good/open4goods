@@ -329,8 +329,9 @@ déclarée, sans emprunt de marqueurs. Preuve : `ModelFamilyResolverTest` sur le
 `ReferenceMatcher.matchFamily` (GOU-3860) relie un enregistrement de registre à tous les produits d'une population
 (`familyPopulation`) : marque déclarée lue par sa propre règle, clé `compatible`, code de fiche sans lettre de
 processeur relié au même code seulement, mêmes `variants` des deux côtés, processeur de l'enregistrement connu
-(`processorKnown`). `matchFamilies` garde la valeur commune des enregistrements d'un produit et liste les conflits ;
-il refuse un identifiant d'enregistrement en double et ignore un enregistrement sans valeur. Rien n'est écrit sur
+(`processorKnown`). `matchFamilies` garde la valeur commune des enregistrements d'un produit ; entre valeurs
+différentes, le code complet du produit départage (`decidingRecords` : l'enregistrement de même clé, quand les autres ont
+une clé plus courte ; `X1605VAP` prend sa ligne, `X1605VA` rien, GOU-4169), sinon le conflit est listé ; il refuse un identifiant d'enregistrement en double et ignore un enregistrement sans valeur. Rien n'est écrit sur
 `Product` : la projection lève une exception sur `MATCHED_FAMILY` tant que la portée famille n'est pas projetée.
 Preuve : `ReferenceMatcherFamilyTest`.
 

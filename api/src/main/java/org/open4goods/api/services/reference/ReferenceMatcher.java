@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
  * best model evidence.</li>
  * <li>{@link #matchFamily}: every product of a population whose brand and family key match a registry record that
  * names a family (P0-12); {@link #matchFamilies} keeps the value of the records for each product, none on a
- * conflict.</li>
+ * conflict that the full code of the product does not settle ({@link #decidingRecords}).</li>
  * <li>{@link #selectUnique}: choice among the candidates of a search made for one product: GTIN, then brand, then
  * model label contained in a whole catalogue label. It is the selection of {@code EprelCompletionService}, extracted
  * unchanged (GOU-3303). What is specific to a source (brand equivalences, preferences between records, rule
@@ -409,7 +409,8 @@ public class ReferenceMatcher {
 
 	/**
 	 * Links each record with {@link #matchFamily} and keeps, for each product, the value of the records that link it
-	 * when they all carry the same; records of different values give no value, and the conflict is listed. Records
+	 * when they all carry the same. Records of different values give the value of the {@link #decidingRecords records
+	 * the full code of the product decides} when these agree; otherwise no value, and the conflict is listed. Records
 	 * without value are skipped.
 	 *
 	 * @param <V>        value type
@@ -437,6 +438,7 @@ public class ReferenceMatcher {
 	public <V> FamilyValues<V> matchFamilies(Collection<FamilyRecord<V>> records, FamilyPopulation population,
 			BiConsumer<FamilyRecord<V>, FamilyMatch> observer) {
 		Map<Long, Map<String, V>> byProduct = new LinkedHashMap<>();
+		Map<String, String> recordFamilies = new HashMap<>();
 		Set<String> ids = new HashSet<>();
 		for (FamilyRecord<V> record : records) {
 			if (!ids.add(record.id())) {
@@ -447,16 +449,29 @@ public class ReferenceMatcher {
 			}
 			FamilyMatch match = matchFamily(record.request(), population);
 			observer.accept(record, match);
+			recordFamilies.put(record.id(), match.family());
 			for (Product product : match.products()) {
 				byProduct.computeIfAbsent(product.getId(), id -> new LinkedHashMap<>()).put(record.id(),
 						record.value());
 			}
 		}
+		Map<Long, String> productFamilies = new HashMap<>();
+		population.byBrand().values().forEach(entries -> entries
+				.forEach(entry -> productFamilies.put(entry.product().getId(), entry.family())));
 		Map<Long, V> values = new LinkedHashMap<>();
 		Map<Long, Map<String, V>> conflicts = new LinkedHashMap<>();
 		byProduct.forEach((id, byRecord) -> {
-			if (new HashSet<>(byRecord.values()).size() == 1) {
-				values.put(id, byRecord.values().iterator().next());
+			Set<V> distinct = new HashSet<>(byRecord.values());
+			if (distinct.size() > 1) {
+				Map<String, String> linking = new HashMap<>();
+				byRecord.keySet().forEach(recordId -> linking.put(recordId, recordFamilies.get(recordId)));
+				Set<String> deciding = decidingRecords(productFamilies.get(id), linking);
+				if (!deciding.isEmpty()) {
+					distinct = new HashSet<>(deciding.stream().map(byRecord::get).toList());
+				}
+			}
+			if (distinct.size() == 1) {
+				values.put(id, distinct.iterator().next());
 			} else {
 				conflicts.put(id, byRecord);
 			}
@@ -465,6 +480,32 @@ public class ReferenceMatcher {
 			LOGGER.info("{} products linked by family records of different values get no value", conflicts.size());
 		}
 		return new FamilyValues<>(values, conflicts);
+	}
+
+	/**
+	 * The records that the full code of a product decides among the records of one family that link it (plan 14
+	 * section 11): those whose key is the key of the product, when every other names a shorter key, that is a wider
+	 * family. ENERGY STAR certifies {@code X1605V} (15.4 kWh) and {@code X1605VAP} (13.4 kWh): an {@code X1605VAP}
+	 * takes the second; an {@code X1605VA} or an {@code X1605V} may be an {@code X1605VAP}, nothing decides.
+	 *
+	 * @param productFamily  family key of the product
+	 * @param recordFamilies family key of each record that links the product, by record id
+	 * @return the ids of the deciding records, empty when the code of the product decides nothing
+	 */
+	public static Set<String> decidingRecords(String productFamily, Map<String, String> recordFamilies) {
+		if (productFamily == null) {
+			return Set.of();
+		}
+		Set<String> deciding = new HashSet<>();
+		for (Map.Entry<String, String> record : recordFamilies.entrySet()) {
+			String family = record.getValue();
+			if (productFamily.equals(family)) {
+				deciding.add(record.getKey());
+			} else if (family == null || family.length() >= productFamily.length()) {
+				return Set.of();
+			}
+		}
+		return deciding;
 	}
 
 	private static boolean linksFamily(String recordFamily, String productFamily) {

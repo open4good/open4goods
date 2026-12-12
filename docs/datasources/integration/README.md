@@ -644,8 +644,10 @@ construction plusieurs SKU. À créer :
     (relevé du 08/12/2026) n'écrivent pas "AMD". Le fournisseur du lot 4/4 passe dans `models`
     `model_name`, `model_number` et la colonne processeur du registre (Intel, AMD, Qualcomm), pas
     `Additional Model Information`, qui cite d'autres familles.
-  - Deux enregistrements aux valeurs différentes pour un même produit (`matchFamilies`) : pas de
-    valeur, conflit listé avec la valeur de chaque enregistrement. Un identifiant d'enregistrement
+  - Deux enregistrements aux valeurs différentes pour un même produit (`matchFamilies`) : la
+    valeur de l'enregistrement qui porte le code complet du produit, quand les autres nomment une
+    famille plus large (`decidingRecords`, GOU-4169) ; sinon pas de valeur, conflit listé avec la
+    valeur de chaque enregistrement. Un identifiant d'enregistrement
     en double est refusé, un enregistrement sans valeur ignoré.
 - La portée "famille" est écrite dans `SourceAttribution.scope` (`FAMILY`, livré par GOU-3859).
 - Population : la verticale `laptop` quand elle existe (GOU-3826), même masquée ; sinon les 20

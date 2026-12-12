@@ -4,14 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.services.reference.ModelFamilyResolution.Outcome;
 import org.open4goods.api.services.reference.ReferenceMatcher.FamilyMatch;
 import org.open4goods.api.services.reference.ReferenceMatcher.FamilyPopulation;
@@ -20,6 +25,9 @@ import org.open4goods.api.services.reference.ReferenceMatcher.FamilyValues;
 import org.open4goods.api.services.reference.ReferenceMatcher.ProductFamily;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.product.Product;
+import org.open4goods.services.referencedatasets.model.ReferenceImportReport;
+import org.open4goods.services.referencedatasets.model.ReferenceRecord;
+import org.open4goods.services.referencedatasets.provider.EnergyStarComputersProvider;
 
 /**
  * {@link ReferenceMatcher#matchFamily} and {@link ReferenceMatcher#matchFamilies} (P0-12), on registry names of ENERGY
@@ -74,7 +82,7 @@ class ReferenceMatcherFamilyTest {
 
 	@Test
 	void recordsOfDifferentValuesForAProductGiveNoValueAndAreListed() {
-		FamilyPopulation population = population(laptop(1, "ASUS", null, "Vivobook 16 X1605VAP"),
+		FamilyPopulation population = population(laptop(1, "ASUS", null, "Vivobook 16 X1605VA"),
 				laptop(2, "ASUS", null, "Vivobook 17 X1704VAP"), laptop(3, "ASUS", null, "Vivobook 16 M1605YA"));
 
 		FamilyValues<Double> result = matcher.matchFamilies(List.of(
@@ -90,6 +98,46 @@ class ReferenceMatcherFamilyTest {
 		assertThatThrownBy(() -> matcher.matchFamilies(List.of(new FamilyRecord<>("v", record("ASUS", "X1605V"), 13.4),
 				new FamilyRecord<>("v", record("ASUS", "X1605VAP"), 15.4)), population))
 				.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	/**
+	 * GOU-4169, criterion 2: the two real rows of one family ({@code rxdj-2c88}, 2026-12-12) read by the provider. The
+	 * full code of the product settles the conflict when the other row names a wider family; otherwise no value.
+	 */
+	@Test
+	void theFullCodeOfTheProductDecidesBetweenTwoRowsOfOneFamily(@TempDir Path folder) throws IOException {
+		Path rows = Files.writeString(folder.resolve("computers.json"), """
+				[{"pd_id": "4439213", "brand_name": "ASUS", "model_name": "X1605V", "model_number": "X1605V", "type": "Notebook", "processor_brand": "Intel", "tec_of_model_kwh": "15.4"},
+				 {"pd_id": "4517949", "brand_name": "ASUS", "model_name": "X1605VAP", "model_number": "X1605VAP", "type": "Notebook", "processor_brand": "Intel", "tec_of_model_kwh": "13.4"}]
+				""");
+		List<FamilyRecord<String>> records;
+		try (Stream<ReferenceRecord> read = new EnergyStarComputersProvider().read(rows,
+				new ReferenceImportReport(EnergyStarComputersProvider.ID))) {
+			records = read.map(record -> new FamilyRecord<>(record.sourceRecordId(),
+					new ReferenceMatchRequest(Set.of(), record.brand(), record.models(), null),
+					record.attributes().get(EnergyStarComputersProvider.TEC))).toList();
+		}
+		FamilyPopulation population = population(laptop(1, "ASUS", null, "Vivobook 16 X1605VAP-MB024W Core 5"),
+				laptop(2, "ASUS", "X1605VA-MB123W", "ASUS Vivobook 16 X1605VA Core i5"),
+				laptop(3, "ASUS", null, "ASUS Vivobook 16 X1605V"));
+
+		FamilyValues<String> result = matcher.matchFamilies(records, population);
+
+		assertThat(result.values()).containsOnly(entry(1L, "13.4"));
+		assertThat(result.conflicts()).containsOnlyKeys(2L, 3L);
+		assertThat(result.conflicts().get(2L)).containsOnly(entry("4439213", "15.4"), entry("4517949", "13.4"));
+	}
+
+	@Test
+	void decidingRecordsNeedTheProductKeyAndWiderOthers() {
+		assertThat(ReferenceMatcher.decidingRecords("X1605VAP", Map.of("v", "X1605V", "vap", "X1605VAP")))
+				.containsExactly("vap");
+		assertThat(ReferenceMatcher.decidingRecords("X1605V", Map.of("v", "X1605V", "vap", "X1605VAP"))).isEmpty();
+		assertThat(ReferenceMatcher.decidingRecords("X1605VA", Map.of("v", "X1605V", "vap", "X1605VAP"))).isEmpty();
+		assertThat(ReferenceMatcher.decidingRecords(null, Map.of("v", "X1605V"))).isEmpty();
+		// Two rows with the key of the product: both decide, their values may still differ
+		assertThat(ReferenceMatcher.decidingRecords("HP ELITEBOOK 840 G11", Map.of("a", "HP ELITEBOOK 840 G11", "b",
+				"HP ELITEBOOK 840 G11"))).containsExactlyInAnyOrder("a", "b");
 	}
 
 	/** CTO, GOU-3860: a variant the key does not read is read beside it, or nothing is linked. */
