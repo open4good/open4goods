@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -21,10 +22,19 @@ import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
+import org.open4goods.api.services.aggregation.services.realtime.AttributeRealtimeAggregationService;
 import org.open4goods.api.services.reference.ReferenceProjectionReport.Outcome;
+import org.open4goods.brand.model.Brand;
+import org.open4goods.brand.service.BrandService;
 import org.open4goods.commons.services.BarcodeValidationService;
+import org.open4goods.icecat.services.IcecatFeatureResolver;
+import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
@@ -34,8 +44,14 @@ import org.open4goods.services.referencedatasets.config.yml.ProjectionPart;
 import org.open4goods.services.referencedatasets.config.yml.ReferenceDatasetsProperties;
 import org.open4goods.services.referencedatasets.config.yml.ReferenceSourceProperties;
 import org.open4goods.services.referencedatasets.model.EntryState;
+import org.open4goods.services.referencedatasets.model.RecordState;
 import org.open4goods.services.referencedatasets.model.ReferenceRecord;
 import org.open4goods.services.referencedatasets.service.ReferenceSnapshotService;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
  * GOU-3308: the projection skips unchanged records, keeps unknown products pending, writes attributes only, and
@@ -147,6 +163,70 @@ class ReferenceProjectionServiceTest {
 		assertThat(report.getOutcomes()).containsExactly(Map.entry(Outcome.MATCHED_GTIN, 1L));
 		assertThat(report.getInconsistentVertical()).isEqualTo(1);
 		verify(repository, never()).addToFullindexationQueue(anyCollection());
+	}
+
+	/**
+	 * GOU-4166: a record that no longer emits an attribute takes the stale value of its source off the product,
+	 * and the value of another source wins again; an attribute still emitted is updated without a second source
+	 * entry. Real attribute chain on the tv vertical, as {@code 8055776237671} on the beta.
+	 */
+	@Test
+	void reprojectedRecordReplacesThePreviousContributionOfItsSource() throws Exception {
+		String spareParts = "MINAVAILABILITYSPAREPARTSYEARS";
+		StandardAggregator realAggregator = realAggregator();
+		Product product = product(GTIN, "tv");
+		DataFragment eprel = new DataFragment();
+		eprel.setDatasourceName("eprel");
+		eprel.setDatasourceConfigName("eprel");
+		eprel.addReferentielAttribute(ReferentielKey.GTIN, GTIN);
+		eprel.addAttribute(spareParts, "7", SourcedAttribute.UNDETERMINED_LANGUAGE, null);
+		realAggregator.onDatafragment(eprel, product);
+		index.put(Long.valueOf(GTIN), product);
+		ReferenceProjectionService service = new ReferenceProjectionService(List.of(provider),
+				new ReferenceDatasetsProperties(Map.of(TestReferenceProvider.ID, source())),
+				new ReferenceSnapshotService(folder.resolve("snapshots")), repository, realAggregator,
+				new BarcodeValidationService(), vertical -> UnaryOperator.identity(), null, folder.resolve("work"));
+
+		provider.records = List.of(tvRecord(Map.of("DURABILITY_INDEX", "6.2", spareParts, "11")));
+		service.project(TestReferenceProvider.ID, false);
+
+		assertThat(sources(product, spareParts)).containsExactlyInAnyOrder(TestReferenceProvider.ID, "eprel");
+
+		provider.records = List.of(tvRecord(Map.of("DURABILITY_INDEX", "6.8")));
+		ReferenceProjectionReport second = service.project(TestReferenceProvider.ID, false);
+
+		assertThat(second.getOutcomes()).containsExactly(Map.entry(Outcome.MATCHED_GTIN, 1L));
+		IndexedAttribute minimum = product.getAttributes().getIndexed().get(spareParts);
+		assertThat(minimum.getNumericValue()).isEqualTo(7.0);
+		assertThat(minimum.getSource()).extracting(SourcedAttribute::getDataSourcename).containsExactly("eprel");
+		assertThat(sources(product, spareParts)).containsExactly("eprel");
+		IndexedAttribute durability = product.getAttributes().getIndexed().get("DURABILITY_INDEX");
+		assertThat(durability.getNumericValue()).isEqualTo(6.8);
+		assertThat(durability.getSource()).extracting(SourcedAttribute::getDataSourcename)
+				.containsExactly(TestReferenceProvider.ID);
+		assertThat(product.getSourceAttributions()).containsKey(TestReferenceProvider.ID);
+		assertThat(product.getDatasourceCodes()).containsKey(TestReferenceProvider.ID);
+	}
+
+	private static ReferenceRecord tvRecord(Map<String, String> attributes) {
+		return new ReferenceRecord("line-1", Set.of(GTIN), "ACME", Set.of("TV-1"), "tv", attributes, Map.of(),
+				"https://example.org/line-1", Instant.parse("2026-11-30T00:00:00Z"), RecordState.ACTIVE);
+	}
+
+	private static List<String> sources(Product product, String attribute) {
+		return product.getAttributes().getAll().get(attribute).getSource().stream()
+				.map(SourcedAttribute::getDataSourcename).toList();
+	}
+
+	private static StandardAggregator realAggregator() {
+		VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
+				Mockito.mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+		BrandService brandService = Mockito.mock(BrandService.class);
+		when(brandService.resolve(Mockito.anyString(), Mockito.anyMap()))
+				.thenAnswer(invocation -> new Brand(invocation.getArgument(0, String.class).toUpperCase()));
+		return new StandardAggregator(List.of(new AttributeRealtimeAggregationService(brandService,
+				LoggerFactory.getLogger(ReferenceProjectionServiceTest.class), Mockito.mock(IcecatFeatureResolver.class),
+				ShippedSourceClasses.RESOLVER)), verticals);
 	}
 
 	/** P0-10: whatever the record holds, the fragment carries its attributes and the GTIN only. */

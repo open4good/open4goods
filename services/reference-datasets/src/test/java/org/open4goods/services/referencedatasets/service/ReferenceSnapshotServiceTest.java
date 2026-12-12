@@ -105,6 +105,25 @@ class ReferenceSnapshotServiceTest {
         assertThat(hash).hasSize(64).isEqualTo(sameContent).isNotEqualTo(otherCategory);
     }
 
+    /**
+     * GOU-4166: a record projected by the previous method (hash without {@code PROJECTION_VERSION}) is changed on
+     * the next pass, so that it is projected again in full.
+     */
+    @Test
+    void recordHashedByThePreviousProjectionMethodIsProjectedAgain() throws Exception {
+        ReferenceRecord record = new ReferenceRecord("a", Set.of("3700000000001"), "ACME", Set.of(), "TV",
+                Map.of("note_id", "7.1"), Map.of(), null, null, null);
+        // SHA-256 of the canonical form of this record as written before GOU-4166.
+        String previousHash = "d13de09c85f740dee89e7bb269381bc517bdc72232827d9eb56ff2b0ecd929a9";
+        service.save(new ReferenceSnapshot(SOURCE, NOW, 1,
+                Map.of("a", new SnapshotEntry(previousHash, EntryState.PROJECTED))));
+
+        ReferenceSnapshotDiff diff = service.diff(SOURCE, Stream.of(record), 0.8, new ReferenceImportReport(SOURCE));
+
+        assertThat(diff.changed()).containsExactly("a");
+        assertThat(diff.unchanged()).isEmpty();
+    }
+
     @Test
     void duplicateRecordIdKeepsTheFirstAndIsReported() throws Exception {
         ReferenceImportReport report = new ReferenceImportReport(SOURCE);

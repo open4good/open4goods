@@ -262,11 +262,15 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
 
 - télécharge les fichiers du provider dans `<root-folder>/.work/reference-datasets/<id>/`, lit la source en flux et
   la compare à l'instantané `<root-folder>/reference-datasets/<id>.json` ; `min-rows-ratio` arrête le passage avant
-  toute écriture. Un enregistrement inchangé déjà projeté n'est ni lu ni écrit ;
+  toute écriture. Un enregistrement inchangé déjà projeté n'est ni lu ni écrit. Le hash de contenu porte la version
+  de la méthode de projection (`ReferenceSnapshotService.PROJECTION_VERSION`) : l'incrémenter fait reprojeter tous
+  les enregistrements au passage suivant, sans geste manuel ;
 - rattache les autres par `ReferenceMatcher.matchGtin` (`multiGetForAggregation` par lots de 500), puis, avec
   `match: GTIN_THEN_BRAND_MODEL`, les enregistrements sans GTIN par `matchBrandModel` sur les produits de leur
   verticale. Un produit déjà rattaché à un autre enregistrement actif de la source est refusé (ambigu) ;
-- construit un `DataFragment` synthétique (`datasourceName = <id>`, `referentielData = true`, GTIN du produit et
+- retire du produit la contribution précédente de la source (`removeDatasourceData`), pour qu'un attribut que
+  l'enregistrement n'émet plus ne garde pas sa valeur périmée face à une autre source (GOU-4166), puis construit un
+  `DataFragment` synthétique (`datasourceName = <id>`, `referentielData = true`, GTIN du produit et
   attributs de l'enregistrement, rien d'autre : ni prix, ni catégorie, ni nom), l'agrège par la chaîne standard,
   écrit `sourceAttributions.<id>` et la clé `<id>` de `datasourceCodes` (donc `sources`) ;
 - retire, pour un enregistrement disparu ou `ENDED`, les données de la source du produit qui le porte
