@@ -169,6 +169,14 @@ public class EprelMatchingProperties {
 	private List<String> commercialNameBrands = new ArrayList<>(List.of("Ulefone", "Doogee", "Cubot"));
 
 	/**
+	 * When true, a record found by a model reference (not by the GTIN) is rejected when another code of the product
+	 * (model, alternate model or MPN, split at commas) is the exact model of an EPREL record of another model and of a
+	 * compatible brand (GOU-4178): a Redmi Note 15 Pro+ carrying {@code 2510ERA8BG} and a wrong merchant code
+	 * {@code 24115RA8EG} (Note 14 Pro+) has no safe match. Only the curated table can then settle it.
+	 */
+	private boolean conflictingCodeGuard = true;
+
+	/**
 	 * When true, a product left without match by every other rule is matched by the curated table of lever 9
 	 * (GOU-4048, {@code EprelCuratedMatchTable}): its GTIN, or its catalogue brand and model, gives a verified EPREL
 	 * registration number. The match keeps its source in the product; turned off, the next search of such a product
@@ -357,6 +365,14 @@ public class EprelMatchingProperties {
 
 	public void setCommercialNameBrands(List<String> commercialNameBrands) {
 		this.commercialNameBrands = commercialNameBrands == null ? new ArrayList<>() : commercialNameBrands;
+	}
+
+	public boolean isConflictingCodeGuard() {
+		return conflictingCodeGuard;
+	}
+
+	public void setConflictingCodeGuard(boolean conflictingCodeGuard) {
+		this.conflictingCodeGuard = conflictingCodeGuard;
 	}
 
 	public boolean isCuratedMatches() {

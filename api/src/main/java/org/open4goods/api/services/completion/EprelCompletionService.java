@@ -11,6 +11,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
@@ -111,6 +112,16 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private static final Pattern EMBEDDED_REFERENCE_MODEL_PATTERN = Pattern.compile(
 			"(?i)[A-Z]\\d{2}_([A-Z]{2}\\d{2}_\\d{5,})");
 	/** Model input of the search signature of a product the title references can match (GOU-3283). */
+	/** Separators of several codes in one reference ({@code 2510ERA8BG, MZB0MI4EU}, {@code 72809 / MZB0MI4EU}). */
+	private static final Pattern CODE_SEPARATOR = Pattern.compile("\\s*[,;]\\s*|\\s+/\\s+");
+
+	/** A code: one word with a letter and a digit, separators allowed ({@code 2510ERA8BG}, {@code SM-F966B/DS}). */
+	private static final Pattern CONFLICTING_CODE = Pattern.compile(
+			"(?=[^\\s]*\\p{L})(?=[^\\s]*\\d)[\\p{L}\\d][\\p{L}\\d./_+-]*");
+
+	/** Shortest compact code read by {@link #hasConflictingCode}. */
+	private static final int MIN_CONFLICTING_CODE_LENGTH = 6;
+
 	private static final String TITLE_REFERENCES_SIGNATURE = "title-references";
 
 	private static final String SMARTPHONE_REFERENCES_SIGNATURE = "smartphone-references";
@@ -389,6 +400,16 @@ public class EprelCompletionService extends AbstractCompletionService {
 		if (selected.isEmpty() && !rejectedAsAmbiguous && isSmartphoneReferenceVertical(vertical)) {
 			selected = selectSmartphoneReference(data, vertical);
 			smartphoneMatch = selected.isPresent();
+		}
+		// Another code of the product naming the record of another model leaves no safe match (GOU-4178).
+		if (selected.isPresent() && !hasSameGtin(data.gtin(), selected.get())
+				&& apiProperties.getEprelMatching().isConflictingCodeGuard()
+				&& hasConflictingCode(data, selected.get(), vertical)) {
+			selected = Optional.empty();
+			numericMatch = false;
+			suffixMatch = false;
+			titleMatch = false;
+			smartphoneMatch = false;
 		}
 		// The curated table comes last, ambiguity included: a verified entry settles what the rules leave open. It
 		// replaces no match of another rule: without a safe result, that match is removed below anyway.
@@ -1449,6 +1470,79 @@ public class EprelCompletionService extends AbstractCompletionService {
         logger.info("No EPREL record left for smartphone reference {} of brand {} of {}", outcome.model(), supplier,
                 product);
         return Optional.empty();
+    }
+
+    /**
+     * Checks whether another code of the product is the exact model of an EPREL record of another model (GOU-4178).
+     * A merchant code of the previous generation ({@code 24115RA8EG}, Redmi Note 14 Pro+) beside the code of the
+     * product ({@code 2510ERA8BG}, Note 15 Pro+) must not give whichever record the search finds first. A record
+     * whose model starts with the selected model, or the other way round ({@code /DS}, {@code -FR}), or of the same
+     * model core is the same model; a record of an incompatible brand does not conflict.
+     *
+     * @param product product being completed
+     * @param selected record found by a model reference
+     * @param vertical vertical giving the EPREL groups
+     * @return true when another code of the product names a record of another model
+     */
+    private boolean hasConflictingCode(Product product, EprelProduct selected, VerticalConfig vertical)
+    {
+        String selectedModel = ProductModelCandidateHelper.compactModel(selected.getModelIdentifier());
+        if (selectedModel == null)
+        {
+            return false;
+        }
+        String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
+        for (String code : productCodes(product))
+        {
+            String compact = ProductModelCandidateHelper.compactModel(code);
+            if (isSameModel(compact, selectedModel))
+            {
+                continue;
+            }
+            for (EprelProduct other : eprelSearchService.searchByExactModel(code, vertical.getEprelGroupNames()))
+            {
+                String otherModel = ProductModelCandidateHelper.compactModel(other.getModelIdentifier());
+                boolean sameCore = other.getProductModelCoreId() != null
+                        && other.getProductModelCoreId().equals(selected.getProductModelCoreId());
+                if (otherModel != null && !isSameModel(otherModel, selectedModel) && !sameCore
+                        && hasCompatibleBrand(brand, other))
+                {
+                    logger.warn("Rejecting EPREL {} ({}) for {}: its code {} is the model of EPREL {} ({})",
+                            selected.getEprelRegistrationNumber(), selected.getModelIdentifier(), product, code,
+                            other.getEprelRegistrationNumber(), other.getModelIdentifier());
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns the codes of the product: model, alternate models and MPN, split at commas, semicolons and spaced
+     * slashes ({@code 2510ERA8BG, MZB0MI4EU}), kept when they hold a letter and a digit in at least
+     * {@value #MIN_CONFLICTING_CODE_LENGTH} compact characters. The SKU is left out: marketplaces put their offer
+     * numbers there.
+     */
+    private List<String> productCodes(Product product)
+    {
+        Map<String, String> codes = new LinkedHashMap<>();
+        Stream.concat(catalogueReferences(product, false),
+                        product.getAkaModels() == null ? Stream.empty() : product.getAkaModels().stream())
+                .filter(Objects::nonNull)
+                .flatMap(reference -> Arrays.stream(CODE_SEPARATOR.split(reference)))
+                .map(String::trim)
+                .filter(code -> CONFLICTING_CODE.matcher(code).matches())
+                .forEach(code -> codes.putIfAbsent(ProductModelCandidateHelper.compactModel(code), code));
+        codes.remove(null);
+        return codes.entrySet().stream()
+                .filter(entry -> entry.getKey().length() >= MIN_CONFLICTING_CODE_LENGTH)
+                .map(Map.Entry::getValue).toList();
+    }
+
+    /** Whether one compact model starts with the other: the same model, with or without a suffix. */
+    private static boolean isSameModel(String left, String right)
+    {
+        return left == null || right == null || left.startsWith(right) || right.startsWith(left);
     }
 
     /**

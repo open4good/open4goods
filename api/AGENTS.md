@@ -822,7 +822,10 @@ dans le modèle, les références ou les titres, région `B` par défaut, vers `
 catalogue nommant Samsung, plusieurs codes = rejet ; sinon nom commercial lu juste après une marque de
 `commercial-name-brands` (Ulefone, Doogee, Cubot) dans un titre, suivi de la fin, d'une ponctuation, d'un mot
 générique ou d'une quantité, plusieurs noms = rejet) ont chacune leur interrupteur
-sous `eprel-matching` (ADR 0001). Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
+sous `eprel-matching` (ADR 0001). Garde `conflicting-code-guard` (GOU-4178, avant la table curée) : un
+rattachement qui ne vient pas du GTIN est retiré quand un autre code de la fiche (modèle, `akaModels`, MPN, coupés aux
+virgules) est le modèle exact d'un EPREL d'un autre modèle et d'une marque compatible (Redmi `2510ERA8BG` à côté du
+code marchand erroné `24115RA8EG`) ; seule la table curée tranche alors. Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
 `src/main/resources/eprel/eprel-curated-matches-v1.csv`) : GTIN ou marque et modèle vers un numéro EPREL vérifié ;
 ligne refusée sans vérificateur distinct du proposeur ni URL de preuve, et `EprelCuratedMatchTableTest` échoue sur
 toute ligne refusée de la table livrée. Interrupteur `curated-matches` (`false` par défaut, `true` en bêta), en dernier après toutes les règles ; trace
