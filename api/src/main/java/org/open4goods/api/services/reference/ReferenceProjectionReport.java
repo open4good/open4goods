@@ -26,7 +26,14 @@ public class ReferenceProjectionReport {
 		/** The GTIN matches, but the vertical of the source contradicts the vertical of the product: rejected. */
 		CATEGORY_CONFLICT,
 		/** No product yet: kept pending and tried again at the next pass. */
-		PENDING
+		PENDING,
+		/** Attached by family key (P0-12) and projected onto the products of its family it takes. */
+		MATCHED_FAMILY,
+		/**
+		 * Attached by family key, but every product of its family goes to a record of the source it yields to, or stays
+		 * without value for a tie: kept pending.
+		 */
+		OUTRANKED
 	}
 
 	/** Key of {@link #getByVertical()} for the records without vertical. */
@@ -42,6 +49,7 @@ public class ReferenceProjectionReport {
 	private long inconsistentVertical;
 	private long retractedProducts;
 	private long modifiedProducts;
+	private long familyConflicts;
 	private String error;
 
 	/**
@@ -85,6 +93,10 @@ public class ReferenceProjectionReport {
 
 	void modified() {
 		modifiedProducts++;
+	}
+
+	void familyConflict() {
+		familyConflicts++;
 	}
 
 	void fail(String message) {
@@ -142,6 +154,11 @@ public class ReferenceProjectionReport {
 		return modifiedProducts;
 	}
 
+	/** @return products linked by family records that tie with different attributes: left without value */
+	public long getFamilyConflicts() {
+		return familyConflicts;
+	}
+
 	public Instant getStartedAt() {
 		return importReport.getStartedAt();
 	}
@@ -166,7 +183,8 @@ public class ReferenceProjectionReport {
 		return "Reference projection of " + sourceId + (dryRun ? " (dry run)" : "") + ": "
 				+ importReport.getLinesRead() + " lines read, " + unchanged + " unchanged, " + outcomes + ", "
 				+ inconsistentVertical + " inconsistent verticals, " + ended + " ended, " + importReport.getRemoved()
-				+ " removed, " + retractedProducts + " products retracted, " + modifiedProducts + " products modified"
+				+ " removed, " + retractedProducts + " products retracted, " + modifiedProducts + " products modified, "
+				+ familyConflicts + " family conflicts"
 				+ (importReport.isAborted() ? ", aborted: " + importReport.getAbortReason() : "")
 				+ (error == null ? "" : ", failed: " + error) + ", in " + getDurationMs() + " ms";
 	}

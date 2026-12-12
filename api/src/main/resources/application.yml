@@ -194,6 +194,13 @@ reference-datasets:
     projection: ENRICH_EXISTING
     match: GTIN_THEN_BRAND_MODEL
     project: [attributes]
+  # Plan 17 (GOU-4168): laptops linked by family (P0-12), weekly. Off in beta and prod until the beta check (2/2).
+  tco-certified:
+    enabled: false
+    cron: "0 15 5 * * MON"
+    projection: ENRICH_EXISTING
+    match: FAMILY
+    project: [attributes]
 
 remote-file-caching:
   connection-timeout: 30000

@@ -94,6 +94,7 @@ class ReferenceProjectionServiceTest {
 
 	private static ReferenceSourceProperties source() {
 		ReferenceSourceProperties source = new ReferenceSourceProperties();
+		source.setEnabled(true);
 		source.setProjection(ProjectionMode.ENRICH_EXISTING);
 		source.setMatch(MatchMode.GTIN_ONLY);
 		source.setProject(List.of(ProjectionPart.ATTRIBUTES));
@@ -248,6 +249,8 @@ class ReferenceProjectionServiceTest {
 	@Test
 	void createModeAndEmptyWhitelistAreRefusedBeforeAnyRead() {
 		ReferenceSourceProperties create = source();
+		// CREATE stops the start of an enabled source: disabled, its dry run reaches the refusal.
+		create.setEnabled(false);
 		create.setProjection(ProjectionMode.CREATE);
 		ReferenceSourceProperties nothing = source();
 		nothing.setProject(List.of(ProjectionPart.NONE));
