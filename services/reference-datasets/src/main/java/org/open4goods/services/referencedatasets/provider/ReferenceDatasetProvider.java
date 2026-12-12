@@ -3,6 +3,7 @@ package org.open4goods.services.referencedatasets.provider;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -45,6 +46,16 @@ public interface ReferenceDatasetProvider {
      * @throws IOException when the source cannot be opened
      */
     Stream<ReferenceRecord> read(Path source, ReferenceImportReport report) throws IOException;
+
+    /**
+     * Order of the records that name the same family ({@code match: FAMILY}, P0-12): a product linked by several
+     * records takes the first in this order. Records that tie and carry different attributes leave it without value.
+     *
+     * @return the order, first preferred; {@code null}, the default, makes every record tie
+     */
+    default Comparator<ReferenceRecord> familyPrecedence() {
+        return null;
+    }
 
     /**
      * Streams the records of the source without keeping its counters.
