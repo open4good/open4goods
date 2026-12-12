@@ -296,3 +296,8 @@ Découpage, après P0-12 :
    nom commercial, Lenovo) (S).
 2. Projection désactivée par configuration (S).
 3. Activation en bêta, contrôle QA de 30 liens, 95 % justes au moins (S).
+
+Provider et tests : livrés par GOU-4169 (`EnergyStarComputersProvider`, identifiant
+`energy-star-computers`, `services/reference-datasets`). Le code complet du produit départage les
+lignes d'une famille dans `ReferenceMatcher.decidingRecords` : `X1605VAP` prend 13,4 ; `X1605VA` et
+`X1605V`, qui peuvent être des `X1605VAP`, ne reçoivent rien.
