@@ -3,9 +3,11 @@ package org.open4goods.verticals;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalConfig.NumericBoundsConfig;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
@@ -86,6 +88,32 @@ public final class AttributeMatrixRules {
 						+ ", admitted in a governed matrix only");
 			}
 			violations.addAll(sourceViolations(key, attribute.getSources(), matrix.getStatus()));
+		}
+		return violations;
+	}
+
+	/**
+	 * Rule between a matrix and the attribute catalogue: the {@code unit} of a key is the {@code parser.targetUnit} of
+	 * its {@code attributes/{KEY}.yml}, when the catalogue sets one. The parser stores the value in that unit and the
+	 * page shows it with the catalogue unit, so a matrix written in another unit checks its {@code range} against
+	 * values it does not describe (GOU-4167: laptop dimensions in mm, stored and shown in cm).
+	 *
+	 * @param matrix  a matrix
+	 * @param catalog the attribute catalogue by key
+	 * @return the violations, empty when the units agree
+	 */
+	public static List<String> catalogUnitViolations(AttributeMatrix matrix, Map<String, AttributeConfig> catalog) {
+		List<String> violations = new ArrayList<>();
+		for (MatrixAttribute attribute : matrix.getAttributes()) {
+			AttributeConfig definition = attribute.getKey() == null ? null : catalog.get(attribute.getKey());
+			String targetUnit = definition == null || definition.getParser() == null ? null
+					: definition.getParser().getTargetUnit();
+			if (attribute.getUnit() != null && targetUnit != null && !targetUnit.isBlank()
+					&& !attribute.getUnit().trim().equals(targetUnit.trim())) {
+				violations.add(attribute.getKey() + ": unit " + attribute.getUnit() + " of the matrix differs from"
+						+ " the stored unit " + targetUnit + " (parser.targetUnit of attributes/" + attribute.getKey()
+						+ ".yml)");
+			}
 		}
 		return violations;
 	}

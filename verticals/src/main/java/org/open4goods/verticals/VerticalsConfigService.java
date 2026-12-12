@@ -910,7 +910,9 @@ public class VerticalsConfigService {
 			} catch (Exception e) {
 				throw new AttributeMatrixException("Cannot read attribute matrix matrices/" + filename, e);
 			}
-			List<String> violations = AttributeMatrixRules.violations(matrix, id, attributeCatalog.keySet());
+			List<String> violations = new ArrayList<>(AttributeMatrixRules.violations(matrix, id,
+					attributeCatalog.keySet()));
+			violations.addAll(AttributeMatrixRules.catalogUnitViolations(matrix, attributeCatalog));
 			if (!violations.isEmpty()) {
 				throw new AttributeMatrixException("Invalid attribute matrix matrices/" + filename + ": " + violations);
 			}

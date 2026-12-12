@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.open4goods.api.config.ShippedSourceClasses;
+import org.open4goods.api.services.uudc.UUDCRegistry;
+import org.open4goods.api.util.SpringContextHolder;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.icecat.model.IcecatLiveApiResponse;
 import org.open4goods.icecat.model.IcecatLiveApiResponse.Feature;
@@ -31,6 +34,7 @@ import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.support.StaticApplicationContext;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -60,6 +64,18 @@ class LaptopIcecatFeatureRulesTest {
 	static void loadLaptop() {
 		laptop = new VerticalsConfigService(new SerialisationService(), Mockito.mock(GoogleTaxonomyService.class),
 				new PathMatchingResourcePatternResolver()).getConfigById("laptop");
+		// The dimensions parser (UnitAwareNumericParser) reads the unit registry from the Spring context
+		UUDCRegistry registry = new UUDCRegistry(new SerialisationService());
+		registry.init();
+		StaticApplicationContext context = new StaticApplicationContext();
+		context.getBeanFactory().registerSingleton("uudcRegistry", registry);
+		context.refresh();
+		new SpringContextHolder().setApplicationContext(context);
+	}
+
+	@AfterAll
+	static void clearSpringContext() {
+		new SpringContextHolder().setApplicationContext(null);
 	}
 
 	@BeforeEach
@@ -129,6 +145,29 @@ class LaptopIcecatFeatureRulesTest {
 		assertThat(aggregate(PROART, false, mapOf("9018", null)).get("GPU_MODEL").getValue())
 				.isEqualTo("AMD RADEON 890M");
 		assertThat(aggregate(PROART, false, mapOf("9018", null, "9016", null))).doesNotContainKey("GPU_MODEL");
+	}
+
+	/**
+	 * GOU-4167: Icecat sends the dimensions of the Dell Pro 14 PV14255 (5397184976937, beta 12/12/2026) in mm without
+	 * unit; they are stored in cm, the unit of attributes/WIDTH.yml shown on the page, not kept as 314 cm.
+	 */
+	@Test
+	void icecatDimensionsWithoutUnitAreStoredInCentimeters() throws Exception {
+		DataFragment fragment = new DataFragment();
+		fragment.setDatasourceName(IcecatConstants.DATASOURCE_NAME);
+		fragment.addAttribute("Largeur", "314", "fr", "1649");
+		fragment.addAttribute("Profondeur", "226.15", "fr", "1650");
+		fragment.addAttribute("Hauteur (arrière)", "18.07", "fr", "5703");
+		Product product = new Product(5397184976937L);
+		product.getAttributes().setAll(new LinkedHashMap<>());
+
+		service.onDataFragment(fragment, product, laptop);
+
+		Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+		assertThat(indexed).containsKeys("WIDTH", "DEPTH", "HEIGHT");
+		assertThat(indexed.get("WIDTH").getNumericValue()).isEqualTo(31.4);
+		assertThat(indexed.get("DEPTH").getNumericValue()).isEqualTo(22.615);
+		assertThat(indexed.get("HEIGHT").getNumericValue()).isEqualTo(1.807);
 	}
 
 	/**
