@@ -103,6 +103,8 @@ Hebdomadaire. Un fichier de 609 ko, 1 002 certificats portables.
 Après P0-12 : provider et tests (S), projection désactivée par configuration (S), activation
 en bêta avec contrôle QA (S).
 
+Provider et tests : livrés par GOU-4168 (`TcoCertifiedProvider`, `services/reference-datasets`).
+
 ## 10. Risques, challenges, questions
 
 - Le chemin du fichier vient du code de l'application du Product Finder : il peut changer.
