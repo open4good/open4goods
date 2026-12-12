@@ -105,6 +105,9 @@ en bêta avec contrôle QA (S).
 
 Provider et tests : livrés par GOU-4168 (`TcoCertifiedProvider`, `services/reference-datasets`).
 
+Projection désactivée par configuration : livrée par GOU-4177 (`match: FAMILY`, `tco-certified`
+`enabled: false` dans `api/src/main/resources/application.yml`, `ReferenceProjectionService`).
+
 ## 10. Risques, challenges, questions
 
 - Le chemin du fichier vient du code de l'application du Product Finder : il peut changer.
