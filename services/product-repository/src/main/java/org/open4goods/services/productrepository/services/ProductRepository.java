@@ -2083,6 +2083,48 @@ public class ProductRepository {
 	}
 
 	/**
+	 * Products without vertical whose stored referentiel brand is {@code brand} (GOU-4179). No vertical batch loads
+	 * them and an unchanged offer only gets a partial update, which never replays the brand election: a brand
+	 * excluded after their last full aggregation stays on them.
+	 *
+	 * @param brand stored brand, as normalised by {@link Product#normalizeBrand(String)}
+	 * @return the query
+	 */
+	static co.elastic.clients.elasticsearch._types.query_dsl.Query withoutVerticalByBrandQuery(String brand) {
+		return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+				.filter(f -> f.term(t -> t.field("attributes.referentielAttributes.BRAND").value(brand)))
+				.mustNot(m -> m.exists(e -> e.field("vertical")))));
+	}
+
+	/**
+	 * Counts the products without vertical whose stored brand is {@code brand} (GOU-4179).
+	 *
+	 * @param brand stored brand, as normalised by {@link Product#normalizeBrand(String)}
+	 * @return the number of products
+	 */
+	public long countWithoutVerticalByBrand(String brand) {
+		NativeQuery query = new NativeQueryBuilder().withQuery(withoutVerticalByBrandQuery(brand)).build();
+		return elasticsearchOperations.count(query, CURRENT_INDEX);
+	}
+
+	/**
+	 * Products without vertical whose stored brand is {@code brand} (GOU-4179), streamed by a scroll of
+	 * {@value #CATEGORY_MATCH_SCROLL_PAGE_SIZE} products per request, kept alive {@link #CATEGORY_MATCH_SCROLL_KEEP_ALIVE}
+	 * between two requests. Close the stream to release the scroll.
+	 *
+	 * @param brand stored brand, as normalised by {@link Product#normalizeBrand(String)}
+	 * @return the products, streamed
+	 */
+	public Stream<Product> getProductsWithoutVerticalByBrand(String brand) {
+		NativeQuery nativeQuery = new NativeQueryBuilder().withQuery(withoutVerticalByBrandQuery(brand))
+				.withPageable(PageRequest.of(0, CATEGORY_MATCH_SCROLL_PAGE_SIZE))
+				.withScrollTime(CATEGORY_MATCH_SCROLL_KEEP_ALIVE)
+				.build();
+		var iterator = getElasticsearchOperations().searchForStream(nativeQuery, Product.class, CURRENT_INDEX);
+		return iterator.stream().onClose(iterator::close).map(SearchHit::getContent);
+	}
+
+	/**
 	 * Painless script clearing the scores of a product outside the batched verticals (GOU-2133), as
 	 * {@code BatchService.clearObsoleteScores} does for a product leaving its vertical: no score, an empty ranking,
 	 * no ImpactScore assessment metadata. A product that got one of {@code params.verticals} since it was read is

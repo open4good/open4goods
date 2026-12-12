@@ -4,10 +4,13 @@ package org.open4goods.api.services;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
@@ -208,6 +211,72 @@ public class AggregationFacadeService {
 		}
 		logger.info("done: Sanitisation batching for vertical {} : {} products queued, {} got offers updated in realtime during the run",
 				vertical.getId(), queued, refreshed);
+	}
+
+	/**
+	 * Re-aggregates the products without vertical that still hold an excluded brand (GOU-4179). The vertical batches
+	 * never load them and an unchanged offer only gets a partial update ({@code DataFragmentStoreService}), which
+	 * moves {@code lastChange} but never replays the brand election: a brand added to {@code brandsExclusion} stayed
+	 * on them. The standard chain elects the brand again with the configuration of {@code _default.yml}, and the
+	 * products are written like {@link #sanitizeVertical(VerticalConfig)} does, by pages with the newest realtime
+	 * offers.
+	 *
+	 * <p>The brands holding the fewest products go first, so that a new exclusion is applied on the next run even
+	 * when an older one still has millions of products waiting. At most {@code maxProducts} products are read by a
+	 * run; a re-aggregated product no longer holds the brand, so the next run goes on with the others.
+	 *
+	 * @param brands      excluded brands, raw or normalised
+	 * @param maxProducts maximum number of products read by this run
+	 * @return number of products queued for indexation
+	 */
+	public long sanitizeExcludedBrandsOutsideVerticals(final Collection<String> brands, final long maxProducts) {
+		Map<String, Long> counts = new LinkedHashMap<>();
+		brands.stream()
+				.filter(StringUtils::isNotBlank)
+				.map(Product::normalizeBrand)
+				.distinct()
+				.forEach(brand -> counts.put(brand, dataRepository.countWithoutVerticalByBrand(brand)));
+		logger.info("started : Sanitisation of the products without vertical holding an excluded brand : {}", counts);
+
+		StandardAggregator batchAgg = getStandardAggregator();
+		long remaining = Math.max(0, maxProducts);
+		long queued = 0;
+		List<String> ordered = counts.entrySet().stream()
+				.filter(e -> e.getValue() > 0)
+				.sorted(Map.Entry.comparingByValue())
+				.map(Map.Entry::getKey)
+				.toList();
+		for (String brand : ordered) {
+			if (remaining == 0) {
+				break;
+			}
+			long read = 0;
+			List<Product> page = new ArrayList<>(BatchService.INDEXATION_PAGE_SIZE);
+			try (Stream<Product> products = dataRepository.getProductsWithoutVerticalByBrand(brand).limit(remaining)) {
+				Iterator<Product> iterator = products.iterator();
+				while (iterator.hasNext()) {
+					Product p = iterator.next();
+					read++;
+					if (aggregateOrSkip(batchAgg, p)) {
+						page.add(p);
+					}
+					if (page.size() == BatchService.INDEXATION_PAGE_SIZE) {
+						queueWithNewestOffers(page);
+						queued += page.size();
+						page = new ArrayList<>(BatchService.INDEXATION_PAGE_SIZE);
+					}
+				}
+			}
+			if (!page.isEmpty()) {
+				queueWithNewestOffers(page);
+				queued += page.size();
+			}
+			remaining -= read;
+			logger.info("Sanitisation of excluded brand {} : {} products read of {}", brand, read, counts.get(brand));
+		}
+		logger.info("done : Sanitisation of the products without vertical holding an excluded brand : {} products queued",
+				queued);
+		return queued;
 	}
 
 	/**
