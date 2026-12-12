@@ -211,8 +211,11 @@ Déroulé de la projection pour un produit trouvé :
    projeté, ne rien lire ni écrire. Ce saut est **obligatoire** : une projection réécrit le
    document produit entier (section 9). Seule exception : un rappel dont l'état `active` change
    avec la date du jour (P0-6).
-3. Sinon, appeler `StandardAggregator.onDatafragment(df, product)`, écrire l'attribution
-   (P0-4) et le hash, puis réindexer par lots.
+3. Sinon, retirer la contribution précédente de la source (`product.removeDatasourceData(<id>)`),
+   pour qu'un attribut que l'enregistrement n'émet plus ne garde pas sa valeur périmée (GOU-4166),
+   puis appeler `StandardAggregator.onDatafragment(df, product)`, écrire l'attribution (P0-4) et
+   le hash, et réindexer par lots. Le hash porte la version de la méthode de projection
+   (`ReferenceSnapshotService.PROJECTION_VERSION`) : l'incrémenter reprojette tout au passage suivant.
 4. Pour un enregistrement présent dans l'instantané précédent et absent du nouveau passage, ou
    passé à `ENDED` : `product.removeDatasourceData(<id>)`, retrait de l'attribution, réindexation.
    Exception : les rappels terminés restent en historique (P0-6).

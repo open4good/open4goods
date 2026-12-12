@@ -23,7 +23,7 @@ RappelConso, Safety Gate...) as a stream and keeps one state snapshot per source
 |---|---|
 | `provider.ReferenceDatasetProvider` | one implementation per source: `id()`, `resolveDownloadUrls()`, `read(Path, ReferenceImportReport)` |
 | `model.ReferenceRecord`, `RecordState` | neutral record (identifier, GTINs, brand, models, category, attributes, payload, URL, date, `ACTIVE`/`ENDED`) |
-| `service.ReferenceSnapshotService` | snapshot `<folder>/<id>.json` (hash and `PROJECTED`/`PENDING`/`ENDED` state per record, row count), diff, `min-rows-ratio` guard before any write, atomic save |
+| `service.ReferenceSnapshotService` | snapshot `<folder>/<id>.json` (hash and `PROJECTED`/`PENDING`/`ENDED` state per record, row count), diff, `min-rows-ratio` guard before any write, atomic save; the hash carries `PROJECTION_VERSION`, bumped when the projection method changes so that every record is projected again |
 | `model.ReferenceImportReport` | lines read, rejections by reason, valid and restricted GTINs, arbitrated duplicates, removed records, abort reason |
 | `config.yml.ReferenceDatasetsProperties` | `reference-datasets.<id>.*`, validated at start |
 

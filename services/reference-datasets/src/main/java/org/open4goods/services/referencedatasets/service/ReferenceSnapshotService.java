@@ -57,6 +57,13 @@ public class ReferenceSnapshotService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ReferenceSnapshotService.class);
 
+    /**
+     * Version of the projection method, part of every content hash: bumping it makes every record
+     * changed on the next pass, which projects it again in full. 2: a record replaces the previous
+     * contribution of its source instead of merging into it (GOU-4166).
+     */
+    public static final int PROJECTION_VERSION = 2;
+
     private final Path folder;
     private final Clock clock;
     private final JsonMapper mapper = JsonMapper.builder().disable(StreamWriteFeature.AUTO_CLOSE_TARGET).build();
@@ -251,7 +258,8 @@ public class ReferenceSnapshotService {
     /**
      * Content hash of a record: SHA-256 of a canonical form of every field but the identifier,
      * so that a change of state, value, date or URL is a content change, and the order of sets
-     * and maps is not.
+     * and maps is not. The hash also carries {@link #PROJECTION_VERSION}, so that a change of the
+     * projection method projects every record again on the next pass.
      *
      * @param record the record
      * @return lowercase hexadecimal SHA-256
@@ -267,6 +275,7 @@ public class ReferenceSnapshotService {
         canonical.put("recordUrl", record.recordUrl());
         canonical.put("sourceUpdatedAt", canonical(record.sourceUpdatedAt()));
         canonical.put("state", record.state().name());
+        canonical.put("projection", PROJECTION_VERSION);
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(mapper.writeValueAsString(canonical).getBytes(StandardCharsets.UTF_8)));

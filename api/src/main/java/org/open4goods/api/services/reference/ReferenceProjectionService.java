@@ -493,6 +493,11 @@ public class ReferenceProjectionService {
 			pass.report.inconsistentVertical();
 		}
 		pass.readVersions.putIfAbsent(product.getId(), product.getLastChange());
+		// The record replaces the whole previous contribution of the source: an attribute it no longer emits must
+		// not keep its stale value against another source (GOU-4166). The datasource code and the attribution are
+		// written back below. A skip only depends on the product barcode, so a product purged then skipped was
+		// never queued in this pass and is not indexed.
+		product.removeDatasourceData(pass.sourceId);
 		DataFragment fragment = fragment(pass.sourceId, product, record);
 		try {
 			aggregator.onDatafragment(fragment, product);
