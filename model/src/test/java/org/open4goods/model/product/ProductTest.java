@@ -316,4 +316,57 @@ class ProductTest
 
 		assertEquals("SAMSUNG", product.brand());
 	}
+
+	@Test
+	void forgetModelRemovesTheLearnedAlternateModelOnly() {
+		Product product = new Product(1L);
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, "PBBM0002SE");
+		product.addModel("g17 power  (XT2623-4)", ModelCandidateSource.EPREL);
+
+		assertTrue(product.forgetModel("g17 power  (XT2623-4)", ModelCandidateSource.EPREL));
+
+		assertEquals("PBBM0002SE", product.model());
+		assertTrue(product.getAkaModels().isEmpty());
+		assertFalse(product.forgetModel("g17 power  (XT2623-4)", ModelCandidateSource.EPREL));
+	}
+
+	@Test
+	void forgetModelElectsTheCanonicalModelAgain() {
+		Product product = new Product(1L);
+		product.addModel("MRK-NX1", ModelCandidateSource.EPREL);
+		product.getAkaModels().add("MRK-LX1");
+
+		assertTrue(product.forgetModel("MRK-NX1", ModelCandidateSource.EPREL));
+
+		assertEquals("MRK-LX1", product.model());
+		assertFalse(product.getAkaModels().contains("MRK-NX1"));
+	}
+
+	@Test
+	void forgetEprelBrandFallsBackToTheMerchantBrand() {
+		Product product = new Product(1L);
+		EprelProduct eprel = new EprelProduct();
+		eprel.setSupplierOrTrademark("Samsung");
+		product.setEprelDatas(eprel);
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "SAMSUNG");
+		product.getAkaBrands().put("fnac.com", "MULAN");
+
+		assertTrue(product.forgetEprelBrand());
+
+		assertEquals("MULAN", product.brand());
+	}
+
+	@Test
+	void forgetEprelBrandKeepsABrandAMerchantGivesToo() {
+		Product product = new Product(1L);
+		EprelProduct eprel = new EprelProduct();
+		eprel.setSupplierOrTrademark("Samsung");
+		product.setEprelDatas(eprel);
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "SAMSUNG");
+		product.getAkaBrands().put("fnac.com", "SAMSUNG");
+
+		assertFalse(product.forgetEprelBrand());
+
+		assertEquals("SAMSUNG", product.brand());
+	}
 }

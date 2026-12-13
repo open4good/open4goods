@@ -53,13 +53,23 @@ one-line PR after the beta proof (on, off, on again; GOU-4063).
 - The GTIN is looked up first, then the catalogue brand (not a brand that only EPREL gave) with each model
   candidate; two entries for one product give no match.
 - The record is read by its number in the EPREL groups of the vertical; withdrawn or absent, there is no match (warn
-  log). The product model is not replaced.
+  log). The product model is not replaced, and the aggregation does not add the record model to the product either
+  (GOU-4195): otherwise the rule by model would find the record again before the table, and the match could no
+  longer be removed.
+- A model or a brand the product learned from a table match proves nothing to the rules: before each search, the
+  product forgets the record model (alternate or canonical model) and the brand that only EPREL gives, whenever it
+  holds the record of its trace, or the record its entry gives without a GTIN match. The aggregation offers the
+  record brand again while the table matches. A product matched by its GTIN keeps everything.
 - Trace: the product keeps `datasourceCodes["eprel.curatedMatch"] = <number>` (technical code, never listed as a
   public source). `eprel-match.log` counts these matches per vertical (`byTable=`, also in `byGtin`/`byModel`) and
   the gauge `eprel.match.matched.table`.
 - **Turned off**, or the entry removed or changed: at the next batch, every product with that trace is searched
   again, whatever its refresh window; without another match it loses its EPREL data. Other matches are left alone.
   A search that fails (Elasticsearch timeout) keeps the match and its trace, so the next batch can still remove it.
+  A product without offers is not completed by the batch: it keeps its match and trace until it has offers again.
+- Matches made before GOU-4195, which the rule by model took over once the trace was removed (beta, 10 to 12/12/2026),
+  are found again by their entry while the table is on: such a product, holding the model of the record its entry
+  gives, is searched again at the next batch and goes back to the table.
 - Turned on, or an entry added: the product left without match changes its search signature and is searched again at
   the next batch.
 
