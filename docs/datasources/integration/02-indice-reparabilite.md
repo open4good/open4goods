@@ -398,7 +398,7 @@ sortirait sur 0-10 alors que tous les autres sont sur 0-5. Il faut plutôt `scal
   `<7` rend le minimum inconnu, sauf "Non disponible" sur une pièce optionnelle (alimentation
   externe, logiciel), ignoré comme une cellule vide (GOU-4078).
 - **Portables, durées (GOU-4202)** : le fichier du 2026-12-13 n'a aucune durée exploitable pour un portable à GTIN :
-  32 des 3 577 lignes « ordinateur portable » renseignent `nb_annees_disponibilite_piece_detachee_*` : 16 lignes HP à
+  32 des 3 577 lignes "ordinateur portable" renseignent `nb_annees_disponibilite_piece_detachee_*` : 16 lignes HP à
   GTIN avec une pièce "Non disponible" (ports, connecteur d'alimentation, clavier), minimum inconnu, et 16 lignes Dell
   à `id_modele` SH4 (`8471`), rejetées. `MINAVAILABILITYSPAREPARTSYEARS` reste donc vide sur `laptop` sans défaut de code ; le fichier n'a pas de
   colonne de mises à jour logicielles (`MINAVAILABILITYSOFTWAREUPDATESYEARS` n'a pas cette source dans la matrice).
