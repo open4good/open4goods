@@ -1,6 +1,7 @@
 # ENERGY_STAR_CERTIFIED: ENERGY STAR. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
 # Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
-# Version of the ENERGY STAR specification; its registry source comes with GOU-3827.
+# Version of the ENERGY STAR specification, given as ENERGY_STAR_SPEC_VERSION by the energy-star-computers reference
+# dataset (EnergyStarComputersProvider, GOU-4169; activated in beta by GOU-4171).
 key: "ENERGY_STAR_CERTIFIED"
 faIcon: "mdi-certificate"
 name:
@@ -11,6 +12,8 @@ asScore: false
 synonyms:
   all:
     - "ENERGY_STAR_CERTIFIED"
+  energy-star-computers:
+    - "ENERGY_STAR_SPEC_VERSION"
 parser:
   normalize: true
   trim: true

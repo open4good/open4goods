@@ -154,7 +154,8 @@ class ReferenceProjectionEnergyStarTest {
 		verify(aggregator, times(1)).onDatafragment(fragment.capture(), product.capture());
 		assertThat(product.getValue().getId()).isEqualTo(VAP);
 		assertThat(fragment.getValue().getAttributes()).extracting(a -> a.getName() + "=" + a.getValue())
-				.containsExactly(EnergyStarComputersProvider.TEC + "=13.4");
+				.containsExactlyInAnyOrder(EnergyStarComputersProvider.TEC + "=13.4",
+						EnergyStarComputersProvider.SPEC_VERSION + "=9");
 		SourceAttribution attribution = index.get(VAP).getSourceAttributions().get(SOURCE);
 		assertThat(attribution.sourceRecordId()).isEqualTo("4517949");
 		assertThat(attribution.scope()).isEqualTo(SourceAttribution.Scope.FAMILY);
