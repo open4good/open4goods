@@ -198,6 +198,18 @@
       "description": "Affiliate password of affiliation.materiel.net used by the Metriks affiliation report. Secret, rendered in the api config tree from API_METRIKS_MATERIELNET_PASSWORD."
     },
     {
+      "name": "excluded-brand-cleanup.enabled",
+      "type": "java.lang.Boolean",
+      "description": "GOU-4183. When true, the end of the batch re-aggregates the products without vertical that still hold a brand excluded by _default.yml. When false, it only counts and logs them, without writing.",
+      "defaultValue": false
+    },
+    {
+      "name": "excluded-brand-cleanup.max-products",
+      "type": "java.lang.Integer",
+      "description": "GOU-4183. Maximum number of products read by one batch run, the brands with the fewest products first; the rest waits for the next run.",
+      "defaultValue": 200000
+    },
+    {
       "name": "score-cleanup.enabled",
       "type": "java.lang.Boolean",
       "description": "GOU-2133. When true, the end of the batch clears the scores, ranking and ImpactScore assessment metadata of the products outside the batched verticals (no vertical, or a vertical the batch does not run). When false, it only counts and logs them, without writing.",
