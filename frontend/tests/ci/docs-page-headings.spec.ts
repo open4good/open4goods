@@ -34,7 +34,8 @@ for (const width of [390, 1440]) {
         await page.waitForLoadState('networkidle')
 
         await expect(page.locator('h1')).toHaveCount(1)
-        await expect(page.locator('h1')).toHaveClass(/docs-page__title/)
+        // DA v1 (GOU-4203): the banner renders the title.
+        await expect(page.locator('h1')).toHaveClass(/page-banner__title/)
       })
     }
   })

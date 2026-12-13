@@ -21,8 +21,7 @@ const logoSombre = svg('light/logo.svg').replace(/<linearGradient[\s\S]*?<\/line
 const LOGOS = {
   'light/logo.svg (actuel, clair)': svg('light/logo.svg'),
   'light/logo-inversed.svg (miroir)': svg('light/logo-inversed.svg'),
-  'dark/logo.svg (actuel, sombre)': svg('dark/logo.svg'),
-  'dark/picto logo variante -sombre.svg': svg('dark/picto logo variante -sombre.svg'),
+  'dark/logo-brand-gradient.svg (sombre, GOU-4203)': svg('dark/logo-brand-gradient.svg'),
   'proposé : forme actuelle, dégradé #00DE9F vers #00A1C2': logoSombre,
 }
 const uri = (s) => 'data:image/svg+xml;base64,' + Buffer.from(s).toString('base64')

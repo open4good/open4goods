@@ -32,12 +32,17 @@ test('the team byline is rendered and declared as an Organization', async ({
   expect(author?.['@type']).toBe('Organization')
 
   await page.goto(ARTICLE_PATH)
-  const byline = page.locator(
-    '[data-test="article-author"] [itemprop="author"]'
-  )
-  await expect(byline).toHaveText(TEAM_BYLINE)
+  // DA v1 (GOU-4203): the byline opens the meta line of the banner, its microdata sits beside the banner.
+  await expect(
+    page.locator('.article-banner .page-banner__meta')
+  ).toContainText(TEAM_BYLINE)
+  const byline = page.locator('.article-banner [itemprop="author"]')
   await expect(byline).toHaveAttribute(
     'itemtype',
     'https://schema.org/Organization'
+  )
+  await expect(byline.locator('meta[itemprop="name"]')).toHaveAttribute(
+    'content',
+    TEAM_BYLINE
   )
 })

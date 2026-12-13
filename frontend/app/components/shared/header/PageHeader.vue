@@ -245,6 +245,7 @@ const handleIntersection = (
     <PageBanner
       :title="title"
       :heading-id="headingLabelId"
+      :heading-level="headingLevel"
       :breadcrumbs="bannerBreadcrumbs"
       :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
       :meta="meta"

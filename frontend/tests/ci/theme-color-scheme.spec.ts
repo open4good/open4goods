@@ -11,7 +11,8 @@ import { expect, test, type Page, type Route } from '@playwright/test'
  * follow the page theme (GOU-4086), without losing the scoped styles of the page around them (GOU-4087).
  */
 const COOKIE_NAME = 'open4goods-preferred-theme'
-const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_PORT ?? 4106}`
+// The default CI server renders the DA v1 (GOU-4203); this one runs with NUXT_PUBLIC_DESIGN_V1_ENABLED=false.
+const DESIGN_V1_OFF_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_OFF_PORT ?? 4106}`
 const PAGES = ['/', '/televiseurs']
 const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -188,8 +189,8 @@ const gotoAndReadHtml = async (page: Page, path: string) => {
 }
 
 for (const [flag, baseURL] of [
-  ['off', undefined],
-  ['on', DESIGN_V1_URL],
+  ['off', DESIGN_V1_OFF_URL],
+  ['on', undefined],
 ] as const) {
   test.describe(`design v1 flag ${flag}`, () => {
     test.use({ baseURL })

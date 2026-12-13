@@ -3,14 +3,15 @@ import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Dark A complete (docs/design/mode-sombre.md, choices 2 and 4, GOU-3893), on the build started with
- * NUXT_PUBLIC_DESIGN_V1_ENABLED=true and a dark theme cookie. Fails when a page of the scope keeps a light
+ * Dark A complete (docs/design/mode-sombre.md, choices 2 and 4, GOU-3893), on the default CI build
+ * and a dark theme cookie. Fails when a page of the scope keeps a light
  * surface (relative luminance over 0.25) or a visible text under the WCAG 2.x AA threshold, at 390 and 1440 px.
  * Light surfaces kept on purpose: the action colour (couleurs.md rule 2), the white frame of product photos
  * (mockup `carte-produit.html`), energy classes, note pastilles and score bars, the active chip on the gradient
  * (couleurs.md § 4.2) and loaders.
  */
-const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_PORT ?? 4106}`
+// The default CI server renders the DA v1 (GOU-4203).
+const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
 const PAGES = [
   '/',
   '/televiseurs',

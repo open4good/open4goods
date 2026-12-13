@@ -1,5 +1,5 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import enUS from '../../../i18n/locales/en-US.json'
@@ -48,6 +48,11 @@ const mountPage = async () => {
     },
   })
 }
+
+// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
+beforeEach(() => {
+  useRuntimeConfig().public.designV1Enabled = false
+})
 
 describe.each([
   ['fr-FR', frFR],
