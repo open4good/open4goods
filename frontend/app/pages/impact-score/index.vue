@@ -89,6 +89,40 @@
         </ul>
       </section>
 
+      <!-- DA v1 only (designV1Enabled): the text describes the pastille, which only exists under the v1 theme
+           (docs/design/note-et-score.md § 3, GOU-4200). -->
+      <section
+        v-if="designV1Enabled"
+        id="colour"
+        class="impact-score-page__section impact-score-page__block"
+        aria-labelledby="impact-score-colour-title"
+      >
+        <h2
+          id="impact-score-colour-title"
+          class="text-headline-small font-weight-bold"
+        >
+          {{ t('impactScorePage.colour.title') }}
+        </h2>
+        <p class="text-body-large">{{ t('impactScorePage.colour.rank') }}</p>
+        <figure class="impact-score-page__example">
+          <ul class="impact-score-page__notes">
+            <li v-for="note in COLOUR_EXAMPLES" :key="note.level ?? 'neutral'">
+              <ImpactScoreNote
+                :score="note.score"
+                :level="note.level"
+                :vertical-id="note.level ? COLOUR_EXAMPLE_VERTICAL : null"
+                size="card"
+              />
+            </li>
+          </ul>
+          <figcaption class="text-body-small text-medium-emphasis">
+            {{ t('impactScorePage.colour.exampleCaption') }}
+          </figcaption>
+        </figure>
+        <p class="text-body-large">{{ t('impactScorePage.colour.update') }}</p>
+        <p class="text-body-large">{{ t('impactScorePage.colour.neutral') }}</p>
+      </section>
+
       <section
         id="limits"
         class="impact-score-page__section impact-score-page__block"
@@ -153,6 +187,7 @@ import type {
   VerticalConfigDto,
 } from '~~/shared/api-client'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
+import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import ImpactScoreAvailableCriteria from '~/components/impact-score/ImpactScoreAvailableCriteria.vue'
 import ImpactScoreHero from '~/components/impact-score/ImpactScoreHero.vue'
 import ImpactScoreMethodology from '~/components/impact-score/ImpactScoreMethodology.vue'
@@ -160,6 +195,7 @@ import ImpactScoreDocsPanel from '~/components/impact-score/ImpactScoreDocsPanel
 
 import { IMPACT_SCORE_VERSIONS_LAST_MODIFIED } from '~~/shared/utils/impact-score-versions'
 import { buildImpactScoreMethodJsonLd } from '~/utils/impact-score-jsonld'
+import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
 
 const NOT_ITEM_KEYS = ['lca', 'footprint', 'label', 'perfect', 'advice']
 const READ_ITEM_KEYS = ['score', 'position', 'criteria', 'version', 'notRated']
@@ -184,6 +220,22 @@ const demoStatus: ProductImpactScoreStatusDto = {
   betterThanPercent: 72,
   level: 'good',
 }
+
+/** Illustrative notes for the colour block: the four levels in one category, then the neutral pastille. */
+const COLOUR_EXAMPLE_VERTICAL = 'washing-machine'
+const COLOUR_EXAMPLES: {
+  score: number
+  level: ImpactScorePositionLevel | null
+}[] = [
+  { score: 16.3, level: 'excellent' },
+  { score: 13.1, level: 'good' },
+  { score: 10.4, level: 'fair' },
+  { score: 7.2, level: 'poor' },
+  { score: 12.5, level: null },
+]
+
+// DA v1 only (designV1Enabled): flag off renders the page as before.
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const { t, locale } = useI18n()
 const canonicalUrl = useCanonicalUrl()
@@ -272,6 +324,15 @@ useHead(() => ({
   display: grid;
   gap: var(--space-12);
   padding-left: var(--space-16);
+}
+
+.impact-score-page__notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16) var(--space-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .impact-score-page__example {

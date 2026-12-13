@@ -1552,6 +1552,13 @@
         "notRated": "<strong>\"Non noté\"</strong> : le produit n'a pas assez de données pour être noté (nous exigeons une part minimale des critères, pondérés), ou sa note date d'une ancienne version de la méthode et est en cours de recalcul. \"Non noté\" n'est pas une mauvaise note : il n'y a pas de jauge, et la raison est écrite. Dans les listes triées par Impact Score, les produits non notés sont affichés après les produits notés."
       }
     },
+    "colour": {
+      "title": "Que dit la couleur de la note ?",
+      "rank": "La couleur de la pastille situe le produit parmi les produits notés de sa catégorie, et le mot qui l'accompagne le dit en clair : \"excellent\" pour les 10 % les mieux classés, \"bon\" pour le reste de la moitié haute, \"moyen\" pour le reste de la moitié basse, \"faible\" pour les 10 % les moins bien classés. Un lave-linge est comparé aux autres lave-linge notés, jamais à un téléviseur : une note sur 20 ne se compare pas d'une catégorie à l'autre.",
+      "update": "La couleur d'un produit peut changer d'une mise à jour à l'autre sans que le produit lui-même change : quand des produits entrent dans le catalogue ou en sortent, le classement de chacun bouge.",
+      "neutral": "Dans une catégorie de moins de 100 produits notés, le classement n'est pas assez solide pour dire un niveau : la pastille reste neutre et seule la note s'affiche.",
+      "exampleCaption": "Exemples illustratifs dans les lave-linge notés, du haut au bas du classement, puis la pastille neutre. Pas des produits réels."
+    },
     "limits": {
       "title": "Limites",
       "items": {
