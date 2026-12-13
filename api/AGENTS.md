@@ -272,7 +272,9 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
   valeur d'un produit dépend de tous ceux de sa famille : `matchFamily` sur les produits de la verticale de
   l'enregistrement (`exportAllInVerticalsAdaptive`, champs `FAMILY_FIELDS`), la marque d'un enregistrement qui ne nomme
   aucune règle étant lue dans ses modèles comme le fait le rapport de couverture (`ThinkPad`). Un produit relié par
-  plusieurs enregistrements prend le premier selon `familyPrecedence()` du provider (TCO : actif, puis génération la
+  plusieurs enregistrements ne garde que ceux que son code complet départage (`ReferenceMatcher.decidingRecords`,
+  GOU-4181 : un `X1605VAP` garde la ligne ENERGY STAR `X1605VAP`, un `X1605VA` ou un `X1605V` les garde toutes), puis
+  prend le premier selon `familyPrecedence()` du provider (TCO : actif, puis génération la
   plus haute, puis le plus récent) ; à égalité avec des attributs différents, il n'a pas de valeur (conflit compté).
   Seul un produit dont l'enregistrement retenu ou son contenu a changé est réécrit, avec la portée `FAMILY` dans
   `SourceAttribution` ; un produit qui porte la source sans plus être retenu est retiré ;
@@ -300,12 +302,13 @@ planifie les sources `enabled` qui ont un `cron`. Endpoints (clé admin, comme `
 si un passage de la source est déjà en file ou en cours) et `GET /reference-datasets` (réglages, état, 5 derniers
 rapports en mémoire ; en bêta et en prod, lisible sans détenir la clé par le workflow `referenceDatasetsSnapshot.yml`,
 voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les sources à
-`enabled: false` (`tco-certified` : `match: FAMILY`, le lundi à 05:15, désactivée en bêta et en prod jusqu'à son
-contrôle en bêta) ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
+`enabled: false` (`tco-certified` et `energy-star-computers` : `match: FAMILY`, le lundi à 05:15 et 05:30,
+désactivées en bêta et en prod jusqu'à leur contrôle en bêta) ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
 vérifié par `ReferenceDatasetsProfilesTest` (classpath seulement : il ne voit pas le dépôt de config). Preuve :
-`ReferenceProjectionServiceTest`, `ReferenceProjectionFamilyTest` (paire G9/G10, source désactivée),
+`ReferenceProjectionServiceTest`, `ReferenceProjectionFamilyTest` (paire G9/G10, source désactivée), `ReferenceProjectionEnergyStarTest` (famille
+`X1605V`/`X1605VAP`, source désactivée),
 `ReferenceProjectionServiceIT` (projection, retrait, puis réécriture par le batch de la verticale avec la chaîne
-standard complète, GOU-3419 ; projection par famille, GOU-4168).
+standard complète, GOU-3419 ; projection par famille, GOU-4168 et GOU-4181).
 
 Retour arrière en prod (GOU-3907) :
 

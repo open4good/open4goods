@@ -301,3 +301,11 @@ Provider et tests : livrés par GOU-4169 (`EnergyStarComputersProvider`, identif
 `energy-star-computers`, `services/reference-datasets`). Le code complet du produit départage les
 lignes d'une famille dans `ReferenceMatcher.decidingRecords` : `X1605VAP` prend 13,4 ; `X1605VA` et
 `X1605V`, qui peuvent être des `X1605VAP`, ne reçoivent rien.
+
+Projection désactivée par configuration : livrée par GOU-4181 (`match: FAMILY`, `energy-star-computers`
+`enabled: false`, le lundi à 05:30, dans `api/src/main/resources/application.yml`). `ReferenceProjectionService`
+restreint les enregistrements qui relient un produit à ceux que son code complet départage avant
+`familyPrecedence()`. `ENERGY_STAR_TEC_KWH` n'entre pas dans la matrice `laptop` : la projection écrit l'attribut sans
+elle (`ReferenceProjectionServiceIT`) ; son entrée, avec ses usages, revient à la carte d'activation. Attribution :
+`open4goods-config/datasources/energy-star-computers.yml` (sans `license` : la métadonnée Socrata de `rxdj-2c88` n'en
+donne pas, relevé du 2026-12-13).
