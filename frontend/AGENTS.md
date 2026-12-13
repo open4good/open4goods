@@ -199,6 +199,10 @@ paragraph, ancestors included).
   under WCAG AA (a text on a gradient is measured against each stop) and on a category link not underlined;
   on the build without the flag, it checks that the links, the "Recommandé" chip and the stat notes keep
   today's colours.
+- `tests/ci/impact-score-docs-aa-v1.spec.ts` (GOU-4211) runs on the same design v1 build: the documentation
+  cards of `/impact-score`, light and dark, 390 and 1440 px. It fails on a text under WCAG AA, measured against
+  the effective background, a tonal chip's underlay included (the tag chips read `text.secondary`, never
+  #00DE9F); on the build without the flag, it checks that the tags keep `primary`.
 - `tests/ci/blog-mdc-render.spec.ts` (GOU-3373) starts the same build a second time with
   `NUXT_PUBLIC_BLOG_MDC_RENDERER=true` (port 4109, `CI_APP_MDC_PORT`). It fails when title, meta,
   canonical, alternates, JSON-LD or the H2/H3 anchors (body and served `toc`, GOU-3388) differ

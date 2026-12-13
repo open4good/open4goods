@@ -63,6 +63,7 @@
                   <v-chip
                     v-for="tag in doc.tags"
                     :key="tag"
+                    class="docs-cards__tag"
                     size="x-small"
                     variant="tonal"
                     color="primary"
@@ -359,6 +360,13 @@ const getRelativePath = (path: string) =>
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
+
+/* DA v1 (GOU-4211): #00DE9F is a fill, never text (couleurs.md); a tag is metadata, it reads `text.secondary`.
+   The tonal underlay follows the text colour: 5.65:1 in light, 7.71:1 in dark A. */
+.v-theme--nudger-v1 .docs-cards__tag,
+.v-theme--dark-v1 .docs-cards__tag {
+  color: rgb(var(--v-theme-text-neutral-secondary)) !important;
 }
 
 .docs-cards__actions {
