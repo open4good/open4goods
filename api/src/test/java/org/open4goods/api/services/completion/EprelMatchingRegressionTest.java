@@ -354,7 +354,8 @@ class EprelMatchingRegressionTest {
 			p -> p.setProductCodeSuffixes(false),
 			p -> p.setDotAndParenthesisSeparators(false),
 			p -> p.setSuffixedRecordSearch(false),
-			p -> p.setTitleReferences(false));
+			p -> p.setTitleReferences(false),
+			p -> p.setConflictingCodeGuard(false));
 
 	private static EprelMatchingProperties properties(Consumer<EprelMatchingProperties> customizer) {
 		EprelMatchingProperties properties = new EprelMatchingProperties();

@@ -352,3 +352,12 @@ every other rule, ambiguity rejections included, and never replaces their match;
 The match keeps its source (`datasourceCodes["eprel.curatedMatch"]`, technical code); turned off or its entry
 removed, the next batch searches such a product again and removes the match when no rule gives one. The search
 signature gains the table number of the product. Format, validation and procedure: [EPREL curated matches](../operations/eprel-curated-matches.md).
+
+## Amendment (GOU-4178, 13/12/2026): conflicting product codes
+
+The search stops at the first product code with an exact EPREL record, so a wrong merchant code (`24115RA8EG`, Redmi
+Note 14 Pro+) listed before the product code (`2510ERA8BG`, Note 15 Pro+) gave the other model, which was then
+promoted and searched first. Switch `eprel-matching.conflicting-code-guard` (default `true`): before the curated table,
+a match not given by the GTIN is removed when another code of the product (model, alternate models, MPN, split at
+commas) is the exact model of a record of another model (not a prefix variant, not the same model core) and of a
+compatible brand. Only the curated table can then match the product.
