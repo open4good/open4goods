@@ -1,5 +1,5 @@
 {
-  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29 (freezer on 2026-12-04, wine-cooler on 2026-12-05; two air-conditioner products that left the vertical replaced on 2026-12-04), slugs checked against names.url.fr on 2026-12-04; path = /<verticalHomeUrl>/<names.url.fr>.",
+  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29 (freezer on 2026-12-04, wine-cooler on 2026-12-05; two air-conditioner products that left the vertical replaced on 2026-12-04), slugs checked against names.url.fr on 2026-12-04, 21 slugs refreshed from the redirects of the 2026-12-13 smoke run 49142400890; path = /<verticalHomeUrl>/<names.url.fr>.",
   "pages": [
     {
       "vertical": "air-conditioner",
@@ -23,7 +23,7 @@
     },
     {
       "vertical": "air-conditioner",
-      "path": "/climatiseurs/3665626075206-climatisation-airwell-wfae275"
+      "path": "/climatiseurs/3665626075206-climatisation-airwell-7mb050001"
     },
     {
       "vertical": "dishwasher",
@@ -35,7 +35,7 @@
     },
     {
       "vertical": "dishwasher",
-      "path": "/lave-vaisselles/3838783182715-lave-vaisselles-hisense-hv642a65gris"
+      "path": "/lave-vaisselles/3838783182715-lave-vaisselle-encastrable-60-cm-hisense-hv642a65-14-couverts-43-db"
     },
     {
       "vertical": "dishwasher",
@@ -43,7 +43,7 @@
     },
     {
       "vertical": "dishwasher",
-      "path": "/lave-vaisselles/8806097933830-lave-vaisselle-samsung-dw70h73ycfru1"
+      "path": "/lave-vaisselles/8806097933830-lave-vaisselle-samsung-dw70h73ycfru1-27"
     },
     {
       "vertical": "dishwasher",
@@ -51,11 +51,11 @@
     },
     {
       "vertical": "freezer",
-      "path": "/congelateurs/3541362505033-cco300bd"
+      "path": "/congelateurs/3541362505033-frigelux-congelateur-coffre-290l-classe-energetique-d-degivrage-manuel-froid-statique-dimensions-h-107-4-x-l-84-x-p-64-cm"
     },
     {
       "vertical": "freezer",
-      "path": "/congelateurs/8690842605895-beko-bfna247e40sn"
+      "path": "/congelateurs/8690842605895-beko-congelateur-armoire-220l-classe-e-degivrage-automatique-dimensions-h177-5-x-l54-x-p54-5-cm-integrable"
     },
     {
       "vertical": "freezer",
@@ -75,7 +75,7 @@
     },
     {
       "vertical": "oven",
-      "path": "/fours/8806094337136-fours-samsung-nv7b44503as-2023"
+      "path": "/fours/8806094337136-fours-samsung-nv7b44503as-21"
     },
     {
       "vertical": "oven",
@@ -83,7 +83,7 @@
     },
     {
       "vertical": "oven",
-      "path": "/fours/8690842458248-four-beko-bbim12300xce"
+      "path": "/fours/8690842458248-four-manomanofr-bbim12300xce"
     },
     {
       "vertical": "oven",
@@ -91,7 +91,7 @@
     },
     {
       "vertical": "oven",
-      "path": "/fours/8050147705261-four-indesit-io275pb"
+      "path": "/fours/8050147705261-four-pyrolyse-indesit-io275pb"
     },
     {
       "vertical": "oven",
@@ -99,7 +99,7 @@
     },
     {
       "vertical": "refrigerator",
-      "path": "/frigos/8806095016047-refrigerateur-samsung-rt42cg6724s9"
+      "path": "/frigos/8806095016047-refrigerateur-samsung"
     },
     {
       "vertical": "refrigerator",
@@ -123,7 +123,7 @@
     },
     {
       "vertical": "smartphones",
-      "path": "/smartphones/8806097651192-samsung-sm-a175f-dsb"
+      "path": "/smartphones/8806097651192-telephone-mobile-samsung-sma175fzkbeub"
     },
     {
       "vertical": "smartphones",
@@ -135,27 +135,27 @@
     },
     {
       "vertical": "smartphones",
-      "path": "/smartphones/7322460089887-smartphone-doro-levae10"
+      "path": "/smartphones/7322460089887-smartphone-doro-levae10noir"
     },
     {
       "vertical": "smartphones",
-      "path": "/smartphones/6936520884223-smartphone-honor-mtnnx1m-256"
+      "path": "/smartphones/6936520884223-smartphone-honor-mtnnx1m"
     },
     {
       "vertical": "smartphones",
-      "path": "/smartphones/0840493601816-telephone-mobile-motorola-pb980022se-64"
+      "path": "/smartphones/0840493601816-telephone-mobile-motorola-pb980022se"
     },
     {
       "vertical": "tv",
-      "path": "/televiseurs/8806096714850-lg-55nu850b6la"
+      "path": "/televiseurs/8806096714850-televiseur-lg-55nu850b6la"
     },
     {
       "vertical": "tv",
-      "path": "/televiseurs/8806099138837-samsung-tu65m74h"
+      "path": "/televiseurs/8806099138837-televiseur-samsung-tu65m74h"
     },
     {
       "vertical": "tv",
-      "path": "/televiseurs/6942351431710-tv-qled-65-hisense-65e7s"
+      "path": "/televiseurs/6942351431710-hisense-65e7s-65"
     },
     {
       "vertical": "tv",
@@ -163,11 +163,11 @@
     },
     {
       "vertical": "tv",
-      "path": "/televiseurs/8718863051795-philips-55pqs9001-12"
+      "path": "/televiseurs/8718863051795-philips-tv-139-cm-qled-4k-55pqs9001"
     },
     {
       "vertical": "tv",
-      "path": "/televiseurs/8806096732090-lg-oled42c64la"
+      "path": "/televiseurs/8806096732090-lg-oled42c6-tv-oled-evo-4k-uhd-42-pouces-106-cm-dolby-vision-atmos-2026"
     },
     {
       "vertical": "washing-machine",
@@ -183,7 +183,7 @@
     },
     {
       "vertical": "washing-machine",
-      "path": "/lave-linges/8050147722374-lave-linge-indesit-ima864mytimefrblanc"
+      "path": "/lave-linges/8050147722374-indesit-lave-linge-8kg-ouverture-frontale-1400-tours-min-classe-energetique-a-technologie-de-lavage-avancee"
     },
     {
       "vertical": "washing-machine",
@@ -199,7 +199,7 @@
     },
     {
       "vertical": "wine-cooler",
-      "path": "/caves-a-vin/3760124954128-cave-de-service-h-koenig-age8"
+      "path": "/caves-a-vin/3760124954128-hkoenig-cave-a-vin-8-bouteilles-age8wv"
     },
     {
       "vertical": "wine-cooler",
@@ -207,7 +207,7 @@
     },
     {
       "vertical": "wine-cooler",
-      "path": "/caves-a-vin/3595320108170-cepage52dzf-noir"
+      "path": "/caves-a-vin/3595320108170-climadiff-cave-a-vin-de-service-cepage52dzf-52-bouteilles"
     },
     {
       "vertical": "wine-cooler",
