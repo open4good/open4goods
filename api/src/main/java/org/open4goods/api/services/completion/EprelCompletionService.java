@@ -192,6 +192,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 * <p>A product matched by the curated table (GOU-4048) is searched again as soon as its table entry no longer
 	 * gives the same number: the source is off, the entry left the table or changed. The search then removes or
 	 * replaces that match.
+	 *
+	 * <p>A product holding the model of the record its table entry gives, learned from the table match before
+	 * GOU-4195, is searched again at once: the search forgets that model, see {@link #curatedRecordModel}.
 	 */
 	@Override
 	public boolean shouldProcess(VerticalConfig vertical, Product data) {
@@ -203,6 +206,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 		Long curated = data.getDatasourceCodes().get(CURATED_MATCH_CODE);
 		if (curated != null && !curated.equals(curatedEntry(vertical, data).map(EprelCuratedMatchTable.Entry::number)
 				.orElse(null))) {
+			return true;
+		}
+		if (curatedRecordModel(vertical, data).filter(model -> holdsModel(data, model)).isPresent()) {
 			return true;
 		}
 		if (data.getEprelDatas() != null) {
@@ -342,6 +348,15 @@ public class EprelCompletionService extends AbstractCompletionService {
 	@Override
 	public void processProduct(VerticalConfig vertical, Product data) {
 
+		// The model and the brand a table match taught the product prove nothing to the rules (GOU-4195).
+		curatedRecordModel(vertical, data).ifPresent(model -> {
+			if (data.forgetModel(model, ModelCandidateSource.EPREL)) {
+				logger.info("Forgot model {} of {}: learned from its curated EPREL match", model, data);
+			}
+			if (data.forgetEprelBrand()) {
+				logger.info("Forgot the EPREL brand of {}: learned from its curated EPREL match", data);
+			}
+		});
 		List<String> models = withEprelModelAlias(vertical, data, modelCandidates(data));
 		List<String> numericModels = numericModelCandidates(data);
 		List<String> suffixlessModels = suffixlessModelCandidates(data, models);
@@ -1591,6 +1606,43 @@ public class EprelCompletionService extends AbstractCompletionService {
         String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
         return curatedTable().find(product.gtin(), brand, modelCandidates(product))
                 .filter(entry -> vertical.getEprelGroupNames().contains(entry.productGroup()));
+    }
+
+    /**
+     * Returns the model of the EPREL record the product holds from the curated table (GOU-4195): the record of its
+     * table match (trace present), or the record its table entry gives when a rule matched it by a model learned
+     * from an earlier table match. Before GOU-4195, the aggregation added the record model to the product after a
+     * table match, and the rule by model found the record again before the table: turning the table off or
+     * removing the entry removed nothing. The aggregation elects the record brand too, which stays once the record
+     * is removed. A record naming the product's GTIN is left out: the GTIN rule proves it.
+     *
+     * @param vertical the vertical, giving the table entry
+     * @param product the product
+     * @return the record model, empty when the product holds no record from the table
+     */
+    private Optional<String> curatedRecordModel(VerticalConfig vertical, Product product)
+    {
+        EprelProduct eprel = product.getEprelDatas();
+        if (eprel == null || StringUtils.isBlank(eprel.getModelIdentifier()) || hasSameGtin(product.gtin(), eprel))
+        {
+            return Optional.empty();
+        }
+        if (product.getDatasourceCodes().containsKey(CURATED_MATCH_CODE))
+        {
+            return Optional.of(eprel.getModelIdentifier());
+        }
+        return curatedEntry(vertical, product)
+                .filter(entry -> entry.eprelRegistrationNumber().equals(eprel.getEprelRegistrationNumber()))
+                .map(entry -> eprel.getModelIdentifier());
+    }
+
+    /** Whether the product holds the model, as canonical or alternate model, in its EPREL storage form. */
+    private static boolean holdsModel(Product product, String model)
+    {
+        String stored = ProductModelCandidateHelper.cleanForStorage(model, ModelCandidateSource.EPREL);
+        return stored != null && Stream.concat(Stream.of(product.model()), product.getAkaModels().stream())
+                .map(ProductModelCandidateHelper::cleanForStorage)
+                .anyMatch(stored::equals);
     }
 
     /** The table at {@code eprel-matching.curated-matches-location}, loaded again when the location changes. */

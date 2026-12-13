@@ -1178,6 +1178,53 @@ public class Product implements Standardisable {
 		pruneAkaModels();
 	}
 
+	/**
+	 * Removes the brand EPREL alone gives (GOU-4195), see {@link #isBrandOnlyFromEprel()}: the alternate brand of the
+	 * first other datasource, in name order, takes its place, if any. The aggregation offers the EPREL brand again
+	 * as long as the product holds its record.
+	 *
+	 * @return {@code true} when the brand was removed
+	 */
+	public boolean forgetEprelBrand() {
+		if (!isBrandOnlyFromEprel()) {
+			return false;
+		}
+		attributes.getReferentielAttributes().remove(ReferentielKey.BRAND);
+		akaBrands.keySet().removeIf(EPREL_DATASOURCE::equalsIgnoreCase);
+		akaBrands.entrySet().stream()
+				.filter(e -> StringUtils.isNotBlank(e.getValue()))
+				.min(Map.Entry.comparingByKey())
+				.ifPresent(e -> attributes.getReferentielAttributes().put(ReferentielKey.BRAND, e.getValue()));
+		return true;
+	}
+
+	/**
+	 * Removes a model candidate learned from a source that no longer proves it (GOU-4195): the alternate model of
+	 * the same storage form, and the canonical model when equal, which is then elected again among the alternate
+	 * models left.
+	 *
+	 * @param value model candidate to remove
+	 * @param source evidence source the candidate was added with
+	 * @return {@code true} when a model was removed
+	 */
+	public boolean forgetModel(String value, ModelCandidateSource source) {
+		String forgotten = ProductModelCandidateHelper.cleanForStorage(value, source);
+		if (StringUtils.isEmpty(forgotten)) {
+			return false;
+		}
+		boolean removed = akaModels.removeIf(candidate -> forgotten.equals(ProductModelCandidateHelper.cleanForStorage(candidate)));
+		if (forgotten.equals(ProductModelCandidateHelper.cleanForStorage(model()))) {
+			attributes.getReferentielAttributes().remove(ReferentielKey.MODEL);
+			String elected = electCanonicalModel(null, null);
+			if (elected != null) {
+				attributes.getReferentielAttributes().put(ReferentielKey.MODEL, elected);
+				akaModels.remove(elected);
+			}
+			removed = true;
+		}
+		return removed;
+	}
+
 	private String electCanonicalModel(String latestModel, ModelCandidateSource latestSource) {
 		Map<String, ModelCandidateSource> candidates = new HashMap<>();
 		String existing = model();

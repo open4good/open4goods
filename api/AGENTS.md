@@ -860,7 +860,8 @@ code marchand erroné `24115RA8EG`) ; seule la table curée tranche alors. Table
 ligne refusée sans vérificateur distinct du proposeur ni URL de preuve, et `EprelCuratedMatchTableTest` échoue sur
 toute ligne refusée de la table livrée. Interrupteur `curated-matches` (`false` par défaut, `true` en bêta), en dernier après toutes les règles ; trace
 `datasourceCodes["eprel.curatedMatch"]` et `byTable=` dans `eprel-match.log` ; coupée, le batch suivant retire ces
-rattachements seulement. Format et procédure d'ajout :
+rattachements seulement. Le modèle et la marque d'un enregistrement de la table ne servent pas de preuve (GOU-4195) :
+l'agrégation n'ajoute pas ce modèle, et la recherche oublie ceux qu'un rattachement de la table a appris. Format et procédure d'ajout :
 [EPREL curated matches](../docs/operations/eprel-curated-matches.md). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).

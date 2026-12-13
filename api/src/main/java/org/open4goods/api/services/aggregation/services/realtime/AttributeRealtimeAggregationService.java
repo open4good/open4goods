@@ -271,7 +271,10 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 		// The EPREL model identifier is a strong candidate, but it is elected by
 		// addModel rather than written straight into the referentiel attributes.
-		if (data.getEprelDatas() != null) {
+		// The record of a curated table match gives no model (GOU-4195): the rule by
+		// model would find it again before the table, and the match could no longer be
+		// removed by turning the table off or removing its entry.
+		if (data.getEprelDatas() != null && !data.getDatasourceCodes().containsKey(Product.EPREL_CURATED_MATCH_CODE)) {
 			data.addModel(data.getEprelDatas().getModelIdentifier(), ModelCandidateSource.EPREL);
 		}
 
