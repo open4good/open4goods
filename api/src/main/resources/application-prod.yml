@@ -30,3 +30,6 @@ reference-datasets:
     enabled: true
   fr-indice-reparabilite:
     enabled: true
+  # GOU-4170: TCO Certified stays off in prod while beta checks it; opening it in prod is a decision of its own.
+  tco-certified:
+    enabled: false

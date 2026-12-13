@@ -4,9 +4,10 @@
 # Differences with the document, for the loader rules: units of the counts (CPU_CORES, HDMI_PORTS_QUANTITY,
 # DATA_QUALITY), DATA_QUALITY MEDIUM (VERIFIED is for a registry), no REGISTRY:epeat|tco|energystar source until
 # GOU-3827, Icecat 42513 on EPEAT_TIER only. Version 2 (GOU-3950): LPDDR rule of RAM_UPGRADEABLE (427 read for two
-# keys, ranked before 7696) and GPU_MODEL from 9018 before 9016. Increment matrixVersion on every change of this file.
+# keys, ranked before 7696) and GPU_MODEL from 9018 before 9016. Version 3 (GOU-4170): TCO_CERTIFIED from its registry
+# source REGISTRY:tco-certified only. Increment matrixVersion on every change of this file.
 vertical: laptop
-matrixVersion: 2
+matrixVersion: 3
 status: governed
 icecatCategoryId: 151
 attributes:
@@ -344,9 +345,16 @@ attributes:
     sources:
       - { source: MANUFACTURER, confidence: MEDIUM }   # PCF ASUS, Dell, HP, Lenovo par famille (GOU-3273 pcf)
       - { source: ICECAT, icecatFeatureId: 45795, confidence: LOW, evidence: "3 valeurs, aucune vérifiable" }
-  # TCO_CERTIFIED and ENERGY_STAR_CERTIFIED (catalogue keys) wait for their registry sources (GOU-3827). Icecat 42513
-  # could feed them too (GOU-3950), but it gives neither the TCO generation nor the ENERGY STAR version, and no
-  # measurement backs it: they stay out of the matrix.
+  - key: TCO_CERTIFIED
+    definition: { fr: "Génération (9 ou 10) du certificat TCO Certified retenu pour la famille du produit au registre TCO Product Finder : actif, puis la plus haute génération, puis le plus récent." }
+    type: ENUM
+    allowedValues: ["9", "10"]
+    uses: [DISPLAY]
+    sources:
+      - { source: "REGISTRY:tco-certified", confidence: VERIFIED }   # lien par famille (P0-12), contrôle QA GOU-4170
+      # ICECAT 42513 exclu : ni la génération TCO ni une mesure de justesse (GOU-3950).
+  # ENERGY_STAR_CERTIFIED (catalogue key) waits for its registry source (GOU-3827). Icecat 42513 could feed it too
+  # (GOU-3950), but it gives no ENERGY STAR version, and no measurement backs it: it stays out of the matrix.
   - key: WARRANTY
     definition: { fr: "Durée de la garantie commerciale du fabricant, en années (hors garantie légale)." }
     type: NUMERIC

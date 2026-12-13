@@ -112,3 +112,10 @@ Projection désactivée par configuration : livrée par GOU-4177 (`match: FAMILY
 
 - Le chemin du fichier vient du code de l'application du Product Finder : il peut changer.
 - Le préfixe de génération est une convention lue, pas un champ documenté.
+
+Activation en bêta : GOU-4170. `tco-certified` `enabled: true` dans `application-beta.yml`,
+`enabled: false` explicite dans `application-prod.yml`. La matrice `laptop` (version 3) porte
+`TCO_CERTIFIED` (ENUM `9`, `10`, source `REGISTRY:tco-certified` seule, Icecat 42513 exclu) ;
+le catalogue `attributes/TCO_CERTIFIED.yml` lit `TCO_CERTIFIED_GENERATION` de la source
+`tco-certified`. `TCO_CERTIFIED_VALID_UNTIL` n'a pas de clé au catalogue : non indexée. Preuve :
+`LaptopTcoCertifiedTest`. Contrôle QA de 30 liens : document `controle-liens` de GOU-4170.

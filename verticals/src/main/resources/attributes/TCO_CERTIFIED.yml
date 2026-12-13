@@ -1,6 +1,7 @@
 # TCO_CERTIFIED: TCO Certified. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
 # Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
-# Generation of the TCO Certified certificate; its registry source comes with GOU-3827.
+# Generation of the TCO Certified certificate, given as TCO_CERTIFIED_GENERATION by the tco-certified reference dataset
+# (TcoCertifiedProvider, GOU-4168; activated in beta by GOU-4170).
 key: "TCO_CERTIFIED"
 faIcon: "mdi-certificate"
 name:
@@ -11,6 +12,8 @@ asScore: false
 synonyms:
   all:
     - "TCO_CERTIFIED"
+  tco-certified:
+    - "TCO_CERTIFIED_GENERATION"
 parser:
   normalize: true
   trim: true
