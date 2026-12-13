@@ -2,6 +2,9 @@ package org.open4goods.api.services.reference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -28,11 +31,13 @@ import org.open4goods.commons.services.BarcodeValidationService;
 import org.open4goods.commons.services.Gs1PrefixService;
 import org.open4goods.commons.services.textgen.BlablaService;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
+import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.services.productrepository.config.IndexationConfig;
@@ -42,6 +47,9 @@ import org.open4goods.services.referencedatasets.config.yml.ProjectionMode;
 import org.open4goods.services.referencedatasets.config.yml.ProjectionPart;
 import org.open4goods.services.referencedatasets.config.yml.ReferenceDatasetsProperties;
 import org.open4goods.services.referencedatasets.config.yml.ReferenceSourceProperties;
+import org.open4goods.services.referencedatasets.model.ReferenceImportReport;
+import org.open4goods.services.referencedatasets.model.ReferenceRecord;
+import org.open4goods.services.referencedatasets.provider.TcoCertifiedProvider;
 import org.open4goods.services.referencedatasets.service.ReferenceSnapshotService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -278,6 +286,56 @@ class ReferenceProjectionServiceIT {
 		assertThat(batched.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
 				.containsExactly("Boulanger");
 		assertThat(batched.getVertical()).isEqualTo("washing-machine");
+	}
+
+	/**
+	 * GOU-4168: {@code match: FAMILY} on a laptop of the index, read through the adaptive export: the active G10
+	 * certificate of HP ProBook 445 G11 is written with the {@code FAMILY} scope, its archived G9 one is not.
+	 */
+	@Test
+	void familyProjectionWritesTheCertificateTheLaptopKeeps() throws Exception {
+		String gtin = "3760123456838";
+		Product laptop = new Product(Long.valueOf(gtin));
+		laptop.setVertical("laptop");
+		laptop.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "HP");
+		laptop.setOfferNames(Set.of("HP ProBook 445 G11 14\" Ryzen 5 7535U 16 Go 512 Go SSD"));
+		operations.save(laptop, ProductRepository.CURRENT_INDEX);
+		operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+		Path certificates = Files.writeString(folder.resolve("certificates.json"), """
+				[{"status": "Archived", "number": "N924040471", "model_name": "HSN-Q39C-4", "sales_name": ["HP ProBook 445 14 inch G11 Notebook PC"], "certified_on": "2024-04-14", "expiry_date": "2026-04-14"},
+				 {"status": "Active", "number": "N1026020221", "model_name": "HSN-Q39C-4", "sales_name": ["HP ProBook 445 14 inch G11 Notebook PC"], "certified_on": "2026-02-10", "expiry_date": "2027-04-14"}]
+				""");
+		TcoCertifiedProvider provider = new TcoCertifiedProvider() {
+			@Override
+			public List<URI> resolveDownloadUrls() {
+				return List.of();
+			}
+
+			@Override
+			public Stream<ReferenceRecord> read(Path source, ReferenceImportReport report) throws IOException {
+				return super.read(certificates, report);
+			}
+		};
+		ReferenceSourceProperties source = new ReferenceSourceProperties();
+		source.setEnabled(true);
+		source.setProjection(ProjectionMode.ENRICH_EXISTING);
+		source.setMatch(MatchMode.FAMILY);
+		source.setProject(List.of(ProjectionPart.ATTRIBUTES));
+		ReferenceProjectionService service = new ReferenceProjectionService(List.of(provider),
+				new ReferenceDatasetsProperties(Map.of(provider.id(), source)),
+				new ReferenceSnapshotService(folder.resolve("snapshots")), repository, aggregator,
+				new BarcodeValidationService(), vertical -> UnaryOperator.identity(), null, folder.resolve("work"));
+
+		ReferenceProjectionReport report = service.project(provider.id(), false);
+
+		assertThat(report.getOutcomes()).containsOnly(Map.entry(Outcome.MATCHED_FAMILY, 1L),
+				Map.entry(Outcome.OUTRANKED, 1L));
+		Product projected = awaitIndexed(gtin, p -> p.getSourceAttributions().containsKey(provider.id()));
+		SourceAttribution attribution = projected.getSourceAttributions().get(provider.id());
+		assertThat(attribution.sourceRecordId()).isEqualTo("N1026020221");
+		assertThat(attribution.scope()).isEqualTo(SourceAttribution.Scope.FAMILY);
+		assertThat(projected.getAttributes().getAll().get(TcoCertifiedProvider.GENERATION).getValue()).isEqualTo("10");
+		assertThat(projected.getSources()).contains(provider.id());
 	}
 
 	/** Reads the product until the indexation queue wrote the expected state (30 s at most). */

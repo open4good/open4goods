@@ -49,7 +49,7 @@ reference-datasets:
     cron: "0 30 4 * * *"         # none: manual runs only
     projection: ENRICH_EXISTING  # default CREATE, refused on an enabled source until P0-11
     min-rows-ratio: 0.8          # default; 0 disables the guard
-    match: GTIN_ONLY             # default; or GTIN_THEN_BRAND_MODEL
+    match: GTIN_ONLY             # default; or GTIN_THEN_BRAND_MODEL, or FAMILY (P0-12)
     project: [attributes]        # P0-10 whitelist; empty or NONE writes nothing; no price, no category
     max-created-per-run: 5000    # default
 ```
