@@ -302,8 +302,9 @@ planifie les sources `enabled` qui ont un `cron`. Endpoints (clé admin, comme `
 si un passage de la source est déjà en file ou en cours) et `GET /reference-datasets` (réglages, état, 5 derniers
 rapports en mémoire ; en bêta et en prod, lisible sans détenir la clé par le workflow `referenceDatasetsSnapshot.yml`,
 voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les sources à
-`enabled: false` (`tco-certified` et `energy-star-computers` : `match: FAMILY`, le lundi à 05:15 et 05:30,
-désactivées en bêta et en prod jusqu'à leur contrôle en bêta) ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
+`enabled: false` (`tco-certified` et `energy-star-computers` : `match: FAMILY`, le lundi à 05:15 et 05:30 ;
+`tco-certified` activée en bêta seulement pour son contrôle QA, GOU-4170, `enabled: false` explicite en prod ;
+`energy-star-computers` désactivée en bêta et en prod jusqu'à son contrôle en bêta) ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
 vérifié par `ReferenceDatasetsProfilesTest` (classpath seulement : il ne voit pas le dépôt de config). Preuve :
 `ReferenceProjectionServiceTest`, `ReferenceProjectionFamilyTest` (paire G9/G10, source désactivée), `ReferenceProjectionEnergyStarTest` (famille
 `X1605V`/`X1605VAP`, source désactivée),
