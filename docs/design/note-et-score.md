@@ -198,9 +198,10 @@ qui fait foi ; toute retouche se fait ici d'abord (ton : [`ton-editorial.md`](to
 > **Que dit la couleur de la note ?**
 >
 > La couleur de la pastille situe le produit parmi les produits notés de sa
-> catégorie, et le mot qui l'accompagne le dit en clair : "excellent" pour les
-> 10 % les mieux classés, "bon" pour le reste de la moitié haute, "moyen" pour
-> le reste de la moitié basse, "faible" pour les 10 % les moins bien classés.
+> catégorie, et le mot qui l'accompagne le dit en clair : "Top 10 %" pour les
+> 10 % les mieux classés, "Moitié haute" et "Moitié basse" pour les autres
+> produits de chaque moitié, "Bas du classement" pour les 10 % les moins bien
+> classés.
 > Un lave-linge est comparé aux autres lave-linge notés, jamais à un
 > téléviseur : une note sur 20 ne se compare pas d'une catégorie à l'autre.
 >
