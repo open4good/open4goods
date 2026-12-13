@@ -305,6 +305,12 @@ public class ApiProperties {
 	private ScoreCleanupProperties scoreCleanup = new ScoreCleanupProperties();
 
 	/**
+	 * Re-aggregation of the products without vertical still holding an excluded brand, at the end of the batch
+	 * (GOU-4179).
+	 */
+	private ExcludedBrandCleanupProperties excludedBrandCleanup = new ExcludedBrandCleanupProperties();
+
+	/**
 	 * Retention, in milliseconds, of files parked in the deletion folder by the
 	 * {@link org.open4goods.api.services.ResourceCleanupMode#MOVE} mode. Files older than
 	 * this are purged for real, which is what actually reclaims disk space.
@@ -414,6 +420,14 @@ public class ApiProperties {
 
 	public void setScoreCleanup(ScoreCleanupProperties scoreCleanup) {
 		this.scoreCleanup = scoreCleanup;
+	}
+
+	public ExcludedBrandCleanupProperties getExcludedBrandCleanup() {
+		return excludedBrandCleanup;
+	}
+
+	public void setExcludedBrandCleanup(ExcludedBrandCleanupProperties excludedBrandCleanup) {
+		this.excludedBrandCleanup = excludedBrandCleanup;
 	}
 
 	public double getResourceCleanupMinProductRatio() {

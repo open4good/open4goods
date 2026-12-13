@@ -23,6 +23,7 @@ import java.util.Iterator;
 import java.util.stream.Stream;
 
 
+import org.apache.commons.lang3.StringUtils;
 import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
@@ -46,6 +47,7 @@ import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshot
 import org.springframework.scheduling.annotation.Scheduled;
 
 import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.config.yml.ExcludedBrandCleanupProperties;
 import org.open4goods.api.config.yml.ScoreCleanupProperties;
 import org.open4goods.commons.services.ResourceService;
 import org.open4goods.model.resource.Resource;
@@ -681,6 +683,7 @@ public class BatchService {
 			}
 
 			clearScoresOutsideVerticals();
+			sanitizeExcludedBrandsOutsideVerticals();
 		} finally {
 			batchRunningMarker.end();
 		}
@@ -744,6 +747,43 @@ public class BatchService {
 					cleared, failed, targeted, seconds(start));
 		} catch (RuntimeException e) {
 			logger.error("Score cleanup outside verticals failed", e);
+		}
+	}
+
+	/**
+	 * Re-aggregates the products without vertical that still hold a brand of the {@code brandsExclusion} of
+	 * {@code _default.yml} (GOU-4179): no vertical batch loads them and an unchanged offer only gets a partial update,
+	 * which never replays the brand election, so an exclusion added later never reached them.
+	 *
+	 * <p>Disabled by default ({@code excluded-brand-cleanup.enabled}): it then only counts the products it would
+	 * re-aggregate. When enabled, it re-aggregates at most {@code excluded-brand-cleanup.max-products} products per
+	 * run ({@link AggregationFacadeService#sanitizeExcludedBrandsOutsideVerticals}). Both outcomes are logged in INFO
+	 * by the {@link #TIMINGS_LOGGER}, with the duration. A failure is logged and never stops the batch.
+	 */
+	void sanitizeExcludedBrandsOutsideVerticals() {
+		ExcludedBrandCleanupProperties conf = apiProperties == null ? null : apiProperties.getExcludedBrandCleanup();
+		VerticalConfig defaults = verticalsConfigService.getDefaultConfig();
+		if (conf == null || defaults == null || defaults.getBrandsExclusion() == null
+				|| defaults.getBrandsExclusion().isEmpty()) {
+			return;
+		}
+		long start = System.nanoTime();
+		try {
+			if (!conf.isEnabled()) {
+				long targeted = defaults.getBrandsExclusion().stream()
+						.filter(StringUtils::isNotBlank)
+						.map(Product::normalizeBrand)
+						.distinct()
+						.mapToLong(dataRepository::countWithoutVerticalByBrand)
+						.sum();
+				timings.info("Excluded brands outside verticals : disabled, {} products would be re-aggregated", targeted);
+				return;
+			}
+			long queued = aggregationFacadeService.sanitizeExcludedBrandsOutsideVerticals(defaults.getBrandsExclusion(),
+					conf.getMaxProducts());
+			timings.info("Excluded brands outside verticals : {} products re-aggregated in {} s", queued, seconds(start));
+		} catch (RuntimeException e) {
+			logger.error("Re-aggregation of the products without vertical holding an excluded brand failed", e);
 		}
 	}
 

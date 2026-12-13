@@ -155,6 +155,20 @@ class AggregationFacadeServiceExcludedBrandsTest {
 	}
 
 	@Test
+	void aProductTheChainSkipsIsNotWrittenAndDoesNotStopTheOthers() {
+		Product invalidGtin = stored(1234L, "MANOMANO FR", null, null);
+		Product valid = stored(3017620422003L, "MANOMANO FR", "darty.com", "Ferrero");
+
+		long queued = facade.sanitizeExcludedBrandsOutsideVerticals(Set.of("MANOMANO FR"), 1000);
+
+		// The invalid barcode makes IdentityAggregationService skip the product: it keeps its brand until the next run
+		assertThat(queued).isEqualTo(1);
+		assertThat(fullQueue()).containsExactly(valid);
+		assertThat(valid.brand()).isEqualTo("FERRERO");
+		assertThat(invalidGtin.brand()).isEqualTo("MANOMANO FR");
+	}
+
+	@Test
 	void aBrandHoldingNoProductIsNotRead() {
 		long queued = facade.sanitizeExcludedBrandsOutsideVerticals(Set.of("TECHSALES"), 1000);
 

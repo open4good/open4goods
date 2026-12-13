@@ -128,6 +128,12 @@ genAiPauseDurationMs: 100
 score-cleanup:
   enabled: true
 
+# Re-aggregates the products without vertical still holding a brand excluded by _default.yml, at the end of the
+# batch, the brands with the fewest products first (GOU-4179).
+excluded-brand-cleanup:
+  enabled: true
+  max-products: 200000
+
 # EPREL matching precision rules (GOU-3278); set a switch to false to turn its rule off without a revert.
 eprel-matching:
   # A whole-word containment (evidence score 1) needs a product model of at least 7 compact characters.

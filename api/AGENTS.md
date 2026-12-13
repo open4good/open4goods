@@ -735,10 +735,25 @@ anciennes URL continuent de rediriger en 301 par GTIN vers le slug canonique.
 
 `brandsExclusion` (`_default.yml`, hérité par les verticales) est comparé sans casse ni accent
 (`Product.isExcludedBrand`). Il s'applique aussi aux marques déjà stockées : `AttributeRealtimeAggregationService.onProduct`
-vide la marque et les `akaBrands` puis les repropose avec les exclusions courantes, à chaque fragment et au batch.
+vide la marque et les `akaBrands` puis les repropose avec les exclusions courantes, à chaque fragment modifié et au batch.
 Les noms (`displayName`, `cardName`, `pageTitle`, `seoName`) qui commencent par une marque exclue sont régénérés,
 même figés ; le slug, lui, reste figé. Les noms d'annonceurs Awin (`MANOMANO FR`, `FNAC FR`...) y figurent depuis
 GOU-3006 : `merchant_name` a servi de marque jusqu'à GOU-2991.
+
+Ni la mise à jour partielle d'un fragment inchangé (`DataFragmentStoreService` : prix, nombre d'offres et
+`lastChange` seulement), ni le batch d'une verticale n'atteignent une fiche **sans verticale** : une exclusion ajoutée
+après sa dernière agrégation complète y restait, avec un `lastChange` récent (GOU-4179 : 5 549 fiches SUPERMERCHANTEU,
+SUPERMERCHANTPL, MULAN COSMETIC en bêta le 13/12, toutes sans verticale). Après les verticales,
+`BatchService.sanitizeExcludedBrandsOutsideVerticals()` les réagrège par la chaîne standard
+(`AggregationFacadeService.sanitizeExcludedBrandsOutsideVerticals`) : pour chaque marque de `brandsExclusion` de
+`_default.yml`, les fiches sans verticale qui la portent en `attributes.referentielAttributes.BRAND`, la marque qui en
+compte le moins d'abord, écrites par pages comme `sanitizeVertical`. `excluded-brand-cleanup.enabled` vaut `false` dans
+le code (comptage seul) et `true` dans `application.yml` ; au plus `excluded-brand-cleanup.max-products` fiches lues par
+run (200 000), la suite au run suivant (environ 9 M en bêta et 8,6 M en prod, surtout MANOMANO FR). Ligne
+`Excluded brands outside verticals : ...` du logger `BatchService.timings` ; le `done : ...` d'`AggregationFacadeService` compte
+les fiches lues, mises en file et rejetées. Une fiche que la chaîne rejette (`AggregationSkipException`, GTIN invalide)
+garde sa marque et sera relue au run suivant ; son rejet n'est journalisé qu'en DEBUG, sans trace. Preuves : `AggregationFacadeServiceExcludedBrandsTest`
+(chaîne réelle, fiches bêta), `ProductRepositoryExcludedBrandIT` (requête sur vrai Elasticsearch).
 
 Une marque élue inconnue du référentiel de marques (`BrandService.reviewedCanonicalName` vide) cède la place à une
 marque revue proposée par une autre source (`akaBrands`, première source par ordre de nom), sauf si elle vient d'EPREL
