@@ -384,10 +384,13 @@ class ReferenceProjectionServiceIT {
 		assertThat(attribution.sourceRecordId()).isEqualTo("4517949");
 		assertThat(attribution.scope()).isEqualTo(SourceAttribution.Scope.FAMILY);
 		assertThat(vap.getAttributes().getAll().get(EnergyStarComputersProvider.TEC).getValue()).isEqualTo("13.4");
+		// GOU-4171: the specification version that the laptop matrix reads as ENERGY_STAR_CERTIFIED
+		assertThat(vap.getAttributes().getAll().get(EnergyStarComputersProvider.SPEC_VERSION).getValue()).isEqualTo("9");
 		for (Product other : laptops.subList(1, 3)) {
 			Product read = operations.get(String.valueOf(other.getId()), Product.class, ProductRepository.CURRENT_INDEX);
 			assertThat(read.getSourceAttributions()).doesNotContainKey(provider.id());
-			assertThat(read.getAttributes().getAll()).doesNotContainKey(EnergyStarComputersProvider.TEC);
+			assertThat(read.getAttributes().getAll()).doesNotContainKeys(EnergyStarComputersProvider.TEC,
+					EnergyStarComputersProvider.SPEC_VERSION);
 		}
 	}
 

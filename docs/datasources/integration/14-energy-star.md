@@ -309,3 +309,13 @@ restreint les enregistrements qui relient un produit à ceux que son code comple
 elle (`ReferenceProjectionServiceIT`) ; son entrée, avec ses usages, revient à la carte d'activation. Attribution :
 `open4goods-config/datasources/energy-star-computers.yml` (sans `license` : la métadonnée Socrata de `rxdj-2c88` n'en
 donne pas, relevé du 2026-12-13).
+
+Activation en bêta : GOU-4171. `energy-star-computers` `enabled: true` dans `application-beta.yml`,
+`enabled: false` explicite dans `application-prod.yml`. Cible retenue par le CTO : `ENERGY_STAR_CERTIFIED`,
+pas `ENERGY_STAR_TEC_KWH`. Le provider émet `ENERGY_STAR_SPEC_VERSION` `9` sur chaque enregistrement (le jeu
+`rxdj-2c88` ne contient que la version 9 et n'a pas de champ de version) ; la matrice `laptop` (version 3) porte
+`ENERGY_STAR_CERTIFIED` (ENUM `9`, source `REGISTRY:energy-star-computers` seule, Icecat 42513 exclu) et le
+catalogue `attributes/ENERGY_STAR_CERTIFIED.yml` lit `ENERGY_STAR_SPEC_VERSION` de cette source. Une famille dont
+les lignes ont des TEC différentes, que le code du produit ne départage pas, ne reçoit ni TEC ni version.
+`ENERGY_STAR_TEC_KWH` reste écrite sans clé de catalogue : non indexée. Preuve : `LaptopEnergyStarTest`,
+`ReferenceProjectionServiceIT`. Contrôle QA de 30 liens : document `controle-liens` de GOU-4171.

@@ -39,6 +39,8 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code additional_model_information}: it cites other families and regional codes.</li>
  * <li>Attribute {@value #TEC}: the typical energy consumption of the model, kWh per year, as written. A row without a
  * positive TEC is counted as {@value #REJECTED_NO_TEC}: a missing value is not zero.</li>
+ * <li>Attribute {@value #SPEC_VERSION}: {@value #VERSION}, the version of the ENERGY STAR computer specification the
+ * model is certified to; the dataset holds version 9 only and has no version field (GOU-4171).</li>
  * </ul>
  * No {@link #familyPrecedence()}: the rows of one family ({@code X1605V} 15.4, {@code X1605VAP} 13.4) are distinct
  * models, none outranks the other.
@@ -57,6 +59,12 @@ public class EnergyStarComputersProvider implements ReferenceDatasetProvider {
 
     /** Typical energy consumption, kWh per year, ENERGY STAR version 9 test procedure. */
     public static final String TEC = "ENERGY_STAR_TEC_KWH";
+
+    /** Version of the ENERGY STAR computer specification of the record, read as {@code ENERGY_STAR_CERTIFIED}. */
+    public static final String SPEC_VERSION = "ENERGY_STAR_SPEC_VERSION";
+
+    /** The specification version of every row of {@code rxdj-2c88}, "ENERGY STAR Certified Computers V9.0". */
+    public static final String VERSION = "9";
 
     /** Payload key of the ENERGY STAR type as written ({@code Notebook}, {@code Mobile Workstation}). */
     public static final String TYPE = "type";
@@ -133,7 +141,8 @@ public class EnergyStarComputersProvider implements ReferenceDatasetProvider {
         Map<String, Object> payload = new HashMap<>();
         payload.put(TYPE, text(row, "type"));
         return new ReferenceRecord(text(row, "pd_id"), Set.of(), StringUtils.trimToNull(text(row, "brand_name")), models,
-                VERTICAL, Map.of(TEC, tec), payload, PORTAL, date(text(row, "date_certified")), RecordState.ACTIVE);
+                VERTICAL, Map.of(TEC, tec, SPEC_VERSION, VERSION), payload, PORTAL, date(text(row, "date_certified")),
+                RecordState.ACTIVE);
     }
 
     private static boolean isPositive(String value) {

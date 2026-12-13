@@ -52,7 +52,8 @@ class EnergyStarComputersProviderTest {
             assertThat(record.category()).isEqualTo("laptop");
             assertThat(record.recordUrl()).isEqualTo(EnergyStarComputersProvider.PORTAL);
             assertThat(record.state()).isEqualTo(RecordState.ACTIVE);
-            assertThat(record.attributes()).containsOnlyKeys(TEC);
+            assertThat(record.attributes()).containsOnlyKeys(TEC, EnergyStarComputersProvider.SPEC_VERSION)
+                    .containsEntry(EnergyStarComputersProvider.SPEC_VERSION, "9");
         });
     }
 
