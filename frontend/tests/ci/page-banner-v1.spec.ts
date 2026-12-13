@@ -2,12 +2,13 @@ import { expect, test } from '@playwright/test'
 
 /**
  * White banner with a rule of the DA v1 (docs/design/bandeau-en-tete.md, choice 9 A, GOU-3887), on the
- * build started with NUXT_PUBLIC_DESIGN_V1_ENABLED=true. Fails when a page of the scope has no banner or
+ * default CI build. Fails when a page of the scope has no banner or
  * still renders a background image, when the search banner is higher than the 213 px of the mockup at
  * 1440 px, or when a text of the banner (and, on the 404, of the content under it) is under the WCAG 2.x AA
  * threshold, in light and dark A.
  */
-const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_PORT ?? 4106}`
+// The default CI server renders the DA v1 (GOU-4203).
+const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
 const NOT_FOUND_PATH = '/cette-page-nexiste-pas-gou4007'
 const PAGES = [
   '/rechercher',

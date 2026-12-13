@@ -51,7 +51,8 @@ const waitForHydration = async (page: Page) => {
 
 const expectArticleBody = async (page: Page) => {
   await expect(page.locator('.error-page')).toHaveCount(0)
-  await expect(page.locator('[data-test="article-title"]')).toHaveCount(1)
+  // DA v1 (GOU-4203): the banner renders the article title.
+  await expect(page.locator('.article-banner h1')).toHaveCount(1)
   await expect(
     page.locator('[data-test="article-body"] p').first()
   ).toBeVisible()

@@ -1,5 +1,5 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
 import type { DocsDoc } from '~/composables/useDocsContent'
@@ -197,6 +197,11 @@ const mountRenderer = async (doc: DocsDoc = baseDoc) => {
     },
   })
 }
+
+// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
+beforeEach(() => {
+  useRuntimeConfig().public.designV1Enabled = false
+})
 
 describe('BuyingGuideRenderer', () => {
   it('renders reading progress metadata and reading time', async () => {

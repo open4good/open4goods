@@ -11,6 +11,7 @@ This page summarises how themed assets are resolved and how to preview asset cha
   3. The fallback theme configured by `THEME_ASSETS_FALLBACK` (light by default).
 - Use the composables `useThemeAsset` or `useThemedAsset` instead of importing files directly so this cascade remains consistent.
 - `config/theme/assets.spec.ts` walks every `light` and `dark` entry, flag `designV1Enabled` off and on, through this cascade and fails when one points to no file of `app/assets/themes/` or to `common/placeholders/asset-missing.svg` (GOU-3963).
+- The dark theme logo is the brand gradient `dark/logo-brand-gradient.svg` (`docs/design/mode-sombre.md`, choice 3), with the flag on or off; the coral logos were removed (GOU-4203).
 
 ### Conventions
 

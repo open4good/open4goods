@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { useTheme } from 'vuetify'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import type { VerticalConfigDto } from '~~/shared/api-client'
@@ -26,6 +26,11 @@ const stubScrollGeometry = () => {
   vi.spyOn(proto, 'clientWidth', 'get').mockReturnValue(400)
   vi.spyOn(proto, 'scrollLeft', 'get').mockReturnValue(300)
 }
+
+// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
+beforeEach(() => {
+  useRuntimeConfig().public.designV1Enabled = false
+})
 
 describe('CategoryBadgesRow', () => {
   afterEach(() => {

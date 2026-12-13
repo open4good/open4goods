@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { AttributeConfigDto, ProductDto } from '~~/shared/api-client'
 
@@ -156,6 +156,11 @@ const buildProduct = (overrides: Partial<ProductDto> = {}): ProductDto => ({
   },
   scores: overrides.scores,
   base: overrides.base,
+})
+
+// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
+beforeEach(() => {
+  useRuntimeConfig().public.designV1Enabled = false
 })
 
 describe('CategoryProductListView', () => {

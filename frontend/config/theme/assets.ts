@@ -42,15 +42,11 @@ export const THEME_ASSET_KEYS = [
 export type ThemeAssetKey = (typeof THEME_ASSET_KEYS)[number]
 export type ThemeAssetConfig = Partial<Record<ThemeAssetKey, string>>
 
-// Assets of the DA v1 (docs/design/mode-sombre.md, choice 3), read only when
-// runtimeConfig.public.designV1Enabled is on; a missing key keeps the base asset.
+// Assets of the DA v1, read only when runtimeConfig.public.designV1Enabled is on; a missing key keeps
+// the base asset. Empty since GOU-4203: the brand gradient logo of the dark theme
+// (docs/design/mode-sombre.md, choice 3) became its base asset.
 export const designV1ThemeAssets: Partial<Record<ThemeName, ThemeAssetConfig>> =
-  {
-    dark: {
-      logo: 'logo-brand-gradient.svg',
-      footerLogo: 'logo-brand-gradient.svg',
-    },
-  }
+  {}
 
 export const resolveThemeAssetPath = (
   key: ThemeAssetKey,
@@ -112,8 +108,8 @@ export const themeAssets: Record<ThemeName | 'common', ThemeAssetConfig> = {
     parallaxAplat: 'parallax/parallax-aplats.svg',
   },
   dark: {
-    logo: 'logo.svg',
-    footerLogo: 'logo.svg',
+    logo: 'logo-brand-gradient.svg',
+    footerLogo: 'logo-brand-gradient.svg',
     favicon: 'placeholders/favicon.svg',
     heroBackground: 'hero-background.svg',
     productBackground: 'product-background.svg',

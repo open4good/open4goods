@@ -31,10 +31,10 @@ Maquettes `carte-produit.html`, `entete-barre-mobile.html`, `etats.html` (clair,
 |---|---|---|---|---|
 | `light/logo.svg` (actuel) | 1,98 | 3,67 / 4,04 | 3,47 / 3,91 | logo du thème clair ; en sombre, le vert foncé #008879 l'éteint |
 | `light/logo-inversed.svg` | 1,76 | 5,26 / 5,79 | 4,97 / 5,61 | bonnes couleurs, mais c'est un **miroir** du picto (feuille retournée) : à ne pas employer |
-| `dark/logo.svg` et `dark/picto logo variante -sombre.svg` | 1,46 | 6,75 / 7,43 | 6,39 / 7,20 | corail et pêche : hors marque, à retirer |
+| logos corail et pêche de l'ancien thème sombre | 1,46 | 6,75 / 7,43 | 6,39 / 7,20 | hors marque, retirés (GOU-4203) |
 | **retenu (choix 3)** : forme de `logo.svg`, dégradé #00DE9F → #00A1C2 | 1,76 | **5,26 / 5,79** | 4,97 / 5,61 | logo du thème sombre |
 
-Le logo sombre est un fichier à créer au lot de code (même tracé que `light/logo.svg`, dégradé de `logo-inversed.svg`) ; la maquette le génère à la volée.
+Le logo sombre est `dark/logo-brand-gradient.svg` (même tracé que `light/logo.svg`, dégradé de `logo-inversed.svg`, GOU-3888), logo de base du thème sombre depuis GOU-4203.
 
 ## 2. Décisions de Goulven (07/12/2026)
 
@@ -42,7 +42,7 @@ Numérotation du document `fondations-v0` de GOU-3618 : la décision 1 (périmè
 
 2. **Teinte du mode sombre : A, gris-bleu pétrole.** La marque ressort et la note reste lisible sans biais.
    Écarté, pour mémoire : B, vert-cyan profond (plus " marqué ", mais la surface verte brouille la note verte).
-3. **Logo en sombre : nouveau fichier**, forme actuelle avec le dégradé de marque #00DE9F → #00A1C2 (5,26:1 sur l'en-tête sombre A). Un asset de plus au lot de code ; les logos corail et pêche (`dark/logo.svg`, `dark/picto logo variante -sombre.svg`) sont retirés.
+3. **Logo en sombre : nouveau fichier**, forme actuelle avec le dégradé de marque #00DE9F → #00A1C2 (5,26:1 sur l'en-tête sombre A). Un asset de plus au lot de code ; les logos corail et pêche de l'ancien thème sombre sont retirés (GOU-4203).
    Écartés, pour mémoire : `light/logo.svg` actuel en sombre (3,67 à 4,04:1, terne) ; `logo-inversed.svg` (picto en miroir).
 4. **Mode sombre automatique : gardé, sombre livré complet.** Un système réglé en sombre continue de recevoir le thème sombre. Le lot Fondations ne part en production qu'avec un sombre qui couvre la fiche, les listes et les filtres ; d'ici là, chaque morceau sombre se merge désactivé ou recetté.
    Écarté, pour mémoire : désactiver l'automatique jusqu'à couverture complète (choix manuel seulement).

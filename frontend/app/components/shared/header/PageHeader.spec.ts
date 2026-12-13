@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, beforeEach } from 'vitest'
 import { h } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import PageHeader from './PageHeader.vue'
@@ -7,6 +7,11 @@ import PageHeader from './PageHeader.vue'
 const setDesignV1 = (enabled: boolean) => {
   useRuntimeConfig().public.designV1Enabled = enabled
 }
+
+// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
+beforeEach(() => {
+  useRuntimeConfig().public.designV1Enabled = false
+})
 
 describe('PageHeader', () => {
   afterEach(() => {
@@ -33,6 +38,21 @@ describe('PageHeader', () => {
   })
 
   describe('with designV1Enabled (bandeau-en-tete.md, choice 9 A)', () => {
+    // `/questions` renders its own h1 above the hub: the banner title follows headingLevel (GOU-4203).
+    it('renders the banner title at the given heading level', async () => {
+      setDesignV1(true)
+      const wrapper = await mountSuspended(PageHeader, {
+        props: { title: 'Questions', headingLevel: 'h2' },
+      })
+
+      const banner = wrapper.get('[data-testid="page-banner"]')
+      expect(banner.find('h1').exists()).toBe(false)
+      expect(banner.get('h2.page-banner__title').text()).toBe('Questions')
+      expect(banner.attributes('aria-labelledby')).toBe(
+        banner.get('h2').attributes('id')
+      )
+    })
+
     it('renders the white banner with a rule: no eyebrow, no background, one action', async () => {
       setDesignV1(true)
       const wrapper = await mountSuspended(PageHeader, {
