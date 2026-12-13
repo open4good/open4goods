@@ -54,6 +54,13 @@ class ReferenceDatasetsProfilesTest {
 			assertThat(tco.isEnabled()).isFalse();
 			assertThat(tco.getMatch().name()).isEqualTo("FAMILY");
 			assertThat(tco.getCron()).isEqualTo("0 15 5 * * MON");
+			// Plan 14 section 11 (GOU-4181): the same for the ENERGY STAR TEC of laptops
+			ReferenceSourceProperties energyStar = properties.source("energy-star-computers");
+			assertThat(energyStar.isEnabled()).isFalse();
+			assertThat(energyStar.getMatch().name()).isEqualTo("FAMILY");
+			assertThat(energyStar.getCron()).isEqualTo("0 30 5 * * MON");
+			assertThat(energyStar.getProjection()).isEqualTo(ProjectionMode.ENRICH_EXISTING);
+			assertThat(energyStar.getProject()).containsExactly(ProjectionPart.ATTRIBUTES);
 			// The other values stay the application.yml defaults: enrich existing products, attributes only (P0-10, P0-11)
 			ReferenceSourceProperties durability = properties.source(DURABILITY);
 			ReferenceSourceProperties repairability = properties.source(REPAIRABILITY);

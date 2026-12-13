@@ -552,8 +552,10 @@ public class ReferenceProjectionService {
 
 	/**
 	 * {@link MatchMode#FAMILY} (P0-12): links every record to the products of its family in its vertical
-	 * ({@link ReferenceMatcher#matchFamily}). A product named by several records takes the first by
-	 * {@code precedence}; records that tie with different attributes leave it without value. A product is written
+	 * ({@link ReferenceMatcher#matchFamily}). A product named by several records keeps those its full code decides
+	 * ({@link ReferenceMatcher#decidingRecords}, plan 14 section 11: an {@code X1605VAP} keeps the {@code X1605VAP}
+	 * record, not the {@code X1605V} one), then takes the first by {@code precedence}; records that tie with different
+	 * attributes leave it without value. A product is written
 	 * when the record it takes, or its content, changed; a product that carries the source and that no record takes
 	 * any more is retracted.
 	 */
@@ -569,12 +571,19 @@ public class ReferenceProjectionService {
 		}
 		Map<ReferenceRecord, ReferenceMatchStatus> statuses = new LinkedHashMap<>();
 		Map<Long, List<ReferenceRecord>> byProduct = new HashMap<>();
+		Map<Long, String> productFamilies = new HashMap<>();
+		Map<ReferenceRecord, String> recordFamilies = new HashMap<>();
 		byVertical.forEach((vertical, verticalRecords) -> {
 			FamilyPopulation population = population(vertical);
+			if (population != null) {
+				population.byBrand().values().forEach(entries -> entries
+						.forEach(entry -> productFamilies.put(entry.product().getId(), entry.family())));
+			}
 			for (ReferenceRecord record : verticalRecords) {
 				FamilyMatch match = population == null ? null : matcher.matchFamily(familyRequest(record), population);
 				statuses.put(record, match == null ? ReferenceMatchStatus.NO_MATCH : match.status());
 				if (match != null) {
+					recordFamilies.put(record, match.family());
 					match.products().forEach(product -> byProduct.computeIfAbsent(product.getId(), k -> new ArrayList<>())
 							.add(record));
 				}
@@ -582,7 +591,7 @@ public class ReferenceProjectionService {
 		});
 		Map<Long, ReferenceRecord> taken = new HashMap<>();
 		byProduct.forEach((productId, linking) -> {
-			ReferenceRecord winner = winner(linking, precedence);
+			ReferenceRecord winner = winner(deciding(productFamilies.get(productId), linking, recordFamilies), precedence);
 			if (winner == null) {
 				pass.report.familyConflict();
 			} else {
@@ -642,6 +651,19 @@ public class ReferenceProjectionService {
 		String brand = familyResolver.resolve(record.brand(), record.models()).brand();
 		return new ReferenceMatchRequest(null, StringUtils.defaultIfBlank(brand, record.brand()), record.models(),
 				record.category());
+	}
+
+	/**
+	 * @return the records of {@code linking} that the family key of the product decides
+	 *         ({@link ReferenceMatcher#decidingRecords}), all of them when it decides none
+	 */
+	static List<ReferenceRecord> deciding(String productFamily, List<ReferenceRecord> linking,
+			Map<ReferenceRecord, String> recordFamilies) {
+		Map<String, String> families = new HashMap<>();
+		linking.forEach(record -> families.put(record.sourceRecordId(), recordFamilies.get(record)));
+		Set<String> deciding = ReferenceMatcher.decidingRecords(productFamily, families);
+		return deciding.isEmpty() ? linking
+				: linking.stream().filter(record -> deciding.contains(record.sourceRecordId())).toList();
 	}
 
 	/**

@@ -212,6 +212,14 @@ reference-datasets:
     projection: ENRICH_EXISTING
     match: FAMILY
     project: [attributes]
+  # Plan 14 section 11 (GOU-4181): ENERGY STAR TEC of laptops, linked by family, weekly. Off in beta and prod until
+  # the beta check (2/2).
+  energy-star-computers:
+    enabled: false
+    cron: "0 30 5 * * MON"
+    projection: ENRICH_EXISTING
+    match: FAMILY
+    project: [attributes]
 
 remote-file-caching:
   connection-timeout: 30000

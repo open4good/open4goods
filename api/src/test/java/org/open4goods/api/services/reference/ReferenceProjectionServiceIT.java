@@ -49,6 +49,7 @@ import org.open4goods.services.referencedatasets.config.yml.ReferenceDatasetsPro
 import org.open4goods.services.referencedatasets.config.yml.ReferenceSourceProperties;
 import org.open4goods.services.referencedatasets.model.ReferenceImportReport;
 import org.open4goods.services.referencedatasets.model.ReferenceRecord;
+import org.open4goods.services.referencedatasets.provider.EnergyStarComputersProvider;
 import org.open4goods.services.referencedatasets.provider.TcoCertifiedProvider;
 import org.open4goods.services.referencedatasets.service.ReferenceSnapshotService;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -336,6 +337,58 @@ class ReferenceProjectionServiceIT {
 		assertThat(attribution.scope()).isEqualTo(SourceAttribution.Scope.FAMILY);
 		assertThat(projected.getAttributes().getAll().get(TcoCertifiedProvider.GENERATION).getValue()).isEqualTo("10");
 		assertThat(projected.getSources()).contains(provider.id());
+	}
+
+	/**
+	 * GOU-4181: ENERGY STAR rows {@code X1605V} (15.4) and {@code X1605VAP} (13.4) on three laptops of the index. The
+	 * {@code X1605VAP} gets 13.4 with the {@code FAMILY} scope; the {@code X1605VA} and the {@code X1605V}, which may
+	 * be {@code X1605VAP}, get nothing.
+	 */
+	@Test
+	void energyStarFamilyProjectionWritesTheTecTheFullCodeDecides() throws Exception {
+		List<Product> laptops = ReferenceProjectionEnergyStarTest.laptops();
+		for (Product laptop : laptops) {
+			operations.save(laptop, ProductRepository.CURRENT_INDEX);
+		}
+		operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+		Path rows = Files.writeString(folder.resolve("computers.json"), ReferenceProjectionEnergyStarTest.ROWS);
+		EnergyStarComputersProvider provider = new EnergyStarComputersProvider() {
+			@Override
+			public List<URI> resolveDownloadUrls() {
+				return List.of();
+			}
+
+			@Override
+			public Stream<ReferenceRecord> read(Path source, ReferenceImportReport report) throws IOException {
+				return super.read(rows, report);
+			}
+		};
+		ReferenceSourceProperties source = new ReferenceSourceProperties();
+		source.setEnabled(true);
+		source.setProjection(ProjectionMode.ENRICH_EXISTING);
+		source.setMatch(MatchMode.FAMILY);
+		source.setProject(List.of(ProjectionPart.ATTRIBUTES));
+		ReferenceProjectionService service = new ReferenceProjectionService(List.of(provider),
+				new ReferenceDatasetsProperties(Map.of(provider.id(), source)),
+				new ReferenceSnapshotService(folder.resolve("snapshots")), repository, aggregator,
+				new BarcodeValidationService(), vertical -> UnaryOperator.identity(), null, folder.resolve("work"));
+
+		ReferenceProjectionReport report = service.project(provider.id(), false);
+
+		assertThat(report.getOutcomes()).containsOnly(Map.entry(Outcome.MATCHED_FAMILY, 1L),
+				Map.entry(Outcome.OUTRANKED, 1L));
+		assertThat(report.getFamilyConflicts()).isEqualTo(2);
+		Product vap = awaitIndexed(String.valueOf(laptops.get(0).getId()),
+				p -> p.getSourceAttributions().containsKey(provider.id()));
+		SourceAttribution attribution = vap.getSourceAttributions().get(provider.id());
+		assertThat(attribution.sourceRecordId()).isEqualTo("4517949");
+		assertThat(attribution.scope()).isEqualTo(SourceAttribution.Scope.FAMILY);
+		assertThat(vap.getAttributes().getAll().get(EnergyStarComputersProvider.TEC).getValue()).isEqualTo("13.4");
+		for (Product other : laptops.subList(1, 3)) {
+			Product read = operations.get(String.valueOf(other.getId()), Product.class, ProductRepository.CURRENT_INDEX);
+			assertThat(read.getSourceAttributions()).doesNotContainKey(provider.id());
+			assertThat(read.getAttributes().getAll()).doesNotContainKey(EnergyStarComputersProvider.TEC);
+		}
 	}
 
 	/** Reads the product until the indexation queue wrote the expected state (30 s at most). */
