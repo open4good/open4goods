@@ -223,7 +223,10 @@ public class AggregationFacadeService {
 	 *
 	 * <p>The brands holding the fewest products go first, so that a new exclusion is applied on the next run even
 	 * when an older one still has millions of products waiting. At most {@code maxProducts} products are read by a
-	 * run; a re-aggregated product no longer holds the brand, so the next run goes on with the others.
+	 * run; a re-aggregated product no longer holds the brand, so the next run goes on with the others. A product the
+	 * chain skips ({@link AggregationSkipException}) keeps its brand and is read again by the next runs: the products
+	 * read and skipped are counted in the final log line, and a skip is logged in DEBUG only, without stack trace
+	 * (thousands per night on {@code MANOMANO FR}).
 	 *
 	 * @param brands      excluded brands, raw or normalised
 	 * @param maxProducts maximum number of products read by this run
@@ -241,6 +244,8 @@ public class AggregationFacadeService {
 		StandardAggregator batchAgg = getStandardAggregator();
 		long remaining = Math.max(0, maxProducts);
 		long queued = 0;
+		long totalRead = 0;
+		long totalSkipped = 0;
 		List<String> ordered = counts.entrySet().stream()
 				.filter(e -> e.getValue() > 0)
 				.sorted(Map.Entry.comparingByValue())
@@ -251,14 +256,19 @@ public class AggregationFacadeService {
 				break;
 			}
 			long read = 0;
+			long skipped = 0;
 			List<Product> page = new ArrayList<>(BatchService.INDEXATION_PAGE_SIZE);
 			try (Stream<Product> products = dataRepository.getProductsWithoutVerticalByBrand(brand).limit(remaining)) {
 				Iterator<Product> iterator = products.iterator();
 				while (iterator.hasNext()) {
 					Product p = iterator.next();
 					read++;
-					if (aggregateOrSkip(batchAgg, p)) {
+					try {
+						batchAgg.onProduct(p);
 						page.add(p);
+					} catch (AggregationSkipException e) {
+						skipped++;
+						logger.debug("Skipping product {} holding excluded brand {} : {}", p.getId(), brand, e.getMessage());
 					}
 					if (page.size() == BatchService.INDEXATION_PAGE_SIZE) {
 						queueWithNewestOffers(page);
@@ -272,10 +282,13 @@ public class AggregationFacadeService {
 				queued += page.size();
 			}
 			remaining -= read;
-			logger.info("Sanitisation of excluded brand {} : {} products read of {}", brand, read, counts.get(brand));
+			totalRead += read;
+			totalSkipped += skipped;
+			logger.info("Sanitisation of excluded brand {} : {} products read of {}, {} skipped", brand, read,
+					counts.get(brand), skipped);
 		}
-		logger.info("done : Sanitisation of the products without vertical holding an excluded brand : {} products queued",
-				queued);
+		logger.info("done : Sanitisation of the products without vertical holding an excluded brand : {} products read, {} queued, {} skipped",
+				totalRead, queued, totalSkipped);
 		return queued;
 	}
 
