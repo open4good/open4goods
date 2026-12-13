@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.open4goods.api.config.ShippedSourceClasses;
@@ -26,6 +27,7 @@ import org.open4goods.icecat.model.IcecatLiveApiResponse.FeaturesGroups;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
 import org.open4goods.icecat.util.IcecatConstants;
 import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.product.Product;
@@ -168,6 +170,54 @@ class LaptopIcecatFeatureRulesTest {
 		assertThat(indexed.get("WIDTH").getNumericValue()).isEqualTo(31.4);
 		assertThat(indexed.get("DEPTH").getNumericValue()).isEqualTo(22.615);
 		assertThat(indexed.get("HEIGHT").getNumericValue()).isEqualTo(1.807);
+	}
+
+	/**
+	 * GOU-4202: Icecat 24993 "Norme Wi-Fi" sends "Wi-Fi 6 (802.11ax)" (HP 199251207075, Open Icecat fr, 13/12/2026)
+	 * or "Wi-Fi 6E (802.11ax)"; the value is mapped to the admitted values of the matrix. 3239 "Wifi" (Y) next to it
+	 * gives nothing, and an older standard neither.
+	 */
+	@ParameterizedTest
+	@CsvSource({ "Wi-Fi 6 (802.11ax),WIFI 6", "Wi-Fi 6E (802.11ax),WIFI 6E", "Wi-Fi 7 (802.11be),WIFI 7",
+			"Wi-Fi 5 (802.11ac),WIFI 5" })
+	void theWifiStandardIsMappedToTheAdmittedValues(String raw, String expected) throws Exception {
+		DataFragment fragment = new DataFragment();
+		fragment.setDatasourceName(IcecatConstants.DATASOURCE_NAME);
+		fragment.addAttribute("Wifi", "Y", "fr", "3239");
+		fragment.addAttribute("Norme Wi-Fi", raw, "fr", "24993");
+		Product product = new Product(199251207075L);
+		product.getAttributes().setAll(new LinkedHashMap<>());
+
+		service.onDataFragment(fragment, product, laptop);
+
+		assertThat(product.getAttributes().getIndexed().get("WIFI").getValue()).isEqualTo(expected);
+	}
+
+	@Test
+	void anOlderWifiStandardGivesNoValue() throws Exception {
+		DataFragment fragment = new DataFragment();
+		fragment.setDatasourceName(IcecatConstants.DATASOURCE_NAME);
+		fragment.addAttribute("Wifi", "Y", "fr", "3239");
+		fragment.addAttribute("Norme Wi-Fi", "Wi-Fi 4 (802.11n)", "fr", "24993");
+		Product product = new Product(199251207075L);
+		product.getAttributes().setAll(new LinkedHashMap<>());
+
+		service.onDataFragment(fragment, product, laptop);
+
+		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("WIFI");
+	}
+
+	/** GOU-4202: the shipped laptop vertical keeps a laptop with brand and model but without EPREL. */
+	@Test
+	void aLaptopWithoutEprelIsNotExcluded() {
+		Product product = new Product(199251207075L);
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "HP");
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, "15-FD0000");
+
+		ExclusionRules.Result result = ExclusionRules.evaluate(product, laptop);
+
+		assertThat(result.excludedCauses()).isEmpty();
+		assertThat(laptop.isEnabled()).isFalse();
 	}
 
 	/**

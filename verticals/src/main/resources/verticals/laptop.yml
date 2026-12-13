@@ -8,6 +8,10 @@ id: laptop
 # them (GOU-3826, cadrage step 3).
 enabled: false
 
+# Laptops have no EPREL label: a laptop with brand and model is not excluded for missing_eprel, nor for a coverage
+# while there is no ImpactScore criterion (GOU-4202).
+eprelRequired: false
+
 # Free order (the displayed verticals use 1 to 10).
 order: 11
 
