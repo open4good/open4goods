@@ -7,9 +7,10 @@ import { join } from 'node:path'
 import {
   chromium,
   devices,
-  type BrowserContextOptions,
+  type BrowserContext,
   type Page,
 } from '@playwright/test'
+import { betaAccess, isBetaUrl } from './beta-access.ts'
 import { evaluateChecks, type PageObservation } from './checks.ts'
 import { navigate, networkIdleNote } from './navigation.ts'
 import { renderMarkdown, slugify, urlPassed, type UrlReport } from './report.ts'
@@ -25,20 +26,17 @@ const WIDGET_SELECTORS: Record<string, string> = {
     '.tv-size-calculator, [data-content-widget="tv-size-calculator"]',
 }
 const EMPTY_TEXT_RE = /aucun produit à afficher/i
-/** BETA_BASIC_AUTH (user:password) is only sent to this origin. */
-const BETA_ORIGIN = 'https://beta.nudger.fr'
-
-/** Basic auth for the beta, from BETA_BASIC_AUTH; the value is never printed. */
-const betaCredentials = (): BrowserContextOptions['httpCredentials'] => {
-  const raw = process.env.BETA_BASIC_AUTH
-  if (!raw) return undefined
-  const sep = raw.indexOf(':')
-  if (sep < 0) throw new Error('BETA_BASIC_AUTH must be user:password')
-  return {
-    username: raw.slice(0, sep),
-    password: raw.slice(sep + 1),
-    origin: BETA_ORIGIN,
-  }
+/** Adds the beta access headers to the requests sent to the beta origin only. */
+const routeBetaHeaders = async (
+  context: BrowserContext,
+  headers: Record<string, string>
+) => {
+  if (!Object.keys(headers).length) return
+  await context.route(
+    url => isBetaUrl(url.href),
+    route =>
+      route.continue({ headers: { ...route.request().headers(), ...headers } })
+  )
 }
 
 const parseArgs = (argv: string[]) => {
@@ -145,7 +143,7 @@ const reviewUrl = async (
     return status
   }
 
-  const httpCredentials = betaCredentials()
+  const { headers: betaHeaders, httpCredentials } = betaAccess()
 
   // Desktop
   const desktop = await browser.newContext({
@@ -153,6 +151,7 @@ const reviewUrl = async (
     httpCredentials,
   })
   try {
+    await routeBetaHeaders(desktop, betaHeaders)
     const page = await desktop.newPage()
     await open(page, 'desktop')
     if (screenshots) {
@@ -168,6 +167,7 @@ const reviewUrl = async (
   const { defaultBrowserType: _ignored, ...iphone } = devices['iPhone 13']!
   const mobile = await browser.newContext({ ...iphone, httpCredentials })
   try {
+    await routeBetaHeaders(mobile, betaHeaders)
     const page = await mobile.newPage()
     const status = await open(page, 'mobile')
     const viewportWidth = page.viewportSize()?.width ?? iphone.viewport.width
