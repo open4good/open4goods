@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
  * #00DE9F on its own tonal underlay in light, 1.48:1. Measured in light (`nudger-v1`) and dark (`dark-v1`), at
  * 390 and 1440 px, against the effective background: the tonal underlay of a chip is a sibling of its text, not
  * an ancestor, so each ancestor's `__underlay` child is laid over its fill. Flag off, the chips keep `primary`.
+ * A selected tag filter takes `primary` too (GOU-4210): it is measured once selected, with its check.
  */
 const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_PORT ?? 4106}`
 const PATH = '/impact-score'
@@ -22,6 +23,19 @@ const open = async (page: Page, themeClass: RegExp) => {
   await expect(page.locator('.v-application')).toHaveClass(themeClass)
   await page.locator('.docs-cards__tag').first().scrollIntoViewIfNeeded()
   await expect(page.locator('.docs-cards__tag').first()).toBeVisible()
+}
+
+/**
+ * Selects the `impact-score` tag filter, carried by every card of the page, so the cards stay listed: only a
+ * selected chip of the group takes its `color`.
+ */
+const selectFilter = async (page: Page) => {
+  const filter = page
+    .locator('.doc-browser-filters__chip')
+    .filter({ hasText: /^\s*impact-score\s*$/ })
+  await filter.click()
+  await expect(filter).toHaveClass(/v-chip--selected/)
+  return filter
 }
 
 test.describe('design v1', () => {
@@ -43,6 +57,9 @@ test.describe('design v1', () => {
         await page.emulateMedia({ colorScheme: theme.cookie })
         await page.setViewportSize(viewport)
         await open(page, new RegExp(`v-theme--${theme.vuetify}`))
+        const filter = await selectFilter(page)
+        // The selection does not rest on colour alone.
+        await expect(filter.locator('.v-chip__filter')).toBeVisible()
 
         const { failures, measured, tags } = await page.evaluate(() => {
           // Chromium writes some computed colours as `color(srgb r g b / a)`, channels from 0 to 1.
@@ -77,7 +94,9 @@ test.describe('design v1', () => {
           let tagCount = 0
 
           const elements = [
-            ...document.querySelectorAll('.docs-cards__card'),
+            ...document.querySelectorAll(
+              '.docs-cards__card, .doc-browser-filters__chip'
+            ),
           ].flatMap(card => [card, ...card.querySelectorAll('*')])
           for (const element of elements) {
             const text = [...element.childNodes]
@@ -139,7 +158,7 @@ test.describe('design v1', () => {
   }
 })
 
-test('flag off, the docs card tags keep the primary colour', async ({
+test('flag off, the docs card tags and a selected filter keep the primary colour', async ({
   page,
 }) => {
   await open(page, /v-theme--light/)
@@ -153,4 +172,7 @@ test('flag off, the docs card tags keep the primary colour', async ({
     'color',
     primary
   )
+  const filter = await selectFilter(page)
+  await expect(filter).toHaveCSS('color', primary)
+  await expect(filter.locator('.v-chip__filter')).toHaveCount(0)
 })

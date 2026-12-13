@@ -32,9 +32,11 @@
           v-for="tag in tags"
           :key="tag"
           :value="tag"
+          class="doc-browser-filters__chip"
           size="small"
           variant="tonal"
           color="primary"
+          :filter="designV1Enabled"
         >
           {{ tag }}
         </v-chip>
@@ -58,6 +60,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const internalSelectedTags = computed({
   get: () => props.selectedTags,
@@ -81,5 +84,12 @@ const internalSelectedTags = computed({
 
 .doc-browser-filters__results {
   color: rgb(var(--v-theme-text-neutral-secondary));
+}
+
+/* DA v1 (GOU-4210, same rule as the card tags of GOU-4211): a selected tag takes `primary`, a fill (#00DE9F),
+   never text; it reads `text.secondary` and shows its check (`filter`), so the selection never rests on colour. */
+.v-theme--nudger-v1 .doc-browser-filters__chip,
+.v-theme--dark-v1 .doc-browser-filters__chip {
+  color: rgb(var(--v-theme-text-neutral-secondary)) !important;
 }
 </style>

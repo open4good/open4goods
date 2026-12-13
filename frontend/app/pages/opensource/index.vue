@@ -52,7 +52,12 @@
               <div class="text-body-large text-uppercase font-weight-semibold">
                 {{ t('opensource.live.version.title') }}
               </div>
-              <v-chip color="primary" variant="tonal" size="small">
+              <v-chip
+                class="opensource-version-card__status"
+                color="primary"
+                variant="tonal"
+                size="small"
+              >
                 {{ t('opensource.live.version.status') }}
               </v-chip>
             </v-card-title>
@@ -412,6 +417,11 @@ const ogImageUrl = computed(() =>
 .opensource-version-card
   .v-card-title
     gap: 8px
+
+// DA v1 (GOU-4210, same rule as the docs tags of GOU-4211): `primary` is a fill (#00DE9F), never text.
+.v-theme--nudger-v1 .opensource-version-card__status,
+.v-theme--dark-v1 .opensource-version-card__status
+  color: rgb(var(--v-theme-text-neutral-secondary)) !important
 
 .opensource-report-frame
   position: relative

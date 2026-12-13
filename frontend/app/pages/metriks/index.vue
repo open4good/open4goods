@@ -215,7 +215,9 @@ onMounted(() => {
       <!-- Page header -->
       <v-row class="mb-4">
         <v-col>
-          <h1 class="text-headline-small font-weight-bold d-flex align-center ga-2">
+          <h1
+            class="text-headline-small font-weight-bold d-flex align-center ga-2"
+          >
             <v-icon
               icon="mdi-chart-box-multiple-outline"
               color="primary"
@@ -297,6 +299,7 @@ onMounted(() => {
                 v-for="m in selectedMetriks"
                 :key="m.id"
                 closable
+                class="metriks-selected__chip"
                 color="primary"
                 variant="tonal"
                 size="small"
@@ -332,3 +335,11 @@ onMounted(() => {
     </template>
   </v-container>
 </template>
+
+<style scoped>
+/* DA v1 (GOU-4210, same rule as the docs tags of GOU-4211): `primary` is a fill (#00DE9F), never text. */
+.v-theme--nudger-v1 .metriks-selected__chip,
+.v-theme--dark-v1 .metriks-selected__chip {
+  color: rgb(var(--v-theme-text-neutral-secondary)) !important;
+}
+</style>
