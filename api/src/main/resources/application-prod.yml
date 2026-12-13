@@ -33,3 +33,10 @@ reference-datasets:
   # GOU-4170: TCO Certified stays off in prod while beta checks it; opening it in prod is a decision of its own.
   tco-certified:
     enabled: false
+
+# GOU-4183: re-aggregation at the end of the batch of the products without vertical holding an excluded brand
+# (GOU-4179, about 8.6 M products, 200 000 per run). Checked in beta (GOU-4186: 6 criteria passed, 277 s added to the
+# batch, 0.0125 % rejected), enabled in prod by GOU-4187. The bound stays the application.yml value.
+# Rollback: excluded-brand-cleanup.enabled: false in the config repository, then restart the api (the phase only counts).
+excluded-brand-cleanup:
+  enabled: true
