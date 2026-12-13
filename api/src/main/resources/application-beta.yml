@@ -18,3 +18,8 @@ reference-datasets:
 # the beta proof (on, off, on again). Location stays the application.yml value.
 eprel-matching:
   curated-matches: true
+
+# GOU-4183: the re-aggregation of the products without vertical holding an excluded brand (GOU-4179) runs in beta
+# first; prod by its own PR after the beta proof. The bound stays the application.yml value.
+excluded-brand-cleanup:
+  enabled: true

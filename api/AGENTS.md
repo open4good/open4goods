@@ -748,7 +748,8 @@ SUPERMERCHANTPL, MULAN COSMETIC en bêta le 13/12, toutes sans verticale). Aprè
 (`AggregationFacadeService.sanitizeExcludedBrandsOutsideVerticals`) : pour chaque marque de `brandsExclusion` de
 `_default.yml`, les fiches sans verticale qui la portent en `attributes.referentielAttributes.BRAND`, la marque qui en
 compte le moins d'abord, écrites par pages comme `sanitizeVertical`. `excluded-brand-cleanup.enabled` vaut `false` dans
-le code (comptage seul) et `true` dans `application.yml` ; au plus `excluded-brand-cleanup.max-products` fiches lues par
+le code et `application.yml` (comptage seul), `true` dans `application-beta.yml` (la prod par sa propre PR après la
+preuve bêta) ; au plus `excluded-brand-cleanup.max-products` fiches lues par
 run (200 000), la suite au run suivant (environ 9 M en bêta et 8,6 M en prod, surtout MANOMANO FR). Ligne
 `Excluded brands outside verticals : ...` du logger `BatchService.timings` ; le `done : ...` d'`AggregationFacadeService` compte
 les fiches lues, mises en file et rejetées. Une fiche que la chaîne rejette (`AggregationSkipException`, GTIN invalide)
