@@ -188,7 +188,12 @@ faibles.
 
 ### Texte proposé pour la méthodologie publique (page ImpactScore)
 
-À publier au même lot que l'activation (ton : [`ton-editorial.md`](ton-editorial.md)) :
+Publié sur `/impact-score`, section `#colour` (`frontend/app/pages/impact-score/index.vue`,
+clés `impactScorePage.colour.*` en `fr-FR` et `en-US`), illustré par `ImpactScoreNote`
+(quatre niveaux dans les lave-linge, puis la pastille neutre), **seulement drapeau
+`designV1Enabled` allumé** : il part en prod avec le drapeau (GOU-4200, étape 1 de GOU-4199).
+Le texte français reste celui-ci mot pour mot : `index.spec.ts` le compare au document,
+qui fait foi ; toute retouche se fait ici d'abord (ton : [`ton-editorial.md`](ton-editorial.md)) :
 
 > **Que dit la couleur de la note ?**
 >

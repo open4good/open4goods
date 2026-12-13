@@ -1676,6 +1676,13 @@
         "notRated": "<strong>\"Not rated\"</strong>: the product has too little data to be rated (we require a minimum weighted share of criteria), or its score comes from an older method version and is being recalculated. \"Not rated\" is not a bad score: there is no gauge and the reason is written. In lists sorted by Impact Score, unrated products appear after rated ones."
       }
     },
+    "colour": {
+      "title": "What does the colour of the score say?",
+      "rank": "The colour of the dot places the product among the rated products of its category, and the word next to it says it plainly: \"excellent\" for the top 10%, \"good\" for the rest of the upper half, \"fair\" for the rest of the lower half, \"poor\" for the bottom 10%. A washing machine is compared with other rated washing machines, never with a TV: a score out of 20 does not compare from one category to another.",
+      "update": "The colour of a product can change from one update to the next while the product itself stays the same: when products enter or leave the catalogue, the ranking of each one moves.",
+      "neutral": "In a category with fewer than 100 rated products, the ranking is not solid enough to give a level: the dot stays neutral and only the score is shown.",
+      "exampleCaption": "Illustrative examples among rated washing machines, from the top to the bottom of the ranking, then the neutral dot. Not real products."
+    },
     "limits": {
       "title": "Limits",
       "items": {
