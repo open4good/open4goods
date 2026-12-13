@@ -20,7 +20,10 @@ import org.open4goods.model.vertical.VerticalConfig;
  * EPREL data stays only if its coverage C, read from its attributes by {@link ImpactScoreCoverage}, reaches the
  * threshold of the vertical: entry only when the product can be rated (GOU-2165). A product whose EPREL category is
  * one of {@link ImpactScoreConfig#excludedEprelCategories()} is excluded, in V1 as in V2: a scope rule of the
- * vertical (GOU-3490). Required vertical attributes are checked as before. Without vertical configuration the default one applies: the EPREL filter is kept.
+ * vertical (GOU-3490). A vertical without EPREL label declares {@code eprelRequired: false} in its YAML
+ * ({@link VerticalConfig#getEprelRequired()}), read even without ImpactScore configuration; without ImpactScore
+ * criterion no coverage is checked either (GOU-4202, laptops). Required vertical attributes are checked as before.
+ * Without vertical configuration the default one applies: the EPREL filter is kept.
  *
  * <p>The rule reads the product's attributes and EPREL data, never its scores: the batch clears the scores of an
  * excluded product, so a rule on them would keep it excluded, or switch it at every realtime and batch pass.
@@ -71,11 +74,11 @@ public final class ExclusionRules {
 		}
 
 		ImpactScoreConfig impactScoreConfig = vConf == null ? null : vConf.getImpactScoreConfig();
-		boolean eprelRequired = impactScoreConfig == null || impactScoreConfig.isEprelRequired();
 		if (product.getEprelDatas() == null) {
-			if (eprelRequired) {
+			if (isEprelRequired(vConf, impactScoreConfig)) {
 				causes.add(MISSING_EPREL);
-			} else if (ImpactScoreCoverage.notRatedReasonFromAttributes(product, vConf) != null) {
+			} else if (hasCriteria(impactScoreConfig)
+					&& ImpactScoreCoverage.notRatedReasonFromAttributes(product, vConf) != null) {
 				causes.add(MISSING_EPREL_LOW_COVERAGE);
 			}
 		} else if (impactScoreConfig != null) {
@@ -92,6 +95,23 @@ public final class ExclusionRules {
 		}
 
 		return new Result(!causes.isEmpty(), causes);
+	}
+
+	/**
+	 * Whether a product without EPREL data is excluded: {@link VerticalConfig#getEprelRequired()} when the vertical
+	 * declares it, else {@link ImpactScoreConfig#isEprelRequired()}, else {@code true}.
+	 */
+	private static boolean isEprelRequired(VerticalConfig vConf, ImpactScoreConfig impactScoreConfig) {
+		if (vConf != null && vConf.getEprelRequired() != null) {
+			return vConf.getEprelRequired();
+		}
+		return impactScoreConfig == null || impactScoreConfig.isEprelRequired();
+	}
+
+	/** Whether the active matrix weights at least one criterion: without one, there is no coverage to reach. */
+	private static boolean hasCriteria(ImpactScoreConfig impactScoreConfig) {
+		return impactScoreConfig != null && impactScoreConfig.activeCriteriasPonderation().values().stream()
+				.anyMatch(weight -> weight != null && weight > 0.0);
 	}
 
 	/**

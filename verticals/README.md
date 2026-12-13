@@ -317,6 +317,11 @@ EPREL group belongs to the vertical is never excluded (GOU-1700): an indoor unit
 FTXM35A, stays. A majority and not one title: one merchant writing "unite interieure" in the title of a complete
 air conditioner does not remove it, and the decision is stable since offer names accumulate (the 50 most recent).
 
+**EPREL rule of a vertical (GOU-4202).** `eprelRequired: false` in the vertical YAML (`laptop`) keeps a product
+without EPREL label when it has a brand and a model, even without ImpactScore criterion; without criterion, no coverage
+is checked. The key wins over `v2.eprelRequired`. Absent (every other vertical), the ImpactScore configuration decides as
+before (`ExclusionRules`, `docs/impactscore/v2-design.md`).
+
 **Icecat category rule (GOU-3919).** A vertical with `icecatCategoryRequired: true` (`laptop`) is dropped when
 Icecat files the product in another category than the `icecatCategoryId` of its matrix (151 "Laptops"): an
 all-in-one PC (Icecat 2282) sold in a laptop merchant category is not a laptop. The Icecat completion stores the id in

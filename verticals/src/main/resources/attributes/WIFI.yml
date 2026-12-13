@@ -1,3 +1,6 @@
+# WIFI: Wi-Fi standard. Icecat 24993 "Norme Wi-Fi" sends the latest standard, e.g. "Wi-Fi 6E (802.11ax)", mapped to
+# the admitted values of matrices/laptop.yml (WIFI 5, WIFI 6, WIFI 6E, WIFI 7). Icecat 3239 "Wifi" (Y/N) and an older
+# standard match no token and give no value (GOU-4202).
 key: "WIFI"
 filteringType: "TEXT"
 asScore: false
@@ -14,3 +17,18 @@ parser:
   trim: true
   lowerCase: false
   upperCase: true
+  removeParenthesis: true
+  tokenMatch:
+    - "WI-FI 7"
+    - "WI-FI 6E"
+    - "WI-FI 6"
+    - "WI-FI 5"
+    - "WIFI 7"
+    - "WIFI 6E"
+    - "WIFI 6"
+    - "WIFI 5"
+mappings:
+  "WI-FI 7": "WIFI 7"
+  "WI-FI 6E": "WIFI 6E"
+  "WI-FI 6": "WIFI 6"
+  "WI-FI 5": "WIFI 5"

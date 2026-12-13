@@ -135,7 +135,9 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
 - `activeCriteriasPonderation()`: V1 matrix or `v2.criteriasPonderation`;
 - `isEprelRequired()`: `true` in V1, `v2.eprelRequired` in V2 (default
   `true`). The filter cannot be lifted without V2, and going back to V1
-  restores it;
+  restores it, unless the vertical YAML declares `eprelRequired: false`
+  (a vertical without EPREL label, `laptop`, GOU-4202), which wins and,
+  without weighted criterion, also skips the coverage rule;
 - `minRealWeightCoverage()`, `minRealCriteriaCount()` (`null` in V1), `positionLabels()`, `criteriaScoring(key)`,
   `criterionValueTable(key)` (2.9);
 - `excludedEprelCategories()`: `v2.excludedEprelCategories` in V1 and V2, a scope

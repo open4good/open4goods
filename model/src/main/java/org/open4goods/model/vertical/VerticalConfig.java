@@ -77,6 +77,13 @@ public class VerticalConfig {
 	private boolean icecatCategoryRequired = false;
 
 	/**
+	 * Whether a product without EPREL data is excluded, declared by the vertical itself. {@code null} (default)
+	 * leaves it to {@link ImpactScoreConfig#isEprelRequired()}, and to {@code true} without ImpactScore
+	 * configuration. {@code false} is for a vertical that has no EPREL label, such as laptops (GOU-4202).
+	 */
+	private Boolean eprelRequired;
+
+	/**
 	 * The corresponding EPREL taxonomy IDs.
 	 */
 	private List<String> eprelGroupNames = new ArrayList<>();
@@ -1044,6 +1051,14 @@ public class VerticalConfig {
 
 	public void setIcecatCategoryRequired(boolean icecatCategoryRequired) {
 		this.icecatCategoryRequired = icecatCategoryRequired;
+	}
+
+	public Boolean getEprelRequired() {
+		return eprelRequired;
+	}
+
+	public void setEprelRequired(Boolean eprelRequired) {
+		this.eprelRequired = eprelRequired;
 	}
 
 	public List<String> getGlobalTechnicalFilters() {

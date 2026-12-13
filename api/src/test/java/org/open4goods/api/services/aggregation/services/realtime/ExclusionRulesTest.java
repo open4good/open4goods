@@ -245,4 +245,50 @@ class ExclusionRulesTest {
 		assertThat(ExclusionRules.evaluate(withCategory("TELEVISION"), tv).excluded()).isFalse();
 		assertThat(ExclusionRules.evaluate(withCategory(null), tv).excluded()).isFalse();
 	}
+
+	/** GOU-4202: a vertical without EPREL label nor criterion (laptop) keeps a product with brand and model. */
+	@Test
+	void verticalDeclaringEprelNotRequiredKeepsProductWithoutEprelNorCriterion() {
+		VerticalConfig laptop = new VerticalConfig();
+		laptop.setEprelRequired(false);
+
+		ExclusionRules.Result r = ExclusionRules.evaluate(bare(true, true, false, false), laptop);
+		assertThat(r.excluded()).isFalse();
+		assertThat(r.excludedCauses()).isEmpty();
+
+		laptop.setImpactScoreConfig(null);
+		assertThat(ExclusionRules.evaluate(bare(true, true, false, false), laptop).excluded()).isFalse();
+		assertThat(ExclusionRules.evaluate(bare(false, true, false, false), laptop).excludedCauses())
+				.containsExactly("missing_brand");
+	}
+
+	/** GOU-4202: without the key, nothing changes, with or without ImpactScore configuration. */
+	@Test
+	void verticalWithoutTheKeyKeepsTheEprelFilter() {
+		VerticalConfig unrated = new VerticalConfig();
+		assertThat(ExclusionRules.evaluate(bare(true, true, false, false), unrated).excludedCauses())
+				.containsExactly("missing_eprel");
+		unrated.setImpactScoreConfig(null);
+		assertThat(ExclusionRules.evaluate(bare(true, true, false, false), unrated).excludedCauses())
+				.containsExactly("missing_eprel");
+		assertThat(ExclusionRules.evaluate(product(true, true, false, true), vertical(1, null)).excludedCauses())
+				.containsExactly("missing_eprel");
+		assertThat(ExclusionRules.evaluate(product(true, true, false, true), vertical(2, true)).excludedCauses())
+				.containsExactly("missing_eprel");
+	}
+
+	/** GOU-4202: the key of the vertical wins over the ImpactScore one; the coverage rule still applies. */
+	@Test
+	void verticalKeyWinsOverTheImpactScoreOne() {
+		VerticalConfig rated = vertical(1, null);
+		rated.setEprelRequired(false);
+		assertThat(ExclusionRules.evaluate(product(true, true, false, true), rated).excluded()).isFalse();
+		assertThat(ExclusionRules.evaluate(bare(true, true, false, true), rated).excludedCauses())
+				.containsExactly("missing_eprel_low_coverage");
+
+		VerticalConfig required = vertical(2, false);
+		required.setEprelRequired(true);
+		assertThat(ExclusionRules.evaluate(product(true, true, false, true), required).excludedCauses())
+				.containsExactly("missing_eprel");
+	}
 }
