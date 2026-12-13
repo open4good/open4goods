@@ -1678,7 +1678,7 @@
     },
     "colour": {
       "title": "What does the colour of the score say?",
-      "rank": "The colour of the dot places the product among the rated products of its category, and the word next to it says it plainly: \"excellent\" for the top 10%, \"good\" for the rest of the upper half, \"fair\" for the rest of the lower half, \"poor\" for the bottom 10%. A washing machine is compared with other rated washing machines, never with a TV: a score out of 20 does not compare from one category to another.",
+      "rank": "The colour of the dot places the product among the rated products of its category, and the word next to it says it plainly: \"Top 10%\" for the best-ranked 10%, \"Upper half\" and \"Lower half\" for the other products of each half, \"Bottom of the ranking\" for the lowest-ranked 10%. A washing machine is compared with other rated washing machines, never with a TV: a score out of 20 does not compare from one category to another.",
       "update": "The colour of a product can change from one update to the next while the product itself stays the same: when products enter or leave the catalogue, the ranking of each one moves.",
       "neutral": "In a category with fewer than 100 rated products, the ranking is not solid enough to give a level: the dot stays neutral and only the score is shown.",
       "exampleCaption": "Illustrative examples among rated washing machines, from the top to the bottom of the ranking, then the neutral dot. Not real products."
