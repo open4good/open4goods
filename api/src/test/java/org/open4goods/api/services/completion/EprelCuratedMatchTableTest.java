@@ -31,7 +31,8 @@ class EprelCuratedMatchTableTest {
 		// GOU-4025 §6: 36 verified proposals (verdict GOU-4042), the 4 abstentions left out. Campaign lot 1 (GOU-4067):
 		// the 136 GTINs of the 14 proposals judged right (verdict GOU-4050), the 2 abstentions left out. Models 11 to 20
 		// (GOU-4076): the 73 GTINs of the 11 proposals judged right (verdict GOU-4066), POCO C81 Pro (#20) left out.
-		assertThat(table.entries()).hasSize(36 + 136 + 73).allSatisfy(entry -> {
+		// Models 21 to 30 (GOU-4196): the 82 GTINs of the 9 proposals judged right (verdict GOU-4096).
+		assertThat(table.entries()).hasSize(36 + 136 + 73 + 82).allSatisfy(entry -> {
 			assertThat(entry.gtin()).isNotNull();
 			assertThat(entry.productGroup()).isEqualTo(GROUP);
 			assertThat(entry.proofUrl()).startsWith("http");
@@ -39,16 +40,21 @@ class EprelCuratedMatchTableTest {
 				case "CTO (GOU-4025)" -> "QA (GOU-4042)";
 				case "Dev (GOU-4049)" -> "QA (GOU-4050)";
 				case "Dev (GOU-4065)" -> "QA (GOU-4066)";
+				case "Dev (GOU-4095)" -> "QA (GOU-4096)";
 				default -> "unexpected proposer " + entry.proposer();
 			});
 		});
 		assertThat(table.entries().stream().filter(entry -> entry.proposer().equals("Dev (GOU-4049)"))).hasSize(136);
 		assertThat(table.entries().stream().filter(entry -> entry.proposer().equals("Dev (GOU-4065)"))).hasSize(73);
-		// 30 numbers of the trial, 13 new ones: the g06 power of lot 1 takes the trial's 2348185; 11 for models 11 to 20.
-		assertThat(table.entries().stream().map(Entry::eprelRegistrationNumber).distinct()).hasSize(43 + 11);
+		assertThat(table.entries().stream().filter(entry -> entry.proposer().equals("Dev (GOU-4095)"))).hasSize(82);
+		// 30 numbers of the trial, 13 new ones: the g06 power of lot 1 takes the trial's 2348185; 11 for models 11 to 20;
+		// 10 for models 21 to 30 (realme C100x and C100 5G share model 27, the C100 5G is left out).
+		assertThat(table.entries().stream().map(Entry::eprelRegistrationNumber).distinct()).hasSize(43 + 11 + 10);
 		// Abstentions, and POCO C81 Pro (25128PC17Y, suffix not attested, GOU-4066) left out.
 		for (String abstention : List.of("6934663607549", "6932169393508", "6932169393515", "4894461869049",
-				"5025813559533", "3662515087227", "6932204539328", "6932204539311", "6932554435646")) {
+				"5025813559533", "3662515087227", "6932204539328", "6932204539311", "6932554435646",
+				// Models 21 to 30: Honor 400 Smart with titles saying 5G (GOU-4096), realme C100 5G (two equal records).
+				"6936520876358", "6936520876365", "6941764486218")) {
 			assertThat(table.find(abstention, null, List.of())).isEmpty();
 		}
 		// moto g06 power, two equivalent records: the one the verifier's proof names (XT2535-9, no NFC).
@@ -73,6 +79,12 @@ class EprelCuratedMatchTableTest {
 				.contains("2571065");
 		assertThat(table.find("6932204524188", null, List.of())).map(Entry::eprelRegistrationNumber)
 				.contains("2480936");
+		// Honor 400 Smart 4G: the verifier's addition (titles say 4G), LGN-LX1.
+		assertThat(table.find("6936520876334", null, List.of())).map(Entry::eprelRegistrationNumber)
+				.contains("2444035");
+		// realme C100x within the C100 group: RMX5366.
+		assertThat(table.find("6941764489844", null, List.of())).map(Entry::eprelRegistrationNumber)
+				.contains("2644061");
 	}
 
 	@Test

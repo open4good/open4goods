@@ -8,7 +8,8 @@ else. It is one source of matches among the others, kept apart so it can be coun
 - Loader and validation: `EprelCuratedMatchTable` (api); application: `EprelCompletionService`.
 - Origin: trial GOU-4025 (document `essai`, §6), verdict GOU-4042, decision GOU-4046. Campaign lot 1 (models 1
   to 10): proposals GOU-4049, verdict GOU-4050, added by GOU-4067; models 11 to 20: proposals GOU-4065, verdict
-  GOU-4066, added by GOU-4076 (POCO C81 Pro left out: suffix `Y` not attested by a free source).
+  GOU-4066, added by GOU-4076 (POCO C81 Pro left out: suffix `Y` not attested by a free source); models 21 to 30:
+  proposals GOU-4095, verdict GOU-4096, added by GOU-4196 (realme C100 5G left out: two equal records).
 
 ## Format 1
 
