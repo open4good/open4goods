@@ -58,13 +58,13 @@ class VerticalsConfigServiceRegressionTest {
     }
 
     @Test
-    void noVerticalTakesTheEprelRecordModelAsIs() {
-        // GOU-4248: merged turned off, every vertical keeps the model rules of main until its activation
+    void onlySmartphonesTakeTheEprelRecordModelAsIs() {
+        // GOU-4249: turned on for smartphones only; every other vertical keeps the model rules until its own PR
         assertThat(verticalsConfigService.getConfigsWithoutDefault())
             .isNotEmpty()
             .allSatisfy(config -> assertThat(config.isEprelRecordModelAsIs())
                 .as("eprelRecordModelAsIs of " + config.getId())
-                .isFalse());
+                .isEqualTo("smartphones".equals(config.getId())));
     }
 
     private void checkAttributeInheritance(String verticalId, String attributeKey) {
