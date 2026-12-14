@@ -215,12 +215,13 @@ the destination (`ued`, `p` on `cread.php`, `u`, `url`) are kept byte for byte.
 An existing reference is replaced; the reference never goes after the destination
 parameter.
 
-Awin is switched on by default since 2026-11-21 (GOU-2526) and Effiliation since 2026-12-14
-(GOU-4245, `effiId` read back by the Metriks report since GOU-4243); TradeTracker,
-Kwanko and Materiel.net are switched off by default
+Awin is switched on by default since 2026-11-21 (GOU-2526), Effiliation since 2026-12-14
+(GOU-4245, `effiId` read back by the Metriks report since GOU-4243), Kwanko and TradeTracker
+since 2026-12-14 too (GOU-4259, `argsite` and `reference` read back since GOU-4244);
+Materiel.net is switched off by default
 (`front.affiliation-click-ref.<awin|tradetracker|effiliation|kwanko|materielnet>-enabled`,
 env `FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED`): the redirect is then exactly
-the token URL (`FRONT_AFFILIATION_CLICK_REF_<AWIN|EFFILIATION>_ENABLED=false` switches Awin or Effiliation off again). A network is switched on by a separate change, after a test click
+the token URL (`FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED=false` switches a network off again). A network is switched on by a separate change, after a test click
 on a real link in beta and a test sale showing the reference in its report.
 
 ## Metriks events

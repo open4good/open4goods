@@ -706,11 +706,11 @@ retries; neither the startup nor the redirects are affected. See
 reference parameter (Awin `clickref`, TradeTracker `r`, Effiliation `effi_id`,
 Kwanko `argsite` on `mclic` links, Materiel.net `data1` on `a_aid` links), so that
 sales can be joined to clicks
-(GOU-2522). Awin is on by default since 2026-11-21 (GOU-2526) and Effiliation since 2026-12-14 (GOU-4245), the other networks are off by default: the redirect is then the token URL. See
+(GOU-2522). Awin is on by default since 2026-11-21 (GOU-2526), Effiliation (GOU-4245), Kwanko and TradeTracker (GOU-4259) since 2026-12-14; Materiel.net is off by default: the redirect is then the token URL. See
 [docs/architecture/affiliation-clicks.md](../docs/architecture/affiliation-clicks.md).
 
 - `front.affiliation-click-ref.<awin|tradetracker|effiliation|kwanko|materielnet>-enabled` -
-  per network (default `true` for Awin and Effiliation, `false` for the others, `FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED`).
+  per network (default `true` except Materiel.net, `false`, `FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED`).
 
 ## API documentation
 
