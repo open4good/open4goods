@@ -2,6 +2,7 @@ package org.open4goods.api.services.metriks.affiliation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.fixture;
 import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.response;
 
@@ -56,12 +57,44 @@ class EffiliationReportClientTest {
 
         List<AffiliationReportTransaction> transactions = client.fetchTransactions(START, END, AffiliationMetriksService.ZONE);
 
-        assertThat(transactions).containsExactly(
-                new AffiliationReportTransaction(LocalDate.of(2026, 10, 21), AffiliationReportStatus.VALIDATED, new BigDecimal("6.0"), "EUR"),
-                new AffiliationReportTransaction(LocalDate.of(2026, 10, 16), AffiliationReportStatus.PENDING, new BigDecimal("1.4"), "EUR"),
-                new AffiliationReportTransaction(LocalDate.of(2026, 9, 30), AffiliationReportStatus.PENDING, new BigDecimal("2.6"), "EUR"),
-                new AffiliationReportTransaction(LocalDate.of(2026, 10, 2), AffiliationReportStatus.VALIDATED, new BigDecimal("8.15"), "EUR"),
-                new AffiliationReportTransaction(LocalDate.of(2026, 10, 19), AffiliationReportStatus.DECLINED, new BigDecimal("5.0"), "EUR"));
+        assertThat(transactions).extracting(AffiliationReportTransaction::transactionDate, AffiliationReportTransaction::status,
+                AffiliationReportTransaction::commission, AffiliationReportTransaction::currency).containsExactly(
+                tuple(LocalDate.of(2026, 10, 21), AffiliationReportStatus.VALIDATED, new BigDecimal("6.0"), "EUR"),
+                tuple(LocalDate.of(2026, 10, 16), AffiliationReportStatus.PENDING, new BigDecimal("1.4"), "EUR"),
+                tuple(LocalDate.of(2026, 9, 30), AffiliationReportStatus.PENDING, new BigDecimal("2.6"), "EUR"),
+                tuple(LocalDate.of(2026, 10, 2), AffiliationReportStatus.VALIDATED, new BigDecimal("8.15"), "EUR"),
+                tuple(LocalDate.of(2026, 10, 19), AffiliationReportStatus.DECLINED, new BigDecimal("5.0"), "EUR"));
+    }
+
+    @Test
+    void fetchTransactions_readsTheProgrammeAndTheEffiId() throws Exception {
+        FakeHttp http = new FakeHttp(request -> response(200, fixture("effiliation-transactions.json")));
+        EffiliationReportClient client = new EffiliationReportClient("effi-key-value", http.client);
+
+        List<AffiliationReportTransaction> transactions = client.fetchTransactions(START, END, AffiliationMetriksService.ZONE);
+
+        // The third conversion has no effiId and the fifth a blank one: no click reference, no error.
+        assertThat(transactions).extracting(AffiliationReportTransaction::advertiserId,
+                AffiliationReportTransaction::advertiserName, AffiliationReportTransaction::clickRef).containsExactly(
+                tuple("300000001", "Example programme A", "anon-click-0001"),
+                tuple("300000002", "Example programme B", "anon-click-0002"),
+                tuple("300000001", "Example programme A", null),
+                tuple("300000003", "Example programme C", "anon-click-0004"),
+                tuple("300000002", "Example programme B", null));
+    }
+
+    @Test
+    void parseTransactions_fallsBackOnTheMerchantNameAndLeavesAnAbsentProgrammeEmpty() throws Exception {
+        EffiliationReportClient client = new EffiliationReportClient("k", null);
+        List<AffiliationReportTransaction> transactions = client.parseTransactions(new tools.jackson.databind.ObjectMapper().readTree(
+                "{\"conversions\":[{\"status\":\"validated\",\"conversionDate\":\"2026-10-15T10:00:00\",\"commissionAmount\":1,"
+                        + "\"programId\":300000009,\"merchantName\":\"Example merchant\",\"effiId\":\" anon-click-0009 \"},"
+                        + "{\"status\":\"validated\",\"conversionDate\":\"2026-10-16T10:00:00\",\"commissionAmount\":2}]}"));
+
+        assertThat(transactions).extracting(AffiliationReportTransaction::advertiserId,
+                AffiliationReportTransaction::advertiserName, AffiliationReportTransaction::clickRef).containsExactly(
+                tuple("300000009", "Example merchant", "anon-click-0009"),
+                tuple(null, null, null));
     }
 
     @Test
