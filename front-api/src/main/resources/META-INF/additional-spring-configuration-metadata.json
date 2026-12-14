@@ -93,25 +93,25 @@
       "name": "front.affiliation-click-ref.awin-enabled",
       "type": "java.lang.Boolean",
       "description": "Write the affiliation click id into the clickref parameter of Awin redirect links (GOU-2522).",
-      "defaultValue": false
+      "defaultValue": true
     },
     {
       "name": "front.affiliation-click-ref.tradetracker-enabled",
       "type": "java.lang.Boolean",
       "description": "Write the affiliation click id into the r parameter of TradeTracker redirect links (GOU-2522).",
-      "defaultValue": false
+      "defaultValue": true
     },
     {
       "name": "front.affiliation-click-ref.effiliation-enabled",
       "type": "java.lang.Boolean",
       "description": "Write the affiliation click id into the effi_id parameter of Effiliation redirect links (GOU-2522).",
-      "defaultValue": false
+      "defaultValue": true
     },
     {
       "name": "front.affiliation-click-ref.kwanko-enabled",
       "type": "java.lang.Boolean",
       "description": "Write the affiliation click id into the argsite parameter of Kwanko mclic redirect links (GOU-2522).",
-      "defaultValue": false
+      "defaultValue": true
     },
     {
       "name": "front.affiliation-click-ref.materielnet-enabled",

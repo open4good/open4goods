@@ -151,7 +151,7 @@ class AffiliationClickRefServiceTest {
     }
 
     @Test
-    void shippedDefaultsShouldEnableAwinAndEffiliationOnly() throws Exception {
+    void shippedDefaultsShouldEnableEveryNetworkButMaterielNet() throws Exception {
         StandardEnvironment environment = new StandardEnvironment();
         environment.getPropertySources().addLast(new YamlPropertySourceLoader()
                 .load("application", new ClassPathResource("application.yml")).get(0));
@@ -166,8 +166,16 @@ class AffiliationClickRefServiceTest {
                 ID))
                 .isEqualTo("https://track.effiliation.com/servlet/effi.redir?id_compteur=23242374&effi_id=" + ID
                         + "&url=https%3A%2F%2Fwww.x.com%2Fp%3Fa%3D1%26b%3D2");
-        assertThat(properties.isTradetrackerEnabled()).isFalse();
-        assertThat(properties.isKwankoEnabled()).isFalse();
+        assertThat(service.withClickRef(
+                "https://action.metaffiliation.com/trk.php?mclic=P4455B58B421211S1UE41280d02321035V4", ID))
+                .isEqualTo("https://action.metaffiliation.com/trk.php?mclic=P4455B58B421211S1UE41280d02321035V4&argsite="
+                        + ID);
+        String kwankoMerchantDomain = "https://mqs.centrale-brico.com/?P510CAF58B41F15S1UD41308b0218097V4";
+        assertThat(service.withClickRef(kwankoMerchantDomain, ID)).isSameAs(kwankoMerchantDomain);
+        assertThat(service.withClickRef("https://tc.tradetracker.net/?c=1&m=2&a=3&u=https%3A%2F%2Fwww.x.fr%2Fp%3Fq%3D1", ID))
+                .isEqualTo("https://tc.tradetracker.net/?c=1&m=2&a=3&r=" + ID + "&u=https%3A%2F%2Fwww.x.fr%2Fp%3Fq%3D1");
+        String materielNet = "https://www.materiel.net/produit/202312010001.html?a_aid=0a1b2c3d4e5f6";
+        assertThat(service.withClickRef(materielNet, ID)).isSameAs(materielNet);
         assertThat(properties.isMaterielnetEnabled()).isFalse();
     }
 }
