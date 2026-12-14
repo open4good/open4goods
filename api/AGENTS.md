@@ -856,7 +856,10 @@ générique ou d'une quantité, plusieurs noms = rejet) ont chacune leur interru
 sous `eprel-matching` (ADR 0001). Garde `conflicting-code-guard` (GOU-4178, avant la table curée) : un
 rattachement qui ne vient pas du GTIN est retiré quand un autre code de la fiche (modèle, `akaModels`, MPN, coupés aux
 virgules) est le modèle exact d'un EPREL d'un autre modèle et d'une marque compatible (Redmi `2510ERA8BG` à côté du
-code marchand erroné `24115RA8EG`) ; seule la table curée tranche alors. Coupée en prod (`application-prod.yml`, GOU-4225) : elle retire le rattachement des climatiseurs split dont le modèle appris de l'EPREL nomme l'unité extérieure, elle-même enregistrée seule. Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
+code marchand erroné `24115RA8EG`) ; seule la table curée tranche alors. Une unité de l'EPREL retenu (modèle coupé
+aux ` / `, virgules et points-virgules) n'est pas un conflit : l'unité extérieure `1U25S2SM1FA` d'un split Haier, aussi
+enregistrée seule (60698), garde `AS25S2SF1FA-BH / 1U25S2SM1FA` (GOU-4229). Coupée en prod (`application-prod.yml`,
+GOU-4225) jusqu'à la preuve bêta de GOU-4229. Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
 `src/main/resources/eprel/eprel-curated-matches-v1.csv`) : GTIN ou marque et modèle vers un numéro EPREL vérifié ;
 ligne refusée sans vérificateur distinct du proposeur ni URL de preuve, et `EprelCuratedMatchTableTest` échoue sur
 toute ligne refusée de la table livrée. Interrupteur `curated-matches` (`false` par défaut, `true` en bêta), en dernier après toutes les règles ; trace

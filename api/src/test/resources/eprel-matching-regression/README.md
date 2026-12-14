@@ -49,3 +49,7 @@ Climadiff / Avintage.
 
 GOU-3639 revises 2 of these cases: ELECTROLUX `L6TB62K` (washing-machine #12, AEG `L6TB62K 913123504`, 225595) and
 `FFB33607ZW` (dishwasher #2, AEG `FFB33607ZW 911514194`, 1507332) equal the AEG record once its PNC is removed.
+
+GOU-4229 adds the records of the Haier outdoor unit `1U25S2SM1FA` registered alone (60698 Haier, 15414 without
+supplier), read in `eprel-products` bêta (connector) on 14/12/2026: the conflicting code guard reads them for the
+learned model `AS25S2SF1FA-BH / 1U25S2SM1FA` of air-conditioner #1.

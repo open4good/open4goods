@@ -1492,7 +1492,9 @@ public class EprelCompletionService extends AbstractCompletionService {
      * A merchant code of the previous generation ({@code 24115RA8EG}, Redmi Note 14 Pro+) beside the code of the
      * product ({@code 2510ERA8BG}, Note 15 Pro+) must not give whichever record the search finds first. A record
      * whose model starts with the selected model, or the other way round ({@code /DS}, {@code -FR}), or of the same
-     * model core is the same model; a record of an incompatible brand does not conflict.
+     * model core is the same model; a record of an incompatible brand does not conflict. A unit of the selected
+     * record ({@code 1U25S2SM1FA} of {@code AS25S2SF1FA-BH / 1U25S2SM1FA}, also registered alone) is the product
+     * itself, not another model (GOU-4229).
      *
      * @param product product being completed
      * @param selected record found by a model reference
@@ -1506,11 +1508,13 @@ public class EprelCompletionService extends AbstractCompletionService {
         {
             return false;
         }
+        List<String> selectedUnits = selectedUnits(selected);
         String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
         for (String code : productCodes(product))
         {
             String compact = ProductModelCandidateHelper.compactModel(code);
-            if (isSameModel(compact, selectedModel))
+            if (isSameModel(compact, selectedModel)
+                    || selectedUnits.stream().anyMatch(unit -> isSameModel(compact, unit)))
             {
                 continue;
             }
@@ -1530,6 +1534,24 @@ public class EprelCompletionService extends AbstractCompletionService {
             }
         }
         return false;
+    }
+
+    /**
+     * Returns the compact units of a split record, its model cut at {@link #CODE_SEPARATOR}
+     * ({@code AS25S2SF1FA-BH / 1U25S2SM1FA}), kept from {@value #MIN_CONFLICTING_CODE_LENGTH} characters; empty for a
+     * record of one unit.
+     */
+    private static List<String> selectedUnits(EprelProduct selected)
+    {
+        String[] units = CODE_SEPARATOR.split(selected.getModelIdentifier().trim());
+        if (units.length < 2)
+        {
+            return List.of();
+        }
+        return Arrays.stream(units)
+                .map(ProductModelCandidateHelper::compactModel)
+                .filter(unit -> unit != null && unit.length() >= MIN_CONFLICTING_CODE_LENGTH)
+                .toList();
     }
 
     /**

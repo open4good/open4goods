@@ -333,6 +333,38 @@ class EprelMatchingRegressionTest {
 		assertThat(product.getExternalIds().getEprel()).isEqualTo("19917");
 	}
 
+	/**
+	 * Haier 7427255001829 as in bêta (connector, 14/12/2026) after a batch: its MODEL is the learned EPREL model
+	 * {@code AS25S2SF1FA-BH / 1U25S2SM1FA}, whose outdoor unit is also registered alone (60698, 15414). A unit of
+	 * the selected record is not the code of another model (GOU-4229).
+	 */
+	@Test
+	void splitKeepsItsRecordOnceItsLearnedModelNamesTheOutdoorUnit() {
+		Product product = complete(haierAsInBeta(List.of("AS25S2SF1FA-BH")), new EprelMatchingProperties());
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("734350");
+	}
+
+	/** The code of another indoor unit (60690, white) beside a split record still conflicts (GOU-4229). */
+	@Test
+	void splitWithTheCodeOfAnotherIndoorUnitLeavesNoMatch() {
+		RegressionCase twoColours = haierAsInBeta(List.of("AS25S2SF1FA-BH", "AS25S2SF1FA-CW"));
+
+		assertThat(complete(twoColours, new EprelMatchingProperties()).getExternalIds().getEprel()).isNull();
+		assertThat(complete(twoColours, properties(p -> p.setConflictingCodeGuard(false))).getExternalIds().getEprel())
+				.as("the guard rejects it").isEqualTo("734350");
+	}
+
+	/** Haier air-conditioner #1 with the learned EPREL model as MODEL and the given alternate models. */
+	private static RegressionCase haierAsInBeta(List<String> akaModels) {
+		RegressionCase haier = byPick("air-conditioner", 1);
+		FrozenProduct frozen = haier.product();
+		return new RegressionCase(haier.vertical(), haier.pick(), haier.verdict(), haier.observed(), haier.expected(),
+				null, null, haier.note(), new FrozenProduct(frozen.gtin(), frozen.brand(),
+						"AS25S2SF1FA-BH / 1U25S2SM1FA", akaModels, frozen.mpn(), frozen.sku(), frozen.offerNames()),
+				haier.searchTier(), haier.candidates());
+	}
+
 	private static RegressionCase byPick(String vertical, int pick) {
 		return cases.stream()
 				.filter(c -> c.vertical().equals(vertical) && c.pick() == pick)
