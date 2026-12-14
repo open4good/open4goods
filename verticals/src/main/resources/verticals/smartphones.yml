@@ -38,6 +38,11 @@ googleTaxonomyId: 267
 eprelGroupNames:
   - smartphonestablets20231669
 
+# The modelIdentifier of the attached EPREL record is taken as is when the model rules reject it (C69, G6,
+# CONSTRUCTION 3 5G): 143 smartphones with offers excluded for missing_model alone in beta on 2026-12-14, GOU-4249.
+# Rule and limits: verticals/README.md, "Model of the attached EPREL record".
+eprelRecordModelAsIs: true
+
 # Realistic physical bounds for a smartphone (vs. 0.001–2000 kg in _default.yml).
 # Smallest ~100 g (Palm/Jelly), largest ~400 g (gaming/rugged phablet);
 # 0.08–0.6 kg leaves headroom for packaging-included weights.

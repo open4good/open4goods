@@ -390,7 +390,8 @@ keeps `missing_model` although its EPREL record is attached: 140 smartphones wit
 - not a search key: the EPREL searches by model and the title rules still clean the stored model with the strict
   rules, and the duplicate groups (`masterCanonical`) need the brand.
 
-`false` in `_default.yml`, so in every vertical: the rules before GOU-4248. Turning it off does not remove a model
+`false` in `_default.yml`, so in every vertical but `smartphones`, turned on 2026-12-14 (GOU-4249): the rules before
+GOU-4248. Turning it off does not remove a model
 already taken; a later model from another source replaces it, as for any model the strict rules reject.
 
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).
