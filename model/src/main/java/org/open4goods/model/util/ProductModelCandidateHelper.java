@@ -185,6 +185,38 @@ public final class ProductModelCandidateHelper {
     }
 
     /**
+     * Cleans the model identifier of the EPREL record attached to a product (GOU-4248). EPREL registers the model as
+     * the manufacturer names it, and some identifiers fail {@link #cleanForStorage(String, ModelCandidateSource)},
+     * written for noisy title tokens: short codes ({@code C69}, {@code G6}), a network generation read as a mass
+     * ({@code CONSTRUCTION 3 5G}) or a numeric reference ({@code 02428}). This form only trims, collapses spaces,
+     * strips edge punctuation and upper-cases; it keeps the length and spacing limits of stored models and asks for
+     * two letters or digits.
+     *
+     * <p>Only for the record attached to the product: a candidate found by searching EPREL, or any other source,
+     * goes through {@link #cleanForStorage(String, ModelCandidateSource)}. The value is not a search key: the
+     * candidate lists of {@link #hardenedCandidates(Product)} still clean the stored model with the strict rules.</p>
+     *
+     * @param identifier {@code modelIdentifier} of the attached EPREL record
+     * @return the storage form, or {@code null} when blank, longer than a stored model or with fewer than two
+     *         letters or digits
+     */
+    public static String cleanEprelRecordModel(String identifier) {
+        if (identifier == null || identifier.isBlank()) {
+            return null;
+        }
+        String cleaned = identifier.trim()
+                .replace('\u00a0', ' ')
+                .replaceAll("\\s+", " ")
+                .replaceAll("^[\\p{Punct}\\s]+|[\\p{Punct}\\s]+$", "");
+        if (cleaned.length() > MAX_PERSISTED_MODEL_LENGTH
+                || cleaned.chars().filter(Character::isWhitespace).count() > MAX_PERSISTED_MODEL_SPACES
+                || cleaned.chars().filter(Character::isLetterOrDigit).count() < 2) {
+            return null;
+        }
+        return cleaned.toUpperCase(Locale.ROOT);
+    }
+
+    /**
      * Returns whether a candidate is precise enough to persist on a product.
      *
      * @param candidate normalised or raw candidate

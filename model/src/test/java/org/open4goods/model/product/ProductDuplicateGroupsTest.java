@@ -72,6 +72,19 @@ class ProductDuplicateGroupsTest {
 	}
 
 	@Test
+	void shortOrNumericEprelModelNeverGroupsWithoutBrand() {
+		// GOU-4248: a model taken as is from the EPREL record (G6, Cecotec 02428) groups only with its brand
+		VerticalConfig vertical = vertical("washing-machine", true);
+
+		assertThat(ProductDuplicateGroups.groupKey(page(1L, null, "02428"), vertical)).isNull();
+		assertThat(ProductDuplicateGroups.groupKey(page(1L, null, "G6"), vertical)).isNull();
+		assertThat(ProductDuplicateGroups.groupKey(page(1L, "Cecotec", "02428"), vertical))
+				.isEqualTo("washing-machine|CECOTEC|02428");
+		assertThat(ProductDuplicateGroups.groupKey(page(1L, "Cecotec", "02428"), vertical))
+				.isNotEqualTo(ProductDuplicateGroups.groupKey(page(2L, "Beko", "02428"), vertical));
+	}
+
+	@Test
 	void akaModelsNeverExtendAGroup() {
 		VerticalConfig vertical = vertical("washing-machine", true);
 		Product a = offered(page(3_000_000_000_001L, "Candy", "CELV1044"), 1);

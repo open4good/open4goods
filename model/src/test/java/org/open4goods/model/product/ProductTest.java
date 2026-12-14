@@ -369,4 +369,73 @@ class ProductTest
 
 		assertEquals("SAMSUNG", product.brand());
 	}
+
+	/** GOU-4248: OUKITEL 6941749896902, attached to its EPREL record of model C69 (prod, 14/12/2026). */
+	private static Product withEprelRecord(String modelIdentifier) {
+		Product product = new Product(6941749896902L);
+		EprelProduct eprel = new EprelProduct();
+		eprel.setSupplierOrTrademark("OUKITEL");
+		eprel.setModelIdentifier(modelIdentifier);
+		eprel.setGtinIdentifier("6941749896902");
+		product.setEprelDatas(eprel);
+		return product;
+	}
+
+	@Test
+	void addModelStillRejectsShortEprelModels() {
+		// the global minimum length and the storage rules are unchanged
+		for (String model : new String[] { "C69", "G6", "CONSTRUCTION 3 5G", "02428" }) {
+			Product product = withEprelRecord(model);
+			product.addModel(model, ModelCandidateSource.EPREL);
+			product.promoteModel(model, ModelCandidateSource.EPREL);
+			assertNull(product.model(), model);
+		}
+	}
+
+	@Test
+	void adoptEprelRecordModelTakesTheAttachedRecordModel() {
+		for (String model : new String[] { "C69", "G6", "T8", "CONSTRUCTION 3 5G", "02428" }) {
+			Product product = withEprelRecord(model);
+			assertTrue(product.adoptEprelRecordModel(), model);
+			assertEquals(model, product.model());
+			assertTrue(product.getAkaModels().isEmpty());
+			assertFalse(product.adoptEprelRecordModel(), model);
+		}
+	}
+
+	@Test
+	void adoptEprelRecordModelNeverReplacesAModel() {
+		Product product = withEprelRecord("C69");
+		product.addModel("OUKITEL-C69-EU", ModelCandidateSource.DATASOURCE_REFERENTIAL);
+
+		assertFalse(product.adoptEprelRecordModel());
+
+		assertEquals("OUKITEL-C69-EU", product.model());
+		assertFalse(product.getAkaModels().contains("C69"));
+	}
+
+	@Test
+	void adoptEprelRecordModelLeavesTheStorageRulesDecide() {
+		Product product = withEprelRecord("SM-A566B/DS");
+
+		assertFalse(product.adoptEprelRecordModel());
+		assertNull(product.model());
+	}
+
+	@Test
+	void adoptEprelRecordModelIgnoresARecordOfAnotherGtin() {
+		Product product = withEprelRecord("C69");
+		product.getEprelDatas().setGtinIdentifier("6941749874283");
+
+		assertFalse(product.adoptEprelRecordModel());
+		assertNull(product.model());
+	}
+
+	@Test
+	void adoptEprelRecordModelNeedsARecord() {
+		Product product = new Product(6941749896902L);
+
+		assertFalse(product.adoptEprelRecordModel());
+		assertNull(product.model());
+	}
 }

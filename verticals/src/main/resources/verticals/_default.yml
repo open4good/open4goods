@@ -147,6 +147,12 @@ categoryVoteEnabled: true
 # A hidden vertical (enabled: false) always loads them (GOU-3413). Set false in a vertical to turn it off there.
 batchUnclassifiedStock: true
 
+# The aggregation takes the modelIdentifier of the EPREL record attached to a product without model, even when the
+# model storage rules reject it as too short, spec-like or numeric (C69, G6, CONSTRUCTION 3 5G, 02428), GOU-4248.
+# Only the attached record, never a record naming another GTIN; never an alternate model nor a search key. false:
+# the model rules before GOU-4248. Turning it off does not remove a model already taken. Set true in a vertical.
+eprelRecordModelAsIs: false
+
 # The global scores that are available to build the impact score
 availableImpactScoreCriterias:
   #  - ESG

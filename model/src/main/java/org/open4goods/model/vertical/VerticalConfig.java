@@ -255,6 +255,14 @@ public class VerticalConfig {
 	private boolean batchUnclassifiedStock = false;
 
 	/**
+	 * The aggregation takes the {@code modelIdentifier} of the attached EPREL record as model of a product without
+	 * model even when the storage rules reject it as too short, spec-like or numeric ({@code C69},
+	 * {@code CONSTRUCTION 3 5G}, {@code 02428}), see {@code Product#adoptEprelRecordModel} (GOU-4248). {@code false}
+	 * in {@code _default.yml}: the model rules of {@code main} before GOU-4248.
+	 */
+	private boolean eprelRecordModelAsIs = false;
+
+	/**
 	 * The set of datasourcenames that will be excluded in generation of categories
 	 * matching
 	 */
@@ -1240,6 +1248,14 @@ public class VerticalConfig {
 
 	public void setBatchUnclassifiedStock(boolean batchUnclassifiedStock) {
 		this.batchUnclassifiedStock = batchUnclassifiedStock;
+	}
+
+	public boolean isEprelRecordModelAsIs() {
+		return eprelRecordModelAsIs;
+	}
+
+	public void setEprelRecordModelAsIs(boolean eprelRecordModelAsIs) {
+		this.eprelRecordModelAsIs = eprelRecordModelAsIs;
 	}
 
 	public Set<String> getGenerationExcludedFromAttributesMatching() {

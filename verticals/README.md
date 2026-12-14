@@ -375,4 +375,22 @@ others are written back without vertical. A hidden vertical (`enabled: false`) a
 published one when `batchUnclassifiedStock` is true, the value of `_default.yml` (GOU-3675). Set it to `false`
 in a vertical to stop it there. The timings log gives, per vertical, the products added and the load time.
 
+## Model of the attached EPREL record (GOU-4248)
+
+EPREL registers the model as the manufacturer names it, and some identifiers fail the model storage rules
+(`ProductModelCandidateHelper.cleanForStorage`), written for noisy title tokens: short codes (`C69`, `G6`, `T8`), a
+network generation read as a mass (`CONSTRUCTION 3 5G`), a numeric reference (Cecotec `02428`). The product then
+keeps `missing_model` although its EPREL record is attached: 140 smartphones with offers in production on
+2026-12-14 (GOU-4247). With `eprelRecordModelAsIs: true` in a vertical, the aggregation takes this identifier as is
+(trimmed, upper-cased, two letters or digits at least) as model of a product without model
+(`Product.adoptEprelRecordModel`). Limits:
+
+- only the record attached to the product, never a record naming another GTIN, nor a curated table match;
+- never over a model already elected, never as alternate model;
+- not a search key: the EPREL searches by model and the title rules still clean the stored model with the strict
+  rules, and the duplicate groups (`masterCanonical`) need the brand.
+
+`false` in `_default.yml`, so in every vertical: the rules before GOU-4248. Turning it off does not remove a model
+already taken; a later model from another source replaces it, as for any model the strict rules reject.
+
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).
