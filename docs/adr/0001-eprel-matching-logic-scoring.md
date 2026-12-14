@@ -361,3 +361,7 @@ promoted and searched first. Switch `eprel-matching.conflicting-code-guard` (def
 a match not given by the GTIN is removed when another code of the product (model, alternate models, MPN, split at
 commas) is the exact model of a record of another model (not a prefix variant, not the same model core) and of a
 compatible brand. Only the curated table can then match the product.
+
+GOU-4229 (14/12/2026): a code that is one unit of the selected record (its model split at commas, semicolons and
+spaced slashes) is not a conflict. The learned model `AS25S2SF1FA-BH / 1U25S2SM1FA` (Haier, 734350) gave the code
+`1U25S2SM1FA`, the outdoor unit registered alone (60698), and the split lost its record.
