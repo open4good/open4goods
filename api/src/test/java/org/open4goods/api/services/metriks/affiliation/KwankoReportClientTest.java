@@ -34,6 +34,7 @@ class KwankoReportClientTest {
         assertThat(request.uri().getPath()).isEqualTo("/publishers/conversions");
         assertThat(request.uri().getQuery()).contains("completion_date_from=2026-09-23T22:00:00+00:00",
                 "completion_date_to=2026-10-21T21:59:59+00:00");
+        assertThat(request.uri().getQuery()).contains("&columns=kwanko_id,completed_at,", ",earnings,argsites");
         assertThat(request.uri().toString()).doesNotContain("kwanko-token-value");
         assertThat(request.headers().firstValue("Authorization")).contains("Bearer kwanko-token-value");
     }
@@ -50,6 +51,23 @@ class KwankoReportClientTest {
                 new AffiliationReportTransaction(LocalDate.of(2026, 10, 16), AffiliationReportStatus.PENDING, new BigDecimal("1.4"), "EUR", "1", null, null),
                 new AffiliationReportTransaction(LocalDate.of(2026, 10, 19), AffiliationReportStatus.DECLINED, new BigDecimal("5.0"), "EUR", "1", null, null),
                 new AffiliationReportTransaction(LocalDate.of(2026, 10, 22), AffiliationReportStatus.VALIDATED, new BigDecimal("2.5"), "EUR", "2", null, null));
+    }
+
+    @Test
+    void fetchTransactions_readsTheArgsiteAsClickRef() throws Exception {
+        FakeHttp http = new FakeHttp(request -> response(200, fixture("kwanko-conversions-argsites.json")));
+        KwankoReportClient client = new KwankoReportClient("kwanko-token-value", http.client);
+
+        List<AffiliationReportTransaction> transactions = client.fetchTransactions(START, END, AffiliationMetriksService.ZONE);
+
+        // argsite1 is never read; a conversion without argsite has no click reference and no error
+        assertThat(transactions).containsExactly(
+                new AffiliationReportTransaction(LocalDate.of(2026, 10, 20), AffiliationReportStatus.VALIDATED, new BigDecimal("4.20"), "EUR",
+                        "12345", "Marchand A", "5f0c6a2e-0000-4000-8000-000000000001"),
+                new AffiliationReportTransaction(LocalDate.of(2026, 10, 18), AffiliationReportStatus.PENDING, new BigDecimal("1.10"), "EUR",
+                        "12345", "Marchand A", null),
+                new AffiliationReportTransaction(LocalDate.of(2026, 10, 17), AffiliationReportStatus.VALIDATED, new BigDecimal("2.00"), "EUR",
+                        "67890", "Marchand B", null));
     }
 
     @Test

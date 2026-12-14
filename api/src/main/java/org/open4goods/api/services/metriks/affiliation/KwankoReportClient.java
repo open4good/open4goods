@@ -31,7 +31,9 @@ import tools.jackson.databind.JsonNode;
  * is the token of the Kwanko feed ({@code affiliation-config.kwanko-token}). Parameters:
  * {@code completion_date_from} / {@code completion_date_to}, ISO date-times with an explicit {@code +00:00} offset
  * (Kwanko rejects the {@code Z} suffix). The window days, expressed in the report's time zone, are converted to UTC
- * bounds, and each {@code completed_at} is converted back to that zone.
+ * bounds, and each {@code completed_at} is converted back to that zone. {@code columns} lists the default columns
+ * plus {@code argsites}, which Kwanko only returns on request (comma-separated list, "List of values" of
+ * developers.kwanko.com).
  * <p>
  * Pagination: when the response is an object carrying a {@code pagination} node with a total page count
  * ({@code total_pages} or {@code last_page}), the following pages are read with {@code page=N}. Without it, the
@@ -48,13 +50,19 @@ import tools.jackson.databind.JsonNode;
  * <li>any other value &rarr; error</li>
  * </ul>
  * The commission is {@code earnings.value} (or {@code spending.value}, or the first website's), in
- * {@code campaign.currency} (or {@code countervalue_currency}); same fields as {@code KwankoFeedService}.
+ * {@code campaign.currency} (or {@code countervalue_currency}); same fields as {@code KwankoFeedService}. The advertiser
+ * is {@code campaign.id} / {@code campaign.name}; the click reference is the {@code argsite} entry of
+ * {@code websites_per_language[].argsites}, the {@code argsite} parameter written on {@code mclic} links by
+ * {@code AffiliationClickRefService} (front-api).
  */
 @Service
 public class KwankoReportClient extends AbstractAffiliationReportClient {
 
     static final String API_TOKEN_PROPERTY = "metriks.affiliation.kwanko.api-token";
     static final String CONVERSIONS_URL = "https://api.kwanko.com/publishers/conversions";
+    /** Default columns of {@code GET /publishers/conversions}, plus {@code argsites}. */
+    static final String COLUMNS = "kwanko_id,completed_at,expires_at,state,type,campaign,tracking_pixel,"
+            + "website_per_language,website_achievement,last_touchpoint,earnings,argsites";
     /** Safety cap on the number of pages read. */
     static final int MAX_PAGES = 50;
     private static final DateTimeFormatter KWANKO_DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssxxx");
@@ -101,7 +109,8 @@ public class KwankoReportClient extends AbstractAffiliationReportClient {
         Instant to = endDate.plusDays(1).atStartOfDay(zone).toInstant().minusSeconds(1);
         String base = CONVERSIONS_URL
                 + "?completion_date_from=" + encode(KWANKO_DATE_TIME.format(from.atOffset(ZoneOffset.UTC)))
-                + "&completion_date_to=" + encode(KWANKO_DATE_TIME.format(to.atOffset(ZoneOffset.UTC)));
+                + "&completion_date_to=" + encode(KWANKO_DATE_TIME.format(to.atOffset(ZoneOffset.UTC)))
+                + "&columns=" + COLUMNS;
 
         List<AffiliationReportTransaction> transactions = new ArrayList<>();
         int totalPages = 1;
@@ -161,9 +170,24 @@ public class KwankoReportClient extends AbstractAffiliationReportClient {
             }
             JsonNode campaign = node.path("campaign");
             transactions.add(new AffiliationReportTransaction(date, status, amount, currency,
-                    textOrNull(campaign.path("id")), textOrNull(campaign.path("name")), null));
+                    textOrNull(campaign.path("id")), textOrNull(campaign.path("name")),
+                    argsite(node.path("websites_per_language"))));
         }
         return transactions;
+    }
+
+    /**
+     * First non-blank {@code argsites.argsite} of the websites per language, {@code null} when none carries it. The
+     * other argsites ({@code argsite1}, {@code argsite2}) are never read: only {@code argsite} holds the click id.
+     */
+    private static String argsite(JsonNode websitesPerLanguage) {
+        for (JsonNode website : websitesPerLanguage) {
+            String value = textOrNull(website.path("argsites").path("argsite"));
+            if (value != null) {
+                return value;
+            }
+        }
+        return null;
     }
 
     private static JsonNode conversionsNode(JsonNode root) {

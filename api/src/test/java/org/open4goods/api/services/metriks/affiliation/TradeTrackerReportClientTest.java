@@ -3,6 +3,7 @@ package org.open4goods.api.services.metriks.affiliation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.body;
+import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.fixture;
 import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.response;
 
 import java.math.BigDecimal;
@@ -80,6 +81,22 @@ class TradeTrackerReportClientTest {
         assertThat(http.requests.get(0).uri().toString()).isEqualTo("https://ws.tradetracker.com/soap/affiliate");
         assertThat(body(http.requests.get(0))).contains("<customerID>12345</customerID>", "<passphrase>" + SECRET + "</passphrase>");
         assertThat(body(http.requests.get(2))).contains("<registrationDateFrom>2026-09-24<", "<registrationDateTo>2026-10-22<");
+    }
+
+    @Test
+    void fetchTransactions_readsTheReferenceAsClickRefAndTheCampaignAsAdvertiser() throws Exception {
+        FakeHttp http = http(SITES.replace("<item><ID>12</ID><name>site b</name></item>", ""),
+                site -> fixture("tradetracker-conversions.xml"));
+        TradeTrackerReportClient client = new TradeTrackerReportClient("1", SECRET, http.client);
+
+        // an empty or absent reference is no click reference, without error
+        assertThat(client.fetchTransactions(START, END, AffiliationMetriksService.ZONE)).containsExactly(
+                new AffiliationReportTransaction(LocalDate.of(2026, 10, 20), AffiliationReportStatus.VALIDATED, new BigDecimal("3.75"), "EUR",
+                        "4321", "Marchand A", "5f0c6a2e-0000-4000-8000-000000000002"),
+                new AffiliationReportTransaction(LocalDate.of(2026, 10, 18), AffiliationReportStatus.PENDING, new BigDecimal("1.20"), "EUR",
+                        "4321", "Marchand A", null),
+                new AffiliationReportTransaction(LocalDate.of(2026, 10, 17), AffiliationReportStatus.DECLINED, new BigDecimal("0.00"), "EUR",
+                        "8765", "Marchand B", null));
     }
 
     @Test

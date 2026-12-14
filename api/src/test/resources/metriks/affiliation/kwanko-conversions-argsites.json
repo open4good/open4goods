@@ -1,0 +1,62 @@
+{
+  "conversions": [
+    {
+      "kwanko_id": 100001,
+      "completed_at": "2026-10-20T10:35:56+00:00",
+      "completed_at_timestamp": 1792491356,
+      "expires_at": "2026-12-20T10:35:56+00:00",
+      "state": "approved",
+      "type": "sale",
+      "campaign": {"id": 12345, "name": "Marchand A", "currency": "EUR"},
+      "tracking_pixel": "Sale",
+      "websites_per_language": [
+        {
+          "id": 654321,
+          "name": "Site FR",
+          "achievement": 100,
+          "argsites": {"argsite": "5f0c6a2e-0000-4000-8000-000000000001", "argsite1": "autre"},
+          "last_touchpoint": {"type": "click", "activated_at": "2026-10-20T10:30:56+00:00", "activated_at_timestamp": 1792491056},
+          "earnings": {"value": "4.20"}
+        }
+      ]
+    },
+    {
+      "kwanko_id": 100002,
+      "completed_at": "2026-10-18T08:00:00+00:00",
+      "expires_at": "2026-12-18T08:00:00+00:00",
+      "state": "pending_approval",
+      "type": "sale",
+      "campaign": {"id": 12345, "name": "Marchand A", "currency": "EUR"},
+      "tracking_pixel": "Sale",
+      "websites_per_language": [
+        {
+          "id": 654321,
+          "name": "Site FR",
+          "achievement": 100,
+          "argsites": {"argsite1": "autre"},
+          "last_touchpoint": null,
+          "earnings": {"value": "1.10"}
+        }
+      ]
+    },
+    {
+      "kwanko_id": 100003,
+      "completed_at": "2026-10-17T08:00:00+00:00",
+      "expires_at": "2026-12-17T08:00:00+00:00",
+      "state": "approved",
+      "type": "sale",
+      "campaign": {"id": 67890, "name": "Marchand B", "currency": "EUR"},
+      "tracking_pixel": "Sale",
+      "websites_per_language": [
+        {
+          "id": 654321,
+          "name": "Site FR",
+          "achievement": 100,
+          "argsites": {},
+          "last_touchpoint": {"type": "click", "activated_at": "2026-10-17T07:00:00+00:00", "activated_at_timestamp": 1792220400},
+          "earnings": {"value": "2.00"}
+        }
+      ]
+    }
+  ]
+}

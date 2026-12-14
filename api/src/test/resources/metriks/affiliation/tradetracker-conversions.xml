@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns1="https://ws.tradetracker.com/soap/affiliate" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:SOAP-ENC="http://schemas.xmlsoap.org/soap/encoding/" SOAP-ENV:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+  <SOAP-ENV:Body>
+    <ns1:getConversionTransactionsResponse>
+      <conversionTransactions SOAP-ENC:arrayType="ns1:ConversionTransaction[3]" xsi:type="ns1:ConversionTransactions">
+        <item xsi:type="ns1:ConversionTransaction">
+          <ID xsi:type="xsd:nonNegativeInteger">900001</ID>
+          <campaign xsi:type="ns1:Campaign">
+            <ID xsi:type="xsd:nonNegativeInteger">4321</ID>
+            <name xsi:type="xsd:string">Marchand A</name>
+            <URL xsi:type="xsd:normalizedString">https://marchand-a.example</URL>
+            <info xsi:nil="true"/>
+            <logoURL xsi:nil="true"/>
+          </campaign>
+          <affiliateSite xsi:type="ns1:AffiliateSite">
+            <ID xsi:type="xsd:nonNegativeInteger">11</ID>
+            <name xsi:type="xsd:string">Site FR</name>
+          </affiliateSite>
+          <campaignProduct xsi:type="ns1:CampaignProduct">
+            <ID xsi:type="xsd:nonNegativeInteger">1</ID>
+            <name xsi:type="xsd:string">Vente</name>
+          </campaignProduct>
+          <reference xsi:type="xsd:string">5f0c6a2e-0000-4000-8000-000000000002</reference>
+          <transactionType xsi:type="ns1:TransactionType">sale</transactionType>
+          <transactionStatus xsi:type="ns1:TransactionStatus">accepted</transactionStatus>
+          <description xsi:nil="true"/>
+          <currency xsi:type="xsd:normalizedString">EUR</currency>
+          <commission xsi:type="xsd:decimal">3.75</commission>
+          <orderAmount xsi:type="xsd:decimal">75.00</orderAmount>
+          <IP xsi:type="xsd:normalizedString">0.0.0.0</IP>
+          <registrationDate xsi:type="xsd:dateTime">2026-10-20T14:12:00+02:00</registrationDate>
+          <assessmentDate xsi:nil="true"/>
+          <originatingClickDate xsi:type="xsd:dateTime">2026-10-20T14:01:00+02:00</originatingClickDate>
+          <rejectionReason xsi:nil="true"/>
+          <paidOut xsi:type="xsd:boolean">false</paidOut>
+        </item>
+        <item xsi:type="ns1:ConversionTransaction">
+          <ID xsi:type="xsd:nonNegativeInteger">900002</ID>
+          <campaign xsi:type="ns1:Campaign">
+            <ID xsi:type="xsd:nonNegativeInteger">4321</ID>
+            <name xsi:type="xsd:string">Marchand A</name>
+            <URL xsi:type="xsd:normalizedString">https://marchand-a.example</URL>
+          </campaign>
+          <reference xsi:type="xsd:string"></reference>
+          <transactionType xsi:type="ns1:TransactionType">sale</transactionType>
+          <transactionStatus xsi:type="ns1:TransactionStatus">pending</transactionStatus>
+          <currency xsi:type="xsd:normalizedString">EUR</currency>
+          <commission xsi:type="xsd:decimal">1.20</commission>
+          <orderAmount xsi:type="xsd:decimal">24.00</orderAmount>
+          <registrationDate xsi:type="xsd:dateTime">2026-10-18T09:00:00+02:00</registrationDate>
+        </item>
+        <item xsi:type="ns1:ConversionTransaction">
+          <ID xsi:type="xsd:nonNegativeInteger">900003</ID>
+          <campaign xsi:type="ns1:Campaign">
+            <ID xsi:type="xsd:nonNegativeInteger">8765</ID>
+            <name xsi:type="xsd:string">Marchand B</name>
+            <URL xsi:type="xsd:normalizedString">https://marchand-b.example</URL>
+          </campaign>
+          <transactionType xsi:type="ns1:TransactionType">sale</transactionType>
+          <transactionStatus xsi:type="ns1:TransactionStatus">rejected</transactionStatus>
+          <currency xsi:type="xsd:normalizedString">EUR</currency>
+          <commission xsi:type="xsd:decimal">0.00</commission>
+          <registrationDate xsi:type="xsd:dateTime">2026-10-17T09:00:00+02:00</registrationDate>
+        </item>
+      </conversionTransactions>
+    </ns1:getConversionTransactionsResponse>
+  </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>

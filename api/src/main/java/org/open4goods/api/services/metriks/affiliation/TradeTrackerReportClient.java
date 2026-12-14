@@ -48,7 +48,9 @@ import org.xml.sax.InputSource;
  * {@link AffiliationReportStatus#VALIDATED}; {@code pending}, {@code onhold} &rarr;
  * {@link AffiliationReportStatus#PENDING}; {@code rejected}, {@code declined} &rarr;
  * {@link AffiliationReportStatus#DECLINED}; any other value &rarr; error. The commission is {@code commission}, in
- * {@code currency}.
+ * {@code currency}. The advertiser is {@code campaign/ID} / {@code campaign/name}; the click reference is
+ * {@code reference} ({@code ConversionTransaction} of the WSDL), the {@code r} parameter written on tracking links by
+ * {@code AffiliationClickRefService} (front-api).
  */
 @Service
 public class TradeTrackerReportClient extends AbstractAffiliationReportClient {
@@ -163,7 +165,10 @@ public class TradeTrackerReportClient extends AbstractAffiliationReportClient {
         if (status != AffiliationReportStatus.DECLINED && (amount == null || currency == null)) {
             throw failure("commission incomplète (montant ou devise absent)");
         }
-        return new AffiliationReportTransaction(date, status, amount, currency);
+        Element campaign = child(conversion, "campaign");
+        return new AffiliationReportTransaction(date, status, amount, currency,
+                campaign == null ? null : childText(campaign, "ID"), campaign == null ? null : childText(campaign, "name"),
+                childText(conversion, "reference"));
     }
 
     private AffiliationReportStatus mapStatus(String state) throws AffiliationReportException {
@@ -259,10 +264,19 @@ public class TradeTrackerReportClient extends AbstractAffiliationReportClient {
     }
 
     private static String childText(Element parent, String localName) {
+        Element element = child(parent, localName);
+        if (element == null) {
+            return null;
+        }
+        String text = element.getTextContent();
+        return StringUtils.hasText(text) ? text.trim() : null;
+    }
+
+    /** First direct child with the given local name, {@code null} when absent. */
+    private static Element child(Element parent, String localName) {
         for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
             if (node instanceof Element element && localName.equals(localName(element))) {
-                String text = element.getTextContent();
-                return StringUtils.hasText(text) ? text.trim() : null;
+                return element;
             }
         }
         return null;
