@@ -69,6 +69,13 @@ La **distance de recul** est en fait l'espace entre votre canapé et votre tél�
 
 👉 Si votre canapé est à **2 mètres** du mur, une télé entre **50 et 65 pouces** est idéale. Vous cherchez un modèle ? Parcourez toutes les [télévisions comparées par Nudger](/televiseurs) et leur Impact Score.
 
+Votre recul est d'environ 2 m ? Voici les TV de 55 pouces les mieux notées par Nudger, classées par Impact Score, avec une offre en ligne :
+
+::guide-product-grid{vertical="tv" subcategory="tv_55_inches" top="3"}
+::
+
+👉 [Voir les téléviseurs 55 pouces](/televiseurs/televiseur-55-pouces)
+
 ::tv-size-calculator{default-distance="3" default-resolution="4k"}
 ::
 
@@ -136,7 +143,7 @@ Choisir la taille de la TV pour son salon, c'est comme choisir un canapé ou un 
 
 Et si vous voulez aller plus loin, Nudger peut vous guider avec son **Impact Score**, qui prend en compte **la classe énergétique, la durabilité et plus encore**.
 
-
+👉 Votre taille est choisie ? Comparez les [téléviseurs 55 pouces](/televiseurs/televiseur-55-pouces) ou toutes les [télévisions](/televiseurs) par Impact Score.
 
 ## ❓ FAQ sur la taille idéale de TV pour le salon
 

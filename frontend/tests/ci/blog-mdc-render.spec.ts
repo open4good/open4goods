@@ -93,10 +93,11 @@ test.describe('with the MDC chain', () => {
 
       await expectArticleBody(page)
       // The stub serves TV products only: elsewhere the widgets hide themselves once hydrated.
+      // TV size: 55, 43 and 65 inch grids, plus the 55 inch call to action under the viewing distance table (GOU-4240).
       if (path === TV_SIZE) {
         await expect(
           page.locator('[data-test="article-product-widget"]')
-        ).toHaveCount(3)
+        ).toHaveCount(4)
       }
       expect(errors, 'page errors and hydration messages').toEqual([])
     })
