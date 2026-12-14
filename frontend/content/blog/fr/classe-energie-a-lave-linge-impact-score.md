@@ -11,13 +11,6 @@ date: 2026-12-22T09:00:00Z
 updatedAt: 2026-12-22T09:00:00Z
 draft: true
 published: true
-cover:
-  kicker: "Classe énergie et Impact Score"
-  title: "Classe A : une note de 9,5 à 17,3 sur 20"
-  figure: "9,5 à 17,3"
-  caption: "écart de note entre lave-linge de classe A"
-  source: "Données Nudger, 1 824 lave-linge, relevé du 09/12/2026"
-  icon: washing-machine
 ---
 
 Un lave-linge de classe A n'a pas forcément une meilleure note qu'un lave-linge de classe D. Au 09/12/2026, les 1 182 lave-linge de classe A de notre catalogue ont une note d'Impact Score comprise entre 9,5 et 17,3 sur 20, et la classe D va jusqu'à 14,7.
