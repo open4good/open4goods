@@ -34,6 +34,13 @@ Voici les volumes que nous conseillons selon le nombre de personnes à table. Il
 
 Lecture : à partir de 3 personnes, 60 à 70 L couvrent un plat de four et son accompagnement sans surdimensionner l'appareil. Ces repères sont notre estimation, pas une mesure.
 
+60 à 70 L suffisent à la plupart des foyers. Voici les fours de ce volume les mieux notés par Nudger, classés par Impact Score, avec une offre en ligne :
+
+::guide-product-grid{vertical="oven" subcategory="capacity_standard" top="3"}
+::
+
+👉 [Voir tous les fours](/fours)
+
 ## Que proposent les fours du marché ?
 
 Nous avons compté les fours dont le volume est renseigné (3 068 sur 11 073 fiches du catalogue Nudger au 30/11/2026, index products-moustik).
