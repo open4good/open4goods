@@ -13,7 +13,7 @@
       "merchantId": 6600000001,
       "merchantName": "Example merchant",
       "programId": 300000001,
-      "programName": "Example programme",
+      "programName": "Example programme A",
       "reference": "ORDER-0001",
       "status": "validated",
       "conversionDate": "2026-10-21T23:50:00",
@@ -21,14 +21,15 @@
       "commissionAmount": 6.0,
       "conversionType": "sale",
       "currency": "EUR",
-      "isPaid": false
+      "isPaid": false,
+      "effiId": "anon-click-0001"
     },
     {
       "conversionId": "anon-conv-0002",
       "merchantId": 6600000002,
       "merchantName": "Example merchant",
       "programId": 300000002,
-      "programName": "Example programme",
+      "programName": "Example programme B",
       "reference": "ORDER-0002",
       "status": "pending",
       "conversionDate": "2026-10-16T09:00:00",
@@ -36,14 +37,15 @@
       "commissionAmount": 1.4,
       "conversionType": "sale",
       "currency": "EUR",
-      "isPaid": false
+      "isPaid": false,
+      "effiId": "anon-click-0002"
     },
     {
       "conversionId": "anon-conv-0003",
       "merchantId": 6600000001,
       "merchantName": "Example merchant",
       "programId": 300000001,
-      "programName": "Example programme",
+      "programName": "Example programme A",
       "reference": "ORDER-0003",
       "status": "reported",
       "conversionDate": "2026-09-30T10:00:00",
@@ -58,7 +60,7 @@
       "merchantId": 6600000003,
       "merchantName": "Example merchant",
       "programId": 300000003,
-      "programName": "Example programme",
+      "programName": "Example programme C",
       "reference": "ORDER-0004",
       "status": "validated",
       "conversionDate": "2026-10-02T11:00:00",
@@ -66,14 +68,15 @@
       "commissionAmount": 8.15,
       "conversionType": "sale",
       "currency": "EUR",
-      "isPaid": false
+      "isPaid": false,
+      "effiId": "anon-click-0004"
     },
     {
       "conversionId": "anon-conv-0005",
       "merchantId": 6600000002,
       "merchantName": "Example merchant",
       "programId": 300000002,
-      "programName": "Example programme",
+      "programName": "Example programme B",
       "reference": "ORDER-0005",
       "status": "cancelled",
       "conversionDate": "2026-10-19T15:00:00",
@@ -82,7 +85,8 @@
       "conversionType": "sale",
       "currency": "EUR",
       "isPaid": false,
-      "cancelReason": "anonymised"
+      "cancelReason": "anonymised",
+      "effiId": ""
     }
   ]
 }
