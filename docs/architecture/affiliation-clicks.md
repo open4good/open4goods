@@ -205,7 +205,7 @@ saved; the legacy `ContributionVote` keeps the URL of the token.
 |---|---|---|
 | Awin | `clickref` | Awin Link Builder API and "Click appends" docs; reported as `clickRef` (feedservice) |
 | TradeTracker | `r` | TradeTracker FAQ (reference / sub-id, name not public); built by `TradeTrackerFeedService`, reported as `reference` (`ConversionTransaction` of the affiliate SOAP WSDL, read by Metriks since GOU-4244) |
-| Effiliation | `effi_id` | No public doc; reported as `effiId` (feedservice) |
+| Effiliation | `effi_id` | No public doc for the link parameter; reported as `effiId` ("Custom click ID", schema `ConversionApiDto` of the Effinity API v3) |
 | Kwanko | `argsite`, `mclic` links only | Reported in `websites_per_language[].argsites.argsite` by `GET /publishers/conversions` (developers.kwanko.com, only with `columns` including `argsites`; read by Metriks since GOU-4244). A bare token link on a merchant domain (`?P...V4`) is unchanged |
 | Materiel.net | `data1`, links with `a_aid` in the query only | Post Affiliate Pro default extra data parameter (support.qualityunit.com, "Track subID dynamically"); reported as `lastclickdata1` by the affiliate transactions grid. An anchor link (`#a_aid=`) is unchanged |
 | Amazon, other | none | No sub-id per click: URL unchanged |
@@ -297,19 +297,21 @@ identifier, `null` when unknown or when several advertisers share the datasource
 - Sales come from the network transactions grouped by advertiser (`AffiliationReportTransaction.advertiserId`):
   Awin `advertiserId` (name from `GET /publishers/{id}/programmes`, left empty when that call fails), Kwanko
   `campaign.id` / `campaign.name` when present, TradeTracker `campaign/ID` / `campaign/name` (GOU-4244),
-  Materiel.net `materielnet` / `Materiel.net` (a single advertiser).
-  Effiliation transactions carry no advertiser in
-  the response mapping: their sales fall on a single `(annonceur non fourni)` row, their merchants' clicks are
-  not measured. `clickRef` is read for the sale-to-click matching: Awin `clickRefs.clickRef`, Kwanko
-  `websites_per_language[].argsites.argsite` (requested by listing `argsites` in `columns`, not a default column), TradeTracker
-  `reference` (GOU-4244), Materiel.net `lastclickdata1`.
+  Materiel.net `materielnet` / `Materiel.net` (a single advertiser),
+  Effiliation `programId` / `programName` (`merchantName` when the programme name is absent, GOU-4243).
+  A transaction without advertiser falls on a single `(annonceur non fourni)` row, its merchant's clicks are not
+  measured. `clickRef` is read for the sale-to-click matching, not reported yet: Awin `clickRefs.clickRef`, Effiliation
+  `effiId`, Kwanko `websites_per_language[].argsites.argsite` (requested by listing `argsites` in `columns`, not a
+  default column), TradeTracker `reference` (GOU-4244), Materiel.net `lastclickdata1`.
 - Clicks come from `AffiliationClickStatsService.countByMerchant` (merchant = datasource name).
 - Advertiser to datasource: `DatasourceMerchantResolver`, exact match of the Awin programme id over the YAML
   datasources and the volatile datasources of the Awin feed (`AwinFeedService`, the only source of the Awin
   merchants in production). The id is the datasource `affiliationProgramId` (catalogue "Advertiser ID", or declared
   in the YAML), otherwise the `awinmid` / `mid` of an `awin1.com` link in `affiliationLinkPrefix` or
   `affiliatedPortalUrl`. The index is rebuilt when the Awin feed reloads; a programme claimed by
-  two datasources matches none; no name matching. An advertiser without datasource keeps its network name and
+  two datasources matches none; no name matching. Effiliation advertisers are not resolved: the Effiliation feed
+  datasources keep no programme id (`EffiliationFeedService` reads the `merchantId` of the feed but does not store
+  it), so their sales keep the network programme name and `clicksMeasured: false`. An advertiser without datasource keeps its network name and
   `clicksMeasured: false` (`clicks` and `salesPerClick` `null`).
 - Sales not measured (`salesMeasured: false`, all sales fields `null`, never 0): merchants of a network without
   transactions reading (Amazon, other) or whose datasource has no known programme. A click-only merchant of a

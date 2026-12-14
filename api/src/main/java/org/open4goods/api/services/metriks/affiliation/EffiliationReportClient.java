@@ -44,6 +44,11 @@ import tools.jackson.databind.JsonNode;
  * </ul>
  * The commission is {@code commissionAmount}; the {@code currency} field, when present, is reported as is so that
  * a non-EUR amount is rejected rather than summed, and an absent one means euros.
+ * <p>
+ * Advertiser and click reference (schema {@code ConversionApiDto}): the advertiser is the programme,
+ * {@code programId} and {@code programName} ({@code merchantName} when the programme name is absent); the click
+ * reference is {@code effiId} ("Custom click ID"), the {@code effi_id} written by front-api on the tracking link.
+ * Each is {@code null} when absent or blank: the sale is then attributed to no merchant, or to no click.
  *
  * @see <a href="https://api.effinity.fr/apiv3/docs">Effinity API v3, OpenAPI description</a>
  */
@@ -141,7 +146,11 @@ public class EffiliationReportClient extends AbstractAffiliationReportClient {
                 throw failure("commission absente");
             }
             String currency = textOrNull(node.path("currency"));
-            transactions.add(new AffiliationReportTransaction(date, status, commission, currency == null ? "EUR" : currency));
+            String advertiserName = textOrNull(node.path("programName"));
+            transactions.add(new AffiliationReportTransaction(date, status, commission, currency == null ? "EUR" : currency,
+                    textOrNull(node.path("programId")),
+                    advertiserName == null ? textOrNull(node.path("merchantName")) : advertiserName,
+                    textOrNull(node.path("effiId"))));
         }
         return transactions;
     }
