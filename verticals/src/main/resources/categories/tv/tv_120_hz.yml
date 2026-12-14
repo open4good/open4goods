@@ -1,0 +1,73 @@
+# Search-intent subcategory for the tv vertical.
+# Maintained: 2026-12-13 by Growth (GOU-4159).
+# Intent: choosing a TV by refresh rate (120 Hz), from the practical sheet "TV 60 Hz ou 120 Hz".
+# Evidence:
+#   - GSC (sc-domain:nudger.fr, FRA, 90 days to 2026-12-11): no impression on
+#     "tv 60 hz ou 120 hz", "100 hz ou 120 hz tv" or "quel taux de rafraichissement
+#     pour une tv" in the 120 top queries (new query, non mesuré); only TV size
+#     queries ("55 pouces en cm", 26583 impr).
+#   - Google Autocomplete: non mesuré (no direct access); web search (2026-12-12)
+#     shows the question answered by GTX Gamer, comparatif-tv.fr, diffexpert, DisplayNinja.
+# Feasibility:
+#   - Matching products with at least one offer: 495 (Elasticsearch
+#     products-moustik, prod connector, vertical tv, offersCount > 0,
+#     FREQUENCY_RATE.value = "120", checked 2026-12-13); of which with an Impact Score: 486.
+#   - Different from the size and panel subcategories: other pages and slugs.
+# Rationale:
+#   - Exact keyword filter on the refresh rate, so the practical sheet can link
+#     each answer to a matching listing.
+id: "tv_120_hz"
+slug:
+  en: "120-hz-tv"
+  fr: "televiseur-120-hz"
+h1Title:
+  en: "120 Hz TVs"
+  fr: "Téléviseurs 120 Hz"
+description:
+  en: |-
+    Compare 120 Hz TVs by size, energy use, repairability and Impact Score before choosing the right model.
+  fr: |-
+    Comparez les téléviseurs 120 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+metaTitle:
+  en: "120 Hz TVs: compare models | Nudger"
+  fr: "Téléviseurs 120 Hz : comparer | Nudger"
+metaDescription:
+  en: "Compare 120 Hz TVs by size, energy use, repairability and Impact Score before choosing the right model."
+  fr: >-
+    Comparez les téléviseurs 120 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+metaOpenGraphTitle:
+  en: "Compare 120 Hz TVs"
+  fr: "Comparer les téléviseurs 120 Hz"
+metaOpenGraphDescription:
+  en: "A focused selection of 120 Hz TVs with practical comparison data."
+  fr: "Une sélection ciblée de téléviseurs 120 Hz avec les données utiles pour comparer."
+heroBlock:
+  mdiIcon: "mdi-television"
+  title:
+    en: "Smooth motion"
+    fr: "Des mouvements fluides"
+  body:
+    en: |-
+      120 Hz suits sport and game consoles, with an HDMI 2.1 port for 120 frames per second.
+    fr: |-
+      Le 120 Hz convient au sport et aux consoles, avec un port HDMI 2.1 pour jouer à 120 images par seconde.
+readMore:
+  title:
+    en: "120 Hz: what does it change, and is it right for you?"
+    fr: "120 Hz : qu'est-ce que ça change, et est-ce fait pour vous ?"
+  shortText:
+    en: |-
+      The refresh rate is the number of times per second the screen renews the picture. This page lists only 120 Hz models so you compare like for like.
+    fr: |-
+      La fréquence est le nombre de fois par seconde où l'écran renouvelle l'image. Cette page ne liste que des modèles 120 Hz, pour comparer à fréquence égale.
+  longText:
+    en: |-
+      At equal refresh rate, compare size, energy use, repairability and Impact Score. 120 Hz is mostly found on large screens and costs more.
+      Not sure which rate? Read [60 Hz or 120 Hz TV: can you see the difference?](/televiseurs/tv-60-hz-ou-120-hz-quelle-difference).
+    fr: |-
+      À fréquence égale, comparez la taille, la consommation, la réparabilité et l'Impact Score. Le 120 Hz se trouve surtout sur les grands écrans et coûte plus cher.
+      Un doute sur la fréquence ? Lisez [TV 60 Hz ou 120 Hz : la différence se voit-elle ?](/televiseurs/tv-60-hz-ou-120-hz-quelle-difference).
+activatedFilters:
+  - field: "attributes.indexed.FREQUENCY_RATE.value"
+    operator: "EQUALS"
+    value: "120"
