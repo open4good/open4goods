@@ -15,6 +15,7 @@ import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.services.reference.ModelFamilyResolution.Outcome;
@@ -399,9 +400,11 @@ public class ReferenceMatcher {
 		}
 		String family = resolution.family();
 		Set<String> variants = ModelFamilyResolver.variants(family, record.models());
+		Set<String> codes = mostPreciseKeys(brand, record.models());
 		List<Product> products = !ModelFamilyResolver.processorKnown(family, variants) ? List.of()
 				: population.byBrand().getOrDefault(resolution.brand(), List.of()).stream()
-						.filter(entry -> linksFamily(family, entry.family()) && variants.equals(entry.variants()))
+						.filter(entry -> linksFamily(family, entry.family()) && variants.equals(entry.variants())
+								&& codes.stream().anyMatch(code -> ModelFamilyResolver.compatible(code, entry.family())))
 						.map(FamilyEntry::product).toList();
 		return new FamilyMatch(products.isEmpty() ? ReferenceMatchStatus.NO_MATCH : ReferenceMatchStatus.MATCHED_FAMILY,
 				family, products);
@@ -506,6 +509,21 @@ public class ReferenceMatcher {
 			}
 		}
 		return deciding;
+	}
+
+	/**
+	 * The most precise keys of the model values of a record, one per value: those that no longer key of another value
+	 * completes ({@link ModelFamilyResolver#compatible compatible}, or word by word). The elected family of a record
+	 * may be its series ({@code B1503} for "ExpertBook B1 (B1503)" beside {@code B1503CTA}): a product is linked only
+	 * when its key goes with one of the codes the record names, so a {@code B1503CVA} is not given the certificate of
+	 * the {@code B1503CTA} (GOU-4170).
+	 */
+	private Set<String> mostPreciseKeys(String brand, Collection<String> models) {
+		Set<String> keys = models.stream().map(model -> familyResolver.resolveDeclared(brand, List.of(model)))
+				.filter(ModelFamilyResolution::hasFamily).map(ModelFamilyResolution::family)
+				.collect(Collectors.toCollection(HashSet::new));
+		return keys.stream().filter(key -> keys.stream().noneMatch(other -> other.length() > key.length()
+				&& (ModelFamilyResolver.compatible(key, other) || other.startsWith(key + " ")))).collect(Collectors.toSet());
 	}
 
 	private static boolean linksFamily(String recordFamily, String productFamily) {

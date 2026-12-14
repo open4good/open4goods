@@ -633,6 +633,12 @@ construction plusieurs SKU. À créer :
     (`UX3407`) ne se relie qu'au même code. Une clé de plusieurs mots ne se relie qu'à la même
     clé (`THINKPAD T14` ne se relie ni à `THINKPAD T14 GEN 3` ni à `THINKPAD T14S`,
     `LATITUDE 7310` pas à `LATITUDE 7310 2IN1`).
+  - Codes les plus précis de l'enregistrement (GOU-4170) : la clé élue peut être sa série
+    (`B1503` pour "ExpertBook B1 (B1503)" à côté de `B1503CTA`) ; une fiche n'est reliée que si
+    sa clé va aussi avec l'un des codes que l'enregistrement nomme (`B1503CVA` ne prend pas le
+    certificat du `B1503CTA`). Le `+` collé à un nombre reste (`ThinkBook 14 G4+ IAP` donne
+    `THINKBOOK 14 G4PLUS IAP`, autre modèle que le G4) ; `Elite x360 1040 G9` donne
+    `ELITEBOOK X360 1040 G9`, jamais `ELITEBOOK 1040 G9`.
   - Variantes que la clé ne lit pas (`ModelFamilyResolver.variants`) : processeur des ThinkPad
     et des ZBook dont le numéro est une taille (`AMD`, `Ryzen`, ou `G11 A` sur une clé HP
     seulement, car "G4 A+" note un ThinkPad reconditionné ; `Snapdragon`, `X Elite`, `X1E` ;

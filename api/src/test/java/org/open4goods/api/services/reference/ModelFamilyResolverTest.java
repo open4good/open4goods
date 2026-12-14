@@ -252,6 +252,15 @@ class ModelFamilyResolverTest {
 			Dell   | Latitude 7310 2-in-1                                   | LATITUDE 7310 2IN1
 			Dell   | Latitude 5430 Chromebook                               | LATITUDE 5430 CHROMEBOOK
 			Dell   | Latitude 5430 Rugged                                   | LATITUDE 5430 RUGGED
+			# TCO Certified (certificates.json, read on 14/12/2026): the x360 and the G4+ are other models (GOU-4170)
+			HP     | HP Elite x360 1040 G9 2-in-1                           | ELITEBOOK X360 1040 G9
+			HP     | HP EliteBook x360 830 G8 Notebook PC                   | ELITEBOOK X360 830 G8
+			HP     | HP x360 1040 G9                                        | -
+			HP     | HP EliteBook 1040 G9                                   | ELITEBOOK 1040 G9
+			Lenovo | ThinkBook 14 G4 IAP                                    | THINKBOOK 14 G4 IAP
+			Lenovo | ThinkBook 14 G4+ IAP                                   | THINKBOOK 14 G4PLUS IAP
+			Lenovo | ThinkBook 14+ G4 IAP                                   | THINKBOOK 14PLUS G4 IAP
+			Lenovo | ThinkPad T14 G4 A+ Intel Core i5                       | THINKPAD T14 GEN 4
 			# Offer titles
 			Lenovo | ThinkPad X1 Carbon 9th Gen                             | THINKPAD X1 CARBON GEN 9
 			Dell   | Pro 14 Plus 2-in-1 PB14250                             | PB14250 2IN1

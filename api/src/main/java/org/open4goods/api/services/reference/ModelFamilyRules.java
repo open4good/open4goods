@@ -69,16 +69,17 @@ public final class ModelFamilyRules {
 	/**
 	 * HP business lines: series, number, generation ({@code ELITEBOOK 8 G1I}, {@code PROBOOK 4 G1IR}) or a number of 3
 	 * digits at least ({@code ELITEBOOK 8460P}); the screen size the names write before the generation since the G9 is
-	 * skipped ({@code EliteBook 840 14 inch G11} gives {@code ELITEBOOK 840 G11}). A bare {@code 840 G3} is an EliteBook.
+	 * skipped ({@code EliteBook 840 14 inch G11} gives {@code ELITEBOOK 840 G11}). A bare {@code 840 G3} is an EliteBook,
+	 * not after {@code X360}: since the G9 the convertible is named "Elite x360 1040 G9", read {@code ELITEBOOK X360 1040 G9}.
 	 * Consumer lines and all-in-ones give no key. Regulatory model: {@code HSN-Q38C-4}.
 	 */
 	public static final ModelFamilyRule HP = new ModelFamilyRule("HP", List.of("HP", "HEWLETT PACKARD"),
 			markers("ELITEBOOK|PROBOOK|ZBOOK"), null,
-			List.of(extractor("\\b(ELITEBOOK|PROBOOK|ZBOOK)((?: (?:X360|FURY|FIREFLY|STUDIO|POWER|DRAGONFLY|FOLIO))?)"
+			List.of(extractor("\\b(ELITEBOOK|PROBOOK|ZBOOK|ELITE(?= X360\\b))((?: (?:X360|FURY|FIREFLY|STUDIO|POWER|DRAGONFLY|FOLIO))?)"
 					+ " ([0-9]{1,4}[A-Z]?)(?:(?: [0-9]{2}(?: [0-9])?)? INCH)?(?: (G[0-9]{1,2}[A-Z]{0,2}))?\\b",
 					m -> m.group(4) == null && m.group(3).length() < 3 ? null
-							: join(m.group(1) + m.group(2), m.group(3), m.group(4))),
-					extractor("\\b(8[2-5][05]|10[34]0) (G[0-9]{1,2})\\b", m -> join("ELITEBOOK", m.group(1), m.group(2)))),
+							: join((m.group(1).equals("ELITE") ? "ELITEBOOK" : m.group(1)) + m.group(2), m.group(3), m.group(4))),
+					extractor("(?<!\\bX360 )\\b(8[2-5][05]|10[34]0) (G[0-9]{1,2})\\b", m -> join("ELITEBOOK", m.group(1), m.group(2)))),
 			extractor("\\b(HSN|TPN) ([A-Z][0-9]{2,3}[A-Z]?)(?: ([0-9]{1,2}))?\\b",
 					m -> join(m.group(1), m.group(2), m.group(3)).replace(' ', '-')));
 
@@ -103,7 +104,8 @@ public final class ModelFamilyRules {
 	/**
 	 * Lenovo: ThinkPad model, variant and generation ({@code THINKPAD E14 GEN 3}, {@code THINKPAD X1 2IN1 GEN 9},
 	 * {@code THINKPAD X9 14 GEN 1}, "X1 Carbon 9th Gen"; a bare {@code X230} is a ThinkPad), ThinkBook
-	 * and V series with generation and platform ({@code THINKBOOK 16 G8 IRL}, {@code V15 G4 IRU}, {@code THINKBOOK 16 G7 QOY}),
+	 * and V series with generation and platform ({@code THINKBOOK 16 G8 IRL}, {@code V15 G4 IRU}, {@code THINKBOOK 16 G7 QOY};
+	 * the plus of a ThinkBook stays, {@code THINKBOOK 14 G4PLUS IAP} for "ThinkBook 14 G4+ IAP"),
 	 * consumer series with their platform code ({@code LOQ 15IRX10}). A ThinkPad code without generation followed by a
 	 * platform it does not keep ("Lenovo P16v IAX") gives no key, rather than the key of no single model.
 	 */
@@ -113,7 +115,7 @@ public final class ModelFamilyRules {
 					+ "((?: (?:CARBON|YOGA|NANO|EXTREME|TITANIUM|FOLD|DETACHABLE|" + TWO_IN_ONE + "))?)"
 					+ "(?: (?:GEN|G) ?([0-9]{1,2})| ([0-9]{1,2})(?:ST|ND|RD|TH) GEN)?(?: " + LENOVO_PLATFORM + ")?\\b",
 					m -> thinkPad(m.group(1) + twoInOne(m.group(2)), m.group(3) != null ? m.group(3) : m.group(4), m.group(5))),
-					extractor("\\b(THINKBOOK [0-9]{2}[A-Z]?(?: YOGA| PLUS| FLIP| " + TWO_IN_ONE + ")?|V1[0-9]) (G[0-9]{1,2})(?: " + LENOVO_PLATFORM + ")?\\b",
+					extractor("\\b(THINKBOOK [0-9]{2}[A-Z]?(?:PLUS)?(?: YOGA| PLUS| FLIP| " + TWO_IN_ONE + ")?|V1[0-9]) (G[0-9]{1,2}(?:PLUS)?)(?: " + LENOVO_PLATFORM + ")?\\b",
 							m -> join(twoInOne(m.group(1)), m.group(2), m.group(3) == null || NOT_LENOVO_PLATFORMS.contains(m.group(3)) ? null : m.group(3))),
 					extractor("\\b(IDEAPAD|LEGION|YOGA|LOQ)((?: (?:SLIM|PRO|FLEX|GAMING|DUET|PLUS|" + TWO_IN_ONE + "|[0-9]I?)\\b){0,4})"
 							+ " ([0-9]{2}[A-Z]{2,4}[0-9]{1,2}H?)\\b", m -> join(m.group(1) + twoInOne(m.group(2)), m.group(3))),

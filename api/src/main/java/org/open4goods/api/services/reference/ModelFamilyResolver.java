@@ -37,6 +37,9 @@ public class ModelFamilyResolver {
 
 	private static final Pattern DIACRITICS = Pattern.compile("\\p{M}+");
 
+	/** A plus sign closing a number or a generation ("ThinkBook 14 G4+ IAP", "14+"), not "A+" nor "16+512". */
+	private static final Pattern PLUS_AFTER_DIGIT = Pattern.compile("(?<=[0-9])\\+(?![A-Z0-9])");
+
 	private static final Pattern APPLE_MARKERS = Pattern.compile("\\b(?:MACBOOK|IMAC)\\b");
 
 	/**
@@ -78,15 +81,17 @@ public class ModelFamilyResolver {
 	}
 
 	/**
-	 * Normalisation shared by registry values and titles: no diacritics, upper case, each run of characters other than
-	 * letters and digits (spaces, dashes, symbols) replaced by one space.
+	 * Normalisation shared by registry values and titles: no diacritics, upper case, a plus sign closing a number written
+	 * {@code PLUS} ({@code G4PLUS}: the ThinkBook 14 G4+ is another model than the G4), each other run of characters
+	 * other than letters and digits (spaces, dashes, symbols) replaced by one space.
 	 *
 	 * @param text text, may be {@code null}
 	 * @return normalised text, empty for {@code null}
 	 */
 	public static String normalize(String text) {
 		String plain = text == null ? "" : DIACRITICS.matcher(Normalizer.normalize(text, Normalizer.Form.NFKD)).replaceAll("");
-		return NOT_LETTER_OR_DIGIT.matcher(plain.toUpperCase(Locale.ROOT)).replaceAll(" ").strip();
+		String plus = PLUS_AFTER_DIGIT.matcher(plain.toUpperCase(Locale.ROOT)).replaceAll("PLUS");
+		return NOT_LETTER_OR_DIGIT.matcher(plus).replaceAll(" ").strip();
 	}
 
 	/**
