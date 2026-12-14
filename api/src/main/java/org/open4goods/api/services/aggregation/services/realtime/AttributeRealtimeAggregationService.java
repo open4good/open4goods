@@ -276,6 +276,11 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		// removed by turning the table off or removing its entry.
 		if (data.getEprelDatas() != null && !data.getDatasourceCodes().containsKey(Product.EPREL_CURATED_MATCH_CODE)) {
 			data.addModel(data.getEprelDatas().getModelIdentifier(), ModelCandidateSource.EPREL);
+			// The record attached to the product may register a model the storage rules reject (C69, 02428): taken
+			// as is, before the titles, when the vertical allows it (GOU-4248).
+			if (vConf.isEprelRecordModelAsIs() && data.adoptEprelRecordModel()) {
+				dedicatedLogger.info("Model {} of {} taken as is from its EPREL record", data.model(), data);
+			}
 		}
 
 		// Adding model from title

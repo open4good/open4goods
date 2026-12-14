@@ -57,6 +57,16 @@ class VerticalsConfigServiceRegressionTest {
                 .isTrue());
     }
 
+    @Test
+    void noVerticalTakesTheEprelRecordModelAsIs() {
+        // GOU-4248: merged turned off, every vertical keeps the model rules of main until its activation
+        assertThat(verticalsConfigService.getConfigsWithoutDefault())
+            .isNotEmpty()
+            .allSatisfy(config -> assertThat(config.isEprelRecordModelAsIs())
+                .as("eprelRecordModelAsIs of " + config.getId())
+                .isFalse());
+    }
+
     private void checkAttributeInheritance(String verticalId, String attributeKey) {
         VerticalConfig config = verticalsConfigService.getConfigById(verticalId);
         assertThat(config).as("Config for " + verticalId).isNotNull();

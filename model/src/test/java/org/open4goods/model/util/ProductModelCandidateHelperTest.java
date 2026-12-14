@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.util.ProductModelCandidateHelper.ModelCandidateSource;
 import org.open4goods.model.util.ProductModelCandidateHelper.TitleModelExtraction;
@@ -183,5 +184,47 @@ class ProductModelCandidateHelperTest
                 List.of("Bosch SMV4HVX31E lave-vaisselle integrable"));
         assertFalse(result.isEmpty());
         assertEquals("SMV4HVX31E", result.best());
+    }
+
+    /** GOU-4248: the EPREL identifiers of attached records read in production (GOU-4247), all rejected before. */
+    private static final List<String> EPREL_RECORD_MODELS = List.of("C69", "C26", "G6", "G5", "T8", "A50", "V50",
+            "CONSTRUCTION 3 5G", "CONSTRUCTION 3 THERMAL 5G", "02428");
+
+    @Test
+    void storageRulesRejectTheEprelRecordModelsOfGou4247() {
+        // the behaviour of main, kept for every source and for the flag off
+        EPREL_RECORD_MODELS.forEach(model -> assertNull(
+                ProductModelCandidateHelper.cleanForStorage(model, ModelCandidateSource.EPREL), model));
+    }
+
+    @Test
+    void eprelRecordModelIsKeptAsIs() {
+        EPREL_RECORD_MODELS.forEach(model -> assertEquals(model,
+                ProductModelCandidateHelper.cleanEprelRecordModel(model), model));
+        assertEquals("C69", ProductModelCandidateHelper.cleanEprelRecordModel("  c69. "));
+        assertEquals("CONSTRUCTION 3 5G",
+                ProductModelCandidateHelper.cleanEprelRecordModel("Construction\u00a0 3   5G"));
+        assertEquals("SM-A566B/DS", ProductModelCandidateHelper.cleanEprelRecordModel("SM-A566B/DS"));
+    }
+
+    @Test
+    void eprelRecordModelNeedsTwoLettersOrDigitsAndTheStoredModelLimits() {
+        assertNull(ProductModelCandidateHelper.cleanEprelRecordModel(null));
+        assertNull(ProductModelCandidateHelper.cleanEprelRecordModel("  "));
+        assertNull(ProductModelCandidateHelper.cleanEprelRecordModel("-"));
+        assertNull(ProductModelCandidateHelper.cleanEprelRecordModel("X"));
+        assertNull(ProductModelCandidateHelper.cleanEprelRecordModel("A B C D E F"));
+        assertNull(ProductModelCandidateHelper.cleanEprelRecordModel("A".repeat(49)));
+    }
+
+    @Test
+    void eprelRecordModelIsNeverASearchKey() {
+        // the EPREL searches by model (expandedCandidates) clean the stored model with the strict rules
+        EPREL_RECORD_MODELS.forEach(model -> {
+            Product product = new Product(1L);
+            product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, model);
+            assertTrue(ProductModelCandidateHelper.hardenedCandidates(product).isEmpty(), model);
+            assertTrue(ProductModelCandidateHelper.expandedCandidates(product).isEmpty(), model);
+        });
     }
 }

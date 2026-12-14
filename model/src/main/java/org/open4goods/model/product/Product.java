@@ -1179,6 +1179,35 @@ public class Product implements Standardisable {
 	}
 
 	/**
+	 * Sets the model identifier of the attached EPREL record as canonical model when the product has none and the
+	 * storage rules of {@link #addModel(String, ModelCandidateSource)} reject it (GOU-4248): {@code C69}, {@code G6},
+	 * {@code CONSTRUCTION 3 5G}, {@code 02428}. The value is cleaned by
+	 * {@link ProductModelCandidateHelper#cleanEprelRecordModel(String)}; the global {@code MODEL_MIN_LENGTH} does not
+	 * apply to it, and stays for every other source.
+	 *
+	 * <p>Nothing changes when the product already has a model, when the record names another GTIN (it was found by
+	 * its model label, see {@link #isEprelGtinConflicting()}), or when the storage rules accept the identifier:
+	 * {@link #addModel(String, ModelCandidateSource)} then decides. The value is never added as alternate model.</p>
+	 *
+	 * @return {@code true} when the canonical model was set
+	 */
+	public boolean adoptEprelRecordModel() {
+		if (eprelDatas == null || StringUtils.isNotEmpty(model()) || isEprelGtinConflicting()) {
+			return false;
+		}
+		String identifier = eprelDatas.getModelIdentifier();
+		if (ProductModelCandidateHelper.cleanForStorage(identifier, ModelCandidateSource.EPREL) != null) {
+			return false;
+		}
+		String model = ProductModelCandidateHelper.cleanEprelRecordModel(identifier);
+		if (model == null) {
+			return false;
+		}
+		attributes.getReferentielAttributes().put(ReferentielKey.MODEL, model);
+		return true;
+	}
+
+	/**
 	 * Removes the brand EPREL alone gives (GOU-4195), see {@link #isBrandOnlyFromEprel()}: the alternate brand of the
 	 * first other datasource, in name order, takes its place, if any. The aggregation offers the EPREL brand again
 	 * as long as the product holds its record.
