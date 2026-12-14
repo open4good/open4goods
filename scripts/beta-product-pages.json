@@ -1,5 +1,5 @@
 {
-  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29 (freezer on 2026-12-04, wine-cooler on 2026-12-05; two air-conditioner products that left the vertical replaced on 2026-12-04), slugs checked against names.url.fr on 2026-12-04, 21 slugs refreshed from the redirects of the 2026-12-13 smoke run 49142400890; path = /<verticalHomeUrl>/<names.url.fr>.",
+  "description": "Product pages checked on beta after each deploy by scripts/check_beta_product_pages.py (GOU-3083). Six products with at least three offers per enabled vertical, picked in products-moustik on 2026-11-29 (freezer on 2026-12-04, wine-cooler on 2026-12-05; two air-conditioner products that left the vertical replaced on 2026-12-04), slugs checked against names.url.fr on 2026-12-04, 21 slugs refreshed from the redirects of the 2026-12-13 smoke run 49142400890; 8003437629617, out of the air-conditioner vertical on beta (UNCLASSIFIED), replaced on 2026-12-14 by a rated product with one active offer; path = /<verticalHomeUrl>/<names.url.fr>.",
   "pages": [
     {
       "vertical": "air-conditioner",
@@ -11,7 +11,7 @@
     },
     {
       "vertical": "air-conditioner",
-      "path": "/climatiseurs/8003437629617-pacf212hp-b"
+      "path": "/climatiseurs/8059657000453-climatisation-midea-msfaau09hrfn8meset"
     },
     {
       "vertical": "air-conditioner",
