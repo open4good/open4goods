@@ -119,3 +119,10 @@ Activation en bêta : GOU-4170. `tco-certified` `enabled: true` dans `applicatio
 le catalogue `attributes/TCO_CERTIFIED.yml` lit `TCO_CERTIFIED_GENERATION` de la source
 `tco-certified`. `TCO_CERTIFIED_VALID_UNTIL` n'a pas de clé au catalogue : non indexée. Preuve :
 `LaptopTcoCertifiedTest`. Contrôle QA de 30 liens : document `controle-liens` de GOU-4170.
+
+Premier passage en bêta (13/12, GOU-4212) : 3 728 fiches, dont 1 314 avec offre, 81 conflits
+sans valeur. Contrôle QA (GOU-4213) : 28 liens justes sur 30, sous le seuil de 95 %. Les deux
+erreurs, et une troisième hors échantillon, venaient du rapprochement par famille : `G4+` lu
+comme `G4`, `Elite x360 1040 G9` lu comme `EliteBook 1040 G9`, série `(B1503)` reliant un
+`B1503CVA` au certificat du `B1503CTA`. Corrigé par GOU-4170 (README, P0-12) ; nouveau passage
+et nouveau contrôle de 30 liens après déploiement.
