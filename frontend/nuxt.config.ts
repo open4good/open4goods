@@ -760,9 +760,9 @@ export default defineNuxtConfig({
       // NUXT_PUBLIC_BRAND_PAGES_ENABLED=true on beta only, with front.brands.enabled on front-api.
       brandPagesEnabled: false,
       // DA v1 (GOU-3854, docs/design/): v1 Vuetify themes `nudger-v1` and `dark-v1` and the v1 radius and
-      // shadow tokens. Off by default: production keeps the current look; NUXT_PUBLIC_DESIGN_V1_ENABLED=true
-      // on beta only.
-      designV1Enabled: false,
+      // shadow tokens. On by default since GOU-4203; NUXT_PUBLIC_DESIGN_V1_ENABLED=false brings back the
+      // current themes until their code is removed.
+      designV1Enabled: true,
       // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.

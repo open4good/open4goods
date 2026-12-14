@@ -126,6 +126,11 @@ const mountComponent = async (
   return wrapper
 }
 
+// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
+beforeEach(() => {
+  useRuntimeConfig().public.designV1Enabled = false
+})
+
 describe('CmsFullPageRenderer', () => {
   beforeEach(() => {
     useFullPageMock.mockResolvedValue(createFullPageResponse())

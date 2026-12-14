@@ -86,6 +86,11 @@ const setDesignV1 = (enabled: boolean) => {
   useRuntimeConfig().public.designV1Enabled = enabled
 }
 
+// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
+beforeEach(() => {
+  useRuntimeConfig().public.designV1Enabled = false
+})
+
 describe('TheArticle.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks()

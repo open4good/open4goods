@@ -1,13 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Open data pages under the DA v1 (GOU-4091), on the build started with NUXT_PUBLIC_DESIGN_V1_ENABLED=true:
+ * Open data pages under the DA v1 (GOU-4091), on the default CI build:
  * no visible text under the WCAG 2.x AA threshold in light (`nudger-v1`) and dark (`dark-v1`), at 390 and
  * 1440 px. The brand green is a fill, never text (docs/design/couleurs.md): links read `text.link`, underlined.
  * A text on a gradient is measured against each stop, as the beta acceptance script does (GOU-3894).
  * Flag off, the same elements keep today's colours.
  */
-const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_PORT ?? 4106}`
+// The default CI server renders the DA v1 (GOU-4203).
+const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
+// Same build with NUXT_PUBLIC_DESIGN_V1_ENABLED=false, read by the flag off test.
+const DESIGN_V1_OFF_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_OFF_PORT ?? 4106}`
 const PAGES = ['/opendata', '/opendata/gtin']
 const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -185,35 +188,38 @@ test.describe('design v1', () => {
   }
 })
 
-test('flag off, the open data links, chip and stat notes keep their colours', async ({
-  page,
-}) => {
-  const themeColour = (name: string) =>
-    page
-      .locator('.v-application')
-      .evaluate(
-        (app, key) =>
-          `rgb(${getComputedStyle(app).getPropertyValue(`--v-theme-${key}`).trim().split(',').join(', ')})`,
-        name
-      )
+test.describe('design v1 flag off', () => {
+  test.use({ baseURL: DESIGN_V1_OFF_URL })
 
-  await open(page, '/opendata', /v-theme--light/)
-  const primary = await themeColour('primary')
-  await expect(
-    page.locator('.opendata-explore__category-link').first()
-  ).toHaveCSS('color', primary)
-  const soft = (await themeColour('text-neutral-soft')).replace(
-    /^rgb\((.*)\)$/,
-    'rgba($1, 0.9)'
-  )
-  await expect(page.locator('.opendata-stats__description').first()).toHaveCSS(
-    'color',
-    soft
-  )
+  test('flag off, the open data links, chip and stat notes keep their colours', async ({
+    page,
+  }) => {
+    const themeColour = (name: string) =>
+      page
+        .locator('.v-application')
+        .evaluate(
+          (app, key) =>
+            `rgb(${getComputedStyle(app).getPropertyValue(`--v-theme-${key}`).trim().split(',').join(', ')})`,
+          name
+        )
 
-  await open(page, '/opendata/gtin', /v-theme--light/)
-  await expect(page.locator('.dataset-download__badge').first()).toHaveCSS(
-    'color',
-    primary
-  )
+    await open(page, '/opendata', /v-theme--light/)
+    const primary = await themeColour('primary')
+    await expect(
+      page.locator('.opendata-explore__category-link').first()
+    ).toHaveCSS('color', primary)
+    const soft = (await themeColour('text-neutral-soft')).replace(
+      /^rgb\((.*)\)$/,
+      'rgba($1, 0.9)'
+    )
+    await expect(
+      page.locator('.opendata-stats__description').first()
+    ).toHaveCSS('color', soft)
+
+    await open(page, '/opendata/gtin', /v-theme--light/)
+    await expect(page.locator('.dataset-download__badge').first()).toHaveCSS(
+      'color',
+      primary
+    )
+  })
 })

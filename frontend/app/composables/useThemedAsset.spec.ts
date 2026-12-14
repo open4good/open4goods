@@ -94,19 +94,17 @@ describe('useThemeAsset', () => {
 })
 
 describe('resolveThemeAssetPath (GOU-3888)', () => {
-  it('keeps the current dark logos while designV1Enabled is off', () => {
-    expect(resolveThemeAssetPath('logo', 'dark', false)).toBe('logo.svg')
-    expect(resolveThemeAssetPath('footerLogo', 'dark', false)).toBe('logo.svg')
-  })
-
-  it('uses the brand gradient logo in dark when designV1Enabled is on', () => {
-    expect(resolveThemeAssetPath('logo', 'dark', true)).toBe(
-      'logo-brand-gradient.svg'
-    )
-    expect(resolveThemeAssetPath('footerLogo', 'dark', true)).toBe(
-      'logo-brand-gradient.svg'
-    )
-  })
+  it.each([false, true])(
+    'uses the brand gradient logo in dark, designV1Enabled %s (GOU-4203)',
+    designV1Enabled => {
+      expect(resolveThemeAssetPath('logo', 'dark', designV1Enabled)).toBe(
+        'logo-brand-gradient.svg'
+      )
+      expect(resolveThemeAssetPath('footerLogo', 'dark', designV1Enabled)).toBe(
+        'logo-brand-gradient.svg'
+      )
+    }
+  )
 
   it('leaves the light theme and other assets unchanged', () => {
     expect(resolveThemeAssetPath('logo', 'light', true)).toBe('logo.svg')
@@ -164,18 +162,16 @@ describe('useLogoAsset under designV1Enabled (GOU-3888)', () => {
   const mountLogo = (designV1Enabled: boolean) =>
     mountThemeAsset('logo', 'dark', designV1Enabled)
 
-  it('loads the brand gradient file in dark when the flag is on', async () => {
-    const url = await mountLogo(true)
-    expect(url).toContain('#00de9f')
-    expect(url).toContain('#00a1c2')
-    expect(url).not.toContain('#ff8479')
-  })
-
-  it('loads the current dark logo when the flag is off', async () => {
-    const url = await mountLogo(false)
-    expect(url).toContain('#ff8479')
-    expect(url).not.toContain('#00de9f')
-  })
+  // The coral logos of the dark theme are gone (GOU-4203): the flag off loads the brand gradient too.
+  it.each([false, true])(
+    'loads the brand gradient file in dark, flag %s',
+    async designV1Enabled => {
+      const url = await mountLogo(designV1Enabled)
+      expect(url).toContain('#00de9f')
+      expect(url).toContain('#00a1c2')
+      expect(url).not.toContain('#ff8479')
+    }
+  )
 })
 
 // Before GOU-3963, footerLogo pointed to placeholders/logo-footer.svg, absent from every theme:
@@ -184,7 +180,7 @@ describe('useFooterLogoAsset (GOU-3963)', () => {
   it.each([
     { themeName: 'light', designV1Enabled: false, stop: '#00d19f' },
     { themeName: 'light', designV1Enabled: true, stop: '#00d19f' },
-    { themeName: 'dark', designV1Enabled: false, stop: '#ff8479' },
+    { themeName: 'dark', designV1Enabled: false, stop: '#00de9f' },
     { themeName: 'dark', designV1Enabled: true, stop: '#00de9f' },
   ] as const)(
     'loads a logo, never the missing-asset placeholder ($themeName, designV1Enabled $designV1Enabled)',

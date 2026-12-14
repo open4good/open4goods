@@ -16,9 +16,13 @@
           separator="›"
           class="page-banner__breadcrumbs text-body-medium"
         />
-        <h1 :id="headingId" class="page-banner__title text-headline-large">
+        <component
+          :is="headingLevel"
+          :id="headingId"
+          class="page-banner__title text-headline-large"
+        >
           {{ title }}
-        </h1>
+        </component>
         <p v-if="meta" class="page-banner__meta text-body-medium">
           {{ meta }}
         </p>
@@ -67,6 +71,8 @@ withDefaults(
   defineProps<{
     title: string
     headingId: string
+    // `headingLevel` of PageHeader: h2 when the page has its own h1 above (`/questions`, GOU-4203).
+    headingLevel?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
     tone?: 'plain' | 'gradient'
     breadcrumbs?: Array<{ title: string; link?: string }>
     breadcrumbAriaLabel?: string
@@ -75,6 +81,7 @@ withDefaults(
     chipsAriaLabel?: string
   }>(),
   {
+    headingLevel: 'h1',
     tone: 'plain',
     breadcrumbs: () => [],
     breadcrumbAriaLabel: '',

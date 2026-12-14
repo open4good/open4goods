@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi, afterEach } from 'vitest'
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { useNuxtApp, useRuntimeConfig, useState } from '#app'
 import enUS from '../../../../i18n/locales/en-US.json'
@@ -107,6 +107,11 @@ const mountComponent = async () => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+})
+
+// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
+beforeEach(() => {
+  useRuntimeConfig().public.designV1Enabled = false
 })
 
 describe('HomeHeroSection', () => {

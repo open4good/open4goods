@@ -232,6 +232,41 @@ class ReferenceMatcherFamilyTest {
 		assertThat(matcher.productFamily(noBrand, BRANDS)).isEqualTo(new ProductFamily(null, null));
 	}
 
+	/**
+	 * GOU-4170: the two TCO Certified records of the ExpertBook B1 name its series "(B1503)" beside their codes; each
+	 * links the products of its codes only, not the other code of the series.
+	 */
+	@Test
+	void aSeriesNamedBesideTheCodesOfARecordLinksTheseCodesOnly() {
+		Product cva = laptop(4711636570213L, "ASUS", "B1503CVA", "ASUS ExpertBook B1 B1503CVA-S70388X");
+		Product cta = laptop(2, "ASUS", "B1503CTA", "ASUS ExpertBook B1 B1503CTA-S70123X");
+		Product series = laptop(3, "ASUS", null, "ASUS ExpertBook B1 B1503C");
+		FamilyPopulation population = population(cva, cta, series);
+
+		FamilyMatch ctaRecord = matcher.matchFamily(record("ASUS", "ASUS ExpertBook B1 (B1503)", "B1503CTA", "P1503CTA"),
+				population);
+		FamilyMatch cvaRecord = matcher.matchFamily(record("ASUS", "ASUS ExpertBook B1 (B1503)", "B1503CVA"), population);
+
+		assertThat(ctaRecord.family()).isEqualTo("B1503");
+		assertThat(ctaRecord.products()).containsExactlyInAnyOrder(cta, series);
+		assertThat(cvaRecord.products()).containsExactlyInAnyOrder(cva, series);
+	}
+
+	/** GOU-4170: the "Elite x360 1040 G9" and the "ThinkBook 14 G4 IAP" do not link the EliteBook nor the G4+. */
+	@Test
+	void theX360AndThePlusAreOtherModels() {
+		Product eliteBook = laptop(8785340304958L, "HP", null, "HP EliteBook 1040 G9 Core i7 16 Go");
+		Product x360 = laptop(2, "HP", null, "HP Elite x360 1040 G9 2-in-1 i5");
+		Product g4Plus = laptop(196379784679L, "LENOVO", "21CX000FPG", "Lenovo ThinkBook 14 G4+ IAP 21CX000FPG");
+		Product g4 = laptop(4, "LENOVO", null, "Lenovo ThinkBook 14 G4 IAP 21DH00AFFR");
+		FamilyPopulation population = population(eliteBook, x360, g4Plus, g4);
+
+		assertThat(matcher.matchFamily(record("HP", "HSN-I45C", "HP Elite x360 1040 G9 2-in-1"), population).products())
+				.containsExactly(x360);
+		assertThat(matcher.matchFamily(record("Lenovo", "21DH", "ThinkBook 14 G4 IAP"), population).products())
+				.containsExactly(g4);
+	}
+
 	/** GOU-3861: the coverage report reads the match of each record with a value, in order. */
 	@Test
 	void theObserverSeesEachRecordWithAValueAndItsMatch() {
