@@ -44,3 +44,10 @@ reference-datasets:
 # Rollback: excluded-brand-cleanup.enabled: false in the config repository, then restart the api (the phase only counts).
 excluded-brand-cleanup:
   enabled: true
+
+# GOU-4225: the conflicting code guard (GOU-4178) stays off in prod. In beta it removed the match of split air
+# conditioners: the outdoor unit in the model learned from the record itself (AS25S2SF1FA-BH / 1U25S2SM1FA) is the exact
+# model of its own record (EPREL 60698), so Haier 7427255001829 lost EPREL 734350 and its ImpactScore. Turning it on in
+# prod needs its own PR, once the guard ignores the units of the selected record.
+eprel-matching:
+  conflicting-code-guard: false
