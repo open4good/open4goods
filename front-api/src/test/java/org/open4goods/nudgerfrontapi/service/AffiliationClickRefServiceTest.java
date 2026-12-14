@@ -151,7 +151,7 @@ class AffiliationClickRefServiceTest {
     }
 
     @Test
-    void shippedDefaultsShouldEnableAwinOnly() throws Exception {
+    void shippedDefaultsShouldEnableAwinAndEffiliationOnly() throws Exception {
         StandardEnvironment environment = new StandardEnvironment();
         environment.getPropertySources().addLast(new YamlPropertySourceLoader()
                 .load("application", new ClassPathResource("application.yml")).get(0));
@@ -161,8 +161,12 @@ class AffiliationClickRefServiceTest {
 
         assertThat(service.withClickRef("https://www.awin1.com/pclick.php?p=1&a=2&m=3", ID))
                 .isEqualTo("https://www.awin1.com/pclick.php?p=1&a=2&m=3&clickref=" + ID);
+        assertThat(service.withClickRef(
+                "https://track.effiliation.com/servlet/effi.redir?id_compteur=23242374&url=https%3A%2F%2Fwww.x.com%2Fp%3Fa%3D1%26b%3D2",
+                ID))
+                .isEqualTo("https://track.effiliation.com/servlet/effi.redir?id_compteur=23242374&effi_id=" + ID
+                        + "&url=https%3A%2F%2Fwww.x.com%2Fp%3Fa%3D1%26b%3D2");
         assertThat(properties.isTradetrackerEnabled()).isFalse();
-        assertThat(properties.isEffiliationEnabled()).isFalse();
         assertThat(properties.isKwankoEnabled()).isFalse();
         assertThat(properties.isMaterielnetEnabled()).isFalse();
     }
