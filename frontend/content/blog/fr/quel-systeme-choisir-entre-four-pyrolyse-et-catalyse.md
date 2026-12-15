@@ -82,11 +82,6 @@ La consommation par cuisson déclarée dans la base européenne EPREL est de 0,8
 
 La consommation du cycle de pyrolyse n'est pas renseignée dans le catalogue : le chiffre de 3 à 5 kWh vient de Selectra.
 
-Voici les fours à pyrolyse les mieux notés par l'Impact Score (le score environnemental de Nudger, calculé à partir de plusieurs critères propres à chaque catégorie), avec une offre en ligne :
-
-::guide-product-grid{vertical="oven" subcategory="oven_pyrolysis" top="3"}
-::
-
 ## Quel système choisir pour quelle cuisine ?
 
 - **Vous cuisinez souvent des plats qui projettent** (gratins, rôtis, pâtisseries) : la pyrolyse remplace le récurage et les produits d'entretien. Lancez le cycle quand le four est vraiment sale, pas par habitude.
@@ -94,10 +89,10 @@ Voici les fours à pyrolyse les mieux notés par l'Impact Score (le score enviro
 - **Dans tous les cas** : la taille compte aussi, voir [quel volume de four choisir](/blog/quel-volume-de-four-choisir) et la page [fours](/fours).
 
 ::our-pick
-Notre choix : un four à pyrolyse classé A+ ou A++, comme ceux en tête du widget ci-dessus au 08/12/2026, si vous cuisinez souvent des plats qui projettent. Le classement suit l'Impact Score et les offres actives.
+Notre choix : un four à pyrolyse classé A+ ou A++, comme ceux en tête du widget ci-dessous au 08/12/2026, si vous cuisinez souvent des plats qui projettent. Le classement suit l'Impact Score et les offres actives.
 ::
 
-Vous avez choisi la pyrolyse ? Voici les fours à pyrolyse les mieux notés par Nudger, classés par Impact Score, avec une offre en ligne :
+Vous avez choisi la pyrolyse ? Voici les fours à pyrolyse les mieux notés par l'Impact Score (le score environnemental de Nudger, calculé à partir de plusieurs critères propres à chaque catégorie), avec une offre en ligne :
 
 ::guide-product-grid{vertical="oven" subcategory="oven_pyrolysis" top="3"}
 ::
@@ -108,8 +103,6 @@ Pour comparer, voici les fours à catalyse les mieux notés par l'Impact Score, 
 
 ::guide-product-grid{vertical="oven" subcategory="oven_catalysis" top="3"}
 ::
-
-👉 Votre système est choisi ? Comparez les [fours à pyrolyse](/fours/four-pyrolyse) ou les [fours à catalyse](/fours/four-catalyse) par Impact Score.
 
 ## FAQ
 
