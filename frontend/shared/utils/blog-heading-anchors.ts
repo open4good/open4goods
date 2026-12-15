@@ -5,10 +5,9 @@ import type {
 } from './blog-document'
 
 /**
- * Anchors of the blog headings, shared by both chains (GOU-3388): the markdown-it plugin of
- * server/utils/blog-content.ts (flag off) and the `content:file:afterParse` hook of
- * nuxt.config.ts, which rewrites the ids MDC gives the parsed body (flag on). These ids are
- * public URLs (`/blog/<slug>#<id>`), indexed and shared: both chains must produce the same ones.
+ * Anchors of the blog headings (GOU-3388): the `content:file:afterParse` hook of nuxt.config.ts
+ * rewrites the ids MDC gives the parsed body. These ids are public URLs (`/blog/<slug>#<id>`),
+ * indexed and shared: they must not change.
  *
  * Kept free of Nuxt imports: nuxt.config.ts loads it at build time.
  */
@@ -54,11 +53,11 @@ const nodeText = (node: BlogMinimarkNode): string =>
     : (node.slice(2) as BlogMinimarkNode[]).map(nodeText).join('')
 
 /**
- * Gives the headings of a parsed blog body (minimark) the ids of the markdown-it chain, and the
- * same ids to its `toc`. MDC keeps accents and emoji, drops apostrophes and puts `_` before a
+ * Gives the headings of a parsed blog body (minimark) accent-free ids, and the same ids to its
+ * `toc`. MDC keeps accents and emoji, drops apostrophes and puts `_` before a
  * leading digit (`compileHast` of @nuxtjs/mdc, even on an id set by a rehype plugin), hence a
- * pass on the parsed body. H2/H3 get the slug of their text; other headings lose their id, as
- * markdown-it gives them none. Mutates the body.
+ * pass on the parsed body. H2/H3 get the slug of their text; other headings lose their id.
+ * Mutates the body.
  */
 export function applyBlogHeadingAnchors(body: BlogDocumentBody): void {
   const nextId = createHeadingIdAllocator()
@@ -94,7 +93,7 @@ export function applyBlogHeadingAnchors(body: BlogDocumentBody): void {
       }
       const children = link.children && relink(link.children)
       if (!entry?.to) {
-        // Heading without anchor: its children move up, as in the markdown-it chain's toc.
+        // Heading without anchor: its children move up, as in a toc without it.
         return children ?? []
       }
       return [{ ...link, id: entry.to, ...(children ? { children } : {}) }]

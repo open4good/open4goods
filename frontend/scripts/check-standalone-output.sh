@@ -46,14 +46,14 @@ fetch() {
 
 code=$(fetch "/api/blog/articles?pageNumber=0&pageSize=12")
 [ "$code" = 200 ] || fail "/api/blog/articles returned $code"
-count=$(node -e "const b=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));console.log((b.data||[]).filter(p=>p.body).length)" "$WORK_DIR/body")
-[ "$count" -gt 0 ] || fail "/api/blog/articles returned no article with a body"
-echo "/api/blog/articles: 200, $count articles with a body"
+count=$(node -e "const b=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));console.log((b.data||[]).filter(p=>p.title).length)" "$WORK_DIR/body")
+[ "$count" -gt 0 ] || fail "/api/blog/articles returned no article"
+echo "/api/blog/articles: 200, $count articles"
 
 code=$(fetch "/api/blog/articles/$SLUG")
 [ "$code" = 200 ] || fail "/api/blog/articles/$SLUG returned $code"
-grep -q '"body":"<' "$WORK_DIR/body" || fail "/api/blog/articles/$SLUG has no rendered body"
-echo "/api/blog/articles/$SLUG: 200 with a rendered body"
+grep -q '"document":{"body":{"type":"minimark","value":\[' "$WORK_DIR/body" || fail "/api/blog/articles/$SLUG has no parsed body"
+echo "/api/blog/articles/$SLUG: 200 with a parsed body"
 
 code=$(fetch "/sitemap/blog-posts.xml")
 [ "$code" = 200 ] || fail "/sitemap/blog-posts.xml returned $code"

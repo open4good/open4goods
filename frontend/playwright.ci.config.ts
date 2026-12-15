@@ -7,8 +7,6 @@ import { defineConfig, devices } from '@playwright/test'
 const STUB_PORT = Number(process.env.STUB_FRONT_API_PORT ?? 4107)
 const APP_PORT = Number(process.env.CI_APP_PORT ?? 4108)
 const APP_URL = `http://127.0.0.1:${APP_PORT}`
-// Same build with the blog MDC chain on (GOU-3260), read by tests/ci/blog-mdc-render.spec.ts.
-const MDC_APP_PORT = Number(process.env.CI_APP_MDC_PORT ?? 4109)
 // Same build with the DA v1 themes off (GOU-4203): the default server renders the v1, this one the
 // fallback that NUXT_PUBLIC_DESIGN_V1_ENABLED=false brings back, read by the flag off tests.
 const DESIGN_V1_OFF_APP_PORT = Number(
@@ -53,21 +51,6 @@ export default defineConfig({
         NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
         // As on beta: the unpublished hub of `/televiseurs` renders with its preview notice (GOU-4086).
         NUXT_CATEGORY_HUBS_PREVIEW: 'true',
-      },
-    },
-    {
-      command:
-        'mkdir -p test-results && node .output/server/index.mjs > test-results/ci-app-mdc-server.log 2>&1',
-      url: `http://127.0.0.1:${MDC_APP_PORT}/robots.txt`,
-      reuseExistingServer: false,
-      timeout: 60000,
-      env: {
-        HOST: '127.0.0.1',
-        PORT: String(MDC_APP_PORT),
-        NODE_ENV: 'production',
-        NITRO_CLUSTER_WORKERS: '2',
-        NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
-        NUXT_PUBLIC_BLOG_MDC_RENDERER: 'true',
       },
     },
     {

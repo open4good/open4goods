@@ -13,9 +13,8 @@ import TvSizeCalculator from '~/components/content/TvSizeCalculator.vue'
 import NudgeToolAssistantWizard from '~/components/nudge-tool/NudgeToolAssistantWizard.vue'
 
 /**
- * Blog article body rendered from its `blog` collection document (MDC chain, GOU-3260), with the
- * component map of the buying guides. The blog widgets keep the validated values and the options
- * of the HTML chain (TheArticle.vue, splitBlogBody), so both chains render the same components.
+ * Blog article body rendered from its `blog` collection document (GOU-3260), with the component
+ * map of the buying guides. The blog widgets render their components with validated values.
  */
 const props = defineProps<{
   document: BlogArticleDocument
@@ -65,7 +64,7 @@ const BlogTvSizeCalculator = (attrs: DirectiveAttrs) => {
   })
 }
 
-// `::nudger-assistant` or the former `[assistant]` paragraph, a `nudger-assistant` element in the document.
+// `::nudger-assistant`, a `nudger-assistant` element in the document.
 const BlogAssistant = () =>
   props.showAssistant
     ? h('div', { class: 'my-8' }, [

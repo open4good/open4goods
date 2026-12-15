@@ -2,6 +2,11 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import type {
+  BlogDocumentTocLink,
+  BlogMinimarkNode,
+} from '~~/shared/utils/blog-document'
+
 const seoMetaSpy = vi.fn()
 const navigateToSpy = vi.fn()
 
@@ -101,6 +106,14 @@ describe('TheArticle.vue', () => {
     setDesignV1(false)
   })
 
+  // Parsed body (minimark) as /api/blog/articles/{slug} serves it.
+  type Node = BlogMinimarkNode
+  const documentOf = (value: Node[], links: BlogDocumentTocLink[] = []) => ({
+    body: { type: 'minimark' as const, value, toc: { links } },
+  })
+  const h2 = (id: string, text: string): Node => ['h2', { id }, text]
+  const longBody = documentOf([['p', {}, 'word '.repeat(450)]])
+
   const baseArticle = {
     url: 'test-article',
     title: 'A Nuxt powered article',
@@ -108,7 +121,7 @@ describe('TheArticle.vue', () => {
     author: 'Jane Doe',
     category: ['Nuxt', 'Vue'],
     image: 'https://example.com/image.jpg',
-    body: '<p>Hello <strong>world</strong>!</p>',
+    document: documentOf([['p', {}, 'Hello ', ['strong', {}, 'world'], '!']]),
     createdMs: Date.UTC(2024, 0, 10),
     modifiedMs: Date.UTC(2024, 0, 12),
   }
@@ -150,9 +163,7 @@ describe('TheArticle.vue', () => {
 
   test('renders the white banner with a rule when designV1Enabled is on (GOU-4006)', async () => {
     setDesignV1(true)
-    const wrapper = await mountComponent({
-      body: '<p>' + 'word '.repeat(450) + '</p>',
-    })
+    const wrapper = await mountComponent({ document: longBody })
 
     const banner = wrapper.get('[data-testid="page-banner"]')
     expect(banner.classes()).toContain('page-banner--plain')
@@ -228,7 +239,7 @@ describe('TheArticle.vue', () => {
   })
 
   test('falls back to informational message when body is missing', async () => {
-    const wrapper = await mountComponent({ body: '' })
+    const wrapper = await mountComponent({ document: documentOf([]) })
 
     expect(wrapper.find('[data-test="article-body"]').exists()).toBe(false)
     expect(wrapper.get('[data-test="article-empty"]').text()).toContain(
@@ -237,8 +248,7 @@ describe('TheArticle.vue', () => {
   })
 
   test('computes reading time when enough text is provided', async () => {
-    const longBody = '<p>' + 'word '.repeat(450) + '</p>'
-    const wrapper = await mountComponent({ body: longBody })
+    const wrapper = await mountComponent({ document: longBody })
 
     const readingTime = wrapper.get('[data-test="article-reading-time"]').text()
     expect(readingTime).toContain('Approx. ')
@@ -281,38 +291,31 @@ describe('TheArticle.vue', () => {
     expect(seoMetaCall.robots.value).toBe('noindex, nofollow')
   })
 
-  test('renders product widgets in place of their body markers', async () => {
-    const wrapper = await mountComponent({
-      body: '<p>Intro</p><div data-product-widget="tv|tv_55_inches|3"></div><p>Middle</p><div data-product-widget="oven||4"></div><p>End</p>',
-    })
+  const toc = (...entries: [string, string][]) =>
+    entries.map(([id, text]) => ({ id, depth: 2, text }))
 
-    const html = wrapper.get('[data-test="article-body"]').element
-      .parentElement!.innerHTML
-    const widgets = wrapper.findAll('.guide-product-grid-stub')
-    expect(widgets).toHaveLength(2)
-    expect(widgets[0]!.attributes()).toMatchObject({
-      'data-vertical': 'tv',
-      'data-subcategory': 'tv_55_inches',
-      'data-top': '3',
-      'data-offers': 'true',
-      'data-see-all': 'true',
-    })
-    expect(widgets[1]!.attributes('data-vertical')).toBe('oven')
-    expect(widgets[1]!.attributes('data-subcategory')).toBeUndefined()
-    expect(html.indexOf('Intro')).toBeLessThan(html.indexOf('tv_55_inches'))
-    expect(html.indexOf('tv_55_inches')).toBeLessThan(html.indexOf('Middle'))
-    expect(html).not.toContain('data-product-widget')
-  })
-
-  test('renders a body without widget marker as a single HTML part', async () => {
-    const wrapper = await mountComponent()
-
-    expect(wrapper.findAll('[data-test="article-body"]')).toHaveLength(1)
-    expect(wrapper.find('.guide-product-grid-stub').exists()).toBe(false)
-  })
   test('renders a table of contents for an article with at least 3 H2', async () => {
     const wrapper = await mountComponent({
-      body: '<h2 id="un">Un</h2><p>A</p><h2 id="deux">Deux</h2><p>B</p><h3 id="sous">Sous</h3><h2 id="trois">Trois &amp; fin</h2><p>C</p>',
+      document: documentOf(
+        [
+          h2('un', 'Un'),
+          ['p', {}, 'A'],
+          h2('deux', 'Deux'),
+          ['p', {}, 'B'],
+          ['h3', { id: 'sous' }, 'Sous'],
+          h2('trois', 'Trois & fin'),
+          ['p', {}, 'C'],
+        ],
+        [
+          ...toc(['un', 'Un'], ['deux', 'Deux']),
+          {
+            id: 'sous',
+            depth: 3,
+            text: 'Sous',
+          },
+          ...toc(['trois', 'Trois & fin']),
+        ]
+      ),
     })
 
     const rail = wrapper.get('[data-test="article-toc-rail"]')
@@ -327,7 +330,10 @@ describe('TheArticle.vue', () => {
 
   test('renders no table of contents for a short article', async () => {
     const wrapper = await mountComponent({
-      body: '<h2 id="un">Un</h2><p>A</p><h2 id="deux">Deux</h2><p>B</p>',
+      document: documentOf(
+        [h2('un', 'Un'), ['p', {}, 'A'], h2('deux', 'Deux'), ['p', {}, 'B']],
+        toc(['un', 'Un'], ['deux', 'Deux'])
+      ),
     })
 
     expect(wrapper.find('[data-test="article-toc-rail"]').exists()).toBe(false)
@@ -336,49 +342,34 @@ describe('TheArticle.vue', () => {
     )
   })
 
-  describe('with the parsed document (MDC chain, GOU-3260)', () => {
-    const html =
-      '<h2 id="un">Un</h2>\n<p>Hello <strong>world</strong>!</p>\n<h2 id="deux">Deux</h2>\n<div data-product-widget="tv|tv_55_inches|3"></div>\n<h2 id="trois">Trois</h2>\n<p>Voir <a href="/blog/autre">cet article</a>.</p>\n'
-    const document = {
-      body: {
-        type: 'minimark',
-        value: [
-          ['h2', { id: 'un' }, 'Un'],
-          ['p', {}, 'Hello ', ['strong', {}, 'world'], '!'],
-          ['h2', { id: 'deux' }, 'Deux'],
-          [
-            'guide-product-grid',
-            { vertical: 'tv', subcategory: 'tv_55_inches', top: '3' },
-          ],
-          ['guide-product-grid', { vertical: 'Not valid!' }],
-          ['h2', { id: 'trois' }, 'Trois'],
-          [
-            'p',
-            {},
-            'Voir ',
-            ['a', { href: '/blog/autre' }, 'cet article'],
-            '.',
-          ],
+  describe('with widgets in the document', () => {
+    const document = documentOf(
+      [
+        h2('un', 'Un'),
+        ['p', {}, 'Hello ', ['strong', {}, 'world'], '!'],
+        h2('deux', 'Deux'),
+        [
+          'guide-product-grid',
+          { vertical: 'tv', subcategory: 'tv_55_inches', top: '3' },
         ],
-        toc: {
-          links: [
-            { id: 'un', depth: 2, text: 'Un' },
-            { id: 'deux', depth: 2, text: 'Deux' },
-            { id: 'trois', depth: 2, text: 'Trois' },
-          ],
-        },
-      },
-    }
+        ['guide-product-grid', { vertical: 'oven', top: '4' }],
+        ['guide-product-grid', { vertical: 'Not valid!' }],
+        h2('trois', 'Trois'),
+        ['p', {}, 'Voir ', ['a', { href: '/blog/autre' }, 'cet article'], '.'],
+      ],
+      toc(['un', 'Un'], ['deux', 'Deux'], ['trois', 'Trois'])
+    )
 
     test('renders the body, its widgets and its table of contents from the document', async () => {
-      const wrapper = await mountComponent({ body: undefined, document })
+      const wrapper = await mountComponent({ document })
 
       const body = wrapper.get('[data-test="article-body"]')
+      expect(wrapper.findAll('[data-test="article-body"]')).toHaveLength(1)
       expect(body.get('h2#un').text()).toBe('Un')
       expect(body.text()).toContain('Hello world!')
       expect(body.get('a[href="/blog/autre"]').text()).toBe('cet article')
       const widgets = body.findAll('.guide-product-grid-stub')
-      expect(widgets).toHaveLength(1)
+      expect(widgets).toHaveLength(2)
       expect(widgets[0]!.attributes()).toMatchObject({
         'data-vertical': 'tv',
         'data-subcategory': 'tv_55_inches',
@@ -386,6 +377,8 @@ describe('TheArticle.vue', () => {
         'data-offers': 'true',
         'data-see-all': 'true',
       })
+      expect(widgets[1]!.attributes('data-vertical')).toBe('oven')
+      expect(widgets[1]!.attributes('data-subcategory')).toBeUndefined()
       expect(
         wrapper
           .get('[data-test="article-toc-rail"]')
@@ -397,67 +390,34 @@ describe('TheArticle.vue', () => {
       )
     })
 
-    test('derives the description fallback as the HTML chain does', async () => {
-      await mountComponent({ summary: '', body: html })
-      const fromHtml = seoMetaSpy.mock.calls.at(-1)?.[0].description.value
-      await mountComponent({ summary: '', body: undefined, document })
-      const fromDocument = seoMetaSpy.mock.calls.at(-1)?.[0].description.value
+    test('derives the description fallback from the visible text of the document', async () => {
+      await mountComponent({ summary: '', document })
+      const description = seoMetaSpy.mock.calls.at(-1)?.[0].description.value
 
-      expect(fromHtml).toBe('Un Hello world ! Deux Trois Voir cet article .')
-      expect(fromDocument).toBe(fromHtml)
+      expect(description).toBe('Un Hello world ! Deux Trois Voir cet article .')
     })
   })
 
   describe('body links (GOU-3785)', () => {
-    const body =
-      '<p><a href="/televiseurs/haier-123">Haier</a> <a href="https://example.com/tv">ext</a> <a href="/contrib/tok">offer</a></p>'
-
-    const click = (
-      wrapper: { find: (s: string) => { element: Element } },
-      selector: string,
-      init: MouseEventInit = {}
-    ) => {
-      const event = new MouseEvent('click', {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        ...init,
-      })
-      wrapper.find(selector).element.dispatchEvent(event)
-      return event
-    }
-
-    test('opens internal body links with the router', async () => {
-      const wrapper = await mountComponent({ body })
-
-      const event = click(wrapper, 'a[href="/televiseurs/haier-123"]')
-
-      expect(event.defaultPrevented).toBe(true)
-      expect(navigateToSpy).toHaveBeenCalledWith('/televiseurs/haier-123')
-    })
-
-    test('leaves external links and modified clicks to the browser', async () => {
-      const wrapper = await mountComponent({ body })
-
-      const events = [
-        click(wrapper, 'a[href="https://example.com/tv"]'),
-        click(wrapper, 'a[href="/televiseurs/haier-123"]', { shiftKey: true }),
-        click(wrapper, 'a[href="/televiseurs/haier-123"]', { ctrlKey: true }),
-      ]
-
-      expect(events.map(e => e.defaultPrevented)).toEqual([false, false, false])
-      expect(navigateToSpy).not.toHaveBeenCalled()
-    })
+    const document = documentOf([
+      [
+        'p',
+        {},
+        ['a', { href: '/televiseurs/haier-123' }, 'Haier'],
+        ' ',
+        ['a', { href: 'https://example.com/tv' }, 'ext'],
+        ' ',
+        ['a', { href: '/contrib/tok' }, 'offer'],
+      ],
+    ])
 
     test('adds the article to offer links once mounted', async () => {
-      const wrapper = await mountComponent({ body })
+      const wrapper = await mountComponent({ document })
 
       const offer = wrapper.find('a[href^="/contrib/"]')
       expect(offer.attributes('href')).toBe(
         '/contrib/tok?from=%2Fblog%2Ftest-article'
       )
-      const event = click(wrapper, 'a[href^="/contrib/"]')
-      expect(event.defaultPrevented).toBe(false)
     })
   })
 })

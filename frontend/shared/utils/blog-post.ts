@@ -5,17 +5,27 @@
  * the generated client (GOU-3171).
  */
 
-/** A blog post. `url` holds the slug, `body` the rendered HTML. */
+import type { BlogArticleDocument } from './blog-document'
+
+/** A blog post as listed. `url` holds the slug. */
 export interface BlogPost {
   url?: string
   title?: string
   author?: string
   summary?: string
-  body?: string
   category?: string[]
   image?: string
   createdMs?: number
   modifiedMs?: number
+}
+
+/**
+ * An article of `/api/blog/articles/{slug}`: the post and its parsed body (minimark), rendered by
+ * <ContentRenderer>. `draft` is set only when a draft is served for review (beta).
+ */
+export type BlogArticleDto = BlogPost & {
+  document: BlogArticleDocument
+  draft?: boolean
 }
 
 /** A tag with the number of published posts that carry it. */

@@ -2,7 +2,6 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import MarkdownIt from 'markdown-it'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -10,14 +9,12 @@ import {
   type BlogDocumentBody,
 } from '~~/shared/utils/blog-document'
 import { applyBlogHeadingAnchors } from '~~/shared/utils/blog-heading-anchors'
-import { extractBlogToc } from '~~/shared/utils/blog-toc'
 
 import {
   blogDocToSitemapUrl,
   findBlogDocBySlug,
   listBlogDocs,
-  resolveRelativeImageSrc,
-  toBlogArticleDocumentDto,
+  toBlogArticleDto,
   toBlogPostDto,
   toBlogTagDtos,
   type BlogContentDoc,
@@ -123,72 +120,18 @@ describe('blog-content', () => {
   })
 
   describe('toBlogPostDto', () => {
-    it('maps dates to epoch ms and slug to the url field', async () => {
-      const dto = await toBlogPostDto(
-        doc({
-          path: '/blog/fr/hello-world',
-          rawbody: '---\ntitle: x\n---\nHello **world**',
-        })
-      )
+    it('maps dates to epoch ms and slug to the url field, without a body', () => {
+      const dto = toBlogPostDto(doc({ path: '/blog/fr/hello-world' }))
 
       expect(dto.url).toBe('hello-world')
       expect(dto.createdMs).toBe(Date.parse('2026-01-01T00:00:00Z'))
       expect(dto.modifiedMs).toBe(Date.parse('2026-01-02T00:00:00Z'))
-      expect(dto.body).toContain('<strong>world</strong>')
-    })
-
-    it('unwraps a bare [assistant] marker out of its markdown-it paragraph wrapper', async () => {
-      const dto = await toBlogPostDto(
-        doc({ rawbody: '---\ntitle: x\n---\nBefore\n\n[assistant]\n\nAfter' })
-      )
-
-      expect(dto.body).toContain('[assistant]')
-      expect(dto.body).not.toContain('<p>[assistant]</p>')
-    })
-
-    it('renders the ::nudger-assistant directive as the bare [assistant] marker', async () => {
-      for (const directive of [
-        '::nudger-assistant\n::',
-        '::nudger-assistant',
-      ]) {
-        const dto = await toBlogPostDto(
-          doc({
-            rawbody: `---\ntitle: x\n---\nBefore\n\n${directive}\n\nAfter`,
-          })
-        )
-
-        expect(dto.body).toBe('<p>Before</p>\n[assistant]\n<p>After</p>\n')
-      }
-    })
-
-    it('renders the assistant of the migrated TV size article once', async () => {
-      const rawbody = readFileSync(
-        resolve(
-          process.cwd(),
-          'content/blog/fr/quelle-taille-de-tv-choisir-pour-son-salon.md'
-        ),
-        'utf8'
-      )
-      const dto = await toBlogPostDto(doc({ rawbody }))
-
-      expect(dto.body!.split('[assistant]')).toHaveLength(2)
-      expect(dto.body).not.toContain('nudger-assistant')
-    })
-
-    it('rewrites relative inline image references in the rendered body', async () => {
-      const dto = await toBlogPostDto(
-        doc({
-          path: '/blog/fr/some-post',
-          rawbody: '---\ntitle: Some post\n---\n![](cover.png)',
-        })
-      )
-
-      expect(dto.body).toContain('/images/blog/some-post/cover.png')
+      expect('body' in dto).toBe(false)
     })
   })
 
-  describe('toBlogArticleDocumentDto', () => {
-    it('keeps the metadata of toBlogPostDto and serves the parsed body', async () => {
+  describe('toBlogArticleDto', () => {
+    it('keeps the metadata of toBlogPostDto and serves the parsed body', () => {
       const source = doc({
         path: '/blog/fr/taille-tv',
         rawbody: '---\ntitle: x\n---\nHello',
@@ -196,8 +139,6 @@ describe('blog-content', () => {
           type: 'minimark',
           value: [
             ['p', {}, 'Hello'],
-            ['p', {}, '[assistant]'],
-            ['p', {}, ['span', {}, 'assistant']],
             ['nudger-assistant', {}],
             ['p', {}, ['img', { src: 'salon.jpg', alt: 'Salon' }]],
             ['p', {}, ['img', { src: '/images/a.png', alt: '' }]],
@@ -208,18 +149,15 @@ describe('blog-content', () => {
         },
       })
 
-      const { body: _html, ...meta } = await toBlogPostDto(source)
-      const dto = toBlogArticleDocumentDto(source)
+      const dto = toBlogArticleDto(source)
       const { document, ...documentMeta } = dto
 
-      expect(documentMeta).toEqual(meta)
+      expect(documentMeta).toEqual(toBlogPostDto(source))
       expect('body' in dto).toBe(false)
       expect(document.body).toEqual({
         type: 'minimark',
         value: [
           ['p', {}, 'Hello'],
-          ['nudger-assistant', {}],
-          ['nudger-assistant', {}],
           ['nudger-assistant', {}],
           [
             'p',
@@ -242,135 +180,10 @@ describe('blog-content', () => {
     })
 
     it('serves an empty body when the document has none', () => {
-      expect(toBlogArticleDocumentDto(doc({})).document.body).toEqual({
+      expect(toBlogArticleDto(doc({})).document.body).toEqual({
         type: 'minimark',
         value: [],
       })
-    })
-  })
-
-  describe('heading anchors and figures', () => {
-    const render = async (md: string) =>
-      (await toBlogPostDto(doc({ rawbody: `---\ntitle: x\n---\n${md}` })))
-        .body ?? ''
-
-    it('gives H2/H3 an accent-free slug id and leaves other headings alone', async () => {
-      const body = await render(
-        "## Qu'est-ce que l'énergie ?\n\n### Été à Zürich\n\n#### Four"
-      )
-      expect(body).toContain('<h2 id="qu-est-ce-que-l-energie">')
-      expect(body).toContain('<h3 id="ete-a-zurich">')
-      expect(body).toContain('<h4>')
-    })
-
-    it('suffixes duplicate ids with -2, -3', async () => {
-      const body = await render('## Choix\n\n## Choix\n\n### Choix')
-      expect(body).toContain('id="choix"')
-      expect(body).toContain('id="choix-2"')
-      expect(body).toContain('id="choix-3"')
-    })
-
-    it('renders a titled image as figure/figcaption', async () => {
-      const body = await render('![Un salon](salon.png "Le <salon> idéal")')
-      expect(body).toContain('<figure>')
-      expect(body).toContain('<figcaption>Le &lt;salon&gt; idéal</figcaption>')
-      expect(body).not.toContain('title=')
-    })
-
-    it('leaves an image without title in its paragraph', async () => {
-      const body = await render('![Un salon](salon.png)')
-      expect(body).toContain('<p><img')
-      expect(body).not.toContain('figure')
-    })
-
-    it('keeps ids, figure and figcaption through the article sanitizer', async () => {
-      const { _sanitizeHtml } = await import('~~/shared/utils/sanitizer')
-      const body = await render('## Titre\n\n![a](b.png "Légende")')
-      const { sanitizedHtml } = _sanitizeHtml(body)
-      expect(sanitizedHtml.value).toContain('<h2 id="titre">')
-      expect(sanitizedHtml.value).toContain('<figcaption>Légende</figcaption>')
-    })
-  })
-
-  describe('product widget directive', () => {
-    const render = async (body: string) =>
-      (await toBlogPostDto(doc({ rawbody: `---\ntitle: x\n---\n${body}` })))
-        .body ?? ''
-
-    it('renders the directive and its closing line as a validated marker', async () => {
-      const body = await render(
-        'Before\n\n::guide-product-grid{vertical="tv" subcategory="tv_55_inches" top="3"}\n::\n\nAfter'
-      )
-
-      expect(body).toBe(
-        '<p>Before</p>\n<div data-product-widget="tv|tv_55_inches|3"></div>\n<p>After</p>\n'
-      )
-    })
-
-    it('renders the tv-size-calculator directive as a validated marker', async () => {
-      const body = await render(
-        'Before\n\n::tv-size-calculator{default-distance="2.5" default-resolution="full-hd"}\n::\n\nAfter'
-      )
-
-      expect(body).toBe(
-        '<p>Before</p>\n<div data-tv-size-calculator="2.5|full-hd"></div>\n<p>After</p>\n'
-      )
-    })
-
-    it('renders the three TV widgets of the Black Friday article', async () => {
-      const rawbody = readFileSync(
-        resolve(
-          process.cwd(),
-          'content/blog/fr/black-friday-tv-reperer-fausses-promotions.md'
-        ),
-        'utf-8'
-      )
-      const dto = await toBlogPostDto(
-        doc({
-          path: '/blog/fr/black-friday-tv-reperer-fausses-promotions',
-          rawbody,
-        })
-      )
-
-      const markers = dto.body?.match(/data-product-widget="[^"]*"/g)
-      expect(markers).toEqual([
-        'data-product-widget="tv|tv_43_inches|3"',
-        'data-product-widget="tv|tv_55_inches|3"',
-        'data-product-widget="tv|tv_65_inches|3"',
-      ])
-    })
-
-    it('accepts a directive without closing line, right after a paragraph', async () => {
-      const body = await render(
-        'Before\n::guide-product-grid{vertical="oven"}\nAfter'
-      )
-
-      expect(body).toBe(
-        '<p>Before</p>\n<div data-product-widget="oven||3"></div>\n<p>After</p>\n'
-      )
-    })
-
-    it('renders nothing for invalid attributes, without breaking the body', async () => {
-      const body = await render(
-        'Before\n\n::guide-product-grid{vertical="<img src=x onerror=alert(1)>"}\n::\n\nAfter'
-      )
-
-      expect(body).toBe('<p>Before</p>\n<p>After</p>\n')
-    })
-
-    it('leaves a malformed directive as escaped text', async () => {
-      const body = await render('::guide-product-grid{vertical="tv"')
-
-      expect(body).not.toContain('data-product-widget')
-      expect(body).toContain('::guide-product-grid{vertical=&quot;tv&quot;')
-    })
-
-    it('keeps the directive literal inside a code block', async () => {
-      const body = await render(
-        '```md\n::guide-product-grid{vertical="tv"}\n```'
-      )
-
-      expect(body).not.toContain('data-product-widget')
     })
   })
 
@@ -410,143 +223,6 @@ describe('blog-content', () => {
         ])
       )
     })
-  })
-})
-
-/**
- * GOU-2225: the product widget rule must not change the HTML of posts that do not use it.
- */
-describe('blog content without product widget', () => {
-  const contentDir = resolve(process.cwd(), 'content/blog/fr')
-  const plain = new MarkdownIt({ html: false, linkify: true })
-  const files = readdirSync(contentDir).filter(
-    name =>
-      name.endsWith('.md') &&
-      !/^::(guide-product-grid|key-takeaways|our-pick|key-figure)/m.test(
-        readFileSync(resolve(contentDir, name), 'utf-8')
-      )
-  )
-
-  it.each(files)(
-    '%s renders as plain markdown-it, apart from heading ids',
-    async fileName => {
-      const rawbody = readFileSync(resolve(contentDir, fileName), 'utf-8')
-      const slug = fileName.replace(/\.md$/, '')
-      const dto = await toBlogPostDto(
-        doc({ path: `/blog/fr/${slug}`, rawbody })
-      )
-      const expected = resolveRelativeImageSrc(
-        plain
-          .render(rawbody.replace(/^---\n[\s\S]*?\n---\n/, ''))
-          .replace('<p>[assistant]</p>', '[assistant]'),
-        slug
-      )
-
-      expect(dto.body?.replace(/(<h[23]) id="[^"]*"/g, '$1')).toBe(expected)
-    }
-  )
-})
-
-/**
- * GOU-3387: a published post must not show an MDC directive (`::name` or its closing `::`) as text
- * in the flag-off chain, the production one: a directive used before markdown-it knows it, or a
- * rule lost in a merge, is printed raw. Drafts may use blocks only the MDC chain renders.
- */
-describe('blog directives in the markdown-it chain', () => {
-  const contentDir = resolve(process.cwd(), 'content/blog/fr')
-  const published = readdirSync(contentDir).filter(
-    name =>
-      name.endsWith('.md') &&
-      !/^draft:\s*true\s*$/m.test(
-        readFileSync(resolve(contentDir, name), 'utf-8')
-      ) &&
-      // GOU-3265: `::bar-chart` is an MDC-only block; with the flag on everywhere, markdown-it is a
-      // fallback that no longer covers the posts using it.
-      !/^::bar-chart/m.test(readFileSync(resolve(contentDir, name), 'utf-8'))
-  )
-
-  it('found published posts with directives', () => {
-    expect(
-      published.filter(name =>
-        /^::[a-z]/m.test(readFileSync(resolve(contentDir, name), 'utf-8'))
-      ).length
-    ).toBeGreaterThan(0)
-  })
-
-  it.each(published)('%s renders no directive as text', async fileName => {
-    const rawbody = readFileSync(resolve(contentDir, fileName), 'utf-8')
-    const slug = fileName.replace(/\.md$/, '')
-    const dto = await toBlogPostDto(doc({ path: `/blog/fr/${slug}`, rawbody }))
-
-    expect(dto.body).not.toMatch(/::[a-z]|(?:^|[>\n])::\s*(?:[<\n]|$)/)
-  })
-})
-
-describe('content blocks in the HTML chain (GOU-3263)', () => {
-  const render = async (body: string) =>
-    (await toBlogPostDto(doc({ rawbody: `---\ntitle: x\n---\n${body}` }))).body
-
-  it('renders ::key-takeaways as a bold "À retenir" paragraph, without heading nor anchor', async () => {
-    expect(await render('::key-takeaways\n- un\n- deux\n::\n\nSuite')).toBe(
-      await render('**À retenir**\n\n- un\n- deux\n\nSuite')
-    )
-  })
-
-  it('renders ::our-pick as a bold title, its text and the affiliation disclosure', async () => {
-    expect(await render('::our-pick\nLe four *A*.\n::')).toBe(
-      '<p><strong>Notre choix</strong></p>\n<p>Le four <em>A</em>.</p>\n' +
-        "<p>Nous pouvons être rémunérés à l'affiliation si vous achetez via ces liens ; cela ne change pas notre choix.</p>\n"
-    )
-  })
-
-  it('renders ::key-figure as a paragraph, with or without its closing line', async () => {
-    const expected =
-      '<p><strong>78 kWh</strong> par an (Source : ADEME, 2026)</p>\n<p>Suite</p>\n'
-    const directive =
-      '::key-figure{value="78 kWh" label="par an" source="ADEME" date="2026"}'
-    expect(await render(`${directive}\n::\nSuite`)).toBe(expected)
-    expect(await render(`${directive}\n\nSuite`)).toBe(expected)
-    expect(await render('::key-figure{label="sans valeur"}\n::')).toBe('')
-  })
-
-  it('leaves a stray closing line as text', async () => {
-    expect(await render('::')).toBe('<p>::</p>\n')
-  })
-})
-
-describe('resolveRelativeImageSrc', () => {
-  it('rewrites a bare filename to the slug image folder', () => {
-    const html = '<p><img src="tv-planet-bad.jpeg" alt=""></p>'
-    expect(
-      resolveRelativeImageSrc(html, 'impact-ecologique-des-televiseurs')
-    ).toBe(
-      '<p><img src="/images/blog/impact-ecologique-des-televiseurs/tv-planet-bad.jpeg" alt=""></p>'
-    )
-  })
-
-  it('leaves a root-relative path untouched', () => {
-    const html = '<img src="/images/blog/some-slug/already-rooted.png">'
-    expect(resolveRelativeImageSrc(html, 'some-slug')).toBe(html)
-  })
-
-  it('leaves an absolute URL untouched', () => {
-    const html = '<img src="https://cdn.example.com/image.png">'
-    expect(resolveRelativeImageSrc(html, 'some-slug')).toBe(html)
-  })
-
-  it('leaves a protocol-relative URL untouched', () => {
-    const html = '<img src="//cdn.example.com/image.png">'
-    expect(resolveRelativeImageSrc(html, 'some-slug')).toBe(html)
-  })
-
-  it('leaves a data: URI untouched', () => {
-    const html = '<img src="data:image/png;base64,abc123">'
-    expect(resolveRelativeImageSrc(html, 'some-slug')).toBe(html)
-  })
-
-  it('leaves a fragment-only reference untouched', () => {
-    const html = '<img src="#some-anchor">'
-    expect(resolveRelativeImageSrc(html, 'some-slug')).toBe(html)
   })
 })
 
@@ -607,12 +283,11 @@ describe('blog content image coverage', () => {
 })
 
 /**
- * GOU-3388: the MDC chain (flag on) gives the headings the ids of the markdown-it chain (flag off),
- * the production one: `/blog/<slug>#<id>` links are indexed and shared. The body is parsed as the
- * build parses it: @nuxtjs/mdc and minimark of the installed @nuxt/content, remark-emoji added as
+ * GOU-3388: the headings get accent-free ids and a `toc` to match: `/blog/<slug>#<id>` links are
+ * indexed and shared, so these ids are a public contract. The body is parsed as the build parses it: @nuxtjs/mdc and minimark of the installed @nuxt/content, remark-emoji added as
  * its markdown transformer does, then the `content:file:afterParse` pass of nuxt.config.ts.
  */
-describe('heading anchors of both chains', () => {
+describe('heading anchors of the parsed body', () => {
   const contentDir = resolve(process.cwd(), 'content/blog/fr')
   const contentModules = resolve(
     realpathSync(resolve(process.cwd(), 'node_modules/@nuxt/content')),
@@ -660,28 +335,11 @@ describe('heading anchors of both chains', () => {
     return ids
   }
 
-  const bothChains = async (fileName: string, rawbody: string) => {
-    const slug = fileName.replace(/\.md$/, '')
-    const html =
-      (await toBlogPostDto(doc({ path: `/blog/fr/${slug}`, rawbody }))).body ??
-      ''
+  const anchored = async (rawbody: string) => {
     const parsed = await parseWithMdc(rawbody)
     applyBlogHeadingAnchors(parsed)
-    const { document } = toBlogArticleDocumentDto(
-      doc({ path: `/blog/fr/${slug}`, rawbody, body: parsed })
-    )
-    return {
-      off: {
-        ids: [...html.matchAll(/<h[23](?: id="([^"]*)")?>/g)].map(
-          m => m[1] ?? ''
-        ),
-        toc: extractBlogToc(html),
-      },
-      on: {
-        ids: headingIds(document.body),
-        toc: blogDocumentToc(document.body),
-      },
-    }
+    const { document } = toBlogArticleDto(doc({ rawbody, body: parsed }))
+    return { body: document.body, ids: headingIds(document.body) }
   }
 
   const tricky = [
@@ -698,17 +356,17 @@ describe('heading anchors of both chains', () => {
     '#### Détail sans ancre',
   ].join('\n\n')
 
-  it('parses with the real MDC slugger, which differs from the markdown-it chain', async () => {
+  it('parses with the real MDC slugger, which differs from the ids we publish', async () => {
     const ids = headingIds(await parseWithMdc(tricky))
 
     expect(ids).toContain('_1-pour-les-investisseurs')
     expect(ids).toContain('la-résolution-décran')
   })
 
-  it('gives accented, apostrophe, leading-digit, emoji and duplicate headings the same ids', async () => {
-    const { off, on } = await bothChains('tricky.md', tricky)
+  it('gives accented, apostrophe, leading-digit, emoji and duplicate headings an accent-free id', async () => {
+    const { body, ids } = await anchored(tricky)
 
-    expect(off.ids).toEqual([
+    expect(ids).toEqual([
       'la-resolution-d-ecran',
       '1-pour-les-investisseurs',
       'une-tv-55-pouces-c-est-trop-grand',
@@ -717,11 +375,15 @@ describe('heading anchors of both chains', () => {
       'choix-2',
       'choix-3',
     ])
-    expect(on.ids).toEqual(off.ids)
-    expect(on.toc).toEqual(off.toc)
+    expect(blogDocumentToc(body).map(entry => entry.id)).toEqual([
+      'la-resolution-d-ecran',
+      'une-tv-55-pouces-c-est-trop-grand',
+      'choix',
+      'choix-3',
+    ])
   })
 
-  it('removes the MDC id of the headings the markdown-it chain leaves without one', async () => {
+  it('removes the MDC id of the headings that get no anchor', async () => {
     const parsed = await parseWithMdc(tricky)
     applyBlogHeadingAnchors(parsed)
 
@@ -730,27 +392,27 @@ describe('heading anchors of both chains', () => {
     )
   })
 
-  // Drafts may use blocks only the MDC chain renders: markdown-it prints `::bar-chart` followed by
-  // its `---` front matter as a setext heading.
   const published = readdirSync(contentDir).filter(
     name =>
       name.endsWith('.md') &&
       !/^draft:\s*true\s*$/m.test(
         readFileSync(resolve(contentDir, name), 'utf-8')
-      ) &&
-      // GOU-3265: `::bar-chart` is an MDC-only block; with the flag on everywhere, markdown-it is a
-      // fallback that no longer covers the posts using it.
-      !/^::bar-chart/m.test(readFileSync(resolve(contentDir, name), 'utf-8'))
+      )
   )
 
   it.each(published)(
-    '%s has the same anchors in both chains',
+    '%s: every toc entry points to a heading id of the body',
     async fileName => {
-      const rawbody = readFileSync(resolve(contentDir, fileName), 'utf-8')
-      const { off, on } = await bothChains(fileName, rawbody)
+      const { body, ids: all } = await anchored(
+        readFileSync(resolve(contentDir, fileName), 'utf-8')
+      )
+      // A heading without text gets no id.
+      const ids = all.filter(Boolean)
 
-      expect(on.ids).toEqual(off.ids)
-      expect(on.toc).toEqual(off.toc)
+      expect(new Set(ids).size).toBe(ids.length)
+      for (const entry of blogDocumentToc(body)) {
+        expect(ids).toContain(entry.id)
+      }
     }
   )
 })

@@ -3,13 +3,9 @@ import { useRoute } from 'vue-router'
 import { computed, defineAsyncComponent } from 'vue'
 import { useAsyncData } from '#imports'
 import { useBlog } from '~/composables/blog/useBlog'
-import type { BlogPost } from '~~/shared/utils/blog-post'
+import type { BlogArticleDto } from '~~/shared/utils/blog-post'
 import { isBlogArticlePath } from '~/utils/blog-route'
 import { matchLocalizedWikiRouteByPath } from '~~/shared/utils/localized-routes'
-
-interface BlogArticle extends BlogPost {
-  content?: string
-}
 
 const CmsFullPageRenderer = defineAsyncComponent(
   () => import('~/components/cms/CmsFullPageRenderer.vue')
@@ -75,7 +71,7 @@ if (!wikiRoute.value && !currentArticle.value) {
   })
 }
 
-const article = computed(() => currentArticle.value as BlogArticle | null)
+const article = computed(() => currentArticle.value as BlogArticleDto | null)
 
 const assistantConfigId = computed(() => slug.value)
 const assistantCategoryId = computed(() =>

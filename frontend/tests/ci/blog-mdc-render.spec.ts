@@ -1,13 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Blog articles with the MDC chain (GOU-3260): the same build runs twice, flag off on the default
- * server and NUXT_PUBLIC_BLOG_MDC_RENDERER=true on CI_APP_MDC_PORT (playwright.ci.config.ts).
- * Checks what GOU-3078 checks on the guides (no 404 after hydration, no hydration message, body
- * readable without JavaScript), the widgets, and an unchanged <head> between both chains.
+ * Blog articles, rendered from their parsed document by <ContentRenderer> (GOU-3260, only chain
+ * since GOU-3266), on the default server of playwright.ci.config.ts. Checks what GOU-3078 checks on
+ * the guides (no 404 after hydration, no hydration message, body readable without JavaScript), the
+ * widgets, the <head> and the anchors.
  */
-const MDC_URL = `http://127.0.0.1:${process.env.CI_APP_MDC_PORT ?? 4109}`
-
 const TV_SIZE = '/blog/quelle-taille-de-tv-choisir-pour-son-salon'
 const WASHING_MACHINE = '/blog/comment-bien-choisir-sa-machine-a-laver'
 
@@ -24,20 +22,17 @@ const HYDRATION_MESSAGE = /hydration/i
 const SEO_HEAD_TAGS =
   /<title>[\s\S]*?<\/title>|<meta [^>]*>|<link [^>]*rel="(?:canonical|alternate)"[^>]*>|<script[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/g
 
-/** Title, meta, canonical, alternates and JSON-LD of the server-rendered page, origin removed. */
+/** Title, meta, canonical, alternates and JSON-LD of the server-rendered page. */
 const seoHead = async (
   request: {
     get: (url: string) => Promise<{ status(): number; text(): Promise<string> }>
   },
-  origin: string,
   path: string
 ) => {
-  const response = await request.get(`${origin}${path}`)
-  expect(response.status(), `${origin}${path}`).toBe(200)
+  const response = await request.get(path)
+  expect(response.status(), path).toBe(200)
   const head = /<head>([\s\S]*?)<\/head>/.exec(await response.text())?.[1] ?? ''
-  return (head.match(SEO_HEAD_TAGS) ?? []).map(tag =>
-    tag.replaceAll(origin, 'ORIGIN')
-  )
+  return head.match(SEO_HEAD_TAGS) ?? []
 }
 
 const waitForHydration = async (page: Page) => {
@@ -63,20 +58,30 @@ const expectArticleBody = async (page: Page) => {
   }
 }
 
-test('keeps the <head> and JSON-LD of the HTML chain', async ({
+test('serves the <head> and the BlogPosting JSON-LD of the article', async ({
   request,
-  baseURL,
 }) => {
   for (const path of HEAD_ARTICLES) {
-    expect(await seoHead(request, MDC_URL, path), path).toEqual(
-      await seoHead(request, baseURL!, path)
-    )
+    const head = await seoHead(request, path)
+    const jsonLd = head.find(tag => tag.includes('application/ld+json'))
+    expect(
+      head.some(tag => tag.startsWith('<title>')),
+      `${path} title`
+    ).toBe(true)
+    expect(
+      head.some(tag => /rel="canonical"[^>]*href="[^"]*\/blog\//.test(tag)),
+      `${path} canonical`
+    ).toBe(true)
+    expect(
+      head.some(tag => /property="og:type"[^>]*content="article"/.test(tag)),
+      `${path} og:type`
+    ).toBe(true)
+    expect(jsonLd, `${path} JSON-LD`).toContain('"BlogPosting"')
+    expect(jsonLd, `${path} JSON-LD headline`).toContain('"headline"')
   }
 })
 
-test.describe('with the MDC chain', () => {
-  test.use({ baseURL: MDC_URL })
-
+test.describe('article page', () => {
   for (const path of [TV_SIZE, WASHING_MACHINE]) {
     test(`${path} renders and hydrates without error`, async ({ page }) => {
       const errors: string[] = []
@@ -118,14 +123,14 @@ test.describe('with the MDC chain', () => {
     )
   })
 
-  test('loads another article through /api/blog/documents in in-app navigation', async ({
+  test('loads another article through /api/blog/articles in in-app navigation', async ({
     page,
   }) => {
     await page.goto(TV_SIZE)
     await waitForHydration(page)
 
     const document = page.waitForResponse(response =>
-      response.url().includes('/api/blog/documents/')
+      response.url().includes('/api/blog/articles/')
     )
     await page.evaluate(path => {
       const root = document.querySelector('#__nuxt') as Element & {
@@ -134,7 +139,12 @@ test.describe('with the MDC chain', () => {
       return root.__vue_app__.$nuxt.$router.push(path)
     }, WASHING_MACHINE)
 
-    expect((await document).status()).toBe(200)
+    const loaded = await document
+    expect(loaded.status()).toBe(200)
+    // The parsed body only: no HTML string anymore (GOU-3266).
+    const article = await loaded.json()
+    expect(article.document.body.type).toBe('minimark')
+    expect('body' in article).toBe(false)
     await expect(page).toHaveURL(new RegExp(`${WASHING_MACHINE}$`))
     await page.waitForLoadState('networkidle')
     await expectArticleBody(page)
@@ -197,78 +207,72 @@ for (const viewport of [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
 ]) {
-  test(`keeps the widget cards readable in ${viewport.width}px, both chains`, async ({
+  test(`keeps the widget cards readable in ${viewport.width}px`, async ({
     page,
-    baseURL,
   }) => {
     await page.setViewportSize(viewport)
     await page.route('**/api/products/cards', route =>
       route.fulfill({ json: WIDGET_CARDS })
     )
-    for (const origin of [baseURL!, MDC_URL]) {
-      await page.goto(`${origin}${WASHING_MACHINE}`)
-      await waitForHydration(page)
-      await page.evaluate(path => {
-        const root = document.querySelector('#__nuxt') as Element & {
-          __vue_app__: {
-            $nuxt: { $router: { push: (to: string) => unknown } }
-          }
+    await page.goto(WASHING_MACHINE)
+    await waitForHydration(page)
+    await page.evaluate(path => {
+      const root = document.querySelector('#__nuxt') as Element & {
+        __vue_app__: {
+          $nuxt: { $router: { push: (to: string) => unknown } }
         }
-        return root.__vue_app__.$nuxt.$router.push(path)
-      }, TV_SIZE)
-      const widget = page
-        .locator('[data-test="article-product-widget"]')
-        .first()
-      await expect(widget.locator('.product-card')).toHaveCount(3)
-
-      const columns = await widget
-        .locator('.category-product-card-col')
-        .evaluateAll(cols =>
-          // Layout boxes: the entrance animation moves and scales the cards for a moment.
-          cols.map(col => {
-            const { offsetTop: top, offsetWidth: width } = col as HTMLElement
-            return { top, width }
-          })
-        )
-      for (const { width } of columns) {
-        expect(width, `${origin} card width`).toBeGreaterThanOrEqual(240)
       }
-      const perRow = Math.max(
-        ...columns.map(
-          ({ top }) => columns.filter(column => column.top === top).length
-        )
+      return root.__vue_app__.$nuxt.$router.push(path)
+    }, TV_SIZE)
+    const widget = page.locator('[data-test="article-product-widget"]').first()
+    await expect(widget.locator('.product-card')).toHaveCount(3)
+
+    const columns = await widget
+      .locator('.category-product-card-col')
+      .evaluateAll(cols =>
+        // Layout boxes: the entrance animation moves and scales the cards for a moment.
+        cols.map(col => {
+          const { offsetTop: top, offsetWidth: width } = col as HTMLElement
+          return { top, width }
+        })
       )
-      expect(perRow, `${origin} cards per row`).toBeLessThanOrEqual(2)
+    for (const { width } of columns) {
+      expect(width, 'card width').toBeGreaterThanOrEqual(240)
     }
+    const perRow = Math.max(
+      ...columns.map(
+        ({ top }) => columns.filter(column => column.top === top).length
+      )
+    )
+    expect(perRow, 'cards per row').toBeLessThanOrEqual(2)
   })
 }
 
-test.describe('without JavaScript, both chains', () => {
+test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 
-  // Real MDC parse: `[assistant]` is an inline span there, which once leaked as visible text.
-  test('render the same body text', async ({ page, baseURL }) => {
-    const bodyText = async (origin: string, path: string) => {
-      await page.goto(`${origin}${path}`)
-      return (await page.locator('.article-body').first().innerText())
-        .replace(/\s+/g, ' ')
-        .trim()
-    }
+  // Real MDC parse: `[assistant]` was an inline span there, which once leaked as visible text.
+  test('render a body without directive or marker text', async ({ page }) => {
     for (const path of HEAD_ARTICLES) {
-      expect(await bodyText(MDC_URL, path), path).toBe(
-        await bodyText(baseURL!, path)
-      )
+      await page.goto(path)
+      const text = await page.locator('.article-body').first().innerText()
+      expect(text.trim().length, path).toBeGreaterThan(0)
+      expect(text, path).not.toContain('[assistant]')
+      expect(text, path).not.toMatch(/^::[a-z-]+/m)
     }
   })
-  // GOU-3388: `/blog/<slug>#<id>` links are indexed and shared, the MDC chain keeps the HTML
-  // chain's heading ids, in the body and in the table of contents it serves.
+
+  // GOU-3388: `/blog/<slug>#<id>` links are indexed and shared: the headings of the body carry
+  // unique ids, and the table of contents the article serves lists the H2 of the body, in order.
   test('give the headings and the table of contents the same anchors', async ({
     page,
     request,
-    baseURL,
   }) => {
-    const anchors = async (origin: string, path: string) => {
-      await page.goto(`${origin}${path}`)
+    type TocLink = { id: string; depth: number; children?: TocLink[] }
+    const flatten = (links: TocLink[] = []): TocLink[] =>
+      links.flatMap(link => [link, ...flatten(link.children)])
+    for (const path of HEAD_ARTICLES) {
+      await page.goto(path)
       const headings = await page
         .locator('.article-body')
         .first()
@@ -278,18 +282,13 @@ test.describe('without JavaScript, both chains', () => {
         )
       // Ids of the widget headings come from Vue useId() (`…-v-0-1-4`) and follow the component
       // tree: nobody links to them.
-      return headings.map(anchor => anchor.replace(/-v-\d+(-\d+)*$/, '-v-*'))
-    }
-    type TocLink = { id: string; depth: number; children?: TocLink[] }
-    const flatten = (links: TocLink[] = []): TocLink[] =>
-      links.flatMap(link => [link, ...flatten(link.children)])
-    for (const path of HEAD_ARTICLES) {
-      const off = await anchors(baseURL!, path)
-      expect(off.length, path).toBeGreaterThan(0)
-      expect(await anchors(MDC_URL, path), path).toEqual(off)
+      const anchors = headings.map(anchor =>
+        anchor.replace(/-v-\d+(-\d+)*$/, '-v-*')
+      )
+      expect(anchors.length, path).toBeGreaterThan(0)
 
       const response = await request.get(
-        `${MDC_URL}/api/blog/documents/${path.split('/').pop()}`
+        `/api/blog/articles/${path.split('/').pop()}`
       )
       expect(response.status(), path).toBe(200)
       const { document } = await response.json()
@@ -298,7 +297,7 @@ test.describe('without JavaScript, both chains', () => {
           .filter(link => link.depth === 2)
           .map(link => `h2 #${link.id}`),
         `${path} toc`
-      ).toEqual(off.filter(anchor => anchor.startsWith('h2 ')))
+      ).toEqual(anchors.filter(anchor => anchor.startsWith('h2 ')))
     }
   })
 })

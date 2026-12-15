@@ -8,8 +8,7 @@ import { setDomainLanguageCacheHeaders } from './cache-headers'
 import { findBlogDocBySlug, type BlogContentDoc } from './blog-content'
 
 /**
- * Post requested by `/api/blog/articles/{slug}` (HTML body) or `/api/blog/documents/{slug}` (parsed
- * body, GOU-3260): both apply the same lookup, drafts rule and cache headers.
+ * Post requested by `/api/blog/articles/{slug}`: lookup, drafts rule and cache headers.
  *
  * Drafts: with the `blogShowDrafts` runtime config (NUXT_BLOG_SHOW_DRAFTS=true, beta only), a
  * `draft: true` post is also served, flagged `draft: true` by the caller and never cached, so that

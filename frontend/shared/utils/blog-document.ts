@@ -2,8 +2,8 @@ import type { BlogTocEntry } from './blog-toc'
 
 /**
  * Body of a `blog` collection document as Nuxt Content stores it (minimark): each element is
- * `[tag, props, ...children]`, each text a string. Served by /api/blog/documents/{slug} and
- * rendered by <ContentRenderer> when `runtimeConfig.public.blogMdcRenderer` is on (GOU-3260).
+ * `[tag, props, ...children]`, each text a string. Served by /api/blog/articles/{slug} and
+ * rendered by <ContentRenderer> (GOU-3260).
  */
 export type BlogMinimarkNode =
   string | [string, Record<string, unknown>, ...BlogMinimarkNode[]]
@@ -40,8 +40,8 @@ const collectText = (node: BlogMinimarkNode, out: string[]): void => {
 
 /**
  * Visible text of the body, words separated by single spaces. Every element boundary counts as a
- * space, as the HTML chain's `replace(/<[^>]*>/g, ' ')` does, so the reading time and the
- * description fallback stay those of the markdown-it chain.
+ * space, as the former HTML chain's `replace(/<[^>]*>/g, ' ')` did, so the reading time and the
+ * description fallback stay the same.
  */
 export function blogDocumentText(body?: BlogDocumentBody | null): string {
   const out: string[] = []
@@ -51,7 +51,7 @@ export function blogDocumentText(body?: BlogDocumentBody | null): string {
   return out.join(' ').replace(/\s+/g, ' ').trim()
 }
 
-/** H2 entries of the document's `toc`, the headings the HTML chain lists (`extractBlogToc`). */
+/** H2 entries of the document's `toc`. */
 export function blogDocumentToc(
   body?: BlogDocumentBody | null
 ): BlogTocEntry[] {
