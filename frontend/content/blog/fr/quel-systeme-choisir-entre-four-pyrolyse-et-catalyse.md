@@ -97,10 +97,19 @@ Voici les fours à pyrolyse les mieux notés par l'Impact Score (le score enviro
 Notre choix : un four à pyrolyse classé A+ ou A++, comme ceux en tête du widget ci-dessus au 08/12/2026, si vous cuisinez souvent des plats qui projettent. Le classement suit l'Impact Score et les offres actives.
 ::
 
+Vous avez choisi la pyrolyse ? Voici les fours à pyrolyse les mieux notés par Nudger, classés par Impact Score, avec une offre en ligne :
+
+::guide-product-grid{vertical="oven" subcategory="oven_pyrolysis" top="3"}
+::
+
+👉 [Voir les fours à pyrolyse](/fours/four-pyrolyse)
+
 Pour comparer, voici les fours à catalyse les mieux notés par l'Impact Score, avec une offre en ligne (leur prix varie fortement, de 269 € à plus de 3 000 € selon le modèle) :
 
 ::guide-product-grid{vertical="oven" subcategory="oven_catalysis" top="3"}
 ::
+
+👉 Votre système est choisi ? Comparez les [fours à pyrolyse](/fours/four-pyrolyse) ou les [fours à catalyse](/fours/four-catalyse) par Impact Score.
 
 ## FAQ
 
