@@ -114,7 +114,11 @@ def lint_shell(suite: LintSuite) -> None:
 
 def lint_actions(suite: LintSuite) -> None:
     actionlint_image = "rhysd/actionlint:1.7.12"
-    if suite.require_tool("docker", "install Docker for actionlint and compose checks"):
+    # CI installs the release binary: unauthenticated Docker Hub pulls hit 429 rate limits.
+    if shutil.which("actionlint"):
+        suite.run("actionlint", ["actionlint", "-color"])
+        return
+    if suite.require_tool("docker", "install actionlint or Docker for actionlint and compose checks"):
         suite.run(
             "actionlint",
             ["docker", "run", "--rm", "-v", f"{suite.root}:/repo", "-w", "/repo", actionlint_image, "-color"],
