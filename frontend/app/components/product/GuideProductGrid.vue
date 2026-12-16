@@ -83,6 +83,16 @@ const props = withDefaults(
     seeAllLabel?: string
     /** Short heading above the grid (none by default: buying guides provide their own). */
     title?: string
+    /**
+     * One card per brand and model: storage or colour variants (several GTINs of the same
+     * model) are grouped and only the best ranked one is kept. MDC passes `"true"`.
+     */
+    distinctModels?: boolean | string
+    /**
+     * GTINs never shown in this grid, e.g. a variant the catalogue lists under another
+     * model reference. MDC passes a comma-separated string.
+     */
+    excludeGtins?: string | Array<string | number>
   }>(),
   {
     vertical: undefined,
@@ -95,6 +105,8 @@ const props = withDefaults(
     seeAllCategory: false,
     seeAllLabel: undefined,
     title: undefined,
+    distinctModels: false,
+    excludeGtins: undefined,
   }
 )
 
@@ -116,6 +128,53 @@ const topCount = computed(() => {
   const parsed = Number.parseInt(`${props.top}`, 10)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 3
 })
+
+const distinctModels = computed(
+  () => props.distinctModels === true || props.distinctModels === 'true'
+)
+// Variants are grouped after the search: read a few pages' worth of products so that
+// `top` distinct models remain once they are grouped.
+const DISTINCT_MODELS_FETCH_FACTOR = 5
+const DISTINCT_MODELS_FETCH_MAX = 50
+const excludedGtins = computed<string[]>(() => {
+  const raw = props.excludeGtins
+  const values = Array.isArray(raw) ? raw : (raw ?? '').split(',')
+  return values.map(value => String(value).trim()).filter(Boolean)
+})
+// Excluded products are dropped after the search: read that many more.
+const pageSize = computed(
+  () =>
+    (distinctModels.value
+      ? Math.min(
+          topCount.value * DISTINCT_MODELS_FETCH_FACTOR,
+          DISTINCT_MODELS_FETCH_MAX
+        )
+      : topCount.value) + excludedGtins.value.length
+)
+
+const modelKey = (product: ProductCardDto): string => {
+  const brand = product.identity?.brand?.trim().toUpperCase()
+  const model = product.identity?.model?.trim().toUpperCase()
+  return brand && model ? `${brand}|${model}` : `gtin:${product.gtin}`
+}
+
+/** Keeps the first (best ranked) product of each brand and model, up to `top`. */
+const keepDistinctModels = (
+  products: ProductCardDto[],
+  top: number
+): ProductCardDto[] => {
+  const seen = new Set<string>()
+  return products
+    .filter(product => {
+      const key = modelKey(product)
+      if (seen.has(key)) {
+        return false
+      }
+      seen.add(key)
+      return true
+    })
+    .slice(0, top)
+}
 
 // `sort` accepts a known keyword (ecoscore) or a raw field mapping. Order can be
 // suffixed with ":asc" / ":desc"; impact score defaults to descending.
@@ -211,7 +270,7 @@ type GridData = {
 
 const { data, pending } = await useAsyncData<GridData>(
   () =>
-    `guide-product-grid:${normalizedVertical.value}:${normalizedSubcategory.value}:${topCount.value}:${props.sort}:${props.seeAllCategory}:${JSON.stringify(requestFilters.value)}`,
+    `guide-product-grid:${normalizedVertical.value}:${normalizedSubcategory.value}:${topCount.value}:${distinctModels.value}:${excludedGtins.value.join(',')}:${props.sort}:${props.seeAllCategory}:${JSON.stringify(requestFilters.value)}`,
   async () => {
     const empty: GridData = {
       products: [],
@@ -247,7 +306,7 @@ const { data, pending } = await useAsyncData<GridData>(
           body: {
             verticalId: normalizedVertical.value,
             pageNumber: 0,
-            pageSize: topCount.value,
+            pageSize: pageSize.value,
             sort: sortRequest.value,
             ...(searchFilters.length
               ? { filters: { filters: searchFilters } }
@@ -256,7 +315,17 @@ const { data, pending } = await useAsyncData<GridData>(
         }
       )
 
-      return { ...empty, products: response.products?.data ?? [], seeAllUrl }
+      const excluded = new Set(excludedGtins.value)
+      const found = (response.products?.data ?? []).filter(
+        product => !excluded.has(String(product.gtin))
+      )
+      return {
+        ...empty,
+        products: distinctModels.value
+          ? keepDistinctModels(found, topCount.value)
+          : found.slice(0, topCount.value),
+        seeAllUrl,
+      }
     } catch (error) {
       console.error('Failed to load guide product grid', error)
       return { ...empty, seeAllUrl }
@@ -267,6 +336,8 @@ const { data, pending } = await useAsyncData<GridData>(
       normalizedVertical,
       normalizedSubcategory,
       topCount,
+      distinctModels,
+      excludedGtins,
       () => props.sort,
       () => props.seeAllCategory,
       requestFilters,

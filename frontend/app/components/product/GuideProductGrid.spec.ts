@@ -87,6 +87,103 @@ describe('GuideProductGrid', () => {
     expect(wrapper.find('.guide-product-grid__empty').exists()).toBe(false)
   })
 
+  describe('distinctModels', () => {
+    const card = (
+      gtin: number,
+      brand: string | null,
+      model: string | null
+    ) => ({
+      gtin,
+      identity: { brand, model },
+    })
+
+    it('keeps one product per brand and model, in ranking order', async () => {
+      fetchMock.mockResolvedValue({
+        products: {
+          data: [
+            card(1, 'ONEPLUS', 'ONEPLUS NORD 6'),
+            card(2, 'OnePlus', 'OnePlus Nord 6 '),
+            card(3, 'ONEPLUS', 'ONEPLUS NORD 6'),
+            card(4, 'CROSSCALL', 'STELLAR-M6'),
+            card(5, null, null),
+            card(6, 'CROSSCALL', 'CORE-X5'),
+          ],
+        },
+      })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        // As MDC passes it: kebab-case attribute, string value.
+        props: { vertical: 'smartphones', top: 3, 'distinct-models': 'true' },
+      })
+      await flushPromises()
+
+      expect(fetchMock.mock.calls[0]![1].body.pageSize).toBe(15)
+      const grid = wrapper.findComponent({
+        name: 'CategoryProductCardGridStub',
+      })
+      const products = grid.vm.$attrs.products as Array<{ gtin: number }>
+      expect(products.map(product => product.gtin)).toEqual([1, 4, 5])
+    })
+
+    it('reads only `top` products when not set', async () => {
+      await mountSuspended(GuideProductGrid, {
+        props: { vertical: 'smartphones', top: 3 },
+      })
+      await flushPromises()
+
+      expect(fetchMock.mock.calls[0]![1].body.pageSize).toBe(3)
+    })
+  })
+
+  describe('excludeGtins', () => {
+    it('drops the excluded products and reads as many more', async () => {
+      fetchMock.mockResolvedValue({
+        products: {
+          data: [
+            { gtin: 1, identity: { brand: 'MOTOROLA', model: 'XT2523-3' } },
+            { gtin: 2, identity: { brand: 'MOTOROLA', model: 'PB6L0055IT' } },
+            { gtin: 3, identity: { brand: 'UNIHERTZ', model: 'TITAN 2' } },
+            { gtin: 4, identity: { brand: 'UNIHERTZ', model: 'TITAN 2' } },
+            { gtin: 5, identity: { brand: 'UNIHERTZ', model: 'JELLY 2E' } },
+          ],
+        },
+      })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        // As MDC passes it: kebab-case attributes, string values.
+        props: {
+          vertical: 'smartphones',
+          top: 3,
+          'distinct-models': 'true',
+          'exclude-gtins': ' 2 ,',
+        },
+      })
+      await flushPromises()
+
+      expect(fetchMock.mock.calls[0]![1].body.pageSize).toBe(16)
+      const grid = wrapper.findComponent({
+        name: 'CategoryProductCardGridStub',
+      })
+      const products = grid.vm.$attrs.products as Array<{ gtin: number }>
+      expect(products.map(product => product.gtin)).toEqual([1, 3, 5])
+    })
+
+    it('keeps `top` products without distinctModels', async () => {
+      fetchMock.mockResolvedValue({
+        products: { data: [{ gtin: 1 }, { gtin: 2 }, { gtin: 3 }] },
+      })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        props: { vertical: 'smartphones', top: 2, excludeGtins: [1] },
+      })
+      await flushPromises()
+
+      expect(fetchMock.mock.calls[0]![1].body.pageSize).toBe(3)
+      const grid = wrapper.findComponent({
+        name: 'CategoryProductCardGridStub',
+      })
+      const products = grid.vm.$attrs.products as Array<{ gtin: number }>
+      expect(products.map(product => product.gtin)).toEqual([2, 3])
+    })
+  })
+
   describe('subcategory', () => {
     const subCategoryCategory = {
       verticalHomeUrl: 'lave-vaisselle',

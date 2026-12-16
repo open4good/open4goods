@@ -1,0 +1,71 @@
+# Search-intent subcategory for the smartphones vertical.
+# Maintained: 2026-12-16 by Growth (GOU-4291).
+# Intent: choosing a smartphone by ingress protection (IP54), from the practical sheet "Smartphone IP68 ou IP54".
+# Evidence:
+#   - GSC (sc-domain:nudger.fr, FRA, 90 days to 2026-12-15, 100 first queries by clicks):
+#     no impression on "smartphone ip68 ou ip54", "ip67 ou ip68" or "smartphone etanche
+#     quelle norme" (new query, non mesuré); only phone model references.
+#   - Google Autocomplete: non mesuré (no direct access); web search (2026-12-16) shows the
+#     question answered by MediaMarkt, Apollium, Meilleur-smartphone.fr, comparatif-meilleur.fr.
+# Feasibility:
+#   - Matching products with at least one offer: 226 (Elasticsearch products-moustik, prod
+#     connector, vertical smartphones, offersCount > 0, no nature, not excluded,
+#     IP_RATING.value = "IP54", checked 2026-12-16); of which with an Impact Score: 226.
+#   - Different from the storage subcategories: other pages and slugs.
+# Rationale:
+#   - Exact keyword filter on the IP rating, so the practical sheet can link each answer
+#     to a matching listing.
+id: "smartphones_ip54"
+slug:
+  en: "ip54-smartphone"
+  fr: "smartphone-ip54"
+h1Title:
+  en: "IP54 smartphones"
+  fr: "Smartphones IP54"
+description:
+  en: |-
+    Compare **IP54 smartphones**, protected against splashes and most dust, with warranty, repairability and Impact Score data to compare models.
+  fr: |-
+    Comparez les **smartphones IP54**, protégés des éclaboussures et de l'essentiel de la poussière, avec la garantie, la réparabilité et l'Impact Score pour comparer les modèles.
+metaTitle:
+  en: "IP54 smartphones: compare models | Nudger"
+  fr: "Smartphones IP54 : comparer | Nudger"
+metaDescription:
+  en: "Compare IP54 smartphones by warranty, repairability and Impact Score before choosing the right model."
+  fr: "Comparez les smartphones IP54 selon la garantie, la réparabilité et l'Impact Score avant de choisir le bon modèle."
+metaOpenGraphTitle:
+  en: "Compare IP54 smartphones"
+  fr: "Comparer les smartphones IP54"
+metaOpenGraphDescription:
+  en: "A focused selection of IP54 smartphones with practical comparison data."
+  fr: "Une sélection ciblée de smartphones IP54 avec les données utiles pour comparer."
+heroBlock:
+  mdiIcon: "mdi-cellphone"
+  title:
+    en: "Protection against splashes"
+    fr: "Protégé des éclaboussures"
+  body:
+    en: |-
+      This page lists only smartphones rated IP54: protected against splashes, but not built for immersion.
+    fr: |-
+      Cette page ne liste que des smartphones IP54 : protégés des éclaboussures, mais pas conçus pour l'immersion.
+readMore:
+  title:
+    en: "IP54: is it enough?"
+    fr: "IP54 : est-ce suffisant ?"
+  shortText:
+    en: |-
+      IP54 means partial dust protection and resistance to splashes from any direction, not immersion. This page lists only IP54 models so you compare like for like.
+    fr: |-
+      IP54 signifie une protection partielle contre la poussière et la résistance aux éclaboussures venant de toutes les directions, pas à l'immersion. Cette page ne liste que des modèles IP54, pour comparer à indice égal.
+  longText:
+    en: |-
+      At equal protection, compare warranty, repairability and Impact Score. IP54 suits light rain and kitchen splashes; for a phone that may fall in water, look at IP68.
+      Not sure which rating? Read [IP68 or IP54 smartphone: which protection to choose?](/smartphones/smartphone-ip68-ou-ip54-quelle-protection-choisir).
+    fr: |-
+      À indice égal, comparez la garantie, la réparabilité et l'Impact Score. L'IP54 convient à la pluie légère et aux éclaboussures de cuisine ; pour un téléphone qui peut tomber dans l'eau, regardez l'IP68.
+      Un doute sur l'indice ? Lisez [Smartphone IP68 ou IP54 : quelle protection choisir ?](/smartphones/smartphone-ip68-ou-ip54-quelle-protection-choisir).
+activatedFilters:
+  - field: "attributes.indexed.IP_RATING.value"
+    operator: "EQUALS"
+    value: "IP54"
