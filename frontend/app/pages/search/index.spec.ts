@@ -1,5 +1,6 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { describe, it, expect } from 'vitest'
+import { useNuxtApp, useRuntimeConfig } from '#imports'
+import { describe, it, expect, vi } from 'vitest'
 import SearchPage from './index.vue'
 
 const product = (gtin: number, name: string) => ({
@@ -94,5 +95,49 @@ describe('search page', () => {
     const html = wrapper.html()
     expect(html).toContain('GTIN: 103')
     expect(html).not.toContain('GTIN: 104')
+  })
+
+  // GOU-4305: real useAnalytics, Plausible stubbed.
+  it('envoie list-product-click avec le rang et la verticale de chaque liste', async () => {
+    const plausibleTrack = vi.fn()
+    const app = useNuxtApp() as unknown as { $plausible: unknown }
+    const config = useRuntimeConfig().public as { plausible?: object }
+    const original = [app.$plausible, config.plausible] as const
+    app.$plausible = { trackEvent: plausibleTrack }
+    config.plausible = { ...original[1], enabled: true }
+    try {
+      const linked = (gtin: number) => ({
+        product: { ...product(gtin, `P${gtin}`), fullSlug: `/p/${gtin}` },
+        score: 1,
+      })
+      const { wrapper } = await mountWith(
+        'lave-linge',
+        [linked(2)],
+        [{ verticalId: 'washing-machine', results: [101, 102].map(linked) }]
+      )
+      const clicks = [
+        '.search-page [data-list-position="2"] [data-list-product-link]',
+        '[data-test="search-accessories"] [data-list-product-link]',
+      ]
+      for (const selector of clicks) {
+        await wrapper.find(selector).trigger('click')
+      }
+      expect(plausibleTrack.mock.calls).toEqual([
+        [
+          'list-product-click',
+          {
+            props: {
+              pageType: 'search',
+              position: 2,
+              vertical: 'washing-machine',
+            },
+          },
+        ],
+        ['list-product-click', { props: { pageType: 'search', position: 1 } }],
+      ])
+    } finally {
+      app.$plausible = original[0]
+      config.plausible = original[1]
+    }
   })
 })
