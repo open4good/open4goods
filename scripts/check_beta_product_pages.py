@@ -14,8 +14,14 @@ the check requires:
   ``AggregateOffer`` with a numeric ``lowPrice`` and a ``priceCurrency`` (#3750: Google rejects an
   ``AggregateOffer`` without them).
 
-Every page is checked before the verdict: the report lists all the failures as a Markdown table, on
-stdout and in ``$GITHUB_STEP_SUMMARY`` when set, then the exit code is 1 if any page failed.
+A page that answers 200 with valid JSON-LD but no ``Product`` or no ``AggregateOffer`` is a product
+that lost its offers on beta (data drift, GOU-4294): it is a warning, listed in the report to be
+replaced in ``scripts/beta-product-pages.json``, and does not fail the run alone. It fails when more
+than half of the pages listed for its vertical are in that case (strictly: one page out of two is a
+warning, two out of two fail), a likely rendering regression.
+
+Every page is checked before the verdict: the report lists all the failures and warnings as Markdown
+tables, on stdout and in ``$GITHUB_STEP_SUMMARY`` when set, then the exit code is 1 if any page failed.
 
 Before the check, ``--wait-timeout`` seconds at most are spent waiting for the first page to answer
 200 (services restarting after the deploy). Requests are sequential and spaced by ``--delay``
@@ -60,6 +66,9 @@ JSON_LD_TYPE = "application/ld+json"
 REDIRECT_STATUSES = (301, 308)
 MAX_REDIRECTS = 3
 _EAN = re.compile(r"^(\d+)-")
+NO_PRODUCT = "no Product in JSON-LD"
+NO_AGGREGATE_OFFER = "Product without AggregateOffer"
+WITHOUT_OFFER = (NO_PRODUCT, NO_AGGREGATE_OFFER)
 
 
 @dataclass(frozen=True)
@@ -82,6 +91,7 @@ class CheckResult:
     status: int | None
     problems: tuple[str, ...]
     redirected_to: str | None = None
+    warnings: tuple[str, ...] = ()
 
     @property
     def ok(self) -> bool:
@@ -154,7 +164,7 @@ def product_problems(documents: list[Any]) -> list[str]:
     """Empty when a Product carries an AggregateOffer with a numeric lowPrice and a priceCurrency."""
     products = [node for document in documents for node in _nodes(document) if _has_type(node, "Product")]
     if not products:
-        return ["no Product in JSON-LD"]
+        return [NO_PRODUCT]
     aggregates = [
         offer
         for product in products
@@ -162,7 +172,7 @@ def product_problems(documents: list[Any]) -> list[str]:
         if isinstance(offer, dict) and _has_type(offer, "AggregateOffer")
     ]
     if not aggregates:
-        return ["Product without AggregateOffer"]
+        return [NO_AGGREGATE_OFFER]
     for offer in aggregates:
         if _is_number(offer.get("lowPrice")) and isinstance(offer.get("priceCurrency"), str) and offer["priceCurrency"]:
             return []
@@ -190,7 +200,10 @@ def evaluate(page: Page, response: Response) -> CheckResult:
             documents.append(json.loads(block))
         except json.JSONDecodeError as error:
             problems.append(f"JSON-LD block {index} invalid: {error.msg} at line {error.lineno}")
-    problems.extend(product_problems(documents))
+    found = product_problems(documents)
+    if not problems and found and found[0] in WITHOUT_OFFER:
+        return CheckResult(page, 200, (), warnings=tuple(found))
+    problems.extend(found)
     return CheckResult(page, 200, tuple(problems))
 
 
@@ -295,7 +308,7 @@ def fetch_following(page: Page, base_url: str, fetch: Fetch) -> CheckResult:
             result = evaluate(page, response)
             if path == page.path:
                 return result
-            return CheckResult(page, result.status, result.problems, path)
+            return CheckResult(page, result.status, result.problems, path, result.warnings)
         target, reason = redirect_problem(page, base_url, response.location)
         shown = target or "-"
         if reason:
@@ -305,6 +318,25 @@ def fetch_following(page: Page, base_url: str, fetch: Fetch) -> CheckResult:
         visited.add(target)
         path = target
     return CheckResult(page, response.status, (f"HTTP {response.status} -> {shown}: more than {MAX_REDIRECTS} redirects",))
+
+
+def fail_vertical_majority(pages: list[Page], results: list[CheckResult]) -> list[CheckResult]:
+    """Turns the warnings into failures in every vertical where more than half of the listed pages have one."""
+    listed: dict[str, int] = {}
+    for page in pages:
+        listed[page.vertical] = listed.get(page.vertical, 0) + 1
+    warned: dict[str, int] = {}
+    for result in results:
+        if result.warnings:
+            warned[result.page.vertical] = warned.get(result.page.vertical, 0) + 1
+    checked: list[CheckResult] = []
+    for result in results:
+        vertical = result.page.vertical
+        if result.warnings and warned[vertical] * 2 > listed[vertical]:
+            reason = f"{warned[vertical]}/{listed[vertical]} pages of {vertical} without offer: rendering regression?"
+            result = CheckResult(result.page, result.status, (*result.warnings, reason), result.redirected_to)
+        checked.append(result)
+    return checked
 
 
 def check_pages(
@@ -318,8 +350,9 @@ def check_pages(
         try:
             results.append(fetch_following(page, base_url, fetch))
         except SourceRefused as error:
-            return results, f"{error}; the run stops instead of retrying ({len(pages) - index} page(s) not checked)"
-    return results, None
+            stopped = f"{error}; the run stops instead of retrying ({len(pages) - index} page(s) not checked)"
+            return fail_vertical_majority(pages, results), stopped
+    return fail_vertical_majority(pages, results), None
 
 
 def _cell(text: str) -> str:
@@ -328,11 +361,11 @@ def _cell(text: str) -> str:
 
 def report(base_url: str, results: list[CheckResult], stopped: str | None = None) -> str:
     failures = [result for result in results if not result.ok]
-    lines = [
-        "### Beta product pages check",
-        "",
-        f"{len(results)} page(s) checked on {base_url}: {len(results) - len(failures)} OK, {len(failures)} failing.",
-    ]
+    warned = [result for result in results if result.ok and result.warnings]
+    summary = f"{len(results)} page(s) checked on {base_url}: {len(results) - len(failures)} OK, {len(failures)} failing."
+    if warned:
+        summary += f" {len(warned)} OK page(s) with a warning."
+    lines = ["### Beta product pages check", "", summary]
     if stopped:
         lines += ["", f"**Stopped:** {_cell(stopped)}"]
     if failures:
@@ -342,6 +375,17 @@ def report(base_url: str, results: list[CheckResult], stopped: str | None = None
             lines.append(
                 f"| {result.page.vertical} | `{_cell(result.page.path)}` | {status} | {_cell('; '.join(result.problems))} |"
             )
+    if warned:
+        lines += [
+            "",
+            f"{len(warned)} page(s) without offer on beta (data drift, the run does not fail for them):",
+            "",
+            "| Vertical | Page | Warning |",
+            "| --- | --- | --- |",
+        ]
+        for result in warned:
+            note = "; ".join(result.warnings) + ": product without offer, replace it in `scripts/beta-product-pages.json`"
+            lines.append(f"| {result.page.vertical} | `{_cell(result.page.path)}` | {_cell(note)} |")
     redirected = [result for result in results if result.ok and result.redirected_to]
     if redirected:
         lines += [

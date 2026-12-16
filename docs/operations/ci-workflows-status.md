@@ -158,12 +158,19 @@ déploiements déclenchent donc le contrôle.
   bloc `application/ld+json`, chacun en JSON valide ; un `Product` (à la
   racine, dans une liste ou dans `@graph`) dont `offers` contient un
   `AggregateOffer` avec un `lowPrice` numérique et un `priceCurrency`.
+- **Fiche sans offre** (GOU-4294) : une page 200, au JSON-LD valide, sans
+  `Product` ou sans `AggregateOffer` est une fiche qui a perdu ses offres en
+  beta (dérive de données). Elle passe en avertissement dans le rapport
+  (`product without offer, replace it in scripts/beta-product-pages.json`)
+  sans faire échouer le job. Le job échoue si plus de la moitié des fiches
+  listées d'une verticale sont dans ce cas (régression probable du rendu) :
+  une sur deux avertit, deux sur deux échouent.
 - **Déroulé** : attente de 10 min au plus que la première fiche réponde 200
   (redémarrage des services), puis les fiches une à une, espacées de 0,5 s.
   Un 401 arrête l'attente tout de suite ; un 403 ou un 429 arrête le run sans
   réessayer. Toutes les fiches sont contrôlées avant le verdict : le tableau
-  des échecs est dans le résumé du job (`$GITHUB_STEP_SUMMARY`) et le job
-  passe au rouge s'il y en a au moins un.
+  des échecs et celui des avertissements sont dans le résumé du job
+  (`$GITHUB_STEP_SUMMARY`) et le job passe au rouge s'il y a au moins un échec.
 - **Accès** : le job lit deux secrets de l'environnement `beta`, que le
   script ne journalise jamais : `BETA_ACCESS_TOKEN`, envoyé dans l'en-tête
   `X-Nudger-Beta-Access`, et `BETA_BASIC_PASSWORD`, dont le job construit
@@ -175,7 +182,8 @@ déploiements déclenchent donc le contrôle.
   GOU-3902) au lieu de sauter le contrôle.
 - **Test** : `scripts/tests/check_beta_product_pages_test.py` (fixtures de
   `scripts/tests/fixtures/beta-product-pages/` : une fiche conforme passe, la
-  même sans `lowPrice` échoue ; redirections admises et refusées). Il tourne dans `Lint Suite` sur chaque PR.
+  même sans `lowPrice` échoue ; redirections admises et refusées ; fiche
+  sans offre en avertissement, majorité d'une verticale en échec). Il tourne dans `Lint Suite` sur chaque PR.
 
 Lancement à la main, en lecture seule (la prod est publique) :
 

@@ -1,4 +1,5 @@
-"""Tests for scripts/check_beta_product_pages.py (GOU-3083): fixtures with and without lowPrice, redirects (GOU-3604)."""
+"""Tests for scripts/check_beta_product_pages.py (GOU-3083): fixtures with and without lowPrice, redirects (GOU-3604),
+products without offer as warnings unless they are the majority of their vertical (GOU-4294)."""
 
 from __future__ import annotations
 
@@ -62,12 +63,22 @@ class EvaluateTest(unittest.TestCase):
         self.assertEqual(len(problems(html)), 1)
         self.assertTrue(problems(html)[0].startswith("JSON-LD block 1 invalid"))
 
-    def test_missing_product_fails(self) -> None:
-        self.assertEqual(problems(page_html('{"@type":"WebSite"}')), ("no Product in JSON-LD",))
+    def test_missing_product_is_a_warning(self) -> None:
+        result = checker.evaluate(PAGE, checker.Response(200, None, page_html('{"@type":"WebSite"}')))
+        self.assertEqual(result.problems, ())
+        self.assertEqual(result.warnings, ("no Product in JSON-LD",))
 
-    def test_single_offer_is_not_an_aggregate_offer(self) -> None:
+    def test_single_offer_is_not_an_aggregate_offer_and_is_a_warning(self) -> None:
         html = page_html(product({"@type": "Offer", "price": 10, "priceCurrency": "EUR"}))
-        self.assertEqual(problems(html), ("Product without AggregateOffer",))
+        result = checker.evaluate(PAGE, checker.Response(200, None, html))
+        self.assertEqual(result.problems, ())
+        self.assertEqual(result.warnings, ("Product without AggregateOffer",))
+
+    def test_missing_product_with_an_invalid_block_fails(self) -> None:
+        result = checker.evaluate(PAGE, checker.Response(200, None, page_html("{not json", '{"@type":"WebSite"}')))
+        self.assertEqual(result.warnings, ())
+        self.assertEqual(result.problems[1:], ("no Product in JSON-LD",))
+        self.assertTrue(result.problems[0].startswith("JSON-LD block 1 invalid"))
 
     def test_low_price_must_be_a_json_number(self) -> None:
         for value in ("449.99", None, True):
@@ -357,6 +368,68 @@ class MainTest(unittest.TestCase):
         self.assertNotIn("tok-123", output)
         self.assertNotIn("secret", output)
         self.assertNotIn("cWE6c2VjcmV0", output)
+
+
+class WithoutOfferTest(unittest.TestCase):
+    """A product without offer is a warning in a healthy vertical, a failure when it is more than half of it."""
+
+    NO_PRODUCT_HTML = page_html('{"@type":"WebSite"}')
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.pages = Path(self.tmp.name) / "pages.json"
+        self.summary = Path(self.tmp.name) / "summary.md"
+
+    def run_main(self, pages: dict[str, str]) -> tuple[int, str]:
+        """``pages`` maps each listed path to its HTML; the vertical is the first path segment."""
+        listed = [{"vertical": path.split("/")[1], "path": path} for path in pages]
+        self.pages.write_text(json.dumps({"pages": listed}), encoding="utf-8")
+        stdout = io.StringIO()
+        with unittest.mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(self.summary)}, clear=True):
+            with contextlib.redirect_stdout(stdout):
+                code = checker.main(
+                    ["--base-url", "https://beta.example", "--pages", str(self.pages)],
+                    fetch=lambda url: checker.Response(200, None, pages[url.removeprefix("https://beta.example")]),
+                    sleep=lambda _seconds: None,
+                )
+        return code, stdout.getvalue()
+
+    def test_one_page_without_product_in_a_healthy_vertical_is_a_warning(self) -> None:
+        code, output = self.run_main(
+            {"/fours/a": OK_HTML, "/fours/b": self.NO_PRODUCT_HTML, "/fours/c": OK_HTML, "/frigos/a": OK_HTML}
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("4 page(s) checked on https://beta.example: 4 OK, 0 failing. 1 OK page(s) with a warning.", output)
+        self.assertIn(
+            "| fours | `/fours/b` | no Product in JSON-LD: product without offer, "
+            "replace it in `scripts/beta-product-pages.json` |",
+            output,
+        )
+        self.assertEqual(self.summary.read_text(encoding="utf-8"), output)
+
+    def test_half_of_a_vertical_without_offer_is_still_a_warning(self) -> None:
+        code, output = self.run_main({"/fours/a": OK_HTML, "/fours/b": self.NO_PRODUCT_HTML})
+        self.assertEqual(code, 0)
+        self.assertIn("2 OK, 0 failing. 1 OK page(s) with a warning.", output)
+
+    def test_majority_of_a_vertical_without_product_fails(self) -> None:
+        single_offer = page_html(product({"@type": "Offer", "price": 10, "priceCurrency": "EUR"}))
+        code, output = self.run_main(
+            {"/fours/a": self.NO_PRODUCT_HTML, "/fours/b": single_offer, "/fours/c": OK_HTML, "/frigos/a": OK_HTML}
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("4 page(s) checked on https://beta.example: 2 OK, 2 failing.", output)
+        self.assertIn(
+            "| fours | `/fours/a` | 200 | no Product in JSON-LD; 2/3 pages of fours without offer: rendering regression? |",
+            output,
+        )
+        self.assertIn("| fours | `/fours/b` | 200 | Product without AggregateOffer; 2/3 pages of fours", output)
+        self.assertNotIn("with a warning", output)
+
+    def test_every_page_of_a_vertical_without_offer_fails(self) -> None:
+        code, _ = self.run_main({"/fours/a": self.NO_PRODUCT_HTML, "/fours/b": self.NO_PRODUCT_HTML, "/frigos/a": OK_HTML})
+        self.assertEqual(code, 1)
 
 
 class PageListTest(unittest.TestCase):
