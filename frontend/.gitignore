@@ -17,7 +17,6 @@ logs
 content-review-output/
 
 # Blog MDC flag comparison output (GOU-3261)
-blog-mdc-compare-output/
 
 # Misc
 .DS_Store

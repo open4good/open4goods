@@ -44,7 +44,7 @@ export default defineEventHandler(async (event): Promise<BlogPostPage> => {
 
   const start = safePageNumber * safePageSize
   const pageDocs = filtered.slice(start, start + safePageSize)
-  const data = await Promise.all(pageDocs.map(toBlogPostDto))
+  const data = pageDocs.map(toBlogPostDto)
 
   const totalElements = filtered.length
   const totalPages = safePageSize > 0 ? Math.ceil(totalElements / safePageSize) : 0

@@ -97,29 +97,25 @@ Single reference of every block a Markdown body can use. The component map is
 that map, or from the blog widget validators, is not a block. Details, props and examples are in
 the section named in the last column.
 
-Chains: **guides** are always rendered by MDC. **Blog** articles are rendered by markdown-it
-while `blogMdcRenderer` is off (rollback), by MDC when it is on (default, GOU-3265). MDC renders the blog,
-so a published article may use a block marked "MDC" below. Such an article (today the two using
-`::bar-chart`) is no longer guaranteed in the markdown-it rollback chain: `blog-content.spec.ts`
-leaves it out of the "no directive as text" and "same anchors in both chains" checks. The other
-blocks work in both chains.
+Guides and blog articles are both rendered by MDC (`<ContentRenderer>`, the component map above;
+the blog article page is `TheArticle.vue` + `BlogArticleBody.vue`, GOU-3260).
 
-| Block (syntax)                                              | Entry in the map                               | Guides | Blog                              | Section                                                                                                      |
-| ----------------------------------------------------------- | ---------------------------------------------- | ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `::key-takeaways` + list of 3 or 4 points                   | `KeyTakeaways`                                 | yes    | both chains                       | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
-| `::key-figure{value label source date}`                     | `KeyFigure`                                    | yes    | both chains                       | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
-| `::our-pick` + text                                         | `OurPick`                                      | yes    | both chains                       | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
-| `::bar-chart` + YAML                                        | `bar-chart`                                    | yes    | MDC                               | [Bar chart](#bar-chart-bar-chart)                                                                            |
-| `::figure{src alt caption credit decorative}`               | `figure`                                       | yes    | MDC                               | [Images and figures](#images-and-figures-img-figure)                                                         |
-| `![alt](src)`, `![](src){decorative}`                       | `img`                                          | yes    | both chains (`{decorative}`: MDC) | [Images and figures](#images-and-figures-img-figure)                                                         |
-| `::guide-product-grid{vertical subcategory top}`            | `GuideProductGrid`                             | yes    | both chains                       | [GuideProductGrid](#guideproductgrid), [Product widgets in blog articles](#product-widgets-in-blog-articles) |
-| `::tv-size-calculator{default-distance default-resolution}` | none (blog widget, `toBlogTvSizeCalculator`)   | no     | both chains                       | [TV size calculator](#tv-size-calculator-blog)                                                               |
-| `::nudger-assistant`                                        | none (blog marker, `nudger-assistant` element) | no     | both chains                       | [Assistant in blog articles](#assistant-in-blog-articles)                                                    |
-| `<ProductEmbed gtin />`, `<ProductEmbed brand model />`     | `ProductEmbed`                                 | yes    | MDC                               | [ProductEmbed](#productembed)                                                                                |
-| `<ProductCardEmbed gtin size />`                            | `ProductCardEmbed`                             | yes    | MDC                               | [ProductCardEmbed](#productcardembed)                                                                        |
-| `<BrandShareChart vertical type top metric title />`        | `BrandShareChart`                              | yes    | MDC                               | [BrandShareChart](#brandsharechart)                                                                          |
-| `[text](url)`                                               | `a` (`SafeDocsContentLink`)                    | yes    | MDC                               | external links open in a new tab                                                                             |
-| `# Title`                                                   | `h1`                                           | yes    | MDC                               | the leading `<h1>` is dropped (the page renders the title), any later one becomes `<h2>`                     |
+| Block (syntax)                                              | Entry in the map                               | Guides | Blog | Section                                                                                                      |
+| ----------------------------------------------------------- | ---------------------------------------------- | ------ | ---- | ------------------------------------------------------------------------------------------------------------ |
+| `::key-takeaways` + list of 3 or 4 points                   | `KeyTakeaways`                                 | yes    | yes  | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
+| `::key-figure{value label source date}`                     | `KeyFigure`                                    | yes    | yes  | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
+| `::our-pick` + text                                         | `OurPick`                                      | yes    | yes  | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
+| `::bar-chart` + YAML                                        | `bar-chart`                                    | yes    | yes  | [Bar chart](#bar-chart-bar-chart)                                                                            |
+| `::figure{src alt caption credit decorative}`               | `figure`                                       | yes    | yes  | [Images and figures](#images-and-figures-img-figure)                                                         |
+| `![alt](src)`, `![](src){decorative}`                       | `img`                                          | yes    | yes  | [Images and figures](#images-and-figures-img-figure)                                                         |
+| `::guide-product-grid{vertical subcategory top}`            | `GuideProductGrid`                             | yes    | yes  | [GuideProductGrid](#guideproductgrid), [Product widgets in blog articles](#product-widgets-in-blog-articles) |
+| `::tv-size-calculator{default-distance default-resolution}` | none (blog widget, `toBlogTvSizeCalculator`)   | no     | yes  | [TV size calculator](#tv-size-calculator-blog)                                                               |
+| `::nudger-assistant`                                        | none (blog marker, `nudger-assistant` element) | no     | yes  | [Assistant in blog articles](#assistant-in-blog-articles)                                                    |
+| `<ProductEmbed gtin />`, `<ProductEmbed brand model />`     | `ProductEmbed`                                 | yes    | yes  | [ProductEmbed](#productembed)                                                                                |
+| `<ProductCardEmbed gtin size />`                            | `ProductCardEmbed`                             | yes    | yes  | [ProductCardEmbed](#productcardembed)                                                                        |
+| `<BrandShareChart vertical type top metric title />`        | `BrandShareChart`                              | yes    | yes  | [BrandShareChart](#brandsharechart)                                                                          |
+| `[text](url)`                                               | `a` (`SafeDocsContentLink`)                    | yes    | yes  | external links open in a new tab                                                                             |
+| `# Title`                                                   | `h1`                                           | yes    | yes  | the leading `<h1>` is dropped (the page renders the title), any later one becomes `<h2>`                     |
 
 Rules that apply to every block:
 
@@ -270,8 +266,7 @@ In a guide Markdown file:
 ### Bar chart (`::bar-chart`)
 
 `ContentBarChart.vue` (GOU-3264), registered in `createContentComponents()`
-(`app/components/docs/content-components.ts`) for the guides and the blog articles rendered by
-MDC (`blogMdcRenderer`): bars drawn in SVG during SSR, readable without JavaScript, and the same data
+(`app/components/docs/content-components.ts`) for the guides and the blog articles: bars drawn in SVG during SSR, readable without JavaScript, and the same data
 in a table for screen readers (the SVG is `aria-hidden`). No image. The data goes in the YAML
 block of the component:
 
@@ -312,8 +307,7 @@ value is not drawn as zero); without any valid entry, nothing is rendered. Examp
 ### Images and figures (`img`, `::figure`)
 
 `ContentProseImg.vue` (`img` entry) and `ContentFigure.vue` (`figure` entry, GOU-3379), registered
-in `createContentComponents()` for the guides and the blog articles rendered by MDC
-(`blogMdcRenderer`). The `content:file:afterParse` hook of `nuxt.config.ts`
+in `createContentComponents()` for the guides and the blog articles. The `content:file:afterParse` hook of `nuxt.config.ts`
 (`config/content-image-dimensions.ts`) reads the size of every local body image with sharp at
 build time and writes `width` and `height` into the parsed body: the space is reserved before the
 image loads (no layout shift). Local PNG, JPEG, WebP and AVIF images go through IPX in WebP only
@@ -338,9 +332,6 @@ max-age=604800` (`image.ipx.maxAge`). Other images (SVG, GIF) are rendered as wr
 | `credit`     | Author and licence, shown as `Crédit : ...`.                                           |
 | `decorative` | Bare attribute: empty alt, the image adds nothing to the text.                         |
 
-markdown-it, the blog renderer while `blogMdcRenderer` is off, prints `::figure` and
-`{decorative}` as text: use them in a published article only once MDC renders the blog. A titled
-image (`![alt](src "Légende")`) keeps its markdown-it `<figure>`; MDC renders it without caption.
 In dev, IPX only reads `app/public/`, so blog images (`public/`) do not load through it;
 production reads `.output/public`, which merges both. Example: draft
 `content/blog/fr/demonstration-blocs-mdc.md` (beta only).
@@ -373,12 +364,6 @@ blog (`createContentComponents()`). Server-rendered, no JavaScript needed; fixed
 ::
 ```
 
-Blog articles rendered by the markdown-it chain (`blogMdcRenderer` off) get the plain Markdown
-equivalent instead (`contentBlocksPlugin` in `server/utils/blog-content.ts`): a bold "À retenir"
-paragraph plus the list, a bold "Notre choix" paragraph plus the disclosure, a key-figure
-paragraph. No heading, so no anchor nor table of contents entry, as in the MDC chain. Demo: blog
-draft `demo-blocs-de-contenu` (beta only).
-
 ## Blog drafts
 
 A blog post with `draft: true` is reviewed on beta before it is published:
@@ -387,7 +372,6 @@ A blog post with `draft: true` is reviewed on beta before it is published:
 | ------------------------------------------ | -------------- | ----------------------------------------------------------- |
 | `/blog/<slug>`                             | 404            | rendered, with a "Brouillon" banner and `noindex, nofollow` |
 | `/api/blog/articles/<slug>`                | 404            | `draft: true`, `Cache-Control: private, no-store`           |
-| `/api/blog/documents/<slug>` (GOU-3260)    | 404            | `draft: true`, `Cache-Control: private, no-store`           |
 | `/blog`, tags, home carousel, RSS, sitemap | not listed     | not listed                                                  |
 
 The flag is the server-only runtime config `blogShowDrafts`, set by
@@ -447,17 +431,16 @@ release of the `verticals` module.
 apostrophes or emoji, `-2`, `-3`... on duplicates (`slugifyHeading`,
 `shared/utils/blog-heading-anchors.ts`). These ids are public URLs (`/blog/<slug>#<id>`), indexed
 and shared: do not change the slug. When a post has at least 3 H2 (`BLOG_TOC_MIN_HEADINGS`),
-`TheArticle.vue` renders a table of contents built from them by `extractBlogToc`
-(`shared/utils/blog-toc.ts`), server-side: a sticky rail on the left from `md` up, a collapsed
+`TheArticle.vue` renders a table of contents built from the `toc` of the parsed body
+(`blogDocumentToc`, `shared/utils/blog-document.ts`), server-side: a sticky rail on the left from `md` up, a collapsed
 "Sommaire" panel on mobile. A reading progress bar sits on top of every post. No front matter is
 needed: write `##` titles.
 
 ## Product widgets in blog articles
 
-Blog posts live in `content/blog/fr/*.md`. Their body is rendered to HTML by
-markdown-it (`server/utils/blog-content.ts`), not by MDC: only one component is
-supported, `guide-product-grid`, with the same syntax as the guides. Write it
-on its own line, where the text deals with the products it shows:
+Blog posts live in `content/blog/fr/*.md`. Their body is parsed by MDC and rendered by
+`<ContentRenderer>` (`BlogArticleBody.vue`); the product widget, `guide-product-grid`, has the same
+syntax as the guides. Write it on its own line, where the text deals with the products it shows:
 
 ```md
 ::guide-product-grid{vertical="tv" subcategory="tv_55_inches" top="3"}
@@ -470,9 +453,7 @@ on its own line, where the text deals with the products it shows:
 | `subcategory` | no       | Sub-category id (see `GuideProductGrid`). `[a-z0-9_-]`, else the widget is dropped.    |
 | `top`         | no       | 1 to 12, default `3` (an invalid value falls back to `3`).                             |
 
-Other attributes are ignored. The closing `::` line is optional; a malformed
-directive stays plain text, and a directive inside a code block is not
-interpreted.
+Other attributes are ignored. The closing `::` line is optional.
 
 In an article the widget always lists products with an active offer, sorted by
 Impact Score, renders nothing when empty, and links "Voir tout" to the
@@ -480,26 +461,19 @@ sub-category page, or to the category page without `subcategory`
 (`seeAllCategory`). The products are fetched during SSR, so the widget HTML is
 in the page source. Clicks send `product-widget-click` (see `GuideProductGrid`).
 
-How it works: a markdown-it block rule turns the directive into an empty
-marker (`<div data-product-widget="vertical|subcategory|top">`) built from the
-validated values only; `TheArticle.vue` splits the sanitized body on these
-markers (and on `[assistant]`) and renders `GuideProductGrid` in their place
-(`shared/utils/blog-product-widget.ts`). The rest of the body is unchanged and
-still sanitized by DOMPurify.
+How it works: `BlogArticleBody.vue` maps the directive to `GuideProductGrid` with the values
+validated by `toBlogProductWidget` (`shared/utils/blog-product-widget.ts`); an invalid vertical or
+sub-category drops the widget.
 
 ## Assistant in blog articles
 
 `::nudger-assistant` (alone on its line, closing `::` optional) places the
 nudge assistant of the article's category at that point. The former bare
-`[assistant]` paragraph is still accepted until the markdown-it chain is
-removed (GOU-3266). markdown-it renders both as the `[assistant]` marker;
-with `NUXT_PUBLIC_BLOG_MDC_RENDERER` both become a `nudger-assistant` element
-(MDC parses `[assistant]` as a `<span>`, see `prepareDocumentNode` in
-`server/utils/blog-content.ts`).
+`[assistant]` paragraph is no longer supported (GOU-3266).
 
 ## Raw HTML and images in blog articles
 
-MDC renders raw HTML, where markdown-it (`html: false`) printed it as text. The
+MDC renders raw HTML (the former markdown-it renderer, `html: false`, printed it as text). The
 frontend PR check (`pnpm content:html`, `scripts/check-blog-html.mjs`) fails
 when an article of `content/blog/**`, draft included, holds outside code: an
 HTML tag or comment, a `script`, `iframe`, `object` or `embed` component, an
@@ -514,28 +488,26 @@ GOU-3379) covers `content/blog/**` and the guides. It fails on a body image or
 file, an image wider than 1 200 px or heavier than 300 KB, and a `::bar-chart`
 without a valid entry, `source` or `date`.
 
-## Blog body rendered by MDC (flag)
+## Blog body rendered by MDC
 
-`runtimeConfig.public.blogMdcRenderer` (on by default since GOU-3265; `NUXT_PUBLIC_BLOG_MDC_RENDERER=false`
-is the rollback) renders the article body from its `blog` collection document
-instead of the markdown-it HTML string (GOU-3373):
+The article body is rendered from its `blog` collection document (GOU-3373, flag removed in GOU-3266):
 
-- `useBlog.fetchArticle` reads `/api/blog/documents/<slug>` (GOU-3260) instead of
-  `/api/blog/articles/<slug>`: same fields, `document` (parsed body) instead of `body`.
+- `useBlog.fetchArticle` reads `/api/blog/articles/<slug>`: the metadata and `document` (parsed
+  body, minimark), no HTML string (`BlogArticleDto`, `shared/utils/blog-post.ts`). The list
+  `/api/blog/articles` carries no body either.
 - `BlogArticleBody.vue` renders it with `<ContentRenderer>` and the component map of the guides
-  (`createContentComponents()`). `::guide-product-grid`, `::tv-size-calculator` and the
-  assistant (`::nudger-assistant` or the former `[assistant]` paragraph, both a
-  `nudger-assistant` element in the document) go through the same validation and options as the
-  HTML chain (`toBlogProductWidget`, `toBlogTvSizeCalculator`).
+  (`createContentComponents()`). `::guide-product-grid`, `::tv-size-calculator` and
+  `::nudger-assistant` go through the validation and options of `toBlogProductWidget`,
+  `toBlogTvSizeCalculator`.
 - Reading time, table of contents and fallback description come from the document
   (`blogDocumentText`, `blogDocumentToc` in `shared/utils/blog-document.ts`).
-- Heading ids and `toc` links are those of the HTML chain (GOU-3388): the `content:file:afterParse`
-  hook of `nuxt.config.ts` replaces MDC's slugs (accents kept, `_` before a leading digit) with
-  `applyBlogHeadingAnchors`, which shares `slugifyHeading` with markdown-it. H4 and below get no
-  id, as in the HTML chain. `server/utils/blog-content.spec.ts` parses every published post with
-  the MDC parser of the build and checks both chains give the same anchors.
-- Flag off: the HTML chain above is unchanged. Both chains give the same `<head>` and heading
-  anchors (checked by `tests/ci/blog-mdc-render.spec.ts`).
+- Heading ids and `toc` links (GOU-3388): the `content:file:afterParse` hook of `nuxt.config.ts`
+  replaces MDC's slugs (accents kept, `_` before a leading digit) with `applyBlogHeadingAnchors`:
+  accent-free slug of the text, `-2`, `-3` on duplicates. H4 and below get no id. These ids are
+  public URLs, indexed and shared. `server/utils/blog-content.spec.ts` parses every published post
+  with the MDC parser of the build and checks each `toc` entry points to a heading.
+- `tests/ci/blog-mdc-render.spec.ts` checks the `<head>`, the JSON-LD, the hydration, the widgets
+  and the anchors on 5 articles.
 
 ## Blog cover
 

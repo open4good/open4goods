@@ -2,8 +2,7 @@
 /**
  * Refuses raw HTML and external images in the blog articles (GOU-3262).
  *
- * The former renderer (markdown-it, `html: false`) printed raw HTML as text;
- * MDC renders it, and also turns a `::script` or `:iframe{...}` component into
+ * MDC renders raw HTML, and also turns a `::script` or `:iframe{...}` component into
  * the element of that name. For every article of `content/blog/**` (drafts
  * included), outside fenced and inline code, the check fails on an HTML tag
  * or comment, on a `script`, `iframe`, `object` or `embed` component, and on

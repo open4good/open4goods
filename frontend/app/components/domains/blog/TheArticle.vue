@@ -11,17 +11,11 @@ import {
 import { useI18n } from 'vue-i18n'
 import { navigateTo, useHead, useRequestURL, useSeoMeta } from '#imports'
 import { useLocalePath } from '#i18n'
-import type { BlogPost } from '~~/shared/utils/blog-post'
-import { _sanitizeHtml } from '~~/shared/utils/sanitizer'
-import {
-  splitBlogBody,
-  type BlogBodyPart,
-} from '~~/shared/utils/blog-product-widget'
-import { BLOG_TOC_MIN_HEADINGS, extractBlogToc } from '~~/shared/utils/blog-toc'
+import type { BlogArticleDto } from '~~/shared/utils/blog-post'
+import { BLOG_TOC_MIN_HEADINGS } from '~~/shared/utils/blog-toc'
 import {
   blogDocumentText,
   blogDocumentToc,
-  type BlogArticleDocument,
 } from '~~/shared/utils/blog-document'
 import { useAuth } from '~/composables/useAuth'
 import { isOrganizationAuthor } from '~/utils/blog-author'
@@ -36,31 +30,14 @@ import { sanitizeAffiliationContentPath } from '~~/shared/utils/affiliation-cont
 import BlogArticleBody from '~/components/domains/blog/BlogArticleBody.vue'
 import ContentDraftBanner from '~/components/shared/ui/ContentDraftBanner.vue'
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
-import GuideProductGrid from '~/components/product/GuideProductGrid.vue'
-import TvSizeCalculator from '~/components/content/TvSizeCalculator.vue'
-import NudgeToolAssistantWizard from '~/components/nudge-tool/NudgeToolAssistantWizard.vue'
 
 // Async: keeps the banner stylesheet out of the article when the flag is off.
 const PageBanner = defineAsyncComponent(
   () => import('~/components/shared/hero/PageBanner.vue')
 )
 
-interface BlogArticle extends BlogPost {
-  /**
-   * Legacy field kept for backward compatibility with earlier API payloads
-   */
-  content?: string
-  /** Set by /api/blog/articles/{slug} only when a draft is served for review (beta). */
-  draft?: boolean
-  /**
-   * Parsed body served by /api/blog/documents/{slug} instead of `body` when
-   * `runtimeConfig.public.blogMdcRenderer` is on (GOU-3260): rendered by <ContentRenderer>.
-   */
-  document?: BlogArticleDocument
-}
-
 const props = defineProps<{
-  article: BlogArticle
+  article: BlogArticleDto
   assistantId?: string | null
   assistantCategoryId?: string | null
 }>()
@@ -141,42 +118,15 @@ const updatedDate = computed(() => {
   return info
 })
 
-const rawBody = computed(
-  () => article.value.body ?? article.value.content ?? ''
-)
-const documentBody = computed(() => article.value.document?.body ?? null)
-const plainBody = computed(() =>
-  documentBody.value
-    ? blogDocumentText(documentBody.value)
-    : rawBody.value
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-)
+const documentBody = computed(() => article.value.document.body)
+const plainBody = computed(() => blogDocumentText(documentBody.value))
 
-const sanitizedBody = computed(() => {
-  const { sanitizedHtml } = _sanitizeHtml(rawBody.value)
-  return sanitizedHtml.value
-})
+const hasBody = computed(() => documentBody.value.value.length > 0)
 
-const hasBody = computed(() =>
-  documentBody.value
-    ? documentBody.value.value.length > 0
-    : sanitizedBody.value.trim().length > 0
-)
-
-// `[assistant]` and product widget markers (see shared/utils/blog-product-widget.ts) split the
-// body; the components render in their place, server-side.
-const bodyParts = computed<BlogBodyPart[]>(() =>
-  documentBody.value ? [] : splitBlogBody(sanitizedBody.value)
-)
-
-// Table of contents from the body H2, computed from the HTML string so the
-// server renders it: only for a long article.
+// Table of contents from the H2 of the document `toc`, rendered by the server with the page: only
+// for a long article.
 const tocSections = computed(() => {
-  const entries = documentBody.value
-    ? blogDocumentToc(documentBody.value)
-    : extractBlogToc(sanitizedBody.value)
+  const entries = blogDocumentToc(documentBody.value)
   return entries.length >= BLOG_TOC_MIN_HEADINGS ? entries : []
 })
 const hasToc = computed(() => tocSections.value.length > 0)
@@ -237,7 +187,7 @@ const handleScroll = () => {
   }
 }
 
-// Body links are plain `<a>` (v-html): open internal ones with the router so
+// Body links are plain `<a>` (MDC prose): open internal ones with the router so
 // the article kept for offer attribution survives (GOU-3785).
 const onBodyClick = (event: MouseEvent) => {
   const route = articleBodyLinkRoute(event, window.location)
@@ -259,7 +209,7 @@ const decorateBodyLinks = () => {
   }
 }
 
-watch(bodyParts, decorateBodyLinks, { flush: 'post' })
+watch(documentBody, decorateBodyLinks, { flush: 'post' })
 
 onMounted(async () => {
   decorateBodyLinks()
@@ -696,11 +646,7 @@ useHead(() => ({
         role="region"
         @click="onBodyClick"
       >
-        <div
-          v-if="article.document"
-          class="article-content docs-prose"
-          data-test="article-body"
-        >
+        <div class="article-content docs-prose" data-test="article-body">
           <BlogArticleBody
             :document="article.document"
             :assistant-id="assistantId"
@@ -708,43 +654,6 @@ useHead(() => ({
             :show-assistant="showAssistant"
           />
         </div>
-        <template v-for="(part, index) in bodyParts" :key="index">
-          <!-- eslint-disable vue/no-v-html -->
-          <div
-            v-if="part.type === 'html'"
-            class="article-content docs-prose"
-            data-test="article-body"
-            v-html="part.content"
-          />
-          <!-- eslint-enable vue/no-v-html -->
-          <div
-            v-else-if="part.type === 'assistant' && showAssistant"
-            class="my-8"
-          >
-            <NudgeToolAssistantWizard
-              :assistant-id="assistantId"
-              :assistant-category-id="assistantCategoryId"
-              compact
-            />
-          </div>
-          <TvSizeCalculator
-            v-else-if="part.type === 'tv-size-calculator'"
-            :default-distance="part.calculator.distance"
-            :default-resolution="part.calculator.resolution"
-          />
-          <GuideProductGrid
-            v-else-if="part.type === 'product-widget'"
-            :vertical="part.widget.vertical"
-            :subcategory="part.widget.subcategory"
-            :top="part.widget.top"
-            require-offers
-            hide-when-empty
-            see-all-category
-            :title="t('blog.article.productWidget.title')"
-            class="article-product-widget"
-            data-test="article-product-widget"
-          />
-        </template>
       </section>
     </div>
     <section
@@ -870,7 +779,7 @@ useHead(() => ({
   max-width: 58ch
   min-width: 0
 
-// Rendered by TheArticle or, with the MDC chain, by BlogArticleBody (GOU-3260).
+// Rendered by BlogArticleBody.
 .article-body :deep(.article-product-widget)
   min-width: 0
   max-width: 100%

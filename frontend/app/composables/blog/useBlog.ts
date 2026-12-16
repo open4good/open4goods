@@ -1,11 +1,9 @@
-import type { BlogPost, BlogPostPage, BlogTag } from '~~/shared/utils/blog-post'
-import type { BlogArticleDocument } from '~~/shared/utils/blog-document'
-
-/** Article of the page: `document` replaces `body` when the MDC chain is on (GOU-3260). */
-export type BlogArticleView = BlogPost & {
-  document?: BlogArticleDocument
-  draft?: boolean
-}
+import type {
+  BlogArticleDto,
+  BlogPost,
+  BlogPostPage,
+  BlogTag,
+} from '~~/shared/utils/blog-post'
 
 /**
  * Composable for blog-related functionality
@@ -16,8 +14,7 @@ export const useBlog = () => {
   // Reactive state
   const articles = useState<BlogPost[]>('blog-articles', () => [])
   const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
-  const { blogMdcRenderer } = useRuntimeConfig().public
-  const currentArticle = useState<BlogArticleView | null>(
+  const currentArticle = useState<BlogArticleDto | null>(
     'blog-current-article',
     () => null
   )
@@ -154,13 +151,8 @@ export const useBlog = () => {
     error.value = null
 
     try {
-      // Parsed body for the <ContentRenderer> chain, HTML string otherwise (GOU-3260).
-      const route =
-        blogMdcRenderer === true || String(blogMdcRenderer) === 'true'
-          ? 'documents'
-          : 'articles'
-      const article = await $fetch<BlogArticleView>(
-        `/api/blog/${route}/${slug}`,
+      const article = await $fetch<BlogArticleDto>(
+        `/api/blog/articles/${slug}`,
         {
           headers: requestHeaders,
         }
