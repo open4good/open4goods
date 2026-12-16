@@ -4673,7 +4673,19 @@
         "cuisiniere": "Cuisinière",
         "smartphone": "Smartphone",
         "cave-a-vin": "Cave à vin",
-        "climatiseur-mobile": "Climatiseur mobile"
+        "climatiseur-mobile": "Climatiseur mobile",
+        "lave-linge-sechant": "Lave-linge séchant",
+        "refrigerateur-armoire": "Réfrigérateur armoire",
+        "refrigerateur-congelateur-en-bas": "Réfrigérateur congélateur en bas",
+        "refrigerateur-congelateur-en-haut": "Réfrigérateur congélateur en haut",
+        "refrigerateur-sous-plan": "Réfrigérateur sous plan",
+        "refrigerateur-multi-portes": "Réfrigérateur multi-portes",
+        "cuisiniere-induction": "Cuisinière induction",
+        "cuisiniere-mixte": "Cuisinière mixte",
+        "cuisiniere-vitroceramique": "Cuisinière vitrocéramique",
+        "gaziniere": "Gazinière",
+        "cave-de-service": "Cave de service",
+        "climatiseur": "Climatiseur"
       }
     }
   }
