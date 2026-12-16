@@ -162,7 +162,7 @@ class VerticalsConfigServiceRegressionTest {
                     assertThat(subCategory.getReadMore()).isNotNull();
                     assertThat(subCategory.getMetaOpenGraphTitle().i18n("fr"))
                             .isEqualTo("Comparer les lave-vaisselles pose libre");
-                    assertThat(subCategory.getActivatedFilters()).hasSize(1);
+                    assertThat(subCategory.getActivatedFilters()).hasSize(2);
                 });
     }
 

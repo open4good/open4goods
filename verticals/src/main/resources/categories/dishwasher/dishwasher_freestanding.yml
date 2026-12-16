@@ -1,3 +1,15 @@
+# Search-intent subcategory for the dishwasher vertical.
+# Modified 2026-12-09 for the guide "lave-vaisselle encastrable ou pose libre" (GOU-4099, Growth).
+# Change: add the filter PLACE_SETTINGS >= 9 so that the guide widget and the
+#   listing show family-size dishwashers only. Before: the 3 top Impact Score
+#   freestanding models with offers were the same 4-place, 41 cm, 55 dB
+#   tabletop model (brand ZHONGSHAN QIAOLEKANG, model QLK-T18, 4 GTIN).
+# Evidence (Elasticsearch products-moustik, prod, 2026-12-09, vertical dishwasher,
+#   offersCount > 0, INSTALLATION_TYPE = POSE LIBRE):
+#   - 585 products; 534 with PLACE_SETTINGS >= 9; 46 below 9; 5 without the value.
+#   - Models without PLACE_SETTINGS are excluded by the new filter (5 products).
+# Search Console (sc-domain:nudger.fr, FRA, 90 d to 2026-12-08): no query on
+#   "pose libre" measured; autocomplete not measured.
 id: "dishwasher_freestanding"
 slug:
   en: "freestanding-dishwasher"
@@ -44,3 +56,6 @@ activatedFilters:
   - field: "attributes.indexed.INSTALLATION_TYPE.value"
     operator: "EQUALS"
     value: "POSE LIBRE"
+  - field: "attributes.indexed.PLACE_SETTINGS.numericValue"
+    operator: "GREATER_THAN_OR_EQUAL"
+    value: "9"
