@@ -207,16 +207,28 @@ class LaptopIcecatFeatureRulesTest {
 		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("WIFI");
 	}
 
-	/** GOU-4202: the shipped laptop vertical keeps a laptop with brand and model but without EPREL. */
+	/**
+	 * GOU-4202: the shipped laptop vertical never excludes a laptop with brand and model for missing_eprel. Since its
+	 * scoring layer (GOU-4311), it keeps it when the V2 thresholds rate it (3 real criteria), and excludes it for
+	 * missing_eprel_low_coverage otherwise.
+	 */
 	@Test
-	void aLaptopWithoutEprelIsNotExcluded() {
+	void aLaptopWithoutEprelIsKeptWhenItCanBeRated() {
 		Product product = new Product(199251207075L);
 		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "HP");
 		product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, "15-FD0000");
 
-		ExclusionRules.Result result = ExclusionRules.evaluate(product, laptop);
+		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses())
+				.containsExactly(ExclusionRules.MISSING_EPREL_LOW_COVERAGE);
 
-		assertThat(result.excludedCauses()).isEmpty();
+		product.getAttributes().getIndexed().put("TCO_CERTIFIED", new IndexedAttribute("TCO_CERTIFIED", "10"));
+		product.getAttributes().getIndexed().put("RAM_UPGRADEABLE", new IndexedAttribute("RAM_UPGRADEABLE", "OUI"));
+		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses())
+				.as("two real criteria, fewer than minRealCriteriaCount")
+				.containsExactly(ExclusionRules.MISSING_EPREL_LOW_COVERAGE);
+
+		product.getAttributes().getIndexed().put("WEIGHT", new IndexedAttribute("WEIGHT", "1.5"));
+		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses()).isEmpty();
 		assertThat(laptop.isEnabled()).isFalse();
 	}
 
