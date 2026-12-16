@@ -344,7 +344,7 @@ class ImpactScoreRealVerticalsTest {
                 assertThat(product.getImpactScoreMeta().getStatus() + "/" + product.getImpactScoreMeta().getNotRatedReason())
                         .as("outcome of product %s", product.getId()).isEqualTo(predicted.get(product.getId()));
             }
-            assertThat(predicted.values()).contains("RATED/null", "NOT_RATED/NO_REAL_CRITERIA", "NOT_RATED/LOW_COVERAGE", "NOT_RATED/FEW_CRITERIA");
+            assertThat(predicted.values()).containsAll(designedOutcomes(vertical, threshold));
         });
     }
 
@@ -420,7 +420,7 @@ class ImpactScoreRealVerticalsTest {
             // The designed cohort reaches every outcome
             assertThat(products).extracting(product -> product.getImpactScoreMeta().getStatus() + "/"
                     + product.getImpactScoreMeta().getNotRatedReason())
-                    .contains("RATED/null", "NOT_RATED/NO_REAL_CRITERIA", "NOT_RATED/LOW_COVERAGE", "NOT_RATED/FEW_CRITERIA");
+                    .containsAll(designedOutcomes(vertical, threshold));
             assertThat(status(products, JUST_BELOW)).isEqualTo("NOT_RATED");
             assertThat(status(products, JUST_ABOVE)).isEqualTo("RATED");
         });
@@ -533,6 +533,27 @@ class ImpactScoreRealVerticalsTest {
             config.getV2().setMinRealWeightCoverage(configured);
             config.setMethodologyVersionOverride(ImpactScoreConfig.METHODOLOGY_V1);
         }
+    }
+
+    /**
+     * The outcomes the designed cohort reaches. {@code LOW_COVERAGE} only when a subset of at least
+     * {@code minRealCriteriaCount} criteria covers less than the threshold: laptop (4 criteria, at least 3 real, threshold
+     * 0.5) covers at least 0.67, so the count decides alone (GOU-4311).
+     */
+    private static List<String> designedOutcomes(VerticalConfig vertical, double threshold) {
+        List<Double> weights = v2Weights(vertical).values().stream().sorted().toList();
+        double total = weights.stream().mapToDouble(Double::doubleValue).sum();
+        Integer minCount = vertical.getImpactScoreConfig().minRealCriteriaCount();
+        double lightest = weights.subList(0, Math.min(weights.size(), minCount == null ? 1 : minCount)).stream()
+                .mapToDouble(Double::doubleValue).sum();
+        List<String> outcomes = new ArrayList<>(List.of("RATED/null", "NOT_RATED/NO_REAL_CRITERIA"));
+        if (lightest / total < threshold - 1e-6) {
+            outcomes.add("NOT_RATED/LOW_COVERAGE");
+        }
+        if (minCount != null && minCount > 1) {
+            outcomes.add("NOT_RATED/FEW_CRITERIA");
+        }
+        return outcomes;
     }
 
     /** The V2 matrix of the vertical, criteria weighted above 0. */

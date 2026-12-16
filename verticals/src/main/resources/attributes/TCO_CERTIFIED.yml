@@ -2,13 +2,37 @@
 # Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
 # Generation of the TCO Certified certificate, given as TCO_CERTIFIED_GENERATION by the tco-certified reference dataset
 # (TcoCertifiedProvider, GOU-4168; activated in beta by GOU-4170).
+# ImpactScore criterion of laptop only (GOU-4311, plan of GOU-4297 section 3): generation 10, stricter, gives 2,
+# generation 9 gives 1, on a fixed 0-2 scale. No certificate gives no value, never 0. No other vertical lists this key.
 key: "TCO_CERTIFIED"
+impactBetterIs: "GREATER"
 faIcon: "mdi-certificate"
 name:
   default: "TCO Certified"
   fr: "TCO Certified"
 filteringType: "TEXT"
-asScore: false
+asScore: true
+numericMapping:
+  "10": 2.0
+  "9": 1.0
+scoring:
+  scale:
+    min: 0.0
+    max: 5.0
+  normalization:
+    method: "MINMAX_FIXED"
+    params:
+      fixedMin: 0.0
+      fixedMax: 2.0
+  missingValuePolicy: "NEUTRAL"
+  degenerateDistributionPolicy: "FALLBACK"
+scoreTitle:
+  fr: "Certification TCO Certified"
+scoreDescription:
+  fr: "La génération du certificat TCO Certified de la famille du produit"
+scoreUtility:
+  fr: "TCO Certified contrôle la durabilité, la réparabilité, les substances et les conditions sociales de fabrication ; la génération 10 est plus stricte que la 9."
+  en: "TCO Certified checks durability, repairability, substances and social conditions of manufacturing; generation 10 is stricter than 9."
 synonyms:
   all:
     - "TCO_CERTIFIED"
