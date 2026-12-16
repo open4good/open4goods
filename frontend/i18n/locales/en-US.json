@@ -4478,7 +4478,19 @@
         "cuisiniere": "Cooker",
         "smartphone": "Smartphone",
         "cave-a-vin": "Wine cooler",
-        "climatiseur-mobile": "Portable air conditioner"
+        "climatiseur-mobile": "Portable air conditioner",
+        "lave-linge-sechant": "Washer-dryer",
+        "refrigerateur-armoire": "Upright refrigerator",
+        "refrigerateur-congelateur-en-bas": "Bottom-freezer refrigerator",
+        "refrigerateur-congelateur-en-haut": "Top-freezer refrigerator",
+        "refrigerateur-sous-plan": "Under-counter refrigerator",
+        "refrigerateur-multi-portes": "Multi-door refrigerator",
+        "cuisiniere-induction": "Induction cooker",
+        "cuisiniere-mixte": "Dual-fuel cooker",
+        "cuisiniere-vitroceramique": "Ceramic hob cooker",
+        "gaziniere": "Gas cooker",
+        "cave-de-service": "Wine serving cabinet",
+        "climatiseur": "Air conditioner"
       }
     }
   }
