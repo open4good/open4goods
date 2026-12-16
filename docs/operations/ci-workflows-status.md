@@ -161,7 +161,7 @@ déploiements déclenchent donc le contrôle.
 - **Fiche sans offre** (GOU-4294) : une page 200, au JSON-LD valide, sans
   `Product` ou sans `AggregateOffer` est une fiche qui a perdu ses offres en
   beta (dérive de données). Elle passe en avertissement dans le rapport
-  (« product without offer, replace it in `scripts/beta-product-pages.json` »)
+  (`product without offer, replace it in scripts/beta-product-pages.json`)
   sans faire échouer le job. Le job échoue si plus de la moitié des fiches
   listées d'une verticale sont dans ce cas (régression probable du rendu) :
   une sur deux avertit, deux sur deux échouent.
