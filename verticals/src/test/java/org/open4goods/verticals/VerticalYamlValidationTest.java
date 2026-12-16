@@ -39,6 +39,7 @@ import org.open4goods.model.vertical.matrix.MatrixSource;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.MatrixValueType;
 import org.open4goods.model.vertical.matrix.SourceConfidence;
+import org.open4goods.model.vertical.matrix.SourceKind;
 import org.open4goods.model.vertical.referential.IcecatReferential;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationMethod;
@@ -60,10 +61,10 @@ class VerticalYamlValidationTest {
     private static final String CLASSPATH_VERTICALS = "classpath:/verticals/*.yml";
 
     /**
-     * Verticals without ImpactScore: {@code laptop} is launched hidden with its governed attribute matrix only, the
-     * scoring layer ("Extended EPREL") comes later (GOU-3826, GOU-3834). They have no {@code impactscores/<id>.yml}.
+     * Verticals without ImpactScore: they have no {@code impactscores/<id>.yml}. None since the laptop scoring layer
+     * (GOU-4311).
      */
-    private static final Set<String> WITHOUT_IMPACT_SCORE = Set.of("laptop");
+    private static final Set<String> WITHOUT_IMPACT_SCORE = Set.of();
 
     private static VerticalsConfigService verticalsConfigService;
     private static List<Resource> verticalResources;
@@ -248,27 +249,119 @@ class VerticalYamlValidationTest {
     }
 
     /**
-     * GOU-3834: laptop is hidden, its matrix is governed (ADR 0024), and nothing is rated: no ImpactScore weight, no
-     * criterion but the DATA_QUALITY of _default.yml.
+     * GOU-4311: laptop stays hidden, its matrix is governed (ADR 0024), and its hidden scoring layer is V2 from its own
+     * file, not from {@code IMPACTSCORE_METHODOLOGY_OVERRIDES}. Only the criteria kept by section 3 of the plan of
+     * GOU-4297 are weighted: neither the discarded ones nor those that only a LOW source projects.
      */
     @Test
-    void laptopIsHiddenGovernedAndNotRated() throws IOException {
+    void laptopIsHiddenGovernedAndRatedOnItsRetainedCriteriaOnly() throws IOException {
         VerticalConfig laptop = verticalsConfigService.getConfigById("laptop");
         assertThat(laptop.isEnabled()).isFalse();
-        assertThat(laptop.getImpactScoreConfig().getCriteriasPonderation()).isNullOrEmpty();
-        assertThat(laptop.getImpactScoreConfig().getV2()).isNull();
-        assertThat(laptop.getAvailableImpactScoreCriterias()).containsExactly("DATA_QUALITY");
-        assertThat(new PathMatchingResourcePatternResolver().getResource("classpath:/verticals/impactscores/laptop.yml")
-            .exists()).isFalse();
+        ImpactScoreConfig impactScore = laptop.getImpactScoreConfig();
+        assertThat(impactScore.getMethodologyVersion()).isEqualTo(2);
+        assertThat(impactScore.getMethodologyVersionOverride()).isNull();
+        assertThat(impactScore.effectiveMethodologyVersion()).isEqualTo(2);
+        assertThat(impactScore.getV2().getCriteriasPonderation()).containsOnlyKeys("REPAIRABILITY_INDEX",
+            "TCO_CERTIFIED", "RAM_UPGRADEABLE", "WEIGHT");
+        assertThat(impactScore.getV2().getMinRealCriteriaCount()).isEqualTo(3);
+        assertThat(impactScore.getV2().getMinRealWeightCoverage()).isEqualTo(0.5);
+        assertThat(laptop.getEprelRequired()).isFalse();
+        Set<String> discarded = Set.of("EPEAT_TIER", "PCF_TOTAL_KGCO2E", "USB_C_CHARGING", "ENERGY_STAR_CERTIFIED",
+            "BATTERY_CAPACITY_WH", "WARRANTY", "BATTERY_USER_REPLACEABLE", "MINAVAILABILITYSPAREPARTSYEARS",
+            "MINAVAILABILITYSOFTWAREUPDATESYEARS", "DATA_QUALITY");
+        assertThat(impactScore.getV2().getCriteriasPonderation()).doesNotContainKeys(discarded.toArray(String[]::new));
+        assertThat(impactScore.getCriteriasPonderation()).containsOnlyKeys("REPAIRABILITY_INDEX", "TCO_CERTIFIED",
+            "RAM_UPGRADEABLE", "WEIGHT", "DATA_QUALITY");
+        assertThat(laptop.getAvailableImpactScoreCriterias()).containsExactlyInAnyOrder("REPAIRABILITY_INDEX",
+            "TCO_CERTIFIED", "RAM_UPGRADEABLE", "WEIGHT", "DATA_QUALITY");
+        assertThat(laptop.getAttributesConfig().getAttributeConfigByKey("EPEAT_TIER").isAsScore()).isFalse();
+        assertThat(laptop.getAttributesConfig().getAttributeConfigByKey("RAM_UPGRADEABLE").getNumericMapping())
+            .containsExactlyInAnyOrderEntriesOf(Map.of("OUI", 1.0, "NON", 0.0));
+        assertThat(laptop.getAttributesConfig().getAttributeConfigByKey("TCO_CERTIFIED").getNumericMapping())
+            .containsExactlyInAnyOrderEntriesOf(Map.of("10", 2.0, "9", 1.0));
         try (InputStream inputStream = new PathMatchingResourcePatternResolver()
             .getResource("classpath:/matrices/laptop.yml").getInputStream()) {
             AttributeMatrix matrix = new SerialisationService().getYamlMapper().readValue(inputStream,
                 AttributeMatrix.class);
             assertThat(matrix.getStatus()).isEqualTo(MatrixStatus.GOVERNED);
             assertThat(matrix.getIcecatCategoryId()).isEqualTo(151);
+            assertThat(matrix.getMatrixVersion()).isEqualTo(5);
         }
         assertThat(laptop.getAttributesConfig().getConfigs()).extracting(AttributeConfig::getKey)
             .contains("RAM_UPGRADEABLE", "GPU_MODEL", "GPU_DEDICATED", "BATTERY_CAPACITY_WH");
+    }
+
+    /**
+     * GOU-4311 (plan of GOU-4297, section 4.3): the engine reads neither {@code scoreMinConfidence} nor the confidence
+     * of a value, so the matrix itself must hold it. Each weighted criterion of laptop has the {@code SCORE} use and at
+     * least one source whose confidence reaches its {@code scoreMinConfidence}, of a class that projects values today:
+     * {@code MANUFACTURER} and {@code TITLE_AI} have no datasource yet.
+     */
+    @Test
+    void everyWeightedLaptopCriterionHasAnAdmittedSourceReachingItsMinimumConfidence() throws IOException {
+        AttributeMatrix matrix;
+        try (InputStream inputStream = new PathMatchingResourcePatternResolver()
+            .getResource("classpath:/matrices/laptop.yml").getInputStream()) {
+            matrix = new SerialisationService().getYamlMapper().readValue(inputStream, AttributeMatrix.class);
+        }
+        Map<String, MatrixAttribute> byKey = matrix.getAttributes().stream()
+            .collect(Collectors.toMap(MatrixAttribute::getKey, attribute -> attribute));
+        ImpactScoreConfig impactScore = verticalsConfigService.getConfigById("laptop").getImpactScoreConfig();
+        Set<String> weighted = new java.util.TreeSet<>(impactScore.getCriteriasPonderation().keySet());
+        weighted.addAll(impactScore.getV2().getCriteriasPonderation().keySet());
+        weighted.remove("DATA_QUALITY");
+        assertThat(weighted).isNotEmpty().allSatisfy(key -> {
+            MatrixAttribute attribute = byKey.get(key);
+            assertThat(attribute).as("matrix entry of %s", key).isNotNull();
+            assertThat(attribute.getUses()).as("uses of %s", key).contains(AttributeUse.SCORE);
+            SourceConfidence minimum = attribute.getScoreMinConfidence();
+            assertThat(minimum).as("scoreMinConfidence of %s", key).isNotNull();
+            assertThat(attribute.getSources()).as("sources of %s reaching %s", key, minimum).anySatisfy(source -> {
+                assertThat(source.getConfidence().ordinal()).isLessThanOrEqualTo(minimum.ordinal());
+                assertThat(source.sourceClass().kind()).isNotIn(SourceKind.MANUFACTURER, SourceKind.TITLE_AI);
+            });
+        });
+    }
+
+    /**
+     * SHA-256 of the files that the hidden laptop scoring layer must not touch (GOU-4311, criterion 1 of the plan of
+     * GOU-4297): the other ImpactScore files and the shared WEIGHT and REPAIRABILITY_INDEX, whose laptop bounds are in
+     * {@code v2.criteriaScoring} of {@code impactscores/laptop.yml}. Guard of the hidden phase, removed by the opening
+     * PR of laptop; until then, a change of one of these files updates its fingerprint here, citing its decision.
+     */
+    private static final Map<String, String> FILES_OUT_OF_THE_LAPTOP_LAYER = Map.ofEntries(
+        Map.entry("verticals/impactscores/air-conditioner.yml", "9972c9e2922f7b8a2078f3eb3c0ee1cd09578ba0c431556ad52085a304f085e1"),
+        Map.entry("verticals/impactscores/dishwasher.yml", "e45140e4bf59a7604ae55c94746eb526fd594f3cdb05c2fa59141e9bf4a20fa0"),
+        Map.entry("verticals/impactscores/freezer.yml", "5ff34ddf67de3cf3f67cd58f19ef9c3db152fa9783bfce71ab15497499de5eec"),
+        Map.entry("verticals/impactscores/oven.yml", "98d7399faef5a1447ce4162b75c410fb34cc7bf78f605fcf214a96775e66995e"),
+        Map.entry("verticals/impactscores/refrigerator.yml", "076f0b46e3c78fa3ff6f29308ab811134ec5567fcac7dc1a4e599d2c454bada3"),
+        Map.entry("verticals/impactscores/smartphones.yml", "b12e4017f996e2b5030aabbe32b0f89771e73eb5c49413af497e08c83cf4d952"),
+        Map.entry("verticals/impactscores/tv.yml", "86a3ef6ceed4ca67e4039b5af399a5bb246eb07705f58c2ff4549e678f3abd09"),
+        Map.entry("verticals/impactscores/washing-machine.yml", "fd2ed88531255ebc28a1709354ea5e02d34ab3454c7863cd944cd5a37fd9f0f7"),
+        Map.entry("verticals/impactscores/wine-cooler.yml", "f7ee1ac16a083b1fe9f52bb0cb620654f638cd0fc4c784089254cc15249f1842"),
+        Map.entry("attributes/WEIGHT.yml", "bbf8e5112008a00ea57409b495be5b3fe667e2dd0093f9aa3914c2d3afd4d1f1"),
+        Map.entry("attributes/REPAIRABILITY_INDEX.yml", "ecfd81498e245aa8be265234b9d5c15462ff5d1acddd06aade36c0470ca5cd27"));
+
+    @Test
+    void theLaptopScoringLayerLeavesTheOtherVerticalsAndTheSharedAttributesUnchanged() throws Exception {
+        Resource[] impactScores = new PathMatchingResourcePatternResolver()
+            .getResources("classpath:/verticals/impactscores/*.yml");
+        assertThat(Arrays.stream(impactScores).map(Resource::getFilename)
+            .filter(name -> !"laptop.yml".equals(name) && !"_default.yml".equals(name))
+            .map(name -> "verticals/impactscores/" + name))
+            .as("ImpactScore files other than laptop")
+            .containsExactlyInAnyOrderElementsOf(FILES_OUT_OF_THE_LAPTOP_LAYER.keySet().stream()
+                .filter(path -> path.startsWith("verticals/")).toList());
+        java.security.MessageDigest sha256 = java.security.MessageDigest.getInstance("SHA-256");
+        FILES_OUT_OF_THE_LAPTOP_LAYER.forEach((path, expected) -> {
+            try (InputStream inputStream = new PathMatchingResourcePatternResolver().getResource("classpath:/" + path)
+                .getInputStream()) {
+                assertThat(java.util.HexFormat.of().formatHex(sha256.digest(inputStream.readAllBytes())))
+                    .as("SHA-256 of %s", path).isEqualTo(expected);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
     }
 
     @Test
@@ -513,12 +606,13 @@ class VerticalYamlValidationTest {
     void onlyRolledOutVerticalsAreSwitchedToTheV2Methodology() {
         // GOU-1889 wave 1: refrigerators and dishwashers; wave 2 (GOU-2605): washing machines, ovens, smartphones;
         // wine-cooler (GOU-2632) and freezer (GOU-2631) are V2 from their creation; air conditioners by the decision of
-        // 29/11/2026 (GOU-3096); wave 3 (GOU-3799): TVs; any other vertical stays in V1
+        // 29/11/2026 (GOU-3096); wave 3 (GOU-3799): TVs; laptop is V2 from its scoring layer (GOU-4311, hidden); any
+        // other vertical stays in V1
         assertThat(verticalsConfigService.getConfigsWithoutDefault())
             .allSatisfy(config -> assertThat(config.getImpactScoreConfig().effectiveMethodologyVersion())
                 .as("methodology version of %s", config.getId())
                 .isEqualTo(java.util.Set.of("refrigerator", "dishwasher", "washing-machine", "oven", "smartphones", "wine-cooler", "freezer",
-                    "air-conditioner", "tv").contains(config.getId()) ? 2
+                    "air-conditioner", "tv", "laptop").contains(config.getId()) ? 2
                     : ImpactScoreConfig.METHODOLOGY_V1));
     }
 
@@ -605,13 +699,22 @@ class VerticalYamlValidationTest {
         "tv", new Object[] { true, 0.50 },
         "washing-machine", new Object[] { true, 0.40 },
         "air-conditioner", new Object[] { true, 0.50 },
-        "wine-cooler", new Object[] { true, 0.50 });
+        "wine-cooler", new Object[] { true, 0.50 },
+        "laptop", new Object[] { false, 0.50 });
+
+    /**
+     * {@code minRealCriteriaCount} by vertical: 2 (GOU-3467), but laptop, 3 like its opening threshold, provisional while
+     * it is hidden (plan of GOU-4297, section 3).
+     */
+    private static final Map<String, Integer> MIN_REAL_CRITERIA_COUNT = Map.of("laptop", 3);
 
     /** Gate 2 fixed bounds, by vertical: criterion to upper bound in W (lower bound 0). */
     private static final Map<String, Map<String, Double>> GATE_TWO_FIXED_BOUNDS = Map.of(
         "dishwasher", Map.of("POWER_CONSUMPTION_STANDBY", 1.0, "POWER_CONSUMPTION_OFF", 1.0),
         "tv", Map.of("POWER_CONSUMPTION_OFF", 1.0, "POWER_CONSUMPTION_STANDBY_NETWORKD", 2.0),
-        "washing-machine", Map.of("POWER_CONSUMPTION_OFF", 1.0));
+        "washing-machine", Map.of("POWER_CONSUMPTION_OFF", 1.0),
+        // GOU-4311: the official 0-10 scale, the laptop indices lie between 8.7 and 10
+        "laptop", Map.of("REPAIRABILITY_INDEX", 10.0));
 
     /**
      * GOU-2137: the v2 blocks carry the values of gate 2 (document {@code decision} of GOU-1877,
@@ -628,7 +731,7 @@ class VerticalYamlValidationTest {
             assertThat(v2.getMinRealWeightCoverage()).as("minRealWeightCoverage of %s", config.getId())
                 .isEqualTo((Double) filter[1]);
             assertThat(v2.getMinRealCriteriaCount()).as("minRealCriteriaCount of %s (GOU-3467)", config.getId())
-                .isEqualTo(2);
+                .isEqualTo(MIN_REAL_CRITERIA_COUNT.getOrDefault(config.getId(), 2));
             assertThat(v2.getMinRatedForPositionLabel()).as("minRatedForPositionLabel of %s", config.getId())
                 .isEqualTo(100);
             assertThat(v2.getPositionLabels()).as("positionLabels of %s", config.getId())

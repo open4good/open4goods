@@ -4,13 +4,37 @@
 # memory; soldered memory only gives NON (OUI and NON are tokens because the mappings apply before tokenMatch).
 # A memory type in LPDDR (Icecat 427, also listed by matrices/laptop.yml) gives NON: LPDDR is soldered (GOU-3950);
 # another memory type matches no token and gives no value.
+# ImpactScore criterion of laptop only (GOU-4311, plan of GOU-4297 section 3): OUI gives 1, NON 0, on a fixed 0-1
+# scale. No other vertical lists this key.
 key: "RAM_UPGRADEABLE"
+impactBetterIs: "GREATER"
 faIcon: "mdi-memory"
 name:
   default: "Upgradeable memory"
   fr: "Mémoire vive extensible"
 filteringType: "BOOLEAN"
-asScore: false
+asScore: true
+numericMapping:
+  OUI: 1.0
+  NON: 0.0
+scoring:
+  scale:
+    min: 0.0
+    max: 5.0
+  normalization:
+    method: "MINMAX_FIXED"
+    params:
+      fixedMin: 0.0
+      fixedMax: 1.0
+  missingValuePolicy: "NEUTRAL"
+  degenerateDistributionPolicy: "FALLBACK"
+scoreTitle:
+  fr: "Mémoire vive extensible"
+scoreDescription:
+  fr: "La mémoire vive s'étend ou se remplace par l'utilisateur"
+scoreUtility:
+  fr: "Une mémoire extensible prolonge la durée d'usage de l'ordinateur sans en racheter un, et limite l'impact de fabrication d'une nouvelle machine."
+  en: "Upgradeable memory extends the useful life of the computer without buying a new one, avoiding the manufacturing impact of a replacement."
 synonyms:
   all:
     - "RAM_UPGRADEABLE"

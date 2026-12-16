@@ -194,3 +194,18 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 | `energy_efficiency_index_source` | - | Sources qui confirment la valeur publiée de Indice d'efficacité énergétique, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `ENERGY_EFFICIENCY_INDEX` |
 | `durability_index` | - | Indice de durabilité | Attribut `DURABILITY_INDEX` (EPREL, Icecat, marchands) |
 | `durability_index_source` | - | Sources qui confirment la valeur publiée de Indice de durabilité, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `DURABILITY_INDEX` |
+
+## laptop (`impact-laptop.zip`)
+
+Verticale masquée (`enabled: false`) : le fichier n'est publié qu'à son ouverture, la publication ne lisant que les verticales activées. Couche score de GOU-4311.
+
+| Colonne | Unité | Définition | Source |
+|---|---|---|---|
+| `repairability_index` | - | Indice de réparabilité | Attribut `REPAIRABILITY_INDEX` (registre français) |
+| `repairability_index_source` | - | Sources qui confirment la valeur publiée de Indice de réparabilité, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `REPAIRABILITY_INDEX` |
+| `tco_certified` | - | TCO Certified | Attribut `TCO_CERTIFIED` (registre TCO, génération 9 ou 10) |
+| `tco_certified_source` | - | Sources qui confirment la valeur publiée de TCO Certified, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `TCO_CERTIFIED` |
+| `ram_upgradeable` | - | Mémoire vive extensible | Attribut `RAM_UPGRADEABLE` (Icecat) |
+| `ram_upgradeable_source` | - | Sources qui confirment la valeur publiée de Mémoire vive extensible, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `RAM_UPGRADEABLE` |
+| `weight_kg` | kg | Poids | Attribut `WEIGHT` (Icecat, marchands) |
+| `weight_source` | - | Sources qui confirment la valeur publiée de Poids, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `WEIGHT` |

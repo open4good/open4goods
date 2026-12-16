@@ -1,6 +1,6 @@
 # Laptops (ordinateurs portables). Hidden launch (GOU-3834), pilot of the governed attribute matrices (GOU-3826,
-# ADR 0024); board approval "lancement masqué" 3e91c4c4. Inherits _default.yml. No ImpactScore in this lot: there is
-# no impactscores/laptop.yml and no criterion of its own, the scoring layer ("Extended EPREL") comes later.
+# ADR 0024); board approval "lancement masqué" 3e91c4c4. Inherits _default.yml. ImpactScore: impactscores/laptop.yml,
+# hidden scoring layer ("Extended EPREL", GOU-4311).
 id: laptop
 
 # Hidden (enabled: false): out of the sitemap and Google CSS, category page and products in noindex. The batch loads
@@ -8,9 +8,18 @@ id: laptop
 # them (GOU-3826, cadrage step 3).
 enabled: false
 
-# Laptops have no EPREL label: a laptop with brand and model is not excluded for missing_eprel, nor for a coverage
-# while there is no ImpactScore criterion (GOU-4202).
+# Laptops have no EPREL label: a laptop with brand and model is not excluded for missing_eprel (GOU-4202). Since the
+# ImpactScore criteria (GOU-4311), a laptop that the V2 thresholds would not rate is excluded for
+# missing_eprel_low_coverage (docs/impactscore/v2-design.md, section 3).
 eprelRequired: false
+
+# Criteria of impactscores/laptop.yml (DATA_QUALITY comes from _default.yml). EPEAT_TIER and PCF_TOTAL_KGCO2E are not
+# weighted: only Icecat, LOW, projects them.
+availableImpactScoreCriterias:
+  - REPAIRABILITY_INDEX
+  - TCO_CERTIFIED
+  - RAM_UPGRADEABLE
+  - WEIGHT
 
 # Free order (the displayed verticals use 1 to 10).
 order: 11

@@ -1,0 +1,58 @@
+# Impact score configuration for the laptop vertical, hidden (enabled: false), "Extended EPREL" scoring layer (GOU-4311,
+# document plan of GOU-4297, revision 2, sections 3 and 4). No EPREL label: eprelRequired: false in the vertical YAML.
+# Criteria, in the direction of the impact:
+#   REPAIRABILITY_INDEX  French registry (fr-indice-reparabilite), VERIFIED. Lifetime, lever number 1 (manufacturing is
+#                        about 75-80 % of the CO2 of a laptop, ADEME).
+#   TCO_CERTIFIED        TCO registry (tco-certified), VERIFIED. Durability and social conditions; generation 10 gives 2,
+#                        9 gives 1 (attributes/TCO_CERTIFIED.yml).
+#   RAM_UPGRADEABLE      Icecat 427 and 7696, MEDIUM. Upgradeability; OUI gives 1, NON 0 (attributes/RAM_UPGRADEABLE.yml).
+#   WEIGHT               Icecat 94 or merchant, MEDIUM. Material proxy; penalises large screens, hence a low weight.
+# Out of the weights, still shown: EPEAT_TIER and PCF_TOTAL_KGCO2E (only projected source Icecat, LOW: 42513 and 45795),
+# USB_C_CHARGING (97.6 % OUI), ENERGY_STAR_CERTIFIED (a single value), BATTERY_CAPACITY_WH (no impact direction),
+# WARRANTY (legal guarantee, merchants), BATTERY_USER_REPLACEABLE (LOW), MINAVAILABILITY* (no source).
+# V1 matrix: the starting weights of the plan, the 0.10 of PCF_TOTAL_KGCO2E going to DATA_QUALITY. The vertical starts
+# directly on the V2 methodology; no AI audit stored (aiResult, yamlPrompt).
+criteriasPonderation:
+  REPAIRABILITY_INDEX: 0.30
+  TCO_CERTIFIED: 0.20
+  RAM_UPGRADEABLE: 0.20
+  WEIGHT: 0.20
+  DATA_QUALITY: 0.10
+# ImpactScore V2 (docs/impactscore/v2-design.md, sections 1.2 and 2.3): V1 matrix above without DATA_QUALITY,
+# renormalised to 1 pro rata. A product with Icecat only (WEIGHT and RAM_UPGRADEABLE) covers 0.44 of the weight: it needs
+# a registry to be rated. Thresholds provisional and hidden: decided by Goulven with the opening approval, then written
+# in docs/impactscore/decisions.md. Simulation on a beta export: document simulation of GOU-4311.
+methodologyVersion: 2
+v2:
+  criteriasPonderation:
+    REPAIRABILITY_INDEX: 0.3333334
+    TCO_CERTIFIED: 0.2222222
+    RAM_UPGRADEABLE: 0.2222222
+    WEIGHT: 0.2222222
+  minRealWeightCoverage: 0.5
+  minRealCriteriaCount: 3
+  eprelRequired: false
+  minRatedForPositionLabel: 100
+  positionLabels:
+    - level: excellent
+      minBetterThan: 0.90
+    - level: good
+      minBetterThan: 0.50
+    - level: fair
+      minBetterThan: 0.10
+    - level: poor
+      minBetterThan: 0.0
+  # Bounds of laptop only: WEIGHT and REPAIRABILITY_INDEX are shared, their attribute files stay unchanged.
+  criteriaScoring:
+    WEIGHT:  # robust bounds 2 % / 98 % (beta export of 16/12: 0.98 to 3.1 kg, observed 0.52 to 6 kg)
+      normalization:
+        method: MINMAX_QUANTILE
+        params:
+          quantileLow: 0.02
+          quantileHigh: 0.98
+    REPAIRABILITY_INDEX:  # fixed official scale 0-10: the observed 8.7 to 10 would give 0 to an 8.7 laptop
+      normalization:
+        method: MINMAX_FIXED
+        params:
+          fixedMin: 0.0
+          fixedMax: 10.0
