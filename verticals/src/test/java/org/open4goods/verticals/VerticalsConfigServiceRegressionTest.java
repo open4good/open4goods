@@ -178,6 +178,9 @@ class VerticalsConfigServiceRegressionTest {
         // GOU-4241: widgets of the practical sheet "TV 60 Hz ou 120 Hz".
         assertSubCategory("tv", "tv_60_hz", "televiseur-60-hz", "attributes.indexed.FREQUENCY_RATE.value", "60");
         assertSubCategory("tv", "tv_120_hz", "televiseur-120-hz", "attributes.indexed.FREQUENCY_RATE.value", "120");
+        // GOU-4299: widgets of the practical sheet "Smartphone IP68 ou IP54".
+        assertSubCategory("smartphones", "smartphones_ip68", "smartphone-ip68", "attributes.indexed.IP_RATING.value", "IP68");
+        assertSubCategory("smartphones", "smartphones_ip54", "smartphone-ip54", "attributes.indexed.IP_RATING.value", "IP54");
     }
 
     private void assertSubCategory(String verticalId, String id, String frSlug, String field, String value) {

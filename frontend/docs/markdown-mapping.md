@@ -204,13 +204,14 @@ client-side so the ECharts canvas renders once data resolves.
 Grid of the top N products of a vertical, sorted by impact score by default -
 wraps `CategoryProductCardGrid`. Rendered server-side (good for guide SEO).
 
-| Prop             | Type    | Default       | Notes                                                                                                                         |
-| ---------------- | ------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `vertical`       | string  | guide context | `verticalId` to query.                                                                                                        |
-| `top`            | number  | `3`           | Number of products.                                                                                                           |
-| `sort`           | string  | `ecoscore`    | `ecoscore`/`impact` → `scores.ECOSCORE.value` desc. A raw field mapping with optional `:asc`/`:desc` suffix is also accepted. |
-| `subcategory`    | string  | -             | Sub-category id (see below). Lists the same products as the sub-category page.                                                |
-| `seeAllCategory` | boolean | `false`       | Without `subcategory`, renders a "Voir tout" link to the vertical category page.                                              |
+| Prop             | Type    | Default       | Notes                                                                                                                                                                    |
+| ---------------- | ------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `vertical`       | string  | guide context | `verticalId` to query.                                                                                                                                                   |
+| `top`            | number  | `3`           | Number of products.                                                                                                                                                      |
+| `sort`           | string  | `ecoscore`    | `ecoscore`/`impact` → `scores.ECOSCORE.value` desc. A raw field mapping with optional `:asc`/`:desc` suffix is also accepted.                                            |
+| `subcategory`    | string  | -             | Sub-category id (see below). Lists the same products as the sub-category page.                                                                                           |
+| `seeAllCategory` | boolean | `false`       | Without `subcategory`, renders a "Voir tout" link to the vertical category page.                                                                                         |
+| `distinctModels` | boolean | `false`       | One card per brand and model (`identity.brand` + `identity.model`): storage or colour variants are grouped, the best ranked kept. In Markdown: `distinct-models="true"`. |
 
 With `subcategory`, the grid reads the sub-category from the category served by
 front-api (`subCategories`, same source as `CategoryPage.vue`) and applies its
@@ -220,6 +221,10 @@ products as the sub-category page. Active offers are always required
 overridden), and a "Voir tout" link to the sub-category page is rendered. An
 unknown sub-category (or one missing from the vertical) renders nothing and logs
 a `console.warn` server-side. Without `subcategory` nothing changes.
+
+With `distinctModels`, the grid reads up to `top x 5` products (50 at most), keeps
+the first one of each brand and model, then the first `top` of them (GOU-4299).
+A product without brand or model counts as its own model.
 
 Columns follow the width of the grid, not of the window (`CategoryProductCardGrid`
 `layout="container"`, GOU-3627): one card per row below 504px, two from 504px,
