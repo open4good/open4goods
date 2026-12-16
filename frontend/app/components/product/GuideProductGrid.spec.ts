@@ -134,6 +134,56 @@ describe('GuideProductGrid', () => {
     })
   })
 
+  describe('excludeGtins', () => {
+    it('drops the excluded products and reads as many more', async () => {
+      fetchMock.mockResolvedValue({
+        products: {
+          data: [
+            { gtin: 1, identity: { brand: 'MOTOROLA', model: 'XT2523-3' } },
+            { gtin: 2, identity: { brand: 'MOTOROLA', model: 'PB6L0055IT' } },
+            { gtin: 3, identity: { brand: 'UNIHERTZ', model: 'TITAN 2' } },
+            { gtin: 4, identity: { brand: 'UNIHERTZ', model: 'TITAN 2' } },
+            { gtin: 5, identity: { brand: 'UNIHERTZ', model: 'JELLY 2E' } },
+          ],
+        },
+      })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        // As MDC passes it: kebab-case attributes, string values.
+        props: {
+          vertical: 'smartphones',
+          top: 3,
+          'distinct-models': 'true',
+          'exclude-gtins': ' 2 ,',
+        },
+      })
+      await flushPromises()
+
+      expect(fetchMock.mock.calls[0]![1].body.pageSize).toBe(16)
+      const grid = wrapper.findComponent({
+        name: 'CategoryProductCardGridStub',
+      })
+      const products = grid.vm.$attrs.products as Array<{ gtin: number }>
+      expect(products.map(product => product.gtin)).toEqual([1, 3, 5])
+    })
+
+    it('keeps `top` products without distinctModels', async () => {
+      fetchMock.mockResolvedValue({
+        products: { data: [{ gtin: 1 }, { gtin: 2 }, { gtin: 3 }] },
+      })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        props: { vertical: 'smartphones', top: 2, excludeGtins: [1] },
+      })
+      await flushPromises()
+
+      expect(fetchMock.mock.calls[0]![1].body.pageSize).toBe(3)
+      const grid = wrapper.findComponent({
+        name: 'CategoryProductCardGridStub',
+      })
+      const products = grid.vm.$attrs.products as Array<{ gtin: number }>
+      expect(products.map(product => product.gtin)).toEqual([2, 3])
+    })
+  })
+
   describe('subcategory', () => {
     const subCategoryCategory = {
       verticalHomeUrl: 'lave-vaisselle',

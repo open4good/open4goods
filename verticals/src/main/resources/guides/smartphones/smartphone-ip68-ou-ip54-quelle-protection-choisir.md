@@ -55,7 +55,7 @@ Le bon choix si le téléphone vit dans une poche, une cuisine, sur un chantier 
 
 Le bon choix si vous ne craignez que la pluie légère ou les éclaboussures, et si vous préférez un modèle plus simple.
 
-::guide-product-grid{vertical="smartphones" subcategory="smartphones_ip54" top="3" distinct-models="true"}
+::guide-product-grid{vertical="smartphones" subcategory="smartphones_ip54" top="3" distinct-models="true" exclude-gtins="840023295812"}
 ::
 
 [Voir tous les smartphones IP54](/smartphones/smartphone-ip54)

@@ -212,6 +212,7 @@ wraps `CategoryProductCardGrid`. Rendered server-side (good for guide SEO).
 | `subcategory`    | string  | -             | Sub-category id (see below). Lists the same products as the sub-category page.                                                                                           |
 | `seeAllCategory` | boolean | `false`       | Without `subcategory`, renders a "Voir tout" link to the vertical category page.                                                                                         |
 | `distinctModels` | boolean | `false`       | One card per brand and model (`identity.brand` + `identity.model`): storage or colour variants are grouped, the best ranked kept. In Markdown: `distinct-models="true"`. |
+| `excludeGtins`   | string  | -             | Comma-separated GTINs never shown, e.g. a colour variant filed under another model reference. In Markdown: `exclude-gtins="840023295812"`.                               |
 
 With `subcategory`, the grid reads the sub-category from the category served by
 front-api (`subCategories`, same source as `CategoryPage.vue`) and applies its
@@ -225,6 +226,10 @@ a `console.warn` server-side. Without `subcategory` nothing changes.
 With `distinctModels`, the grid reads up to `top x 5` products (50 at most), keeps
 the first one of each brand and model, then the first `top` of them (GOU-4299).
 A product without brand or model counts as its own model.
+
+With `excludeGtins`, the listed products are dropped from the search results
+before grouping, and the grid reads as many more products (GOU-4299: the Moto
+g05 is filed under two `MODEL` references, one per colour).
 
 Columns follow the width of the grid, not of the window (`CategoryProductCardGrid`
 `layout="container"`, GOU-3627): one card per row below 504px, two from 504px,

@@ -88,6 +88,11 @@ const props = withDefaults(
      * model) are grouped and only the best ranked one is kept. MDC passes `"true"`.
      */
     distinctModels?: boolean | string
+    /**
+     * GTINs never shown in this grid, e.g. a variant the catalogue lists under another
+     * model reference. MDC passes a comma-separated string.
+     */
+    excludeGtins?: string | Array<string | number>
   }>(),
   {
     vertical: undefined,
@@ -101,6 +106,7 @@ const props = withDefaults(
     seeAllLabel: undefined,
     title: undefined,
     distinctModels: false,
+    excludeGtins: undefined,
   }
 )
 
@@ -130,13 +136,20 @@ const distinctModels = computed(
 // `top` distinct models remain once they are grouped.
 const DISTINCT_MODELS_FETCH_FACTOR = 5
 const DISTINCT_MODELS_FETCH_MAX = 50
-const pageSize = computed(() =>
-  distinctModels.value
-    ? Math.min(
-        topCount.value * DISTINCT_MODELS_FETCH_FACTOR,
-        DISTINCT_MODELS_FETCH_MAX
-      )
-    : topCount.value
+const excludedGtins = computed<string[]>(() => {
+  const raw = props.excludeGtins
+  const values = Array.isArray(raw) ? raw : (raw ?? '').split(',')
+  return values.map(value => String(value).trim()).filter(Boolean)
+})
+// Excluded products are dropped after the search: read that many more.
+const pageSize = computed(
+  () =>
+    (distinctModels.value
+      ? Math.min(
+          topCount.value * DISTINCT_MODELS_FETCH_FACTOR,
+          DISTINCT_MODELS_FETCH_MAX
+        )
+      : topCount.value) + excludedGtins.value.length
 )
 
 const modelKey = (product: ProductCardDto): string => {
@@ -257,7 +270,7 @@ type GridData = {
 
 const { data, pending } = await useAsyncData<GridData>(
   () =>
-    `guide-product-grid:${normalizedVertical.value}:${normalizedSubcategory.value}:${topCount.value}:${distinctModels.value}:${props.sort}:${props.seeAllCategory}:${JSON.stringify(requestFilters.value)}`,
+    `guide-product-grid:${normalizedVertical.value}:${normalizedSubcategory.value}:${topCount.value}:${distinctModels.value}:${excludedGtins.value.join(',')}:${props.sort}:${props.seeAllCategory}:${JSON.stringify(requestFilters.value)}`,
   async () => {
     const empty: GridData = {
       products: [],
@@ -302,12 +315,15 @@ const { data, pending } = await useAsyncData<GridData>(
         }
       )
 
-      const found = response.products?.data ?? []
+      const excluded = new Set(excludedGtins.value)
+      const found = (response.products?.data ?? []).filter(
+        product => !excluded.has(String(product.gtin))
+      )
       return {
         ...empty,
         products: distinctModels.value
           ? keepDistinctModels(found, topCount.value)
-          : found,
+          : found.slice(0, topCount.value),
         seeAllUrl,
       }
     } catch (error) {
@@ -321,6 +337,7 @@ const { data, pending } = await useAsyncData<GridData>(
       normalizedSubcategory,
       topCount,
       distinctModels,
+      excludedGtins,
       () => props.sort,
       () => props.seeAllCategory,
       requestFilters,
