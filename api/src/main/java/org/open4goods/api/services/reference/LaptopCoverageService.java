@@ -252,7 +252,7 @@ public class LaptopCoverageService {
 			if (family.entry() != null) {
 				tally.withKey++;
 				byBrand.computeIfAbsent(brand, key -> new ArrayList<>()).add(new FamilyEntry(new Product(product.getId()),
-						family.entry().family(), family.entry().variants()));
+						family.entry().family(), family.entry().variants(), family.entry().machineTypes()));
 				keyed.put(product.getId(), new Keyed(brand, family.entry().family(), Optional.ofNullable(product
 						.getOfferNames()).flatMap(names -> names.stream().sorted().findFirst()).orElse(product.model())));
 			} else if (resolution != null && resolution.outcome() == Outcome.AMBIGUOUS) {

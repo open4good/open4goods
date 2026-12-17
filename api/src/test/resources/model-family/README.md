@@ -40,3 +40,11 @@ Rows of the TCO Certified `certificates.json` (number, status, model name, sales
 registry measure of GOU-4297 (document `mesure-registres`, QA, 16/12/2026), and neighbours that must link nothing
 (Book3 Pro 16 `NP960XFG`, Galaxy Book6 `NP744VJK`, `NP760XJG`, `TMP614-55T-TCO`, `TMP216-51-G3-TCO`). Read by
 `LaptopRegistry` in `ReferenceMatcherFamilyTest`; the products are the titles of the beta catalogue, 17/12/2026.
+
+## `gou-4327-energy-star.json` (GOU-4327)
+
+The five ENERGY STAR V9 `rxdj-2c88` rows of the `ThinkPad E14 Gen 7`, read on 17/12/2026, as published: four Intel
+machine types share the key `THINKPAD E14 GEN 7` with different TEC (`21U2` 11.0 kWh, `21T9` twice 13.9 kWh, `21SX`
+14.5 kWh), the AMD `21T0` does not link an Intel title. Read by `EnergyStarComputersProvider` in
+`ReferenceProjectionMachineTypeTest`, with the beta product `199272181576` (row 20 of the measure of GOU-4297) and all
+its titles, 17/12/2026.

@@ -151,4 +151,22 @@ describe('listing card payload (GOU-2710)', () => {
       expect(await render(slim)).toBe(await render(fullProduct))
     }
   })
+
+  // GOU-4321: the product widgets of the blog articles drop the offers by
+  // condition from the page payload; the card must not need them.
+  it('renders the same card without the offers by condition', async () => {
+    expect(cardProduct.offers?.offersByCondition).toBeDefined()
+    const { offersByCondition: _offersByCondition, ...offers } =
+      cardProduct.offers ?? {}
+    const render = async (product: ProductCardDto) =>
+      (
+        await mountSuspended(ProductCard, {
+          props: { product: product as ProductDto, popularAttributes },
+        })
+      ).html()
+
+    expect(await render({ ...cardProduct, offers })).toBe(
+      await render(cardProduct)
+    )
+  })
 })

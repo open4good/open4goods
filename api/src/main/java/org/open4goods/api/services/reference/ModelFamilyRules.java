@@ -37,6 +37,15 @@ public final class ModelFamilyRules {
 	/** Lenovo platform: processor family and generation ({@code IRL}, {@code AHP}, {@code QOY} for a Snapdragon). */
 	private static final String LENOVO_PLATFORM = "([IAQ][A-Z0-9]{2})";
 
+	/**
+	 * Lenovo machine type, alone ({@code 21U2}, the ENERGY STAR {@code model_number}) or opening a product number
+	 * ({@code 21U2002SFR}): {@code 20} or {@code 21} for a ThinkPad or a ThinkBook, {@code 82} or {@code 83} for an
+	 * IdeaPad, then a letter among its two characters. Neither a size ({@code 20GB}) nor a Windows version
+	 * ({@code 21H2}).
+	 */
+	private static final String LENOVO_MACHINE_TYPE = "\\b(?![0-9]{2}(?:GB|GO|TB|TO|HZ|CM|MM|MP|WH|H[12])\\b)"
+			+ "((?:2[01]|8[23])(?:[A-Z][A-Z0-9]|[0-9][A-Z]))(?:[A-Z0-9]{6})?\\b";
+
 	/** Letters, tier digit since 2026, size, year, variant digit: {@code MC16250}, {@code PR514260}, {@code D15261}. */
 	private static final String DELL_CODE = "\\b[A-Z]{1,2}[0-9]?1[3-8]2[5-9][0-9]\\b";
 
@@ -114,7 +123,8 @@ public final class ModelFamilyRules {
 	 * and V series with generation and platform ({@code THINKBOOK 16 G8 IRL}, {@code V15 G4 IRU}, {@code THINKBOOK 16 G7 QOY};
 	 * the plus of a ThinkBook stays, {@code THINKBOOK 14 G4PLUS IAP} for "ThinkBook 14 G4+ IAP"),
 	 * consumer series with their platform code ({@code LOQ 15IRX10}). A ThinkPad code without generation followed by a
-	 * platform it does not keep ("Lenovo P16v IAX") gives no key, rather than the key of no single model.
+	 * platform it does not keep ("Lenovo P16v IAX") gives no key, rather than the key of no single model. The machine
+	 * type ({@code 21U2}, {@code 21T9}) is read beside the key: ENERGY STAR certifies each of the ThinkPad E14 Gen 7.
 	 */
 	public static final ModelFamilyRule LENOVO = new ModelFamilyRule("LENOVO", List.of("LENOVO"),
 			markers("THINKPAD|THINKBOOK|IDEAPAD|LEGION|LOQ|YOGA"), null,
@@ -128,7 +138,7 @@ public final class ModelFamilyRules {
 							+ " ([0-9]{2}[A-Z]{2,4}[0-9]{1,2}H?)\\b", m -> join(m.group(1) + twoInOne(m.group(2)), m.group(3))),
 					extractor("\\b([TXLPE][0-9]{2,3}[A-Z]?)(?: (?:GEN|G) ?([0-9]{1,2}))?(?: " + LENOVO_PLATFORM + ")?\\b",
 							m -> thinkPad(m.group(1), m.group(2), m.group(3)))),
-			null);
+			null, false, Pattern.compile(LENOVO_MACHINE_TYPE));
 
 	/**
 	 * MSI: model, series and platform of the former naming ({@code P65 CREATOR 9SD}), or series, size and platform

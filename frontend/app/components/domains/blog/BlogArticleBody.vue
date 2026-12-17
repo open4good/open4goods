@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { h } from 'vue'
+import { defineAsyncComponent, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BlogArticleDocument } from '~~/shared/utils/blog-document'
 import {
@@ -7,10 +7,20 @@ import {
   toBlogTvSizeCalculator,
 } from '~~/shared/utils/blog-product-widget'
 import { createContentComponents } from '~/components/docs/content-components'
+import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
 
-import GuideProductGrid from '~/components/product/GuideProductGrid.vue'
-import TvSizeCalculator from '~/components/content/TvSizeCalculator.vue'
-import NudgeToolAssistantWizard from '~/components/nudge-tool/NudgeToolAssistantWizard.vue'
+// The widgets sit in the text, under the first screen: kept in the server HTML, hydrated on scroll.
+// Hydrating their cards with the page delayed the rendering of the text (GOU-4321). The names
+// differ from the components': Nuxt resolves a component name used in `h()` to the component itself.
+const ProductGridOnScroll = defineLazyHydratedComponent(
+  () => import('~/components/product/GuideProductGrid.vue')
+)
+const TvSizeCalculatorOnScroll = defineLazyHydratedComponent(
+  () => import('~/components/content/TvSizeCalculator.vue')
+)
+const AssistantWizardAsync = defineAsyncComponent(
+  () => import('~/components/nudge-tool/NudgeToolAssistantWizard.vue')
+)
 
 /**
  * Blog article body rendered from its `blog` collection document (GOU-3260), with the component
@@ -38,7 +48,7 @@ const BlogProductWidget = (attrs: DirectiveAttrs) => {
     top: text(attrs.top),
   })
   return widget
-    ? h(GuideProductGrid, {
+    ? h(ProductGridOnScroll, {
         vertical: widget.vertical,
         subcategory: widget.subcategory,
         top: widget.top,
@@ -59,7 +69,7 @@ const BlogTvSizeCalculator = (attrs: DirectiveAttrs) => {
     distance: text(attrs['default-distance'] ?? attrs.defaultDistance),
     resolution: text(attrs['default-resolution'] ?? attrs.defaultResolution),
   })
-  return h(TvSizeCalculator, {
+  return h(TvSizeCalculatorOnScroll, {
     defaultDistance: calculator.distance,
     defaultResolution: calculator.resolution,
   })
@@ -69,7 +79,7 @@ const BlogTvSizeCalculator = (attrs: DirectiveAttrs) => {
 const BlogAssistant = () =>
   props.showAssistant
     ? h('div', { class: 'my-8' }, [
-        h(NudgeToolAssistantWizard, {
+        h(AssistantWizardAsync, {
           assistantId: props.assistantId,
           assistantCategoryId: props.assistantCategoryId,
           compact: true,
