@@ -27,7 +27,14 @@ vi.mock('#i18n', () => ({
 vi.mock('~/components/shared/images/RobustImage.vue', () => ({
   default: {
     name: 'RobustImageStub',
-    props: ['src', 'alt', 'width', 'height'],
+    props: {
+      src: String,
+      alt: String,
+      width: [String, Number],
+      height: [String, Number],
+      priority: Boolean,
+      sizes: String,
+    },
     template: '<div class="robust-image-stub" />',
   },
 }))
@@ -265,6 +272,16 @@ describe('TheArticle.vue', () => {
     expect(seoMetaCall.ogImage.value).toBe(
       'https://example.com/images/blog/test-article/cover.png'
     )
+  })
+
+  // GOU-4313: the featured image is the LCP element of an article.
+  test('renders the featured image as the priority image of the page', async () => {
+    const wrapper = await mountComponent()
+
+    const hero = wrapper.findComponent({ name: 'RobustImageStub' })
+    expect(hero.props('src')).toBe('https://example.com/image.jpg')
+    expect(hero.props('priority')).toBe(true)
+    expect(hero.props('sizes')).toBe('sm:100vw md:100vw lg:900px')
   })
 
   test('shows no draft banner and no robots directive on a published article', async () => {

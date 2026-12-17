@@ -25,6 +25,7 @@
         :products="products"
         size="small"
         layout="container"
+        :priority-count="0"
       />
       <slot name="footer" :products="products" />
       <div v-if="seeAllUrl" class="guide-product-grid__see-all">

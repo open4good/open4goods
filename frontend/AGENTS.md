@@ -209,7 +209,10 @@ paragraph, ancestors included).
   meta, canonical or JSON-LD of 5 articles are missing, when the H2/H3 anchors (body and served
   `toc`, GOU-3388) do not match, on a 404 or a `Hydration` message, when the product widgets or the
   TV size calculator are missing, when an in-app navigation does not load the article through
-  `/api/blog/articles` (parsed body, no `body`), and on a body hidden without JavaScript.
+  `/api/blog/articles` (parsed body, no `body`), and on a body hidden without JavaScript. It fails too
+  when the server HTML of an article preloads another image than its featured image, with other URLs
+  than its `<img>`, or renders a widget card image eager or with a high fetch priority (GOU-4313):
+  the widgets render `CategoryProductCardGrid` with `priority-count="0"`.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`).
 - front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
   `tests/ci/fixtures/`, keyed by method and path (`method` of the fixture, GET by default; the product

@@ -28,7 +28,7 @@
         :show-attribute-icons="showAttributeIcons"
         :disabled="isDisabledCategory"
         :nofollow-links="nofollowLinks"
-        :is-priority="index < 4"
+        :is-priority="index < priorityCount"
       />
     </v-col>
   </v-row>
@@ -61,6 +61,12 @@ const props = defineProps<{
    * column (blog article, buying guide).
    */
   layout?: 'viewport' | 'container'
+  /**
+   * Leading cards rendered as LCP candidates (eager, high fetch priority, preload). Default 4,
+   * for a listing at the top of the page. 0 for a widget inside a text: its preloads would
+   * compete with the image of the page (GOU-4313).
+   */
+  priorityCount?: number
 }>()
 
 const { locale } = useI18n()
@@ -78,6 +84,7 @@ const normalizedSize = computed(() => {
 const variant = computed(() => props.variant ?? 'classic')
 const isDisabledCategory = computed(() => props.isCategoryDisabled ?? false)
 const layout = computed(() => props.layout ?? 'viewport')
+const priorityCount = computed(() => props.priorityCount ?? 4)
 
 const viewportColumns = computed(() => {
   if (layout.value === 'container') return {}
