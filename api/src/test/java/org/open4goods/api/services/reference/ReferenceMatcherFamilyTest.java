@@ -287,10 +287,10 @@ class ReferenceMatcherFamilyTest {
 	/**
 	 * GOU-4312: the TCO or ENERGY STAR links of the registry measure of GOU-4297 ({@code mesure-registres}, rows 1, 4, 5,
 	 * 6, 11, 12, 17, 20, 28 and 30), on the registry rows read on 17/12/2026 and the titles of the beta catalogue. TCO
-	 * lists the codes of a certificate in one value: Samsung and Acer link by each of them. Seven rows link; the three
-	 * HP rows do not, for reasons of the HP rule: row 6 has as many "ProBook 6 G2i" titles as "EliteBook 6 G2i" ones
-	 * (ambiguous key), the registry names of row 12 write the screen size ("EliteBook 6 G1q 14 inch"), none of its
-	 * titles does, and the OMEN line of row 17 is a consumer line without key.
+	 * lists the codes of a certificate in one value: Samsung and Acer link by each of them. GOU-4326: row 12 (HP
+	 * EliteBook 6 G1q, the registry names write "14 inch", the titles write {@code 14"}) and row 17 (OMEN Transcend 14,
+	 * key {@code 14 FB}) link too, nine rows in all; row 6 does not: it has as many "ProBook 6 G2i" titles as
+	 * "EliteBook 6 G2i" ones (ambiguous key, a data conflict).
 	 */
 	@Test
 	void theRegistryLinksOfTheMeasureAreFound() throws Exception {
@@ -303,14 +303,17 @@ class ReferenceMatcherFamilyTest {
 		assertThat(tco.conflicts()).isEmpty();
 		assertThat(energyStar.conflicts()).isEmpty();
 		assertThat(tco.values()).containsOnly(entry(4711474754042L, "G9"), entry(8806099119676L, "G10"),
-				entry(8806099145699L, "G10"), entry(8806099118747L, "G10"), entry(8806094936988L, "G9"));
+				entry(8806099145699L, "G10"), entry(8806099118747L, "G10"), entry(8806094936988L, "G9"),
+				entry(199251854040L, "G10"));
 		assertThat(energyStar.values()).containsOnly(entry(8806099119676L, "9.2"), entry(8806099145699L, "11.4"),
-				entry(4711474440235L, "13.5"), entry(199272181576L, "11.0"));
+				entry(4711474440235L, "13.5"), entry(199272181576L, "11.0"), entry(199251854040L, "18.1"),
+				entry(198415893567L, "18.5"));
+		assertThat(tco.values()).doesNotContainKey(881767069086L);
 		assertThat(Stream.of(measured[3], measured[5], measured[6])
 				.map(product -> matcher.productFamily(product, BRANDS).resolution()))
 				.extracting(ModelFamilyResolution::outcome, ModelFamilyResolution::family)
 				.containsExactly(tuple(Outcome.AMBIGUOUS, null), tuple(Outcome.FAMILY, "ELITEBOOK 6 G1Q"),
-						tuple(Outcome.NO_FAMILY_TOKEN, null));
+						tuple(Outcome.FAMILY, "14 FB"));
 	}
 
 	/**
@@ -370,6 +373,93 @@ class ReferenceMatcherFamilyTest {
 		assertThat(resolver.listedModels("SAMSUNG", List.of("NP764BJG", "Intel"))).isEmpty();
 		assertThat(resolver.listedModels("ASUS", List.of("CX3402CB, CB3402CB"))).isEmpty();
 		assertThat(resolver.listedModels(null, List.of("NP760XJG, NP764BJG"))).isEmpty();
+	}
+
+	/**
+	 * GOU-4326: a registry size ("EliteBook 6 G1q 14 inch") links the product whose titles write that size elsewhere
+	 * ({@code 14"}), never a product that writes none, another size, or several; the size is never deduced.
+	 */
+	@Test
+	void aRegistrySizeLinksTheProductsThatWriteItElsewhere() {
+		Product written = laptop(1, "HP", null, "HP EliteBook 6 G1q Notebook Next Gen AI - 14\" Snapdragon X 16 Go");
+		Product none = laptop(2, "HP", null, "HP EliteBook 6 G1q Notebook Next Gen AI Snapdragon X 16 Go");
+		Product other = laptop(3, "HP", null, "HP EliteBook 6 G1q Notebook Next Gen AI - 16\" Snapdragon X");
+		Product both = laptop(4, "HP", null, "HP EliteBook 6 G1q 14\" Snapdragon", "HP EliteBook 6 G1q 16 pouces");
+		Product memory = laptop(5, "HP", null, "HP EliteBook 6 G1q Snapdragon X 16 Go RAM");
+		Product afterGeneration = laptop(6, "HP", null, "HP EliteBook 6 G1q 14 inch Snapdragon");
+		FamilyPopulation population = population(written, none, other, both, memory, afterGeneration);
+
+		assertThat(gtins(matcher.matchFamily(record("HP", "HP EliteBook 6 G1q 14 inch Notebook Next Gen AI PC"),
+				population))).containsExactlyInAnyOrder(1L, 6L);
+		assertThat(gtins(matcher.matchFamily(record("HP", "HP EliteBook 6 G1q 16 inch Notebook Next Gen AI PC"),
+				population))).containsExactly(3L);
+		// A record without size keeps linking the products that write none, as before
+		assertThat(gtins(matcher.matchFamily(record("HP", "HP EliteBook 6 G1q Notebook Next Gen AI PC"), population)))
+				.containsExactlyInAnyOrder(1L, 2L, 3L, 5L);
+	}
+
+	/**
+	 * GOU-4326: two sizes in the registry for one generation link each the product that writes its size, a product
+	 * without size none of them. The 14 and 16 inch products of the existing HP tests keep their links.
+	 */
+	@Test
+	void twoRegistrySizesOfOneGenerationDoNotLinkAProductWithoutSize() {
+		FamilyPopulation population = population(laptop(1, "HP", null, "HP EliteBook 6 G1q - 14\" Snapdragon X"),
+				laptop(2, "HP", null, "HP EliteBook 6 G1q - 16\" Snapdragon X"),
+				laptop(3, "HP", null, "HP EliteBook 6 G1q Snapdragon X"));
+
+		FamilyValues<Double> result = matcher.matchFamilies(
+				List.of(new FamilyRecord<>("14", record("HP", "HP EliteBook 6 G1q 14 inch Notebook"), 18.1),
+						new FamilyRecord<>("16", record("HP", "HP EliteBook 6 G1q 16 inch Notebook"), 20.2)),
+				population);
+
+		assertThat(result.values()).containsOnly(entry(1L, 18.1), entry(2L, 20.2));
+		assertThat(result.conflicts()).isEmpty();
+	}
+
+	/**
+	 * GOU-4326: the OMEN Transcend 14 ({@code 14-fb0162nf}, ENERGY STAR model number {@code 14t-fb}) links by its
+	 * platform name {@code 14 FB}; other platforms, other OMEN sizes and bare units do not.
+	 */
+	@Test
+	void theOmenTranscendLinksByItsPlatformNameOnly() {
+		ModelFamilyResolver resolver = new ModelFamilyResolver();
+		Product omen = laptop(198415893567L, "HP", "A94XBEA#ABF",
+				"PC Gamer HP OMEN Transcend 14-fb0162nf - 14\" OLED 120 Hz - Core Ultra 7 155H - GeForce RTX 4060",
+				"HP OMEN 14-fb0162nf", "OMEN 14-fb0162nf");
+		Product omen16 = laptop(2, "HP", null, "HP OMEN 16-wf0000nf RTX 4070", "OMEN 16-wf0000nf");
+		Product victus = laptop(3, "HP", null, "HP Victus 15-fb0000nf RTX 3050");
+		FamilyPopulation population = population(omen, omen16, victus);
+
+		assertThat(gtins(matcher.matchFamily(record("HP", "OMEN Transcend 14 Gaming Laptop ENERGY STAR", "14t-fb"),
+				population))).containsExactly(198415893567L);
+		assertThat(gtins(matcher.matchFamily(record("HP", "OMEN 16 Gaming Laptop", "16-wf"), population)))
+				.containsExactly(2L);
+		assertThat(gtins(matcher.matchFamily(record("HP", "OMEN Transcend 14 Gaming Laptop", "14t-fc"), population)))
+				.isEmpty();
+		assertThat(gtins(matcher.matchFamily(record("HP", "HP Pavilion 14 Laptop", "14-ep"), population))).isEmpty();
+		assertThat(resolver.resolveDeclared("HP", List.of("14t-fb")).family()).isEqualTo("14 FB");
+		assertThat(resolver.resolveDeclared("HP", List.of("OMEN 14-fb0162nf")).family()).isEqualTo("14 FB");
+		assertThat(resolver.resolveDeclared("HP", List.of("HP OMEN 16 Go RAM 1 To SSD")).family()).isNull();
+		assertThat(resolver.resolveDeclared("HP", List.of("16 GB")).family()).isNull();
+		assertThat(resolver.resolveDeclared("HP", List.of("HP 14 FB laptop")).family()).isNull();
+	}
+
+	/**
+	 * GOU-4326, row 6 of the measure: "ProBook 6 G2i" and "EliteBook 6 G2i" titles in equal number are a data
+	 * conflict, the key stays {@code AMBIGUOUS} and no record links the product, with or without a size in the titles.
+	 */
+	@Test
+	void aProductWithAsManyProBookAsEliteBookTitlesStaysAmbiguous() throws Exception {
+		Product row6 = measured()[3];
+
+		ModelFamilyResolution resolution = matcher.productFamily(row6, BRANDS).resolution();
+		FamilyValues<String> tco = matcher.matchFamilies(registry(LaptopRegistry.TCO_CERTIFIED), population(row6));
+
+		assertThat(resolution.outcome()).isEqualTo(Outcome.AMBIGUOUS);
+		assertThat(resolution.family()).isNull();
+		assertThat(tco.values()).doesNotContainKey(881767069086L);
+		assertThat(tco.conflicts()).isEmpty();
 	}
 
 	/** The records of a registry fixture of GOU-4312, read as the coverage report reads them. */

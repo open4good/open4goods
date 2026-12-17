@@ -70,6 +70,14 @@ public class ModelFamilyResolver {
 	private static final Pattern HP_SERIES_SIZE = Pattern.compile("\\b(?:ELITEBOOK|PROBOOK|ZBOOK)(?: [A-Z0-9]+)? [0-9]"
 			+ " G[0-9]{1,2}[A-Z]{0,2} (1[0-8])\\b(?! (?:GO|GB|TO|TB|RAM)\\b)");
 
+	/**
+	 * Screen size a merchant writes with its unit ({@code 14"}, {@code 14 pouces}, {@code 14 inch}), read in the raw
+	 * title: normalisation drops the quote, so a bare number ({@code 16 Go}, {@code 14p}) is never a size here.
+	 */
+	private static final Pattern WRITTEN_SCREEN_SIZE = Pattern.compile(
+			"(?<![0-9A-Za-z.,])(1[0-8])(?:[.,][0-9])? ?(?:[\"\u201d\u2033]|''|-?inch(?:es)?\\b|pouces?\\b|po\\b)",
+			Pattern.CASE_INSENSITIVE);
+
 	private final List<ModelFamilyRule> rules;
 
 	/** Resolver with {@link ModelFamilyRules#ALL}. */
@@ -150,6 +158,22 @@ public class ModelFamilyResolver {
 			normalized.forEach(text -> HP_SERIES_SIZE.matcher(text).results().forEach(size -> variants.add(size.group(1))));
 		}
 		return variants;
+	}
+
+	/**
+	 * The screen sizes the raw texts write with a unit ({@code 14"}, {@code 16 pouces}), for the HP series whose key
+	 * has no size ({@code ELITEBOOK 6 G1Q}) while the registry names write it ("EliteBook 6 G1q 14 inch"): the size
+	 * of a product is the one its titles write, never one deduced from the registry. Several sizes give a set of
+	 * several, which links nothing.
+	 *
+	 * @param texts model then offer titles of a product, not normalised
+	 * @return the sizes written, empty when none
+	 */
+	public static Set<String> writtenScreenSizes(Collection<String> texts) {
+		Set<String> sizes = new TreeSet<>();
+		texts.stream().filter(Objects::nonNull)
+				.forEach(text -> WRITTEN_SCREEN_SIZE.matcher(text).results().forEach(size -> sizes.add(size.group(1))));
+		return sizes;
 	}
 
 	/**

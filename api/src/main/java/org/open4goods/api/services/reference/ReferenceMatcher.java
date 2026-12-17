@@ -431,11 +431,38 @@ public class ReferenceMatcher {
 		Set<String> codes = mostPreciseKeys(brand, models);
 		List<Product> products = !ModelFamilyResolver.processorKnown(family, variants) ? List.of()
 				: population.byBrand().getOrDefault(resolution.brand(), List.of()).stream()
-						.filter(entry -> linksFamily(family, entry.family()) && variants.equals(entry.variants())
+						.filter(entry -> linksFamily(family, entry.family()) && variantsLink(family, variants, entry)
 								&& codes.stream().anyMatch(code -> ModelFamilyResolver.compatible(code, entry.family())))
 						.map(FamilyEntry::product).toList();
 		return new FamilyMatch(products.isEmpty() ? ReferenceMatchStatus.NO_MATCH : ReferenceMatchStatus.MATCHED_FAMILY,
 				family, products);
+	}
+
+	/**
+	 * Whether the variant words of a record and of a product agree: equal, or (GOU-4326) for a key of an HP series
+	 * the record gives a screen size ("EliteBook 6 G1q 14 inch") that the titles of the product do not write after
+	 * the generation, the other variants being equal, and the titles write exactly that size elsewhere
+	 * ({@code 14"}). The size is never deduced: two sizes written, or none, link nothing.
+	 */
+	private static boolean variantsLink(String family, Set<String> record, FamilyEntry entry) {
+		if (record.equals(entry.variants())) {
+			return true;
+		}
+		if (!family.startsWith("ELITEBOOK ") && !family.startsWith("PROBOOK ") && !family.startsWith("ZBOOK ")) {
+			return false;
+		}
+		Set<String> sizes = record.stream().filter(variant -> variant.chars().allMatch(Character::isDigit))
+				.collect(Collectors.toSet());
+		Set<String> others = record.stream().filter(variant -> !sizes.contains(variant)).collect(Collectors.toSet());
+		if (sizes.size() != 1 || !others.equals(entry.variants())) {
+			return false;
+		}
+		List<String> titles = new ArrayList<>();
+		titles.add(entry.product().model());
+		if (entry.product().getOfferNames() != null) {
+			titles.addAll(entry.product().getOfferNames());
+		}
+		return ModelFamilyResolver.writtenScreenSizes(titles).equals(sizes);
 	}
 
 	/**
