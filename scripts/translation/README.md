@@ -36,3 +36,10 @@ translation tool delivers it. The legacy English translation is only counted unt
 
 The check runs in `./scripts/lint.sh`, so in `Lint Suite` on every PR. Its tests are
 `scripts/tests/translation_parity_test.py`.
+
+## Glossary and tone rules (GOU-4377)
+
+`glossary/<lang>.yml` is the glossary the writer imposes and the reviewer checks, `glossary/<lang>-tone.md` the tone
+rules. German, in Austrian usage: `glossary/de.yml` and `glossary/de-tone.md`. Entries have `fr`, `de`, an optional
+`note`, `keep: true` (never translated) or `status` (`valide`, or `a_valider` until a native Austrian speaker
+confirms it). A new term goes in by PR. The glossary is not read by `parity.py`.
