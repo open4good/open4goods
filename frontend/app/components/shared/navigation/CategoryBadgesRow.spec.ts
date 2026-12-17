@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import type { VerticalConfigDto } from '~~/shared/api-client'
+import { restoreCurrentThemes } from '~~/tests/helpers/current-vuetify-themes'
 import enUS from '../../../../i18n/locales/en-US.json'
 import frFR from '../../../../i18n/locales/fr-FR.json'
 import CategoryBadgesRow from './CategoryBadgesRow.vue'
@@ -64,7 +65,9 @@ describe('CategoryBadgesRow', () => {
       {
         components: { CategoryBadgesRow },
         setup() {
-          useTheme().change(name)
+          const theme = useTheme()
+          restoreCurrentThemes(theme)
+          theme.change(name)
           return { categories }
         },
         template: '<CategoryBadgesRow :categories="categories" />',

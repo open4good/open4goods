@@ -9,6 +9,7 @@ import {
   type ThemeAssetKey,
 } from '~~/config/theme/assets'
 import type { ThemeName } from '~~/shared/constants/theme'
+import { restoreCurrentThemes } from '~~/tests/helpers/current-vuetify-themes'
 import {
   resolveThemedAssetLoaderFromIndex,
   resolveThemedAssetUrlFromIndex,
@@ -139,6 +140,7 @@ const mountThemeAsset = async (
     setup() {
       theme = useTheme()
       previousTheme = theme.global.name.value
+      restoreCurrentThemes(theme)
       void theme.change(themeName)
       asset = useThemeAsset(key)
       return () => h('span', asset?.value)
