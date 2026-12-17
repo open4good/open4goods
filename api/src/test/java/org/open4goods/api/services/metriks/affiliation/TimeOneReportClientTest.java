@@ -167,6 +167,9 @@ class TimeOneReportClientTest {
         assertFailure("INVALID_API_KEY", "TimeOne : authentification refusée");
         assertFailure("<response><error>unknown_partner</error></response>", "TimeOne : authentification refusée");
         assertFailure("<response><error>Partenaire inconnu</error></response>", "TimeOne : authentification refusée");
+        assertFailure("<response><error>Invalid apiKey</error></response>", "TimeOne : authentification refusée");
+        assertFailure("<response><error>Unknown partnerId</error></response>", "TimeOne : authentification refusée");
+        assertFailure("<response><error>Clés invalides</error></response>", "TimeOne : authentification refusée");
     }
 
     @Test

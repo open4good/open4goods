@@ -115,9 +115,10 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
      * Precise forms of an authentication error: a bare {@code auth} (an HTML {@code author} meta) or {@code refus}
      * (a request refused over the rate limit) is not one, nor a bare {@code api} ("Unknown error from API"). The
      * credential noun is delimited by non-letters, not by {@code \b}, which is ASCII-only since JDK 19 (it never
-     * matches after "clé") and treats {@code _} as a letter ({@code INVALID_API_KEY}).
+     * matches after "clé") and treats {@code _} as a letter ({@code INVALID_API_KEY}); {@code apiKey}, {@code partnerId}
+     * and plurals are listed explicitly.
      */
-    private static final String CREDENTIAL = "(?<!\\p{L})(key|partner|cl[eé]|partenaire)(?!\\p{L})";
+    private static final String CREDENTIAL = "(?<!\\p{L})(api_?key|partner_?id|key|partner|cl[eé]|partenaire)s?(?!\\p{L})";
     private static final String WRONG = "(invalid|incorrect|unknown|wrong|inconnu|erron)";
     private static final Pattern AUTH_ERROR = Pattern.compile("(?iu)(authenti[fc]|unauthori[sz]ed|forbidden|access denied|"
             + "acc[eè]s refus|" + WRONG + "\\w*.{0,30}" + CREDENTIAL + "|" + CREDENTIAL + ".{0,30}" + WRONG + ")");
