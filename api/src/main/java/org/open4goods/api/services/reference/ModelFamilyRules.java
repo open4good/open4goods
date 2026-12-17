@@ -80,7 +80,11 @@ public final class ModelFamilyRules {
 	 * digits at least ({@code ELITEBOOK 8460P}); the screen size the names write before the generation since the G9 is
 	 * skipped ({@code EliteBook 840 14 inch G11} gives {@code ELITEBOOK 840 G11}). A bare {@code 840 G3} is an EliteBook,
 	 * not after {@code X360}: since the G9 the convertible is named "Elite x360 1040 G9", read {@code ELITEBOOK X360 1040 G9}.
-	 * Consumer lines and all-in-ones give no key. Regulatory model: {@code HSN-Q38C-4}.
+	 * Consumer lines and all-in-ones give no key, but the first wave of the OMEN Transcend 14 (GOU-4326): the platform
+	 * name {@code 14 FB} of "OMEN 14-fb0162nf" (configuration {@code fb0xxx}) and of the registry model number
+	 * {@code 14t-fb}, read as a whole text. ENERGY STAR has one record for 14-fb (2024); the 2025 wave is
+	 * {@code 14-ga}, so {@code 14-fb1xxx} gives no key, and no other consumer platform gives one. Regulatory model:
+	 * {@code HSN-Q38C-4}.
 	 */
 	public static final ModelFamilyRule HP = new ModelFamilyRule("HP", List.of("HP", "HEWLETT PACKARD"),
 			markers("ELITEBOOK|PROBOOK|ZBOOK"), null,
@@ -88,7 +92,10 @@ public final class ModelFamilyRules {
 					+ " ([0-9]{1,4}[A-Z]?)(?:(?: [0-9]{2}(?: [0-9])?)? INCH)?(?: (G[0-9]{1,2}[A-Z]{0,2}))?\\b",
 					m -> m.group(4) == null && m.group(3).length() < 3 ? null
 							: join((m.group(1).equals("ELITE") ? "ELITEBOOK" : m.group(1)) + m.group(2), m.group(3), m.group(4))),
-					extractor("(?<!\\bX360 )\\b(8[2-5][05]|10[34]0) (G[0-9]{1,2})\\b", m -> join("ELITEBOOK", m.group(1), m.group(2)))),
+					extractor("(?<!\\bX360 )\\b(8[2-5][05]|10[34]0) (G[0-9]{1,2})\\b", m -> join("ELITEBOOK", m.group(1), m.group(2))),
+					// OMEN Transcend 14, first wave only: "OMEN 14-fb0162nf" in a title, "14t-fb" alone in a registry
+					extractor("\\bOMEN (?:TRANSCEND )?14 FB0[0-9]{3}[A-Z]{0,2}\\b", m -> "14 FB"),
+					extractor("^14T? FB$", m -> "14 FB")),
 			extractor("\\b(HSN|TPN) ([A-Z][0-9]{2,3}[A-Z]?)(?: ([0-9]{1,2}))?\\b",
 					m -> join(m.group(1), m.group(2), m.group(3)).replace(' ', '-')));
 

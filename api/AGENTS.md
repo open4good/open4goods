@@ -337,13 +337,13 @@ même fiche seulement, une clé complétée mot à mot par une autre (`ELITEBOOK
 voix. Le `E` des anciennes Latitude reste dans la clé. Pour le lien (GOU-3860) : `compatible` exige une lettre après
 le préfixe (`S410` ne va pas avec `S4100VA`), `variants` donne les mots de variante que la clé laisse (processeur
 des ThinkPad et des ZBook à taille, taille des séries HP à un chiffre), `processorKnown` refuse un processeur inconnu
-ou contradictoire (un nom sans processeur n'est pas lu Intel), `resolveDeclared` ne lit que la règle de la marque
+ou contradictoire (un nom sans processeur n'est pas lu Intel), règle HP : seule la première vague de l'OMEN Transcend 14 a une clé (`14 FB`, titre `OMEN 14-fb0xxx` ou texte entier `14t-fb`, GOU-4326), `14-fb1xxx` (vague 2025, plateforme `14-ga` côté ENERGY STAR) et les autres gammes grand public n'en ont pas ; `resolveDeclared` ne lit que la règle de la marque
 déclarée, sans emprunt de marqueurs. Preuve : `ModelFamilyResolverTest` sur les 2 x 50 portables de GOU-3273
 (`src/test/resources/model-family/`).
 
 `ReferenceMatcher.matchFamily` (GOU-3860) relie un enregistrement de registre à tous les produits d'une population
 (`familyPopulation`) : marque déclarée lue par sa propre règle, clé `compatible`, code de fiche sans lettre de
-processeur relié au même code seulement, mêmes `variants` des deux côtés, processeur de l'enregistrement connu
+processeur relié au même code seulement, mêmes `variants` des deux côtés (seule tolérance, GOU-4326 : pour une clé de série HP, la taille que donne l'enregistrement et que les titres du produit n'écrivent pas après la génération est acceptée si ces titres écrivent exactement cette taille avec son unité, `14"`, décimales comprises, hors titres d'accessoire ; aucune taille déduite, et en cas de valeurs différentes l'enregistrement de la taille écrite décide), processeur de l'enregistrement connu
 (`processorKnown`). `matchFamilies` garde la valeur commune des enregistrements d'un produit ; entre valeurs
 différentes, le code complet du produit départage (`decidingRecords` : l'enregistrement de même clé, quand les autres ont
 une clé plus courte ; `X1605VAP` prend sa ligne, `X1605VA` rien, GOU-4169), sinon le conflit est listé ;
