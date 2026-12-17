@@ -6,14 +6,16 @@
  * @mdi/js package (1 MB gzip). The budget leaves about 2 KB of headroom over the measured
  * entry: every page adds its route record to the entry, so a budget set at the measured
  * size blocks any new page (the /assistant-ia page added 0.5 KB, ADR 0022), while a
- * regression of the GOU-2698 kind is hundreds of KB.
+ * regression of the GOU-2698 kind is hundreds of KB. GOU-4343 moved the `mdi-*` icon table and
+ * the @mdi/js paths of the pages out of the entry (246.9 KB to 209.5 KB): a budget over 212 KB
+ * would let them come back unnoticed.
  *
  * Usage: node scripts/check-entry-chunk-size.mjs [budgetKb]
  */
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
-const BUDGET_KB = Number(process.argv[2] ?? 252)
+const BUDGET_KB = Number(process.argv[2] ?? 212)
 const manifest = readFileSync(
   new URL(
     '../.output/server/chunks/build/client.precomputed.mjs',

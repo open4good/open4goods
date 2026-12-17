@@ -238,6 +238,15 @@ paragraph, ancestors included).
   overlays on the client only). `tests/ci/desktop-menu-hydration.spec.ts` fails when the menu hydrates at
   390 px, when it does not hydrate at 1280 px or after a resize, when the mega menus, search or links stop
   working, when the navigation is fetched again, or when a dark system leaves a light theme class in the menu.
+- Icons (GOU-4343): a literal `mdi-*` name is resolved by `app/plugins/vuetify-icons.ts`. The server reads
+  the table `app/utils/mdi-icons.ts` and writes the path of each icon it renders into the payload
+  (`useState('nudger:svg-icon-paths')`); the client hydrates from those paths and loads the table from its own
+  chunk once idle, or as soon as an icon the server did not render needs it (it renders empty until then).
+  Never import the table statically from the app. The build turns `import { mdiX } from '@mdi/js'` into one
+  module per icon (`config/mdi-icon-modules.ts`): Rollup puts a module in a single chunk, so a whole `@mdi/js`
+  landed in the entry with the icons of every page. `scripts/check-entry-chunk-size.mjs` (212 KB gzip) and
+  `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back in the entry, when a visible icon is empty,
+  when an icon of the server HTML changes its path, or on a hydration message.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`).
 - front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
   `tests/ci/fixtures/`, keyed by method and path (`method` of the fixture, GET by default; the product

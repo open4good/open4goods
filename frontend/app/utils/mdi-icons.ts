@@ -318,8 +318,10 @@ import {
 
 /**
  * Explicit table of the MDI icons the site can render, keyed by Vuetify icon
- * name. Named imports keep the 7,400+ icons of `@mdi/js` out of the entry
- * chunk (GOU-2698). Names come from the frontend, the backend YAML (verticals,
+ * name. Named imports keep the 7,400+ icons of `@mdi/js` out of the bundle
+ * (GOU-2698). Only `app/plugins/vuetify-icons.ts` imports it, dynamically: the
+ * table stays out of the entry chunk (GOU-4343); never import it statically from
+ * the app. Names come from the frontend, the backend YAML (verticals,
  * attributes, assistant) and the Vuetify aliases. `mdi-icons.spec.ts` fails
  * when a literal `mdi-*` name used in the repository is missing here: add it
  * to this table (and its import).
