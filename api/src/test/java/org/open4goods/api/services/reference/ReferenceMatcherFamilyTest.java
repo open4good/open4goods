@@ -399,6 +399,49 @@ class ReferenceMatcherFamilyTest {
 	}
 
 	/**
+	 * GOU-4326: a product that a size-less record and the record of the size it writes both link takes the value of
+	 * the record of its size; a product that writes no size keeps the size-less record only, as on main.
+	 */
+	@Test
+	void theRecordOfTheWrittenSizeDecidesOverTheSizeLessOne() {
+		FamilyPopulation population = population(laptop(1, "HP", null, "HP EliteBook 6 G1q Next Gen AI - 14\" Snapdragon"),
+				laptop(2, "HP", null, "HP EliteBook 6 G1q Next Gen AI Snapdragon"),
+				laptop(3, "HP", null, "HP EliteBook 8 G1i Core Ultra 5 - 16\" 16 Go"),
+				laptop(4, "HP", null, "HP EliteBook 8 G1i Core Ultra 5 16 Go"));
+
+		FamilyValues<Double> result = matcher.matchFamilies(List.of(
+				new FamilyRecord<>("g1q", record("HP", "HP EliteBook 6 G1q Notebook"), 17.0),
+				new FamilyRecord<>("g1q14", record("HP", "HP EliteBook 6 G1q 14 inch Notebook"), 18.1),
+				new FamilyRecord<>("g1i", record("HP", "HP EliteBook 8 G1i Notebook"), 12.0),
+				new FamilyRecord<>("g1i16", record("HP", "HP EliteBook 8 G1i 16 inch Notebook"), 15.0)), population);
+
+		assertThat(result.values()).containsOnly(entry(1L, 18.1), entry(2L, 17.0), entry(3L, 15.0), entry(4L, 12.0));
+		assertThat(result.conflicts()).isEmpty();
+	}
+
+	/**
+	 * GOU-4326: a size is read exactly (14.5" is not 14) and not in the title of an accessory: "Sacoche HP Prelude
+	 * 14\"" does not tell the size of the laptop.
+	 */
+	@Test
+	void anAccessoryOrADifferentDecimalSizeIsNotASizeOfTheLaptop() {
+		FamilyPopulation population = population(
+				laptop(1, "HP", null, "HP EliteBook 8 G1i Core Ultra 5 16 Go",
+						"HP EliteBook 8 G1i + Sacoche HP Prelude 14\""),
+				laptop(2, "HP", null, "HP EliteBook 8 G1i Core Ultra 5 - 14.5\""),
+				laptop(3, "HP", null, "HP EliteBook 8 G1i Core Ultra 5 - 14\" Housse"));
+
+		FamilyValues<Double> result = matcher.matchFamilies(
+				List.of(new FamilyRecord<>("14", record("HP", "HP EliteBook 8 G1i 14 inch Notebook"), 15.6),
+						new FamilyRecord<>("16", record("HP", "HP EliteBook 8 G1i 16 inch Notebook"), 19.8)),
+				population);
+
+		assertThat(result.values()).isEmpty();
+		assertThat(ModelFamilyResolver.writtenScreenSizes(List.of("PC 13,3\" i5", "PC 14 pouces", "14p", "Sac 15\"")))
+				.containsExactlyInAnyOrder("13.3", "14");
+	}
+
+	/**
 	 * GOU-4326: two sizes in the registry for one generation link each the product that writes its size, a product
 	 * without size none of them. The 14 and 16 inch products of the existing HP tests keep their links.
 	 */
@@ -433,15 +476,26 @@ class ReferenceMatcherFamilyTest {
 
 		assertThat(gtins(matcher.matchFamily(record("HP", "OMEN Transcend 14 Gaming Laptop ENERGY STAR", "14t-fb"),
 				population))).containsExactly(198415893567L);
-		assertThat(gtins(matcher.matchFamily(record("HP", "OMEN 16 Gaming Laptop", "16-wf"), population)))
-				.containsExactly(2L);
+		// Every other platform keeps the behaviour of main: no key, no link
+		assertThat(gtins(matcher.matchFamily(record("HP", "OMEN 16 Gaming Laptop", "16-wf"), population))).isEmpty();
+		assertThat(matcher.productFamily(omen16, BRANDS).entry()).isNull();
+		assertThat(matcher.productFamily(victus, BRANDS).entry()).isNull();
 		assertThat(gtins(matcher.matchFamily(record("HP", "OMEN Transcend 14 Gaming Laptop", "14t-fc"), population)))
 				.isEmpty();
 		assertThat(gtins(matcher.matchFamily(record("HP", "HP Pavilion 14 Laptop", "14-ep"), population))).isEmpty();
 		assertThat(resolver.resolveDeclared("HP", List.of("14t-fb")).family()).isEqualTo("14 FB");
 		assertThat(resolver.resolveDeclared("HP", List.of("OMEN 14-fb0162nf")).family()).isEqualTo("14 FB");
 		assertThat(resolver.resolveDeclared("HP", List.of("HP OMEN 16 Go RAM 1 To SSD")).family()).isNull();
-		assertThat(resolver.resolveDeclared("HP", List.of("16 GB")).family()).isNull();
+		// The 2025 wave is another platform (ENERGY STAR 14-ga): a 14-fb1xxx would take the 2024 value
+		assertThat(resolver.resolveDeclared("HP", List.of("OMEN Transcend 14-fb1023nf")).family()).isNull();
+		assertThat(matcher.productFamily(laptop(7, "HP", null, "HP OMEN Transcend 14-fb1023nf"), BRANDS).entry())
+				.isNull();
+		for (String text : List.of("16 GB", "14 HD", "15 IN", "16 MO", "13 TH", "14 FC", "16 WF")) {
+			assertThat(resolver.resolveDeclared("HP", List.of(text)).family()).as(text).isNull();
+		}
+		assertThat(resolver.resolveDeclared("HP", List.of("14 HD", "HP EliteBook 840 G6")))
+				.extracting(ModelFamilyResolution::outcome, ModelFamilyResolution::family)
+				.containsExactly(Outcome.FAMILY, "ELITEBOOK 840 G6");
 		assertThat(resolver.resolveDeclared("HP", List.of("HP 14 FB laptop")).family()).isNull();
 	}
 

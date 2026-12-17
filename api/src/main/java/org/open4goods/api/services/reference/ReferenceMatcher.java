@@ -382,7 +382,7 @@ public class ReferenceMatcher {
 	 * {@code model_name}. Two guards make it stricter than {@code compatible}: a product code that stops at its digits
 	 * ({@code UX3407}, without processor letter) links an equal record code only, and both sides must write the same
 	 * {@link ModelFamilyResolver#variants variant words}, the record {@link ModelFamilyResolver#processorKnown knowing
-	 * its processor}: a ThinkPad record without processor word nor processor column links nothing, a ThinkPad title
+	 * its processor} (an HP size tolerance, {@link #variantsLink}): a ThinkPad record without processor word nor processor column links nothing, a ThinkPad title
 	 * without processor no record. The vertical of the record is not read: the population is the caller's.
 	 *
 	 * <p>A record of a {@link ModelFamilyRule#listed() listed} rule whose values list models
@@ -442,27 +442,38 @@ public class ReferenceMatcher {
 	 * Whether the variant words of a record and of a product agree: equal, or (GOU-4326) for a key of an HP series
 	 * the record gives a screen size ("EliteBook 6 G1q 14 inch") that the titles of the product do not write after
 	 * the generation, the other variants being equal, and the titles write exactly that size elsewhere
-	 * ({@code 14"}). The size is never deduced: two sizes written, or none, link nothing.
+	 * ({@code 14"}, {@link ModelFamilyResolver#writtenScreenSizes}). The size is never deduced: two sizes written, or
+	 * none, link nothing.
 	 */
 	private static boolean variantsLink(String family, Set<String> record, FamilyEntry entry) {
 		if (record.equals(entry.variants())) {
 			return true;
 		}
-		if (!family.startsWith("ELITEBOOK ") && !family.startsWith("PROBOOK ") && !family.startsWith("ZBOOK ")) {
+		if (!ModelFamilyResolver.isHpSeries(family)) {
 			return false;
 		}
-		Set<String> sizes = record.stream().filter(variant -> variant.chars().allMatch(Character::isDigit))
+		Set<String> sizes = sizesOf(record);
+		return sizes.size() == 1 && entry.variants().equals(withoutSizes(record))
+				&& ModelFamilyResolver.writtenScreenSizes(titles(entry.product())).equals(sizes);
+	}
+
+	private static Set<String> sizesOf(Set<String> variants) {
+		return variants.stream().filter(variant -> variant.chars().allMatch(Character::isDigit))
 				.collect(Collectors.toSet());
-		Set<String> others = record.stream().filter(variant -> !sizes.contains(variant)).collect(Collectors.toSet());
-		if (sizes.size() != 1 || !others.equals(entry.variants())) {
-			return false;
-		}
+	}
+
+	private static Set<String> withoutSizes(Set<String> variants) {
+		Set<String> sizes = sizesOf(variants);
+		return variants.stream().filter(variant -> !sizes.contains(variant)).collect(Collectors.toSet());
+	}
+
+	private static List<String> titles(Product product) {
 		List<String> titles = new ArrayList<>();
-		titles.add(entry.product().model());
-		if (entry.product().getOfferNames() != null) {
-			titles.addAll(entry.product().getOfferNames());
+		titles.add(product.model());
+		if (product.getOfferNames() != null) {
+			titles.addAll(product.getOfferNames());
 		}
-		return ModelFamilyResolver.writtenScreenSizes(titles).equals(sizes);
+		return titles;
 	}
 
 	/**
@@ -497,6 +508,7 @@ public class ReferenceMatcher {
 			BiConsumer<FamilyRecord<V>, FamilyMatch> observer) {
 		Map<Long, Map<String, V>> byProduct = new LinkedHashMap<>();
 		Map<String, String> recordFamilies = new HashMap<>();
+		Map<String, Set<String>> recordSizes = new HashMap<>();
 		Set<String> ids = new HashSet<>();
 		for (FamilyRecord<V> record : records) {
 			if (!ids.add(record.id())) {
@@ -508,6 +520,9 @@ public class ReferenceMatcher {
 			FamilyMatch match = matchFamily(record.request(), population);
 			observer.accept(record, match);
 			recordFamilies.put(record.id(), match.family());
+			if (match.family() != null && ModelFamilyResolver.isHpSeries(match.family())) {
+				recordSizes.put(record.id(), sizesOf(ModelFamilyResolver.variants(match.family(), record.request().models())));
+			}
 			for (Product product : match.products()) {
 				byProduct.computeIfAbsent(product.getId(), id -> new LinkedHashMap<>()).put(record.id(),
 						record.value());
@@ -516,9 +531,12 @@ public class ReferenceMatcher {
 		Map<Long, String> productFamilies = new HashMap<>();
 		population.byBrand().values().forEach(entries -> entries
 				.forEach(entry -> productFamilies.put(entry.product().getId(), entry.family())));
+		Map<Long, FamilyEntry> entries = new HashMap<>();
+		population.byBrand().values().forEach(list -> list.forEach(entry -> entries.put(entry.product().getId(), entry)));
 		Map<Long, V> values = new LinkedHashMap<>();
 		Map<Long, Map<String, V>> conflicts = new LinkedHashMap<>();
-		byProduct.forEach((id, byRecord) -> {
+		byProduct.forEach((id, all) -> {
+			Map<String, V> byRecord = new HashMap<>(sizedRecordsDecide(all, recordSizes, entries.get(id)));
 			Set<V> distinct = new HashSet<>(byRecord.values());
 			if (distinct.size() > 1) {
 				Map<String, String> linking = new HashMap<>();
@@ -531,13 +549,36 @@ public class ReferenceMatcher {
 			if (distinct.size() == 1) {
 				values.put(id, distinct.iterator().next());
 			} else {
-				conflicts.put(id, byRecord);
+				conflicts.put(id, all);
 			}
 		});
 		if (!conflicts.isEmpty()) {
 			LOGGER.info("{} products linked by family records of different values get no value", conflicts.size());
 		}
 		return new FamilyValues<>(values, conflicts);
+	}
+
+	/**
+	 * GOU-4326: among the records of different values that link an HP product, those that give the one screen size its
+	 * titles write ({@code 14"}) decide over the records that give none (the size tolerance of {@link #variantsLink}
+	 * links both); without such a record, or when records of other sizes also link, nothing is decided here.
+	 */
+	private static <V> Map<String, V> sizedRecordsDecide(Map<String, V> byRecord, Map<String, Set<String>> recordSizes,
+			FamilyEntry entry) {
+		if (entry == null || !ModelFamilyResolver.isHpSeries(entry.family())) {
+			return byRecord;
+		}
+		Set<String> written = ModelFamilyResolver.writtenScreenSizes(titles(entry.product()));
+		Map<String, V> sized = new LinkedHashMap<>();
+		byRecord.forEach((recordId, value) -> {
+			Set<String> sizes = recordSizes.getOrDefault(recordId, Set.of());
+			if (!sizes.isEmpty() && (sizes.equals(written) || sizes.equals(sizesOf(entry.variants())))) {
+				sized.put(recordId, value);
+			}
+		});
+		boolean othersSized = byRecord.keySet().stream().anyMatch(
+				recordId -> !recordSizes.getOrDefault(recordId, Set.of()).isEmpty() && !sized.containsKey(recordId));
+		return sized.isEmpty() || othersSized ? byRecord : sized;
 	}
 
 	/**

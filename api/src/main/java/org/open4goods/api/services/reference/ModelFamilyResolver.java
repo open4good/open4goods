@@ -71,12 +71,18 @@ public class ModelFamilyResolver {
 			+ " G[0-9]{1,2}[A-Z]{0,2} (1[0-8])\\b(?! (?:GO|GB|TO|TB|RAM)\\b)");
 
 	/**
-	 * Screen size a merchant writes with its unit ({@code 14"}, {@code 14 pouces}, {@code 14 inch}), read in the raw
-	 * title: normalisation drops the quote, so a bare number ({@code 16 Go}, {@code 14p}) is never a size here.
+	 * Screen size a merchant writes with its unit ({@code 14"}, {@code 14 pouces}, {@code 14 inch}, {@code 13,3"}),
+	 * decimals included, read in the raw title: normalisation drops the quote, so a bare number ({@code 16 Go},
+	 * {@code 14p}) is never a size here.
 	 */
 	private static final Pattern WRITTEN_SCREEN_SIZE = Pattern.compile(
-			"(?<![0-9A-Za-z.,])(1[0-8])(?:[.,][0-9])? ?(?:[\"\u201d\u2033]|''|-?inch(?:es)?\\b|pouces?\\b|po\\b)",
+			"(?<![0-9A-Za-z.,])(1[0-9](?:[.,][0-9])?) ?(?:[\"\u201d\u2033]|''|-?inch(?:es)?\\b|pouces?\\b|po\\b)",
 			Pattern.CASE_INSENSITIVE);
+
+	/** A title about an accessory ("Sacoche HP Prelude 14\""): its size is the one of the laptop it carries. */
+	private static final Pattern ACCESSORY = Pattern.compile(
+			"\\b(?:sacoche|housse|sac|sac [a\u00e0] dos|[e\u00e9]tui|pochette|mallette|sleeve|bag|case)\\b",
+			Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
 
 	private final List<ModelFamilyRule> rules;
 
@@ -137,7 +143,9 @@ public class ModelFamilyResolver {
 	 * the screen size written after the generation of a one-digit HP series ({@code 14} for "EliteBook 8 G1i 14 inch",
 	 * where {@code 840} tells the size). Codes carry their variant (processor letter of ASUS, last digit of a Dell
 	 * code), HP numbers and generation letters their processor ({@code 845}, {@code G1I}): none. P0-12 links a registry
-	 * record to a product when both write the same variant words and {@link #processorKnown know their processor}.
+	 * record to a product when both write the same variant words and {@link #processorKnown know their processor}; the
+	 * one tolerance is the screen size of an HP series ({@link #writtenScreenSizes}, see
+	 * {@link ReferenceMatcher#matchFamily}).
 	 *
 	 * @param family family key of the texts
 	 * @param texts  texts the key was read from
@@ -163,17 +171,23 @@ public class ModelFamilyResolver {
 	/**
 	 * The screen sizes the raw texts write with a unit ({@code 14"}, {@code 16 pouces}), for the HP series whose key
 	 * has no size ({@code ELITEBOOK 6 G1Q}) while the registry names write it ("EliteBook 6 G1q 14 inch"): the size
-	 * of a product is the one its titles write, never one deduced from the registry. Several sizes give a set of
-	 * several, which links nothing.
+	 * of a product is the one its titles write, never one deduced from the registry. The value is exact ({@code 14.5"}
+	 * is not 14, {@code 13,3"} is {@code 13.3}); titles about an accessory (sacoche, housse, sleeve...) are not read.
+	 * Several sizes give a set of several, which links nothing.
 	 *
 	 * @param texts model then offer titles of a product, not normalised
 	 * @return the sizes written, empty when none
 	 */
 	public static Set<String> writtenScreenSizes(Collection<String> texts) {
 		Set<String> sizes = new TreeSet<>();
-		texts.stream().filter(Objects::nonNull)
-				.forEach(text -> WRITTEN_SCREEN_SIZE.matcher(text).results().forEach(size -> sizes.add(size.group(1))));
+		texts.stream().filter(text -> text != null && !ACCESSORY.matcher(text).find()).forEach(text -> WRITTEN_SCREEN_SIZE
+				.matcher(text).results().forEach(size -> sizes.add(size.group(1).replace(',', '.'))));
 		return sizes;
+	}
+
+	/** @return {@code true} for the key of an HP business series ({@code ELITEBOOK 840 G6}) */
+	public static boolean isHpSeries(String family) {
+		return family != null && HP_SERIES.matcher(family).find();
 	}
 
 	/**
