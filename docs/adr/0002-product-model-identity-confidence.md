@@ -57,6 +57,12 @@ removed by the next aggregation; the best alternate model takes its place, or
 the product has no model (`missing_model`). Known accepted refusals: HP range
 names written without space (`1040G7`) and Roomba codes (`I315040`).
 
+A dimension ends with a unit or nothing (`55X32`, `1920X1080`, `60X60CM`,
+`2X400ML`): a reference such as Lenovo `21X0000TFR` or TCL `98X11K` is not a
+dimension (GOU-4335). The number after the hyphen of a reference whose first
+part ends with a letter and two digits or more is not a measure: Acer
+`A515-58M` and `A514-54G` are kept, `2M`, `5KG` and `I3-2328M` stay refused.
+
 Canonical election is deterministic and based on evidence confidence plus
 candidate quality. The source priority is:
 
