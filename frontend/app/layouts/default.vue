@@ -15,7 +15,7 @@
       class="mobile-menu-drawer"
       :style="drawerInlineStyles"
     >
-      <the-mobile-menu @close="drawer = false" />
+      <MobileMenuOnOpen @close="drawer = false" />
     </v-navigation-drawer>
 
     <v-main class="app-main-adjust">
@@ -38,7 +38,28 @@
 </template>
 
 <script setup lang="ts">
+import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
+
 const drawer = useState('mobileDrawer', () => false)
+
+// Closed on load: the menu stays in the server HTML but hydrates at the first opening of the drawer.
+// Hydrating it with the page cost about 430 ms of CPU on a mobile (GOU-4321).
+const MobileMenuOnOpen = defineLazyHydratedComponent(
+  () => import('~/components/shared/menus/The-mobile-menu.vue'),
+  hydrate => {
+    if (drawer.value) {
+      hydrate()
+      return
+    }
+    const stop = watch(drawer, open => {
+      if (open) {
+        stop()
+        hydrate()
+      }
+    })
+    return stop
+  }
+)
 const route = useRoute()
 const device = useDevice()
 const display = useDisplay()

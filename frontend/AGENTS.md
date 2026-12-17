@@ -213,7 +213,17 @@ paragraph, ancestors included).
   `/api/blog/articles` (parsed body, no `body`), and on a body hidden without JavaScript. It fails too
   when the server HTML of an article preloads another image than its featured image, with other URLs
   than its `<img>`, or renders a widget card image eager or with a high fetch priority (GOU-4313):
-  the widgets render `CategoryProductCardGrid` with `priority-count="0"`.
+  the widgets render `CategoryProductCardGrid` with `priority-count="0"`. On the TV size article it fails
+  when the `__NUXT_DATA__` payload exceeds 80 000 bytes or carries `attributesConfig` or `offersByCondition`,
+  when a widget hydrates with the page instead of on scroll, refetches its data on the client, or stops
+  responding once hydrated, and when the mobile menu of the closed drawer does not hydrate at the first
+  opening (GOU-4321).
+- Blog widgets and the mobile drawer menu (GOU-4321): `BlogArticleBody` renders `GuideProductGrid` and
+  `TvSizeCalculator` through `defineLazyHydratedComponent` (hydrated on scroll), and the default layout
+  hydrates the mobile menu when the drawer first opens; both stay in the server HTML. Their `useAsyncData`
+  uses `getLazyHydrationCachedData`, and they keep in the payload only the fields they render. Do not give
+  the local constant of such a wrapper the name of a component (`GuideProductGrid`): Nuxt resolves it to the
+  component itself and the lazy hydration silently disappears.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`).
 - front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
   `tests/ci/fixtures/`, keyed by method and path (`method` of the fixture, GET by default; the product

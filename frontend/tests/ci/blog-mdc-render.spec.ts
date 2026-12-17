@@ -118,6 +118,141 @@ test('preloads the featured image only, with the URLs of its <img>', async ({
   }
 })
 
+// GOU-4321: the TV category of the calculator (95 KB) and the offers by condition of the widget
+// cards (about 3 KB a card) filled the payload of the article (159 KB on beta).
+test('serves a payload without the TV category nor the offers by condition', async ({
+  request,
+}) => {
+  const response = await request.get(TV_SIZE)
+  expect(response.status()).toBe(200)
+  const payload =
+    /<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(
+      await response.text()
+    )?.[1] ?? ''
+
+  expect(payload).toContain('tv-size-calculator:category')
+  expect(payload).toContain('guide-product-grid:')
+  expect(payload).not.toContain('attributesConfig')
+  expect(payload).not.toContain('offersByCondition')
+  expect(Buffer.byteLength(payload), 'payload bytes').toBeLessThanOrEqual(
+    80_000
+  )
+})
+
+// GOU-4321: the widgets sit under the first screen and hydrate on scroll, with the server data.
+test('hydrates the widgets on scroll without fetching their data again', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => {
+    if (HYDRATION_MESSAGE.test(message.text())) {
+      errors.push(`${message.type()}: ${message.text()}`)
+    }
+  })
+  const dataRequests: string[] = []
+  page.on('request', request => {
+    if (/\/api\/(products\/cards|categories)/.test(request.url())) {
+      dataRequests.push(request.url())
+    }
+  })
+  // A widget registers its `useAsyncData` on the client when its setup runs, at its hydration:
+  // key → number of products (grids) or of sub-categories (calculator).
+  const hydratedWidgets = () =>
+    page.evaluate(() => {
+      const root = document.querySelector('#__nuxt') as Element & {
+        __vue_app__: {
+          $nuxt: {
+            _asyncData: Record<
+              string,
+              { data: { value?: Record<string, unknown[]> | null } }
+            >
+          }
+        }
+      }
+      return Object.fromEntries(
+        Object.entries(root.__vue_app__.$nuxt._asyncData)
+          .filter(([key]) =>
+            /^(guide-product-grid|tv-size-calculator):/.test(key)
+          )
+          .map(([key, entry]) => [
+            key.split(':')[0] === 'tv-size-calculator'
+              ? key
+              : key.split(':').slice(0, 3).join(':'),
+            (entry.data.value?.products ?? entry.data.value?.subCategories)
+              ?.length ?? 0,
+          ])
+      )
+    })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(TV_SIZE)
+  await waitForHydration(page)
+  expect(await hydratedWidgets(), 'widgets hydrated with the page').toEqual({})
+
+  const widgets = page.locator('[data-test="article-product-widget"]')
+  await expect(widgets).toHaveCount(4)
+  for (const widget of await widgets.all()) {
+    await widget.scrollIntoViewIfNeeded()
+    await expect(widget.locator('.product-card').first()).toBeVisible()
+  }
+  const calculator = page.locator(
+    '[data-test="article-body"] [data-test="tv-size-calculator"]'
+  )
+  await calculator.scrollIntoViewIfNeeded()
+  await expect.poll(hydratedWidgets).toEqual({
+    'guide-product-grid:tv:tv_43_inches': 3,
+    'guide-product-grid:tv:tv_55_inches': 3,
+    'guide-product-grid:tv:tv_65_inches': 3,
+    'tv-size-calculator:category': expect.any(Number),
+  })
+
+  const result = calculator.locator('[data-test="tv-size-result"]')
+  const serverResult = await result.innerText()
+  await calculator.locator('[data-test="tv-size-distance"]').fill('2')
+  await calculator.locator('[data-test="tv-size-resolution-full-hd"]').check()
+  await expect(result).not.toHaveText(serverResult)
+  await expect(result).toContainText('43')
+
+  expect(dataRequests, 'data fetched again on the client').toEqual([])
+  expect(errors, 'page errors and hydration messages').toEqual([])
+})
+
+// GOU-4321: the closed mobile drawer keeps its menu in the server HTML and hydrates it when it opens.
+test('hydrates the mobile menu when the drawer opens', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
+  })
+  const page = await context.newPage()
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => {
+    if (HYDRATION_MESSAGE.test(message.text())) {
+      errors.push(`${message.type()}: ${message.text()}`)
+    }
+  })
+
+  const response = await page.request.get(TV_SIZE)
+  expect(await response.text(), 'menu in the server HTML').toContain(
+    'mobile-menu-drawer'
+  )
+  await page.goto(TV_SIZE)
+  await waitForHydration(page)
+
+  const drawer = page.locator('.mobile-menu-drawer')
+  await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  await expect(drawer).toHaveClass(/v-navigation-drawer--active/)
+  await drawer.getByRole('button', { name: 'Fermer le menu' }).click()
+  await expect(drawer).not.toHaveClass(/v-navigation-drawer--active/)
+
+  expect(errors, 'page errors and hydration messages').toEqual([])
+  await context.close()
+})
+
 test.describe('article page', () => {
   for (const path of [TV_SIZE, WASHING_MACHINE]) {
     test(`${path} renders and hydrates without error`, async ({ page }) => {

@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { clearNuxtData } from '#imports'
+import { clearNuxtData, useNuxtApp } from '#imports'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TvSizeCalculator from './TvSizeCalculator.vue'
@@ -78,6 +78,29 @@ describe('TvSizeCalculator', () => {
     await link.trigger('click')
     expect(trackEventMock).toHaveBeenCalledWith('calculateur_tv', {
       props: { action: 'clic_sous_categorie', taille: 85, resolution: '4k' },
+    })
+  })
+
+  // GOU-4321: the full TV category weighed 95 KB in the payload of the article.
+  it('keeps only the home URL and the sub-category slugs in the payload', async () => {
+    fetchCategoryByIdMock.mockResolvedValue({
+      id: 'tv',
+      verticalHomeUrl: 'televiseurs',
+      attributesConfig: { configs: [{ key: 'DIAGONALE_POUCES' }] },
+      subCategories: [
+        {
+          id: 'large_screens',
+          slug: 'grands-ecrans',
+          title: 'Grands écrans',
+          activatedFilters: [{ key: 'DIAGONALE_POUCES' }],
+        },
+      ],
+    })
+    await mountSuspended(TvSizeCalculator)
+
+    expect(useNuxtApp().payload.data['tv-size-calculator:category']).toEqual({
+      verticalHomeUrl: 'televiseurs',
+      subCategories: [{ id: 'large_screens', slug: 'grands-ecrans' }],
     })
   })
 

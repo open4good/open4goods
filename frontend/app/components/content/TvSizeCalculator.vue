@@ -108,6 +108,7 @@ import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAnalytics } from '~/composables/useAnalytics'
 import { useCategories } from '~/composables/categories/useCategories'
+import { getLazyHydrationCachedData } from '~/utils/_lazy-hydration-cached-data'
 import {
   computeTvSize,
   TV_DEFAULT_RESOLUTION,
@@ -168,17 +169,32 @@ const formatNumber = (value: number) =>
     value
   )
 
+type CalculatorCategory = {
+  verticalHomeUrl?: string
+  subCategories: { id?: string; slug?: string }[]
+}
+
 // Same source as GuideProductGrid: the category detail gives `verticalHomeUrl` and the sub-category slugs.
-const { data: category } = await useAsyncData(
+// Only those are kept: the full TV category weighed 95 KB in the page payload (GOU-4321).
+const { data: category } = await useAsyncData<CalculatorCategory | null>(
   'tv-size-calculator:category',
   async () => {
     try {
-      return await fetchCategoryById(TV_VERTICAL)
+      const tv = await fetchCategoryById(TV_VERTICAL)
+      return {
+        verticalHomeUrl: tv.verticalHomeUrl,
+        subCategories: (tv.subCategories ?? []).map(({ id, slug }) => ({
+          id,
+          slug,
+        })),
+      }
     } catch (error) {
       console.error('Failed to load the TV category for the calculator', error)
       return null
     }
-  }
+  },
+  // Hydrated on scroll in a blog article: reuse the server result (GOU-3778).
+  { getCachedData: getLazyHydrationCachedData }
 )
 
 const linkUrl = computed(() => {

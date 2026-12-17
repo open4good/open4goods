@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { useNuxtApp } from '#imports'
+import { clearNuxtData, useNuxtApp } from '#imports'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GuideProductGrid from './GuideProductGrid.vue'
@@ -39,6 +39,8 @@ describe('GuideProductGrid', () => {
     nuxtApp.$fetch = originalFetch
     fetchMock.mockReset()
     globalFetchMock.mockClear()
+    // The grid reuses a cached result of its key (getLazyHydrationCachedData).
+    clearNuxtData()
   })
 
   it('searches products through the request client', async () => {
@@ -101,6 +103,43 @@ describe('GuideProductGrid', () => {
       name: 'CategoryProductCardGridStub',
     })
     expect(grid.vm.$attrs).toMatchObject({ 'priority-count': 0 })
+  })
+
+  // GOU-4321: about 3 KB a product in the payload of an article, unused by the cards.
+  it('drops the offers by condition of the products it renders', async () => {
+    fetchMock.mockResolvedValue({
+      products: {
+        data: [
+          {
+            gtin: 1,
+            offers: {
+              offersCount: 2,
+              bestPrice: { price: 399, currency: 'EUR' },
+              offersByCondition: { NEW: [{ price: 399 }, { price: 449 }] },
+            },
+          },
+          { gtin: 2 },
+        ],
+      },
+    })
+    const wrapper = await mountSuspended(GuideProductGrid, {
+      props: { vertical: 'televisions' },
+    })
+    await flushPromises()
+
+    const grid = wrapper.findComponent({
+      name: 'CategoryProductCardGridStub',
+    })
+    expect(grid.vm.$attrs.products).toEqual([
+      {
+        gtin: 1,
+        offers: {
+          offersCount: 2,
+          bestPrice: { price: 399, currency: 'EUR' },
+        },
+      },
+      { gtin: 2 },
+    ])
   })
 
   describe('distinctModels', () => {
