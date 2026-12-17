@@ -435,15 +435,23 @@ in beta.
   response is served again if it covers the range and is under 1 hour old; otherwise the network is in `error`
   ("TimeOne : limite de 3 appels par 15 min atteinte"). It is never reported as an empty list (that would be 0 EUR).
 - **Authentication refused** (HTTP 401/403, or a body signalling a key or partner error) gives the single event
-  "TimeOne : authentification refusée", without retry.
+  "TimeOne : authentification refusée", without retry, and empties the cache: no response read before a refusal is
+  served again, even over the rate limit (GOU-4399). An error about another parameter ("Incorrect parameter dd for
+  partner 12345") stays a readable API error: between the wrong word and the credential noun, a digit, an end of
+  sentence or a context word (`for`, `pour`, `param…`) breaks the match.
 - **The response schema is not published by TimeOne**: the parser is defensive and its field names (date, status,
   commission, currency, programme id and name, SubID as click reference) are assumptions listed in the Javadoc of
   the class, to confirm at the beta activation. AnyTrack and Strackr only suggest a numeric status (`status 1`),
   an action type (`type 3` = sale, `type 4` = form / lead) and the SubID in `cb`: the client reads the SubID from
-  `cb` too, guesses no numeric status (readable error, as for any unknown status), and does not read `type` (a lead
-  would be counted as a sale until validated). Statuses are mapped from their text only; a missing mandatory field
-  is a readable error. The currency defaults to EUR when absent. The body is read as bytes, so the encoding
-  declared in the XML prolog applies. Only precise forms (`authentification`, `unauthorized`, `forbidden`,
+  `cb` too and guesses no numeric status. An unknown status is a readable error listing the distinct (status,
+  `type`) pairs and their number of lines, e.g. "TimeOne : statuts inconnus : 1/type 3 (12), 2/type 3 (4)", without
+  amount, SubID nor key, so that the first real call is enough to write the mapping (GOU-4399); `type` (aliases
+  `type`, `typeaction`, `type_action`, `action_type`, `actiontype`) is read for this diagnostic only (a lead would be
+  counted as a sale until validated). Statuses are mapped from their text only; a missing mandatory field is a
+  readable error. An error element saying there is no data ("Aucune donnée", "Pas de données", "No data", case and
+  accents ignored) is an empty list. The currency defaults to EUR when absent. The body is read as bytes: the
+  encoding declared in the XML prolog (or a byte order mark) applies; without one, the `charset` of the
+  `Content-Type` header (ISO-8859-1 notably), then UTF-8. Only precise forms (`authentification`, `unauthorized`, `forbidden`,
   `access denied`, `accès refusé`, invalid / unknown key, clé, partner or partenaire, `INVALID_API_KEY` style codes
   included; a bare "api" is not enough) count as an authentication refusal, searched as UTF-8 and as Latin-1.
 - The key travels in the query string: the URL is never logged nor quoted in an error.

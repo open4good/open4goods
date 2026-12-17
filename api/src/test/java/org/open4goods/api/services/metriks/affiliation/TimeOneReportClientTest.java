@@ -2,6 +2,7 @@ package org.open4goods.api.services.metriks.affiliation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.bytes;
 
 import java.math.BigDecimal;
@@ -199,13 +200,133 @@ class TimeOneReportClientTest {
                 "TimeOne : réponse XML illisible (subid)");
         assertFailure("<r><total>0</total></r>", "TimeOne : structure de réponse inattendue (aucune vente reconnue)");
         assertFailure("<r><sale><date>2026-10-16</date><status>1</status><commission>1</commission></sale></r>",
-                "TimeOne : statut inconnu : 1");
+                "TimeOne : statuts inconnus : 1/type (absent) (1)");
         assertFailure("<r><sale><date>2026-10-16</date><commission>1</commission></sale></r>", "TimeOne : statut absent");
         assertFailure("<r><sale><date>2026-10-16</date><status>valid</status></sale></r>", "TimeOne : commission absente");
         assertFailure("<r><sale><date>2026-10-16</date><status>valid</status><commission>abc</commission></sale></r>",
                 "TimeOne : montant illisible dans le champ commission");
         assertFailure("<r><sale><date>demain</date><status>valid</status><commission>1</commission></sale></r>",
                 "TimeOne : date illisible : demain");
+    }
+
+    @Test
+    void fetchTransactions_unknownStatusesListTheirPairsWithTypeAndCount_withoutAmountNorSubId() {
+        StringBuilder xml = new StringBuilder("<subids>");
+        for (int i = 0; i < 3; i++) {
+            xml.append("<sale><date>2026-10-16</date><status>1</status><type>3</type><commission>12.34</commission>"
+                    + "<cb>click-secret</cb></sale>");
+        }
+        xml.append("<sale><date>2026-10-17</date><statut>2</statut><type_action>3</type_action><commission>56.78</commission>"
+                + "<subid>click-other</subid></sale>");
+        xml.append("<sale><date>2026-10-18</date><status>validated</status><type>3</type><commission>1</commission></sale>");
+        xml.append("<sale><date>2026-10-18</date><status>1</status><type>4</type><commission>9.99</commission></sale>");
+        xml.append("</subids>");
+
+        assertThatThrownBy(() -> client(new FakeHttp(request -> bytes(200, xml.toString())), new TestClock())
+                .fetchTransactions(START, END, ZONE)).isInstanceOf(AffiliationReportException.class)
+                .hasMessage("TimeOne : statuts inconnus : 1/type 3 (3), 2/type 3 (1), 1/type 4 (1)")
+                .message().doesNotContain("12.34", "56.78", "9.99", "click", KEY, PARTNER);
+    }
+
+    @Test
+    void fetchTransactions_aNoDataMessageIsAnEmptyList() throws Exception {
+        for (String body : List.of("<message>Aucune donnée</message>", "<response><message>aucune DONNEE</message></response>",
+                "<response><error>No data found</error></response>", "<r><erreur>Pas de données pour cette période</erreur></r>")) {
+            assertThat(client(new FakeHttp(request -> bytes(200, body)), new TestClock()).fetchTransactions(START, END, ZONE))
+                    .as(body).isEmpty();
+        }
+        assertFailure("<response><error>No database connection</error></response>",
+                "TimeOne : erreur renvoyée par l'API (subid)");
+        assertFailure("<response><message>Aucune donnée</message><error>Quota</error></response>",
+                "TimeOne : erreur renvoyée par l'API (subid)");
+    }
+
+    @Test
+    void fetchTransactions_anAuthenticationRefusalEmptiesTheCache() throws Exception {
+        AtomicReference<String> body = new AtomicReference<>(SAMPLE);
+        FakeHttp http = new FakeHttp(request -> bytes(200, body.get()));
+        TestClock clock = new TestClock();
+        TimeOneReportClient client = client(http, clock);
+
+        assertThat(client.fetchTransactions(START, END, ZONE)).hasSize(3);
+        clock.advance(Duration.ofMinutes(6));
+        body.set("<response><error>Invalid key</error></response>");
+        assertThatThrownBy(() -> client.fetchTransactions(START.minusDays(1), END, ZONE))
+                .hasMessage("TimeOne : authentification refusée");
+        clock.advance(Duration.ofMinutes(1));
+        assertThatThrownBy(() -> client.fetchTransactions(START.minusDays(2), END, ZONE))
+                .hasMessage("TimeOne : authentification refusée");
+
+        // Limit reached: the response read before the refusal is not served again.
+        clock.advance(Duration.ofMinutes(1));
+        assertThatThrownBy(() -> client.fetchTransactions(START, END, ZONE))
+                .hasMessage("TimeOne : limite de 3 appels par 15 min atteinte");
+        assertThat(http.requests).hasSize(3);
+    }
+
+    @Test
+    void fetchTransactions_anHttpAuthenticationRefusalEmptiesTheCache() throws Exception {
+        AtomicReference<Integer> status = new AtomicReference<>(200);
+        FakeHttp http = new FakeHttp(request -> bytes(status.get(), SAMPLE));
+        TestClock clock = new TestClock();
+        TimeOneReportClient client = client(http, clock);
+
+        client.fetchTransactions(START, END, ZONE);
+        status.set(401);
+        assertThatThrownBy(() -> client.fetchTransactions(START.minusDays(1), END, ZONE))
+                .hasMessage("TimeOne : authentification refusée");
+        assertThatThrownBy(() -> client.fetchTransactions(START.minusDays(2), END, ZONE))
+                .hasMessage("TimeOne : authentification refusée");
+
+        // Within the 5 minutes of the cache and over the limit: still an error, not the old figures.
+        assertThatThrownBy(() -> client.fetchTransactions(START, END, ZONE))
+                .hasMessage("TimeOne : limite de 3 appels par 15 min atteinte");
+    }
+
+    @Test
+    void fetchTransactions_withoutPrologEncodingAppliesTheContentTypeCharset() throws Exception {
+        String xml = "<subids><sale><date>2026-10-16</date><status>validé</status><commission>2.00</commission>"
+                + "<program>Éco-Boutique à Bâle</program></sale></subids>";
+        FakeHttp http = new FakeHttp(request -> bytes(200, xml.getBytes(StandardCharsets.ISO_8859_1),
+                "text/xml; charset=ISO-8859-1"));
+
+        assertThat(client(http, new TestClock()).fetchTransactions(START, END, ZONE))
+                .extracting(AffiliationReportTransaction::status, AffiliationReportTransaction::advertiserName)
+                .containsExactly(tuple(AffiliationReportStatus.VALIDATED, "Éco-Boutique à Bâle"));
+    }
+
+    @Test
+    void fetchTransactions_thePrologEncodingPrevailsOverTheContentTypeCharset() throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><subids><sale><date>2026-10-16</date>"
+                + "<status>validé</status><commission>2.00</commission><program>Éco</program></sale></subids>";
+        FakeHttp http = new FakeHttp(request -> bytes(200, xml.getBytes(StandardCharsets.ISO_8859_1),
+                "application/xml; charset=\"UTF-8\""));
+
+        assertThat(client(http, new TestClock()).fetchTransactions(START, END, ZONE))
+                .extracting(AffiliationReportTransaction::advertiserName).containsExactly("Éco");
+    }
+
+    @Test
+    void fetchTransactions_anUnknownContentTypeCharsetFallsBackToTheDocument() throws Exception {
+        String xml = "<subids><sale><date>2026-10-16</date><status>validé</status><commission>2.00</commission></sale></subids>";
+        FakeHttp http = new FakeHttp(request -> bytes(200, xml.getBytes(StandardCharsets.UTF_8), "text/xml; charset=nope"));
+
+        assertThat(client(http, new TestClock()).fetchTransactions(START, END, ZONE)).hasSize(1);
+    }
+
+    @Test
+    void fetchTransactions_aWrongParameterForThePartnerIsAnApiErrorNotARefusal() {
+        assertFailure("<response><error>Incorrect parameter dd for partner 12345</error></response>",
+                "TimeOne : erreur renvoyée par l'API (subid)");
+        assertFailure("<response><error>Partner 12345: incorrect parameter df</error></response>",
+                "TimeOne : erreur renvoyée par l'API (subid)");
+        assertFailure("<response><error>Paramètre dd incorrect pour le partenaire 12345</error></response>",
+                "TimeOne : erreur renvoyée par l'API (subid)");
+        assertFailure("<response><error>invalid key</error></response>", "TimeOne : authentification refusée");
+        assertFailure("invalid key", "TimeOne : authentification refusée");
+        assertFailure("<response><error>Invalid key for partner 12345</error></response>",
+                "TimeOne : authentification refusée");
+        assertFailure("<response><error>Unknown partner 12345</error></response>", "TimeOne : authentification refusée");
     }
 
     private static void assertFailure(String body, String message) {

@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.http.HttpClient;
+import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -180,6 +181,13 @@ final class AffiliationTestSupport {
         HttpResponse<byte[]> response = mock(HttpResponse.class);
         when(response.statusCode()).thenReturn(status);
         when(response.body()).thenReturn(body);
+        return response;
+    }
+
+    /** {@link #bytes(int, byte[])} with a {@code Content-Type} header. */
+    static HttpResponse<byte[]> bytes(int status, byte[] body, String contentType) {
+        HttpResponse<byte[]> response = bytes(status, body);
+        when(response.headers()).thenReturn(HttpHeaders.of(Map.of("Content-Type", List.of(contentType)), (n, v) -> true));
         return response;
     }
 
