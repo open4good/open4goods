@@ -1257,8 +1257,10 @@ public class Product implements Standardisable {
 	/**
 	 * Removes a canonical model that is a technical specification token (GOU-4316), see
 	 * {@link ProductModelCandidateHelper#isTechnicalSpecToken(String)}: {@code DDR5-SDRAM}, {@code 802.11AX},
-	 * {@code I5-6300U}. Such alternate models are dropped too, and the best alternate model left, if any, is elected;
-	 * otherwise the product has no model.
+	 * {@code I5-6300U}. The alternate models are then pruned, which drops the technical ones, and the best alternate
+	 * model left, if any, is elected; otherwise the product has no model. Nothing changes when the canonical model is
+	 * not such a token: technical alternate models are then dropped by {@link #setAkaModels(Set)} and
+	 * {@link #pruneAkaModels()}, which clean every alternate model with the storage rules.
 	 *
 	 * @return {@code true} when the canonical model was removed
 	 */

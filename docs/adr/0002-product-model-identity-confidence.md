@@ -40,14 +40,22 @@ Model persistence is source aware:
   promote named models into persisted product identity by themselves.
 
 A technical specification token is never a model, whatever the source or the
-vertical (GOU-4316): memory (`DDR5-SDRAM`, `LPDDR5X`, `8192MO`), Wi-Fi
-(`802.11AX`), storage (`SSD512GO`, `256SSD`), processor (`I5-6300U`,
-`I7-GEN11`, `1135G7`), frequency (`4.7GHZ`), cores and threads (`14C/20T`) and
-operating system (`WIN11PRO`). Offer titles repeat these tokens more often than
-the model, so title extraction used to elect them. The whole candidate must
-match: a model that only contains such a token is kept. A stored technical
-model is removed by the next aggregation; the best alternate model takes its
-place, or the product has no model (`missing_model`).
+vertical (GOU-4316): memory (`DDR5-SDRAM`, `LPDDR5X`, `16GBDDR4`, `PC4-25600`),
+Wi-Fi (`802.11AX`), storage (`SSD512GO`, `256SSD`), processor (`I5-6300U`,
+`CORE I7-1255U`, `7840HS`, `R5-5500U`, `N4020`, `1135G7`), graphics
+(`RTX4060`, `UHD620`), connectors (`HDMI2.1`, `USB3.2`, `BT5.3`), frequency
+(`4.7GHZ`), cores and threads (`14C/20T`) and operating system (`WIN11PRO`,
+`W11-PRO`). Offer titles repeat these tokens more often than the model, so
+title extraction used to elect them. A family token must match the whole
+candidate: a model that only contains such a token is kept. A candidate that
+starts with `DDR`, `LPDDR`, `GDDR`, `802.11` or `SSD` is refused whatever
+follows (`DDR4-3200MHZ`, `SSD-M.2`), and so is a title fragment glued to a
+processor, cores, frequency, battery, laptop screen or operating system token
+(`I7-6600U-NVIDIA`, `14C/20TJUSQU`, `15.6FHD-INTEL`, `11PRO-RJ45-ORDINATEUR`).
+The rule also applies to the EPREL record model. A stored technical model is
+removed by the next aggregation; the best alternate model takes its place, or
+the product has no model (`missing_model`). Known accepted refusals: HP range
+names written without space (`1040G7`) and Roomba codes (`I315040`).
 
 Canonical election is deterministic and based on evidence confidence plus
 candidate quality. The source priority is:

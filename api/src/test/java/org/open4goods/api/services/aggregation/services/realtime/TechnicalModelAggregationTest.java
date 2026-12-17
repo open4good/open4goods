@@ -2,11 +2,16 @@ package org.open4goods.api.services.aggregation.services.realtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mockito;
 import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
@@ -23,8 +28,11 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
  * GOU-4316: the chain the vertical batch runs ({@link StandardAggregator#onProduct(Product)}), with the real
- * {@code laptop} vertical of the classpath, on laptops whose model is a technical token taken from offer titles
- * (beta, 16/12/2026: GTIN 199274649562, 199275293474, 197961500738).
+ * {@code laptop} vertical of the classpath, on laptops whose model is a technical token taken from offer titles.
+ *
+ * <p>The stored models and alternate models follow what beta held on 16/12/2026 (GTIN 199274649562), but the titles
+ * and the brand ({@code LENOVO}, set by {@link #laptop(long, String, String...)}) are synthetic: the GTIN only name
+ * the products. The cases of {@code laptop-samples.tsv} use its real offer titles.</p>
  */
 class TechnicalModelAggregationTest {
 
@@ -50,8 +58,28 @@ class TechnicalModelAggregationTest {
 	}
 
 	@Test
-	void storedTechnicalModelWithoutRealAlternateLeavesMissingModel() throws Exception {
-		Product product = laptop(199275293474L, "802.11BE", "DDR5-SDRAM");
+	void technicalAlternateModelIsNeverElectedInsteadOfTheReference() throws Exception {
+		Product product = laptop(199274256449L, "DDR5-SDRAM", "83UU001CFR", "DDR4-3200MHZ");
+
+		chain().onProduct(product);
+
+		assertThat(product.model()).isEqualTo("83UU001CFR");
+		assertThat(product.getAkaModels()).isEmpty();
+	}
+
+	@Test
+	void storedProcessorModelGivesWayToTheReferenceNotToTheGraphicsCard() throws Exception {
+		Product product = laptop(1L, "I5-6300U", "T470S", "RTX3050TI");
+
+		chain().onProduct(product);
+
+		assertThat(product.model()).isEqualTo("T470S");
+		assertThat(product.getAkaModels()).isEmpty();
+	}
+
+	@Test
+	void storedTechnicalModelWithoutAlternateLeavesMissingModel() throws Exception {
+		Product product = laptop(2L, "802.11BE", "DDR5-SDRAM");
 
 		chain().onProduct(product);
 
@@ -60,9 +88,23 @@ class TechnicalModelAggregationTest {
 		assertThat(product.getExcludedCauses()).contains(MISSING_MODEL);
 	}
 
+	/** Real offer titles of {@code laptop-samples.tsv}: the bare processor number they repeat is never elected. */
+	@ParameterizedTest
+	@CsvSource({ "04711387946688, 7535HS", "04711636018678, 8940HX" })
+	void laptopSampleTitlesNeverElectTheBareProcessor(String gtin, String processor) throws Exception {
+		Product product = laptop(Long.parseLong(gtin), null);
+		product.getOfferNames().addAll(sampleTitles(gtin));
+
+		chain().onProduct(product);
+		chain().onProduct(product);
+
+		assertThat(product.model()).isNotEqualTo(processor);
+		assertThat(product.getAkaModels()).doesNotContain(processor);
+	}
+
 	@Test
 	void offerTitlesElectTheRealModelOverTechnicalTokens() throws Exception {
-		Product product = laptop(197961500738L, null);
+		Product product = laptop(3L, null);
 		product.getOfferNames().addAll(Set.of(
 				"HP 15-FD0047NF Intel Core i7-1355U 16 Go DDR5-SDRAM 512 Go SSD Wi-Fi 6 (802.11ax)",
 				"PC portable HP i7-1355U DDR5-SDRAM 802.11AX 15,6 pouces",
@@ -85,7 +127,18 @@ class TechnicalModelAggregationTest {
 				realVerticals);
 	}
 
-	/** A laptop with the given stored model and alternate models, as read in beta. */
+	private static List<String> sampleTitles(String gtin) throws IOException {
+		try (InputStream in = TechnicalModelAggregationTest.class.getResourceAsStream("/model-family/laptop-samples.tsv")) {
+			return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines()
+					.map(line -> line.split("\t"))
+					.filter(columns -> columns.length > 8 && gtin.equals(columns[2]))
+					.findFirst()
+					.map(columns -> List.of(columns[8].split(" \\|\\| ")))
+					.orElseThrow();
+		}
+	}
+
+	/** A laptop with the given stored model and alternate models; the brand is synthetic. */
 	private static Product laptop(long gtin, String model, String... akaModels) {
 		Product product = new Product(gtin);
 		product.setVertical("laptop");

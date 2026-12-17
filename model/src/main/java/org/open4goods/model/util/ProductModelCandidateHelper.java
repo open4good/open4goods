@@ -35,22 +35,53 @@ public final class ProductModelCandidateHelper {
             "(?i).*\\b\\d+(?:[,.]\\d+)?\\s*(?:MM|CM|M|KG|G|L|W|HZ|KWH|MP|POUCES?|INCH|INCHES)\\b.*");
     /**
      * Technical specification tokens that offer titles carry next to the model and that are never a model, whatever
-     * the vertical (GOU-4316): memory ({@code DDR5-SDRAM}, {@code LPDDR5X}, {@code RAM-512GO}, {@code 8192MO}), Wi-Fi
-     * ({@code 802.11AX}, {@code WIFI6E}), storage ({@code SSD512GO}, {@code 256SSD}), processor ({@code I5-6300U},
-     * {@code I7-GEN11}, {@code RYZEN 7 7730U}, {@code 1135G7}, {@code N100/N150}), frequency ({@code 4.7GHZ}), cores
-     * and threads ({@code 14C/20T}) and operating system ({@code WIN11PRO}). The whole candidate must match: a model
-     * that only contains such a token is kept.
+     * the vertical (GOU-4316): memory ({@code DDR5-SDRAM}, {@code LPDDR5X}, {@code 16GBDDR4}, {@code PC4-25600},
+     * {@code 8192MO}), Wi-Fi ({@code 802.11AX}, {@code WIFI6E}), storage ({@code SSD512GO}, {@code 256SSD}),
+     * processor ({@code I5-6300U}, {@code CORE I7-1255U}, {@code RYZEN 7 7730U}, {@code R5-5500U}, {@code 7840HS},
+     * {@code 1135G7}, {@code N4020}), graphics ({@code RTX4060}, {@code GTX1650}, {@code UHD620}), connectors
+     * ({@code HDMI2.1}, {@code USB3.2}, {@code BT5.3}), frequency ({@code 4.7GHZ}), cores and threads
+     * ({@code 14C/20T}) and operating system ({@code WIN11PRO}, {@code W11-PRO}). The whole candidate must match: a
+     * model that only contains such a token is kept. See also {@link #TECHNICAL_SPEC_PREFIX_PATTERN}.
      */
     private static final Pattern TECHNICAL_SPEC_TOKEN_PATTERN = Pattern.compile("(?i)"
-            + "(?:LP|G)?DDR\\d[A-Z]?(?:[- ]?SDRAM)?(?:[- ]?\\d{3,4})?"
-            + "|S?DRAM(?:[- ]?\\d+)?|RAM[- ]?\\d+(?:GO|GB|MO|MB)?|\\d{3,5}\\s?(?:MO|MB)"
-            + "|802\\.?11[A-Z]{1,2}(?:/[A-Z]{1,2})*|WI-?FI[- ]?\\d[A-Z]?"
-            + "|(?:SSD|HDD|EMMC|NVME)[- ]?\\d+(?:[.,]\\d+)?\\s?(?:GO|GB|TO|TB)?"
+            // memory
+            + "S?DRAM(?:[- ]?\\d+)?|RAM[- ]?\\d+(?:GO|GB|MO|MB)?|\\d{3,5}\\s?(?:MO|MB)"
+            + "|\\d{1,3}\\s?(?:GO|GB)[- ]?(?:(?:LP)?DDR\\d[A-Z]?|S?DRAM|RAM)\\S*|PC[2-5]L?[- ]?\\d{4,5}[A-Z]?"
+            // Wi-Fi and storage
+            + "|WI-?FI[- ]?\\d[A-Z]?|(?:HDD|EMMC|NVME)[- ]?\\d+(?:[.,]\\d+)?\\s?(?:GO|GB|TO|TB)?"
             + "|\\d+(?:[.,]\\d+)?\\s?(?:GO|GB|TO|TB)?[- ]?(?:SSD|HDD|EMMC|NVME)"
-            + "|I[3579][- ]?(?:\\d{4,5}[A-Z]{0,2}\\d?|\\d[A-Z]\\d{2}|GEN\\d{1,2}|\\d{1,2}E)|M[357]-\\d{4}Y\\d*"
-            + "|(?:CORE[- ]?)?ULTRA[- ]?[579][- ]?\\d{3}[A-Z]{1,2}|RYZEN[- ]?[3579](?:[- ]?(?:PRO[- ]?)?\\d{4}[A-Z]{0,2})?"
-            + "|\\d{4}G[1-7]|N\\d{3,4}(?:/N\\d{3,4})+|X1[EP]-\\d{2}-\\d{3}"
-            + "|\\d+(?:[.,]\\d+)?\\s?[GM]HZ|\\d{1,2}C/\\d{1,2}T|WIN(?:DOWS)?[- ]?(?:1[01]|[78])(?:[- ]?[A-Z]{1,8})?");
+            // processor
+            + "|(?:INTEL[- ]?)?(?:CORE[- ]?)?I[3579][- ]?(?:\\d{4,5}[A-Z]{0,2}\\d?|\\d[A-Z]\\d{2}|GEN\\d{1,2}|\\d{1,2}E)"
+            + "|(?:INTEL[- ]?)?CORE[- ]?I[3579]|M[357]-\\d{4}Y\\d*"
+            + "|(?:INTEL[- ]?)?(?:CORE[- ]?)?ULTRA[- ]?[579][- ]?\\d{3}[A-Z]{1,2}"
+            + "|(?:AMD[- ]?)?RYZEN[- ]?[3579](?:[- ]?(?:PRO[- ]?)?\\d{4}[A-Z]{0,2})?"
+            + "|R[3579][- ]\\d{4}[A-Z]{0,2}|\\d{4,5}(?:HX|HS|HK|H|U|P)|\\d{4}G[1-7]"
+            + "|N\\d{4}[A-Z]?|N(?:95|97|100|150|200|250|300|305|350|355)(?:/N\\d{3,4})*|X1[EP]-\\d{2}-\\d{3}"
+            + "|(?:INTEL[- ]?)?(?:CELERON|PENTIUM)(?:[- ]?(?:SILVER|GOLD))?[- ]?[A-Z]?\\d{3,4}[A-Z]{0,2}"
+            + "|(?:AMD[- ]?)?ATHLON(?:[- ]?(?:SILVER|GOLD))?[- ]?\\d{3,4}[A-Z]{0,2}"
+            // graphics
+            + "|(?:NVIDIA[- ]?)?(?:GEFORCE[- ]?)?(?:RTX|GTX)[- ]?A?\\d{3,4}(?:[- ]?(?:TI|SUPER))?(?:[- ]?MAX-?Q)?"
+            + "|MX[1-5]\\d0|(?:INTEL[- ]?)?(?:UHD|IRIS(?:[- ]?XE)?)[- ]?(?:GRAPHICS[- ]?)?[5-6]\\d{2}"
+            + "|(?:AMD[- ]?)?RADEON[- ]?(?:RX[- ]?)?\\d{3,4}[A-Z]{0,2}(?:[- ]?XT)?|RX[- ]?[5-9]\\d{3}[MS]?(?:[- ]?XT)?"
+            // connectors
+            + "|HDMI[- ]?\\d(?:\\.\\d)?[A-Z]?|USB[- ]?(?:\\d(?:\\.\\d)?|[AC])(?:[- ]?(?:GEN[- ]?\\d(?:X\\d)?|[AC]))?"
+            + "|(?:BT|BLUETOOTH)[- ]?\\d(?:\\.\\d)?|THUNDERBOLT[- ]?\\d|RJ[- ]?45"
+            // frequency, cores and threads, operating system
+            + "|\\d+(?:[.,]\\d+)?\\s?[GM]HZ|\\d{1,2}C/\\d{1,2}T"
+            + "|WIN(?:DOWS)?[- ]?(?:1[01]|[78])(?:[- ]?[A-Z]{1,8})?"
+            // W11 PRO is also a HOTWAV smartphone: the short form needs a hyphen or a glued edition
+            + "|W(?:1[01]|[78])(?:-[A-Z]{1,8}|PRO|HOME|FAMILLE|FAMILY)");
+    /**
+     * Prefixes of technical specifications (GOU-4316): a candidate that starts with a memory, Wi-Fi or storage
+     * prefix ({@code DDR}, {@code LPDDR}, {@code GDDR}, {@code 802.11}, {@code SSD}) is never a model, whatever
+     * follows ({@code DDR4-3200MHZ}, {@code LPDDR5X-8533MT/S}, {@code 802.11AX/BT5.2}, {@code SSD-M.2}). Neither is a
+     * title fragment glued to a processor, cores and threads, frequency, battery, laptop screen or operating system
+     * token ({@code I7-6600U-NVIDIA}, {@code 14C/20TJUSQU}, {@code 1.6GHZCORE}, {@code 64.98WH},
+     * {@code 15.6FHD-INTEL}, {@code 11PRO-RJ45-ORDINATEUR}, {@code WIN10PRO64}).
+     */
+    private static final Pattern TECHNICAL_SPEC_PREFIX_PATTERN = Pattern.compile("(?i)(?:LP|G)?DDR|802[.\\- ]?11|SSD"
+            + "|I[3579][-/]\\d|\\d{1,2}C[/-]\\d{1,2}T|\\d+(?:[.,]\\d+)?\\s?[GM]HZ|\\d+[.,]\\d+\\s?WH"
+            + "|1[1-8][.,]?\\d?\\s?(?:FHD|QHD|WUXGA)|\\d{0,2}PRO-RJ45|RJ45|WIN(?:DOWS)?-?1[01]PRO");
     private static final Pattern NAMED_MODEL_PATTERN = Pattern.compile(
             "(?=.*\\p{L})[\\p{Alnum}][\\p{Alnum} ./_-]{3,31}");
     private static final Pattern URL_MODEL_TOKEN_PATTERN = Pattern.compile(
@@ -215,8 +246,11 @@ public final class ProductModelCandidateHelper {
      * candidate lists of {@link #hardenedCandidates(Product)} still clean the stored model with the strict rules.</p>
      *
      * @param identifier {@code modelIdentifier} of the attached EPREL record
-     * @return the storage form, or {@code null} when blank, longer than a stored model or with fewer than two
-     *         letters or digits
+     * <p>A technical specification token ({@link #isTechnicalSpecToken(String)}) is refused here too: the aggregation
+     * would remove it again at each pass (GOU-4316).</p>
+     *
+     * @return the storage form, or {@code null} when blank, longer than a stored model, with fewer than two letters
+     *         or digits, or a technical specification token
      */
     public static String cleanEprelRecordModel(String identifier) {
         if (identifier == null || identifier.isBlank()) {
@@ -228,7 +262,8 @@ public final class ProductModelCandidateHelper {
                 .replaceAll("^[\\p{Punct}\\s]+|[\\p{Punct}\\s]+$", "");
         if (cleaned.length() > MAX_PERSISTED_MODEL_LENGTH
                 || cleaned.chars().filter(Character::isWhitespace).count() > MAX_PERSISTED_MODEL_SPACES
-                || cleaned.chars().filter(Character::isLetterOrDigit).count() < 2) {
+                || cleaned.chars().filter(Character::isLetterOrDigit).count() < 2
+                || isTechnicalSpecToken(cleaned)) {
             return null;
         }
         return cleaned.toUpperCase(Locale.ROOT);
@@ -273,14 +308,21 @@ public final class ProductModelCandidateHelper {
     }
 
     /**
-     * Returns whether a candidate is a technical specification token (memory, Wi-Fi, storage, processor, frequency,
-     * cores, operating system) rather than a model, see {@link #TECHNICAL_SPEC_TOKEN_PATTERN} (GOU-4316).
+     * Returns whether a candidate is a technical specification token (memory, Wi-Fi, storage, processor, graphics,
+     * connectors, frequency, cores, operating system) rather than a model (GOU-4316): the whole candidate is such a
+     * token ({@link #TECHNICAL_SPEC_TOKEN_PATTERN}), or it starts with a memory, Wi-Fi or storage prefix
+     * ({@link #TECHNICAL_SPEC_PREFIX_PATTERN}).
      *
      * @param candidate raw or normalised candidate
-     * @return {@code true} when the whole candidate is such a token
+     * @return {@code true} when the candidate is such a token
      */
     public static boolean isTechnicalSpecToken(String candidate) {
-        return candidate != null && TECHNICAL_SPEC_TOKEN_PATTERN.matcher(candidate.trim()).matches();
+        if (candidate == null) {
+            return false;
+        }
+        String trimmed = candidate.trim();
+        return TECHNICAL_SPEC_PREFIX_PATTERN.matcher(trimmed).lookingAt()
+                || TECHNICAL_SPEC_TOKEN_PATTERN.matcher(trimmed).matches();
     }
 
     /**
