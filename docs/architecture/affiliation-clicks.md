@@ -438,7 +438,7 @@ in beta.
   "TimeOne : authentification refusée", without retry, and empties the cache: no response read before a refusal is
   served again, even over the rate limit (GOU-4399). An error about another parameter ("Incorrect parameter dd for
   partner 12345") stays a readable API error: between the wrong word and the credential noun, a digit, an end of
-  sentence or a context word (`for`, `pour`, `param…`) breaks the match.
+  sentence or a context word (`for`, `pour`, a word starting with `param`) breaks the match.
 - **The response schema is not published by TimeOne**: the parser is defensive and its field names (date, status,
   commission, currency, programme id and name, SubID as click reference) are assumptions listed in the Javadoc of
   the class, to confirm at the beta activation. AnyTrack and Strackr only suggest a numeric status (`status 1`),
