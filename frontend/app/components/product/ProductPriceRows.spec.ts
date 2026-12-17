@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
 import { createI18n } from 'vue-i18n'
 import ProductPriceRows from './ProductPriceRows.vue'
 import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
@@ -62,7 +63,10 @@ describe('ProductPriceRows', () => {
     },
   }
 
-  const mountComponent = async (product: ProductDto | ProductCardDto) => {
+  const mountComponent = async (
+    product: ProductDto | ProductCardDto,
+    options: { limit?: number; slots?: Record<string, () => unknown> } = {}
+  ) => {
     const i18n = createI18n({
       legacy: false,
       locale: 'fr-FR',
@@ -72,7 +76,9 @@ describe('ProductPriceRows', () => {
     return mountSuspended(ProductPriceRows, {
       props: {
         product,
+        limit: options.limit,
       },
+      slots: options.slots,
       global: {
         plugins: [[i18n]],
       },
@@ -203,6 +209,51 @@ describe('ProductPriceRows', () => {
       .map(amount => amount.text().replace(/\s/g, ' '))
 
     expect(amounts).toEqual(['1 280,50 €', '705,80 €'])
+  })
+
+  it.each([
+    [undefined, 2],
+    [1, 1],
+    [0, 0],
+  ])('shows %s offer lines out of 2: %i', async (limit, rows) => {
+    const product: ProductDto = {
+      ...baseProduct,
+      offers: {
+        ...baseProduct.offers,
+        bestNewOffer: { price: 899, currency: 'EUR' },
+        bestOccasionOffer: { price: 650, currency: 'EUR' },
+      },
+    }
+
+    const wrapper = await mountComponent(product, { limit })
+
+    expect(wrapper.findAll('.product-price-rows__row')).toHaveLength(rows)
+  })
+
+  const emptyLink = () => h('a', { class: 'empty-link' }, 'Voir la fiche')
+
+  it('renders the empty slot instead of the unavailable price line', async () => {
+    // GOU-4392: a new offer without a usable price and no best price.
+    const product: ProductDto = {
+      gtin: 123,
+      offers: { bestNewOffer: { currency: 'EUR', shortPrice: ' ' } },
+    }
+
+    const wrapper = await mountComponent(product, {
+      slots: { empty: emptyLink },
+    })
+
+    expect(wrapper.find('.product-price-rows').exists()).toBe(false)
+    expect(wrapper.find('.empty-link').exists()).toBe(true)
+  })
+
+  it('ignores the empty slot when an offer line shows', async () => {
+    const wrapper = await mountComponent(baseProduct, {
+      slots: { empty: emptyLink },
+    })
+
+    expect(wrapper.findAll('.product-price-rows__row')).toHaveLength(1)
+    expect(wrapper.find('.empty-link').exists()).toBe(false)
   })
 
   it('falls back to shortPrice when the offer has no numeric price', async () => {

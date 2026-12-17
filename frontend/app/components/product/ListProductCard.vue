@@ -5,7 +5,8 @@
   -->
   <article class="list-product-card">
     <NuxtLink
-      :to="product.fullSlug ?? undefined"
+      v-if="product.fullSlug"
+      :to="product.fullSlug"
       :rel="nofollowLinks ? 'nofollow' : undefined"
       class="list-product-card__overlay-link"
       :aria-label="name"
@@ -48,16 +49,22 @@
     </div>
 
     <div class="list-product-card__offer">
-      <ProductPriceRows v-if="hasOffer" :product="product" :limit="1" />
-      <NuxtLink
-        v-else
-        :to="product.fullSlug ?? undefined"
-        :rel="nofollowLinks ? 'nofollow' : undefined"
-        class="list-product-card__see-product"
-        data-list-product-link
-      >
-        {{ $t('category.products.listCard.seeProduct') }}
-      </NuxtLink>
+      <ProductPriceRows :product="product" :limit="1">
+        <!-- Visual duplicate of the card link: out of the tab order and of the accessibility tree. -->
+        <template #empty>
+          <NuxtLink
+            v-if="product.fullSlug"
+            :to="product.fullSlug"
+            :rel="nofollowLinks ? 'nofollow' : undefined"
+            class="list-product-card__see-product"
+            tabindex="-1"
+            aria-hidden="true"
+            data-list-product-link
+          >
+            {{ $t('category.products.listCard.seeProduct') }}
+          </NuxtLink>
+        </template>
+      </ProductPriceRows>
     </div>
 
     <div v-if="product.fullSlug" class="list-product-card__compare">
@@ -128,15 +135,6 @@ const attributesLine = computed(() =>
     .slice(0, 3)
     .join(' · ')
 )
-// Same offers as ProductPriceRows: new, occasion, then the best price when in stock.
-const hasOffer = computed(() => {
-  const offers = props.product.offers
-  return Boolean(
-    offers?.bestNewOffer ||
-    offers?.bestOccasionOffer ||
-    (offers?.bestPrice && offers.bestPrice.quantityInStock !== 0)
-  )
-})
 </script>
 
 <style scoped lang="sass">
