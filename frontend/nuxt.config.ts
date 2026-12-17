@@ -789,6 +789,23 @@ export default defineNuxtConfig({
     },
   },
   hooks: {
+    // The reading sheet, built by Vite before the server bundle, is written into the pages instead of linked
+    // (`server/plugins/inline-stylesheets.ts`, GOU-4330): bundle it with the server, from the client output.
+    'nitro:config'(nitroConfig) {
+      const clientAssets = nitroConfig.publicAssets?.find(asset =>
+        /[\\/]dist[\\/]client[\\/]_nuxt[\\/]?$/.test(asset?.dir ?? '')
+      )
+      if (clientAssets?.dir) {
+        nitroConfig.serverAssets = [
+          ...(nitroConfig.serverAssets ?? []),
+          {
+            baseName: 'inline-stylesheets',
+            dir: clientAssets.dir,
+            pattern: 'styles-reading.*.css',
+          },
+        ]
+      }
+    },
     // ECharts and the PDF reader are loaded on demand: never preload them in the SSR head (GOU-2711).
     // A module behind a feature flag is not prefetched on every page (GOU-4007).
     'build:manifest'(manifest) {
