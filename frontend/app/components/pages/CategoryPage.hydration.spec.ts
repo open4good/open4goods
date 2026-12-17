@@ -1,6 +1,7 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref, nextTick } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import { useNuxtApp, useRuntimeConfig } from '#app'
 import CategoryPage from './CategoryPage.vue'
 
@@ -209,5 +210,65 @@ describe('CategoryPage hydration (GOU-2269)', () => {
         props: { pageType: type, position: 2, vertical: 'climatiseurs' },
       })
     })
+  })
+
+  // GOU-4357: the list card renders only behind its flag; off, the current cards render.
+  describe('list product card flag', () => {
+    const config = useRuntimeConfig().public as {
+      listProductCardEnabled?: boolean
+    }
+    const mountPage = async (sub: string | null = null) => {
+      const wrapper = await mountSuspended(CategoryPage, {
+        props: { slug: 'climatiseurs', subCategorySlug: sub },
+        global: {
+          stubs: {
+            VNavigationDrawer: { template: '<div><slot /></div>' },
+            VBottomSheet: true,
+            VDialog: true,
+          },
+        },
+      })
+      await flushPromises()
+      return wrapper
+    }
+
+    beforeEach(() => {
+      ssrProducts.products.data = [1, 2, 3].map(gtin => ({
+        gtin,
+        fullSlug: `/climatiseurs/${gtin}`,
+      })) as never
+    })
+
+    afterEach(() => {
+      config.listProductCardEnabled = false
+      ssrProducts.products.data = []
+      category.subCategories = []
+    })
+
+    it('keeps the current cards when the flag is off', async () => {
+      config.listProductCardEnabled = false
+
+      const wrapper = await mountPage()
+
+      expect(wrapper.find('.list-product-grid').exists()).toBe(false)
+      expect(wrapper.findAll('[data-list-position]')).toHaveLength(3)
+    })
+
+    it.each([null, 'mobiles'])(
+      'renders the list cards when the flag is on (sub-category %s)',
+      async sub => {
+        config.listProductCardEnabled = true
+        if (sub) {
+          category.subCategories = [{ id: 'mobile', slug: sub }] as never
+        }
+
+        const wrapper = await mountPage(sub)
+
+        expect(
+          wrapper.findAll('.list-product-grid [role="listitem"]')
+        ).toHaveLength(3)
+        expect(wrapper.findAll('.list-product-card')).toHaveLength(3)
+      }
+    )
   })
 })

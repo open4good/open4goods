@@ -89,6 +89,37 @@ describe('ListProductCard (GOU-4357)', () => {
     expect(link.text()).toBe('Voir la fiche')
     expect(link.attributes('href')).toBe('/televiseurs/1-tv')
     expect(link.attributes('rel')).toBe('nofollow')
+    // Duplicate of the card link: neither focusable nor announced.
+    expect(link.attributes('tabindex')).toBe('-1')
+    expect(link.attributes('aria-hidden')).toBe('true')
+  })
+
+  it('links to the product page when the new offer has no usable price', async () => {
+    const wrapper = await mountSuspended(ListProductCard, {
+      props: {
+        product: product({
+          offers: {
+            bestNewOffer: {
+              currency: 'EUR',
+              datasourceName: 'Fnac',
+              shortPrice: ' ',
+            },
+          },
+        }),
+      },
+    })
+
+    expect(offerRows(wrapper)).toHaveLength(0)
+    expect(wrapper.find('.list-product-card__see-product').exists()).toBe(true)
+  })
+
+  it('renders no link without a product URL', async () => {
+    const wrapper = await mountSuspended(ListProductCard, {
+      props: { product: product({ fullSlug: undefined }) },
+    })
+
+    expect(wrapper.find('a').exists()).toBe(false)
+    expect(wrapper.find('.list-product-card__title').exists()).toBe(true)
   })
 
   it('reserves a 96 x 96 image box', async () => {

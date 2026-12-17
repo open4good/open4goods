@@ -663,6 +663,10 @@ const CtaCard = defineLazyHydratedComponent(
 const NudgeToolWizard = defineAsyncComponent(
   () => import('~/components/nudge-tool/NudgeToolWizard.vue')
 )
+// Behind `listProductCardEnabled` (GOU-4357): loaded only when the flag is on, off the page chunk.
+const ListProductGrid = defineAsyncComponent(
+  () => import('~/components/product/ListProductGrid.vue')
+)
 
 const route = useRoute()
 const { $fetch: csrfFetch } = useNuxtApp()
@@ -1024,6 +1028,8 @@ const verticalId = computed(() => category.value?.id ?? null)
 // Gates the whole "Poser ma question" block, so a disabled flag leaves no empty spacer.
 const runtimeConfig = useRuntimeConfig()
 const designV1Enabled = runtimeConfig.public.designV1Enabled === true
+const listProductCardEnabled =
+  runtimeConfig.public.listProductCardEnabled === true
 const questionsEnabled = computed(() =>
   Boolean(runtimeConfig.public.questionsEnabled)
 )
@@ -2070,7 +2076,17 @@ const combinedFieldMap = computed<Record<string, FieldMetadataDto>>(() => ({
   ...sortFieldMap.value,
 }))
 
+// The list card replaces the card grid and the list rows, on mobile and desktop; the table stays.
+const showsListProductGrid = computed(
+  () =>
+    listProductCardEnabled && !(isDesktop.value && viewMode.value === 'table')
+)
+
 const viewComponent = computed(() => {
+  if (showsListProductGrid.value) {
+    return ListProductGrid
+  }
+
   if (!isDesktop.value) {
     return CategoryProductCardGrid
   }
@@ -2126,6 +2142,16 @@ const viewComponentProps = computed(() => {
     pageType: isSubCategoryPage.value ? 'subcategory' : 'category',
     vertical: verticalId.value,
     offset: pageNumber.value * pageSize.value,
+  }
+
+  if (showsListProductGrid.value) {
+    return {
+      ...base,
+      titleTag: 'h2' as const,
+      nofollowLinks: shouldRestrictCategoryProducts.value,
+      disabled: shouldRestrictCategoryProducts.value,
+      listTracking,
+    }
   }
 
   if (isDesktop.value) {
