@@ -2,11 +2,13 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { NuxtApp } from 'nuxt/app'
+import { createVuetify } from 'vuetify'
 
 import plugin, {
   THEME_SOURCE_STORAGE_KEY,
   resolveSystemTheme,
 } from '~/plugins/vuetify-theme'
+import { vuetifyThemes } from '~~/config/theme/palettes'
 import {
   resolveVuetifyThemeName,
   themePreferenceFromVuetifyName,
@@ -38,17 +40,33 @@ const readThemeCookie = () =>
     .find(entry => entry.startsWith(`${COOKIE_NAME}=`))
     ?.split('=')[1] || null
 
-const runPlugin = () => {
-  const name = ref('light')
+const runPlugin = (
+  vuetify: unknown = {
+    theme: {
+      global: { name: ref('light') },
+      themes: ref<Record<string, unknown>>({
+        light: {},
+        dark: {},
+        'nudger-v1': {},
+        'dark-v1': {},
+      }),
+    },
+  }
+) => {
+  const {
+    global: { name },
+    themes,
+  } = (
+    vuetify as {
+      theme: {
+        global: { name: { value: string } }
+        themes: { value: Record<string, unknown> }
+      }
+    }
+  ).theme
   const hooks: Record<string, () => void> = {}
-  const themes = ref<Record<string, unknown>>({
-    light: {},
-    dark: {},
-    'nudger-v1': {},
-    'dark-v1': {},
-  })
   const nuxtApp = {
-    $vuetify: { theme: { global: { name }, themes } },
+    $vuetify: vuetify,
     vueApp: { config: { globalProperties: {} } },
     hooks: {
       hook: vi.fn(),
@@ -151,15 +169,54 @@ describe('vuetify-theme plugin', () => {
     expect(window.localStorage.getItem(THEME_SOURCE_STORAGE_KEY)).toBeNull()
   })
 
-  it('drops the v1 themes from the render while the flag is off', () => {
+  it('renders only the themes the flag can serve', () => {
     expect(runPlugin().themes).toEqual(['light', 'dark'])
 
     runtimeConfig.public.designV1Enabled = true
-    expect(runPlugin().themes).toEqual([
+    expect(runPlugin().themes).toEqual(['nudger-v1', 'dark-v1'])
+  })
+
+  // GOU-4319: with the flag on, `light` and `dark` are merged into the v1 themes and dropped, so that the theme
+  // sheet only carries the two themes the visitor can get, with the same values as before.
+  it('serves only the v1 themes while the flag is on, with unchanged colours and variables', () => {
+    const createThemeInstance = () =>
+      createVuetify({ theme: { defaultTheme: 'light', themes: vuetifyThemes } })
+        .theme as unknown as {
+        computedThemes: { value: Record<string, unknown> }
+        styles: { value: string }
+      }
+    const before = createThemeInstance()
+    const after = createThemeInstance()
+    runtimeConfig.public.designV1Enabled = true
+    prefersDark.value = true
+
+    expect(runPlugin({ theme: after })).toMatchObject({
+      rendered: 'nudger-v1',
+      name: 'dark-v1',
+      themes: ['nudger-v1', 'dark-v1'],
+    })
+    expect(after.computedThemes.value).toEqual({
+      'nudger-v1': before.computedThemes.value['nudger-v1'],
+      'dark-v1': before.computedThemes.value['dark-v1'],
+    })
+
+    const themeBlocks = (styles: string) =>
+      [...styles.matchAll(/\.v-theme--([\w-]+) \{/g)].map(match => match[1])
+    expect(themeBlocks(before.styles.value)).toEqual([
       'light',
       'dark',
       'nudger-v1',
       'dark-v1',
     ])
+    expect(themeBlocks(after.styles.value)).toEqual(['nudger-v1', 'dark-v1'])
+
+    // Every colour class of the four themes is still generated.
+    const colourClasses = (styles: string) =>
+      [...styles.matchAll(/^\s*\.((?:bg|text|border|on)-[\w-]+) \{/gm)]
+        .map(match => match[1])
+        .sort()
+    expect(colourClasses(after.styles.value)).toEqual(
+      colourClasses(before.styles.value)
+    )
   })
 })

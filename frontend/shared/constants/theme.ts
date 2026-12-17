@@ -42,5 +42,36 @@ export const themePreferenceFromVuetifyName = (
       ? 'light'
       : resolveThemeName(value, fallback)
 
+export type VuetifyThemeDefinition = {
+  dark?: boolean
+  colors?: Record<string, unknown>
+  variables?: Record<string, unknown>
+}
+
+// With the flag on, `light` and `dark` are never rendered, but Vuetify writes them into each page and builds
+// `nudger-v1` and `dark-v1` on top of them: their colours and variables are merged into the v1 themes, then
+// they are dropped (GOU-4319, the symmetric of GOU-3879). Idempotent: once dropped, nothing left to merge.
+export const mergeCurrentThemesIntoDesignV1 = (
+  themes: Record<string, VuetifyThemeDefinition | undefined>
+) => {
+  THEME_NAMES.forEach(name => {
+    const base = themes[name]
+    const designV1Name = DESIGN_V1_THEME_NAMES[name]
+    const designV1 = themes[designV1Name]
+
+    if (!base || !designV1) {
+      return
+    }
+
+    themes[designV1Name] = {
+      ...base,
+      ...designV1,
+      colors: { ...base.colors, ...designV1.colors },
+      variables: { ...base.variables, ...designV1.variables },
+    }
+    Reflect.deleteProperty(themes, name)
+  })
+}
+
 // `useState` key of the Vuetify theme the server rendered the page in, kept in the payload with the HTML.
 export const RENDERED_THEME_STATE_KEY = 'renderedVuetifyTheme'

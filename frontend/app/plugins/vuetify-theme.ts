@@ -6,12 +6,14 @@ import type { Ref } from 'vue'
 
 import {
   DESIGN_V1_THEME_NAMES,
+  mergeCurrentThemesIntoDesignV1,
   RENDERED_THEME_STATE_KEY,
   THEME_NAMES,
   THEME_PREFERENCE_KEY,
   resolveThemeName,
   resolveVuetifyThemeName,
   type ThemeName,
+  type VuetifyThemeDefinition,
   type VuetifyThemeName,
 } from '~~/shared/constants/theme'
 
@@ -20,7 +22,7 @@ type VuetifyThemeBridge = {
     global?: {
       name?: Ref<VuetifyThemeName>
     }
-    themes?: Ref<Record<string, unknown>>
+    themes?: Ref<Record<string, VuetifyThemeDefinition | undefined>>
   }
 }
 
@@ -54,13 +56,7 @@ const applyVuetifyTheme = (nuxtApp: NuxtApp, value: VuetifyThemeName) => {
 
 // Vuetify writes the CSS variables of every registered theme into each page: with the flag off, the v1
 // themes are dropped so that the rendered HTML stays as before (GOU-3879).
-const dropDesignV1Themes = (nuxtApp: NuxtApp) => {
-  const themes = resolveVuetifyInstance(nuxtApp)?.theme?.themes?.value
-
-  if (!themes) {
-    return
-  }
-
+const dropDesignV1Themes = (themes: Record<string, unknown>) => {
   Object.values(DESIGN_V1_THEME_NAMES).forEach(name =>
     Reflect.deleteProperty(themes, name)
   )
@@ -136,8 +132,14 @@ const themePlugin = defineNuxtPlugin({
     )
 
     const syncTheme = () => {
-      if (!designV1Enabled) {
-        dropDesignV1Themes(nuxtApp)
+      const themes = resolveVuetifyInstance(nuxtApp)?.theme?.themes?.value
+
+      if (themes) {
+        if (designV1Enabled) {
+          mergeCurrentThemesIntoDesignV1(themes)
+        } else {
+          dropDesignV1Themes(themes)
+        }
       }
 
       applyVuetifyTheme(
