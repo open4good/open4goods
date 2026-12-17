@@ -154,9 +154,13 @@ threshold (D2 of 2026-12-17).
   included in the cohort. The note, the "better than X %" position and the position labels are computed once on
   that cohort and are **the same in every edition**. There is no per-market weighting and no per-market cohort.
 - Weights and criteria do not change per market. A criterion that only exists in one country (a French index for a
-  product not sold in France) is missing for the other products: it gets the cohort mean as today
-  (`missingValuePolicy: NEUTRAL`, without penalty) and is displayed **"not provided"** in the edition's language.
-  The coverage thresholds (`minRealWeightCoverage`, `minRealCriteriaCount`) are unchanged.
+  product not sold in France) is simply missing for the other products, and is displayed **"not provided"** in the
+  edition's language. It is handled by the vertical's method as any missing criterion is today, without penalty:
+  in methodology 2 its weight is redistributed over the real criteria, with no imputation (`v2-design.md`, 2.1);
+  in methodology 1 it gets the cohort mean (`missingValuePolicy: NEUTRAL`). The coverage thresholds
+  (`minRealWeightCoverage`, `minRealCriteriaCount`) are unchanged. The owner's decision D5 was written as "the
+  cohort mean"; this ADR keeps the method in force instead, since the public V2 method page states that a missing
+  criterion is never replaced by a mean (GOU-4365, deviation submitted to the owner).
 - A market enters the cohort by a setting of the market, switched together with the opening of its indexing. That
   switch moves the ranks of the existing products, so **each country opening is a new published version** on
   `/impact-score/versions` (`IMPACT_SCORE_VERSIONS`), dated on the batch that first includes the market. It is
