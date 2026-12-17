@@ -48,6 +48,40 @@ If step 2 fails, the batch rejects every product it scores until the next
 successful `api` restart: restart the `api` (see "After an ERROR") before the
 next batch.
 
+### New analyzers: language sub-fields of `offerNames` (GOU-4403)
+
+`offerNames.de` and `offerNames.en` (ADR 0012, ADR 0025 section 11) use the
+analyzers `german_unstemmed` and `english_unstemmed` of `product-settings.json`.
+Settings are only read when the index is created: on the existing
+`products-moustik`, the `PUT _mapping` fails (`analyzer [german_unstemmed] has
+not been configured`) and **no new field of that release reaches the index**
+until Ops adds the analyzers. The French search reads `offerNames` only and
+does not change at any step.
+
+Ops, on beta first, then on production, **before** the release that carries
+GOU-4403 restarts the `api` (an index can hold unused analyzers):
+
+1. Copy the `analysis` object of `model/src/main/resources/product-settings.json`
+   at the release tag.
+2. `POST products-moustik/_close`, then
+   `PUT products-moustik/_settings` with `{"analysis": <that object>}`, then
+   `POST products-moustik/_open`. The index serves no search between close and
+   open: do it at low traffic, and wait for
+   `GET _cluster/health/products-moustik?wait_for_status=yellow`.
+3. Check: `GET products-moustik/_settings?filter_path=**.analysis` lists
+   `german_unstemmed`, `english_unstemmed` and the unchanged `french`.
+4. Deploy and restart the `api`; its log shows `action MAPPING_UPDATED`, and
+   `GET products-moustik/_mapping/field/offerNames` lists the `de` and `en`
+   fields.
+5. Reindex in place, so that the products already indexed fill the
+   sub-fields: `POST products-moustik/_update_by_query?conflicts=proceed&wait_for_completion=false&requests_per_second=500`,
+   then follow the task with `GET _tasks/<task id>`. Products written by the
+   batch after step 4 already have them. Until step 5 ends, a German or
+   English query still matches `offerNames`, as before.
+
+`ProductIndexMappingRunnerIT.c5_languageSubFieldsReachAnIndexCreatedWithoutTheirAnalyzers`
+runs this procedure on a real Elasticsearch.
+
 ## Retries and startup
 
 At most 3 attempts. The delay before the second one is

@@ -1,0 +1,83 @@
+package org.open4goods.nudgerfrontapi.service;
+
+import java.util.List;
+import java.util.Set;
+
+import org.open4goods.model.localization.DomainLanguage;
+
+/**
+ * Language of a global search (GOU-4403, ADR 0025 section 11): the offer name fields matched and the words the
+ * relevance rules ({@link GlobalSearchRelevance}) skip. Words are folded as {@link GlobalSearchRelevance#words} folds
+ * them (lower case, no accent).
+ * <p>
+ * French is the reference: its field and words are those of the search before GOU-4403, so the French search does not
+ * change. The other languages also match their sub-field of {@code offerNames} ({@code offerNames.de}, analyzer
+ * {@code german_unstemmed}), which drops their stop words; {@code offerNames} itself stays matched, so a query still
+ * works before the reindexing that fills the sub-fields. Stemming belongs to the relevance work (ADR 0012).
+ */
+enum SearchLanguage {
+
+	FR(null, List.of("de", "du", "des", "d"), "pour",
+			Set.of("pour", "de", "du", "des", "la", "le", "les", "et", "avec", "sans", "un", "une", "compatible",
+					"compatibles"),
+			Set.of("a", "au", "aux", "de", "d", "du", "des", "le", "la", "les", "l", "un", "une", "et", "the")),
+
+	DE("de", List.of("von", "vom", "des", "der"), "fur",
+			Set.of("fur", "von", "vom", "der", "die", "das", "des", "dem", "den", "und", "mit", "ohne", "ein", "eine",
+					"einen", "kompatibel", "kompatible", "passend"),
+			Set.of("der", "die", "das", "des", "dem", "den", "ein", "eine", "einen", "einem", "einer", "eines", "und",
+					"von", "vom", "zu", "zum", "zur", "the")),
+
+	EN("en", List.of("of"), "for",
+			Set.of("for", "of", "the", "a", "an", "and", "with", "without", "compatible"),
+			Set.of("a", "an", "the", "of", "and"));
+
+	private final List<String> textFields;
+	private final List<String> ofWords;
+	private final String forWord;
+	private final Set<String> queryStopWords;
+	private final Set<String> headFillerWords;
+
+	SearchLanguage(String subField, List<String> ofWords, String forWord, Set<String> queryStopWords,
+			Set<String> headFillerWords) {
+		this.textFields = subField == null ? List.of(GlobalSearchRelevance.OFFER_NAMES_FIELD)
+				: List.of(GlobalSearchRelevance.OFFER_NAMES_FIELD, GlobalSearchRelevance.OFFER_NAMES_FIELD + "." + subField);
+		this.ofWords = ofWords;
+		this.forWord = forWord;
+		this.queryStopWords = queryStopWords;
+		this.headFillerWords = headFillerWords;
+	}
+
+	/**
+	 * @param domainLanguage language of the request, may be {@code null}
+	 * @return the search language, French when none is given
+	 */
+	static SearchLanguage of(DomainLanguage domainLanguage) {
+		return domainLanguage == DomainLanguage.en ? EN : FR;
+	}
+
+	/** Offer name fields matched by the text clause. */
+	List<String> textFields() {
+		return textFields;
+	}
+
+	/** Words that open the "of the requested object" clause ({@code moteur de lave-linge}). */
+	List<String> ofWords() {
+		return ofWords;
+	}
+
+	/** Word introducing the object a part is made for ({@code pour}, {@code für}, {@code for}). */
+	String forWord() {
+		return forWord;
+	}
+
+	/** Words of the query that do not designate an object. */
+	Set<String> queryStopWords() {
+		return queryStopWords;
+	}
+
+	/** Articles and prepositions skipped before the head of a name and around the object of the query. */
+	Set<String> headFillerWords() {
+		return headFillerWords;
+	}
+}

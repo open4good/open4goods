@@ -99,7 +99,10 @@ public class ProductCommercialNameService {
     /** Splits glued letters and digits ({@code fold7} gives {@code fold 7}) to compare words. */
     private static final Pattern LETTER_DIGIT_BOUNDARY = Pattern.compile("(?<=\\p{L})(?=\\p{N})|(?<=\\p{N})(?=\\p{L})");
 
-    /** Words that are not part of a commercial name: product type, condition, SIM, system, selling words. */
+    /**
+     * Words that are not part of a commercial name: product type, condition, SIM, system, selling words. Offer names
+     * mix the languages of every merchant, so the list holds French, English and German words (GOU-4403).
+     */
     private static final Set<String> GENERIC_WORDS = Set.of("smartphone", "smartphones", "telephone", "telephones",
             "mobile", "mobiles", "portable", "cellulaire", "gsm", "debloque", "debloquee", "unlocked", "version",
             "internationale", "international", "francaise", "france", "fr", "eu", "europe", "reconditionne",
@@ -109,16 +112,20 @@ public class ProductCommercialNameService {
             "type", "wifi", "wi", "fi", "bluetooth", "pack", "coque", "avec", "with", "et", "and", "de", "du", "des",
             "pour", "for", "en", "le", "la", "les", "un", "une", "excellent", "etat", "tres", "bon", "garantie",
             "grade", "durci", "robuste", "rugged", "outdoor", "etanche", "incassable", "militaire", "senior",
-            "pliable", "pliant", "debut", "gamme", "ai", "ia");
+            "pliable", "pliant", "debut", "gamme", "ai", "ia",
+            "handy", "handys", "telefon", "mobiltelefon", "entsperrt", "ohne", "vertrag", "simlock", "generaluberholt",
+            "gebraucht", "neu", "neuware", "mit", "und", "fur", "speicher", "akku", "kamera", "zustand", "sehr");
 
-    /** First words of colours, in French and English: a colour ends the commercial name. */
+    /** First words of colours, in French, English and German: a colour ends the commercial name. */
     private static final Set<String> COLOUR_WORDS = Set.of("noir", "noire", "blanc", "blanche", "bleu", "bleue",
             "rouge", "vert", "verte", "gris", "grise", "argent", "argente", "or", "dore", "rose", "violet", "violette",
             "jaune", "orange", "titane", "beige", "marron", "brun", "creme", "sable", "lavande", "menthe", "turquoise",
             "corail", "bordeaux", "marine", "nuit", "minuit", "lumiere", "graphite", "black", "white", "blue", "red",
             "green", "gray", "grey", "silver", "gold", "pink", "purple", "yellow", "titanium", "cream", "mint",
             "lavender", "midnight", "starlight", "navy", "sky", "ice", "coral", "teal", "sage", "obsidian", "onyx",
-            "phantom", "awesome", "cosmic", "space", "sidereal", "natural", "naturel", "desert");
+            "phantom", "awesome", "cosmic", "space", "sidereal", "natural", "naturel", "desert",
+            "schwarz", "weiss", "blau", "rot", "grun", "grau", "silber", "rosa", "lila", "gelb", "violett", "braun",
+            "turkis", "mitternacht", "polarstern");
 
     private final CommercialNameProperties properties;
 

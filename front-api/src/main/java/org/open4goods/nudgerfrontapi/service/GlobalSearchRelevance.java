@@ -41,11 +41,6 @@ final class GlobalSearchRelevance {
 	private static final List<String> NATURES = List.of("ACCESSORY", "SPARE_PART");
 	private static final String OFFERS_COUNT_FIELD = "offersCount";
 	private static final Pattern NON_ALPHANUMERIC = Pattern.compile("[^\\p{IsAlphabetic}\\p{IsDigit}]+");
-	/** Words that open the "of the requested object" clause: {@code de}, {@code du}, {@code des}, {@code d'}. */
-	private static final List<String> OF_WORDS = List.of("de", "du", "des", "d");
-	/** Words of the query that do not designate an object. */
-	private static final Set<String> QUERY_STOP_WORDS = Set.of("pour", "de", "du", "des", "la", "le", "les", "et", "avec",
-			"sans", "un", "une", "compatible", "compatibles");
 	/** Minimum length of a single query word taken as an object term. */
 	private static final int MIN_QUERY_TERM_LENGTH = 4;
 	/** Gap tolerated between a part name, {@code de} and the object ({@code moteur de la lave-linge}). */
@@ -53,9 +48,6 @@ final class GlobalSearchRelevance {
 	private static final Pattern DIACRITICS = Pattern.compile("\\p{M}+");
 	/** Placeholder images served by some feeds instead of a product picture. */
 	private static final List<String> PLACEHOLDER_IMAGE_MARKERS = List.of("noimage", "no-image", "no_image");
-	/** Articles and prepositions skipped before the head of a name and around the object of the query. */
-	private static final Set<String> HEAD_FILLER_WORDS = Set.of("a", "au", "aux", "de", "d", "du", "des", "le", "la",
-			"les", "l", "un", "une", "et", "the");
 	/** Parenthesised parts of a name ({@code (92212687)}), left out of the head detection. */
 	private static final Pattern PARENTHESES = Pattern.compile("\\([^)]*\\)");
 
@@ -69,6 +61,8 @@ final class GlobalSearchRelevance {
 
 	private final GlobalSearchProperties properties;
 	private final OfferFreshnessService offerFreshnessService;
+	/** Language of the queries: stop words, {@code of} and {@code for} words (GOU-4403). */
+	private final SearchLanguage language;
 	/** Accessory terms, folded, each as its list of words. */
 	private final List<List<String>> accessoryTerms;
 	/** Words and expressions searched at the head of the offer names (folded terms and their plural). */
@@ -79,8 +73,14 @@ final class GlobalSearchRelevance {
 	private final Set<String> headSkippedWords;
 
 	GlobalSearchRelevance(GlobalSearchProperties properties, OfferFreshnessService offerFreshnessService) {
+		this(properties, offerFreshnessService, SearchLanguage.FR);
+	}
+
+	GlobalSearchRelevance(GlobalSearchProperties properties, OfferFreshnessService offerFreshnessService,
+			SearchLanguage language) {
 		this.properties = properties == null ? new GlobalSearchProperties() : properties;
 		this.offerFreshnessService = offerFreshnessService;
+		this.language = language;
 		List<List<String>> terms = new ArrayList<>();
 		Set<String> variants = new LinkedHashSet<>();
 		for (String term : this.properties.getAccessoryTerms()) {
@@ -160,12 +160,12 @@ final class GlobalSearchRelevance {
 		accessoryPhrases.forEach(words -> clauses.add(phrase(String.join(" ", words))));
 		List<String> queryWords = words(query);
 		List<String> objectTerms = objectTerms(queryWords);
-		if (!queryWords.contains("pour")) {
-			objectTerms.forEach(term -> clauses.add(phrase("pour " + term)));
+		if (!queryWords.contains(language.forWord())) {
+			objectTerms.forEach(term -> clauses.add(phrase(language.forWord() + " " + term)));
 		}
-		if (!queryWords.contains("de") && !queryWords.contains("du") && !queryWords.contains("des")) {
+		if (!queryUsesOfWord(queryWords)) {
 			Intervals partNames = Intervals.of(i -> i.anyOf(a -> a.intervals(matches)));
-			Intervals ofWords = Intervals.of(i -> i.anyOf(a -> a.intervals(OF_WORDS.stream()
+			Intervals ofWords = Intervals.of(i -> i.anyOf(a -> a.intervals(language.ofWords().stream()
 					.map(GlobalSearchRelevance::phrase).toList())));
 			for (String term : objectTerms) {
 				clauses.add(Intervals.of(i -> i.allOf(a -> a.ordered(true).maxGaps(OF_MAX_GAPS)
@@ -234,11 +234,10 @@ final class GlobalSearchRelevance {
 			return true;
 		}
 		for (List<String> object : objectTerms(queryWords).stream().map(GlobalSearchRelevance::words).toList()) {
-			if (!queryWords.contains("pour") && indexOfPour(name, object)) {
+			if (!queryWords.contains(language.forWord()) && indexOfFor(name, object)) {
 				return true;
 			}
-			if (!queryWords.contains("de") && !queryWords.contains("du") && !queryWords.contains("des")
-					&& partNameOfObject(name, object)) {
+			if (!queryUsesOfWord(queryWords) && partNameOfObject(name, object)) {
 				return true;
 			}
 		}
@@ -331,7 +330,7 @@ final class GlobalSearchRelevance {
 	}
 
 	private boolean isHeadSkipped(String word, Set<String> brandWords) {
-		return HEAD_FILLER_WORDS.contains(word) || headSkippedWords.contains(word) || brandWords.contains(word)
+		return language.headFillerWords().contains(word) || headSkippedWords.contains(word) || brandWords.contains(word)
 				|| word.chars().anyMatch(Character::isDigit);
 	}
 
@@ -359,7 +358,7 @@ final class GlobalSearchRelevance {
 				}
 				int end = start + term.size();
 				for (int ofIndex = end; ofIndex <= end + OF_MAX_GAPS && ofIndex < name.size(); ofIndex++) {
-					if (!OF_WORDS.contains(name.get(ofIndex))) {
+					if (!language.ofWords().contains(name.get(ofIndex))) {
 						continue;
 					}
 					int gaps = ofIndex - end;
@@ -375,11 +374,19 @@ final class GlobalSearchRelevance {
 		return false;
 	}
 
-	private static boolean indexOfPour(List<String> name, List<String> object) {
+	/**
+	 * Whether the query uses an {@code of} word itself; the elided {@code d'} alone does not count
+	 * ({@code lampe d'appoint}).
+	 */
+	private boolean queryUsesOfWord(List<String> queryWords) {
+		return language.ofWords().stream().anyMatch(word -> word.length() > 1 && queryWords.contains(word));
+	}
+
+	private boolean indexOfFor(List<String> name, List<String> object) {
 		int from = 0;
 		int found;
 		while ((found = indexOf(name, object, from, false)) >= 0) {
-			if (found > 0 && "pour".equals(name.get(found - 1))) {
+			if (found > 0 && language.forWord().equals(name.get(found - 1))) {
 				return true;
 			}
 			from = found + 1;
@@ -411,12 +418,12 @@ final class GlobalSearchRelevance {
 	}
 
 	/** Terms designating the requested object: the whole query, then each of its words of 4 letters or more. */
-	private static List<String> objectTerms(List<String> queryWords) {
+	private List<String> objectTerms(List<String> queryWords) {
 		Set<String> terms = new LinkedHashSet<>();
 		if (!queryWords.isEmpty()) {
 			terms.add(String.join(" ", queryWords));
 		}
-		queryWords.stream().filter(w -> w.length() >= MIN_QUERY_TERM_LENGTH && !QUERY_STOP_WORDS.contains(w))
+		queryWords.stream().filter(w -> w.length() >= MIN_QUERY_TERM_LENGTH && !language.queryStopWords().contains(w))
 				.forEach(terms::add);
 		return new ArrayList<>(terms);
 	}

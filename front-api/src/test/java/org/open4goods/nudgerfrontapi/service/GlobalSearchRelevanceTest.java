@@ -82,6 +82,24 @@ class GlobalSearchRelevanceTest {
     }
 
     @Test
+    void germanQueriesUseTheGermanForAndOfWords() {
+        GlobalSearchRelevance german = new GlobalSearchRelevance(properties(List.of("filter", "trommel")),
+                new OfferFreshnessService(new OfferFreshnessProperties()), SearchLanguage.DE);
+
+        assertThat(german.isAccessoryName("waschmaschine", "Bosch Motor für Waschmaschine")).isTrue();
+        assertThat(german.isAccessoryName("waschmaschine", "Trommel der Waschmaschine Bosch")).isTrue();
+        assertThat(german.isAccessoryName("waschmaschine", "Bosch Waschmaschine 8 kg")).isFalse();
+        assertThat(german.isAccessoryName("motor fur waschmaschine", "Bosch Motor für Waschmaschine")).isFalse();
+        assertThat(german.accessoryQuery("waschmaschine").toString()).contains("\"fur waschmaschine\"")
+                .doesNotContain("pour");
+        // The French rules stay the French ones (GOU-4403)
+        GlobalSearchRelevance french = new GlobalSearchRelevance(properties(List.of("filter", "trommel")),
+                new OfferFreshnessService(new OfferFreshnessProperties()));
+        assertThat(french.isAccessoryName("waschmaschine", "Bosch Motor für Waschmaschine")).isFalse();
+        assertThat(french.accessoryQuery("waschmaschine").toString()).contains("\"pour waschmaschine\"");
+    }
+
+    @Test
     void realProductsStayProducts() {
         GlobalSearchRelevance configured = configured();
 
