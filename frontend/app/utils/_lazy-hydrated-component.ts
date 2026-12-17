@@ -5,10 +5,12 @@ import {
   hydrateOnVisible,
   mergeProps,
   shallowRef,
+  watch,
   type AsyncComponentLoader,
   type Component,
   type HydrationStrategy,
 } from 'vue'
+import { useTheme } from 'vuetify'
 // What `VThemeProvider` calls, without its fragment: Vuetify does not export it from its entry. Same
 // module as the entry's, so same `ThemeSymbol`. Check it again at each Vuetify upgrade (the build and
 // the Playwright CI catch a break).
@@ -98,3 +100,60 @@ export const defineLazyHydratedComponent = <T extends Component>(
     },
     hydrate: trackLazyHydration(hydrate),
   }) as unknown as T
+
+/** Hydrates as soon as `condition` holds. */
+export const hydrateWhen =
+  (condition: () => boolean): HydrationStrategy =>
+  hydrate => {
+    if (condition()) {
+      hydrate()
+      return
+    }
+    const stop = watch(condition, holds => {
+      if (holds) {
+        stop()
+        hydrate()
+      }
+    })
+    return stop
+  }
+
+/** Hydrates at the first of `strategies` that fires, and tears the others down. */
+export const hydrateOnFirst =
+  (...strategies: HydrationStrategy[]): HydrationStrategy =>
+  (hydrate, forEachElement) => {
+    let hydrated = false
+    const teardowns: Array<() => void> = []
+    const teardown = () => teardowns.splice(0).forEach(stop => stop())
+    const hydrateOnce = () => {
+      if (!hydrated) {
+        hydrated = true
+        teardown()
+        hydrate()
+      }
+    }
+    for (const strategy of strategies) {
+      const stop = strategy(hydrateOnce, forEachElement)
+      if (stop) {
+        teardowns.push(stop)
+      }
+      if (hydrated) {
+        teardown()
+        break
+      }
+    }
+    return teardown
+  }
+
+/**
+ * Whether the page left the theme of the server HTML (dark system without cookie, toggle). A section that
+ * is not hydrated yet keeps the theme classes of the server HTML even when hidden: Vue patches them only
+ * once hydrated (GOU-4321, GOU-4339). Call it during setup.
+ */
+export const useLeftRenderedTheme = (): (() => boolean) => {
+  const theme = useTheme()
+  const renderedTheme = useState<VuetifyThemeName | undefined>(
+    RENDERED_THEME_STATE_KEY
+  )
+  return () => theme.global.name.value !== renderedTheme.value
+}

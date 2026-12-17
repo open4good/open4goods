@@ -271,11 +271,12 @@ vi.mock('vue-router', () => ({
   useRouter: useRouterMock,
 }))
 
-let TheHeroMenu: (typeof import('./The-hero-menu.vue'))['default']
+let TheHeroMenu: (typeof import('./TheHeroMenuDesktop.vue'))['default']
 let TheMobileMenu: (typeof import('./The-mobile-menu.vue'))['default']
 
 beforeAll(async () => {
-  TheHeroMenu = (await import('./The-hero-menu.vue')).default
+  // The desktop part of the hero menu: `The-hero-menu.vue` hydrates it on a desktop viewport (GOU-4339).
+  TheHeroMenu = (await import('./TheHeroMenuDesktop.vue')).default
   TheMobileMenu = (await import('./The-mobile-menu.vue')).default
 })
 
