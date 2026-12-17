@@ -1,6 +1,7 @@
 package org.open4goods.model.attribute;
 
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
@@ -160,10 +161,29 @@ public class ProductAttribute extends SourcableAttribute implements IAttribute {
 //		this.sources = sources;
 //	}
 
+	/**
+	 * The language its sources state, as a lower-case ISO 639 code: an Icecat attribute is named in the language of
+	 * its fiche (GOU-4401). Sources that state none ({@value SourcedAttribute#UNDETERMINED_LANGUAGE}) are skipped.
+	 *
+	 * @return {@code fr} for a name its sources give in French ({@code "FR"} or {@code "fr"}), or {@code null} when
+	 *         no source states a language or when they state different ones
+	 */
 	@Override
 	public String getLanguage() {
-		// TODO : i18n
-		return null;
+		String language = null;
+		for (SourcedAttribute attr : source) {
+			String stated = StringUtils.substringBefore(StringUtils.trimToEmpty(attr.getLanguage()).replace('_', '-'), "-")
+					.toLowerCase(Locale.ROOT);
+			if (stated.isEmpty() || SourcedAttribute.UNDETERMINED_LANGUAGE.equals(stated)) {
+				continue;
+			}
+			if (language == null) {
+				language = stated;
+			} else if (!language.equals(stated)) {
+				return null;
+			}
+		}
+		return language;
 	}
 
 	public Double getNumericValue() {

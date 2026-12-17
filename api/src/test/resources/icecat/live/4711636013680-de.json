@@ -1,0 +1,36 @@
+{
+  "msg": "OK",
+  "data": {
+    "GeneralInfo": {
+      "IcecatId": 130382076,
+      "Title": "ASUS Vivobook 17 X1704VA-AU763W Intel® Core™ i3 i3-1315U Laptop 43,9 cm (17.3\") Full HD 8 GB DDR4-SDRAM 512 GB SSD Wi-Fi 6 (802.11ax) Windows 11 Home Blau",
+      "Brand": "ASUS",
+      "BrandPartCode": "90NB13X2-M006M0",
+      "GTIN": [
+        "4711636013680"
+      ],
+      "Category": {
+        "CategoryID": "151",
+        "Name": {
+          "Value": "Laptops",
+          "Language": "DE"
+        }
+      }
+    },
+    "FeaturesGroups": [
+      {"ID": 106, "FeatureGroup": {"ID": "3", "Name": {"Value": "Speicher", "Language": "DE"}}, "Features": [
+          {"ID": 774213582, "Value": "8", "PresentationValue": "8 GB", "RawValue": "8", "Feature": {"ID": "11381", "Name": {"Value": "Speicherkapazität", "Language": "DE"}}},
+          {"ID": 774213522, "Value": "DDR4-SDRAM", "PresentationValue": "DDR4-SDRAM", "RawValue": "DDR4-SDRAM", "Feature": {"ID": "427", "Name": {"Value": "Interner Speichertyp", "Language": "DE"}}},
+          {"ID": 774213544, "Value": "16", "PresentationValue": "16 GB", "RawValue": "16", "Feature": {"ID": "1452", "Name": {"Value": "RAM-Speicher maximal", "Language": "DE"}}}
+        ]},
+      {"ID": 8602, "FeatureGroup": {"ID": "163", "Name": {"Value": "Grafik", "Language": "DE"}}, "Features": [
+          {"ID": 774213576, "Value": "Not available", "PresentationValue": "Nicht verfügbar", "RawValue": "Not available", "Feature": {"ID": "9018", "Name": {"Value": "Separates Grafikkartenmodell", "Language": "DE"}}},
+          {"ID": 774213597, "Value": "N", "PresentationValue": "Nein", "RawValue": "N", "Feature": {"ID": "27905", "Name": {"Value": "Separater Grafikadapter", "Language": "DE"}}},
+          {"ID": 774213575, "Value": "Intel UHD Graphics", "PresentationValue": "Intel® UHD Graphics", "RawValue": "Intel UHD Graphics", "Feature": {"ID": "9016", "Name": {"Value": "Eingebautes Grafikkartenmodell", "Language": "DE"}}}
+        ]},
+      {"ID": 72246, "FeatureGroup": {"ID": "279", "Name": {"Value": "Nachhaltigkeit", "Language": "DE"}}, "Features": [
+          {"ID": 774213606, "Value": "EPEAT Silver", "PresentationValue": "EPEAT Silver", "RawValue": "EPEAT Silver", "Feature": {"ID": "42513", "Name": {"Value": "Nachhaltigkeitszertifikate", "Language": "DE"}}}
+        ]}
+    ]
+  }
+}

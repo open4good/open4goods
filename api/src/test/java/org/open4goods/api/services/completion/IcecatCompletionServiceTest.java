@@ -32,7 +32,6 @@ import org.open4goods.icecat.model.IcecatLiveApiResponse.VariantIdentifier;
 import org.open4goods.icecat.model.IcecatLiveApiResponse.Variants;
 import org.open4goods.icecat.services.IcecatLiveClient;
 import org.open4goods.icecat.services.IcecatLiveLookupResult;
-import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 
@@ -125,10 +124,10 @@ class IcecatCompletionServiceTest {
                 item.generalInfo.releaseDate = "09-11-2019";
 
                 Method convert = IcecatCompletionService.class.getDeclaredMethod("convert", IceDataItem.class, Product.class,
-                        DomainLanguage.class);
+                        String.class);
                 convert.setAccessible(true);
                 org.open4goods.model.datafragment.DataFragment fragment = (org.open4goods.model.datafragment.DataFragment) convert
-                                .invoke(service, item, product, DomainLanguage.fr);
+                                .invoke(service, item, product, "fr");
 
                 assertThat(fragment.getAttribute("YEAR").getRawValue()).as("the day used to be indexed").isEqualTo("2019");
         }
@@ -142,10 +141,10 @@ class IcecatCompletionServiceTest {
                 item.generalInfo.releaseDate = "unknown";
 
                 Method convert = IcecatCompletionService.class.getDeclaredMethod("convert", IceDataItem.class, Product.class,
-                        DomainLanguage.class);
+                        String.class);
                 convert.setAccessible(true);
                 org.open4goods.model.datafragment.DataFragment fragment = (org.open4goods.model.datafragment.DataFragment) convert
-                                .invoke(service, item, product, DomainLanguage.fr);
+                                .invoke(service, item, product, "fr");
 
                 assertThat(fragment.getAttribute("YEAR")).isNull();
         }
@@ -164,10 +163,10 @@ class IcecatCompletionServiceTest {
                 item.generalInfo.category.name.value = "Test category";
 
                 Method convert = IcecatCompletionService.class.getDeclaredMethod("convert", IceDataItem.class, Product.class,
-                        DomainLanguage.class);
+                        String.class);
                 convert.setAccessible(true);
 
-                assertThatCode(() -> convert.invoke(service, item, product, DomainLanguage.fr)).doesNotThrowAnyException();
+                assertThatCode(() -> convert.invoke(service, item, product, "fr")).doesNotThrowAnyException();
         }
 
         @Test
@@ -210,10 +209,10 @@ class IcecatCompletionServiceTest {
                 item.variants = java.util.List.of(variant);
 
                 Method convert = IcecatCompletionService.class.getDeclaredMethod("convert", IceDataItem.class, Product.class,
-                        DomainLanguage.class);
+                        String.class);
                 convert.setAccessible(true);
 
-                Object df = convert.invoke(service, item, product, DomainLanguage.en);
+                Object df = convert.invoke(service, item, product, "en");
 
                 org.open4goods.model.datafragment.DataFragment fragment = (org.open4goods.model.datafragment.DataFragment) df;
 
@@ -244,12 +243,12 @@ class IcecatCompletionServiceTest {
                 inject(service, "liveClient", liveClient);
                 inject(service, "aggregator", aggregator);
 
-                Mockito.when(liveClient.fetchProduct(anyLong(), any(DomainLanguage.class)))
+                Mockito.when(liveClient.fetchProduct(anyLong(), any(String.class)))
                         .thenReturn(IcecatLiveLookupResult.notFound());
 
                 service.processProduct(vertical, product);
 
-                Mockito.verify(liveClient).fetchProduct(1L, config.getDomainLanguage());
+                Mockito.verify(liveClient).fetchProduct(1L, "fr");
                 Mockito.verify(liveClient, Mockito.never()).fetchProductByIcecatId(anyString(), any());
         }
 
@@ -262,12 +261,12 @@ class IcecatCompletionServiceTest {
                 inject(service, "liveClient", liveClient);
                 inject(service, "aggregator", aggregator);
 
-                Mockito.when(liveClient.fetchProductByIcecatId(anyString(), any(DomainLanguage.class)))
+                Mockito.when(liveClient.fetchProductByIcecatId(anyString(), any(String.class)))
                         .thenReturn(IcecatLiveLookupResult.notFound());
 
                 service.processProduct(vertical, product);
 
-                Mockito.verify(liveClient).fetchProductByIcecatId("42", config.getDomainLanguage());
+                Mockito.verify(liveClient).fetchProductByIcecatId("42", "fr");
                 Mockito.verify(liveClient, Mockito.never()).fetchProduct(anyLong(), any());
         }
 
@@ -278,7 +277,7 @@ class IcecatCompletionServiceTest {
                 inject(service, "liveClient", liveClient);
                 inject(service, "aggregator", aggregator);
 
-                Mockito.when(liveClient.fetchProduct(anyLong(), any(DomainLanguage.class)))
+                Mockito.when(liveClient.fetchProduct(anyLong(), any(String.class)))
                         .thenReturn(IcecatLiveLookupResult.notFound());
 
                 service.processProduct(vertical, product);
@@ -299,7 +298,7 @@ class IcecatCompletionServiceTest {
                 item.generalInfo = new GeneralInfo();
                 item.generalInfo.icecatId = 7;
 
-                Mockito.when(liveClient.fetchProduct(anyLong(), any(DomainLanguage.class)))
+                Mockito.when(liveClient.fetchProduct(anyLong(), any(String.class)))
                         .thenReturn(IcecatLiveLookupResult.found(item));
                 Mockito.when(aggregator.onDatafragment(any(), any())).thenThrow(new AggregationSkipException("skip"));
 
@@ -319,7 +318,7 @@ class IcecatCompletionServiceTest {
                 item.generalInfo = new GeneralInfo();
                 item.generalInfo.icecatId = 7;
 
-                Mockito.when(liveClient.fetchProduct(anyLong(), any(DomainLanguage.class)))
+                Mockito.when(liveClient.fetchProduct(anyLong(), any(String.class)))
                         .thenReturn(IcecatLiveLookupResult.found(item));
                 Mockito.when(aggregator.onDatafragment(any(), any())).thenReturn(product);
 
@@ -371,7 +370,7 @@ class IcecatCompletionServiceTest {
                 StandardAggregator aggregator = Mockito.mock(StandardAggregator.class);
                 inject(service, "liveClient", liveClient);
                 inject(service, "aggregator", aggregator);
-                Mockito.when(liveClient.fetchProduct(anyLong(), any(DomainLanguage.class)))
+                Mockito.when(liveClient.fetchProduct(anyLong(), any(String.class)))
                         .thenReturn(IcecatLiveLookupResult.found(fixture("4711636009836")));
                 // The vertical resolution runs inside the aggregation: the category must already be on the product
                 Integer[] seenByAggregation = new Integer[1];
@@ -384,5 +383,68 @@ class IcecatCompletionServiceTest {
 
                 assertThat(seenByAggregation[0]).isEqualTo(2282);
                 assertThat(product.getExternalIds().getIcecat()).isEqualTo("129774338");
+        }
+
+        /** GOU-4401: the live API is called in the language of the configured market, not in French by default. */
+        @Test
+        void processProductRequestsTheLanguageOfTheMarket() throws Exception {
+                IcecatLiveClient liveClient = Mockito.mock(IcecatLiveClient.class);
+                inject(service, "liveClient", liveClient);
+                inject(service, "aggregator", Mockito.mock(StandardAggregator.class));
+                config.getLanguages().put("AT", "de");
+                config.setMarket("AT");
+                Mockito.when(liveClient.fetchProduct(anyLong(), anyString())).thenReturn(IcecatLiveLookupResult.notFound());
+
+                service.processProduct(vertical, product);
+
+                Mockito.verify(liveClient).fetchProduct(1L, "de");
+        }
+
+        /** GOU-4401: a German fiche gives its attributes under their German names, in the language Icecat states. */
+        @Test
+        void convertKeepsTheGermanNamesAndLanguageOfAGermanFiche() throws Exception {
+                org.open4goods.model.datafragment.DataFragment fragment = convert(fixture("4711636013680-de"), "de");
+
+                assertThat(fragment.getAttribute("SPEICHERKAPAZITAT").getRawValue()).isEqualTo("8");
+                assertThat(fragment.getAttribute("SPEICHERKAPAZITAT").getLanguage()).isEqualTo("DE");
+                assertThat(fragment.getAttribute("SPEICHERKAPAZITAT").getIcecatFeatureId()).isEqualTo(11381);
+                assertThat(fragment.getAttribute("MEMOIRE INTERNE")).isNull();
+                assertThat(fragment.getAttributes()).extracting(org.open4goods.model.attribute.Attribute::getLanguage)
+                        .containsOnly("DE");
+        }
+
+        /** GOU-4401: the French fiche keeps its French names and languages, as before. */
+        @Test
+        void convertKeepsTheFrenchAttributesOfAFrenchFiche() throws Exception {
+                org.open4goods.model.datafragment.DataFragment fragment = convert(fixture("4711636013680"), "fr");
+
+                assertThat(fragment.getAttributes()).extracting(a -> a.getName() + "|" + a.getRawValue() + "|"
+                        + a.getLanguage() + "|" + a.getIcecatFeatureId()).containsExactlyInAnyOrder(
+                                "MEMOIRE INTERNE|8|FR|11381",
+                                "TYPE DE MEMOIRE INTERNE|DDR4-SDRAM|FR|427",
+                                "MEMOIRE INTERNE MAXIMALE|16|FR|1452",
+                                "MODELE D'ADAPTATEUR GRAPHIQUE DISTINCT|Not available|FR|9018",
+                                "ADAPTATEUR DE CARTE GRAPHIQUE DISTINCT|N|FR|27905",
+                                "MODELE D'ADAPTATEUR GRAPHIQUE INCLUS|Intel UHD Graphics|FR|9016",
+                                "CERTIFICATS DE DURABILITE|EPEAT Silver|FR|42513");
+        }
+
+        /** GOU-4401: the attributes Icecat gives without a language are stated in the requested one. */
+        @Test
+        void convertStatesTheRequestedLanguageOnDerivedAttributes() throws Exception {
+                IceDataItem item = new IceDataItem();
+                item.generalInfo = new GeneralInfo();
+                item.generalInfo.icecatId = 126;
+                item.generalInfo.releaseDate = "2020-06-15";
+
+                assertThat(convert(item, "de").getAttribute("YEAR").getLanguage()).isEqualTo("de");
+                assertThat(convert(item, "fr").getAttribute("YEAR").getLanguage()).isEqualTo("fr");
+        }
+
+        private org.open4goods.model.datafragment.DataFragment convert(IceDataItem item, String language) throws Exception {
+                Method convert = IcecatCompletionService.class.getDeclaredMethod("convert", IceDataItem.class, Product.class,
+                        String.class);
+                convert.setAccessible(true);
+                return (org.open4goods.model.datafragment.DataFragment) convert.invoke(service, item, product, language);
         }
 }
