@@ -27,6 +27,7 @@ import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -84,6 +85,7 @@ public class CssSyncService {
      * @param properties             CSS settings
      * @param meterRegistry          metrics
      */
+    @Autowired
     public CssSyncService(ProductRepository productRepository, VerticalsConfigService verticalsConfigService,
             MerchantDomainsService merchantDomainsService, CssEligibilityService eligibilityService,
             CssProductInputMapper mapper, CssProductsClient client, CssProperties properties,

@@ -15,6 +15,7 @@ import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -50,6 +51,7 @@ public class CssProductInputMapper {
      * @param eligibility eligibility rules and shared product fields
      * @param properties  CSS settings
      */
+    @Autowired
     public CssProductInputMapper(CssEligibilityService eligibility, CssProperties properties) {
         this(eligibility, properties, Clock.systemUTC());
     }
