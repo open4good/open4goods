@@ -336,4 +336,48 @@ class ProductModelCandidateHelperTest
         assertNull(ProductModelCandidateHelper.cleanEprelRecordModel("802.11ax"));
         assertEquals("G614PM", ProductModelCandidateHelper.cleanEprelRecordModel("g614pm"));
     }
+
+    /** Category words and shop names stored as laptop models on beta (GOU-4328, 17/12/2026). */
+    private static final List<String> CATEGORY_OR_SHOP_NAMES = List.of(
+            "PC PORTABLE", "ORDINATEUR PORTABLE", "ULTRABOOK", "PORTABLE-15.6", "123CONSOMMABLES", "PC",
+            "LAPTOP", "NOTEBOOK", "PC PORTABLE 15", "Ordinateur portable", "ULTRABOOKS", "PORTABLE 14.0");
+
+    /** Named models and references that contain a category word elsewhere than at the start. */
+    private static final List<String> NAMED_MODELS = List.of(
+            "OMEN Transcend 14", "Galaxy Book4", "ThinkPad X1 Carbon", "Surface Laptop 7", "ZenBook 14");
+
+    @Test
+    void categoryWordsAndShopNamesAreNeverModels()
+    {
+        CATEGORY_OR_SHOP_NAMES.forEach(value -> {
+            assertFalse(ProductModelCandidateHelper.isPersistableModelCandidate(value), value);
+            assertFalse(ProductModelCandidateHelper.isNamedModel(value), value);
+            assertNull(ProductModelCandidateHelper.cleanEprelRecordModel(value), value);
+            for (ModelCandidateSource source : ModelCandidateSource.values()) {
+                assertNull(ProductModelCandidateHelper.cleanForStorage(value, source), value + " " + source);
+            }
+        });
+    }
+
+    @Test
+    void referenceAfterCategoryWordsIsKept()
+    {
+        for (ModelCandidateSource source : ModelCandidateSource.values()) {
+            assertEquals("T460", ProductModelCandidateHelper.cleanForStorage("ORDINATEUR PORTABLE T460", source), source.name());
+            assertEquals("15S-FQ5000NF", ProductModelCandidateHelper.cleanForStorage("PC Portable - 15s-fq5000nf", source), source.name());
+            assertNull(ProductModelCandidateHelper.cleanForStorage("PC PORTABLE DDR5-SDRAM", source), source.name());
+        }
+        assertEquals("T460", ProductModelCandidateHelper.cleanForStorage("ORDINATEUR PORTABLE T460"));
+        assertFalse(ProductModelCandidateHelper.isPersistableModelCandidate("ORDINATEUR PORTABLE T460"));
+    }
+
+    @Test
+    void namedModelsWithCategoryWordsStayAccepted()
+    {
+        NAMED_MODELS.forEach(model -> {
+            assertFalse(ProductModelCandidateHelper.isCategoryOrShopName(model), model);
+            assertEquals(model.toUpperCase(java.util.Locale.ROOT), ProductModelCandidateHelper.cleanForStorage(model, ModelCandidateSource.OFFICIAL_METADATA).toUpperCase(java.util.Locale.ROOT), model);
+        });
+        REAL_MODELS.forEach(model -> assertFalse(ProductModelCandidateHelper.isCategoryOrShopName(model), model));
+    }
 }

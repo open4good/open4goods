@@ -63,6 +63,18 @@ dimension (GOU-4335). The number after the hyphen of a reference whose first
 part ends with a letter and two digits or more is not a measure: Acer
 `A515-58M` and `A514-54G` are kept, `2M`, `5KG` and `I3-2328M` stay refused.
 
+Computer category words are never part of a model either (GOU-4328). A
+candidate that starts with `PC`, `ORDINATEUR`, `PORTABLE`, `ULTRABOOK`,
+`NOTEBOOK` or `LAPTOP` loses these leading words and keeps the reference that
+follows when it passes the rules above (`ORDINATEUR PORTABLE T460` gives
+`T460`); with nothing valid left (`PC PORTABLE`, `ULTRABOOK`, `PORTABLE-15.6`)
+it is refused, whatever the source. Only the leading position is refused, so
+`Surface Laptop 7` stays a named model; `ORDINATEUR` and `ULTRABOOK` are
+category words anywhere. A shop name made of digits glued to a long word
+(`123CONSOMMABLES`) is refused as well. The next aggregation treats a stored
+model of this kind like a technical token. Known accepted loss: a named model
+that starts with such a word (`Notebook 9 Pro` keeps only `9 PRO`).
+
 Canonical election is deterministic and based on evidence confidence plus
 candidate quality. The source priority is:
 

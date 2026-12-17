@@ -58,6 +58,27 @@ class TechnicalModelAggregationTest {
 	}
 
 	@Test
+	void storedCategoryWordsGiveWayToTheReferenceTheyCarry() throws Exception {
+		Product product = laptop(2L, "ORDINATEUR PORTABLE T460");
+
+		chain().onProduct(product);
+
+		assertThat(product.model()).isEqualTo("T460");
+		assertThat(product.getExcludedCauses()).doesNotContain(MISSING_MODEL);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "PC PORTABLE", "ULTRABOOK", "PORTABLE-15.6", "123CONSOMMABLES" })
+	void storedCategoryWordOrShopNameLeavesTheProductWithoutModel(String stored) throws Exception {
+		Product product = laptop(3L, stored);
+
+		chain().onProduct(product);
+
+		assertThat(product.model()).isNull();
+		assertThat(product.getExcludedCauses()).contains(MISSING_MODEL);
+	}
+
+	@Test
 	void technicalAlternateModelIsNeverElectedInsteadOfTheReference() throws Exception {
 		Product product = laptop(199274256449L, "DDR5-SDRAM", "83UU001CFR", "DDR4-3200MHZ");
 

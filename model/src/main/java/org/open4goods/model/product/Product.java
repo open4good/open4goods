@@ -1262,15 +1262,22 @@ public class Product implements Standardisable {
 	 * not such a token: technical alternate models are then dropped by {@link #setAkaModels(Set)} and
 	 * {@link #pruneAkaModels()}, which clean every alternate model with the storage rules.
 	 *
+	 * <p>The same applies to a canonical model that starts with a computer category word or is a shop name (GOU-4328),
+	 * see {@link ProductModelCandidateHelper#isCategoryOrShopName(String)}: the reference that follows the category
+	 * words ({@code T460} in {@code ORDINATEUR PORTABLE T460}) competes with the alternate models.</p>
+	 *
 	 * @return {@code true} when the canonical model was removed
 	 */
 	public boolean forgetTechnicalModel() {
-		if (!ProductModelCandidateHelper.isTechnicalSpecToken(model())) {
+		String stored = model();
+		if (!ProductModelCandidateHelper.isTechnicalSpecToken(stored)
+				&& !ProductModelCandidateHelper.isCategoryOrShopName(stored)) {
 			return false;
 		}
 		attributes.getReferentielAttributes().remove(ReferentielKey.MODEL);
 		pruneAkaModels();
-		String elected = electCanonicalModel(null, null);
+		String reference = ProductModelCandidateHelper.cleanForStorage(stored);
+		String elected = electCanonicalModel(reference, ModelCandidateSource.DATASOURCE_REFERENTIAL);
 		if (elected != null) {
 			attributes.getReferentielAttributes().put(ReferentielKey.MODEL, elected);
 			akaModels.remove(elected);
