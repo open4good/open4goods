@@ -5,9 +5,9 @@ author: "l'équipe Nudger"
 language: fr
 tags:
   - "tv"
-date: 2026-12-16T09:00:00Z
-updatedAt: 2026-12-16T09:00:00Z
-draft: true
+date: 2026-12-17T09:00:00Z
+updatedAt: 2026-12-17T09:00:00Z
+draft: false
 image: /images/blog/dimensions-tv-en-cm-de-32-a-85-pouces/cover.png
 cover:
   kicker: "Soldes d'hiver 2027"
