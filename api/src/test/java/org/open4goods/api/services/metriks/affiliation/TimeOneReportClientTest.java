@@ -150,6 +150,10 @@ class TimeOneReportClientTest {
         assertFailure("<html><head><meta name=\"author\" content=\"x\"></head><body>Maintenance</body></html>",
                 "TimeOne : réponse XML illisible (subid)");
         assertFailure("Requête refusée : limite atteinte", "TimeOne : réponse XML illisible (subid)");
+        assertFailure("<response><error>Unknown error from API</error></response>",
+                "TimeOne : erreur renvoyée par l'API (subid)");
+        assertFailure("<response><error>Invalid keyword in article</error></response>",
+                "TimeOne : erreur renvoyée par l'API (subid)");
     }
 
     @Test
@@ -157,6 +161,12 @@ class TimeOneReportClientTest {
         assertFailure("Invalid API key", "TimeOne : authentification refusée");
         assertFailure("Clé API invalide", "TimeOne : authentification refusée");
         assertFailure("Access denied", "TimeOne : authentification refusée");
+        assertFailure("Clé invalide", "TimeOne : authentification refusée");
+        assertFailure("Clé inconnue", "TimeOne : authentification refusée");
+        assertFailure("Accès refusé", "TimeOne : authentification refusée");
+        assertFailure("INVALID_API_KEY", "TimeOne : authentification refusée");
+        assertFailure("<response><error>unknown_partner</error></response>", "TimeOne : authentification refusée");
+        assertFailure("<response><error>Partenaire inconnu</error></response>", "TimeOne : authentification refusée");
     }
 
     @Test

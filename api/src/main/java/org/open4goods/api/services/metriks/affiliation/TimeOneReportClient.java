@@ -113,11 +113,14 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
     private static final List<String> ERROR_ELEMENTS = List.of("error", "erreur", "errors", "message");
     /**
      * Precise forms of an authentication error: a bare {@code auth} (an HTML {@code author} meta) or {@code refus}
-     * (a request refused over the rate limit) is not one.
+     * (a request refused over the rate limit) is not one, nor a bare {@code api} ("Unknown error from API"). The
+     * credential noun is delimited by non-letters, not by {@code \b}, which is ASCII-only since JDK 19 (it never
+     * matches after "clé") and treats {@code _} as a letter ({@code INVALID_API_KEY}).
      */
-    private static final Pattern AUTH_ERROR = Pattern.compile("(?i)(authenti[fc]|unauthori[sz]ed|forbidden|access denied|"
-            + "acc[eè]s refus|(invalid|incorrect|unknown|wrong|inconnu|erron)\\w*.{0,30}\\b(key|partner|api|cl[eé]|partenaire)|"
-            + "\\b(key|partner|api|cl[eé]|partenaire)\\b.{0,30}(invalid|incorrect|unknown|wrong|inconnu|erron))");
+    private static final String CREDENTIAL = "(?<!\\p{L})(key|partner|cl[eé]|partenaire)(?!\\p{L})";
+    private static final String WRONG = "(invalid|incorrect|unknown|wrong|inconnu|erron)";
+    private static final Pattern AUTH_ERROR = Pattern.compile("(?iu)(authenti[fc]|unauthori[sz]ed|forbidden|access denied|"
+            + "acc[eè]s refus|" + WRONG + "\\w*.{0,30}" + CREDENTIAL + "|" + CREDENTIAL + ".{0,30}" + WRONG + ")");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ISO_LOCAL_DATE;
 
     private final String partnerId;
@@ -227,8 +230,9 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
             // Bytes, not a String: the parser applies the encoding declared in the XML prolog.
             document = builder.parse(new InputSource(new ByteArrayInputStream(body == null ? new byte[0] : body)));
         } catch (Exception e) {
-            // Latin-1 decodes any byte: the text is only searched for precise authentication-error forms.
-            if (body != null && AUTH_ERROR.matcher(new String(body, StandardCharsets.ISO_8859_1)).find()) {
+            // Searched as UTF-8 and as Latin-1 (which decodes any byte), for precise authentication-error forms only.
+            if (body != null && (AUTH_ERROR.matcher(new String(body, StandardCharsets.UTF_8)).find()
+                    || AUTH_ERROR.matcher(new String(body, StandardCharsets.ISO_8859_1)).find())) {
                 throw authRefused();
             }
             throw failure("réponse XML illisible (subid)");

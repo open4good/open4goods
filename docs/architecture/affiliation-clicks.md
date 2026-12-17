@@ -444,7 +444,8 @@ in beta.
   would be counted as a sale until validated). Statuses are mapped from their text only; a missing mandatory field
   is a readable error. The currency defaults to EUR when absent. The body is read as bytes, so the encoding
   declared in the XML prolog applies. Only precise forms (`authentification`, `unauthorized`, `forbidden`,
-  `access denied`, invalid / unknown key, partner or api) count as an authentication refusal.
+  `access denied`, `accès refusé`, invalid / unknown key, clé, partner or partenaire, `INVALID_API_KEY` style codes
+  included; a bare "api" is not enough) count as an authentication refusal, searched as UTF-8 and as Latin-1.
 - The key travels in the query string: the URL is never logged nor quoted in an error.
 - Registered only when `metriks.affiliation.timeone.enabled` is `true`
   (`METRIKS_AFFILIATION_TIMEONE_ENABLED`, default `false`). Credentials:
