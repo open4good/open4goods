@@ -30,6 +30,12 @@
       "defaultValue": 1
     },
     {
+      "name": "feed.awin.allowed-regions",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Awin programme regions (ISO country codes) whose feeds are indexed; other and unknown regions are skipped.",
+      "defaultValue": ["FR"]
+    },
+    {
       "name": "feed.effiliation.cron",
       "type": "java.lang.String",
       "description": "Cron expression for Effiliation feed discovery."
@@ -68,6 +74,11 @@
       "type": "java.lang.Integer",
       "description": "TradeTracker catalog cache TTL in days.",
       "defaultValue": 1
+    },
+    {
+      "name": "feed.tradetracker.used-keywords",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Words (accent and case insensitive, whole words) that mark a TradeTracker campaign or feed name as used goods: the datasource default condition becomes OCCASION."
     },
     {
       "name": "feed.kwanko.cron",

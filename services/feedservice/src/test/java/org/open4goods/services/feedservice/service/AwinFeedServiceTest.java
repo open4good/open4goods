@@ -51,7 +51,7 @@ class AwinFeedServiceTest
     private static final String FEED_URL = "https://productdata.awin.com/datafeed/download/apikey/" + SECRET
             + "/fid/42/format/csv";
 
-    private static final String CATALOG_HEADER = "Advertiser ID,Advertiser Name,Membership Status,URL\n";
+    private static final String CATALOG_HEADER = "Advertiser ID,Advertiser Name,Membership Status,Primary Region,URL\n";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -66,8 +66,8 @@ class AwinFeedServiceTest
     void loadingTheCatalogNeverLogsTheApiKey() throws Exception
     {
         RemoteFileCachingService cacheService = catalogService(CATALOG_HEADER
-                + "42,Shop,Active," + FEED_URL + "\n"
-                + "43,,Active," + FEED_URL + "\n");
+                + "42,Shop,Active,FR," + FEED_URL + "\n"
+                + "43,,Active,FR," + FEED_URL + "\n");
         AwinFeedService service = buildOfflineService(cacheService);
 
         ListAppender<ILoggingEvent> appender = captureLogs();
@@ -105,7 +105,7 @@ class AwinFeedServiceTest
     @Test
     void datasourceCarriesTheAwinProgrammeIdOfItsCatalogLine() throws Exception
     {
-        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER + "42,Shop,Active," + FEED_URL + "\n"));
+        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER + "42,Shop,Active,FR," + FEED_URL + "\n"));
 
         assertThat(service.getDatasources()).singleElement().satisfies(ds -> {
             assertThat(ds.getName()).isEqualTo("shop.example");
@@ -119,7 +119,7 @@ class AwinFeedServiceTest
     @Test
     void emptyCatalogWarningNeverLogsTheApiKey() throws Exception
     {
-        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER + "43,,Active," + FEED_URL + "\n"));
+        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER + "43,,Active,FR," + FEED_URL + "\n"));
 
         ListAppender<ILoggingEvent> appender = captureLogs();
         try
@@ -219,6 +219,145 @@ class AwinFeedServiceTest
     }
 
     /**
+     * Only the programmes of the allowed regions are kept: FR stays, a UK programme such as Cronjager and a
+     * programme without any region are skipped, and the skips are logged with the programme id and region.
+     */
+    @Test
+    void regionAllowlistKeepsFrenchProgrammesOnly() throws Exception
+    {
+        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER
+                + "42,Shop,Active,FR," + FEED_URL + "\n"
+                + "44,Cronjager,Active,GB," + FEED_URL + "\n"
+                + "45,Nowhere,Active,," + FEED_URL + "\n"));
+
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        Set<DataSourceProperties> datasources;
+        try
+        {
+            datasources = service.getDatasources();
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+
+        assertThat(datasources).extracting(DataSourceProperties::getAffiliationProgramId).containsExactly("42");
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.INFO);
+            assertThat(event.getFormattedMessage()).startsWith("Skipping Awin programme 44 (Cronjager): region GB not in allowed regions [FR]");
+        });
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.WARN);
+            assertThat(event.getFormattedMessage()).startsWith("Skipping Awin programme 45 (Nowhere): region unknown");
+        });
+        assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage())
+                .contains("1 kept, 1 skipped by region, 1 skipped with unknown region"));
+        assertNoSecretLogged(appender);
+    }
+
+    /**
+     * Without a region in the feed list, the merchant metadata {@code primaryRegion} decides.
+     */
+    @Test
+    void regionFallsBackToTheMerchantMetadata() throws Exception
+    {
+        String catalog = CATALOG_HEADER + "42,Shop,Active,," + FEED_URL + "\n" + "44,Cronjager,Active,," + FEED_URL + "\n";
+        Path catalogFile = Files.writeString(tempDir.resolve("catalog.csv"), catalog, StandardCharsets.UTF_8);
+        Path merchantsFile = Files.writeString(tempDir.resolve("merchants.json"),
+                "[{\"id\":42,\"name\":\"Shop\",\"displayUrl\":\"https://www.shop.example\",\"primaryRegion\":{\"countryCode\":\"FR\"}},"
+                        + "{\"id\":44,\"name\":\"Cronjager\",\"displayUrl\":\"https://www.cronjager.example\",\"primaryRegion\":{\"countryCode\":\"GB\"}}]",
+                StandardCharsets.UTF_8);
+        RemoteFileCachingService cacheService = mock(RemoteFileCachingService.class);
+        when(cacheService.retrieve(any(CacheResourceConfig.class))).thenReturn(catalogFile.toFile());
+        when(cacheService.getResource(anyString(), anyInt())).thenReturn(merchantsFile.toFile());
+
+        Set<DataSourceProperties> datasources = buildOfflineService(cacheService).getDatasources();
+
+        assertThat(datasources).extracting(DataSourceProperties::getAffiliationProgramId).containsExactly("42");
+    }
+
+    /**
+     * The allowed regions are configurable.
+     */
+    @Test
+    void allowedRegionsAreConfigurable() throws Exception
+    {
+        FeedConfiguration config = feedConfiguration();
+        config.getAwin().setAllowedRegions(Set.of("FR", "BE"));
+        AwinFeedService service = new AwinFeedService(config, catalogService(CATALOG_HEADER
+                + "42,Shop,Active,FR," + FEED_URL + "\n"
+                + "46,Belge,Active,Belgium," + FEED_URL + "\n"
+                + "44,Cronjager,Active,GB," + FEED_URL + "\n"), dataSourceConfigService(), new SerialisationService(), "123456", SECRET)
+        {
+            @Override
+            protected Collection<AffiliationProgram> loadProgramsInternal()
+            {
+                return List.of();
+            }
+
+            @Override
+            protected Collection<AffiliationPromotion> loadPromotionsInternal()
+            {
+                return List.of();
+            }
+        };
+
+        assertThat(service.getDatasources()).extracting(DataSourceProperties::getAffiliationProgramId)
+                .containsExactlyInAnyOrder("42", "46");
+    }
+
+    /**
+     * The configured {@code filter-attributes} replace the built-in Membership Status rule; without configuration
+     * the Membership Status must still be Active.
+     */
+    @Test
+    void filterAttributesComeFromTheConfiguration() throws Exception
+    {
+        String catalog = CATALOG_HEADER + "42,Shop,Active,FR," + FEED_URL + "\n" + "47,Pending,Pending,FR," + FEED_URL + "\n";
+
+        // default: Membership Status = Active
+        assertThat(buildOfflineService(catalogService(catalog)).getDatasources())
+                .extracting(DataSourceProperties::getAffiliationProgramId).containsExactly("42");
+
+        // configured: same value as production
+        FeedConfiguration prod = feedConfiguration();
+        prod.setFilterAttributes(Map.of("Membership Status", "active"));
+        assertThat(prod.getFilterAttributes()).hasSize(1);
+        assertThat(new AwinFeedService(prod, catalogService(catalog), dataSourceConfigService(), new SerialisationService(), "1", SECRET)
+        {
+            @Override
+            protected Collection<AffiliationProgram> loadProgramsInternal()
+            {
+                return List.of();
+            }
+
+            @Override
+            protected Collection<AffiliationPromotion> loadPromotionsInternal()
+            {
+                return List.of();
+            }
+        }.getDatasources()).extracting(DataSourceProperties::getAffiliationProgramId).containsExactly("42");
+
+        // configured differently: the configuration wins
+        FeedConfiguration other = feedConfiguration();
+        other.setFilterAttributes(Map.of("Membership Status", "Pending"));
+        assertThat(new AwinFeedService(other, catalogService(catalog), dataSourceConfigService(), new SerialisationService(), "1", SECRET)
+        {
+            @Override
+            protected Collection<AffiliationProgram> loadProgramsInternal()
+            {
+                return List.of();
+            }
+
+            @Override
+            protected Collection<AffiliationPromotion> loadPromotionsInternal()
+            {
+                return List.of();
+            }
+        }.getDatasources()).extracting(DataSourceProperties::getAffiliationProgramId).containsExactly("47");
+    }
+
+    /**
      * Returns a service whose program and promotion loads, which call the Awin API, are disabled.
      */
     private AwinFeedService buildOfflineService(RemoteFileCachingService cacheService)
@@ -247,6 +386,7 @@ class AwinFeedServiceTest
         config.setCatalogUrl(CATALOG_URL);
         config.setDatasourceKeyAttribute("Advertiser Name");
         config.setDatasourceUrlAttribute("URL");
+        config.setDatasourceRegionAttribute("Primary Region");
         return config;
     }
 

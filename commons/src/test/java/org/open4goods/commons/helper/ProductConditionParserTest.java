@@ -32,7 +32,33 @@ class ProductConditionParserTest {
     @Test
     void parsesNewConditionAliases() throws InvalidParameterException {
         assertThat(ProductConditionParser.parse("http://schema.org/NewCondition")).isEqualTo(ProductCondition.NEW);
-        assertThat(ProductConditionParser.parse("comme-neuf")).isEqualTo(ProductCondition.NEW);
+        assertThat(ProductConditionParser.parse("etat neuf")).isEqualTo(ProductCondition.NEW);
+    }
+
+    /**
+     * "Comme neuf" is a used or refurbished grade, never new.
+     *
+     * @throws InvalidParameterException when parsing fails
+     */
+    @Test
+    void parsesCommeNeufAsOccasion() throws InvalidParameterException {
+        assertThat(ProductConditionParser.parse("comme-neuf")).isEqualTo(ProductCondition.OCCASION);
+        assertThat(ProductConditionParser.parse("Comme neuf")).isEqualTo(ProductCondition.OCCASION);
+    }
+
+    /**
+     * Recognised labels, genuine unknown labels and non-condition values are told apart without exception.
+     */
+    @Test
+    void classifiesRecognisedUnknownAndAbsentValues() {
+        assertThat(ProductConditionParser.classify("Occasion").kind()).isEqualTo(ProductConditionParser.Kind.RECOGNISED);
+        assertThat(ProductConditionParser.classify("Occasion").condition()).isEqualTo(ProductCondition.OCCASION);
+        for (String unknown : new String[] { "GEBRAUCHT", "Like New", "A", "Open box" }) {
+            assertThat(ProductConditionParser.classify(unknown).kind()).as(unknown).isEqualTo(ProductConditionParser.Kind.UNKNOWN);
+        }
+        for (String absent : new String[] { null, "", "  ", "2500", "12,5", "NON", "oui", "EUR", "N/A", "NA" }) {
+            assertThat(ProductConditionParser.classify(absent).kind()).as(String.valueOf(absent)).isEqualTo(ProductConditionParser.Kind.ABSENT);
+        }
     }
 
     /**

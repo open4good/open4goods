@@ -29,6 +29,7 @@ import org.open4goods.model.affiliation.AffiliationCapability;
 import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
 import org.open4goods.model.affiliation.AffiliationTransaction;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -91,6 +92,7 @@ public class TradeTrackerFeedService extends AbstractFeedService
     protected Set<DataSourceProperties> loadDatasources() throws Exception
     {
         Set<DataSourceProperties> result = new HashSet<>();
+        UsedKeywordMatcher usedKeywords = new UsedKeywordMatcher(feedConfig.getTradetracker().getUsedKeywords());
         if (!canCallApi())
         {
             logger.info("TradeTracker feed service is disabled or credentials are blank. Returning empty datasource set.");
@@ -126,6 +128,7 @@ public class TradeTrackerFeedService extends AbstractFeedService
 
                 DataSourceProperties ds = getVolatileDatasource(feedKey, feedConfig, feedUrl);
                 ds.setDatasourceConfigName(firstNonBlank(campaignName, feedName, feedKey));
+                markUsedFeed(ds, campaignName, feedName, usedKeywords);
                 ds.setPortalUrl(directText(campaign, "URL"));
                 ds.setName(extractNameAndTld(ds.getPortalUrl()));
                 Element info = firstDirectChild(campaign, "info");
@@ -140,6 +143,26 @@ public class TradeTrackerFeedService extends AbstractFeedService
         }
         logger.info("TradeTracker datasources loaded: {} entries", result.size());
         return result;
+    }
+
+    /**
+     * Sets the OCCASION default condition on a datasource whose campaign or feed name announces used goods. A
+     * condition given by a feed line still wins over this default.
+     *
+     * @param ds datasource to mark
+     * @param campaignName TradeTracker campaign name
+     * @param feedName TradeTracker feed name
+     * @param usedKeywords configured used-goods keywords
+     */
+    void markUsedFeed(DataSourceProperties ds, String campaignName, String feedName, UsedKeywordMatcher usedKeywords)
+    {
+        String usedKeyword = usedKeywords.firstMatch(campaignName, feedName);
+        if (usedKeyword != null)
+        {
+            ds.setDefaultItemCondition(ProductCondition.OCCASION);
+            logger.info("TradeTracker feed '{}' (campaign '{}') marked as OCCASION by keyword '{}'", feedName,
+                    campaignName, usedKeyword);
+        }
     }
 
     @Override

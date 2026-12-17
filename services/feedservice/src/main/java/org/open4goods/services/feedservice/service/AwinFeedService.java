@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -56,6 +57,19 @@ import tools.jackson.dataformat.csv.CsvSchema;
 public class AwinFeedService extends AbstractFeedService {
 
     private final Logger logger = LoggerFactory.getLogger(AwinFeedService.class);
+
+    /** Feed list filter applied when {@code filter-attributes} is not configured. */
+    private static final Map<String, String> DEFAULT_FILTER_ATTRIBUTES = Map.of("Membership Status", "Active");
+
+    /** Lower-case English and French country names to ISO codes, for feed lists that spell the region out. */
+    private static final Map<String, String> COUNTRY_CODES_BY_NAME = new HashMap<>();
+    static {
+        for (String code : Locale.getISOCountries()) {
+            Locale country = Locale.of("", code);
+            COUNTRY_CODES_BY_NAME.put(country.getDisplayCountry(Locale.ENGLISH).toLowerCase(Locale.ROOT), code);
+            COUNTRY_CODES_BY_NAME.put(country.getDisplayCountry(Locale.FRENCH).toLowerCase(Locale.ROOT), code);
+        }
+    }
 
     // CSV mapper for parsing the catalog file.
     private final CsvMapper csvMapper;
@@ -139,11 +153,14 @@ public class AwinFeedService extends AbstractFeedService {
 
         // TODO : Add a heavy error / healthchek if it.empty !
 
+        Set<String> allowedRegions = normalizedRegions(feedConfig.getAwin().getAllowedRegions());
+        int skippedByRegion = 0;
+        int skippedUnknownRegion = 0;
+
         while (it.hasNext()) {
             Map<String, String> line = it.next();
 
-            //TODO : from conf
-            if (line.containsKey("Membership Status") && !line.get("Membership Status").equalsIgnoreCase("Active")) {
+            if (!matchesFilterAttributes(line)) {
             	continue;
             }
             // Retrieve the feed key using the attribute defined in the feed configuration.
@@ -162,7 +179,32 @@ public class AwinFeedService extends AbstractFeedService {
                 continue;
             }
 
-            // (Optional) Apply filtering logic based on feedConfig.filterAttributes and excludeFeedKeyContains.
+            AwinMerchant merchant = null;
+            if (!merchants.isEmpty()) {
+                if (programId != null) {
+                    merchant = merchantsById.get(programId);
+                }
+                if (merchant == null) {
+                    merchant = merchantsByName.get(feedKey.toLowerCase());
+                }
+            }
+
+            // Region guard: only the programmes of the allowed regions are indexed
+            String region = programmeRegion(line, merchant);
+            if (region == null) {
+                skippedUnknownRegion++;
+                logger.warn("Skipping Awin programme {} ({}): region unknown (column '{}' empty, no merchant metadata), allowed regions {}",
+                        line.get("Advertiser ID"), feedKey, feedConfig.getDatasourceRegionAttribute(), allowedRegions);
+                continue;
+            }
+            if (!allowedRegions.contains(region)) {
+                skippedByRegion++;
+                logger.info("Skipping Awin programme {} ({}): region {} not in allowed regions {}",
+                        line.get("Advertiser ID"), feedKey, region, allowedRegions);
+                continue;
+            }
+
+            // (Optional) Apply filtering logic based on excludeFeedKeyContains.
             String feedUrl = line.get(feedConfig.getDatasourceUrlAttribute());
 
             // Instantiate a volatile datasource (cloning an existing one or creating a new one).
@@ -179,14 +221,6 @@ public class AwinFeedService extends AbstractFeedService {
             }
 
             if (!merchants.isEmpty()) {
-                AwinMerchant merchant = null;
-                if (programId != null) {
-                    merchant = merchantsById.get(programId);
-                }
-                if (merchant == null) {
-                    merchant = merchantsByName.get(feedKey.toLowerCase());
-                }
-
                 if (null != merchant ) {
                     ds.setDatasourceConfigName(merchant.getName());
 
@@ -205,8 +239,82 @@ public class AwinFeedService extends AbstractFeedService {
 
             result.add(ds);
         }
+        logger.info("Awin programmes by region (allowed {}): {} kept, {} skipped by region, {} skipped with unknown region",
+                allowedRegions, result.size(), skippedByRegion, skippedUnknownRegion);
         logger.info("Awin datasources loaded: {} entries", result.size());
         return result;
+    }
+
+    /**
+     * Tells whether a feed list line passes the configured {@code filter-attributes} (column name to expected
+     * value, case-insensitive). Without configuration the historical rule applies: {@code Membership Status} must be
+     * {@code Active}. A column absent from the feed list does not filter.
+     *
+     * @param line feed list line
+     * @return {@code true} when the line is kept
+     */
+    boolean matchesFilterAttributes(Map<String, String> line) {
+        Map<String, String> filters = feedConfig.getFilterAttributes();
+        if (filters == null || filters.isEmpty()) {
+            filters = DEFAULT_FILTER_ATTRIBUTES;
+        }
+        for (Map.Entry<String, String> filter : filters.entrySet()) {
+            String actual = line.get(filter.getKey());
+            if (line.containsKey(filter.getKey()) && (actual == null || !actual.trim().equalsIgnoreCase(filter.getValue()))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Resolves the region of an Awin programme: the feed list column named by
+     * {@code datasource-region-attribute} first, the merchant metadata {@code primaryRegion} otherwise.
+     *
+     * @param line feed list line
+     * @param merchant merchant metadata of the programme, may be {@code null}
+     * @return upper-case ISO country code, {@code null} when unknown
+     */
+    String programmeRegion(Map<String, String> line, AwinMerchant merchant) {
+        String attribute = feedConfig.getDatasourceRegionAttribute();
+        if (attribute != null) {
+            String region = toCountryCode(line.get(attribute));
+            if (region != null) {
+                return region;
+            }
+        }
+        if (merchant != null && merchant.getPrimaryRegion() != null) {
+            return toCountryCode(merchant.getPrimaryRegion().getCountryCode());
+        }
+        return null;
+    }
+
+    /**
+     * @param value ISO code ("FR") or English / French country name ("France")
+     * @return upper-case ISO country code, {@code null} when blank or unrecognised
+     */
+    private static String toCountryCode(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (trimmed.length() == 2) {
+            return trimmed.toUpperCase(Locale.ROOT);
+        }
+        return COUNTRY_CODES_BY_NAME.get(trimmed.toLowerCase(Locale.ROOT));
+    }
+
+    private static Set<String> normalizedRegions(Set<String> regions) {
+        Set<String> normalized = new HashSet<>();
+        if (regions != null) {
+            for (String region : regions) {
+                String code = toCountryCode(region);
+                if (code != null) {
+                    normalized.add(code);
+                }
+            }
+        }
+        return normalized;
     }
 
     /**

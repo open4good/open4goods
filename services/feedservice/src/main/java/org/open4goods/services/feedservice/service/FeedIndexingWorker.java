@@ -31,13 +31,14 @@ import org.open4goods.commons.helper.ResourceHelper;
 import org.open4goods.commons.helper.ShippingCostParser;
 import org.open4goods.commons.helper.ShippingTimeParser;
 import org.open4goods.commons.helper.StockQuantityParser;
+import org.open4goods.model.attribute.Attribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
 import org.open4goods.model.product.InStock;
-import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.rating.Rating;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.util.ManufacturerPartNumbers;
@@ -330,6 +331,45 @@ public class FeedIndexingWorker implements Runnable {
 	/** Lines of the current feed url whose untracked url was rewritten with the tracking link template. */
 	private int trackingRewrittenItems;
 
+	/** Distinct unknown condition labels met in the current feed url, kept for the one-line skip summary. */
+	private final Set<String> unknownConditionSamples = new LinkedHashSet<>();
+
+	/** Maximum number of distinct unknown condition labels quoted in the skip summary. */
+	private static final int MAX_UNKNOWN_CONDITION_SAMPLES = 5;
+
+	/** Currency columns of the feeds that carry one, used before the configured currency. */
+	private static final List<String> DEFAULT_CURRENCY_COLUMNS = List.of("currency", "currency_code", "devise");
+
+	/** Normalized (lower case, no accent) names of the attributes that hold the condition of an item. */
+	private static final Set<String> CONDITION_ATTRIBUTE_NAMES = Set.of("condition", "etat", "state", "etat produit",
+			"product condition", "item condition");
+
+	/**
+	 * Raised when an offer states a condition that is not a known one. The offer is skipped at ingestion: it never
+	 * reaches the completion service, which would give it the datasource default condition. No stack trace: feeds
+	 * have millions of lines.
+	 */
+	static final class UnknownConditionException extends ValidationException {
+
+		private static final long serialVersionUID = 1L;
+
+		private final String conditionLabel;
+
+		UnknownConditionException(String label) {
+			super("Unknown product condition : " + label);
+			this.conditionLabel = label;
+		}
+
+		String conditionLabel() {
+			return conditionLabel;
+		}
+
+		@Override
+		public synchronized Throwable fillInStackTrace() {
+			return this;
+		}
+	}
+
 	/** Lines of the current feed url rejected because their url is untracked and no tracking link template applies. */
 	private int untrackedRejectedItems;
 
@@ -413,6 +453,7 @@ public class FeedIndexingWorker implements Runnable {
 		for (String url : urls) {
 			resolvedKeysCache.clear();
 			trackingRewrittenItems = 0;
+			unknownConditionSamples.clear();
 			untrackedRejectedItems = 0;
 			// Feed URLs can carry API keys (Awin, Effinity): logs, stats and health details only use this label
 			String feedLabel = loggableFeedUrl(url);
@@ -496,6 +537,12 @@ public class FeedIndexingWorker implements Runnable {
 					} catch (XmlFeedReader.XmlFeedException e) {
 						// The XML stream cannot be read further: the feed is broken from this point
 						throw e;
+					} catch (UnknownConditionException e) {
+						// Counted and summarized once per feed, never logged per line
+						excludedItems++;
+						if (unknownConditionSamples.size() < MAX_UNKNOWN_CONDITION_SAMPLES) {
+							unknownConditionSamples.add(e.conditionLabel());
+						}
 					} catch (ValidationException e) {
 						stats.incrementValidationFail();
 						validationFailedItems++;
@@ -529,6 +576,12 @@ public class FeedIndexingWorker implements Runnable {
 
 			dedicatedLogger.warn("Done: {} (imported: {}, errors: {}, not_validable: {}, excluded: {}, tracking_rewritten: {}, untracked_rejected: {}) - {}",
 					dsConfName, okItems, errorItems, validationFailedItems, excludedItems, trackingRewrittenItems, untrackedRejectedItems, feedLabel);
+			if (excludedItems > 0) {
+				logger.warn("{} offers skipped in {} ({}): condition present but not recognised, e.g. {}", excludedItems, dsConfName,
+						feedLabel, unknownConditionSamples);
+				dedicatedLogger.warn("{} offers skipped: condition present but not recognised, e.g. {} - {}", excludedItems,
+						unknownConditionSamples, feedLabel);
+			}
 		}
 		dedicatedLogger.info("End CSV feed indexing for {}", dsConfName);
 	}
@@ -918,7 +971,7 @@ public class FeedIndexingWorker implements Runnable {
 	            String value = getFromCsvRow(item, priceColumn);
 	            if (!StringUtils.isEmpty(value)) {
 	                price.setPriceValue(value, Locale.forLanguageTag(config.getLanguage().toUpperCase()));
-	                price.setCurrency(csvProperties.getCurrency());
+	                price.setCurrency(resolveCurrency(item, csvProperties));
 	                dataFragment.setPrice(price);
 	                // Delete from source
 	                removeFromSource(item, priceColumn);
@@ -931,6 +984,26 @@ public class FeedIndexingWorker implements Runnable {
 	            break;
 	        }
 	    }
+	}
+
+	/**
+	 * Returns the currency of a row: the value of its currency column when it is a supported currency, the
+	 * datasource configured currency otherwise. No conversion is done.
+	 *
+	 * @param item Map representing a CSV line
+	 * @param csvProperties CSV configuration holding the default currency
+	 * @return the currency to set on the price
+	 */
+	private Currency resolveCurrency(Map<String, String> item, CsvDataSourceProperties csvProperties) {
+	    String value = getFromCsvRow(item, DEFAULT_CURRENCY_COLUMNS);
+	    if (!StringUtils.isBlank(value)) {
+	        try {
+	            return Currency.convert(value.trim().toUpperCase(Locale.ROOT));
+	        } catch (Exception e) {
+	            // Unsupported currency: the configured one stays
+	        }
+	    }
+	    return csvProperties.getCurrency();
 	}
 
 	/**
@@ -1248,26 +1321,51 @@ public class FeedIndexingWorker implements Runnable {
 	 * @param config DataSourceProperties for configuration settings
 	 * @param logger Logger for logging information
 	 */
-	private void setProductState(DataFragment dataFragment, Map<String, String> item, DataSourceProperties config, Logger logger) {
+	private void setProductState(DataFragment dataFragment, Map<String, String> item, DataSourceProperties config, Logger logger) throws ValidationException {
 	    CsvDataSourceProperties csvProperties = config.getCsvDatasource();
 	    dataFragment.setProductState(config.getDefaultItemCondition());
+	    String unknownLabel = null;
 	    for (String productStateColumn : candidateColumns(csvProperties.getProductState(), DEFAULT_PRODUCT_STATE_COLUMNS)) {
-	        String value = getFromCsvRow(item, productStateColumn);
-	        if (StringUtils.isEmpty(value)) {
-	            continue;
+	        ProductConditionParser.Classification condition = ProductConditionParser.classify(getFromCsvRow(item, productStateColumn));
+	        if (condition.kind() == ProductConditionParser.Kind.RECOGNISED) {
+	            dataFragment.setProductState(condition.condition());
+	            // Delete from source
+	            removeFromSource(item, productStateColumn);
+	            return;
 	        }
-	        try {
-	            ProductCondition productState = ProductConditionParser.parse(value);
-	            if (productState != null) {
-	                dataFragment.setProductState(productState);
-	                // Delete from source
-	                removeFromSource(item, productStateColumn);
-	                return;
-	            }
-	        } catch (Exception e) {
-	            logger.info("Cannot parse product state : {}", e.getMessage());
+	        if (condition.kind() == ProductConditionParser.Kind.UNKNOWN && unknownLabel == null) {
+	            unknownLabel = condition.label();
 	        }
 	    }
+	    // Feeds with a key:value column (TradeTracker "additional") give the condition as an attribute
+	    if (!dataFragment.getAttributes().isEmpty()) {
+	        for (Attribute attribute : dataFragment.getAttributes()) {
+	            String name = attribute.getName();
+	            if (name == null || name.length() > 20 || !CONDITION_ATTRIBUTE_NAMES.contains(comparableAttributeName(name))) {
+	                continue;
+	            }
+	            ProductConditionParser.Classification condition = ProductConditionParser.classify(attribute.getRawValue());
+	            if (condition.kind() == ProductConditionParser.Kind.RECOGNISED) {
+	                dataFragment.setProductState(condition.condition());
+	                return;
+	            }
+	            if (condition.kind() == ProductConditionParser.Kind.UNKNOWN && unknownLabel == null) {
+	                unknownLabel = condition.label();
+	            }
+	        }
+	    }
+	    if (unknownLabel != null) {
+	        // Present but not recognised: the offer is not indexed rather than given the datasource default
+	        throw new UnknownConditionException(unknownLabel);
+	    }
+	}
+
+	/**
+	 * @param name attribute name
+	 * @return the name in lower case without accents
+	 */
+	private static String comparableAttributeName(String name) {
+	    return DIACRITIC_PATTERN.matcher(Normalizer.normalize(name.trim(), Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT);
 	}
 
 	/**
