@@ -438,8 +438,13 @@ in beta.
   "TimeOne : authentification refusée", without retry.
 - **The response schema is not published by TimeOne**: the parser is defensive and its field names (date, status,
   commission, currency, programme id and name, SubID as click reference) are assumptions listed in the Javadoc of
-  the class, to confirm at the beta activation. Statuses are mapped from their text only; an unknown status or a
-  missing mandatory field is a readable error. The currency defaults to EUR when absent.
+  the class, to confirm at the beta activation. AnyTrack and Strackr only suggest a numeric status (`status 1`),
+  an action type (`type 3` = sale, `type 4` = form / lead) and the SubID in `cb`: the client reads the SubID from
+  `cb` too, guesses no numeric status (readable error, as for any unknown status), and does not read `type` (a lead
+  would be counted as a sale until validated). Statuses are mapped from their text only; a missing mandatory field
+  is a readable error. The currency defaults to EUR when absent. The body is read as bytes, so the encoding
+  declared in the XML prolog applies. Only precise forms (`authentification`, `unauthorized`, `forbidden`,
+  `access denied`, invalid / unknown key, partner or api) count as an authentication refusal.
 - The key travels in the query string: the URL is never logged nor quoted in an error.
 - Registered only when `metriks.affiliation.timeone.enabled` is `true`
   (`METRIKS_AFFILIATION_TIMEONE_ENABLED`, default `false`). Credentials:

@@ -2,9 +2,10 @@ package org.open4goods.api.services.metriks.affiliation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.response;
+import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.bytes;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.net.http.HttpRequest;
 import java.time.Clock;
 import java.time.Duration;
@@ -78,7 +79,7 @@ class TimeOneReportClientTest {
 
     @Test
     void fetchTransactions_readsSalesStatusesProgrammeAndSubId_inOneCall() throws Exception {
-        FakeHttp http = new FakeHttp(request -> response(200, SAMPLE));
+        FakeHttp http = new FakeHttp(request -> bytes(200, SAMPLE));
 
         List<AffiliationReportTransaction> transactions = client(http, new TestClock()).fetchTransactions(START, END, ZONE);
 
@@ -98,7 +99,7 @@ class TimeOneReportClientTest {
 
     @Test
     void fetchTransactions_encodesTheParameters() throws Exception {
-        FakeHttp http = new FakeHttp(request -> response(200, "<subids/>"));
+        FakeHttp http = new FakeHttp(request -> bytes(200, "<subids/>"));
 
         new TimeOneReportClient("a b", "k&x=1#", BASE + "/", http.client, new TestClock()).fetchTransactions(START, END, ZONE);
 
@@ -108,14 +109,14 @@ class TimeOneReportClientTest {
 
     @Test
     void fetchTransactions_emptyResponseIsAnEmptyList() throws Exception {
-        assertThat(client(new FakeHttp(request -> response(200, "<subids/>")), new TestClock())
+        assertThat(client(new FakeHttp(request -> bytes(200, "<subids/>")), new TestClock())
                 .fetchTransactions(START, END, ZONE)).isEmpty();
     }
 
     @Test
     void fetchTransactions_authenticationRefusedByStatusIsOneCallWithoutRetry() {
         for (int status : new int[] { 401, 403 }) {
-            FakeHttp http = new FakeHttp(request -> response(status, "denied"));
+            FakeHttp http = new FakeHttp(request -> bytes(status, "denied"));
 
             assertThatThrownBy(() -> client(http, new TestClock()).fetchTransactions(START, END, ZONE))
                     .isInstanceOf(AffiliationReportException.class).hasMessage("TimeOne : authentification refusée");
@@ -125,7 +126,7 @@ class TimeOneReportClientTest {
 
     @Test
     void fetchTransactions_authenticationRefusedByBodyIsOneCallWithoutRetry() {
-        FakeHttp http = new FakeHttp(request -> response(200, "<response><error>Invalid API key</error></response>"));
+        FakeHttp http = new FakeHttp(request -> bytes(200, "<response><error>Invalid API key</error></response>"));
 
         assertThatThrownBy(() -> client(http, new TestClock()).fetchTransactions(START, END, ZONE))
                 .isInstanceOf(AffiliationReportException.class).hasMessage("TimeOne : authentification refusée");
@@ -134,10 +135,48 @@ class TimeOneReportClientTest {
 
     @Test
     void fetchTransactions_anotherApiErrorIsReadableAndSecretFree() {
-        FakeHttp http = new FakeHttp(request -> response(200, "<response><error>Quota " + KEY + "</error></response>"));
+        FakeHttp http = new FakeHttp(request -> bytes(200, "<response><error>Quota " + KEY + "</error></response>"));
 
         assertThatThrownBy(() -> client(http, new TestClock()).fetchTransactions(START, END, ZONE))
                 .hasMessage("TimeOne : erreur renvoyée par l'API (subid)");
+    }
+
+    @Test
+    void fetchTransactions_aRefusedRequestOverTheLimitOrAnHtmlPageWithAnAuthorIsNotAnAuthenticationRefusal() {
+        assertFailure("<response><error>Requête refusée : limite de 3 appels par 15 minutes</error></response>",
+                "TimeOne : erreur renvoyée par l'API (subid)");
+        assertFailure("<html><head><meta name=\"author\" content=\"x\"/></head><body>Maintenance</body></html>",
+                "TimeOne : structure de réponse inattendue (aucune vente reconnue)");
+        assertFailure("<html><head><meta name=\"author\" content=\"x\"></head><body>Maintenance</body></html>",
+                "TimeOne : réponse XML illisible (subid)");
+        assertFailure("Requête refusée : limite atteinte", "TimeOne : réponse XML illisible (subid)");
+    }
+
+    @Test
+    void fetchTransactions_aPlainTextAuthenticationErrorIsARefusal() {
+        assertFailure("Invalid API key", "TimeOne : authentification refusée");
+        assertFailure("Clé API invalide", "TimeOne : authentification refusée");
+        assertFailure("Access denied", "TimeOne : authentification refusée");
+    }
+
+    @Test
+    void fetchTransactions_appliesTheEncodingDeclaredByTheXmlProlog() throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><subids><sale><date>2026-10-16</date>"
+                + "<status>validé</status><commission>2.00</commission><program>Éco-Boutique é</program></sale></subids>";
+        FakeHttp http = new FakeHttp(request -> bytes(200, xml.getBytes(StandardCharsets.ISO_8859_1)));
+
+        assertThat(client(http, new TestClock()).fetchTransactions(START, END, ZONE)).containsExactly(
+                new AffiliationReportTransaction(LocalDate.of(2026, 10, 16), AffiliationReportStatus.VALIDATED,
+                        new BigDecimal("2.00"), "EUR", null, "Éco-Boutique é", null));
+    }
+
+    @Test
+    void fetchTransactions_readsTheSubIdFromCb() throws Exception {
+        FakeHttp http = new FakeHttp(request -> bytes(200, "<r><sale><date>2026-10-16</date><status>valid</status>"
+                + "<commission>1</commission><cb>click-9</cb></sale></r>"));
+
+        assertThat(client(http, new TestClock()).fetchTransactions(START, END, ZONE))
+                .extracting(AffiliationReportTransaction::clickRef).containsExactly("click-9");
     }
 
     @Test
@@ -157,13 +196,13 @@ class TimeOneReportClientTest {
     }
 
     private static void assertFailure(String body, String message) {
-        assertThatThrownBy(() -> client(new FakeHttp(request -> response(200, body)), new TestClock())
+        assertThatThrownBy(() -> client(new FakeHttp(request -> bytes(200, body)), new TestClock())
                 .fetchTransactions(START, END, ZONE)).isInstanceOf(AffiliationReportException.class).hasMessage(message);
     }
 
     @Test
     void fetchTransactions_allowsThreeCallsPerFifteenMinutes_andNeverAnEmptyListWhenRefused() throws Exception {
-        FakeHttp http = new FakeHttp(request -> response(200, SAMPLE));
+        FakeHttp http = new FakeHttp(request -> bytes(200, SAMPLE));
         TestClock clock = new TestClock();
         TimeOneReportClient client = client(http, clock);
 
@@ -191,7 +230,7 @@ class TimeOneReportClientTest {
 
     @Test
     void fetchTransactions_reusesAFreshResponseCoveringTheWindow() throws Exception {
-        FakeHttp http = new FakeHttp(request -> response(200, SAMPLE));
+        FakeHttp http = new FakeHttp(request -> bytes(200, SAMPLE));
         TestClock clock = new TestClock();
         TimeOneReportClient client = client(http, clock);
 
@@ -205,7 +244,7 @@ class TimeOneReportClientTest {
 
     @Test
     void fetchTransactions_failedCallsCountAndThrottleWithoutAUsableResponse() throws Exception {
-        FakeHttp http = new FakeHttp(request -> response(500, "oops"));
+        FakeHttp http = new FakeHttp(request -> bytes(500, "oops"));
         TestClock clock = new TestClock();
         TimeOneReportClient client = client(http, clock);
 
@@ -218,7 +257,7 @@ class TimeOneReportClientTest {
 
     @Test
     void missingCredentials_namesTheProperties() {
-        TimeOneReportClient client = new TimeOneReportClient("", null, BASE, new FakeHttp(r -> response(200, "")).client,
+        TimeOneReportClient client = new TimeOneReportClient("", null, BASE, new FakeHttp(r -> bytes(200, "")).client,
                 new TestClock());
 
         assertThat(client.missingCredentials()).containsExactly("metriks.affiliation.timeone.partner-id",

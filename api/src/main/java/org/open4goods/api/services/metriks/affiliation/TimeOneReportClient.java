@@ -1,6 +1,6 @@
 package org.open4goods.api.services.metriks.affiliation;
 
-import java.io.StringReader;
+import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +37,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.xml.sax.InputSource;
+import org.xml.sax.helpers.DefaultHandler;
 
 /**
  * Reads the affiliate sales of the TimeOne network through its "API SubID" ({@code GET <base>/subid.php?p=<partnerId>
@@ -43,9 +45,12 @@ import org.xml.sax.InputSource;
  * <p>
  * Registered only when {@value #ENABLED_PROPERTY} is {@code true} (default {@code false}).
  * <p>
- * <b>The response schema is an assumption.</b> TimeOne publishes no public description of it (checked 2026-12-17:
- * only the request shape is documented by third-party integrations); the parser is therefore defensive and
- * case-insensitive, and the beta activation must confirm it. Records are the elements having a direct child among the
+ * <b>The response schema is an assumption.</b> TimeOne publishes no public description of it (checked 2026-12-17).
+ * Third-party integrations (AnyTrack, Strackr) only suggest a <i>numeric</i> status ({@code status 1}), an action
+ * <i>type</i> ({@code type 3} = sale, {@code type 4} = form / lead) and the SubID in the {@code cb} parameter. This
+ * client reads the SubID from {@code cb}, guesses no numeric status (an unknown status is a readable error) and does
+ * not read {@code type} (a lead would be counted as a sale): all three are to validate at the beta activation. The
+ * parser is defensive and case-insensitive. Records are the elements having a direct child among the
  * date aliases ({@value #DATE_FIELDS}); per record, the first present alias is read for the status
  * ({@value #STATUS_FIELDS}), the commission ({@value #COMMISSION_FIELDS}), the currency ({@value #CURRENCY_FIELDS},
  * {@code EUR} when absent), the programme id ({@value #PROGRAM_ID_FIELDS}), the programme name
@@ -96,7 +101,7 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
     static final String CURRENCY_FIELDS = "currency, devise";
     static final String PROGRAM_ID_FIELDS = "programid, program_id, idprogram, id_program, campaignid, campaign_id";
     static final String PROGRAM_NAME_FIELDS = "program, programname, program_name, campaign, campaignname";
-    static final String SUBID_FIELDS = "subid, sub_id";
+    static final String SUBID_FIELDS = "subid, sub_id, cb";
 
     private static final List<String> DATE = fields(DATE_FIELDS);
     private static final List<String> STATUS = fields(STATUS_FIELDS);
@@ -106,9 +111,13 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
     private static final List<String> PROGRAM_NAME = fields(PROGRAM_NAME_FIELDS);
     private static final List<String> SUBID = fields(SUBID_FIELDS);
     private static final List<String> ERROR_ELEMENTS = List.of("error", "erreur", "errors", "message");
-    private static final Pattern AUTH_ERROR = Pattern.compile("(?i)(auth|unauthori[sz]ed|forbidden|denied|refus|"
-            + "(invalid|incorrect|unknown|wrong|inconnu|erron).{0,30}(key|partner|api|cl[eé]|partenaire)|"
-            + "(key|partner|api|cl[eé]|partenaire).{0,30}(invalid|incorrect|unknown|wrong|inconnu|erron))");
+    /**
+     * Precise forms of an authentication error: a bare {@code auth} (an HTML {@code author} meta) or {@code refus}
+     * (a request refused over the rate limit) is not one.
+     */
+    private static final Pattern AUTH_ERROR = Pattern.compile("(?i)(authenti[fc]|unauthori[sz]ed|forbidden|access denied|"
+            + "acc[eè]s refus|(invalid|incorrect|unknown|wrong|inconnu|erron)\\w*.{0,30}\\b(key|partner|api|cl[eé]|partenaire)|"
+            + "\\b(key|partner|api|cl[eé]|partenaire)\\b.{0,30}(invalid|incorrect|unknown|wrong|inconnu|erron))");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ISO_LOCAL_DATE;
 
     private final String partnerId;
@@ -175,7 +184,7 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
         }
         calls.addLast(now);
 
-        HttpResponse<String> response = exchange(request(startDate, endDate), "subid");
+        HttpResponse<byte[]> response = exchangeBytes(request(startDate, endDate), "subid");
         int status = response.statusCode();
         if (status == 401 || status == 403) {
             throw authRefused();
@@ -207,17 +216,19 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
         return failure("authentification refusée");
     }
 
-    private List<AffiliationReportTransaction> parse(String body, ZoneId zone) throws AffiliationReportException {
+    private List<AffiliationReportTransaction> parse(byte[] body, ZoneId zone) throws AffiliationReportException {
         Document document;
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            javax.xml.parsers.DocumentBuilder builder = factory.newDocumentBuilder();
-            builder.setErrorHandler(new org.xml.sax.helpers.DefaultHandler());
-            document = builder.parse(new InputSource(new StringReader(body == null ? "" : body)));
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            builder.setErrorHandler(new DefaultHandler());
+            // Bytes, not a String: the parser applies the encoding declared in the XML prolog.
+            document = builder.parse(new InputSource(new ByteArrayInputStream(body == null ? new byte[0] : body)));
         } catch (Exception e) {
-            if (body != null && AUTH_ERROR.matcher(body).find()) {
+            // Latin-1 decodes any byte: the text is only searched for precise authentication-error forms.
+            if (body != null && AUTH_ERROR.matcher(new String(body, StandardCharsets.ISO_8859_1)).find()) {
                 throw authRefused();
             }
             throw failure("réponse XML illisible (subid)");

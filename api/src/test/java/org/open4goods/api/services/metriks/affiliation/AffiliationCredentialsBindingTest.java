@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.Banner;
@@ -60,7 +61,7 @@ class AffiliationCredentialsBindingTest {
             assertThat(tradeTracker.missingCredentials()).isEmpty();
 
             assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
-                    .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).hasSize(4);
+                    .asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(4);
         }
     }
 
@@ -117,7 +118,7 @@ class AffiliationCredentialsBindingTest {
         try (ConfigurableApplicationContext context = start(Map.of(), "classpath:/application.yml")) {
             assertThat(context.getBeansOfType(MaterielNetReportClient.class)).isEmpty();
             assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
-                    .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).hasSize(4);
+                    .asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(4);
         }
     }
 
@@ -132,7 +133,7 @@ class AffiliationCredentialsBindingTest {
                     .containsExactly("affiliate@example.com", "fake-materielnet-value");
             assertThat(client.missingCredentials()).isEmpty();
             assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
-                    .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).hasSize(5);
+                    .asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(5);
         }
     }
 
@@ -152,7 +153,7 @@ class AffiliationCredentialsBindingTest {
         try (ConfigurableApplicationContext context = start(Map.of(), "classpath:/application.yml")) {
             assertThat(context.getBeansOfType(TimeOneReportClient.class)).isEmpty();
             assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
-                    .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).hasSize(4);
+                    .asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(4);
         }
     }
 
@@ -167,7 +168,7 @@ class AffiliationCredentialsBindingTest {
                     .containsExactly("12345", "fake-timeone-value", "https://api.performance.timeone.io");
             assertThat(client.missingCredentials()).isEmpty();
             assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
-                    .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).hasSize(5);
+                    .asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(5);
         }
     }
 

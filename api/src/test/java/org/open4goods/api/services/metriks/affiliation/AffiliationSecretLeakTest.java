@@ -5,6 +5,7 @@ import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSup
 import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.response;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -194,7 +195,7 @@ class AffiliationSecretLeakTest {
 
     @Test
     void timeOneKeyIsNeverReported() {
-        java.time.Clock clock = java.time.Clock.systemUTC();
+        Clock clock = Clock.systemUTC();
         String base = "https://api.example.test";
         String echoed = "<error>invalid key " + TIMEONE_KEY + " for " + TIMEONE_PARTNER + "</error>";
         List<AffiliationReportClient> clients = List.of(
@@ -204,17 +205,17 @@ class AffiliationSecretLeakTest {
                 }).client, clock),
                 // refused authentication, by status and by body
                 new TimeOneReportClient(TIMEONE_PARTNER, TIMEONE_KEY, base,
-                        new FakeHttp(request -> response(403, "denied " + request.uri())).client, clock),
+                        new FakeHttp(request -> AffiliationTestSupport.bytes(403, "denied " + request.uri())).client, clock),
                 new TimeOneReportClient(TIMEONE_PARTNER, TIMEONE_KEY, base,
-                        new FakeHttp(request -> response(200, echoed)).client, clock),
+                        new FakeHttp(request -> AffiliationTestSupport.bytes(200, echoed)).client, clock),
                 // unreadable body, unknown status echoing the key, invalid base URL
                 new TimeOneReportClient(TIMEONE_PARTNER, TIMEONE_KEY, base,
-                        new FakeHttp(request -> response(200, "<html>" + TIMEONE_KEY + "</html")).client, clock),
+                        new FakeHttp(request -> AffiliationTestSupport.bytes(200, "<html>" + TIMEONE_KEY + "</html")).client, clock),
                 new TimeOneReportClient(TIMEONE_PARTNER, TIMEONE_KEY, base,
-                        new FakeHttp(request -> response(200, "<r><sale><date>2026-10-16</date><status>" + TIMEONE_KEY
+                        new FakeHttp(request -> AffiliationTestSupport.bytes(200, "<r><sale><date>2026-10-16</date><status>" + TIMEONE_KEY
                                 + "</status><commission>1</commission></sale></r>")).client, clock),
                 new TimeOneReportClient(TIMEONE_PARTNER, TIMEONE_KEY, "http://bad host/" + TIMEONE_KEY,
-                        new FakeHttp(request -> response(200, "<r/>")).client, clock));
+                        new FakeHttp(request -> AffiliationTestSupport.bytes(200, "<r/>")).client, clock));
 
         List<MetriksEvent> events = new ArrayList<>();
         List<String> messages = new ArrayList<>();

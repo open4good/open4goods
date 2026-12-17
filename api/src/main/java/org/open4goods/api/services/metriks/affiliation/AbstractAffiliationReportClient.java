@@ -72,8 +72,23 @@ abstract class AbstractAffiliationReportClient implements AffiliationReportClien
      * @throws AffiliationReportException on timeout, I/O error or interruption
      */
     protected HttpResponse<String> exchange(HttpRequest request, String step) throws AffiliationReportException {
+        return execute(request, HttpResponse.BodyHandlers.ofString(), step);
+    }
+
+    /**
+     * Same as {@link #exchange} with the body as raw bytes, for a client whose parser applies the encoding declared
+     * in the document itself (XML prolog).
+     *
+     * @throws AffiliationReportException on timeout, I/O error or interruption
+     */
+    protected HttpResponse<byte[]> exchangeBytes(HttpRequest request, String step) throws AffiliationReportException {
+        return execute(request, HttpResponse.BodyHandlers.ofByteArray(), step);
+    }
+
+    private <T> HttpResponse<T> execute(HttpRequest request, HttpResponse.BodyHandler<T> handler, String step)
+            throws AffiliationReportException {
         try {
-            return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            return httpClient.send(request, handler);
         } catch (HttpTimeoutException e) {
             throw failure("délai dépassé (" + step + ")");
         } catch (IOException e) {
