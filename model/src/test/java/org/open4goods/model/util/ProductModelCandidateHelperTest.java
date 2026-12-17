@@ -289,6 +289,45 @@ class ProductModelCandidateHelperTest
         assertIterableEquals(List.of("83UU001CFR"), result.ranked());
     }
 
+    /** Manufacturer references read as a dimension or a measure before GOU-4335. */
+    private static final List<String> REFERENCES_CLOSE_TO_DIMENSIONS = List.of(
+            "21X0000TFR", "21X00011FR", "21X2003JFR", "21K5000AFR", "A515-58M", "A315-59", "A514-54G",
+            "A515-51G-538N", "SF314-58G-55WG", "98X11K");
+
+    /** Dimensions and measures that stay rejected. */
+    private static final List<String> DIMENSIONS = List.of(
+            "55X32", "1920X1080", "60X60", "2M", "5KG", "56X55X59", "568X500X430MM", "60x60cm", "L60XP60XH85CM",
+            "1920X1080P", "2X400ML", "2X8GB", "2X20W", "GF1150ND1-1KG", "B590/I3-2328M", "CABLE-2M");
+
+    @Test
+    void manufacturerReferencesAreNotDimensions()
+    {
+        REFERENCES_CLOSE_TO_DIMENSIONS.forEach(model -> {
+            assertTrue(ProductModelCandidateHelper.isPersistableModelCandidate(model), model);
+            assertEquals(model, ProductModelCandidateHelper.cleanForStorage(model), model);
+            assertTrue(ProductModelCandidateHelper.isHumanSearchCandidate(model), model);
+        });
+    }
+
+    @Test
+    void dimensionsStayRejected()
+    {
+        DIMENSIONS.forEach(dimension -> {
+            assertFalse(ProductModelCandidateHelper.isPersistableModelCandidate(dimension), dimension);
+            assertNull(ProductModelCandidateHelper.cleanForStorage(dimension), dimension);
+        });
+    }
+
+    @Test
+    void extractModelsFromTitlesKeepsLenovoAndAcerReferences()
+    {
+        assertEquals("21X0000TFR", ProductModelCandidateHelper.extractModelsFromTitles(List.of(
+                "Lenovo ThinkPad P14s Gen 7 21X0 - 14\" Ryzen AI 7 PRO 450 32 Go RAM 1 To SSD AMD Radeon 860M",
+                "Lenovo ThinkPad P14s Gen 7 (21X0000TFR)")).best());
+        assertEquals("A515-58M", ProductModelCandidateHelper.extractModelsFromTitles(List.of(
+                "Acer Aspire 5 A515-58M 15,6 pouces Intel Core i5-1335U 16 Go 512 Go SSD")).best());
+    }
+
     @Test
     void eprelRecordModelIsNeverATechnicalToken()
     {

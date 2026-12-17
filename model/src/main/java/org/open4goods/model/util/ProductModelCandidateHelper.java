@@ -29,10 +29,22 @@ public final class ProductModelCandidateHelper {
             "(?i).*\\b\\d+\\s*(?:GO|GB|TO|TB)(?:\\s*/\\s*\\d+\\s*(?:GO|GB|TO|TB))*\\b.*");
     private static final Pattern CATEGORY_TITLE_PATTERN = Pattern.compile(
             "(?i).*(?:SMARTPHONE|TELEVISEUR|\\bTV|REFRIGERATEUR|CONGELATEUR|LAVE\\s*-?\\s*LINGE|LAVE\\s*-?\\s*VAISSELLE|CLIMATISEUR|FOUR|CUISINIERE)\\b.*");
+    private static final String DIMENSION_UNIT_SUFFIX = "(?i:MM|CM|DM|M|KG|G|ML|CL|L|WH|W|V|HZ|GO|GB|TO|TB|MO|MB|PX|P|IN|I)?";
+    /**
+     * Bare numbers and dimensions ({@code 55X32}, {@code 1920X1080}, {@code 568X500X430MM}, {@code L60XP60XH85CM}).
+     * A dimension only ends with a unit (GOU-4335): {@code 21X0000TFR} is a Lenovo reference, not {@code 21 x 0000}
+     * followed by three letters.
+     */
     private static final Pattern DEGENERATE_MODEL_PATTERN = Pattern.compile(
-            "^\\d+$|^\\d+(?:[xX]\\d+){1,3}(?:[a-zA-Z]{0,3})?$|^[lL]?\\d+[xX][pP]?\\d+(?:[xX][hH]?\\d+)?(?:[a-zA-Z]{0,3})?$");
+            "^\\d+$|^\\d+(?:[xX]\\d+){1,3}" + DIMENSION_UNIT_SUFFIX
+                    + "$|^[lL]?\\d+[xX][pP]?\\d+(?:[xX][hH]?\\d+)?" + DIMENSION_UNIT_SUFFIX + "$");
+    /**
+     * A measure anywhere in the candidate ({@code 2M}, {@code 5KG}, {@code 55 POUCES}). The number of a hyphenated
+     * reference whose first part ends with a letter and two digits or more is not a measure (GOU-4335):
+     * {@code A515-58M} is an Acer model, not 58 metres; {@code I3-2328M} stays rejected.
+     */
     private static final Pattern DIMENSION_OR_SPEC_PATTERN = Pattern.compile(
-            "(?i).*\\b\\d+(?:[,.]\\d+)?\\s*(?:MM|CM|M|KG|G|L|W|HZ|KWH|MP|POUCES?|INCH|INCHES)\\b.*");
+            "(?i).*(?<![A-Z]\\d{2,6}-)\\b\\d+(?:[,.]\\d+)?\\s*(?:MM|CM|M|KG|G|L|W|HZ|KWH|MP|POUCES?|INCH|INCHES)\\b.*");
     /**
      * Technical specification tokens that offer titles carry next to the model and that are never a model, whatever
      * the vertical (GOU-4316): memory ({@code DDR5-SDRAM}, {@code LPDDR5X}, {@code 16GBDDR4}, {@code PC4-25600},
