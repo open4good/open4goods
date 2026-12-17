@@ -101,6 +101,14 @@ public class VerticalsConfigService {
 	// category -> VerticalConfig
 	private final Map<String, Map<String, VerticalConfig>> categoriesToVertical = new ConcurrentHashMap<>();
 
+	/**
+	 * Datasource under which a product holds the name of its Icecat category ({@code categoriesByDatasources}).
+	 */
+	static final String ICECAT_CATEGORIES_DATASOURCE = "icecat.biz.yml";
+
+	/** The vertical of each {@code matchingIcecatCategoryIds} entry (GOU-4372). */
+	private volatile Map<Integer, VerticalConfig> icecatCategoryIdToVertical = Map.of();
+
 	/** Compiled {@code excludingPatternsFromTitles} and {@code keepingPatternsFromTitles}, by expression. */
 	private final Map<String, Pattern> titlePatterns = new ConcurrentHashMap<>();
 
@@ -252,6 +260,8 @@ public class VerticalsConfigService {
 
 			}));
 		}
+
+		icecatCategoryIdToVertical = icecatCategoryIdToVertical(configs.values());
 
 		// Associati
 
@@ -1146,13 +1156,31 @@ public class VerticalsConfigService {
 	 */
 	public VerticalConfig getVerticalForCategories(Map<String, String> productCategoriessByDatasource,
 			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes) {
+		return getVerticalForCategories(productCategoriessByDatasource, eprelProductGroup, eprelApplianceType,
+				eprelCompartmentTypes, null);
+	}
+
+	/**
+	 * {@link #getVerticalForCategories(Map, String, String, Collection)}, with the Icecat category id of the product:
+	 * its Icecat category matches by id, see {@link #matchingVertical(String, String, Integer)} (GOU-4372).
+	 *
+	 * @param productCategoriessByDatasource product categories keyed by datasource
+	 * @param eprelProductGroup              EPREL product group of the product, or null
+	 * @param eprelApplianceType             EPREL appliance type of the product, or null
+	 * @param eprelCompartmentTypes          EPREL compartment types of the product, or null
+	 * @param icecatCategoryId               Icecat category id of the product, or null
+	 * @return the matching vertical, or null
+	 */
+	public VerticalConfig getVerticalForCategories(Map<String, String> productCategoriessByDatasource,
+			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes,
+			Integer icecatCategoryId) {
 
 		if (isCategoryVoteEnabled()) {
 			return getVerticalByCategoryVote(productCategoriessByDatasource, eprelProductGroup, eprelApplianceType,
-					eprelCompartmentTypes);
+					eprelCompartmentTypes, icecatCategoryId);
 		}
 		return getVerticalByHistoricalRule(productCategoriessByDatasource, eprelProductGroup, eprelApplianceType,
-				eprelCompartmentTypes);
+				eprelCompartmentTypes, icecatCategoryId);
 	}
 
 	/**
@@ -1164,14 +1192,24 @@ public class VerticalsConfigService {
 	 * @param eprelProductGroup              EPREL product group of the product, or null
 	 * @param eprelApplianceType             EPREL appliance type of the product, or null
 	 * @param eprelCompartmentTypes          EPREL compartment types of the product, or null
+	 * @param icecatCategoryId               Icecat category id of the product, or null
 	 * @return the matching vertical, or null
 	 */
 	private VerticalConfig getVerticalByHistoricalRule(Map<String, String> productCategoriessByDatasource,
-			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes) {
+			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes,
+			Integer icecatCategoryId) {
 
 		VerticalConfig vc = null;
 
 		for (Entry<String, String> category : productCategoriessByDatasource.entrySet()) {
+			// The Icecat category by its id (GOU-4372)
+			if (icecatCategoryId != null && ICECAT_CATEGORIES_DATASOURCE.equals(category.getKey())) {
+				vc = icecatCategoryIdToVertical.get(icecatCategoryId);
+				if (null != vc) {
+					break;
+				}
+			}
+
 			// Searching in the specific category
 			Map<String, VerticalConfig> keys = categoriesToVertical.get(category.getKey());
 			if (null != keys) {
@@ -1284,7 +1322,7 @@ public class VerticalsConfigService {
 			return null;
 		}
 		VerticalConfig vertical = getVerticalForCategories(categoriesByDatasource, eprelProductGroup,
-				eprelApplianceType, eprelCompartmentTypes);
+				eprelApplianceType, eprelCompartmentTypes, icecatCategoryId);
 		if (isExcludedByIcecatCategory(vertical, icecatCategoryId)) {
 			logger.debug("Vertical {} dropped: Icecat category {} differs from {}", vertical.getId(),
 					icecatCategoryId, vertical.getIcecatTaxonomyId());
@@ -1507,6 +1545,24 @@ public class VerticalsConfigService {
 	 */
 	public VerticalConfig getVerticalByCategoryVote(Map<String, String> categoriesByDatasource,
 			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes) {
+		return getVerticalByCategoryVote(categoriesByDatasource, eprelProductGroup, eprelApplianceType,
+				eprelCompartmentTypes, null);
+	}
+
+	/**
+	 * {@link #getVerticalByCategoryVote(Map, String, String, Collection)}, with the Icecat category id of the
+	 * product: its Icecat category votes by id, see {@link #matchingVertical(String, String, Integer)} (GOU-4372).
+	 *
+	 * @param categoriesByDatasource product categories keyed by datasource, may be null
+	 * @param eprelProductGroup      EPREL product group of the product, or null
+	 * @param eprelApplianceType     EPREL appliance type of the product, or null
+	 * @param eprelCompartmentTypes  EPREL compartment types of the product, or null
+	 * @param icecatCategoryId       Icecat category id of the product, or null
+	 * @return the winning vertical, or null
+	 */
+	public VerticalConfig getVerticalByCategoryVote(Map<String, String> categoriesByDatasource,
+			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes,
+			Integer icecatCategoryId) {
 		if (categoriesByDatasource == null || categoriesByDatasource.isEmpty()) {
 			return null;
 		}
@@ -1519,7 +1575,7 @@ public class VerticalsConfigService {
 			if (StringUtils.isBlank(entry.getValue())) {
 				continue;
 			}
-			VerticalConfig matched = matchingVertical(entry.getKey(), entry.getValue());
+			VerticalConfig matched = matchingVertical(entry.getKey(), entry.getValue(), icecatCategoryId);
 			categories.add(entry.getValue());
 			matchedVerticals.add(matched);
 			if (matched != null) {
@@ -1578,7 +1634,7 @@ public class VerticalsConfigService {
 
 		// A tie opposed only by other verticals: the historical rule decides (GOU-2317)
 		VerticalConfig historical = getVerticalByHistoricalRule(categoriesByDatasource, eprelProductGroup,
-				eprelApplianceType, eprelCompartmentTypes);
+				eprelApplianceType, eprelCompartmentTypes, icecatCategoryId);
 		if (historical != null && tiedWithoutMarker.contains(historical.getId())) {
 			logger.debug("Vertical {} kept on a tie by the historical rule", historical.getId());
 			return historical;
@@ -1627,6 +1683,50 @@ public class VerticalsConfigService {
 	boolean carriesNatureMarker(String category) {
 		return defaultConfig != null && (containsAny(category, defaultConfig.getSparePartCategoryMarkers())
 				|| containsAny(category, defaultConfig.getAccessoryCategoryMarkers()));
+	}
+
+	/**
+	 * Indexes the {@code matchingIcecatCategoryIds} of the verticals (GOU-4372).
+	 *
+	 * @param verticals the loaded verticals
+	 * @return the vertical of each declared Icecat category id
+	 * @throws IllegalStateException when two verticals declare the same id
+	 */
+	static Map<Integer, VerticalConfig> icecatCategoryIdToVertical(Collection<VerticalConfig> verticals) {
+		Map<Integer, VerticalConfig> byId = new HashMap<>();
+		for (VerticalConfig vertical : verticals) {
+			if (vertical.getMatchingIcecatCategoryIds() == null) {
+				continue;
+			}
+			for (Integer id : vertical.getMatchingIcecatCategoryIds()) {
+				VerticalConfig previous = byId.putIfAbsent(id, vertical);
+				if (previous != null && !previous.getId().equals(vertical.getId())) {
+					throw new IllegalStateException("Icecat category " + id + " is in the matchingIcecatCategoryIds of "
+							+ previous.getId() + " and " + vertical.getId());
+				}
+			}
+		}
+		return Map.copyOf(byId);
+	}
+
+	/**
+	 * {@link #matchingVertical(String, String)}, with the Icecat category id of the product (GOU-4372): the Icecat
+	 * category matches by id when a vertical declares it in {@code matchingIcecatCategoryIds}, whatever the language
+	 * of its name; otherwise by name, as before.
+	 *
+	 * @param datasource       the datasource name
+	 * @param category         the category
+	 * @param icecatCategoryId Icecat category id of the product, or null
+	 * @return the matched vertical, or null
+	 */
+	VerticalConfig matchingVertical(String datasource, String category, Integer icecatCategoryId) {
+		if (icecatCategoryId != null && ICECAT_CATEGORIES_DATASOURCE.equals(datasource)) {
+			VerticalConfig byId = icecatCategoryIdToVertical.get(icecatCategoryId);
+			if (byId != null) {
+				return byId;
+			}
+		}
+		return matchingVertical(datasource, category);
 	}
 
 	/**

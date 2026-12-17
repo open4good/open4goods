@@ -254,6 +254,12 @@ technicalFilters:
   ##############################################################################
   # Will associate to this vertical if one of the following categorie is present for the product
 
+# Icecat categories matched by id, whatever the language of their name (GOU-4372). The Icecat names under
+# matchingCategories."icecat.biz.yml" stay for the products completed before GOU-3919, which have no id yet.
+# 1331 is "MACHINES A LAVER" in the French Icecat feed (prod index, 2026-12-17).
+matchingIcecatCategoryIds:
+  - 1331
+
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:

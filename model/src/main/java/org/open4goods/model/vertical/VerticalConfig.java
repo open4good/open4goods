@@ -77,6 +77,14 @@ public class VerticalConfig {
 	private boolean icecatCategoryRequired = false;
 
 	/**
+	 * Icecat category ids ({@code externalIds.icecatCategoryId}) that match this vertical, whatever the language of
+	 * their name (GOU-4372). For a product with an Icecat category id, they replace the Icecat category names listed
+	 * under {@code matchingCategories}; those names remain the fallback of a product without id (completed before
+	 * GOU-3919). An id belongs to one vertical at most: the loader refuses a second one.
+	 */
+	private List<Integer> matchingIcecatCategoryIds = new ArrayList<>();
+
+	/**
 	 * Whether a product without EPREL data is excluded, declared by the vertical itself. {@code null} (default)
 	 * leaves it to {@link ImpactScoreConfig#isEprelRequired()}, and to {@code true} without ImpactScore
 	 * configuration. {@code false} is for a vertical that has no EPREL label, such as laptops (GOU-4202).
@@ -1059,6 +1067,14 @@ public class VerticalConfig {
 
 	public void setIcecatCategoryRequired(boolean icecatCategoryRequired) {
 		this.icecatCategoryRequired = icecatCategoryRequired;
+	}
+
+	public List<Integer> getMatchingIcecatCategoryIds() {
+		return matchingIcecatCategoryIds;
+	}
+
+	public void setMatchingIcecatCategoryIds(List<Integer> matchingIcecatCategoryIds) {
+		this.matchingIcecatCategoryIds = matchingIcecatCategoryIds;
 	}
 
 	public Boolean getEprelRequired() {

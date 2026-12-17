@@ -330,6 +330,14 @@ vertical. A product not found in Icecat, or not completed yet, keeps the rule of
 contrary signal. The Icecat category never assigns a vertical on its own. The loader refuses the flag on a vertical
 without Icecat category. Tests: `IcecatCategoryPurityTest`.
 
+**Icecat categories by id (GOU-4372).** `matchingIcecatCategoryIds` of a vertical lists the Icecat category ids that
+match it, whatever the language of their name: a German Icecat feed ("Fernseher") matches `tv` as the French one
+("TV"). For a product with `externalIds.icecatCategoryId`, its Icecat category (`categoriesByDatasources`, key
+`icecat.biz.yml`) votes for the vertical of its id; an id no vertical declares falls back to the name. The Icecat
+names under `matchingCategories."icecat.biz.yml"` stay for the products completed before GOU-3919, which have no id
+yet. The excluding tokens and nature markers still read the name. The loader refuses an id declared by two verticals.
+Tests: `IcecatCategoryIdMatchingTest`.
+
 No volume threshold: the volume attribute is aggregated after the vertical, and Regulation 2019/2016 excludes mobile
 refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) whatever their volume.
 
