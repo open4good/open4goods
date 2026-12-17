@@ -15,7 +15,12 @@ import java.util.regex.Pattern;
  * Keywords are normalized once, at construction.
  * </p>
  */
-final class UsedKeywordMatcher {
+public final class UsedKeywordMatcher {
+
+	/** Default used-goods keywords. Bare "used" is left out: "Most used gadgets" is not used goods. */
+	public static final List<String> DEFAULT_KEYWORDS = List.of("occasion", "d'occasion", "reconditionné",
+			"reconditionnée", "reconditionnés", "reconditionnées", "reconditioned", "remis à neuf", "seconde main",
+			"second hand", "pre owned", "refurbished", "refurb");
 
 	private static final Pattern DIACRITICS = Pattern.compile("\\p{M}");
 
@@ -27,7 +32,7 @@ final class UsedKeywordMatcher {
 	/**
 	 * @param rawKeywords keywords as configured, blank ones are ignored
 	 */
-	UsedKeywordMatcher(Collection<String> rawKeywords) {
+	public UsedKeywordMatcher(Collection<String> rawKeywords) {
 		if (rawKeywords != null) {
 			for (String raw : rawKeywords) {
 				List<String> words = words(raw);
@@ -42,7 +47,7 @@ final class UsedKeywordMatcher {
 	 * @param names names to test (campaign name, feed name...), {@code null} ones are ignored
 	 * @return the first matching keyword in its normalized form, {@code null} when no name matches
 	 */
-	String firstMatch(String... names) {
+	public String firstMatch(String... names) {
 		for (String name : names) {
 			List<String> nameWords = words(name);
 			for (List<String> keyword : keywords) {

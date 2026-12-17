@@ -61,6 +61,9 @@ public class AwinFeedService extends AbstractFeedService {
     /** Feed list filter applied when {@code filter-attributes} is not configured. */
     private static final Map<String, String> DEFAULT_FILTER_ATTRIBUTES = Map.of("Membership Status", "Active");
 
+    /** ISO 3166 country codes. */
+    private static final Set<String> ISO_COUNTRY_CODES = Set.of(Locale.getISOCountries());
+
     /** Lower-case English and French country names to ISO codes, for feed lists that spell the region out. */
     private static final Map<String, String> COUNTRY_CODES_BY_NAME = new HashMap<>();
     static {
@@ -239,6 +242,10 @@ public class AwinFeedService extends AbstractFeedService {
 
             result.add(ds);
         }
+        if (result.isEmpty() && skippedByRegion + skippedUnknownRegion > 0) {
+            logger.error("Awin region filter kept no programme (allowed regions {}, {} skipped by region, {} with unknown region): check the region column and the allowlist",
+                    allowedRegions, skippedByRegion, skippedUnknownRegion);
+        }
         logger.info("Awin programmes by region (allowed {}): {} kept, {} skipped by region, {} skipped with unknown region",
                 allowedRegions, result.size(), skippedByRegion, skippedUnknownRegion);
         logger.info("Awin datasources loaded: {} entries", result.size());
@@ -299,7 +306,8 @@ public class AwinFeedService extends AbstractFeedService {
         }
         String trimmed = value.trim();
         if (trimmed.length() == 2) {
-            return trimmed.toUpperCase(Locale.ROOT);
+            String code = trimmed.toUpperCase(Locale.ROOT);
+            return ISO_COUNTRY_CODES.contains(code) ? code : null;
         }
         return COUNTRY_CODES_BY_NAME.get(trimmed.toLowerCase(Locale.ROOT));
     }

@@ -25,12 +25,17 @@ class UsedKeywordMatcherTest {
         assertThat(defaults.firstMatch("Vente de seconde main")).isNotNull();
         assertThat(defaults.firstMatch("Second-Hand phones")).isNotNull();
         assertThat(defaults.firstMatch("Refurbished phones")).isNotNull();
-        assertThat(defaults.firstMatch("Used phones")).isNotNull();
+        assertThat(defaults.firstMatch("Pre-owned phones")).isNotNull();
+        assertThat(defaults.firstMatch("Reconditioned phones")).isNotNull();
+        assertThat(defaults.firstMatch("Refurb deals")).isNotNull();
+        assertThat(defaults.firstMatch("Smartphones remis à neuf")).isNotNull();
     }
 
     @Test
     void matchesWholeWordsOnly() {
         assertThat(defaults.firstMatch("Housed in Paris")).isNull();
+        // bare "used" is not a default keyword
+        assertThat(defaults.firstMatch("Most used gadgets")).isNull();
         assertThat(defaults.firstMatch("Mobile24", "Téléphones neufs")).isNull();
         assertThat(defaults.firstMatch("Causeday", null)).isNull();
         assertThat(defaults.firstMatch((String) null)).isNull();

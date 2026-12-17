@@ -105,9 +105,9 @@ class FeedIndexingWorkerTest {
             byte[] body = ("name;price;productURL;condition\n"
                     + "a;10;https://shop.example/a;occasion\n"
                     + "b;11;https://shop.example/b;\n"
-                    + "c;12;https://shop.example/c;GEBRAUCHT\n"
-                    + "d;13;https://shop.example/d;gebraucht\n"
-                    + "e;14;https://shop.example/e;LIKE NEW\n").getBytes(StandardCharsets.UTF_8);
+                    + "c;12;https://shop.example/c;ZORGLUB\n"
+                    + "d;13;https://shop.example/d;zorglub\n"
+                    + "e;14;https://shop.example/e;A\n").getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, body.length);
             try (OutputStream out = exchange.getResponseBody()) {
                 out.write(body);
@@ -306,7 +306,7 @@ class FeedIndexingWorkerTest {
         assertThat(fragments.getAllValues()).extracting(DataFragment::getUrl)
                 .containsExactly("https://shop.example/a", "https://shop.example/b");
         assertThat(appender.list).filteredOn(event -> event.getFormattedMessage().contains("condition present but not recognised"))
-                .anySatisfy(event -> assertThat(event.getFormattedMessage()).contains("3 offers skipped").contains("GEBRAUCHT", "LIKE NEW"))
+                .anySatisfy(event -> assertThat(event.getFormattedMessage()).contains("3 offers skipped").contains("ZORGLUB", "A"))
                 .allSatisfy(event -> assertThat(event.getLevel()).isEqualTo(Level.WARN));
         assertThat(appender.list).noneMatch(event -> event.getFormattedMessage().contains("Unknown product condition"));
         assertNoSecretLogged();

@@ -1,74 +1,64 @@
 package org.open4goods.commons.helper;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.open4goods.model.exceptions.InvalidParameterException;
+import org.open4goods.commons.helper.ProductConditionParser.Kind;
 import org.open4goods.model.product.ProductCondition;
 
 /**
- * Tests merchant condition parsing aliases.
+ * Tests merchant condition classification.
  */
 class ProductConditionParserTest {
 
-    /**
-     * Verifies that marketplace enum spellings are normalized before matching.
-     *
-     * @throws InvalidParameterException when parsing fails
-     */
-    @Test
-    void parsesMarketplaceUsedConditionAliases() throws InvalidParameterException {
-        assertThat(ProductConditionParser.parse("VERY_GOOD")).isEqualTo(ProductCondition.OCCASION);
-        assertThat(ProductConditionParser.parse("Etat correct")).isEqualTo(ProductCondition.OCCASION);
-        assertThat(ProductConditionParser.parse("Très bon état")).isEqualTo(ProductCondition.OCCASION);
-    }
+    private static final List<String> NEW_LABELS = List.of("NEUF", "neuve", "Neufs", "Neuves", "new", "Brand New", "NEW_ITEM",
+            "New item", "etat neuf", "Neu", "Nuevo", "Nuovo", "Nieuw", "http://schema.org/NewCondition",
+            "https://schema.org/NewCondition", "schema.org/NewCondition", "NewCondition", "Neuf sous blister",
+            "New - sealed");
 
-    /**
-     * Verifies that new condition variants are accepted.
-     *
-     * @throws InvalidParameterException when parsing fails
-     */
-    @Test
-    void parsesNewConditionAliases() throws InvalidParameterException {
-        assertThat(ProductConditionParser.parse("http://schema.org/NewCondition")).isEqualTo(ProductCondition.NEW);
-        assertThat(ProductConditionParser.parse("etat neuf")).isEqualTo(ProductCondition.NEW);
-    }
+    private static final List<String> OCCASION_LABELS = List.of("VERY_GOOD", "Etat correct", "Très bon état", "used",
+            "Occasion", "Occasion - Bon état", "Reconditionné - Très bon état", "Reconditionnée", "reconditionnés",
+            "Seconde main", "Second hand", "second-hand phone", "Pre owned", "Refurb", "Reconditioned", "Refurbished",
+            "Remis à neuf", "Parfait état", "Like new", "Open box", "Gebraucht", "Generalüberholt", "B-Ware",
+            "Usato", "Ricondizionato", "Usado", "Reacondicionado", "Tweedehands", "Comme neuf", "comme-neuf",
+            "http://schema.org/UsedCondition", "https://schema.org/RefurbishedCondition",
+            "schema.org/DamagedCondition", "UsedCondition");
 
-    /**
-     * "Comme neuf" is a used or refurbished grade, never new.
-     *
-     * @throws InvalidParameterException when parsing fails
-     */
-    @Test
-    void parsesCommeNeufAsOccasion() throws InvalidParameterException {
-        assertThat(ProductConditionParser.parse("comme-neuf")).isEqualTo(ProductCondition.OCCASION);
-        assertThat(ProductConditionParser.parse("Comme neuf")).isEqualTo(ProductCondition.OCCASION);
-    }
+    private static final List<String> ABSENT_VALUES = java.util.Arrays.asList(null, "", "  ", "2500", "12,5", "NON",
+            "oui", "EUR", "€", "N/A", "NA", "EN STOCK", "In stock", "Disponible", "Indisponible", "Rupture",
+            "Rupture de stock", "Out of stock", "Available", "Sur commande", "PreOrder", "Unknown", "Inconnu",
+            "Non spécifié", "Non renseigné", "?", "-", "CA", "TX", "fr");
 
-    /**
-     * Recognised labels, genuine unknown labels and non-condition values are told apart without exception.
-     */
+    private static final List<String> UNKNOWN_VALUES = List.of("A", "B", "Grade A+", "Excellent plus", "Zorglub");
+
     @Test
-    void classifiesRecognisedUnknownAndAbsentValues() {
-        assertThat(ProductConditionParser.classify("Occasion").kind()).isEqualTo(ProductConditionParser.Kind.RECOGNISED);
-        assertThat(ProductConditionParser.classify("Occasion").condition()).isEqualTo(ProductCondition.OCCASION);
-        for (String unknown : new String[] { "GEBRAUCHT", "Like New", "A", "Open box" }) {
-            assertThat(ProductConditionParser.classify(unknown).kind()).as(unknown).isEqualTo(ProductConditionParser.Kind.UNKNOWN);
-        }
-        for (String absent : new String[] { null, "", "  ", "2500", "12,5", "NON", "oui", "EUR", "N/A", "NA" }) {
-            assertThat(ProductConditionParser.classify(absent).kind()).as(String.valueOf(absent)).isEqualTo(ProductConditionParser.Kind.ABSENT);
+    void newLabelsAreNew() {
+        for (String label : NEW_LABELS) {
+            assertThat(ProductConditionParser.classify(label).condition()).as(label).isEqualTo(ProductCondition.NEW);
         }
     }
 
-    /**
-     * Verifies that unrelated feed values are still rejected.
-     */
     @Test
-    void rejectsUnknownValues() {
-        assertThatThrownBy(() -> ProductConditionParser.parse("NON"))
-                .isInstanceOf(InvalidParameterException.class);
-        assertThatThrownBy(() -> ProductConditionParser.parse("2500"))
-                .isInstanceOf(InvalidParameterException.class);
+    void usedLabelsAreOccasion() {
+        for (String label : OCCASION_LABELS) {
+            assertThat(ProductConditionParser.classify(label).condition()).as(label).isEqualTo(ProductCondition.OCCASION);
+            assertThat(ProductConditionParser.classify(label).kind()).as(label).isEqualTo(Kind.RECOGNISED);
+        }
+    }
+
+    @Test
+    void valuesThatAreNotAConditionAreAbsent() {
+        for (String value : ABSENT_VALUES) {
+            assertThat(ProductConditionParser.classify(value).kind()).as(String.valueOf(value)).isEqualTo(Kind.ABSENT);
+        }
+    }
+
+    @Test
+    void genuineUnknownLabelsAreUnknown() {
+        for (String value : UNKNOWN_VALUES) {
+            assertThat(ProductConditionParser.classify(value).kind()).as(value).isEqualTo(Kind.UNKNOWN);
+        }
     }
 }

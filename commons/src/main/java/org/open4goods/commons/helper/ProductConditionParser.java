@@ -2,59 +2,65 @@ package org.open4goods.commons.helper;
 
 import java.text.Normalizer;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
-import org.open4goods.model.exceptions.InvalidParameterException;
 import org.open4goods.model.product.ProductCondition;
-import org.slf4j.Logger;
-
-import ch.qos.logback.classic.Level;
 
 /**
- * Parses merchant-provided product condition labels into the internal
+ * Classifies merchant-provided product condition labels into the internal
  * {@link ProductCondition} enum.
+ * <p>
+ * The vocabulary is deliberately wide: a label that is present but not understood makes the feed ingestion skip the
+ * offer, so every usual spelling (French, English, German, Italian, Spanish, Dutch, schema.org) must be known.
+ * </p>
  */
 public class ProductConditionParser {
-
-	private static final Logger logger = GenericFileLogger.initLogger("product-condition-parser", Level.INFO, "/opt/open4goods/logs/");
 
 	/** Numeric values, which come from another feed column. */
 	private static final Pattern NUMERIC_VALUE = Pattern.compile("\\d+(?:[., ]\\d+)*");
 
-	/**
-	 * Parses a raw merchant condition.
-	 *
-	 * @param val raw condition label
-	 * @return parsed product condition
-	 * @throws InvalidParameterException when the value is empty or unknown
-	 */
-	public static ProductCondition parse(String val) throws InvalidParameterException {
+	/** Optional URL prefix of the schema.org availability-like values ({@code http://schema.org/NewCondition}). */
+	private static final Pattern SCHEMA_PREFIX = Pattern.compile("^(?:HTTPS? )?(?:SCHEMA ORG )?");
 
-		if (StringUtils.isEmpty(val)) {
-			throw new InvalidParameterException("Cannot evaluate null or empty ProductCondition");
-		}
-		Classification classification = classify(val);
-		if (classification.kind() == Kind.RECOGNISED) {
-			return classification.condition();
-		}
-		if (classification.kind() == Kind.UNKNOWN) {
-			logger.warn("Unknown ProductCondition value : {}", classification.label());
-		} else {
-			logger.debug("Ignoring non-condition ProductCondition value : {}", classification.label());
-		}
-		throw new InvalidParameterException("Cannot parse ProductCondition value : " + classification.label());
-	}
+	/** Full labels (normalized) of new items. */
+	private static final Set<String> NEW_LABELS = Set.of("NEUF", "NEUFS", "NEUVE", "NEUVES", "NEW", "BRAND NEW",
+			"NEW ITEM", "PRODUIT NEUF", "NOUVEAU", "PRODUIT NEW", "ETAT NEUF", "NEWCONDITION", "NEU", "NUEVO", "NUOVO",
+			"NIEUW");
+
+	/** Full labels (normalized) of used, refurbished or open-box items. */
+	private static final Set<String> OCCASION_LABELS = Set.of("PRODUIT RECONDITIONNE", "RECONDITIONNE",
+			"RECONDITIONNEE", "RECONDITIONNES", "RECONDITIONNEES", "DEPACKAGED", "USED", "OCCASION", "REFURBUSHED",
+			"REFURBISHED", "REFURB", "RECONDITIONED", "VERY GOOD", "VERYGOOD", "VERY BON", "TRES BON", "TRES BON ETAT",
+			"BON", "GOOD", "BON ETAT", "ETAT CORRECT", "CORRECT", "ACCEPTABLE", "FAIR", "EXCELLENT", "EXCELLENT ETAT",
+			"COLLECTION", "SECOND HAND", "SECONDE MAIN", "PRE OWNED", "PREOWNED", "COMME NEUF", "REMIS A NEUF",
+			"PARFAIT ETAT", "LIKE NEW", "OPEN BOX", "USEDCONDITION", "REFURBISHEDCONDITION", "DAMAGEDCONDITION",
+			"GEBRAUCHT", "GENERALUBERHOLT", "B WARE", "USATO", "RICONDIZIONATO", "USADO", "REACONDICIONADO",
+			"TWEEDEHANDS");
+
+	/** First words that make a composite label a used one ("Occasion - Bon etat"). */
+	private static final Set<String> OCCASION_FIRST_WORDS = Set.of("OCCASION", "REFURBISHED", "REFURB", "RECONDITIONED",
+			"USED");
+
+	/** First words that make a composite label a new one ("Neuf sous blister"). */
+	private static final Set<String> NEW_FIRST_WORDS = Set.of("NEUF", "NEUFS", "NEUVE", "NEUVES", "NEW");
+
+	/** Values that are not a condition: another column, stock words, filler. */
+	private static final Set<String> NON_CONDITION_VALUES = Set.of("NON", "NO", "FALSE", "N", "OUI", "YES", "TRUE", "Y",
+			"EUR", "EURO", "NULL", "N A", "NA", "NC", "EN STOCK", "IN STOCK", "DISPONIBLE", "INDISPONIBLE", "RUPTURE",
+			"RUPTURE DE STOCK", "OUT OF STOCK", "AVAILABLE", "SUR COMMANDE", "PREORDER", "UNKNOWN", "INCONNU",
+			"NON SPECIFIE", "NON RENSEIGNE");
 
 	/**
 	 * How a raw merchant condition value is understood.
 	 */
 	public enum Kind {
-		/** Empty value, or a value clearly from another column (number, yes/no, currency...): no condition given. */
+		/** Empty value, or a value clearly from another column (number, yes/no, currency, stock...): no condition given. */
 		ABSENT,
 		/** A known condition label. */
 		RECOGNISED,
-		/** A genuine label that is not a known condition (GEBRAUCHT, LIKE NEW, grade "A"...). */
+		/** A genuine label that is not a known condition (grade "A", exotic wording...). */
 		UNKNOWN
 	}
 
@@ -78,24 +84,31 @@ public class ProductConditionParser {
 		if (StringUtils.isBlank(val)) {
 			return new Classification(Kind.ABSENT, null, "");
 		}
-		String label = normalize(val);
-		ProductCondition condition = switch (label) {
-			case "NEUF", "NEW", "PRODUIT NEUF", "NOUVEAU", "PRODUIT NEW", "HTTP SCHEMA ORG NEWCONDITION",
-					"ETAT NEUF" -> ProductCondition.NEW;
-			case "PRODUIT RECONDITIONNE", "RECONDITIONNE", "DEPACKAGED", "USED", "OCCASION", "REFURBUSHED",
-					"REFURBISHED", "VERY GOOD", "VERYGOOD", "VERY BON", "TRES BON", "TRES BON ETAT", "BON",
-					"GOOD", "BON ETAT", "ETAT CORRECT", "CORRECT", "ACCEPTABLE", "FAIR", "EXCELLENT",
-					"EXCELLENT ETAT", "COLLECTION", "SECOND HAND", "PRE OWNED", "PREOWNED",
-					"COMME NEUF" -> ProductCondition.OCCASION;
-			default -> null;
-		};
-		if (condition != null) {
-			return new Classification(Kind.RECOGNISED, condition, label);
+		String label = SCHEMA_PREFIX.matcher(normalize(val)).replaceFirst("");
+		// Explicit full labels have priority over the first-word rule ("COMME NEUF" is used)
+		if (OCCASION_LABELS.contains(label)) {
+			return recognised(ProductCondition.OCCASION, label);
 		}
-		if (label.isEmpty() || isKnownNonConditionValue(label)) {
+		if (NEW_LABELS.contains(label)) {
+			return recognised(ProductCondition.NEW, label);
+		}
+		if (isNonConditionValue(label)) {
 			return new Classification(Kind.ABSENT, null, label);
 		}
+		String[] words = label.split(" ");
+		String first = words[0];
+		if (OCCASION_FIRST_WORDS.contains(first) || first.startsWith("RECONDITIONNE")
+				|| (words.length > 1 && Set.of("SECONDE MAIN", "SECOND HAND", "PRE OWNED").contains(first + " " + words[1]))) {
+			return recognised(ProductCondition.OCCASION, label);
+		}
+		if (NEW_FIRST_WORDS.contains(first)) {
+			return recognised(ProductCondition.NEW, label);
+		}
 		return new Classification(Kind.UNKNOWN, null, label);
+	}
+
+	private static Classification recognised(ProductCondition condition, String label) {
+		return new Classification(Kind.RECOGNISED, condition, label);
 	}
 
 	/**
@@ -117,16 +130,20 @@ public class ProductConditionParser {
 	}
 
 	/**
-	 * Detects values that often arrive in the condition field but are clearly from
-	 * another feed column.
+	 * Detects values that often arrive in the condition field but are clearly from another feed column: numbers,
+	 * yes/no, currencies, stock words, filler, anything without a letter or digit, and two-letter codes (country,
+	 * state). One-letter grades ("A", "B") are not in this set.
 	 *
 	 * @param value normalized condition candidate
-	 * @return {@code true} when the value should not be logged as an unknown label
+	 * @return {@code true} when the value is not a condition
 	 */
-	private static boolean isKnownNonConditionValue(String value) {
-		return NUMERIC_VALUE.matcher(value).matches() || switch (value) {
-			case "NON", "NO", "FALSE", "N", "OUI", "YES", "TRUE", "Y", "EUR", "EURO", "NULL", "N A", "NA", "NC" -> true;
-			default -> false;
-		};
+	private static boolean isNonConditionValue(String value) {
+		if (value.isEmpty() || NON_CONDITION_VALUES.contains(value) || NUMERIC_VALUE.matcher(value).matches()) {
+			return true;
+		}
+		if (value.chars().noneMatch(Character::isLetterOrDigit)) {
+			return true;
+		}
+		return value.length() == 2 && Character.isLetter(value.charAt(0)) && Character.isLetter(value.charAt(1));
 	}
 }

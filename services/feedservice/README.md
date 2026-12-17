@@ -39,6 +39,27 @@ New logs and exceptions follow the same rule; tests capture the logs with a URL
 carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
 `AwinFeedServiceTest`, `EffiliationFeedServiceTest`).
 
+## Offer condition, currency and region rules (GOU-4364)
+
+- **Condition.** `ProductConditionParser.classify` reads the condition of a line (candidate columns, then
+  `key:value` attributes such as TradeTracker `additional`). A recognised label wins; an absent value, or a value
+  from another column (number, yes/no, stock word, filler, two-letter code), keeps the datasource
+  `default-item-condition`; a genuine but unknown label (grade "A", exotic wording) skips the offer at ingestion. It
+  is counted per feed and summarized in one WARN (`skipped_unknown_condition` in the `Done:` line), at ERROR when it
+  concerns more than 100 lines and 20 % of the feed (vocabulary gap). Without any condition and with a NEW default,
+  the `utm_campaign` of the offer url is matched against the used-goods keywords (`occasion_from_utm_campaign`).
+- **Currency.** A row whose `currency` / `currency_code` / `devise` column holds a valid ISO 4217 code other than the
+  datasource currency is skipped (`skipped_foreign_currency`): no conversion exists. A blank or invalid value keeps the
+  configured currency.
+- **TradeTracker used goods.** `feed.providers.tradetracker.tradetracker.used-keywords` (default: occasion,
+  reconditionné, seconde main, refurbished, pre owned...) is matched, accent and case insensitive on whole words,
+  against the campaign and feed names; a match sets the datasource default condition to OCCASION. The `utm_campaign`
+  hint uses the default list.
+- **Awin region.** Only the programmes whose region (feed list column `datasource-region-attribute`, then the merchant
+  metadata `primaryRegion.countryCode`) is in `feed.providers.awin.awin.allowed-regions` (default `FR`) are indexed;
+  an unknown region is skipped (WARN). `filter-attributes` (prod: `Membership Status: active`) selects the feed list
+  lines; when empty, `Membership Status = Active` applies.
+
 ## Interrupted imports
 
 A feed holds the api deployment marker (`FeedIndexingActivityListener`, wired to

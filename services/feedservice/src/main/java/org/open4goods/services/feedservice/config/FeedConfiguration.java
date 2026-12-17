@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.services.feedservice.service.UsedKeywordMatcher;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
@@ -84,8 +85,7 @@ public class FeedConfiguration {
          * Words that mark a campaign or feed name as used goods (accent and case insensitive, whole words). A match
          * sets the datasource default condition to OCCASION; a condition given by a feed line still wins.
          */
-        private List<String> usedKeywords = new ArrayList<>(List.of("occasion", "d'occasion", "reconditionné",
-                "reconditionne", "reconditionnés", "reconditionnée", "seconde main", "second hand", "refurbished", "used"));
+        private List<String> usedKeywords = new ArrayList<>(UsedKeywordMatcher.DEFAULT_KEYWORDS);
 
         public String getCron() { return cron; }
         public void setCron(String cron) { this.cron = cron; }

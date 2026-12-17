@@ -35,7 +35,7 @@ class FeedIndexingWorkerConditionTest {
      */
     @Test
     void skipsAnOfferWhoseConditionIsPresentButUnknown() {
-        for (String label : List.of("GEBRAUCHT", "LIKE NEW", "A")) {
+        for (String label : List.of("ZORGLUB", "Grade A+", "A")) {
             assertThatThrownBy(() -> parse(config(ProductCondition.NEW), row("condition", label)))
                     .as(label)
                     .isInstanceOf(FeedIndexingWorker.UnknownConditionException.class);
@@ -62,7 +62,7 @@ class FeedIndexingWorkerConditionTest {
     void recognisedConditionWins() throws Exception {
         assertThat(parse(config(ProductCondition.NEW), row("condition", "Occasion")).getProductState()).isEqualTo(ProductCondition.OCCASION);
         assertThat(parse(config(ProductCondition.OCCASION), row("condition", "neuf")).getProductState()).isEqualTo(ProductCondition.NEW);
-        Map<String, String> mixed = row("condition", "GEBRAUCHT");
+        Map<String, String> mixed = row("condition", "ZORGLUB");
         mixed.put("etat", "reconditionné");
         assertThat(parse(config(ProductCondition.NEW), mixed).getProductState()).isEqualTo(ProductCondition.OCCASION);
         // "comme neuf" is a used grade
@@ -81,21 +81,68 @@ class FeedIndexingWorkerConditionTest {
 
         assertThat(parse(config, row("additional", "Color:Black|Condition:Used")).getProductState()).isEqualTo(ProductCondition.OCCASION);
         assertThat(parse(config, row("additional", "Color:Black")).getProductState()).isEqualTo(ProductCondition.NEW);
-        assertThatThrownBy(() -> parse(config, row("additional", "Etat:Gebraucht")))
+        assertThatThrownBy(() -> parse(config, row("additional", "Etat:Zorglub")))
                 .isInstanceOf(FeedIndexingWorker.UnknownConditionException.class);
     }
 
     /**
-     * The currency column of the row is used when it is a supported currency, the configured one otherwise.
+     * A price in another valid ISO currency than the datasource one skips the offer (no conversion exists), whereas
+     * a blank, same or garbage currency value keeps the configured currency.
      */
     @Test
-    void readsTheCurrencyColumnAndFallsBackToTheConfiguredCurrency() throws Exception {
+    void skipsOffersPricedInAForeignCurrency() throws Exception {
         DataSourceProperties config = config(ProductCondition.NEW);
-        assertThat(parse(config, row("currency", "USD")).getPrice().getCurrency()).isEqualTo(Currency.USD);
+        for (String foreign : List.of("USD", "gbp", " GBP ")) {
+            assertThatThrownBy(() -> parse(config, row("currency", foreign))).as(foreign)
+                    .isInstanceOf(FeedIndexingWorker.ForeignCurrencyException.class);
+        }
         assertThat(parse(config, row("currency", "eur")).getPrice().getCurrency()).isEqualTo(Currency.EUR);
-        // GBP is not a supported currency: no conversion, the configured currency stays
-        assertThat(parse(config, row("currency", "GBP")).getPrice().getCurrency()).isEqualTo(Currency.EUR);
+        assertThat(parse(config, row("currency", "\u20ac")).getPrice().getCurrency()).isEqualTo(Currency.EUR);
+        assertThat(parse(config, row("currency", "Euros")).getPrice().getCurrency()).isEqualTo(Currency.EUR);
+        assertThat(parse(config, row("currency", "")).getPrice().getCurrency()).isEqualTo(Currency.EUR);
+        assertThat(parse(config, row("currency", "not a currency")).getPrice().getCurrency()).isEqualTo(Currency.EUR);
         assertThat(parse(config, row()).getPrice().getCurrency()).isEqualTo(Currency.EUR);
+    }
+
+    /**
+     * Without a condition and with a NEW default, the utm_campaign of the url marks used goods (mobile24 case).
+     */
+    @Test
+    void utmCampaignMarksUsedOffersWhenNoConditionIsGiven() throws Exception {
+        String mobile24 = "https://www.mobile24.fr/p/galaxy?utm_source=tt&utm_campaign=T%C3%A9l%C3%A9phones_d%27occasion&utm_medium=cpc";
+        assertThat(parse(config(ProductCondition.NEW), urlRow(mobile24)).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config(ProductCondition.NEW), urlRow("https://x.fr/p?utm_campaign=T%C3%A9l%C3%A9phones+reconditionn%C3%A9s"))
+                .getProductState()).isEqualTo(ProductCondition.OCCASION);
+        // negatives: other campaign, no campaign, campaign param of another name
+        assertThat(parse(config(ProductCondition.NEW), urlRow("https://x.fr/p?utm_campaign=soldes_ete")).getProductState())
+                .isEqualTo(ProductCondition.NEW);
+        assertThat(parse(config(ProductCondition.NEW), urlRow("https://x.fr/p")).getProductState()).isEqualTo(ProductCondition.NEW);
+        assertThat(parse(config(ProductCondition.NEW), urlRow("https://x.fr/p?my_utm_campaign=occasion")).getProductState())
+                .isEqualTo(ProductCondition.NEW);
+        // a condition given by the line wins
+        Map<String, String> withNew = urlRow(mobile24);
+        withNew.put("condition", "neuf");
+        assertThat(parse(config(ProductCondition.NEW), withNew).getProductState()).isEqualTo(ProductCondition.NEW);
+    }
+
+    /**
+     * Attribute names are compared like CSV headers: PRODUCT_CONDITION matches, a bare "state" does not.
+     */
+    @Test
+    void attributeFallbackComparesNamesLikeCsvHeaders() throws Exception {
+        DataSourceProperties config = config(ProductCondition.NEW);
+        config.getCsvDatasource().setAttrs("additional");
+        config.getCsvDatasource().setAttributesSplitChar("\\|");
+        config.getCsvDatasource().setAttributesKeyValSplitChar(":");
+        assertThat(parse(config, row("additional", "PRODUCT_CONDITION:Occasion")).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config, row("additional", "Item condition:Refurbished")).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config, row("additional", "State:Gebraucht")).getProductState()).isEqualTo(ProductCondition.NEW);
+    }
+
+    private static Map<String, String> urlRow(String url) {
+        Map<String, String> row = row();
+        row.put("productURL", url);
+        return row;
     }
 
     private DataFragment parse(DataSourceProperties config, Map<String, String> row) throws Exception {

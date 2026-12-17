@@ -277,6 +277,42 @@ class AwinFeedServiceTest
     }
 
     /**
+     * A two-letter value that is not an ISO country is ignored, so the merchant metadata decides; and when the
+     * filter keeps no programme out of a non-empty list, an ERROR is logged.
+     */
+    @Test
+    void invalidRegionFallsBackToMetadataAndEmptyResultIsAnError() throws Exception
+    {
+        String catalog = CATALOG_HEADER + "44,Cronjager,Active,ZZ," + FEED_URL + "\n";
+        Path catalogFile = Files.writeString(tempDir.resolve("catalog.csv"), catalog, StandardCharsets.UTF_8);
+        Path merchantsFile = Files.writeString(tempDir.resolve("merchants.json"),
+                "[{\"id\":44,\"name\":\"Cronjager\",\"displayUrl\":\"https://www.cronjager.example\",\"primaryRegion\":{\"countryCode\":\"GB\"}}]",
+                StandardCharsets.UTF_8);
+        RemoteFileCachingService cacheService = mock(RemoteFileCachingService.class);
+        when(cacheService.retrieve(any(CacheResourceConfig.class))).thenReturn(catalogFile.toFile());
+        when(cacheService.getResource(anyString(), anyInt())).thenReturn(merchantsFile.toFile());
+        AwinFeedService service = buildOfflineService(cacheService);
+
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            assertThat(service.getDatasources()).isEmpty();
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+
+        // ZZ ignored: the region is GB (metadata), skipped by region and not as unknown
+        assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage())
+                .startsWith("Skipping Awin programme 44 (Cronjager): region GB not in allowed regions"));
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage()).startsWith("Awin region filter kept no programme");
+        });
+    }
+
+    /**
      * The allowed regions are configurable.
      */
     @Test
