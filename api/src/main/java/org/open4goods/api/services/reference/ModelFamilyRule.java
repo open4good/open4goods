@@ -2,6 +2,8 @@ package org.open4goods.api.services.reference;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
@@ -21,14 +23,23 @@ import java.util.regex.Pattern;
  * @param listed     {@code true} when a registry value of the brand lists models separated by commas, each a model of
  *                   its own (TCO {@code model_name} {@code NP760XJG, NP764BJG, ...}): see
  *                   {@link ModelFamilyResolver#listedModels}
+ * @param machineType machine type read in the normalised texts, group 1 ({@code 21U2} in {@code 21U2002SFR}),
+ *                    beside the family key that several types share ({@code THINKPAD E14 GEN 7}): see
+ *                    {@link ModelFamilyResolver#machineTypes}; {@code null} when the brand has none
  */
 public record ModelFamilyRule(String brand, List<String> aliases, Pattern markers, Pattern ignored,
-		List<Extractor> families, Extractor regulatory, boolean listed) {
+		List<Extractor> families, Extractor regulatory, boolean listed, Pattern machineType) {
 
 	/** A rule whose registry values each name one model, or whose first model stands for the list (ASUS). */
 	public ModelFamilyRule(String brand, List<String> aliases, Pattern markers, Pattern ignored, List<Extractor> families,
 			Extractor regulatory) {
-		this(brand, aliases, markers, ignored, families, regulatory, false);
+		this(brand, aliases, markers, ignored, families, regulatory, false, null);
+	}
+
+	/** A rule without machine type. */
+	public ModelFamilyRule(String brand, List<String> aliases, Pattern markers, Pattern ignored, List<Extractor> families,
+			Extractor regulatory, boolean listed) {
+		this(brand, aliases, markers, ignored, families, regulatory, listed, null);
 	}
 
 	/**
@@ -71,5 +82,17 @@ public record ModelFamilyRule(String brand, List<String> aliases, Pattern marker
 	/** @return the regulatory model of the normalised text, never read as a family key, empty when none */
 	public Optional<String> regulatoryModel(String normalizedText) {
 		return regulatory == null ? Optional.empty() : regulatory.first(normalizedText);
+	}
+
+	/** @return the machine types written in the normalised text, empty when none or without machine type */
+	public Set<String> machineTypes(String normalizedText) {
+		Set<String> types = new TreeSet<>();
+		if (machineType != null) {
+			Matcher matcher = machineType.matcher(normalizedText);
+			while (matcher.find()) {
+				types.add(matcher.group(1));
+			}
+		}
+		return types;
 	}
 }

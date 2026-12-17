@@ -2,6 +2,7 @@ package org.open4goods.api.services.reference;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -275,9 +276,10 @@ public class ReferenceMatcher {
 	 *
 	 * @param product  the product
 	 * @param family   family key of its model and offer titles
-	 * @param variants variant words of these texts ({@link ModelFamilyResolver#variants})
+	 * @param variants     variant words of these texts ({@link ModelFamilyResolver#variants})
+	 * @param machineTypes machine types of these texts ({@link ModelFamilyResolver#machineTypes}), empty when none
 	 */
-	public record FamilyEntry(Product product, String family, Set<String> variants) {
+	public record FamilyEntry(Product product, String family, Set<String> variants, Set<String> machineTypes) {
 	}
 
 	/**
@@ -371,7 +373,8 @@ public class ReferenceMatcher {
 		}
 		ModelFamilyResolution resolution = familyResolver.resolveDeclared(brandResolver.apply(product.brand()), texts);
 		return new ProductFamily(resolution, !resolution.hasFamily() ? null
-				: new FamilyEntry(product, resolution.family(), ModelFamilyResolver.variants(resolution.family(), texts)));
+				: new FamilyEntry(product, resolution.family(), ModelFamilyResolver.variants(resolution.family(), texts),
+						familyResolver.machineTypes(resolution.brand(), texts)));
 	}
 
 	/**
@@ -383,7 +386,9 @@ public class ReferenceMatcher {
 	 * ({@code UX3407}, without processor letter) links an equal record code only, and both sides must write the same
 	 * {@link ModelFamilyResolver#variants variant words}, the record {@link ModelFamilyResolver#processorKnown knowing
 	 * its processor}: a ThinkPad record without processor word nor processor column links nothing, a ThinkPad title
-	 * without processor no record. The vertical of the record is not read: the population is the caller's.
+	 * without processor no record. A record that names {@link ModelFamilyResolver#machineTypes machine types}
+	 * ({@code 21U2}) does not link a product of another machine type of its family ({@code 21T9}, GOU-4327). The
+	 * vertical of the record is not read: the population is the caller's.
 	 *
 	 * <p>A record of a {@link ModelFamilyRule#listed() listed} rule whose values list models
 	 * ({@link ModelFamilyResolver#listedModels}: TCO {@code NP760XJG, NP764XJG, ..., NP764BJG}) is matched model by
@@ -429,10 +434,12 @@ public class ReferenceMatcher {
 		String family = resolution.family();
 		Set<String> variants = ModelFamilyResolver.variants(family, models);
 		Set<String> codes = mostPreciseKeys(brand, models);
+		Set<String> machineTypes = familyResolver.machineTypes(resolution.brand(), models);
 		List<Product> products = !ModelFamilyResolver.processorKnown(family, variants) ? List.of()
 				: population.byBrand().getOrDefault(resolution.brand(), List.of()).stream()
 						.filter(entry -> linksFamily(family, entry.family()) && variants.equals(entry.variants())
-								&& codes.stream().anyMatch(code -> ModelFamilyResolver.compatible(code, entry.family())))
+								&& codes.stream().anyMatch(code -> ModelFamilyResolver.compatible(code, entry.family()))
+								&& linksMachineType(machineTypes, entry.machineTypes()))
 						.map(FamilyEntry::product).toList();
 		return new FamilyMatch(products.isEmpty() ? ReferenceMatchStatus.NO_MATCH : ReferenceMatchStatus.MATCHED_FAMILY,
 				family, products);
@@ -552,6 +559,14 @@ public class ReferenceMatcher {
 				.collect(Collectors.toCollection(HashSet::new));
 		return keys.stream().filter(key -> keys.stream().noneMatch(other -> other.length() > key.length()
 				&& (ModelFamilyResolver.compatible(key, other) || other.startsWith(key + " ")))).collect(Collectors.toSet());
+	}
+
+	/**
+	 * A record that names machine types links a product of one of them, or a product that writes none; a product of
+	 * another machine type is another model of the family ({@code 21T9} beside {@code 21U2}).
+	 */
+	private static boolean linksMachineType(Set<String> recordTypes, Set<String> productTypes) {
+		return recordTypes.isEmpty() || productTypes.isEmpty() || !Collections.disjoint(recordTypes, productTypes);
 	}
 
 	private static boolean linksFamily(String recordFamily, String productFamily) {

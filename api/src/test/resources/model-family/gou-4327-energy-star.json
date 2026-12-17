@@ -1,0 +1,7 @@
+[
+{"pd_id": "4480883", "brand_name": "Lenovo", "model_name": "ThinkPad E14 Gen 7", "model_number": "21U2", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "11.0"},
+{"pd_id": "4020778", "brand_name": "Lenovo", "model_name": "ThinkPad E14 Gen 7", "model_number": "21T0", "processor_brand": "AMD", "type": "Notebook", "tec_of_model_kwh": "13.2"},
+{"pd_id": "4015998", "brand_name": "Lenovo", "model_name": "ThinkPad E14 Gen 7", "model_number": "21T9", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "13.9"},
+{"pd_id": "4015862", "brand_name": "Lenovo", "model_name": "ThinkPad E14 Gen 7", "model_number": "21T9", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "13.9"},
+{"pd_id": "4015857", "brand_name": "Lenovo", "model_name": "ThinkPad E14 Gen 7", "model_number": "21SX", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "14.5"}
+]
