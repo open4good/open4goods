@@ -249,6 +249,17 @@ class VerticalYamlValidationTest {
     }
 
     /**
+     * ADR 0025, section 10: an attribute that declares {@code values} names only its codes (mappings, admitted values,
+     * criteria of subsets and sub-categories), each labelled in French and German.
+     */
+    @Test
+    void everyLabelledAttributeNamesOnlyItsCodes() {
+        assertThat(verticalsConfigService.getConfigsWithoutDefault())
+            .allSatisfy(vertical -> assertThat(AttributeValueRules.violations(vertical)).as("values of %s",
+                vertical.getId()).isEmpty());
+    }
+
+    /**
      * GOU-4311: laptop stays hidden, its matrix is governed (ADR 0024), and its hidden scoring layer is V2 from its own
      * file, not from {@code IMPACTSCORE_METHODOLOGY_OVERRIDES}. Only the criteria kept by section 3 of the plan of
      * GOU-4297 are weighted: neither the discarded ones nor those that only a LOW source projects.

@@ -87,6 +87,19 @@ The `verticals` module stores YAML configuration describing product verticals.
   `VerticalYamlValidationTest`. Moving a legacy matrix to governed is its own PR.
 - Increment `matrixVersion` on every change of a matrix.
 
+## Value codes and their labels (ADR 0025, section 10)
+
+- A canonical value of a text attribute is a language-neutral code, upper case English (`FREE_STANDING`, `YES`,
+  `BLACK`; technical tokens unchanged, without space: `MINI_LED`, `OLED`). Its labels live in the `values` block of
+  `attributes/{KEY}.yml`, by language: `values: {FREE_STANDING: {fr: "Pose libre", de: "Freistehend"}}`. The
+  governed matrix lists codes only (`allowedValues`).
+- `AttributeConfig.valueLabel(code, language)` reads a label without fallback: a missing language stays missing
+  (D13), it never shows the French label nor the code.
+- `AttributeValueRules` (checked by `VerticalYamlValidationTest`): in an attribute that declares `values`, each code
+  matches `^[A-Z0-9_]+$` and has a `fr` and a `de` label, and the targets of `mappings`, the keys of
+  `numericMapping`, `valueDerivation.value`, the `allowedValues` of the matrix and the criteria of subsets and
+  sub-categories on `attributes.indexed.{KEY}.value` are codes of the block.
+
 ## Numeric criteria of subsets and sub-categories
 
 `subsets`, `nudgeToolConfig.subsets` and the `activatedFilters` of

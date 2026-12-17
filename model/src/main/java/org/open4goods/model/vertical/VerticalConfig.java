@@ -7,7 +7,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
@@ -16,20 +15,15 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.open4goods.model.StandardiserService;
-import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.constants.UrlConstants;
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.model.product.Score;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.cache.annotation.Cacheable;
 
 import org.open4goods.model.vertical.referential.TaxonomyReferentials;
 
 import com.fasterxml.jackson.annotation.JsonMerge;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -43,7 +37,6 @@ import jakarta.validation.constraints.NotNull;
 
 public class VerticalConfig {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(VerticalConfig.class);
 
 	/**
 	 * Vertical ID
@@ -510,8 +503,15 @@ public class VerticalConfig {
 		return id.equals(((VerticalConfig) obj).id);
 	}
 
+	/**
+	 * Texts of the vertical in one language, without fallback to another language (ADR 0025, D13): a language the
+	 * YAML does not define ({@code de} before its translation) gives {@code null}, never the French or English texts.
+	 *
+	 * @param lang language code ({@code fr}, {@code en}, {@code de})
+	 * @return the texts of that language, or {@code null} when the vertical has none
+	 */
 	public ProductI18nElements i18n(String lang) {
-		return i18n.getOrDefault(lang, i18n.get("default"));
+		return lang == null ? null : i18n.get(lang);
 	}
 
 	/**
@@ -673,69 +673,11 @@ public class VerticalConfig {
 	}
 
 	/**
-	 * Return the root url for a given sitelocale, with the "default" behavior
-	 *
-	 * @param siteLocale
-	 * @return
-	 */
-	public String getBaseUrl(final Locale siteLocale) {
-		return i18n.getOrDefault(siteLocale.getLanguage(), i18n.get("default")).getVerticalHomeUrl();
-	}
-
-	/**
 	 *
 	 * @return the sum of the coefficient applyed to this ecoscore
 	 */
 	public Double getEcoscoreCriteriasSum() {
 		return impactScoreConfig.activeCriteriasPonderation().values().stream().mapToDouble(Double::doubleValue).sum();
-	}
-
-	public String getBaseUrl(final String siteLocale) {
-		return i18n.getOrDefault(siteLocale, i18n.get("default")).getVerticalHomeUrl();
-	}
-
-	/**
-	 * Retrieves the locale for the site through the request.
-	 *
-	 * @param key the key
-	 * @return the language by server name
-	 */
-	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.FOREVER_LOCAL_CACHE_NAME)
-	// TODO(perf) : check effectiv caching
-	public String getLanguageByServerName(final String key) {
-		HashMap<String, String> hashedSiteLocales = null;
-		// Caching if needed
-		if (null == hashedSiteLocales) {
-			LOGGER.info("Hashing languageByServerName");
-			hashedSiteLocales = new HashMap<>();
-			for (final Entry<String, String> a : getNamings().getServerNames().entrySet()) {
-
-				if (hashedSiteLocales.containsKey(a.getValue())) {
-					LOGGER.error("Duplicate server name for : {} server will be ignored.", a.getKey());
-				}
-				hashedSiteLocales.put(a.getValue(), a.getKey());
-			}
-		}
-		return hashedSiteLocales.getOrDefault(key, "default");
-	}
-
-	/**
-	 * Return the site locale, given the user request and the config
-	 *
-	 * @param request
-	 * @return
-	 */
-	// TODO(perf) : caching on request.getservername
-	public Locale getSiteLocaleOrDefault(final HttpServletRequest request) {
-		Locale l;
-		try {
-			final String lang = getLanguageByServerName(request.getServerName());
-			l = lang.equals("default") ? Locale.ENGLISH : Locale.forLanguageTag(lang.toUpperCase());
-		} catch (final Exception e) {
-			LOGGER.warn("Error resolving site locale {}", e.getMessage());
-			l = Locale.getDefault();
-		}
-		return l;
 	}
 
 	/**
@@ -746,20 +688,6 @@ public class VerticalConfig {
 	// TODO : Local cache, better, store as attribute
 	public String indexName() {
 		return "vertical-" + IdHelper.azCharAndDigits(id, "-").toLowerCase();
-	}
-
-	public String getSiteLocaleAsStringOrDefault(final HttpServletRequest request) {
-		return getLanguageByServerName(request.getServerName());
-	}
-
-	/**
-	 * Return the base server for a given sitelocale, with the "default" behavior
-	 *
-	 * @param siteLocale
-	 * @return
-	 */
-	public String getServerName(final String siteLocale) {
-		return namings.getServerNames().getOrDefault(siteLocale, namings.getServerNames().get("default"));
 	}
 
 	public String topProductsEndPoint() {
