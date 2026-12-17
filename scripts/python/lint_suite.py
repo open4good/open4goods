@@ -92,6 +92,10 @@ def lint_yaml(suite: LintSuite) -> None:
         suite.run("yamllint", ["yamllint", "-c", ".yamllint", "."])
 
 
+def lint_translation(suite: LintSuite) -> None:
+    suite.run("translation parity", [sys.executable, "scripts/translation/parity.py"])
+
+
 def lint_shell(suite: LintSuite) -> None:
     shell_files = find_files(suite.root, ".sh")
     if not shell_files:
@@ -166,6 +170,7 @@ def main() -> int:
 
     lint_text(suite)
     lint_yaml(suite)
+    lint_translation(suite)
     lint_shell(suite)
     lint_actions(suite)
     lint_docker(suite)
