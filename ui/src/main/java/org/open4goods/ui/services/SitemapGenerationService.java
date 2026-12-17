@@ -89,6 +89,9 @@ public class SitemapGenerationService {
 	/** Epoch second of the last fully successful generation, 0 before the first one. */
 	static final String METRIC_LAST_SUCCESS = "sitemap.generation.last.success";
 	/** Number of URLs written in the last product sitemap, tagged by language. */
+	/** Slug without name part: digits only. */
+	private static final java.util.regex.Pattern BARE_GTIN_SLUG = java.util.regex.Pattern.compile("\\d+");
+
 	static final String METRIC_PRODUCT_URLS = "sitemap.product.urls";
 
 	/** Maximum age of an active offer, the api re-aggregation rule that front-api follows by default. */
@@ -330,7 +333,14 @@ public class SitemapGenerationService {
 		if (product == null || !vertical.getId().equals(product.getVertical())) {
 			return null;
 		}
-		return ProductCanonicalUrl.fullSlug(product, vertical, domainLanguage);
+		String path = ProductCanonicalUrl.fullSlug(product, vertical, domainLanguage);
+		if (path == null) {
+			return null;
+		}
+		// A slug made of the GTIN alone (no name part, GOU-4310) is not a product URL of the site: the
+		// frontend route requires "<gtin>-<name>" and answers 404, so such a page is not listed.
+		String slug = path.substring(path.lastIndexOf('/') + 1);
+		return BARE_GTIN_SLUG.matcher(slug).matches() ? null : path;
 	}
 
 	/**

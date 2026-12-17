@@ -12,9 +12,20 @@ const MAX_PAGES = 500
 /**
  * Registers the sitemap of the published visitor Question pages (ADR 0023). The pages live in the
  * front-api index, not in the build, so the list is read at request time. A failing or disabled feature
- * yields an empty sitemap, never an error.
+ * yields an empty sitemap, never an error; a disabled feature is also left out of the sitemap index.
  */
 export default (nitroApp: import('nitropack/types').NitroApp) => {
+  // While the feature is off the sitemap is empty: an empty <urlset> is reported as an error by Search
+  // Console, so it stays out of the index (GOU-4310). Beta (flag on) keeps it listed.
+  nitroApp.hooks.hook('sitemap:index-resolved', ctx => {
+    if (useRuntimeConfig().public.questionsEnabled) {
+      return
+    }
+    ctx.sitemaps = ctx.sitemaps.filter(
+      entry => !entry.sitemap.endsWith(`/${QUESTIONS_SITEMAP_FILENAME}`)
+    )
+  })
+
   nitroApp.hooks.hook('sitemap:sources', async ctx => {
     if (
       ctx.sitemapName !== QUESTIONS_SITEMAP_KEY &&
