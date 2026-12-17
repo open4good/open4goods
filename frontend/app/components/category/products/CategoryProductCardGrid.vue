@@ -7,6 +7,7 @@
       `category-product-card-grid--layout-${layout}`,
       { 'category-product-card-grid--disabled': isDisabledCategory },
     ]"
+    @click="onGridClick"
   >
     <v-col
       v-for="(product, index) in products"
@@ -16,6 +17,7 @@
       cols="12"
       v-bind="viewportColumns"
       class="category-product-card-col"
+      :data-list-position="index + 1"
       :style="{ animationDelay: `${Math.min(index * 60, 480)}ms` }"
     >
       <ProductCard
@@ -43,6 +45,10 @@ import type {
 } from '~~/shared/api-client'
 import ProductCard from '~/components/product/ProductCard.vue'
 import { resolveProductCardName } from '~/utils/_product-title-resolver'
+import {
+  useListProductClick,
+  type ListProductClickContext,
+} from '~/composables/useListProductClick'
 
 const props = defineProps<{
   products: ProductCardDto[]
@@ -61,7 +67,16 @@ const props = defineProps<{
    * column (blog article, buying guide).
    */
   layout?: 'viewport' | 'container'
+  /** Page context of the `list-product-click` event; none: not tracked. */
+  listTracking?: ListProductClickContext | null
 }>()
+
+const { trackListProductClick } = useListProductClick()
+const onGridClick = (event: MouseEvent) => {
+  if (props.listTracking) {
+    trackListProductClick(event, props.listTracking)
+  }
+}
 
 const { locale } = useI18n()
 

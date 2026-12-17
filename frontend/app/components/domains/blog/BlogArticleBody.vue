@@ -45,6 +45,7 @@ const BlogProductWidget = (attrs: DirectiveAttrs) => {
         requireOffers: true,
         hideWhenEmpty: true,
         seeAllCategory: true,
+        listPageType: 'article',
         title: t('blog.article.productWidget.title'),
         class: 'article-product-widget',
         'data-test': 'article-product-widget',

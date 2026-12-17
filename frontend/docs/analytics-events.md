@@ -121,6 +121,28 @@ Props:
 A Plausible goal named `hero-alternative-click` must exist for it to show in the
 dashboard.
 
+### `list-product-click` (GOU-4305)
+
+Click on the card of a product list towards the product page: category and
+sub-category pages (cards and list views), search page (vertical groups, global
+results, accessories), buying guide and blog article product widgets. The
+compare button, offer links and "Voir tout" do not send it; the table view does
+not either (rows, not cards).
+
+Props:
+
+- `pageType`: `category`, `subcategory`, `search`, `guide` or `article`
+- `position`: 1-based rank of the card in the list, page offset included
+- `vertical`: vertical id, when the list has one
+
+Sent by `useListProductClick` (`app/composables/useListProductClick.ts`), called
+by `CategoryProductCardGrid` and `CategoryProductListView` when the page gives
+them `listTracking`; each card item carries `data-list-position`, its product
+link `data-list-product-link`. The guide and article widgets keep sending
+`product-widget-click` too. The module stays out of `useAnalytics`, which the
+entry chunk loads. A Plausible goal named `list-product-click` must exist for it
+to show in the dashboard.
+
 ### `tab-click`
 
 Tracks UI tab selection.
@@ -300,6 +322,7 @@ goal useful in the self-hosted UI:
 - `condition`
 - `destinationHost`
 - `metric`, `template`, `rating`, `value` (`web-vitals` goal)
+- `pageType`, `position` (`list-product-click` goal)
 
 Use `affiliate-click` as the canonical affiliation conversion goal. Keep
 `product-redirect` only for historical comparisons while dashboards migrate.

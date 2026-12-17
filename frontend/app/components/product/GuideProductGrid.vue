@@ -25,6 +25,10 @@
         :products="products"
         size="small"
         layout="container"
+        :list-tracking="{
+          pageType: listPageType,
+          vertical: normalizedVertical,
+        }"
       />
       <slot name="footer" :products="products" />
       <div v-if="seeAllUrl" class="guide-product-grid__see-all">
@@ -56,6 +60,7 @@ import type {
 import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
 import { useGuideContext } from '~/composables/useGuideContext'
 import { useAnalytics } from '~/composables/useAnalytics'
+import type { ListProductClickPageType } from '~/composables/useListProductClick'
 import { useCategories } from '~/composables/categories/useCategories'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
@@ -93,6 +98,11 @@ const props = withDefaults(
      * model reference. MDC passes a comma-separated string.
      */
     excludeGtins?: string | Array<string | number>
+    /**
+     * Page type of the `list-product-click` event, sent alongside
+     * `product-widget-click` (its series exist): blog articles pass `article`.
+     */
+    listPageType?: Extract<ListProductClickPageType, 'guide' | 'article'>
   }>(),
   {
     vertical: undefined,
@@ -107,6 +117,7 @@ const props = withDefaults(
     title: undefined,
     distinctModels: false,
     excludeGtins: undefined,
+    listPageType: 'guide',
   }
 )
 

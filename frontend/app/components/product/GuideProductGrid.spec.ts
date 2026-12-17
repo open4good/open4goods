@@ -326,6 +326,29 @@ describe('GuideProductGrid', () => {
     })
   })
 
+  // GOU-4305: the grid sends `list-product-click` with the page type of the widget.
+  it.each([
+    [undefined, 'guide'],
+    ['article', 'article'],
+  ] as const)(
+    'gives the grid its list tracking (%s)',
+    async (pageType, expected) => {
+      fetchMock.mockResolvedValue({ products: { data: [{ gtin: 1 }] } })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        props: { vertical: 'tv-click', listPageType: pageType },
+      })
+      await flushPromises()
+
+      const grid = wrapper.findComponent({
+        name: 'CategoryProductCardGridStub',
+      })
+      expect(grid.vm.$attrs['list-tracking']).toEqual({
+        pageType: expected,
+        vertical: 'tv-click',
+      })
+    }
+  )
+
   describe('seeAllCategory', () => {
     it('links "Voir tout" to the category page without subcategory', async () => {
       fetchCategoryByIdMock.mockResolvedValue({ verticalHomeUrl: '/fours/' })

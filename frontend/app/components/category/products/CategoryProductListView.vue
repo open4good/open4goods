@@ -1,11 +1,17 @@
 <template>
-  <v-list class="category-product-list" lines="three" density="comfortable">
+  <v-list
+    class="category-product-list"
+    lines="three"
+    density="comfortable"
+    @click="onListClick"
+  >
     <v-list-item
       v-for="(product, index) in products"
       :key="
         product.gtin ?? resolveListProductName(product) ?? `product-${index}`
       "
       class="category-product-list__item"
+      :data-list-position="index + 1"
       rounded="lg"
     >
       <template #prepend>
@@ -41,6 +47,7 @@
           $t('category.products.untitledProduct')
         "
         data-test="product-row-link"
+        data-list-product-link
       />
 
       <div class="category-product-list__layout">
@@ -162,13 +169,26 @@ import {
 } from '~/utils/_impact-score-v2'
 import { resolveProductShortName } from '~/utils/_product-title-resolver'
 import { resolveSortedFieldDisplay } from '~/utils/_sort-attribute-display'
+import {
+  useListProductClick,
+  type ListProductClickContext,
+} from '~/composables/useListProductClick'
 
 const props = defineProps<{
   products: ProductCardDto[]
   popularAttributes?: AttributeConfigDto[]
   sortField?: string | null
   fieldMetadata?: Record<string, FieldMetadataDto>
+  /** Page context of the `list-product-click` event; none: not tracked. */
+  listTracking?: ListProductClickContext | null
 }>()
+
+const { trackListProductClick } = useListProductClick()
+const onListClick = (event: MouseEvent) => {
+  if (props.listTracking) {
+    trackListProductClick(event, props.listTracking)
+  }
+}
 
 const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 

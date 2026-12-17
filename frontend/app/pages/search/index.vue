@@ -284,6 +284,10 @@
                     <CategoryProductListView
                       :products="group.products"
                       :popular-attributes="group.popularAttributes"
+                      :list-tracking="{
+                        pageType: 'search',
+                        vertical: group.verticalId,
+                      }"
                     />
                   </v-expansion-panel-text>
                 </v-expansion-panel>
@@ -1039,6 +1043,7 @@ interface SearchGroup {
   products: ProductDto[]
   popularAttributes: AttributeConfigDto[]
   verticalHomeUrl: string | null
+  verticalId: string | null
 }
 
 const normalizeVerticalHomeUrl = (
@@ -1100,6 +1105,7 @@ const primaryGroups = computed(() => {
         products,
         popularAttributes: vertical?.popularAttributes ?? [],
         verticalHomeUrl,
+        verticalId,
       }
     })
     .filter((group): group is SearchGroup => group !== null)
@@ -1202,11 +1208,13 @@ const viewComponentProps = computed(() => {
     }
   }
 
-  if (viewMode.value === 'list') {
-    return base
+  return {
+    ...base,
+    listTracking: {
+      pageType: 'search' as const,
+      offset: pageNumber.value * pageSize.value,
+    },
   }
-
-  return base
 })
 
 const onTableSortFieldUpdate = (field: string | null) => {

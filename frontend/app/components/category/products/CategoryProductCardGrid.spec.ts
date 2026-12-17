@@ -10,6 +10,11 @@ import { createVuetify } from 'vuetify'
 import type { ProductDto } from '~~/shared/api-client'
 import { useProductCompareStore } from '~/stores/useProductCompareStore'
 
+const trackEventMock = vi.hoisted(() => vi.fn())
+vi.mock('~/composables/useAnalytics', () => ({
+  useAnalytics: () => ({ trackEvent: trackEventMock }),
+}))
+
 vi.mock('~/composables/usePluralizedTranslation', () => ({
   usePluralizedTranslation: () => ({
     translatePlural: (_key: string, count: number) => `${count}`,
@@ -158,6 +163,7 @@ const mountGrid = async (
           },
           template: `
             <div class="product-card" :class="{ 'product-card--disabled': disabled }" :rel="nofollowLinks ? 'nofollow' : undefined">
+              <a href="/p" class="product-card__overlay-link" data-list-product-link />
               <div class="product-card__media">
                 <ImpactScore v-if="product.scores?.scores?.ECOSCORE" :score="product.scores.scores.ECOSCORE.value || 0" :max="20" />
               </div>
@@ -397,5 +403,30 @@ describe('CategoryProductCardGrid', () => {
       columnProps.lg,
       columnProps.xl,
     ]).toEqual([undefined, undefined, undefined, undefined])
+  })
+
+  // GOU-4305
+  it('sends list-product-click with the rank of the clicked card', async () => {
+    trackEventMock.mockReset()
+    const products = [buildProduct({ gtin: 1 }), buildProduct({ gtin: 2 })]
+    const untracked = await mountGrid(products)
+    await untracked.find('[data-list-product-link]').trigger('click')
+    const wrapper = await mountGrid(products, {
+      listTracking: { pageType: 'guide', vertical: 'tv' },
+    })
+
+    await wrapper
+      .find('[data-test="category-product-compare"]')
+      .trigger('click')
+    await wrapper
+      .find('[data-list-position="2"] [data-list-product-link]')
+      .trigger('click')
+
+    expect(trackEventMock.mock.calls).toEqual([
+      [
+        'list-product-click',
+        { props: { pageType: 'guide', position: 2, vertical: 'tv' } },
+      ],
+    ])
   })
 })
