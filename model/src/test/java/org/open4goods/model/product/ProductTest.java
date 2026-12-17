@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -328,6 +329,43 @@ class ProductTest
 		assertEquals("PBBM0002SE", product.model());
 		assertTrue(product.getAkaModels().isEmpty());
 		assertFalse(product.forgetModel("g17 power  (XT2623-4)", ModelCandidateSource.EPREL));
+	}
+
+	@Test
+	void forgetTechnicalModelElectsTheRealAlternateModel() {
+		Product product = new Product(1L);
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, "802.11AX");
+		product.getAkaModels().addAll(List.of("DDR5-SDRAM", "I5-13420H", "83GW00HUFR"));
+
+		assertTrue(product.forgetTechnicalModel());
+
+		assertEquals("83GW00HUFR", product.model());
+		assertTrue(product.getAkaModels().isEmpty());
+		assertFalse(product.forgetTechnicalModel());
+	}
+
+	@Test
+	void forgetTechnicalModelLeavesNoModelWithoutRealAlternate() {
+		Product product = new Product(1L);
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, "802.11BE");
+		product.getAkaModels().add("DDR5-SDRAM");
+
+		assertTrue(product.forgetTechnicalModel());
+
+		assertNull(product.model());
+		assertTrue(product.getAkaModels().isEmpty());
+	}
+
+	@Test
+	void technicalTokenFromATitleIsNeverAddedAsModel() {
+		Product product = new Product(1L);
+		product.addModel("DDR5-SDRAM");
+		product.forceModel("802.11AX");
+		assertNull(product.model());
+
+		product.addModel("83UU001CFR");
+		assertEquals("83UU001CFR", product.model());
+		assertFalse(product.forgetTechnicalModel());
 	}
 
 	@Test

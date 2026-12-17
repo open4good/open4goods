@@ -269,6 +269,12 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			preferReviewedBrand(data);
 		}
 
+		// A technical token stored as model by an earlier pass (DDR5-SDRAM, 802.11AX, I5-6300U) gives way to the
+		// best alternate model, or leaves the product without model (GOU-4316).
+		if (data.forgetTechnicalModel()) {
+			dedicatedLogger.info("Technical token removed from the model of {}", data);
+		}
+
 		// The EPREL model identifier is a strong candidate, but it is elected by
 		// addModel rather than written straight into the referentiel attributes.
 		// The record of a curated table match gives no model (GOU-4195): the rule by

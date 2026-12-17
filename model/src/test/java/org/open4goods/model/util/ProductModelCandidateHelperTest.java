@@ -227,4 +227,74 @@ class ProductModelCandidateHelperTest
             assertTrue(ProductModelCandidateHelper.expandedCandidates(product).isEmpty(), model);
         });
     }
+
+    /** Technical tokens stored as laptop models in beta (GOU-4316), and their neighbours. */
+    private static final List<String> TECHNICAL_TOKENS = List.of(
+            "DDR5-SDRAM", "DDR3-SDRAM", "LPDDR5X", "LPDDR5-SDRAM", "DDR4-3200", "GDDR6", "RAM-512GO", "8192MO",
+            "802.11BE", "802.11AX", "802.11AC", "802.11AC/AX", "WIFI6E", "WI-FI 7",
+            "SSD512GO", "SSD512", "256SSD", "480SSD", "512GB SSD", "HDD1TO",
+            "I5-6300U", "I7-1255U", "I5-1145G7", "I9-13905H", "I5-GEN12", "I7-11E", "I5-7Y54", "I3-1000NG4",
+            "M3-8100Y", "1135G7", "N100/N150", "X1E-80-100", "RYZEN 7 7730U", "ULTRA 7 155H", "CORE ULTRA 5 125U",
+            "4.7GHZ", "2.4 GHZ", "14C/20T", "8C/16T", "WIN11PRO", "WIN10RP", "WINDOWS 11",
+            // a memory, Wi-Fi or storage prefix, whatever follows
+            "DDR4-3200MHZ", "DDR5-5600MT/S", "DDR4-SODIMM", "LPDDR5X-8533MT/S", "LPDDR5X-RAM", "GDDR6X-8GB",
+            "SSDNVME512GO", "SSD512GB-NVME", "SSD-M.2", "802.11AX-WIFI6", "802.11AX/BT5.2",
+            // bare processor, graphics, connectors, operating system and combined memory
+            "7840HS", "7535HS", "13420H", "8940HX", "1255U", "N4020", "N100", "R5-5500U", "CORE I7-1255U",
+            "CELERON N4500", "RTX4060", "RTX3050TI", "RTX 4070", "GTX1650", "UHD620", "UHD GRAPHICS 620", "MX550",
+            "HDMI2.1", "USB3.2", "USB-C", "BT5.3", "W11-PRO", "W10PRO", "16GBDDR4", "8GO-DDR5", "PC4-25600",
+            // title fragments glued to a technical token, elected once the stored token was removed (beta)
+            "I7-6600U-NVIDIA", "I5/8/250SSD", "14C/20TJUSQU", "6C-12T", "1.6GHZCORE", "64.98WH", "15.6FHD-INTEL",
+            "156FHD", "11PRO-RJ45-ORDINATEUR", "PRO-RJ45-ORDINATEUR", "RJ45HDMI", "WIN10PRO64");
+
+    /** Real models close to the tokens, which must stay accepted. */
+    private static final List<String> REAL_MODELS = List.of(
+            "82XV00ABFR", "UX3405MA", "15-FD0047NF", "83UU001CFR", "83V4002FIX", "82YU00U8FR", "T470S", "X543BA",
+            "15AMN8", "W4Z03AW", "SM-G991B", "HG32EJ690WE", "I5-SERIES-1", "AX3000-PRO", "WW90T534DAW",
+            "FA506NFR", "G614PM", "R31831EI", "R31842I", "W11 PRO",
+            "15-FA1010SF", "17-CN3002NF", "16ARP10", "90NB0TY6-M02ZP0", "A15-TUF506NFR-HN004W", "55UHD7000",
+            "43FHD20", "UX3405CA", "X1704VA", "R5-SERIES", "N4020X1", "USB3BOX", "W1100-PRO",
+            "QE55Q80C", "OLED55C3", "KD-65X85L", "SMS4HVI33E", "GF63 THIN 12VE");
+
+    @Test
+    void technicalTokensAreNeverModels()
+    {
+        TECHNICAL_TOKENS.forEach(token -> {
+            assertTrue(ProductModelCandidateHelper.isTechnicalSpecToken(token), token);
+            assertFalse(ProductModelCandidateHelper.isPersistableModelCandidate(token), token);
+            for (ModelCandidateSource source : ModelCandidateSource.values()) {
+                assertNull(ProductModelCandidateHelper.cleanForStorage(token, source), token + " " + source);
+            }
+        });
+    }
+
+    @Test
+    void realModelsCloseToTechnicalTokensStayAccepted()
+    {
+        REAL_MODELS.forEach(model -> {
+            assertFalse(ProductModelCandidateHelper.isTechnicalSpecToken(model), model);
+            assertEquals(model, ProductModelCandidateHelper.cleanForStorage(model), model);
+        });
+    }
+
+    @Test
+    void extractModelsFromTitlesSkipsTechnicalTokensOfLaptopTitles()
+    {
+        TitleModelExtraction result = ProductModelCandidateHelper.extractModelsFromTitles(List.of(
+                "Lenovo IdeaPad Slim 3 83UU001CFR Intel Core i5-13420H 16 Go DDR5-SDRAM 512 Go SSD Wi-Fi 6 (802.11ax)",
+                "PC portable Lenovo i5-13420H DDR5-SDRAM 802.11AX 15,6 pouces",
+                "Lenovo 83UU001CFR DDR5-SDRAM 802.11ax"));
+
+        assertEquals("83UU001CFR", result.best());
+        assertIterableEquals(List.of("83UU001CFR"), result.ranked());
+    }
+
+    @Test
+    void eprelRecordModelIsNeverATechnicalToken()
+    {
+        assertNull(ProductModelCandidateHelper.cleanEprelRecordModel("DDR5-SDRAM"));
+        assertNull(ProductModelCandidateHelper.cleanEprelRecordModel(" lpddr4x "));
+        assertNull(ProductModelCandidateHelper.cleanEprelRecordModel("802.11ax"));
+        assertEquals("G614PM", ProductModelCandidateHelper.cleanEprelRecordModel("g614pm"));
+    }
 }
