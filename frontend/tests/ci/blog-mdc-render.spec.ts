@@ -81,6 +81,43 @@ test('serves the <head> and the BlogPosting JSON-LD of the article', async ({
   }
 })
 
+/** Value of an attribute of a server-rendered tag, HTML entities of a URL decoded. */
+const attribute = (tag: string, name: string) =>
+  new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1]?.replaceAll('&amp;', '&')
+
+// GOU-4313: the 12 cards of the widgets were preloaded with a high priority too, so the
+// featured image, LCP element of the article, waited for them.
+test('preloads the featured image only, with the URLs of its <img>', async ({
+  request,
+}) => {
+  const response = await request.get(TV_SIZE)
+  expect(response.status()).toBe(200)
+  const html = await response.text()
+
+  const preloads =
+    html.match(/<link [^>]*rel="preload" [^>]*as="image"[^>]*>/g) ?? []
+  expect(preloads, 'image preloads').toHaveLength(1)
+  const preload = preloads[0]!
+  const hero =
+    /<figure [^>]*class="article-hero"[^>]*>[\s\S]*?(<img [^>]*>)/.exec(
+      html
+    )?.[1] ?? ''
+  expect(attribute(preload, 'fetchpriority')).toBe('high')
+  expect(attribute(preload, 'href')).toBe(attribute(hero, 'src'))
+  expect(attribute(preload, 'imagesrcset')).toBe(attribute(hero, 'srcset'))
+  expect(attribute(preload, 'imagesizes')).toBe(attribute(hero, 'sizes'))
+  expect(attribute(hero, 'fetchpriority')).toBe('high')
+  expect(attribute(hero, 'loading')).toBe('eager')
+
+  const cardImages =
+    html.match(/<img [^>]*class="[^"]*product-card__image[^"]*"[^>]*>/g) ?? []
+  expect(cardImages.length, 'widget card images').toBeGreaterThan(0)
+  for (const image of cardImages) {
+    expect(attribute(image, 'fetchpriority'), image).toBeUndefined()
+    expect(attribute(image, 'loading'), image).toBe('lazy')
+  }
+})
+
 test.describe('article page', () => {
   for (const path of [TV_SIZE, WASHING_MACHINE]) {
     test(`${path} renders and hydrates without error`, async ({ page }) => {

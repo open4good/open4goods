@@ -145,6 +145,7 @@ const mountGrid = async (
             showAttributeIcons: Boolean,
             disabled: Boolean,
             nofollowLinks: Boolean,
+            isPriority: Boolean,
           },
           components: {
             ImpactScore: {
@@ -368,6 +369,33 @@ describe('CategoryProductCardGrid', () => {
     expect(impactScore.exists()).toBe(true)
     expect(impactScore.props('score')).toBe(12) // value passed directly, already on 0-20 scale
     expect(impactScore.props('max')).toBe(20)
+  })
+
+  it('renders the first four cards as priority images by default', async () => {
+    const products = Array.from({ length: 6 }, (_, index) =>
+      buildProduct({ gtin: index + 1 })
+    )
+    const wrapper = await mountGrid(products)
+
+    expect(
+      wrapper
+        .findAllComponents({ name: 'ProductCard' })
+        .map(card => card.props('isPriority'))
+    ).toEqual([true, true, true, true, false, false])
+  })
+
+  // GOU-4313: the cards of an article widget competed with the featured image.
+  it('renders no priority card when priorityCount is 0', async () => {
+    const products = Array.from({ length: 3 }, (_, index) =>
+      buildProduct({ gtin: index + 1 })
+    )
+    const wrapper = await mountGrid(products, { priorityCount: 0 })
+
+    expect(
+      wrapper
+        .findAllComponents({ name: 'ProductCard' })
+        .map(card => card.props('isPriority'))
+    ).toEqual([false, false, false])
   })
 
   it('follows the window breakpoints by default', async () => {

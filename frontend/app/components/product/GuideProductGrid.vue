@@ -25,6 +25,7 @@
         :products="products"
         size="small"
         layout="container"
+        :priority-count="0"
         :list-tracking="{
           pageType: listPageType,
           vertical: normalizedVertical,

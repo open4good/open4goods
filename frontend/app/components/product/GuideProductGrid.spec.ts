@@ -87,6 +87,22 @@ describe('GuideProductGrid', () => {
     expect(wrapper.find('.guide-product-grid__empty').exists()).toBe(false)
   })
 
+  // GOU-4313: a widget sits in a text, under the image of the page.
+  it('renders no card as a priority image', async () => {
+    fetchMock.mockResolvedValue({
+      products: { data: [{ gtin: 1 }] },
+    })
+    const wrapper = await mountSuspended(GuideProductGrid, {
+      props: { vertical: 'televisions' },
+    })
+    await flushPromises()
+
+    const grid = wrapper.findComponent({
+      name: 'CategoryProductCardGridStub',
+    })
+    expect(grid.vm.$attrs).toMatchObject({ 'priority-count': 0 })
+  })
+
   describe('distinctModels', () => {
     const card = (
       gtin: number,
