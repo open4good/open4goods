@@ -239,6 +239,12 @@ describe('createStyleChunkResolver', () => {
     )
   })
 
+  it('keeps the styles of a component behind a feature flag off the page sheets (GOU-4357)', () => {
+    expect(
+      chunkOf(style(`${APP}/components/product/ListProductCard.vue`))
+    ).toBe('styles-on-demand')
+  })
+
   it('keeps the reading pages on the core and reading sheets (GOU-4320)', () => {
     // Rendered by the blog article and the guides only.
     expect(

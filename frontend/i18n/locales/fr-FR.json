@@ -995,7 +995,10 @@
       "untitledProduct": "Produit sans nom",
       "viewCards": "Vue cartes",
       "viewList": "Vue liste",
-      "viewTable": "Vue tableau"
+      "viewTable": "Vue tableau",
+      "listCard": {
+        "seeProduct": "Voir la fiche"
+      }
     }
   },
   "cms": {

@@ -3,7 +3,7 @@
     class="product-price-rows"
     :class="{ 'product-price-rows--compact': variant === 'compact' }"
   >
-    <template v-for="badge in offerBadges" :key="badge.key">
+    <template v-for="badge in shownBadges" :key="badge.key">
       <div
         class="product-price-rows__row"
         :class="`product-price-rows__row--${badge.appearance}`"
@@ -166,6 +166,8 @@ import {
 const props = defineProps<{
   product: ProductDto | ProductCardDto
   variant?: 'default' | 'compact'
+  /** Number of offer lines shown, in order (new, occasion, best price); all by default. */
+  limit?: number
 }>()
 
 const { t, n } = useI18n()
@@ -372,6 +374,10 @@ const offerBadges = computed<Badge[]>(() => {
 
   return entries
 })
+
+const shownBadges = computed(() =>
+  props.limit ? offerBadges.value.slice(0, props.limit) : offerBadges.value
+)
 
 const productGtin = computed(
   () => props.product.gtin ?? props.product.base?.gtin ?? null
