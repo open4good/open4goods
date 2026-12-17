@@ -1,5 +1,14 @@
 <template>
+  <!-- PROTOTYPE GOU-4308: list card variant from the nudger-proto-carte cookie. -->
+  <ListProductGrid
+    v-if="listCardVariant"
+    :products="products"
+    :variant="listCardVariant"
+    :popular-attributes="popularAttributes"
+    :nofollow-links="nofollowLinks"
+  />
   <v-row
+    v-else
     class="category-product-card-grid"
     :class="[
       `category-product-card-grid--size-${normalizedSize}`,
@@ -42,6 +51,7 @@ import type {
   ProductCardDto,
 } from '~~/shared/api-client'
 import ProductCard from '~/components/product/ProductCard.vue'
+import ListProductGrid from '~/components/product/ListProductGrid.vue'
 import { resolveProductCardName } from '~/utils/_product-title-resolver'
 
 const props = defineProps<{
@@ -64,6 +74,7 @@ const props = defineProps<{
 }>()
 
 const { locale } = useI18n()
+const listCardVariant = useListCardPrototype()
 
 const resolveCardProductName = (product: ProductCardDto) =>
   resolveProductCardName(product, locale.value)

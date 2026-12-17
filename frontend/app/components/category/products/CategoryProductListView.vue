@@ -1,5 +1,18 @@
 <template>
-  <v-list class="category-product-list" lines="three" density="comfortable">
+  <!-- PROTOTYPE GOU-4308: list card variant from the nudger-proto-carte cookie. -->
+  <ListProductGrid
+    v-if="listCardVariant"
+    :products="products"
+    :variant="listCardVariant"
+    :popular-attributes="popularAttributes"
+    title-tag="h2"
+  />
+  <v-list
+    v-else
+    class="category-product-list"
+    lines="three"
+    density="comfortable"
+  >
     <v-list-item
       v-for="(product, index) in products"
       :key="
@@ -144,6 +157,7 @@ import type {
   ProductCardDto,
 } from '~~/shared/api-client'
 import ProductImage from '~/components/product/ProductImage.vue'
+import ListProductGrid from '~/components/product/ListProductGrid.vue'
 import { buildProductImageAlt } from '~/utils/images/product-image-alt'
 import { mdiImageOffOutline } from '@mdi/js'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
@@ -171,6 +185,7 @@ const props = defineProps<{
 }>()
 
 const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+const listCardVariant = useListCardPrototype()
 
 const { t, n, locale } = useI18n()
 const { translatePlural } = usePluralizedTranslation()

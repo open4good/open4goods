@@ -995,7 +995,10 @@
       "untitledProduct": "Produit sans nom",
       "viewCards": "Vue cartes",
       "viewList": "Vue liste",
-      "viewTable": "Vue tableau"
+      "viewTable": "Vue tableau",
+      "listCard": {
+        "seeProduct": "Voir la fiche"
+      }
     }
   },
   "cms": {
@@ -2624,7 +2627,7 @@
         },
         "attributes": {
           "empty": "Les attributs indexés apparaîtront ici dès qu'ils seront disponibles.",
-          "outOfTen": "{value}\u00a0/10",
+          "outOfTen": "{value} /10",
           "unverified": "non vérifiée"
         }
       },
