@@ -3,11 +3,13 @@ package org.open4goods.api.services.reference;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -282,6 +284,141 @@ class ReferenceMatcherFamilyTest {
 		assertThat(seen).containsExactly("v MATCHED_FAMILY", "ambiguous AMBIGUOUS", "other NO_MATCH");
 	}
 
+	/**
+	 * GOU-4312: the TCO or ENERGY STAR links of the registry measure of GOU-4297 ({@code mesure-registres}, rows 1, 4, 5,
+	 * 6, 11, 12, 17, 20, 28 and 30), on the registry rows read on 17/12/2026 and the titles of the beta catalogue. TCO
+	 * lists the codes of a certificate in one value: Samsung and Acer link by each of them. Seven rows link; the three
+	 * HP rows do not, for reasons of the HP rule: row 6 has as many "ProBook 6 G2i" titles as "EliteBook 6 G2i" ones
+	 * (ambiguous key), the registry names of row 12 write the screen size ("EliteBook 6 G1q 14 inch"), none of its
+	 * titles does, and the OMEN line of row 17 is a consumer line without key.
+	 */
+	@Test
+	void theRegistryLinksOfTheMeasureAreFound() throws Exception {
+		Product[] measured = measured();
+		FamilyPopulation population = population(measured);
+
+		FamilyValues<String> tco = matcher.matchFamilies(registry(LaptopRegistry.TCO_CERTIFIED), population);
+		FamilyValues<String> energyStar = matcher.matchFamilies(registry(LaptopRegistry.ENERGY_STAR), population);
+
+		assertThat(tco.conflicts()).isEmpty();
+		assertThat(energyStar.conflicts()).isEmpty();
+		assertThat(tco.values()).containsOnly(entry(4711474754042L, "G9"), entry(8806099119676L, "G10"),
+				entry(8806099145699L, "G10"), entry(8806099118747L, "G10"), entry(8806094936988L, "G9"));
+		assertThat(energyStar.values()).containsOnly(entry(8806099119676L, "9.2"), entry(8806099145699L, "11.4"),
+				entry(4711474440235L, "13.5"), entry(199272181576L, "11.0"));
+		assertThat(Stream.of(measured[3], measured[5], measured[6])
+				.map(product -> matcher.productFamily(product, BRANDS).resolution()))
+				.extracting(ModelFamilyResolution::outcome, ModelFamilyResolution::family)
+				.containsExactly(tuple(Outcome.AMBIGUOUS, null), tuple(Outcome.FAMILY, "ELITEBOOK 6 G1Q"),
+						tuple(Outcome.NO_FAMILY_TOKEN, null));
+	}
+
+	/**
+	 * GOU-4312: neighbour families link nothing. The other codes of a TCO list ({@code NP760XJG} beside
+	 * {@code NP764BJG}) are other models for ENERGY STAR; the Book3 Pro 16 ({@code NP960XFG}) and the Book3 Ultra
+	 * ({@code NP960XFH}) each take their own certificate; the Galaxy Book6 {@code NP744VJK} is on its own certificate,
+	 * not on the Book6 14 one of {@code NP744BJG}; {@code TMP614-51T} is neither {@code TMP614-51} nor
+	 * {@code TMP614-55T}; a TravelMate without its TCO edition does not take the certificate of the TCO edition.
+	 */
+	@Test
+	void neighbourFamiliesOfSamsungAndAcerLinkNothing() throws Exception {
+		Product[] measured = measured();
+		Product travelMateP6 = laptop(4711121388903L, "ACER", "TRAVELMATE P6 TMP614",
+				"Acer TravelMate P6 TMP614-51T-G2-53V4", "TMP614-51T-G2-53V4");
+		Product travelMate51 = laptop(1, "ACER", null, "Acer TravelMate P6 TMP614-51-G2");
+		Product book3Pro = laptop(2, "SAMSUNG", "NP960XFG-KA1FR", "Samsung Galaxy Book3 Pro 16 NP960XFG-KA1FR");
+		Product book6Vjk = laptop(3, "SAMSUNG", "NP744VJK-KG1FR", "Samsung Galaxy Book6 14 NP744VJK-KG1FR");
+		Product nonTco = laptop(4, "ACER", "TMP216-71-G3-58PE", "Acer TravelMate P2 TMP216-71-G3-58PE");
+		FamilyPopulation population = population(travelMateP6, travelMate51, book3Pro, book6Vjk, nonTco, measured[1],
+				measured[8], measured[9]);
+		Map<String, List<Long>> links = new HashMap<>();
+
+		matcher.matchFamilies(registry(LaptopRegistry.TCO_CERTIFIED), population,
+				(record, match) -> links.put(record.id(), gtins(match)));
+		FamilyValues<String> energyStar = matcher.matchFamilies(registry(LaptopRegistry.ENERGY_STAR), population,
+				(record, match) -> links.put(record.id(), gtins(match)));
+
+		assertThat(links).containsOnly(entry("N924020395", List.of()), entry("N1026040300", List.of(8806099119676L)),
+				entry("N1026050322", List.of()), entry("N1026020228", List.of()), entry("N1025030096", List.of()),
+				entry("N1025050152", List.of()), entry("N1026040302", List.of(8806099118747L)),
+				entry("N923060333", List.of(8806094936988L)), entry("N923020216", List.of(2L)),
+				entry("N1026060382", List.of(3L)), entry("4529290", List.of(8806099119676L)), entry("4517255", List.of()),
+				entry("4511279", List.of()), entry("4497516", List.of()), entry("4480883", List.of()),
+				entry("4005529", List.of()), entry("4613114", List.of()), entry("4497639", List.of()),
+				entry("4519406", List.of()));
+		assertThat(energyStar.values()).containsOnly(entry(8806099119676L, "9.2"));
+		assertThat(matcher.productFamily(travelMateP6, BRANDS).entry().family()).isEqualTo("TMP614 51T G2");
+		assertThat(matcher.matchFamily(record("Acer", "TMP614-55"), population).products()).isEmpty();
+	}
+
+	/**
+	 * GOU-4312: Samsung and Acer TCO certificates carry no brand, their sales names start with a series
+	 * ({@code Galaxy Book6 - 16}, {@code TravelMate P2 16}); a listed value links by each model, other rules keep
+	 * their first code.
+	 */
+	@Test
+	void listedModelsAreReadForSamsungAndAcerOnly() {
+		ModelFamilyResolver resolver = new ModelFamilyResolver();
+
+		assertThat(resolver.resolve("Galaxy", List.of("Galaxy Book6 - 16", "NP760XJG, NP764BJG")).brand())
+				.isEqualTo("SAMSUNG");
+		assertThat(resolver.resolve("TravelMate", List.of("TravelMate P2 16", "N24Q6, TMP216-71-G3-TCO")))
+				.extracting(ModelFamilyResolution::brand, ModelFamilyResolution::family, ModelFamilyResolution::regulatoryModel)
+				.containsExactly("ACER", "TMP216 71 G3 TCO", "N24Q6");
+		assertThat(resolver.listedModels("SAMSUNG", List.of("Galaxy Book6 - 16", "NP760XJG, NP764BJG")))
+				.containsExactly("Galaxy Book6 - 16", "NP760XJG", "NP764BJG");
+		assertThat(resolver.listedModels("SAMSUNG", List.of("NP764BJG", "Intel"))).isEmpty();
+		assertThat(resolver.listedModels("ASUS", List.of("CX3402CB, CB3402CB"))).isEmpty();
+		assertThat(resolver.listedModels(null, List.of("NP760XJG, NP764BJG"))).isEmpty();
+	}
+
+	/** The records of a registry fixture of GOU-4312, read as the coverage report reads them. */
+	private static List<FamilyRecord<String>> registry(LaptopRegistry registry) throws Exception {
+		String file = registry == LaptopRegistry.TCO_CERTIFIED ? "gou-4312-tco.json" : "gou-4312-energy-star.json";
+		return registry.read(Path.of(ReferenceMatcherFamilyTest.class.getResource("/model-family/" + file).toURI()))
+				.records();
+	}
+
+	/**
+	 * The 10 laptops of the measure with a TCO or ENERGY STAR link, in the order of its rows: brand, model and titles
+	 * of the beta catalogue (17/12/2026), part of the titles.
+	 */
+	private static Product[] measured() {
+		return new Product[] {
+			laptop(4711474754042L, "ACER", "TMP216-71-G3-TCO-58PE", "TMP216-71-G3-TCO-58PE",
+					"Acer TravelMate P2 TMP216-71-G3-TCO-58PE",
+					"Ordinateur portable Acer TravelMate P2 TMP216-71-G3-TCO-58PE 16 WUXGA"),
+			laptop(8806099119676L, "SAMSUNG", "NP764BJG-KG1FR",
+					"Samsung Galaxy Book6 - 16\" Core Ultra 7 16 Go RAM 512 Go SSD Intel Graphics - Gris AZERTY",
+					"Samsung Galaxy Book6 NP764BJG-KG1FR laptop",
+					"Samsung Galaxy Book6 Entreprise Edition 16\" Anthracite (NP764BJG-KG1FR)"),
+			laptop(8806099145699L, "SAMSUNG", "NP960XJG-KG2FR", "Samsung Galaxy Book6 Pro NP960XJGD-EXP",
+					"Samsung Galaxy Book6 Pro - 16\" Core Ultra X7 358H 32 Go RAM 1 To SSD Intel Arc B390 - Gris AZERTY"),
+			laptop(881767069086L, "HP", "LPDDR5X",
+					"EliteBook 6 G2i Notebook AI - AI PC - conception de charnière à 177 degrés - Intel Core 7 - 350",
+					"PC portable - HP - ProBook 6 G2i 14 - Intel Core 7 350 - 16 Go LPDDR5X - 512 Go SSD", "HP E0EZ8ET laptop",
+					"EliteBook 6 G2i Notebook - AI PC - conception de charnière à 177 degrés - Intel Core 7 - 350",
+					"HP ProBook 6 G2i 14 Intel Core 7 350 14p WUXGA 16Go LPDDR5X 512Go SSD"),
+			laptop(4711474440235L, "ACER", "NX.JFVEF.00F",
+					"Acer Aspire 14 AI A14-52M - 14\" Core Ultra 5 226V 16 Go RAM 512 Go SSD Intel Arc Graphics 130V - Gris AZERTY",
+					"Acer Aspire 14 AI A14-52M-59SX", "A14-52M-59SX"),
+			laptop(199251854040L, "HP", "AD4K3ET#ABF",
+					"HP EliteBook 6 G1q Notebook Next Gen AI - 14\" Snapdragon X X1-26-100 16 Go RAM 512 Go SSD Qualcomm Adreno - Argent AZERTY",
+					"HP ELITEBOOK 6 G1 QUALCOMM", "HP EliteBook 6 G1q Next Gen AI PC Wolf Pro Security Edition",
+					"Hp Elitebook 6 Elitebook 6 G1q Next Gen Ai Pc Wolf Pro Security Edition 14\" Snapdragon 16 Go Argent 512 Go"),
+			laptop(198415893567L, "HP", "A94XBEA#ABF",
+					"PC Gamer HP OMEN Transcend 14-fb0162nf - 14\" OLED 120 Hz - Core Ultra 7 155H - GeForce RTX 4060",
+					"HP OMEN 14-fb0162nf", "OMEN 14-fb0162nf"),
+			laptop(199272181576L, "LENOVO", "21U2002SFR",
+					"Lenovo ThinkPad E14 Gen 7 21U2 - 14\" Core Ultra 5 226V 16 Go RAM 512 Go SSD Intel Arc Graphics 130V - Noir AZERTY",
+					"Lenovo THINKPAD E14 G7 U5-226V", "Lenovo ThinkPad E14 Gen 7 (21U2002SFR)",
+					"Lenovo ThinkPad E14 Gen 7 (Intel) Copilot+ PC"),
+			laptop(8806099118747L, "SAMSUNG", "NP744BJG-KG4FR", "Samsung GB6 EE 14 U7 32G 1TB W11P",
+					"Samsung Galaxy Book6 Entreprise Edition 14\" Anthracite (NP744BJG-KG4FR)"),
+			laptop(8806094936988L, "SAMSUNG", "NP960XFH-XA2FR", "Samsung Galaxy Book3 Ultra NP960XFH-XA2FR laptop",
+					"NP960XFH-XA2FR") };
+	}
+
 	private FamilyPopulation population(Product... products) {
 		return matcher.familyPopulation(List.of(products), BRANDS);
 	}
@@ -294,13 +431,13 @@ class ReferenceMatcherFamilyTest {
 		return match.products().stream().map(Product::getId).toList();
 	}
 
-	private static Product laptop(long gtin, String brand, String model, String title) {
+	private static Product laptop(long gtin, String brand, String model, String... titles) {
 		Product product = new Product(gtin);
 		product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, brand);
 		if (model != null) {
 			product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, model);
 		}
-		product.setOfferNames(Set.of(title));
+		product.setOfferNames(Set.of(titles));
 		return product;
 	}
 }

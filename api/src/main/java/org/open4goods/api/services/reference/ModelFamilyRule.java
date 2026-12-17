@@ -18,9 +18,18 @@ import java.util.regex.Pattern;
  * @param ignored    removed before reading a family ({@code 90NB...} part numbers), {@code null} when none
  * @param families   family extractors, by priority: the first with a match gives the key
  * @param regulatory regulatory model extractor ({@code HSN-Q38C-4}), {@code null} when none
+ * @param listed     {@code true} when a registry value of the brand lists models separated by commas, each a model of
+ *                   its own (TCO {@code model_name} {@code NP760XJG, NP764BJG, ...}): see
+ *                   {@link ModelFamilyResolver#listedModels}
  */
 public record ModelFamilyRule(String brand, List<String> aliases, Pattern markers, Pattern ignored,
-		List<Extractor> families, Extractor regulatory) {
+		List<Extractor> families, Extractor regulatory, boolean listed) {
+
+	/** A rule whose registry values each name one model, or whose first model stands for the list (ASUS). */
+	public ModelFamilyRule(String brand, List<String> aliases, Pattern markers, Pattern ignored, List<Extractor> families,
+			Extractor regulatory) {
+		this(brand, aliases, markers, ignored, families, regulatory, false);
+	}
 
 	/**
 	 * A pattern and the key it gives for a match.

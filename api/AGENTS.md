@@ -328,7 +328,8 @@ Retour arrière en prod (GOU-3907) :
 registre (ENERGY STAR, EPEAT, TCO), avec la même normalisation des deux côtés. Une règle par marque dans
 `ModelFamilyRules` : ASUS `X1605VA`, `TUF` lu `FA` devant une lettre de processeur AMD, `FX` devant une lettre Intel ;
 HP, Dell, Lenovo : série, numéro, variante, génération et plateforme (`THINKBOOK 16 G7 QOY`), à travers la taille des
-noms HP G9+ ; MSI, Thomson, Medion. Le modèle réglementaire (`HSN-Q38C-4`, `P192G`) reste à part. Apple, marque
+noms HP G9+ ; MSI, Thomson, Medion ; Samsung, code complet sans suffixe pays (`NP764BJG` pour `NP764BJG-KG1FR`) ; Acer,
+code, modèle, génération et édition TCO (`TMP216 71 G3 TCO`, `A14 52M`, GOU-4312). Le modèle réglementaire (`HSN-Q38C-4`, `P192G`) reste à part. Apple, marque
 générique, textes vides, plateforme écrite mais non lue : un `Outcome` explicite, jamais d'exception. L'appariement
 passe par `ModelFamilyResolver.compatible` : préfixe sur un code (`FA608` et `FA608UP`), égalité sur une clé de
 plusieurs mots (`THINKPAD T14` ne va ni avec `THINKPAD T14 GEN 3` ni avec `THINKPAD T14S`). Entre les titres d'une
@@ -345,7 +346,10 @@ déclarée, sans emprunt de marqueurs. Preuve : `ModelFamilyResolverTest` sur le
 processeur relié au même code seulement, mêmes `variants` des deux côtés, processeur de l'enregistrement connu
 (`processorKnown`). `matchFamilies` garde la valeur commune des enregistrements d'un produit ; entre valeurs
 différentes, le code complet du produit départage (`decidingRecords` : l'enregistrement de même clé, quand les autres ont
-une clé plus courte ; `X1605VAP` prend sa ligne, `X1605VA` rien, GOU-4169), sinon le conflit est listé ; il refuse un identifiant d'enregistrement en double et ignore un enregistrement sans valeur. Rien n'est écrit sur
+une clé plus courte ; `X1605VAP` prend sa ligne, `X1605VA` rien, GOU-4169), sinon le conflit est listé ;
+une règle `listed` (Samsung, Acer, GOU-4312) lit un enregistrement dont une valeur liste des modèles séparés par des
+virgules (TCO `NP760XJG, ..., NP764BJG`) modèle par modèle (`ModelFamilyResolver.listedModels`) : il relie les produits de
+chacun, et les autres règles gardent le premier code d'une valeur ; il refuse un identifiant d'enregistrement en double et ignore un enregistrement sans valeur. Rien n'est écrit sur
 `Product` : la projection lève une exception sur `MATCHED_FAMILY` tant que la portée famille n'est pas projetée.
 Preuve : `ReferenceMatcherFamilyTest`.
 

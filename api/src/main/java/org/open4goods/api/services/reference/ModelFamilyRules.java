@@ -146,8 +146,33 @@ public final class ModelFamilyRules {
 					m -> join(m.group(1), m.group(2), m.group(3)))),
 			null);
 
+	/**
+	 * Samsung Galaxy Book: the full code, market, series, size, variant, form, generation and edition letters
+	 * ({@code NP764BJG}; {@code NP960XFH} is a Book3 Ultra, {@code NP960XFG} a Book3 Pro), the country suffix of a
+	 * reference left out ({@code NP764BJG-KG1FR}). TCO lists the codes of a certificate in one value: listed. The file
+	 * has no brand and its sales names start with {@code Galaxy}: the markers.
+	 */
+	public static final ModelFamilyRule SAMSUNG = new ModelFamilyRule("SAMSUNG", List.of("SAMSUNG"),
+			markers("GALAXY BOOK[0-9]*|GALAXY[0-9]|GALAXY CHROMEBOOK"), null,
+			List.of(extractor("\\bN[PT][0-9]{3}[A-Z]{3,4}\\b", MatchResult::group)), null, true);
+
+	/**
+	 * Acer: series code, model and its letters, generation and TCO edition ({@code TMP216 71 G3 TCO} for
+	 * "TMP216-71-G3-TCO-58PE", {@code A14 52M} for "A14-52M-59SX"); the configuration suffix ({@code 58PE}) and the part
+	 * number ({@code NX.JFVEF.00F}) give no key. A key of several words links an equal key only: {@code TMP614 51T},
+	 * {@code TMP614 51} and {@code TMP614 55T} are three families. Graphics and processor names ({@code ARC B390 32 GO},
+	 * {@code N100 16 GO}) are not codes. Regulatory model: {@code N24Q6}. TCO lists the models of a certificate in one
+	 * value: listed.
+	 */
+	public static final ModelFamilyRule ACER = new ModelFamilyRule("ACER", List.of("ACER"),
+			markers("TRAVELMATE|ASPIRE|SWIFT|PREDATOR|NITRO|EXTENSA|CONCEPTD"), null,
+			List.of(extractor("(?<!\\bARC |\\bRTX |\\bGTX )\\b([A-Z]{1,3}[0-9]{2,3}) ([0-9]{2}[A-Z]{0,2})"
+					+ "(?: (G[0-9]{1,2}))?(?: (TCO))?\\b(?! (?:GO|GB|TO|TB|GHZ|MHZ|HZ|W|WH|MAH|CM|MM|PO|POUCES|NITS|INCH)\\b)",
+					m -> join(m.group(1), m.group(2), m.group(3), m.group(4)))),
+			extractor("\\bN[0-9]{2}[A-Z][0-9]{1,2}\\b", MatchResult::group), true);
+
 	/** All rules, in the order used to recognise the brand of a text. */
-	public static final List<ModelFamilyRule> ALL = List.of(ASUS, HP, DELL, LENOVO, MSI, THOMSON, MEDION);
+	public static final List<ModelFamilyRule> ALL = List.of(ASUS, HP, DELL, LENOVO, MSI, THOMSON, MEDION, SAMSUNG, ACER);
 
 	private ModelFamilyRules() {
 	}

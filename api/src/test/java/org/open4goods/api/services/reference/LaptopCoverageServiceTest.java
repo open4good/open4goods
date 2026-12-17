@@ -57,10 +57,11 @@ class LaptopCoverageServiceTest {
 		laptop(8, "Lenovo", "Lenovo ThinkPad P14s Gen 6 21QL Ryzen 7 PRO 8840HS"); // ENERGY STAR AMD only
 		laptop(9, "LENOVO", "ThinkPad L13 Yoga Gen 3 Core i5"); // key, but TCO tells no processor: no link
 		laptop(10, "Apple", "Apple MacBook Pro 14 M3");
-		laptop(11, "Acer", "Acer Aspire 5 A515-58M"); // no family rule
+		laptop(11, "Acer", "Acer Aspire 5 A515-58M"); // key since GOU-4312, no registry row
 		laptop(12, "ASUS", "ASUS Vivobook 16 X1605VA", "ASUS Vivobook 16 M1605YA"); // ambiguous key
 		laptop(13, "ASUS", "ASUS Zenbook 14 UX3405CA").setOffersCount(0); // no offer: out of the population
 		laptop(14, null, "Ordinateur portable 15 pouces");
+		laptop(15, "Huawei", "Huawei MateBook D 16 i5-12450H"); // no family rule
 		when(repository.exportAllInVerticalsAdaptive(any(), any(), anyInt(), any(ExportReadReport.class)))
 				.thenAnswer(invocation -> products.stream());
 	}
@@ -80,9 +81,9 @@ class LaptopCoverageServiceTest {
 		}, folder).run();
 
 		assertThat(report.error()).isNull();
-		assertThat(report.productsRead()).isEqualTo(14);
-		assertThat(report.productsWithOffer()).isEqualTo(13);
-		assertThat(report.keyOutcomes()).containsExactlyInAnyOrderEntriesOf(Map.of("FAMILY", 9L, "APPLE", 1L,
+		assertThat(report.productsRead()).isEqualTo(15);
+		assertThat(report.productsWithOffer()).isEqualTo(14);
+		assertThat(report.keyOutcomes()).containsExactlyInAnyOrderEntriesOf(Map.of("FAMILY", 10L, "APPLE", 1L,
 				"UNSUPPORTED_BRAND", 1L, "AMBIGUOUS", 1L, "NO_BRAND", 1L));
 		assertThat(report.linkedByAny()).isEqualTo(8);
 		// each brand is resolved once per run
@@ -109,12 +110,13 @@ class LaptopCoverageServiceTest {
 
 		// products, with key, ambiguous keys, linked by any registry, key without link; most products first
 		assertThat(report.brands()).extracting(BrandCoverage::brand).containsExactly("ASUS", "DELL", "HP", "LENOVO",
-				"ACER", "APPLE", "NO_BRAND");
+				"ACER", "APPLE", "HUAWEI", "NO_BRAND");
 		assertThat(brand(report, "ASUS")).containsExactly(4L, 3L, 1L, 3L, 0L);
 		assertThat(brand(report, "DELL")).containsExactly(2L, 2L, 0L, 2L, 0L);
 		assertThat(brand(report, "HP")).containsExactly(2L, 2L, 0L, 2L, 0L);
 		assertThat(brand(report, "LENOVO")).containsExactly(2L, 2L, 0L, 1L, 1L);
-		for (String none : List.of("ACER", "APPLE", "NO_BRAND")) {
+		assertThat(brand(report, "ACER")).containsExactly(1L, 1L, 0L, 0L, 1L);
+		for (String none : List.of("APPLE", "HUAWEI", "NO_BRAND")) {
 			assertThat(brand(report, none)).containsExactly(1L, 0L, 0L, 0L, 0L);
 			assertThat(byRegistry(report, none)).containsOnlyKeys(LaptopRegistry.values()).allSatisfy(
 					(registry, counts) -> assertThat(counts).isEqualTo(new RegistryCounts(0, 0, 0, 0)));
