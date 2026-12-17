@@ -157,3 +157,11 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   une seule fiche, un réfrigérateur sans offre noté le 26/11, avant le seuil de 0,70, donc hors de la cohorte notée ;
   0 dans les 8 autres verticales.
 - **Retour arrière** : revert de la PR.
+
+## Cohorte européenne unique (17/12/2026)
+
+- **Décision** : D5 du registre de l'internationalisation (décisions de Goulven du 17/12/2026 ; GOU-4363). Règle d'architecture : [ADR 0025](../adr/0025-market-and-edition.md), § 9. Inscription : GOU-4365.
+- **Cohorte** : une seule par verticale pour tous les marchés, les produits avec une offre active dans un marché inclus dans la cohorte. La note, la position "meilleur que X %" et les libellés de position sont **les mêmes dans toutes les éditions**. Ni pondération ni cohorte par marché.
+- **Critère manquant** : un critère propre à un pays (par exemple un indice français pour un produit absent de France) reçoit la moyenne de la cohorte, sans pénalité, comme aujourd'hui (`missingValuePolicy: NEUTRAL`), et s'affiche "non renseigné" dans la langue de l'édition. Seuils de couverture (`minRealWeightCoverage`, `minRealCriteriaCount`) inchangés.
+- **Ouverture d'un pays** : le marché entre dans la cohorte par un réglage, basculé avec l'ouverture de son indexation. Cette bascule déplace les rangs : chaque ouverture est **une nouvelle version publiée** sur `/impact-score/versions`, datée du batch qui inclut le marché pour la première fois. Ce n'est pas une nouvelle `methodologyVersion`, sauf si la méthode change. L'effet sur les rangs des produits déjà notés est mesuré avant la bascule, sur la carte d'ouverture.
+- **Retour arrière** : retirer le marché de la cohorte (réglage), puis le batch suivant.
