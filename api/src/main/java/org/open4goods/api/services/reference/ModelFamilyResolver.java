@@ -2,12 +2,14 @@ package org.open4goods.api.services.reference;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -187,6 +189,27 @@ public class ModelFamilyResolver {
 	 */
 	public ModelFamilyResolution resolveDeclared(String brand, Collection<String> texts) {
 		return resolve(brand, texts, false);
+	}
+
+	/**
+	 * The models a registry record lists, for a {@link ModelFamilyRule#listed() listed} rule: TCO writes the codes of
+	 * one certificate in one value ({@code NP760XJG, NP764XJG, ..., NP764BJG}), and a value gives one key, its first
+	 * code. Each value is split on its commas, blank parts dropped; P0-12 links the record by each of them
+	 * ({@link ReferenceMatcher#matchFamily}).
+	 *
+	 * @param brand declared brand, may be {@code null}
+	 * @param texts model values of a registry record
+	 * @return the listed models, empty when the rule of the declared brand is not listed or when no value holds a comma
+	 */
+	public List<String> listedModels(String brand, Collection<String> texts) {
+		String normalizedBrand = normalize(brand);
+		boolean listed = rules.stream().filter(rule -> rule.names(normalizedBrand)).findFirst()
+				.map(ModelFamilyRule::listed).orElse(false);
+		if (!listed || texts == null || texts.stream().noneMatch(text -> text != null && text.indexOf(',') >= 0)) {
+			return List.of();
+		}
+		return texts.stream().filter(Objects::nonNull).flatMap(text -> Arrays.stream(text.split(","))).map(String::strip)
+				.filter(text -> !text.isEmpty()).distinct().toList();
 	}
 
 	private ModelFamilyResolution resolve(String brand, Collection<String> texts, boolean borrowMarkers) {

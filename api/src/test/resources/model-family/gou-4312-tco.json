@@ -1,0 +1,12 @@
+[
+{"number": "N924020395", "status": "Active", "model_name": "N24Q6, TMP216-51-G2-TCO, TMP216-41-TCO, TMP216-51T-G2-TCO, TMP216-51-G3-TCO, TMP216-71-G3-TCO", "sales_name": ["TravelMate P2 16"]},
+{"number": "N1026040300", "status": "Active", "model_name": "NP760XJG, NP764XJG, NT760VJG, NT761VJG, NP760VJG, NP764VJG, NT760VJT, NT761VJT, NP764BJG, NT761BJG, NT760BJG, NP764BJT, NT761BJT", "sales_name": ["Galaxy Book6 - 16"]},
+{"number": "N1026050322", "status": "Active", "model_name": "NT960XJG, NT961XJG, NP960XJG, NP964XJG, NT960XJT", "sales_name": ["Galaxy Book6 Pro - 16"]},
+{"number": "N1026020228", "status": "Active", "model_name": "HSN-Q38C-4", "sales_name": ["HP EliteBook 6 G2i 14 inch Next Gen AI PC"]},
+{"number": "N1025030096", "status": "Active", "model_name": "HSN-Q42C", "sales_name": ["HP EliteBook 6 G1q 14 inch Notebook Next Gen AI PC"]},
+{"number": "N1025050152", "status": "Active", "model_name": "21SX, 21SY, 21T9, 21TA, 21T0, 21T1, 21U2, 21U3", "sales_name": ["ThinkPad E14 Gen 7"]},
+{"number": "N1026040302", "status": "Active", "model_name": "NT740VJG, NT741VJG, NP740VJG, NP744VJG, NT740VJT, NT741VJT, NT740BJG, NT741BJG, NP744BJG, NT741BJT, NP744BJT, NT742BJG, NP742BJG", "sales_name": ["Galaxy Book6 - 14"]},
+{"number": "N923060333", "status": "Archived", "model_name": "NP960XFH, NP964XFH", "sales_name": ["Galaxy Book3 Ultra"]},
+{"number": "N923020216", "status": "Archived", "model_name": "NP960XFG, NP961XFG, NP964XFG", "sales_name": ["Galaxy Book3 Pro-16"]},
+{"number": "N1026060382", "status": "Active", "model_name": "NT740VJK, NT741VJK, NP740VJK, NP744VJK, NT740VJQ, NT741VJQ, NP740VJQ, NP744VJQ", "sales_name": ["Galaxy Book6"]}
+]

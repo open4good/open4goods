@@ -385,6 +385,11 @@ public class ReferenceMatcher {
 	 * its processor}: a ThinkPad record without processor word nor processor column links nothing, a ThinkPad title
 	 * without processor no record. The vertical of the record is not read: the population is the caller's.
 	 *
+	 * <p>A record of a {@link ModelFamilyRule#listed() listed} rule whose values list models
+	 * ({@link ModelFamilyResolver#listedModels}: TCO {@code NP760XJG, NP764XJG, ..., NP764BJG}) is matched model by
+	 * model, each as a record of its own value, and links the products of all: its family is the key of the models that
+	 * link, when they share one, else {@code null} (no {@link #decidingRecords decision} by the full code of a product).
+	 *
 	 * @param record     the record
 	 * @param population the products
 	 * @return {@link ReferenceMatchStatus#MATCHED_FAMILY} with the products, {@link ReferenceMatchStatus#AMBIGUOUS}
@@ -393,14 +398,37 @@ public class ReferenceMatcher {
 	 */
 	public FamilyMatch matchFamily(ReferenceMatchRequest record, FamilyPopulation population) {
 		String brand = StringUtils.isBlank(record.brand()) ? null : population.brandResolver().apply(record.brand());
-		ModelFamilyResolution resolution = familyResolver.resolveDeclared(brand, record.models());
+		List<String> listed = familyResolver.listedModels(brand, record.models());
+		return listed.isEmpty() ? matchFamily(brand, record.models(), population) : matchListed(brand, listed, population);
+	}
+
+	/** {@link #matchFamily(ReferenceMatchRequest, FamilyPopulation)} of each listed model, merged. */
+	private FamilyMatch matchListed(String brand, List<String> listed, FamilyPopulation population) {
+		List<FamilyMatch> matches = listed.stream().map(model -> matchFamily(brand, List.of(model), population)).toList();
+		List<FamilyMatch> linking = matches.stream()
+				.filter(match -> match.status() == ReferenceMatchStatus.MATCHED_FAMILY).toList();
+		Set<String> families = (linking.isEmpty() ? matches : linking).stream().map(FamilyMatch::family)
+				.filter(Objects::nonNull).collect(Collectors.toSet());
+		String family = families.size() == 1 ? families.iterator().next() : null;
+		if (linking.isEmpty()) {
+			boolean ambiguous = matches.stream().anyMatch(match -> match.status() == ReferenceMatchStatus.AMBIGUOUS);
+			return new FamilyMatch(ambiguous ? ReferenceMatchStatus.AMBIGUOUS : ReferenceMatchStatus.NO_MATCH, family,
+					List.of());
+		}
+		List<Product> products = linking.stream().flatMap(match -> match.products().stream()).distinct().toList();
+		return new FamilyMatch(ReferenceMatchStatus.MATCHED_FAMILY, family, products);
+	}
+
+	/** {@link #matchFamily(ReferenceMatchRequest, FamilyPopulation)} of a resolved brand and model values. */
+	private FamilyMatch matchFamily(String brand, Collection<String> models, FamilyPopulation population) {
+		ModelFamilyResolution resolution = familyResolver.resolveDeclared(brand, models);
 		if (!resolution.hasFamily()) {
 			return new FamilyMatch(resolution.outcome() == Outcome.AMBIGUOUS ? ReferenceMatchStatus.AMBIGUOUS
 					: ReferenceMatchStatus.NO_MATCH, null, List.of());
 		}
 		String family = resolution.family();
-		Set<String> variants = ModelFamilyResolver.variants(family, record.models());
-		Set<String> codes = mostPreciseKeys(brand, record.models());
+		Set<String> variants = ModelFamilyResolver.variants(family, models);
+		Set<String> codes = mostPreciseKeys(brand, models);
 		List<Product> products = !ModelFamilyResolver.processorKnown(family, variants) ? List.of()
 				: population.byBrand().getOrDefault(resolution.brand(), List.of()).stream()
 						.filter(entry -> linksFamily(family, entry.family()) && variants.equals(entry.variants())

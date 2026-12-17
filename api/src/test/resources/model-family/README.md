@@ -32,3 +32,11 @@ the expected one, and:
   2020 Latitude 7310 2-in-1. The Dell rule keeps the `E` written, because `LATITUDE E7440` (2014) and `LATITUDE 7440` (2023) are
   two families: this key links to nothing rather than to a wrong family. The test asserts that it is not compatible
   with the measured key (`TITLE_CONTRADICTS_MEASURE`).
+
+## `gou-4312-tco.json`, `gou-4312-energy-star.json` (GOU-4312)
+
+Rows of the TCO Certified `certificates.json` (number, status, model name, sales names) and of ENERGY STAR V9
+`rxdj-2c88` read on 17/12/2026, as published: the certificates and rows of the 10 TCO or ENERGY STAR links of the
+registry measure of GOU-4297 (document `mesure-registres`, QA, 16/12/2026), and neighbours that must link nothing
+(Book3 Pro 16 `NP960XFG`, Galaxy Book6 `NP744VJK`, `NP760XJG`, `TMP614-55T-TCO`, `TMP216-51-G3-TCO`). Read by
+`LaptopRegistry` in `ReferenceMatcherFamilyTest`; the products are the titles of the beta catalogue, 17/12/2026.

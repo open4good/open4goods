@@ -1,0 +1,11 @@
+[
+{"pd_id": "4529290", "brand_name": "Samsung", "model_name": "NP764BJG", "model_number": "NP764BJG", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "9.2"},
+{"pd_id": "4517255", "brand_name": "Samsung", "model_name": "NP960XJG", "model_number": "NP960XJG", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "11.4"},
+{"pd_id": "4511279", "brand_name": "Acer", "model_name": "N24Q14", "model_number": "A14-52M", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "13.5"},
+{"pd_id": "4497516", "brand_name": "HP", "model_name": "OMEN Transcend 14 Gaming Laptop ENERGY STAR", "model_number": "14t-fb", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "18.5"},
+{"pd_id": "4480883", "brand_name": "Lenovo", "model_name": "ThinkPad E14 Gen 7", "model_number": "21U2", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "11.0"},
+{"pd_id": "4005529", "brand_name": "HP", "model_name": "HP EliteBook 6 G1q 14 inch Notebook Next Gen AI PC (ENERGY STAR)", "model_number": "HSN-Q42C", "processor_brand": "Qualcomm", "type": "Notebook", "tec_of_model_kwh": "18.1"},
+{"pd_id": "4613114", "brand_name": "Acer", "model_name": "N26C4", "model_number": "TMP614-55T-TCO", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "13.4"},
+{"pd_id": "4497639", "brand_name": "Acer", "model_name": "N24Q6", "model_number": "TMP216-51-G3-TCO", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "17.4"},
+{"pd_id": "4519406", "brand_name": "Samsung", "model_name": "NP760XJG", "model_number": "NP760XJG", "processor_brand": "Intel", "type": "Notebook", "tec_of_model_kwh": "14.4"}
+]
