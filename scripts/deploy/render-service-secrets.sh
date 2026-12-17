@@ -78,6 +78,8 @@
 # | api       | API_TRADETRACKER_API_KEY        | tree    | affiliation-config.tradetracker-api-key                                        | optional |
 # | api       | API_METRIKS_MATERIELNET_LOGIN   | tree    | metriks.affiliation.materielnet.login (Post Affiliate Pro affiliate, GOU-3453) | optional |
 # | api       | API_METRIKS_MATERIELNET_PASSWORD | tree   | metriks.affiliation.materielnet.password                                       | optional |
+# | api       | API_TIMEONE_PARTNER_ID          | tree    | metriks.affiliation.timeone.partner-id (TimeOne API SubID, GOU-4387)           | optional |
+# | api       | API_TIMEONE_API_KEY             | tree    | metriks.affiliation.timeone.api-key                                            | optional |
 # | api       | API_EPREL_API_KEY               | tree    | eprel.api-key                                                                  | optional |
 # | api       | O4G_ICECAT_PASSWORD             | tree    | icecat-feature-config.password                                                 | optional |
 # | api       | O4G_SBA_PASSWORD                | tree    | spring.boot.admin.client.password                                              | optional |
@@ -191,6 +193,8 @@ api API_KWANKO_TOKEN tree affiliation-config.kwanko-token optional
 api API_TRADETRACKER_API_KEY tree affiliation-config.tradetracker-api-key optional
 api API_METRIKS_MATERIELNET_LOGIN tree metriks.affiliation.materielnet.login optional
 api API_METRIKS_MATERIELNET_PASSWORD tree metriks.affiliation.materielnet.password optional
+api API_TIMEONE_PARTNER_ID tree metriks.affiliation.timeone.partner-id optional
+api API_TIMEONE_API_KEY tree metriks.affiliation.timeone.api-key optional
 api API_EPREL_API_KEY tree eprel.api-key optional
 api O4G_ICECAT_PASSWORD tree icecat-feature-config.password optional
 api O4G_SBA_PASSWORD tree spring.boot.admin.client.password optional

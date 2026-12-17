@@ -198,6 +198,28 @@
       "description": "Affiliate password of affiliation.materiel.net used by the Metriks affiliation report. Secret, rendered in the api config tree from API_METRIKS_MATERIELNET_PASSWORD."
     },
     {
+      "name": "metriks.affiliation.timeone.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Registers the TimeOne client of the Metriks affiliation report (API SubID, GOU-4387). Off by default: an enabled network without credentials puts every total in error.",
+      "defaultValue": false
+    },
+    {
+      "name": "metriks.affiliation.timeone.base-url",
+      "type": "java.lang.String",
+      "description": "Base URL of the TimeOne API SubID (subid.php).",
+      "defaultValue": "https://api.performance.timeone.io"
+    },
+    {
+      "name": "metriks.affiliation.timeone.partner-id",
+      "type": "java.lang.String",
+      "description": "TimeOne partner id (p parameter of the API SubID). Secret, rendered in the api config tree from API_TIMEONE_PARTNER_ID."
+    },
+    {
+      "name": "metriks.affiliation.timeone.api-key",
+      "type": "java.lang.String",
+      "description": "TimeOne API key (k parameter of the API SubID, sent in the query string, never logged). Secret, rendered in the api config tree from API_TIMEONE_API_KEY."
+    },
+    {
       "name": "excluded-brand-cleanup.enabled",
       "type": "java.lang.Boolean",
       "description": "GOU-4183. When true, the end of the batch re-aggregates the products without vertical that still hold a brand excluded by _default.yml. When false, it only counts and logs them, without writing.",

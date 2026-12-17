@@ -82,6 +82,11 @@ class RenderedSecretsConfigTreeTest {
                     binder -> binder.bind("metriks.affiliation.materielnet.login", String.class).orElse(null)),
             entry("metriks.affiliation.materielnet.password",
                     binder -> binder.bind("metriks.affiliation.materielnet.password", String.class).orElse(null)),
+            // The TimeOne API SubID credentials, read by TimeOneReportClient through @Value (GOU-4387).
+            entry("metriks.affiliation.timeone.partner-id",
+                    binder -> binder.bind("metriks.affiliation.timeone.partner-id", String.class).orElse(null)),
+            entry("metriks.affiliation.timeone.api-key",
+                    binder -> binder.bind("metriks.affiliation.timeone.api-key", String.class).orElse(null)),
             entry("eprel.api-key", binder -> bind(binder, "eprel", EprelServiceProperties.class).getApiKey()),
             entry("icecat-feature-config.password", binder -> api(binder).getIcecatFeatureConfig().getPassword()),
             entry("spring.boot.admin.client.password",

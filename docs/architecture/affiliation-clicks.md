@@ -275,7 +275,8 @@ declined) change with time.
 | Sales by origin | `affiliation.sales.by_origin.28d` | 1 |
 
 When `metriks.affiliation.materielnet.enabled` is on, `materielnet` is a sixth
-commission network: 6 x 3 x 4 = 72 commission and sales events.
+commission network: 6 x 3 x 4 = 72 commission and sales events; with
+`metriks.affiliation.timeone.enabled` too, `timeone` is a seventh (84).
 
 Each commission network is read once, over the 56 days `[D-56, D-1]`, and the
 four windows are derived from that single read. The Awin transactions API
@@ -420,6 +421,37 @@ rendered in the api config tree from `API_METRIKS_MATERIELNET_LOGIN` and
 `API_METRIKS_MATERIELNET_PASSWORD` (the affiliate panel login: the platform has no
 API key for affiliates). It is switched on by its own change once the login works
 in beta.
+
+## TimeOne revenues (GOU-4387)
+
+`TimeOneReportClient` (api, `services/metriks/affiliation`) reads the TimeOne "API SubID":
+`GET https://api.performance.timeone.io/subid.php?p=<partnerId>&k=<apiKey>&dd=YYYY-MM-DD&df=YYYY-MM-DD`
+(XML by default). It feeds `affiliation.timeone.commission.{validated,pending}.<window>` and
+`affiliation.timeone.sales.<window>`, included in the totals, with the sales per merchant by programme id.
+
+- **Rate limit: 3 calls per 15 minutes.** One `fetchTransactions` makes exactly one HTTP call over the whole
+  56-day range; the service splits per day, month and merchant locally. A successful response covering the
+  requested range is reused for 5 minutes. When 3 calls were made in the last 15 minutes, the last successful
+  response is served again if it covers the range and is under 1 hour old; otherwise the network is in `error`
+  ("TimeOne : limite de 3 appels par 15 min atteinte"). It is never reported as an empty list (that would be 0 EUR).
+- **Authentication refused** (HTTP 401/403, or a body signalling a key or partner error) gives the single event
+  "TimeOne : authentification refusée", without retry.
+- **The response schema is not published by TimeOne**: the parser is defensive and its field names (date, status,
+  commission, currency, programme id and name, SubID as click reference) are assumptions listed in the Javadoc of
+  the class, to confirm at the beta activation. AnyTrack and Strackr only suggest a numeric status (`status 1`),
+  an action type (`type 3` = sale, `type 4` = form / lead) and the SubID in `cb`: the client reads the SubID from
+  `cb` too, guesses no numeric status (readable error, as for any unknown status), and does not read `type` (a lead
+  would be counted as a sale until validated). Statuses are mapped from their text only; a missing mandatory field
+  is a readable error. The currency defaults to EUR when absent. The body is read as bytes, so the encoding
+  declared in the XML prolog applies. Only precise forms (`authentification`, `unauthorized`, `forbidden`,
+  `access denied`, `accès refusé`, invalid / unknown key, clé, partner or partenaire, `INVALID_API_KEY` style codes
+  included; a bare "api" is not enough) count as an authentication refusal, searched as UTF-8 and as Latin-1.
+- The key travels in the query string: the URL is never logged nor quoted in an error.
+- Registered only when `metriks.affiliation.timeone.enabled` is `true`
+  (`METRIKS_AFFILIATION_TIMEONE_ENABLED`, default `false`). Credentials:
+  `metriks.affiliation.timeone.partner-id` and `metriks.affiliation.timeone.api-key`, rendered in the api config
+  tree from `API_TIMEONE_PARTNER_ID` and `API_TIMEONE_API_KEY` (not the `API_METRIKS_<NETWORK>_` convention).
+  `metriks.affiliation.timeone.base-url` overrides the host. Switched on by its own change once it works in beta.
 
 ## Tests
 
