@@ -1,6 +1,8 @@
 import { getRouterParam, setResponseHeader } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { BrandDtoFromJSON } from '~~/shared/api-client'
+
 const getBrand = vi.hoisted(() => vi.fn())
 const cacheHeaders = vi.hoisted(() => vi.fn())
 
@@ -75,4 +77,47 @@ describe('GET /api/brands/[slug]', () => {
     await expect(handler(event)).rejects.toMatchObject({ statusCode: 404 })
     expect(cacheHeaders).not.toHaveBeenCalled()
   })
+
+  it.each(['Europe/Paris', 'America/New_York'])(
+    'returns the LocalDate fields as YYYY-MM-DD under TZ=%s (GOU-4391)',
+    async timeZone => {
+      const previousTimeZone = process.env.TZ
+      process.env.TZ = timeZone
+      try {
+        // What the generated client hands over: dates parsed at local midnight.
+        getBrand.mockResolvedValue(
+          BrandDtoFromJSON({
+            slug: 'samsung',
+            name: 'SAMSUNG',
+            serviceBarometer: [
+              { publishedAt: '2026-10-08', retrievedAt: '2026-12-16' },
+            ],
+            commitments: [
+              {
+                type: 'sbti_validated',
+                retrievedAt: '2026-12-16',
+                validUntil: '2027-01-01',
+              },
+            ],
+            recalls: [{ reference: 'R1', date: '2026-03-01' }],
+          })
+        )
+        const handler = await loadHandler()
+
+        const brand = JSON.parse(JSON.stringify(await handler(event)))
+
+        expect(brand.serviceBarometer[0]).toMatchObject({
+          publishedAt: '2026-10-08',
+          retrievedAt: '2026-12-16',
+        })
+        expect(brand.commitments[0]).toMatchObject({
+          retrievedAt: '2026-12-16',
+          validUntil: '2027-01-01',
+        })
+        expect(brand.recalls[0]).toMatchObject({ date: '2026-03-01' })
+      } finally {
+        process.env.TZ = previousTimeZone
+      }
+    }
+  )
 })
