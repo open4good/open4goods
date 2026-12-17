@@ -58,6 +58,9 @@ class LaptopIcecatFeatureRulesTest {
 	/** ASUS Vivobook 17: DDR4-SDRAM, no memory slot feature (7696), 9018 "Not available", Intel UHD Graphics. */
 	private static final String VIVOBOOK = "4711636013680";
 
+	/** The same Vivobook 17 read in German (Open Icecat, de, 18/12/2026), cut down to the same features. */
+	private static final String VIVOBOOK_DE = "4711636013680-de";
+
 	private static VerticalConfig laptop;
 
 	private AttributeRealtimeAggregationService service;
@@ -233,15 +236,45 @@ class LaptopIcecatFeatureRulesTest {
 	}
 
 	/**
-	 * Aggregates the features of a fiche as {@code IcecatCompletionService.completeFeaturesGroup} gives them (name,
-	 * raw value, language, feature id), through the shipped laptop configuration.
+	 * GOU-4401: a German fiche gives the keys of the French one, read by feature id, and keeps its raw attributes
+	 * under their German names, in German; the French fiche keeps its French names, in French.
+	 */
+	@Test
+	void aGermanFicheGivesTheFrenchKeysAndKeepsItsGermanNames() throws Exception {
+		Product french = aggregateProduct(VIVOBOOK, false, Map.of());
+		Product german = aggregateProduct(VIVOBOOK_DE, false, Map.of());
+
+		for (String key : List.of("RAM_TYPE", "GPU_MODEL")) {
+			assertThat(german.getAttributes().getIndexed().get(key).getValue()).as(key)
+					.isEqualTo(french.getAttributes().getIndexed().get(key).getValue());
+		}
+		assertThat(german.getAttributes().getAll().get("SPEICHERKAPAZITAT").getLanguage()).isEqualTo("de");
+		assertThat(german.getAttributes().getAll()).doesNotContainKey("MEMOIRE INTERNE");
+		assertThat(french.getAttributes().getAll().get("MEMOIRE INTERNE").getLanguage()).isEqualTo("fr");
+	}
+
+	/**
+	 * Aggregates the features of a fiche, see {@link #aggregateProduct}.
 	 *
-	 * @param gtin     fixture under {@code /icecat/live}
-	 * @param reversed whether the raw attributes come in the reverse order of the fiche
-	 * @param replaced raw value by feature id, {@code null} to remove the feature
 	 * @return the indexed attributes
 	 */
 	private Map<String, IndexedAttribute> aggregate(String gtin, boolean reversed, Map<String, String> replaced)
+			throws Exception {
+		Product product = aggregateProduct(gtin, reversed, replaced);
+		assertThat(product.getAttributes().getIndexed()).as("indexed attributes of %s", gtin).isNotEmpty();
+		return product.getAttributes().getIndexed();
+	}
+
+	/**
+	 * Aggregates the features of a fiche as {@code IcecatCompletionService.completeFeaturesGroup} gives them (name,
+	 * raw value, language, feature id), through the shipped laptop configuration.
+	 *
+	 * @param gtin     fixture under {@code /icecat/live}, its GTIN followed by {@code -de} for a German fiche
+	 * @param reversed whether the raw attributes come in the reverse order of the fiche
+	 * @param replaced raw value by feature id, {@code null} to remove the feature
+	 * @return the aggregated product
+	 */
+	private Product aggregateProduct(String gtin, boolean reversed, Map<String, String> replaced)
 			throws Exception {
 		IcecatLiveApiResponse response;
 		try (InputStream in = getClass().getResourceAsStream("/icecat/live/" + gtin + ".json")) {
@@ -263,11 +296,10 @@ class LaptopIcecatFeatureRulesTest {
 				fragment.addAttribute(f.featureDetail.name.value, value, f.featureDetail.name.language, id);
 			}
 		}
-		Product product = new Product(Long.valueOf(gtin));
+		Product product = new Product(Long.valueOf(gtin.split("-")[0]));
 		product.getAttributes().setAll(new LinkedHashMap<>());
 		service.onDataFragment(fragment, product, laptop);
-		assertThat(product.getAttributes().getIndexed()).as("indexed attributes of %s", gtin).isNotEmpty();
-		return product.getAttributes().getIndexed();
+		return product;
 	}
 
 	/** @return a map that admits {@code null} values, from key/value pairs */

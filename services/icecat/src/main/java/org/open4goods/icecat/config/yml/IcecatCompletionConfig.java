@@ -1,6 +1,9 @@
 package org.open4goods.icecat.config.yml;
 
-import org.open4goods.model.localization.DomainLanguage;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Configuration for the Icecat live API completion service.
@@ -17,8 +20,17 @@ public class IcecatCompletionConfig {
     /** Minimum delay in milliseconds between consecutive Icecat API calls (politeness / rate policy). */
     private Integer politenessDelayMs = 500;
 
-    /** Language requested from the live API and used for language-tagged attributes, in the absence of a per-product language signal. */
-    private DomainLanguage domainLanguage = DomainLanguage.fr;
+    /** An Icecat language code: {@code fr}, {@code de}, {@code en}, or a regional one such as {@code zh_tw}. */
+    public static final Pattern LANGUAGE_CODE = Pattern.compile("[a-z]{2,3}(_[a-z]{2,4})?");
+
+    /**
+     * Market (ISO 3166-1 alpha-2, ADR 0025) whose language the live API is called in. One product serves every
+     * edition, and an offer does not carry its market yet (lot 1.2 of GOU-4363): the completion runs for one market.
+     */
+    private String market = "FR";
+
+    /** Icecat language code of each market (GOU-4401). {@code FR} is {@code fr}; {@code AT} will be {@code de}. */
+    private Map<String, String> languages = new LinkedHashMap<>(Map.of("FR", "fr"));
 
     /** Number of days after a successful completion before a product is eligible for re-completion. */
     private Integer refreshIntervalDays = 30;
@@ -58,12 +70,40 @@ public class IcecatCompletionConfig {
         this.politenessDelayMs = politenessDelayMs;
     }
 
-    public DomainLanguage getDomainLanguage() {
-        return domainLanguage;
+    /**
+     * The Icecat language of {@link #getMarket()}, requested from the live API and stated on the attributes Icecat
+     * gives without a language of its own. A market without a language is an error, never a French default
+     * (ADR 0025, section 5).
+     *
+     * @return the lower-case Icecat language code, {@code fr} for the market {@code FR}
+     * @throws IllegalStateException when the market has no language or a malformed one
+     */
+    public String language() {
+        String language = languages.get(market);
+        if (language == null) {
+            throw new IllegalStateException("No Icecat language for market " + market + " in " + languages);
+        }
+        String code = language.trim().toLowerCase(Locale.ROOT);
+        if (!LANGUAGE_CODE.matcher(code).matches()) {
+            throw new IllegalStateException("Malformed Icecat language '" + language + "' for market " + market);
+        }
+        return code;
     }
 
-    public void setDomainLanguage(DomainLanguage domainLanguage) {
-        this.domainLanguage = domainLanguage;
+    public String getMarket() {
+        return market;
+    }
+
+    public void setMarket(String market) {
+        this.market = market;
+    }
+
+    public Map<String, String> getLanguages() {
+        return languages;
+    }
+
+    public void setLanguages(Map<String, String> languages) {
+        this.languages = languages;
     }
 
     public Integer getRefreshIntervalDays() {
