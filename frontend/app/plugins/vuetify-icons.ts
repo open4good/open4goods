@@ -1,5 +1,4 @@
-import { h } from 'vue'
-import { mdiIconPaths } from '~/utils/mdi-icons'
+import { h, shallowRef } from 'vue'
 
 type VuetifyIconProps = {
   icon?: unknown
@@ -13,15 +12,67 @@ type VuetifyOptionsWithIcons = {
   }
 }
 
-const resolveMdiIconPath = (icon: unknown) => {
-  if (typeof icon !== 'string' || !icon.startsWith('mdi-')) {
-    return icon
+type MdiIconTable = Readonly<Record<string, string>>
+
+const loadMdiIconTable = async (): Promise<MdiIconTable> =>
+  (await import('~/utils/mdi-icons')).mdiIconPaths
+
+/**
+ * Resolves `mdi-*` names to SVG paths without the full table in the entry chunk (GOU-4343).
+ * The server reads the table and writes the path of each icon it renders into the payload;
+ * the client hydrates from those paths, so `d` matches the server HTML, and loads the table
+ * once the app is idle, or as soon as an icon the server did not render needs it (menus,
+ * dialogs, client-only blocks, later pages). Such an icon renders empty until then.
+ */
+const createMdiIconResolver = (
+  renderedPaths: Record<string, string>,
+  serverTable: MdiIconTable | null
+) => {
+  if (serverTable) {
+    return {
+      resolve: (name: string) => {
+        const path = serverTable[name] ?? ''
+        if (path) {
+          renderedPaths[name] = path
+        }
+        return path
+      },
+      load: () => Promise.resolve(),
+    }
   }
 
-  return mdiIconPaths[icon] ?? ''
+  const table = shallowRef<MdiIconTable | null>(null)
+  let loading: Promise<void> | undefined
+
+  const load = () =>
+    (loading ??= loadMdiIconTable().then(
+      loaded => {
+        table.value = loaded
+      },
+      () => {
+        // A failed chunk request (offline, deploy) is tried again by the next missing icon.
+        loading = undefined
+      }
+    ))
+
+  return {
+    resolve: (name: string) => {
+      // Read before the table: an icon of the server HTML does not render again when it loads.
+      const rendered = renderedPaths[name]
+      if (rendered !== undefined) {
+        return rendered
+      }
+      if (table.value) {
+        return table.value[name] ?? ''
+      }
+      void load()
+      return ''
+    },
+    load,
+  }
 }
 
-const mdiSvgIconSet = {
+const createMdiSvgIconSet = (resolve: (name: string) => string) => ({
   component: (props: VuetifyIconProps) =>
     h(props.tag, { style: null }, [
       h(
@@ -35,17 +86,39 @@ const mdiSvgIconSet = {
         },
         [
           h('path', {
-            d: resolveMdiIconPath(props.icon),
+            d:
+              typeof props.icon === 'string' && props.icon.startsWith('mdi-')
+                ? resolve(props.icon)
+                : props.icon,
           }),
         ]
       ),
     ]),
-}
+})
 
 export default defineNuxtPlugin({
   name: 'nudger:vuetify-icons',
   order: 20,
-  setup(nuxtApp) {
+  async setup(nuxtApp) {
+    const renderedPaths = useState<Record<string, string>>(
+      'nudger:svg-icon-paths',
+      () => ({})
+    )
+    // A plain object, outside the reactive payload: on the server, the icons fill it while
+    // the page renders, before the payload is serialised.
+    const paths: Record<string, string> = { ...renderedPaths.value }
+    if (import.meta.server) {
+      renderedPaths.value = paths
+    }
+    const resolver = createMdiIconResolver(
+      paths,
+      import.meta.server ? await loadMdiIconTable() : null
+    )
+
+    if (import.meta.client) {
+      onNuxtReady(() => resolver.load())
+    }
+
     nuxtApp.hook('vuetify:before-create', ({ vuetifyOptions }) => {
       const options = vuetifyOptions as VuetifyOptionsWithIcons
 
@@ -54,7 +127,7 @@ export default defineNuxtPlugin({
         defaultSet: 'mdi-svg',
         sets: {
           ...options.icons?.sets,
-          'mdi-svg': mdiSvgIconSet,
+          'mdi-svg': createMdiSvgIconSet(resolver.resolve),
         },
       }
     })

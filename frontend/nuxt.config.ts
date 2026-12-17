@@ -31,6 +31,7 @@ import {
   stripHeavyChunkPreloads,
 } from './config/manifest-preload'
 import { createStyleChunkResolver } from './config/style-chunks'
+import { mdiIconModulesPlugin } from './config/mdi-icon-modules'
 import { addImageDimensions } from './config/content-image-dimensions'
 import { applyBlogHeadingAnchors } from './shared/utils/blog-heading-anchors'
 import type { BlogDocumentBody } from './shared/utils/blog-document'
@@ -572,6 +573,8 @@ export default defineNuxtConfig({
       ],
     },
     plugins: [
+      // One module per @mdi/js icon: the paths leave the entry chunk (GOU-4343).
+      mdiIconModulesPlugin,
       ...(process.env.NODE_ENV !== 'production'
         ? [
             VueMcp(),
