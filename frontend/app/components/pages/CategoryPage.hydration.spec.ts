@@ -1,7 +1,7 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref, nextTick } from 'vue'
-import { useNuxtApp } from '#app'
+import { useNuxtApp, useRuntimeConfig } from '#app'
 import CategoryPage from './CategoryPage.vue'
 
 // GOU-2269: the SSR list must not be refetched (nor replaced by skeletons) at hydration.
@@ -156,6 +156,58 @@ describe('CategoryPage hydration (GOU-2269)', () => {
           .find('[data-test="question-ask-button"]')
           .exists()
       ).toBe(true)
+    })
+  })
+
+  // GOU-4305: the card click is sent to Plausible with its page type and rank.
+  describe('list-product-click', () => {
+    const plausibleTrack = vi.fn()
+    const app = useNuxtApp() as unknown as { $plausible: unknown }
+    const config = useRuntimeConfig().public as { plausible?: object }
+    const original = [app.$plausible, config.plausible] as const
+
+    beforeEach(() => {
+      app.$plausible = { trackEvent: plausibleTrack }
+      config.plausible = { ...original[1], enabled: true }
+      ssrProducts.products.data = [1, 2, 3].map(gtin => ({
+        gtin,
+        fullSlug: `/climatiseurs/${gtin}`,
+      })) as never
+    })
+
+    afterEach(() => {
+      app.$plausible = original[0]
+      config.plausible = original[1]
+      ssrProducts.products.data = []
+      category.subCategories = []
+      plausibleTrack.mockReset()
+    })
+
+    it.each([
+      [null, 'category'],
+      ['mobiles', 'subcategory'],
+    ])('sends the rank of the card (sub-category %s)', async (sub, type) => {
+      if (sub) {
+        category.subCategories = [{ id: 'mobile', slug: sub }] as never
+      }
+      const wrapper = await mountSuspended(CategoryPage, {
+        props: { slug: 'climatiseurs', subCategorySlug: sub },
+        global: {
+          stubs: {
+            VNavigationDrawer: { template: '<div><slot /></div>' },
+            VBottomSheet: true,
+            VDialog: true,
+          },
+        },
+      })
+
+      await wrapper
+        .find('[data-list-position="2"] [data-list-product-link]')
+        .trigger('click')
+
+      expect(plausibleTrack).toHaveBeenCalledWith('list-product-click', {
+        props: { pageType: type, position: 2, vertical: 'climatiseurs' },
+      })
     })
   })
 })

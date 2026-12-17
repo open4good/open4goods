@@ -13,6 +13,7 @@
       :to="resolvedProductLink"
       :rel="linkRel"
       class="product-card__overlay-link"
+      data-list-product-link
       :aria-label="resolveCardProductName(product)"
     />
     <!-- Card Header -->

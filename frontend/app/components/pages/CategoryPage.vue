@@ -604,6 +604,7 @@ import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import { useCategories } from '~/composables/categories/useCategories'
 import { useAuth } from '~/composables/useAuth'
 import { useAnalytics } from '~/composables/useAnalytics'
+import type { ListProductClickContext } from '~/composables/useListProductClick'
 import {
   buildCategoryHash,
   deserializeCategoryHashState,
@@ -2121,6 +2122,12 @@ const viewComponentProps = computed(() => {
     popularAttributes: popularAttributes.value,
   }
 
+  const listTracking: ListProductClickContext = {
+    pageType: isSubCategoryPage.value ? 'subcategory' : 'category',
+    vertical: verticalId.value,
+    offset: pageNumber.value * pageSize.value,
+  }
+
   if (isDesktop.value) {
     if (viewMode.value === 'table') {
       return {
@@ -2139,6 +2146,7 @@ const viewComponentProps = computed(() => {
         ...base,
         sortField: sortField.value,
         fieldMetadata: combinedFieldMap.value,
+        listTracking,
       }
     }
   }
@@ -2149,6 +2157,7 @@ const viewComponentProps = computed(() => {
     fieldMetadata: combinedFieldMap.value,
     isCategoryDisabled: shouldRestrictCategoryProducts.value,
     nofollowLinks: shouldRestrictCategoryProducts.value,
+    listTracking,
   }
 })
 

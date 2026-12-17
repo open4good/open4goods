@@ -24,6 +24,7 @@
       :products="products"
       :popular-attributes="popularAttributes"
       size="compact"
+      :list-tracking="{ pageType: 'search' }"
     />
   </section>
 </template>

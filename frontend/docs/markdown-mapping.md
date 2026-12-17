@@ -250,7 +250,9 @@ widget, draft included, names an unknown vertical or subcategory.
 Plausible: a click on a product or on "Voir tout" sends `product-widget-click`
 with props `page` (path of the page), `vertical`, `subcategory` (empty without
 sub-category) and `target` (`product` or `see-all`). These custom properties must
-be declared in the Plausible site settings.
+be declared in the Plausible site settings. The product cards also send
+`list-product-click` (`pageType` `guide`, or `article` in a blog article; see
+`docs/analytics-events.md`).
 
 ```vue
 <GuideProductGrid vertical="aspirateurs-robots" top="3" sort="ecoscore" />
