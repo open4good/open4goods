@@ -220,7 +220,8 @@ paragraph, ancestors included).
   opening (GOU-4321).
 - Blog widgets and the mobile drawer menu (GOU-4321): `BlogArticleBody` renders `GuideProductGrid` and
   `TvSizeCalculator` through `defineLazyHydratedComponent` (hydrated on scroll), and the default layout
-  hydrates the mobile menu when the drawer first opens; both stay in the server HTML. Their `useAsyncData`
+  hydrates the mobile menu when the drawer first opens or when the page leaves the theme of the server
+  HTML (otherwise the closed menu keeps the light theme classes in dark); both stay in the server HTML. Their `useAsyncData`
   uses `getLazyHydrationCachedData`, and they keep in the payload only the fields they render. Do not give
   the local constant of such a wrapper the name of a component (`GuideProductGrid`): Nuxt resolves it to the
   component itself and the lazy hydration silently disappears.
