@@ -349,7 +349,10 @@ différentes, le code complet du produit départage (`decidingRecords` : l'enreg
 une clé plus courte ; `X1605VAP` prend sa ligne, `X1605VA` rien, GOU-4169), sinon le conflit est listé ;
 une règle `listed` (Samsung, Acer, GOU-4312) lit un enregistrement dont une valeur liste des modèles séparés par des
 virgules (TCO `NP760XJG, ..., NP764BJG`) modèle par modèle (`ModelFamilyResolver.listedModels`) : il relie les produits de
-chacun, et les autres règles gardent le premier code d'une valeur ; il refuse un identifiant d'enregistrement en double et ignore un enregistrement sans valeur. Rien n'est écrit sur
+chacun, et les autres règles gardent le premier code d'une valeur ; un enregistrement qui nomme un type machine Lenovo
+(`21U2`, lu aussi au début d'une référence `21U2002SFR` ; ni `20GB` ni `21H2`) ne relie pas un produit d'un autre type
+de sa clé (`21T9` est aussi un `THINKPAD E14 GEN 7`), un produit sans type reste relié (GOU-4327,
+`ReferenceProjectionMachineTypeTest`) ; il refuse un identifiant d'enregistrement en double et ignore un enregistrement sans valeur. Rien n'est écrit sur
 `Product` : la projection lève une exception sur `MATCHED_FAMILY` tant que la portée famille n'est pas projetée.
 Preuve : `ReferenceMatcherFamilyTest`.
 

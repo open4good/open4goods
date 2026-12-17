@@ -212,6 +212,25 @@ public class ModelFamilyResolver {
 				.filter(text -> !text.isEmpty()).distinct().toList();
 	}
 
+	/**
+	 * The machine types that texts write, for the rule of the declared brand ({@link ModelFamilyRule#machineType}):
+	 * several machine types share a family key ({@code 21U2}, {@code 21T9} and {@code 21SX} are a
+	 * {@code THINKPAD E14 GEN 7}) and a registry may certify each of them ({@link ReferenceMatcher#matchFamily}).
+	 *
+	 * @param brand declared brand, may be {@code null}
+	 * @param texts model then offer titles of a product, or model values of a registry record
+	 * @return the machine types, empty when the rule has none or the texts write none
+	 */
+	public Set<String> machineTypes(String brand, Collection<String> texts) {
+		String normalizedBrand = normalize(brand);
+		Optional<ModelFamilyRule> rule = rules.stream().filter(candidate -> candidate.names(normalizedBrand)).findFirst();
+		if (rule.isEmpty() || texts == null) {
+			return Set.of();
+		}
+		return texts.stream().filter(Objects::nonNull).map(ModelFamilyResolver::normalize)
+				.flatMap(text -> rule.get().machineTypes(text).stream()).collect(Collectors.toCollection(TreeSet::new));
+	}
+
 	private ModelFamilyResolution resolve(String brand, Collection<String> texts, boolean borrowMarkers) {
 		List<String> normalized = texts == null ? List.of()
 				: texts.stream().map(ModelFamilyResolver::normalize).filter(text -> !text.isEmpty()).toList();
