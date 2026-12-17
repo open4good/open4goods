@@ -1111,7 +1111,10 @@
       "untitledProduct": "Unnamed product",
       "viewCards": "Card view",
       "viewList": "List view",
-      "viewTable": "Table view"
+      "viewTable": "Table view",
+      "listCard": {
+        "seeProduct": "See the product"
+      }
     }
   },
   "cms": {
