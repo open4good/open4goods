@@ -454,7 +454,6 @@ useHead(() => ({
 
     <header v-if="designV1Enabled" class="article-banner">
       <PageBanner
-        class="article-banner__banner"
         :title="articleTitle"
         :heading-id="headingId"
         :breadcrumbs="bannerBreadcrumbs"
@@ -783,10 +782,6 @@ useHead(() => ({
 .article-body :deep(.article-product-widget)
   min-width: 0
   max-width: 100%
-
-// The article card already pads its content: the banner keeps only its rule and the gap above it.
-.article-banner__banner
-  padding: 0 0 var(--space-16)
 
 @media (max-width: 960px)
   .blog-article
