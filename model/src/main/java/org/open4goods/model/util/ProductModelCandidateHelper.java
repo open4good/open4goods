@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.open4goods.model.product.Product;
@@ -28,7 +29,21 @@ public final class ProductModelCandidateHelper {
     private static final Pattern STORAGE_VARIANT_PATTERN = Pattern.compile(
             "(?i).*\\b\\d+\\s*(?:GO|GB|TO|TB)(?:\\s*/\\s*\\d+\\s*(?:GO|GB|TO|TB))*\\b.*");
     private static final Pattern CATEGORY_TITLE_PATTERN = Pattern.compile(
-            "(?i).*(?:SMARTPHONE|TELEVISEUR|\\bTV|REFRIGERATEUR|CONGELATEUR|LAVE\\s*-?\\s*LINGE|LAVE\\s*-?\\s*VAISSELLE|CLIMATISEUR|FOUR|CUISINIERE)\\b.*");
+            "(?i).*(?:SMARTPHONE|TELEVISEUR|\\bTV|REFRIGERATEUR|CONGELATEUR|LAVE\\s*-?\\s*LINGE|LAVE\\s*-?\\s*VAISSELLE|CLIMATISEUR|FOUR|CUISINIERE|ORDINATEUR|ULTRABOOK)\\b.*");
+    /**
+     * Leading computer category words that merchant titles put before the reference (GOU-4328): {@code PC PORTABLE},
+     * {@code ORDINATEUR PORTABLE T460}, {@code ULTRABOOK}, {@code PORTABLE-15.6}. They are never part of a model:
+     * {@link #cleanForStorage(String, ModelCandidateSource)} removes them and keeps the reference that follows, if
+     * any. Only a leading position is refused, so named models such as {@code Surface Laptop 7} stay valid.
+     */
+    private static final Pattern CATEGORY_WORD_PREFIX_PATTERN = Pattern.compile(
+            "(?i)^(?:(?:PC|ORDINATEURS?|PORTABLES?|ULTRABOOKS?|NOTEBOOKS?|LAPTOPS?)(?:[\\s\\-_/.,:]+|$))+");
+    /**
+     * Shop or seller name read as a model (GOU-4328): digits glued to a long word, such as {@code 123CONSOMMABLES}.
+     * {@link ManufacturerPartNumbers} refuses the same names by their lowercase run, which stored models no longer
+     * have once upper-cased.
+     */
+    private static final Pattern SHOP_NAME_PATTERN = Pattern.compile("(?i)^\\d{1,4}[A-Z]{7,}$");
     private static final String DIMENSION_UNIT_SUFFIX = "(?i:MM|CM|DM|M|KG|G|ML|CL|L|WH|W|V|HZ|GO|GB|TO|TB|MO|MB|PX|P|IN|I)?";
     /**
      * Bare numbers and dimensions ({@code 55X32}, {@code 1920X1080}, {@code 568X500X430MM}, {@code L60XP60XH85CM}).
@@ -235,6 +250,11 @@ public final class ProductModelCandidateHelper {
         if (cleaned.isBlank()) {
             return null;
         }
+        String withoutCategory = stripCategoryWords(cleaned);
+        if (withoutCategory == null) {
+            return null;
+        }
+        cleaned = withoutCategory;
         String code = cleaned.toUpperCase(Locale.ROOT);
         if (isPersistableModelCandidate(code)) {
             return code;
@@ -259,7 +279,8 @@ public final class ProductModelCandidateHelper {
      *
      * @param identifier {@code modelIdentifier} of the attached EPREL record
      * <p>A technical specification token ({@link #isTechnicalSpecToken(String)}) is refused here too: the aggregation
-     * would remove it again at each pass (GOU-4316).</p>
+     * would remove it again at each pass (GOU-4316), and so is a category word or shop name
+     * ({@link #isCategoryOrShopName(String)}, GOU-4328).</p>
      *
      * @return the storage form, or {@code null} when blank, longer than a stored model, with fewer than two letters
      *         or digits, or a technical specification token
@@ -275,7 +296,8 @@ public final class ProductModelCandidateHelper {
         if (cleaned.length() > MAX_PERSISTED_MODEL_LENGTH
                 || cleaned.chars().filter(Character::isWhitespace).count() > MAX_PERSISTED_MODEL_SPACES
                 || cleaned.chars().filter(Character::isLetterOrDigit).count() < 2
-                || isTechnicalSpecToken(cleaned)) {
+                || isTechnicalSpecToken(cleaned)
+                || isCategoryOrShopName(cleaned)) {
             return null;
         }
         return cleaned.toUpperCase(Locale.ROOT);
@@ -305,6 +327,7 @@ public final class ProductModelCandidateHelper {
         String ascii = DIACRITICS.matcher(Normalizer.normalize(trimmed, Normalizer.Form.NFD)).replaceAll("");
         if (DEGENERATE_MODEL_PATTERN.matcher(trimmed).matches()
                 || isTechnicalSpecToken(trimmed)
+                || isCategoryOrShopName(trimmed)
                 || STORAGE_VARIANT_PATTERN.matcher(trimmed).matches()
                 || CATEGORY_TITLE_PATTERN.matcher(ascii).matches()
                 || DIMENSION_OR_SPEC_PATTERN.matcher(ascii).matches()) {
@@ -338,6 +361,38 @@ public final class ProductModelCandidateHelper {
     }
 
     /**
+     * Returns whether a candidate starts with a computer category word ({@code PC PORTABLE}, {@code ORDINATEUR
+     * PORTABLE T460}, {@code ULTRABOOK}) or is a shop name ({@code 123CONSOMMABLES}) rather than a model (GOU-4328).
+     *
+     * @param candidate raw or normalised candidate
+     * @return {@code true} when the candidate is not a model as it stands
+     */
+    public static boolean isCategoryOrShopName(String candidate) {
+        if (candidate == null) {
+            return false;
+        }
+        String trimmed = candidate.trim();
+        return CATEGORY_WORD_PREFIX_PATTERN.matcher(trimmed).lookingAt()
+                || SHOP_NAME_PATTERN.matcher(trimmed).matches();
+    }
+
+    /**
+     * Removes the leading computer category words of a cleaned candidate (GOU-4328).
+     *
+     * @param cleaned trimmed candidate
+     * @return the candidate without its leading category words and edge punctuation, the candidate itself when it
+     *         has none, or {@code null} when nothing is left
+     */
+    private static String stripCategoryWords(String cleaned) {
+        Matcher prefix = CATEGORY_WORD_PREFIX_PATTERN.matcher(cleaned);
+        if (!prefix.lookingAt()) {
+            return cleaned;
+        }
+        String rest = cleaned.substring(prefix.end()).replaceAll("^[\\p{Punct}\\s]+|[\\p{Punct}\\s]+$", "");
+        return rest.isBlank() ? null : rest;
+    }
+
+    /**
      * Checks whether a candidate is a readable named model instead of a compact
      * manufacturer code.
      *
@@ -360,6 +415,7 @@ public final class ProductModelCandidateHelper {
                 && trimmed.chars().filter(Character::isWhitespace).count() <= 3
                 && !isCodeLikeModel(trimmed)
                 && !isTechnicalSpecToken(trimmed)
+                && !isCategoryOrShopName(trimmed)
                 && !STORAGE_VARIANT_PATTERN.matcher(trimmed).matches()
                 && !CATEGORY_TITLE_PATTERN.matcher(ascii).matches()
                 && !DIMENSION_OR_SPEC_PATTERN.matcher(ascii).matches()

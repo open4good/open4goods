@@ -357,6 +357,32 @@ class ProductTest
 	}
 
 	@Test
+	void forgetTechnicalModelKeepsTheReferenceAfterCategoryWords() {
+		Product product = new Product(1L);
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, "ORDINATEUR PORTABLE T460");
+
+		assertTrue(product.forgetTechnicalModel());
+
+		assertEquals("T460", product.model());
+		assertTrue(product.getAkaModels().isEmpty());
+		assertFalse(product.forgetTechnicalModel());
+	}
+
+	@Test
+	void forgetTechnicalModelReplacesCategoryWordsOrShopNameByTheAlternateModel() {
+		for (String stored : List.of("PC PORTABLE", "ULTRABOOK", "PORTABLE-15.6", "123CONSOMMABLES")) {
+			Product product = new Product(1L);
+			product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, stored);
+			product.getAkaModels().add("20FN003LFR");
+
+			assertTrue(product.forgetTechnicalModel(), stored);
+
+			assertEquals("20FN003LFR", product.model(), stored);
+			assertTrue(product.getAkaModels().isEmpty(), stored);
+		}
+	}
+
+	@Test
 	void technicalTokenFromATitleIsNeverAddedAsModel() {
 		Product product = new Product(1L);
 		product.addModel("DDR5-SDRAM");
