@@ -293,6 +293,14 @@ metriks:
       enabled: ${METRIKS_AFFILIATION_MATERIELNET_ENABLED:false}
       login:
       password:
+    timeone:
+      # TimeOne "API SubID" (GOU-4387): secrets API_TIMEONE_PARTNER_ID and API_TIMEONE_API_KEY, rendered in
+      # the api config tree. Off until they work in beta: without credentials an enabled network puts every
+      # Metriks total in error. Limit of the API: 3 calls per 15 min (one call per collection).
+      enabled: ${METRIKS_AFFILIATION_TIMEONE_ENABLED:false}
+      base-url: https://api.performance.timeone.io
+      partner-id:
+      api-key:
 
 ###############################################
 # Open data export (GOU-2248): weekly generation of the GTIN and ISBN zips and manifests
