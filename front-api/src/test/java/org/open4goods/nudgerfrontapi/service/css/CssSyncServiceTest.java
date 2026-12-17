@@ -244,6 +244,41 @@ class CssSyncServiceTest {
     }
 
     @Test
+    void closedGtinListSendsOnlyTheListedProductsRunAfterRun() throws IOException {
+        for (int i = 1; i <= 5; i++) {
+            put(i, "P" + i, true);
+        }
+        properties.getSync().getGtins().addAll(List.of(gtin(2), " " + gtin(4) + " "));
+
+        CssSyncReport first = service().run();
+        assertThat(first.inserted()).isEqualTo(2);
+        assertThat(first.examined()).isEqualTo(2);
+        assertThat(client.inserted()).extracting(i -> i.getRawProvidedId()).containsExactly(gtin(2), gtin(4));
+
+        // Next runs (every 6 h) never extend the sample
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport second = service().run();
+        assertThat(second.inserted()).isZero();
+        assertThat(second.deleted()).isZero();
+        assertThat(client.inserted()).hasSize(2);
+    }
+
+    @Test
+    void productRemovedFromTheClosedListIsDeleted() throws IOException {
+        put(1, "A", true);
+        put(2, "B", true);
+        properties.getSync().getGtins().addAll(List.of(gtin(1), gtin(2)));
+        service().run();
+
+        properties.getSync().getGtins().remove(gtin(2));
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport report = service().run();
+
+        assertThat(report.deleted()).isEqualTo(1);
+        assertThat(client.deleted()).containsExactly(gtin(2));
+    }
+
+    @Test
     void rateLimitSpacesTheCalls() throws IOException {
         properties.getSync().setMaxRequestsPerSecond(2); // 500 ms between two calls
         for (int i = 1; i <= 3; i++) {

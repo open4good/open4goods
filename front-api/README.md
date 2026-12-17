@@ -654,16 +654,20 @@ page read it.
 - State: JSON file `front.css.sync.state-file`, written atomically and protected by a file lock (`.lock`), so it survives
   a restart and two instances sharing the file never run together. front-api is one jar per environment (beta, prod):
   a local file is enough; with several hosts, enable the sync on one instance only or share the volume.
-- Safeguards: `max-requests-per-second` (2), `max-products-per-run` (0 = no limit; 100 for the lot-3 sample),
-  `verticals` filter, a failed call leaves the state of that product untouched (retried next run, the rest is not
+- Safeguards: `max-requests-per-second` (2), `max-products-per-run` (0 = no limit), `verticals` filter, `gtins`
+  closed list (empty = all products; GOU-2082 sample), a failed call leaves the state of that product untouched (retried next run, the rest is not
   resent), run aborted after `max-consecutive-failures` consecutive failures.
 - Metrics: `css.products.sent{type=insert|renewal}`, `css.products.rejected{reason}`, `css.products.deleted`,
   `css.products.expired`, timer `css.products.sync.duration`.
 - `front.css.sync.simulated=true`: whole job with the client that only logs (dry run).
 - **Activation (lot 3 provides)**: a CSS account (`account-id`), a service account authorised on it with scope
   `https://www.googleapis.com/auth/content` (`service-account-path` or `service-account-json` from the secret store,
-  never in Git), then `front.css.enabled=true`, `front.css.sync.enabled=true`, `max-products-per-run=100` and a
-  `verticals` filter for the first sample, and the opt-in of the CSS programme on the Google side.
+  never in Git), then `front.css.enabled=true`, `front.css.sync.enabled=true`, and the opt-in of the CSS programme
+  on the Google side. First sample: `front.css.sync.gtins` with the 100 approved GTINs (for example
+  `FRONT_CSS_SYNC_GTINS=<gtin1>,<gtin2>`). `max-products-per-run` alone is not enough: it applies to every run (6 h),
+  so the next run would send 100 other products. With `gtins`, every run only considers the listed products; a product
+  sent before and missing from the list is deleted once its vertical is fully scanned, so Google holds exactly the
+  listed eligible products. Listed GTINs not found are logged. Empty the list for the full send.
 
 ## Contribution votes ip/ua purge
 
