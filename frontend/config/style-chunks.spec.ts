@@ -243,6 +243,9 @@ describe('createStyleChunkResolver', () => {
     expect(
       chunkOf(style(`${APP}/components/product/ListProductCard.vue`))
     ).toBe('styles-on-demand')
+    expect(
+      chunkOf(style(`${APP}/components/product/ListProductGrid.vue`))
+    ).toBe('styles-on-demand')
   })
 
   it('keeps the reading pages on the core and reading sheets (GOU-4320)', () => {

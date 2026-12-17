@@ -324,6 +324,14 @@ paragraph, ancestors included).
   and the global search: before they reach its payload, `slimSearchProduct`
   (`app/utils/_search-result-payload.ts`) keeps the same card fields (GOU-3610).
   `ListingCardPayload.spec.ts` also requires identical HTML from a slimmed product.
+- List card of DA lot 2, variant B (GOU-4304, GOU-4357): `components/product/ListProductCard.vue` (96 x 96 image box,
+  `ImpactScoreNote` size `list` under the name, one offer line through `ProductPriceRows` `limit`, the new one first,
+  in a right column from 560 px, "Voir la fiche" without offer) in `ListProductGrid.vue`, which sends
+  `list-product-click`. Behind `runtimeConfig.public.listProductCardEnabled`, off by default
+  (`NUXT_PUBLIC_LIST_PRODUCT_CARD_ENABLED=true`): `CategoryPage.vue` then renders it instead of the card grid and the
+  list rows (the table stays), loaded async. While the flag exists, its styles go to `styles-on-demand`
+  (`FLAGGED_MODULE_STYLE`, `config/style-chunks.ts`) and its chunk is not prefetched (`FLAGGED_DYNAMIC_IMPORTS`): off,
+  the category page links and loads nothing more.
 
 ## DomainLanguage injection
 
