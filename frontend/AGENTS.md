@@ -229,6 +229,15 @@ paragraph, ancestors included).
   uses `getLazyHydrationCachedData`, and they keep in the payload only the fields they render. Do not give
   the local constant of such a wrapper the name of a component (`GuideProductGrid`): Nuxt resolves it to the
   component itself and the lazy hydration silently disappears.
+- Desktop menu of the header (GOU-4339): `The-hero-menu.vue` keeps the mobile burger and renders
+  `TheHeroMenuDesktop.vue` (hidden under the `md` threshold, 840 px with Vuetify 4) through
+  `defineLazyHydratedComponent`, hydrated with `hydrateOnFirst(hydrateOnMediaQuery(...), hydrateWhen(useLeftRenderedTheme()))`
+  (`app/utils/_lazy-hydrated-component.ts`): from `md` up, or when the page leaves the theme of the server HTML.
+  Vue still downloads the chunk of a lazily hydrated component before it applies the strategy; a mobile runs
+  neither its setup nor its `eager` mega menus. Those menus are not in the server HTML (Vuetify renders
+  overlays on the client only). `tests/ci/desktop-menu-hydration.spec.ts` fails when the menu hydrates at
+  390 px, when it does not hydrate at 1280 px or after a resize, when the mega menus, search or links stop
+  working, when the navigation is fetched again, or when a dark system leaves a light theme class in the menu.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`).
 - front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
   `tests/ci/fixtures/`, keyed by method and path (`method` of the fixture, GET by default; the product
