@@ -475,7 +475,17 @@
         },
         "offerNames": {
             "type": "text",
-            "analyzer": "french"
+            "analyzer": "french",
+            "fields": {
+                "de": {
+                    "type": "text",
+                    "analyzer": "german_unstemmed"
+                },
+                "en": {
+                    "type": "text",
+                    "analyzer": "english_unstemmed"
+                }
+            }
         },
         "gtinInfos": {
             "properties": {

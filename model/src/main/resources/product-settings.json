@@ -22,6 +22,41 @@
                     "lowercase",
                     "asciifolding"
                 ]
+            },
+            "german_unstemmed": {
+                "type": "custom",
+                "tokenizer": "standard",
+                "char_filter": [
+                    "html_strip"
+                ],
+                "filter": [
+                    "lowercase",
+                    "stop_de",
+                    "german_normalization",
+                    "asciifolding"
+                ]
+            },
+            "english_unstemmed": {
+                "type": "custom",
+                "tokenizer": "standard",
+                "char_filter": [
+                    "html_strip"
+                ],
+                "filter": [
+                    "lowercase",
+                    "stop_en",
+                    "asciifolding"
+                ]
+            }
+        },
+        "filter": {
+            "stop_de": {
+                "type": "stop",
+                "stopwords": "_german_"
+            },
+            "stop_en": {
+                "type": "stop",
+                "stopwords": "_english_"
             }
         }
     }
