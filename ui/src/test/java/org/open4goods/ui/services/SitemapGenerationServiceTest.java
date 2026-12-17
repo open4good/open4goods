@@ -89,8 +89,10 @@ class SitemapGenerationServiceTest {
 		Product withoutSlug = new Product(4L);
 		withoutSlug.setVertical("tv");
 		Product duplicate = product(1L, "tv", "1-smart-tv-qe32ls03cbu-32-pouces");
-		when(repository.exportVerticalForSitemap("tv", 1))
-				.thenReturn(Stream.of(renamed, other, movedToDishwashers, withoutSlug, duplicate));
+		Product bareGtinSlug = product(5L, "tv", "3701657201556");
+		Product blankSlug = product(6L, "tv", "  ");
+		when(repository.exportVerticalForSitemap("tv", 1)).thenReturn(
+				Stream.of(renamed, other, movedToDishwashers, withoutSlug, duplicate, bareGtinSlug, blankSlug));
 
 		assertThat(service.generate()).isTrue();
 
@@ -101,6 +103,8 @@ class SitemapGenerationServiceTest {
 		assertThat(texts(xml, "loc")).containsExactly(
 				"https://nudger.fr/televiseurs/1-smart-tv-qe32ls03cbu-32-pouces",
 				"https://nudger.fr/televiseurs/2-oled-55");
+		// No product URL of the sitemap lacks its name part (GOU-4310): "/vertical/<gtin>" answers 404.
+		assertThat(texts(xml, "loc")).noneMatch(loc -> loc.matches("https://nudger\\.fr/[a-z-]+/\\d{6,}"));
 		assertThat(texts(xml, "lastmod")).hasSize(2).allMatch(value -> value.startsWith("2026-10-2"));
 		assertThat(texts(xml, "changefreq")).isEmpty();
 		assertThat(texts(xml, "priority")).isEmpty();

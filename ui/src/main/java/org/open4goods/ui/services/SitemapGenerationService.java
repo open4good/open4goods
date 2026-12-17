@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.open4goods.commons.helper.GenericFileLogger;
@@ -90,6 +91,9 @@ public class SitemapGenerationService {
 	static final String METRIC_LAST_SUCCESS = "sitemap.generation.last.success";
 	/** Number of URLs written in the last product sitemap, tagged by language. */
 	static final String METRIC_PRODUCT_URLS = "sitemap.product.urls";
+
+	/** A product slug made of the GTIN alone, without its name part (GOU-4310). */
+	private static final Pattern BARE_GTIN_SLUG = Pattern.compile("\\d+");
 
 	/** Maximum age of an active offer, the api re-aggregation rule that front-api follows by default. */
 	static final Duration MAX_OFFER_AGE = Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION);
@@ -330,7 +334,14 @@ public class SitemapGenerationService {
 		if (product == null || !vertical.getId().equals(product.getVertical())) {
 			return null;
 		}
-		return ProductCanonicalUrl.fullSlug(product, vertical, domainLanguage);
+		String path = ProductCanonicalUrl.fullSlug(product, vertical, domainLanguage);
+		if (path == null) {
+			return null;
+		}
+		// A slug made of the GTIN alone (no name part, GOU-4310) is not a product URL of the site: the
+		// frontend route requires "<gtin>-<name>" and answers 404, so such a page is not listed.
+		String slug = path.substring(path.lastIndexOf('/') + 1);
+		return BARE_GTIN_SLUG.matcher(slug).matches() ? null : path;
 	}
 
 	/**

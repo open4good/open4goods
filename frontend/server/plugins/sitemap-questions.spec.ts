@@ -36,3 +36,34 @@ describe('sitemap-questions plugin', () => {
     expect(await run(true)).toContain('/questions')
   })
 })
+
+describe('sitemap-questions plugin, sitemap index', () => {
+  const index = (enabled: boolean) => {
+    useRuntimeConfig().public.questionsEnabled = enabled
+    const handlers: Record<string, (ctx: never) => unknown> = {}
+    sitemapPlugin({
+      hooks: { hook: (name: string, fn: never) => (handlers[name] = fn) },
+    } as never)
+    const ctx = {
+      sitemaps: [
+        { sitemap: 'https://nudger.fr/sitemap/main-pages.xml' },
+        { sitemap: `https://nudger.fr/sitemap/${QUESTIONS_SITEMAP_KEY}.xml` },
+        { sitemap: 'https://nudger.fr/sitemap/fr/product-pages.xml' },
+      ],
+    }
+    handlers['sitemap:index-resolved']!(ctx as never)
+    return ctx.sitemaps.map(entry => entry.sitemap)
+  }
+
+  it('leaves question-pages out of the index when the feature is off', () => {
+    const urls = index(false)
+    expect(urls.some(url => url.includes(QUESTIONS_SITEMAP_KEY))).toBe(false)
+    expect(urls).toHaveLength(2)
+  })
+
+  it('keeps question-pages in the index when the feature is on', () => {
+    expect(index(true)).toContain(
+      `https://nudger.fr/sitemap/${QUESTIONS_SITEMAP_KEY}.xml`
+    )
+  })
+})
