@@ -860,6 +860,12 @@ excludingTokensFromCategoriesMatching:
   - "AFFICHAGE COLLABORATIF >"
   - MONITORS
 
+# Icecat categories matched by id, whatever the language of their name (GOU-4372). The Icecat names under
+# matchingCategories."icecat.biz.yml" stay for the products completed before GOU-3919, which have no id yet.
+# 1584 is "TV" in the French Icecat feed (prod index, 2026-12-17).
+matchingIcecatCategoryIds:
+  - 1584
+
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:
