@@ -17,11 +17,12 @@ export const STYLE_CHUNKS = {
   category: 'styles-category',
   listing: 'styles-listing',
   content: 'styles-content',
+  reading: 'styles-reading',
   codeHighlight: 'styles-code-highlight',
   onDemand: 'styles-on-demand',
 } as const
 
-type Area = 'core' | 'product' | 'category' | 'content'
+type Area = 'core' | 'product' | 'category' | 'content' | 'reading'
 
 const STYLE_MODULE = /\.(css|sass|scss)(\?|$)|[?&]type=style/
 // `?inline` imports return the CSS as a string (PDF reader): not a stylesheet.
@@ -31,6 +32,9 @@ const LIBRARY_MODULE = /[\\/]node_modules[\\/]|^vuetify-styles\//
 // Modules rendered on every page besides the entry: Nuxt loads layouts on demand.
 const SHELL_MODULE = /[\\/]app[\\/](layouts[\\/][^\\/]+|app|error)\.vue$/
 const PAGE_MODULE = /[\\/]app[\\/]pages[\\/].+\.vue$/
+// Reading pages: their body is an article, a guide, a docs or CMS page, rendered from Markdown or the CMS (GOU-4320).
+const READING_PAGE_MODULE =
+  /[\\/]app[\\/]pages[\\/](blog[\\/]\[slug\]|guides[\\/]\[\.\.\.slug\]|docs[\\/]\[\.\.\.slug\]|docs-browser|cms-fullpage|\[\.\.\.slug\]|\[categorySlug\][\\/]\[\.\.\.guideSlug\])\.vue$/
 const AREA_ROOTS: ReadonlyArray<{ pattern: RegExp; area: Area }> = [
   {
     pattern: /[\\/]app[\\/]components[\\/]pages[\\/]ProductPage\.vue$/,
@@ -100,7 +104,7 @@ const collectAreas = (
       } else if (root) {
         areas.add(root.area)
       } else if (PAGE_MODULE.test(importer) && !LIBRARY_MODULE.test(importer)) {
-        areas.add('content')
+        areas.add(READING_PAGE_MODULE.test(importer) ? 'reading' : 'content')
       } else {
         queue.push(importer)
       }
@@ -115,6 +119,10 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
   }
   if (areas.size <= 1) {
     return STYLE_CHUNKS[[...areas][0] ?? 'content']
+  }
+  // Shared by a reading page and another one (page banner): a reading page links core and reading only.
+  if (areas.has('reading')) {
+    return STYLE_CHUNKS.core
   }
   if (!areas.has('content')) {
     return STYLE_CHUNKS.catalog
@@ -137,10 +145,13 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
  * - `styles-listing`: styles of app components shared by content pages and
  *   the category page only (results list, filters, category hero), kept off
  *   the product page and the pages that list no products (GOU-3589);
+ * - `styles-reading`: styles of the reading pages only (blog article, guide,
+ *   docs and CMS pages); a style they share with another page is in core, so
+ *   that they link two sheets (GOU-4320);
  * - `styles-content`: styles of the other pages only.
  * A product page links core, catalog and product; a category page core,
- * catalog, category and listing; any other page core and content, plus
- * listing when it lists products (search). Vite drops a chunk
+ * catalog, category and listing; a reading page core and reading; any other
+ * page core and content, plus listing when it lists products (search). Vite drops a chunk
  * holding only styles and links its sheet from the chunks that import it, so
  * JavaScript chunks are unchanged. The highlight.js theme stays a separate
  * sheet, loaded with the code viewer. What a layout or the error page loads on

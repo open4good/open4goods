@@ -1,4 +1,4 @@
-// Fails when a page family links too many blocking stylesheets or outgrows its gzip budget (GOU-2849, GOU-2915, GOU-2934, GOU-3589, GOU-3969, GOU-4008).
+// Fails when a page family links too many blocking stylesheets or outgrows its gzip budget (GOU-2849, GOU-2915, GOU-2934, GOU-3589, GOU-3969, GOU-4008, GOU-4320).
 // Styles are grouped into CSS-only chunks by `config/style-chunks.ts`. The sheets of a family are those the SSR links for
 // the entry, the default layout and the family's route components (client manifest, after `pnpm build`).
 // Budgets are the measured gzip size plus 2 KB; product and category pages must stay at or below 70 KB.
@@ -10,11 +10,13 @@ import { gzipSync } from 'node:zlib'
 const KB = 1024
 const MAX_SHEETS = 3
 const STYLE_SHEET =
-  /^styles-(core|catalog|product|category|listing|content|code-highlight|on-demand)\.[\w-]+\.css$/
+  /^styles-(core|catalog|product|category|listing|content|reading|code-highlight|on-demand)\.[\w-]+\.css$/
 const FAMILIES = [
+  // 64 KB: 61.9 KB measured once the styles shared by the reading pages and the other ones (page banner) moved
+  // to core, off the third sheet of the article (GOU-4320).
   {
     name: 'product',
-    budget: 61 * KB,
+    budget: 64 * KB,
     chunks: [{ src: 'pages/[...slug].vue' }, { name: 'ProductPage' }],
   },
   // 56 KB: 54.4 KB measured once ProductCard and the lists import the v1 note (GOU-3885).
@@ -26,22 +28,35 @@ const FAMILIES = [
       { src: 'components/pages/CategoryPage.vue' },
     ],
   },
-  // home, blog and content share the core and content sheets. 75 KB: 72.04 KB measured once the category
-  // components read the DA v1 tokens, `var(--…)` being longer than the literals (GOU-4008, GOU-4009).
-  // pages/index.vue has no `src` in the manifest: its chunk is the one that loads the home hero.
+  // home and blog share the core and content sheets. 72 KB: 70.4 KB measured once the reading pages have their
+  // own sheet (GOU-4320). pages/index.vue has no `src` in the manifest: its chunk is the one that loads the home hero.
   {
     name: 'home',
-    budget: 75 * KB,
+    budget: 72 * KB,
     chunks: [{ dynamicImport: 'components/home/sections/HomeHeroSection.vue' }],
   },
   {
     name: 'blog',
-    budget: 75 * KB,
-    chunks: [{ src: 'pages/blog/index.vue' }, { src: 'pages/blog/[slug].vue' }],
+    budget: 72 * KB,
+    chunks: [{ src: 'pages/blog/index.vue' }],
+  },
+  // Reading pages (article, guide, CMS page): core and reading only, two sheets (GOU-4320).
+  {
+    name: 'article',
+    budget: 55 * KB,
+    maxSheets: 2,
+    chunks: [{ src: 'pages/blog/[slug].vue' }],
+  },
+  {
+    name: 'guide',
+    budget: 55 * KB,
+    maxSheets: 2,
+    chunks: [{ src: 'pages/[categorySlug]/[...guideSlug].vue' }],
   },
   {
     name: 'content',
-    budget: 75 * KB,
+    budget: 55 * KB,
+    maxSheets: 2,
     chunks: [
       { src: 'pages/[...slug].vue' },
       { src: 'components/cms/CmsFullPageRenderer.vue' },
@@ -105,7 +120,10 @@ for (const family of FAMILIES) {
   const gzip = sheets.reduce((sum, file) => sum + gzipSize(file), 0)
   const line = `${family.name}: ${sheets.length} sheet(s), ${(gzip / KB).toFixed(1)} KB gzip (budget ${family.budget / KB} KB) - ${sheets.join(', ')}`
   console.log(line)
-  if (sheets.length > MAX_SHEETS || gzip > family.budget) {
+  if (
+    sheets.length > (family.maxSheets ?? MAX_SHEETS) ||
+    gzip > family.budget
+  ) {
     errors.push(line)
   }
 }

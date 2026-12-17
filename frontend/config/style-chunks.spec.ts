@@ -20,6 +20,8 @@ const GRAPH: Record<string, [string[], string[]]> = {
       `${APP}/pages/[...slug].vue`,
       `${APP}/pages/index.vue`,
       `${APP}/pages/blog/index.vue`,
+      `${APP}/pages/blog/[slug].vue`,
+      `${APP}/pages/guides/[...slug].vue`,
       `${APP}/pages/search/index.vue`,
     ],
   ],
@@ -118,6 +120,22 @@ const GRAPH: Record<string, [string[], string[]]> = {
     [`${APP}/utils/highlight-loader.ts`],
   ],
   [style(`${APP}/pages/blog/index.vue`)]: [[], []],
+  [`${APP}/pages/blog/[slug].vue`]: [
+    [
+      `${APP}/components/domains/blog/TheArticle.vue`,
+      `${APP}/components/shared/hero/PageBanner.vue`,
+    ],
+    [],
+  ],
+  [`${APP}/pages/guides/[...slug].vue`]: [
+    [`${APP}/components/domains/blog/TheArticle.vue`],
+    [],
+  ],
+  [`${APP}/components/domains/blog/TheArticle.vue`]: [
+    [style(`${APP}/components/domains/blog/TheArticle.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/domains/blog/TheArticle.vue`)]: [[], []],
   [`${APP}/utils/highlight-loader.ts`]: [
     [],
     ['/repo/frontend/node_modules/highlight.js/styles/github-dark.css'],
@@ -217,7 +235,18 @@ describe('createStyleChunkResolver', () => {
       chunkOf(style(`${APP}/components/shared/error/ErrorPageV1.vue`))
     ).toBe('styles-on-demand')
     expect(chunkOf(style(`${APP}/components/shared/hero/PageBanner.vue`))).toBe(
-      'styles-content'
+      'styles-core'
+    )
+  })
+
+  it('keeps the reading pages on the core and reading sheets (GOU-4320)', () => {
+    // Rendered by the blog article and the guides only.
+    expect(
+      chunkOf(style(`${APP}/components/domains/blog/TheArticle.vue`))
+    ).toBe('styles-reading')
+    // Shared by the article and the blog index: in core, not in a third sheet of the article.
+    expect(chunkOf(style(`${APP}/components/shared/hero/PageBanner.vue`))).toBe(
+      'styles-core'
     )
   })
 
