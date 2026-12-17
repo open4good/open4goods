@@ -39,6 +39,16 @@ Model persistence is source aware:
 - Weak title-inferred candidates can participate in searches, but they do not
   promote named models into persisted product identity by themselves.
 
+A technical specification token is never a model, whatever the source or the
+vertical (GOU-4316): memory (`DDR5-SDRAM`, `LPDDR5X`, `8192MO`), Wi-Fi
+(`802.11AX`), storage (`SSD512GO`, `256SSD`), processor (`I5-6300U`,
+`I7-GEN11`, `1135G7`), frequency (`4.7GHZ`), cores and threads (`14C/20T`) and
+operating system (`WIN11PRO`). Offer titles repeat these tokens more often than
+the model, so title extraction used to elect them. The whole candidate must
+match: a model that only contains such a token is kept. A stored technical
+model is removed by the next aggregation; the best alternate model takes its
+place, or the product has no model (`missing_model`).
+
 Canonical election is deterministic and based on evidence confidence plus
 candidate quality. The source priority is:
 

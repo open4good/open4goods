@@ -227,4 +227,51 @@ class ProductModelCandidateHelperTest
             assertTrue(ProductModelCandidateHelper.expandedCandidates(product).isEmpty(), model);
         });
     }
+
+    /** Technical tokens stored as laptop models in beta (GOU-4316), and their neighbours. */
+    private static final List<String> TECHNICAL_TOKENS = List.of(
+            "DDR5-SDRAM", "DDR3-SDRAM", "LPDDR5X", "LPDDR5-SDRAM", "DDR4-3200", "GDDR6", "RAM-512GO", "8192MO",
+            "802.11BE", "802.11AX", "802.11AC", "802.11AC/AX", "WIFI6E", "WI-FI 7",
+            "SSD512GO", "SSD512", "256SSD", "480SSD", "512GB SSD", "HDD1TO",
+            "I5-6300U", "I7-1255U", "I5-1145G7", "I9-13905H", "I5-GEN12", "I7-11E", "I5-7Y54", "I3-1000NG4",
+            "M3-8100Y", "1135G7", "N100/N150", "X1E-80-100", "RYZEN 7 7730U", "ULTRA 7 155H", "CORE ULTRA 5 125U",
+            "4.7GHZ", "2.4 GHZ", "14C/20T", "8C/16T", "WIN11PRO", "WIN10RP", "WINDOWS 11");
+
+    /** Real models close to the tokens, which must stay accepted. */
+    private static final List<String> REAL_MODELS = List.of(
+            "82XV00ABFR", "UX3405MA", "15-FD0047NF", "83UU001CFR", "83V4002FIX", "82YU00U8FR", "T470S", "X543BA",
+            "15AMN8", "W4Z03AW", "SM-G991B", "HG32EJ690WE", "I5-SERIES-1", "AX3000-PRO", "DDRX55", "WW90T534DAW");
+
+    @Test
+    void technicalTokensAreNeverModels()
+    {
+        TECHNICAL_TOKENS.forEach(token -> {
+            assertTrue(ProductModelCandidateHelper.isTechnicalSpecToken(token), token);
+            assertFalse(ProductModelCandidateHelper.isPersistableModelCandidate(token), token);
+            for (ModelCandidateSource source : ModelCandidateSource.values()) {
+                assertNull(ProductModelCandidateHelper.cleanForStorage(token, source), token + " " + source);
+            }
+        });
+    }
+
+    @Test
+    void realModelsCloseToTechnicalTokensStayAccepted()
+    {
+        REAL_MODELS.forEach(model -> {
+            assertFalse(ProductModelCandidateHelper.isTechnicalSpecToken(model), model);
+            assertEquals(model, ProductModelCandidateHelper.cleanForStorage(model), model);
+        });
+    }
+
+    @Test
+    void extractModelsFromTitlesSkipsTechnicalTokensOfLaptopTitles()
+    {
+        TitleModelExtraction result = ProductModelCandidateHelper.extractModelsFromTitles(List.of(
+                "Lenovo IdeaPad Slim 3 83UU001CFR Intel Core i5-13420H 16 Go DDR5-SDRAM 512 Go SSD Wi-Fi 6 (802.11ax)",
+                "PC portable Lenovo i5-13420H DDR5-SDRAM 802.11AX 15,6 pouces",
+                "Lenovo 83UU001CFR DDR5-SDRAM 802.11ax"));
+
+        assertEquals("83UU001CFR", result.best());
+        assertIterableEquals(List.of("83UU001CFR"), result.ranked());
+    }
 }

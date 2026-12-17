@@ -1254,6 +1254,28 @@ public class Product implements Standardisable {
 		return removed;
 	}
 
+	/**
+	 * Removes a canonical model that is a technical specification token (GOU-4316), see
+	 * {@link ProductModelCandidateHelper#isTechnicalSpecToken(String)}: {@code DDR5-SDRAM}, {@code 802.11AX},
+	 * {@code I5-6300U}. Such alternate models are dropped too, and the best alternate model left, if any, is elected;
+	 * otherwise the product has no model.
+	 *
+	 * @return {@code true} when the canonical model was removed
+	 */
+	public boolean forgetTechnicalModel() {
+		if (!ProductModelCandidateHelper.isTechnicalSpecToken(model())) {
+			return false;
+		}
+		attributes.getReferentielAttributes().remove(ReferentielKey.MODEL);
+		pruneAkaModels();
+		String elected = electCanonicalModel(null, null);
+		if (elected != null) {
+			attributes.getReferentielAttributes().put(ReferentielKey.MODEL, elected);
+			akaModels.remove(elected);
+		}
+		return true;
+	}
+
 	private String electCanonicalModel(String latestModel, ModelCandidateSource latestSource) {
 		Map<String, ModelCandidateSource> candidates = new HashMap<>();
 		String existing = model();

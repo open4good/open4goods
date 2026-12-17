@@ -33,6 +33,24 @@ public final class ProductModelCandidateHelper {
             "^\\d+$|^\\d+(?:[xX]\\d+){1,3}(?:[a-zA-Z]{0,3})?$|^[lL]?\\d+[xX][pP]?\\d+(?:[xX][hH]?\\d+)?(?:[a-zA-Z]{0,3})?$");
     private static final Pattern DIMENSION_OR_SPEC_PATTERN = Pattern.compile(
             "(?i).*\\b\\d+(?:[,.]\\d+)?\\s*(?:MM|CM|M|KG|G|L|W|HZ|KWH|MP|POUCES?|INCH|INCHES)\\b.*");
+    /**
+     * Technical specification tokens that offer titles carry next to the model and that are never a model, whatever
+     * the vertical (GOU-4316): memory ({@code DDR5-SDRAM}, {@code LPDDR5X}, {@code RAM-512GO}, {@code 8192MO}), Wi-Fi
+     * ({@code 802.11AX}, {@code WIFI6E}), storage ({@code SSD512GO}, {@code 256SSD}), processor ({@code I5-6300U},
+     * {@code I7-GEN11}, {@code RYZEN 7 7730U}, {@code 1135G7}, {@code N100/N150}), frequency ({@code 4.7GHZ}), cores
+     * and threads ({@code 14C/20T}) and operating system ({@code WIN11PRO}). The whole candidate must match: a model
+     * that only contains such a token is kept.
+     */
+    private static final Pattern TECHNICAL_SPEC_TOKEN_PATTERN = Pattern.compile("(?i)"
+            + "(?:LP|G)?DDR\\d[A-Z]?(?:[- ]?SDRAM)?(?:[- ]?\\d{3,4})?"
+            + "|S?DRAM(?:[- ]?\\d+)?|RAM[- ]?\\d+(?:GO|GB|MO|MB)?|\\d{3,5}\\s?(?:MO|MB)"
+            + "|802\\.?11[A-Z]{1,2}(?:/[A-Z]{1,2})*|WI-?FI[- ]?\\d[A-Z]?"
+            + "|(?:SSD|HDD|EMMC|NVME)[- ]?\\d+(?:[.,]\\d+)?\\s?(?:GO|GB|TO|TB)?"
+            + "|\\d+(?:[.,]\\d+)?\\s?(?:GO|GB|TO|TB)?[- ]?(?:SSD|HDD|EMMC|NVME)"
+            + "|I[3579][- ]?(?:\\d{4,5}[A-Z]{0,2}\\d?|\\d[A-Z]\\d{2}|GEN\\d{1,2}|\\d{1,2}E)|M[357]-\\d{4}Y\\d*"
+            + "|(?:CORE[- ]?)?ULTRA[- ]?[579][- ]?\\d{3}[A-Z]{1,2}|RYZEN[- ]?[3579](?:[- ]?(?:PRO[- ]?)?\\d{4}[A-Z]{0,2})?"
+            + "|\\d{4}G[1-7]|N\\d{3,4}(?:/N\\d{3,4})+|X1[EP]-\\d{2}-\\d{3}"
+            + "|\\d+(?:[.,]\\d+)?\\s?[GM]HZ|\\d{1,2}C/\\d{1,2}T|WIN(?:DOWS)?[- ]?(?:1[01]|[78])(?:[- ]?[A-Z]{1,8})?");
     private static final Pattern NAMED_MODEL_PATTERN = Pattern.compile(
             "(?=.*\\p{L})[\\p{Alnum}][\\p{Alnum} ./_-]{3,31}");
     private static final Pattern URL_MODEL_TOKEN_PATTERN = Pattern.compile(
@@ -239,6 +257,7 @@ public final class ProductModelCandidateHelper {
         }
         String ascii = DIACRITICS.matcher(Normalizer.normalize(trimmed, Normalizer.Form.NFD)).replaceAll("");
         if (DEGENERATE_MODEL_PATTERN.matcher(trimmed).matches()
+                || isTechnicalSpecToken(trimmed)
                 || STORAGE_VARIANT_PATTERN.matcher(trimmed).matches()
                 || CATEGORY_TITLE_PATTERN.matcher(ascii).matches()
                 || DIMENSION_OR_SPEC_PATTERN.matcher(ascii).matches()) {
@@ -251,6 +270,17 @@ public final class ProductModelCandidateHelper {
         boolean hasLetter = compact.chars().anyMatch(Character::isLetter);
         boolean hasDigit = compact.chars().anyMatch(Character::isDigit);
         return hasLetter && hasDigit;
+    }
+
+    /**
+     * Returns whether a candidate is a technical specification token (memory, Wi-Fi, storage, processor, frequency,
+     * cores, operating system) rather than a model, see {@link #TECHNICAL_SPEC_TOKEN_PATTERN} (GOU-4316).
+     *
+     * @param candidate raw or normalised candidate
+     * @return {@code true} when the whole candidate is such a token
+     */
+    public static boolean isTechnicalSpecToken(String candidate) {
+        return candidate != null && TECHNICAL_SPEC_TOKEN_PATTERN.matcher(candidate.trim()).matches();
     }
 
     /**
@@ -275,6 +305,7 @@ public final class ProductModelCandidateHelper {
         return NAMED_MODEL_PATTERN.matcher(trimmed).matches()
                 && trimmed.chars().filter(Character::isWhitespace).count() <= 3
                 && !isCodeLikeModel(trimmed)
+                && !isTechnicalSpecToken(trimmed)
                 && !STORAGE_VARIANT_PATTERN.matcher(trimmed).matches()
                 && !CATEGORY_TITLE_PATTERN.matcher(ascii).matches()
                 && !DIMENSION_OR_SPEC_PATTERN.matcher(ascii).matches()
