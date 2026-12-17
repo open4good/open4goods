@@ -187,6 +187,13 @@ public class CssProperties {
         /** Verticals synchronised, empty for all enabled verticals. */
         private Set<String> verticals = new LinkedHashSet<>();
 
+        /**
+         * Closed list of GTINs (lot-3 sample), empty for all products. When set, only these products are sent and any
+         * other product of the state is deleted once its vertical is fully scanned: Google holds exactly the listed
+         * eligible products.
+         */
+        private Set<String> gtins = new LinkedHashSet<>();
+
         /** A run is aborted after this number of consecutive failed calls (state of the sent ones is kept). */
         private int maxConsecutiveFailures = 10;
 
@@ -292,6 +299,14 @@ public class CssProperties {
 
         public void setVerticals(Set<String> verticals) {
             this.verticals = verticals;
+        }
+
+        public Set<String> getGtins() {
+            return gtins;
+        }
+
+        public void setGtins(Set<String> gtins) {
+            this.gtins = gtins;
         }
 
         public int getMaxConsecutiveFailures() {

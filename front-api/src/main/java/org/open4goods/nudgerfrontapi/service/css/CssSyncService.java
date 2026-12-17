@@ -48,6 +48,8 @@ import io.micrometer.core.instrument.Timer;
  * ({@code front.css.sync.resend-before}). A product losing its fresh offers is not sent again and expires by
  * itself.</li>
  * </ul>
+ * With {@code front.css.sync.gtins} (closed list of the first sample), the other products are ignored and, once their
+ * vertical is fully scanned, deleted from Google if they were sent before.
  * A failed call leaves the state of that product untouched, so the next run retries it without resending the rest.
  * Metrics: {@code css.products.sent|rejected|deleted|expired} and {@code css.products.sync.duration}.
  */
@@ -209,6 +211,7 @@ public class CssSyncService {
         Run run = new Run(store.load());
         Function<String, MerchantDomain> resolver = merchantDomainsService.domainResolver();
         Set<String> selected = run.sync.getVerticals();
+        Set<String> gtins = closedList(run.sync.getGtins());
         Set<String> seen = new HashSet<>();
         Set<String> scannedVerticals = new HashSet<>();
         try {
@@ -222,7 +225,7 @@ public class CssSyncService {
                 if (!selected.isEmpty() && !selected.contains(vertical.getId())) {
                     continue;
                 }
-                if (scanVertical(run, vertical, resolver, seen)) {
+                if (scanVertical(run, vertical, resolver, gtins, seen)) {
                     scannedVerticals.add(vertical.getId());
                 }
                 if (!run.canCall()) {
@@ -241,6 +244,10 @@ public class CssSyncService {
         } finally {
             store.save(run.state);
         }
+        if (!gtins.isEmpty() && !seen.containsAll(gtins)) {
+            LOGGER.warn("CSS synchronisation: GTINs of the closed list not found in the scanned verticals: {}",
+                    gtins.stream().filter(g -> !seen.contains(g)).toList());
+        }
         CssSyncReport report = new CssSyncReport(run.examined, run.inserted, run.renewed, run.deleted, run.unchanged,
                 run.expired, run.rejected, run.capped, run.aborted);
         last = report;
@@ -250,16 +257,20 @@ public class CssSyncService {
 
     /** @return true when the vertical was entirely scanned (neither capped nor aborted) */
     private boolean scanVertical(Run run, VerticalConfig vertical, Function<String, MerchantDomain> resolver,
-            Set<String> seen) throws IOException {
+            Set<String> gtins, Set<String> seen) throws IOException {
         try (Stream<Product> products = productRepository.exportAll(vertical.getId())) {
             for (var it = products.iterator(); it.hasNext();) {
                 if (!run.canCall()) {
                     return false;
                 }
                 Product product = it.next();
+                String id = product.gtin();
+                if (!gtins.isEmpty() && (id == null || !gtins.contains(id))) {
+                    // Outside the closed list: not seen, so deleted below if it was sent before
+                    continue;
+                }
                 run.examined++;
                 CssEligibility result = eligibilityService.evaluate(product, vertical, resolver);
-                String id = product.gtin();
                 if (id != null) {
                     seen.add(id);
                 }
@@ -340,6 +351,15 @@ public class CssSyncService {
                 LOGGER.warn("CSS synchronisation state checkpoint failed", e);
             }
         }
+    }
+
+    /** @return the trimmed, non blank GTINs of the closed list (empty: no restriction) */
+    private static Set<String> closedList(Set<String> gtins) {
+        Set<String> list = new HashSet<>();
+        if (gtins != null) {
+            gtins.stream().filter(g -> g != null && !g.isBlank()).map(String::trim).forEach(list::add);
+        }
+        return list;
     }
 
     /**
