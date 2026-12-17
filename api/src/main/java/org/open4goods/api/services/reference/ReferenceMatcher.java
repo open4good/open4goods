@@ -364,11 +364,7 @@ public class ReferenceMatcher {
 		if (product == null || StringUtils.isBlank(product.brand()) || product.isBrandOnlyFromEprel()) {
 			return new ProductFamily(null, null);
 		}
-		List<String> texts = new ArrayList<>();
-		texts.add(product.model());
-		if (product.getOfferNames() != null) {
-			texts.addAll(product.getOfferNames());
-		}
+		List<String> texts = titles(product);
 		ModelFamilyResolution resolution = familyResolver.resolveDeclared(brandResolver.apply(product.brand()), texts);
 		return new ProductFamily(resolution, !resolution.hasFamily() ? null
 				: new FamilyEntry(product, resolution.family(), ModelFamilyResolver.variants(resolution.family(), texts)));
@@ -382,8 +378,11 @@ public class ReferenceMatcher {
 	 * {@code model_name}. Two guards make it stricter than {@code compatible}: a product code that stops at its digits
 	 * ({@code UX3407}, without processor letter) links an equal record code only, and both sides must write the same
 	 * {@link ModelFamilyResolver#variants variant words}, the record {@link ModelFamilyResolver#processorKnown knowing
-	 * its processor} (an HP size tolerance, {@link #variantsLink}): a ThinkPad record without processor word nor processor column links nothing, a ThinkPad title
-	 * without processor no record. The vertical of the record is not read: the population is the caller's.
+	 * its processor}: a ThinkPad record without processor word nor processor column links nothing, a ThinkPad title
+	 * without processor no record. One tolerance (GOU-4326): for a key of an HP series, a screen size that the record
+	 * gives ("EliteBook 6 G1q 14 inch") and that the titles of the product do not write after the generation is
+	 * accepted when those titles write exactly that size with its unit ({@code 14"}), the other variants being equal;
+	 * a size is never deduced. The vertical of the record is not read: the population is the caller's.
 	 *
 	 * <p>A record of a {@link ModelFamilyRule#listed() listed} rule whose values list models
 	 * ({@link ModelFamilyResolver#listedModels}: TCO {@code NP760XJG, NP764XJG, ..., NP764BJG}) is matched model by
@@ -480,7 +479,9 @@ public class ReferenceMatcher {
 	 * Links each record with {@link #matchFamily} and keeps, for each product, the value of the records that link it
 	 * when they all carry the same. Records of different values give the value of the {@link #decidingRecords records
 	 * the full code of the product decides} when these agree; otherwise no value, and the conflict is listed. Records
-	 * without value are skipped.
+	 * without value are skipped. For an HP product linked through the size tolerance of {@link #matchFamily}, the
+	 * records of the one size its titles write decide over the records without size; when they contradict each other
+	 * they are set aside and the records without size keep the decision (GOU-4326).
 	 *
 	 * @param <V>        value type
 	 * @param records    the records
@@ -561,7 +562,9 @@ public class ReferenceMatcher {
 	/**
 	 * GOU-4326: among the records of different values that link an HP product, those that give the one screen size its
 	 * titles write ({@code 14"}) decide over the records that give none (the size tolerance of {@link #variantsLink}
-	 * links both); without such a record, or when records of other sizes also link, nothing is decided here.
+	 * links both); without such a record, when records of other sizes also link, or when the records of the written
+	 * size contradict each other, they are all set aside and the records without size keep the decision, as when the
+	 * size tolerance did not exist.
 	 */
 	private static <V> Map<String, V> sizedRecordsDecide(Map<String, V> byRecord, Map<String, Set<String>> recordSizes,
 			FamilyEntry entry) {
@@ -578,7 +581,15 @@ public class ReferenceMatcher {
 		});
 		boolean othersSized = byRecord.keySet().stream().anyMatch(
 				recordId -> !recordSizes.getOrDefault(recordId, Set.of()).isEmpty() && !sized.containsKey(recordId));
-		return sized.isEmpty() || othersSized ? byRecord : sized;
+		if (sized.isEmpty() || othersSized) {
+			return byRecord;
+		}
+		if (new HashSet<>(sized.values()).size() > 1) {
+			Map<String, V> sizeLess = new LinkedHashMap<>(byRecord);
+			sized.keySet().forEach(sizeLess::remove);
+			return sizeLess.isEmpty() ? byRecord : sizeLess;
+		}
+		return sized;
 	}
 
 	/**

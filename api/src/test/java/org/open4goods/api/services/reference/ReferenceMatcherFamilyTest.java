@@ -419,6 +419,37 @@ class ReferenceMatcherFamilyTest {
 		assertThat(result.conflicts()).isEmpty();
 	}
 
+	/** GOU-4326: records of the written size that contradict each other decide nothing; the size-less one stays. */
+	@Test
+	void contradictingRecordsOfTheWrittenSizeLeaveTheSizeLessRecord() {
+		FamilyPopulation population = population(
+				laptop(1, "HP", null, "HP EliteBook 6 G1q Next Gen AI - 14\" Snapdragon"));
+
+		FamilyValues<Double> result = matcher.matchFamilies(List.of(
+				new FamilyRecord<>("a", record("HP", "HP EliteBook 6 G1q Notebook"), 17.0),
+				new FamilyRecord<>("b", record("HP", "HP EliteBook 6 G1q 14 inch Notebook"), 18.1),
+				new FamilyRecord<>("c", record("HP", "HP EliteBook 6 G1q 14 inch Notebook PC"), 19.0)), population);
+
+		assertThat(result.values()).containsOnly(entry(1L, 17.0));
+		assertThat(result.conflicts()).isEmpty();
+	}
+
+	/** GOU-4326: accessories (plural, backpack, privacy filter...) tell no size; a trailing .0 is no decimal. */
+	@Test
+	void accessoryTitlesAndTrailingZeroDecimals() {
+		assertThat(ModelFamilyResolver.writtenScreenSizes(List.of("HP Prelude Backpack 14\" + HP EliteBook 8 G1i")))
+				.isEmpty();
+		assertThat(ModelFamilyResolver.writtenScreenSizes(List.of("Filtre de confidentialite 14\" pour HP EliteBook 8 G1i")))
+				.isEmpty();
+		assertThat(ModelFamilyResolver.writtenScreenSizes(List.of("2 housses 14\"", "Sacs \u00e0 dos 14\"",
+				"Privacy filter 14\"", "Protège-écran 14\"", "Screen protector 14\""))).isEmpty();
+		assertThat(ModelFamilyResolver.writtenScreenSizes(List.of("HP EliteBook 8 G1i 14\" Core Ultra 5 16 Go")))
+				.containsExactly("14");
+		assertThat(ModelFamilyResolver.writtenScreenSizes(List.of("PC 16.0\"", "PC 14,0 pouces", "PC 14\"")))
+				.containsExactlyInAnyOrder("14", "16");
+		assertThat(ModelFamilyResolver.writtenScreenSizes(List.of("PC 14\"", "PC 14.0\""))).containsExactly("14");
+	}
+
 	/**
 	 * GOU-4326: a size is read exactly (14.5" is not 14) and not in the title of an accessory: "Sacoche HP Prelude
 	 * 14\"" does not tell the size of the laptop.

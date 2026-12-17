@@ -80,8 +80,9 @@ public class ModelFamilyResolver {
 			Pattern.CASE_INSENSITIVE);
 
 	/** A title about an accessory ("Sacoche HP Prelude 14\""): its size is the one of the laptop it carries. */
-	private static final Pattern ACCESSORY = Pattern.compile(
-			"\\b(?:sacoche|housse|sac|sac [a\u00e0] dos|[e\u00e9]tui|pochette|mallette|sleeve|bag|case)\\b",
+	private static final Pattern ACCESSORY = Pattern.compile("\\b(?:sacoches?|housses?|sacs?|sacs? [a\u00e0] dos|backpacks?|"
+			+ "[e\u00e9]tuis?|pochettes?|mallettes?|sleeves?|bags?|cases?|filtres? de confidentialit[e\u00e9]|"
+			+ "privacy filters?|protections? [e\u00e9]crans?|prot[e\u00e8]ge[- ][e\u00e9]crans?|screen protectors?)\\b",
 			Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
 
 	private final List<ModelFamilyRule> rules;
@@ -181,7 +182,7 @@ public class ModelFamilyResolver {
 	public static Set<String> writtenScreenSizes(Collection<String> texts) {
 		Set<String> sizes = new TreeSet<>();
 		texts.stream().filter(text -> text != null && !ACCESSORY.matcher(text).find()).forEach(text -> WRITTEN_SCREEN_SIZE
-				.matcher(text).results().forEach(size -> sizes.add(size.group(1).replace(',', '.'))));
+				.matcher(text).results().forEach(size -> sizes.add(size.group(1).replace(',', '.').replaceFirst("\\.0$", ""))));
 		return sizes;
 	}
 
