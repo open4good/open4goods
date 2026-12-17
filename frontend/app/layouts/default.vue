@@ -15,7 +15,7 @@
       class="mobile-menu-drawer"
       :style="drawerInlineStyles"
     >
-      <the-mobile-menu @close="drawer = false" />
+      <MobileMenuOnOpen @close="drawer = false" />
     </v-navigation-drawer>
 
     <v-main class="app-main-adjust">
@@ -38,7 +38,41 @@
 </template>
 
 <script setup lang="ts">
+import { useTheme } from 'vuetify'
+import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
+import {
+  RENDERED_THEME_STATE_KEY,
+  type VuetifyThemeName,
+} from '~~/shared/constants/theme'
+
 const drawer = useState('mobileDrawer', () => false)
+const theme = useTheme()
+const renderedTheme = useState<VuetifyThemeName | undefined>(
+  RENDERED_THEME_STATE_KEY
+)
+
+// Closed on load: the menu stays in the server HTML but hydrates at the first opening of the drawer.
+// Hydrating it with the page cost about 430 ms of CPU on a mobile (GOU-4321). It also hydrates when the
+// page leaves the theme of the server HTML (dark system without cookie, toggle): Vue patches classes
+// only once hydrated, the closed menu kept `v-theme--nudger-v1` in dark.
+const mustHydrateMobileMenu = () =>
+  drawer.value || theme.global.name.value !== renderedTheme.value
+const MobileMenuOnOpen = defineLazyHydratedComponent(
+  () => import('~/components/shared/menus/The-mobile-menu.vue'),
+  hydrate => {
+    if (mustHydrateMobileMenu()) {
+      hydrate()
+      return
+    }
+    const stop = watch(mustHydrateMobileMenu, mustHydrate => {
+      if (mustHydrate) {
+        stop()
+        hydrate()
+      }
+    })
+    return stop
+  }
+)
 const route = useRoute()
 const device = useDevice()
 const display = useDisplay()

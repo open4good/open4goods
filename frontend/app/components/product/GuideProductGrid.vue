@@ -66,6 +66,7 @@ import { useCategories } from '~/composables/categories/useCategories'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
 import { buildFilterRequestFromCriteria } from '~/utils/_subset-to-filters'
+import { getLazyHydrationCachedData } from '~/utils/_lazy-hydration-cached-data'
 
 const props = withDefaults(
   defineProps<{
@@ -274,6 +275,16 @@ const resolveCategoryUrl = async (): Promise<string | null> => {
   }
 }
 
+// The cards do not read the offers by condition: about 3 KB a product in the
+// page payload of an article (GOU-4321).
+const withoutOffersByCondition = (product: ProductCardDto): ProductCardDto => {
+  if (!product.offers?.offersByCondition) {
+    return product
+  }
+  const { offersByCondition: _offersByCondition, ...offers } = product.offers
+  return { ...product, offers }
+}
+
 type GridData = {
   products: ProductCardDto[]
   seeAllUrl: string | null
@@ -331,11 +342,12 @@ const { data, pending } = await useAsyncData<GridData>(
       const found = (response.products?.data ?? []).filter(
         product => !excluded.has(String(product.gtin))
       )
+      const shown = distinctModels.value
+        ? keepDistinctModels(found, topCount.value)
+        : found.slice(0, topCount.value)
       return {
         ...empty,
-        products: distinctModels.value
-          ? keepDistinctModels(found, topCount.value)
-          : found.slice(0, topCount.value),
+        products: shown.map(withoutOffersByCondition),
         seeAllUrl,
       }
     } catch (error) {
@@ -344,6 +356,8 @@ const { data, pending } = await useAsyncData<GridData>(
     }
   },
   {
+    // Hydrated on scroll in a blog article: reuse the server result (GOU-3778).
+    getCachedData: getLazyHydrationCachedData,
     watch: [
       normalizedVertical,
       normalizedSubcategory,

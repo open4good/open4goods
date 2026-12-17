@@ -39,7 +39,9 @@ vi.mock('~/components/shared/images/RobustImage.vue', () => ({
   },
 }))
 
+// Loaded by BlogArticleBody through a dynamic import (hydrated on scroll, GOU-4321).
 vi.mock('~/components/product/GuideProductGrid.vue', () => ({
+  __esModule: true,
   default: {
     name: 'GuideProductGridStub',
     props: {
