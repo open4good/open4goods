@@ -30,9 +30,21 @@ Top-level routes now expose translated slugs per locale through [`shared/utils/l
 
 `buildI18nPagesConfig()` exports the same mapping as a structure that Nuxt i18n understands. `nuxt.config.ts` feeds this output to the `pages` option, ensuring the module registers translated route aliases. Keeping the data in one place guarantees SSR, CSR, and server routes all agree on which slug belongs to which locale.
 
-## English locale retired (GOU-2696, decision D4)
+## Editions (ADR 0025, GOU-4363)
 
-The `en-US` locale, the English domains in `site.config.ts`, the `default/*.xml` local sitemaps and every `hreflang` alternate were removed: nudger.com is only a static page, so alternates pointed at French pages or 404s. Pages emit no `hreflang`; do not reintroduce one without a real translated site. `i18n/locales/en-US.*` remain only because specs import them.
+SEO decision D4 (GOU-2696), which retired the English locale, is **abolished** (decision of 2026-12-17): English is
+a public target again, on its own national domain. The target model is [ADR 0025](../../docs/adr/0025-market-and-edition.md):
+an **edition** is a market plus a language (`fr-FR`, `de-AT`, later `en-IE`), one national domain per edition, one
+language per domain. Until the migration lands, the code below still describes the French-only site.
+
+- D4 removed the `en-US` locale, the English domains in `site.config.ts`, the `default/*.xml` local sitemaps and
+  every `hreflang` alternate. That hreflang was wrong (alternates built on the request origin, pointing at French
+  pages or 404s): it is redone as ADR 0025 section 7 says, not restored.
+- A page emits an `hreflang` alternate only if the page exists and is indexable in the other edition; alternates
+  are reciprocal, `x-default` points to `fr-FR`. Pages emit none until a second edition is live.
+- No silent fallback to another language: a page untranslated in an edition is `noindex`, out of the sitemap and
+  without hreflang; a key-parity test of the catalogues blocks the merge.
+- `i18n/locales/en-US.*` is kept for the English edition. nudger.com is not owned: it is not an edition.
 
 ## Indexing rules (GOU-2696)
 

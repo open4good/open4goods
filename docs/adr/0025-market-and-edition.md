@@ -1,0 +1,207 @@
+---
+title: "ADR 0025: Market and edition"
+status: accepted
+normative: true
+audience: PROJECT_SCOPED
+---
+
+# ADR 0025: Market and edition
+
+## Context
+
+Nudger serves one site, nudger.fr, and the code only knows a **language**: `DomainLanguage = fr | en`
+(`frontend/shared/utils/domain-language.ts`, `model/.../localization/DomainLanguage.java`). There is no country,
+no market currency and no merchant scope anywhere:
+
+- offers (`AggregatedPrice`) and price history (`PriceHistory`) carry no country; the best price is computed over
+  every offer, whatever its currency or the country it ships to;
+- sources have a language (`DataSourceProperties.language`, `"FR"` by default) that also drives number parsing,
+  and a `defaultCurrency` that is never read; Awin programme regions are read but only to pick a language;
+- merchant counting, the CSS eligibility, the Amazon referrer and the kWh cost are fixed on France;
+- attribute values are stored in French (`POSE LIBRE`, `NOIR`, `OUI`), governed matrices included;
+- localisation falls back silently: `fr ? ... : en` branches, SEO titles that drop to English, and resolvers that
+  return "the first non-null value" when the asked language is missing (`CategoryMappingService`,
+  `ProductMappingService`);
+- the hreflang removed by SEO decision D4 (GOU-2696) was wrong: it built alternates on the request origin, so it
+  pointed at French paths or 404s. It has to be redone, not restored.
+
+The owner decided on 2026-12-17 (GOU-4363, decisions D1 to D20) to open other countries, Austria first on
+nudger.at in `de-AT`, then English on nudger.ie in `en-IE`. SEO decision D4 is abolished: English is a public
+target again. This ADR turns those decisions into the rules the code follows. Legal and tax questions are out of
+scope (`AGENTS.md`, section 6.3).
+
+## Decision
+
+### 1. Market
+
+A **market** is a country where Nudger lists offers. It is identified by its ISO 3166-1 alpha-2 code (`FR`, `AT`,
+later `IE`) and fixes:
+
+| Field | Meaning |
+|---|---|
+| `country` | ISO 3166-1 alpha-2 code, the market id |
+| `currency` | the one ISO 4217 currency of the market's prices (`EUR` for FR, AT, IE) |
+| merchant scope | the sources that sell to this country (see 4) |
+| `amazonMarketplace` | the Amazon store and tracking id used for the market (amazon.fr for FR, amazon.de for AT) |
+| `kwhCost` | the usage-cost electricity price, with its public source |
+| CSS | the Google CSS property of the country, when one exists (D11) |
+
+The list of markets is closed and lives in code (an enum in `model`, `org.open4goods.model.localization`), because
+opening a market needs code and translations anyway, and every `switch` on it stays exhaustive. The values that
+change per environment (tracking ids, hosts, switches) live in `open4goods-config`, never in the repository.
+
+### 2. Edition
+
+An **edition** is one market plus one language (D7), written as a BCP 47 tag: `fr-FR`, `de-AT`, `en-IE`. It is the
+unit of everything a visitor sees:
+
+- **One national domain per edition, one language per domain** (D8): nudger.fr is `fr-FR`, nudger.at is `de-AT`,
+  nudger.ie will be `en-IE`. No sub-folder and no sub-domain of nudger.fr, English included. nudger.com is not
+  owned and plays no part.
+- The market fixes merchants, currency, offers, mentions and the CSS property; the language fixes the texts.
+- Each edition has a production host and a beta host (`beta.nudger.at` behind the same SSO as `beta.nudger.fr`).
+  The host → edition map is configuration, not code.
+- `fr-FR` stays the default edition. A host that is not in the map is served as `fr-FR` with a logged warning, as
+  today; this is a routing default, not a content fallback.
+
+`DomainLanguage` is replaced by the edition in the frontend and in front-api. The front-api contract takes an
+`edition` parameter (enum of edition tags); during the migration `domainLanguage=fr` is still accepted and mapped
+to `fr-FR`, then removed once the frontend sends `edition` everywhere. The Spring `Locale` channel of front-api is
+derived from the edition only; the cookie, JWT claim and `Accept-Language` resolution
+(`UserPreferenceLocaleResolver`) and the `X-Locale` header are deleted (D16).
+
+### 3. Product, texts and prices
+
+- **One product per GTIN**, shared by every edition. Prices and offers are per market, texts are per language, the
+  ImpactScore is the same everywhere (see 9).
+- **Texts are keyed by language** (`de`, not `de-AT`), so a future `de-DE` edition reuses the Austrian German
+  translation (D9). A text that depends on the market (legal pages, market-adapted guides, price and merchant
+  mentions) is keyed by edition.
+- **Slugs are translated** per language (D16). French slugs and URLs do not change (SEO decision D3 stays in force).
+
+### 4. Offers belong to a market
+
+- Every source declares its market. A source sells to one market; a merchant that sells to two countries has one
+  source per market (one feed or one programme each). For Awin the market comes from the programme region, for
+  TradeTracker and Kwanko from the campaign country, for the other connectors from the source configuration.
+  All current sources are `FR`.
+- The source's language (texts, number parsing) is separate from its market and set explicitly.
+- Every `DataFragment` offer and every `AggregatedPrice` carries its market. The market comes from the source,
+  never from guessing on the offer.
+- A price in another currency than its market's is rejected and logged. There is **no conversion between
+  markets** (D16): each edition shows its market's currency only. A converted value, if ever added, sits beside the
+  original and never replaces it.
+- Best price, offer counts, new and used offers, freshness and price history are **computed per market**. A best
+  price never mixes two markets or two currencies. The Elasticsearch index has per-market price fields; sorts and
+  filters read the edition's market. Price alerts are tied to the subscriber's market.
+- Existing data is migrated to market `FR` in one go.
+
+### 5. No silent fallback to another language
+
+The rule is absolute (D13): **a text in one language is never served in another edition.**
+
+- A localised value is resolved in the edition's language (then, for edition-keyed texts, in the edition), and
+  nowhere else. The "first non-null value", the `fr` → `en` branches, an English SEO title for any non-French
+  language and a `lang → en → fr` chain are all forbidden. A missing text is returned as missing.
+- **A page that is not translated in an edition is not published there**: it is served with `noindex`, it is out
+  of the sitemap, and it emits no hreflang and is the target of none. A page is translated when its title,
+  description and main content exist in the edition's language.
+- **Interface catalogues have a key-parity test that blocks the merge**: every key of `fr-FR` exists in every
+  edition's catalogue. The `en-US` catalogue is kept for the English edition.
+- Generated product texts are produced directly in the target language (D4 of 2026-12-17); a product without its
+  text in the edition's language shows no text block rather than another language's.
+
+### 6. Indexability per edition
+
+- `indexable` is computed per edition, not once per product.
+- `fr-FR` keeps SEO decision D2 unchanged: `noindex,follow` and out of the sitemap for a product with neither an
+  active offer nor a current ImpactScore.
+- Other editions start stricter, so that translated pages without local offers are not replicated across domains:
+  a product page is indexable only with **at least one active offer in the edition's market and** an ImpactScore v2.
+  The rule is an edition setting, so it can be relaxed later per edition without code.
+- A page untranslated in the edition is never indexable (see 5).
+
+### 7. hreflang
+
+- One generator produces the alternates of a page, for the `<link>` tags and the sitemaps alike. Static pages use
+  the i18n route table; product and category pages use the `alternates` of the front-api DTOs (edition tag →
+  absolute URL).
+- **An alternate is emitted only if the page exists and is indexable in the other edition.** The same function
+  computes the cluster for every edition from the same data, so alternates are reciprocal by construction; a
+  cluster of one page emits nothing.
+- Codes are language-region tags (`fr-FR`, `de-AT`); URLs are absolute, on the other edition's domain. Each page
+  keeps a self canonical on its own domain, never a cross-domain canonical.
+- `x-default` points to the page in `fr-FR`, then to the page in the English edition once it opens (D10). It is
+  emitted only when that page is in the cluster.
+- A CI validator checks reciprocity, codes and absolute URLs on a rendered `fr-FR` + `de-AT` sample.
+
+### 8. Per-edition `noindex` switch
+
+Each edition has a status in the environment configuration, changed without a code deployment:
+
+- `noindex`: the edition is served, every page carries `noindex,follow` (meta and `X-Robots-Tag`), no sitemap is
+  announced, and no other edition points to it in hreflang. `robots.txt` does not disallow crawling, otherwise the
+  `noindex` would not be seen.
+- `live`: the rules of sections 5 to 7 apply.
+
+nudger.at goes online in `noindex` with the catalogue and the ImpactScore in German, before its first offers (D19).
+Indexing opens as soon as one merchant that delivers to Austria has an active feed in the edition, with no other
+threshold (D2 of 2026-12-17).
+
+### 9. ImpactScore: one European cohort
+
+- **One cohort per vertical for all markets**: the products of the vertical with an active offer in a market
+  included in the cohort. The note, the "better than X %" position and the position labels are computed once on
+  that cohort and are **the same in every edition**. There is no per-market weighting and no per-market cohort.
+- Weights and criteria do not change per market. A criterion that only exists in one country (a French index for a
+  product not sold in France) is simply missing for the other products, and is displayed **"not provided"** in the
+  edition's language. It is handled by the vertical's method as any missing criterion is today, without penalty:
+  in methodology 2 its weight is redistributed over the real criteria, with no imputation (`v2-design.md`, 2.1);
+  in methodology 1 it gets the cohort mean (`missingValuePolicy: NEUTRAL`). The coverage thresholds
+  (`minRealWeightCoverage`, `minRealCriteriaCount`) are unchanged. The owner's decision D5 was written as "the
+  cohort mean"; this ADR keeps the method in force instead, since the public V2 method page states that a missing
+  criterion is never replaced by a mean (GOU-4365, deviation submitted to the owner).
+- A market enters the cohort by a setting of the market, switched together with the opening of its indexing. That
+  switch moves the ranks of the existing products, so **each country opening is a new published version** on
+  `/impact-score/versions` (`IMPACT_SCORE_VERSIONS`), dated on the batch that first includes the market. It is
+  not a new `methodologyVersion` unless the method itself changes. The effect on the ranks of the existing
+  products is measured before the switch, on the opening issue.
+- The explanation texts of the score (`aiResult`, `geo_scope`) are worded per market and translated; the method is
+  the same.
+
+The decision is recorded in [`docs/impactscore/decisions.md`](../impactscore/decisions.md).
+
+### 10. Neutral codes for attribute values
+
+- A canonical attribute value is stored as a **language-neutral code**, not as a French word. Each code has a
+  translated label per language in the governed matrix (ADR 0024), French and German first. The migration is done
+  in one go, without a deprecation period (D15).
+- **No French URL changes**: the French slug of every sub-category and filter value is kept as the `fr` slug of its
+  code, and a URL non-regression test proves it.
+
+### 11. Delegated technical choices (D16)
+
+The owner delegated these choices with defaults; this ADR keeps every default:
+
+| Topic | Rule |
+|---|---|
+| Icecat categories | read by id (`icecatCategoryId`), not by French name, in `matchingCategories`; the Icecat language follows the market |
+| Search | per-language fields in the single products index; stemming belongs to the relevance work (ADR 0012) |
+| Slugs | translated per language (section 3) |
+| Analytics | one Plausible site per domain |
+| front-api `Locale` | derived from the edition, the other channels deleted (section 2) |
+| Prices | the market currency only, no conversion between markets at first (section 4) |
+| Amazon | one tracking id per marketplace, under the EU Associates programme; the edition picks the marketplace |
+| Networks | TradeTracker and CJ are studied for the target countries |
+
+## Consequences
+
+- The work is split in lots (GOU-4363): sources and offers (1.1), prices and history (1.2), front-api (1.3),
+  frontend (1.4), hreflang and sitemaps (1.5), classification and search (1.6), neutral codes (1.7), then the
+  translation chain (2.x) and the Austrian edition (3.x).
+- Until each lot ships, nudger.fr renders the same pages, titles, sitemaps and URLs: every lot proves French
+  non-regression.
+- No new hard-coded `nudger.fr`, `fr-FR`, `EUR` or `€` in code: they come from the edition or the market.
+- Opening a market is a code change (enum, translations, configuration) plus an ImpactScore version entry; a
+  second edition in an existing language (`de-DE`) mostly reuses its texts.
+- The UK is not covered: pound sterling, energy label outside EPREL and no CSS would need their own decision.
