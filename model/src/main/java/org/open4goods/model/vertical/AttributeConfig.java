@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -208,6 +209,13 @@ public class AttributeConfig {
 	 */
 	private Map<String,String> mappings = new HashMap<>();
 
+	/**
+	 * Labels of the canonical values (codes) of this attribute, by code then by language (ADR 0025 &#167;10):
+	 * {@code FREE_STANDING: {fr: "Pose libre", de: "Freistehend"}}. The single source of the value labels; the
+	 * governed matrix lists codes only.
+	 */
+	private Map<String, Localisable<String, String>> values = new LinkedHashMap<>();
+
 
 
 	/**
@@ -362,6 +370,30 @@ public class AttributeConfig {
 
 
 
+
+	/**
+	 * Label of a canonical value in one language, without fallback to another language or to the code (D13).
+	 *
+	 * @param code     canonical value, as indexed
+	 * @param language language code ({@code fr}, {@code de})
+	 * @return the label, or {@code null} when the code or its label in that language is missing
+	 */
+	public String valueLabel(final String code, final String language) {
+		if (code == null || language == null) {
+			return null;
+		}
+		Localisable<String, String> labels = values.get(code);
+		String label = labels == null ? null : labels.get(language);
+		return StringUtils.isBlank(label) ? null : label;
+	}
+
+	public Map<String, Localisable<String, String>> getValues() {
+		return values;
+	}
+
+	public void setValues(final Map<String, Localisable<String, String>> values) {
+		this.values = values == null ? new LinkedHashMap<>() : values;
+	}
 
 	public String i18n( final String language) {
 		return name == null ? "null:"+language : name.i18n(language);
