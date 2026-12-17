@@ -1,0 +1,117 @@
+---
+# Glossaire allemand (usage autrichien, édition de-AT) de la chaîne de traduction (GOU-4374, GOU-4377).
+# Clé de langue : "de" et non "de-AT" (ADR 0025, section 3) ; une future édition de-DE réutilise ce fichier.
+# Le rédacteur l'impose, le relecteur le vérifie terme à terme.
+# Un terme absent se traduit selon l'usage courant en Autriche et s'ajoute ici par une PR (voir de-tone.md).
+# status : "valide" = terme officiel ou usage certain ; "a_valider" = choix du rédacteur, à confirmer par une
+#          personne de langue allemande autrichienne avant l'ouverture publique de l'édition.
+# keep   : true = le terme reste tel quel, jamais traduit ni décliné dans un mot composé libre.
+# Les caractères interdits par frontend/config/lint-forbidden.json ne s'écrivent pas ici (tiret long, guillemets français, ellipse).
+version: 1
+language: de
+usage: de-AT
+tone_rules: scripts/translation/glossary/de-tone.md
+
+terms:
+  proper_names:
+    - {fr: "Nudger", de: "Nudger", keep: true, note: "Nom propre, jamais décliné ni abrégé. Génitif : \"von Nudger\"."}
+    - {fr: "ImpactScore", de: "ImpactScore", keep: true, note: "Un seul mot, avec majuscules internes. Genre : der ImpactScore."}
+    - {fr: "Impact Score", de: "ImpactScore", keep: true, note: "Graphie historique du français ; l'allemand écrit toujours ImpactScore."}
+    - {fr: "Notre choix", de: "Unsere Empfehlung", status: a_valider, note: "Étiquette du produit en tête du widget."}
+    - {fr: "À éviter", de: "Besser meiden", status: a_valider, note: "Sur un type d'achat ou un critère, jamais sur une marque sans fait sourcé."}
+  indices_and_sources:
+    - {fr: "indice de réparabilité", de: "Reparierbarkeitsindex", status: a_valider, note: "Indice français officiel ; toujours nommer sa source dans la phrase."}
+    - {fr: "réparabilité", de: "Reparierbarkeit", status: valide}
+    - {fr: "indice de durabilité", de: "Haltbarkeitsindex", status: a_valider}
+    - {fr: "durabilité", de: "Haltbarkeit", status: valide, note: "Pour un produit. Pour une marque ou un rapport RSE : Nachhaltigkeit (Nachhaltigkeitsbericht). Ne pas confondre."}
+    - {fr: "durabilité de la marque", de: "Nachhaltigkeit der Marke", status: valide}
+    - {fr: "classe énergétique", de: "Energieeffizienzklasse", status: valide, note: "Terme du règlement européen. Ne pas abréger en Energieklasse."}
+    - {fr: "classe énergétique EPREL", de: "EPREL-Energieeffizienzklasse", status: valide}
+    - {fr: "étiquette énergie", de: "Energielabel", status: valide}
+    - {fr: "EPREL", de: "EPREL", keep: true, note: "Base de données européenne des produits. Composés : EPREL-Datenbank, EPREL-Eintrag."}
+    - {fr: "registre EPREL", de: "EPREL-Datenbank", status: valide}
+    - {fr: "EU Ecolabel", de: "EU-Umweltzeichen", status: valide, note: "Nom officiel allemand du label européen. Premier emploi d'une page : \"EU-Umweltzeichen (EU Ecolabel)\"."}
+    - {fr: "Icecat", de: "Icecat", keep: true}
+    - {fr: "données ouvertes", de: "offene Daten", status: valide}
+    - {fr: "marchand", de: "Händler", status: valide, note: "En ligne : Onlinehändler."}
+    - {fr: "lien affilié", de: "Affiliate-Link", status: valide}
+    - {fr: "prix", de: "Preis", status: valide}
+    - {fr: "historique des prix", de: "Preisverlauf", status: valide}
+    - {fr: "offre", de: "Angebot", status: valide}
+    - {fr: "occasion", de: "gebraucht", status: valide, note: "Adjectif. Substantif : Gebrauchtware."}
+    - {fr: "reconditionné", de: "generalüberholt", status: a_valider, note: "Jamais \"neuwertig\" ni \"wie neu\" : c'est une allégation."}
+  verticals:
+    - {fr: "Réfrigérateurs", de: "Kühlschränke", id: refrigerator, status: valide, note: "Singulier : Kühlschrank."}
+    - {fr: "Congélateurs", de: "Gefriergeräte", id: freezer, status: a_valider, note: "Couvre Gefriertruhe et Gefrierschrank (Tiefkühltruhe est courant en Autriche dans le texte)."}
+    - {fr: "Machines à laver", de: "Waschmaschinen", id: washing-machine, status: valide}
+    - {fr: "Lave-vaisselle", de: "Geschirrspüler", id: dishwasher, status: valide, note: "Usage autrichien courant ; éviter Spülmaschine."}
+    - {fr: "Fours", de: "Backöfen", id: oven, status: a_valider, note: "Backrohr est le mot oral autrichien. Titre de vertical : Backöfen, compris partout ; un seul terme par page."}
+    - {fr: "Téléviseurs", de: "Fernseher", id: tv, status: valide, note: "Pas TVs."}
+    - {fr: "Smartphones", de: "Smartphones", id: smartphones, keep: true}
+    - {fr: "Climatiseurs", de: "Klimageräte", id: air-conditioner, status: valide}
+    - {fr: "Caves à vin", de: "Weinkühlschränke", id: wine-cooler, status: valide}
+    - {fr: "Ordinateurs portables", de: "Laptops", id: laptop, status: valide, note: "Vertical masquée à ce jour (enabled: false) : terme préparé, non publié."}
+  subcategories:
+    - {fr: "Moins bien classés", de: "Schlechter bewertet", status: a_valider, note: "Dernier tiers de la catégorie à l'ImpactScore."}
+    - {fr: "Milieu de classement", de: "Mittelfeld", status: valide}
+    - {fr: "Mieux classés (premier tiers Impact Score)", de: "Besser bewertet (bestes Drittel beim ImpactScore)", status: a_valider}
+    - {fr: "Entrée de gamme", de: "Einstiegsklasse", status: valide}
+    - {fr: "Milieu de gamme", de: "Mittelklasse", status: valide}
+    - {fr: "Haut de gamme", de: "Oberklasse", status: valide}
+    - {fr: "Petits prix / Petit budget", de: "Günstige Modelle / Kleines Budget", status: valide}
+    - {fr: "Petite capacité", de: "Kleine Kapazität", status: valide}
+    - {fr: "Capacité standard / Famille standard", de: "Standardkapazität", status: valide}
+    - {fr: "Grande capacité", de: "Große Kapazität", status: valide, note: "L'Autriche écrit ß comme l'Allemagne (pas de ss suisse)."}
+    - {fr: "Petits écrans / Écrans moyens / Grands écrans", de: "Kleine / Mittlere / Große Bildschirme", status: a_valider, note: "Téléviseurs."}
+    - {fr: "Modèles silencieux / Bruit standard / Modèles plus bruyants", de: "Leise Modelle / Normale Lautstärke / Lautere Modelle", status: a_valider, note: "Climatiseurs."}
+    - {fr: "Lave-vaisselle encastrable / pose libre", de: "Einbau-Geschirrspüler / freistehender Geschirrspüler", status: valide}
+    - {fr: "Four vapeur", de: "Dampfbackofen", status: valide}
+    - {fr: "Fours compacts", de: "Kompaktbacköfen", status: valide}
+    - {fr: "Stockage essentiel / confortable / très grand", de: "Wenig Speicher / Viel Speicher / Sehr viel Speicher", status: a_valider, note: "Smartphones, capacité de stockage."}
+  attributes:
+    - {fr: "consommation d'énergie", de: "Energieverbrauch", status: valide}
+    - {fr: "puissance", de: "Leistung", status: valide}
+    - {fr: "capacité (litres)", de: "Nutzinhalt (Liter)", status: valide, note: "Réfrigérateur. Lave-linge : Fassungsvermögen en kg."}
+    - {fr: "capacité (couverts)", de: "Maßgedecke", status: valide, note: "Lave-vaisselle."}
+    - {fr: "niveau sonore", de: "Geräuschpegel", status: valide}
+    - {fr: "taille d'écran / diagonale", de: "Bildschirmdiagonale", status: valide}
+    - {fr: "résolution", de: "Auflösung", status: valide}
+    - {fr: "stockage", de: "Speicher", status: valide}
+    - {fr: "mémoire vive", de: "Arbeitsspeicher", status: valide}
+    - {fr: "batterie", de: "Akku", status: valide}
+    - {fr: "garantie", de: "Garantie", status: valide, note: "Garantie légale : gesetzliche Gewährleistung. Ne jamais écrire une durée sans source."}
+    - {fr: "pièces détachées", de: "Ersatzteile", status: valide}
+    - {fr: "mises à jour logicielles", de: "Software-Updates", status: valide}
+    - {fr: "marque", de: "Marke", status: valide}
+    - {fr: "modèle", de: "Modell", status: valide}
+    - {fr: "pose libre", de: "freistehend", status: valide}
+    - {fr: "encastrable", de: "Einbau", status: valide}
+  units:
+    - {fr: "kWh", de: "kWh", keep: true, note: "Espace insécable (U+00A0) entre le nombre et l'unité, comme en français."}
+    - {fr: "kWh par an", de: "kWh pro Jahr", status: valide}
+    - {fr: "kg de CO₂e", de: "kg CO₂e", keep: true}
+    - {fr: "litres", de: "Liter", status: valide, note: "Symbole : l ou L comme dans la source française."}
+    - {fr: "pouces", de: "Zoll", status: valide, note: "55 Zoll."}
+    - {fr: "cm, mm, kg, dB, W, Hz", de: "cm, mm, kg, dB, W, Hz", keep: true}
+    - {fr: "euros", de: "Euro", status: valide, note: "Monnaie du marché seule, aucune conversion (ADR 0025). Format dans de-tone.md."}
+    - {fr: "/20", de: "/20", keep: true, note: "En phrase : \"ImpactScore 14,2 von 20\" ; en étiquette : \"14,2/20\"."}
+    - {fr: "par an", de: "pro Jahr", status: valide}
+  rating_labels:
+    - {fr: "Non renseigné", de: "Nicht angegeben", status: valide, note: "Donnée absente. Jamais \"unbekannt\", qui sous-entend que la donnée existe."}
+    - {fr: "Critères non renseignés : {criteria}", de: "Nicht angegebene Kriterien: {criteria}", status: valide}
+    - {fr: "Non noté", de: "Nicht bewertet", status: valide}
+    - {fr: "ImpactScore : non noté.", de: "ImpactScore: nicht bewertet.", status: valide}
+    - {fr: "mieux que {percent} % des {items}", de: "besser als {percent} % der {items}", status: valide, note: "Espace insécable avant %. L'accord de {items} (pluriel au génitif) est vérifié par le relecteur."}
+    - {fr: "Mieux classé que {percent} % des {category} {rated} par Nudger.", de: "Von Nudger besser eingestuft als {percent} % der {category} {rated}.", status: a_valider}
+    - {fr: "Excellent", de: "Ausgezeichnet", status: valide}
+    - {fr: "Bon", de: "Gut", status: valide}
+    - {fr: "Correct", de: "Befriedigend", status: a_valider, note: "Niveau \"fair\" du verdict."}
+    - {fr: "Moyen", de: "Durchschnittlich", status: valide}
+    - {fr: "Faible", de: "Schwach", status: valide}
+    - {fr: "Top 10 %", de: "Top 10 %", keep: true}
+    - {fr: "Moitié haute", de: "Obere Hälfte", status: valide}
+    - {fr: "Moitié basse", de: "Untere Hälfte", status: valide}
+    - {fr: "Bas du classement", de: "Untere Platzierungen", status: a_valider}
+    - {fr: "Verdict Nudger", de: "Nudger-Urteil", status: valide}
+    - {fr: "Prix au-dessus de l'habituel", de: "Preis über dem üblichen Niveau", status: a_valider}
+    - {fr: "Liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement.", de: "Affiliate-Links: Nudger kann eine Provision erhalten, ohne Einfluss auf die Rangfolge.", status: valide, note: "Mention d'affiliation de référence : ne pas la reformuler."}
