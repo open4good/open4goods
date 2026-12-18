@@ -57,6 +57,7 @@ import type {
 } from '~~/shared/api-client'
 
 import type { CategorySubsetClause } from '~/types/category-subset'
+import type { AggregationValueLabels } from '~/utils/_aggregation-value-labels'
 import { resolveFilterFieldTitle } from '~/utils/_field-localization'
 import { formatNumericRangeValue } from '~/utils/_number-formatting'
 import { isPriceField } from './filters/price-scale'
@@ -83,6 +84,8 @@ const props = defineProps<{
   filters: FilterRequestDto | null
   subsetClauses: CategorySubsetClause[]
   fieldMetadata: Record<string, FieldMetadataDto>
+  /** Labels of the value codes, from the aggregations (ADR 0025, section 10). */
+  valueLabels?: AggregationValueLabels
 }>()
 
 const emit = defineEmits<{
@@ -111,9 +114,10 @@ const CONDITION_LABEL_KEYS: Record<string, string> = {
 }
 
 const formatTermLabel = (mapping: string, term: string) =>
-  mapping === 'price.conditions' && CONDITION_LABEL_KEYS[term]
+  props.valueLabels?.[mapping]?.[term] ??
+  (mapping === 'price.conditions' && CONDITION_LABEL_KEYS[term]
     ? t(CONDITION_LABEL_KEYS[term])
-    : term
+    : term)
 
 const createManualLabel = (filter: Filter) => {
   const mapping = filter.field ?? ''

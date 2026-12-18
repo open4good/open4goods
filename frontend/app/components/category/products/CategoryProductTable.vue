@@ -88,6 +88,7 @@ import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
 import {
   formatAttributeValue,
   resolveAttributeRawValueByKey,
+  resolveAttributeValueLabelByKey,
 } from '~/utils/_product-attributes'
 import { resolvePrimaryImpactScore } from '~/utils/_product-scores'
 import { formatBestPrice, formatOffersCount } from '~/utils/_product-pricing'
@@ -384,6 +385,11 @@ const resolveAttributeCellValue = (
       unit: column.config?.unit,
       icon: column.config?.icon,
       suffix: column.config?.suffix ?? null,
+      valueLabel: resolveAttributeValueLabelByKey(
+        product,
+        column.key,
+        rawValue
+      ),
     },
     t,
     n
