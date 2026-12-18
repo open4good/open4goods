@@ -975,7 +975,8 @@ score sur les produits des verticales du drapeau.
   `methodologyRevision` sont ceux du fichier. Une verticale inconnue arrête le démarrage (`BrandReliabilityFlag`,
   `VerticalsConfigService`). Pas de variable d'environnement : l'activation en bêta est sa propre PR sur
   `application-beta.yml` de l'api et le même profil de front-api, celle en prod sa propre PR, avec approbation board
-  (décision du CTO du 18/12, GOU-4426). Marques propres de Fnac Darty : `impactscore.brand-reliability-excluded-brands`
+  (décision du CTO du 18/12, GOU-4426). **Bêta, vague 1** (GOU-4442) : `tv,smartphones,dishwasher` dans
+  `application-beta.yml` des deux modules ; prod vide (`BrandReliabilityVerticalsProfilesTest`). Marques propres de Fnac Darty : `impactscore.brand-reliability-excluded-brands`
   (`application.yml` : `PROLINE`).
 - Jamais imputé, V1 compris (`imputesMissingScores`), et hors du compte V1 de `DATA_QUALITY` : actif sans poids, le
   drapeau n'ajoute que ce score et ne change aucun ImpactScore. Métadonnées du score : `edition`, `publishedAt`,
