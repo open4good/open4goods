@@ -271,6 +271,9 @@ public class ProductViewMapper {
      * missing-value policy, which front-api does not expose: the matrix weights did not reproduce the score (12.5 shown,
      * 11.67 or 12.71 from the weights on beta), so an agent would explain a figure that does not add up.</li>
      * </ul>
+     * <p>A brand criterion ({@code impactScoreConfig.brandCriteria}) is a brand datum, out of the coverage: an entry
+     * of type {@code brand} with its source, as in {@link #criteriaWeights}, when the product has its value; without
+     * value, it is not listed, as its weight is spread over the product's criteria (rule R1).</p>
      * <p>A criterion whose relative score front-api does not give is listed without score: the api relativises its
      * absolute value then, with the cohort's normalisation, which front-api does not expose either.</p>
      *
@@ -298,12 +301,25 @@ public class ProductViewMapper {
         }
         double weightBase = scored.keySet().stream().mapToDouble(weights::get).sum();
         Map<String, AttributeConfig> configs = attributeConfigs(details);
+        Map<String, BrandCriterionSource> brandCriteria = brandCriteria(details);
         List<CriterionView> criteria = new ArrayList<>();
         List<CriterionView> missing = new ArrayList<>();
         weights.forEach((key, weight) -> {
             Score score = scores.get(key);
-            String name = criterionName(key, configs, score);
             Double scoreOn20 = scored.get(key);
+            BrandCriterionSource brand = brandCriteria.get(key);
+            if (brand != null) {
+                // A brand datum, never a product measure: without value, its weight is spread (rule R1).
+                if (scoreOn20 != null) {
+                    criteria.add(new CriterionView(key, BRAND_CRITERION_NAMES.getOrDefault(key, key), round2(scoreOn20),
+                            v2 ? round2(weight / weightBase * 100) : null,
+                            Boolean.TRUE.equals(score.virtual()) ? Boolean.TRUE : null, ToolResults.BRAND_CRITERION,
+                            BRAND_SOURCES.getOrDefault(brand.source(), brand.source()), brand.edition(), brand.url(),
+                            BRAND_CRITERION_NOTE));
+                }
+                return;
+            }
+            String name = criterionName(key, configs, score);
             if (scoreOn20 != null) {
                 criteria.add(new CriterionView(key, name, round2(scoreOn20), v2 ? round2(weight / weightBase * 100) : null,
                         Boolean.TRUE.equals(score.virtual()) ? Boolean.TRUE : null));
@@ -340,11 +356,7 @@ public class ProductViewMapper {
         boolean v2 = details.map(CategoryDetails::impactScoreConfig).map(ImpactScoreConfig::methodologyVersion)
                 .orElse(1) >= 2;
         Map<String, AttributeConfig> configs = attributeConfigs(details);
-        Map<String, BrandCriterionSource> brandCriteria = new LinkedHashMap<>();
-        details.map(CategoryDetails::impactScoreConfig).map(ImpactScoreConfig::brandCriteria)
-                .ifPresent(sources -> sources.stream()
-                        .filter(source -> source != null && source.criterion() != null)
-                        .forEach(source -> brandCriteria.putIfAbsent(source.criterion(), source)));
+        Map<String, BrandCriterionSource> brandCriteria = brandCriteria(details);
         return weights.entrySet().stream()
                 .map(entry -> {
                     Double weight = v2 ? round(entry.getValue() / total * 100) : null;
@@ -359,6 +371,19 @@ public class ProductViewMapper {
                             BRAND_CRITERION_NOTE);
                 })
                 .toList();
+    }
+
+    /**
+     * @param details configuration of a category
+     * @return its active brand criteria ({@code impactScoreConfig.brandCriteria}, GOU-4438) by criterion key
+     */
+    private static Map<String, BrandCriterionSource> brandCriteria(Optional<CategoryDetails> details) {
+        Map<String, BrandCriterionSource> brandCriteria = new LinkedHashMap<>();
+        details.map(CategoryDetails::impactScoreConfig).map(ImpactScoreConfig::brandCriteria)
+                .ifPresent(sources -> sources.stream()
+                        .filter(source -> source != null && source.criterion() != null)
+                        .forEach(source -> brandCriteria.putIfAbsent(source.criterion(), source)));
+        return brandCriteria;
     }
 
     /**
