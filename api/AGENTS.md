@@ -736,6 +736,13 @@ signal est candidate et écarte les codes de ses `overrides` ; la valeur n'est d
 aucune (deux marchands en désaccord ne donnent rien). Une entrée `value: "NC"` ne donne aucune valeur et écarte
 seulement ses `overrides` (un titre "combiné" peut écarter "1 porte"). Exemples : `LOADING_TYPE`,
 `WASHING_MACHINE_TYPE`, `FREEZER_TYPE`, `REFRIGERATOR_TYPE`, `OVEN_INSTALLATION_TYPE` (GOU-4443).
+Une entrée peut lister des datasources dans `overridesSources` (GOU-4448, vide par défaut) : un passage séparé, après
+la dérivation, remplace la valeur indexée par la valeur dérivée seulement si la dérivation laisse ce seul code, si une
+entrée de ce code avec `overridesSources` l'a trouvé dans une **catégorie marchande** (pas un titre ni un attribut),
+si **toutes** les sources de la valeur indexée sont listées (une valeur portée aussi par EPREL ou Icecat reste) et si
+la matrice admet `COMPUTED`. La provenance devient `COMPUTED` ; le log dédié garde la valeur remplacée
+(`{KEY} of {gtin} overrides {valeur} from [datasource=brut]`), et la valeur brute reste dans `attributes.all`.
+`OVEN_INSTALLATION_TYPE` : `BUILT_IN` remplace `rakuten.com`.
 
 ### Slug produit figé
 

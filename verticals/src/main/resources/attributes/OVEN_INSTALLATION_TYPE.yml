@@ -30,8 +30,12 @@ mappings:
   "INTÉGRÉ": "FULLY_INTEGRATED"
 # Without a datasource value, read from the product type, the merchant categories and the offer titles (GOU-4440): a
 # cooker is free-standing. A built-in signal and a free-standing one give no value.
+# A built-in merchant category replaces a value given by rakuten.com alone (GOU-4448: 77 of its 912 scored ovens
+# "Pose libre" in a "four encastrable" category, prod 18/12/2026). Not the reverse without a measure.
 valueDerivations:
   - value: "BUILT_IN"
+    overridesSources:
+      - "rakuten.com"
     # "... > FOUR ENCASTRABLE > FOUR VAPEUR"
     categoryPatterns:
       - "\\bFOURS? ENCASTRABLES?\\b"

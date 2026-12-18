@@ -181,6 +181,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   added; "combiné" vetoes one-door and table-top, "multi-portes" vetoes American and is not read as a value) and
   `OVEN_INSTALLATION_TYPE` (built-in, free-standing cooker; the parent "fours et cuisinières" is excluded) use it;
   the Baromètre SAV families of brands-company-mapping route on them.
+  `overridesSources` on an entry (GOU-4448, empty by default) lets a value read in a merchant category replace an
+  indexed value whose sources are all listed there; never on a title or attribute signal, never when the derivation
+  is ambiguous. `OVEN_INSTALLATION_TYPE` lists `rakuten.com` on `BUILT_IN` only. Rules: `api/AGENTS.md`.
 - The ranked `sources` of a matrix only rank datasources in a legacy matrix: `ANY` still lets a source not listed
   win when it is alone. To refuse a datasource for an attribute in every vertical, list it in `excludedSources` of
   `attributes/{KEY}.yml` (GOU-3830): its contributions neither vote nor give a value, and the attribute stays absent
