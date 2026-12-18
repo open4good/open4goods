@@ -62,6 +62,9 @@ class RenderedSecretsConfigTreeTest {
                     binder -> bind(binder, "front.security", SecurityProperties.class).getJwtSecret()),
             entry("front.security.shared-token",
                     binder -> bind(binder, "front.security", SecurityProperties.class).getSharedToken()),
+            // Key of the Metriks collector on /api/metriks/** (GOU-4498, GOU-4499).
+            entry("front.security.metriks-key",
+                    binder -> bind(binder, "front.security", SecurityProperties.class).getMetriksKey()),
             entry("front.affiliation-partners.api-key",
                     binder -> bind(binder, "front.affiliation-partners", AffiliationPartnersProperties.class)
                             .getApiKey()),
