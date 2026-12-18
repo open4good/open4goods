@@ -667,6 +667,11 @@ page read it.
   site editor session: Ops sets both options (`front.css.sync.enabled=false`), restarts front-api, reads `report.json`
   in `front.css.output-directory` on the host, then sets `dry-run-on-startup` back to `false`. A failed run ends in an
   `ERROR` log line and never fails the startup.
+- Scheduled dry run (GOU-4497): `front.css.dry-run-cron` (Spring cron, `FRONT_CSS_DRY_RUN_CRON`, default `-` =
+  disabled, needs `front.css.enabled=true`) starts the same run (`CssDryRunService#start()`); skipped with a `WARN`
+  while a run is in progress (manual, startup or scheduled). `report.json` is replaced atomically.
+  `CssDryRunService#persistedReport()` reads it back (aggregates and `generatedAt`, survives a restart) and never
+  starts a run: missing or unreadable file = empty result and a `WARN` log.
 
 ### Google CSS synchronisation (GOU-2081)
 
@@ -687,6 +692,12 @@ page read it.
   resent), run aborted after `max-consecutive-failures` consecutive failures.
 - Metrics: `css.products.sent{type=insert|renewal}`, `css.products.rejected{reason}`, `css.products.deleted`,
   `css.products.expired`, timer `css.products.sync.duration`.
+- History (GOU-4497): each completed run report is appended to `<state-file stem>-history.json` next to the state
+  file (atomic write, runs of the last 30 days, at most 500). `CssSyncStatsService` (exists with
+  `front.css.enabled=true`, even when the sync is disabled) reads the files only: `lastRuns(window)` sums inserts,
+  renewals, deletes and rejections by reason of the runs ended in `[now - window, now]`, plus the end of the last run;
+  `heldProducts(delay)` counts the products of the state held by Google by vertical, those expiring within the delay
+  and those already expired. Counts only, never a GTIN.
 - `front.css.sync.simulated=true`: whole job with the client that only logs (dry run).
 - **Activation (lot 3 provides)**: a CSS account (`account-id`), a service account authorised on it with scope
   `https://www.googleapis.com/auth/content` (`service-account-path` or `service-account-json` from the secret store,

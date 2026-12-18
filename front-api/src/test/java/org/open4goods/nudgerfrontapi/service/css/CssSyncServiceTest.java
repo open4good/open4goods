@@ -112,6 +112,23 @@ class CssSyncServiceTest {
     }
 
     @Test
+    void completedRunsAreKeptInTheHistoryAcrossRestarts() throws IOException {
+        put(1, "Acme X-100", true);
+        service().run();
+        put(1, "Acme X-100 nouvelle édition", true);
+        clock.advance(Duration.ofHours(6));
+        service().run();
+
+        // New beans on the same files: the restart keeps both runs
+        CssSyncStatsService.SyncWindow window = new CssSyncStatsService(properties, clock).lastRuns(Duration.ofHours(24));
+        assertThat(window.runs()).isEqualTo(2);
+        assertThat(window.inserted()).isEqualTo(2);
+        assertThat(window.lastRunAt()).isEqualTo("2026-11-10T14:00:00Z");
+        assertThat(new CssSyncStatsService(properties, clock).heldProducts(Duration.ofHours(24)).byVertical())
+                .containsOnlyKeys(CssTestFixtures.vertical().getId());
+    }
+
+    @Test
     void modifiedProductIsInsertedAgain() throws IOException {
         put(1, "Acme X-100", true);
         service().run();

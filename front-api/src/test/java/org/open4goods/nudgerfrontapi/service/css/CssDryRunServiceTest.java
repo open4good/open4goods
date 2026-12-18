@@ -1,0 +1,117 @@
+package org.open4goods.nudgerfrontapi.service.css;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.model.product.Product;
+import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
+import org.open4goods.nudgerfrontapi.service.MerchantDomainsService;
+import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+
+/** Persisted report and scheduled dry run (GOU-4497): files only, no network. */
+@ExtendWith(OutputCaptureExtension.class)
+class CssDryRunServiceTest {
+
+    @TempDir
+    Path tmp;
+
+    private final ProductRepository repository = mock(ProductRepository.class);
+    private CssProperties properties;
+
+    @BeforeEach
+    void setUp() {
+        properties = new CssProperties();
+        properties.setEnabled(true);
+        properties.setOutputDirectory(tmp.toString());
+        when(repository.exportAll(anyString())).thenAnswer(i -> Stream.of(CssTestFixtures.product(
+                CssTestFixtures.offer("shop-a.fr", 100))));
+    }
+
+    private CssDryRunService service() {
+        VerticalsConfigService verticals = mock(VerticalsConfigService.class);
+        when(verticals.getConfigsWithoutDefault(true)).thenReturn(List.of(CssTestFixtures.vertical()));
+        MerchantDomainsService domains = mock(MerchantDomainsService.class);
+        when(domains.domainResolver()).thenReturn(CssTestFixtures.resolver());
+        Clock clock = Clock.fixed(Instant.parse("2026-12-18T04:00:00Z"), ZoneOffset.UTC);
+        return new CssDryRunService(repository, verticals, domains, CssTestFixtures.eligibility(),
+                new CssProductInputMapper(CssTestFixtures.eligibility(), properties, clock), properties, clock);
+    }
+
+    @Test
+    void cronIsDisabledByDefault() {
+        assertThat(new CssProperties().getDryRunCron()).isEqualTo("-");
+    }
+
+    @Test
+    void persistedReportIsReadBackByANewInstanceWithoutRunning() throws Exception {
+        CssDryRunReport written = service().run();
+
+        CssDryRunService restarted = service();
+        assertThat(restarted.persistedReport()).contains(written);
+        assertThat(restarted.persistedReport().orElseThrow().generatedAt()).isEqualTo("2026-12-18T04:00:00Z");
+        assertThat(restarted.lastReport()).isNull();
+        assertThat(restarted.isRunning()).isFalse();
+        verify(repository, times(1)).exportAll(anyString());
+        assertThat(tmp.resolve("report.json.tmp")).doesNotExist();
+    }
+
+    @Test
+    void missingReportGivesEmptyWithWarning(CapturedOutput output) {
+        assertThat(service().persistedReport()).isEmpty();
+        assertThat(output).contains("WARN").contains("CSS dry run report").contains("not found");
+    }
+
+    @Test
+    void corruptReportGivesEmptyWithWarning(CapturedOutput output) throws Exception {
+        Files.writeString(tmp.resolve("report.json"), "{\"generatedAt\":\"2026-12-18T04:00:00Z\",\"verticals\":{");
+
+        assertThat(service().persistedReport()).isEmpty();
+        assertThat(output).contains("WARN").contains("unreadable");
+    }
+
+    @Test
+    void scheduledRunIsSkippedWhileARunIsInProgress(CapturedOutput output) throws Exception {
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        when(repository.exportAll(anyString())).thenAnswer(i -> {
+            entered.countDown();
+            release.await(10, TimeUnit.SECONDS);
+            return Stream.<Product>empty();
+        });
+        CssDryRunService service = service();
+
+        assertThat(service.start()).isTrue(); // manual run, as POST /admin/css/dry-run
+        assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+        service.scheduledRun();
+        release.countDown();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (service.isRunning() && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+        }
+
+        assertThat(output).contains("Scheduled CSS dry run skipped: a run is already in progress");
+        verify(repository, times(1)).exportAll(anyString());
+        assertThat(service.persistedReport()).isPresent();
+    }
+}

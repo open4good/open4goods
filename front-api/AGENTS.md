@@ -96,7 +96,10 @@ Google CSS preparation is configured via `front.css.*` mapped by `CssProperties`
 by default; the Google client exists only with `front.css.sync.enabled=true` (GOU-2081, README "Google CSS
 synchronisation"), never in CI/beta: use `SimulatedCssProductsClient`). The eligibility reads offers
 through `OfferFreshnessService` and merchant domains through `MerchantDomainsService.domainResolver()` (see README
-"Google CSS dry run"); never send `rating`/`reviewCount`.
+"Google CSS dry run"); never send `rating`/`reviewCount`. The scheduled dry run (`front.css.dry-run-cron`, `-` =
+disabled by default) goes through `CssDryRunService#start()`; figures for monitoring come from the files only
+(`CssDryRunService#persistedReport()`, `CssSyncStatsService`, GOU-4497): never a scan or a Google call per HTTP
+request, never a GTIN in an aggregate.
 
 Open data metadata (`/opendata/*`) is read from the published `manifest.json`
 (`{open-data-config.public-base-url}/manifest.json`) by `OpenDataManifestService`, configured via

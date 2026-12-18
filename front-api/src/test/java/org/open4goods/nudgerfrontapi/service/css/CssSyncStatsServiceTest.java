@@ -1,0 +1,141 @@
+package org.open4goods.nudgerfrontapi.service.css;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.TreeMap;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+/** History of the synchronisation runs and held products (GOU-4497), read from files only. */
+@ExtendWith(OutputCaptureExtension.class)
+class CssSyncStatsServiceTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-18T06:00:00Z");
+    private static final Duration DAY = Duration.ofHours(24);
+
+    @TempDir
+    Path tmp;
+
+    private CssProperties properties;
+    private Path stateFile;
+
+    @BeforeEach
+    void setUp() {
+        properties = new CssProperties();
+        stateFile = tmp.resolve("state.json");
+        properties.getSync().setStateFile(stateFile.toString());
+    }
+
+    private CssSyncStatsService stats() {
+        return new CssSyncStatsService(properties, Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    private static CssSyncReport report(long inserted, long renewed, long deleted, Map<String, Long> rejected) {
+        return new CssSyncReport(10, inserted, renewed, deleted, 0, 0, rejected, false, false);
+    }
+
+    @Test
+    void historyIsNextToTheStateFile() throws Exception {
+        CssSyncHistoryStore.nextTo(stateFile).append(NOW, report(1, 0, 0, Map.of()));
+
+        assertThat(tmp.resolve("state-history.json")).isRegularFile();
+    }
+
+    @Test
+    void windowIncludesExactly24HoursAndSurvivesANewBean() throws Exception {
+        CssSyncHistoryStore writer = CssSyncHistoryStore.nextTo(stateFile);
+        writer.append(NOW.minus(DAY).minusSeconds(60), report(100, 100, 100, Map.of("INVALID_ARGUMENT", 9L)));
+        writer.append(NOW.minus(DAY), report(2, 1, 0, Map.of("INVALID_ARGUMENT", 1L)));
+        writer.append(NOW.minus(Duration.ofHours(6)), report(3, 0, 4, Map.of("INVALID_ARGUMENT", 2L, "QUOTA", 1L)));
+
+        // New bean on the same files: what a restart sees
+        CssSyncStatsService.SyncWindow window = stats().lastRuns(DAY);
+
+        assertThat(window.from()).isEqualTo("2026-12-17T06:00:00Z");
+        assertThat(window.runs()).isEqualTo(2);
+        assertThat(window.inserted()).isEqualTo(5);
+        assertThat(window.renewed()).isEqualTo(1);
+        assertThat(window.deleted()).isEqualTo(4);
+        assertThat(window.rejected()).containsExactlyEntriesOf(new TreeMap<>(Map.of("INVALID_ARGUMENT", 3L, "QUOTA", 1L)));
+        assertThat(window.lastRunAt()).isEqualTo("2026-12-18T00:00:00Z");
+    }
+
+    @Test
+    void noHistoryGivesAnEmptyWindow() {
+        CssSyncStatsService.SyncWindow window = stats().lastRuns(DAY);
+
+        assertThat(window.runs()).isZero();
+        assertThat(window.rejected()).isEmpty();
+        assertThat(window.lastRunAt()).isNull();
+    }
+
+    @Test
+    void corruptHistoryIsIgnoredWithAWarningAndReplacedByTheNextRun(CapturedOutput output) throws Exception {
+        Path history = tmp.resolve("state-history.json");
+        Files.writeString(history, "{\"runs\":[{\"finishedAt\":");
+
+        assertThat(stats().lastRuns(DAY).runs()).isZero();
+        assertThat(output).contains("WARN").contains("history").contains("unreadable");
+
+        CssSyncHistoryStore.nextTo(stateFile).append(NOW, report(1, 0, 0, Map.of()));
+        assertThat(stats().lastRuns(DAY).runs()).isEqualTo(1);
+    }
+
+    @Test
+    void historyIsBoundedByRetentionAndCount() throws Exception {
+        Path file = tmp.resolve("bounded.json");
+        CssSyncHistoryStore store = new CssSyncHistoryStore(file, Duration.ofDays(30), 3);
+        store.append(NOW.minus(Duration.ofDays(33)), report(1, 0, 0, Map.of())); // 31 days before the next run
+        store.append(NOW.minus(Duration.ofDays(2)), report(2, 0, 0, Map.of()));
+        assertThat(store.load()).extracting(r -> r.report().inserted()).containsExactly(2L);
+
+        for (int i = 3; i <= 6; i++) {
+            store.append(NOW.minus(Duration.ofDays(1)).plusSeconds(i), report(i, 0, 0, Map.of()));
+        }
+        assertThat(store.load()).extracting(r -> r.report().inserted()).containsExactly(4L, 5L, 6L);
+        assertThat(file.resolveSibling("bounded.json.tmp")).doesNotExist();
+    }
+
+    @Test
+    void heldProductsAreCountedByVerticalWithoutGtin() throws Exception {
+        Map<String, CssSyncState.Entry> entries = new TreeMap<>();
+        entries.put("4006381333931", new CssSyncState.Entry("f", "tv", "2026-12-16T06:00:00Z", "2026-12-18T12:00:00Z"));
+        entries.put("4006381333948", new CssSyncState.Entry("f", "tv", "2026-12-17T06:00:00Z", "2026-12-20T06:00:00Z"));
+        entries.put("4006381333955", new CssSyncState.Entry("f", "fridge", "2026-12-17T06:00:00Z", "2026-12-19T06:00:00Z"));
+        entries.put("4006381333962", new CssSyncState.Entry("f", "fridge", "2026-12-14T06:00:00Z", "2026-12-17T06:00:00Z"));
+        new CssSyncStateStore(stateFile).save(new CssSyncState(entries));
+
+        CssSyncStatsService.HeldProducts held = stats().heldProducts(DAY);
+
+        assertThat(held.byVertical()).containsExactlyEntriesOf(new TreeMap<>(Map.of("fridge", 1L, "tv", 2L)));
+        assertThat(held.expiringSoon()).isEqualTo(2); // 12:00 today and exactly 24 h, not 48 h
+        assertThat(held.expired()).isEqualTo(1);
+        String exposed = new ObjectMapper().writeValueAsString(held)
+                + new ObjectMapper().writeValueAsString(stats().lastRuns(DAY));
+        assertThat(exposed).doesNotContain("400638");
+    }
+
+    @Test
+    void missingStateGivesNoHeldProduct() throws Exception {
+        CssSyncStatsService.HeldProducts held = stats().heldProducts(DAY);
+
+        assertThat(held.byVertical()).isEmpty();
+        assertThat(held.expiringSoon()).isZero();
+        assertThat(held.expired()).isZero();
+    }
+}
