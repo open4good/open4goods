@@ -41,9 +41,16 @@ import {
   BrandServiceBarometerDtoToJSON,
   BrandServiceBarometerDtoToJSONTyped,
 } from './BrandServiceBarometerDto'
+import type { BrandNewsDto } from './BrandNewsDto'
+import {
+  BrandNewsDtoFromJSON,
+  BrandNewsDtoFromJSONTyped,
+  BrandNewsDtoToJSON,
+  BrandNewsDtoToJSONTyped,
+} from './BrandNewsDto'
 
 /**
- * Brand with its manufacturer, group and score in each category where it has rated products, the public commitments of these companies, the product recalls and the Baromètre SAV notes of the brand
+ * Brand with its manufacturer, group and score in each category where it has rated products, the public commitments of these companies, the product recalls, the Baromètre SAV notes and the validated press articles of the brand
  * @export
  * @interface BrandDto
  */
@@ -80,6 +87,10 @@ export interface BrandDto {
    * Whether the brand belongs to the distributor that publishes the Baromètre SAV (e.g. Darty's Proline), to be mentioned next to its notes
    */
   barometerPublisherBrand?: boolean
+  /**
+   * Press articles about the brand validated by a human, seen in the last 12 months, most recent first, at most 5; empty when there is none, never null. Information only, never a controversy nor part of a score
+   */
+  news?: Array<BrandNewsDto>
 }
 
 /**
@@ -126,6 +137,10 @@ export function BrandDtoFromJSONTyped(
       json['barometerPublisherBrand'] == null
         ? undefined
         : json['barometerPublisherBrand'],
+    news:
+      json['news'] == null
+        ? undefined
+        : (json['news'] as Array<any>).map(BrandNewsDtoFromJSON),
   }
 }
 
@@ -164,5 +179,9 @@ export function BrandDtoToJSONTyped(
             BrandServiceBarometerDtoToJSON
           ),
     barometerPublisherBrand: value['barometerPublisherBrand'],
+    news:
+      value['news'] == null
+        ? undefined
+        : (value['news'] as Array<any>).map(BrandNewsDtoToJSON),
   }
 }

@@ -1,7 +1,12 @@
 package org.open4goods.nudgerfrontapi.service;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.text.Normalizer;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -14,6 +19,7 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
+import org.open4goods.brand.model.BrandNews;
 import org.open4goods.brand.model.Company;
 import org.open4goods.brand.model.CompanyCommitment;
 import org.open4goods.brand.model.ManufacturerResolution;
@@ -36,6 +42,7 @@ import org.open4goods.nudgerfrontapi.dto.brand.BrandCommitmentDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandCompanyDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandManufacturingSiteDto;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandNewsDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingEntryDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRecallDto;
@@ -48,6 +55,7 @@ import org.open4goods.nudgerfrontapi.service.BrandScoreService.VerticalBrandScor
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -59,7 +67,9 @@ import org.springframework.stereotype.Service;
  * only as well. Since GOU-4412, each vertical gives the manufacturing sites of
  * {@link BrandService#displayedManufacturingSites(String, String)}, display only and without coordinates. Since
  * GOU-4438, each vertical gives the brand part of its ImpactScore ({@link ImpactScoreBrandSourceService}) while a
- * brand criterion is active there; the brand score stays the mean ImpactScore of the brand's rated products.
+ * brand criterion is active there; the brand score stays the mean ImpactScore of the brand's rated products. Since
+ * GOU-4474 (lot 4), the page gives the press articles about the brand validated by a human ({@link BrandService#news}),
+ * display only as well.
  *
  * <p>Rules (document {@code cadrage-lot1} of GOU-3433):</p>
  * <ul>
@@ -79,12 +89,22 @@ import org.springframework.stereotype.Service;
  * <li>manufacturing: the sites of the manufacturer for the vertical, otherwise of its group, each with its licensed
  * sources; an empty list means unknown. A site whose country is not an ISO 3166-1 alpha-2 code is dropped, never
  * guessed.</li>
+ * <li>news: the articles of {@link BrandService#news(String)} that still pass {@link BrandNews#rejectionReason()} and
+ * have an {@code https} URL, seen in the last {@link #NEWS_WINDOW_MONTHS} months, most recent first, at most
+ * {@link #MAX_NEWS}; only title, URL, domain and collection date are served, never the review. Never a controversy,
+ * never part of a score.</li>
  * </ul>
  */
 @Service
 public class BrandPageService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BrandPageService.class);
+
+    /** Most press articles served per brand (decision of Goulven of 18/12, GOU-3727). */
+    public static final int MAX_NEWS = 5;
+
+    /** Press articles older than this number of months, counted back from now on {@code seenAt}, are not served. */
+    public static final int NEWS_WINDOW_MONTHS = 12;
 
     /** ISO 3166-1 alpha-2 country code, upper case. */
     private static final Pattern COUNTRY_CODE = Pattern.compile("[A-Z]{2}");
@@ -102,10 +122,29 @@ public class BrandPageService {
     private final BrandRecallService brandRecallService;
     private final BrandsProperties properties;
     private final ImpactScoreBrandSourceService impactScoreBrandSourceService;
+    private final Clock clock;
 
+    @Autowired
     public BrandPageService(BrandScoreService brandScoreService, BrandService brandService,
             VerticalsConfigService verticalsConfigService, BrandRecallService brandRecallService,
             BrandsProperties properties, ImpactScoreBrandSourceService impactScoreBrandSourceService) {
+        this(brandScoreService, brandService, verticalsConfigService, brandRecallService, properties,
+                impactScoreBrandSourceService, Clock.systemUTC());
+    }
+
+    /**
+     * @param brandScoreService             brand score per vertical
+     * @param brandService                  the brand referential
+     * @param verticalsConfigService        vertical configurations
+     * @param brandRecallService            product recalls
+     * @param properties                    brand pages settings
+     * @param impactScoreBrandSourceService brand part of the ImpactScore per vertical
+     * @param clock                         clock of the 12-month window of the press articles
+     */
+    public BrandPageService(BrandScoreService brandScoreService, BrandService brandService,
+            VerticalsConfigService verticalsConfigService, BrandRecallService brandRecallService,
+            BrandsProperties properties, ImpactScoreBrandSourceService impactScoreBrandSourceService, Clock clock) {
+        this.clock = clock;
         this.brandScoreService = brandScoreService;
         this.brandService = brandService;
         this.verticalsConfigService = verticalsConfigService;
@@ -190,7 +229,62 @@ public class BrandPageService {
         int maxRecalls = Math.max(0, properties.getMaxRecalls());
         return Optional.of(new BrandDto(slug, name, List.copyOf(brandVerticals), commitments(companies.values()),
                 recalls.stream().limit(maxRecalls).map(BrandPageService::recall).toList(), recalls.size(),
-                serviceBarometer(name), brandService.isServiceBarometerPublisherBrand(name)));
+                serviceBarometer(name), brandService.isServiceBarometerPublisherBrand(name), news(name)));
+    }
+
+    /**
+     * Press articles of a brand page. {@link BrandService#news(String)} already keeps the validated articles only;
+     * the rules are checked again here, with the {@code https} URL, so that no article without a complete review
+     * is ever served.
+     *
+     * @param name canonical brand name
+     * @return the articles seen in the last {@link #NEWS_WINDOW_MONTHS} months (and not after now), most recent first,
+     *         at most {@link #MAX_NEWS}; empty when none
+     */
+    private List<BrandNewsDto> news(String name) {
+        Instant now = clock.instant();
+        Instant since = now.atZone(ZoneOffset.UTC).minusMonths(NEWS_WINDOW_MONTHS).toInstant();
+        List<BrandNewsDto> news = new ArrayList<>();
+        for (BrandNews article : brandService.news(name)) {
+            if (article == null) {
+                continue;
+            }
+            Optional<String> reason = article.rejectionReason();
+            if (reason.isPresent()) {
+                LOGGER.warn("Press article {} of brand {} not served: {}",
+                        StringUtils.abbreviate(StringUtils.normalizeSpace(article.getUrl()), 200), name, reason.get());
+                continue;
+            }
+            if (!isHttpsUrl(article.getUrl())) {
+                LOGGER.warn("Press article of brand {} not served: url is not https", name);
+                continue;
+            }
+            Instant seenAt = article.seenAtInstant().orElse(null);
+            if (seenAt == null || seenAt.isBefore(since) || seenAt.isAfter(now)) {
+                continue;
+            }
+            news.add(new BrandNewsDto(article.getTitle(), article.getUrl(), article.getDomain(), seenAt));
+        }
+        return news.stream()
+                .sorted(Comparator.comparing(BrandNewsDto::seenAt).reversed())
+                .limit(MAX_NEWS)
+                .toList();
+    }
+
+    /**
+     * @param url candidate URL
+     * @return true for an absolute {@code https} URL with a host
+     */
+    private static boolean isHttpsUrl(String url) {
+        if (url == null) {
+            return false;
+        }
+        try {
+            URI uri = new URI(url);
+            return "https".equalsIgnoreCase(uri.getScheme()) && StringUtils.isNotBlank(uri.getHost());
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     /**
