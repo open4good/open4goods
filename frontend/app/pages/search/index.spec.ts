@@ -140,4 +140,58 @@ describe('search page', () => {
       config.plausible = original[1]
     }
   })
+
+  // GOU-4358: list card B behind `listProductCardEnabled`, same event, same positions.
+  it('envoie list-product-click depuis la carte de liste quand le drapeau est actif', async () => {
+    const plausibleTrack = vi.fn()
+    const app = useNuxtApp() as unknown as { $plausible: unknown }
+    const config = useRuntimeConfig().public as {
+      plausible?: object
+      listProductCardEnabled?: boolean
+    }
+    const original = [
+      app.$plausible,
+      config.plausible,
+      config.listProductCardEnabled,
+    ] as const
+    app.$plausible = { trackEvent: plausibleTrack }
+    config.plausible = { ...original[1], enabled: true }
+    config.listProductCardEnabled = true
+    try {
+      const linked = (gtin: number) => ({
+        product: { ...product(gtin, `P${gtin}`), fullSlug: `/p/${gtin}` },
+        score: 1,
+      })
+      const { wrapper } = await mountWith(
+        'lave-linge',
+        [],
+        [{ verticalId: 'washing-machine', results: [101, 102].map(linked) }]
+      )
+      await vi.waitFor(() =>
+        expect(wrapper.find('.list-product-card').exists()).toBe(true)
+      )
+      expect(wrapper.find('.list-product-grid').exists()).toBe(true)
+      await wrapper
+        .find(
+          '.search-page [data-list-position="2"] [data-list-product-link]'
+        )
+        .trigger('click')
+      expect(plausibleTrack.mock.calls).toEqual([
+        [
+          'list-product-click',
+          {
+            props: {
+              pageType: 'search',
+              position: 2,
+              vertical: 'washing-machine',
+            },
+          },
+        ],
+      ])
+    } finally {
+      app.$plausible = original[0]
+      config.plausible = original[1]
+      config.listProductCardEnabled = original[2]
+    }
+  })
 })

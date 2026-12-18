@@ -281,7 +281,8 @@
                         />
                       </v-btn>
                     </div>
-                    <CategoryProductListView
+                    <component
+                      :is="groupViewComponent"
                       :products="group.products"
                       :popular-attributes="group.popularAttributes"
                       :list-tracking="{
@@ -1178,7 +1179,23 @@ const rightColumnPending = computed(() => {
   return pending.value
 })
 
+// Behind `listProductCardEnabled` (GOU-4358): loaded only when the flag is on, off the page chunk.
+const ListProductGrid = defineAsyncComponent(
+  () => import('~/components/product/ListProductGrid.vue')
+)
+const listProductCardEnabled =
+  useRuntimeConfig().public.listProductCardEnabled === true
+
+// The list card replaces the result groups and the card grid / list rows of the global results; the table stays.
+const groupViewComponent = listProductCardEnabled
+  ? ListProductGrid
+  : CategoryProductListView
+
 const viewComponent = computed(() => {
+  if (listProductCardEnabled && viewMode.value !== 'table') {
+    return ListProductGrid
+  }
+
   if (viewMode.value === 'list') {
     return CategoryProductListView
   }
