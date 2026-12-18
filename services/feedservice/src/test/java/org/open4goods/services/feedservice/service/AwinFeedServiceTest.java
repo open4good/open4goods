@@ -343,6 +343,46 @@ class AwinFeedServiceTest
     }
 
     /**
+     * An allowed-regions list that normalises to empty falls back to FR, with an ERROR, instead of dropping all Awin.
+     */
+    @Test
+    void emptyNormalisedAllowedRegionsFallBackToFrance() throws Exception
+    {
+        FeedConfiguration config = feedConfiguration();
+        config.getAwin().setAllowedRegions(Set.of("FRA", "??"));
+        AwinFeedService service = new AwinFeedService(config, catalogService(CATALOG_HEADER
+                + "42,Shop,Active,FR," + FEED_URL + "\n" + "44,Cronjager,Active,GB," + FEED_URL + "\n"),
+                dataSourceConfigService(), new SerialisationService(), "123456", SECRET)
+        {
+            @Override
+            protected Collection<AffiliationProgram> loadProgramsInternal()
+            {
+                return List.of();
+            }
+
+            @Override
+            protected Collection<AffiliationPromotion> loadPromotionsInternal()
+            {
+                return List.of();
+            }
+        };
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            assertThat(service.getDatasources()).extracting(DataSourceProperties::getAffiliationProgramId)
+                    .containsExactly("42");
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage()).contains("falling back to FR");
+        });
+    }
+
+    /**
      * The configured {@code filter-attributes} replace the built-in Membership Status rule; without configuration
      * the Membership Status must still be Active.
      */

@@ -157,6 +157,13 @@ public class AwinFeedService extends AbstractFeedService {
         // TODO : Add a heavy error / healthchek if it.empty !
 
         Set<String> allowedRegions = normalizedRegions(feedConfig.getAwin().getAllowedRegions());
+        if (allowedRegions.isEmpty())
+        {
+            // An empty list would silently drop every programme: France stays the default
+            logger.error("Awin allowed-regions {} holds no valid ISO country code, falling back to FR",
+                    feedConfig.getAwin().getAllowedRegions());
+            allowedRegions = Set.of("FR");
+        }
         int skippedByRegion = 0;
         int skippedUnknownRegion = 0;
 

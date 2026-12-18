@@ -27,7 +27,7 @@ public class ProductConditionParser {
 	/** Full labels (normalized) of new items. */
 	private static final Set<String> NEW_LABELS = Set.of("NEUF", "NEUFS", "NEUVE", "NEUVES", "NEW", "BRAND NEW",
 			"NEW ITEM", "PRODUIT NEUF", "NOUVEAU", "PRODUIT NEW", "ETAT NEUF", "NEWCONDITION", "NEU", "NUEVO", "NUOVO",
-			"NIEUW");
+			"NIEUW", "NEUWARE");
 
 	/** Full labels (normalized) of used, refurbished or open-box items. */
 	private static final Set<String> OCCASION_LABELS = Set.of("PRODUIT RECONDITIONNE", "RECONDITIONNE",
@@ -37,14 +37,15 @@ public class ProductConditionParser {
 			"COLLECTION", "SECOND HAND", "SECONDE MAIN", "PRE OWNED", "PREOWNED", "COMME NEUF", "REMIS A NEUF",
 			"PARFAIT ETAT", "LIKE NEW", "OPEN BOX", "USEDCONDITION", "REFURBISHEDCONDITION", "DAMAGEDCONDITION",
 			"GEBRAUCHT", "GENERALUBERHOLT", "B WARE", "USATO", "RICONDIZIONATO", "USADO", "REACONDICIONADO",
-			"TWEEDEHANDS");
+			"TWEEDEHANDS", "GEBRUIKT", "COME NUOVO", "COMO NUEVO", "WIE NEU", "RENEWED", "VERY GOOD CONDITION",
+			"OCCASIONS", "SECONDE VIE");
 
 	/** First words that make a composite label a used one ("Occasion - Bon etat"). */
 	private static final Set<String> OCCASION_FIRST_WORDS = Set.of("OCCASION", "REFURBISHED", "REFURB", "RECONDITIONED",
 			"USED");
 
 	/** First words that make a composite label a new one ("Neuf sous blister"). */
-	private static final Set<String> NEW_FIRST_WORDS = Set.of("NEUF", "NEUFS", "NEUVE", "NEUVES", "NEW");
+	private static final Set<String> NEW_FIRST_WORDS = Set.of("NEUF", "NEUFS", "NEUVE", "NEUVES", "NEW", "NEUWARE");
 
 	/** Whole-word occasion indicators of a composite label ("Neuf - reconditionne", "New (open box)"). */
 	private static final Pattern OCCASION_INDICATOR = Pattern.compile("(?iu)(?<!\\p{L})(?:RECONDITIONNE\\p{L}*|REFURB\\p{L}*"
@@ -52,12 +53,21 @@ public class ProductConditionParser {
 			+ "|DEMO|OUTLET|SECONDE MAIN|SECOND HAND|PRE OWNED|PREOWNED|RICONDIZIONATO|REACONDICIONADO|TWEEDEHANDS"
 			+ "|GENERALUBERHOLT)(?!\\p{L})");
 
-	/** Words of a composite label that leave its condition uncertain ("Neuf ou occasion", "New other"). */
-	private static final Pattern AMBIGUITY_INDICATOR = Pattern.compile("(?iu)(?<!\\p{L})(?:OU|OR|OTHER|AUTRE|SEE DETAILS)(?!\\p{L})");
+	/** Words that say "new" in a composite label. */
+	private static final Pattern NEW_WORD = Pattern.compile("(?iu)(?<!\\p{L})(?:NEUF|NEUFS|NEUVE|NEUVES|NEW|NEU|NUEVO|NUOVO|NIEUW|NEUWARE)(?!\\p{L})");
+
+	/** Joins two alternatives: "Neuf ou occasion", "New or used", "Neuf/Occasion" (the French word "or" alone is gold). */
+	private static final Pattern ALTERNATIVE_JOINER = Pattern.compile("(?iu)(?<!\\p{L})(?:OU|OR)(?!\\p{L})|/");
+
+	/** Words that leave a "new" label uncertain ("New other (see details)"). */
+	private static final Pattern UNCERTAIN_NEW = Pattern.compile("(?iu)(?<!\\p{L})(?:OTHER|AUTRE|SEE DETAILS)(?!\\p{L})");
+
+	/** Leading "Etat", "Produit d'", "Article de" words, removed before reading the label. */
+	private static final Pattern LABEL_PREFIX = Pattern.compile("^(?:ETAT|PRODUIT|ARTICLE)(?: D| DE)? (?=\\S)");
 
 	/** Prefixes of used-grade labels ("Tres bon etat - Grade A", "Comme neuf Grade A"). */
 	private static final Pattern USED_GRADE_LABEL = Pattern.compile(
-			"^(?:COMME NEUF|TRES BON ETAT|TRES BON|BON ETAT|ETAT CORRECT|PARFAIT ETAT)(?: GRADE [A-Z0-9+]{1,3})?$");
+			"^(?:COMME NEUF|TRES BON ETAT|TRES BON|BON ETAT|ETAT CORRECT|PARFAIT ETAT|EXCELLENT|CORRECT)(?: GRADE [A-Z0-9+]{1,3})?$");
 
 	/** Known grade or state abbreviations: not a condition we understand, and not another column either. */
 	private static final Set<String> GRADE_ABBREVIATIONS = Set.of("BE", "TB", "TBE", "HS", "LN", "OB");
@@ -66,7 +76,8 @@ public class ProductConditionParser {
 	private static final Set<String> NON_CONDITION_VALUES = Set.of("NON", "NO", "FALSE", "N", "OUI", "YES", "TRUE", "Y",
 			"EUR", "EURO", "NULL", "N A", "NA", "NC", "EN STOCK", "IN STOCK", "DISPONIBLE", "INDISPONIBLE", "RUPTURE",
 			"RUPTURE DE STOCK", "OUT OF STOCK", "AVAILABLE", "SUR COMMANDE", "PREORDER", "UNKNOWN", "INCONNU",
-			"NON SPECIFIE", "NON RENSEIGNE");
+			"NON SPECIFIE", "NON RENSEIGNE", "NONE", "AUCUN", "AUCUNE", "N C", "N D", "#N A", "NAN", "UNDEFINED",
+			"VIDE", "NON COMMUNIQUE", "NON APPLICABLE", "SANS");
 
 	/**
 	 * How a raw merchant condition value is understood.
@@ -100,7 +111,15 @@ public class ProductConditionParser {
 		if (StringUtils.isBlank(val)) {
 			return new Classification(Kind.ABSENT, null, "");
 		}
-		String label = SCHEMA_PREFIX.matcher(normalize(val)).replaceFirst("");
+		String raw = normalize(val);
+		// Alternatives and uncertain "new" are decided before anything else ("Neuf/Occasion", "New other")
+		if (NEW_WORD.matcher(raw).find()
+				&& ((OCCASION_INDICATOR.matcher(raw).find() && ALTERNATIVE_JOINER.matcher(raw).find())
+						|| UNCERTAIN_NEW.matcher(raw).find())) {
+			return new Classification(Kind.UNKNOWN, null, raw.replace('/', ' ').replaceAll("\\s+", " ").trim());
+		}
+		String label = SCHEMA_PREFIX.matcher(raw.replace('/', ' ').replaceAll("\\s+", " ").trim()).replaceFirst("");
+		label = LABEL_PREFIX.matcher(label).replaceFirst("");
 		// Explicit full labels have priority over the first-word rule ("COMME NEUF" is used)
 		if (OCCASION_LABELS.contains(label)) {
 			return recognised(ProductCondition.OCCASION, label);
@@ -123,14 +142,11 @@ public class ProductConditionParser {
 				|| (words.length > 1 && Set.of("SECONDE MAIN", "SECOND HAND", "PRE OWNED").contains(first + " " + words[1]))) {
 			return recognised(ProductCondition.OCCASION, label);
 		}
+		// A used indicator anywhere makes the label used ("Neuf - reconditionne", "Certified Refurbished")
+		if (OCCASION_INDICATOR.matcher(label).find()) {
+			return recognised(ProductCondition.OCCASION, label);
+		}
 		if (NEW_FIRST_WORDS.contains(first)) {
-			// "Neuf sous blister" is new, but not "Neuf - reconditionne" nor "Neuf ou occasion"
-			if (AMBIGUITY_INDICATOR.matcher(label).find()) {
-				return new Classification(Kind.UNKNOWN, null, label);
-			}
-			if (OCCASION_INDICATOR.matcher(label).find()) {
-				return recognised(ProductCondition.OCCASION, label);
-			}
 			return recognised(ProductCondition.NEW, label);
 		}
 		return new Classification(Kind.UNKNOWN, null, label);
@@ -151,8 +167,9 @@ public class ProductConditionParser {
 				.replaceAll("\\p{M}", "")
 				.replace('_', ' ')
 				.replace('-', ' ')
-				.replace('/', ' ')
 				.replace(':', ' ')
+				.replace(',', ' ').replace(';', ' ').replace('"', ' ').replace('\'', ' ').replace('\u2019', ' ')
+				.replace('(', ' ').replace(')', ' ').replace('!', ' ')
 				.replace(".", " ")
 				.toUpperCase(Locale.ROOT);
 		return normalized.replaceAll("\\s+", " ").trim();

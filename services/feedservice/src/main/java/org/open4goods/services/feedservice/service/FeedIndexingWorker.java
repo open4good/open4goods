@@ -358,11 +358,13 @@ public class FeedIndexingWorker implements Runnable {
 	private static final Set<String> EURO_REPLACED_CODES = Set.of("FRF", "DEM", "ITL", "ESP", "BEF", "NLG", "ATS", "PTE",
 			"FIM", "IEP", "GRD", "LUF", "CYP", "MTL", "SKK", "SIT", "EEK", "LVL", "LTL", "HRK", "BGN");
 
-	/** Active ISO 4217 codes ({@link #EURO_REPLACED_CODES} and X* codes excluded). */
+	/** Active ISO 4217 codes (no-fraction codes such as XXX and {@link #EURO_REPLACED_CODES} excluded). */
 	private static final Set<String> ISO_CURRENCY_CODES = java.util.Currency.getAvailableCurrencies().stream()
 			.map(java.util.Currency::getCurrencyCode)
-			// X* are test/metal/fund codes (XXX, XTS, XAU...), the others were replaced by the euro: filler values
-			.filter(code -> !code.startsWith("X") && !EURO_REPLACED_CODES.contains(code))
+			// Codes without fraction digits (XXX, XTS, XAU, XAG...) are test/metal/fund codes, the others were replaced
+			// by the euro: filler values. XPF, XOF, XAF, XCD are real currencies.
+			.filter(code -> java.util.Currency.getInstance(code).getDefaultFractionDigits() >= 0
+					&& !EURO_REPLACED_CODES.contains(code))
 			.collect(Collectors.toUnmodifiableSet());
 
 	/** Generic hint: a campaign name that announces used goods (see {@link UsedKeywordMatcher}). */
@@ -1489,8 +1491,13 @@ public class FeedIndexingWorker implements Runnable {
 	    }
 	    // The target is decoded up to twice: a url encoded twice shows its utm_campaign only after the second pass
 	    for (int pass = 0; pass < 2 && target != null; pass++) {
-	        target = decodeOrNull(target);
-	        if (target != null && campaignIsUsed(target)) {
+	        String decoded = decodeOrNull(target);
+	        if (decoded == null) {
+	            // Stray %: keep the previous pass and read it as it is
+	            break;
+	        }
+	        target = decoded;
+	        if (campaignIsUsed(target)) {
 	            return true;
 	        }
 	    }
@@ -1518,9 +1525,12 @@ public class FeedIndexingWorker implements Runnable {
 	    return null;
 	}
 
+	/**
+	 * URL-decodes a value, tolerating a stray {@code %} (not followed by two hex digits), which is kept as it is.
+	 */
 	private static String decodeOrNull(String value) {
 	    try {
-	        return URLDecoder.decode(value, StandardCharsets.UTF_8);
+	        return URLDecoder.decode(value.replaceAll("%(?![0-9A-Fa-f]{2})", "%25"), StandardCharsets.UTF_8);
 	    } catch (IllegalArgumentException e) {
 	        return null;
 	    }
@@ -1530,17 +1540,30 @@ public class FeedIndexingWorker implements Runnable {
 	 * Tells whether the {@code utm_campaign} parameter of a plain (decoded) url matches the used-goods keywords.
 	 */
 	private boolean campaignIsUsed(String url) {
-	    int start = url.indexOf("utm_campaign=");
-	    if (start < 0 || (start > 0 && url.charAt(start - 1) != '?' && url.charAt(start - 1) != '&')) {
-	        return false;
+	    int from = 0;
+	    while (true) {
+	        int start = url.indexOf("utm_campaign=", from);
+	        if (start < 0) {
+	            return false;
+	        }
+	        from = start + 1;
+	        if (start > 0 && url.charAt(start - 1) != '?' && url.charAt(start - 1) != '&') {
+	            continue;
+	        }
+	        start += "utm_campaign=".length();
+	        int end = start;
+	        while (end < url.length() && url.charAt(end) != '&' && url.charAt(end) != '#') {
+	            end++;
+	        }
+	        // A stray % makes the strict decoding fail: the raw value is read then
+	        String campaign = decodeOrNull(url.substring(start, end));
+	        if (campaign == null) {
+	            campaign = url.substring(start, end);
+	        }
+	        if (usedKeywordMatcher.firstMatch(campaign.replace('_', ' ')) != null) {
+	            return true;
+	        }
 	    }
-	    start += "utm_campaign=".length();
-	    int end = start;
-	    while (end < url.length() && url.charAt(end) != '&' && url.charAt(end) != '#') {
-	        end++;
-	    }
-	    String campaign = decodeOrNull(url.substring(start, end));
-	    return campaign != null && usedKeywordMatcher.firstMatch(campaign.replace('_', ' ')) != null;
 	}
 
 	/**

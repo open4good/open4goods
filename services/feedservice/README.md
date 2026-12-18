@@ -47,10 +47,11 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   `default-item-condition`; a genuine but unknown label (grade "A", exotic wording) skips the offer at ingestion. It
   is counted per feed and summarized in one WARN (`skipped_unknown_condition` in the `Done:` line), at ERROR when it
   concerns more than 100 lines and 20 % of the feed (vocabulary gap). Without any condition and with a NEW default,
-  the `utm_campaign` of the offer url is matched against the used-goods keywords (`occasion_from_utm_campaign`).
+  on TradeTracker feeds only, the `utm_campaign` of the offer url (every occurrence; for a tracking link, its `u` / `url` target decoded up to twice) is matched against the used-goods keywords (`occasion_from_utm_campaign`, counted only for valid offers).
 - **Currency.** A row whose `currency` / `currency_code` / `devise` column holds a valid ISO 4217 code other than the
-  datasource currency is skipped (`skipped_foreign_currency`): no conversion exists. A blank or invalid value keeps the
-  configured currency.
+  datasource currency is skipped (`skipped_foreign_currency`): no conversion exists. A blank or invalid value, a code
+  without fraction digits (XXX, XTS, XAU...) or a historic code replaced by the euro (FRF, DEM...) keeps the configured
+  currency; XPF, XOF, XAF and XCD are real foreign currencies.
 - **TradeTracker used goods.** `feed.providers.tradetracker.tradetracker.used-keywords` (default: occasion,
   reconditionné, seconde main, refurbished, pre owned...) is matched, accent and case insensitive on whole words,
   against the campaign and feed names; a match sets the datasource default condition to OCCASION. The `utm_campaign`

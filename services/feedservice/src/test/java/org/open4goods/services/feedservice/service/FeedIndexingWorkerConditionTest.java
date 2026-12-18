@@ -160,6 +160,61 @@ class FeedIndexingWorkerConditionTest {
         }
     }
 
+    /**
+     * Currency codes are excluded by fraction digits: XXX and metals are filler, XPF/XOF/XAF/XCD are real foreign currencies.
+     */
+    @Test
+    void realXCurrenciesAreForeign() {
+        for (String code : List.of("XPF", "XOF", "XAF", "XCD")) {
+            assertThatThrownBy(() -> parse(config(ProductCondition.NEW), row("currency", code))).as(code)
+                    .isInstanceOf(FeedIndexingWorker.ForeignCurrencyException.class);
+        }
+    }
+
+    /**
+     * Every utm_campaign occurrence is read, and a stray % does not abort the decoding.
+     */
+    @Test
+    void utmCampaignEdgeCases() throws Exception {
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?my_utm_campaign=x&utm_campaign=occasion")).getProductState())
+                .isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?utm_campaign=soldes&utm_campaign=occasion")).getProductState())
+                .isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?utm_campaign=Promo_50%_occasion")).getProductState())
+                .isEqualTo(ProductCondition.OCCASION);
+        String tracking = "https://tc.tradetracker.net/?c=1&m=2&a=3&u=";
+        assertThat(parse(tradeTracker(), urlRow(tracking + "https%3A%2F%2Fx.fr%2Fp%3Futm_campaign%3DPromo_50%25_occasion"))
+                .getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(tradeTracker(), urlRow(tracking + "https%3A%2F%2Fx.fr%2Fp%3Futm_campaign%3Dsoldes%252050%25"))
+                .getProductState()).isEqualTo(ProductCondition.NEW);
+    }
+
+    /**
+     * The occasion_from_utm_campaign counter ignores a line rejected by validation.
+     */
+    @Test
+    void utmCounterIgnoresInvalidLines() throws Exception {
+        FeedIndexingWorker worker = new FeedIndexingWorker(mock(FeedIndexingService.class), completionService,
+                mock(DataFragmentIndexer.class), 0, "target/logs", mock(RemoteFileCachingService.class));
+        String url = "https://x.fr/p?utm_campaign=occasion";
+        worker.parseCsvLine(tradeTracker(), urlRow(url), "shop.fr", LOGGER, "feed");
+        assertThat(utmCount(worker)).isEqualTo(1);
+        DataSourceProperties strict = tradeTracker();
+        strict.setValidationFields(new java.util.HashSet<>());
+        try {
+            worker.parseCsvLine(strict, urlRow(url), "shop.fr", LOGGER, "feed");
+        } catch (Exception expected) {
+            // validation failure
+        }
+        assertThat(utmCount(worker)).isEqualTo(1);
+    }
+
+    private static int utmCount(FeedIndexingWorker worker) throws Exception {
+        java.lang.reflect.Field field = FeedIndexingWorker.class.getDeclaredField("occasionFromUtmItems");
+        field.setAccessible(true);
+        return field.getInt(worker);
+    }
+
     private static DataSourceProperties tradeTracker() {
         DataSourceProperties config = config(ProductCondition.NEW);
         config.setUsedFromUtmCampaign(true);
