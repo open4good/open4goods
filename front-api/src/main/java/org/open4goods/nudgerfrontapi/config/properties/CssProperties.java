@@ -20,6 +20,12 @@ public class CssProperties {
     /** Enables the CSS dry run (service and internal admin endpoint). */
     private boolean enabled = false;
 
+    /**
+     * Starts one dry run in the background once the application is ready (GOU-4484), with no admin call: lets Ops
+     * measure the eligibility by a restart, then read the report on the host. Needs {@code enabled=true}.
+     */
+    private boolean dryRunOnStartup = false;
+
     /** Directory receiving the NDJSON files (one per vertical) and the report, created when missing. */
     private String outputDirectory = "/tmp/nudger-css-dry-run";
 
@@ -65,6 +71,14 @@ public class CssProperties {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public boolean isDryRunOnStartup() {
+        return dryRunOnStartup;
+    }
+
+    public void setDryRunOnStartup(boolean dryRunOnStartup) {
+        this.dryRunOnStartup = dryRunOnStartup;
     }
 
     public String getOutputDirectory() {
