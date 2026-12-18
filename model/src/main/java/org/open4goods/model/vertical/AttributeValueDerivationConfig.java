@@ -4,7 +4,8 @@ import java.util.List;
 
 /**
  * Derivation of a fixed value of an attribute (a yes/no attribute set to {@code OUI}) from signals spread over the
- * product, used only when no datasource gave a value that could be indexed (GOU-3349).
+ * product, used only when no datasource gave a value that could be indexed (GOU-3349), unless the entry lists the datasources it
+ * overrides ({@code overridesSources}, GOU-4448).
  *
  * <p>The value is given when one of the signals is found: a raw value of one of the {@code attributes} matched by an
  * attribute pattern, a merchant category matched by a category pattern, or at least {@code minTitles} distinct offer
@@ -28,10 +29,13 @@ import java.util.List;
  * @param excludedPatterns  patterns whose matches are removed from every text before the other patterns are tried
  * @param overrides         values of the other {@code valueDerivations} that this entry drops when both have a
  *                          signal (a washer-dryer is also front-loading)
+ * @param overridesSources  datasources whose indexed value this entry replaces (GOU-4448), empty by default: only on a
+ *                          merchant category signal, when the derivation leaves this single value and when every source
+ *                          of the indexed value is listed
  */
 public record AttributeValueDerivationConfig(String value, List<String> attributes, List<String> attributePatterns,
 		List<String> categoryPatterns, List<String> titlePatterns, Integer minTitles, List<String> excludedPatterns,
-		List<String> overrides) {
+		List<String> overrides, List<String> overridesSources) {
 
 	public AttributeValueDerivationConfig {
 		attributes = attributes == null ? List.of() : attributes;
@@ -41,5 +45,6 @@ public record AttributeValueDerivationConfig(String value, List<String> attribut
 		minTitles = minTitles == null ? 2 : minTitles;
 		excludedPatterns = excludedPatterns == null ? List.of() : excludedPatterns;
 		overrides = overrides == null ? List.of() : overrides;
+		overridesSources = overridesSources == null ? List.of() : overridesSources;
 	}
 }

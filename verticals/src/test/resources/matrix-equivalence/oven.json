@@ -1086,6 +1086,7 @@
       "valueDerivations" : [ {
         "categoryPatterns" : [ "\\bFOURS? ENCASTRABLES?\\b" ],
         "minTitles" : 2,
+        "overridesSources" : [ "rakuten.com" ],
         "titlePatterns" : [ "\\bFOURS? ENCASTRABLES?\\b", "\\bBUILT[- ]?IN OVEN" ],
         "value" : "BUILT_IN"
       }, {

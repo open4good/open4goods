@@ -72,6 +72,50 @@ final class AttributeValueDerivation {
 		return candidates.size() == 1 ? candidates.values().iterator().next() : null;
 	}
 
+	/**
+	 * The derived value that replaces an indexed value given by datasources an entry overrides (GOU-4448): the
+	 * derivation leaves a single value, an entry of that value with {@code overridesSources} found it in a merchant
+	 * category, and every source of the indexed value is listed there. A value also carried by another datasource
+	 * (EPREL, Icecat) is never replaced.
+	 *
+	 * @param product          product whose attributes, categories and offer titles are read
+	 * @param attrConf         configuration of the derived attribute
+	 * @param attributesConfig attribute configurations of the vertical, to resolve the key of a raw attribute
+	 * @param indexed          value indexed from the datasources
+	 * @return the derived attribute that replaces {@code indexed}, or {@code null}
+	 */
+	static IndexedAttribute overriding(Product product, AttributeConfig attrConf, AttributesConfig attributesConfig,
+			IndexedAttribute indexed) {
+		if (indexed == null || indexed.getSource().isEmpty() || !hasOverriddenSources(attrConf)) {
+			return null;
+		}
+		IndexedAttribute derived = derive(product, attrConf, attributesConfig);
+		if (derived == null || derived.getValue().equalsIgnoreCase(indexed.getValue())) {
+			return null;
+		}
+		Set<String> overridden = new HashSet<>();
+		for (AttributeValueDerivationConfig conf : attrConf.valueDerivationEntries()) {
+			if (derived.getValue().equals(conf.value()) && !conf.overridesSources().isEmpty()
+					&& fromCategory(deriveOne(product, attrConf.getKey(), conf, attributesConfig))) {
+				conf.overridesSources().forEach(name -> overridden.add(name.toLowerCase(Locale.ROOT)));
+			}
+		}
+		boolean onlyOverridden = indexed.getSource().stream().map(SourcedAttribute::getDataSourcename)
+				.allMatch(name -> name != null && overridden.contains(name.toLowerCase(Locale.ROOT)));
+		return onlyOverridden ? derived : null;
+	}
+
+	/** @return whether an entry of the attribute lists datasources it overrides */
+	static boolean hasOverriddenSources(AttributeConfig attrConf) {
+		return attrConf.valueDerivationEntries().stream().anyMatch(conf -> !conf.overridesSources().isEmpty());
+	}
+
+	/** @return whether a signal of the entry was read in a merchant category */
+	private static boolean fromCategory(IndexedAttribute derived) {
+		return derived != null
+				&& derived.getSource().stream().anyMatch(source -> CATEGORY_SOURCE_NAME.equals(source.getName()));
+	}
+
 	/** @return the value of one entry with a source per signal found, or {@code null} without signal */
 	private static IndexedAttribute deriveOne(Product product, String key, AttributeValueDerivationConfig conf,
 			AttributesConfig attributesConfig) {

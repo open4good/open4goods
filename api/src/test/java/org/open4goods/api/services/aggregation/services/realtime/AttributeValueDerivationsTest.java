@@ -157,6 +157,74 @@ class AttributeValueDerivationsTest {
 	}
 
 	/**
+	 * GOU-4448: a built-in merchant category replaces the "Pose libre" of rakuten.com alone; not a title alone, not a
+	 * value another datasource also carries, not when the signals disagree. Legitimate free-standing values stay.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			// Bosch 3HB4841G2, prod 18/12/2026
+			"rakuten.com=Pose libre|Rakuten=GROS ELECTROMENAGER > FOUR ENCASTRABLE||BUILT_IN",
+			"rakuten.com=Pose libre|Darty FR=GROS ELECTROMENAGER / FOUR ENCASTRABLE / FOUR VAPEUR||BUILT_IN",
+			// A title alone does not replace a datasource value
+			"rakuten.com=Pose libre||Four encastrable Bosch HBA534BS0;Bosch HBA534BS0 four encastrable multifonction|FREE_STANDING",
+			// Another datasource carries the value
+			"rakuten.com=Pose libre;darty.com=Pose libre|Rakuten=FOUR ENCASTRABLE||FREE_STANDING",
+			// Built-in and cooker signals: no derived value, the source value stays
+			"rakuten.com=Pose libre|Rakuten=FOUR ENCASTRABLE;Boulanger=GROS ELECTROMENAGER>CUISSON>CUISINIERE||FREE_STANDING",
+			// Legitimate free-standing ovens and built-in values are unchanged
+			"rakuten.com=Pose libre|Boulanger=GROS ELECTROMENAGER>CUISSON>CUISINIERE INDUCTION||FREE_STANDING",
+			"rakuten.com=Pose libre|Rakuten=ELECTROMENAGER > FOURS ET CUISINIERES||FREE_STANDING",
+			"rakuten.com=Encastrable|Rakuten=FOUR ENCASTRABLE||BUILT_IN",
+			// No overridesSources on the free-standing entry
+			"rakuten.com=Encastrable|Boulanger=GROS ELECTROMENAGER>CUISSON>CUISINIERE||BUILT_IN" })
+	void aBuiltInCategoryOverridesRakuten(String sources, String categories, String titles, String expected)
+			throws Exception {
+		Product product = product(categories, titles);
+		ProductAttribute attribute = new ProductAttribute();
+		attribute.setName("TYPE DE POSE");
+		for (String entry : sources.split(";")) {
+			String[] parts = entry.split("=", 2);
+			attribute.addSourceAttribute(new SourcedAttribute(new Attribute("TYPE DE POSE", parts[1]), parts[0]));
+		}
+		product.getAttributes().getAll().put("TYPE DE POSE", attribute);
+
+		service.onProduct(product, realVerticals.getConfigById("oven"));
+
+		IndexedAttribute indexed = product.getAttributes().getIndexed().get("OVEN_INSTALLATION_TYPE");
+		assertThat(indexed.getValue()).isEqualTo(expected);
+	}
+
+	/** The replaced value is derived: its provenance is {@code COMPUTED}, its sources the signals. */
+	@Test
+	void anOverridingValueIsComputed() throws Exception {
+		Product product = product("Rakuten=GROS ELECTROMENAGER > FOUR ENCASTRABLE", null);
+		addSource(product, "TYPE DE POSE", "Pose libre", "rakuten.com");
+
+		service.onProduct(product, realVerticals.getConfigById("oven"));
+
+		IndexedAttribute indexed = product.getAttributes().getIndexed().get("OVEN_INSTALLATION_TYPE");
+		assertThat(indexed.getProvenance().sourceClass()).isEqualTo("COMPUTED");
+		assertThat(indexed.getSource()).extracting(SourcedAttribute::getName)
+				.containsExactly(AttributeValueDerivation.CATEGORY_SOURCE_NAME);
+	}
+
+	/** Without {@code overridesSources}, a datasource value always wins over a category. */
+	@Test
+	void withoutOverriddenSourcesTheDatasourceWins() {
+		AttributeConfig type = new AttributeConfig();
+		type.setKey("OVEN_TYPE");
+		type.setValueDerivations(List.of(derivation("BUILT_IN", "ENCASTRABLE", List.of())));
+		AttributesConfig attributesConfig = new AttributesConfig();
+		attributesConfig.setConfigs(List.of(type));
+		Product product = product("rakuten.com=FOUR ENCASTRABLE", null);
+		IndexedAttribute indexed = new IndexedAttribute("OVEN_TYPE", "FREE_STANDING");
+		indexed.getSource().add(new SourcedAttribute(new Attribute("TYPE DE POSE", "Pose libre"), "rakuten.com"));
+
+		assertThat(AttributeValueDerivation.hasOverriddenSources(type)).isFalse();
+		assertThat(AttributeValueDerivation.overriding(product, type, attributesConfig, indexed)).isNull();
+	}
+
+	/**
 	 * An {@code NC} entry gives no value and drops its {@code overrides} only: "combiné" vetoes "1 porte" but not
 	 * "congélateur en bas", and alone gives nothing.
 	 */
@@ -186,7 +254,7 @@ class AttributeValueDerivationsTest {
 	private static AttributeValueDerivationConfig derivation(String value, String categoryPattern,
 			List<String> overrides) {
 		return new AttributeValueDerivationConfig(value, null, null, List.of(categoryPattern), null, null, null,
-				overrides);
+				overrides, null);
 	}
 
 	private static Product product(String categories, String titles) {

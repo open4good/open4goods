@@ -82,7 +82,9 @@ import io.micrometer.core.instrument.Metrics;
  *       when its configuration has a {@code titleExtraction} block.</li>
  *   <li>Derives the value of an attribute that no datasource gave from other
  *       attributes, merchant categories and offer titles, when its configuration
- *       has a {@code valueDerivation} block or {@code valueDerivations}.</li>
+ *       has a {@code valueDerivation} block or {@code valueDerivations}; a value
+ *       read in a merchant category replaces the value of the datasources its
+ *       entry lists in {@code overridesSources}.</li>
  *   <li>Merges descriptions from all datasources into the product.</li>
  * </ul>
  *
@@ -401,6 +403,27 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 						SourceClass.of(SourceKind.COMPUTED), attrConfig, vConf, data.getId());
 				if (derived != null) {
 					dedicatedLogger.info("{} of {} derived: {} from {}", attrConfig.getKey(), data.getId(),
+							derived.getValue(), derived.getSource());
+					derived.setProvenance(AttributeProvenance.of(derived, attrConfig, data, sourceClassResolver,
+							SourceClass.of(SourceKind.COMPUTED), electedAt));
+					indexed.put(attrConfig.getKey(), derived);
+				}
+			}
+			// A derived value read in a merchant category replaces the value of the datasources its entry overrides
+			// (GOU-4448), never one also carried by another datasource
+			for (AttributeConfig attrConfig : attributesConfig.getConfigs()) {
+				if (!AttributeValueDerivation.hasOverriddenSources(attrConfig) || !indexed.containsKey(attrConfig.getKey())
+						|| !admitsProducer(attrConfig, SourceKind.COMPUTED)) {
+					continue;
+				}
+				IndexedAttribute replaced = indexed.get(attrConfig.getKey());
+				IndexedAttribute derived = admittedProduced(
+						AttributeValueDerivation.overriding(data, attrConfig, attributesConfig, replaced),
+						SourceClass.of(SourceKind.COMPUTED), attrConfig, vConf, data.getId());
+				if (derived != null) {
+					dedicatedLogger.info("{} of {} overrides {} from {}: {} from {}", attrConfig.getKey(), data.getId(),
+							replaced.getValue(), replaced.getSource().stream()
+									.map(source -> source.getDataSourcename() + "=" + source.getValue()).toList(),
 							derived.getValue(), derived.getSource());
 					derived.setProvenance(AttributeProvenance.of(derived, attrConfig, data, sourceClassResolver,
 							SourceClass.of(SourceKind.COMPUTED), electedAt));
