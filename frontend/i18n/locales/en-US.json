@@ -1217,6 +1217,17 @@
           "FNAC_DARTY_SERVICE_BAROMETER": "Fnac Darty after-sales barometer"
         },
         "editionYear": "{year} edition",
+        "card": {
+          "notice": "Brand data, not product data.",
+          "noValue": "No brand data, weight carried over to the product's criteria.",
+          "reliability": "Brand reliability",
+          "family": "Barometer family",
+          "edition": "Edition",
+          "publishedAt": "published on {date}",
+          "effectiveWeight": "Weight in this product's score",
+          "sourceLink": "See the Fnac Darty source",
+          "methodLink": "How the brand part is computed"
+        },
         "method": {
           "navigation": "Brand part",
           "intro": "One criterion of the ImpactScore of {category} comes from the brand, not from the product: the reliability note that the {source} publishes for the brand, in the product's appliance family.",
