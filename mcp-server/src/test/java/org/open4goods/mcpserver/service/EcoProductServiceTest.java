@@ -34,6 +34,7 @@ import org.open4goods.mcpserver.dto.ToolResults.CategoriesResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryFiltersResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryStatsResult;
 import org.open4goods.mcpserver.dto.ToolResults.ComparisonResult;
+import org.open4goods.mcpserver.dto.ToolResults.CriterionWeightView;
 import org.open4goods.mcpserver.dto.ToolResults.MethodologyResult;
 import org.open4goods.mcpserver.dto.ToolResults.NewPriceStats;
 import org.open4goods.mcpserver.dto.ToolResults.PriceAdviceResult;
@@ -608,6 +609,34 @@ class EcoProductServiceTest {
         assertThat(EcoProductService.signal(300.0, noUsualPrice)).isEqualTo("DONNEES_INSUFFISANTES");
         assertThat(EcoProductService.signal(null, prices)).isEqualTo("DONNEES_INSUFFISANTES");
         assertThat(EcoProductService.signal(99.0, null)).isEqualTo("DONNEES_INSUFFISANTES");
+    }
+
+    /**
+     * GOU-4438: with the brand criterion active, front-api's brandCriteria gives a "brand" entry with its source and
+     * edition; the product criteria keep exactly their fields of before.
+     */
+    @Test
+    void methodologyGivesTheBrandCriterionAsABrandEntryOutOfTheCoverage() {
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/category/washing-machine")))
+                .andRespond(withSuccess(fixture("category-washing-machine-brand.json"), MediaType.APPLICATION_JSON));
+
+        MethodologyResult result = service.methodology("washing-machine");
+
+        assertThat(result.criteria()).extracting("id", "weightPercent", "type").contains(
+                tuple("ENERGY_CONSUMPTION_100_CYCLES", 23.7, null), tuple("BRAND_RELIABILITY", 5.0, "brand"));
+        CriterionWeightView brand = result.criteria().stream().filter(c -> "brand".equals(c.type())).findFirst()
+                .orElseThrow();
+        assertThat(brand.name()).isEqualTo("Fiabilité de la marque");
+        assertThat(brand.source()).startsWith("Baromètre SAV Fnac Darty");
+        assertThat(brand.edition()).isEqualTo("2026");
+        assertThat(brand.sourceUrl()).isEqualTo("https://www.fnacdarty.com/barometre-sav");
+        assertThat(brand.note()).startsWith("Donnée de marque, hors couverture");
+        for (CriterionWeightView criterion : result.criteria()) {
+            if (criterion != brand) {
+                assertThat(jsonMapper.convertValue(criterion, Map.class).keySet()).as("a product criterion is unchanged")
+                        .containsExactlyInAnyOrder("id", "name", "weightPercent");
+            }
+        }
     }
 
     @Test

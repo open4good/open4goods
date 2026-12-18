@@ -245,13 +245,25 @@ public final class ToolResults {
     }
 
     /**
-     * One criterion of the ImpactScore matrix of a category, id as in the {@code criteria} of a product.
+     * One criterion of the ImpactScore matrix of a category, id as in the {@code criteria} of a product. A brand
+     * criterion (GOU-4438) has {@code type} {@value #BRAND_CRITERION}, its source and edition and a note; the others
+     * have none of these fields, as before.
      *
      * @param weightPercent weight of the criterion in the matrix, in percent (methodology 2 only)
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record CriterionWeightView(String id, String name, @Nullable Double weightPercent) {
+    public record CriterionWeightView(String id, String name, @Nullable Double weightPercent,
+            @JsonPropertyDescription("brand pour une donnée de marque, hors couverture ; absent pour un critère du "
+                    + "produit") @Nullable String type,
+            @JsonPropertyDescription("Source de la donnée de marque") @Nullable String source,
+            @JsonPropertyDescription("Édition de la source en vigueur pour la catégorie ; absente quand aucune "
+                    + "édition en vigueur ne couvre la catégorie : aucun produit n'a alors de valeur") @Nullable String edition,
+            @JsonPropertyDescription("Lien vers l'édition de la source") @Nullable String sourceUrl,
+            @JsonPropertyDescription("Portée d'une donnée de marque") @Nullable String note) {
     }
+
+    /** {@code type} of a brand criterion of {@link CriterionWeightView}. */
+    public static final String BRAND_CRITERION = "brand";
 
     /** Threshold of a position level: products better than {@code minBetterThanPercent} % of the category. */
     @JsonInclude(JsonInclude.Include.NON_NULL)

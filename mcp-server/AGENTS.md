@@ -92,7 +92,9 @@ Agents repeat these figures as facts (ADR 0022, amendment "what agents repeat as
 - Criteria are the keys of the category's matrix (`criteriasPonderation`) only, with
   `relativ.value × 4`, weighted as the api does in methodology 2: spread over the measured criteria.
   Methodology 1 gives no weight (`get_product` nor `explain_impact_score`): its missing-value fallback is not
-  exposed, so the matrix weights do not reproduce the score. Never list a composite score
+  exposed, so the matrix weights do not reproduce the score. A brand criterion (`BRAND_*`, front-api
+  `impactScoreConfig.brandCriteria`) is an `explain_impact_score` entry of `type: brand` with its source, edition and
+  note "Donnée de marque, hors couverture" (GOU-4438): a brand datum, never presented as a product measure. Never list a composite score
   (`ENERGY_CONSUMPTION`, `DURABILITY`) as a criterion. `get_product`,
   `compare_products` and `explain_impact_score` share the criteria ids.
 - Prices keep their cents (`round2`). The high price mark is the usual price of the history
