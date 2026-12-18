@@ -281,7 +281,8 @@
                         />
                       </v-btn>
                     </div>
-                    <CategoryProductListView
+                    <component
+                      :is="groupViewComponent"
                       :products="group.products"
                       :popular-attributes="group.popularAttributes"
                       :list-tracking="{
@@ -1178,7 +1179,23 @@ const rightColumnPending = computed(() => {
   return pending.value
 })
 
+// Behind `listProductCardEnabled` (GOU-4358): loaded only when the flag is on, off the page chunk.
+const ListProductGrid = defineAsyncComponent(
+  () => import('~/components/product/ListProductGrid.vue')
+)
+const listProductCardEnabled =
+  useRuntimeConfig().public.listProductCardEnabled === true
+
+// The list card replaces the result groups and the card grid / list rows of the global results; the table stays.
+const groupViewComponent = listProductCardEnabled
+  ? ListProductGrid
+  : CategoryProductListView
+
 const viewComponent = computed(() => {
+  if (listProductCardEnabled && viewMode.value !== 'table') {
+    return ListProductGrid
+  }
+
   if (viewMode.value === 'list') {
     return CategoryProductListView
   }
@@ -1191,6 +1208,20 @@ const viewComponent = computed(() => {
 })
 
 const viewComponentProps = computed(() => {
+  const listTracking = {
+    pageType: 'search' as const,
+    offset: pageNumber.value * pageSize.value,
+  }
+
+  // Only the props ListProductGrid declares: the others would fall through as HTML attributes on its root.
+  if (listProductCardEnabled && viewMode.value !== 'table') {
+    return {
+      products: rightColumnProducts.value,
+      popularAttributes: [] as AttributeConfigDto[],
+      listTracking,
+    }
+  }
+
   const base = {
     products: rightColumnProducts.value,
     popularAttributes: [] as AttributeConfigDto[],
@@ -1210,10 +1241,7 @@ const viewComponentProps = computed(() => {
 
   return {
     ...base,
-    listTracking: {
-      pageType: 'search' as const,
-      offset: pageNumber.value * pageSize.value,
-    },
+    listTracking,
   }
 })
 
