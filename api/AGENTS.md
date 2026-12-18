@@ -869,7 +869,7 @@ enregistrée seule (60698), garde `AS25S2SF1FA-BH / 1U25S2SM1FA` (GOU-4229). Cou
 GOU-4225) jusqu'à la preuve bêta de GOU-4229. Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
 `src/main/resources/eprel/eprel-curated-matches-v1.csv`) : GTIN ou marque et modèle vers un numéro EPREL vérifié ;
 ligne refusée sans vérificateur distinct du proposeur ni URL de preuve, et `EprelCuratedMatchTableTest` échoue sur
-toute ligne refusée de la table livrée. Interrupteur `curated-matches` (`false` par défaut, `true` en bêta), en dernier après toutes les règles ; trace
+toute ligne refusée de la table livrée. Interrupteur `curated-matches` (`false` par défaut Java, `true` en prod et en bêta depuis GOU-4439), en dernier après toutes les règles ; trace
 `datasourceCodes["eprel.curatedMatch"]` et `byTable=` dans `eprel-match.log` ; coupée, le batch suivant retire ces
 rattachements seulement. Le modèle et la marque d'un enregistrement de la table ne servent pas de preuve (GOU-4195) :
 l'agrégation n'ajoute pas ce modèle, et la recherche oublie ceux qu'un rattachement de la table a appris. Format et procédure d'ajout :

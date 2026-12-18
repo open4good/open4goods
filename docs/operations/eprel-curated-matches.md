@@ -45,9 +45,10 @@ because the reference sold under the GTIN (LDLC `PBA00005SE`) has no NFC, as XT2
 
 ## Application in the batch
 
-Switch `eprel-matching.curated-matches`, file `eprel-matching.curated-matches-location`. Off by default
-(`application.yml`), on in beta (`application-beta.yml`): the removal path is new, so prod turns it on by its own
-one-line PR after the beta proof (on, off, on again; GOU-4063).
+Switch `eprel-matching.curated-matches`, file `eprel-matching.curated-matches-location`. Off in the Java default
+(`EprelMatchingProperties`), on in `application.yml` (prod) and `application-beta.yml` since the beta proof of the
+removal path (on, off, on again; GOU-4269, GOU-4439). Turned off without a release by the environment variable
+`EPREL_MATCHING_CURATED_MATCHES=false`.
 
 - The table comes **last**, after every rule of `EprelCompletionService` (ADR 0001), ambiguity rejections included:
   a product the rules match keeps their match, even when the table names another number.

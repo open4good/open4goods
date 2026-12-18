@@ -195,9 +195,9 @@ eprel-matching:
   conflicting-code-guard: true
   # Last, a product still without match is matched by the curated table of lever 9 (GOU-4048): GTIN, or brand and model,
   # to a verified EPREL number, with its proof (docs/operations/eprel-curated-matches.md). Off, the next search of a
-  # product matched by the table removes that match, and leaves the other matches alone. Off here, on in beta
-  # (application-beta.yml); prod turns it on by its own PR after the beta proof (GOU-4063).
-  curated-matches: false
+  # product matched by the table removes that match, and leaves the other matches alone. On since the beta proof
+  # (GOU-4269, GOU-4439); turned off by EPREL_MATCHING_CURATED_MATCHES=false, procedure in the doc above.
+  curated-matches: true
   curated-matches-location: classpath:eprel/eprel-curated-matches-v1.csv
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
