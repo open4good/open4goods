@@ -32,7 +32,7 @@
     `sbti_validated`, `cdp_score`, `csrd_report`, `bcorp`; `value` is a boolean, `detail` a short text
     (e.g. the CDP grade `A-`). Display only: commitments never enter the ImpactScore.
 - Baromètre SAV Fnac Darty (no product routing here; only the reliability note is read by the api, for the
-  `BRAND_RELIABILITY` criterion, see `api/AGENTS.md`), additively:
+  `BRAND_RELIABILITY` criterion behind a flag, see `api/AGENTS.md`), additively:
   - on a brand entry (the commercial brand, not its company), `serviceBarometer`:
     `[{ "edition", "family", "reliability"?, "repairability"?, "durability"?, "url", "retrievedAt" }]`. Each note is an
     integer from 0 to 200, stored separately and optional: a missing note stays `null`, never 0. A note out of bounds

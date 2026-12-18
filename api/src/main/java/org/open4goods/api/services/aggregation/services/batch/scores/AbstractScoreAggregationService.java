@@ -84,7 +84,7 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
                 // Operated on absolute values
                 // In methodology V2 a missing score stays absent: no imputation (design GOU-1878, 2.1)
                 //////////////////////////
-                boolean imputeMissingScores = !isMethodologyV2(vConf);
+                boolean imputeMissingScores = imputesMissingScores(vConf);
                 for (Product p : datas) {
                         for (String scoreName : absoluteCardinalities.keySet()) {
                                 Score s = p.getScores().get(scoreName);
@@ -175,6 +175,17 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 	 */
 	protected static boolean isMethodologyV2(VerticalConfig vConf) {
 		return vConf != null && vConf.getImpactScoreConfig() != null && vConf.getImpactScoreConfig().isV2Active();
+	}
+
+	/**
+	 * Whether {@link #done} gives a virtual score (the batch mean) to the products without one: in methodology V1
+	 * only by default.
+	 *
+	 * @param vConf the vertical configuration, may be {@code null}
+	 * @return {@code true} to impute the missing scores of this service
+	 */
+	protected boolean imputesMissingScores(VerticalConfig vConf) {
+		return !isMethodologyV2(vConf);
 	}
 
 	/**

@@ -12,6 +12,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -27,6 +28,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.config.yml.BrandReliabilityFlag;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
@@ -58,6 +60,8 @@ import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+
+import tools.jackson.databind.JsonNode;
 
 /**
  * Runs the real scoring chain on every real vertical configuration, in production service order.
@@ -271,6 +275,51 @@ class ImpactScoreRealVerticalsTest {
         }
         assertThat(impactScores(vertical, false)).as("V1 ImpactScores of %s with DATA_QUALITY at worst", vertical.getId())
                 .isNotEqualTo(impactScores(vertical, true));
+    }
+
+    /**
+     * GOU-4405: with the {@code BRAND_RELIABILITY} flag empty, the scoring chain writes exactly what the chain without
+     * the service writes, for products of a brand the barometer rates in the vertical: no new field, same ImpactScore.
+     * Active, in V1 as in V2, it only adds the score: the criterion is in no matrix yet.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("realVerticals")
+    void brandReliabilityFlagOffChangesNoDocumentAndOnOnlyAddsTheScore(VerticalConfig vertical, @TempDir Path logs)
+            throws Exception {
+        assertBrandReliabilityOnlyAddsTheScore(vertical, logs);
+        withV2(vertical, threshold -> assertBrandReliabilityOnlyAddsTheScore(vertical, logs));
+    }
+
+    private static void assertBrandReliabilityOnlyAddsTheScore(VerticalConfig vertical, Path logs) throws Exception {
+        BrandService brandService = barometerBrandService(vertical.getId());
+        Logger logger = LoggerFactory.getLogger(ImpactScoreRealVerticalsTest.class);
+        List<Product> before = brandedProducts(vertical);
+        new ScoringBatchedAggregator(List.of(new CleanScoreAggregationService(logger),
+                new Attribute2ScoreAggregationService(logger), new BrandScoresAggregationService(logger, brandService),
+                new DataCompletion2ScoreAggregationService(logger), new EcoScoreAggregationService(logger),
+                new ParticipatingScoresAggregationService(logger))).score(before, vertical);
+        List<Product> flagOff = brandedProducts(vertical);
+        aggregationFacadeService(logs, brandService, BrandReliabilityFlag.parse("", "PROLINE", id -> true))
+                .getScoringAggregator().score(flagOff, vertical);
+        List<Product> flagOn = brandedProducts(vertical);
+        aggregationFacadeService(logs, brandService, BrandReliabilityFlag.parse(vertical.getId(), "PROLINE", id -> true))
+                .getScoringAggregator().score(flagOn, vertical);
+
+        SerialisationService json = new SerialisationService();
+        for (int i = 0; i < PRODUCT_COUNT; i++) {
+            Score reliability = flagOn.get(i).getScores().remove(BrandReliabilityAggregationService.SCORE_NAME);
+            assertThat(reliability).as("BRAND_RELIABILITY of product %s", flagOn.get(i).getId()).isNotNull();
+            assertThat(reliability.getValue()).isEqualTo(150.0);
+            for (Product product : List.of(before.get(i), flagOff.get(i), flagOn.get(i))) {
+                product.getImpactScoreMeta().setScoredAt(0);
+            }
+            // Compared as JSON trees: the order of the score map entries does not matter
+            JsonNode expected = json.jsonMapper().readTree(json.toJson(before.get(i)));
+            assertThat(json.jsonMapper().readTree(json.toJson(flagOff.get(i))))
+                    .as("flag off, product %s", before.get(i).getId()).isEqualTo(expected);
+            assertThat(json.jsonMapper().readTree(json.toJson(flagOn.get(i))))
+                    .as("flag on without the score, product %s", before.get(i).getId()).isEqualTo(expected);
+        }
     }
 
     /**
@@ -728,6 +777,18 @@ class ImpactScoreRealVerticalsTest {
         return brandService;
     }
 
+    /** Real brand referential where ACME has a reliability of 150 in the only family of the vertical, in force. */
+    private static BrandService barometerBrandService(String verticalId) throws Exception {
+        String referential = """
+                { "version": 3,
+                  "serviceBarometerEditions": [ { "edition": "current", "publishedAt": "%s", "publisherBrands": ["PROLINE"],
+                    "families": [ { "family": "family", "verticalIds": ["%s"] } ] } ],
+                  "brands": [ { "canonicalName": "ACME", "serviceBarometer": [ { "edition": "current", "family": "family",
+                    "reliability": 150, "url": "https://example.org/acme" } ] } ] }
+                """.formatted(LocalDate.now().minusMonths(1), verticalId);
+        return new BrandService(null, new SerialisationService(), () -> referential, id -> "{}");
+    }
+
     /** Builds products that all carry the very same attribute values, hence the same ImpactScore. */
     private static List<Product> tiedProducts(VerticalConfig vertical) {
         List<Product> products = new ArrayList<>();
@@ -782,7 +843,19 @@ class ImpactScoreRealVerticalsTest {
     }
 
     private static AggregationFacadeService aggregationFacadeService(Path logs, BrandService brandService,
+            BrandReliabilityFlag flag) {
+        return aggregationFacadeService(logs, brandService, mock(ProductRepository.class),
+                mock(VerticalsConfigService.class), flag);
+    }
+
+    private static AggregationFacadeService aggregationFacadeService(Path logs, BrandService brandService,
             ProductRepository repository, VerticalsConfigService verticalsConfigService) {
+        return aggregationFacadeService(logs, brandService, repository, verticalsConfigService,
+                BrandReliabilityFlag.DISABLED);
+    }
+
+    private static AggregationFacadeService aggregationFacadeService(Path logs, BrandService brandService,
+            ProductRepository repository, VerticalsConfigService verticalsConfigService, BrandReliabilityFlag flag) {
         ApiProperties apiProperties = new ApiProperties();
         apiProperties.setRootFolder(logs + "/");
 
@@ -796,6 +869,7 @@ class ImpactScoreRealVerticalsTest {
                 mock(BlablaService.class),
                 mock(IcecatFeatureResolver.class),
                 mock(BarcodeForensicsService.class),
-                ShippedSourceClasses.RESOLVER);
+                ShippedSourceClasses.RESOLVER,
+                flag);
     }
 }
