@@ -68,7 +68,8 @@ public class BrandsController {
                     + "the sourced public commitments (SBTi, CDP, CSRD, B Corp) of these manufacturers and groups, and "
                     + "the most recent product recalls of the brand (RappelConso, Safety Gate) with their total: "
                     + "information only, never part of a score; empty lists when nothing is known or a recall source "
-                    + "is unavailable.",
+                    + "is unavailable. Also the press articles about the brand validated by a human, seen in the last "
+                    + "12 months, the 5 most recent: information only, never a controversy; empty list when none.",
             parameters = {
                     @Parameter(name = "slug", in = ParameterIn.PATH, required = true,
                             description = "Stable slug derived from the canonical brand name",

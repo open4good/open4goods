@@ -149,7 +149,9 @@ from them, and a failing recall source must give an empty list, never a 5xx. The
 (`serviceBarometer`, `barometerPublisherBrand`, GOU-4000) are display only too: three separate notes, `null` when not
 published (never 0), no aggregated note. The `manufacturing` sites of each vertical (GOU-4412) come from
 `BrandService.displayedManufacturingSites` only: display only, an empty list means unknown (never guess a country),
-never expose coordinates or a distance. Rules in README "Brand pages endpoints".
+never expose coordinates or a distance. The press articles (`news`, GOU-4474) come from `BrandService.news` only,
+checked again before serving (`BrandNews.rejectionReason()`, `https`), last 12 months on an injected clock, 5 at most,
+never the `review`: never a controversy, never part of a score. Rules in README "Brand pages endpoints".
 
 Global search relevance is configured via `front.global-search.*` mapped by
 `GlobalSearchProperties` (accessory terms, ranking weights, long tail filter).

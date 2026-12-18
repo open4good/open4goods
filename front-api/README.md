@@ -544,6 +544,13 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
   criterion is active there (flag `impactscore.brand-reliability-verticals`, V2, weight above 0). The brand `score`
   stays the mean ImpactScore of the brand's rated products (option P1 of GOU-3433): the brand part is never added to
   it.
+  Since GOU-4474 (lot 4, GOU-3727), additive field `news` (`BrandNewsDto`: `title`, `url`, `domain`, `seenAt`),
+  display only: an article is never a controversy and never enters the ImpactScore, `BRAND_RELIABILITY` nor the
+  brand score. The articles of `BrandService.news(name)` (validated at load by `services/brand`) are checked again
+  by `BrandNews.rejectionReason()` and for an `https` URL, then only those whose `seenAt` (GDELT collection date, not
+  publication) lies in the last 12 months are kept (`BrandPageService.NEWS_WINDOW_MONTHS`, clock injected in the
+  constructor), most recent first, at most 5 (`BrandPageService.MAX_NEWS`). The `review`, `language`,
+  `collectedFrom` and `brand` of the referential are never exposed. Empty array when there is none, never `null`.
 - `GET /brands?verticalId=&domainLanguage=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
   score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
   vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing
