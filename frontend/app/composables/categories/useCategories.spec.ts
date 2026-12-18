@@ -56,6 +56,7 @@ describe('useCategories composable', () => {
         nudgeToolConfig: { mdiIcon: 'mdi-x' },
         subCategories: [{ id: 's' }],
         guides: ['g'],
+        verticalHomeDescription: 'A long home description',
       },
     ])
 
@@ -66,6 +67,7 @@ describe('useCategories composable', () => {
     expect(categories.value).toEqual([
       { id: 'category-1', verticalHomeUrl: '/dish-washers' },
     ])
+    expect(categories.value[0]).not.toHaveProperty('verticalHomeDescription')
   })
 
   it('serves sub-category and guide slugs apart from the list state (GOU-4454)', async () => {
