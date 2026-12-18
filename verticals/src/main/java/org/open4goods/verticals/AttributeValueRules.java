@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.Localisable;
+import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.SubsetCriteria;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -20,15 +21,25 @@ import org.open4goods.model.vertical.VerticalSubset;
  * {@code values} block of {@code attributes/<KEY>.yml}; every place that names a canonical value (the targets of
  * {@code mappings}, the keys of {@code numericMapping}, {@code valueDerivation.value}, {@code allowedValues} of the
  * governed matrix, the criteria of subsets and sub-categories) names a code of that block.
- * {@code VerticalYamlValidationTest} checks every vertical of the repository against them.
+ * {@code VerticalYamlValidationTest} checks every vertical of the repository against them. A numeric attribute is left
+ * out: its values are numbers, already neutral ({@code DIAGONALE_POUCES} 55, GOU-4417).
  */
 public final class AttributeValueRules {
 
-	/** Form of a code: upper case English, digits and underscores, no space, accent nor apostrophe. */
-	public static final Pattern CODE = Pattern.compile("^[A-Z0-9_]+$");
+	/**
+	 * Form of a code: upper case English, digits and underscores, no space, accent nor apostrophe. A {@code +} is
+	 * admitted for the energy classes of the EU label, technical tokens kept unchanged ({@code A+++}, GOU-4417).
+	 */
+	public static final Pattern CODE = Pattern.compile("^[A-Z0-9_+]+$");
 
 	/** Languages every code is labelled in, French and German first. */
 	public static final List<String> LABEL_LANGUAGES = List.of("fr", "de");
+
+	/**
+	 * Mapping target that rejects a raw value: an empty placeholder that the aggregation drops, never indexed, so not a
+	 * code ({@code DISPOSITIF_DE_SECURITE}, GOU-4417). An empty target cannot be used, the loader drops it.
+	 */
+	static final String REJECTED_TARGET = "NC";
 
 	private static final String INDEXED_PREFIX = "attributes.indexed.";
 
@@ -49,7 +60,7 @@ public final class AttributeValueRules {
 		List<String> violations = new ArrayList<>();
 		for (AttributeConfig attribute : vertical.getAttributesConfig().getConfigs()) {
 			Map<String, Localisable<String, String>> values = attribute.getValues();
-			if (values.isEmpty()) {
+			if (values.isEmpty() || isNumeric(attribute)) {
 				continue;
 			}
 			String key = attribute.getKey();
@@ -83,11 +94,15 @@ public final class AttributeValueRules {
 	public static Set<String> unlabelledAttributes(VerticalConfig vertical) {
 		Set<String> keys = new LinkedHashSet<>();
 		for (AttributeConfig attribute : vertical.getAttributesConfig().getConfigs()) {
-			if (attribute.getValues().isEmpty() && !namedValues(vertical, attribute).isEmpty()) {
+			if (attribute.getValues().isEmpty() && !isNumeric(attribute) && !namedValues(vertical, attribute).isEmpty()) {
 				keys.add(attribute.getKey());
 			}
 		}
 		return keys;
+	}
+
+	private static boolean isNumeric(AttributeConfig attribute) {
+		return AttributeType.NUMERIC.equals(attribute.getFilteringType());
 	}
 
 	/**
@@ -95,7 +110,8 @@ public final class AttributeValueRules {
 	 */
 	static Set<String> namedValues(VerticalConfig vertical, AttributeConfig attribute) {
 		Set<String> named = new LinkedHashSet<>();
-		attribute.getMappings().values().stream().filter(StringUtils::isNotBlank).forEach(named::add);
+		attribute.getMappings().values().stream().filter(StringUtils::isNotBlank)
+				.filter(target -> !REJECTED_TARGET.equals(target)).forEach(named::add);
 		named.addAll(attribute.getNumericMapping().keySet());
 		if (attribute.getValueDerivation() != null && StringUtils.isNotBlank(attribute.getValueDerivation().value())) {
 			named.add(attribute.getValueDerivation().value());

@@ -90,15 +90,27 @@ The `verticals` module stores YAML configuration describing product verticals.
 ## Value codes and their labels (ADR 0025, section 10)
 
 - A canonical value of a text attribute is a language-neutral code, upper case English (`FREE_STANDING`, `YES`,
-  `BLACK`; technical tokens unchanged, without space: `MINI_LED`, `OLED`). Its labels live in the `values` block of
-  `attributes/{KEY}.yml`, by language: `values: {FREE_STANDING: {fr: "Pose libre", de: "Freistehend"}}`. The
-  governed matrix lists codes only (`allowedValues`).
+  `BLACK`; technical tokens unchanged, without space: `MINI_LED`, `OLED`, `A+++`). Its labels live in the `values`
+  block of `attributes/{KEY}.yml`, by language: `values: {FREE_STANDING: {fr: "Pose libre", de: "Freistehend"}}`.
+  A label is written as it is shown, in sentence case, technical tokens and brands as they are written (`OLED`,
+  `Wi-Fi 6`, `MediaTek`): the SEO title and meta description print it as is (front-api `ProductSeoMetaService`).
+  The governed matrix lists codes only (`allowedValues`).
+- The former French values stay keys of `mappings` (`"POSE LIBRE": "FREE_STANDING"`), so sources and stored values
+  converge to the code. With `tokenMatch`, each code a value can reach is also a token, added at the end of the
+  list: a value mapped whole to its code (`mappings` apply first) must still match a token, and the former tokens
+  keep their priority. Quote the codes in YAML: `YES` and `NO` unquoted are booleans.
+- A new value, criterion or admitted value names a code of `values`, with its `fr` and `de` labels.
 - `AttributeConfig.valueLabel(code, language)` reads a label without fallback: a missing language stays missing
   (D13), it never shows the French label nor the code.
 - `AttributeValueRules` (checked by `VerticalYamlValidationTest`): in an attribute that declares `values`, each code
-  matches `^[A-Z0-9_]+$` and has a `fr` and a `de` label, and the targets of `mappings`, the keys of
-  `numericMapping`, `valueDerivation.value`, the `allowedValues` of the matrix and the criteria of subsets and
-  sub-categories on `attributes.indexed.{KEY}.value` are codes of the block.
+  matches `^[A-Z0-9_+]+$` (`+` for the energy classes) and has a `fr` and a `de` label, and the targets of
+  `mappings`, the keys of `numericMapping`, `valueDerivation.value`, the `allowedValues` of the matrix and the
+  criteria of subsets and sub-categories on `attributes.indexed.{KEY}.value` are codes of the block. The mapping
+  target `NC` rejects a raw value (empty placeholder) and is not a code. `unlabelledAttributes` is empty for every
+  vertical (GOU-4417): an attribute whose values a vertical names has a `values` block, except a `NUMERIC` one,
+  whose values are numbers.
+- After a change of codes, the values indexed before it stay until the next aggregation of each product:
+  `sanitizeAllVerticals` (Ops) recomputes them from the raw values.
 
 ## Numeric criteria of subsets and sub-categories
 
@@ -170,14 +182,14 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 ## Text values: mappings and tokenMatch
 
 - `mappings` of `attributes/{KEY}.yml` replace a whole value (after upper-casing and trimming). When
-  `parser.tokenMatch` then finds a token inside the value, the token goes through `mappings` too: "MIDNIGHT BLACK"
-  gives BLACK, then NOIR. Keep one canonical value per meaning, or the filter lists BLACK next to NOIR.
+  `parser.tokenMatch` then finds a token inside the value, the token goes through `mappings` too: "NOIR MAT" gives
+  the token NOIR, then the code BLACK. Keep one code per meaning, or the filter lists two codes for one colour.
 - A `tokenMatch` token only matches a whole word: before and after it, the start or end of the value or a character
   that is neither a letter nor a digit (accented letters are letters). OR is not found in MULTICOLORE, CORAL or
   HORIZON, A not in CLASS, GRIS not in GRISÂTRE. A token that ends with a sign needs no bound after it (A+++):
   "A+++10%" and "A+++E" give A+++. A derived form (NOIRE, ARGENTÉE) or a word written without its
   space (PINKGOLD) needs its own token, mapped to the canonical value: COLOR lists the feminine forms. When several
-  tokens are found, the first in the list wins ("NOIR / ARGENT" gives NOIR, "N-ST" gives N); an occurrence that lies
+  tokens are found, the first in the list wins ("NOIR / ARGENT" gives NOIR, then BLACK; "N-ST" gives N); an occurrence that lies
   inside the occurrence of a longer token found in the value is ignored (A in A+++, INTÉGRÉ in SEMI-INTÉGRÉ, OLED
   in QD-OLED; GOU-2998). The list order also orders the values of a `MAPPED` attribute (mcp-server): add a token at
   the end unless that order must change.

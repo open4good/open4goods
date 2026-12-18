@@ -31,13 +31,27 @@ parser:
 # Display text only (Rakuten), not a filter. The cool door has its own boolean COOL_DOOR (GOU-3046); a bare
 # Y/N/OUI/NON is an Icecat boolean pushed under this key and is rejected: "NC" is an empty placeholder (an empty mapping value is dropped by the loader).
 mappings:
-  "PORTE REFROIDISSANTE": "PORTE FROIDE"
-  "GIFAM COOL DOOR": "PORTE FROIDE"
-  "VERROU DE PORTE": "VERROUILLAGE"
-  "VERROU DE PORTE ÉLECTRONIQUE": "VERROUILLAGE"
-  "SERRURE DE LA PORTE DU FOUR AUTONETTOYANT": "VERROUILLAGE"
-  "AUTO STOP SYSTEM": "ARRÊT AUTOMATIQUE"
+  "PORTE REFROIDISSANTE": "COOL_DOOR"
+  "GIFAM COOL DOOR": "COOL_DOOR"
+  "VERROU DE PORTE": "DOOR_LOCK"
+  "VERROU DE PORTE ÉLECTRONIQUE": "DOOR_LOCK"
+  "SERRURE DE LA PORTE DU FOUR AUTONETTOYANT": "DOOR_LOCK"
+  "AUTO STOP SYSTEM": "AUTO_SHUTOFF"
   "Y": "NC"
   "N": "NC"
   "OUI": "NC"
   "NON": "NC"
+  "PORTE FROIDE": "COOL_DOOR"
+  "VERROUILLAGE": "DOOR_LOCK"
+  "ARRÊT AUTOMATIQUE": "AUTO_SHUTOFF"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "COOL_DOOR":
+    fr: "Porte froide"
+    de: "Kühle Tür"
+  "DOOR_LOCK":
+    fr: "Verrouillage"
+    de: "Türverriegelung"
+  "AUTO_SHUTOFF":
+    fr: "Arrêt automatique"
+    de: "Abschaltautomatik"

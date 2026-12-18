@@ -21,3 +21,24 @@ parser:
     - "ENCASTRABLE"
     - "INTÉGRÉ"
     - "PORTABLE"
+    - "FREE_STANDING"
+    - "BUILT_IN"
+    - "FULLY_INTEGRATED"
+mappings:
+  "POSE LIBRE": "FREE_STANDING"
+  "ENCASTRABLE": "BUILT_IN"
+  "INTÉGRÉ": "FULLY_INTEGRATED"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "FREE_STANDING":
+    fr: "Pose libre"
+    de: "Freistehend"
+  "BUILT_IN":
+    fr: "Encastrable"
+    de: "Einbau"
+  "FULLY_INTEGRATED":
+    fr: "Intégré"
+    de: "Vollintegriert"
+  "PORTABLE":
+    fr: "Portable"
+    de: "Tragbar"

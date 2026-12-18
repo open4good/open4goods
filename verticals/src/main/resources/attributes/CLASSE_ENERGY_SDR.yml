@@ -77,3 +77,26 @@ numericMapping:
   E: 40.0
   F: 25.0
   G: 10.0
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "A":
+    fr: "A"
+    de: "A"
+  "B":
+    fr: "B"
+    de: "B"
+  "C":
+    fr: "C"
+    de: "C"
+  "D":
+    fr: "D"
+    de: "D"
+  "E":
+    fr: "E"
+    de: "E"
+  "F":
+    fr: "F"
+    de: "F"
+  "G":
+    fr: "G"
+    de: "G"

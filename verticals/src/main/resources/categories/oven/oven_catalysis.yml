@@ -90,4 +90,4 @@ readMore:
 activatedFilters:
   - field: "attributes.indexed.OVEN_CLEANING_MODE.value"
     operator: "EQUALS"
-    value: "CATALYSE"
+    value: "CATALYSIS"

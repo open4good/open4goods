@@ -18,9 +18,21 @@ parser:
   tokenMatch:
     - "FRONTAL"
     - "TOP"
+    - "FRONT_LOADING"
+    - "TOP_LOADING"
 mappings:
-  FRONT-LOAD: "FRONTAL"
-  "CHARGE AVANT": "FRONTAL"
-  TOP-LOAD: "TOP"
-  "CHARGE PAR DESSUS": "TOP"
-  "CHARGE SUPÉRIEURE": "TOP"
+  FRONT-LOAD: "FRONT_LOADING"
+  "CHARGE AVANT": "FRONT_LOADING"
+  TOP-LOAD: "TOP_LOADING"
+  "CHARGE PAR DESSUS": "TOP_LOADING"
+  "CHARGE SUPÉRIEURE": "TOP_LOADING"
+  "FRONTAL": "FRONT_LOADING"
+  "TOP": "TOP_LOADING"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "FRONT_LOADING":
+    fr: "Frontal"
+    de: "Frontlader"
+  "TOP_LOADING":
+    fr: "Top"
+    de: "Toplader"

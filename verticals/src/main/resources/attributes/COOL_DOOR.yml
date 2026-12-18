@@ -1,4 +1,4 @@
-# COOL_DOOR — Cool door (Porte froide), OUI/NON (GOU-3046). Door that stays cool while the oven is hot (Icecat Y/N, merchants OUI/NON).
+# COOL_DOOR — Cool door (Porte froide), YES/NO (GOU-3046). Door that stays cool while the oven is hot (Icecat Y/N, merchants OUI/NON).
 key: "COOL_DOOR"
 userBetterIs: "GREATER"
 impactBetterIs: "GREATER"
@@ -18,9 +18,17 @@ parser:
   upperCase: true
   removeParenthesis: true
 mappings:
-  "TRUE": "OUI"
-  "FALSE": "NON"
-  "Y": "OUI"
-  "N": "NON"
-  "YES": "OUI"
-  "NO": "NON"
+  "TRUE": "YES"
+  "FALSE": "NO"
+  "Y": "YES"
+  "N": "NO"
+  "OUI": "YES"
+  "NON": "NO"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "YES":
+    fr: "Oui"
+    de: "Ja"
+  "NO":
+    fr: "Non"
+    de: "Nein"

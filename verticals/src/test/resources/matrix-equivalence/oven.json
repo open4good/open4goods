@@ -104,7 +104,49 @@
       "synonyms" : {
         "all" : [ "COOLINGENERGYCLASS", "ENERGIEEFFIZIENZKLASSE", "COOLINGCHARACTERISTICS-ENERGYCLASS", "CLASSE ECO", "CLASSE ENERGÉTIQUE", "CAVITIES[0]-ENERGYCLASS", "ENERGY EFFICIENCY CLASS", "CLASSE ÉNERGÉTIQUE", "ENERGIEKLASSE", "ENERGYCLASS", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE", "CLASSE D'EFFICACITE ENERGETIQUE", "CLASSE_ENERGY" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "A" : {
+          "de" : "A",
+          "fr" : "A"
+        },
+        "A+" : {
+          "de" : "A+",
+          "fr" : "A+"
+        },
+        "A++" : {
+          "de" : "A++",
+          "fr" : "A++"
+        },
+        "A+++" : {
+          "de" : "A+++",
+          "fr" : "A+++"
+        },
+        "B" : {
+          "de" : "B",
+          "fr" : "B"
+        },
+        "C" : {
+          "de" : "C",
+          "fr" : "C"
+        },
+        "D" : {
+          "de" : "D",
+          "fr" : "D"
+        },
+        "E" : {
+          "de" : "E",
+          "fr" : "E"
+        },
+        "F" : {
+          "de" : "F",
+          "fr" : "F"
+        },
+        "G" : {
+          "de" : "G",
+          "fr" : "G"
+        }
+      }
     }, {
       "asScore" : true,
       "attributeValuesOrdering" : "MAPPED",
@@ -228,76 +270,61 @@
       "impactBetterIs" : "GREATER",
       "key" : "COLOR",
       "mappings" : {
-        "ANTHRACITE" : "GRIS",
-        "ARGENT" : "ARGENT",
-        "ARGENTÉ" : "ARGENT",
-        "ARGENTÉE" : "ARGENT",
-        "BEIGE" : "BEIGE",
-        "BLACK" : "NOIR",
-        "BLANC" : "BLANC",
-        "BLANCHE" : "BLANC",
-        "BLAU" : "BLEU",
-        "BLEU" : "BLEU",
-        "BLEUE" : "BLEU",
-        "BLUE" : "BLEU",
-        "BOIS" : "MARRON",
-        "BORDEAUX" : "ROUGE",
-        "BRAUN" : "MARRON",
-        "BRONZE" : "OR",
-        "BROWN" : "MARRON",
-        "BRUN" : "MARRON",
-        "BUNT" : "MULTICOLORE",
-        "CAMEL" : "MARRON",
-        "CARBONE" : "NOIR",
+        "ANTHRACITE" : "GREY",
+        "ARGENT" : "SILVER",
+        "ARGENTÉ" : "SILVER",
+        "ARGENTÉE" : "SILVER",
+        "BLANC" : "WHITE",
+        "BLANCHE" : "WHITE",
+        "BLAU" : "BLUE",
+        "BLEU" : "BLUE",
+        "BLEUE" : "BLUE",
+        "BOIS" : "BROWN",
+        "BORDEAUX" : "RED",
+        "BRAUN" : "BROWN",
+        "BRONZE" : "GOLD",
+        "BRUN" : "BROWN",
+        "BUNT" : "MULTICOLOR",
+        "CAMEL" : "BROWN",
+        "CARBONE" : "BLACK",
         "CRÈME" : "BEIGE",
-        "CYAN" : "BLEU",
-        "DORÉ" : "OR",
-        "DORÉE" : "OR",
+        "CYAN" : "BLUE",
+        "DORÉ" : "GOLD",
+        "DORÉE" : "GOLD",
         "ECRU" : "BEIGE",
-        "GOLD" : "OR",
-        "GRAU" : "GRIS",
-        "GRAY" : "GRIS",
-        "GREEN" : "VERT",
-        "GREY" : "GRIS",
-        "GRIS" : "GRIS",
-        "GRISE" : "GRIS",
-        "GRÜN" : "VERT",
-        "JAUNE" : "JAUNE",
-        "KAKI" : "VERT",
-        "KRAFT" : "MARRON",
-        "MAGENTA" : "ROSE",
-        "MARINE" : "BLEU",
-        "MARRON" : "MARRON",
-        "MULTI-COLOR" : "MULTICOLORE",
-        "MULTICOLOR" : "MULTICOLORE",
-        "MULTICOLORE" : "MULTICOLORE",
-        "MULTICOULEUR" : "MULTICOLORE",
-        "NAVAL" : "BLEU",
-        "NAVY" : "BLEU",
-        "NOIR" : "NOIR",
-        "NOIRE" : "NOIR",
-        "OLIVE" : "VERT",
-        "OR" : "OR",
-        "PINK" : "ROSE",
-        "PURPLE" : "VIOLET",
-        "RED" : "ROUGE",
-        "ROSE" : "ROSE",
-        "ROT" : "ROUGE",
-        "ROUGE" : "ROUGE",
+        "GRAU" : "GREY",
+        "GRAY" : "GREY",
+        "GRIS" : "GREY",
+        "GRISE" : "GREY",
+        "GRÜN" : "GREEN",
+        "JAUNE" : "YELLOW",
+        "KAKI" : "GREEN",
+        "KRAFT" : "BROWN",
+        "MAGENTA" : "PINK",
+        "MARINE" : "BLUE",
+        "MARRON" : "BROWN",
+        "MULTI-COLOR" : "MULTICOLOR",
+        "MULTICOLORE" : "MULTICOLOR",
+        "MULTICOULEUR" : "MULTICOLOR",
+        "NAVAL" : "BLUE",
+        "NAVY" : "BLUE",
+        "NOIR" : "BLACK",
+        "NOIRE" : "BLACK",
+        "OLIVE" : "GREEN",
+        "OR" : "GOLD",
+        "ROSE" : "PINK",
+        "ROT" : "RED",
+        "ROUGE" : "RED",
         "SABLE" : "BEIGE",
-        "SCHWARZ" : "NOIR",
-        "SILVER" : "ARGENT",
+        "SCHWARZ" : "BLACK",
         "TAUPE" : "BEIGE",
-        "TITANIUM" : "GRIS",
-        "TRANSPARENT" : "TRANSPARENT",
-        "TURQUOISE" : "BLEU",
-        "VERT" : "VERT",
-        "VERTE" : "VERT",
-        "VIOLET" : "VIOLET",
-        "VIOLETTE" : "VIOLET",
-        "WEISS" : "BLANC",
-        "WHITE" : "BLANC",
-        "YELLOW" : "JAUNE",
+        "TITANIUM" : "GREY",
+        "TURQUOISE" : "BLUE",
+        "VERT" : "GREEN",
+        "VERTE" : "GREEN",
+        "VIOLET" : "PURPLE",
+        "VIOLETTE" : "PURPLE",
+        "WEISS" : "WHITE",
         "ÉCRU" : "BEIGE"
       },
       "name" : {
@@ -322,7 +349,73 @@
       "synonyms" : {
         "all" : [ "COULEUR DU PRODUIT", "CATEGORIE DE COULEUR", "COLOR", "COULEUR GÉNÉRIQUE", "COULEUR GENÉRIQUE", "CATÉGORIE DE COULEUR", "COLOUR", "COULEUR" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "BEIGE" : {
+          "de" : "Beige",
+          "fr" : "Beige"
+        },
+        "BLACK" : {
+          "de" : "Schwarz",
+          "fr" : "Noir"
+        },
+        "BLUE" : {
+          "de" : "Blau",
+          "fr" : "Bleu"
+        },
+        "BROWN" : {
+          "de" : "Braun",
+          "fr" : "Marron"
+        },
+        "GOLD" : {
+          "de" : "Gold",
+          "fr" : "Or"
+        },
+        "GREEN" : {
+          "de" : "Grün",
+          "fr" : "Vert"
+        },
+        "GREY" : {
+          "de" : "Grau",
+          "fr" : "Gris"
+        },
+        "MULTICOLOR" : {
+          "de" : "Mehrfarbig",
+          "fr" : "Multicolore"
+        },
+        "ORANGE" : {
+          "de" : "Orange",
+          "fr" : "Orange"
+        },
+        "PINK" : {
+          "de" : "Rosa",
+          "fr" : "Rose"
+        },
+        "PURPLE" : {
+          "de" : "Lila",
+          "fr" : "Violet"
+        },
+        "RED" : {
+          "de" : "Rot",
+          "fr" : "Rouge"
+        },
+        "SILVER" : {
+          "de" : "Silber",
+          "fr" : "Argent"
+        },
+        "TRANSPARENT" : {
+          "de" : "Transparent",
+          "fr" : "Transparent"
+        },
+        "WHITE" : {
+          "de" : "Weiß",
+          "fr" : "Blanc"
+        },
+        "YELLOW" : {
+          "de" : "Gelb",
+          "fr" : "Jaune"
+        }
+      }
     }, {
       "asScore" : true,
       "attributeValuesOrdering" : "COUNT",
@@ -901,8 +994,12 @@
       "impactBetterIs" : "GREATER",
       "key" : "OVEN_ENERGY_TYPE",
       "mappings" : {
-        "ELECTRIC" : "ELECTRIQUE",
-        "GAS" : "GAZ"
+        "BOIS" : "WOOD",
+        "ELECTRIQUE" : "ELECTRIC",
+        "GAZ" : "GAS",
+        "MICRO-ONDES" : "MICROWAVE",
+        "MIXTE" : "MIXED",
+        "VITRO" : "GLASS_CERAMIC"
       },
       "name" : {
         "default" : "Energy type",
@@ -912,7 +1009,7 @@
         "lowerCase" : false,
         "normalize" : true,
         "removeParenthesis" : false,
-        "tokenMatch" : [ "ELECTRIQUE", "INDUCTION", "GAZ", "MICRO-ONDES", "VITRO", "BOIS", "MIXTE" ],
+        "tokenMatch" : [ "ELECTRIQUE", "INDUCTION", "GAZ", "MICRO-ONDES", "VITRO", "BOIS", "MIXTE", "ELECTRIC", "GAS", "MICROWAVE", "GLASS_CERAMIC", "WOOD", "MIXED" ],
         "trim" : true,
         "upperCase" : true
       },
@@ -922,7 +1019,37 @@
       "synonyms" : {
         "all" : [ "ÉNERGIE", "CAVITIES[0]-HEATSOURCETYPE", "HEATSOURCETYPE", "ENERGIE", "TYPE D’ÉNERGIE", "TYPE D'ENERGIE" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "ELECTRIC" : {
+          "de" : "Elektrisch",
+          "fr" : "Électrique"
+        },
+        "GAS" : {
+          "de" : "Gas",
+          "fr" : "Gaz"
+        },
+        "GLASS_CERAMIC" : {
+          "de" : "Glaskeramik",
+          "fr" : "Vitrocéramique"
+        },
+        "INDUCTION" : {
+          "de" : "Induktion",
+          "fr" : "Induction"
+        },
+        "MICROWAVE" : {
+          "de" : "Mikrowelle",
+          "fr" : "Micro-ondes"
+        },
+        "MIXED" : {
+          "de" : "Kombiniert",
+          "fr" : "Mixte"
+        },
+        "WOOD" : {
+          "de" : "Holz",
+          "fr" : "Bois"
+        }
+      }
     }, {
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",
@@ -931,6 +1058,11 @@
       "filteringType" : "TEXT",
       "impactBetterIs" : "GREATER",
       "key" : "OVEN_INSTALLATION_TYPE",
+      "mappings" : {
+        "ENCASTRABLE" : "BUILT_IN",
+        "INTÉGRÉ" : "FULLY_INTEGRATED",
+        "POSE LIBRE" : "FREE_STANDING"
+      },
       "name" : {
         "default" : "Installation type",
         "fr" : "Type d'installation"
@@ -939,7 +1071,7 @@
         "lowerCase" : false,
         "normalize" : true,
         "removeParenthesis" : false,
-        "tokenMatch" : [ "POSE LIBRE", "ENCASTRABLE", "INTÉGRÉ", "PORTABLE" ],
+        "tokenMatch" : [ "POSE LIBRE", "ENCASTRABLE", "INTÉGRÉ", "PORTABLE", "FREE_STANDING", "BUILT_IN", "FULLY_INTEGRATED" ],
         "trim" : true,
         "upperCase" : true
       },
@@ -949,7 +1081,25 @@
       "synonyms" : {
         "all" : [ "TYPE D’INSTALLATION", "TYPE DE POSE DU FOUR", "TYPE D'INSTALLATION", "TYPE DE POSE" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "BUILT_IN" : {
+          "de" : "Einbau",
+          "fr" : "Encastrable"
+        },
+        "FREE_STANDING" : {
+          "de" : "Freistehend",
+          "fr" : "Pose libre"
+        },
+        "FULLY_INTEGRATED" : {
+          "de" : "Vollintegriert",
+          "fr" : "Intégré"
+        },
+        "PORTABLE" : {
+          "de" : "Tragbar",
+          "fr" : "Portable"
+        }
+      }
     }, {
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",
@@ -959,20 +1109,25 @@
       "impactBetterIs" : "GREATER",
       "key" : "OVEN_CLEANING_MODE",
       "mappings" : {
-        "A PYROLYSE" : "PYROLYSE",
-        "A PYROLYSE + VAPEUR" : "PYROLYSE",
-        "AUTONETTOYANT" : "MANUEL",
-        "CATALYTIC (FULL) + STEAM" : "CATALYSE",
-        "CATALYTIQUE + PYROLYTIQUE" : "PYROLYSE",
-        "CATALYTIQUE/HYDROLYTIQUE" : "CATALYSE",
-        "DRY" : "MANUEL",
+        "A PYROLYSE" : "PYROLYSIS",
+        "A PYROLYSE + VAPEUR" : "PYROLYSIS",
+        "AUTONETTOYANT" : "MANUAL",
+        "CATALYSE" : "CATALYSIS",
+        "CATALYTIC (FULL) + STEAM" : "CATALYSIS",
+        "CATALYTIQUE + PYROLYTIQUE" : "PYROLYSIS",
+        "CATALYTIQUE/HYDROLYTIQUE" : "CATALYSIS",
+        "DRY" : "MANUAL",
         "ECOCLEAN (ARRIÈRE)" : "ECOCLEAN",
-        "HYDROLYTIC + PYROLYTIC" : "PYROLYSE",
-        "HYDROLYTIQUE" : "HYDROLYSE",
-        "HYDROLYTIQUE + PYROLYTIQUE" : "PYROLYSE",
-        "PYROLYTIC + STEAM" : "PYROLYSE",
-        "PYROLYTIQUE/HYDROLYTIQUE" : "PYROLYSE",
-        "VAPOR CLEAN" : "VAPEUR"
+        "HYDROLYSE" : "HYDROLYSIS",
+        "HYDROLYTIC + PYROLYTIC" : "PYROLYSIS",
+        "HYDROLYTIQUE" : "HYDROLYSIS",
+        "HYDROLYTIQUE + PYROLYTIQUE" : "PYROLYSIS",
+        "MANUEL" : "MANUAL",
+        "PYROLYSE" : "PYROLYSIS",
+        "PYROLYTIC + STEAM" : "PYROLYSIS",
+        "PYROLYTIQUE/HYDROLYTIQUE" : "PYROLYSIS",
+        "VAPEUR" : "STEAM",
+        "VAPOR CLEAN" : "STEAM"
       },
       "name" : {
         "default" : "Cleaning mode",
@@ -982,7 +1137,7 @@
         "lowerCase" : false,
         "normalize" : true,
         "removeParenthesis" : false,
-        "tokenMatch" : [ "PYROLYSE", "HYDROLYSE", "CATALYSE", "ECOCLEAN", "MANUEL", "VAPEUR" ],
+        "tokenMatch" : [ "PYROLYSE", "HYDROLYSE", "CATALYSE", "ECOCLEAN", "MANUEL", "VAPEUR", "PYROLYSIS", "CATALYSIS", "HYDROLYSIS", "STEAM", "MANUAL" ],
         "trim" : true,
         "upperCase" : true
       },
@@ -992,7 +1147,33 @@
       "synonyms" : {
         "all" : [ "MODE DE NETTOYAGE", "TYPE DE NETTOYAGE", "NETTOYAGE" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "CATALYSIS" : {
+          "de" : "Katalyse",
+          "fr" : "Catalyse"
+        },
+        "ECOCLEAN" : {
+          "de" : "EcoClean",
+          "fr" : "EcoClean"
+        },
+        "HYDROLYSIS" : {
+          "de" : "Hydrolyse",
+          "fr" : "Hydrolyse"
+        },
+        "MANUAL" : {
+          "de" : "Manuell",
+          "fr" : "Manuel"
+        },
+        "PYROLYSIS" : {
+          "de" : "Pyrolyse",
+          "fr" : "Pyrolyse"
+        },
+        "STEAM" : {
+          "de" : "Dampf",
+          "fr" : "Vapeur"
+        }
+      }
     }, {
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",
@@ -1028,14 +1209,14 @@
       "impactBetterIs" : "GREATER",
       "key" : "OVEN_STEAM_COOKING",
       "mappings" : {
-        "FALSE" : "NON",
-        "N" : "NON",
-        "NO" : "NON",
-        "NOT SUPPORTED" : "NON",
-        "STEAM" : "OUI",
-        "TRUE" : "OUI",
-        "Y" : "OUI",
-        "YES" : "OUI"
+        "FALSE" : "NO",
+        "N" : "NO",
+        "NON" : "NO",
+        "NOT SUPPORTED" : "NO",
+        "OUI" : "YES",
+        "STEAM" : "YES",
+        "TRUE" : "YES",
+        "Y" : "YES"
       },
       "name" : {
         "default" : "Steam cooking",
@@ -1045,7 +1226,7 @@
         "lowerCase" : false,
         "normalize" : true,
         "removeParenthesis" : true,
-        "tokenMatch" : [ "OUI", "NON", "STEAM" ],
+        "tokenMatch" : [ "OUI", "NON", "STEAM", "YES", "NO" ],
         "trim" : true,
         "upperCase" : true
       },
@@ -1057,13 +1238,23 @@
       },
       "userBetterIs" : "GREATER",
       "valueDerivation" : {
-        "attributePatterns" : [ "\\bVAPEUR\\b", "STEAM" ],
+        "value" : "YES",
         "attributes" : [ "OVEN_COOKING_MODES", "OVEN_ENERGY_TYPE", "TYPE_DE_PRODUIT", "THEME", "METHODE DE CUISSON AU FOUR", "TECHNOLOGIES WHIRLPOOL (CUISSON)" ],
+        "attributePatterns" : [ "\\bVAPEUR\\b", "STEAM" ],
         "categoryPatterns" : [ "\\bFOURS? (MIXTES? |COMBINES? )?(A )?VAPEUR\\b", "\\bCOMBI[- ]?VAPEUR\\b" ],
-        "excludedPatterns" : [ "\\bNETTOYAGES? (A LA |A |PAR (LA )?)?VAPEUR\\b", "\\bVAPOR ?CLEAN", "\\bSTEAM ?SHINE", "\\bSTEAM ?CLEAN", "\\bSIMPLY ?STEAM" ],
-        "minTitles" : 2,
         "titlePatterns" : [ "\\bFOURS? (ENCASTRABLES? |MIXTES? |COMBINES? )?(A )?VAPEUR\\b", "\\bCOMPACTS? VAPEUR\\b", "\\bVAPEUR COMPACTS?\\b", "\\bCOMBINES? (COMPACTS? )?(A )?VAPEUR\\b", "\\bCOMBI[- ]?VAPEUR\\b", "\\b(FONCTIONS?|CUISSONS?|AJOUTS?) (DE |A LA |A |PAR )?VAPEUR\\b", "\\bSTEAM ?\\+", "\\b(STEAM ?BAKE|STEAM ?CRISP|MULTI ?STEAM|STEAM ?PRO|STEAMIFY|STEAM ?ADD|FULL ?STEAM|STEAM ?BOOST|STEAM ?COOKING|COMBI ?STEAM)" ],
-        "value" : "OUI"
+        "minTitles" : 2,
+        "excludedPatterns" : [ "\\bNETTOYAGES? (A LA |A |PAR (LA )?)?VAPEUR\\b", "\\bVAPOR ?CLEAN", "\\bSTEAM ?SHINE", "\\bSTEAM ?CLEAN", "\\bSIMPLY ?STEAM" ]
+      },
+      "values" : {
+        "NO" : {
+          "de" : "Nein",
+          "fr" : "Non"
+        },
+        "YES" : {
+          "de" : "Ja",
+          "fr" : "Oui"
+        }
       }
     }, {
       "asScore" : false,
@@ -1405,6 +1596,10 @@
       "filteringType" : "TEXT",
       "impactBetterIs" : "GREATER",
       "key" : "TYPE_DE_PRODUIT",
+      "mappings" : {
+        "ORDINATEUR PORTABLE" : "LAPTOP",
+        "STATION DE TRAVAIL MOBILE" : "MOBILE_WORKSTATION"
+      },
       "name" : {
         "default" : "Product Type",
         "fr" : "Type de produit"
@@ -1422,7 +1617,17 @@
       "synonyms" : {
         "all" : [ "TYPE DE PRODUIT", "CATEGORIE", "TYPE DE FOUR" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "LAPTOP" : {
+          "de" : "Notebook",
+          "fr" : "Ordinateur portable"
+        },
+        "MOBILE_WORKSTATION" : {
+          "de" : "Mobile Workstation",
+          "fr" : "Station de travail mobile"
+        }
+      }
     }, {
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",
@@ -1432,15 +1637,18 @@
       "impactBetterIs" : "GREATER",
       "key" : "DISPOSITIF_DE_SECURITE",
       "mappings" : {
-        "AUTO STOP SYSTEM" : "ARRÊT AUTOMATIQUE",
-        "GIFAM COOL DOOR" : "PORTE FROIDE",
+        "ARRÊT AUTOMATIQUE" : "AUTO_SHUTOFF",
+        "AUTO STOP SYSTEM" : "AUTO_SHUTOFF",
+        "GIFAM COOL DOOR" : "COOL_DOOR",
         "N" : "NC",
         "NON" : "NC",
         "OUI" : "NC",
-        "PORTE REFROIDISSANTE" : "PORTE FROIDE",
-        "SERRURE DE LA PORTE DU FOUR AUTONETTOYANT" : "VERROUILLAGE",
-        "VERROU DE PORTE" : "VERROUILLAGE",
-        "VERROU DE PORTE ÉLECTRONIQUE" : "VERROUILLAGE",
+        "PORTE FROIDE" : "COOL_DOOR",
+        "PORTE REFROIDISSANTE" : "COOL_DOOR",
+        "SERRURE DE LA PORTE DU FOUR AUTONETTOYANT" : "DOOR_LOCK",
+        "VERROU DE PORTE" : "DOOR_LOCK",
+        "VERROU DE PORTE ÉLECTRONIQUE" : "DOOR_LOCK",
+        "VERROUILLAGE" : "DOOR_LOCK",
         "Y" : "NC"
       },
       "name" : {
@@ -1464,7 +1672,21 @@
       "synonyms" : {
         "all" : [ "SECURITE", "SECURITY FEATURES", "DISPOSITIF DE SECURITE" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "AUTO_SHUTOFF" : {
+          "de" : "Abschaltautomatik",
+          "fr" : "Arrêt automatique"
+        },
+        "COOL_DOOR" : {
+          "de" : "Kühle Tür",
+          "fr" : "Porte froide"
+        },
+        "DOOR_LOCK" : {
+          "de" : "Türverriegelung",
+          "fr" : "Verrouillage"
+        }
+      }
     }, {
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",
@@ -1474,12 +1696,12 @@
       "impactBetterIs" : "GREATER",
       "key" : "COOL_DOOR",
       "mappings" : {
-        "FALSE" : "NON",
-        "N" : "NON",
-        "NO" : "NON",
-        "TRUE" : "OUI",
-        "Y" : "OUI",
-        "YES" : "OUI"
+        "FALSE" : "NO",
+        "N" : "NO",
+        "NON" : "NO",
+        "OUI" : "YES",
+        "TRUE" : "YES",
+        "Y" : "YES"
       },
       "name" : {
         "default" : "Cool door",
@@ -1498,7 +1720,17 @@
       "synonyms" : {
         "all" : [ "PORTE FROIDE" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "NO" : {
+          "de" : "Nein",
+          "fr" : "Non"
+        },
+        "YES" : {
+          "de" : "Ja",
+          "fr" : "Oui"
+        }
+      }
     }, {
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",
@@ -1508,12 +1740,12 @@
       "impactBetterIs" : "GREATER",
       "key" : "CHILD_LOCK",
       "mappings" : {
-        "FALSE" : "NON",
-        "N" : "NON",
-        "NO" : "NON",
-        "TRUE" : "OUI",
-        "Y" : "OUI",
-        "YES" : "OUI"
+        "FALSE" : "NO",
+        "N" : "NO",
+        "NON" : "NO",
+        "OUI" : "YES",
+        "TRUE" : "YES",
+        "Y" : "YES"
       },
       "name" : {
         "default" : "Child lock",
@@ -1532,7 +1764,17 @@
       "synonyms" : {
         "all" : [ "SECURITE ENFANT" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "NO" : {
+          "de" : "Nein",
+          "fr" : "Non"
+        },
+        "YES" : {
+          "de" : "Ja",
+          "fr" : "Oui"
+        }
+      }
     }, {
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",
@@ -1542,38 +1784,50 @@
       "impactBetterIs" : "GREATER",
       "key" : "COULEUR_EXTERIEURE",
       "mappings" : {
-        "ACIER" : "INOX",
-        "ACIER INOXYDABLE" : "INOX",
-        "ALUMINIUM" : "ARGENT",
-        "ARGENTÉ" : "ARGENT",
-        "ARGENTÉ(E)" : "ARGENT",
-        "BLACK" : "NOIR",
-        "BLANC POLAIRE" : "BLANC",
-        "BLEU FONCÉ" : "BLEU",
-        "CARBONE" : "NOIR",
-        "CITRON VERT" : "VERT",
-        "CLEANSTEEL" : "INOX",
-        "DARK INOX" : "INOX",
-        "ECRU" : "CRÈME",
-        "FIBRE NOIRE" : "NOIR",
-        "GRAPHITE NOIR" : "NOIR",
-        "INDIGO" : "BLEU",
-        "INOXCLEAN" : "INOX",
-        "IXELIUM" : "INOX",
-        "IXELIUM INOX" : "INOX",
-        "MILKSHAKE" : "CRÈME",
-        "MÉTAL" : "ARGENT",
-        "MÉTALLIQUE" : "ARGENT",
-        "NOIR ABSOLU" : "NOIR",
-        "NOIR ACIER" : "NOIR",
-        "NOIR DOUX" : "NOIR",
-        "NOIR PUR" : "NOIR",
-        "PURE BLACK" : "NOIR",
+        "ACIER" : "STAINLESS_STEEL",
+        "ACIER INOXYDABLE" : "STAINLESS_STEEL",
+        "ALUMINIUM" : "SILVER",
+        "ARGENT" : "SILVER",
+        "ARGENTÉ" : "SILVER",
+        "ARGENTÉ(E)" : "SILVER",
+        "BLANC" : "WHITE",
+        "BLANC POLAIRE" : "WHITE",
+        "BLEU" : "BLUE",
+        "BLEU FONCÉ" : "BLUE",
+        "CARBONE" : "BLACK",
+        "CITRON VERT" : "GREEN",
+        "CLEANSTEEL" : "STAINLESS_STEEL",
+        "CRÈME" : "CREAM",
+        "CUIVRE" : "COPPER",
+        "DARK INOX" : "STAINLESS_STEEL",
+        "ECRU" : "CREAM",
+        "FIBRE NOIRE" : "BLACK",
+        "GRAPHITE NOIR" : "BLACK",
+        "GRIS" : "GREY",
+        "INDIGO" : "BLUE",
+        "INOX" : "STAINLESS_STEEL",
+        "INOXCLEAN" : "STAINLESS_STEEL",
+        "IXELIUM" : "STAINLESS_STEEL",
+        "IXELIUM INOX" : "STAINLESS_STEEL",
+        "JAUNE" : "YELLOW",
+        "MILKSHAKE" : "CREAM",
+        "MÉTAL" : "SILVER",
+        "MÉTALLIQUE" : "SILVER",
+        "NOIR" : "BLACK",
+        "NOIR ABSOLU" : "BLACK",
+        "NOIR ACIER" : "BLACK",
+        "NOIR DOUX" : "BLACK",
+        "NOIR PUR" : "BLACK",
+        "PLATINE" : "PLATINUM",
+        "PURE BLACK" : "BLACK",
+        "ROSE" : "PINK",
+        "ROUGE" : "RED",
         "SABLE" : "BEIGE",
-        "SORBET" : "CRÈME",
+        "SORBET" : "CREAM",
         "TAUPE" : "BEIGE",
-        "TITANE" : "ARGENT",
-        "VERRE NOIR" : "NOIR"
+        "TITANE" : "SILVER",
+        "VERRE NOIR" : "BLACK",
+        "VERT" : "GREEN"
       },
       "name" : {
         "default" : "Exterior color",
@@ -1583,7 +1837,7 @@
         "lowerCase" : false,
         "normalize" : true,
         "removeParenthesis" : false,
-        "tokenMatch" : [ "NOIR", "BLANC", "INOX", "ARGENT", "GRIS", "ROUGE", "BLEU", "BEIGE", "CRÈME", "ANTHRACITE", "VERT", "JAUNE", "ORANGE", "ROSE", "CUIVRE", "PLATINE", "TRANSPARENT" ],
+        "tokenMatch" : [ "NOIR", "BLANC", "INOX", "ARGENT", "GRIS", "ROUGE", "BLEU", "BEIGE", "CRÈME", "ANTHRACITE", "VERT", "JAUNE", "ORANGE", "ROSE", "CUIVRE", "PLATINE", "TRANSPARENT", "STAINLESS_STEEL", "SILVER", "BLACK", "WHITE", "CREAM", "BLUE", "GREEN", "GREY", "RED", "YELLOW", "PINK", "COPPER", "PLATINUM" ],
         "trim" : true,
         "upperCase" : true
       },
@@ -1597,7 +1851,77 @@
       "synonyms" : {
         "all" : [ "EXTERIOR COLOR", "EXTERNAL COLOR", "COULEUR EXTERIEURE", "COLORIS", "COULEUR" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "ANTHRACITE" : {
+          "de" : "Anthrazit",
+          "fr" : "Anthracite"
+        },
+        "BEIGE" : {
+          "de" : "Beige",
+          "fr" : "Beige"
+        },
+        "BLACK" : {
+          "de" : "Schwarz",
+          "fr" : "Noir"
+        },
+        "BLUE" : {
+          "de" : "Blau",
+          "fr" : "Bleu"
+        },
+        "COPPER" : {
+          "de" : "Kupfer",
+          "fr" : "Cuivre"
+        },
+        "CREAM" : {
+          "de" : "Creme",
+          "fr" : "Crème"
+        },
+        "GREEN" : {
+          "de" : "Grün",
+          "fr" : "Vert"
+        },
+        "GREY" : {
+          "de" : "Grau",
+          "fr" : "Gris"
+        },
+        "ORANGE" : {
+          "de" : "Orange",
+          "fr" : "Orange"
+        },
+        "PINK" : {
+          "de" : "Rosa",
+          "fr" : "Rose"
+        },
+        "PLATINUM" : {
+          "de" : "Platin",
+          "fr" : "Platine"
+        },
+        "RED" : {
+          "de" : "Rot",
+          "fr" : "Rouge"
+        },
+        "SILVER" : {
+          "de" : "Silber",
+          "fr" : "Argent"
+        },
+        "STAINLESS_STEEL" : {
+          "de" : "Edelstahl",
+          "fr" : "Inox"
+        },
+        "TRANSPARENT" : {
+          "de" : "Transparent",
+          "fr" : "Transparent"
+        },
+        "WHITE" : {
+          "de" : "Weiß",
+          "fr" : "Blanc"
+        },
+        "YELLOW" : {
+          "de" : "Gelb",
+          "fr" : "Jaune"
+        }
+      }
     } ],
     "exclusions" : [ "CATEGORY_ID", "PRICE_NOREBATE", "ETAT", "ETAT_PRODUIT", "ADVERT_RAKUPON_AMOUNT", "PRODUCT_MODEL", "MERCHANT_PRODUCT_THIRD_CATEGORY", "MPN", "DELIVERY_TIME", "MERCHANT_CATEGORY", "DELIVERY_COST", "PRIX", "CODEBARRE", "WEB_OFFER", "PRODUCT_GTIN", "MERCHANT_DEEP_LINK", "PRICE_NEW", "SOLDES", "CRAWLER", "CUSTOM_5", "DATEEXPEDITION", "REVIEWS", "LANGUAGE", "CUSTOM_4", "MERCHANT_IMAGE_URL", "IDPRODUIT", "CUSTOM_3", "CUSTOM_2", "SOUSCATEGORIE", "CUSTOM_1", "STOCK_STATUS", "PRICE", "SAVING", "CUSTOM_9", "CUSTOM_8", "CUSTOM_7", "DATA_FEED_ID", "MERCHANT_NAME", "CUSTOM_6", "PRODUCT_PRICE_OLD", "EAN", "ALTERNATE_IMAGE", "BASE_PRICE", "PROPRIÉTAIRE", "RATING", "CONDITION", "STOCK_QUANTITY", "SAVINGS_PERCENT", "LIVRES ORIGINE", "AW_DEEP_LINK", "TOP100", "IS_FOR_SALE", "MERCHANT_PRODUCT_ID", "URLFICHEPRODUIT", "STOCK", "EAN GGSHOPPING", "PRICE_WITH_RAKUPON", "BRAND_ID", "ATTRIBUTS", "ADVERT_RAKUPON_NAME", "SEARCH KEYWORDS", "LINK", "REFURBISHED", "AW_PRODUCT_ID", "PRE_ORDER", "CURRENCY", "CLASSIFICATION DECITRE 2", "FRAISDEPORT", "CLASSIFICATION DECITRE 3", "MERCHANT_PRODUCT_SECOND_CATEGORY", "DISPONIBILITE", "DELIVERY_WEIGHT", "FEED_URL", "ADVERT_RAKUPON_CONDITION", "PARENT_PRODUCT_ID", "AW_IMAGE_URL", "CLASSIFICATION DECITRE 1", "IN_STOCK", "SIZE_STOCK_STATUS", "CNET INLINE CONTENT", "MERCHANT_PRODUCT_CATEGORY_PATH", "PROPRIETAIRE", "PRODUCT_TYPE", "SEARCH_PRICE", "ADVERT_RAKUPON_END", "ADVERT_RAKUPON_DISCOUNT", "AW_THUMB_URL", "AVERAGE_RATING", "MERCHANT_ID" ],
     "featuredValues" : [ "OUI", "YES", "Y" ]

@@ -25,7 +25,54 @@ parser:
     - "TIROIR"
     - "CONGÉLATEUR COFFRE"
     - "CONGÉLATEUR VERTICAL"
+    - "FRENCH_DOOR"
+    - "UPRIGHT_FREEZER"
+    - "BOTTOM_FREEZER"
+    - "TOP_FREEZER"
+    - "SIDE_BY_SIDE"
+    - "AMERICAN_STYLE"
+    - "TABLE_TOP"
+    - "DRAWER"
+    - "CHEST_FREEZER"
 mappings:
-  "CONGÉLATEUR INFÉRIEUR À PORTE FRANÇAISE": "PORTE FRANÇAISE"
-  "STYLE FRANÇAIS": "PORTE FRANÇAISE"
-  "CONGÉLATEUR-ARMOIRE": "CONGÉLATEUR VERTICAL"
+  "CONGÉLATEUR INFÉRIEUR À PORTE FRANÇAISE": "FRENCH_DOOR"
+  "STYLE FRANÇAIS": "FRENCH_DOOR"
+  "CONGÉLATEUR-ARMOIRE": "UPRIGHT_FREEZER"
+  "CONGÉLATEUR BAS": "BOTTOM_FREEZER"
+  "CONGÉLATEUR HAUT": "TOP_FREEZER"
+  "CÔTE-À-CÔTE": "SIDE_BY_SIDE"
+  "PORTE FRANÇAISE": "FRENCH_DOOR"
+  "STYLE AMÉRICAIN": "AMERICAN_STYLE"
+  "TABLE TOP": "TABLE_TOP"
+  "TIROIR": "DRAWER"
+  "CONGÉLATEUR COFFRE": "CHEST_FREEZER"
+  "CONGÉLATEUR VERTICAL": "UPRIGHT_FREEZER"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "BOTTOM_FREEZER":
+    fr: "Congélateur bas"
+    de: "Gefrierfach unten"
+  "TOP_FREEZER":
+    fr: "Congélateur haut"
+    de: "Gefrierfach oben"
+  "SIDE_BY_SIDE":
+    fr: "Side-by-side"
+    de: "Side-by-Side"
+  "FRENCH_DOOR":
+    fr: "Porte française"
+    de: "French Door"
+  "AMERICAN_STYLE":
+    fr: "Américain"
+    de: "Amerikanisch"
+  "TABLE_TOP":
+    fr: "Table top"
+    de: "Tischgerät"
+  "DRAWER":
+    fr: "Tiroir"
+    de: "Schublade"
+  "CHEST_FREEZER":
+    fr: "Congélateur coffre"
+    de: "Gefriertruhe"
+  "UPRIGHT_FREEZER":
+    fr: "Congélateur vertical"
+    de: "Gefrierschrank"

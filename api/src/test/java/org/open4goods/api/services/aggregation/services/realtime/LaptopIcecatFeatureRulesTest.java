@@ -97,7 +97,7 @@ class LaptopIcecatFeatureRulesTest {
 		Map<String, IndexedAttribute> indexed = aggregate(gtin, false, Map.of());
 
 		assertThat(indexed.get("RAM_TYPE").getValue()).isEqualTo("LPDDR5X");
-		assertThat(indexed.get("RAM_UPGRADEABLE").getValue()).isEqualTo("NON");
+		assertThat(indexed.get("RAM_UPGRADEABLE").getValue()).isEqualTo("NO");
 		assertThat(indexed.get("RAM_UPGRADEABLE").getSource()).extracting(SourcedAttribute::getValue)
 				.containsExactly("LPDDR5x-SDRAM");
 	}
@@ -108,14 +108,14 @@ class LaptopIcecatFeatureRulesTest {
 	void lpddrMemoryIsNotUpgradeableEvenWithASlot(boolean reversed) throws Exception {
 		Map<String, IndexedAttribute> indexed = aggregate(ZENBOOK, reversed, Map.of("7696", "2x SO-DIMM"));
 
-		assertThat(indexed.get("RAM_UPGRADEABLE").getValue()).isEqualTo("NON");
+		assertThat(indexed.get("RAM_UPGRADEABLE").getValue()).isEqualTo("NO");
 	}
 
 	@Test
 	void lpddrMemoryWithoutSlotFeatureIsNotUpgradeable() throws Exception {
 		Map<String, IndexedAttribute> indexed = aggregate(ZENBOOK, false, mapOf("7696", null));
 
-		assertThat(indexed.get("RAM_UPGRADEABLE").getValue()).isEqualTo("NON");
+		assertThat(indexed.get("RAM_UPGRADEABLE").getValue()).isEqualTo("NO");
 	}
 
 	/** DDR4 is no signal: without 7696 the key stays absent, with a slot (7696 added) it is upgradeable. */
@@ -125,12 +125,12 @@ class LaptopIcecatFeatureRulesTest {
 		assertThat(ddr4).doesNotContainKey("RAM_UPGRADEABLE");
 		assertThat(ddr4.get("RAM_TYPE").getValue()).isEqualTo("DDR4");
 		assertThat(aggregate(ZENBOOK, false, Map.of("427", "DDR5-SDRAM", "7696", "2x SO-DIMM"))
-				.get("RAM_UPGRADEABLE").getValue()).isEqualTo("OUI");
+				.get("RAM_UPGRADEABLE").getValue()).isEqualTo("YES");
 	}
 
 	@Test
 	void withoutMemoryTypeTheSlotsDecide() throws Exception {
-		assertThat(aggregate(ZENBOOK, false, mapOf("427", null)).get("RAM_UPGRADEABLE").getValue()).isEqualTo("NON");
+		assertThat(aggregate(ZENBOOK, false, mapOf("427", null)).get("RAM_UPGRADEABLE").getValue()).isEqualTo("NO");
 		assertThat(aggregate(ZENBOOK, false, mapOf("427", null, "7696", null))).doesNotContainKey("RAM_UPGRADEABLE");
 	}
 
@@ -181,8 +181,8 @@ class LaptopIcecatFeatureRulesTest {
 	 * gives nothing, and an older standard neither.
 	 */
 	@ParameterizedTest
-	@CsvSource({ "Wi-Fi 6 (802.11ax),WIFI 6", "Wi-Fi 6E (802.11ax),WIFI 6E", "Wi-Fi 7 (802.11be),WIFI 7",
-			"Wi-Fi 5 (802.11ac),WIFI 5" })
+	@CsvSource({ "Wi-Fi 6 (802.11ax),WIFI_6", "Wi-Fi 6E (802.11ax),WIFI_6E", "Wi-Fi 7 (802.11be),WIFI_7",
+			"Wi-Fi 5 (802.11ac),WIFI_5" })
 	void theWifiStandardIsMappedToTheAdmittedValues(String raw, String expected) throws Exception {
 		DataFragment fragment = new DataFragment();
 		fragment.setDatasourceName(IcecatConstants.DATASOURCE_NAME);
@@ -225,7 +225,7 @@ class LaptopIcecatFeatureRulesTest {
 				.containsExactly(ExclusionRules.MISSING_EPREL_LOW_COVERAGE);
 
 		product.getAttributes().getIndexed().put("TCO_CERTIFIED", new IndexedAttribute("TCO_CERTIFIED", "10"));
-		product.getAttributes().getIndexed().put("RAM_UPGRADEABLE", new IndexedAttribute("RAM_UPGRADEABLE", "OUI"));
+		product.getAttributes().getIndexed().put("RAM_UPGRADEABLE", new IndexedAttribute("RAM_UPGRADEABLE", "YES"));
 		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses())
 				.as("two real criteria, fewer than minRealCriteriaCount")
 				.containsExactly(ExclusionRules.MISSING_EPREL_LOW_COVERAGE);

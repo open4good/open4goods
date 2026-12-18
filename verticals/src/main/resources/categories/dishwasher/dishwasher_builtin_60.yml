@@ -94,7 +94,7 @@ readMore:
 activatedFilters:
   - field: "attributes.indexed.INSTALLATION_TYPE.value"
     operator: "EQUALS"
-    value: "ENCASTRABLE"
+    value: "BUILT_IN"
   - field: "attributes.indexed.WIDTH.numericValue"
     operator: "GREATER_THAN_OR_EQUAL"
     value: "58"
