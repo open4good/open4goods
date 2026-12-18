@@ -4,23 +4,28 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import tools.jackson.databind.JsonNode;
+
 /**
  * The owning company of a brand, enriched with sourced intelligence: HQ and
  * manufacturing locations (category-aware), per-provider ESG/ethics scores, and
  * generic sourced "x-metas" (certifications, controversies, facts, news) and
- * sourced public commitments.
+ * sourced public commitments and human-validated press articles.
  *
  * <p>This is the v3 model. The legacy flat {@code factoryLocations} /
  * {@code scorings} maps were removed in favour of the structured fields below.
  * New fields stay additive and unknown enum values never fail the load: an
  * x-meta of unknown type and a commitment of unknown type or without URL are
- * dropped with a warning.
+ * dropped with a warning, and so is a press article that breaks a rule of
+ * {@link BrandNews#rejectionReason()}.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Company {
@@ -39,6 +44,8 @@ public class Company {
     private List<XMeta> xmetas = new ArrayList<>();
     /** Sourced public commitments (SBTi, CDP, CSRD, B Corp); display only, never part of the ImpactScore. */
     private List<CompanyCommitment> commitments = new ArrayList<>();
+    /** Press articles validated by a human; display only, never a controversy nor part of the ImpactScore. */
+    private List<BrandNews> news = new ArrayList<>();
     private Provenance provenance;
 
     public Company() {
@@ -171,6 +178,49 @@ public class Company {
             }
         }
         this.commitments = kept;
+    }
+
+    /**
+     * @return the press articles that passed every rule, in file order, never
+     *         {@code null}
+     */
+    public List<BrandNews> getNews() {
+        return news;
+    }
+
+    /**
+     * Keeps the press articles that pass every rule of
+     * {@link BrandNews#rejectionReason()}; the others, and any element that is
+     * not an object, are dropped with a warning naming the brand and the
+     * reason. A {@code news} value that is not an array is ignored the same
+     * way: no article ever fails the company load.
+     *
+     * @param news the {@code news} value read from the company file
+     */
+    public void setNews(JsonNode news) {
+        List<BrandNews> kept = new ArrayList<>();
+        if (news != null && !news.isNull() && !news.isMissingNode()) {
+            if (!news.isArray()) {
+                LOGGER.warn("Ignoring news of company {}: not an array", id);
+            } else {
+                for (JsonNode node : news) {
+                    if (!node.isObject()) {
+                        LOGGER.warn("Ignoring news of company {}: entry is not an object", id);
+                        continue;
+                    }
+                    BrandNews article = BrandNews.fromJson(node);
+                    Optional<String> reason = article.rejectionReason();
+                    if (reason.isPresent()) {
+                        LOGGER.warn("Ignoring news {} of brand {} in company {}: {}",
+                                StringUtils.abbreviate(StringUtils.normalizeSpace(article.getUrl()), 200),
+                                StringUtils.normalizeSpace(article.getBrand()), id, reason.get());
+                        continue;
+                    }
+                    kept.add(article);
+                }
+            }
+        }
+        this.news = kept;
     }
 
     public Provenance getProvenance() {

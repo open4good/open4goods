@@ -45,6 +45,24 @@
     `BrandService.isServiceBarometerPublisherBrand(brand)` is true for a brand listed in `publisherBrands` (a brand of
     the distributor that publishes the barometer, e.g. Proline), the brand and each listed name being resolved
     through the reviewed synonyms.
+- Press articles (lot 4, GOU-3727), additively:
+  - on a brand entry, `newsQuery`: the GDELT query of the brand, read by the collector of the referential only
+    (`BrandReferentialEntry.getNewsQuery()`, `null` when absent).
+  - in a company file, `news`: `[{ "brand", "title", "url", "domain", "language", "seenAt", "collectedFrom",
+    "review": { "by", "at", "ref" } }]`, absent = empty. `seenAt` is GDELT's `seendate` (collection, not
+    publication), an ISO 8601 date-time with offset (UTC, e.g. `2026-12-15T08:30:00Z`).
+  - `Company.setNews` keeps an article only when every rule of `BrandNews.rejectionReason()` passes: `brand` set,
+    `review.by` is `goulven`, `review.ref` is `GOU-<n>/<interactionId UUID>` (never a URL), `review.at` and
+    `seenAt` are ISO 8601 date-times with offset and `review.at >= seenAt`, `url` is an absolute `https` URL,
+    `domain` equals its host lower-cased without `www.`, `title` is plain text (not blank, 300 characters at most,
+    no `<` directly followed by a letter, `/`, `!` or `?`, no control character), `collectedFrom` is `GDELT`,
+    `language` is `fr`. The others are dropped with a warning naming the brand and the reason. The array is read
+    leniently: a field of an unexpected JSON type, an element that is not an object or a `news` that is not an
+    array is dropped the same way and never fails the company load.
+  - `BrandService.news(brand)` returns the kept articles of the brand's company (`company-id`) whose `brand`
+    resolves to the same reviewed brand, in file order. No 12-month window nor per-brand limit here (front-api
+    applies them). Display only: an article is never a controversy and never enters the ImpactScore nor
+    `BRAND_RELIABILITY`.
 - Enum values are read leniently (case-insensitive, `-` or `_`) so a new value on `main` never fails a company
   load: an unknown site `type` or `confidence` reads as `unknown` and the site is kept; an x-meta of unknown
   `type` and a commitment of unknown `type` or without `url` are dropped with a warning.

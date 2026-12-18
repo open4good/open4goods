@@ -17,6 +17,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.brand.config.BrandServiceProperties;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.model.BrandManufacturer;
+import org.open4goods.brand.model.BrandNews;
 import org.open4goods.brand.model.BrandReferential;
 import org.open4goods.brand.model.BrandReferentialEntry;
 import org.open4goods.brand.model.BrandSourceEvidence;
@@ -417,6 +418,29 @@ public class BrandService {
      */
     public List<ServiceBarometerRating> serviceBarometer(String brandName) {
         return serviceBarometerByCanonicalName.getOrDefault(resolve(brandName).getBrandName(), List.of());
+    }
+
+    /**
+     * Press articles about a commercial brand, validated by a human: those of
+     * the {@code news} array of its company ({@code company-id}) whose
+     * {@code brand} resolves to the same reviewed brand. Display only: an
+     * article is never a controversy and never enters the ImpactScore nor
+     * {@code BRAND_RELIABILITY}. No date window nor limit is applied here.
+     *
+     * @param brandName raw brand text, resolved through {@link #resolve(String)}
+     * @return the articles in file order, empty when the brand has none or is
+     *         unknown
+     */
+    public List<BrandNews> news(String brandName) {
+        Brand brand = resolve(brandName);
+        if (brand.getCompany() == null || !brandsByName.containsKey(brand.getBrandName())) {
+            return List.of();
+        }
+        return brand.getCompany().getNews().stream()
+                .filter(article -> reviewedCanonicalName(article.getBrand())
+                        .filter(brand.getBrandName()::equals)
+                        .isPresent())
+                .toList();
     }
 
     /**
