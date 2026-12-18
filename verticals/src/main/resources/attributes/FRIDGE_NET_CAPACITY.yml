@@ -17,6 +17,9 @@ synonyms:
     - "CAPACITÉ NETTE DU REFRIGERATEUR"
     - "CAPACITE NETTE REFRIGERATEUR"
     - "COMPARTMENTS0-VOLUME"
+    # German (GOU-4402)
+    - "NUTZINHALT KÜHLTEIL"
+    - "NUTZINHALT KÜHLRAUM"
 parser:
   normalize: true
   trim: true

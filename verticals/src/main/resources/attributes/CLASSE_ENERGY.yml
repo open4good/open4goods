@@ -80,6 +80,9 @@ synonyms:
     - "CAVITIES[0]-ENERGYCLASS"
     - "ENERGY EFFICIENCY CLASS"
     - "CLASSE_ENERGY"
+    # German (GOU-4402)
+    - "ENERGIEEFFIZIENZKLASSE"
+    - "ENERGIEKLASSE"
 
 parser:
   normalize: true

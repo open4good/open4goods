@@ -13,6 +13,9 @@ synonyms:
     - "NBRE DE PROGRAMMES"
     - "NOMBRE DE PROGRAMMES"
     - "PROGRAM_COUNT"
+    # German (GOU-4402)
+    - "ANZAHL PROGRAMME"
+    - "ANZAHL DER PROGRAMME"
 parser:
   normalize: true
   trim: true

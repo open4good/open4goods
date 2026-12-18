@@ -11,6 +11,8 @@ synonyms:
   - "QTE DE PORTS HDMI"
   - "QUANTITE DE PORTS HDMI"   
   - "HDMI_PORTS_QUANTITY"
+  # German (GOU-4402)
+  - "ANZAHL HDMI-ANSCHLÜSSE"
   
 parser:
   normalize: true

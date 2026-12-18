@@ -18,6 +18,9 @@ synonyms:
     - "CLASSE DE PERCEPTION SONORE"
     - "CLASSE DE BRUIT"
     - "CLASSE SONORE"
+    # German (GOU-4402)
+    - "GERÄUSCHEMISSIONSKLASSE"
+    - "GERÄUSCHKLASSE"
 parser:
   normalize: true
   trim: true

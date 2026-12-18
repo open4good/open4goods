@@ -18,6 +18,8 @@ synonyms:
     - "SPINDRYINGCLASS"
     - "CLASSE D'ESSORAGE"
     - "CLASSE D'EFFICACITE D'ESSORAGE"
+    # German (GOU-4402)
+    - "SCHLEUDEREFFIZIENZKLASSE"
 parser:
   normalize: true
   trim: true

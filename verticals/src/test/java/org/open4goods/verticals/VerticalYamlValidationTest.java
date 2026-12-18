@@ -350,7 +350,8 @@ class VerticalYamlValidationTest {
         Map.entry("verticals/impactscores/tv.yml", "86a3ef6ceed4ca67e4039b5af399a5bb246eb07705f58c2ff4549e678f3abd09"),
         Map.entry("verticals/impactscores/washing-machine.yml", "fd2ed88531255ebc28a1709354ea5e02d34ab3454c7863cd944cd5a37fd9f0f7"),
         Map.entry("verticals/impactscores/wine-cooler.yml", "f7ee1ac16a083b1fe9f52bb0cb620654f638cd0fc4c784089254cc15249f1842"),
-        Map.entry("attributes/WEIGHT.yml", "bbf8e5112008a00ea57409b495be5b3fe667e2dd0093f9aa3914c2d3afd4d1f1"),
+        // GOU-4402: German synonym GEWICHT
+        Map.entry("attributes/WEIGHT.yml", "bf9193d52c30475ddcc71d581c151f56d0835b8a887c8502270ecccd5277f787"),
         Map.entry("attributes/REPAIRABILITY_INDEX.yml", "ecfd81498e245aa8be265234b9d5c15462ff5d1acddd06aade36c0470ca5cd27"));
 
     @Test

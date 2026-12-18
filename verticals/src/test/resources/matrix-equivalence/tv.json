@@ -102,7 +102,7 @@
         "transform" : "NONE"
       },
       "synonyms" : {
-        "all" : [ "CLASSE ÉNERGÉTIQUE", "COOLINGENERGYCLASS", "ENERGYCLASS", "COOLINGCHARACTERISTICS-ENERGYCLASS", "CLASSE ECO", "CLASSE ENERGÉTIQUE", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE", "CLASSE D'EFFICACITE ENERGETIQUE", "CAVITIES[0]-ENERGYCLASS", "CLASSE_ENERGY", "ENERGY EFFICIENCY CLASS" ]
+        "all" : [ "COOLINGENERGYCLASS", "ENERGIEEFFIZIENZKLASSE", "COOLINGCHARACTERISTICS-ENERGYCLASS", "CLASSE ECO", "CLASSE ENERGÉTIQUE", "CAVITIES[0]-ENERGYCLASS", "ENERGY EFFICIENCY CLASS", "CLASSE ÉNERGÉTIQUE", "ENERGIEKLASSE", "ENERGYCLASS", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE", "CLASSE D'EFFICACITE ENERGETIQUE", "CLASSE_ENERGY" ]
       },
       "userBetterIs" : "GREATER"
     }, {
@@ -216,7 +216,7 @@
         } ]
       },
       "synonyms" : {
-        "all" : [ "QUANTITE DE PORTS HDMI", "QTE DE PORTS HDMI", "HDMI_PORTS_QUANTITY" ]
+        "all" : [ "QUANTITE DE PORTS HDMI", "QTE DE PORTS HDMI", "HDMI_PORTS_QUANTITY", "ANZAHL HDMI-ANSCHLÜSSE" ]
       },
       "userBetterIs" : "GREATER"
     }, {
@@ -383,7 +383,7 @@
         "fr" : "kg"
       },
       "synonyms" : {
-        "all" : [ "POIDS", "WEIGHT" ]
+        "all" : [ "POIDS", "GEWICHT", "WEIGHT" ]
       },
       "userBetterIs" : "LOWER"
     }, {
@@ -1371,7 +1371,7 @@
         "fr" : "Hz"
       },
       "synonyms" : {
-        "all" : [ "FREQUENCYRATE", "FREQUENCE", "TAUX DE RAFRAÎCHISSEMENT", "TAUX DE RAFRAICHISSEMENT", "FRÉQUENCE" ]
+        "all" : [ "FREQUENCYRATE", "BILDWIEDERHOLFREQUENZ", "FREQUENCE", "TAUX DE RAFRAÎCHISSEMENT", "TAUX DE RAFRAICHISSEMENT", "BILDWIEDERHOLRATE", "FRÉQUENCE" ]
       },
       "userBetterIs" : "GREATER"
     }, {

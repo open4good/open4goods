@@ -20,6 +20,9 @@ synonyms:
     - "ROM"
     - "MEMOIRE INTERNE"
     - "MÉMOIRE INTERNE"
+    # German (GOU-4402)
+    - "INTERNER SPEICHER"
+    - "SPEICHERKAPAZITÄT"
 parser:
   normalize: true
   trim: true

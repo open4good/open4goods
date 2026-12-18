@@ -81,6 +81,17 @@ excludingTokensFromCategoriesMatching:
   - CABLE
   - MEUBLE
   - PIECES DETACHEE
+  # German (GOU-4402), written as normalised: umlaut stripped (ZUBEHÖR gives ZUBEHOR, MÖBEL gives MOBEL) or spelt
+  # out as some feeds do (ZUBEHOER). As ACCESSOIRE, ZUBEHOR also reaches a parent "TV & ZUBEHOR" node. No bare
+  # KABEL: it would reach KABELLOS (cordless). No German form appears in a French category (GermanClassificationTest).
+  - ZUBEHOR
+  - ZUBEHOER
+  - EISENWAREN
+  - "KABEL "
+  - "-KABEL"
+  - MOBEL
+  - MOEBEL
+  - ERSATZTEIL
 
 # Nature of a product without vertical, read from its normalised merchant categories (GOU-2233,
 # measure 4e.0 of GOU-2226). A category containing a spare part marker gives SPARE_PART, which wins
@@ -97,6 +108,8 @@ sparePartCategoryMarkers:
   - COMPOSANT PC
   - COMPOSANTS PC
   - "INFORMATIQUE | COMPOSANTS |"
+  # German (GOU-4402): ERSATZTEIL covers ERSATZTEILE.
+  - ERSATZTEIL
 
 accessoryCategoryMarkers:
   - ACCESSOIRE
@@ -104,6 +117,15 @@ accessoryCategoryMarkers:
   - "PRODUIT D'ENTRETIEN"
   - "PRODUITS D'ENTRETIEN"
   - PRODUIT ENTRETIEN
+  # German (GOU-4402), umlaut stripped (Ü gives U) or spelt out (UE) as some feeds do.
+  - ZUBEHOR
+  - ZUBEHOER
+  - SCHUTZHULLE
+  - SCHUTZHUELLE
+  - HANDYHULLE
+  - HANDYHUELLE
+  - PFLEGEMITTEL
+  - REINIGUNGSMITTEL
 
 # Removed from each normalised category before the nature markers are searched.
 natureNeutralCategoryFragments:
@@ -111,6 +133,11 @@ natureNeutralCategoryFragments:
   - ACCESSOIRES VIDEO > ACCESSOIRES POUR TELEVISEURS
   - ET ACCESSOIRES
   - ACCESSOIRES ENFANT
+  # German forms of ET ACCESSOIRES (GOU-4402): a "FERNSEHER & ZUBEHOR" parent node is not an accessory.
+  - "& ZUBEHOR"
+  - UND ZUBEHOR
+  - "& ZUBEHOER"
+  - UND ZUBEHOER
   # Motorbike helmets and gloves (about 2.2 M products), not spare parts
   - PIECES DETACHEES POUR VEHICULES > SECURITE DES VEHICULES
   # Shoes (about 224 K products), not accessories

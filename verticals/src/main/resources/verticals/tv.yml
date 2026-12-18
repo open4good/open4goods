@@ -859,6 +859,8 @@ excludingTokensFromCategoriesMatching:
   - "AFFICHAGE DYNAMIQUE >"
   - "AFFICHAGE COLLABORATIF >"
   - MONITORS
+  # German (GOU-4402), normalised (umlaut stripped, or spelt out as UE in some feeds).
+  - PC-MONITOR
 
 # Icecat categories matched by id, whatever the language of their name (GOU-4372). The Icecat names under
 # matchingCategories."icecat.biz.yml" stay for the products completed before GOU-3919, which have no id yet.

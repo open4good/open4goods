@@ -24,6 +24,9 @@ synonyms:
     - "VOLUME DU FOUR"
     - "VOLUME"
     - "CAVITIES[0]-VOLUME"
+    # German (GOU-4402)
+    - "GARRAUMVOLUMEN"
+    - "BACKOFENVOLUMEN"
 parser:
   normalize: true
   trim: true
