@@ -40,6 +40,12 @@
 #                         agents_readonly: no cluster privilege, read + view_index_metadata on products-moustik,
 #                         eprel-products and affiliation-clicks only) for the MCP connector of the agents; no file
 #                         left on the host, no consumer to restart, no rollback
+#   es-ops-index-admin    INFRA_ES_OPS_INDEX_ADMIN_PASSWORD (beta, prod; Elasticsearch user ops_index_admin, role
+#                         ops_index_admin: no cluster privilege, manage + read + write on the products index only) ->
+#                         the file /etc/open4goods/ops-es-index-admin.curlrc (600, one
+#                         `user = \"ops_index_admin:<value>\"` line) for Ops' mapping migrations (close, settings,
+#                         open, update_by_query); no consumer to restart; the secret is required by test too; no
+#                         rollback
 #
 # Lines marked `ggignore` copy a variable to a file: GitGuardian takes them for hard-coded passwords.
 # No value is printed: values are compared and passed through files of a umask 077 temp directory, stdin, or the
@@ -70,6 +76,7 @@ case "$target" in
     ;;
   es-ops-readonly) ;;
   es-agents-readonly) ;;
+  es-ops-index-admin) ;;
   *) fail "Unknown target" ;;
 esac
 
@@ -1334,6 +1341,90 @@ es_agents_readonly_restart() {
 
 es_agents_readonly_rollback() {
   fail "es-agents-readonly has no rollback: delete the user agents_readonly and the role agents_readonly by hand (runbook)"
+}
+
+# --- es-ops-index-admin -------------------------------------------------------------------------------------------
+
+# Ops' account for the mapping migrations of the products index (GOU-4419, decision of GOU-4420): close, settings, open,
+# update_by_query. No cluster privilege: health and task follow-up stay with ops_readonly (cluster monitor).
+admin_file=$etc/ops-es-index-admin.curlrc
+
+admin_role_body() {
+  printf '{"cluster":[],"indices":[{"names":["%s"],"privileges":["manage","read","write"]}]}' "$ops_index" \
+    > "$work/role.json"
+}
+
+admin_user_body() {
+  printf '{"password":"%s","roles":["ops_index_admin"],"enabled":true}' \
+    "$(printf '%s' "$INFRA_ES_OPS_INDEX_ADMIN_PASSWORD" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')" > "$work/user.json"
+}
+
+admin_curlrc_line() {
+  curl_auth ops_index_admin "$INFRA_ES_OPS_INDEX_ADMIN_PASSWORD"
+  cat "$work/curl.cfg"
+}
+
+admin_require_secret() {
+  [ -n "${INFRA_ES_OPS_INDEX_ADMIN_PASSWORD:-}" ] \
+    || fail "INFRA_ES_OPS_INDEX_ADMIN_PASSWORD is missing: Access must write it to the GitHub Environment first"
+}
+
+es_ops_index_admin_test() {
+  writable_etc
+  admin_require_secret
+  found=$(working_elastic)
+  ok "the password of elastic in service is found ($found) and accepted (used to manage ops_index_admin)"
+  code=$(es_call elastic "$(cat "$work/elastic")" GET /_security/role/ops_index_admin)
+  case "$code" in
+    200) ok "role ops_index_admin exists: source would update it" ;;
+    404) ok "role ops_index_admin does not exist: source would create it" ;;
+    *) fail "cannot read the role ops_index_admin (HTTP $code)" ;;
+  esac
+  if es_accepts ops_index_admin "$INFRA_ES_OPS_INDEX_ADMIN_PASSWORD"; then
+    ok "ops_index_admin already accepts the new password"
+  else
+    ok "ops_index_admin does not accept the new password yet: source would set it"
+  fi
+  if [ -f "$admin_file" ] && [ "$(cat "$admin_file")" = "$(admin_curlrc_line)" ]; then
+    ok "$admin_file already holds the new password"
+  else
+    ok "$admin_file would be written (mode 600)"
+  fi
+}
+
+es_ops_index_admin_source() {
+  writable_etc
+  admin_require_secret
+  working_elastic > /dev/null
+  elastic_pw=$(cat "$work/elastic")
+  admin_role_body
+  code=$(es_call elastic "$elastic_pw" PUT /_security/role/ops_index_admin "$work/role.json")
+  case "$code" in 200 | 201) ;; *) fail "Elasticsearch refused the role ops_index_admin (HTTP $code)" ;; esac
+  ok "role ops_index_admin set (no cluster privilege; manage, read, write on $ops_index)"
+  admin_user_body
+  code=$(es_call elastic "$elastic_pw" PUT /_security/user/ops_index_admin "$work/user.json")
+  rm -f "$work/user.json"
+  case "$code" in 200 | 201) ;; *) fail "Elasticsearch refused the user ops_index_admin (HTTP $code)" ;; esac
+  ok "user ops_index_admin set"
+  tmp=$(mktemp "$admin_file.XXXXXX")
+  chmod 600 "$tmp"
+  admin_curlrc_line > "$tmp"
+  [ "$(id -u)" -ne 0 ] || chown root:root "$tmp"
+  mv "$tmp" "$admin_file"
+  ok "$admin_file written (mode $(stat -c '%a' "$admin_file"), owner $(stat -c '%U' "$admin_file"))"
+  code=$(curl -s -o "$work/es.out" -w '%{http_code}' -K "$admin_file" "$es_url/_security/_authenticate" || echo 000)
+  [ "$code" = 200 ] || fail "ops_index_admin is not authenticated with curl -K $admin_file (HTTP $code)"
+  grep -q '"username":"ops_index_admin"' "$work/es.out" \
+    || fail "_security/_authenticate does not answer as ops_index_admin"
+  ok "GET _security/_authenticate answers as ops_index_admin"
+}
+
+es_ops_index_admin_restart() {
+  ok "es-ops-index-admin has no consumer to restart"
+}
+
+es_ops_index_admin_rollback() {
+  fail "es-ops-index-admin has no rollback: delete the user and the role ops_index_admin and the file $admin_file by hand (runbook)"
 }
 
 echo "----- $target: $action ($env_name) -----"

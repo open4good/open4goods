@@ -78,6 +78,16 @@ case "$method $path" in
       code=200
     fi
     ;;
+  "GET /_security/role/ops_index_admin") auth_ok && { [ -f "$FAKE_ES.admin.role" ] && code=200 || code=404; } ;;
+  "PUT /_security/role/ops_index_admin")
+    if auth_ok && [ "$u" = elastic ]; then cp "$data" "$FAKE_ES.admin.role"; code=200; fi
+    ;;
+  "PUT /_security/user/ops_index_admin")
+    if auth_ok && [ "$u" = elastic ]; then
+      sed -n 's/^{"password":"\(.*\)","roles":\["ops_index_admin"\].*$/\1/p' "$data" | tr -d '\n' > "$FAKE_ES/ops_index_admin"
+      code=200
+    fi
+    ;;
   "POST /_security/user/"*"/_password")
     if auth_ok && [ "$u" = elastic ]; then
       target=${path#/_security/user/}
@@ -327,7 +337,7 @@ check() {
 }
 
 reset_host() {
-  rm -rf "${FAKE_ROOT:?}"/* "${FAKE_ES:?}"/* "${FAKE_ES}.role" "${FAKE_ES}.agents.role" "${FAKE_KIBANA_YML}" \
+  rm -rf "${FAKE_ROOT:?}"/* "${FAKE_ES:?}"/* "${FAKE_ES}.role" "${FAKE_ES}.agents.role" "${FAKE_ES}.admin.role" "${FAKE_KIBANA_YML}" \
     "${FAKE_GOOGLE}" "${FAKE_GOOGLE}.down" \
     "${FAKE_DB:?}"/* "${FAKE_ENV:?}"/* "${FAKE_LOGS:?}"/*
   : > "${CALLS}"
@@ -929,6 +939,48 @@ check "es-agents-readonly test after apply reports the account already in place"
 run "${DEPLOY}/infra-secrets.sh" remote rollback prod es-agents-readonly
 check "es-agents-readonly has no rollback" bash -c '[ "$0" -ne 0 ] && [[ "$1" == *"no rollback"* ]]' "${status}" "${out}"
 unset INFRA_ES_AGENTS_READONLY_PASSWORD
+
+########################################
+# es-ops-index-admin: role on the products index only (no cluster), user, 600 file, no rollback
+########################################
+reset_host
+ADMIN_PASS="OPSINDEXADMINSENTINEL888888888888888"
+for svc in front-api api ui; do
+  mkdir -p "${OPT}/config/prod/${svc}"
+  cp "${OPT}/config/beta/${svc}/application-active.yml" "${OPT}/config/prod/${svc}/application-active.yml"
+done
+run env -u INFRA_ES_OPS_INDEX_ADMIN_PASSWORD "${DEPLOY}/infra-secrets.sh" remote test prod es-ops-index-admin
+check "es-ops-index-admin test fails cleanly while the secret is missing, even as a dry run" \
+  bash -c '[ "$0" -ne 0 ] && [[ "$1" == *"INFRA_ES_OPS_INDEX_ADMIN_PASSWORD is empty or missing"* ]] && [ ! -e "$2/ops-es-index-admin.curlrc" ]' \
+  "${status}" "${out}" "${ETC}"
+export INFRA_ES_OPS_INDEX_ADMIN_PASSWORD="${ADMIN_PASS}"
+ADMIN_ROLE='{"cluster":[],"indices":[{"names":["products-moustik"],"privileges":["manage","read","write"]}]}'
+run "${DEPLOY}/infra-secrets.sh" remote test prod es-ops-index-admin
+check "es-ops-index-admin test checks everything and writes nothing" \
+  bash -c '[ "$0" -eq 0 ] && [[ "$1" == *"role ops_index_admin does not exist: source would create it"* ]] \
+    && [ ! -e "$2/ops-es-index-admin.curlrc" ] && [ ! -e "$3" ] && [ ! -e "$4/ops_index_admin" ] && ! grep -q "PUT\|POST" "$5"' \
+  "${status}" "${out}" "${ETC}" "${FAKE_ES}.admin.role" "${FAKE_ES}" "${CALLS}"
+run "${DEPLOY}/infra-secrets.sh" remote source prod es-ops-index-admin
+check "es-ops-index-admin source creates exactly the role (no cluster; manage, read, write on the products index) and the user" \
+  bash -c '[ "$0" -eq 0 ] && [ "$(cat "$1/ops_index_admin")" = "$2" ] && [ "$(cat "$3")" = "$4" ]' \
+  "${status}" "${FAKE_ES}" "${ADMIN_PASS}" "${FAKE_ES}.admin.role" "${ADMIN_ROLE}"
+check "es-ops-index-admin role names no other index, no wildcard and no system index" \
+  bash -c '! grep -Eq "affiliation|eprel|\.security|\.kibana|\*|\"all\"" "$0"' "${FAKE_ES}.admin.role"
+check "es-ops-index-admin source renders a 600 curl config (one user line), and authenticates with curl -K" \
+  bash -c '[ "$(cat "$0")" = "user = \"ops_index_admin:$1\"" ] && [ "$(stat -c %a "$0")" = 600 ] && [ "$(wc -l < "$0")" -eq 1 ] \
+    && [[ "$2" == *"answers as ops_index_admin"* ]] && ! grep -q "ops_index_admin:" "$3"' \
+  "${ETC}/ops-es-index-admin.curlrc" "${ADMIN_PASS}" "${out}" "${CALLS}"
+check "es-ops-index-admin source leaves the elastic password and the ops_readonly file alone" \
+  bash -c '[ "$(cat "$0/elastic")" = "$1" ] && [ ! -e "$2/ops-es-readonly.curlrc" ]' "${FAKE_ES}" "${OLD_ELASTIC}" "${ETC}"
+check "es-ops-index-admin prints no value" no_value_leaked
+run "${DEPLOY}/infra-secrets.sh" remote source beta es-ops-index-admin
+check "es-ops-index-admin source runs on beta and is idempotent" [ "${status}" -eq 0 ]
+run "${DEPLOY}/infra-secrets.sh" remote test prod es-ops-index-admin
+check "es-ops-index-admin test after apply reports the account already in place" \
+  bash -c '[ "$0" -eq 0 ] && [[ "$1" == *"ops_index_admin already accepts"* ]] && [[ "$1" == *"already holds the new password"* ]]' "${status}" "${out}"
+run "${DEPLOY}/infra-secrets.sh" remote rollback prod es-ops-index-admin
+check "es-ops-index-admin has no rollback" bash -c '[ "$0" -ne 0 ] && [[ "$1" == *"no rollback"* ]]' "${status}" "${out}"
+unset INFRA_ES_OPS_INDEX_ADMIN_PASSWORD
 
 if [[ ${failures} -gt 0 ]]; then
   echo "${failures} test(s) failed"
