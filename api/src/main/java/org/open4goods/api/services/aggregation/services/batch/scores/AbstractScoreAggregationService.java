@@ -242,7 +242,7 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 		Double relValue = relativizeScoreValue(score.getName(), score.getValue(), score.getAbsolute(), vConf);
 		
 		if (vConf != null && vConf.getAttributesConfig() != null) {
-			AttributeConfig attrConfig = vConf.getAttributesConfig().getAttributeConfigByKey(score.getName());
+			AttributeConfig attrConfig = effectiveScoring(score.getName(), vConf);
 			if (attrConfig == null) {
 				if (!isCompositeScore(score.getName(), vConf)) {
 					dedicatedLogger.warn("Scoring inversion check failed: No AttributeConfig found for score '{}'. Check vertical config.", score.getName());

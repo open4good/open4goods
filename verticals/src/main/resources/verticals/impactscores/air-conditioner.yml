@@ -21,6 +21,9 @@ v2:
     POWER_CONSUMPTION_OFF: 0.0481533
     WARRANTY: 0.0843852
     WEIGHT: 0.0481533
+  # Part marque (GOU-4406) : 0 tant que la famille du baromètre n'est pas vérifiée (étude GOU-3874, section 6).
+  brandCriteriasPonderation:
+    BRAND_RELIABILITY: 0.0
   minRealWeightCoverage: 0.5
   minRealCriteriaCount: 2
   eprelRequired: true

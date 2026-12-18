@@ -2,9 +2,12 @@ package org.open4goods.verticals;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.mock;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -71,6 +74,35 @@ class ImpactScoreMethodologyOverrideTest {
         assertThat(impactScore.getMethodologyRevision()).isEqualTo(
                 load(null).getConfigById("tv").getImpactScoreConfig().getMethodologyRevision())
                 .isNotEqualTo(load("tv:1").getConfigById("tv").getImpactScoreConfig().getMethodologyRevision());
+    }
+
+    @Test
+    void brandCriteriaEnterOnlyTheV2MatrixOfTheListedVerticals() {
+        // GOU-4406: impactscore.brand-reliability-verticals; empty, every vertical keeps the matrix of its file
+        VerticalsConfigService off = load(null);
+        off.getConfigsWithoutDefault().stream().map(vertical -> vertical.getImpactScoreConfig())
+                .filter(impactScore -> impactScore.isV2Active())
+                .forEach(impactScore -> assertThat(impactScore.activeCriteriasPonderation())
+                        .isSameAs(impactScore.getV2().getCriteriasPonderation()).doesNotContainKey("BRAND_RELIABILITY"));
+
+        VerticalsConfigService on = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver(), null,
+                Set.of("refrigerator", "air-conditioner"));
+        var refrigerator = on.getConfigById("refrigerator").getImpactScoreConfig();
+        assertThat(refrigerator.activeCriteriasPonderation()).containsEntry("BRAND_RELIABILITY", 0.05)
+                .containsEntry("CLASSE_ENERGY", 0.6470588 * 0.95);
+        assertThat(refrigerator.activeCriteriasPonderation().values().stream().mapToDouble(Double::doubleValue).sum())
+                .isCloseTo(1.0, within(1e-6));
+        assertThat(refrigerator.getMethodologyRevision())
+                .isNotEqualTo(off.getConfigById("refrigerator").getImpactScoreConfig().getMethodologyRevision());
+        for (String unchanged : List.of("air-conditioner", "tv")) {
+            // air-conditioner: weight 0 until its family is checked; tv: not listed
+            assertThat(on.getConfigById(unchanged).getImpactScoreConfig().getMethodologyRevision()).as(unchanged)
+                    .isEqualTo(off.getConfigById(unchanged).getImpactScoreConfig().getMethodologyRevision());
+        }
+        assertThatThrownBy(() -> new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver(), null, Set.of("not-a-vertical")))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("brand-reliability-verticals");
     }
 
     @Test

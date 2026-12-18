@@ -77,7 +77,7 @@ public final class ImpactScoreCoverage {
 		double realWeight = 0.0;
 		int realCount = 0;
 		for (Map.Entry<String, Double> weight : impactScoreConfig.activeCriteriasPonderation().entrySet()) {
-			if (weight.getValue() == null || weight.getValue() <= 0.0) {
+			if (weight.getValue() == null || weight.getValue() <= 0.0 || impactScoreConfig.isOutOfCoverage(weight.getKey())) {
 				continue;
 			}
 			totalWeight += weight.getValue();

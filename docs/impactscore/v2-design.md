@@ -102,6 +102,8 @@ v2:
   criteriasPonderation:        # sums to 1, no DATA_QUALITY, no ECOSCORE
     REPAIRABILITY_INDEX: 0.16
     ...
+  brandCriteriasPonderation:   # BRAND_* criteria out of the coverage, active with their flag only (2.11)
+    BRAND_RELIABILITY: 0.05
   minRealWeightCoverage: 0.5   # value from GOU-1877
   minRealCriteriaCount: 2      # optional, at least 2 real criteria (GOU-3467); absent = no minimum
   eprelRequired: true          # false only where GOU-1877 lifts the filter
@@ -132,7 +134,9 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
 
 - `effectiveMethodologyVersion()`: environment override (5.2), else
   `methodologyVersion`, else 1;
-- `activeCriteriasPonderation()`: V1 matrix or `v2.criteriasPonderation`;
+- `activeCriteriasPonderation()`: V1 matrix or `v2.criteriasPonderation`, with
+  the brand criteria in the verticals of their flag (2.11);
+- `isOutOfCoverage(key)`: a brand criterion, in V2 (2.11);
 - `isEprelRequired()`: `true` in V1, `v2.eprelRequired` in V2 (default
   `true`). The filter cannot be lifted without V2, and going back to V1
   restores it, unless the vertical YAML declares `eprelRequired: false`
@@ -219,6 +223,8 @@ For a product and the active matrix `w` (weights > 0, normalised to Σ = 1):
 - otherwise `RATED`, `score = 4 × Σ_real (w_i × rel_i) / Σ_real w_i` (0-20,
   weights redistributed pro rata over real criteria); `absolute.value = value
   = score` and `relativ.value = score / 4`, as today.
+- a brand criterion (2.11) is out of C, of the counts and of the rules above;
+  when real, it enters the score sums of a rated product only.
 
 A `NOT_RATED` product has no `scores.ECOSCORE` and a fresh `EcoScoreRanking`,
 but keeps its real sub-scores and its `impactScoreMeta`.
@@ -457,6 +463,30 @@ fewer) in the V2 top 20, among them D classes, and a Spearman score/place settin
 | Median / p95 score change | | 1.31 / 2.42 | | 0.25 / 1.64 |
 
   Washing machines: 47 more rated (the EEI replaces a missing kWh), 3 fewer.
+
+### 2.11 Brand criteria: `BRAND_RELIABILITY` (GOU-4406)
+
+Decision of 2026-12-07 on the study GOU-3874 (`decisions.md`). The score is the
+reliability note (0-200) of the Fnac Darty after-sales barometer for the
+product's brand and family, set by `BrandReliabilityAggregationService`
+(GOU-4405, GOU-4426), never imputed.
+
+- **Weight.** `v2.brandCriteriasPonderation` (`BRAND_*` keys, each weight in
+  [0, 1[, sum below 1, not in the matrix). With the flag
+  `impactscore.brand-reliability-verticals` listing the vertical,
+  `activeCriteriasPonderation()` adds the brand criteria weighted above 0 and
+  multiplies every other weight by `1 - Σ brand`; the revision changes. Without
+  the flag, the matrix and its revision are the file's.
+- **Out of the coverage (rule R1).** Neither in C nor in
+  `minRealCriteriaCount`, `realCriteriaCount`, `totalCriteriaCount` or
+  `realCriteria`, in the batch and in the exclusion (`ImpactScoreCoverage`): it
+  never makes a product rated or not rated. `DATA_QUALITY` ignores it (2.3).
+- **Score.** With the V2 pro rata over the real criteria and C the coverage of
+  the matrix: `S' = ((1 - w) C S + w R) / ((1 - w) C + w)`, so
+  `S' = (1 - w) S + w R` at C = 1. Without value, the score is unchanged.
+- **Normalisation.** `MINMAX_FIXED` 0-200 onto 0-5: the scale of the barometer,
+  the same in every vertical, so it is set with the score, which has no
+  attribute.
 
 ## 3. Exclusion
 

@@ -1,6 +1,7 @@
 package org.open4goods.model.vertical;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.util.HashMap;
 import java.util.List;
@@ -178,6 +179,34 @@ class ImpactScoreConfigTest {
         assertThat(config.positionLevel(0.95, 2_151)).isEqualTo("excellent");
         assertThat(config.positionLevel(0.30, 2_151)).isEqualTo("fair");
         assertThat(config.positionLevel(0.95, 99)).as("same minimum cohort as V2").isNull();
+    }
+
+    @Test
+    void brandCriteriaEnterTheV2MatrixOnlyWhenEnabled() {
+        // GOU-4406: BRAND_RELIABILITY at 0.05, the matrix taken pro rata (x 0.95), a weight of 0 never enters
+        ImpactScoreConfig config = config();
+        config.setMethodologyVersion(2);
+        config.getV2().setBrandCriteriasPonderation(new HashMap<>(Map.of("BRAND_RELIABILITY", 0.05, "BRAND_OTHER", 0.0)));
+        String fileRevision = config.getMethodologyRevision();
+        assertThat(config.activeCriteriasPonderation()).as("disabled: the file's matrix")
+                .isSameAs(config.getV2().getCriteriasPonderation());
+
+        config.setBrandCriteriaEnabled(true);
+        assertThat(config.activeCriteriasPonderation()).containsOnlyKeys("A", "B", "BRAND_RELIABILITY")
+                .containsEntry("BRAND_RELIABILITY", 0.05);
+        assertThat(config.activeCriteriasPonderation().get("A")).isCloseTo(0.57, within(1e-12));
+        assertThat(config.activeCriteriasPonderation().get("B")).isCloseTo(0.38, within(1e-12));
+        assertThat(config.getMethodologyRevision()).isNotEqualTo(fileRevision);
+        assertThat(config.isOutOfCoverage("BRAND_RELIABILITY")).isTrue();
+        assertThat(config.isOutOfCoverage("A")).isFalse();
+
+        config.setMethodologyVersion(1);
+        assertThat(config.activeCriteriasPonderation()).as("V1 never takes them").containsOnlyKeys("A", "B", "DATA_QUALITY");
+        assertThat(config.isOutOfCoverage("BRAND_RELIABILITY")).isFalse();
+
+        config.setMethodologyVersion(2);
+        config.setBrandCriteriaEnabled(false);
+        assertThat(config.getMethodologyRevision()).isEqualTo(fileRevision);
     }
 
     @Test

@@ -29,6 +29,10 @@ v2:
     WEIGHT: 0.0340909
     REPAIRABILITY_OR_DURABILITY_INDEX: 0.1363636
     CLASSE_ENERGY: 0.2045455
+  # Part marque (GOU-4406, étude GOU-3874) : fiabilité du Baromètre SAV Fnac Darty, prise pro rata sur les poids
+  # ci-dessus (x 0,95), hors couverture. Active seulement si impactscore.brand-reliability-verticals liste la verticale.
+  brandCriteriasPonderation:
+    BRAND_RELIABILITY: 0.05
   minRealWeightCoverage: 0.4
   minRealCriteriaCount: 2
   eprelRequired: true

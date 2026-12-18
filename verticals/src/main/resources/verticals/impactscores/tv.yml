@@ -39,6 +39,10 @@ v2:
     CLASSE_ENERGY_HDR: 0.0481928
     POWER_DENSITY_SDR: 0.0963855
     POWER_CONSUMPTION_SDR: 0.0963855
+  # Part marque (GOU-4406, étude GOU-3874) : fiabilité du Baromètre SAV Fnac Darty, prise pro rata sur les poids
+  # ci-dessus (x 0,95), hors couverture. Active seulement si impactscore.brand-reliability-verticals liste la verticale.
+  brandCriteriasPonderation:
+    BRAND_RELIABILITY: 0.05
   minRealWeightCoverage: 0.5
   minRealCriteriaCount: 2
   eprelRequired: true

@@ -323,6 +323,72 @@ class ImpactScoreRealVerticalsTest {
     }
 
     /**
+     * GOU-4406, rule R1 of the study GOU-3874. Flag off: the V2 matrix and its revision are those of the file. Flag
+     * on: {@code BRAND_RELIABILITY} enters the score of a rated product with the V2 pro rata, {@code S' = (1 - w) S +
+     * w R} at full coverage; a product without value keeps its score; status, reason, coverage, counts and
+     * {@code DATA_QUALITY} do not change, nor does the exclusion's prediction.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("realVerticals")
+    void brandReliabilityEntersTheV2ScoreOutOfTheCoverage(VerticalConfig vertical, @TempDir Path logs) throws Exception {
+        ImpactScoreConfig config = vertical.getImpactScoreConfig();
+        double w = config.getV2().getBrandCriteriasPonderation().getOrDefault(BrandReliabilityAggregationService.SCORE_NAME, 0.0);
+        double fileWeight = v2Weights(vertical).values().stream().mapToDouble(Double::doubleValue).sum();
+        withV2(vertical, threshold -> {
+            String fileRevision = config.getMethodologyRevision();
+            assertThat(config.activeCriteriasPonderation()).isSameAs(config.getV2().getCriteriasPonderation());
+            BrandService brandService = barometerBrandService(vertical.getId());
+            List<Product> off = v2Products(vertical, threshold, new TreeMap<>());
+            List<Product> on = v2Products(vertical, threshold, new TreeMap<>());
+            for (List<Product> products : List.of(off, on)) {
+                // 2001: a brand without note, so without value
+                products.forEach(product -> product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND,
+                        product.getId() == 2001L ? "OTHER" : "ACME"));
+            }
+            aggregationFacadeService(logs, brandService, BrandReliabilityFlag.DISABLED).getScoringAggregator()
+                    .score(off, vertical);
+            List<ImpactScoreMeta.NotRatedReason> predicted = new ArrayList<>();
+            off.forEach(product -> predicted.add(ImpactScoreCoverage.notRatedReasonFromAttributes(product, vertical)));
+            try {
+                config.setBrandCriteriaEnabled(true);
+                // air-conditioner: weight 0, the matrix stays the file's
+                assertThat(config.getMethodologyRevision().equals(fileRevision)).as("same revision").isEqualTo(w == 0.0);
+                aggregationFacadeService(logs, brandService, BrandReliabilityFlag.parse(vertical.getId(), "PROLINE", id -> true))
+                        .getScoringAggregator().score(on, vertical);
+                for (int i = 0; i < off.size(); i++) {
+                    ImpactScoreMeta before = off.get(i).getImpactScoreMeta();
+                    ImpactScoreMeta after = on.get(i).getImpactScoreMeta();
+                    long id = off.get(i).getId();
+                    assertThat(after).as("metadata of product %s", id).usingRecursiveComparison()
+                            .ignoringFields("methodologyRevision", "scoredAt", "realWeightCoverage").isEqualTo(before);
+                    assertThat(after.getRealWeightCoverage()).as("C of product %s", id)
+                            .isCloseTo(before.getRealWeightCoverage(), within(1e-9));
+                    assertThat(ImpactScoreCoverage.notRatedReasonFromAttributes(on.get(i), vertical))
+                            .as("exclusion's prediction for product %s", id).isEqualTo(predicted.get(i));
+                    assertThat(on.get(i).getScores().get(DATA_QUALITY).getValue())
+                            .isEqualTo(off.get(i).getScores().get(DATA_QUALITY).getValue());
+                    if (off.get(i).ecoscore() == null) {
+                        assertThat(on.get(i).ecoscore()).as("ImpactScore of product %s", id).isNull();
+                        continue;
+                    }
+                    double s = off.get(i).ecoscore().getValue();
+                    double realWeight = before.getRealWeightCoverage() * fileWeight;
+                    // R = 150 / 200 on the 0-20 scale
+                    double expected = id == 2001L ? s : ((1 - w) * realWeight * s + w * 15.0) / ((1 - w) * realWeight + w);
+                    assertThat(on.get(i).ecoscore().getValue()).as("ImpactScore of product %s", id)
+                            .isCloseTo(expected, within(1e-9));
+                    if (id == 2000L) {
+                        // Every criterion: the formula of the card, up to the rounding of the file's weights (1e-6)
+                        assertThat(on.get(i).ecoscore().getValue()).isCloseTo((1 - w) * s + w * 15.0, within(1e-5));
+                    }
+                }
+            } finally {
+                config.setBrandCriteriaEnabled(false);
+            }
+        });
+    }
+
+    /**
      * GOU-1880: in V2, {@code DATA_QUALITY} counts only the real scores of the ImpactScore criteria
      * (keys of the V2 matrix, {@code asScore}), without the brand scores, itself or composites. V1
      * keeps counting every real score, brand scores included.

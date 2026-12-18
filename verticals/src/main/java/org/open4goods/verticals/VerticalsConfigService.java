@@ -138,6 +138,9 @@ public class VerticalsConfigService {
 	/** ImpactScore methodology version forced per vertical id (impactscore.methodology-version-overrides). */
 	private final Map<String, Integer> methodologyVersionOverrides;
 
+	/** Verticals whose V2 matrix takes its brand criteria (impactscore.brand-reliability-verticals, GOU-4406). */
+	private final Set<String> brandCriteriaVerticals;
+
 	public VerticalsConfigService(SerialisationService serialisationService,
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver) {
 		this(serialisationService, googleTaxonomyService, resourceResolver, null);
@@ -158,7 +161,22 @@ public class VerticalsConfigService {
 	public VerticalsConfigService(SerialisationService serialisationService,
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
 			String methodologyVersionOverrides) {
+		this(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides, Set.of());
+	}
+
+	/**
+	 * Builds the service and loads the configurations.
+	 *
+	 * @param brandCriteriaVerticals ids of the verticals whose V2 matrix takes the brand criteria of its {@code v2}
+	 *                               block ({@code impactscore.brand-reliability-verticals}, GOU-4406); none by default
+	 * @throws IllegalStateException as {@link #VerticalsConfigService(SerialisationService, GoogleTaxonomyService,
+	 *                               ResourcePatternResolver, String)}, or when a listed vertical has no ImpactScore
+	 */
+	public VerticalsConfigService(SerialisationService serialisationService,
+			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
+			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals) {
 		super();
+		this.brandCriteriaVerticals = Set.copyOf(brandCriteriaVerticals);
 		this.serialisationService = serialisationService;
 		this.googleTaxonomyService = googleTaxonomyService;
 		this.resourceResolver = resourceResolver;
@@ -295,12 +313,20 @@ public class VerticalsConfigService {
 						+ " is not a vertical with an ImpactScore configuration");
 			}
 		}
+		for (String brandVertical : brandCriteriaVerticals) {
+			VerticalConfig vertical = vConfs.get(brandVertical);
+			if (vertical == null || vertical.getImpactScoreConfig() == null) {
+				throw new IllegalStateException("impactscore.brand-reliability-verticals: " + brandVertical
+						+ " is not a vertical with an ImpactScore configuration");
+			}
+		}
 		for (VerticalConfig vertical : vConfs.values()) {
 			ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
 			if (impactScoreConfig == null) {
 				continue;
 			}
 			impactScoreConfig.setMethodologyVersionOverride(methodologyVersionOverrides.get(vertical.getId()));
+			impactScoreConfig.setBrandCriteriaEnabled(brandCriteriaVerticals.contains(vertical.getId()));
 			List<String> errors = ImpactScoreMethodology.blockingErrors(impactScoreConfig, vertical);
 			if (!errors.isEmpty()) {
 				throw new IllegalStateException("ImpactScore methodology of vertical " + vertical.getId()
