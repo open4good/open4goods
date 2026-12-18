@@ -959,7 +959,7 @@ classification du batch. `getStandardAggregator()` renvoie cette instance à l'i
 
 Conception : [ADR 0004](../docs/adr/0004-aggregation-service-design.md).
 
-## Critère BRAND_RELIABILITY (GOU-4405)
+## Critère BRAND_RELIABILITY (GOU-4405, GOU-4406)
 
 `BrandReliabilityResolver` donne la valeur `BRAND_RELIABILITY` d'un produit : la note de **fiabilité** (0-200) de sa
 marque commerciale dans le Baromètre SAV Fnac Darty, pour la famille de sa verticale (étude GOU-3874, sections 3 à 5,
@@ -968,16 +968,24 @@ décision de Goulven du 07/12). Jamais dérivée de l'ImpactScore ; ni la répar
 score sur les produits des verticales du drapeau.
 
 - **Drapeau** : `impactscore.brand-reliability-verticals`, ids de verticales séparés par des virgules (vide ou `none` :
-  aucune), lu par l'api seule. Déclaré vide dans `application.yml` : aucun produit n'a de valeur et le document ES ne
-  change pas. Une verticale inconnue arrête le démarrage (`BrandReliabilityFlag`). Pas de variable d'environnement :
+  aucune), lu par l'api seule. Déclaré vide dans `application.yml` : aucun produit n'a de valeur, le document ES ne
+  change pas, la matrice active et son `methodologyRevision` sont ceux du fichier. Une verticale inconnue arrête le
+  démarrage (`BrandReliabilityFlag`, `VerticalsConfigService`). Pas de variable d'environnement :
   l'activation en bêta est sa propre PR sur `application-beta.yml`, celle en prod sa propre PR, avec approbation board
   (décision du CTO du 18/12, GOU-4426). Marques propres de Fnac Darty : `impactscore.brand-reliability-excluded-brands`
   (`application.yml` : `PROLINE`).
 - Jamais imputé, V1 compris (`imputesMissingScores`), et hors du compte V1 de `DATA_QUALITY` : actif sans poids, le
   drapeau n'ajoute que ce score et ne change aucun ImpactScore. Métadonnées du score : `edition`, `publishedAt`,
   `family`, `url`, `retrievedAt`.
-- Pas encore dans la matrice : poids `v2`, normalisation `MINMAX_FIXED` 0-200 et exclusion de la couverture viennent
-  avec le branchement du critère. D'ici là, `relativ` suit la normalisation par défaut.
+- **Matrice** (GOU-4406) : poids dans `v2.brandCriteriasPonderation` de `impactscores/<verticale>.yml` (0,05 dans les
+  8 verticales grand public, 0 en climatiseurs, aucun en laptop). Dans les verticales du drapeau, en V2 seulement,
+  `ImpactScoreConfig.activeCriteriasPonderation()` l'ajoute et multiplie les autres poids par 0,95 ; le
+  `methodologyRevision` change donc avec le drapeau. `relativ` : `MINMAX_FIXED` 0-200 vers 0-5, échelle de la source
+  (`BrandReliabilityAggregationService.SCORING`, le score n'a pas d'attribut).
+- **Hors couverture** (règle R1) : `ImpactScoreConfig.isOutOfCoverage` le sort de C, de `minRealCriteriaCount`, des
+  comptes et de `realCriteria` (`EcoScoreAggregationService.coverage`, `ImpactScoreCoverage`). Il n'entre que dans la
+  note d'un produit déjà noté, avec la répartition V2 : `S' = ((1 - w) C S + w R) / ((1 - w) C + w)`, soit
+  `(1 - w) S + w R` à C = 1. Sans valeur : note inchangée. front-api ne lit pas encore le drapeau (GOU-4408).
 - Journal `score.log` : une ligne par verticale active, `BRAND_RELIABILITY of vertical <id>: {...}`, nombre de
   produits par `outcome`.
 
@@ -998,7 +1006,10 @@ score sur les produits des verticales du drapeau.
 - Preuves : `BrandReliabilityResolverTest`, sur un référentiel chargé par le vrai `BrandService` ;
   `BrandReliabilityAggregationServiceTest` ;
   `ImpactScoreRealVerticalsTest.brandReliabilityFlagOffChangesNoDocumentAndOnOnlyAddsTheScore` (toutes les verticales
-  réelles, V1 et V2 : drapeau vide, document identique ; actif, seul le score s'ajoute).
+  réelles, V1 et V2 : drapeau vide, document identique ; actif, seul le score s'ajoute) ;
+  `ImpactScoreRealVerticalsTest.brandReliabilityEntersTheV2ScoreOutOfTheCoverage` (note avec et sans valeur, statuts,
+  C et prédiction de l'exclusion inchangés) ; `ImpactScoreMethodologyOverrideTest` (matrice et révision du fichier,
+  drapeau vide).
 
 ## Questions des visiteurs (ADR 0023, GOU-2817)
 

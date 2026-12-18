@@ -158,6 +158,24 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   0 dans les 8 autres verticales.
 - **Retour arrière** : revert de la PR.
 
+## Part marque : `BRAND_RELIABILITY` (07/12/2026)
+
+- **Décision** : Goulven retient les six recommandations de l'étude GOU-3874 (document `etude`) ; document `decisions`
+  de GOU-3433, 07/12/2026. Mise en œuvre : GOU-4405 et GOU-4426 (score par produit, drapeau), GOU-4406 (matrice).
+- **Intrant** : la seule note de fiabilité (0-200) du Baromètre SAV Fnac Darty, par marque commerciale et famille.
+  Jamais l'ImpactScore ; ni la réparabilité ni la durabilité du baromètre. Proline et les marques propres de Fnac Darty
+  sont exclues.
+- **Poids** : `v2.brandCriteriasPonderation.BRAND_RELIABILITY` à **0,05** dans les 8 verticales grand public
+  (réfrigérateurs, TV, lave-linge, smartphones, fours, lave-vaisselle, caves à vin, congélateurs), les autres poids V2
+  multipliés par 0,95 ; **0** en climatiseurs tant que la famille n'est pas vérifiée. Normalisation `MINMAX_FIXED`
+  0-200.
+- **Couverture (R1)** : hors de `minRealWeightCoverage` et de `minRealCriteriaCount`. Sans valeur, son poids va aux
+  critères réels, sans imputation. Statut noté ou non noté : 0 fiche change (étude, ES prod du 07/12).
+- **Activation** : désactivé au merge de GOU-4406 (`impactscore.brand-reliability-verticals` vide) : matrice, notes et
+  `methodologyRevision` inchangés. Par verticale, par sa propre PR : bêta sur `application-beta.yml`, prod avec
+  approbation board (go séparé de Goulven), après la simulation publiée sur GOU-1889 (GOU-4410).
+- **Retour arrière** : retirer la verticale du drapeau (PR), puis le batch suivant.
+
 ## Cohorte européenne unique (17/12/2026)
 
 - **Décision** : D5 du registre de l'internationalisation (décisions de Goulven du 17/12/2026 ; GOU-4363). Règle d'architecture : [ADR 0025](../adr/0025-market-and-edition.md), § 9. Inscription : GOU-4365.

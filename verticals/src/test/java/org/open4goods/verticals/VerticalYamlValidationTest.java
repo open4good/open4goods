@@ -341,15 +341,16 @@ class VerticalYamlValidationTest {
      * PR of laptop; until then, a change of one of these files updates its fingerprint here, citing its decision.
      */
     private static final Map<String, String> FILES_OUT_OF_THE_LAPTOP_LAYER = Map.ofEntries(
-        Map.entry("verticals/impactscores/air-conditioner.yml", "9972c9e2922f7b8a2078f3eb3c0ee1cd09578ba0c431556ad52085a304f085e1"),
-        Map.entry("verticals/impactscores/dishwasher.yml", "e45140e4bf59a7604ae55c94746eb526fd594f3cdb05c2fa59141e9bf4a20fa0"),
-        Map.entry("verticals/impactscores/freezer.yml", "5ff34ddf67de3cf3f67cd58f19ef9c3db152fa9783bfce71ab15497499de5eec"),
-        Map.entry("verticals/impactscores/oven.yml", "98d7399faef5a1447ce4162b75c410fb34cc7bf78f605fcf214a96775e66995e"),
-        Map.entry("verticals/impactscores/refrigerator.yml", "076f0b46e3c78fa3ff6f29308ab811134ec5567fcac7dc1a4e599d2c454bada3"),
-        Map.entry("verticals/impactscores/smartphones.yml", "b12e4017f996e2b5030aabbe32b0f89771e73eb5c49413af497e08c83cf4d952"),
-        Map.entry("verticals/impactscores/tv.yml", "86a3ef6ceed4ca67e4039b5af399a5bb246eb07705f58c2ff4549e678f3abd09"),
-        Map.entry("verticals/impactscores/washing-machine.yml", "fd2ed88531255ebc28a1709354ea5e02d34ab3454c7863cd944cd5a37fd9f0f7"),
-        Map.entry("verticals/impactscores/wine-cooler.yml", "f7ee1ac16a083b1fe9f52bb0cb620654f638cd0fc4c784089254cc15249f1842"),
+        // GOU-4406: v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12)
+        Map.entry("verticals/impactscores/air-conditioner.yml", "b3c5b48ad1f598d8b8a473cc89067ad81169672c5a9928fcd5d3a49175fd60de"),
+        Map.entry("verticals/impactscores/dishwasher.yml", "9aa5f1dca0c48c4f766ca8832e8acd9d4d262e7e8553ef11cee9c7492ce6fc09"),
+        Map.entry("verticals/impactscores/freezer.yml", "560d41318734bab4497bf46c81a7f4c80e6cb12d79bd7d93236098c6ec0776d0"),
+        Map.entry("verticals/impactscores/oven.yml", "4d18eb1aabbc34bf1d3b2bbfd74d608dd0785072fee51917ed63404edb92f42b"),
+        Map.entry("verticals/impactscores/refrigerator.yml", "4f68dc10937077eacb51092f834d322af6d0a47a17178921dbce6c79d805b4ce"),
+        Map.entry("verticals/impactscores/smartphones.yml", "92e77c280bca73b6cd32b7263e3a29bfbe76bed675d837dfcb94f2db0b56d486"),
+        Map.entry("verticals/impactscores/tv.yml", "f09e53417565eacb959f7d239ae2c968a07b5b7ad4baf508378af173607677d8"),
+        Map.entry("verticals/impactscores/washing-machine.yml", "be1e5e2f85881a8fbe0642a763214294f3683910f182819441be8c825dde8377"),
+        Map.entry("verticals/impactscores/wine-cooler.yml", "99e5f01b9242b7cf0efec5afa58b6241c221669f35dfaaf9994fd2cee1709735"),
         // GOU-4402: German synonym GEWICHT
         Map.entry("attributes/WEIGHT.yml", "bf9193d52c30475ddcc71d581c151f56d0835b8a887c8502270ecccd5277f787"),
         Map.entry("attributes/REPAIRABILITY_INDEX.yml", "ecfd81498e245aa8be265234b9d5c15462ff5d1acddd06aade36c0470ca5cd27"));
@@ -908,6 +909,19 @@ class VerticalYamlValidationTest {
     @Test
     void v2MatrixWeightingAnUnknownCriterionIsRefused() {
         assertV2Refused(v2 -> moveWeight(v2, "NOT_AN_ATTRIBUTE"), "not an asScore attribute");
+    }
+
+    @Test
+    void v2BrandCriteriaOutsideTheRulesAreRefused() {
+        // GOU-4406: BRAND_* keys only, out of the matrix, each weight in [0, 1[, the sum below 1
+        assertV2Refused(v2 -> v2.setBrandCriteriasPonderation(Map.of("RELIABILITY", 0.05)), "is not a BRAND_* criterion");
+        assertV2Refused(v2 -> v2.setBrandCriteriasPonderation(Map.of("WARRANTY", 0.05)), "is not a BRAND_* criterion");
+        assertV2Refused(v2 -> v2.setBrandCriteriasPonderation(Map.of("BRAND_RELIABILITY", 1.0)), "must be in [0, 1[");
+        assertV2Refused(v2 -> v2.setBrandCriteriasPonderation(Map.of("BRAND_A", 0.6, "BRAND_B", 0.5)), "not below 1");
+        assertV2Refused(v2 -> {
+            v2.getCriteriasPonderation().put("BRAND_RELIABILITY", 0.0);
+            v2.setBrandCriteriasPonderation(Map.of("BRAND_RELIABILITY", 0.05));
+        }, "is also in v2.criteriasPonderation");
     }
 
     @Test

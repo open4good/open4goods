@@ -13,15 +13,20 @@ import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
+import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.scoring.ScoreNormalizationConfig;
+import org.open4goods.model.vertical.scoring.ScoreNormalizationMethod;
+import org.open4goods.model.vertical.scoring.ScoreNormalizationParams;
+import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
 import org.slf4j.Logger;
 
 /**
  * Sets the {@value #SCORE_NAME} score of the products of the verticals of the {@link BrandReliabilityFlag} (none by
  * default), with the value of the {@link BrandReliabilityResolver}; elsewhere it writes nothing (GOU-4405).
  *
- * <p>The score is never imputed, whatever the methodology version. It is in no ImpactScore matrix: no weight reads it
- * until a separate change wires it in.
+ * <p>The score is never imputed, whatever the methodology version. Only a V2 matrix weights it, through
+ * {@code v2.brandCriteriasPonderation} in the same verticals, out of the coverage (GOU-4406).
  */
 public class BrandReliabilityAggregationService extends AbstractScoreAggregationService {
 
@@ -36,6 +41,12 @@ public class BrandReliabilityAggregationService extends AbstractScoreAggregation
 
 	private final BrandService brandService;
 	private final BrandReliabilityFlag flag;
+
+	/**
+	 * Scoring of the score, which has no attribute: {@code MINMAX_FIXED} on the 0-200 scale of the barometer, onto
+	 * 0-5, higher is better (study GOU-3874, section 6). The scale is the source's, the same in every vertical.
+	 */
+	static final AttributeConfig SCORING = scoring();
 
 	/** Resolver of this run, set by {@link #init} when the flag lists a vertical. */
 	private BrandReliabilityResolver resolver;
@@ -93,6 +104,27 @@ public class BrandReliabilityAggregationService extends AbstractScoreAggregation
 			dedicatedLogger.info("{} of vertical {}: {}", SCORE_NAME, vConf.getId(), outcomes);
 		}
 		super.done(datas, vConf);
+	}
+
+	@Override
+	protected AttributeConfig effectiveScoring(String scoreName, VerticalConfig vConf) {
+		return SCORE_NAME.equals(scoreName) ? SCORING : super.effectiveScoring(scoreName, vConf);
+	}
+
+	private static AttributeConfig scoring() {
+		ScoreNormalizationParams params = new ScoreNormalizationParams();
+		params.setFixedMin(0.0);
+		params.setFixedMax(200.0);
+		ScoreNormalizationConfig normalization = new ScoreNormalizationConfig();
+		normalization.setMethod(ScoreNormalizationMethod.MINMAX_FIXED);
+		normalization.setParams(params);
+		ScoreScoringConfig scoring = new ScoreScoringConfig();
+		scoring.setNormalization(normalization);
+		AttributeConfig attribute = new AttributeConfig();
+		attribute.setKey(SCORE_NAME);
+		attribute.setAsScore(true);
+		attribute.setScoring(scoring);
+		return attribute;
 	}
 
 	/** Never imputed: a product without a value keeps none (study GOU-3874, section 5). */

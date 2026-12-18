@@ -50,9 +50,16 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 * @param totalCount          number of criteria
 	 * @param weightedRelativeSum sum of {@code weight x relative value} over the real criteria (0-5 scale)
 	 * @param realCriteria        keys of the real criteria, in the order of the matrix
+	 * @param outOfCoverageWeight sum of the weights of the real criteria out of the coverage (brand criteria,
+	 *                            GOU-4406): in {@code weightedRelativeSum} and the score, never in C nor the counts
 	 */
 	record Coverage(double realWeight, double totalWeight, int realCount, int totalCount, double weightedRelativeSum,
-			List<String> realCriteria) {
+			List<String> realCriteria, double outOfCoverageWeight) {
+
+		Coverage(double realWeight, double totalWeight, int realCount, int totalCount, double weightedRelativeSum,
+				List<String> realCriteria) {
+			this(realWeight, totalWeight, realCount, totalCount, weightedRelativeSum, realCriteria, 0.0);
+		}
 
 		/**
 		 * The coverage C.
@@ -98,7 +105,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 			return null;
 		}
 		return (ECOSCORE_TARGET_SCALE / StandardiserService.DEFAULT_MAX_RATING) * coverage.weightedRelativeSum()
-				/ coverage.realWeight();
+				/ (coverage.realWeight() + coverage.outOfCoverageWeight());
 	}
 
 	/**
@@ -434,7 +441,8 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 
 	/**
 	 * Coverage of the active matrix by the real criteria of a product: present, not virtual, with a readable
-	 * relative value. Only criteria weighted above 0 count.
+	 * relative value. Only criteria weighted above 0 count. A real criterion out of the coverage (brand criterion,
+	 * rule R1 of the study GOU-3874) only enters the score: C, the counts and the rated status ignore it.
 	 *
 	 * @param product           the product holding the sub-scores
 	 * @param impactScoreConfig the vertical's ImpactScore configuration
@@ -446,14 +454,22 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 		double weightedRelativeSum = 0.0;
 		int totalCount = 0;
 		int realCount = 0;
+		double outOfCoverageWeight = 0.0;
 		List<String> realCriteria = new ArrayList<>();
 		for (Map.Entry<String, Double> weight : impactScoreConfig.activeCriteriasPonderation().entrySet()) {
 			if (weight.getValue() == null || weight.getValue() <= 0.0) {
 				continue;
 			}
+			Score score = product.getScores().get(weight.getKey());
+			if (impactScoreConfig.isOutOfCoverage(weight.getKey())) {
+				if (isRealScore(weight.getKey(), score)) {
+					outOfCoverageWeight += weight.getValue();
+					weightedRelativeSum += weight.getValue() * resolveRelativeValue(weight.getKey(), score);
+				}
+				continue;
+			}
 			totalWeight += weight.getValue();
 			totalCount++;
-			Score score = product.getScores().get(weight.getKey());
 			if (isRealScore(weight.getKey(), score)) {
 				realWeight += weight.getValue();
 				realCount++;
@@ -461,7 +477,8 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 				weightedRelativeSum += weight.getValue() * resolveRelativeValue(weight.getKey(), score);
 			}
 		}
-		return new Coverage(realWeight, totalWeight, realCount, totalCount, weightedRelativeSum, List.copyOf(realCriteria));
+		return new Coverage(realWeight, totalWeight, realCount, totalCount, weightedRelativeSum, List.copyOf(realCriteria),
+				outOfCoverageWeight);
 	}
 
 	/**
