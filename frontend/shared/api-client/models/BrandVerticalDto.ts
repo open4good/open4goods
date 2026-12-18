@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime'
+import type { ImpactScoreBrandSourceDto } from './ImpactScoreBrandSourceDto'
+import {
+  ImpactScoreBrandSourceDtoFromJSON,
+  ImpactScoreBrandSourceDtoFromJSONTyped,
+  ImpactScoreBrandSourceDtoToJSON,
+  ImpactScoreBrandSourceDtoToJSONTyped,
+} from './ImpactScoreBrandSourceDto'
 import type { BrandVerticalScoreDto } from './BrandVerticalScoreDto'
 import {
   BrandVerticalScoreDtoFromJSON,
@@ -85,6 +92,10 @@ export interface BrandVerticalDto {
    * Manufacturing sites of the manufacturer in the category, otherwise of its group, each with its licensed sources; empty when unknown (never guessed). Information only, without coordinates: it never enters the ImpactScore nor the brand score
    */
   manufacturing?: Array<BrandManufacturingSiteDto>
+  /**
+   * Brand part of the category's ImpactScore: source, edition and weight of each active brand criterion, as in the category's impactScoreConfig.brandCriteria. Absent while no brand criterion is active in the category. The brand score above stays the mean ImpactScore of the brand's rated products
+   */
+  brandCriteria?: Array<ImpactScoreBrandSourceDto> | null
 }
 
 /**
@@ -150,6 +161,14 @@ export function BrandVerticalDtoFromJSONTyped(
         : (json['manufacturing'] as Array<any>).map(
             BrandManufacturingSiteDtoFromJSON
           ),
+    brandCriteria:
+      json['brandCriteria'] === undefined
+        ? undefined
+        : json['brandCriteria'] === null
+          ? null
+          : (json['brandCriteria'] as Array<any>).map(
+              ImpactScoreBrandSourceDtoFromJSON
+            ),
   }
 }
 
@@ -181,6 +200,12 @@ export function BrandVerticalDtoToJSONTyped(
         ? undefined
         : (value['manufacturing'] as Array<any>).map(
             BrandManufacturingSiteDtoToJSON
+          ),
+    brandCriteria:
+      value['brandCriteria'] == null
+        ? undefined
+        : (value['brandCriteria'] as Array<any>).map(
+            ImpactScoreBrandSourceDtoToJSON
           ),
   }
 }

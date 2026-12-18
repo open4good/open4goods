@@ -36,6 +36,10 @@ public record ImpactScoreConfigDto(
         @Schema(description = "Weight of each active brand criterion, also in criteriasPonderation, whose other weights are taken pro rata. Out of the coverage: it never makes a product rated, and a product without value carries its weight over to its own criteria. Absent when brandCriteriaEnabled is absent",
                 nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        Map<String, Double> brandCriteriasPonderation
+        Map<String, Double> brandCriteriasPonderation,
+        @Schema(description = "Source and weight of each active brand criterion (GOU-4438), in the order of brandCriteriasPonderation. Absent when brandCriteriaEnabled is absent",
+                nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        List<ImpactScoreBrandSourceDto> brandCriteria
 ) {
 }

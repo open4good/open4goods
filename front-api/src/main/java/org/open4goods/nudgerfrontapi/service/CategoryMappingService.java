@@ -76,10 +76,13 @@ public class CategoryMappingService {
 
     private final ApiProperties apiProperties;
     private final GoogleTaxonomyService googleTaxonomyService;
+    private final ImpactScoreBrandSourceService impactScoreBrandSourceService;
 
-    public CategoryMappingService(ApiProperties apiProperties, GoogleTaxonomyService googleTaxonomyService) {
+    public CategoryMappingService(ApiProperties apiProperties, GoogleTaxonomyService googleTaxonomyService,
+            ImpactScoreBrandSourceService impactScoreBrandSourceService) {
         this.apiProperties = apiProperties;
         this.googleTaxonomyService = googleTaxonomyService;
+        this.impactScoreBrandSourceService = impactScoreBrandSourceService;
     }
     /**
      * Convert a {@link VerticalConfig} into its summary DTO representation.
@@ -171,7 +174,7 @@ public class CategoryMappingService {
                 mapPopularAttributes(verticalConfig, domainLanguage),
                 defaultList(verticalConfig.getAvailableImpactScoreCriterias()),
                 defaultSet(verticalConfig.getAggregatedScores()),
-                mapImpactScoreConfig(verticalConfig.getImpactScoreConfig(), domainLanguage),
+                mapImpactScoreConfig(verticalConfig, domainLanguage),
                 mapVerticalSubCategories(verticalConfig.getSubCategories(), domainLanguage),
                 mapVerticalSubsets(verticalConfig.getSubsets(), domainLanguage),
                 mapNudgeToolConfig(verticalConfig.getNudgeToolConfig(), verticalConfig, domainLanguage),
@@ -518,7 +521,8 @@ public class CategoryMappingService {
      * Map the impact score configuration of the vertical's current methodology (weights, threshold, position
      * labels, active brand criteria). The generation prompt and raw AI response are internal and never exposed.
      */
-    private ImpactScoreConfigDto mapImpactScoreConfig(ImpactScoreConfig impactScoreConfig, DomainLanguage domainLanguage) {
+    private ImpactScoreConfigDto mapImpactScoreConfig(VerticalConfig verticalConfig, DomainLanguage domainLanguage) {
+        ImpactScoreConfig impactScoreConfig = verticalConfig.getImpactScoreConfig();
         if (impactScoreConfig == null) {
             return null;
         }
@@ -537,7 +541,8 @@ public class CategoryMappingService {
                 impactScoreConfig.getMethodologyRevision(),
                 mapImpactScoreAudit(impactScoreConfig.getAiResult()),
                 brandWeights == null ? null : Boolean.TRUE,
-                brandWeights);
+                brandWeights,
+                brandWeights == null ? null : impactScoreBrandSourceService.sources(verticalConfig));
     }
 
 

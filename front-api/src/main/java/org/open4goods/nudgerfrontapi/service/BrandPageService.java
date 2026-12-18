@@ -57,7 +57,9 @@ import org.springframework.stereotype.Service;
  * recalls of the brand ({@link BrandRecallService}); both are information only and never enter a score. Since GOU-4000,
  * it also gives the brand's Fnac Darty Baromètre SAV notes ({@link BrandService#serviceBarometer(String)}), display
  * only as well. Since GOU-4412, each vertical gives the manufacturing sites of
- * {@link BrandService#displayedManufacturingSites(String, String)}, display only and without coordinates.
+ * {@link BrandService#displayedManufacturingSites(String, String)}, display only and without coordinates. Since
+ * GOU-4438, each vertical gives the brand part of its ImpactScore ({@link ImpactScoreBrandSourceService}) while a
+ * brand criterion is active there; the brand score stays the mean ImpactScore of the brand's rated products.
  *
  * <p>Rules (document {@code cadrage-lot1} of GOU-3433):</p>
  * <ul>
@@ -99,15 +101,17 @@ public class BrandPageService {
     private final VerticalsConfigService verticalsConfigService;
     private final BrandRecallService brandRecallService;
     private final BrandsProperties properties;
+    private final ImpactScoreBrandSourceService impactScoreBrandSourceService;
 
     public BrandPageService(BrandScoreService brandScoreService, BrandService brandService,
             VerticalsConfigService verticalsConfigService, BrandRecallService brandRecallService,
-            BrandsProperties properties) {
+            BrandsProperties properties, ImpactScoreBrandSourceService impactScoreBrandSourceService) {
         this.brandScoreService = brandScoreService;
         this.brandService = brandService;
         this.verticalsConfigService = verticalsConfigService;
         this.brandRecallService = brandRecallService;
         this.properties = properties;
+        this.impactScoreBrandSourceService = impactScoreBrandSourceService;
     }
 
     /**
@@ -279,7 +283,8 @@ public class BrandPageService {
                 scoreDto,
                 scores.verticalAverage(),
                 BrandScoreService.MIN_RATED_PRODUCTS,
-                manufacturing);
+                manufacturing,
+                impactScoreBrandSourceService.sources(vertical));
     }
 
     /**
