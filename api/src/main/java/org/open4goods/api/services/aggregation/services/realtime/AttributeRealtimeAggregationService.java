@@ -82,7 +82,7 @@ import io.micrometer.core.instrument.Metrics;
  *       when its configuration has a {@code titleExtraction} block.</li>
  *   <li>Derives the value of an attribute that no datasource gave from other
  *       attributes, merchant categories and offer titles, when its configuration
- *       has a {@code valueDerivation} block.</li>
+ *       has a {@code valueDerivation} block or {@code valueDerivations}.</li>
  *   <li>Merges descriptions from all datasources into the product.</li>
  * </ul>
  *
@@ -392,7 +392,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			}
 			// Or derived from other attributes, merchant categories and offer titles (GOU-3349)
 			for (AttributeConfig attrConfig : attributesConfig.getConfigs()) {
-				if (attrConfig.getValueDerivation() == null || indexed.containsKey(attrConfig.getKey())
+				if (attrConfig.valueDerivationEntries().isEmpty() || indexed.containsKey(attrConfig.getKey())
 						|| !admitsProducer(attrConfig, SourceKind.COMPUTED)) {
 					continue;
 				}

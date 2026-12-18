@@ -731,6 +731,11 @@ distincts (2 par défaut, comparés sans casse). Les expressions sont insensible
 accents ; le texte trouvé par une `excludedPatterns` est retiré avant ("nettoyage vapeur" n'est pas une cuisson). Une
 source par signal : la datasource de l'attribut ou de la catégorie (nom `CATEGORY`), ou `offerNames`. Sans signal,
 l'attribut reste absent : la valeur contraire n'est jamais déduite. `OVEN_STEAM_COOKING` (fours) l'utilise.
+Une liste `valueDerivations` de ces blocs dérive l'un de plusieurs codes (GOU-4440) : chaque entrée qui trouve un
+signal est candidate et écarte les codes de ses `overrides` ; la valeur n'est donnée que s'il reste un seul code, sinon
+aucune (deux marchands en désaccord ne donnent rien). Une entrée `value: "NC"` ne donne aucune valeur et écarte
+seulement ses `overrides` (un titre "combiné" peut écarter "1 porte"). Exemples : `LOADING_TYPE`,
+`WASHING_MACHINE_TYPE`, `FREEZER_TYPE`.
 
 ### Slug produit figé
 

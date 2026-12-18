@@ -1,0 +1,183 @@
+package org.open4goods.api.services.aggregation.services.realtime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.Mockito;
+import org.open4goods.api.config.ShippedSourceClasses;
+import org.open4goods.brand.model.Brand;
+import org.open4goods.brand.service.BrandService;
+import org.open4goods.icecat.services.IcecatFeatureResolver;
+import org.open4goods.model.attribute.Attribute;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ProductAttribute;
+import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.product.Product;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributeValueDerivationConfig;
+import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+
+/**
+ * GOU-4440: routing attributes of the Baromètre SAV families derived from the merchant categories and the offer titles
+ * ({@code valueDerivations}), as shipped in the {@code verticals} module (washing machines, freezers). A single value must remain once the
+ * {@code overrides} applied; merchants that disagree give no value, and a datasource value always wins.
+ */
+class AttributeValueDerivationsTest {
+
+	private static VerticalsConfigService realVerticals;
+
+	private AttributeRealtimeAggregationService service;
+
+	@BeforeAll
+	static void loadRealVerticals() {
+		realVerticals = new VerticalsConfigService(new SerialisationService(),
+				Mockito.mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+	}
+
+	@BeforeEach
+	void setUp() {
+		BrandService brandService = Mockito.mock(BrandService.class);
+		Mockito.when(brandService.resolve(Mockito.anyString(), Mockito.anyMap()))
+				.thenAnswer(invocation -> new Brand(invocation.getArgument(0, String.class).toUpperCase()));
+		service = new AttributeRealtimeAggregationService(brandService,
+				LoggerFactory.getLogger(AttributeValueDerivationsTest.class), Mockito.mock(IcecatFeatureResolver.class),
+				ShippedSourceClasses.RESOLVER);
+	}
+
+	/**
+	 * Categories by datasource separated by ";" ({@code datasource=category}), titles separated by ";"; an empty
+	 * expected value means the attribute stays absent.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			// Washer-dryer wins over the loading type, which keeps its own value
+			"washing-machine|WASHING_MACHINE_TYPE|Darty FR=GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE SECHANT;Boulanger=GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE HUBLOT||WASHER_DRYER",
+			"washing-machine|LOADING_TYPE|Darty FR=GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE SECHANT;Boulanger=GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE HUBLOT||FRONT_LOADING",
+			"washing-machine|WASHING_MACHINE_TYPE|Cdiscount FR=MACHINES A LAVER AVEC SECHE LINGE||WASHER_DRYER",
+			"washing-machine|WASHING_MACHINE_TYPE|Boulanger=GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE HUBLOT||FRONT_LOADING",
+			"washing-machine|WASHING_MACHINE_TYPE||Lave-linge top Electrolux EW7T3733BO;Machine à laver Electrolux EW7T3733BO chargement par le dessus|TOP_LOADING",
+			// The parent "lave-linge et sèche-linge" is not a washer-dryer
+			"washing-machine|WASHING_MACHINE_TYPE|ManoMano FR=MAISON > LAVE-LINGE ET SECHE-LINGE||",
+			// Front and top: no value
+			"washing-machine|LOADING_TYPE|Darty FR=GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE TOP;Boulanger=GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE HUBLOT||",
+			"freezer|FREEZER_TYPE|Darty FR=GROS ELECTROMENAGER / CONGELATEUR / CONGELATEUR COFFRE||CHEST_FREEZER",
+			"freezer|FREEZER_TYPE|Cdiscount FR=ELECTROMENAGER > FROID > CONGELATEUR PORTE||UPRIGHT_FREEZER",
+			"freezer|FREEZER_TYPE||Congélateur armoire BEKO RFNE448E35W;Beko - Congélateur Armoire Rfne448e35w No Frost|UPRIGHT_FREEZER",
+			"freezer|FREEZER_TYPE|Darty FR=CONGELATEUR COFFRE;Boulanger=CONGELATEUR ARMOIRE||",
+			"freezer|FREEZER_TYPE|ManoMano FR=ELECTROMENAGER > GROS ELECTROMENAGER > CONGELATEUR||" })
+	void derivedValue(String vertical, String key, String categories, String titles, String expected)
+			throws Exception {
+		Product product = product(categories, titles);
+
+		service.onProduct(product, realVerticals.getConfigById(vertical));
+
+		IndexedAttribute derived = product.getAttributes().getIndexed().get(key);
+		assertThat(derived == null ? null : derived.getValue()).as(key).isEqualTo(expected);
+	}
+
+	/** The loading type of the sources gives the family of a washing machine, unless a washer-dryer signal is found. */
+	@Test
+	void theLoadingTypeOfASourceGivesTheFamily() throws Exception {
+		Product frontal = product(null, null);
+		addSource(frontal, "TYPE DE CHARGEMENT", "Frontal", "darty.com");
+		Product washerDryer = product("Darty FR=LAVE-LINGE SECHANT", null);
+		addSource(washerDryer, "TYPE DE CHARGEMENT", "Frontal", "darty.com");
+
+		service.onProduct(frontal, realVerticals.getConfigById("washing-machine"));
+		service.onProduct(washerDryer, realVerticals.getConfigById("washing-machine"));
+
+		assertThat(frontal.getAttributes().getIndexed().get("LOADING_TYPE").getValue()).isEqualTo("FRONT_LOADING");
+		assertThat(frontal.getAttributes().getIndexed().get("WASHING_MACHINE_TYPE").getValue())
+				.isEqualTo("FRONT_LOADING");
+		assertThat(washerDryer.getAttributes().getIndexed().get("WASHING_MACHINE_TYPE").getValue())
+				.isEqualTo("WASHER_DRYER");
+	}
+
+	/** A datasource value wins over the categories; each signal of the derived value is a source. */
+	@Test
+	void aSourceValueWinsAndEachSignalIsASource() throws Exception {
+		Product sourced = product("Darty FR=LAVE-LINGE HUBLOT", null);
+		addSource(sourced, "TYPE DE CHARGEMENT", "Top", "boulanger.com");
+		Product derived = product("Darty FR=LAVE-LINGE HUBLOT;Boulanger=GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE HUBLOT",
+				"Lave-linge hublot Bosch WGG04409FR;Bosch WGG04409FR lave-linge hublot 9 kg");
+
+		service.onProduct(sourced, realVerticals.getConfigById("washing-machine"));
+		service.onProduct(derived, realVerticals.getConfigById("washing-machine"));
+
+		assertThat(sourced.getAttributes().getIndexed().get("LOADING_TYPE").getValue()).isEqualTo("TOP_LOADING");
+		assertThat(derived.getAttributes().getIndexed().get("LOADING_TYPE").getSource())
+				.extracting(SourcedAttribute::getDataSourcename)
+				.containsExactlyInAnyOrder("Darty FR", "Boulanger",
+						AttributeRealtimeAggregationService.OFFER_NAMES_DATASOURCE);
+	}
+
+	/**
+	 * An {@code NC} entry gives no value and drops its {@code overrides} only: "combiné" vetoes "1 porte" but not
+	 * "congélateur en bas", and alone gives nothing.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "REFRIGERATEUR 1 PORTE|ONE_DOOR", "REFRIGERATEUR 1 PORTE;REFRIGERATEUR COMBINE|",
+			"CONGELATEUR EN BAS;REFRIGERATEUR COMBINE|BOTTOM_FREEZER", "REFRIGERATEUR COMBINE|",
+			"CONGELATEUR EN BAS;REFRIGERATEUR 1 PORTE|" })
+	void aRejectedEntryOnlyDropsItsOverrides(String categories, String expected) {
+		AttributeConfig type = new AttributeConfig();
+		type.setKey("FRIDGE_TYPE");
+		type.setValueDerivations(List.of(derivation("BOTTOM_FREEZER", "CONGELATEUR EN BAS", List.of()),
+				derivation("ONE_DOOR", "1 PORTE", List.of()),
+				derivation(AttributeValueDerivation.REJECTED_VALUE, "COMBINE", List.of("ONE_DOOR"))));
+		AttributesConfig attributesConfig = new AttributesConfig();
+		attributesConfig.setConfigs(List.of(type));
+		Product product = product(null, null);
+		int i = 0;
+		for (String category : categories.split(";")) {
+			product.getCategoriesByDatasources().put("merchant" + i++, category);
+		}
+
+		IndexedAttribute derived = AttributeValueDerivation.derive(product, type, attributesConfig);
+
+		assertThat(derived == null ? null : derived.getValue()).isEqualTo(expected);
+	}
+
+	private static AttributeValueDerivationConfig derivation(String value, String categoryPattern,
+			List<String> overrides) {
+		return new AttributeValueDerivationConfig(value, null, null, List.of(categoryPattern), null, null, null,
+				overrides);
+	}
+
+	private static Product product(String categories, String titles) {
+		Product product = new Product(4242003902547L);
+		product.getAttributes().setAll(new LinkedHashMap<>());
+		product.setOfferNames(new LinkedHashSet<>(titles == null ? List.of() : List.of(titles.split(";"))));
+		Map<String, String> byDatasource = new HashMap<>();
+		if (categories != null) {
+			for (String entry : categories.split(";")) {
+				String[] parts = entry.split("=", 2);
+				byDatasource.put(parts[0], parts[1]);
+			}
+		}
+		product.setCategoriesByDatasources(byDatasource);
+		return product;
+	}
+
+	private static void addSource(Product product, String name, String value, String datasourceName) {
+		ProductAttribute attribute = new ProductAttribute();
+		attribute.setName(name);
+		attribute.addSourceAttribute(new SourcedAttribute(new Attribute(name, value), datasourceName));
+		product.getAttributes().getAll().put(name, attribute);
+	}
+}

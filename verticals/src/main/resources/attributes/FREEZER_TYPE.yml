@@ -1,0 +1,40 @@
+# Freezer type: chest or upright (GOU-4440). No datasource gives it: derived from the merchant categories and the
+# offer titles; a chest signal and an upright one give no value. Routing attribute of the Baromètre SAV families
+# (congélateur coffre, armoire) in brands-company-mapping.
+key: "FREEZER_TYPE"
+faIcon: "mdi-fridge-outline"
+name:
+  default: "Freezer type"
+  fr: "Type de congélateur"
+filteringType: "TEXT"
+asScore: false
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+valueDerivations:
+  - value: "CHEST_FREEZER"
+    categoryPatterns:
+      - "\\bCONGELATEURS? (COFFRES?|BAHUTS?)\\b"
+      - "\\bCHEST FREEZER"
+    titlePatterns:
+      - "\\bCONGELATEURS? (COFFRES?|BAHUTS?)\\b"
+      - "\\bCHEST FREEZER"
+  - value: "UPRIGHT_FREEZER"
+    # "CONGELATEUR ARMOIRE", "CONGELATEUR PORTE" (Cdiscount), "CONGELATEUR TOP" (under-counter, with a door)
+    categoryPatterns:
+      - "\\bCONGELATEURS? (ARMOIRES?|VERTICAL|PORTE|TOP)\\b"
+      - "\\bUPRIGHT FREEZER"
+    titlePatterns:
+      - "\\bCONGELATEURS? (ARMOIRES?|VERTICAL)\\b"
+      - "\\bUPRIGHT FREEZER"
+# Labels of the value codes by language (ADR 0025 section 10); technical tokens are written as they are.
+values:
+  "CHEST_FREEZER":
+    fr: "Congélateur coffre"
+    de: "Gefriertruhe"
+  "UPRIGHT_FREEZER":
+    fr: "Congélateur armoire"
+    de: "Gefrierschrank"
