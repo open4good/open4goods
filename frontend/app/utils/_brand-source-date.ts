@@ -1,5 +1,5 @@
 export interface BrandSourceDate {
-  /** `YYYY-MM-DD` (an instant in full ISO 8601 UTC), for the `datetime` attribute of `<time>`. */
+  /** For the `datetime` attribute of `<time>`: `YYYY-MM-DD` for a calendar date, the full ISO 8601 UTC string for an instant. */
   iso: string
   label: string
 }

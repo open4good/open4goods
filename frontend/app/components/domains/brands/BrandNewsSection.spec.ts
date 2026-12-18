@@ -59,7 +59,6 @@ describe('BrandNewsSection', () => {
         '2026-11-02T23:45:00.000Z',
       ],
     ])
-    expect(section.get('time').element.tagName).toBe('TIME')
 
     const links = section.findAll('[data-test="brand-news-link"]')
     expect(links.map(link => link.attributes('href'))).toEqual([
