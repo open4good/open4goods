@@ -1208,6 +1208,20 @@ const viewComponent = computed(() => {
 })
 
 const viewComponentProps = computed(() => {
+  const listTracking = {
+    pageType: 'search' as const,
+    offset: pageNumber.value * pageSize.value,
+  }
+
+  // Only the props ListProductGrid declares: the others would fall through as HTML attributes on its root.
+  if (listProductCardEnabled && viewMode.value !== 'table') {
+    return {
+      products: rightColumnProducts.value,
+      popularAttributes: [] as AttributeConfigDto[],
+      listTracking,
+    }
+  }
+
   const base = {
     products: rightColumnProducts.value,
     popularAttributes: [] as AttributeConfigDto[],
@@ -1227,10 +1241,7 @@ const viewComponentProps = computed(() => {
 
   return {
     ...base,
-    listTracking: {
-      pageType: 'search' as const,
-      offset: pageNumber.value * pageSize.value,
-    },
+    listTracking,
   }
 })
 

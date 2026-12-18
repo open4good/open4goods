@@ -170,11 +170,19 @@ describe('search page', () => {
       await vi.waitFor(() =>
         expect(wrapper.find('.list-product-card').exists()).toBe(true)
       )
-      expect(wrapper.find('.list-product-grid').exists()).toBe(true)
-      await wrapper
-        .find(
-          '.search-page [data-list-position="2"] [data-list-product-link]'
+      // Groups and global results both render the grid; the props of the old views must not fall through as
+      // HTML attributes (sortField, fieldMetadata).
+      const grids = wrapper.findAll('.list-product-grid')
+      expect(grids).toHaveLength(2)
+      for (const grid of grids) {
+        const names = Object.keys(grid.attributes()).map(name =>
+          name.toLowerCase()
         )
+        expect(names).not.toContain('sortfield')
+        expect(names).not.toContain('fieldmetadata')
+      }
+      await wrapper
+        .find('.search-page [data-list-position="2"] [data-list-product-link]')
         .trigger('click')
       expect(plausibleTrack.mock.calls).toEqual([
         [
