@@ -735,7 +735,7 @@ Une liste `valueDerivations` de ces blocs dérive l'un de plusieurs codes (GOU-4
 signal est candidate et écarte les codes de ses `overrides` ; la valeur n'est donnée que s'il reste un seul code, sinon
 aucune (deux marchands en désaccord ne donnent rien). Une entrée `value: "NC"` ne donne aucune valeur et écarte
 seulement ses `overrides` (un titre "combiné" peut écarter "1 porte"). Exemples : `LOADING_TYPE`,
-`WASHING_MACHINE_TYPE`, `FREEZER_TYPE`.
+`WASHING_MACHINE_TYPE`, `FREEZER_TYPE`, `REFRIGERATOR_TYPE`, `OVEN_INSTALLATION_TYPE` (GOU-4443).
 
 ### Slug produit figé
 
