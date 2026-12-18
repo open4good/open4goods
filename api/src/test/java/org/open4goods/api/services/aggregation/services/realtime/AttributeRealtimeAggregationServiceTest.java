@@ -1812,12 +1812,12 @@ class AttributeRealtimeAggregationServiceTest {
 		verticalConfig.getAttributesConfig().setConfigs(List.of(weight));
 
 		weight.setValueDerivation(new AttributeValueDerivationConfig("12", null, null, List.of("aspirateur"), null,
-				null, null, null, null));
+				null, null, null, null, null));
 		Product outsideRange = productWithCategory("Aspirateurs traîneaux");
 		service.onProduct(outsideRange, verticalConfig);
 
 		weight.setValueDerivation(new AttributeValueDerivationConfig("4", null, null, List.of("aspirateur"), null,
-				null, null, null, null));
+				null, null, null, null, null));
 		Product admitted = productWithCategory("Aspirateurs traîneaux");
 		service.onProduct(admitted, verticalConfig);
 

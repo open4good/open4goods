@@ -158,13 +158,16 @@ class AttributeValueDerivationsTest {
 
 	/**
 	 * GOU-4448: a built-in merchant category replaces the "Pose libre" of rakuten.com alone; not a title alone, not a
-	 * value another datasource also carries, not when the signals disagree. Legitimate free-standing values stay.
+	 * value another datasource also carries, not when the signals disagree, not another value (GOU-4462). Legitimate
+	 * free-standing values stay.
 	 */
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = {
 			// Bosch 3HB4841G2, prod 18/12/2026
 			"rakuten.com=Pose libre|Rakuten=GROS ELECTROMENAGER > FOUR ENCASTRABLE||BUILT_IN",
 			"rakuten.com=Pose libre|Darty FR=GROS ELECTROMENAGER / FOUR ENCASTRABLE / FOUR VAPEUR||BUILT_IN",
+			// GOU-4462: only the free-standing value is replaced, fully integrated is a more precise built-in
+			"rakuten.com=Intégré|Rakuten=GROS ELECTROMENAGER > FOUR ENCASTRABLE||FULLY_INTEGRATED",
 			// A title alone does not replace a datasource value
 			"rakuten.com=Pose libre||Four encastrable Bosch HBA534BS0;Bosch HBA534BS0 four encastrable multifonction|FREE_STANDING",
 			// Another datasource carries the value
@@ -206,6 +209,27 @@ class AttributeValueDerivationsTest {
 		assertThat(indexed.getProvenance().sourceClass()).isEqualTo("COMPUTED");
 		assertThat(indexed.getSource()).extracting(SourcedAttribute::getName)
 				.containsExactly(AttributeValueDerivation.CATEGORY_SOURCE_NAME);
+	}
+
+	/** Without {@code overridesValues}, every value of the listed datasources is replaced (GOU-4448, GOU-4462). */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "|FREE_STANDING|BUILT_IN", "|FULLY_INTEGRATED|BUILT_IN",
+			"free_standing|FREE_STANDING|BUILT_IN", "FREE_STANDING|FULLY_INTEGRATED|" })
+	void overridesValuesLimitsTheReplacedValues(String overridesValues, String value, String expected) {
+		AttributeConfig type = new AttributeConfig();
+		type.setKey("OVEN_TYPE");
+		type.setValueDerivations(List.of(new AttributeValueDerivationConfig("BUILT_IN", null, null,
+				List.of("ENCASTRABLE"), null, null, null, null, List.of("rakuten.com"),
+				overridesValues == null ? null : List.of(overridesValues))));
+		AttributesConfig attributesConfig = new AttributesConfig();
+		attributesConfig.setConfigs(List.of(type));
+		Product product = product("rakuten.com=FOUR ENCASTRABLE", null);
+		IndexedAttribute indexed = new IndexedAttribute("OVEN_TYPE", value);
+		indexed.getSource().add(new SourcedAttribute(new Attribute("TYPE DE POSE", value), "rakuten.com"));
+
+		IndexedAttribute overriding = AttributeValueDerivation.overriding(product, type, attributesConfig, indexed);
+
+		assertThat(overriding == null ? null : overriding.getValue()).isEqualTo(expected);
 	}
 
 	/** Without {@code overridesSources}, a datasource value always wins over a category. */
@@ -254,7 +278,7 @@ class AttributeValueDerivationsTest {
 	private static AttributeValueDerivationConfig derivation(String value, String categoryPattern,
 			List<String> overrides) {
 		return new AttributeValueDerivationConfig(value, null, null, List.of(categoryPattern), null, null, null,
-				overrides, null);
+				overrides, null, null);
 	}
 
 	private static Product product(String categories, String titles) {

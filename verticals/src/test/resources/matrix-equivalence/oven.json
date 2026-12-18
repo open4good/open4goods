@@ -1087,6 +1087,7 @@
         "categoryPatterns" : [ "\\bFOURS? ENCASTRABLES?\\b" ],
         "minTitles" : 2,
         "overridesSources" : [ "rakuten.com" ],
+        "overridesValues" : [ "FREE_STANDING" ],
         "titlePatterns" : [ "\\bFOURS? ENCASTRABLES?\\b", "\\bBUILT[- ]?IN OVEN" ],
         "value" : "BUILT_IN"
       }, {
