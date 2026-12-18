@@ -1011,6 +1011,11 @@ score sur les produits des verticales du drapeau.
   `ImpactScoreRealVerticalsTest.brandReliabilityEntersTheV2ScoreOutOfTheCoverage` (note avec et sans valeur, statuts,
   C et prédiction de l'exclusion inchangés) ; `ImpactScoreMethodologyOverrideTest` (matrice et révision du fichier,
   drapeau vide).
+- **Simulation avant activation** (GOU-4410) : `BrandReliabilitySimulationTest` (hors CI, activé par
+  `-Dbrand-reliability.simulation.input`) rejoue `BrandReliabilityAggregationService` puis
+  `EcoScoreAggregationService`, drapeau vide puis allumé, sur les sous-scores stockés d'un export prod du connecteur ;
+  rapport `scripts/impactscore/brand_reliability_report.py`. Commandes et résultats du 18/12 :
+  `docs/impactscore/simulation-part-marque-2026-12-18.md`.
 
 ## Questions des visiteurs (ADR 0023, GOU-2817)
 
