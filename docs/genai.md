@@ -111,6 +111,40 @@ Notes:
 | `EXTERNAL_SOURCES` | Application injects sources | ✅ Supported |
 | `MODEL_WEB_SEARCH` | Provider-native grounding | ❌ Rejected |
 
+## Prompt reviewer (optional)
+
+A prompt YAML can declare a `reviewer` (GOU-4398): after the generation, `PromptService` makes a second
+call, to **another provider**, with the source and the output. The reviewer answers with the verdict
+`{ok, issues, corrected}`; the output is published only when `ok` is true.
+
+```yaml
+key: "translate-texts"
+aiService: "OPEN_AI"
+userPrompt: "Translate the texts."
+reviewer:
+  aiService: "GEMINI"          # required, must differ from aiService
+  systemPrompt: "You review a translation."
+  userPrompt: "Source: [(${SOURCE})] Output: [(${OUTPUT})]"   # required
+  sampleRate: 0.2              # share of the reviewed outputs, 0 to 1, default 1
+  options:
+    model: "gemini-2.5-pro"
+```
+
+- The reviewer templates get the prompt variables plus `SOURCE` (evaluated user prompt of the writer)
+  and `OUTPUT` (its answer, after the configured replacements).
+- `ok: true`: the output is published; a non-empty `corrected` (text, or JSON object for JSON prompts)
+  replaces it. `ok: false` or an unreadable verdict throws `PromptReviewRejectedException` with the
+  issues: nothing is published. A reviewer call error propagates as well.
+- The verdict is in the response metadata under `review` (`provider`, `ok`, `issues`, `corrected`).
+- Sampling is a stable draw on the prompt key and the source: the same input always gets the same
+  decision. Outputs outside the sample are published without review.
+- A reviewer without `aiService` or `userPrompt`, of the same provider as the prompt, or with
+  `sampleRate` outside 0 to 1 makes the prompt fail to load (logged error).
+- Metric `prompt.review` (`prompt`, `provider`, `outcome` = `accepted`, `corrected`, `rejected`,
+  `skipped`, `error`). With recording on, the verdict goes to `<promptKey>-review.txt`.
+- Interactive calls only (`prompt`, `jsonPrompt`, `objectPrompt`); `BatchPromptService` does not
+  call the reviewer.
+
 ## Batch prompt selection (to confirm)
 
 1 - Identify the prompt keys intended for batch processing (GTIN or GTIN-derived flows).
