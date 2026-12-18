@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 3,
+  "id": "apple-inc",
+  "name": "Apple, Inc.",
+  "aliases": [],
+  "parentCompanyId": null,
+  "identifiers": {
+    "wikidata": "Q312",
+    "lei": "HWUPKR0MPOU8FGXBT394"
+  },
+  "hq": {
+    "country": "US",
+    "city": "Cupertino",
+    "lat": 37.3175,
+    "lon": -122.041944444,
+    "sources": [
+      {
+        "url": "https://www.wikidata.org/wiki/Q312",
+        "label": "Wikidata",
+        "retrievedAt": "2026-06-12"
+      },
+      {
+        "url": "https://api.gleif.org/api/v1/lei-records/HWUPKR0MPOU8FGXBT394",
+        "label": "GLEIF",
+        "retrievedAt": "2026-12-14"
+      }
+    ]
+  },
+  "manufacturing": [],
+  "scores": {},
+  "xmetas": [
+    {
+      "key": "fact.carbon-neutral-2030",
+      "type": "fact",
+      "value": "Apple states a plan to become carbon neutral across its business, manufacturing supply chain, and product life cycle by 2030.",
+      "url": "https://www.apple.com/newsroom/2020/07/apple-commits-to-be-100-percent-carbon-neutral-for-its-supply-chain-and-products-by-2030/",
+      "retrievedAt": "2026-06-12",
+      "validUntil": "2030-12-31",
+      "lang": "en"
+    },
+    {
+      "key": "fact.emissions-reduction-2024",
+      "type": "fact",
+      "value": "Apple reported reducing its gross carbon footprint by more than 60% compared with fiscal year 2015 as of fiscal year 2024.",
+      "url": "https://www.apple.com/environment/pdf/Apple_CDP-Corporate-Questionnaire_2025.pdf",
+      "retrievedAt": "2026-06-12",
+      "validUntil": null,
+      "lang": "en"
+    },
+    {
+      "key": "controversy.adlc-25-d-02",
+      "type": "controversy",
+      "value": "Autorité de la concurrence, décision 25-D-02 du 31 mars 2025 : sanction de 150 000 000 € pour abus de position dominante dans la mise en œuvre du dispositif App Tracking Transparency (avril 2021 - juillet 2023). Apple Inc. est entreprise concernée. La décision fait l'objet d'un recours devant la cour d'appel de Paris.",
+      "url": "https://www.autoritedelaconcurrence.fr/en/decision/regarding-practices-implemented-sector-mobile-application-advertising-ios-devices",
+      "retrievedAt": "2026-12-14",
+      "lang": "fr"
+    }
+  ],
+  "commitments": [
+    {
+      "type": "sbti_validated",
+      "value": true,
+      "detail": "Near-term 1.5°C (FY2030) validé",
+      "url": "https://sciencebasedtargets.org/target-dashboard",
+      "retrievedAt": "2026-12-14"
+    }
+  ],
+  "provenance": {
+    "maintainedBy": "maintenance-marques",
+    "batch": "005",
+    "updatedAt": "2026-12-14"
+  }
+}

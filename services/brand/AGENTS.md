@@ -12,7 +12,17 @@
 - `company-id` is the brand-wide company. The optional `manufacturers` array
   (`[{ "categories": [vertical ids], "company-id", "sources": [] }]`) overrides it for the verticals it lists.
   `BrandService.manufacturer(brand, vertical)` returns that manufacturer and its group (`parentCompanyId`);
-  `manufacturingSites(brand, vertical)` follows the same resolution.
+  `manufacturingSites(brand, vertical)` follows the same resolution and returns the raw sites.
+- `BrandService.displayedManufacturingSites(brand, vertical)` returns the sites to display (display only, never part of
+  the ImpactScore): those of the manufacturer resolved for the vertical, otherwise those of its group, otherwise none
+  (the page shows "unknown"). A site applies to the vertical when its `categories` lists it or is empty. A site is
+  dropped, with one warning per brand and vertical, when no source has both `url` and `license`, or when its
+  `confidence` is `unknown`; only its licensed sources are kept. A `merchant_declared_country` site keeps its country
+  and sources, never its city, coordinates or operator. The result is cached until the next referential load and is
+  made of copies: the referential sites are left unchanged.
+- Every source (`sources[]` of a site, a `manufacturers` entry, a score, an x-meta) may carry, additively, `license`
+  (short text, e.g. `CC0-1.0`, `Licence Ouverte 2.0`, `Données publiées par la société`) and `licenseUrl`.
+  `SourcedReference.isLicensed()` is true when both `url` and `license` are set.
 - Company files (`brands/{company-id}.json`) also carry, additively:
   - `manufacturing[].confidence`: `group_factory` (factory of the group for this category),
     `merchant_declared_country` (country declared by the merchant) or `unknown` (default when absent).
@@ -29,7 +39,7 @@
     or not an integer is dropped alone; an entry without `url`, `edition` or `family` is dropped, with a warning.
     `BrandService.serviceBarometer(brand)` returns the kept entries.
   - at the top level, `serviceBarometerEditions`: `[{ "edition", "number", "period", "publishedAt", "url",
-    "methodologyUrl", "publisherBrands": [], "families": [{ "family", "verticalIds": [], "routing"?: { "attribute",
+    "methodologyUrl", "publisherBrands": [], "families": [{ "family", "label"?, "verticalIds": [], "routing"?: { "attribute",
     "values": [] } }] }]`: the family → vertical table, data only. An edition or a family without id is dropped; a note
     of an unknown edition or family is kept (logged) and never prevents the brand from loading.
     `BrandService.isServiceBarometerPublisherBrand(brand)` is true for a brand listed in `publisherBrands` (a brand of
@@ -38,8 +48,8 @@
 - Enum values are read leniently (case-insensitive, `-` or `_`) so a new value on `main` never fails a company
   load: an unknown site `type` or `confidence` reads as `unknown` and the site is kept; an x-meta of unknown
   `type` and a commitment of unknown `type` or without `url` are dropped with a warning.
-- `BrandReferentialCompatibilityTest` loads a verbatim, dated copy of `main` from
-  `src/test/resources/brands-company-mapping/`; refresh it with a new dated directory, never by editing it.
+- `BrandReferentialCompatibilityTest` loads verbatim, dated copies of `main` from
+  `src/test/resources/brands-company-mapping/`; refresh them with a new dated directory, never by editing one.
 
 ## Product recalls
 
