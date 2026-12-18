@@ -150,7 +150,11 @@ configured under `front.global-search` (GOU-2029). They never reach
   `pour <query term>`, `<accessory term> de/du/des <query term>` (one word
   tolerated in between) or the word `compatible` (GOU-2077); query terms are
   the whole query and each word of 4 letters or more, accents, case and
-  hyphens ignored (`lave-linge` = `lave linge`). `thermostat` only counts
+  hyphens ignored (`lave-linge` = `lave linge`). These words, the query stop
+  words and the articles of the foreign head rule below follow the query
+  language (`SearchLanguage`, GOU-4418): French for `domainLanguage=fr`
+  (the lists above, unchanged), `for` and `of` for `en`; the German words
+  (`für`, `von`, `der`...) wait for a German `domainLanguage`. `thermostat` only counts
   followed by `pour` or an appliance name, and "Lave-linge pour petits
   espaces" stays a product. `accessory-phrases` hold expressions that count
   anywhere in the name (`meuble tv`, `kit calfeutrage`...), for products
@@ -381,7 +385,8 @@ doubt (the current name is kept):
    models to the GTIN cannot outvote them (GOU-4032); otherwise they vote with
    the offer names, resolved by strict majority.
 3. **Offer consensus**: the head of each offer name is the words after the
-   leading brand and generic words (`Smartphone`, `Téléphone mobile`...), up to
+   leading brand and generic words (`Smartphone`, `Téléphone mobile`, `Handy`...,
+   French, English and German since offer names mix merchant languages, GOU-4418), up to
    the first brand, colour, capacity or RAM (`128 Go`, `8/256`), network
    (`4G`, `5G`), dimension (`6,7"`, `17 cm`), year, generic word, long
    reference (model, `akaModels` of 6+ characters) or punctuation (` - `, `,`,

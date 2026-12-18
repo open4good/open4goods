@@ -406,6 +406,18 @@ class ProductCommercialNameServiceTest {
     }
 
     @Test
+    void germanOfferNamesTakeTheCommercialName() {
+        assertThat(service.commercialName(product("SAMSUNG", "SM-A17XX", 128.0,
+                List.of("Samsung Galaxy A17 Handy 128 GB Schwarz ohne Vertrag", "Galaxy A17 Schwarz",
+                        "Samsung Galaxy A17 generalüberholt sehr gut"), List.of()), smartphones))
+                .isEqualTo("Galaxy A17");
+        // "Weiß" is the colour "weiss": the sharp s is not an accent
+        assertThat(service.commercialName(product("SAMSUNG", "SM-A17XX", 128.0,
+                List.of("Samsung Galaxy A17 Weiß", "Galaxy A17 Weiß"), List.of()), smartphones))
+                .isEqualTo("Galaxy A17");
+    }
+
+    @Test
     void lowerCaseWordsTakeACapital() {
         assertThat(label(product("HONOR", "11521", 256.0, HONOR_400_SMART, List.of("ECRAN6.77"))))
                 .isEqualTo("Honor 400 Smart 4G 256 Go");
