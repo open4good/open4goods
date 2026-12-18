@@ -8,8 +8,8 @@ import java.util.List;
  * overrides ({@code overridesSources}, GOU-4448).
  *
  * <p>The value is given when one of the signals is found: a raw value of one of the {@code attributes} matched by an
- * attribute pattern, a merchant category matched by a category pattern, or at least {@code minTitles} distinct offer
- * titles matched by a title pattern. The patterns are regular expressions, case-insensitive, tried on the text without
+ * attribute pattern, a merchant category matched by a category pattern, at least {@code minTitles} distinct offer
+ * titles matched by a title pattern, or an indexed numeric value in the {@code numericRange} (GOU-4505). The patterns are regular expressions, case-insensitive, tried on the text without
  * accents: write them without accents. The text matched by an excluded pattern is removed before ("NETTOYAGE VAPEUR"
  * is not a steam cooking). Without a signal the attribute stays absent: the opposite value is never deduced.
  *
@@ -30,14 +30,19 @@ import java.util.List;
  * @param overrides         values of the other {@code valueDerivations} that this entry drops when both have a
  *                          signal (a washer-dryer is also front-loading)
  * @param overridesSources  datasources whose indexed value this entry replaces (GOU-4448), empty by default: only on a
- *                          merchant category signal, when the derivation leaves this single value and when every source
- *                          of the indexed value is listed
- * @param overridesValues   indexed values that {@code overridesSources} replaces, compared without case (GOU-4462);
- *                          empty by default: every value of the listed datasources
+ *                          merchant category or numeric range signal, when the derivation leaves this single value and
+ *                          when every source of the indexed value is listed
+ * @param overridesValues   indexed values that {@code overridesSources} and {@code overridesSourceClasses} replace,
+ *                          compared without case (GOU-4462); empty by default: every value of the listed datasources
+ * @param numericRange      range of an indexed numeric attribute that gives the value (GOU-4505), none by default
+ * @param overridesSourceClasses source classes ({@code MERCHANT}) whose indexed value this entry replaces (GOU-4505),
+ *                          empty by default: same rules as {@code overridesSources}, every source of the indexed value
+ *                          being of a listed class
  */
 public record AttributeValueDerivationConfig(String value, List<String> attributes, List<String> attributePatterns,
 		List<String> categoryPatterns, List<String> titlePatterns, Integer minTitles, List<String> excludedPatterns,
-		List<String> overrides, List<String> overridesSources, List<String> overridesValues) {
+		List<String> overrides, List<String> overridesSources, List<String> overridesValues,
+		AttributeNumericRangeConfig numericRange, List<String> overridesSourceClasses) {
 
 	public AttributeValueDerivationConfig {
 		attributes = attributes == null ? List.of() : attributes;
@@ -49,5 +54,19 @@ public record AttributeValueDerivationConfig(String value, List<String> attribut
 		overrides = overrides == null ? List.of() : overrides;
 		overridesSources = overridesSources == null ? List.of() : overridesSources;
 		overridesValues = overridesValues == null ? List.of() : overridesValues;
+		overridesSourceClasses = overridesSourceClasses == null ? List.of() : overridesSourceClasses;
+	}
+
+	/** An entry without numeric range nor source classes to override (GOU-4448, GOU-4462). */
+	public AttributeValueDerivationConfig(String value, List<String> attributes, List<String> attributePatterns,
+			List<String> categoryPatterns, List<String> titlePatterns, Integer minTitles, List<String> excludedPatterns,
+			List<String> overrides, List<String> overridesSources, List<String> overridesValues) {
+		this(value, attributes, attributePatterns, categoryPatterns, titlePatterns, minTitles, excludedPatterns,
+				overrides, overridesSources, overridesValues, null, null);
+	}
+
+	/** @return whether the entry replaces an indexed value of some datasources */
+	public boolean overridesIndexedValues() {
+		return !overridesSources.isEmpty() || !overridesSourceClasses.isEmpty();
 	}
 }

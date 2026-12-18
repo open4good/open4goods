@@ -1,6 +1,7 @@
 package org.open4goods.api.services.aggregation.services.realtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -8,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mockito;
 import org.open4goods.api.config.ShippedSourceClasses;
+import org.open4goods.api.services.uudc.UUDCRegistry;
+import org.open4goods.api.util.SpringContextHolder;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
@@ -24,12 +28,14 @@ import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributeNumericRangeConfig;
 import org.open4goods.model.vertical.AttributeValueDerivationConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.support.StaticApplicationContext;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
@@ -48,6 +54,18 @@ class AttributeValueDerivationsTest {
 	static void loadRealVerticals() {
 		realVerticals = new VerticalsConfigService(new SerialisationService(),
 				Mockito.mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+		// The width parser (UnitAwareNumericParser) reads the unit registry from the Spring context (GOU-4505)
+		UUDCRegistry registry = new UUDCRegistry(new SerialisationService());
+		registry.init();
+		StaticApplicationContext context = new StaticApplicationContext();
+		context.getBeanFactory().registerSingleton("uudcRegistry", registry);
+		context.refresh();
+		new SpringContextHolder().setApplicationContext(context);
+	}
+
+	@AfterAll
+	static void clearSpringContext() {
+		new SpringContextHolder().setApplicationContext(null);
 	}
 
 	@BeforeEach
@@ -227,7 +245,8 @@ class AttributeValueDerivationsTest {
 		IndexedAttribute indexed = new IndexedAttribute("OVEN_TYPE", value);
 		indexed.getSource().add(new SourcedAttribute(new Attribute("TYPE DE POSE", value), "rakuten.com"));
 
-		IndexedAttribute overriding = AttributeValueDerivation.overriding(product, type, attributesConfig, indexed);
+		IndexedAttribute overriding = AttributeValueDerivation.overriding(product, type, attributesConfig,
+				Map.of("OVEN_TYPE", indexed), ShippedSourceClasses.RESOLVER);
 
 		assertThat(overriding == null ? null : overriding.getValue()).isEqualTo(expected);
 	}
@@ -245,7 +264,8 @@ class AttributeValueDerivationsTest {
 		indexed.getSource().add(new SourcedAttribute(new Attribute("TYPE DE POSE", "Pose libre"), "rakuten.com"));
 
 		assertThat(AttributeValueDerivation.hasOverriddenSources(type)).isFalse();
-		assertThat(AttributeValueDerivation.overriding(product, type, attributesConfig, indexed)).isNull();
+		assertThat(AttributeValueDerivation.overriding(product, type, attributesConfig, Map.of("OVEN_TYPE", indexed),
+				ShippedSourceClasses.RESOLVER)).isNull();
 	}
 
 	/**
@@ -270,7 +290,122 @@ class AttributeValueDerivationsTest {
 			product.getCategoriesByDatasources().put("merchant" + i++, category);
 		}
 
-		IndexedAttribute derived = AttributeValueDerivation.derive(product, type, attributesConfig);
+		IndexedAttribute derived = AttributeValueDerivation.derive(product, type, attributesConfig, Map.of());
+
+		assertThat(derived == null ? null : derived.getValue()).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-4505: the EPREL width settles the loading type and the family of a washing machine. At least 55 cm is a
+	 * front-loader whatever a "LAVE-LINGE TOP" category or a merchant "Top" says, at most 45 cm a top; a washer-dryer
+	 * keeps its family. Categories as in {@link #derivedValue}, then the EPREL width (empty: none) and the merchant
+	 * loading type ({@code datasource=value}, empty: none); expected {@code LOADING_TYPE}, then
+	 * {@code WASHING_MACHINE_TYPE}.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			// Valberg WF 1214 A W566C2 (3497670034614), bêta 18/12/2026
+			"Electro Depot=ELECTRO DEPOT > LAVE-LINGE > LAVE-LINGE TOP||60||FRONT_LOADING|FRONT_LOADING",
+			// Bosch WGG244ZMFR (4242005476404): "Top" of rakuten.com
+			"||60|rakuten.com=Top|FRONT_LOADING|FRONT_LOADING",
+			"Darty FR=LAVE-LINGE TOP||60|rakuten.com=Top|FRONT_LOADING|FRONT_LOADING",
+			// Beko TB721: a real top
+			"Electro Depot=ELECTRO DEPOT > LAVE-LINGE > LAVE-LINGE TOP||40||TOP_LOADING|TOP_LOADING",
+			"Boulanger=GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE HUBLOT||45|darty.com=Frontal|TOP_LOADING|TOP_LOADING",
+			// A washer-dryer keeps its family
+			"|Lave-linge séchant Samsung WD80T4046CE;Samsung WD80T4046CE lavante-séchante 8 kg|60||FRONT_LOADING|WASHER_DRYER",
+			"Darty FR=LAVE-LINGE SECHANT;Electro Depot=LAVE-LINGE TOP||60||FRONT_LOADING|WASHER_DRYER",
+			// Between 46 and 54 cm, no signal: front and top disagree
+			"Electro Depot=LAVE-LINGE TOP;Boulanger=LAVE-LINGE HUBLOT||51|||",
+			// Width alone gives the value
+			"||60||FRONT_LOADING|FRONT_LOADING",
+			"||42||TOP_LOADING|TOP_LOADING" })
+	void theEprelWidthSettlesTheLoadingType(String categories, String titles, String width, String loadingType,
+			String expectedLoadingType, String expectedFamily) throws Exception {
+		Product product = product(categories, titles);
+		if (width != null) {
+			addSource(product, "DIMENSIONWIDTH", width, "eprel");
+		}
+		if (loadingType != null) {
+			String[] parts = loadingType.split("=", 2);
+			addSource(product, "CHARGEMENT", parts[1], parts[0]);
+		}
+
+		service.onProduct(product, realVerticals.getConfigById("washing-machine"));
+
+		Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+		assertThat(indexed.get("LOADING_TYPE") == null ? null : indexed.get("LOADING_TYPE").getValue())
+				.as("LOADING_TYPE").isEqualTo(expectedLoadingType);
+		assertThat(indexed.get("WASHING_MACHINE_TYPE") == null ? null
+				: indexed.get("WASHING_MACHINE_TYPE").getValue()).as("WASHING_MACHINE_TYPE")
+				.isEqualTo(expectedFamily);
+	}
+
+	/** Without EPREL width, the GOU-4440 signals decide; an Icecat width or a value Icecat also gives stays. */
+	@Test
+	void onlyTheEprelWidthOverridesAMerchantValue() throws Exception {
+		Product icecatWidth = product("Electro Depot=LAVE-LINGE TOP", null);
+		addSource(icecatWidth, "LARGEUR", "60", "icecat.biz");
+		Product noWidth = product(null, null);
+		addSource(noWidth, "CHARGEMENT", "Top", "rakuten.com");
+		Product alsoIcecat = product(null, null);
+		ProductAttribute loading = new ProductAttribute();
+		loading.setName("CHARGEMENT");
+		loading.addSourceAttribute(new SourcedAttribute(new Attribute("CHARGEMENT", "Top"), "rakuten.com"));
+		loading.addSourceAttribute(new SourcedAttribute(new Attribute("CHARGEMENT", "Top"), "icecat.biz"));
+		alsoIcecat.getAttributes().getAll().put("CHARGEMENT", loading);
+		addSource(alsoIcecat, "DIMENSIONWIDTH", "60", "eprel");
+
+		service.onProduct(icecatWidth, realVerticals.getConfigById("washing-machine"));
+		service.onProduct(noWidth, realVerticals.getConfigById("washing-machine"));
+		service.onProduct(alsoIcecat, realVerticals.getConfigById("washing-machine"));
+
+		assertThat(icecatWidth.getAttributes().getIndexed().get("LOADING_TYPE").getValue()).isEqualTo("TOP_LOADING");
+		assertThat(noWidth.getAttributes().getIndexed().get("LOADING_TYPE").getValue()).isEqualTo("TOP_LOADING");
+		assertThat(noWidth.getAttributes().getIndexed().get("WASHING_MACHINE_TYPE").getValue())
+				.isEqualTo("TOP_LOADING");
+		assertThat(alsoIcecat.getAttributes().getIndexed().get("LOADING_TYPE").getValue()).isEqualTo("TOP_LOADING");
+	}
+
+	/** The replaced merchant value is derived from the EPREL width: provenance {@code COMPUTED}, source {@code eprel}. */
+	@Test
+	void aWidthOverridingValueIsComputed() throws Exception {
+		Product product = product(null, null);
+		addSource(product, "CHARGEMENT", "Top", "rakuten.com");
+		addSource(product, "DIMENSIONWIDTH", "60", "eprel");
+
+		service.onProduct(product, realVerticals.getConfigById("washing-machine"));
+
+		IndexedAttribute indexed = product.getAttributes().getIndexed().get("LOADING_TYPE");
+		assertThat(indexed.getProvenance().sourceClass()).isEqualTo("COMPUTED");
+		assertThat(indexed.getSource()).extracting(SourcedAttribute::getDataSourcename, SourcedAttribute::getName)
+				.containsExactly(tuple("eprel", "WIDTH"));
+	}
+
+	/** A range reads the listed datasources only, all in the range, or the elected value without datasource listed. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "eprel=60|eprel|FRONT", "eprel=50|eprel|", "icecat.biz=60|eprel|",
+			"icecat.biz=60||FRONT", "eprel=abc|eprel|" })
+	void aNumericRangeReadsTheListedSources(String values, String sources, String expected) {
+		AttributeConfig type = new AttributeConfig();
+		type.setKey("TYPE");
+		type.setValueDerivations(List.of(new AttributeValueDerivationConfig("FRONT", null, null, null, null, null,
+				null, null, null, null,
+				new AttributeNumericRangeConfig("WIDTH", sources == null ? null : List.of(sources), 55.0, null),
+				null)));
+		AttributesConfig attributesConfig = new AttributesConfig();
+		attributesConfig.setConfigs(List.of(type));
+		IndexedAttribute width = new IndexedAttribute("WIDTH", "60");
+		width.setNumericValue(60.0);
+		for (String entry : values.split(";")) {
+			String[] parts = entry.split("=", 2);
+			SourcedAttribute source = new SourcedAttribute(new Attribute("WIDTH", parts[1]), parts[0]);
+			source.setCleanedValue(parts[1]);
+			width.getSource().add(source);
+		}
+
+		IndexedAttribute derived = AttributeValueDerivation.derive(product(null, null), type, attributesConfig,
+				Map.of("WIDTH", width));
 
 		assertThat(derived == null ? null : derived.getValue()).isEqualTo(expected);
 	}

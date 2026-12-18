@@ -185,6 +185,10 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   indexed value whose sources are all listed there; never on a title or attribute signal, never when the derivation
   is ambiguous. `overridesValues` (GOU-4462, empty by default: any value) limits it to the listed indexed values.
   `OVEN_INSTALLATION_TYPE` lists `rakuten.com` and `FREE_STANDING` on `BUILT_IN` only: `FULLY_INTEGRATED` stays.
+  `numericRange` (GOU-4505: `attribute`, `sources`, `min`, `max`, bounds included) is a signal read on an indexed
+  numeric value; it replaces an indexed value like a category does, and `overridesSourceClasses` (`MERCHANT`) lists
+  source classes instead of datasources. `LOADING_TYPE` and `WASHING_MACHINE_TYPE` use the EPREL `WIDTH`: at least
+  55 cm is front-loading over top, at most 45 cm top over front; a merchant loading type alone is replaced.
   Rules: `api/AGENTS.md`.
 - The ranked `sources` of a matrix only rank datasources in a legacy matrix: `ANY` still lets a source not listed
   win when it is alone. To refuse a datasource for an attribute in every vertical, list it in `excludedSources` of

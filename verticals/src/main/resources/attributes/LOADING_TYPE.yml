@@ -49,6 +49,33 @@ valueDerivations:
       - "\\bCHARGEMENT (PAR LE )?DESSUS\\b"
       - "\\bOUVERTURE (PAR LE )?DESSUS\\b"
       - "\\bTOP[- ]?LOAD"
+  # The EPREL width settles a front or top category, title or merchant value (GOU-4505): a top is 40 to 45 cm wide,
+  # a front-loader about 60 ("LAVE-LINGE TOP" of Electro Depot also lists 60 cm front-loaders). A value of a merchant
+  # alone is replaced; one also given by EPREL or Icecat stays.
+  - value: "FRONT_LOADING"
+    numericRange:
+      attribute: "WIDTH"
+      sources:
+        - "eprel"
+      min: 55
+    overrides:
+      - "TOP_LOADING"
+    overridesSourceClasses:
+      - "MERCHANT"
+    overridesValues:
+      - "TOP_LOADING"
+  - value: "TOP_LOADING"
+    numericRange:
+      attribute: "WIDTH"
+      sources:
+        - "eprel"
+      max: 45
+    overrides:
+      - "FRONT_LOADING"
+    overridesSourceClasses:
+      - "MERCHANT"
+    overridesValues:
+      - "FRONT_LOADING"
 # Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
 values:
   "FRONT_LOADING":

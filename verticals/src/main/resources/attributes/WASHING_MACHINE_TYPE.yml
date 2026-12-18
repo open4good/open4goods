@@ -1,6 +1,7 @@
 # Washing machine family: front-loading, top-loading or washer-dryer (GOU-4440). No datasource gives it: derived from
-# the loading type of the sources, the merchant categories and the offer titles. A washer-dryer signal wins over the
-# loading type; front and top signals that disagree give no value. Routing attribute of the Baromètre SAV families
+# the loading type of the sources, the merchant categories, the offer titles and the EPREL width (GOU-4505). A
+# washer-dryer signal wins over the loading type, the EPREL width over the other front and top signals; front and top
+# signals that disagree give no value. Routing attribute of the Baromètre SAV families
 # (lave-linge hublot, top, séchant) in brands-company-mapping.
 key: "WASHING_MACHINE_TYPE"
 faIcon: "mdi-washing-machine"
@@ -60,6 +61,24 @@ valueDerivations:
       - "\\bCHARGEMENT (PAR LE )?DESSUS\\b"
       - "\\bOUVERTURE (PAR LE )?DESSUS\\b"
       - "\\bTOP[- ]?LOAD"
+  # The EPREL width settles front and top signals, a merchant loading type included (GOU-4505); a washer-dryer signal
+  # still wins.
+  - value: "FRONT_LOADING"
+    numericRange:
+      attribute: "WIDTH"
+      sources:
+        - "eprel"
+      min: 55
+    overrides:
+      - "TOP_LOADING"
+  - value: "TOP_LOADING"
+    numericRange:
+      attribute: "WIDTH"
+      sources:
+        - "eprel"
+      max: 45
+    overrides:
+      - "FRONT_LOADING"
 # Labels of the value codes by language (ADR 0025 section 10); technical tokens are written as they are.
 values:
   "FRONT_LOADING":
