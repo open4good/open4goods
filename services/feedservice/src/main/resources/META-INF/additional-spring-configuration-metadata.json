@@ -36,6 +36,12 @@
       "defaultValue": ["FR"]
     },
     {
+      "name": "feed.providers.awin.awin.allowed-languages",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Awin feed languages (ISO 639-1 codes, read from the datasource-language-attribute column, Awin 'Language' by default) that are indexed; other and unknown languages are skipped.",
+      "defaultValue": ["fr"]
+    },
+    {
       "name": "feed.effiliation.cron",
       "type": "java.lang.String",
       "description": "Cron expression for Effiliation feed discovery."

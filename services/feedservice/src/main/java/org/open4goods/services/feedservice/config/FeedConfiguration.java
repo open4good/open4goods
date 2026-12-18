@@ -50,6 +50,12 @@ public class FeedConfiguration {
          * ({@code datasource-region-attribute}) then from the merchant metadata. Other and unknown regions are skipped.
          */
         private Set<String> allowedRegions = new LinkedHashSet<>(Set.of("FR"));
+        /**
+         * Feed languages (ISO 639-1 codes) that are indexed, read from the feed list language column
+         * ({@code datasource-language-attribute}, Awin {@code Language} by default). Other and unknown languages are
+         * skipped.
+         */
+        private Set<String> allowedLanguages = new LinkedHashSet<>(Set.of("fr"));
 
         public String getCron() { return cron; }
         public void setCron(String cron) { this.cron = cron; }
@@ -59,6 +65,8 @@ public class FeedConfiguration {
         public void setCacheTtlDays(int cacheTtlDays) { this.cacheTtlDays = cacheTtlDays; }
         public Set<String> getAllowedRegions() { return allowedRegions; }
         public void setAllowedRegions(Set<String> allowedRegions) { this.allowedRegions = allowedRegions == null ? new LinkedHashSet<>() : allowedRegions; }
+        public Set<String> getAllowedLanguages() { return allowedLanguages; }
+        public void setAllowedLanguages(Set<String> allowedLanguages) { this.allowedLanguages = allowedLanguages == null ? new LinkedHashSet<>() : allowedLanguages; }
     }
 
     public static class EffiliationConfig {

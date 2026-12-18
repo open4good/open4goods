@@ -58,7 +58,10 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   hint uses the default list.
 - **Awin region.** Only the programmes whose region (feed list column `datasource-region-attribute`, then the merchant
   metadata `primaryRegion.countryCode`) is in `feed.providers.awin.awin.allowed-regions` (default `FR`) are indexed;
-  an unknown region is skipped (WARN). `filter-attributes` (prod: `Membership Status: active`) selects the feed list
+  an unknown region is skipped (WARN). Each feed of a kept programme must then have its language (feed list column
+  `datasource-language-attribute`, Awin `Language` when not set; `fr_FR`, `French`, `Français` read as `fr`) in
+  `feed.providers.awin.awin.allowed-languages` (default `fr`); an unknown language is skipped (WARN). The datasource
+  language is the feed language. `filter-attributes` (prod: `Membership Status: active`) selects the feed list
   lines; when empty, `Membership Status = Active` applies.
 
 ## Interrupted imports
